@@ -82,6 +82,14 @@ namespace coolsynth::parameters::v3
             return names[lower] + " > " + names[lower + 1] + " " + juce::String(juce::roundToInt(fraction * 100.0f)) + " %";
         }
 
+        // A value a player reads as a time: a reverb's Size as the length of its tail (D373).
+        if (descriptor.seconds != nullptr)
+        {
+            const double seconds = descriptor.seconds(units);
+            return (seconds < 0.995 ? juce::String(seconds, 2) : seconds < 9.95 ? juce::String(seconds, 1) : juce::String(juce::roundToInt(seconds)))
+                   + " s";
+        }
+
         switch (descriptor.unit)
         {
             case Unit::hertz:
@@ -138,6 +146,22 @@ namespace coolsynth::parameters::v3
 
         float value = trimmed.substring(0, end).replaceCharacter(',', '.').getFloatValue();
         const juce::String suffix = trimmed.substring(end).trim().toLowerCase();
+
+        // A time typed for a value shown as one (D373): "2.5 s" or "800 ms" is the tail's length, and the value is the
+        // one that gives it (the time rises with the value). A bare "0.4", as the bank files write it, and "40 %" are
+        // still the value itself.
+        if (descriptor.seconds != nullptr && (suffix.startsWith("s") || suffix.startsWith("ms")))
+        {
+            const double wanted = suffix.startsWith("ms") ? value / 1000.0 : value;
+            float low = descriptor.min, high = descriptor.max;
+            for (int step = 0; step < 24; ++step)
+            {
+                const float middle = 0.5f * (low + high);
+                (descriptor.seconds(middle) < wanted ? low : high) = middle;
+            }
+            units = 0.5f * (low + high);
+            return true;
+        }
 
         if (descriptor.unit == Unit::hertz && suffix.startsWith("k"))
             value *= 1000.0f;

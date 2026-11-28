@@ -7911,6 +7911,14 @@ was looked up in the code and online first, then picked by the user from a list.
 - Reverb length. Found: Size is a percent that sets the tail; Pre-Delay is in ms already. Other reverbs give the tail
   as a decay time in seconds (FabFilter, Valhalla). Picked: the Size knob of Reverb and Room shows the tail in
   seconds, no new parameter (over: a real Decay knob with every preset remapped; leave it and explain).
+  Built: a parameter's descriptor may say what its value means in seconds (`ParameterDescriptor::seconds`), and the
+  value's text is then that time ("0.35 s", "3.5 s", "43 s"); "2.5 s" or "800 ms" typed sets the Size that gives it,
+  while a bare number, as the bank files write it, and "40 %" stay the value itself. The room's time is its own
+  (0.1 to 1.2 s). The plate's, measured on its impulse response (Schroeder's integration, -5 to -35 dB doubled)
+  at five Sizes: one round of its tank at the decay's cost gives the time of its lowest notes, and the whole tail
+  with Damping at its middle lasts 0.86 to 0.88 of that at every Size, so the knob shows 0.875 of it: 1.6 s at 0,
+  3.5 s at the default, 43 s at the top. With Damping at 0 the tail is 1 to 10 % longer than shown; Shimmer
+  lengthens it and is not counted. The same on the MiniLab's screen, which shows the knob's text.
 - Pitch bend. Found: it exists, with a Bend range per layer, and the README did not say so; a Circuit has no wheel.
   Picked: a bend wheel that springs back and a mod wheel on the screen (over: bend from any knob through Learn;
   both; the README only).

@@ -73,7 +73,7 @@ What the engine has:
 - Effects
   - drive, lo-fi, phaser, flanger and chorus
   - tape and ping-pong delay
-  - plate reverb with shimmer, and a room reverb
+  - plate reverb with shimmer, and a room reverb; their Size knob shows how long the tail lasts, in seconds
   - compressor, EQ and tempo-synced ducking
   - granular, pitch shifter and stutter
 

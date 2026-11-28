@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "parameters/v3/SlotParameters.h"
+#include "synth/v3/Inserts.h"
 
 namespace
 {
@@ -170,6 +171,30 @@ public:
             // Text without a number leaves the value alone.
             p1->setValueNotifyingHost(0.4f);
             expectWithinAbsoluteError(p1->getValueForText("abc"), 0.4f, 1.0e-6f);
+        }
+
+        beginTest("a_reverbs_size_reads_as_the_length_of_its_tail");
+        {
+            // D373: the Size of Reverb and Room shows the tail in seconds; a time typed sets the Size that gives it.
+            namespace sv3 = coolsynth::synth::v3;
+            const auto& plate = sv3::insertDescriptor(sv3::insertType::reverb).params[0];
+            const auto& room = sv3::insertDescriptor(sv3::insertType::room).params[0];
+            expectEquals(formatDescriptorValue(plate, 0.0f), juce::String("1.6 s"));
+            expectEquals(formatDescriptorValue(plate, 0.4f), juce::String("3.5 s"));
+            expectEquals(formatDescriptorValue(plate, 1.0f), juce::String("43 s"));
+            expectEquals(formatDescriptorValue(room, 0.0f), juce::String("0.10 s"));
+            expectEquals(formatDescriptorValue(room, 1.0f), juce::String("1.2 s"));
+            float units = -1.0f;
+            expect(parseDescriptorValue(plate, "3.5 s", units));
+            expectWithinAbsoluteError(units, 0.4f, 0.01f);
+            expect(parseDescriptorValue(room, "600 ms", units));
+            expectWithinAbsoluteError(units, std::log(6.0f) / std::log(12.0f), 0.005f);
+            expect(parseDescriptorValue(plate, "0.75", units));
+            expectEquals(units, 0.75f, "a bare number, as the bank files write it, is the value itself");
+            expect(parseDescriptorValue(plate, "40 %", units));
+            expectWithinAbsoluteError(units, 0.4f, 1.0e-6f);
+            // The other values of a reverb keep their units.
+            expectEquals(formatDescriptorValue(sv3::insertDescriptor(sv3::insertType::reverb).params[1], 0.5f), juce::String("50 %"));
         }
 
         beginTest("pointer_table_reads_targets_and_feeds_the_slot_base");
