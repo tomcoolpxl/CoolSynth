@@ -13,6 +13,7 @@
 #include "midi/ControllerSetup.h"
 #include "midi/DuplicateNoteFilter.h"
 #include "plugin/RemoteControlPages.h"
+#include "plugin/LiveState.h"
 #include "plugin/ParameterUndoHistory.h"
 #include "plugin/ProcessorScopeFifo.h"
 #include "parameters/v3/PartParameters.h"
@@ -315,6 +316,8 @@ public:
     coolsynth::synth::v3::Part& getPartForTesting() noexcept { return synthEngine.partForTesting(); }
 
     coolsynth::plugin::ProcessorScopeFifo& getScopeFifo() noexcept { return scopeFifo; }
+    /** What the engine just did, for a window to draw (D375, WP02). Message thread. */
+    coolsynth::plugin::LiveState& getLiveState() noexcept { return liveState; }
 
     uint64_t getDroppedControllerEventCount() const noexcept
         { return droppedControllerEventCount.load(std::memory_order_relaxed); }
@@ -503,6 +506,7 @@ private:
     /** Message thread: lets go of the user's files that only sounds which have ended still used. */
     void releaseRetiredUserSounds();
     coolsynth::synth::v3::EngineV3 synthEngine;
+    coolsynth::plugin::LiveState liveState { synthEngine }; // after the engine: it hands its tap to it (D375, WP02)
     bool hostWasPlaying = false; // audio thread: the transport starting reseeds the engine (D222)
     static constexpr int bounceWaitMilliseconds = 10000; // a bounce's wait for each sound (D222)
     bool bounceGaveUp = false; // audio thread: a sound did not come within that wait

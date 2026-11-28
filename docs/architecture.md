@@ -141,6 +141,10 @@ pitch, and key tracking per slot.
 
 MPE, each note with its own bend, pressure and slide, is planned and not built.
 
+The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches the screen: once per block the playing sound's unit publishes a record, per layer the newest sounding voice's sources, what each slot was given, its envelopes and LFOs, the inserts after the effect routes and the peak, and for the whole sound the master effects and its peak.
+- It sits behind a sequence lock for one writer, so a window copies it without the audio ever waiting; `src/plugin/LiveState` owns it and counts the windows showing.
+- With no window showing nothing is filled or published, and the sound is bit for bit the same either way.
+
 ## The note layer
 
 Each layer has its own note layer, in this order (`Part.h`):

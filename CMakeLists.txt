@@ -116,6 +116,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/AuditionEditor.cpp
     src/plugin/PanelEditor.cpp
     src/plugin/RemoteControlPages.cpp
+    src/plugin/LiveState.cpp
     src/plugin/SynthAudioProcessor.cpp
     src/standalone/CoolSynthStandaloneApp.cpp
     src/standalone/SettingsStore.cpp
@@ -199,6 +200,7 @@ if(BUILD_TESTING)
             tests/ParameterRoundTripTests.cpp
             tests/KitTests.cpp
             tests/PanelModelTests.cpp
+            tests/LiveStateTests.cpp
             ${COOLSYNTH_KIT_SOURCES}
             ${COOLSYNTH_SHARED_SOURCES})
 
