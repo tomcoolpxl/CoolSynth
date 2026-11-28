@@ -137,9 +137,9 @@ Rules for all paint code.
 - Kept images are never written to after they are made.
 - JUCE's own renderers stay: Direct2D on Windows, CoreGraphics on the Mac. No OpenGL.
 
-One thing to measure early on the Mac.
+One thing to measure on the Mac, when it comes back after this version (D376).
 - macOS joins all dirty areas of a frame into one rectangle, so two dots far apart repaint everything between them.
-- With kept images that large repaint is one image copy plus the moving parts, which should be cheap; the first package with moving parts measures it before more is built on it.
+- With kept images that large repaint is one image copy plus the moving parts, which should be cheap; the first package with moving parts measures the same large repaint on Windows before more is built on it.
 
 ## The window
 

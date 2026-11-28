@@ -93,6 +93,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     Mac files attached. sse2neon and the helpers in the workgroup are built and wait in a `git stash` in both
     repositories on the user's Mac: with the helpers on, the suite hung in the click test "An instrument read in the
     background while an earlier sound rings"; find why before they land.
+    Postponed on 2026-11-28 (D376) until everything of this version, the new interface (42), is finished. A release
+    before then is for Windows only; whether it carries the app, the VST3 or both is decided when CoolSynth is
+    releasable again. No Mac builds or checks are part of the interface packages; the code stays portable.
 
 ## The user's ear and hands
 

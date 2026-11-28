@@ -8017,3 +8017,14 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 - Not decided here and asked when its package is reached: a single sound loaded into layer B when macros clash,
   the Play arp's storage, what a plain controller's page knob and pads do, the Matrix grid's look, the colours of
   the effects and the remaining sources, the light theme's lettering weight.
+
+## D376. The Mac postponed until this version is finished; a release meanwhile for Windows only (2026-11-28)
+
+- The user, while the interface packages of D375 are being built: "postpone the Mac until everything is finished for
+  this version. Even if I do a release, I want to do a release only for Windows." Whether such a release carries
+  the app, the VST3 or both is not decided; it is when CoolSynth is releasable again. Regular commits are wanted.
+- Noted in `TODO.md` (J2), `docs/design/MACOS.md`, the interface plan, its architecture and the packages' rules: no
+  package builds or checks on the Mac, the code stays portable, and the Mac's large repaint (dirty areas joined into
+  one rectangle) is measured when the Mac comes back.
+- Not changed by this entry: `macos.yml` still builds on every push and `release.yml` still has its Mac job, as
+  D369 left them. What happens to them is asked of the user.
