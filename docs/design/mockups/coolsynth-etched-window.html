@@ -99,8 +99,12 @@ html, body.page { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe
 .arrow { font-size: 10px; color: var(--dim); }
 .bigscr { width: 360px; height: 92px; flex: none; }
 .bigscr .disp { width: 100%; height: 100%; }
-.more2 { position: absolute; left: -1px; right: -1px; top: 100%; z-index: 20; display: flex; flex-wrap: wrap; gap: 6px 4px; padding: 8px 8px 10px 108px; background: var(--card); border: 1px solid var(--text); border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; }
-.box { position: absolute; z-index: 30; width: 320px; background: var(--card); border: 1px solid var(--text); border-radius: 6px; padding: 10px 12px; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+/* An unfolded card: the same plate grown downward over what is below it, its further knobs under the main four. */
+.cardwrap { position: relative; width: 292px; height: 113px; flex: none; }
+.cardwrap > .card { position: absolute; left: 0; top: 0; z-index: 20; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
+.cardwrap .sepline { height: 1px; background: var(--line); margin: 0 8px 8px 80px; }
+.cardwrap .more3 { display: flex; gap: 4px; padding: 0 8px 8px 80px; }
+.box { position: absolute; z-index: 30; width: 320px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
 .box .brow { display: grid; grid-template-columns: 10px 84px 1fr 26px; align-items: center; gap: 8px; height: 26px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; }
 /* The Matrix: a routing is a line from a source to a target; the grid is a pin board. */
@@ -216,7 +220,7 @@ const keys = () => { let h = ''; for (let i = 0; i < 35; i++) h += '<div class="
 const foot = (hint, folded) => `<div class="hintline">${hint}<span class="sp" style="flex:1"></span>${silk(folded ? '▸ Show the keys' : '▾ Hide the keys')}</div>${folded ? '' : keys()}`;
 
 /* ---- under the lid ---- */
-const card = (code, col, name, more, body, extra = '') => `<div class="card" style="position:relative"><div class="ch"><span class="arrow">▾</span>${tag(code, col)}<b class="ty">${name}</b><span class="lamp"></span><span class="more">${more}</span></div><div class="cb">${body}</div>${extra}</div>`;
+const card = (code, col, name, more, body, extra = '') => { const c = `<div class="card"><div class="ch"><span class="arrow">▾</span>${tag(code, col)}<b class="ty">${name}</b><span class="lamp"></span><span class="more">${more}</span></div><div class="cb">${body}</div>${extra}</div>`; return extra ? `<div class="cardwrap">${c}</div>` : c; };
 const cmp = (code, col, name, bars) => `<div class="card cmp"><div class="ttl"><span style="display:flex;align-items:center;gap:5px"><span class="arrow">▸</span>${tag(code, col)}</span><b class="ty">${name}</b></div><div class="bars">${bars}</div></div>`;
 const slot = (code, text, low) => `<div class="slot ${low ? 'low' : ''}"><span class="tag">${code}</span>${silk('+ ' + text)}</div>`;
 const tile = code => `<div class="tile"><span class="tag">${code}</span>${silk('+')}</div>`;
@@ -247,7 +251,8 @@ const modRow = () => `<div class="plate" style="margin-top:8px;display:flex;alig
   <div class="bigscr">${disp('--env', W.env, 1)}</div><div class="row">${kn(44, .3, 'Attack', '8 ms')}${kn(44, .67, 'Decay', '500 ms')}${kn(44, .9, 'Sustain', '90%')}${kn(44, .66, 'Release', '420 ms')}${kn(44, .5, 'Times', '1.00 x', { bi: 1, rings: [['--m3', .25]] })}</div>
   <span class="silk" style="white-space:normal;line-height:1.5">One per note. Env 1 always shapes the loudness.</span></div>`;
 const effects = () => `<div class="row" style="margin-top:8px">${rowlab('Layer A effects')}${[1, 2, 3, 4, 5, 6].map(i => tile('I' + i)).join('')}${rowlab('Master effects')}${C.f1()}${C.f2()}${[3, 4, 5, 6].map(i => tile('F' + i)).join('')}</div>`;
-const more = `<div class="more2">${kn(44, .5, 'Pulse Width', '50%')}${kn(44, 1, 'Spread', '100%')}${kn(44, .75, 'Mix', '75%')}${kn(44, 1, 'Phase Rand', '100%')}${kn(44, 0, 'Sub', '0%')}${kn(44, .5, 'Pan', '0.00', { bi: 1 })}${kn(44, .5, 'Octave', '0', { bi: 1 })}${kn(44, .5, 'Fine', '0 ct', { bi: 1 })}</div>`;
+const more = `<div class="sepline"></div><div class="more3">${kn(44, .5, 'Pulse Width', '50%')}${kn(44, 1, 'Spread', '100%')}${kn(44, .75, 'Mix', '75%')}${kn(44, 1, 'Phase Rand', '100%')}</div>
+  <div class="more3">${kn(44, 0, 'Sub', '0%')}${kn(44, .5, 'Pan', '0.00', { bi: 1 })}${kn(44, .5, 'Octave', '0', { bi: 1 })}${kn(44, .5, 'Fine', '0 ct', { bi: 1 })}</div>`;
 const box = `<div class="box" style="left:392px;top:438px"><div style="display:flex;align-items:baseline;gap:8px">${silk('Cutoff', 1)}${silk('A · P2 Ladder')}<span class="sp" style="flex:1"></span>${silk('×')}</div>
   <div class="kv" style="margin:6px 0 8px">12.0 kHz</div>
   <div class="brow"><span class="dot" style="background:var(--m1)"></span>${silk('Warmth', 1)}<div class="bar"><i style="left:15%;width:35%;background:var(--barfill2)"></i><em>-35%</em></div>${silk('×')}</div>

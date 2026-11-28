@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoolSynth etched panel, the glass</title>
+<!-- The live picture of CoolSynth's new interface (D375) as the user described it: a dark glass with things printed
+     on it (the layer letters, the slots' tags and names, the arrows, "Out"), and under the glass a real screen
+     that shows the sound. Four versions, each on the graphite and on the silver panel. What is printed never
+     moves; only what is on the screen does. A drawing: nothing here moves. Lettering uses CoolSynth 303's fonts
+     when that repository sits beside this one. Nothing here is chosen yet. -->
+<style>
+@font-face { font-family: 'ArchivoSC'; font-weight: 700; src: url(../../../../CoolSynth303/resources/fonts/ArchivoSemiCondensed-Bold.ttf); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe UI', sans-serif; color: #cfd3da; }
+#bar { position: sticky; top: 0; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 6px 16px; background: #050505; border-bottom: 1px solid #222; font: 500 12px/1.3 system-ui; color: #999; z-index: 5; }
+#bar b { color: #ddd; font-weight: 600; }
+main { max-width: 1312px; margin: 0 auto; padding: 18px 16px 60px; }
+.look { margin-bottom: 28px; }
+.look h2 { margin: 0 0 4px; font: 600 16px/1.2 system-ui; color: #f0f2f5; }
+.look p { margin: 0 0 10px; font: 400 13px/1.45 system-ui; color: #9aa0ab; max-width: 1050px; }
+.strip { padding: 14px 16px; border-radius: 8px; margin-bottom: 8px; }
+.strip.dark { background: repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px), #26272a; }
+.strip.silver { background: repeating-linear-gradient(90deg, rgba(255,255,255,.09) 0 1px, transparent 1px 3px), #c3c6c9; }
+svg.glass { display: block; width: 100%; height: auto; border-radius: 5px; box-shadow: 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px #000; }
+.pn { font: 700 9px 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; }
+.pl { font: 700 11px 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; }
+.pt { font: 700 8px system-ui, sans-serif; fill: #14110c; }
+.psh text, .psh rect, .psh circle { fill: #000 !important; }
+.psh path, .psh line { stroke: #000 !important; fill: none !important; }
+.tr { fill: none; stroke-width: 1.7; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.gl { fill: none; stroke-width: 7; opacity: .17; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · printed glass over a live screen</b><span>Four versions, each on graphite and on silver. Printed parts never move; only the screen does.</span></div>
+<main id="main"></main>
+<script>
+const W = { saw: 'M2 50 L24 18 L24 50 L46 18 L46 50 L68 18 L68 50 L90 18', sine: 'M2 35 C14 5 34 5 48 35 C62 65 82 65 94 35', hp: 'M2 62 C20 62 22 30 34 30 H94', lp: 'M2 30 H54 C62 30 62 20 67 20 C74 20 76 58 94 64',
+  env: 'M4 64 L16 8 L40 22 L70 22 L92 64', envb: 'M4 64 L14 8 L36 8 L70 8 L92 64', delay: 'M10 64 V14 M26 64 V40 M42 64 V52 M58 64 V58 M74 64 V61', verb: 'M2 12 C30 40 60 58 94 63' };
+const COL = { gen: '#f0803a', shp: '#e9bd4a', fx: '#e0603f', amp: '#e9e4d8' };
+let uid = 0;
+function glass(o) {
+  const id = 'g' + (++uid), Wd = 1248, H = 112, gw = 132, gh = 26, X = [44, 204, 364, 524], ya = 8, yb = 60, mid = 16 + gh / 2, ink = o.ink;
+  const jx = X[3] + gw + 26, fx = jx + 46, fy = (ya + yb) / 2, mx = fx + 320 + 14;
+  const B = [[X[0], ya, 'G1', 'gen', 'VA · 7 saws', W.saw], [X[1], ya, 'P1', 'shp', 'SVF · high-pass', W.hp, 1], [X[2], ya, 'P2', 'shp', 'Ladder', W.lp, 1], [X[3], ya, '', 'amp', 'Amp', W.env, 1],
+    [X[0], yb, 'G1', 'gen', 'VA · sine sub', W.sine], [X[1], yb, '', 'amp', 'Amp', W.envb, 1], [fx, fy, 'F1', 'fx', 'Delay', W.delay], [fx + 160, fy, 'F2', 'fx', 'Reverb', W.verb, 1]];
+  const scr = o.scr || '#10151a';
+  // the screen: what is lit and moves
+  let screen = '';
+  if (o.win) { B.forEach(([x, y]) => { screen += `<rect x="${x - 4}" y="${y + 13}" width="${gw + 8}" height="${gh + 7}" rx="2" fill="${scr}"/><path d="M${x - 4} ${y + 13.6} h${gw + 8}" stroke="#000" stroke-width="1.4" opacity=".8"/>`; }); screen += `<rect x="${mx - 4}" y="22" width="43" height="${H - 30}" rx="2" fill="${scr}"/>`; }
+  else screen += `<rect x="7" y="7" width="${Wd - 14}" height="${H - 14}" rx="3" fill="${scr}"/><path d="M8 7.8 H${Wd - 8}" stroke="#000" stroke-width="1.6" opacity=".8"/>`;
+  let lit = '';
+  B.forEach(([x, y, , c, , path, fill]) => { const col = o.mono || COL[c];
+    lit += `<line x1="${x}" y1="${y + mid}" x2="${x + gw}" y2="${y + mid}" stroke="${col}" stroke-width="1" opacity=".22" stroke-dasharray="2 3"/><g transform="translate(${x} ${y + 16}) scale(${gw / 96} ${gh / 70})">${fill ? `<path d="${path} V70 H2 Z" fill="${col}" opacity=".15"/>` : ''}<path class="gl" d="${path}" stroke="${col}"/><path class="tr" d="${path}" stroke="${col}"/></g>`; });
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 12; i++) { const on = i < (c ? 7 : 8), col = o.mono || (i > 9 ? '#ff5a45' : i > 7 ? '#ffb35c' : '#58e06a'); lit += `<rect x="${mx + c * 20}" y="${H - 14 - i * 7}" width="15" height="5" rx="1" fill="${on ? col : '#ffffff'}" opacity="${on ? 1 : .06}"/>`; }
+  // the print: on the glass, never moves
+  let print = `<text class="pl" x="16" y="${ya + mid + 4}" fill="${ink}">A</text><text class="pl" x="16" y="${yb + mid + 4}" fill="${ink}">B</text><text class="pn" x="${mx}" y="${ya + 8.5}" fill="${ink}">Out</text>`;
+  B.forEach(([x, y, code, c, name]) => { const tw = code ? code.length * 6 + 7 : 0;
+    print += (code ? `<rect x="${x}" y="${y}" width="${tw}" height="11" rx="2" fill="${COL[c]}"/><text class="pt" x="${x + 3.5}" y="${y + 8.5}">${code}</text>` : '') + `<text class="pn" x="${x + (tw ? tw + 6 : 0)}" y="${y + 8.5}" fill="${ink}">${name}</text>`;
+    if (o.grat) { let t = ''; for (let k = 0; k <= 11; k++) t += `M${x + k * 12} ${y + 16 + gh + 2} v${k % 3 ? 2.5 : 5}`; print += `<path d="${t} M${x} ${y + 16} v${gh} M${x + gw} ${y + 16} v${gh}" stroke="${ink}" stroke-width=".8" opacity=".55" fill="none"/>`; } });
+  const arrow = (x, y) => `M${x} ${y} h18 m-5 -4 l5 4 l-5 4`;
+  print += `<path fill="none" stroke="${ink}" stroke-width="1.2" d="${arrow(X[0] + gw + 6, ya + mid)} ${arrow(X[1] + gw + 6, ya + mid)} ${arrow(X[2] + gw + 6, ya + mid)} ${arrow(X[0] + gw + 6, yb + mid)} M${X[3] + gw + 7} ${ya + mid} H${jx} V${yb + mid} H${X[1] + gw + 7} ${arrow(jx, (ya + yb) / 2 + mid)} ${arrow(fx + gw + 6, fy + mid)} ${arrow(fx + 160 + gw + 6, fy + mid)}"/>`;
+  for (let i = 0; i < 12; i += 3) print += `<path d="M${mx + 38} ${H - 11.5 - i * 7} h4" stroke="${ink}" stroke-width=".8" opacity=".7" fill="none"/>`;
+  return `<svg class="glass" viewBox="0 0 ${Wd} ${H}"><defs>
+    <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".075"/><stop offset=".5" stop-color="#fff" stop-opacity=".02"/><stop offset=".6" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <pattern id="${id}d" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="2.1" height="2.1" fill="#fff"/></pattern><mask id="${id}m"><rect width="${Wd}" height="${H}" fill="url(#${id}d)"/></mask>
+    <pattern id="${id}p" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="2.1" height="2.1" fill="#fff" opacity=".035"/></pattern></defs>
+    <rect width="${Wd}" height="${H}" rx="5" fill="${o.glass || '#07080a'}"/>${screen}${o.dots ? `<rect x="7" y="7" width="${Wd - 14}" height="${H - 14}" fill="url(#${id}p)"/><g mask="url(#${id}m)">${lit}</g>` : lit}
+    <g class="psh" transform="translate(.9 1.5)" opacity=".75">${print}</g>${print}
+    <rect width="${Wd}" height="${H}" rx="5" fill="url(#${id}r)"/><path d="M5 .8 H${Wd - 5}" stroke="#fff" stroke-width="1" opacity=".1"/></svg>`;
+}
+const OPTS = [
+  ['1. Windows in a painted glass', 'The glass is painted black from behind, with a clear window over each block. The print is cream. Through each window you see a piece of the screen, in the block\'s own colour. Closest to an old hi-fi display.', { win: 1, ink: '#d9d3c4' }],
+  ['2. One screen under clear glass, a printed scale', 'One long screen under the whole glass. Printed on the glass in cream: the names, the tags, the arrows, and a small scale of tick marks under each trace, as on an oscilloscope. The traces keep their colours.', { ink: '#d9d3c4', grat: 1, scr: '#0e1318' }],
+  ['3. Gold print, an amber screen', 'As 1, with the print in the dull gold of old dial glass, and the screen in one colour, the amber of the numbers. Colour then lives only in the printed tags; everything lit is amber. Closest to the 808 and 303.', { win: 1, ink: '#b89a5e', mono: '#ffb35c', scr: '#17110a' }],
+  ['4. A screen of dots', 'As 2 without the scale: one long screen whose picture is made of small dots, like a real little display, so the lit picture and the smooth print cannot be mistaken for each other.', { ink: '#d9d3c4', dots: 1, scr: '#0e1318' }],
+];
+document.getElementById('main').innerHTML = OPTS.map(([name, text, o]) => `<section class="look"><h2>${name}</h2><p>${text}</p><div class="strip dark">${glass(o)}</div><div class="strip silver">${glass(o)}</div></section>`).join('');
+</script>
+</body>
+</html>
