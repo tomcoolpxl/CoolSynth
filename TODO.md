@@ -263,8 +263,17 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     read hundreds of thousands of whole records (none torn). Its questions wait in `INTERFACE_PLAN.md` for WP08
     (what the meters show, Space on an effect's live dot, the scopes' sound). Next to hand off: WP04, the shell,
     which removes the MiniLab drawing; from its first commit to WP10 CoolSynth is not releasable.
-    WP04 (the shell, `src/plugin/panel/`) is in progress: the new panel in the old one's place, with the Play strip.
-    CoolSynth is not releasable from here to WP10.
+    WP04 (the shell, `src/plugin/panel/`) is built: the new panel stands in the MiniLab drawing's place, which is
+    gone. CoolSynth is not releasable from here to WP10.
+    - Works: the Play strip (the sound's name, the buttons before and after it, room and kind, tempo, load, Prefs),
+      the live picture's printed glass, the four macros of the layer in view, Glide, Brightness, Space and Volume
+      with the mouse (drag, Shift, double-click, typed value, wheel, one undo step a drag, Ctrl+Z and Ctrl+Y), the
+      sound list (rooms, kinds, search, rows clicked), the hint line, the keys and their fold, both themes and
+      the value marks from Prefs, the window's size, the MCP's read_screen, click and screenshot by name.
+    - Not yet: the lid (WP05), the knobs' rings (WP06), macros 5 to 8 (WP07), the live picture's traces and the
+      meter (WP08), the browser (WP10); the Arp button and the Arp and Chord plates the drawing shows; the
+      MiniLab's sections show only on its own screen. The gaps the package left for the user are in its report
+      and in the code as "GAP (WP04 question)".
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
