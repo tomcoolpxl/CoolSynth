@@ -1,0 +1,138 @@
+# Interface styles
+
+Research for the look of the new interface (TODO 42), 2026-11-28, for the styling round that comes last.
+The layout is settled in `docs/design/INTERFACE_PLAN.md`; only the look is in question here.
+Nothing is chosen. The mock-up's clean dark look stays until the styling round.
+
+## What is out there
+
+Photorealistic hardware: Arturia V Collection, Universal Audio, u-he Diva and Repro, Acustica.
+- Rendered panels, lighting, reflections, sometimes wear.
+- It works when the plugin copies one known unit, because its owner can start at once (LANDR).
+- It "can seem more problematic" when there is no real unit behind it (LANDR).
+- Complaints: "way too busy", reflections on knobs and screens, unlit buttons that cannot be read, small blurry text on older Arturia screens.
+- Cost: bitmaps at several sizes; a 125 % screen scale is the hardest case; resizing only in fixed steps.
+
+Flat and drawn: Valhalla, FabFilter, Vital, Pigments, Ableton's and Bitwig's devices.
+- Solid colours, drawn controls, displays that carry the information.
+- Audio Damage: drawing by code forces a look that is "very clear in its intent" and scales from a phone to a 5K screen.
+- Sound On Sound praises Pigments for colour per modulation source, moving scopes, rings on knobs, and unused sources staying dark.
+- Complaints: it can look "half-assed" among many knobs, "GUIs for toddlers", Valhalla "cartoonish".
+- Cost: the cheapest to scale; the cost is processor time on every repaint.
+
+Flat with a touch of depth: TAL-U-NO-LX, Baby Audio BA-1, VCV Rack, Goodhertz, Auburn Sounds.
+- Drawn, but with panels, a little shadow, lamps, lettering as on hardware.
+- The most favoured middle in KVR threads: "flat with a touch of depth" instead of heavy renders; even flat interfaces keep shadows and virtual lamps.
+- TAL-U-NO-LX: a hardware-shaped panel drawn as vectors, and "more GUI contrast for better readability" in its changelog.
+- Goodhertz makes typography the material. Auburn Sounds lights a drawn panel like a video game.
+
+Soft, embossed controls (neumorphism).
+- Widely criticised for low contrast; it usually fails the 3:1 contrast rule for controls.
+- No shipping plugin praised for it was found.
+
+Character looks: Aberrant DSP (early Mac OS, a napkin sketch), Synplant's plant, Puremagnetik's art.
+- Memorable and polarising on purpose: one maker wants users to decide "is this for me or hell no" (MusicRadar).
+- Synplant 2 is called easy to use but "a little dated".
+
+Skins and themes: u-he, Surge XT, Vital, Serum 2.
+- u-he's synths have large skin libraries: dark, light, flat, monochrome, high contrast.
+- Zebra 3's first new look, "bright, saturated colours on dark, grey backgrounds", drew criticism for lettering that was hard to read; light and high-contrast themes are asked for.
+- Surge's default was hard on one user's eyes; the answer was its dark skin. Bitwig's fixed dark scheme is called "eye-strain-inducing" by one user.
+- Users make and share skins; how many use them is not known.
+
+## The trend
+
+- Developers in MusicRadar (July 2025) predict simpler, faster interfaces, "consciously moving away from traditional skeuomorphic UI elements".
+- Baby Audio there: "the most exciting plugins are not emulations anymore".
+- Users still split: a 2026 KVR thread has people who want the hardware look and people who only want "clear, and well laid out".
+- The recurring view on KVR: layout matters more than style. Valhalla is good "because they are thoughtful", not because it is flat.
+
+## What people complain about
+
+- Text and icons too small, or text that does not scale.
+- Too dark with no contrast; switched-off items unreadable; grey on grey.
+- A window that cannot be resized, or looks right on a laptop and wrong on a 4K screen.
+- Eye strain after two or three hours.
+- Red, purple and green that some cannot tell apart, red on black above all.
+- Busy renders and reflections on the parts that move.
+- No complaint about bright light themes at night was found; the requests go the other way, for a light theme.
+
+## Readability, whatever the look
+
+- At least 3:1 contrast for control outlines, state lamps and display lines against what is next to them (WCAG 1.4.11).
+- Colour never alone: a second cue such as a label, a line style or a shape (WCAG 1.4.1).
+- A colour-blind-safe set for the sources (Okabe-Ito), and about seven colours at most that must be told apart.
+- Text of 13 points by default and never under 10 (Apple's sizes for the Mac).
+- Unused sources dim, so the active ones carry the colour.
+- Nothing decorative on or behind the parts that move.
+
+What this means for the mock-up as it stands.
+- It gives 23 sources a colour each, far more than seven. The eight macros and the five sources per note cannot all differ by colour alone.
+- Its smallest text is 9 pixels on the card knobs, under the 10-point floor.
+- Both are for the styling round.
+
+## What is practical in JUCE
+
+- Draw solid parts as vectors; keep gradients and shadows in an image rebuilt only on resize (JUCE forum).
+- Blurred drop shadows are "very expensive"; the melatonin_blur library caches them.
+- A window that resizes freely is easy once everything is drawn; some older hosts misbehave when a plugin resizes.
+- JUCE 8 and later draw through the graphics card on Windows by default; reports on its speed are mixed.
+
+## What CoolSynth could offer
+
+Clean and flat, as the mock-up is now.
+- The Pigments and Vital family: dark surface, one colour per section, colour carrying the modulation.
+- Its strength is the clarity the user already likes. Its risk is looking anonymous.
+
+Flat with a touch of depth.
+- The same layout, with cards as slightly raised panels, knobs with a cap and a soft shadow, small lamps for on and off, displays set in like little screens.
+- The middle most users ask for, and still all vectors.
+
+A light theme and a high-contrast theme beside the dark one.
+- Not a look of its own: a second and third set of colours for whichever look is chosen.
+- It answers the commonest complaints. Each theme has to be checked on every screen of the interface.
+
+A character look.
+- Typography as the material, as Goodhertz does, or a look borrowed from an old computer.
+- Memorable, and it splits people on purpose.
+
+Our own etched panel, as CoolSynth 808 and 303 have it.
+- A dark machined panel, capital lettering as silkscreen, hardware knobs with tick marks, the circuit's traces etched behind the controls, one orange accent; the 303 has four themes of it (graphite, silver, steel, olive).
+- It would make the three apps one family.
+- What the research says against it here: a hardware look on a synth that copies no single unit is the questionable case, and on the 808 the traces are the real circuit while this synth has no one circuit to show.
+- Traces behind knobs that carry rings and moving dots would put decoration behind the parts that move.
+- A version worth drawing: the etched panel for the frame and the lettering only, the cards and displays kept clean.
+
+Photorealistic hardware is left out: it needs bitmaps at every size, and this interface is drawn and resizes freely.
+
+## Not verified
+
+- Whether any plugin ships a soft, embossed look that users praise.
+- How many people use skins where they exist.
+- Reddit and Gearspace could not be read; several JUCE sources are from 2016 to 2019.
+
+## Sources
+
+- https://www.musicradar.com/music-tech/plugins/the-biggest-driver-right-now-is-people-wanting-everything-fast-predicting-the-future-evolution-of-plugin-design
+- https://blog.landr.com/skeuomorphism-plugins
+- https://www.kvraudio.com/forum/viewtopic.php?p=7545507 (flat with a touch of depth)
+- https://www.kvraudio.com/forum/viewtopic.php?p=9276397 (the 2026 thread on hardware looks)
+- https://www.kvraudio.com/forum/viewtopic.php?p=8700079 (what people complain about)
+- https://www.kvraudio.com/forum/viewtopic.php?p=9232755 (Zebra 3's colours)
+- https://www.production-expert.com/production-expert-1/plugin-designs-why-we-love-some-and-hate-others
+- https://www.audiodamage.com/blogs/news/procedures
+- https://www.soundonsound.com/reviews/arturia-pigments
+- https://tal-software.com/products/tal-u-no-lx
+- https://www.soundonsound.com/reviews/baby-audio-ba-1
+- https://www.auburnsounds.com/blog/2016-09-16_PBR-for-Audio-Software-Interfaces.html
+- https://u-he.com/PatchLib/skins.html
+- https://surge-synthesizer.github.io/skin-library
+- https://cdm.link/2024/07/bitwig-themes/
+- https://en.wikipedia.org/wiki/Neumorphism
+- https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast
+- https://www.w3.org/WAI/WCAG21/Understanding/Use-of-Color.html
+- https://data.europa.eu/apps/data-visualisation-guide/colour-for-categories
+- https://forum.juce.com/t/how-do-you-make-beautiful-plugin-guis/8483?page=2
+- https://forum.juce.com/t/what-is-the-proper-retina-strategy/16775
+- https://github.com/sudara/melatonin_blur
+- https://musicradar.com/news/aberrant-dsp-digitalis-plugin
