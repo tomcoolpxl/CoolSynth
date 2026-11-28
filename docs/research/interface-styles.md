@@ -147,6 +147,29 @@ The value mark: `docs/design/mockups/coolsynth-etched-arcs.html`.
 - On silver the bright orange lies on a pale plate, where it is bright but not dark: its contrast is by colour more than by lightness. The user chose it knowing that.
 - Hardware shows a value with a ring of lamps around the knob (an "LED collar"); no source was found on printed scales and wedges, so those were drawn from the idea alone.
 
+The whole window: `docs/design/mockups/coolsynth-etched-window.html`.
+- Seven states (lid closed, lid open, a card unfolded with a knob's box, compact and folded, the Matrix as list and as grid, the browser), each in graphite and silver.
+- It takes the approved look as it is: at load it reads the looks page for the style sheet, the gradients and the drawing functions, and the value-arc page for the picked colours. Nothing approved is copied.
+- Its own, after CoolSynth 303's buttons, displays and section heads: the top bar, the live picture, the lists, the tabs, the empty slots, the Matrix, the browser, the keys.
+- Picked by the user on it:
+  - the design stays 1280 wide; a card's little screen narrows from 96 to 68 so four cards fit (over 1408 wide with the card untouched, or three cards across);
+  - effects take a third warm colour, a brick red (#d8553a); the Amp and Notes tags stay plain (over all plain, or effects cool);
+  - the Matrix list with each routing as a line from its source to its target, the amount on a slot in the source's colour, grouped by layer under numbered heads; the grid as a pin board with a lit lens per routing, larger for a larger amount, and a ring for a fixed connection. A first try as a plain table "could be nicer";
+  - the sound list and the browser as rows printed on a plate with a lens lit for what is chosen. A first try as dark displays with an orange bar was not liked.
+- Not approved yet: the unfolded card. The first drawing, an outlined panel hanging under the card, was "ugly and does not fit", though better in silver. Drawn again as the same plate grown downward with its further knobs under the main four; the user has not judged it.
+- Sizes in that drawing: 1280 by 610 with the lid closed, 1280 by 1068 open, 1280 by 715 with both rows compact and the three rows folded.
+- This drawing's defaults, not asked: a setting with a middle (Pan, Pitch, Fine, Brightness, Space) starts its value band at the middle; macro 3's sky blue and macro 4's lilac are stand-ins; long source names wrap in the strip's narrow chips.
+
+The live picture: `docs/design/mockups/coolsynth-etched-glass.html`.
+- A first try, a row of separate little screens, was "a bit ugly". One dark glass with the chain drawn in it was liked.
+- The user's idea from there: the glass has things printed on it (the layer letters, the tags, the names, the arrows, "Out") and under it is a real screen; print and screen differ subtly.
+- Four versions were drawn, each on graphite and silver: windows in a glass painted black from behind; one screen under clear glass with a printed scale; gold print over an amber screen; a screen of dots.
+- Picked: one screen with a printed scale (version 2), with the arrows printed in amber, the scale's colour as drawn, and the screen as a slightly lighter patch under each trace and under the meter, the glass darker between them ("reading A" on the page).
+  - Passed over: one long lighter screen; the windows in painted glass (the recommended one); gold and amber; dots.
+- What is printed never moves, so it belongs to the section's kept image; only the patches' contents are drawn per frame.
+- The print has a faint shadow under it and a faint reflection crosses the glass; both are still.
+- Oscilloscopes print their grid on a plate in front of the tube, and old tuner dials layer printed glass over a lit scale; that is where the idea is at home.
+
 Noted by the user for later: on silver the compact card's lettering looks thinner and harsher than on the dark panel.
 - Light shapes on dark look larger than dark shapes on light (the irradiation illusion), and some systems also render light text thicker.
 - The usual fix is a different weight per theme, or a font with a grade axis. Parked in TODO 42.
@@ -186,4 +209,7 @@ Noted by the user for later: on silver the compact card's lettering looks thinne
 - https://sdiy.info/wiki/Banana_jack_colour_schemes (colour codes on modular panels: no accepted standard)
 - https://vcvrack.com/manual/Panel (VCV Rack's panel guide: flat, short labels)
 - https://electronicmusic.fandom.com/wiki/LED_collar (a ring of lamps showing a knob's value)
+- https://www.soundonsound.com/reviews/arturia-matrixbrute (the lit matrix of the MatrixBrute)
+- https://blog.teledynelecroy.com/2014/09/back-to-basics-using-display-graticule.html (an oscilloscope's printed grid)
+- https://siliconchip.com.au/Issue/1988/December/Restoring+the+dial+mechanism (layered printed dial glass)
 - https://nerdy.dev/adjust-perceived-typepace-weight-for-dark-mode-without-layout-shift (the irradiation illusion; a grade axis per theme)

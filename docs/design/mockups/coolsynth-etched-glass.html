@@ -49,6 +49,8 @@ function glass(o) {
   // the screen: what is lit and moves
   let screen = '';
   if (o.win) { B.forEach(([x, y]) => { screen += `<rect x="${x - 4}" y="${y + 13}" width="${gw + 8}" height="${gh + 7}" rx="2" fill="${scr}"/><path d="M${x - 4} ${y + 13.6} h${gw + 8}" stroke="#000" stroke-width="1.4" opacity=".8"/>`; }); screen += `<rect x="${mx - 4}" y="22" width="43" height="${H - 30}" rx="2" fill="${scr}"/>`; }
+  else if (o.patch) { B.forEach(([x, y]) => { screen += `<rect x="${x - 6}" y="${y + 12}" width="${gw + 12}" height="${gh + 11}" rx="3" fill="${scr}"/>`; }); screen += `<rect x="${mx - 5}" y="20" width="45" height="${H - 26}" rx="3" fill="${scr}"/>`; }
+  else if (o.band) screen += `<rect x="36" y="6" width="${Wd - 44}" height="${H - 12}" rx="3" fill="${scr}"/>`;
   else screen += `<rect x="7" y="7" width="${Wd - 14}" height="${H - 14}" rx="3" fill="${scr}"/><path d="M8 7.8 H${Wd - 8}" stroke="#000" stroke-width="1.6" opacity=".8"/>`;
   let lit = '';
   B.forEach(([x, y, , c, , path, fill]) => { const col = o.mono || COL[c];
@@ -60,7 +62,7 @@ function glass(o) {
     print += (code ? `<rect x="${x}" y="${y}" width="${tw}" height="11" rx="2" fill="${COL[c]}"/><text class="pt" x="${x + 3.5}" y="${y + 8.5}">${code}</text>` : '') + `<text class="pn" x="${x + (tw ? tw + 6 : 0)}" y="${y + 8.5}" fill="${ink}">${name}</text>`;
     if (o.grat) { let t = ''; for (let k = 0; k <= 11; k++) t += `M${x + k * 12} ${y + 16 + gh + 2} v${k % 3 ? 2.5 : 5}`; print += `<path d="${t} M${x} ${y + 16} v${gh} M${x + gw} ${y + 16} v${gh}" stroke="${ink}" stroke-width=".8" opacity=".55" fill="none"/>`; } });
   const arrow = (x, y) => `M${x} ${y} h18 m-5 -4 l5 4 l-5 4`;
-  print += `<path fill="none" stroke="${ink}" stroke-width="1.2" d="${arrow(X[0] + gw + 6, ya + mid)} ${arrow(X[1] + gw + 6, ya + mid)} ${arrow(X[2] + gw + 6, ya + mid)} ${arrow(X[0] + gw + 6, yb + mid)} M${X[3] + gw + 7} ${ya + mid} H${jx} V${yb + mid} H${X[1] + gw + 7} ${arrow(jx, (ya + yb) / 2 + mid)} ${arrow(fx + gw + 6, fy + mid)} ${arrow(fx + 160 + gw + 6, fy + mid)}"/>`;
+  print += `<path fill="none" stroke="${o.arrow || ink}" stroke-width="1.2" d="${arrow(X[0] + gw + 6, ya + mid)} ${arrow(X[1] + gw + 6, ya + mid)} ${arrow(X[2] + gw + 6, ya + mid)} ${arrow(X[0] + gw + 6, yb + mid)} M${X[3] + gw + 7} ${ya + mid} H${jx} V${yb + mid} H${X[1] + gw + 7} ${arrow(jx, (ya + yb) / 2 + mid)} ${arrow(fx + gw + 6, fy + mid)} ${arrow(fx + 160 + gw + 6, fy + mid)}"/>`;
   for (let i = 0; i < 12; i += 3) print += `<path d="M${mx + 38} ${H - 11.5 - i * 7} h4" stroke="${ink}" stroke-width=".8" opacity=".7" fill="none"/>`;
   return `<svg class="glass" viewBox="0 0 ${Wd} ${H}"><defs>
     <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".075"/><stop offset=".5" stop-color="#fff" stop-opacity=".02"/><stop offset=".6" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></linearGradient>
@@ -71,6 +73,8 @@ function glass(o) {
     <rect width="${Wd}" height="${H}" rx="5" fill="url(#${id}r)"/><path d="M5 .8 H${Wd - 5}" stroke="#fff" stroke-width="1" opacity=".1"/></svg>`;
 }
 const OPTS = [
+  ['Your pick, reading A: a patch of screen under each trace', 'Version 2 with the arrows printed in amber and the scale as it was. The screen shows as a slightly lighter patch under each trace, as the meter has, and the glass between the patches is darker.', { ink: '#d9d3c4', grat: 1, arrow: '#ffb35c', patch: 1, scr: '#161c22' }],
+  ['Your pick, reading B: one long screen, set apart from the glass', 'The same, but the screen is one long, slightly lighter pane with the darker glass as a frame round it and down the left side, where the layer letters are printed.', { ink: '#d9d3c4', grat: 1, arrow: '#ffb35c', band: 1, scr: '#161c22' }],
   ['1. Windows in a painted glass', 'The glass is painted black from behind, with a clear window over each block. The print is cream. Through each window you see a piece of the screen, in the block\'s own colour. Closest to an old hi-fi display.', { win: 1, ink: '#d9d3c4' }],
   ['2. One screen under clear glass, a printed scale', 'One long screen under the whole glass. Printed on the glass in cream: the names, the tags, the arrows, and a small scale of tick marks under each trace, as on an oscilloscope. The traces keep their colours.', { ink: '#d9d3c4', grat: 1, scr: '#0e1318' }],
   ['3. Gold print, an amber screen', 'As 1, with the print in the dull gold of old dial glass, and the screen in one colour, the amber of the numbers. Colour then lives only in the printed tags; everything lit is amber. Closest to the 808 and 303.', { win: 1, ink: '#b89a5e', mono: '#ffb35c', scr: '#17110a' }],

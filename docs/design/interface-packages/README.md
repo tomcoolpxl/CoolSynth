@@ -24,7 +24,9 @@ The approved drawings are the measure.
 - `docs/design/mockups/coolsynth-styles.html`, look 5: the etched panel, as approved. Change nothing of it.
 - `docs/design/mockups/coolsynth-etched-colour.html`: where colour goes, and the silver theme.
 - `docs/design/mockups/coolsynth-etched-arcs.html`, the row marked as the user's pick: a knob's value band.
-- `docs/design/mockups/coolsynth-two-faces.html`: what is where and how it behaves. Its clean dark look is not the look.
+- `docs/design/mockups/coolsynth-etched-window.html`: the whole window in the look, in seven states and two themes. Its unfolded card is not approved yet.
+- `docs/design/mockups/coolsynth-etched-glass.html`, "reading A": the live picture's printed glass.
+- `docs/design/mockups/coolsynth-two-faces.html`: how things behave when clicked and dragged. Its clean dark look is not the look.
 - Where a package needs something no drawing shows, that is a gap, not a licence.
 
 Checks.
@@ -54,7 +56,7 @@ The report at the end of a package.
 - `WP01-kit-and-skin.md`: the fonts, the caches, the skin and the drawing of every primitive. Can start now.
 - `WP02-live-tap.md`: the engine's live tap and the processor's live state. Can start now.
 - `WP03-models.md`: the two epochs, the routings as a model, a slot's type set from outside. Can start now.
-- `WP04-shell.md`: the new panel in the old one's place, with the Play strip. Waits for 01, 03 and the whole window drawn in the etched look.
+- `WP04-shell.md`: the new panel in the old one's place, with the Play strip. Waits for 01 and 03.
 - Packages 05 to 13 are outlined in `docs/design/INTERFACE_PLAN.md` and get their own file when they are reached.
 
 Packages 01, 02 and 03 touch different source files, but all three add to `CMakeLists.txt` and the one test program and share the build folder.

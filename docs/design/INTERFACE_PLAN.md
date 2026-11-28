@@ -35,8 +35,12 @@ How it behaves.
 
 The look.
 - Our own etched panel, exactly as look 5 of `docs/design/mockups/coolsynth-styles.html`.
-- Colour only in a slot's tag, the line on its little screen, and the modulation rings. Sources orange, filters ochre; everything that moves cool.
+- Colour only in a slot's tag, the line on its little screen, and the modulation rings. Sources orange, filters ochre, effects brick red; everything that moves cool.
 - Two themes: graphite and silver.
+- The whole window as `docs/design/mockups/coolsynth-etched-window.html` draws it, 1280 wide, with a card's little screen 68 wide so four cards fit.
+- The live picture: a dark glass with the letters, tags, names, scale and amber arrows printed on it, and under each trace a slightly lighter patch of screen.
+- The Matrix: in the list each routing is a line from its source to its target with the amount on a slot; the grid is a pin board with a lit lens per routing.
+- The sound list and the browser: rows printed on a plate, a lens lit for what is chosen.
 - A knob's value: a pale line between the knob and its tick marks with a thick bright band up to the pointer, orange on a card and in the macro's colour on a macro's knob; a switch in Prefs turns it off.
 
 How it is built.
@@ -50,12 +54,12 @@ How it is built.
 
 Not everything is drawn or decided, and it does not have to be. Each of these is asked of the user, from a pick list, when its package starts.
 
-- The whole window in the etched look. Only a slice of it is drawn. Before WP04.
-- What the Play face's live picture shows, block by block. WP10.
+- The unfolded card's look. Drawn twice; the user rejected the first and has not judged the second. Before WP06.
+- What the Play face's live picture shows while sound plays, block by block. WP10.
 - The browser's columns, ratings and preview, and how your own sounds and samples appear (TODO 24, 26, 27). WP10.
-- The Matrix grid's look, and whether an amount reads as a percentage. WP05.
+- Whether a routing's amount reads as a percentage. WP05.
 - Each slot type's 4 main knobs where its first page of today does not fit. WP06.
-- Colours for the effects, macros 4 to 8 and the remaining sources. WP06 and WP08.
+- Colours for macros 3 to 8 and the remaining sources. WP06 and WP08.
 - A single sound loaded into layer B when its macros do not match layer A's. WP07.
 - Whether the Play face's arp writes into both layers' arps or is a set of its own. WP07.
 - What the modulator row shows for each kind of source, and the step sequencer's editing. WP08.
@@ -68,7 +72,8 @@ Not everything is drawn or decided, and it does not have to be. Each of these is
 Small things set here, for the user to overrule.
 
 - A card's 4 main knobs are the type's own first page of today, not the Mixer page every generator has first (`src/interface/InterfaceModel.cpp` 539). Each card's Level knob does the mixer's job.
-- The design width is 1280; the window opens at the largest size that fits the screen.
+- The window opens at the largest size that fits the screen. Open, it is 1068 high in the drawing, so on a 1080-line screen it opens a little under full size.
+- A setting with a middle (Pan, Pitch, Fine, Brightness, Space) starts its value band at the middle.
 - The first eight host parameters become the 8 macros; Glide, Brightness, Space and Volume follow.
 - Folded rows, compact cards and the theme are remembered per computer; the lid and the tab are not.
 - With the value marks switched off, the pale line goes too.
@@ -89,12 +94,13 @@ WP03: the models. Can start now.
 - The two epochs, bindings, drags as one undo step, a slot's type set from outside, the routings as a model, the view's state.
 - Judged by: tests only.
 
-Before WP04, by the lead session with the user: the whole window in the etched look.
-- An HTML mock-up of both faces, the rack, the Matrix and the browser in the approved look, in graphite and silver.
-- It shows through windows onto the approved drawings wherever it can, so nothing approved is redrawn.
-- Not for a hand-off agent: it is a look decision.
+Done by the lead session with the user: the whole window in the etched look.
+- `docs/design/mockups/coolsynth-etched-window.html`: both faces, the rack, the Matrix and the browser, in graphite and silver.
+- It loads the approved drawing's own code, so nothing approved is redrawn.
+- The user approved the live picture, the Matrix, the sound list and the browser on it; the unfolded card is still open.
+- In it the window is 1280 by 610 with the lid closed and 1280 by 1068 open; with both rows compact and three rows folded, 1280 by 715.
 
-WP04: the shell. After WP01, WP03 and the mock-up.
+WP04: the shell. After WP01 and WP03.
 - The MiniLab drawing removed; the board, the frame clock, the knob, the Play strip, the plain sound list, the keys, the map of names, the MCP and the tests moved over.
 - Judged by: the panel opens in the app and two hosts, sounds load, a knob is heard, undo works, nothing repaints when nothing changes.
 - From here to WP10 CoolSynth is not releasable.

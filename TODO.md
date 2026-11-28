@@ -226,17 +226,19 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     fixed, what each package still settles with the user, and the order: `docs/design/INTERFACE_PLAN.md`. How
     it is put together so that much can move cheaply: `docs/design/INTERFACE_ARCHITECTURE.md`. The packages for
     hand-off, with the rules for whoever builds one: `docs/design/interface-packages/` (WP01 the kit and skin,
-    WP02 the live tap, WP03 the models can start now, one at a time per checkout; WP04 the shell waits for them
-    and for the whole window drawn in the etched look). The mock-ups, served by the `mockups` entry of
+    WP02 the live tap, WP03 the models can start now, one at a time per checkout; WP04 the shell waits for 01
+    and 03). The mock-ups, served by the `mockups` entry of
     `.claude/launch.json`: `docs/design/mockups/coolsynth-two-faces.html` (what is where and how it behaves, in a
     clean look that is not the look), `coolsynth-styles.html` look 5 (the etched panel as approved; never redraw
     it), `coolsynth-etched-colour.html` (where colour goes, silver), `coolsynth-etched-arcs.html` (the value band,
-    the row marked as the user's pick). `coolsynth-etched.html` is a rejected rework, kept for the record.
-    Next, by the lead session with the user: the whole window in the etched look, as a mock-up, before WP04.
+    the row marked as the user's pick), `coolsynth-etched-window.html` (the whole window in the look, seven
+    states, both themes: the measure for the packages), `coolsynth-etched-glass.html` reading A (the live
+    picture's printed glass). `coolsynth-etched.html` is a rejected rework, kept for the record.
+    Open with the user: the unfolded card's look (the first drawing rejected, the second not judged yet).
     Parked for later packages: on silver the lettering and thin lines look harsher and thinner than on the dark
     panel (light shapes on dark look larger than dark on light; the light theme wants a slightly heavier weight
     or a font with a grade axis, softer line colours, and a look at how JUCE smooths text on Windows); the
-    Matrix grid's look; colours for the effects, macros 4 to 8 and the remaining sources. Before WP07 a sound
+    colours for macros 3 to 8 and the remaining sources. Before WP07 a sound
     worth keeping has to be rebuilt or put in a bank file, since saves from 0.8.0 and older will not load.
     Not done: the user's brother and colleague have not tried the mock-up.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),

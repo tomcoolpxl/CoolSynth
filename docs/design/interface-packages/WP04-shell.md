@@ -1,7 +1,8 @@
 # WP04: the shell
 
-Waits for WP01, WP03 and one thing more: the whole window drawn in the etched look as a mock-up and approved by the user.
-That drawing does not exist yet; the lead session makes it. Do not start this package without it, and do not draw the missing parts yourself.
+Waits for WP01 and WP03.
+The measure for everything it draws is `docs/design/mockups/coolsynth-etched-window.html`, its state "Lid closed". The browser in that drawing comes in WP10.
+Where the drawing does not show something, do not draw it yourself: list it as a question.
 
 This is the package that removes the MiniLab drawing. From its first commit until WP10, CoolSynth is not releasable (D375).
 
@@ -13,7 +14,7 @@ Everything else is added to it by later packages.
 ## Read first
 
 - `docs/design/INTERFACE_ARCHITECTURE.md`, all of it.
-- The approved whole-window mock-up (named in `docs/design/INTERFACE_PLAN.md` once it exists), and `docs/design/mockups/coolsynth-two-faces.html` for behaviour.
+- `docs/design/mockups/coolsynth-etched-window.html` for the look and the sizes (serve it with the `mockups` entry of `.claude/launch.json`; it reads its neighbours over http), and `docs/design/mockups/coolsynth-two-faces.html` for behaviour.
 - `src/plugin/PanelEditor.h` and `.cpp`: what goes (`Knob` 145, `Pad` 395, `Screen` 508, `Content` 2003, the layer screen 3124 to 3327) and what stays (`FlatKeyboard` 361, `PrefsCard` 1194, `ControllerCard` 1552, `showLearnMenu` 2225, `learn` 2283, `showOptions` 3462, `askToSaveSound` 3505, `keyPressed` 3406).
 - `src/mcp/CoolSynthTools.cpp` 31 to 41 and 417 to 532; `tools/listening-pass/server.py` 71 to 76.
 - `tests/InterfaceModelTests.cpp` 933 to 1084 and 1534 to 1573; `tests/McpServerTests.cpp` 159 to 185; `tests/V3BankTests.cpp` 208 to 218; `tools/uia-check.ps1`.
@@ -54,7 +55,7 @@ The knob, `src/ui/controls/Knob.h`, `.cpp`.
 - A right click calls the existing learn menu for now.
 
 Sections. Each is an opaque component with one kept image (WP01's `KeptImages`), made again when its layout, the skin's revision or the pixel scale changes, and 120 ms after the last resize.
-- `PlayStrip`: the sound's name with the buttons before and after it, the room and kind, the tempo, the processor load, Prefs; the place of the live picture, drawn as an empty little screen for now; eight macro knobs, of which the first four are today's four macros of the layer in view and the last four are shown without a setting; the smaller row with Glide, Brightness, Space and Volume; the lid's button, which does nothing yet.
+- `PlayStrip`: the sound's name with the buttons before and after it, the room and kind, the tempo, the processor load, Prefs; the live picture's glass with everything that is printed on it (the layer letters, the tags and names of the sound's blocks, the scale, the amber arrows, "Out"), its patches of screen left unlit for now; eight macro knobs, of which the first four are today's four macros of the layer in view and the last four are shown without a setting; the smaller row with Glide, Brightness, Space and Volume; the lid's button, which does nothing yet.
 - `SoundList`: the rooms and their sounds, the switch to kinds, the search, from `InterfaceModel`'s lists as they are (`list()`, `clickListRow`, `setSearch`). Rows are components and are in the map.
 - `KeysRow`: the existing `FlatKeyboard`, the keyboard line, and its fold arrow from `ViewState`.
 - The hint line: one line of text naming what is under the mouse and how to work it, from each control's help text.
