@@ -1,0 +1,316 @@
+#include "ui/kit/Draw.h"
+
+#include "ui/kit/Text.h"
+
+#include <cmath>
+
+namespace coolsynth::kit
+{
+    namespace
+    {
+        const juce::Colour black = juce::Colours::black, white = juce::Colours::white;
+
+        juce::Path rounded(juce::Rectangle<float> r, float corner)
+        {
+            juce::Path p;
+            p.addRoundedRectangle(r, std::max(0.0f, corner));
+            return p;
+        }
+
+        /** A CSS inset box-shadow 0 `depth` 0: the part of the box the box moved down does not cover, inside it. */
+        void insetTop(juce::Graphics& g, juce::Rectangle<float> box, float corner, float depth, juce::Colour c)
+        {
+            juce::Path p = rounded(box, corner);
+            p.setUsingNonZeroWinding(false);
+            p.addRoundedRectangle(box.translated(0.0f, depth), corner);
+            juce::Graphics::ScopedSaveState s(g);
+            g.reduceClipRegion(rounded(box, corner));
+            g.setColour(c);
+            g.fillPath(p);
+        }
+
+        /** A CSS inset box-shadow 0 0 0 `width`: a ring inside the box. */
+        void insetRing(juce::Graphics& g, juce::Rectangle<float> box, float corner, float width, juce::Colour c)
+        {
+            juce::Path p = rounded(box, corner);
+            p.setUsingNonZeroWinding(false);
+            p.addRoundedRectangle(box.reduced(width), std::max(0.0f, corner - width));
+            g.setColour(c);
+            g.fillPath(p);
+        }
+
+        /** A CSS box-shadow 0 `dy` 0, solid: the box moved down, seen only below the box itself. */
+        void dropBelow(juce::Graphics& g, juce::Rectangle<float> box, float corner, float dy, juce::Colour c)
+        {
+            juce::Path p = rounded(box.translated(0.0f, dy), corner);
+            p.setUsingNonZeroWinding(false);
+            p.addRoundedRectangle(box, corner);
+            juce::Path below;
+            below.addRectangle(box.getX() - 1.0f, box.getCentreY(), box.getWidth() + 2.0f, box.getHeight() * 0.5f + dy + 2.0f);
+            juce::Graphics::ScopedSaveState s(g);
+            g.reduceClipRegion(below);
+            g.setColour(c);
+            g.fillPath(p);
+        }
+
+        // ---- the knob, as coolsynth-styles.html's knob(): 0 is 135 degrees left of the top, 1 as far right
+        float angleOf(float n) { return juce::degreesToRadians(-135.0f + 270.0f * n); }
+        juce::Point<float> pointOf(juce::Point<float> c, float radius, float n)
+        {
+            const float a = angleOf(n);
+            return { c.x + radius * std::sin(a), c.y - radius * std::cos(a) };
+        }
+        juce::Path arcOf(juce::Point<float> c, float radius, float a, float b)
+        {
+            if (b < a)
+                std::swap(a, b);
+            juce::Path p;
+            p.addCentredArc(c.x, c.y, radius, radius, 0.0f, angleOf(a), angleOf(b), true);
+            return p;
+        }
+        float bodyRadiusOf(const KnobLook& k) { return k.size * 0.5f - 11.0f; }
+
+        void ticks(juce::Graphics& g, const Skin& skin, juce::Point<float> c, float r)
+        {
+            g.setColour(skin.colours.tick);
+            for (int i = 0; i <= 10; ++i)
+            {
+                const float n = static_cast<float>(i) / 10.0f;
+                g.drawLine(juce::Line<float>(pointOf(c, r + 2.5f, n), pointOf(c, r + 5.5f, n)), 1.2f);
+            }
+        }
+
+        juce::Rectangle<float> disc(juce::Point<float> c, float radius) { return { c.x - radius, c.y - radius, radius * 2.0f, radius * 2.0f }; }
+
+        void knobShadow(juce::Graphics& g, juce::Point<float> c, float r)
+        {
+            g.setColour(black.withAlpha(0.55f));
+            g.fillEllipse(disc(c.translated(0.0f, 2.0f), r + 0.5f));
+        }
+
+        constexpr float bandRadius = 2.7f;   // past the body's radius: the pale line and the band (f3: r + 1 + 3.4 / 2)
+        constexpr float bandWidth = 3.4f;
+    }
+
+    void drawPanel(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
+    {
+        // .frame: 12 round, a 1 px border; the grain is a 1 px line every 3 px from the inner edge
+        const auto& p = skin.colours;
+        constexpr float corner = 12.0f;
+        g.setColour(p.panel);
+        g.fillRoundedRectangle(area, corner);
+        {
+            juce::Graphics::ScopedSaveState s(g);
+            g.reduceClipRegion(rounded(area, corner));
+            g.setColour(white.withAlpha(p.brush));
+            for (float x = area.getX() + 1.0f; x < area.getRight(); x += 3.0f)
+                g.fillRect(x, area.getY(), 1.0f, area.getHeight());
+        }
+        g.setColour(p.panelEdge);
+        g.drawRoundedRectangle(area.reduced(0.5f), corner - 0.5f, 1.0f);
+        insetTop(g, area.reduced(1.0f), corner - 1.0f, 1.0f, p.panelLit);
+    }
+
+    void drawTraces(juce::Graphics& g, const Skin& skin, const juce::Path& lines)
+    {
+        // .traces: 1.4 wide at 55 %; each line and pad its own shape, as the mock-up's path and circles are
+        g.setColour(skin.colours.trace.withAlpha(0.55f));
+        const juce::PathStrokeType stroke(1.4f, juce::PathStrokeType::mitered, juce::PathStrokeType::butt);
+        juce::Path part;
+        const auto flush = [&] {
+            if (! part.isEmpty())
+                g.strokePath(part, stroke);
+            part.clear();
+        };
+        for (juce::Path::Iterator it(lines); it.next();)
+        {
+            using E = juce::Path::Iterator::PathElementType;
+            switch (it.elementType)
+            {
+                case E::startNewSubPath: flush(); part.startNewSubPath(it.x1, it.y1); break;
+                case E::lineTo: part.lineTo(it.x1, it.y1); break;
+                case E::quadraticTo: part.quadraticTo(it.x1, it.y1, it.x2, it.y2); break;
+                case E::cubicTo: part.cubicTo(it.x1, it.y1, it.x2, it.y2, it.x3, it.y3); break;
+                case E::closePath: part.closeSubPath(); break;
+            }
+        }
+        flush();
+    }
+
+    void drawPlateShadow(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate, float cornerRadius)
+    {
+        dropBelow(g, plate, cornerRadius, 4.0f, black.withAlpha(skin.colours.plateFar));
+        dropBelow(g, plate, cornerRadius, 2.0f, black.withAlpha(skin.colours.plateNear));
+    }
+
+    void drawFloatShadow(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate, float cornerRadius)
+    {
+        dropBelow(g, plate, cornerRadius, 11.0f, black.withAlpha(skin.colours.floatFar));
+        dropBelow(g, plate, cornerRadius, 5.0f, black.withAlpha(skin.colours.floatNear));
+    }
+
+    void drawSetInEdge(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> glass, float cornerRadius)
+    {
+        // inset 0 2px 0 #000, inset 0 0 0 1px #000, 0 1px 0 white
+        dropBelow(g, glass, cornerRadius, 1.0f, white.withAlpha(skin.colours.glassLine));
+        insetTop(g, glass, cornerRadius, 2.0f, black);
+        insetRing(g, glass, cornerRadius, 1.0f, black);
+    }
+
+    void drawPlate(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, bool withTitleLine, bool strip)
+    {
+        // .card (6 round) or .strip (8 round): a 1 px border in --line, the crisp shadows
+        const auto& p = skin.colours;
+        const float corner = strip ? 8.0f : 6.0f;
+        drawPlateShadow(g, skin, area, corner);
+        g.setColour(strip ? p.strip : p.plate);
+        g.fillRoundedRectangle(area, corner);
+        g.setColour(p.plateEdge);
+        g.drawRoundedRectangle(area.reduced(0.5f), corner - 0.5f, 1.0f);
+        insetTop(g, area.reduced(1.0f), corner - 1.0f, 1.0f, white.withAlpha(p.plateLit));
+        if (withTitleLine) // .ch: 26 high inside the border, its 1 px bottom border the last of them
+        {
+            g.setColour(p.line);
+            g.fillRect(area.getX() + 1.0f, area.getY() + 26.0f, area.getWidth() - 2.0f, 1.0f);
+        }
+    }
+
+    juce::Font tagFont()
+    {
+        return juce::Font(juce::FontOptions("Segoe UI", 10.0f, juce::Font::bold).withPointHeight(10.0f));
+    }
+
+    void drawTag(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, const juce::String& code, juce::Colour colour)
+    {
+        // .tag: 2 round, padding 3 by 5, the lettering 10 px on a line of 10
+        g.setColour(colour);
+        g.fillRoundedRectangle(area, 2.0f);
+        g.setColour(skin.colours.onTag);
+        g.setFont(tagFont());
+        shapedText(g, code, juce::Rectangle<float>(area.getX() + 5.0f, area.getY() + 3.0f, area.getWidth() - 5.0f, 10.0f), juce::Justification::centredLeft, false);
+    }
+
+    void drawLamp(juce::Graphics& g, const Skin& skin, juce::Point<float> centre, bool on)
+    {
+        // .lamp: 7 across, a 2 px ring of its colour at 30 % around it
+        // GAP (WP01): no drawing shows a lamp that is off; until one is approved it draws nothing.
+        if (! on)
+            return;
+        g.setColour(skin.colours.lampOn.withAlpha(0.3f));
+        g.fillEllipse(disc(centre, 5.5f));
+        g.setColour(skin.colours.lampOn);
+        g.fillEllipse(disc(centre, 3.5f));
+    }
+
+    void drawScreen(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
+    {
+        // .disp: 4 round, no border, the crisp glass edge
+        g.setColour(skin.colours.screen);
+        g.fillRoundedRectangle(area, 4.0f);
+        drawSetInEdge(g, skin, area, 4.0f);
+    }
+
+    void drawKnobStill(juce::Graphics& g, const Skin& skin, juce::Point<float> c, const KnobLook& k)
+    {
+        const auto& p = skin.colours;
+        const float r = bodyRadiusOf(k);
+        // the pale line all the way round, under the tick marks (the value band's ground, f3)
+        if (skin.valueMarks)
+        {
+            g.setColour(p.paleLine.withAlpha(0.55f));
+            g.strokePath(arcOf(c, r + bandRadius, 0.0f, 1.0f), juce::PathStrokeType(1.0f));
+        }
+        ticks(g, skin, c, r);
+        knobShadow(g, c, r);
+        // the body: #gHard, centred at 40 % across and 30 % down of its box, 0.9 of the box for its radius
+        juce::ColourGradient body(p.knobLit, c.x - 0.2f * r, c.y - 0.4f * r, p.knobDark, c.x - 0.2f * r + 1.8f * r, c.y - 0.4f * r, true);
+        body.addColour(0.6, p.knobMid);
+        g.setGradientFill(body);
+        g.fillEllipse(disc(c, r));
+        g.setColour(p.knobEdge);
+        g.drawEllipse(disc(c, r), 1.5f);
+    }
+
+    void drawKnobMoving(juce::Graphics& g, const Skin& skin, juce::Point<float> c, const KnobLook& k,
+                        juce::Span<const Ring> rings, std::optional<float> liveValue)
+    {
+        const auto& p = skin.colours;
+        const float r = bodyRadiusOf(k);
+        const float value = juce::jlimit(0.0f, 1.0f, k.value);
+        if (skin.valueMarks && value > 0.01f)
+        {
+            juce::Path band;
+            juce::PathStrokeType(bandWidth).createStrokedPath(band, arcOf(c, r + bandRadius, 0.0f, value));
+            g.setColour(k.band);
+            g.fillPath(band);
+            // in the mock-up the band lies under the tick marks and the knob's shadow: both drawn again where it is
+            juce::Graphics::ScopedSaveState s(g);
+            g.reduceClipRegion(band);
+            ticks(g, skin, c, r);
+            knobShadow(g, c, r);
+        }
+        for (size_t i = 0; i < rings.size(); ++i)
+        {
+            const auto& ring = rings[i];
+            const float from = juce::jlimit(0.0f, 1.0f, ring.from), to = juce::jlimit(0.0f, 1.0f, ring.to);
+            if (std::abs(to - from) < 1.0e-4f)
+                continue;
+            g.setColour(ring.colour);
+            g.strokePath(arcOf(c, r + 7.5f + 3.0f * static_cast<float>(i), from, to),
+                         juce::PathStrokeType(2.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
+        juce::Path pointer;
+        pointer.startNewSubPath(pointOf(c, r * 0.35f, value));
+        pointer.lineTo(pointOf(c, r - 2.0f, value));
+        g.setColour(p.pointer);
+        g.strokePath(pointer, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        if (liveValue.has_value())
+        {
+            g.setColour(p.live);
+            g.fillEllipse(disc(pointOf(c, r + 7.5f, juce::jlimit(0.0f, 1.0f, *liveValue)), 2.2f));
+        }
+    }
+
+    void drawBar(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float value, std::optional<Ring> ring)
+    {
+        // .bar: 3 round, a 1 px border in --track (the same as --line), the crisp glass edge inside it; the fill and
+        // the ring (3 high along the bottom) lie over that edge, as the mock-up's children over its box-shadow
+        const auto& p = skin.colours;
+        constexpr float corner = 3.0f;
+        const auto inside = area.reduced(1.0f);
+        dropBelow(g, area, corner, 1.0f, white.withAlpha(p.glassLine));
+        g.setColour(p.barGround);
+        g.fillRoundedRectangle(area, corner);
+        g.setColour(p.line);
+        g.drawRoundedRectangle(area.reduced(0.5f), corner - 0.5f, 1.0f);
+        insetTop(g, inside, corner - 1.0f, 2.0f, black);
+        insetRing(g, inside, corner - 1.0f, 1.0f, black);
+        juce::Graphics::ScopedSaveState s(g);
+        g.reduceClipRegion(rounded(inside, corner - 1.0f));
+        const float v = juce::jlimit(0.0f, 1.0f, value);
+        if (v > 0.0f)
+        {
+            g.setColour(p.barFill);
+            g.fillRect(inside.withWidth(inside.getWidth() * v));
+        }
+        if (ring.has_value())
+        {
+            const float from = juce::jlimit(0.0f, 1.0f, std::min(ring->from, ring->to)), to = juce::jlimit(0.0f, 1.0f, std::max(ring->from, ring->to));
+            g.setColour(ring->colour);
+            g.fillRect(inside.getX() + inside.getWidth() * from, inside.getBottom() - 3.0f, inside.getWidth() * (to - from), 3.0f);
+        }
+    }
+
+    void drawChip(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, juce::Colour colour, bool inUse)
+    {
+        // .chip: 6 round, the strip's ground, its border in its source's colour while in use, else --line
+        const auto& p = skin.colours;
+        constexpr float corner = 6.0f;
+        drawPlateShadow(g, skin, area, corner);
+        g.setColour(p.strip);
+        g.fillRoundedRectangle(area, corner);
+        g.setColour(inUse ? colour : p.plateEdge);
+        g.drawRoundedRectangle(area.reduced(0.5f), corner - 0.5f, 1.0f);
+        insetTop(g, area.reduced(1.0f), corner - 1.0f, 1.0f, white.withAlpha(p.plateLit));
+    }
+}

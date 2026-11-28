@@ -1,0 +1,39 @@
+#pragma once
+
+#include "ui/kit/Skin.h"
+
+#include <optional>
+
+/*
+    One drawing function per primitive of the etched panel (D375, WP01), exactly as docs/design/mockups/
+    coolsynth-styles.html draws look 5, with the value band of coolsynth-etched-arcs.html (row f3, the user's pick)
+    and the "Crisp" shadows of coolsynth-etched-window.html. Each draws nothing it was not asked for: lettering beside
+    a knob or on a bar, and what a little screen or a chip shows, are the caller's.
+*/
+namespace coolsynth::kit
+{
+    struct KnobLook { float size; float value; juce::Colour band; bool macro; };            // size 58 on the Play strip, 44 on a card
+    struct Ring { juce::Colour colour; float from; float to; };                             // one modulation ring, in 0 to 1
+
+    void drawPanel(juce::Graphics&, const Skin&, juce::Rectangle<float>);                   // the grained board
+    void drawTraces(juce::Graphics&, const Skin&, const juce::Path& lines);                 // the etched lines with their pads
+    /** A card's plate; with `strip`, the macro strip's (8 round, the strip's ground), which the package's list lacks. */
+    void drawPlate(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool withTitleLine, bool strip = false);
+    void drawTag(juce::Graphics&, const Skin&, juce::Rectangle<float>, const juce::String& code, juce::Colour);
+    void drawLamp(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on);
+    void drawScreen(juce::Graphics&, const Skin&, juce::Rectangle<float>);                  // a little screen's dark glass
+    void drawKnobStill(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&);   // ticks, pale line, shadow, body
+    void drawKnobMoving(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&,
+                        juce::Span<const Ring> rings, std::optional<float> liveValue);                 // band, rings, pointer, dot
+    void drawBar(juce::Graphics&, const Skin&, juce::Rectangle<float>, float value, std::optional<Ring> ring);
+    void drawChip(juce::Graphics&, const Skin&, juce::Rectangle<float>, juce::Colour, bool inUse);
+
+    void drawPlateShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // under a plate: 2 down, then 4 down, fainter
+    void drawSetInEdge(juce::Graphics&, const Skin&, juce::Rectangle<float> glass, float cornerRadius);      // a display: hard dark edge 2 deep at the top, a light line under it
+    void drawFloatShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // an unfolded card, a knob's box: 5 down, then 11 down
+
+    /** The lettering on a tag: the style sheet's .tag is system-ui bold at 10 px, not one of the kit's seven faces
+        (a question for the user, WP01). Here Segoe UI Bold, Windows' system-ui, at a point height of 10. A tag is
+        that text's width plus 5 each side, and 16 high. */
+    [[nodiscard]] juce::Font tagFont();
+}
