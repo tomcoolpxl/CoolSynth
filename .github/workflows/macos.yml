@@ -4,10 +4,9 @@ name: macOS
 # It builds the app, the VST3 and the CLAP, runs the tests and keeps the installer and the zips as the run's
 # artifacts for a week. A version tag builds the Mac's release files in release.yml instead.
 
+# Paused on pushes (the user, 2026-11-28, D376): the Mac waits until the new interface is finished; it still runs by
+# hand. To bring it back, put `push: branches: [main]` under `on:` again, as D369 did.
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       configuration:

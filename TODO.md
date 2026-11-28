@@ -96,6 +96,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     Postponed on 2026-11-28 (D376) until everything of this version, the new interface (42), is finished. A release
     before then is for Windows only; whether it carries the app, the VST3 or both is decided when CoolSynth is
     releasable again. No Mac builds or checks are part of the interface packages; the code stays portable.
+    CI: `macos.yml` by hand only, `release.yml`'s Mac job off (commit 03c7328 shows what comes back). At the next
+    release the README's ".pkg for a Mac" line must say what that release carries.
 
 ## The user's ear and hands
 
