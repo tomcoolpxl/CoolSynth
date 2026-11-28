@@ -244,7 +244,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     WP01 (the kit and the skin, `src/ui/kit/`) is built and checked: its pictures match the mock-up, the
     "Interface kit" tests pass (a frame of kept still parts with the moving parts over them 3.8 ms, a moving knob
     0.13 ms), picked colours are never changed by code, the tags use the kit's bold face. It is linked into the
-    test program only; WP04 links it into the plugin. Next to hand off: WP02 or WP03.
+    test program only; WP04 links it into the plugin. Next to hand off: WP02.
+    WP03 (the models: the two epochs, bindings, drag and nudge, the routings, the view's state) is in progress.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
