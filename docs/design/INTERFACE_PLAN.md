@@ -1,6 +1,6 @@
 # The new interface: the plan
 
-Status: 2026-11-28. Decided in D375; nothing is built.
+Status: 2026-11-28. Decided in D375. WP01 (the kit) and WP03 (the models) are built and checked; nothing is on screen yet.
 How the parts fit and what keeps it cheap: `docs/design/INTERFACE_ARCHITECTURE.md`.
 The packages, written so one agent can build and check each: `docs/design/interface-packages/`.
 The research behind every pick: `docs/research/interface-directions.md` and `docs/research/interface-styles.md`.
@@ -59,6 +59,9 @@ Not everything is drawn or decided, and it does not have to be. Each of these is
 - What the Play face's live picture shows while sound plays, block by block. WP10.
 - The browser's columns, ratings and preview, and how your own sounds and samples appear (TODO 24, 26, 27). WP10.
 - Whether a routing's amount reads as a percentage. WP05.
+- What a routing reads when it moves a whole layer's pitch, loudness or pan, or LFO 1's depth. WP03 filled in the mock-up's words ("A · Amp · Level") and marked them as a gap in `ModRoutings.cpp`. WP05.
+- What the built-in connections without an amount of their own show (envelope 1 to loudness, bend to pitch). WP05.
+- How the Matrix list's height follows its rows: the drawing has 13, a row is 32 high. WP05.
 - Each slot type's 4 main knobs where its first page of today does not fit. WP06.
 - Colours for macros 3 to 8 and the remaining sources. WP06 and WP08.
 - A single sound loaded into layer B when its macros do not match layer A's. WP07.
@@ -77,6 +80,8 @@ Small things set here, for the user to overrule.
 - A setting with a middle (Pan, Pitch, Fine, Brightness, Space) starts its value band at the middle.
 - The first eight host parameters become the 8 macros; Glide, Brightness, Space and Volume follow.
 - Folded rows, compact cards and the theme are remembered per computer; the lid and the tab are not.
+  - As built in WP03: the lid and the tab last as long as the plugin is loaded, so closing and reopening its window keeps them; they are not saved.
+- Wheel or key steps on one setting within 300 ms are one undo step; a step on another setting starts a new one.
 - With the value marks switched off, the pale line goes too.
 
 ## The packages
@@ -114,6 +119,7 @@ WP05: the lid and the Matrix tab. After WP04.
 WP06: the rack. After WP05.
 - Cards with drawings from their settings, 4 main knobs, the rest unfolding, compact cards and bars, the type menu, the layer tabs, the effects row, the folds.
 - A clicked card opens that slot in the model, so a controller's knobs and the MiniLab's screen follow.
+- `ViewState` as WP03 built it calls a row compact only when every slot of it is, empty ones too. The drawing counts only the filled cards and lowers the empty slots with them: this package tells `ViewState` which slots are filled.
 - Judged by: a whole layer on one screen, in both themes.
 
 WP07: 8 shared macros. Any time after WP03; best before WP08.

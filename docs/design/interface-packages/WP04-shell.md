@@ -1,6 +1,6 @@
 # WP04: the shell
 
-Waits for WP01 and WP03.
+WP01 and WP03 are built, so this can start.
 The measure for everything it draws is `docs/design/mockups/coolsynth-etched-window.html`, its state "Lid closed". The browser in that drawing comes in WP10.
 Where the drawing does not show something, do not draw it yourself: list it as a question.
 
@@ -20,6 +20,8 @@ Everything else is added to it by later packages.
 - `tests/InterfaceModelTests.cpp` 933 to 1084 and 1534 to 1573; `tests/McpServerTests.cpp` 159 to 185; `tests/V3BankTests.cpp` 208 to 218; `tools/uia-check.ps1`.
 - WP01's kit and WP03's models, as built.
   - The kit is linked into the test program only; this package links it into the plugin.
+  - The structure epoch as WP03 built it also rises when the model's lists move (a row clicked, a search typed, a MiniLab step). Take it as "look again": each section compares what it would show with what it shows, and makes its kept image again only when that differs. Building everything anew on every rise would break the budget.
+  - `ViewState` lives in the processor (`getViewState`); its heights are the whole-window drawing's (610 with the lid closed, 68 less with the keys folded).
   - The kit's off lamp lacks the faint dark ring the drawing gives an unlit lens (`.lens` in `coolsynth-etched-window.html`: a 1 pixel inner ring, black at 40 %). Add it to `drawLamp` here, where unlit lenses first appear.
 
 ## What to build
@@ -96,7 +98,8 @@ New tests, group "Panel".
 - Double-click resets; a typed "50" sets a percentage knob to half.
 - With nothing changing, twenty frames cause no paint call.
 - Setting one parameter from outside repaints only the knob bound to it.
-- The cost, software renderer at 175 %: one knob's repaint under 1 ms; the whole window made anew under 40 ms. Fail at half as much again; report the numbers.
+- The cost, software renderer at 175 %: one knob's repaint under 1 ms; a frame of the Play strip's kept still parts with one knob moving under 5 ms. Fail at half as much again; report the numbers.
+  - The whole window made anew is printed, not failed on: the architecture's budget for it is 150 ms, from what WP01 measured.
 - The window asked to be taller than the screen comes out no taller than the screen.
 
 By hand, in the app and in two hosts (Live and Reaper if they are installed; say which were used): the panel opens, a sound loads from the list, a macro knob is heard, the window resizes, undo works. Report what could not be tried.
