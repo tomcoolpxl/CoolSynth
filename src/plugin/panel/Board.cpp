@@ -170,6 +170,21 @@ namespace coolsynth::panel
         }
     }
 
+    bool Board::keepsKeys(const juce::Component* clicked)
+    {
+        // a knob takes the keys for its typed value, a text field for its text (its caret and so on are its children)
+        for (auto* at = clicked; at != nullptr; at = at->getParentComponent())
+            if (dynamic_cast<const coolsynth::controls::Knob*>(at) != nullptr || dynamic_cast<const juce::TextEditor*>(at) != nullptr)
+                return true;
+        return false;
+    }
+
+    void Board::mouseDown(const juce::MouseEvent& e)
+    {
+        if (! keepsKeys(e.eventComponent) && host.takeKeys)
+            host.takeKeys();
+    }
+
     void Board::mouseMove(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }
     void Board::mouseEnter(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }
     void Board::mouseDrag(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }

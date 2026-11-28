@@ -11,7 +11,9 @@ What was built beyond the wording below, and what the check changed.
 - The check found that the MCP could open Preferences and then reach nothing in it; the card's controls now have names while it shows (`prefs.close`, `prefs.theme.silver`, `prefs.valueMarks.off` and the like, `controller.close`), and `escape` closes a card.
 - The user's picks after the check (D377): Brightness and Space read "0 %" at their middle, everywhere; the buttons before and after the sound's name stay in the room, as built.
 - Tried in the running app through the MCP by the lead session: reading the screen, clicking rows and buttons, a knob set by value, pictures of the whole window and of named parts, notes played, a sound loaded and a value set from outside with the panel following.
-- Not tried: the mouse itself in the app's window (hovering, dragging, resizing) and any host. The user declined screen control for this check; `tools/uia-check.ps1` was not run.
+- Tried with the mouse in the app's window by the lead session, at 175 %: the hint line under the mouse, a drag (75 design pixels gave 42 %), the wheel, a typed value, Ctrl+Z, the learn menu, a row clicked, the window made larger (it keeps its shape and stays sharp), the keys folded, silver.
+  - Found there and fixed: a click on a row or on the panel's ground handed the computer's keys to the search field. The board now gives them to the editor unless the click is on a knob or in a text field.
+- Not tried: any host (WP05 tries four), a screen reader, and `tools/uia-check.ps1`.
 - Not moved, because what they tested is gone: the test of the Pitch and Mod strips, and the pictures of the old screen's sections.
 
 The measure for everything it draws is `docs/design/mockups/coolsynth-etched-window.html`, its state "Lid closed". The browser in that drawing comes in WP10.

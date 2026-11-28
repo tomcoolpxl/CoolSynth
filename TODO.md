@@ -278,9 +278,14 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       panel worked through the MCP in the running app (read, click, a knob by value, pictures, notes, a sound and
       a value set from outside). Found and fixed: the window's heights (614 closed, not 610: the first measure
       was taken on a scaled screen), a pointer to a list row that could outlive the row, and Preferences out of
-      the MCP's reach (its buttons have names now, `escape` closes a card). The user's picks: Brightness and
+      the MCP's reach (its buttons have names now, `escape` closes a card), and, with the mouse in the app's
+      window, a click on the list handing the computer's keys to the search field. The user's picks: Brightness and
       Space read "0 %" at the middle; the two buttons by the name stay in the room. The questions left are in
       `docs/design/INTERFACE_PLAN.md` under their packages. Next: WP05, the lid and the Matrix tab.
+    - Parked from the check: no test notices a knob that was never placed (the four small knobs without bounds
+      passed every test once; only the picture shows it), so a test that every name in the map lies inside its
+      section is owed; the MCP's `click` answers with the whole panel as text each time, some 1300 tokens, where
+      what changed would do; `PanelEditor::showOptions` has no caller left.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
