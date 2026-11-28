@@ -283,7 +283,10 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       Space read "0 %" at the middle; the two buttons by the name stay in the room. The questions left are in
       `docs/design/INTERFACE_PLAN.md` under their packages. WP05, the lid and the Matrix tab, is being built
       (`docs/design/interface-packages/WP05-lid-and-matrix.md`); the lead tries the hosts when it is.
-    - WP05 built by an agent (2026-11-28, commits 7d394d4 to 9fcdb8b), waiting for the lead's check and the hosts.
+    - WP05 built by an agent (2026-11-28, commits 7d394d4 to 9fcdb8b) and checked by the lead in the app (b226ab3:
+      a built-in connection to a slot that is Off is no longer listed, the app's window stays on screen when the
+      lid opens, the MCP's `click` answers without the list of names). The hosts are not tried: they load the
+      0.8.0 release from the system's VST3 folder, which takes an administrator; the user links it to the build.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale
         kept, lowered past the screen); the tabs, every one as tall as the layer tab last in view (D377); the other
         layer's box; the Matrix as a list (groups, rows, an amount dragged, typed, nudged or set to none, "scaled by"
@@ -294,8 +297,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         gaps marked "GAP (WP05 question)" in the code for the user (how more rows show, a stale row, a selected row,
         the menus' look, the hint line's words, the sources the drawing has no colour for).
     - Parked from the check: the test that every name in the map lies inside its section and has a size is now
-      in WP05's "Panel: the lid and the Matrix"; the MCP's `click` answers with the whole panel as text each time, some 1300 tokens, where
-      what changed would do; `PanelEditor::showOptions` has no caller left.
+      in WP05's "Panel: the lid and the Matrix"; `PanelEditor::showOptions` has no caller left; the app held 4.7 GB of
+      memory, steady, minutes after starting (2026-11-29, Debug build, Supersaw): not looked into, and not compared
+      with the 0.8.0 release.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against

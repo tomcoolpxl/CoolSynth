@@ -1,6 +1,10 @@
 # WP05: the lid and the Matrix tab
 
-Built by an agent (commits 7d394d4, 56171f8, ef8ed9e, 9fcdb8b), waiting for the lead's check and the hosts.
+Built by an agent (commits 7d394d4, 56171f8, ef8ed9e, 9fcdb8b) and checked by the lead session in the app (b226ab3); the hosts are not tried yet.
+- The check: the pictures laid beside the drawing (they match closely; the differences are the agent's list), the tests rerun, and the lid, the tabs and the Matrix tried through the MCP and with the mouse at 175 % (an amount dragged and undone, the list scrolled, the grid, the lid closed again).
+  - Found and fixed: a layer whose P1 is Off listed "Env 2 to Off · P1" as always made by the engine (`ModRoutings` no longer lists a built-in connection to a slot that is Off); the app's window grew under the taskbar when the lid opened (the app moves its window up); the MCP's `click` answered with every name, some 4000 tokens with the Matrix open (it answers with what the panel says, and `read_screen` marks a name whose part is not on the panel now).
+  - Seen and left for the user: the engine's own connections are six rows a layer, more than half of a list like Supersaw's, where the drawing shows two.
+- The hosts: they load CoolSynth from `C:\Program Files\Common Files\VST3`, where the 0.8.0 release sits, and that folder takes an administrator. The user's word: the unfinished build may stand there, nobody else gets it before a release. The link to the build is the user's one step.
 - The lid, the tabs (`src/plugin/panel/Editor.*`), the Matrix as a list and a grid (`src/plugin/panel/Matrix.*`), the names and the MCP, the tests ("Panel: the lid and the Matrix", "MCP server: the lid and the Matrix"), the pictures.
 - Beyond the wording: a section clear of the frame's round corners keeps its image without alpha (`KeptImages`), which halved a frame of the Matrix list (6.5 to 8.9 ms blended, 3.2 kept opaque).
 - Every place the drawing does not show is marked "GAP (WP05 question)" in the code.
