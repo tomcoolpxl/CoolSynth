@@ -4,6 +4,10 @@ The plan for the port (TODO J2), written on Windows for the Claude Code session 
 Start there by reading this file, `docs/research/macos.md` (the online research, with its sources), `GEMINI.md` and `TODO.md`.
 Where the research's plan and the user's choices below differ (the research assumed universal builds and macOS 12), the choices win.
 
+Postponed on 2026-11-28 (D376): the Mac waits until everything of the version in progress, the new interface, is finished.
+- A release before then is for Windows only.
+- What is left of the port stays as listed in `TODO.md` under J2.
+
 ## What is Windows-only today
 
 Found by searching the code for Windows names, headers and intrinsics on 2026-11-20.

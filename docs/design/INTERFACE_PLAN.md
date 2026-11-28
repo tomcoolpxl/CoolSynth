@@ -124,7 +124,8 @@ WP07: 8 shared macros. Any time after WP03; best before WP08.
 
 WP08: the live parts. After WP02 and WP06.
 - The panel reads the tap: dots on knobs, the source strip's scopes, the modulator row with the sequencer's steps, the meters, drawings that follow the sound.
-- First thing measured: a large repaint on the Mac, where dirty areas join into one rectangle.
+- First thing measured, on Windows: a large repaint with moving parts far apart.
+  - The same on the Mac, where dirty areas join into one rectangle, waits until the Mac comes back after this version (D376).
 - Judged by: the screen moves with the sound, the budget holds, the determinism tests pass.
 
 WP09: drag to modulate. After WP06.
@@ -157,7 +158,8 @@ WP13: the papers and the release.
 - The lid changes the plugin window's size; a host may refuse. WP05 tries the four hosts before more is built on it.
 - Replacing in one step leaves `main` without a releasable CoolSynth from WP04 to WP10; a fix for 0.8.0 in that time needs its own way out.
 - Refusing older saves ends every project and My Sound made so far; a sound worth keeping has to be rebuilt or put in a bank file before WP07.
-- On the Mac, scattered moving parts repaint everything between them. The design expects that to be cheap; WP08 measures it first.
+- On the Mac, scattered moving parts repaint everything between them. The design expects that to be cheap, but it is not measured until the Mac comes back after this version (D376).
+- The Mac is postponed until this version is finished (D376): no package builds or checks on it, so Mac faults gather unseen until then. The code stays portable.
 - Undo restores settings only: macro names and which sound a layer holds are not undone, and loading a sound clears the history.
 - Effect routes belong to a layer but reach the master effects, with only 8 per layer.
 - Three copies of the kit exist until the 303 and 808 are moved onto a shared one.

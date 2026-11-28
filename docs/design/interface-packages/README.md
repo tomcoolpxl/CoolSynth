@@ -34,8 +34,11 @@ Checks.
 - A picture the package asks for is written beside the test program; read it and compare it with the drawing before reporting.
 - A check that fails is reported with its output, never worked around.
 
+The Mac waits until this version is finished (D376).
+- No package builds or checks on the Mac. Keep the code portable all the same: nothing Windows-only without a plain path beside it.
+
 Git.
-- Commit on `main` and push after each checked chunk; no branches.
+- Commit on `main` and push after each checked chunk; no branches. The user wants regular commits: small checked chunks, not one at the end.
 - Other sessions work in this checkout: read each file's whole diff before staging, and stage only your own lines.
 - An engine change is committed and pushed in the submodule first, then the pointer here.
 - No heredocs: write commit messages to a file and pass it with `-F`.
