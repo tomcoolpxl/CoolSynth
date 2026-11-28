@@ -149,7 +149,8 @@ Phase 10: the papers.
 Phase 11: the look.
 - Inside the skin layer only.
 - The look is picked (`docs/research/interface-styles.md`, "The user's picks"): our own etched panel exactly as look 5 of `docs/design/mockups/coolsynth-styles.html` draws it, with colour only in the tags, the little screens and the rings, and a silver light theme; `docs/design/mockups/coolsynth-etched-colour.html` shows it.
-- The knobs are plain, with tick marks and a pointer and no value arc, so a setting's value is read from the pointer and the number.
+- The knobs are the plain ones of that drawing, with tick marks and a pointer. A setting's value shows as a hairline along the tips of the tick marks, brighter up to the pointer, in the lettering's colour; a macro's own knob has it in the macro's colour (`docs/design/mockups/coolsynth-etched-arcs.html`).
+- Prefs gets a switch to turn the value marks off.
 
 ## To ask the user, by the phase it blocks
 

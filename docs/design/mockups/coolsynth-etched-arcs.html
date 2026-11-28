@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoolSynth etched panel, value arcs</title>
+<!-- Ways to show a knob's value on the etched panel the user approved (look 5 of coolsynth-styles.html), which has
+     plain knobs with tick marks. As on coolsynth-etched-colour.html, every panel is that page itself shown through a
+     window, in the colours the user picked (dark, and the silver light theme); the knobs are not redrawn. Each
+     option only adds its mark to the original knobs, reading each knob's value from its own pointer. The first
+     row adds nothing. The buttons choose the mark's colour. Nothing here is chosen yet. -->
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe UI', sans-serif; color: #cfd3da; }
+#chrome { position: sticky; top: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 16px; background: #050505; border-bottom: 1px solid #222; font: 500 12px/1.3 system-ui; color: #999; z-index: 5; flex-wrap: wrap; }
+#chrome b { color: #ddd; font-weight: 600; margin-right: 6px; }
+#chrome .tab { background: #1a1a1a; border: 1px solid #333; border-radius: 4px; padding: 6px 9px; cursor: pointer; color: #bbb; }
+#chrome .tab.is { background: #e8742a; border-color: #e8742a; color: #111; }
+#why { flex-basis: 100%; color: #aaa; }
+main { width: 1180px; margin: 0 auto; padding: 18px 0 60px; }
+.look { margin-bottom: 26px; }
+.look h2 { margin: 0 0 4px; font: 600 16px/1.2 system-ui; color: #f0f2f5; }
+.look p { margin: 0 0 10px; font: 400 13px/1.45 system-ui; color: #9aa0ab; }
+.box { height: 150px; overflow: hidden; border-radius: 10px; margin-bottom: 8px; }
+.box iframe { display: block; width: 1180px; height: 2600px; border: 0; }
+</style>
+</head>
+<body>
+<div id="chrome"><b>CoolSynth · value arcs on the etched panel</b><span>The mark's colour:</span>
+  <span class="tab is" data-c="print">Printed, in the lettering's colour</span><span class="tab" data-c="mix">Printed, but a macro in its own colour</span><span class="tab" data-c="card">Its card's or macro's colour</span><span class="tab" data-c="amber">Amber, as the numbers</span>
+  <span id="why"></span></div>
+<main id="main"></main>
+<script>
+const NS = 'http://www.w3.org/2000/svg', clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ang = n => (-135 + 270 * n) * Math.PI / 180, pt = (c, r, n) => [c + r * Math.sin(ang(n)), c - r * Math.cos(ang(n))];
+function arc(c, r, a, b) { const [x0, y0] = pt(c, r, a), [x1, y1] = pt(c, r, b); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; }
+function wedge(c, r, b) { let d = ''; const steps = Math.max(2, Math.round(b * 40)); for (let i = 0; i <= steps; i++) { const a = b * i / steps, [x, y] = pt(c, r + 3.1 + 3.4 * a, a); d += (i ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2); } for (let i = steps; i >= 0; i--) { const [x, y] = pt(c, r + 2.5, b * i / steps); d += 'L' + x.toFixed(2) + ' ' + y.toFixed(2); } return d + 'Z'; }
+
+// The look as picked: colour in tags, screens and rings; warm panel, cool movement; silver as the light theme.
+const DARK = `.sk-etched{--shp:#e3b341;--m1:#6db7ff;--m2:#9fd06a;--m3:#7fd3e8;--env:#b3a1f2;--lfo:#5cc4b8;--gen-a:var(--gen);--shp-a:var(--shp);--print:#e9e4d8;--printdim:#b9ad94;--amber:#e8a15c}`;
+const SILVER = `.sk-etched{--bg:#c3c6c9;--edge:#7c8187;--panel:#d5d8db;--card:#e2e4e6;--line:#8a8f95;--text:#16181b;--dim:#41464d;--track:#8a8f95;--barfill:#bcc0c5;--shp:#e3b341;--m1:#1f63c4;--m2:#3f7410;--m3:#0b6f8f;--env:#6548c8;--lfo:#0a756d;--gen-a:#b5500a;--shp-a:#8a6a00;--print:#16181b;--printdim:#5d6268;--amber:#9a4a06}
+  .sk-etched .frame{background:repeating-linear-gradient(90deg,rgba(255,255,255,.09) 0 1px,transparent 1px 3px),#c3c6c9;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+  .sk-etched .ktick{stroke:#5d6268} .sk-etched .traces path,.sk-etched .traces circle{stroke:#8f949a} .sk-etched .kv,.sk-etched .bar em{color:#9a4a06}
+  .sk-etched .bar{background:#f1f2f3} .sk-etched .klive{fill:#16181b} .sk-etched .card,.sk-etched .chip,.sk-etched .strip{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.3)}`;
+const OPTS = [
+  ['off', 'Off: the original', 'No mark at all: a setting is read from the pointer and the number. This is what you get when value arcs are switched off in Prefs.'],
+  ['ticks', '1. Lit tick marks', 'No new shape: the tick marks up to the pointer light up, like the ring of lamps around a knob on hardware. Eleven marks, so it says roughly where a setting is; the pointer says it exactly.'],
+  ['inner', '2. A printed line inside the tick marks', 'A hairline between the knob and its tick marks, as if printed on the board, brighter up to the pointer. Your idea of a lightly printed inner ring: much thinner and paler than the ring you disliked.'],
+  ['outer', '3. A printed line along the tick tips', 'The same hairline along the tips of the tick marks, which turns them into a printed scale. A modulation ring sits just outside it (see Cutoff).'],
+  ['wedge', '4. A printed wedge', 'A wedge that grows from thin to thick behind the tick marks, as printed around an old volume control, filled up to the pointer.'],
+  ['band', '5. A soft band of light', 'No line: a wide see-through band over the tick marks, up to the pointer, as if the board were lit from under the knob.'],
+];
+const WHY = { print: 'The mark in the lettering\'s own colour, as if printed: cream on the dark panel, near-black on silver. The quietest; colour stays reserved for the tags and the rings.',
+  mix: 'Printed on every card, as the first button; only a macro\'s own knob wears that macro\'s colour. That knob is then the one place that says "Warmth is blue", so the blue ring on Cutoff can be traced back to it. Tail\'s sky blue is a stand-in.',
+  card: 'The mark in its card\'s colour (orange on a source, ochre on a filter), and on a macro\'s knob in that macro\'s colour, the one its rings have everywhere else, so a macro and its rings belong together. Tail\'s sky blue is a stand-in: that macro has no colour yet.',
+  amber: 'The mark in the amber of the numbers, the 808\'s and 303\'s own accent, the same on every knob.' };
+let mode = 'print';
+function apply(fr, opt, theme) {
+  const d = fr.contentDocument, f = d && d.querySelector('.sk-etched .frame'); if (!f) return;
+  let st = d.getElementById('swap'); if (!st) { st = d.createElement('style'); st.id = 'swap'; d.head.appendChild(st); }
+  st.textContent = theme === 'silver' ? SILVER : DARK;
+  d.querySelectorAll('.inj').forEach(e => e.remove()); d.querySelectorAll('.sk-etched .ktick').forEach(t => t.removeAttribute('style'));
+  const add = (svg, before, d0, style, fill) => { const p = d.createElementNS(NS, 'path'); p.setAttribute('d', d0); p.setAttribute('class', 'inj'); p.setAttribute('fill', fill || 'none'); p.setAttribute('style', style); svg.insertBefore(p, before); };
+  f.querySelectorAll('.kb svg').forEach(svg => {
+    const s = +svg.getAttribute('width'), c = s / 2, r = c - 11, p = svg.querySelector('.kptr'), n = clamp((Math.atan2(+p.getAttribute('x2') - c, -(+p.getAttribute('y2') - c)) * 180 / Math.PI + 135) / 270);
+    const card = svg.closest('.card'), strip = svg.closest('.strip');
+    const col = mode === 'print' || (mode === 'mix' && card) ? 'var(--print)' : mode === 'amber' ? 'var(--amber)' : card ? (card.querySelector('.tag').getAttribute('style').includes('--gen') ? 'var(--gen-a)' : 'var(--shp-a)') : `var(--m${[...strip.querySelectorAll('svg')].indexOf(svg) + 1})`;
+    const top = svg.querySelector('.kptr'), first = svg.querySelector('.ktick'), dim = 'stroke:var(--printdim);stroke-width:1;opacity:.55';
+    if (opt === 'ticks') svg.querySelectorAll('.ktick').forEach((t, i) => { if (i / 10 <= n + .001) t.setAttribute('style', `stroke:${col};stroke-width:1.9`); });
+    if (opt === 'inner') { add(svg, top, arc(c, r + 1.3, 0, 1), dim); if (n > .01) add(svg, top, arc(c, r + 1.3, 0, n), `stroke:${col};stroke-width:1.5;stroke-linecap:round`); }
+    if (opt === 'outer') { add(svg, top, arc(c, r + 5.5, 0, 1), dim); if (n > .01) add(svg, top, arc(c, r + 5.5, 0, n), `stroke:${col};stroke-width:1.6;stroke-linecap:round`); }
+    if (opt === 'wedge') { add(svg, first, wedge(c, r, 1), 'opacity:.3', 'var(--printdim)'); if (n > .01) add(svg, first, wedge(c, r, n), 'opacity:.95', col); }
+    if (opt === 'band' && n > .01) add(svg, first, arc(c, r + 4, 0, n), `stroke:${col};stroke-width:6.5;opacity:.3`);
+  });
+  const r = f.getBoundingClientRect(), bottoms = [...f.querySelectorAll(':scope > .col')].map(cl => (cl.querySelector('.card, .strip')).getBoundingClientRect().bottom);
+  fr.style.marginTop = -(r.top + fr.contentWindow.scrollY) + 'px'; fr.parentElement.style.height = Math.max(...bottoms) - r.top + 12 + 'px';
+}
+function refresh() {
+  document.getElementById('why').textContent = WHY[mode];
+  document.querySelectorAll('#chrome .tab').forEach(t => t.classList.toggle('is', t.dataset.c === mode));
+  document.querySelectorAll('.box iframe').forEach(fr => apply(fr, fr.dataset.opt, fr.dataset.theme));
+}
+document.getElementById('main').innerHTML = OPTS.map(([k, name, text]) => `<section class="look"><h2>${name}</h2><p>${text}</p>${['dark', 'silver'].map(t => `<div class="box"><iframe src="coolsynth-styles.html" scrolling="no" data-opt="${k}" data-theme="${t}" title="${name}, ${t}"></iframe></div>`).join('')}</section>`).join('');
+document.querySelectorAll('.box iframe').forEach(fr => fr.addEventListener('load', () => apply(fr, fr.dataset.opt, fr.dataset.theme)));
+document.getElementById('chrome').addEventListener('click', e => { if (e.target.dataset.c) { mode = e.target.dataset.c; refresh(); } });
+refresh();
+</script>
+</body>
+</html>
