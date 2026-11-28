@@ -154,19 +154,26 @@ From three pick lists; to be judged on the mock-up before any becomes a logged d
 - Two layers in the editor: tabs A | B, the other layer as a thin strip to click.
 - Modulation: drag onto a knob, plus a matrix page; the page is a list with a grid toggle that shows only the sources and targets in use.
 - Controllers: mouse first, no controller drawn, any eight knobs follow the open block; the MiniLab's own screen stays as an extra.
-- Next step: one clickable mock-up.
+- The arp: one Arp and Chord box on the Play face sets both layers; a layer whose "own arp" switch is on keeps its own.
+  - Passed over: the Play face showing the selected layer's arp; the arp only under the lid.
+- The sound browser: it opens over the whole window from the sound's name, and picking a sound closes it.
+  - Passed over: a sidebar that slides out; only the Play face's list, grown.
+- A modulator's own settings: a row under the strip that is always there. This was not the recommended option.
+  - It adds about 110 of height: the open mock-up is 1280 by 956.
+  - Passed over: the effects row swapping to the editor; a pop-up; a Motion tab.
+- Next step: one clickable mock-up, then the implementation plan (`docs/design/INTERFACE_PLAN.md`).
+- Styling comes last; the looks on offer are in `docs/research/interface-styles.md`.
 
 The mock-up: `docs/design/mockups/coolsynth-two-faces.html`.
 - Supersaw from Main Stage with its real settings, macros, routings and master effects. No sound.
 - It works: knobs turn, the lid opens, cards unfold, a source dragged onto a knob adds a ring and a row, the matrix shows as list or grid.
-- Its own proposals, not picked by anyone yet: which 4 knobs are a card's main ones, the list and arp folding to one line while the lid is open, the colours per source.
+- Its own proposals, not picked by anyone yet: which 4 knobs are a card's main ones, an Arp button in the top bar, the colours per source.
 
 Still open.
-- The 4 main knobs for each of about 24 slot types.
-- Where the sound list and the arp go while the lid is open.
-- The smallest screen it must fit: open, the mock-up is 1280 by 870.
-- How 8 macros reach two layers, and the migration of saved projects.
-- The sound browser of TODO 24, and who the interface is for first.
+- The 4 main knobs for each slot type; the proposal is the first page each type has today.
+- The smallest screen it must fit: open, the mock-up is 1280 by 956, so the window has to scale down.
+- The migration of saved projects to 8 shared macros; the user is asked before the format changes.
+- The look.
 
 ## Not verified
 

@@ -123,7 +123,31 @@ body.assigning .knob.cannot { opacity: .3; }
 .chip canvas { position: absolute; inset: 0 0 18px 0; width: 100%; height: 40px; }
 .chip span { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 600 10px/1 system-ui; color: #cfd3da; }
 .chip.off span { color: #5d636e; }
-.modpanel { position: absolute; z-index: 30; display: flex; gap: 4px; padding: 10px; background: #1a1d22; border: 1px solid #8b919c; border-radius: 6px; }
+.chip.sel { outline: 2px solid #e9ecf1; outline-offset: 1px; }
+.modrow { display: flex; align-items: center; gap: 14px; height: 112px; margin-top: 8px; padding: 8px 12px; border: 1px solid #2f333a; border-radius: 6px; background: #1a1d22; }
+.modrow h5 { margin: 0; width: 110px; font: 600 13px/1.2 system-ui; }
+.modrow h5 small { display: block; margin-top: 4px; font: 500 10.5px/1.3 system-ui; color: #8b919c; }
+.modrow canvas { width: 360px; height: 92px; background: #101216; border-radius: 4px; flex: none; }
+.modrow .kr { display: flex; gap: 6px; }
+.modrow p { margin: 0; font: 500 12px/1.4 system-ui; color: #8b919c; max-width: 420px; }
+.steps { display: flex; align-items: flex-end; gap: 4px; width: 480px; height: 92px; padding: 4px; background: #101216; border-radius: 4px; flex: none; }
+.steps div { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: ns-resize; }
+.steps i { display: block; width: 100%; border-radius: 2px; pointer-events: none; }
+.browser { position: absolute; inset: 0; z-index: 45; background: #14161a; display: flex; flex-direction: column; }
+.bhead { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-bottom: 1px solid #23262b; }
+.bhead input { flex: 1; max-width: 420px; height: 30px; background: #0c0d10; border: 1px solid #343840; border-radius: 4px; color: #ddd; padding: 0 10px; font: 500 13px system-ui; }
+.bbody { flex: 1; display: flex; min-height: 0; }
+.bcol { width: 170px; padding: 10px 8px; border-right: 1px solid #23262b; overflow: hidden; }
+.bcol h6 { margin: 0 0 6px 8px; font: 600 10px/1 system-ui; letter-spacing: .1em; text-transform: uppercase; color: #6f7682; }
+.bcol div { padding: 4px 8px; border-radius: 4px; font: 500 12px/1.2 system-ui; color: #b9bec7; cursor: pointer; }
+.bcol div:hover { background: #1b1e23; } .bcol div.is { background: #1f3a37; color: #fff; }
+.blist { flex: 1; padding: 6px 0; overflow: hidden; }
+.brow { display: grid; grid-template-columns: 30px 1fr 130px 130px 110px 80px; align-items: center; gap: 8px; height: 30px; padding: 0 16px; font: 500 13px/1 system-ui; color: #b9bec7; cursor: pointer; }
+.brow:hover { background: #1b1e23; } .brow.is { background: #1f3a37; color: #fff; }
+.brow.head { color: #6f7682; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; cursor: default; background: none; }
+.brow em { font-style: normal; color: #8b919c; font-size: 12px; } .brow .st { color: #e6d14a; letter-spacing: 1px; }
+.bfoot { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-top: 1px solid #23262b; font: 500 12px/1 system-ui; color: #9aa0ab; }
+.nav b { cursor: pointer; } .nav b:hover { border-color: #aab; }
 
 .matrix { min-height: 330px; }
 .mtools { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font: 500 12px/1 system-ui; color: #9aa0ab; }
@@ -167,19 +191,21 @@ body.assigning .knob.cannot { opacity: .3; }
   <span class="tab" data-jump="B">Layer B</span>
   <span class="tab" data-jump="list">Matrix as a list</span>
   <span class="tab" data-jump="grid">Matrix as a grid</span>
+  <span class="tab" data-jump="browser">Sound browser</span>
   <span class="sp"></span>
   <span>Try: turn Warmth · drag "LFO 1" onto a knob · click a knob's name · hold a key</span>
 </div>
 <div id="viewport"><div id="stage"><div id="plug"></div></div></div>
 <div id="ghost"></div>
-<div id="about"><b>Mock-up, no sound.</b> Supersaw from Main Stage as the bank has it: two layers, its four macros, its routings and its master effects are real. Proposals to judge: the 4 main knobs on each card, macros 5 to 8 empty on today's sounds, the list and arp folding to one line while the lid is open, and the colours.</div>
+<div id="about"><b>Mock-up, no sound.</b> Supersaw from Main Stage as the bank has it: two layers, its four macros, its routings and its master effects are real. Proposals to judge: the 4 main knobs on each card, macros 5 to 8 empty on today's sounds, the Arp button in the top bar, and the colours. Click the sound's name for the browser; click a source in the strip for its row.</div>
 
 <script>
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const plug = $('#plug'), stage = $('#stage'), ghost = $('#ghost');
 let scale = 1, held = false, latch = false, gate = 0, T = 0;
-const state = { lid: false, tab: 'A', mview: 'list', unfold: null, pop: null, menu: null, modpanel: null, hot: null };
+const state = { lid: false, tab: 'A', mview: 'list', unfold: null, pop: null, menu: null, hot: null, sel: 'env1', browser: false, arpOn: false, own: { A: false, B: false } };
+const ARP = ['arp.rate', 'arp.pat', 'arp.oct', 'arp.gate', 'arp.swing', 'chord.type', 'chord.strum'];
 
 /* ---------- settings ---------- */
 const P = {};
@@ -272,11 +298,13 @@ function layer(L, o) {
     par(`${L}.${f}.shape`, 'Shape', 0, 4, 0, 'ch', { ch: ['Sine', 'Triangle', 'Saw', 'Square', 'S&H'], w, mod: false }); par(`${L}.${f}.rate`, 'Rate', .05, 20, 5, 'hz', { log: true, w });
     par(`${L}.${f}.delay`, 'Delay', 0, 2000, 0, 'ms', { w, mod: false }); par(`${L}.${f}.fade`, 'Fade In', 0, 2000, 0, 'ms', { w, mod: false });
   }
+  for (const q of ARP) { const g = P[q]; g.w = 'Arp and chord, both layers'; par(`${L}.${q}`, g.name, g.min, g.max, toV(g, g.n), g.unit, { ch: g.ch, mod: false, w: `${L} · own arp and chord` }); }
   const w = `${L} · Amp`;
   return { gen: o.gen, shp: o.shp,
     amp: { id: L + '.amp', slot: 'AMP', sec: 'amp', type: 'Amp · Env 1', draw: 'env', arg: L + '.env1', more: [],
       main: [par(L + '.amp.level', 'Level', 0, 1, o.level, '%', { w }), par(L + '.amp.pan', 'Pan', -1, 1, 0, '', { w }), par(L + '.pitch', 'Pitch', -12, 12, 0, 'st', { w }), par(L + '.amp.vel', 'Velocity', 0, 1, o.vel, '%', { w, mod: false })] },
-    play: { id: L + '.play', slot: 'PLAY', sec: 'perf', type: 'Voices', draw: 'voices', more: [],
+    play: { id: L + '.play', slot: 'NOTES', sec: 'perf', type: 'Voices, arp, chord', draw: 'voices', own: L,
+      get more() { return ARP.map(q => (state.own[L] ? L + '.' : '') + q); },
       main: [par(L + '.play.mode', 'Mode', 0, 4, o.mode, 'ch', { ch: ['Poly', 'Mono', 'Legato', 'Unison', 'Kit'], w: `${L} · Play`, mod: false }), par(L + '.play.voices', 'Voices', 1, 16, 8, 'int', { w: `${L} · Play`, mod: false }),
         par(L + '.play.glide', 'Glide', 0, 500, o.glide, 'ms', { w: `${L} · Play`, mod: false }), par(L + '.play.bend', 'Bend', 0, 24, 2, 'int', { w: `${L} · Play`, mod: false })] },
     ins: [1, 2, 3, 4, 5, 6].map(i => empty(L, 'i' + i, 'fx')) };
@@ -409,7 +437,7 @@ const ADD = { gen: 'Add a source', shp: 'Add a filter or shaper', fx: '+' };
 function cardHTML(c) {
   if (!c.type) return `<div class="card empty" data-types="${c.sec}"><span class="tag ${c.sec}">${c.slot}</span><span>${c.sec === 'fx' ? '+' : '+ ' + ADD[c.sec]}</span></div>`;
   const un = state.unfold === c.id;
-  return `<div class="card ${un ? 'unf' : ''}" data-card="${c.id}"><div class="ch"><span class="tag ${c.sec}">${c.slot}</span><b class="ty" ${TYPES[c.sec] ? `data-types="${c.sec}"` : ''}>${c.type}${TYPES[c.sec] ? ' ▾' : ''}</b><span class="sp"></span>${c.more.length ? `<span class="morebtn" data-unfold="${c.id}">${un ? 'Less ▴' : c.more.length + ' more ▾'}</span>` : ''}</div>
+  return `<div class="card ${un ? 'unf' : ''}" data-card="${c.id}"><div class="ch"><span class="tag ${c.sec}">${c.slot}</span><b class="ty" ${TYPES[c.sec] ? `data-types="${c.sec}"` : ''}>${c.type}${TYPES[c.sec] ? ' ▾' : ''}</b><span class="sp"></span>${c.own ? `<span class="morebtn" data-own="${c.own}" style="${state.own[c.own] ? 'color:#a4d23f' : ''}">Own arp: ${state.own[c.own] ? 'on' : 'off'}</span>` : ''}${c.more.length ? `<span class="morebtn" data-unfold="${c.id}">${un ? 'Less ▴' : c.more.length + ' more ▾'}</span>` : ''}</div>
     <div class="cb"><canvas data-draw="${c.draw}" data-arg="${c.arg || c.id}" data-col="${COL[c.sec]}"></canvas><div class="kr">${c.main.map(p => knobHTML(p, 'md')).join('')}</div></div>
     ${un ? `<div class="cm">${c.more.map(p => knobHTML(p, 'md')).join('')}</div>` : ''}</div>`;
 }
@@ -417,7 +445,33 @@ const blk = (label, draw, arg, col, tab, card) => `<div class="blk" data-open="$
 const usedSrc = (id, L) => R.some(r => (r.src === id || r.via === id) && (layerOf(r.dst) === L || (L === 'A' && layerOf(r.dst) === 'M')));
 function chipHTML(id, L) {
   const s = S[id], on = usedSrc(id, L), draw = !on ? 'off' : s.k === 'env' ? 'env' : s.k === 'lfo' ? 'lfo' : s.k === 'seq' ? 'seq' : s.k === 'chaos' ? 'chaos' : 'note';
-  return `<div class="chip ${on ? '' : 'off'}" data-src="${id}" data-chip="${id}" style="${on ? `border-color:${s.c}` : ''}"><canvas data-draw="${draw}" data-arg="${s.k === 'env' && id !== 'genv' ? L + '.' + id : id}" data-col="${s.c}"></canvas><span>${s.n}</span></div>`;
+  return `<div class="chip ${on ? '' : 'off'} ${state.sel === id ? 'sel' : ''}" data-src="${id}" data-chip="${id}" style="${on ? `border-color:${s.c}` : ''}"><canvas data-draw="${draw}" data-arg="${s.k === 'env' && id !== 'genv' ? L + '.' + id : id}" data-col="${s.c}"></canvas><span>${s.n}</span></div>`;
+}
+const ABOUT = { glfo1: 'One wave for all the layer\'s notes; it can lock to the song. Its settings are not in this mock-up.', glfo2: 'One wave for all the layer\'s notes; it can lock to the song. Its settings are not in this mock-up.',
+  genv: 'One envelope for the whole layer, opened by a phrase\'s first key. Its settings are not in this mock-up.', chaos: 'A slow random drift. Its settings are not in this mock-up.',
+  vel: 'How hard the key was hit. Nothing to set.', key: 'Where on the keyboard the note is. Nothing to set.', press: 'Pressure on a key that is down. Nothing to set.', rand: 'A new random value for every note. Nothing to set.', wheel: 'The mod wheel. Nothing to set.' };
+function modRowHTML(L) {
+  const id = state.sel, s = S[id], k = `${L}.${id}`, n = R.filter(r => (r.src === id || r.via === id) && (layerOf(r.dst) === L || (L === 'A' && layerOf(r.dst) === 'M'))).length;
+  const kn = qs => `<div class="kr">${qs.map(q => knobHTML(`${k}.${q}`, 'md')).join('')}</div>`, cv = (d, a) => `<canvas data-draw="${d}" data-arg="${a}" data-col="${s.c}"></canvas>`;
+  let body;
+  if (['env1', 'env2', 'env3'].includes(id)) body = cv('env', k) + kn(['attack', 'decay', 'sustain', 'release', 'time']) + `<p>One per note.${id === 'env1' ? ' Env 1 always shapes the loudness.' : ''}</p>`;
+  else if (id === 'lfo1' || id === 'lfo2') body = cv('lfo', id) + kn(['shape', 'rate', 'delay', 'fade']) + `<p>One per note.</p>`;
+  else if (id === 'seq') body = `<div class="steps">${SEQ.map((v, i) => `<div data-step="${i}"><i style="height:${Math.round(v * 100)}%;background:${s.c}"></i></div>`).join('')}</div><p>16 steps in time with the tempo. Drag a step up or down.</p>`;
+  else body = cv(s.k === 'lfo' ? 'lfo' : s.k === 'chaos' ? 'chaos' : s.k === 'note' ? 'note' : 'off', id) + `<p>${ABOUT[id]}</p>`;
+  return `<div class="modrow"><h5 style="color:${s.c}">${s.n}<small>${n ? `moves ${n} setting${n > 1 ? 's' : ''} of layer ${L}` : 'not used yet: drag it onto a knob'}</small></h5>${body}</div>`;
+}
+function browserHTML() {
+  const rooms = ['All rooms', 'Workshop', 'Bedroom', 'Arcade', 'Outrun', 'Observatory', 'Greenhouse', 'Basement', 'Studio 1982', 'Main Stage', 'Engine Room', 'Clock Tower', 'Conservatory', 'Museum', 'Night Bus'];
+  const kinds = ['All kinds', 'Bass', 'Lead', 'Pad', 'Keys', 'Pluck & Bell', 'Strings', 'Brass & Winds', 'Drums & Hits', 'Arp & Sequence', 'Texture & FX'];
+  const made = ['Anything', 'VA', 'Sample', 'FM', 'Wavetable', 'Grain', 'Physical', 'Chip', 'Drums'];
+  const rows = [['Reese', 'Main Stage', 'Bass', 'VA', 4], ['Supersaw', 'Main Stage', 'Lead', 'VA', 5], ['Riser', 'Main Stage', 'Texture & FX', 'VA', 3], ['Pluck Drop', 'Main Stage', 'Pluck & Bell', 'VA', 0],
+    ['Basic Saw', 'Workshop', '', 'VA', 0], ['Basic Pulse', 'Workshop', '', 'VA', 0], ['Basic Sine', 'Workshop', '', 'VA', 0], ['Basic Arp', 'Workshop', '', 'VA', 0], ['Basic Noise', 'Workshop', '', 'Noise', 0], ['Basic FM', 'Workshop', '', 'FM', 0], ['Basic Wavetable', 'Workshop', '', 'WT', 0]];
+  const col = (h, xs, on) => `<div class="bcol"><h6>${h}</h6>${xs.map(x => `<div class="${x === on ? 'is' : ''}">${x}</div>`).join('')}</div>`;
+  return `<div class="browser"><div class="bhead"><span class="btn on">Sounds</span><span class="btn">My sounds</span><span class="btn">Samples</span><input placeholder="Search by name" readonly><span style="flex:1"></span><span class="btn" data-bclose>Close</span></div>
+    <div class="bbody">${col('Room', rooms, 'All rooms')}${col('Kind', kinds, 'All kinds')}${col('Made with', made, 'Anything')}
+      <div class="blist"><div class="brow head"><span></span><span>Name</span><span>Room</span><span>Kind</span><span>Rating</span><span>Made with</span></div>
+      ${rows.map(([n, r, k, m, st]) => `<div class="brow ${n === 'Supersaw' ? 'is' : ''}" data-bpick="${n}"><span>▶</span><span>${n}</span><em>${r}</em><em>${k}</em><span class="st">${'★'.repeat(st)}<em>${'☆'.repeat(5 - st)}</em></span><span class="pill" style="justify-self:start">${m}</span></div>`).join('')}</div></div>
+    <div class="bfoot"><span>11 of 138 sounds shown in this mock-up</span><span style="flex:1"></span><span>Load into</span><span class="btn on">The whole sound</span><span class="btn">Layer A</span><span class="btn">Layer B</span></div></div>`;
 }
 function matrixHTML() {
   const L = ['A', 'B', 'M'], cnt = x => R.filter(r => layerOf(r.dst) === x && !r.fixed).length, name = r => `${P[r.dst].w} · ${P[r.dst].name}`;
@@ -439,7 +493,7 @@ function editorHTML() {
   const mods = `<div class="mods"><span class="mcap">Drag onto a knob</span>${STRIP.map(id => chipHTML(id, L)).join('')}</div>`;
   if (state.tab === 'M') return `<div class="editor">${tabs}<div class="matrix">${matrixHTML()}</div></div>`;
   return `<div class="editor">${tabs}<div class="rack">${l.gen.map(cardHTML).join('')}${cardHTML(l.amp)}${l.shp.map(cardHTML).join('')}${cardHTML(l.play)}</div>
-    <div class="fxrow"><span class="fxcap">Layer ${L} effects</span>${l.ins.map(cardHTML).join('')}<span class="fxcap" style="margin-left:10px">Master effects</span>${MASTER.map(cardHTML).join('')}</div>${mods}</div>`;
+    <div class="fxrow"><span class="fxcap">Layer ${L} effects</span>${l.ins.map(cardHTML).join('')}<span class="fxcap" style="margin-left:10px">Master effects</span>${MASTER.map(cardHTML).join('')}</div>${mods}${modRowHTML(L)}</div>`;
 }
 function keysHTML() {
   let h = ''; for (let i = 0; i < 35; i++) h += `<div class="w" data-key="${i}"></div>`;
@@ -449,8 +503,8 @@ function keysHTML() {
 function render() {
   const A = 'var(--la)', B = 'var(--lb)';
   plug.innerHTML = `
-  <div class="top"><span class="brand">Cool<i>Synth</i></span><span class="nav"><span>‹</span><b>Supersaw</b><span>›</span></span><span class="pill">Main Stage</span><span class="pill">Lead</span><span class="pill">2 layers</span>
-    <span class="sp"></span><span class="pill">120 BPM</span><span class="pill">CPU 7%</span><span class="btn">Prefs</span></div>
+  <div class="top"><span class="brand">Cool<i>Synth</i></span><span class="nav"><span>‹</span><b data-browser>Supersaw ▾</b><span>›</span></span><span class="pill">Main Stage</span><span class="pill">Lead</span><span class="pill">2 layers</span>
+    <span class="sp"></span><span class="btn ${state.arpOn ? 'on' : ''}" data-arp>Arp ${state.arpOn ? 'on' : 'off'}</span><span class="pill">120 BPM</span><span class="pill">CPU 7%</span><span class="btn">Prefs</span></div>
   <div class="pic"><div class="lay">
       <div class="lrow"><span class="ltag" style="background:${A}">A</span>${blk('VA · 7 saws', 'wave', 'A.g1', COL.gen, 'A', 'A.g1')}<span class="arr">▸</span>${blk('SVF · high-pass', 'filt', 'A.p1', COL.shp, 'A', 'A.p1')}<span class="arr">▸</span>${blk('Ladder', 'filt', 'A.p2', COL.shp, 'A', 'A.p2')}<span class="arr">▸</span>${blk('Amp', 'env', 'A.env1', COL.amp, 'A', '')}</div>
       <div class="lrow"><span class="ltag" style="background:${B}">B</span>${blk('VA · sine sub', 'wave', 'B.g1', COL.gen, 'B', 'B.g1')}<span class="arr">▸</span>${blk('Amp', 'env', 'B.env1', COL.amp, 'B', '')}<span style="flex:2.2"></span></div>
@@ -458,10 +512,10 @@ function render() {
   <div class="knobs"><span class="kcap">Macros</span><div class="kgroup">${[1, 2, 3, 4, 5, 6, 7, 8].map(k => knobHTML('m' + k, 'lg')).join('')}</div><span class="sep"></span>
     <span class="kcap">Always</span><div class="kgroup">${['glide', 'bright', 'space', 'vol'].map(k => knobHTML(k, 'sm')).join('')}</div>
     <span class="lidbtn" data-lid>${state.lid ? 'Close the lid ▴' : 'Open the lid ▾'}</span></div>
-  ${state.lid ? editorHTML() + `<div class="slim"><span><b>Sounds</b> ▸ Main Stage · Supersaw</span><span><b>Arp</b> off</span><span><b>Chord</b> off</span><span style="margin-left:auto">Close the lid for the list and the arp</span></div>` : `
+  ${state.lid ? editorHTML() : `
   <div class="body"><div class="list"><div class="lhead"><input placeholder="Search every sound" readonly><span class="btn on">By room</span><span class="btn">By kind</span></div>
       ${[['‹ Rooms', ''], ['Reese', 'Bass'], ['Supersaw', 'Lead'], ['Riser', 'Texture & FX'], ['Pluck Drop', 'Pluck & Bell']].map(([n, k]) => `<div class="row ${n === 'Supersaw' ? 'is' : ''}" data-sound="${n}">${n}<span class="sp"></span><em>${k}</em>${k ? '<span class="pill">VA</span>' : ''}</div>`).join('')}</div>
-    <div class="perform"><div class="box"><h4>Arp <span class="btn">Off</span><span class="btn">Latch</span></h4><div class="kr">${['arp.rate', 'arp.pat', 'arp.oct', 'arp.gate', 'arp.swing'].map(k => knobHTML(k, 'sm')).join('')}</div></div>
+    <div class="perform"><div class="box"><h4>Arp <span class="btn ${state.arpOn ? 'on' : ''}" data-arp>${state.arpOn ? 'On' : 'Off'}</span><span class="btn">Latch</span><span style="margin-left:auto;color:#8b919c;text-transform:none;letter-spacing:0;font-weight:500">sets both layers</span></h4><div class="kr">${['arp.rate', 'arp.pat', 'arp.oct', 'arp.gate', 'arp.swing'].map(k => knobHTML(k, 'sm')).join('')}</div></div>
       <div class="box" style="flex:.6"><h4>Chord</h4><div class="kr">${['chord.type', 'chord.strum'].map(k => knobHTML(k, 'sm')).join('')}</div></div></div></div>`}
   <div class="hint" id="hint">Drag a knob up or down. Double-click resets it. Click a knob's name to see what moves it.</div>
   <div class="keys">${keysHTML()}<span class="btn ${latch ? 'on' : ''}" data-latch style="position:absolute;right:6px;top:8px;z-index:3">Hold a note</span></div>
@@ -478,28 +532,28 @@ function overlay() {
       <div class="pf"><span data-gomatrix="${p.id}">Show in the matrix ›</span><span data-reset="${p.id}">Reset</span></div></div>`;
   }
   if (state.menu) h += `<div class="menu" style="left:${state.menu.x}px;top:${state.menu.y}px">${TYPES[state.menu.sec].map(t => `<div data-pick>${t}</div>`).join('')}</div>`;
-  if (state.modpanel) {
-    const { id, L, x, y } = state.modpanel, k = `${L}.${id}`, ps = S[id].k === 'env' ? ['attack', 'decay', 'sustain', 'release', 'time'] : ['shape', 'rate', 'delay', 'fade'];
-    h += `<div class="modpanel" style="left:${x}px;top:${y}px">${ps.map(q => knobHTML(`${k}.${q}`, 'md')).join('')}</div>`;
-  }
-  lay.innerHTML = h; $$('.knob', lay).forEach(paintKnob);
+  if (state.browser) h += browserHTML();
+  lay.innerHTML = h;
 }
 function fit() {
   const vp = $('#viewport').getBoundingClientRect(); scale = Math.min(1, (vp.width - 20) / 1280, (vp.height - 20) / stage.offsetHeight); stage.style.transform = `scale(${scale})`;
 }
 const hint = t => { $('#hint').textContent = t; };
 const at = el => { const a = el.getBoundingClientRect(), b = plug.getBoundingClientRect(); return { x: (a.left - b.left) / scale, y: (a.top - b.top) / scale, w: a.width / scale, h: a.height / scale }; };
-function closeAll() { state.pop = state.menu = state.modpanel = null; }
+function closeAll() { state.pop = state.menu = null; }
 
 /* ---------- hands ---------- */
-let turn = null, drag = null;
+let turn = null, drag = null, stepping = false;
+function setStep(e) { const d = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-step]'); if (!d) return; const r = d.getBoundingClientRect(), v = clamp(1 - (e.clientY - r.top) / r.height); SEQ[+d.dataset.step] = v; d.firstChild.style.height = Math.round(v * 100) + '%'; }
 plug.addEventListener('pointerdown', e => {
+  if (e.target.closest('[data-step]')) { stepping = true; setStep(e); e.preventDefault(); return; }
   const src = e.target.closest('[data-src]');
   if (src) { drag = { id: src.dataset.src, x: e.clientX, y: e.clientY, el: src, on: false }; e.preventDefault(); return; }
   const key = e.target.closest('[data-key]'); if (key) { held = true; key.classList.add('down'); return; }
   const kn = e.target.closest('.knob'); if (kn && e.target.closest('svg')) { const p = P[kn.dataset.p]; turn = { p, y: e.clientY, n: p.n }; e.preventDefault(); }
 });
 window.addEventListener('pointermove', e => {
+  if (stepping) { setStep(e); return; }
   if (turn) { const p = turn.p; let n = clamp(turn.n - (e.clientY - turn.y) / (e.shiftKey ? 800 : 180)); if (stepped(p)) n = Math.round(n * (p.max - p.min)) / (p.max - p.min); p.n = n; paintAll(p.id); hint(`${p.name}: ${fmt(p, n)}`); return; }
   if (drag) {
     if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) { drag.on = true; document.body.classList.add('assigning'); ghost.style.display = 'block'; ghost.style.background = S[drag.id].c; ghost.textContent = S[drag.id].n; hint(`Drop ${S[drag.id].n} on any ringed knob.`); }
@@ -507,7 +561,7 @@ window.addEventListener('pointermove', e => {
   }
 });
 window.addEventListener('pointerup', e => {
-  held = false; $$('.w.down').forEach(k => k.classList.remove('down')); turn = null;
+  held = false; $$('.w.down').forEach(k => k.classList.remove('down')); turn = null; stepping = false;
   if (!drag) return; const d = drag; drag = null; ghost.style.display = 'none'; document.body.classList.remove('assigning');
   if (!d.on) { if (d.el.dataset.chip) chipClick(d.el); return; }
   const kn = document.elementFromPoint(e.clientX, e.clientY)?.closest('.knob'); if (!kn) { hint('Dropped on nothing. Drop it on a knob.'); return; }
@@ -516,22 +570,23 @@ window.addEventListener('pointerup', e => {
   const a = at(kn); closeAll(); state.pop = { pid: p.id, x: clamp(a.x - 120, 8, 970), y: clamp(a.y + a.h + 6, 8, plug.offsetHeight / 1 - 190) };
   render(); hint(`${S[d.id].n} now moves ${p.name}. Set how much in the box, or remove it.`);
 });
-function chipClick(el) {
-  const id = el.dataset.chip, L = state.tab === 'B' ? 'B' : 'A', a = at(el);
-  if (!['env1', 'env2', 'env3', 'lfo1', 'lfo2'].includes(id)) { hint(`${S[id].n}: drag it onto a knob to use it. Its own settings are not in this mock-up.`); return; }
-  const open = state.modpanel && state.modpanel.id === id; closeAll(); if (!open) state.modpanel = { id, L, x: clamp(a.x - 60, 8, 1000), y: a.y - 86 }; overlay();
-}
+function chipClick(el) { closeAll(); state.sel = el.dataset.chip; render(); hint(`${S[state.sel].n}: its settings are in the row below. Drag it onto a knob to use it.`); }
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && state.browser) { state.browser = false; overlay(); } });
 plug.addEventListener('dblclick', e => { const kn = e.target.closest('.knob'); if (kn && e.target.closest('svg')) { const p = P[kn.dataset.p]; p.n = p.def; paintAll(p.id); hint(`${p.name} back to ${fmt(p, p.n)}`); } });
 plug.addEventListener('wheel', e => { const kn = e.target.closest('.knob'); if (!kn) return; e.preventDefault(); const p = P[kn.dataset.p], st = stepped(p) ? 1 / (p.max - p.min) : .02; p.n = clamp(p.n - Math.sign(e.deltaY) * st); paintAll(p.id); }, { passive: false });
 plug.addEventListener('pointerover', e => {
   const kn = e.target.closest('.knob'); if (kn && !turn && !drag) { const p = P[kn.dataset.p], rs = R.filter(r => r.dst === p.id); hint(`${p.w ? p.w + ' · ' : ''}${p.name}: ${fmt(p, p.n)}${rs.length ? ' · moved by ' + rs.map(r => `${S[r.src].n}${r.fixed ? '' : ' ' + pct(r.amt)}`).join(', ') : ''}`); }
 });
 plug.addEventListener('input', e => {
-  const i = e.target.dataset.amt; if (i === undefined) return; const r = R[i]; r.amt = e.target.value / 100; e.target.parentElement.querySelector('em').textContent = pct(r.amt); $$(`#plug .rack .knob[data-p="${r.dst}"], #plug .fxrow .knob[data-p="${r.dst}"], #plug .modpanel .knob[data-p="${r.dst}"]`).forEach(paintKnob);
+  const i = e.target.dataset.amt; if (i === undefined) return; const r = R[i]; r.amt = e.target.value / 100; e.target.parentElement.querySelector('em').textContent = pct(r.amt); paintAll(r.dst);
 });
 plug.addEventListener('click', e => {
   const t = e.target, q = s => t.closest(s);
-  if (q('.pop') || q('.modpanel')) {
+  if (q('.browser')) { if (q('[data-bclose]') || q('[data-bpick]')) { state.browser = false; overlay(); hint(q('[data-bpick]') ? 'Only Supersaw is built in this mock-up.' : 'Browser closed.'); } return; }
+  if (q('[data-browser]')) { closeAll(); state.browser = true; overlay(); return; }
+  if (q('[data-arp]')) { state.arpOn = !state.arpOn; render(); hint(`Arp ${state.arpOn ? 'on' : 'off'} for both layers; a layer with its own arp keeps its own.`); return; }
+  if (q('[data-own]')) { const L = q('[data-own]').dataset.own; state.own[L] = !state.own[L]; state.unfold = L + '.play'; render(); hint(state.own[L] ? `Layer ${L} now has its own arp and chord; the Play face no longer sets them.` : `Layer ${L} follows the Play face's arp and chord again.`); return; }
+  if (q('.pop')) {
     if (t.dataset.close !== undefined) { state.pop = null; overlay(); }
     else if (t.dataset.del !== undefined) { R.splice(+t.dataset.del, 1); render(); }
     else if (t.dataset.reset) { const p = P[t.dataset.reset]; p.n = p.def; render(); }
@@ -539,7 +594,7 @@ plug.addEventListener('click', e => {
     return;
   }
   if (q('.menu')) { state.menu = null; overlay(); hint('The types are listed as the engine has them; choosing one is not built in this mock-up.'); return; }
-  const had = state.pop || state.menu || state.modpanel; closeAll();
+  const had = state.pop || state.menu; closeAll();
   if (t.dataset.pop) { const a = at(q('.knob')); state.pop = { pid: t.dataset.pop, x: clamp(a.x - 120, 8, 970), y: clamp(a.y + a.h + 6, 8, plug.offsetHeight - 190) }; overlay(); return; }
   if (q('[data-lid]')) { state.lid = !state.lid; state.unfold = null; render(); return; }
   if (q('[data-latch]')) { latch = !latch; render(); return; }
@@ -554,7 +609,8 @@ plug.addEventListener('click', e => {
   if (had || state.unfold) { if (!q('.card.unf')) state.unfold = null; render(); }
 });
 $('#chrome').addEventListener('click', e => {
-  const j = e.target.dataset.jump; if (!j) return; closeAll(); state.unfold = null; state.hot = null;
+  const j = e.target.dataset.jump; if (!j) return; closeAll(); state.unfold = null; state.hot = null; state.browser = j === 'browser';
+  if (j === 'browser') { render(); return; }
   if (j === 'closed') state.lid = false; else { state.lid = true; if (j === 'A' || j === 'B') state.tab = j; else { state.tab = 'M'; state.mview = j; } }
   render();
 });
