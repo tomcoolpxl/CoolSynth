@@ -455,7 +455,8 @@ namespace coolsynth::mcp
                           "A picture of CoolSynth's window as the player sees it now, in its theme, or of one part of the panel, enlarged: "
                           "for checking the drawing itself (text cut off, overlaps, colours). Anything set a moment before is in it. "
                           "read_screen gives what it shows as text.",
-                          objectSchema({ { "area", typeSchema("string", "Optional: a section ('playStrip', 'soundList', 'hintLine', 'keysRow'), "
+                          objectSchema({ { "area", typeSchema("string", "Optional: a section ('playStrip', 'soundList', 'editor', 'matrix', "
+                                                                        "'hintLine', 'keysRow'; the lid open shows 'editor' and on its Matrix tab 'matrix'), "
                                                                         "any name read_screen lists ('macro.1', 'row.3', 'prefs', a card's 'prefs.theme.silver'), or 'x,y,w,h' in the "
                                                                         "panel's design pixels (1280 wide, as high as read_screen's first line says); "
                                                                         "empty: the whole window") },
@@ -511,11 +512,14 @@ namespace coolsynth::mcp
                           } });
 
         tools.push_back({ "read_screen",
-                          "The panel as text, as it is now: the Play strip (the sound's name, room and kind, tempo, load; the live "
-                          "picture's blocks), the sound list with its cursor and what plays, the hint line, the keys, and every name "
-                          "in the panel's map with what it is and its value (macro.1 to macro.8, glide, brightness, space, volume, "
-                          "sound.previous, sound.next, prefs, lid, search, list.byRoom, list.byKind, row.1 and on, keys.fold, the "
-                          "sections), then the MiniLab's display. Use it instead of a screenshot to see what the panel says.",
+                          "The panel as text, as it is now: its first line says whether the lid is open and which tab shows; the Play "
+                          "strip (the sound's name, room and kind, tempo, load; the live picture's blocks), the sound list with its "
+                          "cursor and what plays (lid closed) or the tabs and, on the Matrix, every routing under its group (lid open), "
+                          "the hint line, the keys, and every name in the panel's map with what it is and its value (macro.1 to "
+                          "macro.8, glide, brightness, space, volume, sound.previous, sound.next, prefs, lid, search, list.byRoom, "
+                          "list.byKind, row.1 and on, keys.fold, tab.layerA, tab.layerB, tab.matrix, matrix.list, matrix.grid, "
+                          "matrix.row.N with .amount, .remove, .via, .curve, matrix.cell.*, the sections), then the MiniLab's display. "
+                          "Use it instead of a screenshot to see what the panel says.",
                           objectSchema({}),
                           [window](const juce::var&)
                           {
@@ -528,12 +532,18 @@ namespace coolsynth::mcp
         tools.push_back({ "click",
                           "Clicks a part of the panel by the name read_screen gives it, as the mouse does: a row of the sound list "
                           "(loads a sound, opens a room), a button (the sound before or after, Prefs, By room, By kind, the keys' fold "
-                          "arrow), or sets a knob to a value as one drag (one undo step). layer.A and layer.B open Home on that layer; "
+                          "arrow, 'lid' opens or closes the lid), a tab ('tab.layerA', 'tab.layerB', 'tab.matrix'), or sets a knob to a "
+                          "value as one drag (one undo step). On the Matrix: 'matrix.list' and 'matrix.grid' switch; 'matrix.row.N' "
+                          "selects a routing and 'matrix.cell.<source>.<target>' its lens; 'matrix.row.N.amount' takes a value as a knob "
+                          "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.via' and '.curve' take a choice by name. "
+                          "layer.A and layer.B open Home on that layer; "
                           "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
                           "(the theme, the value marks, your keyboard...); 'escape' closes a card. Answers with the panel as text afterwards.",
                           objectSchema({ { "name", typeSchema("string", "e.g. 'row.3', 'sound.next', 'list.byKind', 'keys.fold', 'macro.1', "
-                                                                        "'volume', 'layer.B', 'chain.A.P1'") },
-                                         { "value", typeSchema("number", "For a knob: 0 to 1 of its travel") } },
+                                                                        "'volume', 'lid', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
+                                         { "value", typeSchema("number", "For a knob or a routing's amount: 0 to 1 of its travel") },
+                                         { "choice", typeSchema("string", "For matrix.row.N.via or .curve: the choice's name, e.g. 'Vibrato', "
+                                                                          "'Off', 'Exponential'") } },
                                        { "name" }),
                           [window](const juce::var& args)
                           {
@@ -542,7 +552,8 @@ namespace coolsynth::mcp
                                   return textResult("No panel to click: the app's window is closed or shows something else.", true);
                               const auto result = panel->clickForMcp(args["name"].toString(),
                                                                      args.hasProperty("value") ? std::optional<double>(static_cast<double>(args["value"]))
-                                                                                                 : std::nullopt);
+                                                                                                 : std::nullopt,
+                                                                     args["choice"].toString());
                               return textResult(result + "\n\n" + panel->describeForMcp(), result.startsWith("Nothing") || result.startsWith("Not "));
                           } });
 

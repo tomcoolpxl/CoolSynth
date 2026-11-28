@@ -38,10 +38,11 @@ public:
 
     /** For the app's MCP server (D227), message thread, through the board's map of names, with no paint needed: the
         panel as text with every name, what it is and its value; a click by one of those names (with `value`, 0 to 1,
-        a knob is set to it as one drag); a picture of a section or a named control ("playStrip", "macro.1"), or of
+        a knob or a routing's amount is set to it as one drag; with `choice`, a routing's "scaled by" or curve takes
+        that choice by its name); a picture of a section or a named control ("playStrip", "macro.1"), or of
         "x,y,w,h" in the design's pixels, `zoom` (1 to 3) times its size. */
     [[nodiscard]] juce::String describeForMcp();
-    [[nodiscard]] juce::String clickForMcp(const juce::String& name, std::optional<double> value = {});
+    [[nodiscard]] juce::String clickForMcp(const juce::String& name, std::optional<double> value = {}, const juce::String& choice = {});
     [[nodiscard]] juce::Image pictureForMcp(const juce::String& area, float zoom, juce::String& error);
     /** The board's frame work now, without waiting for the screen: a value set a moment ago is drawn in a picture. */
     void frameNow();

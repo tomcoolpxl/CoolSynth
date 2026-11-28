@@ -182,12 +182,13 @@ namespace coolsynth::kit
         return fontOf(Face::labelBold, 10.0f / fontOf(Face::labelBold, 10.0f).getHeightToPointsFactor());
     }
 
-    void drawTag(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, const juce::String& code, juce::Colour colour)
+    void drawTag(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, const juce::String& code, juce::Colour colour,
+                 std::optional<juce::Colour> ink)
     {
         // .tag: 2 round, padding 3 by 5, the lettering 10 px on a line of 10
         g.setColour(colour);
         g.fillRoundedRectangle(area, 2.0f);
-        g.setColour(skin.colours.onTag);
+        g.setColour(ink.value_or(skin.colours.onTag));
         g.setFont(tagFont());
         shapedText(g, code, juce::Rectangle<float>(area.getX() + 5.0f, area.getY() + 3.0f, area.getWidth() - 5.0f, 10.0f), juce::Justification::centredLeft, false);
     }
@@ -322,15 +323,17 @@ namespace coolsynth::kit
         insetTop(g, area.reduced(1.0f), corner - 1.0f, 1.0f, white.withAlpha(p.plateLit));
     }
 
-    void drawCap(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
+    void drawCap(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, bool hot)
     {
-        // .cap2: 3 round, its gradient under a 1 px edge, inset 0 1px 0 --caplit, 0 1px 0 rgba(0,0,0,.6)
+        // .cap2: 3 round, its gradient under a 1 px edge, inset 0 1px 0 --caplit, 0 1px 0 rgba(0,0,0,.6); .hot keeps
+        // the shadows and takes its own gradient and edge
         const auto& p = skin.colours;
         constexpr float corner = 3.0f;
         dropBelow(g, area, corner, 1.0f, p.capDrop);
-        g.setGradientFill(juce::ColourGradient(p.capTop, area.getX(), area.getY(), p.capBottom, area.getX(), area.getBottom(), false));
+        g.setGradientFill(juce::ColourGradient(hot ? p.hotTop : p.capTop, area.getX(), area.getY(), hot ? p.hotBottom : p.capBottom,
+                                               area.getX(), area.getBottom(), false));
         g.fillRoundedRectangle(area, corner);
-        g.setColour(p.capEdge);
+        g.setColour(hot ? p.hotEdge : p.capEdge);
         g.drawRoundedRectangle(area.reduced(0.5f), corner - 0.5f, 1.0f);
         insetTop(g, area.reduced(1.0f), corner - 1.0f, 1.0f, p.capLit);
     }

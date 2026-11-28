@@ -971,14 +971,17 @@ public:
         juce::String theme;
         auto shoot = [&](const juce::String& state)
         {
+            // the board at its design size, whatever scale a screen shorter than the open lid gives the window
             panel->frameNow();
-            auto image = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
+            auto& board = panel->board();
+            auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
             const auto file = folder.getChildFile("panel-" + state + theme + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
             expect(image.isValid());
-            expectEquals(image.getWidth(), PanelEditor::designWidth, "the window at its design size");
+            expectEquals(image.getWidth(), PanelEditor::designWidth, "the board at its design size");
+            expectEquals(image.getHeight(), panel->designHeight(), "and its height");
         };
         auto& map = panel->board().map();
         for (int t = 0; t < 2; ++t)
@@ -997,6 +1000,19 @@ public:
             panel->showPreferences(); // with the icon, the version and the two new rows
             shoot("prefs");
             expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape closes Preferences");
+            // WP05: the lid open on the empty Layer A tab, the Matrix as a list and as a grid
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            shoot("open-a");
+            expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
+            expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
+            shoot("matrix-list");
+            expect(panel->clickForMcp("matrix.grid").startsWith("Clicked"));
+            shoot("matrix-grid");
+            expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            expect(! synth->getViewState().lidOpen, "closed again");
         }
         theme = {};
         panel->board().setSkin(0, true);

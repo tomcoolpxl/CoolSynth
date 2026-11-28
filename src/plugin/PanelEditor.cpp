@@ -5,7 +5,9 @@
 #include "midi/ControllerSetup.h"
 #include "parameters/ParameterIDs.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Editor.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Matrix.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/SoundList.h"
 #include "presets/MySounds.h"
@@ -1313,7 +1315,11 @@ juce::String PanelEditor::describeForMcp()
     auto& board = *panelBoard;
     juce::StringArray out;
     const auto& view = synth.getViewState();
-    out.add("CoolSynth's panel: " + juce::String(designWidth) + " x " + juce::String(designHeight()) + " design pixels, the lid closed"
+    static const char* const tabWords[] { "Layer A", "Layer B", "the Matrix" };
+    const auto lid = view.lidOpen ? "the lid open on " + juce::String(tabWords[juce::jlimit(0, 2, view.tab)])
+                                        + (view.tab == 2 ? (view.matrixAsGrid ? " as a grid" : " as a list") : juce::String())
+                                  : juce::String("the lid closed");
+    out.add("CoolSynth's panel: " + juce::String(designWidth) + " x " + juce::String(designHeight()) + " design pixels, " + lid
             + (view.keysFolded ? ", the keys folded" : "") + ", " + (synth.panelTheme() == 1 ? "silver" : "graphite")
             + (synth.panelValueMarks() ? "" : ", no value marks on knobs") + ".");
     if (cards->prefs.isVisible() || cards->controller.isVisible())
@@ -1324,7 +1330,14 @@ juce::String PanelEditor::describeForMcp()
                 "(they open windows or cut this connection).");
     out.add("PLAY STRIP: " + board.playStrip().says());
     out.add("  the live picture: " + board.playStrip().pictureSays());
-    out.add("SOUND LIST: " + board.soundList().says().trimStart());
+    if (! view.lidOpen)
+        out.add("SOUND LIST: " + board.soundList().says().trimStart());
+    else
+    {
+        out.add("EDITOR (the lid open): the tab " + board.editor().says());
+        if (view.tab == 2)
+            out.add("MATRIX: " + board.matrix().says().trimStart());
+    }
     out.add("HINT LINE: " + board.hintLine().says());
     if (! view.keysFolded)
         out.add("KEYS: " + board.keysRow().says());
@@ -1335,7 +1348,8 @@ juce::String PanelEditor::describeForMcp()
         const auto value = e.valueText ? e.valueText() : juce::String();
         out.add("  " + e.name + ": " + (kind.isNotEmpty() && ! value.startsWith(kind) ? kind + (value.isNotEmpty() ? ", " : "") : juce::String()) + value);
     }
-    out.add("  (a knob takes a value from 0 to 1 with click, set as one drag; a row, a button or keys.fold is clicked)");
+    out.add("  (a knob takes a value from 0 to 1 with click, set as one drag; so does a routing's matrix.row.N.amount, 0.5 its "
+            "middle, none; matrix.row.N.via and .curve take a choice by its name; a row, a lens, a tab, a button or keys.fold is clicked)");
     out.add("SECOND NAMES: layer.A, layer.B: Home on that layer, its rooms and sounds in the sound list; chain.A.<code>, "
             "chain.B.<code> (G1, P2, E1, L1, I3, F2): that slot of the sound for the MiniLab's knobs and the panel tool "
             "(nothing on this panel shows it yet)");
@@ -1344,7 +1358,7 @@ juce::String PanelEditor::describeForMcp()
     return out.joinIntoString("\n");
 }
 
-juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<double> value)
+juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<double> value, const juce::String& choice)
 {
     panelBoard->catchUp();
     const auto clicked = [&](const juce::String& extra = {})
@@ -1352,6 +1366,35 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         panelBoard->catchUp();
         return "Clicked " + name + extra + ".";
     };
+    // A routing's parts (WP05): its row comes into view first; its amount takes a value, "scaled by" and its curve a
+    // choice by name
+    if (name.startsWith("matrix.row."))
+    {
+        auto& matrix = panelBoard->matrix();
+        const auto rest = name.fromFirstOccurrenceOf("matrix.row.", false, false);
+        const int line = rest.upToFirstOccurrenceOf(".", false, false).getIntValue() - 1;
+        const auto part = rest.fromFirstOccurrenceOf(".", false, false);
+        if (panelBoard->map().find(name) == nullptr || ! juce::isPositiveAndBelow(line, static_cast<int>(matrix.lines().size())))
+            return "Nothing called '" + name + "' to click; read_screen lists the names.";
+        matrix.bringIntoView(line);
+        juce::String error;
+        if (part == "amount")
+        {
+            if (! value.has_value())
+                return "Not set: " + name + " is an amount; give it a value from 0 to 1 of its bar (0.5 is none).";
+            if (! matrix.setAmountFromOutside(line, static_cast<float>(*value), error))
+                return "Not set: " + name + ": " + error + ".";
+            return clicked(" to " + juce::String(*value, 3) + " (" + coolsynth::panel::Matrix::percent(matrix.lines()[static_cast<std::size_t>(line)].row.amount) + ")");
+        }
+        if (part == "via" || part == "curve")
+        {
+            if (choice.isEmpty())
+                return "Not set: " + name + " takes a choice by name, one of: " + matrix.choicesFor(line, part == "via").joinIntoString(", ") + ".";
+            if (! matrix.choose(line, part == "via", choice, error))
+                return "Not set: " + name + ": " + error + ".";
+            return clicked(" to " + choice.trim());
+        }
+    }
     // The second names the listening pass uses (D227): what they meant, as far as it is there in this package
     if (name == "layer.A" || name == "layer.B")
     {
@@ -1418,7 +1461,14 @@ juce::Image PanelEditor::pictureForMcp(const juce::String& name, float zoom, juc
     auto& board = *panelBoard;
     juce::Rectangle<int> area;
     const auto key = name.trim();
-    if (auto* c = board.map().find(key); c != nullptr && c->isVisible())
+    const auto inView = [&board](juce::Component* c)
+    {
+        for (auto* at = c; at != nullptr && at != &board; at = at->getParentComponent())
+            if (! at->isVisible())
+                return false;
+        return c != nullptr;
+    };
+    if (auto* c = board.map().find(key); inView(c))
         area = board.getLocalArea(c, c->getLocalBounds());
     else
     {
@@ -1430,7 +1480,8 @@ juce::Image PanelEditor::pictureForMcp(const juce::String& name, float zoom, juc
     area = area.getIntersection(board.getLocalBounds());
     if (area.isEmpty())
     {
-        error = "No part called '" + name + "': a section (playStrip, soundList, hintLine, keysRow), any name read_screen lists, "
+        error = "No part called '" + name + "' in view: a section (playStrip, soundList with the lid closed, editor and matrix with it open, "
+                "hintLine, keysRow), any name read_screen lists, "
                 "or x,y,w,h in the " + juce::String(designWidth) + " x " + juce::String(designHeight()) + " panel.";
         return {};
     }

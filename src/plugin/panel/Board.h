@@ -22,6 +22,8 @@ namespace coolsynth::panel
 {
     class PlayStrip;
     class SoundList;
+    class Editor;
+    class Matrix;
     class HintLine;
     class KeysRow;
     class Section;
@@ -33,7 +35,7 @@ namespace coolsynth::panel
         {
             std::function<void()> showPrefs;
             std::function<void(int knob, juce::Component&)> learnMenu; // the old panel's knob 1 to 8; 9 the Master fader
-            std::function<void()> heightChanged;                       // the keys folded or shown
+            std::function<void()> heightChanged;                       // the keys folded or shown, the lid opened or closed
             std::function<void()> onFrame;                             // the editor's own per-frame work (a learn taken over)
             std::function<void()> takeKeys;                            // the computer's keys go to the editor (the list's keys, undo)
         };
@@ -65,9 +67,17 @@ namespace coolsynth::panel
         void focusSearch();
         void typeSearch(const juce::String& text);
         void toggleKeys();
+        /** The lid's button (WP05): the lid opens on the tab it had last, or closes; the window takes the new height
+            through the same path as the keys' fold. */
+        void toggleLid();
+        /** A tab (0 layer A, 1 layer B, 2 Matrix): every tab is as tall as the layer tab last in view, so no tab asks
+            for a new window size (D377). */
+        void showTab(int tab);
 
         [[nodiscard]] PlayStrip& playStrip() noexcept { return *play; }
         [[nodiscard]] SoundList& soundList() noexcept { return *list; }
+        [[nodiscard]] Editor& editor() noexcept { return *lidFace; }
+        [[nodiscard]] Matrix& matrix() noexcept { return *routings; }
         [[nodiscard]] HintLine& hintLine() noexcept { return *hint; }
         [[nodiscard]] KeysRow& keysRow() noexcept { return *keys; }
 
@@ -99,6 +109,8 @@ namespace coolsynth::panel
         coolsynth::controls::Repaints ledger;
         std::unique_ptr<PlayStrip> play;
         std::unique_ptr<SoundList> list;
+        std::unique_ptr<Editor> lidFace;   // the tabs; under the open lid in the list's place
+        std::unique_ptr<Matrix> routings;  // the Matrix tab, laid over the editor under its tabs
         std::unique_ptr<HintLine> hint;
         std::unique_ptr<KeysRow> keys;
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it

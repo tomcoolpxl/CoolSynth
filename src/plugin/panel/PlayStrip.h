@@ -28,6 +28,7 @@ namespace coolsynth::panel
             std::function<void()> showPrefs;
             std::function<void(int knob, juce::Component&)> learnMenu; // the old panel's knob 1 to 8, 9 the Master fader
             std::function<void()> changed;                             // a click changed the model: look again now
+            std::function<void()> toggleLid;                           // the lid's button (WP05)
         };
 
         PlayStrip(Context, SynthAudioProcessor&, coolsynth::ui::InterfaceModel&, UiMap&, Actions);
@@ -66,6 +67,9 @@ namespace coolsynth::panel
         [[nodiscard]] Picture pictureNow() const;
         [[nodiscard]] juce::String roomNow() const;
         void bindKnobs();
+        /** The lid's button as the lid is: "Open the lid ▾" unlit, or "Close the lid ▴" lit (WP05). */
+        void showLid(bool open);
+        [[nodiscard]] juce::Rectangle<float> lidArea() const;
 
         SynthAudioProcessor& synth;
         coolsynth::ui::InterfaceModel& model;
@@ -78,5 +82,6 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 4> always;
         Picture picture;
         std::array<juce::String, 8> shownNames;
+        bool lidShownOpen = false;
     };
 }

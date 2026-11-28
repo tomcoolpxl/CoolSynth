@@ -1,0 +1,212 @@
+#include "plugin/panel/Editor.h"
+
+#include "interface/InterfaceModel.h"
+#include "interface/ViewState.h"
+
+/*
+    Layout: coolsynth-etched-window.html, states "Lid open" and "Matrix, list", width 1280, measured with one CSS pixel
+    on one device pixel (build/wp05-measure/). The section is the drawing's .sec under the knobs (324.34 to 979.64 with
+    the lid open on layer A), here at 324, 0.34 higher, as the sound list (see PlayStrip.cpp); in its own coordinates
+    everything is where the drawing has it. Its 1 px bottom line in --line is the .sec's.
+*/
+namespace coolsynth::panel
+{
+    namespace
+    {
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
+        // The tabs (.cap2, the chosen one .cap2.hot), 8 apart, and the other layer's box (.other) to the row's end
+        const std::array<juce::Rectangle<float>, 3> tabAreas { juce::Rectangle<float> { 17.0f, 10.0f, 68.77f, 26.0f },
+                                                               juce::Rectangle<float> { 93.77f, 10.0f, 68.73f, 26.0f },
+                                                               juce::Rectangle<float> { 170.5f, 10.0f, 64.84f, 26.0f } };
+        const juce::Rectangle<float> otherArea { 251.34f, 10.0f, 1011.66f, 26.0f };
+        const char* const tabWords[] { "Layer A", "Layer B", "Matrix" };
+        const char* const tabNames[] { "tab.layerA", "tab.layerB", "tab.matrix" };
+    }
+
+    /** A tab (.cap2, .cap2.hot when chosen): it paints all of itself, since its look follows the choice. */
+    class Editor::Tab final : public juce::Component, public Clickable
+    {
+    public:
+        Tab(Editor& o, int i) : owner(o), index(i)
+        {
+            setTitle(tabWords[i]);
+            setMouseClickGrabsKeyboardFocus(false); // see Board::mouseDown
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            // GAP (WP05 question): the hint line's words for the tabs
+            setHelpText(juce::String(i == 2 ? "Matrix: every routing of the sound" : tabWords[i]) + dot + "click");
+        }
+
+        bool chosen = false;
+
+        void click() override
+        {
+            if (owner.showTab)
+                owner.showTab(index);
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& skin = owner.skin();
+            kit::drawCap(g, skin, getLocalBounds().toFloat(), chosen);
+            letter(g, type::cap(), chosen ? skin.colours.hotInk : skin.colours.capInk, juce::String(tabWords[index]).toUpperCase(), 12.0f,
+                   static_cast<float>(getHeight()) * 0.5f);
+        }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+
+    private:
+        Editor& owner;
+        const int index;
+    };
+
+    /** The other layer as a thin box (.other): its name, its blocks, "click to edit". Drawn into the section's kept
+        image; a click shows that layer's tab, as the two-faces mock-up does. */
+    class Editor::Other final : public juce::Component, public Clickable
+    {
+    public:
+        explicit Other(Editor& o) : owner(o)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+
+        void click() override
+        {
+            if (owner.showTab && owner.view.tab < 2)
+                owner.showTab(owner.view.tab == 1 ? 0 : 1);
+        }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+
+    private:
+        Editor& owner;
+    };
+
+    Editor::Editor(Context c, coolsynth::ui::ViewState& v, coolsynth::ui::InterfaceModel& m, UiMap& names, std::function<void(int)> show)
+        : Section(std::move(c)), view(v), model(m), map(names), showTab(std::move(show))
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            auto tab = std::make_unique<Tab>(*this, i);
+            tab->setBounds(tabAreas[static_cast<std::size_t>(i)].getSmallestIntegerContainer());
+            addAndMakeVisible(*tab);
+            auto& t = *tab;
+            map.add(tabNames[i], t, [&t, i] { return juce::String("tab, ") + tabWords[i] + (t.chosen ? " (shown)" : ""); });
+            tabs[static_cast<std::size_t>(i)] = std::move(tab);
+        }
+        other = std::make_unique<Other>(*this);
+        other->setBounds(otherArea.getSmallestIntegerContainer());
+        addChildComponent(*other);
+        map.add("editor", *this);
+        map.add("tab.other", *other, [this] { return "button, " + shownOther + " (a click shows that layer)"; });
+        lookAgain();
+    }
+
+    Editor::~Editor() = default;
+
+    juce::String Editor::otherNow() const
+    {
+        // The other layer and what makes its sound, as the two-faces mock-up writes it: its sources and filters in
+        // order, then the amp. GAP (WP05 question): an empty layer has no blocks; here it reads "empty"
+        const int layer = view.tab == 1 ? 0 : 1;
+        juce::StringArray blocks;
+        if (! model.layerEmpty(layer))
+        {
+            for (int section = 0; section < 2; ++section)
+                for (const auto& slot : model.slotsOf(section, layer))
+                    if (! slot.empty)
+                        blocks.add(slot.typeName);
+            blocks.add("Amp");
+        }
+        return juce::String(layer == 0 ? "Layer A" : "Layer B") + "\n" + (blocks.isEmpty() ? juce::String("empty") : blocks.joinIntoString(arrow));
+    }
+
+    juce::String Editor::says() const
+    {
+        const int tab = juce::jlimit(0, 2, view.tab);
+        return juce::String(tabWords[tab]) + (tab < 2 ? "; the other layer's box: " + shownOther.replace("\n", ", ") + ", click to edit (tab.other)" : juce::String())
+               + (tab < 2 ? "; the layer's rack comes in a later version" : juce::String());
+    }
+
+    void Editor::lookAgain()
+    {
+        if (auto now = otherNow(); now != shownOther)
+        {
+            shownOther = std::move(now);
+            const auto lines = juce::StringArray::fromLines(shownOther);
+            other->setTitle(lines[0] + ", " + lines[1]);
+            // GAP (WP05 question): the hint line's words for the other layer's box
+            other->setHelpText(lines[0] + ": " + lines[1] + dot + "click to edit");
+            remake();
+        }
+        poll();
+    }
+
+    void Editor::poll()
+    {
+        if (view.tab == shownTab)
+            return;
+        const bool boxBefore = shownTab >= 0 && shownTab < 2;
+        shownTab = view.tab;
+        for (int i = 0; i < 3; ++i)
+        {
+            auto& t = *tabs[static_cast<std::size_t>(i)];
+            if (t.chosen != (i == shownTab))
+            {
+                t.chosen = i == shownTab;
+                repaints().ask(t);
+            }
+        }
+        other->setVisible(shownTab < 2);
+        if (boxBefore != (shownTab < 2))
+            remake(); // the box is in the kept image
+        if (shownTab < 2)
+            lookAgain(); // the other layer is another one now
+    }
+
+    void Editor::paintStill(juce::Graphics& g)
+    {
+        const auto& p = skin().colours;
+        paintPanel(g);
+        if (view.tab < 2)
+        {
+            // .other: 3 round, a dashed 1 px edge in --dash, padding 10, its words 10 apart
+            juce::Path edge, dashed;
+            edge.addRoundedRectangle(otherArea.reduced(0.5f), 2.5f);
+            const float dashes[] { 3.0f, 3.0f };
+            juce::PathStrokeType(1.0f).createDashedStroke(dashed, edge, dashes, 2);
+            g.setColour(p.dash);
+            g.fillPath(dashed);
+            const auto lines = juce::StringArray::fromLines(shownOther);
+            const auto font = type::silk();
+            const float middle = otherArea.getCentreY(), x = otherArea.getX() + 11.0f;
+            const auto name = lines[0].toUpperCase();
+            letter(g, font, p.ink, name, x, middle);
+            letter(g, font, p.dim, lines[1].toUpperCase(), x + widthOf(font, name) + 10.0f, middle);
+            const auto end = juce::String("click to edit").toUpperCase();
+            letter(g, font, p.dim, end, otherArea.getRight() - 11.0f - widthOf(font, end), middle);
+        }
+        paintRule(g, static_cast<float>(getHeight()) - 1.0f);
+    }
+}

@@ -21,7 +21,9 @@ namespace coolsynth::kit
     void drawTraces(juce::Graphics&, const Skin&, const juce::Path& lines);                 // the etched lines with their pads
     /** A card's plate; with `strip`, the macro strip's (8 round, the strip's ground). */
     void drawPlate(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool withTitleLine, bool strip = false);
-    void drawTag(juce::Graphics&, const Skin&, juce::Rectangle<float>, const juce::String& code, juce::Colour);
+    /** `ink`: the lettering's colour where it is not --ontag (a tag in --text is lettered in --bg). */
+    void drawTag(juce::Graphics&, const Skin&, juce::Rectangle<float>, const juce::String& code, juce::Colour,
+                 std::optional<juce::Colour> ink = {});
     void drawLamp(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on);
     void drawScreen(juce::Graphics&, const Skin&, juce::Rectangle<float>);                  // a little screen's dark glass
     void drawKnobStill(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&);   // ticks, pale line, shadow, body
@@ -35,8 +37,9 @@ namespace coolsynth::kit
     void drawFloatShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // an unfolded card, a knob's box: 5 down, then 11 down
 
     // The whole window's own parts (WP04), as coolsynth-etched-window.html draws them; the lettering is the caller's.
-    /** A button (.cap2): 3 round, a 1 px edge, light at its top edge, a hard line under it; 26 high, 40 big. */
-    void drawCap(juce::Graphics&, const Skin&, juce::Rectangle<float>);
+    /** A button (.cap2): 3 round, a 1 px edge, light at its top edge, a hard line under it; 26 high, 40 big. `hot`:
+        the chosen tab (.cap2.hot, WP05), orange, its own edge. */
+    void drawCap(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool hot = false);
     /** A display set into the panel (.well): the little screen's dark glass, 3 round, its edge and the crisp glass edge. */
     void drawWell(juce::Graphics&, const Skin&, juce::Rectangle<float>);
     /** A lens (.lens): 7 across; lit, amber with a ring; unlit, the off lamp. */
