@@ -8032,3 +8032,21 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   `macos.yml` runs by hand only; `release.yml`'s Mac job is off, the release no longer waits on it, and its Mac
   files and install line are out of the release page. Commit 03c7328 (D369) shows what comes back with the Mac.
 - To do at the next release: the README's line about a .pkg for the Mac says what that release really carries.
+
+## D377. Brightness and Space read "0 %" at their middle; the window's true heights (2026-11-28)
+
+- Brightness and Space read "as the sound" at their middle (D176). On the new panel's small knobs that was cut to
+  "as the s", and the user found the words unclear ("what terminology is usually used?"). Looked up: other synths
+  call such a control an offset and show a signed number with zero at the middle (Korg's Tone Adjust "+00", whose
+  manual says the program keeps its original values there; Yamaha's Quick Edit "-64 ~ 0 ~ +63"; Roland's Cutoff
+  Offset, -64 to +63). The user's pick: "0 %" everywhere, on the knob, the hint line, in the MCP and in a DAW
+  (over "+0 %" as Korg writes it, and over "0 %" on the knob alone with the words kept elsewhere, which the user
+  had picked a moment before asking about the term).
+- The buttons before and after the sound's name, the user's pick: as package 4 built them, through the playing
+  sound's room, stopping at its first and last sound, as Serum's arrows stay in a preset's folder (over going on
+  into the next room, and over stepping through whatever the list shows).
+- The heights of the whole-window drawing were measured again in package 4's check, with one CSS pixel on one
+  device pixel: 614.34 with the lid closed, 1074.64 open, 717.39 compact and folded, 1028.34 and 973.84 for the
+  Matrix. The first measure (610, 1068, 715, 1025, 971) was taken on a scaled screen, where a browser draws the
+  drawing's 1 pixel lines thinner. `ViewState` holds the true numbers and rounds their sum.
+- Next, the user's pick: package 5, the lid and the Matrix tab (over package 7, the 8 macros, and over stopping).
