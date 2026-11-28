@@ -166,7 +166,14 @@ From three pick lists; to be judged on the mock-up before any becomes a logged d
   - In the mock-up the open window is 956 high in full, 868 with the modulator row folded, 714 with all three folded.
   - Others fold on the thing itself too: Ableton's devices fold and Wavetable and Meld have an expanded-view button, Bitwig's device headers show and hide panes, Phase Plant hides its keys behind an icon; Serum 2 has no folding and only resizes.
   - Passed over: two named views; checkboxes in Prefs; no folding at first.
-- Next step: one clickable mock-up, then the implementation plan (`docs/design/INTERFACE_PLAN.md`).
+- Compact cards (the user's own idea): a card folds to a short one with its 4 main settings, and opens to the drawing and the knobs.
+  - What folds: both, an arrow on each card and an arrow on the Sources and Filters rows that folds or opens all of that row's cards. This was not the recommended option (whole rows only).
+  - A compact card shows 4 value bars with the name and the value inside, dragged sideways. This was not the recommended option (4 small knobs).
+  - In the mock-up a compact card is 52 high against 112, and both rows compact bring the open window from 956 to 836.
+  - Others: Studio One's Micro Views show an effect's key controls in a small strip that expands; Guitar Rig folds each component and has a collapse-all.
+  - Left open: the effects row's arrow still folds the whole row to a thin line, while the Sources and Filters arrows make cards compact.
+- The build: the new panel replaces the MiniLab drawing in one step; the Matrix shows the engine's fixed connections as "built in"; saves from 0.8.0 and older are refused.
+- Next step: one clickable mock-up, then the implementation plan (`docs/design/INTERFACE_PLAN.md`), then samples of the looks (`docs/design/mockups/coolsynth-styles.html`).
 - Styling comes last; the looks on offer are in `docs/research/interface-styles.md`.
 
 The mock-up: `docs/design/mockups/coolsynth-two-faces.html`.
@@ -207,6 +214,8 @@ Reviews and comparisons.
 Makers' pages and manuals.
 - https://www.musicradar.com/music-tech/soft-synths/we-put-a-lot-of-effort-into-making-sound-design-easy-and-visual-and-year-after-year-we-try-to-emphasise-this-even-more-the-story-of-arturias-pigments-synth-from-early-challenges-to-the-huge-milestone-of-version-6
 - https://mixdownmag.com.au/news/arturia-launches-pigments-7-redesigned-interface-and-powerful-new-sound-shaping-tools/
+- https://fenderstudiopromanual.fender.com/en/Content/Built-In_Effects_Topics/Effect_Micro.htm (Studio One's Micro Views)
+- https://native-instruments.com/ni-tech-manuals/guitar-rig-manual/en/overview-of-the-rack (Guitar Rig: collapse a component, collapse all)
 - https://www.ableton.com/en/live-manual/12/live-instrument-reference/ (devices that fold; the expanded-view button)
 - https://www.bitwig.com/userguide/latest/introduction_to_devices (the Expanded Device View; header buttons that show panes)
 - https://kilohearts.com/docs/phase_plant (the keyboard behind an icon)

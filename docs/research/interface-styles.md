@@ -80,6 +80,8 @@ What this means for the mock-up as it stands.
 
 ## What CoolSynth could offer
 
+Drawn side by side in `docs/design/mockups/coolsynth-styles.html`: one slice of the interface in each of the five looks below.
+
 Clean and flat, as the mock-up is now.
 - The Pigments and Vital family: dark surface, one colour per section, colour carrying the modulation.
 - Its strength is the clarity the user already likes. Its risk is looking anonymous.

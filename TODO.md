@@ -228,11 +228,16 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     sound, 8 macros per sound, and Glide, Brightness, Space and Volume in a second row); under the lid a rack of
     small cards (4 main knobs each, unfolding to the rest), tabs A | B; modulation by dragging a source onto a
     knob, plus a matrix page of the engine's 24 routings as a list with a grid toggle; mouse first, any eight
-    knobs following the open block. The clickable mock-up: `docs/design/mockups/coolsynth-two-faces.html`
-    (Supersaw with its real settings; served by the `mockups` entry of `.claude/launch.json`). Next: the user and
-    the two testers try it. Open: each type's 4 main knobs, where the list and arp go while the lid is open, the
-    smallest screen (open it is 1280 by 870), how 8 macros reach two layers and the migration of saved projects
-    (ask before the format changes), the browser of item 24.
+    knobs following the open block. Since then also picked: one linked Arp and Chord box on the Play face, the
+    browser opening over the window, a modulator row that is always there, rows that fold, cards that go compact
+    (4 value bars), the new panel replacing the MiniLab drawing in one step, the Matrix showing the engine's fixed
+    connections, saves from 0.8.0 and older refused. The clickable mock-up:
+    `docs/design/mockups/coolsynth-two-faces.html` (Supersaw with its real settings; served by the `mockups` entry
+    of `.claude/launch.json`). The build plan in 11 phases: `docs/design/INTERFACE_PLAN.md`. The looks on offer,
+    for the styling round: `docs/research/interface-styles.md` and `docs/design/mockups/coolsynth-styles.html`.
+    Next: the user picks a look or keeps the clean one; the user and the two testers try the mock-up; then the
+    picks are logged as decisions and phase 1 starts. Before phase 4, a sound worth keeping has to be rebuilt or
+    put in a bank file, since older saves will not load.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
