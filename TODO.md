@@ -235,10 +235,11 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     `docs/design/mockups/coolsynth-two-faces.html` (Supersaw with its real settings; served by the `mockups` entry
     of `.claude/launch.json`). The build plan in 11 phases: `docs/design/INTERFACE_PLAN.md`. The looks on offer,
     for the styling round: `docs/research/interface-styles.md` and `docs/design/mockups/coolsynth-styles.html`.
-    The look picked: our own etched panel with the orange loosened, in a dark and a light theme that is not too
-    white; `docs/design/mockups/coolsynth-etched.html` shows the original beside a rework in three sets of colours
-    on four panels, and the user is comparing them (the rework changed the knobs too).
-    Next: the knobs, the colours and the light panel chosen; the user and the two testers try the mock-up; then the
+    The look picked: our own etched panel exactly as look 5 of the looks page draws it (the user rejected a
+    rework that added a value arc to the knobs: `coolsynth-etched.html`, kept for the record), colour only in the
+    tags, the little screens and the rings, sources and filters warm, everything that moves cool, and a silver
+    light theme beside the dark one: `docs/design/mockups/coolsynth-etched-colour.html`.
+    Next: the user and the two testers try the mock-up; then the
     picks are logged as decisions and phase 1 starts. Before phase 4, a sound worth keeping has to be rebuilt or
     put in a bank file, since older saves will not load.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
