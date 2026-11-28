@@ -7981,3 +7981,39 @@ The user: release 0.8.0, after D373's six were built.
   and packaging passed for Windows and the Mac, tests on this time, and published the ten files (the installer,
   the .pkg, the VST3, CLAP and app zips of each system, their checksums) at 14:11 UTC. Not tried by hand before
   the release: the six of D373 in a running app or DAW (TODO 41 lists them).
+
+## D375. The interface after the MiniLab drawing: two faces, the etched panel, how it is built (2026-11-28)
+
+The user: the panel built around the MiniLab 3 was a pilot; it half works for me and less for the two others who
+use CoolSynth (a brother with Eurorack, who asked for a mod matrix, and a colleague with a Novation Circuit). One
+day of research, mock-ups and pick lists followed. The research, with every option passed over and its sources:
+`docs/research/interface-directions.md` (the design) and `docs/research/interface-styles.md` (the look). The
+mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html`, `coolsynth-etched-colour.html`,
+`coolsynth-etched-arcs.html`. The architecture and the packages to build: `docs/design/INTERFACE_ARCHITECTURE.md`,
+`docs/design/INTERFACE_PLAN.md`, `docs/design/interface-packages/`.
+
+- The design, each from a pick list: two faces; the lid opens below a Play strip that stays; under it a rack of
+  small cards (a drawing and 4 main knobs, the rest unfolding), tabs A | B; a live picture of the sound on the
+  Play face; one Arp and Chord box for both layers, each layer with an "own arp" switch; the sound browser over
+  the whole window; modulation by dragging a source onto a knob, a ring per routing, and a Matrix tab as a list
+  with a grid toggle; the Matrix shows the engine's fixed connections as "built in"; mouse first, no controller
+  drawn, any eight knobs follow the open card.
+- Picked against the recommendation: 8 macros per sound (over keeping 4 with the fixed four); a modulator row
+  that is always there (over the effects row swapping to it); both an arrow per card and per row for compact
+  cards (over rows only); a compact card as 4 value bars (over 4 small knobs); the new panel replacing the old in
+  one step (over both side by side); saves from 0.8.0 and older refused (over a migration).
+- Folding, the user's own idea turned into arrows on the effects row, the modulator row and the keys, and compact
+  cards, also the user's idea.
+- The look: our own etched panel exactly as look 5 of `coolsynth-styles.html` draws it. A rework that redrew the
+  knobs was rejected ("don't destroy it"). Colour only in the tags, the little screens and the rings; sources and
+  filters warm, everything that moves cool; a dark and a silver theme. A knob's value: a pale printed line
+  between the knob and its tick marks, a hair further out, with a thick bright band up to the pointer, orange on
+  cards and in the macro's own colour on a macro's knob; brighter blue and green on silver; a switch in Prefs to
+  turn it off.
+- How it is built, from pick lists: the proven interface code of CoolSynth 303 and 808 copied in under a neutral
+  name, to be shared later (over a shared kit first, or fresh code); live parts at 30 a second and 60 for the knob
+  under the mouse (over 60 or 30 everywhere); the moving dots take their values from the engine itself, a small
+  copy per block made only while a window is open (over the interface working them out, or no live dots).
+- Not decided here and asked when its package is reached: a single sound loaded into layer B when macros clash,
+  the Play arp's storage, what a plain controller's page knob and pads do, the Matrix grid's look, the colours of
+  the effects and the remaining sources, the light theme's lettering weight.
