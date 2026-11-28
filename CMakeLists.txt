@@ -23,6 +23,28 @@ juce_add_binary_data(CoolSynthImages
     SOURCES
         resources/icon/coolsynth-icon-512.png) # the icon beside the version in Preferences
 
+# The new interface's typefaces (D375, WP01): CoolSynth 303's and 808's seven files, byte for byte. Archivo and
+# IBM Plex Mono, both SIL OFL.
+juce_add_binary_data(CoolSynthKitFonts
+    HEADER_NAME KitFonts.h
+    NAMESPACE KitFonts
+    SOURCES
+        resources/fonts/ArchivoCondensed-SemiBold.ttf
+        resources/fonts/ArchivoSemiCondensed-SemiBold.ttf
+        resources/fonts/ArchivoSemiCondensed-Bold.ttf
+        resources/fonts/Archivo-Medium.ttf
+        resources/fonts/Archivo-ExtraBold.ttf
+        resources/fonts/IBMPlexMono-Medium.ttf
+        resources/fonts/IBMPlexMono-SemiBold.ttf)
+
+# The new interface's kit (D375, WP01): fonts, shaped text, kept images, the skin, the drawing of each primitive.
+# Only the test program draws with it until the new panel replaces the old one (WP04).
+set(COOLSYNTH_KIT_SOURCES
+    src/ui/kit/Fonts.cpp
+    src/ui/kit/KeptImages.cpp
+    src/ui/kit/Skin.cpp
+    src/ui/kit/Draw.cpp)
+
 include(CTest)
 # The engine (D265), its own repository as a submodule: its sources, its data and its own test program.
 add_subdirectory(external/coolsynth-engine)
@@ -174,6 +196,8 @@ if(BUILD_TESTING)
             tests/V3BankTests.cpp
             tests/HostedPluginTests.cpp
             tests/ParameterRoundTripTests.cpp
+            tests/KitTests.cpp
+            ${COOLSYNTH_KIT_SOURCES}
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests
@@ -214,6 +238,7 @@ if(BUILD_TESTING)
             juce::juce_gui_basics
             juce::juce_dsp
             CoolSynthImages
+            CoolSynthKitFonts
             clap_juce_extensions
             CoolSynthFactoryBank
             coolsynth_engine

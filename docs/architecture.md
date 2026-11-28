@@ -285,10 +285,11 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 | `src/parameters` | The parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters |
 | `src/presets` | Bank files, the factory presets, patch files, My Sounds, state migration |
 | `src/interface` | `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller on the panel |
+| `src/ui/kit` | The new interface's kit (D375, WP01, only the tests draw with it yet): fonts, shaped text, kept images, the skin's two palettes, one drawing function per primitive |
 | `src/midi` | The controller map, ready setups and the computer's setup; the MiniLab 3 protocol; V2's mapping and the MIDI monitor, still used by the app's settings store |
 | `src/standalone` | The standalone app, its MIDI input and settings, the MiniLab driver |
 | `src/diagnostics` | The flight recorder and the audio thread's allocation alarm |
-| `resources` | The preset banks, the instrument catalogue, the controller profile, the MiniLab scripts for Ableton, Bitwig and FL Studio, images |
+| `resources` | The preset banks, the instrument catalogue, the controller profile, the MiniLab scripts for Ableton, Bitwig and FL Studio, images, the kit's fonts |
 | `tests` | The test program's sources |
 | `tools` | The command-line tools and the Python scripts |
 

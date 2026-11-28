@@ -1,0 +1,59 @@
+#pragma once
+
+#include <juce_graphics/juce_graphics.h>
+
+#include <array>
+
+/*
+    The skin (D375, WP01): one object per window, handed to all paint code by reference. No global colours: in a host,
+    two CoolSynth windows may differ. Its colours are the etched panel's as approved: graphite from the rules under
+    .sk-etched in docs/design/mockups/coolsynth-styles.html with the string DARK of coolsynth-etched-arcs.html laid
+    over them, silver from the string SILVER; the shadows are the "Crisp" ones of coolsynth-etched-window.html.
+*/
+namespace coolsynth::kit
+{
+    struct Palette
+    {
+        juce::Colour desk, panel, panelEdge, plate, plateEdge, line;            // the board and its plates
+        juce::Colour ink, dim, number;                                            // lettering, small lettering, the amber numbers
+        juce::Colour screen, barGround, barFill;                                  // the little screens, a bar's ground and fill
+        juce::Colour knobLit, knobMid, knobDark, knobEdge, pointer, tick, paleLine, trace;
+        juce::Colour lampOn, onTag;                                               // the red lamp, lettering on a coloured tag
+        juce::Colour source, filter, effect;                                      // warm: the sound's path. effect is #d8553a in both
+        juce::Colour valueBand;                                                   // a card knob's value band
+        std::array<juce::Colour, 3> macro;                                        // cool: what moves. Macros 1 to 3 as picked
+        juce::Colour envelope, lfo;
+        float brush;                                                              // the panel's fine vertical grain, as an alpha
+        bool light;
+
+        // Added by WP01's builder where the style sheet holds more than the package's list (listed in its report):
+        juce::Colour strip;     // the ground of the macro strip and the source chips (--panel); a card's is `plate` (--card)
+        juce::Colour panelLit;  // the board's top edge, a line inside its border (.frame's inset box-shadow)
+        juce::Colour live;      // the live dot on a knob (.klive)
+
+        // The crisp shadows (#skin.sh-crisp, and .lt for silver), as alphas
+        float plateLit;                 // a plate's top edge, white
+        float plateNear, plateFar;      // under a plate, black: 2 down, then 4 down
+        float floatNear, floatFar;      // under what floats, black: 5 down, then 11 down
+        float glassLine;                // the light line under a display, white
+    };
+
+    struct Skin
+    {
+        Palette colours;
+        bool valueMarks = true;   // the switch in Prefs
+        int revision = 0;         // raised on every change; kept images are made again when it moves
+    };
+
+    /** The window's measures that the slice of coolsynth-styles.html does not have (coolsynth-etched-window.html):
+        four cards fit in 1280 with the little screen narrowed from 96 to 68 (the user). */
+    namespace windowMeasure
+    {
+        inline constexpr float cardWidth = 292.0f;
+        inline constexpr float screenWidth = 68.0f;
+        inline constexpr float screenHeight = 70.0f;
+    }
+
+    [[nodiscard]] Palette graphite();
+    [[nodiscard]] Palette silver();
+}
