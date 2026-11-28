@@ -19,6 +19,8 @@ Everything else is added to it by later packages.
 - `src/mcp/CoolSynthTools.cpp` 31 to 41 and 417 to 532; `tools/listening-pass/server.py` 71 to 76.
 - `tests/InterfaceModelTests.cpp` 933 to 1084 and 1534 to 1573; `tests/McpServerTests.cpp` 159 to 185; `tests/V3BankTests.cpp` 208 to 218; `tools/uia-check.ps1`.
 - WP01's kit and WP03's models, as built.
+  - The kit is linked into the test program only; this package links it into the plugin.
+  - The kit's off lamp lacks the faint dark ring the drawing gives an unlit lens (`.lens` in `coolsynth-etched-window.html`: a 1 pixel inner ring, black at 40 %). Add it to `drawLamp` here, where unlit lenses first appear.
 
 ## What to build
 
