@@ -7926,5 +7926,9 @@ was looked up in the code and online first, then picked by the user from a list.
   recommended; wait for the browser of TODO 24 and 27).
 - Levels of the parts in a sound. Found: each generator has Level and Pan on its last page. Picked: a Mixer page
   per layer, first in the Sound section (over: that page first on each generator; only explained).
+  Built: "Mixer" is the first page of every generator that plays: knobs 1 to 3 the levels of the layer's playing
+  generators, named by their types ("G1 VA"), an empty one a dash; knob 4 "Layer", the layer's own level. The
+  type's pages follow, one place back, on the MiniLab and in the CLAP's pages ("Gen 1 Mixer") too. A generator's
+  Level now reads as a percent (it read "0.8000000"). Two older tests step past the Mixer to the Sample knob.
 - The order: the layer rule, the arp, the reverb's time, the Mixer page, the wheels, the search and kinds; one
   build, test and commit each.

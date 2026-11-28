@@ -70,6 +70,9 @@ The screen draws only that section, wired as in the engine:
 
 - The main knob moves between the slots; the lit pad pressed again does the same.
 - Knob 5 turns the focused slot's pages; each slot remembers its page.
+- A generator's first page is the **Mixer** (D373): the levels of the layer's generators that play, named by their
+  types ("G1 VA", "G2 FM2"), on knobs 1-3 and the layer's own level on knob 4. The type's own pages follow, then
+  Mix (level, pan, octave, fine) and Link.
 - Knobs 1-4 edit the page at once; a turned knob shows a pop-up with its name and value. On the
   software panel a turned knob (1-8, by mouse, wheel or the MiniLab) also shows its value in its own
   middle on a dark disc, held while it turns and 0.7 s after, then fading out over 0.4 s (D183).

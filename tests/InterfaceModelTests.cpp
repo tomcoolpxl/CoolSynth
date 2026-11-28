@@ -76,6 +76,46 @@ public:
             expectEquals(model->currentPage().name, second);
         }
 
+        beginTest("A generator opens on the Mixer: the playing generators' levels and the layer's (D373)");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            auto model = std::make_unique<InterfaceModel>(*synth);
+            auto raw = [&](const juce::String& id) { return synth->getValueTreeState().getRawParameterValue(id)->load(); };
+            auto set = [&](const juce::String& id, float value)
+            {
+                auto* p = synth->getValueTreeState().getParameter(id);
+                p->setValueNotifyingHost(p->convertTo0to1(value));
+            };
+            set("pA.g2.type", 1.0f); // a second generator beside the start sound's first
+            set("pA.g3.type", 0.0f);
+            model->pressPad(InterfaceModel::padOfSection(0), false); // the Sound section
+            for (const char* code : { "G1", "G2" })
+            {
+                expectEquals(model->currentSlot().code, juce::String(code));
+                const auto page = model->currentPage();
+                expectEquals(page.name, juce::String("Mixer"), code);
+                expectEquals(page.ids[0], juce::String("pA.g1.level"));
+                expectEquals(page.ids[1], juce::String("pA.g2.level"));
+                expect(page.ids[2].isEmpty(), "an empty generator has no level to set");
+                expectEquals(page.ids[3], juce::String("pA.mix.level"));
+                expect(model->knob(1).name.startsWith("G1 ") && model->knob(2).name.startsWith("G2 "), model->knob(1).name);
+                expect(! model->knob(3).active);
+                expectEquals(model->knob(4).name, juce::String("Layer"));
+                expectEquals(model->knob(1).value, juce::String("80 %"), "a level reads as a percent");
+                expectEquals(model->knob(4).value, juce::String("0.0 dB"));
+                model->turnMain(1);
+            }
+            model->turnMain(-10);
+            const float before = raw("pA.g2.level");
+            model->turnKnob(2, -5, false);
+            expect(raw("pA.g2.level") < before, "knob 2 turns the second generator down");
+            model->turnPageKnob(1);
+            expect(model->currentPage().name != "Mixer", "the generator's own pages follow");
+            // The last pages are still the generator's own Level, Pan, Octave and Fine.
+            const auto pages = model->currentSlot().pages;
+            expectEquals(pages.back().name, juce::String("Mix"));
+        }
+
         beginTest("Knobs 1-4 change the page's parameters and raise a pop-up");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
@@ -129,6 +169,7 @@ public:
                 auto synth = std::make_unique<SynthAudioProcessor>();
                 auto model = std::make_unique<InterfaceModel>(*synth);
                 model->pressPad(InterfaceModel::padOfSection(0), false); // Sound: G1
+                model->turnPageKnob(1); // past the Mixer (D373), to the generator's own first page
                 auto* type = synth->getValueTreeState().getParameter("pA.g1.type");
                 type->setValueNotifyingHost(type->getValueForText("Sample"));
                 model->turnKnob(1, 500, false); // to the end of the list
@@ -168,6 +209,7 @@ public:
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
             model->pressPad(InterfaceModel::padOfSection(0), false); // the Sound section (CoolSynth opens in Home, D186)
+            model->turnPageKnob(1); // past the Mixer (D373), to the generator's own first page
             auto* type = synth->getValueTreeState().getParameter("pA.g1.type");
             expect(type != nullptr);
             type->setValueNotifyingHost(type->getValueForText("Sample"));

@@ -287,8 +287,13 @@ namespace coolsynth::parameters::v3
 
         if (path.kind == SlotKind::generator)
         {
+            // Shown as a percent, for the Mixer page (D373); it showed "0.8000000".
             group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
-                makeId(fixedParameterId(path, "level")), "Level", juce::NormalisableRange<float>(0.0f, 1.0f), 0.8f));
+                makeId(fixedParameterId(path, "level")), "Level", juce::NormalisableRange<float>(0.0f, 1.0f), 0.8f,
+                juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
+                {
+                    return juce::String(juce::roundToInt(v * 100.0f)) + " %";
+                })));
             group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
                 makeId(fixedParameterId(path, "pan")), "Pan", juce::NormalisableRange<float>(-1.0f, 1.0f), 0.0f));
             group->addChild(std::make_unique<juce::AudioParameterInt>(

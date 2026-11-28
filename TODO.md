@@ -410,9 +410,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     - Sound search. Chosen: a search row that filters every sound and My Sounds by name as you type, and a kind
       per sound in its bank file (Bass, Lead, Pad, Keys and so on), the list by room or by kind. The kinds' own
       list is still to choose; items 24 and 27 keep the full browser.
-    - Generator levels exist on each generator's last page (Mix: Level, Pan, Octave, Fine). Chosen: a Mixer page
-      per layer, the three generators' levels and the layer's own on four knobs, first in the Sound section. VA's
-      unison knob is also called Mix.
+    - Generator levels: built (D373). "Mixer" is each playing generator's first page: the generators' levels and
+      the layer's own on four knobs; a Level reads as a percent. Left: looked at on a running panel and on the
+      MiniLab. VA's unison knob is also called Mix, and so is each generator's last page.
     The order, one build, test and commit each: the layer rule (the processor), the arp (the engine), the reverb's
     time (the value text and a measuring pass), then the three on the panel, which share `InterfaceModel` and
     `PanelEditor`: the Mixer page first (it moves every generator's pages one back, on the MiniLab and in the
