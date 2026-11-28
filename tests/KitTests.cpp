@@ -18,13 +18,7 @@ namespace
 {
     using namespace coolsynth::kit;
 
-    /** A face at a CSS size (the em, in px) with CSS letter-spacing in em, as the style sheet gives them. */
-    juce::Font cssFont(Face face, float px, float letterSpacingEm = 0.0f)
-    {
-        const float height = px / fontOf(face, 10.0f).getHeightToPointsFactor();
-        auto font = fontOf(face, height);
-        return letterSpacingEm == 0.0f ? font : font.withExtraKerningFactor(letterSpacingEm * px / height);
-    }
+    // cssFont, a face at a CSS size with CSS letter-spacing, moved into the kit (Fonts.h) by WP04
 
     /** A run's width as the browser lays it out: letter-spacing after every letter, the last included. */
     float cssWidth(const juce::Font& font, const juce::String& text)

@@ -6,10 +6,14 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_core/juce_core.h>
+#include <juce_gui_basics/juce_gui_basics.h>
 
 #include "mcp/CoolSynthTools.h"
 #include "interface/InterfaceModel.h"
 #include "mcp/McpServer.h"
+#include "parameters/v3/PartParameters.h"
+#include "plugin/PanelEditor.h"
+#include "plugin/panel/Board.h"
 #include "plugin/SynthAudioProcessor.h"
 
 namespace
@@ -156,32 +160,103 @@ public:
             bigServer.stop();
         }
 
-        beginTest("the panel read as text, clicked by name, and one part pictured (D227)");
+        beginTest("the panel read as text, clicked by name, and one part pictured (D227), through its map of names (WP04)");
         {
+            const juce::ScopedJuceInitialiser_GUI gui;
             std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+            expect(panel != nullptr);
+            if (panel == nullptr)
+                return;
             juce::Component* shown = editor.get();
             coolsynth::mcp::Server panelServer("CoolSynth", "test",
                                                coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
-            auto call = [&](const char* arguments) { return panelServer.handleMessage(request(20, "tools/call", json(arguments))); };
-            const auto screen = firstText(call(R"({"name":"read_screen","arguments":{}})"));
-            for (const char* part : { "MAIN SCREEN", "LAYER SCREEN", "LAYER A", "KNOBS 1-8", "FADERS", "PADS", "MINILAB DISPLAY", "chain.A.<code>", "pad.1 to pad.8", "P1 Ladder" })
-                expect(screen.contains(part), juce::String("read_screen lacks ") + part);
-            const auto clicked = firstText(call(R"({"name":"click","arguments":{"name":"chain.A.P1"}})"));
-            expect(clicked.startsWith("Clicked chain.A.P1"), clicked.substring(0, 120));
+            auto call = [&](const juce::String& arguments) { return panelServer.handleMessage(request(20, "tools/call", json(arguments))); };
+            auto readScreen = [&] { return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
             auto& model = synth->getInterfaceModel();
-            expect(model.view() == coolsynth::ui::InterfaceModel::View::section && model.section() == 1 && model.slotIndex(1) == 0 && model.part() == 0,
-                   "the Shape section on layer A's P1, as a mouse click there does");
-            expect(clicked.contains("[SHAPE]"), "and the answer shows it");
+
+            // read_screen names every name in the map, with no paint first
+            const auto screen = readScreen();
+            for (const auto& e : panel->board().map().all())
+                expect(screen.contains("  " + e.name + ": "), "read_screen lacks " + e.name);
+            for (const char* part : { "PLAY STRIP: ", "SOUND LIST: ", "HINT LINE: ", "macro.1: knob", "row.1: row", "layer.A", "chain.A.<code>", "MINILAB DISPLAY" })
+                expect(screen.contains(part), juce::String("read_screen lacks ") + part);
+            expect(screen.contains("Basic Saw"), "the sound's name");
+
+            // a sound's row clicked loads it
+            model.openHomeFor(0);
+            panel->frameNow();
+            const auto list = model.list();
+            const int at = list.rows.indexOf("Basic Pulse");
+            expect(at >= 0, "Basic Pulse in the Workshop's list: " + list.rows.joinIntoString(", "));
+            const auto loaded = firstText(call(R"({"name":"click","arguments":{"name":"row.)" + juce::String(at + 1) + R"("}})"));
+            expect(loaded.startsWith("Clicked row."), loaded.substring(0, 120));
+            expectEquals(synth->getPatchName(), juce::String("Basic Pulse"), "the row's sound loaded");
+            expect(loaded.contains("PLAY STRIP: Basic Pulse"), "and the answer shows it");
+
+            // a macro knob set by a value: read_screen shows it, one undo puts it back
+            auto* macro = synth->getValueTreeState().getParameter(coolsynth::parameters::v3::macroParameterId(coolsynth::parameters::v3::Part::a, 1));
+            expect(macro != nullptr);
+            const float was = macro->getValue();
+            const auto set = firstText(call(R"({"name":"click","arguments":{"name":"macro.1","value":0.5}})"));
+            expect(set.startsWith("Clicked macro.1 to 0.500"), set.substring(0, 120));
+            expectWithinAbsoluteError(macro->getValue(), 0.5f, 1.0e-4f);
+            expect(readScreen().contains("= " + macro->getCurrentValueAsText()), "read_screen shows the new value");
+            expect(synth->undo(), "one undo");
+            expectWithinAbsoluteError(macro->getValue(), was, 1.0e-4f, "puts it back");
+            panel->frameNow();
+            expect(readScreen().contains("= " + macro->getCurrentValueAsText()));
+
+            // the keys' fold arrow folds the keys, and the panel's height follows ViewState
+            const int tall = editor->getHeight();
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"keys.fold"}})")).startsWith("Clicked keys.fold"));
+            expect(synth->getViewState().keysFolded);
+            expectEquals(panel->board().getHeight(), synth->getViewState().designHeight());
+            expectEquals(panel->board().getHeight(), 610 - 68);
+            expectEquals(editor->getHeight(), juce::roundToInt(static_cast<double>(tall) * (610 - 68) / 610), "the window keeps its scale");
+            (void) call(R"({"name":"click","arguments":{"name":"keys.fold"}})");
+            expect(! synth->getViewState().keysFolded);
+            expectEquals(editor->getHeight(), tall);
+
+            // an unknown name, and one that can only be read, are the tool's errors
             const auto missing = call(R"({"name":"click","arguments":{"name":"nope"}})");
             expect(static_cast<bool>(missing["result"]["isError"]), "an unknown name is the tool's error");
-            (void) call(R"({"name":"click","arguments":{"name":"fader.4","value":1.125}})"); // half way up the Master's boost
-            expectWithinAbsoluteError(model.masterBoostDb(), 6.0f, 0.15f, "the Master past its top: the boost");
-            (void) call(R"({"name":"click","arguments":{"name":"fader.4","value":1.0}})");
-            const auto picture = call(R"({"name":"screenshot","arguments":{"area":"layer screen","zoom":2}})");
+            expect(firstText(missing).startsWith("Nothing called 'nope'"));
+            expect(static_cast<bool>(call(R"({"name":"click","arguments":{"name":"tempo"}})")["result"]["isError"]), "a display is not clicked");
+
+            // the second names the listening pass uses
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"chain.A.P1"}})")).startsWith("Clicked chain.A.P1"));
+            expect(model.view() == coolsynth::ui::InterfaceModel::View::section && model.section() == 1 && model.slotIndex(1) == 0 && model.part() == 0,
+                   "the Shape section on layer A's P1, for the MiniLab's knobs");
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"layer.A"}})")).startsWith("Clicked layer.A"));
+            expect(model.view() == coolsynth::ui::InterfaceModel::View::home && model.part() == 0, "Home on layer A");
+
+            // a named section pictured at the zoom asked: its own size times the zoom
+            const auto picture = call(R"({"name":"screenshot","arguments":{"area":"playStrip","zoom":2}})");
             expectEquals(picture["result"]["content"][0]["type"].toString(), juce::String("image"));
-            expect(picture["result"]["content"][1]["text"].toString().contains("layer screen"));
+            const auto playStrip = panel->board().map().find("playStrip");
+            expect(playStrip != nullptr);
+            if (playStrip != nullptr)
+                expect(picture["result"]["content"][1]["text"].toString().contains(juce::String(playStrip->getWidth() * 2) + " x " + juce::String(playStrip->getHeight() * 2)),
+                       picture["result"]["content"][1]["text"].toString());
             const auto wrong = call(R"({"name":"screenshot","arguments":{"area":"the moon"}})");
             expect(static_cast<bool>(wrong["result"]["isError"]), "an unknown part is the tool's error");
+
+            // set from outside the panel (set_values, load_preset): the panel follows through the epochs, and a picture
+            // taken at once shows it
+            const auto pictureOf = [&](const char* area) { return call(R"({"name":"screenshot","arguments":{"area":")" + juce::String(area) + R"(","zoom":1}})")["result"]["content"][0]["data"].toString(); };
+            const auto knobBefore = pictureOf("macro.1");
+            const auto macroId = macro->getParameterID();
+            const auto moved = firstText(call(R"({"name":"set_values","arguments":{"values":{")" + macroId + R"(":"80%"}}})"));
+            expect(moved.contains(macroId), moved);
+            expect(pictureOf("macro.1") != knobBefore, "the knob's picture changed");
+            expect(readScreen().contains("= " + macro->getCurrentValueAsText()) && macro->getCurrentValueAsText().contains("80"), "read_screen says the new value");
+            const auto nameBefore = pictureOf("sound.name");
+            const auto whole = call(R"({"name":"screenshot","arguments":{}})");
+            expectEquals(whole["result"]["content"][0]["type"].toString(), juce::String("image"), "the whole window");
+            expect(firstText(call(R"({"name":"load_preset","arguments":{"name":"Juno Pad"}})")).contains("Juno Pad"));
+            expect(pictureOf("sound.name") != nameBefore, "the name's picture changed");
+            expect(readScreen().contains("PLAY STRIP: Juno Pad"), "read_screen says the new sound's name");
         }
     }
 };

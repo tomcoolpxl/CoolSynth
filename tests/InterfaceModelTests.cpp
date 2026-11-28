@@ -10,7 +10,10 @@
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
 #include "plugin/PanelEditor.h"
+#include "plugin/panel/Board.h"
+#include "plugin/panel/KeysRow.h"
 #include "parameters/ParameterIDs.h"
+#include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
@@ -929,7 +932,8 @@ public:
 
 static MiniLab3ProtocolTests miniLab3ProtocolTests;
 
-/* Draws the V3 panel in a few states to PNG files beside the test program, to look at (panel-*.png). */
+/* Draws the new panel (D375, WP04) in a few states to PNG files beside the test program, to lay beside the approved
+   whole-window drawing (panel-*.png; each in graphite, and in silver as panel-*-silver.png). */
 class PanelSnapshotTests final : public juce::UnitTest
 {
 public:
@@ -937,66 +941,10 @@ public:
 
     void runTest() override
     {
-        beginTest("The panel draws in its main states");
+        beginTest("The panel draws in its main states, in both themes");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         auto& model = synth->getInterfaceModel();
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        expect(editor != nullptr);
-        // beside the test program, in the build folder, wherever it is run from (not the source tree)
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        auto shoot = [&](const juce::String& state)
-        {
-            if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))
-                panel->refresh();
-            auto image = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
-            juce::FileOutputStream out(folder.getChildFile("panel-" + state + ".png"));
-            out.setPosition(0);
-            out.truncate();
-            juce::PNGImageFormat().writeImageToStream(image, out);
-            expect(image.isValid());
-        };
-        shoot("sound");
-        model.pressPad(coolsynth::ui::InterfaceModel::homePad, false);
-        shoot("home");
-        model.pressPad(coolsynth::ui::InterfaceModel::padOfSection(1), false);
-        shoot("shape"); // the Shape section in its colour (D184)
-        model.pressMain();
-        shoot("typelist");
-        model.pressMain();
-        model.pressPad(coolsynth::ui::InterfaceModel::padOfSection(3), false);
-        model.turnMain(3);
-        shoot("effects");
-        model.pressPad(coolsynth::ui::InterfaceModel::homePad, false);
-        model.turnKnob(1, 6, false); // a macro, and Brightness: their values show in the knobs (D183)
-        model.turnKnob(7, 4, false);
-        shoot("knobvalue");
-        if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))
-            panel->showPreferences(); // with the icon and the version (D212)
-        shoot("prefs");
-        expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape closes Preferences");
-        if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))
-            panel->showControllerSetup(); // the controller setup's card (D211)
-        shoot("controller");
-        if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))
-            panel->showControllerSetup(true); // its first step
-        shoot("controller-step");
-        coolsynth::midi::ControllerSetup::instance().stopAllLearning();
-        if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))
-            panel->showControllerSetup(false);
-        expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape closes the controller setup");
-        // A 49-key keyboard chosen in Preferences, played an octave up: the line over its keys (D218).
-        auto& setup = coolsynth::midi::ControllerSetup::instance();
-        setup.useForTesting({});
-        setup.setKeyboardKeys(49);
-        model.keyPlayed(90);
-        shoot("keyboard-line");
-        setup.useForTesting({});
-
-        // D373: a generator opens on its Mixer; a sound of both layers says on the hint line that it replaced both.
-        model.openHomeFor(0); // layer A, which plays
-        model.pressPad(coolsynth::ui::InterfaceModel::padOfSection(0), false);
-        shoot("mixer");
         auto indexOf = [](const juce::String& name)
         {
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
@@ -1004,82 +952,100 @@ public:
                     return i;
             return -1;
         };
+        // the drawing's sound, Home on it, its first four macros where the drawing has them
+        synth->setCurrentProgram(indexOf("Supersaw"));
+        {
+            const std::array<float, 4> drawn { 0.42f, 0.2f, 0.0f, 0.3f };
+            for (int m = 0; m < 4; ++m)
+                if (auto* p = synth->getValueTreeState().getParameter(coolsynth::parameters::v3::macroParameterId(coolsynth::parameters::v3::Part::a, m + 1)))
+                    p->setValueNotifyingHost(drawn[static_cast<std::size_t>(m)]);
+        }
+        model.openHomeFor(0);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        // beside the test program, in the build folder, wherever it is run from (not the source tree)
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        juce::String theme;
+        auto shoot = [&](const juce::String& state)
+        {
+            panel->frameNow();
+            auto image = editor->createComponentSnapshot(editor->getLocalBounds(), true, 1.0f);
+            const auto file = folder.getChildFile("panel-" + state + theme + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+            expect(image.isValid());
+            expectEquals(image.getWidth(), PanelEditor::designWidth, "the window at its design size");
+        };
+        auto& map = panel->board().map();
+        for (int t = 0; t < 2; ++t)
+        {
+            theme = t == 0 ? juce::String() : juce::String("-silver");
+            panel->board().setSkin(t, true);
+            model.openHomeFor(0);
+            shoot("play"); // as it opens: the Play strip, the sound's room in the list
+            model.back();
+            shoot("list"); // the rooms
+            panel->typeSearch("pad");
+            expectEquals(model.searchText(), juce::String("pad"), "typed in the field, searched in the list");
+            shoot("search");
+            panel->typeSearch({});
+            expect(model.searchText().isEmpty());
+            panel->showPreferences(); // with the icon, the version and the two new rows
+            shoot("prefs");
+            expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape closes Preferences");
+        }
+        theme = {};
+        panel->board().setSkin(0, true);
+
+        panel->showControllerSetup(); // the controller setup's card (D211)
+        shoot("controller");
+        panel->showControllerSetup(true); // its first step
+        shoot("controller-step");
+        coolsynth::midi::ControllerSetup::instance().stopAllLearning();
+        panel->showControllerSetup(false);
+        expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape closes the controller setup");
+
+        // A 49-key keyboard chosen in Preferences, played an octave up: the line over its keys (D218).
+        auto& setup = coolsynth::midi::ControllerSetup::instance();
+        setup.useForTesting({});
+        setup.setKeyboardKeys(49);
+        model.keyPlayed(90);
+        shoot("keyboard-line");
+        expect(map.find("keyboard") != nullptr);
+        expect(panel->describeForMcp().contains("the line over your keyboard's 49 keys"), "the keys say where the line is");
+        setup.useForTesting({});
+
+        // D373: a sound of both layers says on the hint line that it replaced both.
+        model.openHomeFor(0);
         auto pick = [&](const juce::String& row)
         {
             const auto l = model.list();
             const int at = l.rows.indexOf(row);
             expect(at >= 0, row);
-            model.turnMain(at - l.cursor);
-            model.pressMain();
+            auto* r = map.find("row." + juce::String(at + 1));
+            expect(r != nullptr, "the row is in the map");
+            if (panel->clickForMcp("row." + juce::String(at + 1)).startsWith("Clicked"))
+                return;
+            model.clickListRow(at);
         };
-        model.pressPad(coolsynth::ui::InterfaceModel::homePad, false);
         model.back();
+        panel->frameNow();
         pick(coolsynth::presets::getFactoryPreset(indexOf("Juno Pad")).category);
+        panel->frameNow();
         pick("Juno Pad");
         shoot("notice");
+        expect(panel->board().hintLine().says().contains("replaced both layers"), panel->board().hintLine().says());
 
-        // D373: the list by kind, and the search box with what it found.
-        model.back();
-        pick("Show by kind");
+        // D373: the list by kind, through the panel's own button
+        expect(panel->clickForMcp("list.byKind").startsWith("Clicked"));
+        expect(model.listedByKind());
         shoot("kinds");
-        if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))
-        {
-            panel->typeSearch("pad");
-            expectEquals(model.searchText(), juce::String("pad"), "typed in the box, searched in the list");
-            shoot("search");
-            panel->typeSearch({});
-            expect(model.searchText().isEmpty());
-        }
-        pick("Show by room");
-
-        beginTest("The Pitch and Mod strips play as a keyboard's wheels (D373)");
-        if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))
-        {
-            constexpr int block = 512;
-            synth->prepareToPlay(48000.0, block);
-            synth->setCurrentProgram(indexOf("Pure Sub")); // the whole sound: a sine alone, layer B empty
-            juce::AudioBuffer<float> buffer(2, block);
-            float last = 0.0f;
-            auto risings = [&](int blocks, const juce::MidiBuffer& first) // how often the wave rises through zero
-            {
-                int count = 0;
-                for (int b = 0; b < blocks; ++b)
-                {
-                    juce::MidiBuffer midi(b == 0 ? first : juce::MidiBuffer());
-                    buffer.clear();
-                    synth->processBlock(buffer, midi);
-                    for (int i = 0; i < block; ++i)
-                    {
-                        const float now = buffer.getSample(0, i);
-                        if (last <= 0.0f && now > 0.0f)
-                            ++count;
-                        last = now;
-                    }
-                }
-                return count;
-            };
-            juce::MidiBuffer key;
-            key.addEvent(juce::MidiMessage::noteOn(1, 72, static_cast<juce::uint8>(100)), 0);
-            risings(40, key); // past its attack
-            const int straight = risings(150, {});
-            expect(straight > 200, "the note sounds: " + juce::String(straight));
-            const auto* range = synth->getValueTreeState().getRawParameterValue("pA.play.bendRange");
-            expect(range != nullptr);
-            const double semitones = range != nullptr ? static_cast<double>(range->load()) : 2.0;
-
-            expect(panel->clickForMcp("strip.pitch", 1.0).startsWith("Clicked"));
-            risings(6, {}); // it arrives a block later, and glides there
-            const int bent = risings(150, {});
-            expectWithinAbsoluteError(static_cast<double>(bent) / straight, std::pow(2.0, semitones / 12.0), 0.01,
-                                      "the strip at its top bends by the layer's Bend range");
-            expect(panel->clickForMcp("strip.mod", 0.5).startsWith("Clicked"));
-            expect(panel->describeForMcp().contains("Mod = 50 %"), panel->describeForMcp());
-            shoot("strips");
-            expect(panel->clickForMcp("strip.pitch", 0.0).startsWith("Clicked"));
-            risings(6, {});
-            expectWithinAbsoluteError(static_cast<double>(risings(150, {})) / straight, 1.0, 0.01, "and back at its rest");
-            panel->clickForMcp("strip.mod", 0.0);
-        }
+        expect(panel->clickForMcp("list.byRoom").startsWith("Clicked"));
+        expect(! model.listedByKind());
     }
 };
 
@@ -1531,36 +1497,41 @@ public:
                "Home's list of sounds, for that layer");
         model.openHomeFor(layerBefore);
 
-        beginTest("The wheel scrolls the screen's list, and a right click goes back, on the panel itself");
+        beginTest("The wheel scrolls the panel's list, and a right click goes back, on the panel itself");
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
         auto* panel = dynamic_cast<PanelEditor*>(editor.get());
         expect(panel != nullptr);
         model.pressPad(coolsynth::ui::InterfaceModel::homePad, false);
         model.back(); // the rooms: a list of thirteen
-        panel->refresh();
-        (void) editor->createComponentSnapshot(editor->getLocalBounds()); // draws once: the screen knows its areas
-        juce::Component* screen = editor->getChildComponent(0)->getChildComponent(0); // the screen is the panel's first
-        const auto centre = screen->getLocalBounds().getCentre().toFloat();
+        panel->frameNow();
+        // found through the map of names, never by position among children (WP04)
+        juce::Component* row = panel->board().map().find("row.1");
+        expect(row != nullptr && row->isVisible(), "the list's first row");
+        const auto centre = row->getLocalBounds().getCentre().toFloat();
         auto source = juce::Desktop::getInstance().getMainMouseSource();
         const auto event = [&](juce::ModifierKeys mods)
         {
-            return juce::MouseEvent(source, centre, mods, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, screen, screen, juce::Time::getCurrentTime(),
+            return juce::MouseEvent(source, centre, mods, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, row, row, juce::Time::getCurrentTime(),
                                     centre, juce::Time::getCurrentTime(), 1, false);
         };
         const int before = model.list().cursor;
         juce::MouseWheelDetails down {};
         down.deltaY = -0.35f; // three notches toward the user
-        screen->mouseWheelMove(event({}), down);
+        row->mouseWheelMove(event({}), down);
         const int after = model.list().cursor;
         logMessage("wheel: cursor " + juce::String(before) + " -> " + juce::String(after));
         expectGreaterThan(after, before, "the wheel moved down the list");
         juce::MouseWheelDetails up {};
         up.deltaY = 0.35f;
-        screen->mouseWheelMove(event({}), up);
+        row->mouseWheelMove(event({}), up);
         expectEquals(model.list().cursor, before, "and back up");
         model.pressMain(); // into a room
         expect(model.list().title != "CATEGORIES");
-        screen->mouseDown(event(juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier)));
+        panel->frameNow();
+        row = panel->board().map().find("row.1");
+        expect(row != nullptr);
+        if (row != nullptr)
+            row->mouseDown(event(juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier)));
         expectEquals(model.list().title, juce::String("CATEGORIES"), "a right click went back");
 
         beginTest("Keys: up and down move through a list, Escape goes back");

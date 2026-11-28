@@ -1,0 +1,93 @@
+#pragma once
+
+#include <vector>
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "interface/Binding.h"
+#include "ui/controls/Repaints.h"
+#include "ui/kit/Draw.h"
+
+namespace coolsynth::ui { class InterfaceModel; }
+
+/*
+    The knob (D375, WP04): a real component that paints only what moves, with the kit's drawKnobMoving (the value
+    band, its rings, the pointer) and its number. Its still part (tick marks, pale line, shadow, body) and its name
+    are drawn by its section into the section's kept image.
+
+    The mouse: drag up and down, 180 design pixels for the whole range, 800 with Shift; a double-click resets it, on
+    its number it opens a small text box (as Enter does; Enter sets, Escape leaves); the wheel nudges by a fiftieth.
+    All of it goes through InterfaceModel's gestures, so a drag is one undo step. It repaints straight from its mouse
+    events, and from a frame only when its Binding says the value changed. Message thread.
+*/
+namespace coolsynth::controls
+{
+    class Knob final : public juce::Component
+    {
+    public:
+        /** size: 58 on the Play strip's macro strip, 44 elsewhere (the drawing's knob(s, ...)). */
+        Knob(const coolsynth::kit::Skin& skin, coolsynth::ui::InterfaceModel& model, Repaints& repaints, float size, bool macro);
+        ~Knob() override;
+
+        /** The setting it shows, or none: a knob without a setting is drawn faint and does nothing. */
+        void bind(juce::RangedAudioParameter* parameter);
+        [[nodiscard]] juce::RangedAudioParameter* parameter() const noexcept { return binding.parameter; }
+
+        /** Reads its parameter (a frame, after the parameter epoch moved); repaints when the value changed. */
+        bool refresh();
+        /** Sets it from outside as a drag would, one undo step (the MCP's click with a value, a typed value). */
+        void setFromOutside(float normalised);
+        /** A typed value, read as the parameter shows its values; a bare number on a percentage is a percentage. */
+        bool setTypedText(const juce::String& text);
+
+        /** The design's measures: the box is the drawing's .kb (the knob, its name and its number). */
+        [[nodiscard]] static juce::Rectangle<float> boxOf(juce::Point<float> knobTopLeftInDrawing, float size);
+        [[nodiscard]] juce::Point<float> centre() const noexcept;
+        [[nodiscard]] juce::Rectangle<float> nameArea() const noexcept;
+        [[nodiscard]] juce::Rectangle<float> numberArea() const noexcept;
+        [[nodiscard]] coolsynth::kit::KnobLook look() const noexcept;
+        [[nodiscard]] static juce::Font nameFont();
+        [[nodiscard]] static juce::Font numberFont();
+
+        /** What the hint line says while the mouse is on it. */
+        [[nodiscard]] juce::String hint() const;
+        [[nodiscard]] const juce::String& valueText() const noexcept { return binding.text; }
+        [[nodiscard]] float value() const noexcept { return binding.shown < 0.0f ? 0.0f : binding.shown; }
+        [[nodiscard]] bool hasSetting() const noexcept { return binding.parameter != nullptr; }
+        [[nodiscard]] bool typing() const noexcept { return typingBox != nullptr; }
+
+        juce::String name;                         // printed under it, by its section
+        juce::Colour band;                         // its value band's colour
+        float bandFrom = 0.0f;                     // 0.5 for a setting with a middle
+        std::vector<coolsynth::kit::Ring> rings;   // what moves it; empty until a later package (WP06)
+        std::function<void()> onMenu;              // a right click: the learn menu, for now
+
+        void paint(juce::Graphics&) override;
+        void mouseDown(const juce::MouseEvent&) override;
+        void mouseDrag(const juce::MouseEvent&) override;
+        void mouseUp(const juce::MouseEvent&) override;
+        void mouseDoubleClick(const juce::MouseEvent&) override;
+        void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+        bool keyPressed(const juce::KeyPress&) override;
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
+        /** The design pixels for the whole range: 180, or 800 with Shift. */
+        static constexpr float dragPixels = 180.0f, fineDragPixels = 800.0f;
+        static constexpr float wheelStep = 1.0f / 50.0f;
+
+    private:
+        void changed();
+        void openTyping();
+        void closeTyping();
+
+        const coolsynth::kit::Skin& skin;
+        coolsynth::ui::InterfaceModel& model;
+        Repaints& repaints;
+        const float size;
+        const bool macro;
+        coolsynth::ui::Binding binding;
+        bool menuClick = false, dragging = false, bound = false;
+        float lastY = 0.0f, dragValue = 0.0f, wheelSum = 0.0f;
+        std::unique_ptr<juce::TextEditor> typingBox, retiredBox;
+    };
+}

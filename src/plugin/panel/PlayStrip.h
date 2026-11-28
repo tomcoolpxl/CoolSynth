@@ -1,0 +1,82 @@
+#pragma once
+
+#include <array>
+#include <memory>
+#include <vector>
+
+#include "plugin/panel/Parts.h"
+#include "plugin/panel/UiMap.h"
+#include "ui/controls/Knob.h"
+
+class SynthAudioProcessor;
+namespace coolsynth::ui { class InterfaceModel; }
+namespace coolsynth::midi { enum class Place; }
+
+/*
+    The Play strip (D375, WP04), always on the board: the top bar (the sound's name with the buttons before and after
+    it, its room and kind, the tempo, the processor's load, Prefs), the live picture's glass with everything printed on
+    it, the eight macro knobs and the smaller row (Glide, Brightness, Space, Volume), and the lid's button. As the
+    whole-window drawing has it, state "Lid closed" (docs/design/mockups/coolsynth-etched-window.html).
+*/
+namespace coolsynth::panel
+{
+    class PlayStrip final : public Section
+    {
+    public:
+        struct Actions
+        {
+            std::function<void()> showPrefs;
+            std::function<void(int knob, juce::Component&)> learnMenu; // the old panel's knob 1 to 8, 9 the Master fader
+            std::function<void()> changed;                             // a click changed the model: look again now
+        };
+
+        PlayStrip(Context, SynthAudioProcessor&, coolsynth::ui::InterfaceModel&, UiMap&, Actions);
+        ~PlayStrip() override;
+
+        void paintStill(juce::Graphics&) override;
+        void lookAgain() override;
+        void readValues() override;
+        void poll() override;
+
+        /** The design's height of the strip: the top bar, the glass and the knobs (the drawing's 46, 133, 143, less
+            the drawing's own borders; see the layout notes in PlayStrip.cpp). */
+        static constexpr int height = 322;
+
+        [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
+        [[nodiscard]] juce::String says() const;           // the top bar as text: name, room and kind, tempo, load
+        [[nodiscard]] juce::String pictureSays() const;    // the glass as text: each layer's blocks, the master effects
+
+        /** One block printed on the glass: its tag (empty for Amp), its colour, its name. */
+        struct Block
+        {
+            juce::String code, name;
+            int colour = 0; // 0 a source, 1 a filter or shaper, 2 an effect, 3 the amp
+            bool operator==(const Block&) const = default;
+        };
+        struct Picture
+        {
+            std::array<std::vector<Block>, 2> layers;
+            std::vector<Block> effects;
+            bool operator==(const Picture&) const = default;
+        };
+
+    private:
+        void paintGlass(juce::Graphics&, juce::Rectangle<float> glass) const;
+        void paintPrint(juce::Graphics&, juce::Point<float> origin, bool shadow) const;
+        [[nodiscard]] Picture pictureNow() const;
+        [[nodiscard]] juce::String roomNow() const;
+        void bindKnobs();
+
+        SynthAudioProcessor& synth;
+        coolsynth::ui::InterfaceModel& model;
+        UiMap& map;
+        Actions actions;
+
+        CapButton previous, next, prefs, lid;
+        Readout name, room, tempo, load;
+        std::array<std::unique_ptr<coolsynth::controls::Knob>, 8> macros;
+        std::array<std::unique_ptr<coolsynth::controls::Knob>, 4> always;
+        Picture picture;
+        std::array<juce::String, 8> shownNames;
+    };
+}

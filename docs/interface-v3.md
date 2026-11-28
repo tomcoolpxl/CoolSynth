@@ -1,5 +1,9 @@
 # CoolSynth V3: the interface
 
+The old panel's specification: the MiniLab 3 drawing, replaced by the new panel of D375 from WP04 on
+(`docs/design/INTERFACE_ARCHITECTURE.md`, `docs/design/interface-packages/`). The MiniLab 3 itself still works as
+written here, through `InterfaceModel`.
+
 The interface designed with the user on 2026-11-14 (decisions D140 to D147), from two rounds of
 clickable mock-ups (in git history before D214) and tests on the user's MiniLab 3
 (`docs/minilab3-screen.md`). This file is the specification.

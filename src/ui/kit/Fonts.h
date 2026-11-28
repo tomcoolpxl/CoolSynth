@@ -13,4 +13,8 @@ namespace coolsynth::kit
     /** A face at a height in design pixels, JUCE's height (ascent plus descent, as the 303's fontOf), made once
         and kept. */
     [[nodiscard]] juce::Font fontOf(Face face, float heightInDesignPixels);
+
+    /** A face as a style sheet sizes it (its em, `font-size`), with CSS's letter-spacing in ems, for lettering read
+        off the approved drawings (WP04). */
+    [[nodiscard]] juce::Font cssFont(Face face, float cssPixels, float letterSpacingEm = 0.0f);
 }

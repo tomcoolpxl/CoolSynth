@@ -194,11 +194,14 @@ namespace coolsynth::kit
 
     void drawLamp(juce::Graphics& g, const Skin& skin, juce::Point<float> centre, bool on)
     {
-        // .lamp: 7 across, a 2 px ring of its colour at 30 % around it; off, the window's --lensoff with no ring
+        // .lamp: 7 across, a 2 px ring of its colour at 30 % around it; off, the window's --lensoff with no halo and
+        // the unlit lens's faint dark ring inside its edge (.lens: inset 0 0 0 1px rgba(0,0,0,.4), WP04)
         if (! on)
         {
             g.setColour(skin.colours.lampOff);
             g.fillEllipse(disc(centre, 3.5f));
+            g.setColour(black.withAlpha(0.4f));
+            g.drawEllipse(disc(centre, 3.0f), 1.0f);
             return;
         }
         g.setColour(skin.colours.lampOn.withAlpha(0.3f));
@@ -242,10 +245,10 @@ namespace coolsynth::kit
         const auto& p = skin.colours;
         const float r = bodyRadiusOf(k);
         const float value = juce::jlimit(0.0f, 1.0f, k.value);
-        if (skin.valueMarks && value > 0.01f)
+        if (skin.valueMarks && std::abs(value - k.bandFrom) > 0.01f)
         {
             juce::Path band;
-            juce::PathStrokeType(bandWidth).createStrokedPath(band, arcOf(c, r + bandRadius, 0.0f, value));
+            juce::PathStrokeType(bandWidth).createStrokedPath(band, arcOf(c, r + bandRadius, k.bandFrom, value));
             g.setColour(k.band);
             g.fillPath(band);
             // in the mock-up the band lies under the tick marks and the knob's shadow: both drawn again where it is
@@ -317,5 +320,48 @@ namespace coolsynth::kit
         g.setColour(inUse ? colour : p.plateEdge);
         g.drawRoundedRectangle(area.reduced(0.5f), corner - 0.5f, 1.0f);
         insetTop(g, area.reduced(1.0f), corner - 1.0f, 1.0f, white.withAlpha(p.plateLit));
+    }
+
+    void drawCap(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
+    {
+        // .cap2: 3 round, its gradient under a 1 px edge, inset 0 1px 0 --caplit, 0 1px 0 rgba(0,0,0,.6)
+        const auto& p = skin.colours;
+        constexpr float corner = 3.0f;
+        dropBelow(g, area, corner, 1.0f, p.capDrop);
+        g.setGradientFill(juce::ColourGradient(p.capTop, area.getX(), area.getY(), p.capBottom, area.getX(), area.getBottom(), false));
+        g.fillRoundedRectangle(area, corner);
+        g.setColour(p.capEdge);
+        g.drawRoundedRectangle(area.reduced(0.5f), corner - 0.5f, 1.0f);
+        insetTop(g, area.reduced(1.0f), corner - 1.0f, 1.0f, p.capLit);
+    }
+
+    void drawWell(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
+    {
+        // .well: 3 round, --screen, a 1 px edge #050506; crisp: inset 0 2px 0 #000, inset 0 0 0 1px #000 inside the
+        // edge, 0 1px 0 white under it
+        const auto& p = skin.colours;
+        constexpr float corner = 3.0f;
+        dropBelow(g, area, corner, 1.0f, white.withAlpha(p.glassLine));
+        g.setColour(p.screen);
+        g.fillRoundedRectangle(area, corner);
+        g.setColour(p.wellEdge);
+        g.drawRoundedRectangle(area.reduced(0.5f), corner - 0.5f, 1.0f);
+        const auto inside = area.reduced(1.0f);
+        insetTop(g, inside, corner - 1.0f, 2.0f, black);
+        insetRing(g, inside, corner - 1.0f, 1.0f, black);
+    }
+
+    void drawLens(juce::Graphics& g, const Skin& skin, juce::Point<float> centre, bool on)
+    {
+        // .lens.on: #ffb067, 0 0 0 2px rgba(255,140,50,.3); unlit: the off lamp
+        if (! on)
+        {
+            drawLamp(g, skin, centre, false);
+            return;
+        }
+        g.setColour(skin.colours.lensHalo);
+        g.fillEllipse(disc(centre, 5.5f));
+        g.setColour(skin.colours.lensOn);
+        g.fillEllipse(disc(centre, 3.5f));
     }
 }

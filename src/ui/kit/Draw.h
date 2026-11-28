@@ -12,7 +12,9 @@
 */
 namespace coolsynth::kit
 {
-    struct KnobLook { float size; float value; juce::Colour band; bool macro; };            // size 58 on the Play strip, 44 on a card
+    /** size 58 on the Play strip, 44 on a card. bandFrom: where the value band starts; a setting with a middle
+        (Brightness, Space, a pan) starts it there, 0.5 (the window drawing's data-bi, WP04). */
+    struct KnobLook { float size; float value; juce::Colour band; bool macro; float bandFrom = 0.0f; };
     struct Ring { juce::Colour colour; float from; float to; };                             // one modulation ring, in 0 to 1
 
     void drawPanel(juce::Graphics&, const Skin&, juce::Rectangle<float>);                   // the grained board
@@ -31,6 +33,14 @@ namespace coolsynth::kit
     void drawPlateShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // under a plate: 2 down, then 4 down, fainter
     void drawSetInEdge(juce::Graphics&, const Skin&, juce::Rectangle<float> glass, float cornerRadius);      // a display: hard dark edge 2 deep at the top, a light line under it
     void drawFloatShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // an unfolded card, a knob's box: 5 down, then 11 down
+
+    // The whole window's own parts (WP04), as coolsynth-etched-window.html draws them; the lettering is the caller's.
+    /** A button (.cap2): 3 round, a 1 px edge, light at its top edge, a hard line under it; 26 high, 40 big. */
+    void drawCap(juce::Graphics&, const Skin&, juce::Rectangle<float>);
+    /** A display set into the panel (.well): the little screen's dark glass, 3 round, its edge and the crisp glass edge. */
+    void drawWell(juce::Graphics&, const Skin&, juce::Rectangle<float>);
+    /** A lens (.lens): 7 across; lit, amber with a ring; unlit, the off lamp. */
+    void drawLens(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on);
 
     /** The lettering on a tag: the kit's bold face, Archivo SemiCondensed Bold, 10 design px as the style sheet sizes
         its letters (the user). A tag is that text's width plus 5 each side, and 16 high. */

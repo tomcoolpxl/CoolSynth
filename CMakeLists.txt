@@ -38,7 +38,7 @@ juce_add_binary_data(CoolSynthKitFonts
         resources/fonts/IBMPlexMono-SemiBold.ttf)
 
 # The new interface's kit (D375, WP01): fonts, shaped text, kept images, the skin, the drawing of each primitive.
-# Only the test program draws with it until the new panel replaces the old one (WP04).
+# Since WP04 the panel draws with it: it is part of the shared sources below.
 set(COOLSYNTH_KIT_SOURCES
     src/ui/kit/Fonts.cpp
     src/ui/kit/KeptImages.cpp
@@ -115,6 +115,12 @@ set(COOLSYNTH_SHARED_SOURCES
     src/interface/ControllerInput.cpp
     src/plugin/AuditionEditor.cpp
     src/plugin/PanelEditor.cpp
+    src/plugin/panel/Board.cpp
+    src/plugin/panel/PlayStrip.cpp
+    src/plugin/panel/SoundList.cpp
+    src/plugin/panel/KeysRow.cpp
+    src/ui/controls/Knob.cpp
+    ${COOLSYNTH_KIT_SOURCES}
     src/plugin/RemoteControlPages.cpp
     src/plugin/LiveState.cpp
     src/plugin/SynthAudioProcessor.cpp
@@ -152,6 +158,7 @@ target_link_libraries(CoolSynth
         juce::juce_audio_utils
         juce::juce_dsp
         CoolSynthImages
+        CoolSynthKitFonts
         clap_juce_extensions
         CoolSynthFactoryBank
         coolsynth_engine
@@ -201,7 +208,7 @@ if(BUILD_TESTING)
             tests/KitTests.cpp
             tests/PanelModelTests.cpp
             tests/LiveStateTests.cpp
-            ${COOLSYNTH_KIT_SOURCES}
+            tests/PanelTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests
@@ -286,6 +293,7 @@ target_link_libraries(CoolSynthRender
         juce::juce_gui_basics
         juce::juce_dsp
         CoolSynthImages
+        CoolSynthKitFonts
         clap_juce_extensions
         CoolSynthFactoryBank
         coolsynth_engine
@@ -325,6 +333,7 @@ target_link_libraries(CoolSynthPresetNormalizer
         juce::juce_gui_basics
         juce::juce_dsp
         CoolSynthImages
+        CoolSynthKitFonts
         clap_juce_extensions
         CoolSynthFactoryBank
         coolsynth_engine
@@ -350,6 +359,7 @@ target_link_libraries(CoolSynthPackLibrary
         juce::juce_gui_basics
         juce::juce_dsp
         CoolSynthImages
+        CoolSynthKitFonts
         clap_juce_extensions
         CoolSynthFactoryBank
         coolsynth_engine
