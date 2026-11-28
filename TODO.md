@@ -281,7 +281,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       the MCP's reach (its buttons have names now, `escape` closes a card), and, with the mouse in the app's
       window, a click on the list handing the computer's keys to the search field. The user's picks: Brightness and
       Space read "0 %" at the middle; the two buttons by the name stay in the room. The questions left are in
-      `docs/design/INTERFACE_PLAN.md` under their packages. Next: WP05, the lid and the Matrix tab.
+      `docs/design/INTERFACE_PLAN.md` under their packages. WP05, the lid and the Matrix tab, is being built
+      (`docs/design/interface-packages/WP05-lid-and-matrix.md`); the lead tries the hosts when it is.
     - Parked from the check: no test notices a knob that was never placed (the four small knobs without bounds
       passed every test once; only the picture shows it), so a test that every name in the map lies inside its
       section is owed; the MCP's `click` answers with the whole panel as text each time, some 1300 tokens, where
