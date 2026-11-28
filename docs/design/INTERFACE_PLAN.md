@@ -147,7 +147,9 @@ Phase 10: the papers.
 - `docs/interface-v3.md` replaced by the new interface's specification, the README's panel chapter rewritten, the release that ends the gap since 0.8.0.
 
 Phase 11: the look.
-- Inside the skin layer only. It starts with one card drawn in each look on offer.
+- Inside the skin layer only.
+- The look is picked (`docs/research/interface-styles.md`, "The user's picks"): our own etched panel exactly as look 5 of `docs/design/mockups/coolsynth-styles.html` draws it, with colour only in the tags, the little screens and the rings, and a silver light theme; `docs/design/mockups/coolsynth-etched-colour.html` shows it.
+- The knobs are plain, with tick marks and a pointer and no value arc, so a setting's value is read from the pointer and the number.
 
 ## To ask the user, by the phase it blocks
 

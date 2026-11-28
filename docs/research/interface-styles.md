@@ -115,13 +115,23 @@ Photorealistic hardware is left out: it needs bitmaps at every size, and this in
 - Themes: dark and light. The light one not too white: light grey or silver, with enough contrast and not ugly.
   - Passed over: dark only; dark, light and high contrast.
 
-Drawn from those picks: `docs/design/mockups/coolsynth-etched.html`.
-- The original look 5 at the top, shown through a window onto the looks page itself, so it cannot drift.
-- Below it a reworked panel on graphite and on three light panels (silver as the 303's, warm grey, steel), in three sets of colours: the 808's run, six enamel colours, a plain panel with colour only in the rings.
-- The page measures its own contrast; all twelve combinations pass 4.5 for lettering and 3 for rings and display lines.
-- The rework changed more than the colours, and the user noticed: a value arc inside the tick marks, a metal cap on light panels, ticks further out, scopes in small dark screens, traces at the edges, four macros with coloured names.
-- Still to choose, after the user has compared the two: whether the knobs stay as in the original, the set of colours, the light panel.
-- The 808's button colours were set by eye; no measured values were found online.
+A first try at those picks, rejected: `docs/design/mockups/coolsynth-etched.html`.
+- It redrew the panel as well as recolouring it: a value arc inside the tick marks, a metal cap on light panels, ticks further out, scopes in small dark screens, traces at the edges.
+- The user: the original is much more beautiful; the inner ring on the knobs is ugly; do not destroy the original.
+- The file is kept for the record. It is not the look.
+
+The look as picked: `docs/design/mockups/coolsynth-etched-colour.html`.
+- Every panel on that page is look 5 of the looks page itself, shown through a window, with only colour values swapped. Nothing is redrawn: the knobs are plain black with tick marks and a pale pointer, no value arc.
+- Where colour goes: a slot's tag, the line on its little screen, and each modulation ring. Knobs, lettering and the amber numbers stay as drawn.
+  - Passed over: also the knobs' pointers; also a thin line under a card's title; also the numbers.
+- The set of colours, "warm panel, cool movement": sources stay orange (#e8742a), filters a yellow ochre (#e3b341); everything that moves is cool: macro rings blue (#6db7ff) and green (#9fd06a), the envelope violet (#b3a1f2), the LFO blue-green (#5cc4b8).
+  - Passed over: only the filters turning blue; six quiet colours; the original's orange and yellow alone.
+  - Effects and the other macros and sources have no colour yet; they follow the same rule, warm for the sound's path and cool for what moves it.
+- The light theme: silver, the 303's, with paler plates; knobs stay black and the little screens stay dark.
+  - Measured on the page: lettering 10.4:1 on the panel and 14.0:1 on a card, numbers 4.9:1, rings 4.4:1 and 4.5:1, the source strip's lines 4.4:1 and 3.9:1 (needed: 4.5 for lettering, 3 for rings and lines).
+  - On a light panel the moving colours take darker forms (blue #1f63c4, green #3f7410, violet #6548c8, blue-green #0a756d).
+  - Passed over: warm grey; steel, whose LFO line measured 2.7:1.
+- Little was found online on using colour sparingly on hardware-like panels: Eurorack makers each code their own way and there is no standard.
 
 ## Not verified
 
@@ -155,3 +165,5 @@ Drawn from those picks: `docs/design/mockups/coolsynth-etched.html`.
 - https://github.com/sudara/melatonin_blur
 - https://musicradar.com/news/aberrant-dsp-digitalis-plugin
 - https://siegal.bio.nyu.edu/color-palette/ (the Okabe-Ito colours)
+- https://sdiy.info/wiki/Banana_jack_colour_schemes (colour codes on modular panels: no accepted standard)
+- https://vcvrack.com/manual/Panel (VCV Rack's panel guide: flat, short labels)

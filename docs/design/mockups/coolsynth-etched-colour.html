@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoolSynth etched panel, colour</title>
+<!-- Colour on the etched panel the user approved (look 5 of coolsynth-styles.html), without redrawing it. Every panel
+     on this page is that page itself, shown through a window, with only colour values swapped in: no knob, tick,
+     line or letter is drawn here. The first panel has nothing swapped. The buttons choose a set of colours; the
+     panels below show where the colour may go, from least to most. Nothing here is chosen yet. -->
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe UI', sans-serif; color: #cfd3da; }
+#chrome { position: sticky; top: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 16px; background: #050505; border-bottom: 1px solid #222; font: 500 12px/1.3 system-ui; color: #999; z-index: 5; flex-wrap: wrap; }
+#chrome b { color: #ddd; font-weight: 600; margin-right: 6px; }
+#chrome .tab { background: #1a1a1a; border: 1px solid #333; border-radius: 4px; padding: 6px 9px; cursor: pointer; color: #bbb; }
+#chrome .tab.is { background: #e8742a; border-color: #e8742a; color: #111; }
+#why { flex-basis: 100%; color: #aaa; }
+main { width: 1180px; margin: 0 auto; padding: 18px 0 60px; }
+.look { margin-bottom: 24px; }
+.look h2 { margin: 0 0 4px; font: 600 16px/1.2 system-ui; color: #f0f2f5; }
+.look p { margin: 0 0 10px; font: 400 13px/1.45 system-ui; color: #9aa0ab; }
+.box { height: 256px; overflow: hidden; border-radius: 12px; }
+.box iframe { display: block; width: 1180px; height: 2600px; border: 0; }
+</style>
+</head>
+<body>
+<div id="chrome"><b>CoolSynth · colour on the etched panel</b><span>Colours:</span>
+  <span class="tab is" data-c="warm">Warm panel, cool movement</span><span class="tab" data-c="cool">Cool filters, warm movement</span><span class="tab" data-c="six">Six quiet colours</span>
+  <span id="why"></span></div>
+<main id="main"></main>
+<script>
+// Only colour values. --gen stays the original orange in every set.
+const SETS = {
+  warm: { css: '--shp:#e3b341; --m1:#6db7ff; --m2:#9fd06a; --env:#b3a1f2; --lfo:#5cc4b8;', light: '--shp:#e3b341; --m1:#1f63c4; --m2:#3f7410; --env:#6548c8; --lfo:#0a756d;',
+    why: 'The panel keeps its warm family: sources orange as now, filters a yellow ochre. Everything that moves is cool: the macros\' rings blue and green, the envelope violet, the LFO blue-green. One rule to remember: warm is the sound\'s path, cool is what moves it.' },
+  cool: { css: '--shp:#6aa9c9;', light: '--shp:#6aa9c9; --m1:#b5500a; --m2:#7a5d00; --env:#b5500a; --lfo:#7a5d00;',
+    why: 'The smallest change: only the filters turn a dusty blue. Rings and sources stay the orange and yellow of the original.' },
+  six: { css: '--shp:#6aa9c9; --m1:#5cc4b8; --m2:#d9b24a; --env:#c98bb0; --lfo:#a092ee;', light: '--shp:#6aa9c9; --m1:#0a756d; --m2:#7a5d00; --env:#9a2f61; --lfo:#4c33ad;',
+    why: 'Six colours, all toned down: orange sources, blue filters, blue-green and ochre macros, a rose envelope, a violet LFO. The most colour coding; the furthest from the 808 and 303.' },
+};
+const SEC = '.sk-etched .card:has(.tag[style*="--gen"]){--sec:var(--gen)} .sk-etched .card:has(.tag[style*="--shp"]){--sec:var(--shp)}';
+const PTR = '.sk-etched .card .kptr{stroke:var(--sec)}';
+const LINE = '.sk-etched .card .ch{border-bottom-color:var(--sec)}';
+const NUM = '.sk-etched .card .kv,.sk-etched .card .bar em{color:var(--sec)}';
+const PANELS = [
+  ['The original, nothing swapped', 'Look 5 exactly as you approved it.', null],
+  ['1. Colour in the tags, the little screens and the rings', 'The least: a slot\'s tag and the line on its screen take its colour, and each modulation ring takes its source\'s colour. Knobs, lettering and numbers are untouched.', ''],
+  ['2. The same, and each knob\'s pointer', 'The white pointer line of a knob takes its card\'s colour, so a knob says which section it belongs to even when the tag is out of sight.', PTR],
+  ['3. The same as 1, and a thin line under each card\'s title', 'The hairline under a card\'s title takes the card\'s colour. The knobs stay white.', LINE],
+  ['4. The same as 1, and the numbers', 'The values under the knobs and in the bars take the card\'s colour instead of all being amber.', NUM],
+  ['5. All of it', 'Tags, screens, rings, pointers, the line and the numbers together, to see where it becomes too much.', PTR + LINE + NUM],
+];
+// Light panels: again only colours. Knobs stay black with their pale pointer, the little screens stay dark.
+const LIGHT = {
+  silver: { name: 'Silver', text: 'Light without being white: the brushed silver of the 303\'s silver theme, with paler plates.', bg: '#c3c6c9', edge: '#7c8187', card: '#e2e4e6', panel: '#d5d8db', line: '#8a8f95', ink: '#16181b', dim: '#41464d', tick: '#5d6268', trace: '#8f949a', num: '#9a4a06', barbg: '#f1f2f3', barfill: '#bcc0c5' },
+  warm: { name: 'Warm grey', text: 'The putty of old drum machines and tape decks: softer on the eye than silver.', bg: '#c9c2b1', edge: '#80786a', card: '#e2dccd', panel: '#d6cfbf', line: '#8c8472', ink: '#1d1a15', dim: '#4b4538', tick: '#6a6253', trace: '#9a917c', num: '#96480a', barbg: '#f0ebdf', barfill: '#bfb7a4' },
+  steel: { name: 'Steel', text: 'A mid blue-grey, clearly darker than silver, for a room that is neither bright nor dark.', bg: '#97a2ab', edge: '#505a63', card: '#c2cad1', panel: '#adb7bf', line: '#5c6771', ink: '#0f1317', dim: '#2b343c', tick: '#3f4952', trace: '#6d7983', num: '#7a3a04', barbg: '#dbe1e6', barfill: '#9aa5af' },
+};
+const lightCss = k => { const L = LIGHT[k]; return `.sk-etched{--bg:${L.bg};--edge:${L.edge};--panel:${L.panel};--card:${L.card};--line:${L.line};--text:${L.ink};--dim:${L.dim};--track:${L.line};--barfill:${L.barfill};${SETS[set].light}}
+  .sk-etched .frame{background:repeating-linear-gradient(90deg,rgba(255,255,255,.09) 0 1px,transparent 1px 3px),${L.bg};box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+  .sk-etched .ktick{stroke:${L.tick}} .sk-etched .traces path,.sk-etched .traces circle{stroke:${L.trace}} .sk-etched .kv,.sk-etched .bar em{color:${L.num}}
+  .sk-etched .bar{background:${L.barbg}} .sk-etched .klive{fill:${L.ink}} .sk-etched .card,.sk-etched .chip,.sk-etched .strip{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.3)}`; };
+PANELS.push(...Object.entries(LIGHT).map(([k, L]) => [`Light panel: ${L.name}`, `${L.text} Colour as in panel 1. The knobs stay black with a pale pointer and the little screens stay dark; only the panel's colours change.`, k]));
+let set = 'warm';
+function apply(fr, extra) {
+  const d = fr.contentDocument, f = d && d.querySelector('.sk-etched .frame'); if (!f) return;
+  let st = d.getElementById('swap'); if (!st) { st = d.createElement('style'); st.id = 'swap'; d.head.appendChild(st); }
+  st.textContent = extra === null ? '' : LIGHT[extra] ? lightCss(extra) : `.sk-etched{${SETS[set].css}} ${SEC} ${extra}`;
+  const r = f.getBoundingClientRect(); fr.style.marginTop = -(r.top + fr.contentWindow.scrollY) + 'px'; fr.parentElement.style.height = r.height + 'px';
+}
+function refresh() {
+  document.getElementById('why').textContent = SETS[set].why;
+  document.querySelectorAll('#chrome .tab').forEach(t => t.classList.toggle('is', t.dataset.c === set));
+  document.querySelectorAll('.box iframe').forEach((fr, i) => apply(fr, PANELS[i][2]));
+}
+document.getElementById('main').innerHTML = PANELS.map(([name, text]) => `<section class="look"><h2>${name}</h2><p>${text}</p><div class="box"><iframe src="coolsynth-styles.html" scrolling="no" title="${name}"></iframe></div></section>`).join('');
+document.querySelectorAll('.box iframe').forEach((fr, i) => fr.addEventListener('load', () => { apply(fr, PANELS[i][2]); document.getElementById('why').textContent = SETS[set].why; }));
+document.getElementById('chrome').addEventListener('click', e => { if (e.target.dataset.c) { set = e.target.dataset.c; refresh(); } });
+refresh();
+</script>
+</body>
+</html>
