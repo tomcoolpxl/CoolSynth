@@ -1255,8 +1255,22 @@ namespace coolsynth::panel
         for (const auto* words : { "A lit lens: a routing, larger for a larger amount, its amount beside it", "\xc2\xb7", "A ring: always made by the engine" })
         {
             const auto text = juce::String(juce::CharPointer_UTF8(words)).toUpperCase();
-            letter(g, silk, p.dim, text, x, legend);
+            letter(g, silk, p.dim, text, x - static_cast<float>(gridScrollX), legend);
             x += widthOf(silk, text) + 16.0f;
+        }
+        // GAP (WP05 question): as the list's, the plainest mark that the grid goes on further down or across
+        const float content = gy0 + rh * static_cast<float>(ns) + 8.0f + 2.0f + 9.5f + 8.0f, wide = gx0 + cw * static_cast<float>(nt) + 110.0f;
+        const float h = static_cast<float>(area.getHeight()), w = static_cast<float>(area.getWidth());
+        g.setColour(p.dash);
+        if (content > h + 0.5f)
+        {
+            const float thumb = std::max(16.0f, h * h / content);
+            g.fillRoundedRectangle(rightEdge - 6.0f, static_cast<float>(area.getY()) + (h - thumb) * static_cast<float>(gridScrollY) / (content - h), 3.0f, thumb, 1.5f);
+        }
+        if (wide > w + 0.5f)
+        {
+            const float thumb = std::max(16.0f, w * w / wide);
+            g.fillRoundedRectangle(static_cast<float>(area.getX()) + (w - thumb) * static_cast<float>(gridScrollX) / (wide - w), static_cast<float>(area.getBottom()) - 4.0f, thumb, 3.0f, 1.5f);
         }
     }
 }
