@@ -136,6 +136,20 @@ html, body.page { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe
 .bt.is { background: var(--sel); }
 .bt.head { height: 24px; }
 
+/* Shadow options, switched from the bar. --p: plates (macro strips, cards, chips, lists); --g: the glass and the small
+   displays; --f: what floats over the rest (an unfolded card, a knob's box). With no option, the approved slice's own. */
+#skin.sh-crisp { --p: inset 0 1px 0 rgba(255,255,255,.07), 0 2px 0 rgba(0,0,0,.55), 0 4px 0 rgba(0,0,0,.22); --g: inset 0 2px 0 #000, inset 0 0 0 1px #000, 0 1px 0 rgba(255,255,255,.13); --f: 0 5px 0 rgba(0,0,0,.45), 0 11px 0 rgba(0,0,0,.2); }
+#skin.sh-crisp.lt { --p: inset 0 1px 0 rgba(255,255,255,.85), 0 2px 0 rgba(0,0,0,.24), 0 4px 0 rgba(0,0,0,.1); --g: inset 0 2px 0 #000, inset 0 0 0 1px #000, 0 1px 0 rgba(255,255,255,.75); --f: 0 5px 0 rgba(0,0,0,.26), 0 11px 0 rgba(0,0,0,.11); }
+#skin.sh-soft { --p: inset 0 1px 0 rgba(255,255,255,.07), 0 2px 3px rgba(0,0,0,.5), 0 7px 14px rgba(0,0,0,.3); --g: inset 0 3px 8px #000, inset 0 0 0 1px #000, 0 1px 0 rgba(255,255,255,.11); --f: 0 3px 6px rgba(0,0,0,.55), 0 14px 30px rgba(0,0,0,.55); }
+#skin.sh-soft.lt { --p: inset 0 1px 0 rgba(255,255,255,.85), 0 1px 2px rgba(0,0,0,.28), 0 6px 12px rgba(0,0,0,.16); --g: inset 0 3px 8px #000, inset 0 0 0 1px #000, 0 1px 0 rgba(255,255,255,.75); --f: 0 3px 6px rgba(0,0,0,.3), 0 14px 30px rgba(0,0,0,.3); }
+#skin.sh-deep { --p: inset 0 1px 0 rgba(255,255,255,.04), 0 1px 0 #000; --g: inset 0 5px 12px #000, inset 0 0 0 2px #000, 0 2px 0 rgba(255,255,255,.14), 0 -1px 0 rgba(0,0,0,.6); --f: 0 3px 6px rgba(0,0,0,.55), 0 14px 30px rgba(0,0,0,.55); }
+#skin.sh-deep.lt { --p: inset 0 1px 0 rgba(255,255,255,.7), 0 1px 2px rgba(0,0,0,.3); --g: inset 0 5px 12px #000, inset 0 0 0 2px #000, 0 2px 0 rgba(255,255,255,.8), 0 -1px 0 rgba(0,0,0,.3); --f: 0 3px 6px rgba(0,0,0,.3), 0 14px 30px rgba(0,0,0,.3); }
+#skin.sh-side { --p: inset 1px 1px 0 rgba(255,255,255,.07), 3px 4px 0 rgba(0,0,0,.45); --g: inset 3px 4px 0 #000, inset 0 0 0 1px #000, 1px 1px 0 rgba(255,255,255,.12); --f: 6px 9px 0 rgba(0,0,0,.42); }
+#skin.sh-side.lt { --p: inset 1px 1px 0 rgba(255,255,255,.85), 3px 4px 0 rgba(0,0,0,.2); --g: inset 3px 4px 0 #000, inset 0 0 0 1px #000, 1px 1px 0 rgba(255,255,255,.75); --f: 6px 9px 0 rgba(0,0,0,.22); }
+#skin[class*="sh-"] .card, #skin[class*="sh-"] .strip, #skin[class*="sh-"] .chip, #skin[class*="sh-"] .plate, #skin[class*="sh-"] .lst { box-shadow: var(--p); }
+#skin[class*="sh-"] .gx, #skin[class*="sh-"] .well, #skin[class*="sh-"] .disp, #skin[class*="sh-"] .bar, #skin[class*="sh-"] .amt { box-shadow: var(--g); }
+#skin[class*="sh-"] .cardwrap > .card, #skin[class*="sh-"] .box { box-shadow: var(--f); }
+
 /* colours this page had to add, per theme */
 .slot, .tile, .other, .fold { border-color: var(--dash) !important; }
 .sk-etched { --fx: #d8553a; --sel: rgba(232,116,42,.2); --stripe: rgba(255,255,255,.03); --scrink: #e9e4d8; --dash: rgba(233,228,216,.36); --m4: #c9a0ff; --captop: #3d3e43; --capbottom: #232427; --capedge: #08090a; --capink: #e7e5df; --caplit: rgba(255,255,255,.14); --lensoff: #5a2a20; --wire: #8a6f45; --barfill2: #6a6253; }
@@ -146,7 +160,8 @@ html, body.page { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe
 <div id="bar"><b>CoolSynth · the whole window, etched</b>
   <span class="tab" data-v="closed">Lid closed</span><span class="tab" data-v="open">Lid open</span><span class="tab" data-v="detail">A card unfolded, a knob's box</span>
   <span class="tab" data-v="compact">Compact and folded</span><span class="tab" data-v="matrix">Matrix, list</span><span class="tab" data-v="grid">Matrix, grid</span><span class="tab" data-v="browser">Browser</span>
-  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span>
+  <span class="gap"></span><span>Shadows:</span><span class="tab" data-s="">As approved</span><span class="tab" data-s="sh-crisp">Crisp</span><span class="tab" data-s="sh-soft">Soft</span><span class="tab" data-s="sh-deep">Deep glass</span><span class="tab" data-s="sh-side">From the side</span></div>
 <div id="note"></div>
 <div id="main" style="display:none"></div>
 <div id="holder"><div id="scaler"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div></div>
@@ -160,7 +175,7 @@ const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nr
 const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
 const theme = document.createElement('style'); document.head.appendChild(theme);
 const NS = 'http://www.w3.org/2000/svg';
-const state = { view: 'closed', theme: 'dark' };
+const state = { view: 'closed', theme: 'dark', shadow: '' };
 
 // A knob as approved, plus what its value band needs to know. bi: a setting with a middle; its band starts there.
 const kn = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} ${o.free ? 'data-free' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
@@ -312,17 +327,17 @@ const NOTES = { closed: 'The Play face with the lid closed.', open: 'The lid ope
   compact: 'Both rows of cards compact, the effects row, the modulator row and the keys folded.', matrix: 'The Matrix tab as a list, the engine\'s fixed connections marked "built in".', grid: 'The Matrix tab as a grid of only the sources and targets in use.', browser: 'The sound browser over the whole window.' };
 function draw() {
   const v = state.view, silver = state.theme === 'silver', open = v !== 'closed' && v !== 'browser';
-  theme.textContent = silver ? SILVER : DARK; document.getElementById('skin').classList.toggle('lt', silver);
+  theme.textContent = silver ? SILVER : DARK; document.getElementById('skin').className = 'look sk-etched' + (silver ? ' lt' : '') + (state.shadow ? ' ' + state.shadow : '');
   const body = v === 'closed' || v === 'browser' ? playBody() : v === 'matrix' ? matrixList() : v === 'grid' ? matrixGrid() : editor(v);
   const win = document.getElementById('win');
   win.innerHTML = topBar() + picture() + macros(open) + body + foot(v === 'detail' ? 'A · P2 Ladder · Cutoff: 12.0 kHz · moved by Warmth -35%, Env 2' : 'Point at a control to see what it does.', v === 'compact') + (v === 'browser' ? browser() : '');
   bands(win);
-  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.v === v || t.dataset.t === state.theme));
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.v === v || t.dataset.t === state.theme || t.dataset.s === state.shadow));
   document.getElementById('note').innerHTML = `<b>${NOTES[v]}</b> Design size ${win.offsetWidth} by ${win.offsetHeight}. Taken as approved: the knobs, cards, bars, source chips, lettering and colours; a card's little screen is narrowed from 96 to 68 so four cards fit in 1280, as picked. This drawing's own, to judge: the top bar, buttons and displays (after the 303), the live picture, the lists, the tabs, the empty slots, the Matrix, the browser, the keys, and effects in brick red.`;
   fit();
 }
 function fit() { const s = Math.min(1, (document.documentElement.clientWidth - 20) / 1280), sc = document.getElementById('scaler'); sc.style.transform = `scale(${s})`; document.getElementById('holder').style.height = document.getElementById('win').offsetHeight * s + 50 + 'px'; }
-document.getElementById('bar').addEventListener('click', e => { const d = e.target.dataset; if (d.v) state.view = d.v; if (d.t) state.theme = d.t; if (d.v || d.t) draw(); });
+document.getElementById('bar').addEventListener('click', e => { const d = e.target.dataset; if (d.v) state.view = d.v; if (d.t) state.theme = d.t; if (d.s !== undefined) state.shadow = d.s; if (d.v || d.t || d.s !== undefined) draw(); });
 window.addEventListener('resize', fit);
 document.fonts.ready.then(draw); draw(); window.__ready = true;
 })().catch(e => { document.getElementById('note').textContent = 'This page reads its two neighbours over http and could not: ' + e; });
