@@ -46,7 +46,9 @@ const OPTS = [
   ['off', 'Off: the original', 'No mark at all: a setting is read from the pointer and the number. This is what you get when value arcs are switched off in Prefs.'],
   ['ticks', '1. Lit tick marks', 'No new shape: the tick marks up to the pointer light up, like the ring of lamps around a knob on hardware. Eleven marks, so it says roughly where a setting is; the pointer says it exactly.'],
   ['inner', '2. A printed line inside the tick marks', 'A hairline between the knob and its tick marks, as if printed on the board, brighter up to the pointer. Your idea of a lightly printed inner ring: much thinner and paler than the ring you disliked.'],
+  ['innerv', '2b. Inside the tick marks, the value part only', 'As 2, without the pale line all the way round: only the part up to the pointer is drawn. A knob at zero shows nothing.'],
   ['outer', '3. A printed line along the tick tips', 'The same hairline along the tips of the tick marks, which turns them into a printed scale. A modulation ring sits just outside it (see Cutoff).'],
+  ['outerv', '3b. Along the tick tips, the value part only', 'As 3, without the pale line all the way round: only the part up to the pointer is drawn. A knob at zero shows nothing.'],
   ['wedge', '4. A printed wedge', 'A wedge that grows from thin to thick behind the tick marks, as printed around an old volume control, filled up to the pointer.'],
   ['band', '5. A soft band of light', 'No line: a wide see-through band over the tick marks, up to the pointer, as if the board were lit from under the knob.'],
 ];
@@ -67,8 +69,8 @@ function apply(fr, opt, theme) {
     const col = mode === 'print' || (mode === 'mix' && card) ? 'var(--print)' : mode === 'amber' ? 'var(--amber)' : card ? (card.querySelector('.tag').getAttribute('style').includes('--gen') ? 'var(--gen-a)' : 'var(--shp-a)') : `var(--m${[...strip.querySelectorAll('svg')].indexOf(svg) + 1})`;
     const top = svg.querySelector('.kptr'), first = svg.querySelector('.ktick'), dim = 'stroke:var(--printdim);stroke-width:1;opacity:.55';
     if (opt === 'ticks') svg.querySelectorAll('.ktick').forEach((t, i) => { if (i / 10 <= n + .001) t.setAttribute('style', `stroke:${col};stroke-width:1.9`); });
-    if (opt === 'inner') { add(svg, top, arc(c, r + 1.3, 0, 1), dim); if (n > .01) add(svg, top, arc(c, r + 1.3, 0, n), `stroke:${col};stroke-width:1.5;stroke-linecap:round`); }
-    if (opt === 'outer') { add(svg, top, arc(c, r + 5.5, 0, 1), dim); if (n > .01) add(svg, top, arc(c, r + 5.5, 0, n), `stroke:${col};stroke-width:1.6;stroke-linecap:round`); }
+    if (opt === 'inner' || opt === 'innerv') { if (opt === 'inner') add(svg, top, arc(c, r + 1.3, 0, 1), dim); if (n > .01) add(svg, top, arc(c, r + 1.3, 0, n), `stroke:${col};stroke-width:1.5;stroke-linecap:round`); }
+    if (opt === 'outer' || opt === 'outerv') { if (opt === 'outer') add(svg, top, arc(c, r + 5.5, 0, 1), dim); if (n > .01) add(svg, top, arc(c, r + 5.5, 0, n), `stroke:${col};stroke-width:1.6;stroke-linecap:round`); }
     if (opt === 'wedge') { add(svg, first, wedge(c, r, 1), 'opacity:.3', 'var(--printdim)'); if (n > .01) add(svg, first, wedge(c, r, n), 'opacity:.95', col); }
     if (opt === 'band' && n > .01) add(svg, first, arc(c, r + 4, 0, n), `stroke:${col};stroke-width:6.5;opacity:.3`);
   });
