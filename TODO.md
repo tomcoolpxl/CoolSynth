@@ -283,6 +283,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       Space read "0 %" at the middle; the two buttons by the name stay in the room. The questions left are in
       `docs/design/INTERFACE_PLAN.md` under their packages. WP05, the lid and the Matrix tab, is being built
       (`docs/design/interface-packages/WP05-lid-and-matrix.md`); the lead tries the hosts when it is.
+    - WP05 under way (an agent, 2026-11-28): the drawing's three states measured at one CSS pixel on one device
+      pixel (`build/wp05-measure/`), then the lid, the tabs, the Matrix as a list and a grid, the names, the tests.
     - Parked from the check: no test notices a knob that was never placed (the four small knobs without bounds
       passed every test once; only the picture shows it), so a test that every name in the map lies inside its
       section is owed; the MCP's `click` answers with the whole panel as text each time, some 1300 tokens, where
