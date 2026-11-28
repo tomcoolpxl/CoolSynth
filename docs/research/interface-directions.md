@@ -2,7 +2,7 @@
 
 Research for the real interface (TODO 42), 2026-11-28, for the user to read and discuss.
 The question: the panel copies the Arturia MiniLab 3, and that works for one person; what do well-regarded software synths do instead, and which directions fit CoolSynth?
-Nothing here is decided. The answers at the end are first leanings from one pick list.
+Nothing here is a logged decision yet. The user's picks are near the end, with the mock-up built from them.
 
 ## What CoolSynth has today
 
@@ -137,19 +137,36 @@ Patch grid in the middle.
 - The routings as a grid of lit squares, the modules around it.
 - With about 17 sources and hundreds of targets, the columns must be chosen per sound.
 
-## First leanings, 2026-11-28
+## The user's picks, 2026-11-28
 
-From one pick list, each the recommended option; to be confirmed after reading.
-- Direction: two faces. Which editor goes under the lid is open.
-- Modulation: drag onto a knob, plus a list of all routings.
+From three pick lists; to be judged on the mock-up before any becomes a logged decision.
+- Direction: two faces.
+- How they connect: the lid opens below. The Play strip stays on top and the editor unfolds under it, so the window grows.
+  - Passed over: one button that flips the window (as CoolSynth 303 and 808 do); no lid, blocks opening in place.
+- The editor: a rack of small cards. Each card has a live drawing and 4 main knobs, and unfolds to the rest.
+  - Passed over: the map with one block open; a row of full panels that scrolls sideways.
+- The Play face: a live picture of the sound with the knobs on it; the sound list and the arp below.
+  - Passed over: a plain list and knobs.
+- The Play knobs: 8 macros per sound. This was not the recommended option.
+  - It changes the engine and the file format (4 macros per layer today), and the 138 sounds have four empty macros until reworked.
+  - Passed over: keeping 4 macros with the fixed four; layer A's four beside layer B's four.
+- Glide, Brightness, Space and Volume: a second, smaller row always in view.
+- Two layers in the editor: tabs A | B, the other layer as a thin strip to click.
+- Modulation: drag onto a knob, plus a matrix page; the page is a list with a grid toggle that shows only the sources and targets in use.
 - Controllers: mouse first, no controller drawn, any eight knobs follow the open block; the MiniLab's own screen stays as an extra.
-- Next step: none yet; the user reads first. Mock-ups come after.
+- Next step: one clickable mock-up.
+
+The mock-up: `docs/design/mockups/coolsynth-two-faces.html`.
+- Supersaw from Main Stage with its real settings, macros, routings and master effects. No sound.
+- It works: knobs turn, the lid opens, cards unfold, a source dragged onto a knob adds a ring and a row, the matrix shows as list or grid.
+- Its own proposals, not picked by anyone yet: which 4 knobs are a card's main ones, the list and arp folding to one line while the lid is open, the colours per source.
 
 Still open.
-- The editor under the lid: the rack, the map with one block open, or a mix.
-- Whether the matrix page also gets a grid drawing.
-- Eight macros per sound instead of four.
-- Who it is for first: the player, the learner or the sound designer.
+- The 4 main knobs for each of about 24 slot types.
+- Where the sound list and the arp go while the lid is open.
+- The smallest screen it must fit: open, the mock-up is 1280 by 870.
+- How 8 macros reach two layers, and the migration of saved projects.
+- The sound browser of TODO 24, and who the interface is for first.
 
 ## Not verified
 
@@ -178,6 +195,10 @@ Reviews and comparisons.
 Makers' pages and manuals.
 - https://www.musicradar.com/music-tech/soft-synths/we-put-a-lot-of-effort-into-making-sound-design-easy-and-visual-and-year-after-year-we-try-to-emphasise-this-even-more-the-story-of-arturias-pigments-synth-from-early-challenges-to-the-huge-milestone-of-version-6
 - https://mixdownmag.com.au/news/arturia-launches-pigments-7-redesigned-interface-and-powerful-new-sound-shaping-tools/
+- https://support.arturia.com/hc/en-us/articles/23729034214940-Pigments-New-in-Pigments-7 (the Play page: macros over a live picture)
+- https://www.gearjunkies.com/2026/02/gearjunkies-review-arturia-pigments-7 (good for playing, slower for quick edits)
+- https://www.soundonsound.com/reviews/arturia-v-collection-8 (the Advanced panel that opens under the simple one)
+- https://splice.com/blog/difference-between-v-collection-analog-lab/ (Analog Lab opening the full instrument)
 - https://kilohearts.com/docs/modulation
 - https://surge-synthesizer.github.io/manual-xt
 - https://bitwig.com/userguide/latest/the_unified_modulation_system
