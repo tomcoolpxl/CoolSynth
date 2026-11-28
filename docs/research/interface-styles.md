@@ -133,6 +133,20 @@ The look as picked: `docs/design/mockups/coolsynth-etched-colour.html`.
   - Passed over: warm grey; steel, whose LFO line measured 2.7:1.
 - Little was found online on using colour sparingly on hardware-like panels: Eurorack makers each code their own way and there is no standard.
 
+The value mark: `docs/design/mockups/coolsynth-etched-arcs.html`.
+- The user wants a knob's value shown after all, with a switch in Prefs to turn it off for a clean panel.
+- The page adds each option's mark to the original knobs (again through windows onto the looks page), in dark and in silver, on the macros, a source card and the Ladder card.
+- Picked: a hairline along the tips of the tick marks, brighter up to the pointer, so the marks read as a printed scale. A modulation ring sits just outside it.
+  - Passed over: lit tick marks; a hairline inside the tick marks (in the printed colour it vanishes beside the black knob on silver); a printed wedge; a soft band of light.
+- Its colour, picked: the lettering's colour on every card, as if printed (cream on dark, near-black on silver); only a macro's own knob wears that macro's colour.
+  - That knob is the one place that says which colour a macro has, so a ring elsewhere can be traced back to it.
+  - Passed over: printed everywhere; the card's or macro's colour on every knob; amber as the numbers.
+- Hardware shows a value with a ring of lamps around the knob (an "LED collar"); no source was found on printed scales and wedges, so those were drawn from the idea alone.
+
+Noted by the user for later: on silver the compact card's lettering looks thinner and harsher than on the dark panel.
+- Light shapes on dark look larger than dark shapes on light (the irradiation illusion), and some systems also render light text thicker.
+- The usual fix is a different weight per theme, or a font with a grade axis. Parked in TODO 42.
+
 ## Not verified
 
 - Whether any plugin ships a soft, embossed look that users praise.
@@ -167,3 +181,5 @@ The look as picked: `docs/design/mockups/coolsynth-etched-colour.html`.
 - https://siegal.bio.nyu.edu/color-palette/ (the Okabe-Ito colours)
 - https://sdiy.info/wiki/Banana_jack_colour_schemes (colour codes on modular panels: no accepted standard)
 - https://vcvrack.com/manual/Panel (VCV Rack's panel guide: flat, short labels)
+- https://electronicmusic.fandom.com/wiki/LED_collar (a ring of lamps showing a knob's value)
+- https://nerdy.dev/adjust-perceived-typepace-weight-for-dark-mode-without-layout-shift (the irradiation illusion; a grade axis per theme)

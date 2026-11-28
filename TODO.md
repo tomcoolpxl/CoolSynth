@@ -238,7 +238,14 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     The look picked: our own etched panel exactly as look 5 of the looks page draws it (the user rejected a
     rework that added a value arc to the knobs: `coolsynth-etched.html`, kept for the record), colour only in the
     tags, the little screens and the rings, sources and filters warm, everything that moves cool, and a silver
-    light theme beside the dark one: `docs/design/mockups/coolsynth-etched-colour.html`.
+    light theme beside the dark one: `docs/design/mockups/coolsynth-etched-colour.html`. A knob's value shows as
+    a hairline along the tips of its tick marks, printed-looking, a macro's knob in the macro's colour, with a
+    switch in Prefs to turn it off: `docs/design/mockups/coolsynth-etched-arcs.html`.
+    Parked for the styling phase (the user, 2026-11-28): on silver the compact card's lettering and thin lines
+    look harsher and thinner than on the dark panel. Light shapes on dark look larger than dark shapes on light
+    (the irradiation illusion), so the light theme wants a slightly heavier weight or a font with a grade axis,
+    softer line colours, and a look at how JUCE smooths text on Windows. Also parked: the look of the Matrix's
+    grid, and colours for the effects and the other macros and sources.
     Next: the user and the two testers try the mock-up; then the
     picks are logged as decisions and phase 1 starts. Before phase 4, a sound worth keeping has to be rebuilt or
     put in a bank file, since older saves will not load.
