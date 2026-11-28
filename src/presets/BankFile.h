@@ -11,6 +11,7 @@
         # comment
         [Reese]
         room = Main Stage
+        kind = Bass
         g1 = VA shape=saw oct=-1 fine=+6 level=0.8
         p1 = Ladder cutoff=800 res=0.2 key=0.3
         env1 = attack=5 decay=200 sustain=1 release=120
@@ -48,6 +49,7 @@ namespace coolsynth::presets
         juce::String sourceFile; // bank file name, for the loudness tool
         std::vector<PresetEntry> entries;
         juce::String section;    // a family inside the room ("family = Strings"), or empty
+        juce::String kind;       // what it is ("kind = Bass"), one of soundKinds(): Home's list by kind (D373)
         // Each part's four macro names ("macros = names=Blare,Thickness,Swell,Shimmer"), or empty: the roles (D177).
         std::array<std::array<juce::String, 4>, 2> macroNames {};
     };
@@ -59,4 +61,7 @@ namespace coolsynth::presets
     };
 
     [[nodiscard]] BankParseResult parseBankFile(const juce::String& text, const juce::String& sourceFile);
+
+    /** The kinds a sound can be, in the order Home lists them (D373, the user's choice of ten). */
+    [[nodiscard]] const juce::StringArray& soundKinds();
 }

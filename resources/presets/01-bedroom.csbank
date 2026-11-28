@@ -2,6 +2,7 @@
 
 [Vinyl Choir]
 room = Bedroom
+kind = Pad
 # Two pulse waves whose widths drift against each other, sung through a formant filter that
 # wanders from vowel to vowel over about twelve seconds, softened, dusted with vinyl crackle
 # and put in a room.
@@ -34,6 +35,7 @@ fx = src=macro3 dst=i3.size amount=0.15
 
 [Cassette Keys]
 room = Bedroom
+kind = Keys
 # Soft electric-piano keys from a triangle and a quiet sine an octave up, played off a worn
 # cassette: slow wow, a little flutter and hiss, a narrow top, a slow chorus and a small room.
 g1 = VA shape=triangle rand=0 level=0.8
@@ -60,6 +62,7 @@ fx = src=macro3 dst=i3.size amount=0.1
 
 [Blanket Pad]
 room = Bedroom
+kind = Pad
 # Two saws eight cents apart under a dark ladder, a slow global wobble of three cents in pitch,
 # a gentle tape wow and a soft top, into a warm plate.
 g1 = VA shape=saw fine=-4 level=0.65
@@ -85,6 +88,7 @@ fx = src=macro3 dst=i2.size amount=0.15
 
 [Bedroom Bass]
 room = Bedroom
+kind = Bass
 # A triangle an octave down with a sine sub two octaves down, through a half-closed ladder, mono, on
 # a tape that wobbles just enough to hear. Opened up on 2026-11-21 (the user heard it as very quiet):
 # its body now sits where speakers play it, the deep sub a little lower.
@@ -107,6 +111,7 @@ fx = src=macro4 dst=i1.wow amount=0.25
 
 [Dusty Mallet]
 room = Bedroom
+kind = Pluck & Bell
 # A felt mallet on a small metal bar, damped until only a round note and a glint of chime are
 # left: half kalimba, half music box. It plays off a dusty record, with crackle, a slow wow and
 # a narrow top, in a small room.

@@ -117,6 +117,91 @@ public:
             expectEquals(pages.back().name, juce::String("Mix"));
         }
 
+        beginTest("Home lists the sounds by room or by kind, and finds them by name (D373)");
+        {
+            // Every factory sound has one of the ten kinds; a bank file cannot name another.
+            const auto& kinds = coolsynth::presets::soundKinds();
+            expectEquals(kinds.size(), 10);
+            const int count = coolsynth::presets::getFactoryPresetCount();
+            for (int i = 0; i < count; ++i)
+                expect(kinds.contains(coolsynth::presets::getFactoryPreset(i).kind), coolsynth::presets::getFactoryPreset(i).name);
+            expect(! coolsynth::presets::parseBankFile("[X]\nroom = R\nkind = Wobbly\ng1 = VA\n", "t.csbank").errors.isEmpty(),
+                   "an unknown kind is refused");
+
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            auto model = std::make_unique<InterfaceModel>(*synth);
+            auto press = [&](const juce::String& row)
+            {
+                const auto l = model->list();
+                const int at = l.rows.indexOf(row);
+                expect(at >= 0, row);
+                model->turnMain(at - l.cursor);
+                model->pressMain();
+            };
+            auto factoryListed = [&]
+            {
+                int listed = 0;
+                for (const auto& group : model->categories())
+                    if (group.name != "My Sounds")
+                        listed += static_cast<int>(group.presets.size());
+                return listed;
+            };
+            model->back(); // up to the rooms
+            expectEquals(model->list().title, juce::String("CATEGORIES"));
+            expectEquals(model->list().rows[0], juce::String("Empty layer A"));
+            expectEquals(model->list().rows[1], juce::String("Show by kind"), "the switch, above the rooms");
+            expect(model->list().rows.contains("Workshop") && ! model->list().rows.contains("Bass"));
+            expectEquals(factoryListed(), count);
+
+            // The switch: the same sounds by what they are, each in one kind.
+            model->turnMain(-1000);
+            model->turnMain(1);
+            expectEquals(model->mainPressRole(), juce::String("Switch"));
+            model->pressMain();
+            expect(model->listedByKind());
+            expectEquals(model->list().title, juce::String("KINDS"));
+            expectEquals(model->list().rows[1], juce::String("Show by room"));
+            expectEquals(model->list().cursor, 1, "still on the switch");
+            expect(model->list().rows.contains("Bass") && model->list().rows.contains("Texture & FX")
+                   && ! model->list().rows.contains("Workshop"));
+            expectEquals(factoryListed(), count, "every sound in one kind");
+            press("Bass"); // a kind opens its sounds, as a room does
+            expectEquals(model->list().title, juce::String("BASS"));
+            expect(model->list().firstRowIsBack && model->list().rows.contains("Pure Sub") && model->list().rows.contains("Moog Bass"));
+            press("Pure Sub");
+            expectEquals(synth->layerSound(0).name, juce::String("Pure Sub"));
+            model->back();
+            press("Show by room");
+            expectEquals(model->list().title, juce::String("CATEGORIES"));
+            expect(model->list().rows.contains("Workshop"));
+
+            // A search: every sound whose name holds the text, with its room beside it.
+            model->setSearch("juno");
+            auto found = model->list();
+            expectEquals(found.title, juce::String("SEARCH"));
+            expect(found.firstRowIsBack && found.rows.contains("Juno Pad"));
+            for (int row = 1; row < found.rows.size(); ++row)
+                expect(found.rows[row].containsIgnoreCase("juno"), found.rows[row]);
+            expectEquals(found.cursor, 1, "on the first sound found");
+            expect(found.pills[static_cast<std::size_t>(found.rows.indexOf("Juno Pad"))].contains("Studio 1982"));
+            model->pressMain();
+            expectEquals(synth->layerSound(0).name, found.rows[1], "a press loads it");
+            model->setSearch("bass");
+            expect(model->list().rows.size() > 8, "basses from several rooms");
+            // Nothing found: only the way back, which ends the search.
+            model->setSearch("zzzz");
+            expectEquals(model->list().rows.size(), 1);
+            expectEquals(model->mainPressRole(), juce::String("Back"));
+            model->pressMain();
+            expect(model->searchText().isEmpty());
+            expectEquals(model->list().title, juce::String("CATEGORIES"));
+            // Home pressed ends a search too.
+            model->setSearch("pad");
+            model->pressPad(InterfaceModel::padOfSection(0), false);
+            model->pressPad(InterfaceModel::homePad, false);
+            expect(model->searchText().isEmpty());
+        }
+
         beginTest("Knobs 1-4 change the page's parameters and raise a pop-up");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
@@ -932,6 +1017,20 @@ public:
         pick(coolsynth::presets::getFactoryPreset(indexOf("Juno Pad")).category);
         pick("Juno Pad");
         shoot("notice");
+
+        // D373: the list by kind, and the search box with what it found.
+        model.back();
+        pick("Show by kind");
+        shoot("kinds");
+        if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))
+        {
+            panel->typeSearch("pad");
+            expectEquals(model.searchText(), juce::String("pad"), "typed in the box, searched in the list");
+            shoot("search");
+            panel->typeSearch({});
+            expect(model.searchText().isEmpty());
+        }
+        pick("Show by room");
 
         beginTest("The Pitch and Mod strips play as a keyboard's wheels (D373)");
         if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))

@@ -42,6 +42,8 @@ public:
     void showControllerSetup(bool stepByStep = false);
     /** Opens Preferences, as the Prefs button does (Escape closes it). */
     void showPreferences();
+    /** Types into Home's search box (D373), as the keyboard does: the list becomes the sounds whose names hold it. */
+    void typeSearch(const juce::String& text);
 
     /** For the app's MCP server (D227), message thread: the panel as text, as it is drawn now, with the names of what
         can be clicked; a click by one of those names, as the mouse does (a fader takes `value`, 0 to 1 of its travel);

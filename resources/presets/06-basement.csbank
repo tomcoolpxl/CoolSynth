@@ -3,6 +3,7 @@
 
 [Acid]
 room = Basement
+kind = Bass
 # The squelch: the TB-303 generator (D242), the 303's voice from its own envelope and filter, an octave
 # down. Notes at velocity 100 or more are accented (louder, the filter swept higher); overlapping notes
 # slide, at the 303's 22 ms.
@@ -25,6 +26,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.25
 
 [Rust Bass]
 room = Basement
+kind = Bass
 # A saw and a pulse an octave down, folded per voice harder as each note's envelope opens, then
 # a ladder takes the fizz off.
 g1 = VA shape=saw oct=-1 level=0.7
@@ -52,6 +54,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.25
 
 [Metal Hit]
 room = Basement
+kind = Drums & Hits
 # A saw ring-modulated by a second saw at the inharmonic ratio 2.76 (17.58 semitones up), hard
 # driven per voice and cut short: a clang that never settles into a pitch.
 g1 = VA shape=saw level=0.25
@@ -75,6 +78,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.5
 
 [Furnace Drone]
 room = Basement
+kind = Texture & FX
 # Two saws two octaves down, nine cents apart, with a rumble of dark noise, through a resonant
 # comb whose tuning a slow global LFO drags up and down a fifth, then a soft per-voice drive.
 g1 = VA shape=saw oct=-2 level=0.6
@@ -102,6 +106,7 @@ fx = src=macro3 dst=i1.size amount=0.1
 
 [Concrete Pad]
 room = Basement
+kind = Pad
 # Two detuned saws with the bass taken away (state-variable high-pass at 200 Hz) and the top too
 # (ladder at 1 kHz), crushed to 12 bits at 22 kHz, then run through a dirty tape.
 g1 = VA shape=saw fine=-8 level=0.7
@@ -131,6 +136,7 @@ fx = src=macro4 dst=i2.wow amount=0.3
 
 [Siren]
 room = Basement
+kind = Texture & FX
 # No oscillator at all: the ladder sings at full resonance from its own noise floor while a
 # slow global saw LFO drags its cutoff up, into a long, overdriven echo.
 g1 = Off

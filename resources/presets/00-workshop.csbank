@@ -3,6 +3,7 @@
 
 [Basic Saw]
 room = Workshop
+kind = Lead
 g1 = VA shape=saw level=0.8
 p1 = Ladder cutoff=20000 res=0 key=0 bass=0
 env1 = attack=2 decay=300 sustain=1 release=150
@@ -19,6 +20,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.33
 
 [Basic Pulse]
 room = Workshop
+kind = Lead
 g1 = VA shape=pulse pw=0.5 level=0.8
 p1 = Ladder cutoff=20000 res=0 key=0 bass=0
 env1 = attack=2 decay=300 sustain=1 release=150
@@ -34,6 +36,7 @@ mod = src=lfo1 dst=g1.pw amount=0.25 via=macro4
 
 [Basic Sine]
 room = Workshop
+kind = Lead
 g1 = VA shape=sine level=0.8
 p1 = Off
 env1 = attack=2 decay=300 sustain=1 release=150
@@ -50,6 +53,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.33
 
 [Basic Arp]
 room = Workshop
+kind = Arp & Sequence
 g1 = VA shape=saw level=0.8
 p1 = Ladder cutoff=2400 res=0.2 key=0.5
 env1 = attack=1 decay=180 sustain=0 release=120
@@ -68,6 +72,7 @@ mod = src=glfo1 dst=p1.cutoff amount=0.1 via=macro4
 
 [Basic Noise]
 room = Workshop
+kind = Texture & FX
 g1 = Noise type=white width=0.5 level=0.8
 p1 = Ladder cutoff=20000 res=0 key=0 bass=0
 env1 = attack=2 decay=300 sustain=1 release=150
@@ -86,6 +91,7 @@ mod = src=macro4 dst=lfo1.rate amount=-0.25
 
 [Basic FM]
 room = Workshop
+kind = Keys
 g1 = FM2 ratio=1 index=1 level=0.8
 p1 = Ladder cutoff=20000 res=0 key=0 bass=0
 env1 = attack=2 decay=300 sustain=1 release=150
@@ -102,6 +108,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.33
 
 [Basic Wavetable]
 room = Workshop
+kind = Pad
 g1 = Wavetable table=classic pos=0.667 level=0.8
 p1 = Ladder cutoff=20000 res=0 key=0 bass=0
 env1 = attack=2 decay=300 sustain=1 release=150

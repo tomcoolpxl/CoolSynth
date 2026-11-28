@@ -49,6 +49,13 @@ Two levels: **Home** (the sound browser) and **a section**.
 - The top is the list of **categories** (the rooms). The main knob picks one, a press opens it.
 - Inside a category the first row is `‹ Back to categories`, then the sounds. Turning looks,
   pressing loads; the sound playing is marked. Pressing the playing sound does nothing.
+- Above the rooms, after `Empty layer`, a row switches the list (D373): `Show by kind` lists the ten kinds (Bass,
+  Lead, Pad, Keys, Pluck & Bell, Strings, Brass & Winds, Drums & Hits, Arp & Sequence, Texture & FX) in the rooms'
+  place, `Show by room` brings the rooms back. A kind opens its sounds as a room does. Each sound's kind is the
+  `kind =` line of its bank file; `docs/sound-kinds.md` lists them all.
+- The search box in the screen's header (the panel's only; Ctrl+F) lists every sound and My Sound whose name holds
+  what is typed, each with its room beside it. Up and down move through the list, Enter loads. Escape, an emptied
+  box, the `‹ Back` row or Home ends the search.
 - Home is also the **live page** (D145): knob 5 turns the live pages, knobs 1-4 play the open one.
   - Macros: the playing sound's four, in fixed roles (1 tone, 2 character, 3 time, 4 movement),
     named per preset in the bank file ("macros = names=Blare,Thickness,Swell,Shimmer"; "-" for one

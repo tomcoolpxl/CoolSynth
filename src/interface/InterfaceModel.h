@@ -297,15 +297,27 @@ namespace coolsynth::ui
         };
         [[nodiscard]] const std::vector<Category>& categories() const noexcept { return bank; }
         [[nodiscard]] int categoryOfPreset(int preset) const noexcept;
-        /** Reads the My Sounds folder again and rebuilds the rooms, My Sounds first when it holds anything (D180). */
+        /** Reads the My Sounds folder again and rebuilds the rooms, My Sounds first when it holds anything (D180): or
+            the kinds, or what a search found (D373). */
         void refreshMySounds();
+        /** A search by name (D373): Home lists every sound, My Sounds too, whose name holds `text`, each with its
+            room; an empty text brings the rooms back. Going back from the list, or opening Home, ends it. */
+        void setSearch(const juce::String& text);
+        [[nodiscard]] const juce::String& searchText() const noexcept { return search; }
+        /** True while Home's list is the sounds' list or the rooms': where the search box belongs. */
+        [[nodiscard]] bool browsingSounds() const noexcept { return currentView == View::home && ! typeList.open && currentLivePage != layersPage; }
+        [[nodiscard]] bool listedByKind() const noexcept { return browser.byKind; }
         /** Saved sounds have ids from here on in the rooms' lists; factory sounds are their bank index. */
         static constexpr int mySoundBase = 1000000;
 
     private:
-        static constexpr int recallRow = -2; // the browser's row for an edit to go back to (D225)
+        // The browser's rows above the rooms: an edit to go back to (D225), "Empty layer" (D194), and the switch
+        // between the rooms and the kinds (D373).
+        static constexpr int recallRow = -3, emptyRow = -2, switchRow = -1;
+        void leaveCategory();
         struct Browser
         {
+            bool byKind = false; // the list by kind instead of by room; kept while this CoolSynth lives, not saved
             bool inCategory = true;
             int category = 0;
             int row = 0; // inside a category: 0 is ‹ Back, 1.. the sounds
@@ -372,6 +384,7 @@ namespace coolsynth::ui
         SynthAudioProcessor& synth;
         juce::AudioProcessorValueTreeState& state;
         std::vector<Category> bank;
+        juce::String search; // what Home's list is searched for, or empty (D373)
         std::vector<juce::File> mySoundFiles; // the My Sounds room, A to Z
 
         View currentView = View::section;

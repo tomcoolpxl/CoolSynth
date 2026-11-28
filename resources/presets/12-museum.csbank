@@ -5,6 +5,7 @@
 
 [DX7 E.PIANO 1]
 room = Museum
+kind = Keys
 # The DX7's electric piano (ROM 1A, voice 11): algorithm 5, three pairs of a sine carrier and a
 # sine modulator. Two pairs at 1:1 are the body, a fifth of a hertz apart, one with feedback:
 # their brightness is the bark that follows how hard the key is hit. The third pair's modulator runs
@@ -46,6 +47,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.3
 
 [DX7 BASS 1]
 room = Museum
+kind = Bass
 # The DX7's bass (ROM 1A, voice 15): algorithm 16, one sine carrier with three modulators. It
 # sounds two octaves under the key, as on the instrument (the voice is transposed an octave
 # down and its carrier runs at half the note). A modulator at the carrier's pitch (2.5 radians,
@@ -85,6 +87,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.25
 
 [Prophet-5 Sync II]
 room = Museum
+kind = Lead
 # The Prophet-5's sync lead: factory program 3-2, "Sync II", the sound of The Cars' "Let's Go".
 # Oscillator B, silent, is the master; oscillator A, a pulse near square, is locked to it and
 # pulled up by the filter envelope through Poly-Mod: two octaves above at the envelope's peak,
@@ -120,6 +123,7 @@ mod = src=lfo1 dst=g1.pitch amount=0.008 via=macro4
 
 [Prophet-5 Brass]
 room = Museum
+kind = Brass & Winds
 # The Prophet-5's brass: factory program 1-1, the first sound the instrument plays. One
 # sawtooth oscillator at full level (oscillator B is set up but switched off), no resonance,
 # five voices. The sound is its filter: closed under the note when a key goes down, it opens
@@ -152,6 +156,7 @@ mod = src=lfo1 dst=pitch amount=0.008 via=macro4
 
 [Minimoog Fat Bass]
 room = Museum
+kind = Bass
 # "Emerson's Fat Bass from Brain Salad Surgery", from Tom Rhea's Sound Charts for the Minimoog
 # (Moog Music, 1974, page 15). The chart: three sawtooth oscillators at full level, one at 32'
 # and two at 16', tuned to unison; filter cutoff -2, emphasis 5, amount of contour 3.5, both
@@ -198,6 +203,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.36
 
 [TX81Z LatelyBass]
 room = Museum
+kind = Bass
 # The Yamaha TX81Z's LatelyBass (1987, preset C15): the bass of late-eighties house and new jack
 # swing. Play it around the octave under middle C: it sounds two octaves under the key, as on the
 # instrument (the voice is transposed an octave down and its carrier runs at half the note).
@@ -245,6 +251,7 @@ mod = src=lfo1 dst=g1.level2 amount=0.08 curve=unipolar via=macro4
 
 [Contact Opening I]
 room = Museum
+kind = Pad
 # The synth that opens The Sherbs' "We Ride Tonight" (1981), the record Daft Punk sampled for
 # "Contact" (2013): slow chords, alone for the first 23 seconds. No source names the instrument
 # (the album credits say "keyboards"), so this is built from the recording alone, not from
@@ -278,6 +285,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.36
 
 [Contact Opening II]
 room = Museum
+kind = Pad
 # The second, heavier synth of the opening of The Sherbs' "We Ride Tonight" (1981), the record
 # Daft Punk sampled for "Contact": it joins the first one after 26 seconds with wide chords over
 # four octaves and a deep bass. Like "Contact Opening I" it is built from the record alone: no
@@ -312,6 +320,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.36
 
 [Minimoog Trilogy Lead]
 room = Museum
+kind = Lead
 # "Emerson, Lake and Palmer's Trilogy", from Tom Rhea's Sound Charts for the Minimoog (Moog
 # Music, 1974, page 15). The chart: oscillator 2 at 2' and level 8 carries the tune; oscillators
 # 1 and 3 at 16', three octaves under it, at level 2; all three on the square wave; filter
@@ -357,6 +366,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.36
 
 [Contact]
 room = Museum
+kind = Pad
 # Named "Contact Opening II Grit" until D193, when the user made it the sound CoolSynth starts with.
 # The gritty twin of "Contact Opening II", the user's pick from five candidates (D133, D134): "7 is
 # closest", then "contact synth ii is approved". The record's roughness comes only with the sound

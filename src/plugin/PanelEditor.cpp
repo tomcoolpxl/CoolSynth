@@ -508,7 +508,75 @@ public:
 class PanelEditor::Screen final : public juce::Component
 {
 public:
-    explicit Screen(InterfaceModel& m) : model(m) {}
+    explicit Screen(InterfaceModel& m) : model(m)
+    {
+        // The search box (D373), in the header between the title and the layer: a real text field, so a DAW leaves
+        // the typed letters to it. The list becomes what it finds; Enter loads the row the list is on.
+        searchBox.setFont(mono(11.0f));
+        searchBox.setIndents(5, 2);
+        searchBox.setJustification(juce::Justification::centredLeft);
+        searchBox.setColour(juce::TextEditor::backgroundColourId, colours::screen);
+        searchBox.setColour(juce::TextEditor::outlineColourId, colours::screenLine.brighter(0.5f));
+        searchBox.setColour(juce::TextEditor::focusedOutlineColourId, colours::screenDim);
+        searchBox.setColour(juce::TextEditor::textColourId, colours::screenInk);
+        searchBox.setColour(juce::CaretComponent::caretColourId, colours::screenInk);
+        searchBox.setTextToShowWhenEmpty("Search  Ctrl+F", colours::screenDim);
+        searchBox.setSelectAllWhenFocused(true);
+        searchBox.onTextChange = [this]
+        {
+            model.setSearch(searchBox.getText());
+            if (onChanged)
+                onChanged();
+        };
+        searchBox.onReturnKey = [this]
+        {
+            model.pressMain();
+            if (onChanged)
+                onChanged();
+        };
+        searchBox.onEscapeKey = [this]
+        {
+            model.setSearch({});
+            searchBox.setText({}, false);
+            if (auto* parent = getParentComponent())
+                parent->grabKeyboardFocus(); // the panel's own keys again
+            if (onChanged)
+                onChanged();
+        };
+        searchBox.onArrow = [this](int steps)
+        {
+            model.turnMain(steps);
+            if (onChanged)
+                onChanged();
+        };
+        addChildComponent(searchBox);
+    }
+
+    void resized() override { searchBox.setBounds(getWidth() - 9 - 60 - 124, 7, 124, 20); }
+
+    /** The search box follows the model (D373): there while Home lists rooms or sounds, emptied when the search ends
+        some other way (Home pressed, back from the list). */
+    void syncSearch()
+    {
+        searchBox.setVisible(model.browsingSounds());
+        if (searchBox.getText().trim() != model.searchText() && (model.searchText().isEmpty() || ! searchBox.hasKeyboardFocus(true)))
+            searchBox.setText(model.searchText(), false);
+    }
+
+    void focusSearch()
+    {
+        if (searchBox.isVisible())
+            searchBox.grabKeyboardFocus();
+    }
+
+    /** As if typed into the box, at once: the box tells of a typed change a moment later, by a message. */
+    void typeSearch(const juce::String& text)
+    {
+        searchBox.setText(text, false);
+        model.setSearch(text);
+        if (onChanged)
+            onChanged();
+    }
 
     std::function<void()> onChanged;   // after a click changed the model
     std::function<bool()> fine;        // Shift held: cards turn ten times finer
@@ -1088,7 +1156,24 @@ private:
     juce::Point<int> mouse;
     bool mouseInside = false;
 
+    /** A text field whose up and down keys move the list under it. */
+    struct SearchBox final : public juce::TextEditor
+    {
+        std::function<void(int)> onArrow;
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (key == juce::KeyPress::upKey || key == juce::KeyPress::downKey)
+            {
+                if (onArrow)
+                    onArrow(key == juce::KeyPress::upKey ? -1 : 1);
+                return true;
+            }
+            return juce::TextEditor::keyPressed(key);
+        }
+    };
+
     InterfaceModel& model;
+    SearchBox searchBox;
     std::vector<Hit> hits;
     std::array<juce::Rectangle<int>, 4> cardAreas;
     juce::Rectangle<int> tabsArea; // the page tabs: the wheel turns knob 5 there (D181)
@@ -2565,8 +2650,16 @@ public:
         return true;
     }
 
+    void focusSearch() { screen.focusSearch(); }
+    void typeSearch(const juce::String& text)
+    {
+        screen.syncSearch();
+        screen.typeSearch(text);
+    }
+
     void refresh()
     {
+        screen.syncSearch();
         screen.repaint();
         prefs.refresh();
         // The controller's word (D211): a ready setup found, said once in this program for a while; a notice's time over.
@@ -3277,6 +3370,7 @@ PanelEditor::~PanelEditor() = default;
 
 void PanelEditor::showControllerSetup(bool stepByStep) { content->showControllerCard(stepByStep); }
 void PanelEditor::showPreferences() { content->showPreferences(); }
+void PanelEditor::typeSearch(const juce::String& text) { content->typeSearch(text); }
 
 juce::String PanelEditor::describeForMcp() { return content->describeForMcp(); }
 
@@ -3317,6 +3411,11 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     // ends (D181).
     if (key == juce::KeyPress::escapeKey && content->closePrefs())
         return true;
+    if (key == juce::KeyPress('f', juce::ModifierKeys::commandModifier, 0)) // Ctrl+F: the search box (D373)
+    {
+        content->focusSearch();
+        return true;
+    }
     const bool listOnScreen = model.typeListOpen() || model.view() == InterfaceModel::View::home;
     if (code == juce::KeyPress::rightKey) model.turnMain(1);
     else if (code == juce::KeyPress::leftKey) model.turnMain(-1);

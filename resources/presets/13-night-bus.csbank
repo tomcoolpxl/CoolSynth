@@ -6,6 +6,7 @@
 
 [Washed Poly]
 room = Night Bus
+kind = Keys
 # Loukeman's way: a warm poly of two saws twelve cents apart, drifting, run through a pitch
 # shifter that shifts nothing and only washes it wide (left a little flat, right a little sharp,
 # the splices smeared), a light flanger, a plate overloaded into a drive, and a compressor. A
@@ -35,6 +36,7 @@ fx = src=macro4 dst=i1.crackle amount=0.5
 
 [Tine Clav]
 room = Night Bus
+kind = Keys
 # Caribou's keys, half Rhodes and half clav: an FM tine on layer A and a pulse clav on layer B,
 # both under a low filter that the first macro opens. A tape delay of a dotted eighth at 128 BPM
 # whose time a slow wave keeps moving, so the repeats wobble in pitch; a slight wide doubling.
@@ -74,6 +76,7 @@ fx = src=glfo1 dst=f2.time amount=0.03 via=macro4
 
 [Buzz Drop]
 room = Night Bus
+kind = Bass
 # The bass after Caribou's drop: a saw and a pulse an octave down through a tube drive, gliding
 # from note to note. The second macro is the "rip": more drive, a brighter tone and a rough
 # octave above coming in through the pitch shifter, as the record ends its drop with two rips.
@@ -100,6 +103,7 @@ fx = src=macro2 dst=i1.mix amount=0.45
 
 [Square Grit]
 room = Night Bus
+kind = Bass
 # ear's bass in "Nerves": just a square wave, saturated hard, an octave down, mono, under a
 # closing filter. The pitch shifter adds a second octave below it, a little behind. The mod wheel
 # pushes the drive further.
@@ -125,6 +129,7 @@ fx = src=macro4 dst=i1.mix amount=0.35
 
 [Whisper Air]
 room = Night Bus
+kind = Texture & FX
 # Whispers, after ear and meat computer: band noise through a formant filter whose vowel wanders
 # on its own, high-passed, with a copy an octave up whose phases are scattered (the airy, phasey
 # half of the shifter) and a soft plate.
@@ -149,6 +154,7 @@ fx = src=macro3 dst=i2.mix amount=0.2
 
 [Fizz Melody]
 room = Night Bus
+kind = Lead
 # Vegyn's "Debold": a bright saw and pulse lead with a little fuzz and twelve-bit grit, ducking
 # on each beat, into a dotted-eighth echo, with an octave-up glint from the shifter. Violins on
 # layer B, quiet, as the strings under it.
@@ -181,6 +187,7 @@ b.mod = src=macro4 dst=g1.level amount=0.5
 
 [Pirate Radio]
 room = Night Bus
+kind = Keys
 # The Mk.gee remix of "Debold" on a transistor radio: warm keys squeezed through a narrow,
 # hissing band, a drive, and a tuning that drifts as if the dial were never quite on the station
 # (the shifter's fine pitch wanders on a slow random wave, its splices left rough).
@@ -208,6 +215,7 @@ fx = src=macro4 dst=i4.amount amount=0.4
 
 [Stutter Chords]
 room = Night Bus
+kind = Arp & Sequence
 # ear's "Real Life": one key plays a major ninth chord of pulse and saw that stutters on an
 # uneven sixteenth pattern, never quite dissonant, each stutter echoed an octave higher than the
 # last by the shifter's staircase.
@@ -234,6 +242,7 @@ fx = src=macro3 dst=i3.size amount=0.2
 
 [Vocal Mask]
 room = Night Bus
+kind = Pad
 # A voice disguised as a synth, as Loukeman hides his samples: a sung "ah" from the vocal
 # wavetable, cut into grains as it plays and pitched by the key, band-passed, flanged, put in a
 # plate that a drive overloads, and doubled an octave down. To mask a voice of your own: set G2's
@@ -262,6 +271,7 @@ fx = src=macro4 dst=i3.mix amount=0.15
 
 [Spiral FM]
 room = Night Bus
+kind = Arp & Sequence
 # Warm club music after Daphni: hold one key and the arpeggiator plucks it every sixteenth, an FM
 # pluck whose pitch the step modulator moves over seven steps of a minor pentatonic, so the
 # pattern turns against the bar as it repeats; a warm drive, and echoes that each fall a fourth,
@@ -289,6 +299,7 @@ fx = src=macro4 dst=i3.mix amount=0.25
 
 [Trance Glass]
 room = Night Bus
+kind = Lead
 # The bright side of digicore: seven saws stacked wide with an FM bell on top, chorused, into a
 # plate with shimmer, and crystal echoes that each climb an octave.
 g1 = VA shape=saw unison=7 detune=35 spread=1 mix=0.7 rand=1 level=0.75
@@ -312,6 +323,7 @@ fx = src=macro4 dst=i3.shimmer amount=0.4
 
 [Bowed Haze]
 room = Night Bus
+kind = Strings
 # After Astrid Sonne: recorded violas, slow to swell, a little driven, in a small room, with an
 # octave-down shadow from the shifter that turns them half into cellos.
 g1 = Sample sample=violas style=sustain loop=on level=0.9
@@ -330,6 +342,7 @@ fx = src=macro4 dst=i2.amount amount=0.4
 
 [Stepped Lead]
 room = Night Bus
+kind = Lead
 # The hard-tuned sound of digicore, for a synth: a lead whose vibrato jumps between whole
 # semitones (the wheel brings it in), no glide, and a glassy octave from the shifter's Spectral
 # mode, a little rough so it sounds machine-made.
@@ -354,6 +367,7 @@ fx = src=macro3 dst=i2.mix amount=0.25
 
 [Sea Pad]
 room = Night Bus
+kind = Pad
 # After Huerco S.: a wide, detuned saw pad under a low filter, slow to come in, worn by tape wow
 # and twelve-bit grit, with a long tape echo and a big plate. Under it, layer B repeats the held
 # notes as a soft sine bass on the arpeggiator. A dub shadow an octave down drifts behind.
@@ -384,6 +398,7 @@ b.mod = src=macro4 dst=g1.level amount=-0.5
 
 [Cut-Up Chords]
 room = Night Bus
+kind = Arp & Sequence
 # Drafted 2026-11-19 for the user's listening (D220). Minor ninth chords cut up on the beat, as ear
 # and Vegyn edit theirs: every half note, on its third sixteenth, the stutter may catch a sixteenth
 # and repeat it for a quarter note, every other repeat backwards and a little quieter.
@@ -406,6 +421,7 @@ fx = src=macro4 dst=i1.roll amount=0.6
 
 [Wheel Stutter]
 room = Night Bus
+kind = Texture & FX
 # Drafted 2026-11-19 for the user's listening (D220). A sung "ah" from the vocal wavetable; push
 # the mod wheel past halfway and the stutter catches it at once and repeats it in thirty-seconds,
 # each repeat shorter and a semitone lower, until the wheel comes back down.
@@ -426,6 +442,7 @@ fx = src=macro4 dst=i2.mix amount=0.25
 
 [Glitch Pad]
 room = Night Bus
+kind = Pad
 # Drafted 2026-11-19 for the user's listening (D220). A soft pad that a sixteen-step pattern cuts
 # into: where the pattern is up, the stutter catches a thirty-second, of a length that varies,
 # and plays it backwards over the pad.

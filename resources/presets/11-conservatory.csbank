@@ -4,6 +4,7 @@
 
 [Steinway Grand]
 room = Conservatory
+kind = Keys
 family = Keys
 # Recorded; every key its own recording at three strengths of touch.
 g1 = Sample sample=steinway-grand style=grand loop=on level=0.9
@@ -23,6 +24,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Yamaha Upright]
 room = Conservatory
+kind = Keys
 family = Keys
 # Recorded; every key its own recording at three strengths of touch.
 g1 = Sample sample=yamaha-upright style=upright loop=on level=0.9
@@ -42,6 +44,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Old Upright]
 room = Conservatory
+kind = Keys
 family = Keys
 # Recorded; every key its own recording at three strengths of touch.
 g1 = Sample sample=old-upright style=upright loop=on level=0.9
@@ -61,6 +64,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Flemish Harpsichord]
 room = Conservatory
+kind = Keys
 family = Keys
 # Recorded; every key its own recording at three strengths of touch.
 g1 = Sample sample=flemish-harpsichord style=8 loop=on level=0.9
@@ -80,6 +84,7 @@ fx = src=macro3 dst=i1.size amount=0.1
 
 [Italian Harpsichord]
 room = Conservatory
+kind = Keys
 family = Keys
 # Recorded; every key its own recording at three strengths of touch.
 g1 = Sample sample=italian-harpsichord style=8 loop=on level=0.9
@@ -99,6 +104,7 @@ fx = src=macro3 dst=i1.size amount=0.1
 
 [FM Keys]
 room = Conservatory
+kind = Keys
 family = Keys
 # Styles: 1 Piano, 2 E-Piano, 3 Clav. Recorded; every key its own recording at three strengths of touch.
 g1 = Sample sample=fm-keys style=piano loop=on level=0.9
@@ -118,6 +124,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Violins]
 room = Conservatory
+kind = Strings
 family = Strings
 # Recorded; bowed notes go on for as long as the key is held.
 g1 = Sample sample=violins style=sustain loop=on level=0.9
@@ -138,6 +145,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Violas]
 room = Conservatory
+kind = Strings
 family = Strings
 # Styles: 1 Sustain, 2 Pizzicato, 3 Spiccato. Recorded; bowed notes go on for as long as the key is held.
 g1 = Sample sample=violas style=sustain loop=on level=0.9
@@ -158,6 +166,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Cellos]
 room = Conservatory
+kind = Strings
 family = Strings
 # Styles: 1 Sustain, 2 Tremolo, 3 Pizzicato. Recorded; bowed notes go on for as long as the key is held.
 g1 = Sample sample=cellos style=sustain loop=on level=0.9
@@ -178,6 +187,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Double Bass]
 room = Conservatory
+kind = Strings
 family = Strings
 # Styles: 1 Vibrato, 2 Straight, 3 Pizzicato. Recorded; bowed notes go on for as long as the key is held.
 g1 = Sample sample=double-bass style=vibrato loop=on level=0.9
@@ -198,6 +208,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Solo Violin]
 room = Conservatory
+kind = Strings
 family = Strings
 # Styles: 1 Sustain, 2 Tremolo, 3 Pizzicato, 4 Spiccato. Recorded; bowed notes go on for as long as the key is held.
 g1 = Sample sample=solo-violin style=sustain loop=on level=0.9
@@ -218,6 +229,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Folk Harp]
 room = Conservatory
+kind = Pluck & Bell
 family = Plucked
 # Recorded; each string rings out as it was recorded.
 g1 = Sample sample=folk-harp style=plucked loop=on level=0.9
@@ -235,6 +247,7 @@ mod = src=glfo1 dst=pan amount=0.3 via=macro4
 
 [Dan Tranh]
 room = Conservatory
+kind = Pluck & Bell
 family = Plucked
 # Styles: 1 Normal, 2 Tremolo. Recorded; each string rings out as it was recorded.
 g1 = Sample sample=dan-tranh style=normal loop=on level=0.9
@@ -255,6 +268,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Kalimba]
 room = Conservatory
+kind = Pluck & Bell
 family = Plucked
 # Recorded; each string rings out as it was recorded.
 g1 = Sample sample=kalimba style=plucked loop=on level=0.9
@@ -273,6 +287,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.3
 
 [Horn]
 room = Conservatory
+kind = Brass & Winds
 family = Brass
 # Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=horn style=sustain loop=on level=0.9
@@ -293,6 +308,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Trumpet]
 room = Conservatory
+kind = Brass & Winds
 family = Brass
 # Styles: 1 Straight, 2 Vibrato. Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=trumpet style=straight loop=on level=0.9
@@ -313,6 +329,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Tuba]
 room = Conservatory
+kind = Brass & Winds
 family = Brass
 # Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=tuba style=sustain loop=on level=0.9
@@ -333,6 +350,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Trombone]
 room = Conservatory
+kind = Brass & Winds
 family = Brass
 # Styles: 1 Straight, 2 Vibrato. Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=trombone style=straight loop=on level=0.9
@@ -353,6 +371,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Old Trombone]
 room = Conservatory
+kind = Brass & Winds
 family = Brass
 # Styles: 1 Straight, 2 Vibrato. Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=old-trombone style=straight loop=on level=0.9
@@ -373,6 +392,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Flute]
 room = Conservatory
+kind = Brass & Winds
 family = Winds
 # Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=flute style=sustain loop=on level=0.9
@@ -393,6 +413,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Clarinet]
 room = Conservatory
+kind = Brass & Winds
 family = Winds
 # Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=clarinet style=sustain loop=on level=0.9
@@ -413,6 +434,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Bassoon]
 room = Conservatory
+kind = Brass & Winds
 family = Winds
 # Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=bassoon style=sustain loop=on level=0.9
@@ -433,6 +455,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Saxello]
 room = Conservatory
+kind = Brass & Winds
 family = Winds
 # Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=saxello style=vibrato loop=on level=0.9
@@ -453,6 +476,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Tenor Sax]
 room = Conservatory
+kind = Brass & Winds
 family = Winds
 # Styles: 1 Straight, 2 Vibrato. Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=tenor-sax style=straight loop=on level=0.9
@@ -473,6 +497,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Recorders]
 room = Conservatory
+kind = Brass & Winds
 family = Winds
 # Styles: 1 Soprano, 2 Alto, 3 Tenor, 4 Bass. Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=recorders style=soprano loop=on level=0.9
@@ -493,6 +518,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Ocarina]
 room = Conservatory
+kind = Brass & Winds
 family = Winds
 # Styles: 1 Small, 2 Large, 3 Large Vibrato. Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=ocarina style=small loop=on level=0.9
@@ -513,6 +539,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Harmonica]
 room = Conservatory
+kind = Brass & Winds
 family = Winds
 # Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=harmonica style=sustain loop=on level=0.9
@@ -533,6 +560,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Didgeridoo]
 room = Conservatory
+kind = Brass & Winds
 family = Winds
 # Styles: 1 Drone, 2 Phrases, 3 Calls. Recorded; held notes go on for as long as the key is held.
 g1 = Sample sample=didgeridoo style=drone loop=on level=0.9
@@ -553,6 +581,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Pipe Organ]
 room = Conservatory
+kind = Keys
 family = Organs
 # Styles: 1 Loud, 2 Quiet, 3 Pedal. Recorded; a stop per style.
 g1 = Sample sample=pipe-organ style=loud loop=on level=0.9
@@ -574,6 +603,7 @@ fx = src=macro3 dst=i1.size amount=0.12
 
 [Renaissance Organ]
 room = Conservatory
+kind = Keys
 family = Organs
 # Styles: 1 8', 2 4', 3 Full. Recorded; a stop per style.
 g1 = Sample sample=renaissance-organ style=8 loop=on level=0.9
@@ -595,6 +625,7 @@ fx = src=macro3 dst=i1.size amount=0.12
 
 [Marimba]
 room = Conservatory
+kind = Pluck & Bell
 family = Mallets and Bells
 # Recorded; struck notes ring out as they were recorded.
 g1 = Sample sample=marimba style=mallets loop=on level=0.9
@@ -613,6 +644,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.5
 
 [Vibraphone]
 room = Conservatory
+kind = Pluck & Bell
 family = Mallets and Bells
 # Styles: 1 Soft, 2 Hard, 3 Bowed. Recorded; struck notes ring out as they were recorded.
 g1 = Sample sample=vibraphone style=soft loop=on level=0.9
@@ -631,6 +663,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.3
 
 [Xylophone]
 room = Conservatory
+kind = Pluck & Bell
 family = Mallets and Bells
 # Styles: 1 Medium, 2 Soft. Recorded; struck notes ring out as they were recorded.
 g1 = Sample sample=xylophone style=medium loop=on level=0.9
@@ -649,6 +682,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.5
 
 [Balafon]
 room = Conservatory
+kind = Pluck & Bell
 family = Mallets and Bells
 # Styles: 1 Hard, 2 Soft. Recorded; struck notes ring out as they were recorded.
 g1 = Sample sample=balafon style=hard loop=on level=0.9
@@ -667,6 +701,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.5
 
 [Glockenspiel]
 room = Conservatory
+kind = Pluck & Bell
 family = Mallets and Bells
 # Styles: 1 A, 2 B. Recorded; struck notes ring out as they were recorded.
 g1 = Sample sample=glockenspiel style=a loop=on level=0.9
@@ -687,6 +722,7 @@ fx = src=macro4 dst=i1.shimmer amount=0.2
 
 [Tubular Bells]
 room = Conservatory
+kind = Pluck & Bell
 family = Mallets and Bells
 # Styles: 1 A, 2 B. Recorded; struck notes ring out as they were recorded.
 g1 = Sample sample=tubular-bells style=a loop=on level=0.9
@@ -707,6 +743,7 @@ fx = src=macro4 dst=i1.shimmer amount=0.2
 
 [Tubular Glock]
 room = Conservatory
+kind = Pluck & Bell
 family = Mallets and Bells
 # Recorded; struck notes ring out as they were recorded.
 g1 = Sample sample=tubular-glock style=mallets loop=on level=0.9
@@ -727,6 +764,7 @@ fx = src=macro4 dst=i1.shimmer amount=0.2
 
 [Hand Chimes]
 room = Conservatory
+kind = Pluck & Bell
 family = Mallets and Bells
 # Recorded; struck notes ring out as they were recorded.
 g1 = Sample sample=hand-chimes style=mallets loop=on level=0.9
@@ -747,6 +785,7 @@ fx = src=macro4 dst=i1.shimmer amount=0.2
 
 [Wine Glasses]
 room = Conservatory
+kind = Pluck & Bell
 family = Mallets and Bells
 # Styles: 1 Slow, 2 Fast. Recorded; struck notes ring out as they were recorded.
 g1 = Sample sample=wine-glasses style=slow loop=on level=0.9
@@ -767,6 +806,7 @@ fx = src=macro3 dst=i1.size amount=0.15
 
 [Timpani]
 room = Conservatory
+kind = Drums & Hits
 family = Mallets and Bells
 # Styles: 1 A, 2 B, 3 C. Recorded; struck notes ring out as they were recorded.
 g1 = Sample sample=timpani style=a loop=on level=0.9

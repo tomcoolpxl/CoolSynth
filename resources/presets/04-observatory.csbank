@@ -2,6 +2,7 @@
 
 [Solar Wind]
 room = Observatory
+kind = Texture & FX
 # Two resonant noise bands that ignore the key, each drifting on its own slow global LFO across
 # two octaves, wide in stereo, swelling in over three seconds into a long plate.
 g1 = Noise type=band res=0.7 width=1 key=off oct=1 level=0.6
@@ -31,6 +32,7 @@ fx = src=macro3 dst=i1.size amount=0.05
 
 [Nebula Pad]
 room = Observatory
+kind = Pad
 # Two wavetable stacks drifting through their tables on slow per-voice LFOs (20 and 27 s a
 # cycle), so every note's timbre wanders on its own: vocal formants under a sync-swept digital
 # shimmer, through a soft state-variable low-pass into a large plate after 80 ms of pre-delay.
@@ -61,6 +63,7 @@ fx = src=macro3 dst=i2.size amount=0.05
 
 [Deep Field]
 room = Observatory
+kind = Pad
 # A saw two octaves down and a sine one octave down under a dark ladder whose cutoff breathes
 # on a 20-second global LFO; it swells in over two and a half seconds into a long plate. Part B
 # is the light above it: three triangles an octave up through a band-pass that drifts on its
@@ -99,6 +102,7 @@ b.fx = src=macro3 dst=f1.size amount=0.05
 
 [Shimmer Drone]
 room = Observatory
+kind = Texture & FX
 # A dark saw and sine held under a plate that sends its own tail back an octave higher, again
 # and again, so a haze of rising octaves hangs above every note.
 g1 = VA shape=saw level=0.5
@@ -124,6 +128,7 @@ fx = src=macro4 dst=i1.modulation amount=0.3
 
 [Satellite Ping]
 room = Observatory
+kind = Pluck & Bell
 # High sine blips two octaves up, a third of the eighth notes at random over two octaves, into a
 # dotted-quarter ping-pong echo and a large plate. The one Observatory sound that starts at once.
 g1 = VA shape=sine oct=2 rand=0 level=0.8
@@ -147,6 +152,7 @@ fx = src=macro3 dst=i1.feedback amount=0.1
 
 [Granular Sky]
 room = Observatory
+kind = Pad
 # A cloud of grains from a bowed glass, frozen on one spot of the sample: forty grains a second,
 # a quarter of a second each, scattered around the spot and across the stereo field, never more
 # than five cents apart. A thinner cloud an octave up drifts slowly through the sample, and the
@@ -175,6 +181,7 @@ fx = src=macro3 dst=i1.size amount=0.05
 
 [Live Shimmer]
 room = Observatory
+kind = Pad
 # A soft, slightly detuned saw pad, and a cloud of grains taken live from it (generator 2, combine
 # Live) an octave up: a quarter of a second behind the playing, scattered across the stereo field,
 # never more than a few cents apart. The chord grows a shimmer of itself over it. Through a gentle
@@ -202,6 +209,7 @@ fx = src=macro3 dst=i2.size amount=0.05
 
 [Frozen Pluck]
 room = Observatory
+kind = Pluck & Bell
 # A plucked string, and a cloud of grains taken live from it (generator 2, combine Live) that
 # records only the pluck's first second: the third envelope holds Scan open, then closes it to 0,
 # and the cloud freezes on what it holds. The string rings out on its own; the frozen cloud carries

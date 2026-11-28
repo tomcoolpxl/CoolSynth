@@ -3,6 +3,7 @@
 
 [Juno Pad]
 room = Studio 1982
+kind = Pad
 # One DCO's pulse and saw, as on the Juno-106: both start in phase, so every note has the same
 # colour, and one global LFO sweeps the pulse width of every voice together, like the Juno's
 # single LFO. Two of them are stacked the way a Jupiter's Dual mode stacks two patches: part A
@@ -53,6 +54,7 @@ b.fx = src=macro4 dst=f1.depth amount=0.15
 
 [Prophet Brass]
 room = Studio 1982
+kind = Brass & Winds
 g1 = VA shape=saw fine=-3 level=0.75
 g2 = VA shape=saw fine=3 level=0.75
 p1 = Ladder cutoff=650 res=0.15 key=0.5 bass=0.6
@@ -74,6 +76,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.35
 
 [OB Strings]
 room = Studio 1982
+kind = Strings
 g1 = VA shape=saw fine=-6 pan=-0.3 level=0.7
 g2 = VA shape=saw fine=6 pan=0.3 level=0.7
 p1 = Ladder mode=lp12 cutoff=2600 res=0.1 key=0.5
@@ -99,6 +102,7 @@ fx = src=macro3 dst=i2.size amount=0.1
 
 [Moog Bass]
 room = Studio 1982
+kind = Bass
 g1 = VA shape=saw sub=0.5 level=0.8
 g2 = VA shape=saw oct=-1 fine=3 level=0.5
 p1 = Ladder cutoff=330 res=0.35 key=0.3 drive=4 bass=0.7
@@ -120,6 +124,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.25
 
 [Clav Keys]
 room = Studio 1982
+kind = Keys
 g1 = VA shape=pulse pw=0.28 level=0.8
 p1 = Ladder cutoff=1500 res=0.3 key=1
 p2 = Ladder mode=hp12 cutoff=160 res=0
@@ -141,6 +146,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.25
 
 [Sync Lead]
 room = Studio 1982
+kind = Lead
 # G1 is the silent master; G2 is synced to it a fifth and a bit higher. The filter envelope
 # also sweeps the slave's pitch down from two octaves above, the Prophet-5 poly-mod sync sweep.
 g1 = VA shape=saw level=0
@@ -170,6 +176,7 @@ fx = src=macro3 dst=i1.feedback amount=0.2
 
 [Ladder Chords]
 room = Studio 1982
+kind = Keys
 # Kept from the listening pass at the user's word (2026-11-21): one saw through the ladder at 800 Hz with
 # a little resonance, the key opening it as you play higher, nothing else; chords come out warm and round.
 # Drive is the first macro, clean at zero as heard, up to 24 dB of the ladder's own grit. Full Drive is
@@ -188,6 +195,7 @@ mod = src=macro4 dst=env1.time amount=0.75
 
 [808 Kit]
 room = Studio 1982
+kind = Drums & Hits
 # The stock TR-808 (D252, D258): its three circuit families in one layer, played in the Kit mode, set as page 14
 # of the service notes measures each voice: every knob at 12 o'clock and every Level fully clockwise, so the drums
 # keep Roland's own balance. General MIDI keys: bass drum 36 and 35, rim shot 37, snare 38 and 40, clap 39, closed hat 42,

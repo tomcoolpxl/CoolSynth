@@ -3,6 +3,7 @@
 
 [Neon Brass]
 room = Outrun
+kind = Brass & Winds
 # Two saw pairs a few cents apart under a fast filter envelope, chorused, with a dotted-eighth
 # echo and a big room.
 g1 = VA shape=saw unison=2 detune=10 spread=0.5 level=0.7
@@ -32,6 +33,7 @@ fx = src=macro4 dst=i1.depth amount=0.25
 
 [Gated Pad]
 room = Outrun
+kind = Pad
 # A saw and pulse pad chopped at 1/16 by one global square LFO, so every voice opens and shuts
 # together. The LFO restarts with the first chord, starting open.
 g1 = VA shape=saw unison=3 detune=14 spread=0.7 level=0.7
@@ -58,6 +60,7 @@ fx = src=macro3 dst=i2.size amount=0.1
 
 [Night Drive]
 room = Outrun
+kind = Arp & Sequence
 # The octave-jumping sixteenth bass line: hold one note, the arp plays it and the octave above.
 g1 = VA shape=saw oct=-1 level=0.8
 g2 = VA shape=pulse oct=-1 pw=0.3 level=0.45
@@ -81,6 +84,7 @@ mod = src=glfo1 dst=p1.cutoff amount=0.1 via=macro4
 
 [Laser Lead]
 room = Outrun
+kind = Lead
 # G2 is hard-synced to a silent G1 and its pitch swept down from about two and a half octaves
 # above by the filter envelope; legato with glide, into a ping-pong echo.
 g1 = VA shape=saw level=0
@@ -110,6 +114,7 @@ fx = src=macro3 dst=i2.feedback amount=0.2
 
 [Sunset Strings]
 room = Outrun
+kind = Strings
 # Two four-saw stacks spread left and right through a gentle low-pass, a slow phaser and a hall.
 g1 = VA shape=saw unison=4 detune=12 spread=0.8 pan=-0.3 fine=-4 level=0.6
 g2 = VA shape=saw unison=4 detune=12 spread=0.8 pan=0.3 fine=4 level=0.6
@@ -131,6 +136,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.4
 
 [Grid Keys]
 room = Outrun
+kind = Keys
 # The DX electric piano on two FM pairs: a 1:1 body whose bark follows velocity and fades over
 # a second, and a 1:14 tine that rings for a quarter of a second, chorused into a dotted echo.
 g1 = FM4 algo=twoPairs ratio2=1 ratio3=1 ratio4=14 level2=0.08 level3=0.6 level4=0.05 level=0.85

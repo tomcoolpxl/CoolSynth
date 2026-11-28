@@ -7880,7 +7880,7 @@ themselves: the DSP meter over 100 %.
     switch, so its note ends. The top bar shows LIGHT in place of DSP.
 - Not measured on the Mac here: the user's ears there.
 
-## D373. A colleague's feedback: the layer kept, the arp's repeated keys, the reverb's time, wheels, search, a mixer page (2026-11-28, under way)
+## D373. A colleague's feedback: the layer kept, the arp's repeated keys, the reverb's time, wheels, search, a mixer page (2026-11-28)
 
 A colleague of the user's, playing FL Studio from a Novation Circuit, sent two bugs and five wishes (TODO 41). Each
 was looked up in the code and online first, then picked by the user from a list.
@@ -7900,7 +7900,11 @@ was looked up in the code and online first, then picked by the user from a list.
   their forum, read with the user's login); it has no setting to ignore them. A Circuit Tracks sends program changes
   by default (Novation's guide). Picked: a note for the colleague and a part in the README (over: a test in FL here
   through a loopback port; CoolSynth ignoring program changes). Not shown: that the Circuit sends one at Play or
-  Stop, and whether one reaching CoolSynth replaces its sound.
+  Stop, and whether one reaching CoolSynth replaces its sound. The threads on forum.image-line.com: p=2074474 (the
+  staff's answer, 2026-09-14: lock the channel with "Receive notes from", switch program changes off on the device,
+  or an FL script that marks status 0xC0 handled), p=1587525 (the same with a Supernova and a JD-XA, 2021), and
+  p=1958183 (FL also selects a channel at a click on a Playlist clip; General settings' "Auto select linked modules"
+  off and the Playlist's Picker panel "Select from playlist/channel rack" off help partly).
 - The arp's As Played keeps a key once and 16 at most. Arturia's KeyStep mk2 adds notes under Hold while a key stays
   down, up to 64; Sequential's Rev2 has "Arp Repeats" (each note 1 to 3 times). Picked: under Latch, with a key kept
   down, every press is a step, the same key too, up to 64 (over: a Repeats setting; both; ask what they meant).
@@ -7930,7 +7934,21 @@ was looked up in the code and online first, then picked by the user from a list.
   within 1 %, and back at its rest. Seen in the panel's snapshot; the mouse's own drag was not tried by hand. The
   strips show what the mouse set, not a hardware wheel's place.
 - Categories and search. Picked: a name search across every sound, and a kind per sound (over: the search alone,
-  recommended; wait for the browser of TODO 24 and 27).
+  recommended; wait for the browser of TODO 24 and 27). Then, from a second list: ten kinds, Bass, Lead, Pad, Keys,
+  Pluck & Bell, Strings, Brass & Winds, Drums & Hits, Arp & Sequence, Texture & FX (over Vital's nine, where the
+  40 recorded instruments squeeze into Keys, Lead and Percussion, and six broad ones); a switch row above the rooms
+  (over the kinds under the rooms in one list, and the kinds in the rooms' place); a search box (over typing on the
+  panel, which a DAW can swallow: FL plays notes from its typing keyboard; and both); the kinds given by Claude and
+  reviewed after (over approved first, and asked about one by one). Vital's categories and Analog Lab's Types were
+  the examples found.
+  Built: every factory sound has a `kind =` line in its bank file, one of the ten, refused if another; given from
+  the names, engines and bank notes, not by ear, and listed in `docs/sound-kinds.md` for the user's review (18
+  basses, 14 leads, 17 pads, 19 keys, 22 plucks and bells, 8 strings, 17 brass and winds, 5 drums and hits, 10 arps
+  and sequences, 9 textures). Home's list has a row after "Empty layer", "Show by kind" or "Show by room", that
+  switches it; the choice stays while that CoolSynth lives and is not saved. The search box sits in the screen's
+  header between the title and the layer, a real text field (Ctrl+F); the list becomes every sound and My Sound
+  whose name holds the text, each with its room as a pill; Enter loads, up and down move, Escape, an emptied box,
+  the Back row or Home ends it. Not on the MiniLab's screen, as chosen.
 - Levels of the parts in a sound. Found: each generator has Level and Pan on its last page. Picked: a Mixer page
   per layer, first in the Sound section (over: that page first on each generator; only explained).
   Built: "Mixer" is the first page of every generator that plays: knobs 1 to 3 the levels of the layer's playing

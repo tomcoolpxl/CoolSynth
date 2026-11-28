@@ -2,6 +2,7 @@
 
 [Reese]
 room = Main Stage
+kind = Bass
 g1 = VA shape=saw oct=-1 fine=7 pan=-0.25 level=0.8
 g2 = VA shape=saw oct=-1 fine=-7 pan=0.25 level=0.8
 p1 = Ladder cutoff=850 res=0.2 key=0.3 bass=0.6
@@ -24,6 +25,7 @@ fx = src=macro1 dst=i1.amount amount=0.08
 
 [Supersaw]
 room = Main Stage
+kind = Lead
 # Seven saws on the JP-8000 detune curve with the low end high-passed away by the
 # state-variable filter at 120 Hz. Part B is the sub: one sine an octave under the lowest key
 # held, gliding from note to note, kept out of the delay and the plate.
@@ -59,6 +61,7 @@ fx = src=macro3 dst=f1.feedback amount=0.2
 
 [Riser]
 room = Main Stage
+kind = Texture & FX
 # Eight bars at the tempo (16 s at 120 BPM): the global envelope climbs an octave, opens the
 # filter, widens the stack, brightens a wide noise layer and brings in a pulse that speeds up
 # from 1/8 to 1/32. Hold a note or a chord.
@@ -89,6 +92,7 @@ mod = src=lfo1 dst=vca amount=-0.4 curve=unipolar via=macro4
 
 [Pluck Drop]
 room = Main Stage
+kind = Pluck & Bell
 # A saw and pulse pluck whose pitch falls an octave in its first 40 ms, through a decaying
 # filter, a synced eighth echo and a plate.
 g1 = VA shape=saw level=0.7
@@ -118,6 +122,7 @@ fx = src=macro3 dst=i2.size amount=0.1
 
 [Hyper Lead]
 room = Main Stage
+kind = Lead
 # Three detuned saws whose pitch jumps to a random semitone every sixteenth (sample-and-hold,
 # quantised), half crushed, into a synced ping-pong echo.
 g1 = VA shape=saw unison=3 detune=20 spread=0.6 level=0.8
@@ -143,6 +148,7 @@ fx = src=macro3 dst=i1.feedback amount=0.2
 
 [Neuro Growl]
 room = Main Stage
+kind = Bass
 # A digital wavetable and a sub-octave FM pair an octave down, talking through a formant filter
 # whose vowel an LFO synced at 1/8 sweeps, then tube drive per voice and a resonant low-pass.
 # The mod wheel doubles the talking rate.
@@ -171,6 +177,7 @@ mod = src=lfo1 dst=g1.pos amount=0.1 via=macro4
 
 [Future Chord]
 room = Main Stage
+kind = Keys
 # One key plays a minor seventh chord: a wide stack of four soft wavetable voices on each of its
 # notes, ducking on every quarter note and swelling back, the sidechain pump of future bass,
 # chorused and brightened.
