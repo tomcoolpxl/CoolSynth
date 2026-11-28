@@ -39,6 +39,10 @@ namespace coolsynth::kit
             p.glassFilter = C(0xffe9bd4a);
             p.glassEffect = C(0xffe0603f);
             p.glassAmp = C(0xffe9e4d8);
+            p.hotTop = C(0xffffa25c);     // .cap2.hot
+            p.hotBottom = C(0xffc95a17);
+            p.hotEdge = C(0xff5a2607);
+            p.hotInk = C(0xff1d0f05);
         }
     }
 
@@ -101,6 +105,7 @@ namespace coolsynth::kit
         p.selection = C(0xffe8742a).withAlpha(0.2f);      // --sel
         p.dash = C(0xffe9e4d8).withAlpha(0.36f);          // --dash
         p.macro4 = C(0xffc9a0ff);     // --m4
+        p.stripe = juce::Colours::white.withAlpha(0.03f); // --stripe
         return p;
     }
 
@@ -157,6 +162,7 @@ namespace coolsynth::kit
         p.selection = C(0xffe8742a).withAlpha(0.28f);     // --sel
         p.dash = C(0xff16181b).withAlpha(0.38f);          // --dash
         p.macro4 = C(0xff8a52e0);     // --m4
+        p.stripe = juce::Colours::black.withAlpha(0.045f); // --stripe
         return p;
     }
 }

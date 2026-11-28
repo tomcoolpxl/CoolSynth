@@ -46,6 +46,11 @@ namespace coolsynth::kit
         juce::Colour keysGround, whiteKeyTop, whiteKeyBottom, blackKey;     // the keys
         juce::Colour glassGround, glassScreen, glassInk, glassAmber, glassTagInk;  // the live picture, the same in both themes
         juce::Colour glassSource, glassFilter, glassEffect, glassAmp;
+
+        // The lid's open face (D375, WP05): the chosen tab (.cap2.hot, the same in both themes) and the Matrix's
+        // every other row (--stripe).
+        juce::Colour hotTop, hotBottom, hotEdge, hotInk;
+        juce::Colour stripe;
     };
 
     struct Skin

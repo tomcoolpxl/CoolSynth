@@ -39,7 +39,9 @@ namespace coolsynth::panel
         const juce::Rectangle<float> alwaysStripArea { 673.0f, 216.5f, 236.0f, 89.84f };
         constexpr float macroX = 37.0f, macroStep = 78.0f, macroY = 220.5f, macroSize = 58.0f;
         constexpr float alwaysX = 688.0f, alwaysStep = 54.0f, alwaysY = 227.5f, alwaysSize = 44.0f;
-        const juce::Rectangle<float> lidArea { 1115.45f, 231.67f, 147.55f, 40.0f };
+        // The lid's button, right-aligned (.cap2.big): "Open the lid ▾" with the lid closed, "Close the lid ▴" open
+        const juce::Rectangle<float> lidClosedArea { 1115.45f, 231.67f, 147.55f, 40.0f };
+        const juce::Rectangle<float> lidOpenArea { 1108.91f, 231.67f, 154.09f, 40.0f };
 
         // The glass's drawing (picture() in the drawing's script), in the glass's own coordinates
         constexpr float gw = 132.0f, gh = 26.0f, ya = 8.0f, yb = 60.0f, mid = 16.0f + gh / 2.0f, glassH = 112.0f;
@@ -84,13 +86,12 @@ namespace coolsynth::panel
         previous.onClick = [this] { model.stepSound(-1); if (actions.changed) actions.changed(); };
         next.onClick = [this] { model.stepSound(1); if (actions.changed) actions.changed(); };
         prefs.onClick = [this] { if (actions.showPrefs) actions.showPrefs(); };
-        lid.lit = [] { return false; };
-        lid.onClick = [] {}; // the lid's button does nothing yet (WP05 opens it)
+        lid.lit = [this] { return synth.getViewState().lidOpen; };
+        lid.onClick = [this] { if (actions.toggleLid) actions.toggleLid(); };
         // GAP (WP04 question): the hint line's words for these
         previous.setHelpText("The sound before this one" + dot + "click");
         next.setHelpText("The sound after this one" + dot + "click");
         prefs.setHelpText("Preferences" + dot + "click");
-        lid.setHelpText("The lid opens on the sound's parts in a later version");
         name.setHelpText("The sound playing");
         room.setHelpText("Its room, its kind and its layers");
         tempo.setHelpText("The tempo");
@@ -103,7 +104,7 @@ namespace coolsynth::panel
         previous.setBounds(whole(previousArea));
         next.setBounds(whole(nextArea));
         prefs.setBounds(whole(prefsArea));
-        lid.setBounds(whole(lidArea));
+        showLid(synth.getViewState().lidOpen);
         name.setBounds(whole(nameArea));
         room.setBounds(whole(roomArea));
         tempo.setBounds(whole(tempoArea));
@@ -152,13 +153,29 @@ namespace coolsynth::panel
             auto& k = *always[static_cast<std::size_t>(j)];
             map.add(alwaysIds[j], k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
         }
-        map.add("lid", lid, [] { return juce::String("button, the lid (closed; it opens in a later version)"); });
+        map.add("lid", lid, [this]
+        {
+            return juce::String("button, ") + (lid.isLit() ? "the lid open, lit (a click closes it)" : "the lid closed, unlit (a click opens it)");
+        });
 
         picture = pictureNow();
         poll();
     }
 
     PlayStrip::~PlayStrip() = default;
+
+    juce::Rectangle<float> PlayStrip::lidArea() const { return lidShownOpen ? lidOpenArea : lidClosedArea; }
+
+    void PlayStrip::showLid(bool open)
+    {
+        lidShownOpen = open;
+        lid.setText(juce::String(juce::CharPointer_UTF8(open ? "Close the lid \xe2\x96\xb4" : "Open the lid \xe2\x96\xbe")));
+        // GAP (WP05 question): the hint line's words for the lid's button
+        lid.setHelpText((open ? juce::String("Close the lid: the sound list again") : juce::String("Open the lid: the sound's layers and the Matrix"))
+                        + dot + "click");
+        lid.setBounds(whole(lidArea()));
+        lid.refresh();
+    }
 
     std::vector<Knob*> PlayStrip::knobs() const
     {
@@ -299,6 +316,11 @@ namespace coolsynth::panel
         room.refresh();
         tempo.refresh();
         load.refresh();
+        if (synth.getViewState().lidOpen != lidShownOpen)
+        {
+            showLid(synth.getViewState().lidOpen); // its words and width are in the kept image
+            remake();
+        }
         lid.refresh();
     }
 
@@ -349,7 +371,7 @@ namespace coolsynth::panel
                 g.endTransparencyLayer();
             }
         }
-        lid.paintStill(g, lidArea);
+        lid.paintStill(g, lidArea());
         paintRule(g, 323.0f);
     }
 

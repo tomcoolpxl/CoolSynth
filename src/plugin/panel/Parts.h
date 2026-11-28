@@ -73,6 +73,16 @@ namespace coolsynth::panel
         g.fillPath(p);
     }
 
+    /** The same pointing up (▴, "Close the lid ▴"). */
+    inline void triangleUp(juce::Graphics& g, juce::Colour colour, juce::Point<float> centre, float em)
+    {
+        const float w = 0.4f * em, h = 0.28f * em;
+        juce::Path p;
+        p.addTriangle(centre.x - w * 0.5f, centre.y + h * 0.5f, centre.x + w * 0.5f, centre.y + h * 0.5f, centre.x, centre.y - h * 0.5f);
+        g.setColour(colour);
+        g.fillPath(p);
+    }
+
     /** Anything on the board a click works: the MCP's click calls this, as the mouse does. */
     struct Clickable
     {
@@ -117,6 +127,12 @@ namespace coolsynth::panel
 
         [[nodiscard]] bool isLit() const noexcept { return shownLit; }
         [[nodiscard]] const juce::String& text() const noexcept { return label; }
+        /** New lettering (the lid's two states); its section makes its kept image again. */
+        void setText(const juce::String& text)
+        {
+            label = text;
+            setTitle(text);
+        }
         [[nodiscard]] bool hasLens() const noexcept { return lens; }
 
         /** Its still part, into its section's image, at its place there. */
@@ -126,13 +142,17 @@ namespace coolsynth::panel
             const auto font = large ? type::capBig() : type::cap();
             const float x = area.getX() + 1.0f + padding() + (lens ? 14.0f : 0.0f);
             auto words = label.toUpperCase();
-            const bool arrow = words.endsWith(juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe")));
-            if (arrow)
+            const bool down = words.endsWith(juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe")));
+            const bool up = words.endsWith(juce::String(juce::CharPointer_UTF8(" \xe2\x96\xb4")));
+            if (down || up)
                 words = words.dropLastCharacters(2);
             const float em = large ? 11.5f : 10.0f;
             letter(g, font, skin.colours.capInk, words, x, area.getCentreY());
-            if (arrow) // "Open the lid ▾"
-                triangle(g, skin.colours.capInk, { x + widthOf(font, words + " ") + 0.3f * em, area.getCentreY() }, em, true);
+            const juce::Point<float> arrowAt { x + widthOf(font, words + " ") + 0.3f * em, area.getCentreY() };
+            if (down) // "Open the lid ▾"
+                triangle(g, skin.colours.capInk, arrowAt, em, true);
+            else if (up) // "Close the lid ▴"
+                triangleUp(g, skin.colours.capInk, arrowAt, em);
         }
 
         void paint(juce::Graphics& g) override

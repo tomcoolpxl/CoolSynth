@@ -119,6 +119,8 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/PlayStrip.cpp
     src/plugin/panel/SoundList.cpp
     src/plugin/panel/KeysRow.cpp
+    src/plugin/panel/Editor.cpp
+    src/plugin/panel/Matrix.cpp
     src/ui/controls/Knob.cpp
     ${COOLSYNTH_KIT_SOURCES}
     src/plugin/RemoteControlPages.cpp

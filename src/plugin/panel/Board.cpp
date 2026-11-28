@@ -3,7 +3,9 @@
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Editor.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Matrix.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/SoundList.h"
 #include "ui/controls/Knob.h"
@@ -22,12 +24,16 @@ namespace coolsynth::panel
         play = std::make_unique<PlayStrip>(context, synth, model, names,
                                            PlayStrip::Actions { [this] { if (host.showPrefs) host.showPrefs(); },
                                                                 [this](int knob, juce::Component& near) { if (host.learnMenu) host.learnMenu(knob, near); },
-                                                                changed });
+                                                                changed, [this] { toggleLid(); } });
         list = std::make_unique<SoundList>(context, model, names, changed);
+        lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, names, [this](int tab) { showTab(tab); });
+        routings = std::make_unique<Matrix>(context, synth, names, changed);
         hint = std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names);
         for (auto* section : sections())
-            addAndMakeVisible(*section);
+            addChildComponent(*section);
+        play->setVisible(true);
+        hint->setVisible(true);
         layOut();
         seenStructure = synth.structureEpoch();
         seenParameters = synth.parameterEpoch();
@@ -45,23 +51,44 @@ namespace coolsynth::panel
 
     int Board::designHeight() const { return synth.getViewState().designHeight(); }
 
-    std::vector<Section*> Board::sections() const { return { play.get(), list.get(), hint.get(), keys.get() }; }
+    std::vector<Section*> Board::sections() const
+    {
+        return { play.get(), list.get(), lidFace.get(), routings.get(), hint.get(), keys.get() };
+    }
 
     void Board::layOut()
     {
-        // The drawing's sections, top to bottom: 0 to 324, 324 to 519, 519 to 545, 545 to 614 (546 with the keys
-        // folded); see PlayStrip.cpp for the 0.34 by which the lower ones sit higher
-        const bool folded = synth.getViewState().keysFolded;
+        // The drawing's sections, top to bottom: the Play strip 0 to 324; the sound list 324 to 519, or with the lid
+        // open the editor from 324 to the hint line (656 high in the drawing's "Lid open", the Matrix under its tab row);
+        // the hint line, 26; the keys, 69 (none with the keys folded). See PlayStrip.cpp for the 0.34 by which the
+        // lower ones sit higher.
+        const auto& view = synth.getViewState();
+        const bool folded = view.keysFolded, open = view.lidOpen;
         setSize(designWidth, designHeight());
+        const int body = designHeight() - PlayStrip::height - HintLine::height - (folded ? 1 : KeysRow::height);
         int y = 0;
         play->setBounds(0, y, designWidth, PlayStrip::height);
         y += PlayStrip::height;
         list->setBounds(0, y, designWidth, SoundList::height);
-        y += SoundList::height;
+        lidFace->setBounds(0, y, designWidth, body);
+        routings->setBounds(0, y + Editor::tabRowHeight, designWidth, body - Editor::tabRowHeight);
+        y += body;
         hint->setBounds(0, y, designWidth, HintLine::height + (folded ? 1 : 0)); // folded, it carries the frame's edge
         y += HintLine::height;
         keys->setBounds(0, y, designWidth, KeysRow::height);
-        keys->setVisible(! folded);
+        // a section coming into view looks again: while hidden it skipped the frames
+        const auto show = [](Section& s, bool shown)
+        {
+            if (s.isVisible() == shown)
+                return;
+            s.setVisible(shown);
+            if (shown)
+                s.lookAgain();
+        };
+        show(*list, ! open);
+        show(*lidFace, open);
+        show(*routings, open && view.tab == 2);
+        show(*keys, ! folded);
     }
 
     void Board::setWanted(bool now)
@@ -92,20 +119,24 @@ namespace coolsynth::panel
 
     void Board::catchUp()
     {
+        // Only the sections in view: one coming into view looks again then (layOut)
         if (const auto e = synth.structureEpoch(); e != seenStructure)
         {
             seenStructure = e;
             for (auto* s : sections())
-                s->lookAgain();
+                if (s->isVisible())
+                    s->lookAgain();
         }
         if (const auto e = synth.parameterEpoch(); e != seenParameters)
         {
             seenParameters = e;
             for (auto* s : sections())
-                s->readValues();
+                if (s->isVisible())
+                    s->readValues();
         }
         for (auto* s : sections())
-            s->poll();
+            if (s->isVisible())
+                s->poll();
         // the model's word: a sound of both layers just replaced both (D373)
         if (model.noticeSerial() != seenModelNotice)
         {
@@ -152,6 +183,27 @@ namespace coolsynth::panel
             host.heightChanged();
     }
 
+    void Board::toggleLid()
+    {
+        auto& view = synth.getViewState();
+        view.lidOpen = ! view.lidOpen; // it opens on the tab it had last; the first time layer A
+        layOut();
+        if (host.heightChanged)
+            host.heightChanged();
+        catchUp(); // the button's words and lens, the sections now in view
+    }
+
+    void Board::showTab(int tab)
+    {
+        auto& view = synth.getViewState();
+        const int before = designHeight();
+        view.showTab(tab);
+        layOut();
+        lidFace->poll();
+        if (designHeight() != before && host.heightChanged) // never as built (D377); kept should a layer's own height differ
+            host.heightChanged();
+    }
+
     void Board::hoverOver(juce::Component* c)
     {
         hovered = c;
@@ -172,9 +224,11 @@ namespace coolsynth::panel
 
     bool Board::keepsKeys(const juce::Component* clicked)
     {
-        // a knob takes the keys for its typed value, a text field for its text (its caret and so on are its children)
+        // a knob and a routing's amount take the keys for a typed value, a text field for its text (its caret and so on
+        // are its children)
         for (auto* at = clicked; at != nullptr; at = at->getParentComponent())
-            if (dynamic_cast<const coolsynth::controls::Knob*>(at) != nullptr || dynamic_cast<const juce::TextEditor*>(at) != nullptr)
+            if (dynamic_cast<const coolsynth::controls::Knob*>(at) != nullptr || dynamic_cast<const Matrix::AmountBar*>(at) != nullptr
+                || dynamic_cast<const juce::TextEditor*>(at) != nullptr)
                 return true;
         return false;
     }
