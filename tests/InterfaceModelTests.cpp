@@ -1439,7 +1439,7 @@ public:
         model.turnMain(-100);
         model.pressMain(); // back to the rooms
         model.turnMain(-100); // the top: "Empty layer A" (D194)
-        model.turnMain(1);    // the first room: My Sounds
+        model.turnMain(2);    // past the switch to kinds (D373): the first room, My Sounds
         model.pressMain();
         auto view = model.list();
         expectEquals(view.title, juce::String("MY SOUNDS"));
