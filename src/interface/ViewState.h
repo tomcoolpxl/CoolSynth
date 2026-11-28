@@ -27,6 +27,8 @@ namespace coolsynth::ui
         // rows below it and changes nothing here.
         inline constexpr double layerOpen = 1074.64;
         // Lid open on the Matrix, as a list and as a grid, with the drawing's 13 routings; a row of the list is 32.
+        // A note of what the drawing measures only: the Matrix is as tall as the layer tab last in view (D377), and
+        // nothing computes with these.
         inline constexpr double matrixList = 1028.34;
         inline constexpr double matrixGrid = 973.84;
         // Taken off, in any state: the keys folded (56 and their margin 12).
@@ -47,6 +49,7 @@ namespace coolsynth::ui
     {
         bool lidOpen = false;
         int tab = 0;                              // 0 layer A, 1 layer B, 2 Matrix
+        int lastLayerTab = 0;                     // the layer tab last in view: the Matrix takes its height (D377)
         bool effectsFolded = false, modulatorRowFolded = false, keysFolded = false;
         std::set<juce::String> compactCards;      // by slot code: "A.G1", "B.P2", "M.F1"
         juce::String selectedModulator { "env1" };
@@ -73,6 +76,14 @@ namespace coolsynth::ui
             }
         }
 
+        /** A tab chosen: a layer's tab is kept as the one last in view. */
+        void showTab(int which)
+        {
+            tab = juce::jlimit(0, 2, which);
+            if (tab < 2)
+                lastLayerTab = tab;
+        }
+
         /** True when every card of the row (0 Sources, 1 Filters, 2 the effects) of the layer is compact. */
         [[nodiscard]] bool rowCompact(int layer, int row) const
         {
@@ -93,9 +104,8 @@ namespace coolsynth::ui
             const double keys = keysFolded ? h::keysFolded : 0.0;
             if (! lidOpen)
                 return h::lidClosed - keys;
-            if (tab == 2)
-                return (matrixAsGrid ? h::matrixGrid : h::matrixList) - keys;
-            const int layer = tab == 1 ? 1 : 0;
+            // the Matrix is as tall as the layer tab last in view, so a change of tab never resizes the window (D377)
+            const int layer = (tab == 2 ? lastLayerTab : tab) == 1 ? 1 : 0;
             double height = h::layerOpen - keys;
             if (effectsFolded)
                 height -= h::effectsFolded;

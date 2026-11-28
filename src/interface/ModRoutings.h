@@ -27,6 +27,10 @@ namespace coolsynth::ui
         juce::String targetId;  // the parameter the row moves, or empty when it moves pitch, loudness or pan as a whole
         juce::String targetName;// "A · G1 VA · Detune", from the slot's current type
         bool stale;             // the slot no longer has that setting, or it cannot be moved
+        // The target apart, as the Matrix draws it (WP05): a tag, then the type and the setting ("P2", "Ladder",
+        // "Cutoff"). A whole layer's pitch, level or pan is "AMP" with no type; an envelope's times "ENV", "Env 1",
+        // "Times"; an LFO's rate or depth "LFO", "LFO 1", "Rate". All empty for a row with no destination.
+        juce::String targetTag {}, targetType {}, targetSetting {};
     };
 
     class ModRoutings
@@ -53,6 +57,9 @@ namespace coolsynth::ui
         void setCurve(const RoutingRow&, int curve);
         void remove(const RoutingRow&);
         [[nodiscard]] juce::StringArray sourceNames() const;
+        /** A source's name as a player reads it on a layer: a macro by the name its sound gives it ("Warmth"), the
+            rest as sourceNames() has them. */
+        [[nodiscard]] juce::String sourceName(int layer, int source) const;
 
     private:
         struct Destination
