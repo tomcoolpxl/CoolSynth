@@ -7959,7 +7959,7 @@ was looked up in the code and online first, then picked by the user from a list.
 - The order: the layer rule, the arp, the reverb's time, the Mixer page, the wheels, the search and kinds; one
   build, test and commit each.
 
-## D374. CoolSynth 0.8.0 (2026-11-28, under way)
+## D374. CoolSynth 0.8.0 (2026-11-28)
 
 The user: release 0.8.0, after D373's six were built.
 
@@ -7977,3 +7977,7 @@ The user: release 0.8.0, after D373's six were built.
   that step; with the Mac's it was still to come. Taken without asking, the release being ordered: the test runs
   the gap out before it looks (engine `d700b4d`). The other ways: leave the engine's tests out of CoolSynth's Mac
   run, or release for Windows alone.
+- Released: the click detector passed on every preset; the tag `v0.8.0` on `c4b8976`; the release's build, tests
+  and packaging passed for Windows and the Mac, tests on this time, and published the ten files (the installer,
+  the .pkg, the VST3, CLAP and app zips of each system, their checksums) at 14:11 UTC. Not tried by hand before
+  the release: the six of D373 in a running app or DAW (TODO 41 lists them).
