@@ -1335,7 +1335,7 @@ public:
                 const float before = state.getRawParameterValue(id)->load();
                 expectWithinAbsoluteError(before, 0.0f, 1.0e-6f, "the middle: the sound as designed");
                 expect(model.knob(knob).active);
-                expectEquals(model.knob(knob).value, juce::String("as the sound"));
+                expectEquals(model.knob(knob).value, juce::String("0 %"));
                 model.turnKnob(knob, 5, false);
                 expectGreaterThan(state.getRawParameterValue(id)->load(), before);
                 model.pressPad(coolsynth::ui::InterfaceModel::padOfSection(1), false); // another page: the same knob

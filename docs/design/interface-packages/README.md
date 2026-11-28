@@ -59,7 +59,8 @@ The report at the end of a package.
 - `WP01-kit-and-skin.md`: the fonts, the caches, the skin and the drawing of every primitive. Built and checked (commits a869dcc, 73c7d6a).
 - `WP02-live-tap.md`: the engine's live tap and the processor's live state. Built and checked (engine 371fba1, here 4357b60).
 - `WP03-models.md`: the two epochs, the routings as a model, a slot's type set from outside. Built and checked (commit 3b9ed89).
-- `WP04-shell.md`: the new panel in the old one's place, with the Play strip. Can start: 01 and 03 are built.
+- `WP04-shell.md`: the new panel in the old one's place, with the Play strip. Built and checked (commits bf6a312, d32d0b3, 75d9a7d).
+- Sizes read off a drawing are measured with one CSS pixel on one device pixel (a headless browser at scale 1, or the page zoomed to 1 / devicePixelRatio and the numbers divided by that zoom), after `document.fonts.ready`. On a scaled screen a browser draws 1 pixel lines thinner and every height comes out short; WP03's first heights were wrong that way.
 - Packages 05 to 13 are outlined in `docs/design/INTERFACE_PLAN.md` and get their own file when they are reached.
 
 Packages share `CMakeLists.txt`, the one test program and the build folder.
