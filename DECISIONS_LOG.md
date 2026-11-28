@@ -8026,5 +8026,9 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 - Noted in `TODO.md` (J2), `docs/design/MACOS.md`, the interface plan, its architecture and the packages' rules: no
   package builds or checks on the Mac, the code stays portable, and the Mac's large repaint (dirty areas joined into
   one rectangle) is measured when the Mac comes back.
-- Not changed by this entry: `macos.yml` still builds on every push and `release.yml` still has its Mac job, as
-  D369 left them. What happens to them is asked of the user.
+- The Mac in CI, the user's pick: both off, as the pause of 2026-11-25 (D367) did (over the release's Mac job off
+  with the build on every push kept, which shows a broken Mac at once but leaves red runs nobody is to fix yet; and
+  over changing nothing until a release is prepared, where a tag pushed too early would publish Mac files).
+  `macos.yml` runs by hand only; `release.yml`'s Mac job is off, the release no longer waits on it, and its Mac
+  files and install line are out of the release page. Commit 03c7328 (D369) shows what comes back with the Mac.
+- To do at the next release: the README's line about a .pkg for the Mac says what that release really carries.
