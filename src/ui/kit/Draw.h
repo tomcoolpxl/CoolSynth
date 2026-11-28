@@ -17,7 +17,7 @@ namespace coolsynth::kit
 
     void drawPanel(juce::Graphics&, const Skin&, juce::Rectangle<float>);                   // the grained board
     void drawTraces(juce::Graphics&, const Skin&, const juce::Path& lines);                 // the etched lines with their pads
-    /** A card's plate; with `strip`, the macro strip's (8 round, the strip's ground), which the package's list lacks. */
+    /** A card's plate; with `strip`, the macro strip's (8 round, the strip's ground). */
     void drawPlate(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool withTitleLine, bool strip = false);
     void drawTag(juce::Graphics&, const Skin&, juce::Rectangle<float>, const juce::String& code, juce::Colour);
     void drawLamp(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on);
@@ -32,8 +32,7 @@ namespace coolsynth::kit
     void drawSetInEdge(juce::Graphics&, const Skin&, juce::Rectangle<float> glass, float cornerRadius);      // a display: hard dark edge 2 deep at the top, a light line under it
     void drawFloatShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // an unfolded card, a knob's box: 5 down, then 11 down
 
-    /** The lettering on a tag: the style sheet's .tag is system-ui bold at 10 px, not one of the kit's seven faces
-        (a question for the user, WP01). Here Segoe UI Bold, Windows' system-ui, at a point height of 10. A tag is
-        that text's width plus 5 each side, and 16 high. */
+    /** The lettering on a tag: the kit's bold face, Archivo SemiCondensed Bold, 10 design px as the style sheet sizes
+        its letters (the user). A tag is that text's width plus 5 each side, and 16 high. */
     [[nodiscard]] juce::Font tagFont();
 }

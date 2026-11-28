@@ -8,7 +8,7 @@
 */
 namespace coolsynth::kit
 {
-    enum class Face { label, labelBold, title, body, bodyMedium, mono, monoBold };
+    enum class Face { label, labelBold, title, body, stencil, mono, monoBold };
 
     /** A face at a height in design pixels, JUCE's height (ascent plus descent, as the 303's fontOf), made once
         and kept. */

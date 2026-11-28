@@ -1,5 +1,6 @@
 #include "ui/kit/Draw.h"
 
+#include "ui/kit/Fonts.h"
 #include "ui/kit/Text.h"
 
 #include <cmath>
@@ -177,7 +178,8 @@ namespace coolsynth::kit
 
     juce::Font tagFont()
     {
-        return juce::Font(juce::FontOptions("Segoe UI", 10.0f, juce::Font::bold).withPointHeight(10.0f));
+        // 10 px as CSS sizes a font (its em), in JUCE's height (ascent plus descent)
+        return fontOf(Face::labelBold, 10.0f / fontOf(Face::labelBold, 10.0f).getHeightToPointsFactor());
     }
 
     void drawTag(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, const juce::String& code, juce::Colour colour)
@@ -192,10 +194,13 @@ namespace coolsynth::kit
 
     void drawLamp(juce::Graphics& g, const Skin& skin, juce::Point<float> centre, bool on)
     {
-        // .lamp: 7 across, a 2 px ring of its colour at 30 % around it
-        // GAP (WP01): no drawing shows a lamp that is off; until one is approved it draws nothing.
+        // .lamp: 7 across, a 2 px ring of its colour at 30 % around it; off, the window's --lensoff with no ring
         if (! on)
+        {
+            g.setColour(skin.colours.lampOff);
+            g.fillEllipse(disc(centre, 3.5f));
             return;
+        }
         g.setColour(skin.colours.lampOn.withAlpha(0.3f));
         g.fillEllipse(disc(centre, 5.5f));
         g.setColour(skin.colours.lampOn);
