@@ -93,6 +93,15 @@ Tests moved to the new panel, each still testing what it tested.
 - "MCP server": `read_screen` names every control with its value without a paint first; `click` on a sound's row loads it.
 - `tools/uia-check.ps1` lists the Play strip's knobs by name.
 
+The MCP, asked for by the user while this package was being built ("make sure it can do MCP", "especially useful for screenshots and sound"): the lead session checks the panel through it.
+- Every tool in `src/mcp/CoolSynthTools.cpp` does on the new panel what it did on the old one.
+- `read_screen` names every control and row in the map with its value, and what the Play strip and the hint line say.
+- `click` reaches every clickable name in the map; with a value on a knob's name it sets the knob as one undo step.
+- `screenshot` gives the whole window, or a section or any name in the map enlarged, or 'x,y,w,h' in the design size; a value set through the MCP a moment before is in the picture.
+- The sound tools (`play`, `get_sound`, `list_parameters`, `set_values`, `set_slot_type`, `list_presets`, `load_preset`, `list_files`, `set_file`, `read_log`) work as before, and the panel follows what they change.
+- The tools' descriptions are rewritten for the new panel's names and areas; the tool names and `src/mcp/McpServer.*` stay.
+- Tests in "MCP server": `read_screen` names every name in the map; a click with a value sets a macro knob and one undo puts it back; a click on the keys' fold arrow folds the keys; a picture of a named section has that section's size; after `set_values` and `load_preset` the picture and the text have changed; an unknown name gives the error answer.
+
 New tests, group "Panel".
 - One drag of a macro knob is one undo step; Ctrl+Z puts it back.
 - Double-click resets; a typed "50" sets a percentage knob to half.
