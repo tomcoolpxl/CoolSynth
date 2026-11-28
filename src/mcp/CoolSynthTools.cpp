@@ -456,7 +456,7 @@ namespace coolsynth::mcp
                           "for checking the drawing itself (text cut off, overlaps, colours). Anything set a moment before is in it. "
                           "read_screen gives what it shows as text.",
                           objectSchema({ { "area", typeSchema("string", "Optional: a section ('playStrip', 'soundList', 'hintLine', 'keysRow'), "
-                                                                        "any name read_screen lists ('macro.1', 'row.3', 'prefs'), or 'x,y,w,h' in the "
+                                                                        "any name read_screen lists ('macro.1', 'row.3', 'prefs', a card's 'prefs.theme.silver'), or 'x,y,w,h' in the "
                                                                         "panel's design pixels (1280 wide, as high as read_screen's first line says); "
                                                                         "empty: the whole window") },
                                          { "zoom", typeSchema("number", "With an area: 1 to 3 times its size, 2 by default") },
@@ -529,7 +529,8 @@ namespace coolsynth::mcp
                           "Clicks a part of the panel by the name read_screen gives it, as the mouse does: a row of the sound list "
                           "(loads a sound, opens a room), a button (the sound before or after, Prefs, By room, By kind, the keys' fold "
                           "arrow), or sets a knob to a value as one drag (one undo step). layer.A and layer.B open Home on that layer; "
-                          "chain.A.<code> puts the MiniLab's knobs on that slot. Answers with the panel as text afterwards.",
+                          "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
+                          "(the theme, the value marks, your keyboard...); 'escape' closes a card. Answers with the panel as text afterwards.",
                           objectSchema({ { "name", typeSchema("string", "e.g. 'row.3', 'sound.next', 'list.byKind', 'keys.fold', 'macro.1', "
                                                                         "'volume', 'layer.B', 'chain.A.P1'") },
                                          { "value", typeSchema("number", "For a knob: 0 to 1 of its travel") } },
