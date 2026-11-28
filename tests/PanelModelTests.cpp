@@ -95,6 +95,41 @@ public:
             expect(routes.contains(named("Master | F1 Delay | Feedback")), routes.joinIntoString(", "));
         }
 
+        beginTest("A row's target apart, as the Matrix draws it: the tag, the type, the setting (WP05)");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->setCurrentProgram(presetIndex("Supersaw"));
+            auto& routings = synth->getModRoutings();
+            const auto apart = [&](const juce::String& target)
+            {
+                for (const auto& row : routings.rows())
+                    if (row.targetName == named(target))
+                        return row.targetTag + "/" + row.targetType + "/" + row.targetSetting;
+                return juce::String("no row on " + target);
+            };
+            expectEquals(apart("A | P2 Ladder | Cutoff"), juce::String("P2/Ladder/Cutoff"));
+            expectEquals(apart("A | G1 VA | Detune"), juce::String("G1/VA/Detune"));
+            expectEquals(apart("A | Env 1 | Times"), juce::String("ENV/Env 1/Times"));
+            expectEquals(apart("A | Amp | Pitch"), juce::String("AMP//Pitch"));
+            expectEquals(apart("A | Amp | Level"), juce::String("AMP//Level"));
+            expectEquals(apart("A | LFO 1 | Rate"), juce::String("LFO/LFO 1/Rate"));
+            expectEquals(apart("A | LFO 1 | Depth"), juce::String("LFO/LFO 1/Depth"));
+            expectEquals(apart("Master | F2 Reverb | Damping"), juce::String("F2/Reverb/Damping"));
+            expectEquals(apart("B | G1 VA | Shape"), juce::String("G1/VA/Shape"));
+            // every row's name is still its owner, the tag and type, the setting
+            for (const auto& row : routings.rows())
+                if (row.targetTag.isNotEmpty())
+                    expect(row.targetName.endsWith(row.targetSetting) && row.targetName.contains(row.targetType), row.targetName);
+
+            expectEquals(routings.sourceName(0, src(sv3::ModSource::macro1)), juce::String("Warmth"), "a macro by its sound's name");
+            expectEquals(routings.sourceName(1, src(sv3::ModSource::macro3)), juce::String("Tail"), "layer B's own names");
+            expectEquals(routings.sourceName(0, src(sv3::ModSource::lfo1)), juce::String("LFO 1"));
+            expectEquals(routings.sourceName(0, src(sv3::ModSource::velocity)), juce::String("Velocity"));
+            synth->setCurrentProgram(presetIndex("Basic Saw"));
+            expectEquals(routings.sourceName(0, src(sv3::ModSource::macro2)), synth->macroNames(0)[1].isNotEmpty() ? synth->macroNames(0)[1] : juce::String("Macro 2"),
+                         "a sound without a name for it: the engine's");
+        }
+
         beginTest("The built-in rows are there, in order, after each layer's matrix rows");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
@@ -372,17 +407,29 @@ public:
             expectEquals(view.designHeight(), 614, "lid closed");
             view.lidOpen = true;
             expectEquals(view.designHeight(), 1075, "lid open on layer A");
-            view.tab = 2;
-            expectEquals(view.designHeight(), 1028, "the Matrix as a list");
+            // the Matrix is as tall as the layer tab last in view (D377); the drawing's 1028 and 974 are its example's
+            view.showTab(2);
+            expectEquals(view.designHeight(), 1075, "the Matrix as a list, nothing folded");
             view.matrixAsGrid = true;
-            expectEquals(view.designHeight(), 974, "the Matrix as a grid");
+            expectEquals(view.designHeight(), 1075, "the Matrix as a grid, nothing folded");
             // "Both rows of cards compact, the effects row, the modulator row and the keys folded."
-            view.tab = 0;
+            view.showTab(0);
             view.effectsFolded = view.modulatorRowFolded = view.keysFolded = true;
             for (int row = 0; row < 2; ++row)
                 for (const auto& card : coolsynth::ui::ViewState::rowCards(0, row))
                     view.compactCards.insert(card);
             expectEquals(view.designHeight(), 717, "compact and folded");
+            view.showTab(2);
+            expectEquals(view.designHeight(), 717, "the Matrix after layer A, compact and folded: layer A's height");
+            // layer B's rows are not compact: its tab is taller, and the Matrix after it takes that height
+            view.showTab(1);
+            const int layerB = view.designHeight();
+            expect(layerB > 717, "layer B's own height: " + juce::String(layerB));
+            view.showTab(2);
+            expectEquals(view.designHeight(), layerB, "the Matrix after layer B");
+            expectEquals(view.lastLayerTab, 1);
+            view.lidOpen = false;
+            expectEquals(view.designHeight(), 546, "closed, the keys folded");
         }
     }
 };

@@ -19,6 +19,7 @@ namespace coolsynth::ui
         {
             juce::String id, name;
             bool stale = false;
+            juce::String tag {}, type {}, setting {}; // the name apart, for the Matrix (WP05)
         };
 
         pv::Part partOf(int layer) { return layer == 1 ? pv::Part::b : pv::Part::a; }
@@ -50,8 +51,9 @@ namespace coolsynth::ui
                     p->setValueNotifyingHost(normalised);
         }
 
-        /** "A · P2 Ladder", "Master · F2 Reverb": who the slot belongs to, its code and its current type. */
-        juce::String slotLabel(const State& state, const pv::SlotPath& path, int& typeIndex)
+        /** "A · P2 Ladder", "Master · F2 Reverb": who the slot belongs to, its code and its current type. The code
+            and the type also go to the target's tag and type. */
+        juce::String slotLabel(const State& state, const pv::SlotPath& path, int& typeIndex, Target& t)
         {
             const char* letter = path.kind == pv::SlotKind::generator ? "G"
                                : path.kind == pv::SlotKind::processor ? "P"
@@ -60,7 +62,9 @@ namespace coolsynth::ui
             typeIndex = type != nullptr ? type->getIndex() : 0;
             const juce::String whose = path.kind == pv::SlotKind::master ? juce::String("Master")
                                                                           : layerLetter(path.part == pv::Part::b ? 1 : 0);
-            return whose + dot() + letter + juce::String(path.index) + (type != nullptr ? " " + type->getCurrentChoiceName() : juce::String());
+            t.tag = letter + juce::String(path.index);
+            t.type = type != nullptr ? type->getCurrentChoiceName() : juce::String();
+            return whose + dot() + t.tag + (type != nullptr ? " " + t.type : juce::String());
         }
 
         /** One of a slot's twelve values; stale when its type is Off, has no such value or does not let it move. */
@@ -68,10 +72,11 @@ namespace coolsynth::ui
         {
             Target t;
             int type = 0;
-            const auto label = slotLabel(state, path, type);
+            const auto label = slotLabel(state, path, type, t);
             t.id = pv::genericParameterId(path, index + 1);
             auto* p = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter(t.id));
-            t.name = label + dot() + (p != nullptr ? p->getName(64) : "P" + juce::String(index + 1));
+            t.setting = p != nullptr ? p->getName(64) : "P" + juce::String(index + 1);
+            t.name = label + dot() + t.setting;
             t.stale = p == nullptr || type == 0 || ! p->isUsedByCurrentType()
                       || ! p->currentDescriptor().params[static_cast<std::size_t>(index)].modulatable;
             return t;
@@ -83,7 +88,7 @@ namespace coolsynth::ui
         {
             Target t;
             int type = 0;
-            const auto label = slotLabel(state, path, type);
+            const auto label = slotLabel(state, path, type, t);
             const char* suffix = field == md::generatorField::level ? "level"
                                : field == md::generatorField::pan   ? "pan"
                                : field == md::generatorField::amount ? "amount" : nullptr;
@@ -91,10 +96,11 @@ namespace coolsynth::ui
             {
                 t.id = pv::fixedParameterId(path, suffix);
                 auto* p = state.getParameter(t.id);
-                t.name = label + dot() + (p != nullptr ? p->getName(64) : juce::String(suffix));
+                t.setting = p != nullptr ? p->getName(64) : juce::String(suffix);
             }
             else
-                t.name = label + dot() + "Pitch";
+                t.setting = "Pitch";
+            t.name = label + dot() + t.setting;
             t.stale = type == 0 || (field == md::generatorField::amount && path.index == 1);
             return t;
         }
@@ -104,10 +110,10 @@ namespace coolsynth::ui
         Target wholeLayerTarget(int layer, int destination)
         {
             const juce::String what = destination == md::pitch ? "Pitch" : destination == md::vca ? "Level" : "Pan";
-            return { {}, layerLetter(layer) + dot() + "Amp" + dot() + what, false };
+            return { {}, layerLetter(layer) + dot() + "Amp" + dot() + what, false, "AMP", {}, what };
         }
 
-        Target lfoDepthTarget(int layer) { return { {}, layerLetter(layer) + dot() + "LFO 1" + dot() + "Depth", false }; }
+        Target lfoDepthTarget(int layer) { return { {}, layerLetter(layer) + dot() + "LFO 1" + dot() + "Depth", false, "LFO", "LFO 1", "Depth" }; }
 
         Target matrixTarget(const State& state, int layer, int d)
         {
@@ -120,10 +126,13 @@ namespace coolsynth::ui
             {
                 const int lfo = d == md::lfo1Rate ? 1 : 2;
                 return { pv::lfoParameterId(part, "lfo" + juce::String(lfo), "rate"),
-                         layerLetter(layer) + dot() + "LFO " + juce::String(lfo) + dot() + "Rate", false };
+                         layerLetter(layer) + dot() + "LFO " + juce::String(lfo) + dot() + "Rate", false, "LFO", "LFO " + juce::String(lfo), "Rate" };
             }
             if (md::isEnvelopeTime(d)) // all of an envelope's times together: no one parameter
-                return { {}, layerLetter(layer) + dot() + "Env " + juce::String(d - md::envelopeTimeBase + 1) + dot() + "Times", false };
+            {
+                const auto envelope = "Env " + juce::String(d - md::envelopeTimeBase + 1);
+                return { {}, layerLetter(layer) + dot() + envelope + dot() + "Times", false, "ENV", envelope, "Times" };
+            }
             if (d >= md::extraProcessorBase)
             {
                 const int i = d - md::extraProcessorBase;
@@ -171,6 +180,16 @@ namespace coolsynth::ui
     ModRoutings::ModRoutings(SynthAudioProcessor& processor) : synth(processor) {}
 
     juce::StringArray ModRoutings::sourceNames() const { return pv::modSourceNames(); }
+
+    juce::String ModRoutings::sourceName(int layer, int source) const
+    {
+        const int first = sourceIndex(sv3::ModSource::macro1);
+        if (source >= first && source <= sourceIndex(sv3::ModSource::macro4))
+            if (const auto named = synth.macroNames(layer)[static_cast<std::size_t>(source - first)]; named.isNotEmpty())
+                return named;
+        const auto& names = pv::modSourceNames();
+        return juce::isPositiveAndBelow(source, names.size()) ? names[source] : juce::String();
+    }
 
     bool ModRoutings::destinationOf(int layer, const juce::String& parameterId, Destination& found) const
     {
@@ -248,7 +267,7 @@ namespace coolsynth::ui
                     continue; // a free row
                 const auto target = kind == Kind::matrix ? matrixTarget(state, layer, destination) : effectTarget(state, layer, destination);
                 cache.push_back({ kind, layer, i, source, choiceOf(state, id("via")), amount, choiceOf(state, id("curve")),
-                                  target.id, target.name, target.stale });
+                                  target.id, target.name, target.stale, target.tag, target.type, target.setting });
             }
         };
         auto addBuiltIn = [&](int layer)
@@ -262,7 +281,8 @@ namespace coolsynth::ui
             const auto depth = lfoDepthTarget(layer);
             auto row = [&](sv3::ModSource source, float amount, const Target& target)
             {
-                cache.push_back({ Kind::builtIn, layer, -1, sourceIndex(source), 0, amount, 0, target.id, target.name, target.stale });
+                cache.push_back({ Kind::builtIn, layer, -1, sourceIndex(source), 0, amount, 0, target.id, target.name, target.stale,
+                                  target.tag, target.type, target.setting });
             };
             // GAP (WP03 question): envelope 1 and bend have no parameter that holds an amount; 1 stands for "fully".
             row(sv3::ModSource::env1, 1.0f, loudness);
