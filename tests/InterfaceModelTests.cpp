@@ -1,3 +1,4 @@
+#include <cmath>
 #include <map>
 #include <memory>
 
@@ -906,6 +907,80 @@ public:
         model.keyPlayed(90);
         shoot("keyboard-line");
         setup.useForTesting({});
+
+        // D373: a generator opens on its Mixer; a sound of both layers says on the hint line that it replaced both.
+        model.openHomeFor(0); // layer A, which plays
+        model.pressPad(coolsynth::ui::InterfaceModel::padOfSection(0), false);
+        shoot("mixer");
+        auto indexOf = [](const juce::String& name)
+        {
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                if (coolsynth::presets::getFactoryPreset(i).name == name)
+                    return i;
+            return -1;
+        };
+        auto pick = [&](const juce::String& row)
+        {
+            const auto l = model.list();
+            const int at = l.rows.indexOf(row);
+            expect(at >= 0, row);
+            model.turnMain(at - l.cursor);
+            model.pressMain();
+        };
+        model.pressPad(coolsynth::ui::InterfaceModel::homePad, false);
+        model.back();
+        pick(coolsynth::presets::getFactoryPreset(indexOf("Juno Pad")).category);
+        pick("Juno Pad");
+        shoot("notice");
+
+        beginTest("The Pitch and Mod strips play as a keyboard's wheels (D373)");
+        if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))
+        {
+            constexpr int block = 512;
+            synth->prepareToPlay(48000.0, block);
+            synth->setCurrentProgram(indexOf("Pure Sub")); // the whole sound: a sine alone, layer B empty
+            juce::AudioBuffer<float> buffer(2, block);
+            float last = 0.0f;
+            auto risings = [&](int blocks, const juce::MidiBuffer& first) // how often the wave rises through zero
+            {
+                int count = 0;
+                for (int b = 0; b < blocks; ++b)
+                {
+                    juce::MidiBuffer midi(b == 0 ? first : juce::MidiBuffer());
+                    buffer.clear();
+                    synth->processBlock(buffer, midi);
+                    for (int i = 0; i < block; ++i)
+                    {
+                        const float now = buffer.getSample(0, i);
+                        if (last <= 0.0f && now > 0.0f)
+                            ++count;
+                        last = now;
+                    }
+                }
+                return count;
+            };
+            juce::MidiBuffer key;
+            key.addEvent(juce::MidiMessage::noteOn(1, 72, static_cast<juce::uint8>(100)), 0);
+            risings(40, key); // past its attack
+            const int straight = risings(150, {});
+            expect(straight > 200, "the note sounds: " + juce::String(straight));
+            const auto* range = synth->getValueTreeState().getRawParameterValue("pA.play.bendRange");
+            expect(range != nullptr);
+            const double semitones = range != nullptr ? static_cast<double>(range->load()) : 2.0;
+
+            expect(panel->clickForMcp("strip.pitch", 1.0).startsWith("Clicked"));
+            risings(6, {}); // it arrives a block later, and glides there
+            const int bent = risings(150, {});
+            expectWithinAbsoluteError(static_cast<double>(bent) / straight, std::pow(2.0, semitones / 12.0), 0.01,
+                                      "the strip at its top bends by the layer's Bend range");
+            expect(panel->clickForMcp("strip.mod", 0.5).startsWith("Clicked"));
+            expect(panel->describeForMcp().contains("Mod = 50 %"), panel->describeForMcp());
+            shoot("strips");
+            expect(panel->clickForMcp("strip.pitch", 0.0).startsWith("Clicked"));
+            risings(6, {});
+            expectWithinAbsoluteError(static_cast<double>(risings(150, {})) / straight, 1.0, 0.01, "and back at its rest");
+            panel->clickForMcp("strip.mod", 0.0);
+        }
     }
 };
 
