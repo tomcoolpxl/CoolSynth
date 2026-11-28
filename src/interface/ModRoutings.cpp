@@ -1,0 +1,447 @@
+#include "ModRoutings.h"
+
+#include "parameters/v3/PartParameters.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "synth/v3/EffectRoutes.h"
+
+namespace coolsynth::ui
+{
+    namespace
+    {
+        namespace pv = coolsynth::parameters::v3;
+        namespace sv3 = coolsynth::synth::v3;
+        namespace md = sv3::modDestination;
+        namespace ed = sv3::effectDestination;
+        using Kind = RoutingRow::Kind;
+        using State = juce::AudioProcessorValueTreeState;
+
+        struct Target
+        {
+            juce::String id, name;
+            bool stale = false;
+        };
+
+        pv::Part partOf(int layer) { return layer == 1 ? pv::Part::b : pv::Part::a; }
+        juce::String layerLetter(int layer) { return layer == 1 ? "B" : "A"; }
+        const juce::String& dot()
+        {
+            static const juce::String text { juce::CharPointer_UTF8(" \xc2\xb7 ") }; // " · "
+            return text;
+        }
+        int sourceIndex(sv3::ModSource source) { return static_cast<int>(source); }
+
+        int choiceOf(const State& state, const juce::String& id)
+        {
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(id));
+            return choice != nullptr ? choice->getIndex() : 0;
+        }
+
+        float plainOf(const State& state, const juce::String& id)
+        {
+            auto* p = state.getParameter(id);
+            return p != nullptr ? p->convertFrom0to1(p->getValue()) : 0.0f;
+        }
+
+        /** A choice or a value, set as a plain value; inside performUndoableEdit, no gesture of its own. */
+        void setPlain(const State& state, const juce::String& id, float value)
+        {
+            if (auto* p = state.getParameter(id))
+                if (const float normalised = p->convertTo0to1(value); p->getValue() != normalised)
+                    p->setValueNotifyingHost(normalised);
+        }
+
+        /** "A · P2 Ladder", "Master · F2 Reverb": who the slot belongs to, its code and its current type. */
+        juce::String slotLabel(const State& state, const pv::SlotPath& path, int& typeIndex)
+        {
+            const char* letter = path.kind == pv::SlotKind::generator ? "G"
+                               : path.kind == pv::SlotKind::processor ? "P"
+                               : path.kind == pv::SlotKind::insert    ? "I" : "F";
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(pv::typeParameterId(path)));
+            typeIndex = type != nullptr ? type->getIndex() : 0;
+            const juce::String whose = path.kind == pv::SlotKind::master ? juce::String("Master")
+                                                                          : layerLetter(path.part == pv::Part::b ? 1 : 0);
+            return whose + dot() + letter + juce::String(path.index) + (type != nullptr ? " " + type->getCurrentChoiceName() : juce::String());
+        }
+
+        /** One of a slot's twelve values; stale when its type is Off, has no such value or does not let it move. */
+        Target genericTarget(const State& state, const pv::SlotPath& path, int index)
+        {
+            Target t;
+            int type = 0;
+            const auto label = slotLabel(state, path, type);
+            t.id = pv::genericParameterId(path, index + 1);
+            auto* p = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter(t.id));
+            t.name = label + dot() + (p != nullptr ? p->getName(64) : "P" + juce::String(index + 1));
+            t.stale = p == nullptr || type == 0 || ! p->isUsedByCurrentType()
+                      || ! p->currentDescriptor().params[static_cast<std::size_t>(index)].modulatable;
+            return t;
+        }
+
+        /** A generator's pitch, level, pan or combine amount; stale when it is Off, and G1's amount (G1 combines
+            with nothing). Its pitch is octave, semitone and fine together: no one parameter. */
+        Target generatorFieldTarget(const State& state, const pv::SlotPath& path, int field)
+        {
+            Target t;
+            int type = 0;
+            const auto label = slotLabel(state, path, type);
+            const char* suffix = field == md::generatorField::level ? "level"
+                               : field == md::generatorField::pan   ? "pan"
+                               : field == md::generatorField::amount ? "amount" : nullptr;
+            if (suffix != nullptr)
+            {
+                t.id = pv::fixedParameterId(path, suffix);
+                auto* p = state.getParameter(t.id);
+                t.name = label + dot() + (p != nullptr ? p->getName(64) : juce::String(suffix));
+            }
+            else
+                t.name = label + dot() + "Pitch";
+            t.stale = type == 0 || (field == md::generatorField::amount && path.index == 1);
+            return t;
+        }
+
+        /** GAP (WP03 question): what a row on a whole layer's pitch, loudness or pan, or on LFO 1's depth, reads.
+            The words are the mock-up's ("A · Amp · Level") until the user picks. */
+        Target wholeLayerTarget(int layer, int destination)
+        {
+            const juce::String what = destination == md::pitch ? "Pitch" : destination == md::vca ? "Level" : "Pan";
+            return { {}, layerLetter(layer) + dot() + "Amp" + dot() + what, false };
+        }
+
+        Target lfoDepthTarget(int layer) { return { {}, layerLetter(layer) + dot() + "LFO 1" + dot() + "Depth", false }; }
+
+        Target matrixTarget(const State& state, int layer, int d)
+        {
+            const auto part = partOf(layer);
+            if (d <= md::none || d >= md::count)
+                return { {}, {}, true }; // no destination: nothing is moved
+            if (d == md::pitch || d == md::vca || d == md::pan)
+                return wholeLayerTarget(layer, d);
+            if (d == md::lfo1Rate || d == md::lfo2Rate)
+            {
+                const int lfo = d == md::lfo1Rate ? 1 : 2;
+                return { pv::lfoParameterId(part, "lfo" + juce::String(lfo), "rate"),
+                         layerLetter(layer) + dot() + "LFO " + juce::String(lfo) + dot() + "Rate", false };
+            }
+            if (md::isEnvelopeTime(d)) // all of an envelope's times together: no one parameter
+                return { {}, layerLetter(layer) + dot() + "Env " + juce::String(d - md::envelopeTimeBase + 1) + dot() + "Times", false };
+            if (d >= md::extraProcessorBase)
+            {
+                const int i = d - md::extraProcessorBase;
+                return genericTarget(state, { part, pv::SlotKind::processor, i / md::extraSlotParameters + 1 },
+                                     md::firstSlotParameters + i % md::extraSlotParameters);
+            }
+            if (d >= md::extraGeneratorBase)
+            {
+                const int i = d - md::extraGeneratorBase;
+                return genericTarget(state, { part, pv::SlotKind::generator, i / md::extraSlotParameters + 1 },
+                                     md::firstSlotParameters + i % md::extraSlotParameters);
+            }
+            if (d >= md::processorBase)
+            {
+                const int i = d - md::processorBase;
+                return genericTarget(state, { part, pv::SlotKind::processor, i / md::firstSlotParameters + 1 },
+                                     i % md::firstSlotParameters);
+            }
+            const int i = d - md::generatorBase;
+            const pv::SlotPath path { part, pv::SlotKind::generator, i / md::generatorFields + 1 };
+            const int field = i % md::generatorFields;
+            if (field < md::generatorField::firstParameter)
+                return generatorFieldTarget(state, path, field);
+            return genericTarget(state, path, field - md::generatorField::firstParameter);
+        }
+
+        Target effectTarget(const State& state, int layer, int d)
+        {
+            if (! ed::isInsert(d) && ! ed::isMaster(d))
+                return { {}, {}, true };
+            const pv::SlotPath path { ed::isInsert(d) ? partOf(layer) : pv::Part::a,
+                                      ed::isInsert(d) ? pv::SlotKind::insert : pv::SlotKind::master, ed::slotOf(d) + 1 };
+            return genericTarget(state, path, ed::parameterOf(d));
+        }
+
+        /** "p3" to 3, or 0. */
+        int valueNumber(const juce::String& field)
+        {
+            if (! field.startsWith("p") || field.length() < 2 || ! field.substring(1).containsOnly("0123456789"))
+                return 0;
+            return field.substring(1).getIntValue();
+        }
+    }
+
+    ModRoutings::ModRoutings(SynthAudioProcessor& processor) : synth(processor) {}
+
+    juce::StringArray ModRoutings::sourceNames() const { return pv::modSourceNames(); }
+
+    bool ModRoutings::destinationOf(int layer, const juce::String& parameterId, Destination& found) const
+    {
+        const auto& state = synth.getValueTreeState();
+        const auto part = partOf(layer);
+        const auto slotDigit = [](const juce::String& text, int at, int count)
+        {
+            const int digit = text[at] - '0';
+            return text.length() > at + 1 && text[at + 1] == '.' && digit >= 1 && digit <= count ? digit : 0;
+        };
+
+        // A master effect's value: any layer's effect routes reach it.
+        if (parameterId.startsWith("f"))
+        {
+            const int slot = slotDigit(parameterId, 1, ed::masterSlots);
+            const int k = valueNumber(parameterId.substring(3));
+            if (slot == 0 || k < 1 || k > ed::perSlot)
+                return false;
+            found = { Kind::effectRoute, ed::master(slot - 1, k - 1) };
+            return effectTarget(state, layer, found.number).id == parameterId;
+        }
+
+        const juce::String mine = pv::partPrefix(part) + ".";
+        if (! parameterId.startsWith(mine))
+            return false;
+        const auto rest = parameterId.substring(mine.length());
+        if (rest == "lfo1.rate" || rest == "lfo2.rate")
+        {
+            found = { Kind::matrix, rest == "lfo1.rate" ? md::lfo1Rate : md::lfo2Rate };
+            return true;
+        }
+        const auto kind = rest[0];
+        const int slots = kind == 'g' ? md::generatorSlots : kind == 'p' ? md::processorSlots : kind == 'i' ? ed::insertSlots : 0;
+        const int slot = slots > 0 ? slotDigit(rest, 1, slots) : 0;
+        if (slot == 0)
+            return false;
+        const auto field = rest.substring(3);
+        const int k = valueNumber(field);
+        if (k > sv3::maxSlotParameters)
+            return false;
+        if (kind == 'i')
+        {
+            if (k < 1)
+                return false;
+            found = { Kind::effectRoute, ed::insert(slot - 1, k - 1) };
+            return effectTarget(state, layer, found.number).id == parameterId;
+        }
+        if (k >= 1)
+            found = { Kind::matrix, kind == 'g' ? md::generatorParameter(slot - 1, k - 1) : md::processorParameter(slot - 1, k - 1) };
+        else if (kind == 'g' && (field == "level" || field == "pan" || field == "amount"))
+            found = { Kind::matrix, md::generator(slot - 1, field == "level" ? md::generatorField::level
+                                                             : field == "pan" ? md::generatorField::pan : md::generatorField::amount) };
+        else
+            return false;
+        return matrixTarget(state, layer, found.number).id == parameterId;
+    }
+
+    void ModRoutings::rebuild()
+    {
+        const auto& state = synth.getValueTreeState();
+        cache.clear();
+        auto addRows = [&](int layer, Kind kind)
+        {
+            const auto part = partOf(layer);
+            const int count = kind == Kind::matrix ? sv3::matrixSlotCount : sv3::effectRouteCount;
+            for (int i = 0; i < count; ++i)
+            {
+                auto id = [&](const char* field)
+                {
+                    return kind == Kind::matrix ? pv::matrixParameterId(part, i + 1, field) : pv::effectRouteParameterId(part, i + 1, field);
+                };
+                const int source = choiceOf(state, id("src")), destination = choiceOf(state, id("dst"));
+                const float amount = plainOf(state, id("amount"));
+                if (source == 0 && destination == 0 && amount == 0.0f)
+                    continue; // a free row
+                const auto target = kind == Kind::matrix ? matrixTarget(state, layer, destination) : effectTarget(state, layer, destination);
+                cache.push_back({ kind, layer, i, source, choiceOf(state, id("via")), amount, choiceOf(state, id("curve")),
+                                  target.id, target.name, target.stale });
+            }
+        };
+        auto addBuiltIn = [&](int layer)
+        {
+            // The connections the engine always makes (Voice.cpp): envelope 1 to loudness, envelope 2 to P1's first
+            // value (a filter's cutoff), velocity to both, the wheel to LFO 1's depth, bend to pitch.
+            const auto part = partOf(layer);
+            const auto p1 = genericTarget(state, { part, pv::SlotKind::processor, 1 }, 0);
+            const auto loudness = wholeLayerTarget(layer, md::vca);
+            const auto pitch = wholeLayerTarget(layer, md::pitch);
+            const auto depth = lfoDepthTarget(layer);
+            auto row = [&](sv3::ModSource source, float amount, const Target& target)
+            {
+                cache.push_back({ Kind::builtIn, layer, -1, sourceIndex(source), 0, amount, 0, target.id, target.name, target.stale });
+            };
+            // GAP (WP03 question): envelope 1 and bend have no parameter that holds an amount; 1 stands for "fully".
+            row(sv3::ModSource::env1, 1.0f, loudness);
+            row(sv3::ModSource::env2, plainOf(state, pv::voiceParameterId(part, "env2ToP1")), p1);
+            row(sv3::ModSource::velocity, plainOf(state, pv::envelopeParameterId(part, 1, "velocity")), loudness);
+            row(sv3::ModSource::velocity, plainOf(state, pv::voiceParameterId(part, "velToP1")), p1);
+            row(sv3::ModSource::wheel, plainOf(state, pv::voiceParameterId(part, "wheelToLfo1")), depth);
+            row(sv3::ModSource::bend, 1.0f, pitch);
+        };
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            addRows(layer, Kind::matrix);
+            addBuiltIn(layer);
+        }
+        for (int layer = 0; layer < 2; ++layer)
+            addRows(layer, Kind::effectRoute);
+    }
+
+    const std::vector<RoutingRow>& ModRoutings::rows()
+    {
+        const auto parameters = synth.parameterEpoch(), structure = synth.structureEpoch();
+        if (! built || parameters != seenParameterEpoch || structure != seenStructureEpoch)
+        {
+            rebuild();
+            built = true;
+            seenParameterEpoch = parameters;
+            seenStructureEpoch = structure;
+        }
+        return cache;
+    }
+
+    std::vector<RoutingRow> ModRoutings::movers(const juce::String& parameterId)
+    {
+        std::vector<RoutingRow> found;
+        if (parameterId.isEmpty())
+            return found;
+        for (const auto& row : rows())
+            if (row.targetId == parameterId)
+                found.push_back(row);
+        return found;
+    }
+
+    bool ModRoutings::canBeMoved(const juce::String& parameterId) const
+    {
+        const auto& state = synth.getValueTreeState();
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            Destination d;
+            if (! destinationOf(layer, parameterId, d))
+                continue;
+            const auto target = d.kind == Kind::matrix ? matrixTarget(state, layer, d.number) : effectTarget(state, layer, d.number);
+            return ! target.stale;
+        }
+        return false;
+    }
+
+    int ModRoutings::freeRows(int layer, RoutingRow::Kind kind) const
+    {
+        if (kind == Kind::builtIn)
+            return 0;
+        const auto& state = synth.getValueTreeState();
+        const auto part = partOf(layer);
+        const int count = kind == Kind::matrix ? sv3::matrixSlotCount : sv3::effectRouteCount;
+        int free = 0;
+        for (int i = 1; i <= count; ++i)
+        {
+            auto id = [&](const char* field)
+            {
+                return kind == Kind::matrix ? pv::matrixParameterId(part, i, field) : pv::effectRouteParameterId(part, i, field);
+            };
+            if (choiceOf(state, id("src")) == 0 && choiceOf(state, id("dst")) == 0 && plainOf(state, id("amount")) == 0.0f)
+                ++free;
+        }
+        return free;
+    }
+
+    int ModRoutings::add(int layer, int source, const juce::String& parameterId, float amount)
+    {
+        layer = juce::jlimit(0, 1, layer);
+        Destination d;
+        if (! destinationOf(layer, parameterId, d))
+            return -1;
+        const auto& state = synth.getValueTreeState();
+        const auto part = partOf(layer);
+        const int count = d.kind == Kind::matrix ? sv3::matrixSlotCount : sv3::effectRouteCount;
+        auto id = [&](int row, const char* field)
+        {
+            return d.kind == Kind::matrix ? pv::matrixParameterId(part, row + 1, field) : pv::effectRouteParameterId(part, row + 1, field);
+        };
+        int row = -1;
+        for (int i = 0; i < count && row < 0; ++i)
+            if (choiceOf(state, id(i, "src")) == 0 && choiceOf(state, id(i, "dst")) == 0 && plainOf(state, id(i, "amount")) == 0.0f)
+                row = i;
+        if (row < 0)
+            return -1;
+        // All five in one edit, so the audio sees the row whole (D157).
+        synth.performUndoableEdit("Add routing", [&]
+        {
+            setPlain(state, id(row, "src"), static_cast<float>(juce::jlimit(0, sv3::ModSources::count - 1, source)));
+            setPlain(state, id(row, "dst"), static_cast<float>(d.number));
+            setPlain(state, id(row, "amount"), juce::jlimit(-1.0f, 1.0f, amount));
+            setPlain(state, id(row, "via"), 0.0f);
+            setPlain(state, id(row, "curve"), 0.0f);
+        });
+        return row;
+    }
+
+    juce::String ModRoutings::rowParameterId(const RoutingRow& row, const char* field) const
+    {
+        const auto part = partOf(row.layer);
+        if (row.kind == Kind::matrix)
+            return pv::matrixParameterId(part, row.index + 1, field);
+        if (row.kind == Kind::effectRoute)
+            return pv::effectRouteParameterId(part, row.index + 1, field);
+        return {};
+    }
+
+    juce::String ModRoutings::builtInAmountId(const RoutingRow& row) const
+    {
+        const auto part = partOf(row.layer);
+        if (row.source == sourceIndex(sv3::ModSource::env2))
+            return pv::voiceParameterId(part, "env2ToP1");
+        if (row.source == sourceIndex(sv3::ModSource::velocity))
+            return row.targetId.isNotEmpty() ? pv::voiceParameterId(part, "velToP1") : pv::envelopeParameterId(part, 1, "velocity");
+        if (row.source == sourceIndex(sv3::ModSource::wheel))
+            return pv::voiceParameterId(part, "wheelToLfo1");
+        return {}; // envelope 1 to loudness, bend to pitch: no parameter holds an amount
+    }
+
+    void ModRoutings::setAmount(const RoutingRow& row, float amount)
+    {
+        const auto id = row.kind == Kind::builtIn ? builtInAmountId(row) : rowParameterId(row, "amount");
+        auto* p = synth.getValueTreeState().getParameter(id);
+        if (p == nullptr)
+            return;
+        // A gesture of its own: one undo step, or part of the drag around it.
+        p->beginChangeGesture();
+        p->setValueNotifyingHost(p->convertTo0to1(juce::jlimit(-1.0f, 1.0f, amount)));
+        p->endChangeGesture();
+    }
+
+    void ModRoutings::setSource(const RoutingRow& row, int source)
+    {
+        if (row.kind == Kind::builtIn)
+            return;
+        synth.performUndoableEdit("Routing source", [&]
+        {
+            setPlain(synth.getValueTreeState(), rowParameterId(row, "src"), static_cast<float>(juce::jlimit(0, sv3::ModSources::count - 1, source)));
+        });
+    }
+
+    void ModRoutings::setVia(const RoutingRow& row, int via)
+    {
+        if (row.kind == Kind::builtIn)
+            return;
+        synth.performUndoableEdit("Routing via", [&]
+        {
+            setPlain(synth.getValueTreeState(), rowParameterId(row, "via"), static_cast<float>(juce::jlimit(0, sv3::ModSources::count - 1, via)));
+        });
+    }
+
+    void ModRoutings::setCurve(const RoutingRow& row, int curve)
+    {
+        if (row.kind == Kind::builtIn)
+            return;
+        synth.performUndoableEdit("Routing curve", [&]
+        {
+            setPlain(synth.getValueTreeState(), rowParameterId(row, "curve"), static_cast<float>(juce::jlimit(0, sv3::modCurveCount - 1, curve)));
+        });
+    }
+
+    void ModRoutings::remove(const RoutingRow& row)
+    {
+        if (row.kind == Kind::builtIn)
+            return;
+        synth.performUndoableEdit("Remove routing", [&]
+        {
+            for (const char* field : { "src", "dst", "amount", "via", "curve" })
+                setPlain(synth.getValueTreeState(), rowParameterId(row, field), 0.0f);
+        });
+    }
+}

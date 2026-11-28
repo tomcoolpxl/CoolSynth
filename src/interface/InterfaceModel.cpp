@@ -1403,12 +1403,17 @@ namespace coolsynth::ui
 
     void InterfaceModel::chooseType(int typeIndex)
     {
-        const auto slot = currentSlot();
+        if (applyType(currentSlot(), typeIndex))
+            pageOfSlot[slotKey(currentSection, slotCursor[static_cast<std::size_t>(currentSection)])] = 0;
+    }
+
+    bool InterfaceModel::applyType(const Slot& slot, int typeIndex)
+    {
         auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter(slot.typeId));
         if (type == nullptr)
-            return;
+            return false;
         if (typeIndex == type->getIndex())
-            return;
+            return false;
         const auto prefix = slot.typeId.upToLastOccurrenceOf(".", false, false);
         synth.performUndoableEdit("Type " + slot.code, [&]
         {
@@ -1418,7 +1423,45 @@ namespace coolsynth::ui
                 if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(parameter(prefix + ".p" + juce::String(i))))
                     setNormalised(*generic, generic->currentTypeDefault());
         });
-        pageOfSlot[slotKey(currentSection, slotCursor[static_cast<std::size_t>(currentSection)])] = 0;
+        return true;
+    }
+
+    void InterfaceModel::setSlotType(int layer, int section, int slot, int typeIndex)
+    {
+        layer = clampInt(layer, 0, 1);
+        const auto slots = slotsOf(clampInt(section, 0, sectionCount - 1), layer);
+        if (slot < 0 || slot >= static_cast<int>(slots.size()))
+            return;
+        if (! applyType(slots[static_cast<std::size_t>(slot)], typeIndex))
+            return;
+        // as chooseType: the slot opens on its first page again
+        pageOfSlot[juce::String(layer) + "." + juce::String(section) + "." + juce::String(slot)] = 0;
+        touched();
+    }
+
+    void InterfaceModel::beginDrag(juce::RangedAudioParameter& p) { p.beginChangeGesture(); }
+
+    void InterfaceModel::dragTo(juce::RangedAudioParameter& p, float normalised)
+    {
+        p.setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, normalised));
+    }
+
+    void InterfaceModel::endDrag(juce::RangedAudioParameter& p) { p.endChangeGesture(); }
+
+    void InterfaceModel::nudge(juce::RangedAudioParameter& p, float byNormalised)
+    {
+        synth.setAsJoinedStep(p, p.getValue() + byNormalised, nudgeJoinMilliseconds);
+    }
+
+    void InterfaceModel::resetToDefault(juce::RangedAudioParameter& p)
+    {
+        setNormalised(p, p.getDefaultValue());
+    }
+
+    void InterfaceModel::touched() noexcept
+    {
+        ++changeCount;
+        synth.structureChanged();
     }
 
     void InterfaceModel::turnMain(int steps)

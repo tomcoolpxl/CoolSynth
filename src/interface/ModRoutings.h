@@ -1,0 +1,73 @@
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+class SynthAudioProcessor;
+
+/*
+    The routings as a model (D375, docs/design/INTERFACE_ARCHITECTURE.md "The parts"): each layer's 24 matrix rows,
+    its 8 effect routes and the connections the engine always makes, as rows with named targets, and "what moves this
+    setting". Owned by the processor beside InterfaceModel, so the MiniLab and the MCP work with no window open.
+    Message thread.
+*/
+namespace coolsynth::ui
+{
+    struct RoutingRow
+    {
+        enum class Kind { matrix, effectRoute, builtIn };
+        Kind kind;
+        int layer;              // 0 or 1
+        int index;              // the row's number among its kind; -1 for built-in
+        int source, via;        // indices into sourceNames(); via 0 is none
+        float amount;           // -1 to 1
+        int curve;
+        juce::String targetId;  // the parameter the row moves, or empty when it moves pitch, loudness or pan as a whole
+        juce::String targetName;// "A · G1 VA · Detune", from the slot's current type
+        bool stale;             // the slot no longer has that setting, or it cannot be moved
+    };
+
+    class ModRoutings
+    {
+    public:
+        explicit ModRoutings(SynthAudioProcessor&);
+        /** Layer A's matrix rows in use, its built-in rows, layer B's the same, then A's and B's effect routes. A row
+            is in use when it has a source, a destination or an amount; it is kept, `stale`, when the engine would
+            ignore its target. Rebuilt when an epoch moved. */
+        [[nodiscard]] const std::vector<RoutingRow>& rows();                                   // rebuilt when an epoch moved
+        /** Every row whose target is this setting, built-in rows included, whatever their amount. */
+        [[nodiscard]] std::vector<RoutingRow> movers(const juce::String& parameterId);        // what moves this setting
+        /** True when a matrix row or an effect route can reach the setting and the engine would move it now. */
+        [[nodiscard]] bool canBeMoved(const juce::String& parameterId) const;
+        /** Rows with no source, destination or amount; built-in rows are never free. */
+        [[nodiscard]] int freeRows(int layer, RoutingRow::Kind) const;
+        /** Each is one undo step. `add` returns the new row's index, or -1 when the layer has none free. */
+        int add(int layer, int source, const juce::String& parameterId, float amount);
+        /** One undo step alone; inside an open drag of the row's amount parameter (InterfaceModel::beginDrag) the
+            whole drag is one. A built-in row sets the parameter that holds its amount, where one does. */
+        void setAmount(const RoutingRow&, float amount);          // inside a drag: see beginDrag
+        void setSource(const RoutingRow&, int source);
+        void setVia(const RoutingRow&, int via);
+        void setCurve(const RoutingRow&, int curve);
+        void remove(const RoutingRow&);
+        [[nodiscard]] juce::StringArray sourceNames() const;
+
+    private:
+        struct Destination
+        {
+            RoutingRow::Kind kind = RoutingRow::Kind::matrix;
+            int number = 0; // the matrix's or the effect routes' destination number
+        };
+        [[nodiscard]] bool destinationOf(int layer, const juce::String& parameterId, Destination& found) const;
+        [[nodiscard]] juce::String rowParameterId(const RoutingRow&, const char* field) const;
+        [[nodiscard]] juce::String builtInAmountId(const RoutingRow&) const;
+        void rebuild();
+
+        SynthAudioProcessor& synth;
+        std::vector<RoutingRow> cache;
+        bool built = false;
+        std::uint32_t seenParameterEpoch = 0, seenStructureEpoch = 0;
+    };
+}

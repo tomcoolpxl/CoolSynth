@@ -11,6 +11,7 @@
 #include "FullPath.h"
 #include "interface/ControllerInput.h"
 #include "interface/MiniLab3Driver.h"
+#include "interface/ModRoutings.h"
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
 #include "parameters/GlobalParameterBindings.h"
@@ -224,6 +225,9 @@ SynthAudioProcessor::SynthAudioProcessor()
     // So is its velocity curve (D175): the player's keyboard is the computer's.
     if (inDaw())
         setVelocityCurve(pluginOptions().getIntValue("velocityCurve", normalCurve));
+    // And so are the new panel's folded rows and compact cards (D375); tests and tools leave the file alone.
+    if (madeByHostOrApp())
+        coolsynth::ui::restoreViewState(viewState, pluginOptions());
     // And so is the controller setup (D211): read once for the app and every plugin in this program.
     if (madeByHostOrApp())
         coolsynth::midi::ControllerSetup::instance().start();
@@ -1269,6 +1273,21 @@ coolsynth::ui::InterfaceModel& SynthAudioProcessor::getInterfaceModel()
     return *interfaceModel;
 }
 
+coolsynth::ui::ModRoutings& SynthAudioProcessor::getModRoutings()
+{
+    if (modRoutings == nullptr)
+        modRoutings = std::make_unique<coolsynth::ui::ModRoutings>(*this);
+    return *modRoutings;
+}
+
+void SynthAudioProcessor::rememberViewState()
+{
+    if (! madeByHostOrApp())
+        return; // a test or a tool: this computer's options stay as they are
+    coolsynth::ui::storeViewState(viewState, pluginOptions());
+    pluginOptions().saveIfNeeded();
+}
+
 juce::AudioProcessorEditor* SynthAudioProcessor::createEditor()
 {
     // The V3 panel (docs/interface-v3.md). The throwaway AuditionEditor stays in the sources for now.
@@ -1317,7 +1336,10 @@ void SynthAudioProcessor::followMacroNames()
                 changed = macro->setSoundName(sounding ? names[m] : juce::String()) || changed;
     }
     if (changed)
+    {
         parameterNamesChanged.store(true, std::memory_order_release);
+        structureChanged();
+    }
 }
 
 void SynthAudioProcessor::followRemoteControls()
@@ -1358,6 +1380,7 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
     // after the load: Ableton Live ignores renamed titles told from inside setState (Steinberg forum, 2025; Serum 2
     // works around the same).
     parameterNamesChanged.store(true, std::memory_order_release);
+    structureChanged();
     const juce::ScopeGuard tellHost { [this]
     {
         followMacroNames();
@@ -1750,10 +1773,15 @@ void SynthAudioProcessor::resetAutomatableParametersToDefaults()
 
 void SynthAudioProcessor::parameterValueChanged(int parameterIndex, float newValue)
 {
+    // The parameter epoch (D375): one relaxed add, no lock, no allocation, no message. Any thread.
+    parameterChanges.fetch_add(1, std::memory_order_relaxed);
     // A slot's type: its parameters' names change; the host is told on the message thread (D228). Any thread.
     if (parameterIndex >= 0 && static_cast<std::size_t>(parameterIndex) < slotTypeParameter.size()
         && slotTypeParameter[static_cast<std::size_t>(parameterIndex)])
+    {
         parameterNamesChanged.store(true, std::memory_order_release);
+        structureChanged();
+    }
     // Every change made on the panel, a controller or Learn, as the screen shows it, so a note in the flight log can
     // be matched to the settings it played with (the user's test pass, D224). Not a preset's own values (it is
     // logged by name), and not the host's automation, which arrives on the audio thread.
@@ -1778,16 +1806,41 @@ void SynthAudioProcessor::parameterGestureChanged(int parameterIndex, bool gestu
     {
         if (activeGestureCount++ == 0)
         {
-            juce::String label;
-            if (auto* parameter = getParameters()[parameterIndex])
-                label = parameter->getName(32);
-            undoHistory.beginEdit(captureSnapshot(label));
+            if (joinNextGesture && ! undoHistory.isEditPending())
+                undoHistory.reopenNewest(); // a run of nudges: one step (D375)
+            else
+            {
+                juce::String label;
+                if (auto* parameter = getParameters()[parameterIndex])
+                    label = parameter->getName(32);
+                undoHistory.beginEdit(captureSnapshot(label));
+            }
         }
         return;
     }
 
     if (activeGestureCount > 0 && --activeGestureCount == 0)
-        undoHistory.commitEdit(captureNormalisedValues());
+        lastGestureMadeStep = undoHistory.commitEdit(captureNormalisedValues());
+}
+
+void SynthAudioProcessor::setAsJoinedStep(juce::RangedAudioParameter& parameter, float normalised, double joinMilliseconds)
+{
+    jassert(juce::MessageManager::existsAndIsCurrentThread());
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    const auto& last = lastJoinedStep;
+    // Joins only the step this made last, while it is still the newest and no other gesture is open.
+    joinNextGesture = last.parameter == &parameter && now - last.milliseconds < joinMilliseconds
+                      && last.revision == undoHistory.revision() && undoHistory.canUndo()
+                      && activeGestureCount == 0 && ! undoHistory.isEditPending();
+    lastGestureMadeStep = false;
+    parameter.beginChangeGesture();
+    parameter.setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, normalised));
+    parameter.endChangeGesture();
+    joinNextGesture = false;
+    if (lastGestureMadeStep)
+        lastJoinedStep = { &parameter, now, undoHistory.revision() };
+    else
+        lastJoinedStep = {};
 }
 
 std::vector<float> SynthAudioProcessor::captureNormalisedValues() const

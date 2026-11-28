@@ -284,7 +284,7 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 | `src/synth` | Code from before V3 that V3 still uses: the arpeggiator, Euclidean rhythms, the effects of the master rack, the 2× half-band filter |
 | `src/parameters` | The parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters |
 | `src/presets` | Bank files, the factory presets, patch files, My Sounds, state migration |
-| `src/interface` | `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller on the panel |
+| `src/interface` | `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller on the panel; the new interface's models (D375, WP03, not on screen yet): `ModRoutings`, `ViewState`, `Binding` |
 | `src/ui/kit` | The new interface's kit (D375, WP01, only the tests draw with it yet): fonts, shaped text, kept images, the skin's two palettes, one drawing function per primitive |
 | `src/midi` | The controller map, ready setups and the computer's setup; the MiniLab 3 protocol; V2's mapping and the MIDI monitor, still used by the app's settings store |
 | `src/standalone` | The standalone app, its MIDI input and settings, the MiniLab driver |
