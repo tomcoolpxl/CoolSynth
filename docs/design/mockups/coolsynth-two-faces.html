@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoolSynth two faces</title>
+<!-- CoolSynth's interface after the MiniLab drawing (TODO 42, docs/research/interface-directions.md): the shape the
+     user picked on 2026-11-28. A Play strip that stays (the sound, a live picture of it, 8 macros, the fixed four),
+     a lid that opens below it onto a rack of small cards (tabs A | B), modulation by dragging a source onto a knob,
+     and a matrix page of the same routings as a list or a grid. No sound. The sound is Supersaw from
+     resources/presets/08-main-stage.csbank with its own settings, macros and routings; the 4 main knobs per card,
+     the colours and macros 5 to 8 being empty are proposals. One file, no fonts or scripts from elsewhere. -->
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b0c0e; overflow: hidden; font-family: system-ui, 'Segoe UI', sans-serif; color: #d7dae0; }
+#chrome { position: fixed; inset: 0 0 auto 0; height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 14px; background: #050505;
+  border-bottom: 1px solid #222; font: 500 12px/1 system-ui, sans-serif; color: #999; z-index: 50; }
+#chrome b { color: #ddd; font-weight: 600; margin-right: 8px; white-space: nowrap; }
+#chrome .tab { white-space: nowrap; background: #1a1a1a; border: 1px solid #333; border-radius: 4px; padding: 6px 8px; cursor: pointer; color: #bbb; }
+#chrome .tab:hover { border-color: #666; }
+#chrome .sp { flex: 1; }
+#about { position: fixed; inset: auto 0 0 0; min-height: 30px; padding: 7px 16px; background: #050505; border-top: 1px solid #222;
+  font: 400 12.5px/1.4 system-ui, sans-serif; color: #aaa; z-index: 50; }
+#about b { color: #eee; font-weight: 600; }
+#viewport { position: fixed; inset: 44px 0 46px 0; overflow: hidden; }
+#stage { width: 1280px; position: absolute; left: 50%; top: 10px; margin-left: -640px; transform-origin: top center; }
+
+#plug { --gen: #f2a33a; --shp: #3b8bff; --mot: #9b7bff; --fx: #ec5fa6; --perf: #a4d23f; --home: #23c4b5; --la: #23c4b5; --lb: #f0c94a;
+  position: relative; width: 1280px; background: #16181c; border: 1px solid #2a2d33; border-radius: 12px; overflow: hidden; user-select: none; }
+.top { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid #23262b; }
+.brand { font: 700 15px/1 system-ui; letter-spacing: .04em; color: #eef0f3; }
+.brand i { color: var(--home); font-style: normal; }
+.nav { display: flex; align-items: center; gap: 4px; margin-left: 18px; }
+.nav span { width: 24px; height: 26px; display: grid; place-items: center; border: 1px solid #343840; border-radius: 4px; cursor: pointer; color: #aab; }
+.nav b { min-width: 170px; height: 26px; display: flex; align-items: center; padding: 0 10px; border: 1px solid #343840; border-radius: 4px; font: 600 14px/1 system-ui; color: #fff; }
+.pill { font: 500 11px/1 system-ui; padding: 4px 7px; border-radius: 10px; border: 1px solid #3a3e46; color: #aeb3bc; }
+.top .sp { flex: 1; }
+.btn { font: 500 12px/1 system-ui; padding: 7px 10px; border-radius: 5px; border: 1px solid #3a3e46; background: #1d2025; color: #cfd3da; cursor: pointer; }
+.btn:hover { border-color: #6a707b; }
+.btn.on { background: #e9ecf1; color: #14161a; border-color: #e9ecf1; }
+
+.pic { height: 112px; display: flex; align-items: stretch; gap: 10px; padding: 8px 16px; background: #111317; border-bottom: 1px solid #23262b; }
+.lay { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.lrow { flex: 1; display: flex; align-items: stretch; gap: 6px; }
+.ltag { width: 26px; display: grid; place-items: center; border-radius: 4px; font: 700 12px/1 system-ui; color: #101214; }
+.blk { position: relative; flex: 1; max-width: 170px; border: 1px solid #2f333a; border-radius: 5px; background: #171a1f; cursor: pointer; overflow: hidden; }
+.blk:hover { border-color: #7b828e; }
+.blk canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.blk span { position: absolute; left: 6px; top: 4px; font: 600 10.5px/1 system-ui; color: #e3e6ea; text-shadow: 0 0 3px #000; }
+.arr { align-self: center; color: #555b66; font-size: 12px; }
+.outs { display: flex; align-items: stretch; gap: 6px; width: 380px; }
+.outs .blk { max-width: none; }
+
+.knobs { height: 104px; display: flex; align-items: center; gap: 4px; padding: 0 16px; border-bottom: 1px solid #23262b; }
+.kgroup { display: flex; align-items: flex-start; gap: 6px; }
+.kcap { font: 600 10px/1 system-ui; letter-spacing: .1em; text-transform: uppercase; color: #6f7682; writing-mode: vertical-rl; transform: rotate(180deg); align-self: center; margin-right: 2px; }
+.sep { width: 1px; align-self: stretch; margin: 14px 14px; background: #2a2d33; }
+.knob { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.knob svg { display: block; cursor: ns-resize; overflow: visible; }
+.knob .kn { font: 600 10.5px/1.1 system-ui; color: #cfd3da; white-space: nowrap; cursor: pointer; display: flex; align-items: center; gap: 3px; }
+.knob .kn:hover { color: #fff; text-decoration: underline; }
+.knob .kn i { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+.knob .kv { font: 500 10px/1.1 ui-monospace, Consolas, monospace; color: #8b919c; white-space: nowrap; }
+.knob.lg { width: 84px; } .knob.md { width: 46px; } .knob.sm { width: 64px; }
+.knob.md .kn { font-size: 9.5px; } .knob.md .kv { font-size: 9px; }
+.knob.free svg { opacity: .35; } .knob.free .kn { color: #5d636e; }
+.knob .grip { cursor: grab; padding: 1px 5px; border: 1px dashed #4a4f59; border-radius: 8px; }
+.knob .grip:hover { border-color: #aab; text-decoration: none; }
+body.assigning .knob.can svg { outline: 2px solid #fff; outline-offset: 1px; border-radius: 50%; }
+body.assigning .knob.cannot { opacity: .3; }
+#ghost { position: fixed; z-index: 99; pointer-events: none; padding: 4px 8px; border-radius: 10px; font: 600 11px/1 system-ui; color: #101214; display: none; }
+.lidbtn { margin-left: auto; align-self: center; font: 600 13px/1 system-ui; padding: 12px 16px; border-radius: 6px; border: 1px solid #4a4f59; background: #22262c; color: #fff; cursor: pointer; }
+.lidbtn:hover { border-color: #aab; }
+
+.body { display: flex; gap: 14px; padding: 12px 16px; height: 232px; }
+.list { width: 430px; border: 1px solid #2a2d33; border-radius: 6px; background: #111317; display: flex; flex-direction: column; overflow: hidden; }
+.lhead { display: flex; gap: 6px; padding: 8px; border-bottom: 1px solid #23262b; }
+.lhead input { flex: 1; height: 26px; background: #0c0d10; border: 1px solid #343840; border-radius: 4px; color: #ddd; padding: 0 8px; font: 500 12px system-ui; }
+.row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font: 500 13px/1 system-ui; color: #b9bec7; cursor: pointer; }
+.row:hover { background: #1b1e23; } .row.is { background: #1f3a37; color: #fff; }
+.row .sp { flex: 1; } .row em { font: 500 10.5px/1 system-ui; font-style: normal; color: #7c838f; }
+.perform { flex: 1; display: flex; gap: 14px; }
+.box { flex: 1; border: 1px solid #2a2d33; border-radius: 6px; background: #111317; padding: 8px 10px; }
+.box h4 { margin: 0 0 8px; font: 600 11px/1 system-ui; letter-spacing: .08em; text-transform: uppercase; color: var(--perf); display: flex; align-items: center; gap: 8px; }
+.box .kr { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.slim { display: flex; align-items: center; gap: 14px; height: 34px; padding: 0 16px; border-top: 1px solid #23262b; font: 500 12px/1 system-ui; color: #9aa0ab; }
+.slim b { color: #e3e6ea; font-weight: 600; }
+.hint { height: 26px; display: flex; align-items: center; padding: 0 16px; border-top: 1px solid #23262b; font: 500 12px/1 system-ui; color: #9aa0ab; background: #121418; }
+.keys { position: relative; height: 54px; margin: 0 16px 12px; display: flex; gap: 2px; }
+.keys .w { flex: 1; background: #f3f4f6; border-radius: 0 0 3px 3px; cursor: pointer; }
+.keys .w.down { background: var(--home); }
+.keys .k { position: absolute; top: 0; height: 32px; background: #101214; border-radius: 0 0 2px 2px; pointer-events: none; }
+
+.editor { padding: 10px 16px 12px; border-bottom: 1px solid #23262b; background: #131519; }
+.tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.tabs .tb { font: 600 12.5px/1 system-ui; padding: 8px 14px; border-radius: 5px; border: 1px solid #343840; color: #aeb3bc; cursor: pointer; }
+.tabs .tb.is { color: #101214; border-color: transparent; }
+.other { margin-left: 14px; flex: 1; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border: 1px dashed #3a3e46; border-radius: 5px; font: 500 12px/1 system-ui; color: #8b919c; cursor: pointer; }
+.other:hover { border-color: #8b919c; } .other b { font-weight: 600; }
+.rack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.card { position: relative; height: 112px; border: 1px solid #2f333a; border-radius: 6px; background: #1a1d22; }
+.card.unf { z-index: 20; border-color: #8b919c; }
+.card.empty { border-style: dashed; background: transparent; display: flex; align-items: center; gap: 8px; padding: 0 10px; cursor: pointer; color: #5d636e; font: 500 12px/1 system-ui; }
+.card.empty:hover { border-color: #8b919c; color: #cfd3da; }
+.ch { height: 24px; display: flex; align-items: center; gap: 7px; padding: 0 8px; border-bottom: 1px solid #262a30; }
+.tag { font: 700 10px/1 system-ui; padding: 3px 5px; border-radius: 3px; color: #101214; }
+.tag.gen { background: var(--gen); } .tag.shp { background: var(--shp); } .tag.amp { background: #c8d0d8; } .tag.fx { background: var(--fx); } .tag.perf { background: var(--perf); }
+.ty { font: 600 12px/1 system-ui; color: #f0f2f5; cursor: pointer; }
+.ch .sp { flex: 1; }
+.morebtn { font: 500 10.5px/1 system-ui; color: #9aa0ab; cursor: pointer; padding: 3px 5px; border-radius: 3px; }
+.morebtn:hover { background: #2a2e35; color: #fff; }
+.cb { display: flex; align-items: center; gap: 6px; padding: 6px 8px; height: 86px; }
+.cb canvas { width: 96px; height: 70px; flex: none; background: #101216; border-radius: 4px; }
+.cb .kr, .cm { display: flex; gap: 2px; }
+.cm { position: absolute; left: -1px; right: -1px; top: 100%; flex-wrap: wrap; gap: 6px 2px; padding: 8px 8px 10px 110px; background: #1a1d22; border: 1px solid #8b919c; border-top: 1px solid #262a30; border-radius: 0 0 6px 6px; }
+.fxrow { display: flex; align-items: stretch; gap: 6px; margin-top: 8px; }
+.fxcap { font: 600 10px/1.2 system-ui; letter-spacing: .08em; text-transform: uppercase; color: #6f7682; width: 54px; align-self: center; }
+.fxrow .card { flex: 1; } .fxrow .card.empty { flex: none; width: 46px; padding: 0; justify-content: center; flex-direction: column; gap: 4px; }
+.mods { display: flex; gap: 5px; margin-top: 10px; }
+.mcap { font: 600 10px/1.2 system-ui; letter-spacing: .08em; text-transform: uppercase; color: #6f7682; width: 54px; align-self: center; }
+.chip { position: relative; flex: 1; height: 58px; border: 1px solid #2f333a; border-radius: 6px; background: #17191e; cursor: grab; overflow: hidden; }
+.chip:hover { border-color: #aab; }
+.chip canvas { position: absolute; inset: 0 0 18px 0; width: 100%; height: 40px; }
+.chip span { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 600 10px/1 system-ui; color: #cfd3da; }
+.chip.off span { color: #5d636e; }
+.modpanel { position: absolute; z-index: 30; display: flex; gap: 4px; padding: 10px; background: #1a1d22; border: 1px solid #8b919c; border-radius: 6px; }
+
+.matrix { min-height: 330px; }
+.mtools { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font: 500 12px/1 system-ui; color: #9aa0ab; }
+.mrow { display: grid; grid-template-columns: 14px 120px 170px 54px 1fr 170px 80px 60px; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-bottom: 1px solid #23262b; font: 500 12.5px/1 system-ui; }
+.mrow.head { color: #6f7682; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; height: 24px; }
+.mrow.hot { background: #262a31; }
+.mrow i { width: 10px; height: 10px; border-radius: 50%; }
+.mrow input { width: 100%; accent-color: #cfd3da; }
+.mrow em { font: 500 11.5px/1 ui-monospace, Consolas, monospace; font-style: normal; color: #cfd3da; text-align: right; }
+.mrow u { text-decoration: none; color: #6f7682; font-size: 11px; }
+.mrow s { text-decoration: none; cursor: pointer; color: #8b919c; padding: 4px 8px; border-radius: 4px; justify-self: start; }
+.mrow s:hover { background: #3a2226; color: #ff8a8a; }
+.grid { border-collapse: collapse; margin-top: 4px; }
+.grid th { font: 500 11px/1.15 system-ui; color: #aeb3bc; padding: 4px 6px; text-align: left; font-weight: 500; }
+.grid th.col { vertical-align: bottom; height: 120px; }
+.grid th.col div { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+.grid td { width: 34px; height: 28px; border: 1px solid #2f333a; cursor: pointer; text-align: center; font: 500 9.5px/1 ui-monospace, Consolas, monospace; color: #101214; }
+.grid td:hover { outline: 1px solid #fff; }
+
+.pop { position: absolute; z-index: 40; width: 300px; background: #1f2228; border: 1px solid #8b919c; border-radius: 8px; padding: 10px 12px; font: 500 12px/1.3 system-ui; }
+.pop .ph { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; } .pop .ph b { font-size: 13px; color: #fff; } .pop .ph span { color: #8b919c; font-size: 11px; }
+.pop .x { margin-left: auto; cursor: pointer; color: #8b919c; font-size: 15px; }
+.pop .pv { font: 500 12px/1 ui-monospace, Consolas, monospace; color: #cfd3da; margin-bottom: 8px; }
+.pop .rr { display: grid; grid-template-columns: 10px 76px 1fr 44px 44px; align-items: center; gap: 6px; height: 26px; }
+.pop .rr i { width: 9px; height: 9px; border-radius: 50%; } .pop .rr input { width: 100%; accent-color: #cfd3da; }
+.pop .rr em { font: 500 11px/1 ui-monospace, Consolas, monospace; font-style: normal; text-align: right; }
+.pop .rr u { text-decoration: none; color: #6f7682; font-size: 10.5px; } .pop .rr s { text-decoration: none; cursor: pointer; color: #8b919c; text-align: center; }
+.pop .via { color: #8b919c; font-size: 10.5px; margin: -4px 0 2px 16px; }
+.pop .none { color: #8b919c; padding: 4px 0 6px; }
+.pop .pf { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid #343840; color: #cfd3da; }
+.pop .pf span { cursor: pointer; } .pop .pf span:hover { text-decoration: underline; }
+.menu { position: absolute; z-index: 40; background: #1f2228; border: 1px solid #8b919c; border-radius: 6px; padding: 4px; font: 500 12px/1 system-ui; columns: 2; }
+.menu div { padding: 6px 12px; border-radius: 4px; cursor: pointer; break-inside: avoid; } .menu div:hover { background: #343840; }
+</style>
+</head>
+<body>
+<div id="chrome">
+  <b>CoolSynth · two faces</b>
+  <span class="tab" data-jump="closed">Lid closed</span>
+  <span class="tab" data-jump="A">Lid open, layer A</span>
+  <span class="tab" data-jump="B">Layer B</span>
+  <span class="tab" data-jump="list">Matrix as a list</span>
+  <span class="tab" data-jump="grid">Matrix as a grid</span>
+  <span class="sp"></span>
+  <span>Try: turn Warmth · drag "LFO 1" onto a knob · click a knob's name · hold a key</span>
+</div>
+<div id="viewport"><div id="stage"><div id="plug"></div></div></div>
+<div id="ghost"></div>
+<div id="about"><b>Mock-up, no sound.</b> Supersaw from Main Stage as the bank has it: two layers, its four macros, its routings and its master effects are real. Proposals to judge: the 4 main knobs on each card, macros 5 to 8 empty on today's sounds, the list and arp folding to one line while the lid is open, and the colours.</div>
+
+<script>
+const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const plug = $('#plug'), stage = $('#stage'), ghost = $('#ghost');
+let scale = 1, held = false, latch = false, gate = 0, T = 0;
+const state = { lid: false, tab: 'A', mview: 'list', unfold: null, pop: null, menu: null, modpanel: null, hot: null };
+
+/* ---------- settings ---------- */
+const P = {};
+function par(id, name, min, max, val, unit, o = {}) {
+  const p = { id, name, min, max, unit, log: false, mod: true, w: '', ...o };
+  p.n = toN(p, val); p.def = p.n; P[id] = p; return id;
+}
+function toN(p, v) { return p.log ? Math.log(v / p.min) / Math.log(p.max / p.min) : (v - p.min) / (p.max - p.min); }
+function toV(p, n) { return p.log ? p.min * Math.pow(p.max / p.min, n) : p.min + n * (p.max - p.min); }
+function fmt(p, n) {
+  const v = toV(p, n);
+  switch (p.unit) {
+    case 'hz': return v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz' : (v < 10 ? v.toFixed(1) : Math.round(v)) + ' Hz';
+    case '%': return Math.round(v * 100) + '%';
+    case 'ct': return Math.round(v) + ' ct';
+    case 'ms': return v >= 1000 ? (v / 1000).toFixed(2) + ' s' : Math.round(v) + ' ms';
+    case 'db': return v.toFixed(1) + ' dB';
+    case 'ch': return p.ch[Math.round(v)];
+    case 'st': return (v > 0 ? '+' : '') + v.toFixed(1) + ' st';
+    case 'int': return String(Math.round(v));
+    case 'x': return v.toFixed(2) + ' x';
+    default: return v.toFixed(2);
+  }
+}
+const stepped = p => p.unit === 'ch' || p.unit === 'int';
+
+/* ---------- modulation sources ---------- */
+const S = {
+  m1: { n: 'Warmth', c: '#23c4b5' }, m2: { n: 'Thickness', c: '#f2a33a' }, m3: { n: 'Tail', c: '#ec5fa6' }, m4: { n: 'Vibrato', c: '#a4d23f' },
+  m5: { n: 'Macro 5', c: '#3b8bff' }, m6: { n: 'Macro 6', c: '#ff7a59' }, m7: { n: 'Macro 7', c: '#c58bff' }, m8: { n: 'Macro 8', c: '#e6d14a' },
+  env1: { n: 'Env 1', c: '#ffb86b', k: 'env' }, env2: { n: 'Env 2', c: '#ff9248', k: 'env' }, env3: { n: 'Env 3', c: '#ff6f61', k: 'env' },
+  lfo1: { n: 'LFO 1', c: '#9b7bff', k: 'lfo', bi: true }, lfo2: { n: 'LFO 2', c: '#7fa2ff', k: 'lfo', bi: true },
+  glfo1: { n: 'Global LFO 1', c: '#5fd0ff', k: 'lfo', bi: true }, glfo2: { n: 'Global LFO 2', c: '#49b3e6', k: 'lfo', bi: true },
+  genv: { n: 'Global Env', c: '#ffd166', k: 'env' }, seq: { n: 'Step Seq', c: '#ff8fd0', k: 'seq' }, chaos: { n: 'Chaos', c: '#b0b7c3', k: 'chaos', bi: true },
+  vel: { n: 'Velocity', c: '#d6e86b', k: 'note' }, key: { n: 'Key', c: '#c2d94c', k: 'note' }, press: { n: 'Pressure', c: '#aecb3a', k: 'note' },
+  rand: { n: 'Random', c: '#9aa3ad', k: 'note' }, wheel: { n: 'Mod Wheel', c: '#e0e0e0', k: 'note' },
+};
+const STRIP = ['env1', 'env2', 'env3', 'lfo1', 'lfo2', 'glfo1', 'glfo2', 'genv', 'seq', 'chaos', 'vel', 'key', 'press', 'rand', 'wheel'];
+const SEQ = [1, .2, .6, .1, .8, .3, .5, 0, 1, .4, .7, .2, .9, .1, .6, .3];
+function srcVal(id, L) {
+  if (id[0] === 'm') return P[id].n;
+  switch (id) {
+    case 'env1': case 'env2': case 'env3': case 'genv': return gate;
+    case 'lfo1': return Math.sin(T * 6.283 * toV(P[L + '.lfo1.rate'], effN(L + '.lfo1.rate')) * .25);
+    case 'lfo2': return Math.sin(T * 6.283 * .6);
+    case 'glfo1': return Math.sin(T * 6.283 * .2); case 'glfo2': return Math.sin(T * 6.283 * .11);
+    case 'seq': return SEQ[Math.floor(T * 4) % 16];
+    case 'chaos': return Math.sin(T * 1.3) * .6 + Math.sin(T * 3.1) * .4;
+    case 'vel': return gate > .01 ? .8 : 0; case 'key': return .5; case 'rand': return .3; default: return 0;
+  }
+}
+
+/* ---------- the sound: Supersaw ---------- */
+for (let k = 1; k <= 8; k++) par('m' + k, S['m' + k].n, 0, 1, 0, '%', { w: 'Macro', mod: false });
+par('glide', 'Glide', 0, 500, 0, 'ms', { w: 'Every sound', mod: false }); par('bright', 'Brightness', -1, 1, 0, '', { w: 'Every sound', mod: false });
+par('space', 'Space', -1, 1, 0, '', { w: 'Every sound', mod: false }); par('vol', 'Volume', -60, 12, 0, 'db', { w: 'Every sound', mod: false });
+par('arp.rate', 'Rate', 0, 5, 3, 'ch', { ch: ['1/2', '1/4', '1/8', '1/16', '1/16T', '1/32'], mod: false }); par('arp.pat', 'Pattern', 0, 4, 0, 'ch', { ch: ['Up', 'Down', 'Up-Down', 'Random', 'As Played'], mod: false });
+par('arp.oct', 'Octaves', 1, 4, 1, 'int', { mod: false }); par('arp.gate', 'Gate', 0, 1, .5, '%', { mod: false }); par('arp.swing', 'Swing', 0, 1, 0, '%', { mod: false });
+par('chord.type', 'Chord', 0, 4, 0, 'ch', { ch: ['Off', 'Major', 'Minor', 'Sus4', 'Learned'], mod: false }); par('chord.strum', 'Strum', 0, 200, 0, 'ms', { mod: false });
+
+function va(L, s, o) {
+  const k = `${L}.${s}`, w = `${L} · ${s.toUpperCase()} VA`;
+  return { id: k, slot: s.toUpperCase(), sec: 'gen', type: 'VA', draw: 'wave',
+    main: [par(k + '.shape', 'Shape', 0, 3, o.shape, 'ch', { ch: ['Sine', 'Triangle', 'Saw', 'Pulse'], w }), par(k + '.unison', 'Unison', 1, 7, o.unison || 1, 'int', { w, mod: false }),
+      par(k + '.detune', 'Detune', 0, 200, o.detune ?? 20, 'ct', { w }), par(k + '.level', 'Level', 0, 1, o.level, '%', { w })],
+    more: [par(k + '.pw', 'Pulse Width', .05, .95, .5, '%', { w }), par(k + '.spread', 'Spread', 0, 1, o.spread ?? .6, '%', { w }), par(k + '.mix', 'Mix', 0, 1, o.mix ?? .67, '%', { w }),
+      par(k + '.rand', 'Phase Rand', 0, 1, o.rand ?? 1, '%', { w, mod: false }), par(k + '.sub', 'Sub', 0, 1, 0, '%', { w }), par(k + '.pan', 'Pan', -1, 1, 0, '', { w }),
+      par(k + '.oct', 'Octave', -3, 3, o.oct || 0, 'int', { w, mod: false }), par(k + '.fine', 'Fine', -100, 100, 0, 'ct', { w })] };
+}
+function filt(L, s, type, o) {
+  const k = `${L}.${s}`, w = `${L} · ${s.toUpperCase()} ${type}`, lad = type === 'Ladder';
+  const modes = lad ? ['LP24', 'LP12', 'BP', 'HP12'] : ['LP', 'HP', 'BP', 'Notch', 'LP>HP', 'LP+BP', 'BP+HP'];
+  return { id: k, slot: s.toUpperCase(), sec: 'shp', type, draw: 'filt',
+    main: [par(k + '.cutoff', 'Cutoff', 20, 20000, o.cutoff, 'hz', { log: true, w }), par(k + '.res', 'Resonance', 0, 1, o.res, '%', { w }),
+      par(k + '.mode', 'Mode', 0, modes.length - 1, o.mode || 0, 'ch', { ch: modes, w, mod: false }), par(k + '.drive', 'Drive', 0, 24, 0, 'db', { w })],
+    more: lad ? [par(k + '.key', 'Key Track', 0, 1, o.key, '%', { w, mod: false }), par(k + '.bass', 'Bass', 0, 1, .5, '%', { w }), par(k + '.fm', 'G3 To Cutoff', 0, 3, 0, '', { w }), par(k + '.leak', 'Leak', 0, .25, 0, '', { w })]
+      : [par(k + '.key', 'Key Track', 0, 1, o.key, '%', { w, mod: false }), par(k + '.morph', 'Morph', 0, 1, 0, '%', { w }),
+        par(k + '.char', 'Character', 0, 2, 0, 'ch', { ch: ['Clean', 'SID 6581', 'SID 8580'], w, mod: false }), par(k + '.curve', 'Curve', 0, 1, .5, '%', { w, mod: false })] };
+}
+const empty = (L, s, sec) => ({ id: `${L}.${s}`, slot: s.toUpperCase(), sec, type: null });
+function layer(L, o) {
+  for (const e of ['env1', 'env2', 'env3']) {
+    const v = e === 'env1' ? o.env : { a: 1, d: 300, s: .5, r: 300 }, w = `${L} · ${S[e].n}`;
+    par(`${L}.${e}.attack`, 'Attack', .5, 5000, v.a, 'ms', { log: true, w, mod: false }); par(`${L}.${e}.decay`, 'Decay', 1, 10000, v.d, 'ms', { log: true, w, mod: false });
+    par(`${L}.${e}.sustain`, 'Sustain', 0, 1, v.s, '%', { w, mod: false }); par(`${L}.${e}.release`, 'Release', 1, 10000, v.r, 'ms', { log: true, w, mod: false });
+    par(`${L}.${e}.time`, 'Times', .25, 4, 1, 'x', { log: true, w });
+  }
+  for (const f of ['lfo1', 'lfo2']) {
+    const w = `${L} · ${S[f].n}`;
+    par(`${L}.${f}.shape`, 'Shape', 0, 4, 0, 'ch', { ch: ['Sine', 'Triangle', 'Saw', 'Square', 'S&H'], w, mod: false }); par(`${L}.${f}.rate`, 'Rate', .05, 20, 5, 'hz', { log: true, w });
+    par(`${L}.${f}.delay`, 'Delay', 0, 2000, 0, 'ms', { w, mod: false }); par(`${L}.${f}.fade`, 'Fade In', 0, 2000, 0, 'ms', { w, mod: false });
+  }
+  const w = `${L} · Amp`;
+  return { gen: o.gen, shp: o.shp,
+    amp: { id: L + '.amp', slot: 'AMP', sec: 'amp', type: 'Amp · Env 1', draw: 'env', arg: L + '.env1', more: [],
+      main: [par(L + '.amp.level', 'Level', 0, 1, o.level, '%', { w }), par(L + '.amp.pan', 'Pan', -1, 1, 0, '', { w }), par(L + '.pitch', 'Pitch', -12, 12, 0, 'st', { w }), par(L + '.amp.vel', 'Velocity', 0, 1, o.vel, '%', { w, mod: false })] },
+    play: { id: L + '.play', slot: 'PLAY', sec: 'perf', type: 'Voices', draw: 'voices', more: [],
+      main: [par(L + '.play.mode', 'Mode', 0, 4, o.mode, 'ch', { ch: ['Poly', 'Mono', 'Legato', 'Unison', 'Kit'], w: `${L} · Play`, mod: false }), par(L + '.play.voices', 'Voices', 1, 16, 8, 'int', { w: `${L} · Play`, mod: false }),
+        par(L + '.play.glide', 'Glide', 0, 500, o.glide, 'ms', { w: `${L} · Play`, mod: false }), par(L + '.play.bend', 'Bend', 0, 24, 2, 'int', { w: `${L} · Play`, mod: false })] },
+    ins: [1, 2, 3, 4, 5, 6].map(i => empty(L, 'i' + i, 'fx')) };
+}
+const LAY = {
+  A: layer('A', { gen: [va('A', 'g1', { shape: 2, unison: 7, detune: 50, spread: 1, mix: .75, rand: 1, level: .85 }), empty('A', 'g2', 'gen'), empty('A', 'g3', 'gen')],
+    shp: [filt('A', 'p1', 'SVF', { cutoff: 120, res: .1, key: 0, mode: 1 }), filt('A', 'p2', 'Ladder', { cutoff: 12000, res: .05, key: .3 }), empty('A', 'p3', 'shp')],
+    env: { a: 8, d: 500, s: .9, r: 420 }, level: .8, vel: .5, mode: 0, glide: 0 }),
+  B: layer('B', { gen: [va('B', 'g1', { shape: 0, oct: -1, rand: 0, level: .9, detune: 0 }), empty('B', 'g2', 'gen'), empty('B', 'g3', 'gen')],
+    shp: [empty('B', 'p1', 'shp'), empty('B', 'p2', 'shp'), empty('B', 'p3', 'shp')],
+    env: { a: 6, d: 300, s: 1, r: 260 }, level: .56, vel: .3, mode: 2, glide: 25 }),
+};
+const wd = 'Master · F1 Delay', wr = 'Master · F2 Reverb';
+const MASTER = [
+  { id: 'M.f1', slot: 'F1', sec: 'fx', type: 'Delay', draw: 'delay',
+    main: [par('M.f1.time', 'Time', 1, 1000, 375, 'ms', { log: true, w: wd }), par('M.f1.feedback', 'Feedback', 0, .85, .25, '', { w: wd }), par('M.f1.mix', 'Mix', 0, 1, .12, '%', { w: wd }), par('M.f1.mode', 'Mode', 0, 1, 0, 'ch', { ch: ['Tape', 'Ping-Pong'], w: wd, mod: false })],
+    more: [par('M.f1.sync', 'Sync', 0, 1, 0, 'ch', { ch: ['Off', 'On'], w: wd, mod: false }), par('M.f1.division', 'Division', 0, 5, 2, 'ch', { ch: ['1/2', '1/4', '1/8', '1/8T', '1/16', '1/32'], w: wd, mod: false })] },
+  { id: 'M.f2', slot: 'F2', sec: 'fx', type: 'Reverb', draw: 'reverb',
+    main: [par('M.f2.size', 'Size', 0, 1, .75, '%', { w: wr }), par('M.f2.damping', 'Damping', 0, 1, .45, '%', { w: wr }), par('M.f2.mix', 'Mix', 0, 1, .24, '%', { w: wr }), par('M.f2.shimmer', 'Shimmer', 0, 1, 0, '%', { w: wr })],
+    more: [par('M.f2.predelay', 'Pre-Delay', 0, 250, 0, 'ms', { w: wr }), par('M.f2.lowcut', 'Low Cut', 20, 1000, 20, 'hz', { log: true, w: wr }), par('M.f2.modulation', 'Modulation', 0, 1, .5, '%', { w: wr })] },
+  ...[3, 4, 5, 6].map(i => empty('M', 'f' + i, 'fx')),
+];
+const allCards = () => [...Object.values(LAY).flatMap(l => [...l.gen, ...l.shp, l.amp, l.play, ...l.ins]), ...MASTER];
+
+/* The routings, as the bank file has them ("mod =", "b.mod =", "fx =") plus the connections the engine always makes */
+let R = [
+  { src: 'm1', dst: 'A.p2.cutoff', amt: -.35 }, { src: 'm2', dst: 'A.g1.detune', amt: .15 }, { src: 'm3', dst: 'A.env1.time', amt: .5 },
+  { src: 'lfo1', dst: 'A.pitch', amt: .006, via: 'm4' }, { src: 'm4', dst: 'A.lfo1.rate', amt: .36 },
+  { src: 'env1', dst: 'A.amp.level', amt: 1, fixed: true }, { src: 'vel', dst: 'A.amp.level', amt: .5, fixed: true },
+  { src: 'm2', dst: 'B.g1.shape', amt: .1 }, { src: 'm3', dst: 'B.env1.time', amt: .5 }, { src: 'env1', dst: 'B.amp.level', amt: 1, fixed: true },
+  { src: 'm1', dst: 'M.f2.damping', amt: .2 }, { src: 'm3', dst: 'M.f2.size', amt: .1 }, { src: 'm3', dst: 'M.f1.feedback', amt: .2 },
+];
+const layerOf = pid => pid[0];
+function effN(pid) {
+  let n = P[pid].n; const L = layerOf(pid) === 'M' ? 'A' : layerOf(pid);
+  for (const r of R) if (r.dst === pid && !r.fixed) n += r.amt * srcVal(r.src, L) * (r.via ? srcVal(r.via, L) : 1);
+  return clamp(n);
+}
+const pct = a => (Math.abs(a) < .05 && a !== 0 ? (a * 100).toFixed(1) : Math.round(a * 100)) + '%';
+
+/* ---------- knobs ---------- */
+const SZ = { lg: 58, md: 44, sm: 40 };
+const ang = n => (-135 + 270 * n) * Math.PI / 180;
+const pt = (c, r, n) => [c + r * Math.sin(ang(n)), c - r * Math.cos(ang(n))];
+function arc(c, r, a, b) {
+  if (b < a) [a, b] = [b, a]; if (b - a < .012) b = Math.min(1, a + .012), a = b - .012;
+  const [x0, y0] = pt(c, r, a), [x1, y1] = pt(c, r, b);
+  return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+const knobHTML = (pid, size, cls = '') => `<div class="knob ${size} ${cls}" data-p="${pid}" data-size="${size}"></div>`;
+function paintKnob(el) {
+  const p = P[el.dataset.p], s = SZ[el.dataset.size], c = s / 2, r = c - 10, rs = R.filter(x => x.dst === p.id && !x.fixed);
+  const bip = p.min < 0 && p.max > 0, from = bip ? .5 : 0;
+  let g = `<path d="${arc(c, r + 2.5, 0, 1)}" stroke="#30343b" stroke-width="2" fill="none"/><path d="${arc(c, r + 2.5, from, p.n)}" stroke="#cfd3da" stroke-width="2" fill="none"/>`;
+  rs.forEach((x, i) => {
+    const a = S[x.src].bi ? clamp(p.n - Math.abs(x.amt)) : p.n, b = S[x.src].bi ? clamp(p.n + Math.abs(x.amt)) : clamp(p.n + x.amt);
+    g += `<path d="${arc(c, r + 6 + i * 3, a, b)}" stroke="${S[x.src].c}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  });
+  const [px, py] = pt(c, r - 2, p.n), [qx, qy] = pt(c, r * .35, p.n);
+  g += `<circle cx="${c}" cy="${c}" r="${r}" fill="#2a2d33" stroke="#444952"/><line x1="${qx.toFixed(1)}" y1="${qy.toFixed(1)}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
+  if (rs.length) g += `<circle class="live" r="2.2" fill="#fff"/>`;
+  const macro = /^m\d$/.test(p.id), used = !macro || R.some(x => x.src === p.id || x.via === p.id);
+  el.classList.toggle('free', macro && !used); el.classList.toggle('modded', rs.length > 0);
+  el.classList.toggle('can', p.mod); el.classList.toggle('cannot', !p.mod);
+  const dots = rs.map(x => `<i style="background:${S[x.src].c}"></i>`).join('');
+  const name = macro ? `<span class="grip" data-src="${p.id}" style="${used ? `border-color:${S[p.id].c};color:${S[p.id].c}` : ''}">${used ? S[p.id].n : 'free'}</span>` : `${p.name}${dots}`;
+  el.innerHTML = `<svg width="${s}" height="${s}">${g}</svg><div class="kn" ${macro ? '' : `data-pop="${p.id}"`}>${name}</div><div class="kv">${fmt(p, p.n)}</div>`;
+}
+const paintAll = pid => $$(`.knob[data-p="${pid}"]`).forEach(paintKnob);
+function tickKnobs() {
+  for (const el of $$('.knob.modded')) {
+    const p = P[el.dataset.p], s = SZ[el.dataset.size], c = s / 2, n = effN(p.id), [x, y] = pt(c, c - 7.5, n), d = $('.live', el);
+    if (d) { d.setAttribute('cx', x.toFixed(1)); d.setAttribute('cy', y.toFixed(1)); }
+    $('.kv', el).textContent = fmt(p, n);
+  }
+}
+
+/* ---------- drawings ---------- */
+function osc(sh, ph, pw) { ph -= Math.floor(ph); return sh === 0 ? Math.sin(ph * 6.283) : sh === 1 ? (ph < .5 ? 4 * ph - 1 : 3 - 4 * ph) : sh === 2 ? 2 * ph - 1 : (ph < pw ? 1 : -1); }
+function line(ctx, w, h, col, f, fill) {
+  ctx.beginPath(); for (let x = 0; x <= w; x += 2) { const y = f(x / w); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  if (fill) { ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.globalAlpha = .18; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); for (let x = 0; x <= w; x += 2) { const y = f(x / w); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } }
+  ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+}
+function envPts(k, w, h) {
+  const t = toV(P[k + '.time'], effN(k + '.time')), a = P[k + '.attack'].n * .28 * t, d = P[k + '.decay'].n * .3 * t, s = P[k + '.sustain'].n, r = P[k + '.release'].n * .3 * t, tot = Math.max(1, a + d + r + .25);
+  const X = v => 4 + v / tot * (w - 8), Y = v => h - 5 - v * (h - 12);
+  return [[X(0), Y(0)], [X(a), Y(1)], [X(a + d), Y(s)], [X(a + d + .25), Y(s)], [X(a + d + .25 + r), Y(0)]];
+}
+const DRAW = {
+  wave(ctx, w, h, k, col) {
+    const sh = Math.round(toV(P[k + '.shape'], effN(k + '.shape'))), u = Math.round(toV(P[k + '.unison'], P[k + '.unison'].n)), det = effN(k + '.detune'), pw = toV(P[k + '.pw'], effN(k + '.pw')), a = (.4 + .6 * gate) * P[k + '.level'].n;
+    line(ctx, w, h, col, x => { let y = 0; for (let i = 0; i < u; i++) { const o = i - (u - 1) / 2; y += osc(sh, x * 2 * (1 + o * det * .05) + T * .35 * o * (.4 + det * 2), pw); } return h / 2 - y / u * a * (h / 2 - 5); });
+  },
+  filt(ctx, w, h, k, col) {
+    const n = effN(k + '.cutoff'), res = effN(k + '.res'), m = P[k + '.mode'].ch[Math.round(toV(P[k + '.mode'], P[k + '.mode'].n))], hp = m[0] === 'H', bp = m[0] === 'B' || m === 'Notch';
+    line(ctx, w, h, col, x => { let d = (x - n) * 9; if (hp) d = -d; const lev = bp ? Math.max(0, 1 - Math.abs(d) * .7) : d < 0 ? 1 : Math.max(0, 1 - d * (m === 'LP12' || m === 'HP12' ? .5 : .9)), bump = res * Math.exp(-d * d * 6) * .7; return h - 5 - (m === 'Notch' ? 1 - lev : lev) * (h * .5) - bump * h * .32; }, true);
+  },
+  env(ctx, w, h, k, col) {
+    const p = envPts(k, w, h); ctx.beginPath(); p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    ctx.lineTo(p[4][0], h); ctx.lineTo(p[0][0], h); ctx.closePath(); ctx.globalAlpha = .1 + .25 * gate; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1;
+  },
+  lfo(ctx, w, h, id, col) { const L = state.tab === 'B' ? 'B' : 'A', rate = id === 'lfo1' ? toV(P[L + '.lfo1.rate'], effN(L + '.lfo1.rate')) * .25 : id === 'lfo2' ? .6 : id === 'glfo1' ? .2 : .11; line(ctx, w, h, col, x => h / 2 - Math.sin((x * 2 + T * rate) * 6.283) * (h / 2 - 5)); },
+  seq(ctx, w, h, id, col) { const cur = Math.floor(T * 4) % 16; SEQ.forEach((v, i) => { ctx.fillStyle = col; ctx.globalAlpha = i === cur ? 1 : .45; ctx.fillRect(3 + i * (w - 6) / 16, h - 4 - v * (h - 8), (w - 6) / 16 - 1.5, v * (h - 8)); }); ctx.globalAlpha = 1; },
+  chaos(ctx, w, h, id, col) { line(ctx, w, h, col, x => h / 2 - (Math.sin(x * 5 + T * 1.3) * .6 + Math.sin(x * 11 + T * 3.1) * .4) * (h / 2 - 5)); },
+  note(ctx, w, h, id, col) { const v = srcVal(id, 'A'); ctx.fillStyle = col; ctx.globalAlpha = .8; ctx.fillRect(6, h - 5 - v * (h - 10), w - 12, Math.max(2, v * (h - 10))); ctx.globalAlpha = 1; },
+  off(ctx, w, h) { ctx.strokeStyle = '#2f333a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(4, h / 2); ctx.lineTo(w - 4, h / 2); ctx.stroke(); },
+  delay(ctx, w, h, k, col) { const fb = toV(P[k + '.feedback'], effN(k + '.feedback')), t = P[k + '.time'].n, mix = P[k + '.mix'].n; for (let i = 0; i < 7; i++) { const v = (i ? Math.pow(fb, i) * (.4 + mix) : 1) * (.5 + .5 * gate); ctx.fillStyle = col; ctx.globalAlpha = i ? .75 : 1; ctx.fillRect(6 + i * (8 + t * 10), h - 5 - v * (h - 12), 5, v * (h - 12)); } ctx.globalAlpha = 1; },
+  reverb(ctx, w, h, k, col) { const sz = effN(k + '.size'), dmp = effN(k + '.damping'); line(ctx, w, h, col, x => h - 5 - Math.exp(-x / (.08 + sz * .5)) * (h - 12) * (1 - dmp * .3) * (.55 + .45 * gate), true); },
+  voices(ctx, w, h, k, col) { const L = k[0], nv = Math.round(toV(P[L + '.play.voices'], P[L + '.play.voices'].n)); for (let i = 0; i < 16; i++) { ctx.fillStyle = i < nv ? col : '#2a2d33'; ctx.globalAlpha = i === 0 && gate > .05 ? 1 : .55; ctx.beginPath(); ctx.arc(14 + (i % 4) * ((w - 28) / 3), 12 + Math.floor(i / 4) * ((h - 24) / 3), 4, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1; },
+  meter(ctx, w, h, k, col) { for (let c = 0; c < 2; c++) { const v = gate * (.75 + .1 * Math.sin(T * 9 + c)); ctx.fillStyle = '#23262b'; ctx.fillRect(w / 2 - 12 + c * 14, 6, 10, h - 12); ctx.fillStyle = col; ctx.fillRect(w / 2 - 12 + c * 14, h - 6 - v * (h - 12), 10, v * (h - 12)); } },
+};
+let canvases = [];
+function collect() {
+  canvases = $$('canvas[data-draw]', plug).map(cv => { const w = cv.offsetWidth, h = cv.offsetHeight; cv.width = w * 2; cv.height = h * 2; const ctx = cv.getContext('2d'); ctx.setTransform(2, 0, 0, 2, 0, 0); return { cv, ctx, w, h }; });
+  $$('.knob', plug).forEach(paintKnob);
+}
+function frame(ms) {
+  T = ms / 1000; gate += ((held || latch ? 1 : 0) - gate) * (held || latch ? .2 : .06);
+  for (const { cv, ctx, w, h } of canvases) { ctx.clearRect(0, 0, w, h); DRAW[cv.dataset.draw](ctx, w, h, cv.dataset.arg, cv.dataset.col); }
+  tickKnobs(); requestAnimationFrame(frame);
+}
+
+/* ---------- building the page ---------- */
+const COL = { gen: '#f2a33a', shp: '#3b8bff', amp: '#c8d0d8', fx: '#ec5fa6', perf: '#a4d23f' };
+const TYPES = { gen: ['VA', 'Noise', 'FM2', 'FM4', 'Wavetable', 'String', 'Modal', 'Sample', 'Grain', 'Chip', 'Kick', 'TB-303', '808 Drums', 'Off'],
+  shp: ['Ladder', 'SVF', 'Comb', 'Formant', 'Folder', 'Crusher', 'Drive', 'Off'],
+  fx: ['Drive', 'Lo-fi', 'Phaser', 'Flanger', 'Chorus', 'Delay', 'Reverb', 'Compressor', 'EQ', 'Pump', 'Grain', 'Room', 'Pitch', 'Stutter', 'Off'] };
+const ADD = { gen: 'Add a source', shp: 'Add a filter or shaper', fx: '+' };
+function cardHTML(c) {
+  if (!c.type) return `<div class="card empty" data-types="${c.sec}"><span class="tag ${c.sec}">${c.slot}</span><span>${c.sec === 'fx' ? '+' : '+ ' + ADD[c.sec]}</span></div>`;
+  const un = state.unfold === c.id;
+  return `<div class="card ${un ? 'unf' : ''}" data-card="${c.id}"><div class="ch"><span class="tag ${c.sec}">${c.slot}</span><b class="ty" ${TYPES[c.sec] ? `data-types="${c.sec}"` : ''}>${c.type}${TYPES[c.sec] ? ' ▾' : ''}</b><span class="sp"></span>${c.more.length ? `<span class="morebtn" data-unfold="${c.id}">${un ? 'Less ▴' : c.more.length + ' more ▾'}</span>` : ''}</div>
+    <div class="cb"><canvas data-draw="${c.draw}" data-arg="${c.arg || c.id}" data-col="${COL[c.sec]}"></canvas><div class="kr">${c.main.map(p => knobHTML(p, 'md')).join('')}</div></div>
+    ${un ? `<div class="cm">${c.more.map(p => knobHTML(p, 'md')).join('')}</div>` : ''}</div>`;
+}
+const blk = (label, draw, arg, col, tab, card) => `<div class="blk" data-open="${tab}" data-opencard="${card || ''}"><canvas data-draw="${draw}" data-arg="${arg}" data-col="${col}"></canvas><span>${label}</span></div>`;
+const usedSrc = (id, L) => R.some(r => (r.src === id || r.via === id) && (layerOf(r.dst) === L || (L === 'A' && layerOf(r.dst) === 'M')));
+function chipHTML(id, L) {
+  const s = S[id], on = usedSrc(id, L), draw = !on ? 'off' : s.k === 'env' ? 'env' : s.k === 'lfo' ? 'lfo' : s.k === 'seq' ? 'seq' : s.k === 'chaos' ? 'chaos' : 'note';
+  return `<div class="chip ${on ? '' : 'off'}" data-src="${id}" data-chip="${id}" style="${on ? `border-color:${s.c}` : ''}"><canvas data-draw="${draw}" data-arg="${s.k === 'env' && id !== 'genv' ? L + '.' + id : id}" data-col="${s.c}"></canvas><span>${s.n}</span></div>`;
+}
+function matrixHTML() {
+  const L = ['A', 'B', 'M'], cnt = x => R.filter(r => layerOf(r.dst) === x && !r.fixed).length, name = r => `${P[r.dst].w} · ${P[r.dst].name}`;
+  const tools = `<div class="mtools"><span class="btn ${state.mview === 'list' ? 'on' : ''}" data-mview="list">List</span><span class="btn ${state.mview === 'grid' ? 'on' : ''}" data-mview="grid">Grid</span>
+    <span style="margin-left:10px">Layer A ${cnt('A')} of 24 · Layer B ${cnt('B')} of 24 · master effects ${cnt('M')}</span><span style="margin-left:auto">New routings: drag a source onto a knob, or click an empty square in the grid</span></div>`;
+  if (state.mview === 'list') return tools + `<div class="mrow head"><span></span><span>Source</span><span>Amount</span><span></span><span>Moves</span><span>Scaled by</span><span>Curve</span><span></span></div>` +
+    R.map((r, i) => `<div class="mrow ${state.hot === r.dst ? 'hot' : ''}"><i style="background:${S[r.src].c}"></i><span>${S[r.src].n}</span>
+      ${r.fixed ? '<span></span>' : `<input type="range" min="-100" max="100" value="${Math.round(r.amt * 100)}" data-amt="${i}">`}<em>${r.fixed ? '' : pct(r.amt)}</em><span>${name(r)}</span>
+      <span>${r.via ? S[r.via].n : '<u>nothing</u>'}</span><span>${r.fixed ? '' : 'Linear'}</span>${r.fixed ? '<u>built in</u>' : `<s data-del="${i}">Remove</s>`}</div>`).join('');
+  const srcs = [...new Set(R.map(r => r.src))], dsts = [...new Set(R.map(r => r.dst))].sort((a, b) => L.indexOf(a[0]) - L.indexOf(b[0]));
+  return tools + `<table class="grid"><tr><th></th>${dsts.map(d => `<th class="col"><div>${P[d].w} · ${P[d].name}</div></th>`).join('')}</tr>` +
+    srcs.map(s => `<tr><th><span style="color:${S[s].c}">●</span> ${S[s].n}</th>${dsts.map(d => { const r = R.find(x => x.src === s && x.dst === d); return `<td data-cell="${s}|${d}" style="${r ? `background:${S[s].c};opacity:${r.fixed ? .45 : clamp(.45 + Math.abs(r.amt), 0, 1)}` : ''}">${r ? (r.fixed ? 'fix' : Math.round(r.amt * 100) || (r.amt * 100).toFixed(1)) : ''}</td>`; }).join('')}</tr>`).join('') + `</table>`;
+}
+function editorHTML() {
+  const L = state.tab === 'B' ? 'B' : 'A', o = L === 'A' ? 'B' : 'A', l = LAY[L], lo = LAY[o];
+  const sum = x => [...x.gen, ...x.shp].filter(c => c.type).map(c => c.type).join(' → ') + ' → Amp';
+  const tabs = `<div class="tabs">${[['A', 'Layer A', 'var(--la)'], ['B', 'Layer B', 'var(--lb)'], ['M', 'Matrix', '#e9ecf1']].map(([k, n, c]) => `<span class="tb ${state.tab === k ? 'is' : ''}" data-tab="${k}" style="${state.tab === k ? `background:${c}` : ''}">${n}</span>`).join('')}
+    ${state.tab === 'M' ? '' : `<span class="other" data-tab="${o}"><b style="color:var(--l${o.toLowerCase()})">Layer ${o}</b> ${sum(lo)} <span style="margin-left:auto">click to edit</span></span>`}</div>`;
+  const mods = `<div class="mods"><span class="mcap">Drag onto a knob</span>${STRIP.map(id => chipHTML(id, L)).join('')}</div>`;
+  if (state.tab === 'M') return `<div class="editor">${tabs}<div class="matrix">${matrixHTML()}</div></div>`;
+  return `<div class="editor">${tabs}<div class="rack">${l.gen.map(cardHTML).join('')}${cardHTML(l.amp)}${l.shp.map(cardHTML).join('')}${cardHTML(l.play)}</div>
+    <div class="fxrow"><span class="fxcap">Layer ${L} effects</span>${l.ins.map(cardHTML).join('')}<span class="fxcap" style="margin-left:10px">Master effects</span>${MASTER.map(cardHTML).join('')}</div>${mods}</div>`;
+}
+function keysHTML() {
+  let h = ''; for (let i = 0; i < 35; i++) h += `<div class="w" data-key="${i}"></div>`;
+  const wk = 100 / 35; [0, 1, 3, 4, 5].forEach(b => { for (let o = 0; o < 5; o++) h += `<div class="k" style="left:calc(${(o * 7 + b + 1) * wk}% - 1.1%);width:1.9%"></div>`; });
+  return h;
+}
+function render() {
+  const A = 'var(--la)', B = 'var(--lb)';
+  plug.innerHTML = `
+  <div class="top"><span class="brand">Cool<i>Synth</i></span><span class="nav"><span>‹</span><b>Supersaw</b><span>›</span></span><span class="pill">Main Stage</span><span class="pill">Lead</span><span class="pill">2 layers</span>
+    <span class="sp"></span><span class="pill">120 BPM</span><span class="pill">CPU 7%</span><span class="btn">Prefs</span></div>
+  <div class="pic"><div class="lay">
+      <div class="lrow"><span class="ltag" style="background:${A}">A</span>${blk('VA · 7 saws', 'wave', 'A.g1', COL.gen, 'A', 'A.g1')}<span class="arr">▸</span>${blk('SVF · high-pass', 'filt', 'A.p1', COL.shp, 'A', 'A.p1')}<span class="arr">▸</span>${blk('Ladder', 'filt', 'A.p2', COL.shp, 'A', 'A.p2')}<span class="arr">▸</span>${blk('Amp', 'env', 'A.env1', COL.amp, 'A', '')}</div>
+      <div class="lrow"><span class="ltag" style="background:${B}">B</span>${blk('VA · sine sub', 'wave', 'B.g1', COL.gen, 'B', 'B.g1')}<span class="arr">▸</span>${blk('Amp', 'env', 'B.env1', COL.amp, 'B', '')}<span style="flex:2.2"></span></div>
+    </div><span class="arr">▸</span><div class="outs">${blk('Delay', 'delay', 'M.f1', COL.fx, 'A', 'M.f1')}${blk('Reverb', 'reverb', 'M.f2', COL.fx, 'A', 'M.f2')}<div class="blk" style="flex:.45"><canvas data-draw="meter" data-arg="" data-col="#3ccf73"></canvas><span>Out</span></div></div></div>
+  <div class="knobs"><span class="kcap">Macros</span><div class="kgroup">${[1, 2, 3, 4, 5, 6, 7, 8].map(k => knobHTML('m' + k, 'lg')).join('')}</div><span class="sep"></span>
+    <span class="kcap">Always</span><div class="kgroup">${['glide', 'bright', 'space', 'vol'].map(k => knobHTML(k, 'sm')).join('')}</div>
+    <span class="lidbtn" data-lid>${state.lid ? 'Close the lid ▴' : 'Open the lid ▾'}</span></div>
+  ${state.lid ? editorHTML() + `<div class="slim"><span><b>Sounds</b> ▸ Main Stage · Supersaw</span><span><b>Arp</b> off</span><span><b>Chord</b> off</span><span style="margin-left:auto">Close the lid for the list and the arp</span></div>` : `
+  <div class="body"><div class="list"><div class="lhead"><input placeholder="Search every sound" readonly><span class="btn on">By room</span><span class="btn">By kind</span></div>
+      ${[['‹ Rooms', ''], ['Reese', 'Bass'], ['Supersaw', 'Lead'], ['Riser', 'Texture & FX'], ['Pluck Drop', 'Pluck & Bell']].map(([n, k]) => `<div class="row ${n === 'Supersaw' ? 'is' : ''}" data-sound="${n}">${n}<span class="sp"></span><em>${k}</em>${k ? '<span class="pill">VA</span>' : ''}</div>`).join('')}</div>
+    <div class="perform"><div class="box"><h4>Arp <span class="btn">Off</span><span class="btn">Latch</span></h4><div class="kr">${['arp.rate', 'arp.pat', 'arp.oct', 'arp.gate', 'arp.swing'].map(k => knobHTML(k, 'sm')).join('')}</div></div>
+      <div class="box" style="flex:.6"><h4>Chord</h4><div class="kr">${['chord.type', 'chord.strum'].map(k => knobHTML(k, 'sm')).join('')}</div></div></div></div>`}
+  <div class="hint" id="hint">Drag a knob up or down. Double-click resets it. Click a knob's name to see what moves it.</div>
+  <div class="keys">${keysHTML()}<span class="btn ${latch ? 'on' : ''}" data-latch style="position:absolute;right:6px;top:8px;z-index:3">Hold a note</span></div>
+  <div id="layer"></div>`;
+  overlay(); collect(); fit();
+}
+function overlay() {
+  const lay = $('#layer'); let h = '';
+  if (state.pop) {
+    const p = P[state.pop.pid], rs = R.map((r, i) => [r, i]).filter(([r]) => r.dst === p.id);
+    h += `<div class="pop" style="left:${state.pop.x}px;top:${state.pop.y}px"><div class="ph"><b>${p.name}</b><span>${p.w}</span><span class="x" data-close>×</span></div><div class="pv">${fmt(p, p.n)}</div>
+      ${rs.length ? rs.map(([r, i]) => `<div class="rr"><i style="background:${S[r.src].c}"></i><span>${S[r.src].n}</span>${r.fixed ? '<span></span><em></em><u>built in</u>' : `<input type="range" min="-100" max="100" value="${Math.round(r.amt * 100)}" data-amt="${i}"><em>${pct(r.amt)}</em><s data-del="${i}">×</s>`}</div>${r.via ? `<div class="via">scaled by ${S[r.via].n}</div>` : ''}`).join('')
+        : `<div class="none">${p.mod ? 'Nothing moves this yet. Drag an envelope, an LFO or a macro\'s name onto it.' : 'This one is set by hand only.'}</div>`}
+      <div class="pf"><span data-gomatrix="${p.id}">Show in the matrix ›</span><span data-reset="${p.id}">Reset</span></div></div>`;
+  }
+  if (state.menu) h += `<div class="menu" style="left:${state.menu.x}px;top:${state.menu.y}px">${TYPES[state.menu.sec].map(t => `<div data-pick>${t}</div>`).join('')}</div>`;
+  if (state.modpanel) {
+    const { id, L, x, y } = state.modpanel, k = `${L}.${id}`, ps = S[id].k === 'env' ? ['attack', 'decay', 'sustain', 'release', 'time'] : ['shape', 'rate', 'delay', 'fade'];
+    h += `<div class="modpanel" style="left:${x}px;top:${y}px">${ps.map(q => knobHTML(`${k}.${q}`, 'md')).join('')}</div>`;
+  }
+  lay.innerHTML = h; $$('.knob', lay).forEach(paintKnob);
+}
+function fit() {
+  const vp = $('#viewport').getBoundingClientRect(); scale = Math.min(1, (vp.width - 20) / 1280, (vp.height - 20) / stage.offsetHeight); stage.style.transform = `scale(${scale})`;
+}
+const hint = t => { $('#hint').textContent = t; };
+const at = el => { const a = el.getBoundingClientRect(), b = plug.getBoundingClientRect(); return { x: (a.left - b.left) / scale, y: (a.top - b.top) / scale, w: a.width / scale, h: a.height / scale }; };
+function closeAll() { state.pop = state.menu = state.modpanel = null; }
+
+/* ---------- hands ---------- */
+let turn = null, drag = null;
+plug.addEventListener('pointerdown', e => {
+  const src = e.target.closest('[data-src]');
+  if (src) { drag = { id: src.dataset.src, x: e.clientX, y: e.clientY, el: src, on: false }; e.preventDefault(); return; }
+  const key = e.target.closest('[data-key]'); if (key) { held = true; key.classList.add('down'); return; }
+  const kn = e.target.closest('.knob'); if (kn && e.target.closest('svg')) { const p = P[kn.dataset.p]; turn = { p, y: e.clientY, n: p.n }; e.preventDefault(); }
+});
+window.addEventListener('pointermove', e => {
+  if (turn) { const p = turn.p; let n = clamp(turn.n - (e.clientY - turn.y) / (e.shiftKey ? 800 : 180)); if (stepped(p)) n = Math.round(n * (p.max - p.min)) / (p.max - p.min); p.n = n; paintAll(p.id); hint(`${p.name}: ${fmt(p, n)}`); return; }
+  if (drag) {
+    if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) { drag.on = true; document.body.classList.add('assigning'); ghost.style.display = 'block'; ghost.style.background = S[drag.id].c; ghost.textContent = S[drag.id].n; hint(`Drop ${S[drag.id].n} on any ringed knob.`); }
+    if (drag.on) { ghost.style.left = e.clientX + 12 + 'px'; ghost.style.top = e.clientY + 10 + 'px'; }
+  }
+});
+window.addEventListener('pointerup', e => {
+  held = false; $$('.w.down').forEach(k => k.classList.remove('down')); turn = null;
+  if (!drag) return; const d = drag; drag = null; ghost.style.display = 'none'; document.body.classList.remove('assigning');
+  if (!d.on) { if (d.el.dataset.chip) chipClick(d.el); return; }
+  const kn = document.elementFromPoint(e.clientX, e.clientY)?.closest('.knob'); if (!kn) { hint('Dropped on nothing. Drop it on a knob.'); return; }
+  const p = P[kn.dataset.p]; if (!p.mod) { hint(`${p.name} is set by hand only.`); return; }
+  if (!R.some(r => r.src === d.id && r.dst === p.id)) R.push({ src: d.id, dst: p.id, amt: .25 });
+  const a = at(kn); closeAll(); state.pop = { pid: p.id, x: clamp(a.x - 120, 8, 970), y: clamp(a.y + a.h + 6, 8, plug.offsetHeight / 1 - 190) };
+  render(); hint(`${S[d.id].n} now moves ${p.name}. Set how much in the box, or remove it.`);
+});
+function chipClick(el) {
+  const id = el.dataset.chip, L = state.tab === 'B' ? 'B' : 'A', a = at(el);
+  if (!['env1', 'env2', 'env3', 'lfo1', 'lfo2'].includes(id)) { hint(`${S[id].n}: drag it onto a knob to use it. Its own settings are not in this mock-up.`); return; }
+  const open = state.modpanel && state.modpanel.id === id; closeAll(); if (!open) state.modpanel = { id, L, x: clamp(a.x - 60, 8, 1000), y: a.y - 86 }; overlay();
+}
+plug.addEventListener('dblclick', e => { const kn = e.target.closest('.knob'); if (kn && e.target.closest('svg')) { const p = P[kn.dataset.p]; p.n = p.def; paintAll(p.id); hint(`${p.name} back to ${fmt(p, p.n)}`); } });
+plug.addEventListener('wheel', e => { const kn = e.target.closest('.knob'); if (!kn) return; e.preventDefault(); const p = P[kn.dataset.p], st = stepped(p) ? 1 / (p.max - p.min) : .02; p.n = clamp(p.n - Math.sign(e.deltaY) * st); paintAll(p.id); }, { passive: false });
+plug.addEventListener('pointerover', e => {
+  const kn = e.target.closest('.knob'); if (kn && !turn && !drag) { const p = P[kn.dataset.p], rs = R.filter(r => r.dst === p.id); hint(`${p.w ? p.w + ' · ' : ''}${p.name}: ${fmt(p, p.n)}${rs.length ? ' · moved by ' + rs.map(r => `${S[r.src].n}${r.fixed ? '' : ' ' + pct(r.amt)}`).join(', ') : ''}`); }
+});
+plug.addEventListener('input', e => {
+  const i = e.target.dataset.amt; if (i === undefined) return; const r = R[i]; r.amt = e.target.value / 100; e.target.parentElement.querySelector('em').textContent = pct(r.amt); $$(`#plug .rack .knob[data-p="${r.dst}"], #plug .fxrow .knob[data-p="${r.dst}"], #plug .modpanel .knob[data-p="${r.dst}"]`).forEach(paintKnob);
+});
+plug.addEventListener('click', e => {
+  const t = e.target, q = s => t.closest(s);
+  if (q('.pop') || q('.modpanel')) {
+    if (t.dataset.close !== undefined) { state.pop = null; overlay(); }
+    else if (t.dataset.del !== undefined) { R.splice(+t.dataset.del, 1); render(); }
+    else if (t.dataset.reset) { const p = P[t.dataset.reset]; p.n = p.def; render(); }
+    else if (t.dataset.gomatrix) { state.hot = t.dataset.gomatrix; closeAll(); state.lid = true; state.tab = 'M'; state.mview = 'list'; render(); }
+    return;
+  }
+  if (q('.menu')) { state.menu = null; overlay(); hint('The types are listed as the engine has them; choosing one is not built in this mock-up.'); return; }
+  const had = state.pop || state.menu || state.modpanel; closeAll();
+  if (t.dataset.pop) { const a = at(q('.knob')); state.pop = { pid: t.dataset.pop, x: clamp(a.x - 120, 8, 970), y: clamp(a.y + a.h + 6, 8, plug.offsetHeight - 190) }; overlay(); return; }
+  if (q('[data-lid]')) { state.lid = !state.lid; state.unfold = null; render(); return; }
+  if (q('[data-latch]')) { latch = !latch; render(); return; }
+  if (q('[data-tab]')) { state.tab = q('[data-tab]').dataset.tab; state.unfold = null; state.hot = null; render(); return; }
+  if (q('[data-unfold]')) { const id = q('[data-unfold]').dataset.unfold; state.unfold = state.unfold === id ? null : id; render(); return; }
+  if (q('[data-mview]')) { state.mview = q('[data-mview]').dataset.mview; render(); return; }
+  if (t.dataset.del !== undefined) { R.splice(+t.dataset.del, 1); render(); return; }
+  if (t.dataset.cell) { const [s, d] = t.dataset.cell.split('|'), i = R.findIndex(r => r.src === s && r.dst === d); if (i < 0) R.push({ src: s, dst: d, amt: .25 }); else if (!R[i].fixed) R.splice(i, 1); else hint('The engine always makes this connection.'); render(); return; }
+  if (q('[data-types]')) { const el = q('[data-types]'), a = at(el); state.menu = { sec: el.dataset.types, x: clamp(a.x, 8, 1000), y: clamp(a.y + 26, 8, plug.offsetHeight - 260) }; overlay(); return; }
+  if (q('[data-open]')) { const b = q('[data-open]'); state.lid = true; state.tab = b.dataset.open; state.unfold = b.dataset.opencard || null; render(); hint('The lid opens at the block you clicked.'); return; }
+  if (q('[data-sound]')) { hint('Only Supersaw is built in this mock-up.'); return; }
+  if (had || state.unfold) { if (!q('.card.unf')) state.unfold = null; render(); }
+});
+$('#chrome').addEventListener('click', e => {
+  const j = e.target.dataset.jump; if (!j) return; closeAll(); state.unfold = null; state.hot = null;
+  if (j === 'closed') state.lid = false; else { state.lid = true; if (j === 'A' || j === 'B') state.tab = j; else { state.tab = 'M'; state.mview = j; } }
+  render();
+});
+window.addEventListener('resize', fit);
+render(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
