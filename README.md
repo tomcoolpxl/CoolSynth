@@ -68,6 +68,7 @@ What the engine has:
   - four macros per sound
 - Arpeggiator and chords
   - Euclidean rhythms, ratchets and chance
+  - with Latch on and a key kept down, every key you press adds a step, the same key again too: a line of up to 64, played by the As Played pattern
   - chord memory
 - Effects
   - drive, lo-fi, phaser, flanger and chorus
