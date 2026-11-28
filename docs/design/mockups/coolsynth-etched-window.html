@@ -23,10 +23,14 @@ html, body.page { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe
 #note { padding: 8px 14px; font: 400 12.5px/1.45 system-ui; color: #9aa0ab; max-width: 1400px; }
 #note b { color: #cfd3da; font-weight: 600; }
 #holder { padding: 6px 0 40px; overflow: hidden; }
-#scaler { width: 1408px; transform-origin: top left; margin-left: 10px; }
+#scaler { width: 1280px; transform-origin: top left; margin-left: 10px; }
 
 /* ---- this page's own: the whole window's layout ---- */
-#win.frame { display: block; width: 1408px; padding: 0; position: relative; }
+#win.frame { display: block; width: 1280px; padding: 0; position: relative; }
+/* The user's pick: 1280 wide, so four cards fit by narrowing the card's little screen from 96 to 68. */
+#win .card { width: 292px; }
+#win .cb .disp { width: 68px; }
+#win .tile { width: 44px; }
 #win .tb { height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--line); }
 #win .sp { flex: 1; }
 #win .sec { padding: 10px 16px; border-bottom: 1px solid var(--line); }
@@ -59,22 +63,26 @@ html, body.page { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe
 .well.name { min-width: 230px; font: 700 13px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .06em; color: #f1ebde; }
 .wire { flex: none; align-self: center; }
 .wire path, .wire circle { fill: none; stroke: var(--wire); stroke-width: 1.4; }
-.pic { display: flex; align-items: stretch; gap: 0; }
-.pic .lay { display: flex; flex-direction: column; gap: 6px; }
-.pic .lrow { display: flex; align-items: center; }
-.blk { position: relative; width: 168px; height: 44px; flex: none; }
-.blk .disp { position: absolute; inset: 0; width: 100%; height: 100%; }
-.blk .bl { position: absolute; left: 5px; top: 4px; display: flex; align-items: center; gap: 5px; font: 700 9px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #f1ebde; }
-.blk .tag { font-size: 9px; padding: 2px 4px; }
-.laytag { width: 24px; height: 44px; margin-right: 8px; display: grid; place-items: center; border-radius: 3px; border: 1px solid var(--line); font: 700 12px/1 'ArchivoSC', system-ui; color: var(--text); background: var(--panel); }
-.meter { width: 30px; display: flex; gap: 4px; padding: 5px 7px; background: var(--screen); border-radius: 3px; border: 1px solid #050506; align-items: flex-end; }
-.meter i { flex: 1; background: #58e06a; border-radius: 1px; }
-.list { flex: none; width: 470px; border-radius: 4px; background: var(--screen); border: 1px solid #050506; box-shadow: inset 0 2px 5px rgba(0,0,0,.7); padding: 6px 0; }
-.lrw { display: flex; align-items: center; gap: 10px; height: 27px; padding: 0 12px; font: 700 11.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; color: #cfcbc0; }
-.lrw em { font-style: normal; color: #7d7f84; font-size: 9.5px; margin-left: auto; }
-.lrw u { text-decoration: none; font: 500 9.5px/1 'PlexMono', ui-monospace, monospace; color: #ffb35c; border: 1px solid #5c4a30; border-radius: 2px; padding: 2px 4px; letter-spacing: 0; }
-.lrw.is { background: #e8742a; color: #1d0f05; } .lrw.is em { color: #5a2607; } .lrw.is u { color: #1d0f05; border-color: #5a2607; }
-.lrw.back { color: #8f9196; }
+/* The live picture: one glass, the chain drawn in it. */
+.scope { display: block; border-radius: 4px; box-shadow: inset 0 2px 5px rgba(0,0,0,.7); }
+.scope .glass { fill: var(--screen); stroke: #050506; }
+.scope .nm { font: 700 9px 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; fill: #cfcbc0; text-transform: uppercase; }
+.scope .tg { font: 700 8px system-ui, sans-serif; fill: #1a120c; }
+.scope .lay { font: 700 11px 'ArchivoSC', system-ui, sans-serif; fill: #8f9196; }
+.scope .base { stroke: rgba(255,255,255,.1); stroke-width: 1; stroke-dasharray: 2 3; }
+.scope .tr2 { fill: none; stroke-width: 1.7; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.scope .glow { fill: none; stroke-width: 6; opacity: .16; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.scope .wire2 { fill: none; stroke: #8a6f45; stroke-width: 1.3; }
+.scope .seg { fill: #1f2226; }
+/* Lists: rows printed on a plate, a lens for what is chosen. */
+.lst { border-radius: 6px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+.list { flex: none; width: 470px; }
+.it { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 12px; border-bottom: 1px solid var(--line); font: 700 12px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .03em; color: var(--text); white-space: nowrap; }
+.it:last-child { border-bottom: 0; }
+.it em { margin-left: auto; font-style: normal; font-size: 9.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); }
+.eng { font: 500 9px/1 'PlexMono', ui-monospace, monospace; color: var(--dim); border: 1px solid var(--dash); border-radius: 2px; padding: 2px 4px; letter-spacing: 0; }
+.it.is { background: var(--sel); }
+.it.back { color: var(--dim); }
 .plate { border-radius: 6px; background: var(--card); border: 1px solid var(--line); padding: 8px 10px; }
 .plate .ph { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .keys { position: relative; height: 56px; margin: 0 16px 12px; display: flex; gap: 2px; padding: 3px; background: #0c0c0d; border-radius: 4px; }
@@ -95,32 +103,40 @@ html, body.page { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe
 .box { position: absolute; z-index: 30; width: 320px; background: var(--card); border: 1px solid var(--text); border-radius: 6px; padding: 10px 12px; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
 .box .brow { display: grid; grid-template-columns: 10px 84px 1fr 26px; align-items: center; gap: 8px; height: 26px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; }
-.mrow { display: grid; grid-template-columns: 12px 130px 190px 1fr 170px 90px 84px; align-items: center; gap: 10px; height: 31px; padding: 0 10px; border-bottom: 1px solid var(--line); }
-.mrow.head { height: 24px; }
-.mrow .bar { width: 190px; }
-.mrow .bar i { background: var(--barfill2); }
-.grid { border-collapse: collapse; margin-top: 6px; }
-.grid th { padding: 4px 8px; text-align: left; }
-.grid th.gcol { vertical-align: bottom; padding: 6px 0; text-align: center; }
-.grid th.gcol span { writing-mode: vertical-rl; transform: rotate(180deg); }
-.grid td { width: 36px; height: 30px; border: 1px solid var(--line); text-align: center; font: 500 10px/1 'PlexMono', ui-monospace, monospace; color: #14110c; }
+/* The Matrix: a routing is a line from a source to a target; the grid is a pin board. */
+.mh { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; }
+.mh .no { font: 500 10px/1 'PlexMono', ui-monospace, monospace; color: var(--gen); }
+.mh .ln { flex: 1; height: 1px; background: var(--line); }
+.mr { display: grid; grid-template-columns: 160px 290px 20px 1fr 170px 76px 30px; align-items: center; gap: 12px; height: 32px; padding: 0 10px; border-radius: 4px; }
+.mr:nth-child(odd) { background: var(--stripe); }
+.mr .cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mr.fixed { opacity: .62; }
+.amt { position: relative; flex: 1; height: 14px; border-radius: 7px; background: var(--screen); box-shadow: inset 0 1px 3px rgba(0,0,0,.7); }
+.amt u { position: absolute; left: 50%; top: 2px; bottom: 2px; width: 1px; background: rgba(255,255,255,.28); }
+.amt i { position: absolute; top: 3px; bottom: 3px; border-radius: 4px; }
+.amt b { position: absolute; top: -3px; width: 4px; height: 20px; margin-left: -2px; border-radius: 2px; background: var(--capink); box-shadow: 0 0 0 1px var(--capedge); }
+.ring { width: 9px; height: 9px; border-radius: 50%; border: 2px solid; box-sizing: border-box; }
+.pins .ln { stroke: var(--line); stroke-width: 1; }
+.pins .hole { fill: var(--screen); stroke: var(--dash); stroke-width: 1; }
+.pins text { font: 700 9.5px 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; fill: var(--text); text-transform: uppercase; }
+.pins .val { font: 500 9px 'PlexMono', ui-monospace, monospace; letter-spacing: 0; fill: var(--dim); text-transform: none; }
 .browser { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; border-radius: 12px; }
 .browser .bh, .browser .bf { height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--line); }
 .browser .bf { border-bottom: 0; border-top: 1px solid var(--line); }
 .browser .bb { flex: 1; display: flex; gap: 10px; padding: 12px 16px; min-height: 0; }
-.browser .col2 { width: 190px; flex: none; }
-.browser .col2 .list, .browser .wide .list { width: auto; height: 100%; }
+.browser .col2 { width: 168px; flex: none; }
 .browser .wide { flex: 1; }
-.brw { display: grid; grid-template-columns: 22px 1fr 150px 150px 96px 70px; align-items: center; gap: 10px; height: 27px; padding: 0 12px; font: 700 11.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; color: #cfcbc0; }
-.brw em { font-style: normal; color: #8f9196; font-size: 9.5px; }
-.brw .st { color: #ffb35c; letter-spacing: 1px; font-size: 11px; }
-.brw.is { background: #e8742a; color: #1d0f05; } .brw.is em, .brw.is .st { color: #3a1a05; }
-.brw.head { color: #7d7f84; font-size: 9px; }
+.bt { display: grid; grid-template-columns: 14px 26px 1fr 110px 110px 80px 56px; white-space: nowrap; align-items: center; gap: 10px; height: 28px; padding: 0 12px; border-bottom: 1px solid var(--line); font: 700 12px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .03em; color: var(--text); }
+.bt:last-child { border-bottom: 0; }
+.bt em { font-style: normal; color: var(--dim); font-size: 9.5px; letter-spacing: .09em; text-transform: uppercase; }
+.bt .st { color: var(--gen); letter-spacing: 1px; font-size: 11px; }
+.bt.is { background: var(--sel); }
+.bt.head { height: 24px; }
 
 /* colours this page had to add, per theme */
 .slot, .tile, .other, .fold { border-color: var(--dash) !important; }
-.sk-etched { --scrink: #e9e4d8; --dash: rgba(233,228,216,.36); --m4: #c9a0ff; --captop: #3d3e43; --capbottom: #232427; --capedge: #08090a; --capink: #e7e5df; --caplit: rgba(255,255,255,.14); --lensoff: #5a2a20; --wire: #8a6f45; --barfill2: #6a6253; }
-.sk-etched.lt { --dash: rgba(22,24,27,.38); --m4: #8a52e0; --captop: #fbfbfc; --capbottom: #d5d8db; --capedge: #7c8187; --capink: #16181b; --caplit: #fff; --lensoff: #8b6f66; --wire: #8f949a; --barfill2: #9aa0a8; }
+.sk-etched { --fx: #d8553a; --sel: rgba(232,116,42,.2); --stripe: rgba(255,255,255,.03); --scrink: #e9e4d8; --dash: rgba(233,228,216,.36); --m4: #c9a0ff; --captop: #3d3e43; --capbottom: #232427; --capedge: #08090a; --capink: #e7e5df; --caplit: rgba(255,255,255,.14); --lensoff: #5a2a20; --wire: #8a6f45; --barfill2: #6a6253; }
+.sk-etched.lt { --sel: rgba(232,116,42,.28); --stripe: rgba(0,0,0,.045); --dash: rgba(22,24,27,.38); --m4: #8a52e0; --captop: #fbfbfc; --capbottom: #d5d8db; --capedge: #7c8187; --capink: #16181b; --caplit: #fff; --lensoff: #8b6f66; --wire: #8f949a; --barfill2: #9aa0a8; }
 </style>
 </head>
 <body class="page">
@@ -166,18 +182,33 @@ const W = { saw: 'M2 50 L24 18 L24 50 L46 18 L46 50 L68 18 L68 50 L90 18', sine:
 /* ---- the Play strip: always there ---- */
 const topBar = () => `<div class="tb"><span class="logo">COOL<b>SYNTH</b></span>${cap('‹', { sq: 1 })}<span class="well name">Supersaw<i>▾</i></span>${cap('›', { sq: 1 })}
   ${silk('Main Stage · Lead · 2 layers')}<span class="sp"></span>${cap('Arp', { lens: 0 })}<span class="well">120.0<i>BPM</i></span>${silk('CPU 7%')}${cap('Prefs')}</div>`;
-const blk = (code, col, name, path, lineCol, fill) => `<div class="blk">${disp(lineCol, path, fill)}<span class="bl">${code ? tag(code, col) : ''}${name}</span></div>`;
-const picture = () => `<div class="sec"><div class="pic"><div class="lay">
-    <div class="lrow"><span class="laytag">A</span>${blk('G1', '--gen', 'VA · 7 saws', W.saw, '--gen')}${wire()}${blk('P1', '--shp', 'SVF · high-pass', W.hp, '--shp', 1)}${wire()}${blk('P2', '--shp', 'Ladder', W.lp, '--shp', 1)}${wire()}${blk('', '', 'Amp', W.env, '--scrink')}</div>
-    <div class="lrow"><span class="laytag">B</span>${blk('G1', '--gen', 'VA · sine sub', W.sine, '--gen')}${wire()}${blk('', '', 'Amp', W.envb, '--scrink')}</div></div>
-  <span class="sp"></span>${wire(40)}${blk('F1', '--scrink', 'Delay', W.delay, '--scrink')}${wire()}${blk('F2', '--scrink', 'Reverb', W.verb, '--scrink', 1)}${wire()}<div class="meter"><i style="height:62%"></i><i style="height:55%"></i></div></div></div>`;
+// The live picture: one glass with the chain drawn in it. Each block has its name above a trace of its own shape.
+function picture() {
+  const Wd = 1248, H = 112, gw = 132, gh = 26;
+  const blk = (x, y, code, col, name, path, fill) => { const tw = code ? code.length * 6 + 7 : 0;
+    return `<g transform="translate(${x} ${y})">${code ? `<rect width="${tw}" height="11" rx="2" style="fill:var(${col})"/><text class="tg" x="3.5" y="8.5">${code}</text>` : ''}<text class="nm" x="${tw ? tw + 6 : 0}" y="8.5">${name}</text>
+      <line class="base" x1="0" y1="${16 + gh / 2}" x2="${gw}" y2="${16 + gh / 2}"/><g transform="translate(0 16) scale(${gw / 96} ${gh / 70})">${fill ? `<path d="${path} V70 H2 Z" style="fill:var(${col});opacity:.16"/>` : ''}<path class="glow" d="${path}" style="stroke:var(${col})"/><path class="tr2" d="${path}" style="stroke:var(${col})"/></g></g>`; };
+  const link = (x, y) => `<path class="wire2" d="M${x} ${y} h18 m-5 -4 l5 4 l-5 4"/>`;
+  const X = [44, 204, 364, 524], ya = 8, yb = 60, mid = 16 + gh / 2;
+  let s = `<svg class="scope" viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}"><rect class="glass" x=".5" y=".5" width="${Wd - 1}" height="${H - 1}" rx="4"/>
+    <text class="lay" x="16" y="${ya + mid + 4}">A</text><text class="lay" x="16" y="${yb + mid + 4}">B</text>`;
+  s += blk(X[0], ya, 'G1', '--gen', 'VA · 7 saws', W.saw) + link(X[0] + gw + 5, ya + mid) + blk(X[1], ya, 'P1', '--shp', 'SVF · high-pass', W.hp, 1) + link(X[1] + gw + 5, ya + mid) + blk(X[2], ya, 'P2', '--shp', 'Ladder', W.lp, 1) + link(X[2] + gw + 5, ya + mid) + blk(X[3], ya, '', '--scrink', 'Amp', W.env, 1);
+  s += blk(X[0], yb, 'G1', '--gen', 'VA · sine sub', W.sine) + link(X[0] + gw + 5, yb + mid) + blk(X[1], yb, '', '--scrink', 'Amp', W.envb, 1);
+  const jx = X[3] + gw + 26, ym = (ya + yb) / 2 + mid;
+  s += `<path class="wire2" d="M${X[3] + gw + 6} ${ya + mid} H${jx} V${yb + mid} H${X[1] + gw + 6} M${jx} ${ym} h30 m-5 -4 l5 4 l-5 4"/>`;
+  const fx = jx + 46, fy = (ya + yb) / 2;
+  s += blk(fx, fy, 'F1', '--fx', 'Delay', W.delay) + link(fx + gw + 5, fy + mid) + blk(fx + 160, fy, 'F2', '--fx', 'Reverb', W.verb, 1) + link(fx + 160 + gw + 5, fy + mid);
+  const mx = fx + 320 + 14; s += `<text class="nm" x="${mx}" y="${ya + 8.5}">Out</text>`;
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 12; i++) { const lit = i < (c ? 7 : 8); s += `<rect ${lit ? `style="fill:${i > 9 ? '#ff5a45' : i > 7 ? '#ffb35c' : '#58e06a'}"` : 'class="seg"'} x="${mx + c * 20}" y="${H - 14 - i * 7}" width="15" height="5" rx="1"/>`; }
+  return `<div class="sec">${s}</svg></div>`;
+}
 const macros = open => `<div class="sec"><div class="knobs"><div class="col">${silk('Macros')}<div class="strip">${kn(58, .42, 'Warmth', '42%', { band: '--m1' })}${kn(58, .2, 'Thickness', '20%', { band: '--m2' })}${kn(58, 0, 'Tail', '0%', { band: '--m3' })}${kn(58, .3, 'Vibrato', '30%', { band: '--m4' })}
     ${[5, 6, 7, 8].map(() => kn(58, 0, 'Free', '', { free: 1 })).join('')}</div></div>
   <div class="col">${silk('Always')}<div class="strip">${kn(44, 0, 'Glide', '0 ms')}${kn(44, .5, 'Brightness', '0.00', { bi: 1 })}${kn(44, .5, 'Space', '0.00', { bi: 1 })}${kn(44, .833, 'Volume', '0.0 dB')}</div></div>
   <span class="sp"></span>${cap(open ? 'Close the lid ▴' : 'Open the lid ▾', { big: 1, lens: open ? 1 : 0 })}</div></div>`;
-const lrw = (n, kind, is) => `<div class="lrw ${is ? 'is' : ''}">${n}<em>${kind}</em><u>VA</u></div>`;
+const lrw = (n, kind, is) => `<div class="it ${is ? 'is' : ''}"><span class="lens ${is ? 'on' : ''}"></span>${n}<em>${kind}</em><span class="eng">VA</span></div>`;
 const playBody = () => `<div class="sec"><div class="row"><div class="col" style="gap:6px"><div class="row" style="align-items:center"><span class="well" style="flex:1;color:#7d7f84">Search every sound</span>${cap('By room', { lens: 1 })}${cap('By kind', { lens: 0 })}</div>
-    <div class="list"><div class="lrw back">‹ Rooms</div>${lrw('Reese', 'Bass')}${lrw('Supersaw', 'Lead', 1)}${lrw('Riser', 'Texture & FX')}${lrw('Pluck Drop', 'Pluck & Bell')}</div></div>
+    <div class="lst list"><div class="it back">‹ Rooms · Main Stage</div>${lrw('Reese', 'Bass')}${lrw('Supersaw', 'Lead', 1)}${lrw('Riser', 'Texture & FX')}${lrw('Pluck Drop', 'Pluck & Bell')}</div></div>
   <div class="plate" style="flex:1"><div class="ph">${silk('Arp', 1)}${cap('Off', { lens: 0 })}${cap('Latch', { lens: 0 })}<span class="sp" style="flex:1"></span>${silk('sets both layers')}</div>
     <div class="row">${kn(44, .6, 'Rate', '1/16')}${kn(44, 0, 'Pattern', 'Up')}${kn(44, 0, 'Octaves', '1')}${kn(44, .5, 'Gate', '50%')}${kn(44, 0, 'Swing', '0%')}</div></div>
   <div class="plate" style="width:210px"><div class="ph">${silk('Chord', 1)}</div><div class="row">${kn(44, 0, 'Chord', 'Off')}${kn(44, 0, 'Strum', '0 ms')}</div></div></div></div>`;
@@ -195,8 +226,8 @@ const C = {
   p1: () => card('P1', '--shp', 'SVF', '4 more', disp('--shp', W.hp, 1) + kn(44, .26, 'Cutoff', '120 Hz') + kn(44, .1, 'Resonance', '10%') + kn(44, .17, 'Mode', 'HP') + kn(44, 0, 'Drive', '0.0 dB')),
   p2: () => card('P2', '--shp', 'Ladder', '4 more', disp('--shp', W.lp, 1) + kn(44, .926, 'Cutoff', '12.0 kHz', { rings: [['--m1', -.35]], live: .78 }) + kn(44, .05, 'Resonance', '5%') + kn(44, 0, 'Mode', 'LP24') + kn(44, 0, 'Drive', '0.0 dB')),
   notes: () => card('NOTES', '--text', 'Voices', '7 more', disp('--scrink','M14 18 h4 M36 18 h4 M58 18 h4 M80 18 h4 M14 36 h4 M36 36 h4 M58 36 h4 M80 36 h4') + kn(44, 0, 'Mode', 'Poly') + kn(44, .47, 'Voices', '8') + kn(44, 0, 'Glide', '0 ms') + kn(44, .083, 'Bend', '2')),
-  f1: () => card('F1', '--text', 'Delay', '2 more', disp('--scrink',W.delay) + kn(44, .86, 'Time', '375 ms') + kn(44, .29, 'Feedback', '0.25', { rings: [['--m3', .2]] }) + kn(44, .12, 'Mix', '12%') + kn(44, 0, 'Mode', 'Tape')),
-  f2: () => card('F2', '--text', 'Reverb', '3 more', disp('--scrink',W.verb, 1) + kn(44, .75, 'Size', '75%', { rings: [['--m3', .1]] }) + kn(44, .45, 'Damping', '45%', { rings: [['--m1', .2]] }) + kn(44, .24, 'Mix', '24%') + kn(44, 0, 'Shimmer', '0%')),
+  f1: () => card('F1', '--fx', 'Delay', '2 more', disp('--fx', W.delay) + kn(44, .86, 'Time', '375 ms') + kn(44, .29, 'Feedback', '0.25', { rings: [['--m3', .2]] }) + kn(44, .12, 'Mix', '12%') + kn(44, 0, 'Mode', 'Tape')),
+  f2: () => card('F2', '--fx', 'Reverb', '3 more', disp('--fx', W.verb, 1) + kn(44, .75, 'Size', '75%', { rings: [['--m3', .1]] }) + kn(44, .45, 'Damping', '45%', { rings: [['--m1', .2]] }) + kn(44, .24, 'Mix', '24%') + kn(44, 0, 'Shimmer', '0%')),
 };
 const B = K.bar, Cc = {
   g1: () => cmp('G1', '--gen', 'VA', B('Shape', 'Saw', .67) + B('Unison', '7', 1) + B('Detune', '50 ct', .25, ['--m2', .25, .15]) + B('Level', '85%', .85)),
@@ -230,27 +261,46 @@ const editor = v => v === 'compact'
       <div class="row">${rowlab('Filters')}${C.p1()}${C.p2()}${slot('P3', 'Add a filter or shaper')}${C.notes()}</div>${effects()}${chips(0)}${modRow()}${v === 'detail' ? box : ''}</div>`;
 
 /* ---- the Matrix ---- */
-const ROWS = [['--m1', 'Warmth', -.35, 'A · P2 Ladder · Cutoff', ''], ['--m2', 'Thickness', .15, 'A · G1 VA · Detune', ''], ['--m3', 'Tail', .5, 'A · Env 1 · Times', ''], ['--lfo', 'LFO 1', .006, 'A · Amp · Pitch', 'Vibrato'], ['--m4', 'Vibrato', .36, 'A · LFO 1 · Rate', ''],
-  ['--env', 'Env 1', null, 'A · Amp · Level', ''], ['--text', 'Velocity', null, 'A · Amp · Level', ''], ['--m2', 'Thickness', .1, 'B · G1 VA · Shape', ''], ['--m3', 'Tail', .5, 'B · Env 1 · Times', ''], ['--env', 'Env 1', null, 'B · Amp · Level', ''],
-  ['--m1', 'Warmth', .2, 'Master · F2 Reverb · Damping', ''], ['--m3', 'Tail', .1, 'Master · F2 Reverb · Size', ''], ['--m3', 'Tail', .2, 'Master · F1 Delay · Feedback', '']];
+const R = (c, s, a, L, tg, tc, t, via, viac) => ({ c, s, a, L, tg, tc, t, via, viac });
+const ROWS = [R('--m1', 'Warmth', -.35, 'A', 'P2', '--shp', 'Ladder · Cutoff'), R('--m2', 'Thickness', .15, 'A', 'G1', '--gen', 'VA · Detune'), R('--m3', 'Tail', .5, 'A', 'ENV', '--text', 'Env 1 · Times'),
+  R('--lfo', 'LFO 1', .006, 'A', 'AMP', '--text', 'Pitch', 'Vibrato', '--m4'), R('--m4', 'Vibrato', .36, 'A', 'LFO', '--text', 'LFO 1 · Rate'), R('--env', 'Env 1', null, 'A', 'AMP', '--text', 'Level'), R('--text', 'Velocity', null, 'A', 'AMP', '--text', 'Level'),
+  R('--m2', 'Thickness', .1, 'B', 'G1', '--gen', 'VA · Shape'), R('--m3', 'Tail', .5, 'B', 'ENV', '--text', 'Env 1 · Times'), R('--env', 'Env 1', null, 'B', 'AMP', '--text', 'Level'),
+  R('--m1', 'Warmth', .2, 'M', 'F2', '--fx', 'Reverb · Damping'), R('--m3', 'Tail', .1, 'M', 'F2', '--fx', 'Reverb · Size'), R('--m3', 'Tail', .2, 'M', 'F1', '--fx', 'Delay · Feedback')];
 const pct = a => (Math.abs(a) < .05 ? (a * 100).toFixed(1) : Math.round(a * 100)) + '%';
-const mtools = g => `<div class="row" style="align-items:center;margin:10px 0 6px">${cap('List', { lens: g ? 0 : 1 })}${cap('Grid', { lens: g ? 1 : 0 })}<span style="width:10px"></span>${silk('Layer A 5 of 24 · Layer B 2 of 24 · master effects 3')}<span class="sp" style="flex:1"></span>${silk('New routings: drag a source onto a knob')}</div>`;
-const matrixList = () => `<div class="sec">${tabs('M')}${mtools(0)}<div class="plate" style="padding:0"><div class="mrow head"><span></span>${silk('Source')}${silk('Amount')}${silk('Moves')}${silk('Scaled by')}${silk('Curve')}<span></span></div>
-  ${ROWS.map(([c, s, a, t, via]) => `<div class="mrow"><span class="dot" style="background:var(${c})"></span>${silk(s, 1)}${a === null ? '<span></span>' : `<div class="bar"><i style="left:${a < 0 ? 50 + a * 50 : 50}%;width:${Math.abs(a) * 50}%"></i><em>${pct(a)}</em></div>`}${silk(t, 1)}${silk(via || 'nothing', !!via)}${silk(a === null ? '' : 'Linear', 1)}${a === null ? silk('built in') : cap('Remove')}</div>`).join('')}</div></div>`;
-const matrixGrid = () => { const srcs = [...new Map(ROWS.map(r => [r[1], r[0]]))], dsts = [...new Set(ROWS.map(r => r[3]))];
-  return `<div class="sec">${tabs('M')}${mtools(1)}<table class="grid"><tr><th></th>${dsts.map(d => `<th class="gcol">${silk(d, 1)}</th>`).join('')}</tr>
-  ${srcs.map(([s, c]) => `<tr><th><span style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:var(${c})"></span>${silk(s, 1)}</span></th>${dsts.map(d => { const r = ROWS.find(x => x[1] === s && x[3] === d); return `<td style="${r ? `background:var(${c});opacity:${r[2] === null ? .45 : 1}` : ''}">${r ? (r[2] === null ? 'fix' : pct(r[2]).replace('%', '')) : ''}</td>`; }).join('')}</tr>`).join('')}</table>
-  <div style="height:14px"></div></div>`; };
+const mtools = g => `<div class="row" style="align-items:center;margin:10px 0 2px">${cap('List', { lens: g ? 0 : 1 })}${cap('Grid', { lens: g ? 1 : 0 })}<span class="sp" style="flex:1"></span>${silk('New routings: drag a source onto a knob')}</div>`;
+const lens = c => `<span class="dot" style="background:var(${c})"></span>`;
+const mrow = r => `<div class="mr ${r.a === null ? 'fixed' : ''}"><div class="cell">${r.a === null ? `<span class="ring" style="border-color:var(${r.c})"></span>` : lens(r.c)}${silk(r.s, 1)}</div>
+  <div class="cell">${r.a === null ? silk('always made by the engine') : `<div class="amt"><u></u><i style="left:${Math.min(50, 50 + r.a * 50)}%;width:${Math.abs(r.a) * 50}%;background:var(${r.c})"></i><b style="left:${50 + r.a * 50}%"></b></div><span class="kv" style="width:44px;text-align:right">${pct(r.a)}</span>`}</div>
+  <svg class="wire" width="20" height="10"><path d="M1 5 H18 M13 1 L18 5 L13 9"/></svg><div class="cell">${tag(r.tg, r.tc)}${silk(r.t, 1)}</div>
+  <div class="cell">${r.via ? lens(r.viac) + silk('× ' + r.via, 1) : ''}</div><div class="cell">${r.a === null ? '' : `<svg width="20" height="14"><path d="M2 12 L18 2" style="fill:none;stroke:var(--text);stroke-width:1.5"/></svg>` + silk('Linear')}</div>${r.a === null ? '<span></span>' : cap('×', { sq: 1 })}</div>`;
+const mgroup = (no, name, L, of) => { const rs = ROWS.filter(r => r.L === L), n = rs.filter(r => r.a !== null).length;
+  return `<div class="mh"><span class="no">${no}</span>${silk(name, 1)}${silk(n + (of ? ' of ' + of : '') + ' routings')}<span class="ln"></span></div><div>${rs.map(mrow).join('')}</div>`; };
+const matrixList = () => `<div class="sec">${tabs('M')}${mtools(0)}<div class="mr" style="background:none;height:20px;margin-top:6px">${silk('Source')}${silk('Amount')}<span></span>${silk('Moves')}${silk('Scaled by')}${silk('Curve')}<span></span></div>
+  ${mgroup('01', 'Layer A', 'A', 24)}${mgroup('02', 'Layer B', 'B', 24)}${mgroup('03', 'Master effects', 'M', 0)}<div style="height:6px"></div></div>`;
+function matrixGrid() {   // a pin board: a lit lens where a source meets a target, larger for a larger amount; a ring for a fixed connection
+  const srcs = [...new Map(ROWS.map(r => [r.s, r.c]))], key = r => r.L + r.tg + r.t, dsts = [...new Map(ROWS.map(r => [key(r), r])).values()];
+  const x0 = 170, y0 = 158, cw = 48, rh = 40, w = x0 + dsts.length * cw + 110, h = y0 + srcs.length * rh + 8;
+  let s = `<svg class="pins" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
+  srcs.forEach(([n, c], i) => { const y = y0 + i * rh + rh / 2; s += `<line class="ln" x1="${x0 - 14}" y1="${y}" x2="${x0 + dsts.length * cw - cw / 2 + 12}" y2="${y}"/><circle cx="14" cy="${y}" r="5" style="fill:var(${c})"/><text x="28" y="${y + 3.5}">${n}</text>`; });
+  dsts.forEach((d, j) => { const x = x0 + j * cw + cw / 2, tw = d.tg.length * 6 + 7, plain = d.tc === '--text';
+    s += `<line class="ln" x1="${x}" y1="${y0 - 6}" x2="${x}" y2="${y0 + srcs.length * rh - rh / 2 + 12}"/><g transform="translate(${x - 3} ${y0 - 14}) rotate(-52)"><text x="0" y="0" style="fill:var(--dim)">${d.L === 'M' ? 'M' : d.L}</text>
+      <rect x="14" y="-9" width="${tw}" height="11" rx="2" style="fill:var(${d.tc})"/><text x="17.5" y="-0.5" style="font:700 8px system-ui;letter-spacing:0;fill:${plain ? 'var(--bg)' : '#1a120c'}">${d.tg}</text><text x="${tw + 20}" y="0">${d.t}</text></g>`; });
+  srcs.forEach(([n, c], i) => dsts.forEach((d, j) => { const x = x0 + j * cw + cw / 2, y = y0 + i * rh + rh / 2, r = ROWS.find(q => q.s === n && key(q) === key(d));
+    if (!r) s += `<circle class="hole" cx="${x}" cy="${y}" r="3.5"/>`;
+    else if (r.a === null) s += `<circle cx="${x}" cy="${y}" r="7" style="fill:var(--bg);stroke:var(${c});stroke-width:2"/>`;
+    else { const rad = 6 + 7 * Math.sqrt(Math.abs(r.a)); s += `<circle cx="${x}" cy="${y}" r="${rad + 2.5}" style="fill:var(--screen)"/><circle cx="${x}" cy="${y}" r="${rad}" style="fill:var(${c})"/><circle cx="${x - rad * .3}" cy="${y - rad * .32}" r="${rad * .28}" style="fill:#fff;opacity:.4"/><text class="val" x="${x + rad + 4}" y="${y + rad + 3}">${pct(r.a).replace('%', '')}</text>`; } }));
+  return `<div class="sec">${tabs('M')}${mtools(1)}${s}</svg><div class="row" style="align-items:center;gap:16px;margin:2px 0 8px">${silk('A lit lens: a routing, larger for a larger amount, its amount beside it')}${silk('·')}${silk('A ring: always made by the engine')}</div></div>`;
+}
 
 /* ---- the browser, over the whole window ---- */
-const browser = () => { const li = (xs, on) => `<div class="list">${xs.map(x => `<div class="lrw ${x === on ? 'is' : ''}">${x}</div>`).join('')}</div>`;
+const browser = () => { const li = (xs, on) => `<div class="lst">${xs.map(x => `<div class="it ${x === on ? 'is' : ''}"><span class="lens ${x === on ? 'on' : ''}"></span>${x}</div>`).join('')}</div>`;
   const rows = [['Reese', 'Main Stage', 'Bass', 4, 'VA'], ['Supersaw', 'Main Stage', 'Lead', 5, 'VA'], ['Riser', 'Main Stage', 'Texture & FX', 3, 'VA'], ['Pluck Drop', 'Main Stage', 'Pluck & Bell', 0, 'VA'], ['Basic Saw', 'Workshop', '', 0, 'VA'], ['Basic Pulse', 'Workshop', '', 0, 'VA'], ['Basic Sine', 'Workshop', '', 0, 'VA'], ['Basic Arp', 'Workshop', '', 0, 'VA'], ['Basic Noise', 'Workshop', '', 0, 'Noise'], ['Basic FM', 'Workshop', '', 0, 'FM'], ['Basic Wavetable', 'Workshop', '', 0, 'WT']];
   return `<div class="browser"><div class="bh">${cap('Sounds', { hot: 1 })}${cap('My sounds')}${cap('Samples')}<span class="well" style="width:360px;color:#7d7f84">Search by name</span><span class="sp" style="flex:1"></span>${cap('Close')}</div>
   <div class="bb"><div class="col2">${silk('Room')}<div style="height:6px"></div>${li(['All rooms', 'Workshop', 'Bedroom', 'Arcade', 'Outrun', 'Observatory', 'Greenhouse', 'Basement', 'Studio 1982', 'Main Stage', 'Engine Room', 'Clock Tower', 'Conservatory', 'Museum', 'Night Bus'], 'All rooms')}</div>
     <div class="col2">${silk('Kind')}<div style="height:6px"></div>${li(['All kinds', 'Bass', 'Lead', 'Pad', 'Keys', 'Pluck & Bell', 'Strings', 'Brass & Winds', 'Drums & Hits', 'Arp & Sequence', 'Texture & FX'], 'All kinds')}</div>
     <div class="col2">${silk('Made with')}<div style="height:6px"></div>${li(['Anything', 'VA', 'Sample', 'FM', 'Wavetable', 'Grain', 'Physical', 'Chip', 'Drums'], 'Anything')}</div>
-    <div class="wide">${silk('Sounds')}<div style="height:6px"></div><div class="list"><div class="brw head"><span></span><span>Name</span><span>Room</span><span>Kind</span><span>Rating</span><span>Made with</span></div>
-      ${rows.map(([n, r, k, st, m]) => `<div class="brw ${n === 'Supersaw' ? 'is' : ''}"><span>▶</span><span>${n}</span><em>${r}</em><em>${k}</em><span class="st">${'★'.repeat(st)}<em style="letter-spacing:1px;opacity:.45">${'★'.repeat(5 - st)}</em></span><em>${m}</em></div>`).join('')}</div></div></div>
+    <div class="wide">${silk('Sounds')}<div style="height:6px"></div><div class="lst"><div class="bt head"><span></span><span></span>${silk('Name')}${silk('Room')}${silk('Kind')}${silk('Rating')}${silk('Made with')}</div>
+      ${rows.map(([n, r, k, st, m]) => { const is = n === 'Supersaw'; return `<div class="bt ${is ? 'is' : ''}"><span class="lens ${is ? 'on' : ''}"></span><span class="cap2 sq" style="height:20px;padding:0 6px;font-size:8px">▶</span><span>${n}</span><em>${r}</em><em>${k}</em><span class="st">${'★'.repeat(st)}<span style="opacity:.25;color:var(--text)">${'★'.repeat(5 - st)}</span></span><span><span class="eng">${m}</span></span></div>`; }).join('')}</div></div></div>
   <div class="bf">${silk('11 of 138 sounds shown in this drawing')}<span class="sp" style="flex:1"></span>${silk('Load into')}${cap('The whole sound', { lens: 1 })}${cap('Layer A', { lens: 0 })}${cap('Layer B', { lens: 0 })}</div></div>`; };
 
 const NOTES = { closed: 'The Play face with the lid closed.', open: 'The lid open on layer A: every card open, the modulator row showing Env 1.', detail: 'The VA card unfolded to its other 8 settings, and the box behind Cutoff\'s name.',
@@ -263,10 +313,10 @@ function draw() {
   win.innerHTML = topBar() + picture() + macros(open) + body + foot(v === 'detail' ? 'A · P2 Ladder · Cutoff: 12.0 kHz · moved by Warmth -35%, Env 2' : 'Point at a control to see what it does.', v === 'compact') + (v === 'browser' ? browser() : '');
   bands(win);
   document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.v === v || t.dataset.t === state.theme));
-  document.getElementById('note').innerHTML = `<b>${NOTES[v]}</b> Design size ${win.offsetWidth} by ${win.offsetHeight}. Taken as approved, untouched: the knobs, cards, little screens, bars, source chips, lettering and colours. This drawing's own, to judge: the top bar, the buttons and displays (after the 303), the lists, the tabs, the empty slots, the Matrix, the browser, the keys, the wires between the picture's blocks, and the stand-in colours named in the notes of the research file.`;
+  document.getElementById('note').innerHTML = `<b>${NOTES[v]}</b> Design size ${win.offsetWidth} by ${win.offsetHeight}. Taken as approved: the knobs, cards, bars, source chips, lettering and colours; a card's little screen is narrowed from 96 to 68 so four cards fit in 1280, as picked. This drawing's own, to judge: the top bar, buttons and displays (after the 303), the live picture, the lists, the tabs, the empty slots, the Matrix, the browser, the keys, and effects in brick red.`;
   fit();
 }
-function fit() { const s = Math.min(1, (document.documentElement.clientWidth - 20) / 1408), sc = document.getElementById('scaler'); sc.style.transform = `scale(${s})`; document.getElementById('holder').style.height = document.getElementById('win').offsetHeight * s + 50 + 'px'; }
+function fit() { const s = Math.min(1, (document.documentElement.clientWidth - 20) / 1280), sc = document.getElementById('scaler'); sc.style.transform = `scale(${s})`; document.getElementById('holder').style.height = document.getElementById('win').offsetHeight * s + 50 + 'px'; }
 document.getElementById('bar').addEventListener('click', e => { const d = e.target.dataset; if (d.v) state.view = d.v; if (d.t) state.theme = d.t; if (d.v || d.t) draw(); });
 window.addEventListener('resize', fit);
 document.fonts.ready.then(draw); draw(); window.__ready = true;
