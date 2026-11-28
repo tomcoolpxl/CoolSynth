@@ -474,6 +474,23 @@ namespace coolsynth::ui
                 }
                 if (path.kind == pv::SlotKind::generator)
                 {
+                    // The Mixer first, on every generator (D373): the levels of the layer's generators that play, by
+                    // their types, and the layer's own.
+                    Page mixer;
+                    mixer.name = "Mixer";
+                    for (int g = 1; g <= pv::partGeneratorSlots && g <= 3; ++g)
+                    {
+                        const pv::SlotPath other { path.part, pv::SlotKind::generator, g };
+                        if (auto* otherType = dynamic_cast<juce::AudioParameterChoice*>(parameter(pv::typeParameterId(other)));
+                            otherType != nullptr && otherType->getIndex() != 0)
+                        {
+                            mixer.ids[static_cast<std::size_t>(g - 1)] = pv::fixedParameterId(other, "level");
+                            mixer.labels[static_cast<std::size_t>(g - 1)] = "G" + juce::String(g) + " " + otherType->getCurrentChoiceName();
+                        }
+                    }
+                    mixer.ids[3] = pv::mixParameterId(path.part, "level");
+                    mixer.labels[3] = "Layer";
+                    slot.pages.insert(slot.pages.begin(), mixer);
                     slot.pages.push_back({ "Mix",
                                            { pv::fixedParameterId(path, "level"), pv::fixedParameterId(path, "pan"),
                                              pv::fixedParameterId(path, "oct"), pv::fixedParameterId(path, "fine") },
