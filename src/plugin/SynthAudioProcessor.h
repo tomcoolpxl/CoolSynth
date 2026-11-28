@@ -301,6 +301,12 @@ public:
     coolsynth::ui::ViewState& getViewState() noexcept { return viewState; }
     /** Keeps the folded rows and compact cards on this computer (the plugin's options file). Message thread. */
     void rememberViewState();
+    /** The new panel's theme (0 graphite, 1 silver) and its value marks on knobs, Prefs' two rows (D375, WP04): this
+        computer's, kept in the same options file when a host or the app made the CoolSynth. Message thread. */
+    [[nodiscard]] int panelTheme() const noexcept { return panelThemeChosen; }
+    [[nodiscard]] bool panelValueMarks() const noexcept { return panelValueMarksChosen; }
+    void choosePanelTheme(int theme);
+    void choosePanelValueMarks(bool on);
 
     /** Rises whenever any parameter's value changes, from any thread. The panel compares it per frame. */
     [[nodiscard]] std::uint32_t parameterEpoch() const noexcept { return parameterChanges.load(std::memory_order_relaxed); }
@@ -585,6 +591,8 @@ private:
     std::unique_ptr<coolsynth::ui::InterfaceModel> interfaceModel; // last: it refers to the parameters
     std::unique_ptr<coolsynth::ui::ModRoutings> modRoutings;       // D375: refers to the parameters too
     coolsynth::ui::ViewState viewState;                            // D375
+    int panelThemeChosen = 0;                                      // D375, WP04: graphite
+    bool panelValueMarksChosen = true;
     std::unique_ptr<coolsynth::ui::ControllerInput> controllerInput; // after it: it plays on the model (D211)
     std::unique_ptr<coolsynth::ui::MiniLab3Driver> miniLab;          // a plugin's own (D211); last, gone first
     bool miniLabStarted = false;

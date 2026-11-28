@@ -1669,6 +1669,29 @@ namespace coolsynth::ui
         touched();
     }
 
+    void InterfaceModel::stepSound(int direction)
+    {
+        const int playing = playingPreset();
+        if (playing < 0 || direction == 0)
+            return;
+        for (std::size_t c = 0; c < bank.size(); ++c)
+        {
+            const auto& presets = bank[c].presets;
+            const auto found = std::find(presets.begin(), presets.end(), playing);
+            if (found == presets.end())
+                continue;
+            const auto at = static_cast<int>(found - presets.begin()) + (direction > 0 ? 1 : -1);
+            if (at < 0 || at >= static_cast<int>(presets.size()))
+                return; // at the room's end: GAP (WP04 question) whether it goes on into the next room
+            cancelPendingChoice();
+            loadPreset(presets[static_cast<std::size_t>(at)]);
+            if (browser.inCategory && browser.category == static_cast<int>(c))
+                browser.row = at + 1; // the list's cursor follows, on the sound now playing
+            touched();
+            return;
+        }
+    }
+
     void InterfaceModel::openHomeFor(int layer)
     {
         currentPart = clampInt(layer, 0, 1);

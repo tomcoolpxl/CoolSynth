@@ -415,9 +415,11 @@ namespace coolsynth::mcp
                           true });
 
         tools.push_back({ "panel",
-                          "Works the panel as the MiniLab or the mouse does, to bring a page into view or to try a control: press "
-                          "a pad (1-8, as the screen numbers them from the left: 1 is Home), turn a knob (1-8; 5 turns the "
-                          "pages) or the main knob by steps, or press a knob or the main knob. Take a screenshot to see the result.",
+                          "Works CoolSynth as the MiniLab's pads and knobs do, on the model the MiniLab drives: press a pad (1-8 from "
+                          "the left: 1 Home, 2 Sound, 3 Shape, 4 Motion, 5 Stop, 8 Effects), turn a knob (1-8; 5 turns the pages) or "
+                          "the main knob by steps, or press a knob or the main knob. What it moves is heard, and a setting it turns "
+                          "shows on the panel's knobs; the pages and sections it moves to show on the MiniLab's own screen only (read "
+                          "in read_screen's MINILAB DISPLAY line). The panel's sound list follows Home's list.",
                           objectSchema({ { "control", typeSchema("string", "'pad', 'knob', 'main' (the big knob under the screen)") },
                                          { "number", typeSchema("integer", "The pad (1-8) or knob (1-8); not for 'main'") },
                                          { "action", typeSchema("string", "'press' or 'turn'") },
@@ -450,10 +452,13 @@ namespace coolsynth::mcp
                           } });
 
         tools.push_back({ "screenshot",
-                          "A picture of CoolSynth's window as the player sees it now, or of one part of the panel, enlarged: "
-                          "for checking the drawing itself (text cut off, overlaps, colours). read_screen gives what it shows as text.",
-                          objectSchema({ { "area", typeSchema("string", "Optional: 'main screen', 'layer screen', 'knobs', 'faders', 'pads', 'keys', "
-                                                                        "'left', or 'x,y,w,h' in the 1100 x 680 panel; empty: the whole window") },
+                          "A picture of CoolSynth's window as the player sees it now, in its theme, or of one part of the panel, enlarged: "
+                          "for checking the drawing itself (text cut off, overlaps, colours). Anything set a moment before is in it. "
+                          "read_screen gives what it shows as text.",
+                          objectSchema({ { "area", typeSchema("string", "Optional: a section ('playStrip', 'soundList', 'hintLine', 'keysRow'), "
+                                                                        "any name read_screen lists ('macro.1', 'row.3', 'prefs'), or 'x,y,w,h' in the "
+                                                                        "panel's design pixels (1280 wide, as high as read_screen's first line says); "
+                                                                        "empty: the whole window") },
                                          { "zoom", typeSchema("number", "With an area: 1 to 3 times its size, 2 by default") },
                                          { "scale", typeSchema("number", "The whole window: pixels per point, 1 to 4; 2 by default, "
                                                                          "sharp enough for a README") },
@@ -466,6 +471,8 @@ namespace coolsynth::mcp
                               const auto area = args["area"].toString();
                               juce::Image image;
                               juce::String what;
+                              if (auto* shown = findPanel(component))
+                                  shown->frameNow(); // what moved since the last frame, drawn now
                               if (area.isNotEmpty())
                               {
                                   auto* panel = findPanel(component);
@@ -504,10 +511,11 @@ namespace coolsynth::mcp
                           } });
 
         tools.push_back({ "read_screen",
-                          "The panel as text, as it is drawn now: the main screen (header, trail, list or slots, page tabs, the four "
-                          "cards, the hint line), the main knob's roles, the layer screen (each layer's sound and chain, the info "
-                          "row), knobs 1-8, faders, pads, buttons, the MiniLab's display, and the names the click tool takes. "
-                          "Use it instead of a screenshot to see what the screen says.",
+                          "The panel as text, as it is now: the Play strip (the sound's name, room and kind, tempo, load; the live "
+                          "picture's blocks), the sound list with its cursor and what plays, the hint line, the keys, and every name "
+                          "in the panel's map with what it is and its value (macro.1 to macro.8, glide, brightness, space, volume, "
+                          "sound.previous, sound.next, prefs, lid, search, list.byRoom, list.byKind, row.1 and on, keys.fold, the "
+                          "sections), then the MiniLab's display. Use it instead of a screenshot to see what the panel says.",
                           objectSchema({}),
                           [window](const juce::var&)
                           {
@@ -518,12 +526,13 @@ namespace coolsynth::mcp
                           } });
 
         tools.push_back({ "click",
-                          "Clicks a part of the panel by the name read_screen gives it, as the mouse does: a list row, a page tab, "
-                          "a slot, a card, a layer's name, a block of a layer's chain, a pad, a knob, Hold or Oct, or moves a fader "
-                          "to a value. Answers with the panel as text afterwards.",
-                          objectSchema({ { "name", typeSchema("string", "e.g. 'screen.4', 'card.1', 'layer.B', 'chain.A.P1', 'pad.2', 'knob.5', "
-                                                                        "'hold', 'octave.up', 'fader.4'") },
-                                         { "value", typeSchema("number", "For a fader: 0 to 1 of its travel; the Master to 1.25, above 1 the boost") } },
+                          "Clicks a part of the panel by the name read_screen gives it, as the mouse does: a row of the sound list "
+                          "(loads a sound, opens a room), a button (the sound before or after, Prefs, By room, By kind, the keys' fold "
+                          "arrow), or sets a knob to a value as one drag (one undo step). layer.A and layer.B open Home on that layer; "
+                          "chain.A.<code> puts the MiniLab's knobs on that slot. Answers with the panel as text afterwards.",
+                          objectSchema({ { "name", typeSchema("string", "e.g. 'row.3', 'sound.next', 'list.byKind', 'keys.fold', 'macro.1', "
+                                                                        "'volume', 'layer.B', 'chain.A.P1'") },
+                                         { "value", typeSchema("number", "For a knob: 0 to 1 of its travel") } },
                                        { "name" }),
                           [window](const juce::var& args)
                           {
@@ -531,7 +540,8 @@ namespace coolsynth::mcp
                               if (panel == nullptr)
                                   return textResult("No panel to click: the app's window is closed or shows something else.", true);
                               const auto result = panel->clickForMcp(args["name"].toString(),
-                                                                     args.hasProperty("value") ? static_cast<double>(args["value"]) : 0.0);
+                                                                     args.hasProperty("value") ? std::optional<double>(static_cast<double>(args["value"]))
+                                                                                                 : std::nullopt);
                               return textResult(result + "\n\n" + panel->describeForMcp(), result.startsWith("Nothing") || result.startsWith("Not "));
                           } });
 

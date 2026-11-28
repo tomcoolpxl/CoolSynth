@@ -45,4 +45,13 @@ namespace coolsynth::kit
         kept->fonts.emplace(key, font);
         return font;
     }
+
+    juce::Font cssFont(Face face, float cssPixels, float letterSpacingEm)
+    {
+        const auto font = fontOf(face, cssPixels / fontOf(face, cssPixels).getHeightToPointsFactor());
+        if (letterSpacingEm == 0.0f)
+            return font;
+        // JUCE's extra kerning is a share of the font's height; CSS's letter-spacing a share of its em
+        return font.withExtraKerningFactor(letterSpacingEm * cssPixels / font.getHeight());
+    }
 }

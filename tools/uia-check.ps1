@@ -1,5 +1,6 @@
-# Reads CoolSynth's window through Windows UI Automation, as a screen reader does: the knobs, faders, pads and
-# buttons with their names, kinds and values; with -Press, presses the named element (its Invoke pattern).
+# Reads CoolSynth's window through Windows UI Automation, as a screen reader does: the new panel's knobs (sliders,
+# the Play strip's macros, Glide, Brightness, Space, Volume, by their names), buttons, the sound list's rows and the
+# search field, with their kinds and values; with -Press, presses the named element (its Invoke pattern).
 # Run with Windows PowerShell 5.1 (powershell.exe), which has the UI Automation client.
 param([string]$Press = '')
 Add-Type -AssemblyName UIAutomationClient
@@ -13,7 +14,8 @@ if ($window -eq $null) { 'No CoolSynth window found.'; exit 1 }
 $all = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
 foreach ($e in $all) {
     $name = $e.Current.Name
-    if ($name -notmatch '^(Knob|Main knob|Fader|Pad|Prefs|Hold|Oct)') { continue }
+    $type = $e.Current.ControlType.ProgrammaticName
+    if ($type -notmatch 'Slider|Button|ListItem|Edit' -or $name -eq '') { continue }
     $value = ''
     $pattern = $null
     if ($e.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) { $value = $pattern.Current.Value }

@@ -35,6 +35,17 @@ namespace coolsynth::kit
         float plateNear, plateFar;      // under a plate, black: 2 down, then 4 down
         float floatNear, floatFar;      // under what floats, black: 5 down, then 11 down
         float glassLine;                // the light line under a display, white
+
+        // The whole window's own parts (D375, WP04): coolsynth-etched-window.html's rules for .cap2, .well, .lens,
+        // .it, .keys and the live picture's glass, as that drawing gives them (its ".sk-etched" and ".lt" lines).
+        juce::Colour capTop, capBottom, capEdge, capInk, capLit, capDrop;   // a button: its two ends, edge, lettering, top line, shadow
+        juce::Colour wellEdge, wellInk, wellName, wellUnit, wellHint;       // a display: its edge, numbers, the sound's name, a unit, an empty field
+        juce::Colour lensOn, lensHalo;                                      // a lit lens and its ring (an unlit one is lampOff)
+        juce::Colour selection, dash;                                       // a chosen row, a dashed or faint edge
+        juce::Colour macro4;                                                // the drawing's fourth macro (--m4): a stand-in, as macro[2]
+        juce::Colour keysGround, whiteKeyTop, whiteKeyBottom, blackKey;     // the keys
+        juce::Colour glassGround, glassScreen, glassInk, glassAmber, glassTagInk;  // the live picture, the same in both themes
+        juce::Colour glassSource, glassFilter, glassEffect, glassAmp;
     };
 
     struct Skin

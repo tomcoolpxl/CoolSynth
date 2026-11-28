@@ -1,0 +1,380 @@
+#include "plugin/panel/SoundList.h"
+
+#include "interface/InterfaceModel.h"
+
+/*
+    Layout: coolsynth-etched-window.html, state "Lid closed": the list's section is the drawing's 324.34 to 519.34,
+    2.34 higher and 1 shorter (see PlayStrip.cpp); in its own coordinates the search field, its two buttons and the
+    list are where the drawing has them.
+*/
+namespace coolsynth::panel
+{
+    namespace
+    {
+        const juce::Rectangle<float> searchArea { 17.0f, 10.0f, 285.31f, 26.0f };
+        const juce::Rectangle<float> byRoomArea { 310.31f, 10.0f, 87.39f, 26.0f };
+        const juce::Rectangle<float> byKindArea { 405.7f, 10.0f, 81.3f, 26.0f };
+        const juce::Rectangle<float> listArea { 17.0f, 42.0f, 470.0f, 142.0f };
+        constexpr float rowHeight = 28.0f;
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+    }
+
+    /** One row of the list (.it): the cursor's row lit (.it.is), a lens for what plays or is in use, the name, and
+        what makes the sound in small boxes at its right (.eng). */
+    class SoundList::Row final : public juce::Component, public Clickable
+    {
+    public:
+        Row(SoundList& o, int i) : owner(o), index(i)
+        {
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+
+        juce::String text;
+        juce::StringArray pills;
+        bool back = false, cursor = false, used = false, lastShown = false;
+
+        void click() override
+        {
+            owner.model.clickListRow(index);
+            if (owner.changed)
+                owner.changed();
+        }
+
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            if (e.mods.isPopupMenu()) // a right click goes back one level, as on the old screen (D181)
+            {
+                owner.model.back();
+                if (owner.changed)
+                    owner.changed();
+            }
+        }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& p = owner.skin().colours;
+            const float w = static_cast<float>(getWidth()), middle = 13.5f;
+            // GAP (WP04 question): the drawing marks one row, which both plays and has the cursor; here the cursor's
+            // row is lit (.it.is) and the lens marks the sound playing or the type in use
+            if (cursor)
+            {
+                g.setColour(p.selection);
+                g.fillRect(0.0f, 0.0f, w, rowHeight);
+            }
+            if (! lastShown)
+            {
+                g.setColour(p.line);
+                g.fillRect(0.0f, rowHeight - 1.0f, w, 1.0f);
+            }
+            float x = 12.0f;
+            if (! back)
+            {
+                kit::drawLens(g, owner.skin(), { x + 3.5f, middle }, used);
+                x += 7.0f + 10.0f;
+            }
+            float right = w - 12.0f;
+            const auto engine = type::engine();
+            for (int i = pills.size() - 1; i >= 0; --i)
+            {
+                const float bw = widthOf(engine, pills[i]) + 10.0f;
+                const juce::Rectangle<float> box { right - bw, 6.0f, bw, 15.0f };
+                g.setColour(p.dash);
+                g.drawRoundedRectangle(box.reduced(0.5f), 1.5f, 1.0f);
+                letter(g, engine, p.dim, pills[i], box.getX() + 5.0f, box.getCentreY());
+                right = box.getX() - 10.0f;
+            }
+            letter(g, type::item(), back ? p.dim : p.ink, text, x, middle, right - x);
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::listItem,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+
+        SoundList& owner;
+        const int index;
+    };
+
+    /** The search field (.well): a real text field, so a DAW leaves the typed letters to it (D373). Up and down move
+        the list's cursor, Enter loads its row, Escape ends the search. */
+    class SoundList::SearchField final : public juce::TextEditor
+    {
+    public:
+        explicit SearchField(SoundList& o) : owner(o) {}
+
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (key == juce::KeyPress::upKey || key == juce::KeyPress::downKey)
+            {
+                owner.model.turnMain(key == juce::KeyPress::upKey ? -1 : 1);
+                if (owner.changed)
+                    owner.changed();
+                return true;
+            }
+            return juce::TextEditor::keyPressed(key);
+        }
+
+        SoundList& owner;
+    };
+
+    SoundList::SoundList(Context c, coolsynth::ui::InterfaceModel& m, UiMap& names, std::function<void()> onChange)
+        : Section(std::move(c)), model(m), map(names), changed(std::move(onChange)),
+          byRoom(skin(), repaints(), "By room", true), byKind(skin(), repaints(), "By kind", true)
+    {
+        search = std::make_unique<SearchField>(*this);
+        auto& field = *search;
+        const auto& p = skin().colours;
+        field.setFont(type::wellNumber());
+        field.setIndents(10, 0);
+        field.setBorder({});
+        field.setJustification(juce::Justification::centredLeft);
+        field.setColour(juce::TextEditor::backgroundColourId, juce::Colours::transparentBlack);
+        field.setColour(juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
+        field.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
+        field.setColour(juce::TextEditor::textColourId, p.wellInk);
+        field.setColour(juce::CaretComponent::caretColourId, p.wellInk);
+        field.setTextToShowWhenEmpty("Search every sound", p.wellHint);
+        field.setSelectAllWhenFocused(true);
+        field.setTitle("Search every sound");
+        field.setHelpText("Search every sound by name" + dot + "Ctrl+F");
+        field.onTextChange = [this]
+        {
+            model.setSearch(search->getText());
+            if (changed)
+                changed();
+        };
+        field.onReturnKey = [this]
+        {
+            model.pressMain();
+            if (changed)
+                changed();
+        };
+        field.onEscapeKey = [this]
+        {
+            model.setSearch({});
+            search->setText({}, false);
+            if (auto* parent = getParentComponent())
+                parent->grabKeyboardFocus();
+            if (changed)
+                changed();
+        };
+        field.setBounds(searchArea.reduced(1.0f).getSmallestIntegerContainer());
+        addAndMakeVisible(field);
+
+        byRoom.lit = [this] { return ! model.listedByKind(); };
+        byKind.lit = [this] { return model.listedByKind(); };
+        byRoom.onClick = [this] { chooseKinds(false); };
+        byKind.onClick = [this] { chooseKinds(true); };
+        // GAP (WP04 question): the hint line's words for these
+        byRoom.setHelpText("The sounds by room" + dot + "click");
+        byKind.setHelpText("The sounds by kind" + dot + "click");
+        byRoom.setBounds(byRoomArea.getSmallestIntegerContainer());
+        byKind.setBounds(byKindArea.getSmallestIntegerContainer());
+        addAndMakeVisible(byRoom);
+        addAndMakeVisible(byKind);
+
+        map.add("soundList", *this);
+        map.add("search", field, [this] { return "text field, " + (search->isEmpty() ? juce::String("empty") : "\"" + search->getText() + "\""); });
+        map.add("list.byRoom", byRoom, [this] { return juce::String("button, ") + (byRoom.isLit() ? "lit" : "unlit"); });
+        map.add("list.byKind", byKind, [this] { return juce::String("button, ") + (byKind.isLit() ? "lit" : "unlit"); });
+        lookAgain();
+    }
+
+    SoundList::~SoundList()
+    {
+        for (auto& r : rows)
+            map.remove(*r);
+    }
+
+    juce::TextEditor& SoundList::searchField() noexcept { return *search; }
+
+    void SoundList::chooseKinds(bool kinds)
+    {
+        // The switch between rooms and kinds is the list's own row above the rooms (D373): go there and click it
+        if (model.listedByKind() == kinds)
+            return;
+        if (model.searchText().isNotEmpty())
+            typeSearch({});
+        if (model.view() != coolsynth::ui::InterfaceModel::View::home || model.typeListOpen())
+            model.openHomeFor(model.part());
+        if (model.inCategory())
+            model.back();
+        const auto list = model.list();
+        const int row = list.rows.indexOf(kinds ? "Show by kind" : "Show by room");
+        if (row >= 0)
+            model.clickListRow(row);
+        if (changed)
+            changed();
+    }
+
+    void SoundList::typeSearch(const juce::String& text)
+    {
+        search->setText(text, false);
+        model.setSearch(text);
+        if (changed)
+            changed();
+    }
+
+    void SoundList::focusSearch() { search->grabKeyboardFocus(); }
+
+    void SoundList::rebuildRows(const coolsynth::ui::ListView& list)
+    {
+        for (auto& r : rows)
+        {
+            map.remove(*r);
+            removeChildComponent(r.get());
+        }
+        rows.clear();
+        for (int i = 0; i < list.rows.size(); ++i)
+        {
+            auto row = std::make_unique<Row>(*this, i);
+            row->text = list.rows[i];
+            if (static_cast<std::size_t>(i) < list.pills.size())
+                row->pills = list.pills[static_cast<std::size_t>(i)];
+            row->back = list.firstRowIsBack && i == 0;
+            row->setTitle(row->text);
+            // GAP (WP04 question): the hint line's words for a row
+            row->setHelpText(row->text + dot + "click");
+            addChildComponent(*row);
+            auto& r = *row;
+            map.add("row." + juce::String(i + 1), r, [&r]
+            {
+                return "row, " + r.text + (r.pills.isEmpty() ? juce::String() : " [" + r.pills.joinIntoString(", ") + "]")
+                       + (r.used ? " (playing or in use)" : "") + (r.cursor ? " (the cursor)" : "") + (r.isVisible() ? "" : " (scrolled out of view)");
+            });
+            rows.push_back(std::move(row));
+        }
+    }
+
+    void SoundList::placeRows()
+    {
+        // As many rows as the plate holds, around the cursor, as the old screen scrolled its list
+        const int n = static_cast<int>(rows.size());
+        const int first = juce::jlimit(0, juce::jmax(0, n - visibleRows), shownCursor - visibleRows / 2);
+        for (int i = 0; i < n; ++i)
+        {
+            auto& row = *rows[static_cast<std::size_t>(i)];
+            const bool shown = i >= first && i < first + visibleRows;
+            const bool last = i == juce::jmin(n, first + visibleRows) - 1;
+            if (shown)
+                row.setBounds(juce::Rectangle<float>(listArea.getX() + 1.0f, listArea.getY() + 1.0f + rowHeight * static_cast<float>(i - first),
+                                                     listArea.getWidth() - 2.0f, rowHeight).getSmallestIntegerContainer());
+            if (row.isVisible() != shown || row.lastShown != last)
+            {
+                row.lastShown = last;
+                row.setVisible(shown);
+                if (shown)
+                    repaints().ask(row);
+            }
+        }
+    }
+
+    void SoundList::lookAgain()
+    {
+        // Look again: the rows are made anew only when the list's rows changed; the cursor and what plays only
+        // move the lit row and the lens
+        const auto list = model.list();
+        bool same = static_cast<int>(rows.size()) == list.rows.size() && shownTitle == list.title;
+        for (int i = 0; same && i < list.rows.size(); ++i)
+        {
+            const auto& r = *rows[static_cast<std::size_t>(i)];
+            same = r.text == list.rows[i] && r.back == (list.firstRowIsBack && i == 0)
+                   && r.pills == (static_cast<std::size_t>(i) < list.pills.size() ? list.pills[static_cast<std::size_t>(i)] : juce::StringArray());
+        }
+        if (! same)
+        {
+            shownTitle = list.title;
+            rebuildRows(list);
+            shownCursor = shownUsed = -2;
+        }
+        if (! same || list.cursor != shownCursor || list.used != shownUsed)
+        {
+            shownCursor = list.cursor;
+            shownUsed = list.used;
+            for (int i = 0; i < static_cast<int>(rows.size()); ++i)
+            {
+                auto& row = *rows[static_cast<std::size_t>(i)];
+                const bool onCursor = i == list.cursor, playing = i == list.used;
+                if (row.cursor != onCursor || row.used != playing)
+                {
+                    row.cursor = onCursor;
+                    row.used = playing;
+                    if (row.isVisible())
+                        repaints().ask(row);
+                }
+            }
+            placeRows();
+        }
+        // the field follows the model: emptied when the search ended some other way (Home, back from the list)
+        if (search->getText().trim() != model.searchText() && (model.searchText().isEmpty() || ! search->hasKeyboardFocus(true)))
+            search->setText(model.searchText(), false);
+        poll();
+    }
+
+    void SoundList::poll()
+    {
+        byRoom.refresh();
+        byKind.refresh();
+    }
+
+    juce::String SoundList::says() const
+    {
+        juce::StringArray out;
+        out.add("the list " + shownTitle + (model.searchText().isNotEmpty() ? ", searched for \"" + model.searchText() + "\"" : juce::String())
+                + (model.listedByKind() ? ", by kind" : ", by room") + ":");
+        for (const auto& r : rows)
+            out.add("  " + juce::String(r->cursor ? "> " : "  ") + r->text + (r->used ? "   (playing or in use)" : ""));
+        if (rows.empty())
+            out.add("  (empty: the MiniLab is on one of the sound's parts; Home on it, or layer.A, brings the list back)");
+        return out.joinIntoString("\n");
+    }
+
+    void SoundList::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
+    {
+        // The wheel moves the list's cursor, as the old screen did (D181): down goes down the list
+        if (wheel.isSmooth)
+            wheelSum += wheel.deltaY * 8.5f;
+        else
+        {
+           #if JUCE_WINDOWS
+            wheelSum += wheel.deltaY / 0.234375f;
+           #else
+            wheelSum += wheel.deltaY > 0.0f ? 1.0f : (wheel.deltaY < 0.0f ? -1.0f : 0.0f);
+           #endif
+        }
+        const int steps = static_cast<int>(wheelSum);
+        wheelSum -= static_cast<float>(steps);
+        if (steps == 0)
+            return;
+        model.turnMain(-steps);
+        if (changed)
+            changed();
+    }
+
+    void SoundList::mouseDown(const juce::MouseEvent& e)
+    {
+        if (e.mods.isPopupMenu())
+        {
+            model.back();
+            if (changed)
+                changed();
+        }
+    }
+
+    void SoundList::paintStill(juce::Graphics& g)
+    {
+        paintPanel(g);
+        kit::drawWell(g, skin(), searchArea);
+        byRoom.paintStill(g, byRoomArea);
+        byKind.paintStill(g, byKindArea);
+        kit::drawPlate(g, skin(), listArea, false);
+        paintRule(g, static_cast<float>(height) - 1.0f);
+    }
+}

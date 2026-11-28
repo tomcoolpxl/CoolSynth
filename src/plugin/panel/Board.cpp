@@ -1,0 +1,181 @@
+#include "plugin/panel/Board.h"
+
+#include "interface/InterfaceModel.h"
+#include "interface/ViewState.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/KeysRow.h"
+#include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/SoundList.h"
+#include "ui/controls/Knob.h"
+
+namespace coolsynth::panel
+{
+    Board::Board(SynthAudioProcessor& s, Host h)
+        : synth(s), model(s.getInterfaceModel()), host(std::move(h)),
+          frameClock(*this, [this](double now) { frame(now); })
+    {
+        setOpaque(true);
+        look.colours = synth.panelTheme() == 1 ? kit::silver() : kit::graphite();
+        look.valueMarks = synth.panelValueMarks();
+        const Section::Context context { look, ledger, [this] { return getLocalBounds().toFloat(); }, [this] { return resizing(); } };
+        const auto changed = [this] { catchUp(); };
+        play = std::make_unique<PlayStrip>(context, synth, model, names,
+                                           PlayStrip::Actions { [this] { if (host.showPrefs) host.showPrefs(); },
+                                                                [this](int knob, juce::Component& near) { if (host.learnMenu) host.learnMenu(knob, near); },
+                                                                changed });
+        list = std::make_unique<SoundList>(context, model, names, changed);
+        hint = std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
+        keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names);
+        for (auto* section : sections())
+            addAndMakeVisible(*section);
+        layOut();
+        seenStructure = synth.structureEpoch();
+        seenParameters = synth.parameterEpoch();
+        seenModelNotice = model.noticeSerial();
+        addMouseListener(this, true); // what is under the mouse, for the hint line
+        ledger.onAsked = [this] { frameClock.repaintAsked(); };
+        ledger.onArrived = [this] { frameClock.paintArrived(); };
+    }
+
+    Board::~Board()
+    {
+        setWanted(false);
+        removeMouseListener(this);
+    }
+
+    int Board::designHeight() const { return synth.getViewState().designHeight(); }
+
+    std::vector<Section*> Board::sections() const { return { play.get(), list.get(), hint.get(), keys.get() }; }
+
+    void Board::layOut()
+    {
+        // The drawing's sections, top to bottom (see PlayStrip.cpp for the 2.34 by which the lower ones sit higher)
+        const bool folded = synth.getViewState().keysFolded;
+        setSize(designWidth, designHeight());
+        int y = 0;
+        play->setBounds(0, y, designWidth, PlayStrip::height);
+        y += PlayStrip::height;
+        list->setBounds(0, y, designWidth, SoundList::height);
+        y += SoundList::height;
+        hint->setBounds(0, y, designWidth, HintLine::height + (folded ? 1 : 0)); // folded, it carries the frame's edge
+        y += HintLine::height;
+        keys->setBounds(0, y, designWidth, KeysRow::height);
+        keys->setVisible(! folded);
+    }
+
+    void Board::setWanted(bool now)
+    {
+        if (now == wanted)
+            return;
+        wanted = now;
+        // the live tap fills its record only while a window shows (WP02); nothing reads it in this package
+        if (now)
+            synth.getLiveState().windowShown();
+        else
+            synth.getLiveState().windowHidden();
+    }
+
+    void Board::frame(double)
+    {
+        // 1. A window that is not showing, or shows but gets no paints (the clock's check): the tap is not wanted
+        const bool showing = showingForTesting || isShowing();
+        setWanted(showing && ! frameClock.asleep());
+        if (! showing)
+            return;
+        // 2 and 3. The structure epoch, then the parameter epoch
+        catchUp();
+        // 4. The live pass: every 1/30 s, read the tap and move the live dots, scopes and meters. Not in this
+        //    package: WP08 brings it, here.
+        // 5. The fades of controls that asked for one: none in this package.
+    }
+
+    void Board::catchUp()
+    {
+        if (const auto e = synth.structureEpoch(); e != seenStructure)
+        {
+            seenStructure = e;
+            for (auto* s : sections())
+                s->lookAgain();
+        }
+        if (const auto e = synth.parameterEpoch(); e != seenParameters)
+        {
+            seenParameters = e;
+            for (auto* s : sections())
+                s->readValues();
+        }
+        for (auto* s : sections())
+            s->poll();
+        // the model's word: a sound of both layers just replaced both (D373)
+        if (model.noticeSerial() != seenModelNotice)
+        {
+            seenModelNotice = model.noticeSerial();
+            setNotice(model.noticeText(), 6000);
+        }
+        if (host.onFrame)
+            host.onFrame();
+        if (hovered != nullptr)
+            hoverOver(hovered); // a value that changed under the mouse
+    }
+
+    void Board::setSkin(int theme, bool valueMarks)
+    {
+        look.colours = theme == 1 ? kit::silver() : kit::graphite();
+        look.valueMarks = valueMarks;
+        ++look.revision;
+        play->lookAgain(); // the knobs' bands take the theme's colours
+        for (auto* s : sections())
+            s->remake();
+    }
+
+    void Board::scaleChanging() { startTimer(120); }
+
+    void Board::timerCallback()
+    {
+        // 120 ms after the last change of size: every kept image is made again at the new scale
+        stopTimer();
+        for (auto* s : sections())
+            ledger.ask(*s);
+    }
+
+    void Board::setNotice(const juce::String& text, int milliseconds) { hint->setNotice(text, milliseconds); }
+    void Board::focusSearch() { list->focusSearch(); }
+    void Board::typeSearch(const juce::String& text) { list->typeSearch(text); }
+
+    void Board::toggleKeys()
+    {
+        auto& view = synth.getViewState();
+        view.keysFolded = ! view.keysFolded;
+        synth.rememberViewState();
+        layOut();
+        if (host.heightChanged)
+            host.heightChanged();
+    }
+
+    void Board::hoverOver(juce::Component* c)
+    {
+        hovered = c;
+        juce::String text;
+        for (auto* at = c; at != nullptr && at != this && text.isEmpty(); at = at->getParentComponent())
+        {
+            if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(at))
+                text = knob->hint();
+            else
+                text = at->getHelpText();
+        }
+        if (text != hoverShown)
+        {
+            hoverShown = text;
+            hint->setHover(text);
+        }
+    }
+
+    void Board::mouseMove(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }
+    void Board::mouseEnter(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }
+    void Board::mouseDrag(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }
+
+    void Board::mouseExit(const juce::MouseEvent& e)
+    {
+        if (e.eventComponent == hovered)
+            hoverOver(nullptr);
+    }
+}

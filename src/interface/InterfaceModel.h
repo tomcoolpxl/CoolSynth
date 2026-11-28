@@ -187,6 +187,9 @@ namespace coolsynth::ui
         /** A layer's sound name on the layer screen clicked (D226): Home, on that layer, its list on the sound the
             layer plays, to choose another for it. */
         void openHomeFor(int layer);
+        /** The new panel's buttons before and after the sound's name (D375, WP04): the sound before or after the one
+            the layer in view plays, in its room (or kind, or what a search found), loaded as a click on its row is. */
+        void stepSound(int direction);
         /** A click on a page tab: the live page in Home, the focused slot's page in a section. */
         void clickPage(int page);
         /** One level up (D181): closes the type list, leaves a sound list for the rooms, a section for Home. */

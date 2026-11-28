@@ -1,0 +1,505 @@
+#include "plugin/panel/PlayStrip.h"
+
+#include "interface/InterfaceModel.h"
+#include "parameters/ParameterIDs.h"
+#include "parameters/v3/PartParameters.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "presets/FactoryPresets.h"
+
+/*
+    Layout, in design pixels, read off coolsynth-etched-window.html, state "Lid closed", width 1280, through the page's
+    own DOM (getBoundingClientRect at a device pixel ratio of 1). The drawing's frame is 614.34 high where ViewState's
+    measured height is 610 (WP03): its sections' own borders and the knobs' line heights make the 4.34. Here the glass's
+    section ends 1 higher (its bottom padding 9), the knobs' section 1.34 higher (padding 8.66), and the list's section
+    and everything under it 2.34 higher still; the top bar and the glass are exactly where the drawing has them.
+*/
+namespace coolsynth::panel
+{
+    namespace
+    {
+        namespace pv = coolsynth::parameters::v3;
+        using coolsynth::controls::Knob;
+
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+
+        // The top bar (.tb): y 1 to 47, its rule at 46; lettering centred at 23
+        constexpr float barMiddle = 23.0f;
+        const juce::Rectangle<float> previousArea { 150.97f, 10.5f, 22.25f, 26.0f };
+        const juce::Rectangle<float> nameArea { 181.22f, 10.5f, 230.0f, 26.0f };
+        const juce::Rectangle<float> nextArea { 419.22f, 10.5f, 22.25f, 26.0f };
+        const juce::Rectangle<float> roomArea { 449.47f, 10.5f, 540.0f, 26.0f };
+        // GAP (WP04 question): the drawing's Arp button (996.75, 10.5, 59.98, 26) is not in this package; its place stays empty
+        const juce::Rectangle<float> tempoArea { 1064.73f, 10.5f, 85.0f, 26.0f };
+        const juce::Rectangle<float> loadArea { 1157.73f, 10.5f, 44.0f, 26.0f };
+        const juce::Rectangle<float> prefsArea { 1203.97f, 10.5f, 59.03f, 26.0f };
+        // The glass (.gx) in its section (y 47 to 179, its rule at 178)
+        const juce::Rectangle<float> glassArea { 17.0f, 57.0f, 1248.0f, 112.0f };
+        // The knobs' section (y 179 to 322, its rule at 321): the drawing's 180 to 324.34, 1 higher
+        constexpr float macrosWordMiddle = 193.0f, alwaysWordMiddle = 200.0f;
+        const juce::Rectangle<float> macroStripArea { 17.0f, 208.5f, 644.0f, 103.84f };
+        const juce::Rectangle<float> alwaysStripArea { 673.0f, 215.5f, 236.0f, 89.84f };
+        constexpr float macroX = 37.0f, macroStep = 78.0f, macroY = 219.5f, macroSize = 58.0f;
+        constexpr float alwaysX = 688.0f, alwaysStep = 54.0f, alwaysY = 226.5f, alwaysSize = 44.0f;
+        const juce::Rectangle<float> lidArea { 1115.45f, 230.67f, 147.55f, 40.0f };
+
+        // The glass's drawing (picture() in the drawing's script), in the glass's own coordinates
+        constexpr float gw = 132.0f, gh = 26.0f, ya = 8.0f, yb = 60.0f, mid = 16.0f + gh / 2.0f, glassH = 112.0f;
+        constexpr std::array<float, 4> columnX { 44.0f, 204.0f, 364.0f, 524.0f };
+        constexpr float jx = 524.0f + gw + 26.0f, fx = jx + 46.0f, fy = (ya + yb) / 2.0f, mx = fx + 320.0f + 14.0f;
+        constexpr int maxColumns = 4, maxEffects = 2;
+
+        juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
+    }
+
+    PlayStrip::PlayStrip(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
+        : Section(std::move(c)), synth(s), model(m), map(names), actions(std::move(a)),
+          previous(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9")), false),
+          next(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xe2\x80\xba")), false),
+          prefs(skin(), repaints(), "Prefs", false),
+          lid(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Open the lid \xe2\x96\xbe")), true, true),
+          name(repaints(), [this] { return synth.getPatchName(); },
+               [this](juce::Graphics& g, const juce::String& text)
+               {
+                   // .well.name: the name, then a small arrow (.well i, 6 after it)
+                   const auto font = type::wellName();
+                   letter(g, font, skin().colours.wellName, text, 11.0f, barMiddle - 10.5f, 200.0f);
+                   const float w = std::min(200.0f, widthOf(font, text));
+                   triangle(g, skin().colours.wellUnit, { 11.0f + w + 6.0f + 4.67f, barMiddle - 10.5f + 0.5f }, 10.0f, true);
+               }),
+          room(repaints(), [this] { return roomNow(); },
+               [this](juce::Graphics& g, const juce::String& text) { letter(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, barMiddle - 10.5f); }),
+          tempo(repaints(), [this] { return juce::String(synth.tempoBpm(), 1); },
+                [this](juce::Graphics& g, const juce::String& text)
+                {
+                    // .well: the number, then its unit 6 after it
+                    const auto font = type::wellNumber();
+                    letter(g, font, skin().colours.wellInk, text, 11.0f, barMiddle - 10.5f + 0.5f);
+                    letter(g, type::wellUnit(), skin().colours.wellUnit, "BPM", 11.0f + widthOf(font, text) + 6.0f, barMiddle - 10.5f);
+                }),
+          load(repaints(), [this] { return "CPU " + juce::String(juce::roundToInt(synth.cpuLoad().percent[0])) + "%"; },
+               [this](juce::Graphics& g, const juce::String& text) { letter(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, barMiddle - 10.5f); })
+    {
+        previous.square = next.square = true;
+        // GAP (WP04 question): which sound the buttons step to; here the one before or after the playing sound in
+        // its room (or kind, or what a search found), loaded as a click on its row would
+        previous.onClick = [this] { model.stepSound(-1); if (actions.changed) actions.changed(); };
+        next.onClick = [this] { model.stepSound(1); if (actions.changed) actions.changed(); };
+        prefs.onClick = [this] { if (actions.showPrefs) actions.showPrefs(); };
+        lid.lit = [] { return false; };
+        lid.onClick = [] {}; // the lid's button does nothing yet (WP05 opens it)
+        // GAP (WP04 question): the hint line's words for these
+        previous.setHelpText("The sound before this one" + dot + "click");
+        next.setHelpText("The sound after this one" + dot + "click");
+        prefs.setHelpText("Preferences" + dot + "click");
+        lid.setHelpText("The lid opens on the sound's parts in a later version");
+        name.setHelpText("The sound playing");
+        room.setHelpText("Its room, its kind and its layers");
+        tempo.setHelpText("The tempo");
+        load.setHelpText("How busy the processor was in the last second");
+
+        for (auto* b : { &previous, &next, &prefs, &lid })
+            addAndMakeVisible(*b);
+        for (auto* r : { &name, &room, &tempo, &load })
+            addAndMakeVisible(*r);
+        previous.setBounds(whole(previousArea));
+        next.setBounds(whole(nextArea));
+        prefs.setBounds(whole(prefsArea));
+        lid.setBounds(whole(lidArea));
+        name.setBounds(whole(nameArea));
+        room.setBounds(whole(roomArea));
+        tempo.setBounds(whole(tempoArea));
+        load.setBounds(whole(loadArea));
+
+        const std::array<juce::Colour, 4> macroBands { skin().colours.macro[0], skin().colours.macro[1], skin().colours.macro[2], skin().colours.macro4 };
+        for (int i = 0; i < 8; ++i)
+        {
+            auto knob = std::make_unique<Knob>(skin(), model, repaints(), macroSize, true);
+            knob->band = i < 4 ? macroBands[static_cast<std::size_t>(i)] : skin().colours.valueBand;
+            knob->setBounds(whole(Knob::boxOf({ macroX + macroStep * static_cast<float>(i), macroY }, macroSize)));
+            if (i < 4)
+                knob->onMenu = [this, i] { if (actions.learnMenu) actions.learnMenu(i + 1, *macros[static_cast<std::size_t>(i)]); };
+            addAndMakeVisible(*knob);
+            macros[static_cast<std::size_t>(i)] = std::move(knob);
+        }
+        static const char* const alwaysNames[] { "Glide", "Brightness", "Space", "Volume" };
+        for (int j = 0; j < 4; ++j)
+        {
+            auto knob = std::make_unique<Knob>(skin(), model, repaints(), alwaysSize, false);
+            knob->name = alwaysNames[j];
+            knob->bandFrom = j == 1 || j == 2 ? 0.5f : 0.0f; // Brightness and Space have a middle (the drawing's bi)
+            knob->setBounds(whole(Knob::boxOf({ alwaysX + alwaysStep * static_cast<float>(j), alwaysY }, alwaysSize)));
+            knob->onMenu = [this, j] { if (actions.learnMenu) actions.learnMenu(j == 3 ? 9 : 6 + j, *always[static_cast<std::size_t>(j)]); };
+            addAndMakeVisible(*knob);
+            always[static_cast<std::size_t>(j)] = std::move(knob);
+        }
+        bindKnobs();
+
+        map.add("playStrip", *this);
+        map.add("sound.previous", previous, [] { return juce::String("button, the sound before"); });
+        map.add("sound.name", name, [this] { return "display, " + name.text(); });
+        map.add("sound.next", next, [] { return juce::String("button, the sound after"); });
+        map.add("sound.room", room, [this] { return "display, " + room.text(); });
+        map.add("tempo", tempo, [this] { return "display, " + tempo.text() + " BPM"; });
+        map.add("load", load, [this] { return "display, " + load.text(); });
+        map.add("prefs", prefs, [] { return juce::String("button, opens Preferences"); });
+        for (int i = 0; i < 8; ++i)
+        {
+            auto& k = *macros[static_cast<std::size_t>(i)];
+            map.add("macro." + juce::String(i + 1), k, [&k] { return "knob, " + k.name + (k.hasSetting() ? " = " + k.valueText() : juce::String(" (no setting)")); });
+        }
+        static const char* const alwaysIds[] { "glide", "brightness", "space", "volume" };
+        for (int j = 0; j < 4; ++j)
+        {
+            auto& k = *always[static_cast<std::size_t>(j)];
+            map.add(alwaysIds[j], k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
+        }
+        map.add("lid", lid, [] { return juce::String("button, the lid (closed; it opens in a later version)"); });
+
+        picture = pictureNow();
+        poll();
+    }
+
+    PlayStrip::~PlayStrip() = default;
+
+    std::vector<Knob*> PlayStrip::knobs() const
+    {
+        std::vector<Knob*> all;
+        for (const auto& k : macros)
+            all.push_back(k.get());
+        for (const auto& k : always)
+            all.push_back(k.get());
+        return all;
+    }
+
+    void PlayStrip::bindKnobs()
+    {
+        auto& state = synth.getValueTreeState();
+        // The first four: today's four macros of the layer in view (the layer Home is on), named as Home's Macros
+        // page names them: the sound's own names, else their roles
+        const auto page = model.livePageAt(0);
+        const std::array<juce::Colour, 4> macroBands { skin().colours.macro[0], skin().colours.macro[1], skin().colours.macro[2], skin().colours.macro4 };
+        for (int i = 0; i < 8; ++i)
+        {
+            auto& k = *macros[static_cast<std::size_t>(i)];
+            k.band = i < 4 ? macroBands[static_cast<std::size_t>(i)] : skin().colours.valueBand;
+            juce::RangedAudioParameter* p = nullptr;
+            if (i < 4 && page.ids[static_cast<std::size_t>(i)].isNotEmpty())
+                p = state.getParameter(page.ids[static_cast<std::size_t>(i)]);
+            // GAP (WP04 question): what the macro knobs without a setting show until WP07; here as the drawing's
+            // "Free" knobs, faint, named "Free", with no number
+            k.name = p != nullptr ? page.labels[static_cast<std::size_t>(i)] : juce::String("Free");
+            k.bind(p);
+        }
+        const auto part = model.part() == 1 ? pv::Part::b : pv::Part::a;
+        always[0]->bind(state.getParameter(pv::voiceParameterId(part, "glide")));
+        always[1]->bind(state.getParameter(coolsynth::parameters::ids::brightness));
+        always[2]->bind(state.getParameter(coolsynth::parameters::ids::space));
+        always[3]->bind(state.getParameter(coolsynth::parameters::ids::volumeMaster));
+        for (int j = 0; j < 4; ++j)
+            always[static_cast<std::size_t>(j)]->band = skin().colours.valueBand;
+        for (auto* k : knobs())
+        {
+            k->setTitle(k->name);
+            k->setHelpText(k->hint());
+        }
+    }
+
+    juce::String PlayStrip::roomNow() const
+    {
+        // GAP (WP04 question): the words for an edited or saved sound and for the layers; the drawing shows
+        // "Main Stage · Lead · 2 layers" for a factory sound of two layers
+        juce::StringArray parts;
+        if (const int p = synth.playingFactoryProgram(); p >= 0 && p < coolsynth::presets::getFactoryPresetCount())
+        {
+            const auto& preset = coolsynth::presets::getFactoryPreset(p);
+            parts.add(preset.category);
+            if (preset.kind.isNotEmpty())
+                parts.add(preset.kind);
+        }
+        else if (synth.playingMySound() != juce::File())
+            parts.add("My Sounds");
+        const int layers = (model.layerEmpty(0) ? 0 : 1) + (model.layerEmpty(1) ? 0 : 1);
+        parts.add(juce::String(layers) + (layers == 1 ? " layer" : " layers"));
+        return parts.joinIntoString(dot);
+    }
+
+    PlayStrip::Picture PlayStrip::pictureNow() const
+    {
+        Picture now;
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            if (model.layerEmpty(layer))
+                continue;
+            auto& row = now.layers[static_cast<std::size_t>(layer)];
+            for (int section = 0; section < 2; ++section)
+                for (const auto& slot : model.slotsOf(section, layer))
+                    if (! slot.empty)
+                        row.push_back({ slot.code, slot.typeName, section });
+            // GAP (WP04 question): the layer's inserts (I1 to I6) are not printed: the drawing's sound has none
+            row.push_back({ {}, "Amp", 3 });
+        }
+        const auto effects = model.slotsOf(3, 0);
+        for (std::size_t i = 6; i < effects.size(); ++i) // F1 to F6, the chain at the end
+            if (! effects[i].empty)
+                now.effects.push_back({ effects[i].code, effects[i].typeName, 2 });
+        return now;
+    }
+
+    juce::String PlayStrip::says() const
+    {
+        return name.text() + dot + room.text() + dot + tempo.text() + " BPM" + dot + load.text();
+    }
+
+    juce::String PlayStrip::pictureSays() const
+    {
+        const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
+        juce::StringArray lines;
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            juce::StringArray blocks;
+            for (const auto& b : picture.layers[static_cast<std::size_t>(layer)])
+                blocks.add((b.code.isNotEmpty() ? b.code + " " : juce::String()) + b.name);
+            lines.add(juce::String(layer == 0 ? "A" : "B") + ": " + (blocks.isEmpty() ? juce::String("empty") : blocks.joinIntoString(arrow)));
+        }
+        juce::StringArray effects;
+        for (const auto& b : picture.effects)
+            effects.add(b.code + " " + b.name);
+        lines.add("the end: " + (effects.isEmpty() ? juce::String("no effects") : effects.joinIntoString(arrow)) + arrow + "Out");
+        return lines.joinIntoString("; ");
+    }
+
+    void PlayStrip::lookAgain()
+    {
+        // "Look again" (WP03's structure epoch): rebinds the knobs (another layer, another sound's macro names) and
+        // makes the kept image again only when what is printed changed
+        bindKnobs();
+        auto now = pictureNow();
+        std::array<juce::String, 8> names;
+        for (int i = 0; i < 8; ++i)
+            names[static_cast<std::size_t>(i)] = macros[static_cast<std::size_t>(i)]->name + (macros[static_cast<std::size_t>(i)]->hasSetting() ? "" : "\x01");
+        if (now != picture || names != shownNames)
+        {
+            picture = std::move(now);
+            shownNames = names;
+            remake();
+        }
+        readValues();
+        poll();
+    }
+
+    void PlayStrip::readValues()
+    {
+        for (auto* k : knobs())
+            if (k->refresh())
+                k->setHelpText(k->hint());
+    }
+
+    void PlayStrip::poll()
+    {
+        name.refresh();
+        room.refresh();
+        tempo.refresh();
+        load.refresh();
+        lid.refresh();
+    }
+
+    void PlayStrip::paintStill(juce::Graphics& g)
+    {
+        const auto& p = skin().colours;
+        paintPanel(g);
+        // the top bar: the logo, the buttons, the displays' glass
+        {
+            const auto font = type::logo();
+            letter(g, font, p.ink, "COOL", 17.0f, barMiddle);
+            letter(g, font, p.source, "SYNTH", 17.0f + widthOf(font, "COOL"), barMiddle);
+        }
+        previous.paintStill(g, previousArea);
+        next.paintStill(g, nextArea);
+        prefs.paintStill(g, prefsArea);
+        kit::drawWell(g, skin(), nameArea);
+        kit::drawWell(g, skin(), tempoArea);
+        paintRule(g, 46.0f);
+
+        paintGlass(g, glassArea);
+        paintRule(g, 178.0f);
+
+        // the knobs: the strips, each knob's still part and name, the lid's button
+        letter(g, type::silk(), p.dim, "MACROS", 17.0f, macrosWordMiddle);
+        letter(g, type::silk(), p.dim, "ALWAYS", 673.0f, alwaysWordMiddle);
+        kit::drawPlate(g, skin(), macroStripArea, false, true);
+        kit::drawPlate(g, skin(), alwaysStripArea, false, true);
+        for (auto* k : knobs())
+        {
+            const auto at = k->getBounds().toFloat();
+            const auto stillPart = [&]
+            {
+                kit::drawKnobStill(g, skin(), at.getPosition() + k->centre(), k->look());
+                g.setColour(p.ink);
+                g.setFont(Knob::nameFont());
+                // centred under the knob, past its box when longer (CSS lets .kn run over: "Brightness")
+                kit::shapedText(g, k->name.toUpperCase(), (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+            };
+            if (k->hasSetting())
+                stillPart();
+            else
+            {
+                // the drawing's free knob: the whole of it at 40 %, its pointer too (it never moves: all of it is kept)
+                g.beginTransparencyLayer(0.4f);
+                stillPart();
+                kit::drawKnobMoving(g, skin(), at.getPosition() + k->centre(), { k->look().size, 0.0f, k->band, true, 0.0f }, {}, {});
+                g.endTransparencyLayer();
+            }
+        }
+        lid.paintStill(g, lidArea);
+        paintRule(g, 321.0f);
+    }
+
+    void PlayStrip::paintGlass(juce::Graphics& g, juce::Rectangle<float> glass) const
+    {
+        // The live picture as picked ("reading A" of coolsynth-etched-glass.html, in the whole window): a dark glass,
+        // a patch of screen under each trace and the meter, everything printed on it with its shadow, a sheen. The
+        // crisp shadows give it the light line under it; its inset edge lies under the glass's own drawing.
+        const auto& p = skin().colours;
+        g.setColour(juce::Colours::white.withAlpha(p.glassLine));
+        g.fillRoundedRectangle(glass.translated(0.0f, 1.0f), 5.0f);
+        g.setColour(p.glassGround);
+        g.fillRoundedRectangle(glass, 5.0f);
+
+        juce::Graphics::ScopedSaveState clip(g);
+        juce::Path round;
+        round.addRoundedRectangle(glass, 5.0f);
+        g.reduceClipRegion(round);
+        const auto o = glass.getPosition();
+        // under the glass: the patches of screen, left unlit in this package (the live pass comes with WP08)
+        g.setColour(p.glassScreen);
+        const auto patch = [&](float x, float y) { g.fillRoundedRectangle(o.x + x - 6.0f, o.y + y + 12.0f, gw + 12.0f, gh + 11.0f, 3.0f); };
+        for (int layer = 0; layer < 2; ++layer)
+            for (std::size_t i = 0; i < picture.layers[static_cast<std::size_t>(layer)].size() && i < maxColumns; ++i)
+                patch(columnX[i], layer == 0 ? ya : yb);
+        for (std::size_t i = 0; i < picture.effects.size() && i < maxEffects; ++i)
+            patch(fx + 160.0f * static_cast<float>(i), fy);
+        g.fillRoundedRectangle(o.x + mx - 5.0f, o.y + 20.0f, 45.0f, glassH - 26.0f, 3.0f);
+        // GAP (WP04 question): the meter's cells drawn unlit (the drawing's unlit cells, white at 6 %), its traces none
+        g.setColour(juce::Colours::white.withAlpha(0.06f));
+        for (int c = 0; c < 2; ++c)
+            for (int i = 0; i < 12; ++i)
+                g.fillRoundedRectangle(o.x + mx + 20.0f * static_cast<float>(c), o.y + glassH - 14.0f - 7.0f * static_cast<float>(i), 15.0f, 5.0f, 1.0f);
+
+        // printed: its shadow (black, 0.9 right and 1.5 down, at 75 %), then itself
+        g.beginTransparencyLayer(0.75f);
+        paintPrint(g, o.translated(0.9f, 1.5f), true);
+        g.endTransparencyLayer();
+        paintPrint(g, o, false);
+
+        // the sheen: the drawing's diagonal gradient over the glass's own box (objectBoundingBox, so its lines run
+        // parallel to the glass's other diagonal)
+        {
+            const float W = glass.getWidth(), H = glass.getHeight(), k = W * H / (W * W + H * H);
+            juce::ColourGradient sheen(juce::Colours::white.withAlpha(0.0f), o.x, o.y, juce::Colours::white.withAlpha(0.0f), o.x + k * H, o.y + k * W, false);
+            sheen.addColour(0.3, juce::Colours::white.withAlpha(0.0f));
+            sheen.addColour(0.42, juce::Colours::white.withAlpha(0.075f));
+            sheen.addColour(0.5, juce::Colours::white.withAlpha(0.02f));
+            sheen.addColour(0.6, juce::Colours::white.withAlpha(0.05f));
+            sheen.addColour(0.7, juce::Colours::white.withAlpha(0.0f));
+            g.setGradientFill(sheen);
+            g.fillRect(glass);
+        }
+        g.setColour(juce::Colours::white.withAlpha(0.1f));
+        g.fillRect(o.x + 5.0f, o.y + 0.3f, glass.getWidth() - 10.0f, 1.0f);
+    }
+
+    void PlayStrip::paintPrint(juce::Graphics& g, juce::Point<float> o, bool shadow) const
+    {
+        const auto& p = skin().colours;
+        const auto ink = shadow ? juce::Colours::black : p.glassInk;
+        const auto amber = shadow ? juce::Colours::black : p.glassAmber;
+        const std::array<juce::Colour, 4> tagColours { p.glassSource, p.glassFilter, p.glassEffect, p.glassAmp };
+        // the layer letters, and "Out" over the meter
+        letterOnBaseline(g, type::glassLetter(), ink, "A", o.x + 16.0f, o.y + ya + mid + 4.0f);
+        letterOnBaseline(g, type::glassLetter(), ink, "B", o.x + 16.0f, o.y + yb + mid + 4.0f);
+        letterOnBaseline(g, type::glassName(), ink, "OUT", o.x + mx, o.y + ya + 8.5f);
+
+        juce::Path lines; // the scale under each block and its two ends, 0.8 wide at 55 %
+        const auto block = [&](const Block& b, float x, float y)
+        {
+            const float tw = b.code.isNotEmpty() ? static_cast<float>(b.code.length()) * 6.0f + 7.0f : 0.0f;
+            for (int k = 0; k <= 11; ++k)
+            {
+                lines.startNewSubPath(o.x + x + 12.0f * static_cast<float>(k), o.y + y + 16.0f + gh + 2.0f);
+                lines.lineTo(o.x + x + 12.0f * static_cast<float>(k), o.y + y + 16.0f + gh + 2.0f + (k % 3 != 0 ? 2.5f : 5.0f));
+            }
+            lines.startNewSubPath(o.x + x, o.y + y + 16.0f);
+            lines.lineTo(o.x + x, o.y + y + 16.0f + gh);
+            lines.startNewSubPath(o.x + x + gw, o.y + y + 16.0f);
+            lines.lineTo(o.x + x + gw, o.y + y + 16.0f + gh);
+            if (b.code.isNotEmpty())
+            {
+                g.setColour(shadow ? juce::Colours::black : tagColours[static_cast<std::size_t>(b.colour)]);
+                g.fillRoundedRectangle(o.x + x, o.y + y, tw, 11.0f, 2.0f);
+                letterOnBaseline(g, type::glassTag(), shadow ? juce::Colours::black : p.glassTagInk, b.code, o.x + x + 3.5f, o.y + y + 8.5f);
+            }
+            letterOnBaseline(g, type::glassName(), ink, b.name.toUpperCase(), o.x + x + (tw > 0.0f ? tw + 6.0f : 0.0f), o.y + y + 8.5f);
+        };
+        // GAP (WP04 question): a layer of more than four blocks, or more than two master effects: the drawing has
+        // room for four and two; the rest are not printed
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            const auto& row = picture.layers[static_cast<std::size_t>(layer)];
+            for (std::size_t i = 0; i < row.size() && i < maxColumns; ++i)
+                block(row[i], columnX[i], layer == 0 ? ya : yb);
+        }
+        for (std::size_t i = 0; i < picture.effects.size() && i < maxEffects; ++i)
+            block(picture.effects[i], fx + 160.0f * static_cast<float>(i), fy);
+        g.setColour(ink.withAlpha(0.55f));
+        g.strokePath(lines, juce::PathStrokeType(0.8f));
+
+        // the amber arrows: from block to block, both layers to the joint, the joint to the effects, on to "Out"
+        juce::Path arrows;
+        const auto arrow = [&](float x, float y)
+        {
+            arrows.startNewSubPath(o.x + x, o.y + y);
+            arrows.lineTo(o.x + x + 18.0f, o.y + y);
+            arrows.startNewSubPath(o.x + x + 13.0f, o.y + y - 4.0f);
+            arrows.lineTo(o.x + x + 18.0f, o.y + y);
+            arrows.lineTo(o.x + x + 13.0f, o.y + y + 4.0f);
+        };
+        std::array<int, 2> shown {};
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            const int n = static_cast<int>(std::min<std::size_t>(picture.layers[static_cast<std::size_t>(layer)].size(), maxColumns));
+            shown[static_cast<std::size_t>(layer)] = n;
+            for (int i = 0; i + 1 < n; ++i)
+                arrow(columnX[static_cast<std::size_t>(i)] + gw + 6.0f, (layer == 0 ? ya : yb) + mid);
+        }
+        const float joint = (ya + yb) / 2.0f + mid;
+        if (shown[0] > 0)
+        {
+            arrows.startNewSubPath(o.x + columnX[static_cast<std::size_t>(shown[0] - 1)] + gw + 7.0f, o.y + ya + mid);
+            arrows.lineTo(o.x + jx, o.y + ya + mid);
+            arrows.lineTo(o.x + jx, o.y + (shown[1] > 0 ? yb + mid : joint));
+            if (shown[1] > 0)
+                arrows.lineTo(o.x + columnX[static_cast<std::size_t>(shown[1] - 1)] + gw + 7.0f, o.y + yb + mid);
+        }
+        else if (shown[1] > 0)
+        {
+            arrows.startNewSubPath(o.x + columnX[static_cast<std::size_t>(shown[1] - 1)] + gw + 7.0f, o.y + yb + mid);
+            arrows.lineTo(o.x + jx, o.y + yb + mid);
+            arrows.lineTo(o.x + jx, o.y + joint);
+        }
+        arrow(jx, joint);
+        for (std::size_t i = 0; i < picture.effects.size() && i < maxEffects; ++i)
+            arrow(fx + 160.0f * static_cast<float>(i) + gw + 6.0f, fy + mid);
+        g.setColour(amber);
+        g.strokePath(arrows, juce::PathStrokeType(1.2f));
+
+        // the meter's scale
+        juce::Path scale;
+        for (int i = 0; i < 12; i += 3)
+        {
+            scale.startNewSubPath(o.x + mx + 38.0f, o.y + glassH - 11.5f - 7.0f * static_cast<float>(i));
+            scale.lineTo(o.x + mx + 42.0f, o.y + glassH - 11.5f - 7.0f * static_cast<float>(i));
+        }
+        g.setColour(ink.withAlpha(0.7f));
+        g.strokePath(scale, juce::PathStrokeType(0.8f));
+    }
+}

@@ -1,0 +1,267 @@
+#include "ui/controls/Knob.h"
+
+#include "interface/InterfaceModel.h"
+#include "ui/kit/Fonts.h"
+#include "ui/kit/Text.h"
+
+namespace coolsynth::controls
+{
+    namespace
+    {
+        // The drawing's .kb: the knob, then its name (.kn, a line of 10.35) and its number (.kv, a line of 11.5), 1 apart
+        constexpr float nameLine = 10.35f, numberLine = 11.5f, gap = 1.0f;
+
+        float boxWidthOf(float size) { return size > 50.0f ? size + 14.0f : size + 4.0f; }
+
+        /** A mouse wheel's notches (the old panel's D193): one notch is one step; a smooth wheel adds up. */
+        int wheelSteps(const juce::MouseWheelDetails& wheel, float& sum)
+        {
+            if (wheel.isSmooth)
+                sum += wheel.deltaY * 8.5f;
+            else
+            {
+               #if JUCE_WINDOWS
+                sum += wheel.deltaY / 0.234375f;
+               #else
+                sum += wheel.deltaY > 0.0f ? 1.0f : (wheel.deltaY < 0.0f ? -1.0f : 0.0f);
+               #endif
+            }
+            const int steps = static_cast<int>(sum);
+            sum -= static_cast<float>(steps);
+            return steps;
+        }
+    }
+
+    Knob::Knob(const coolsynth::kit::Skin& s, coolsynth::ui::InterfaceModel& m, Repaints& r, float knobSize, bool isMacro)
+        : skin(s), model(m), repaints(r), size(knobSize), macro(isMacro)
+    {
+        band = skin.colours.valueBand;
+        setWantsKeyboardFocus(true);
+        setMouseClickGrabsKeyboardFocus(true);
+        setSize(juce::roundToInt(boxWidthOf(size)), juce::roundToInt(size + gap + nameLine + gap + numberLine));
+    }
+
+    Knob::~Knob() = default;
+
+    juce::Rectangle<float> Knob::boxOf(juce::Point<float> knobTopLeft, float size)
+    {
+        const float w = boxWidthOf(size);
+        return { knobTopLeft.x - (w - size) * 0.5f, knobTopLeft.y, w, size + gap + nameLine + gap + numberLine };
+    }
+
+    juce::Point<float> Knob::centre() const noexcept { return { static_cast<float>(getWidth()) * 0.5f, size * 0.5f }; }
+    juce::Rectangle<float> Knob::nameArea() const noexcept { return { 0.0f, size + gap, static_cast<float>(getWidth()), nameLine }; }
+    juce::Rectangle<float> Knob::numberArea() const noexcept { return { 0.0f, size + gap + nameLine + gap, static_cast<float>(getWidth()), numberLine }; }
+
+    coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom }; }
+
+    juce::Font Knob::nameFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 9.0f, 0.03f); }
+    juce::Font Knob::numberFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::mono, 10.0f); }
+
+    void Knob::bind(juce::RangedAudioParameter* p)
+    {
+        if (getTitle() != name)
+            setTitle(name);
+        if (bound && p == binding.parameter)
+            return;
+        bound = true;
+        binding = {};
+        binding.parameter = p;
+        (void) binding.refresh();
+        if (p == nullptr)
+            binding.text.clear();
+        repaints.ask(*this);
+    }
+
+    bool Knob::refresh()
+    {
+        if (! binding.refresh())
+            return false;
+        repaints.ask(*this);
+        if (auto* handler = getAccessibilityHandler())
+            handler->notifyAccessibilityEvent(juce::AccessibilityEvent::valueChanged);
+        return true;
+    }
+
+    void Knob::changed() { (void) refresh(); }
+
+    void Knob::setFromOutside(float normalised)
+    {
+        if (binding.parameter == nullptr)
+            return;
+        model.beginDrag(*binding.parameter);
+        model.dragTo(*binding.parameter, juce::jlimit(0.0f, 1.0f, normalised));
+        model.endDrag(*binding.parameter);
+        changed();
+    }
+
+    bool Knob::setTypedText(const juce::String& typed)
+    {
+        auto* p = binding.parameter;
+        const auto text = typed.trim();
+        if (p == nullptr || text.isEmpty())
+            return false;
+        // "50" on a setting shown in per cent is 50 %, as the player reads it (the package's check: a typed 50 sets
+        // a percentage knob to half); the parameter's own reading takes a bare number in its own units
+        auto wanted = text;
+        if (text.containsOnly("+-.0123456789") && p->getCurrentValueAsText().trim().endsWith("%"))
+            wanted = text + "%";
+        setFromOutside(p->getValueForText(wanted));
+        return true;
+    }
+
+    juce::String Knob::hint() const
+    {
+        // GAP (WP04 question): the hint line's words for a knob; the old panel's style (D204) until the user picks
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        if (binding.parameter == nullptr)
+            return name + dot + "no setting yet";
+        return name + ": " + binding.text + dot + "drag up or down, Shift for fine" + dot + "double-click: back to its start"
+               + dot + "right-click: learn";
+    }
+
+    void Knob::paint(juce::Graphics& g)
+    {
+        if (binding.parameter == nullptr)
+            return; // a knob without a setting never moves: its section keeps all of it, faint (the drawing's "free")
+        coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), {});
+        if (typingBox == nullptr)
+        {
+            g.setColour(skin.colours.number);
+            g.setFont(numberFont());
+            coolsynth::kit::shapedText(g, binding.text, numberArea(), juce::Justification::centred, false);
+        }
+    }
+
+    void Knob::mouseDown(const juce::MouseEvent& e)
+    {
+        menuClick = e.mods.isPopupMenu();
+        if (menuClick)
+        {
+            if (onMenu)
+                onMenu();
+            return;
+        }
+        dragging = false;
+        lastY = e.position.y;
+        dragValue = binding.parameter != nullptr ? binding.parameter->getValue() : 0.0f;
+    }
+
+    void Knob::mouseDrag(const juce::MouseEvent& e)
+    {
+        if (menuClick || binding.parameter == nullptr)
+            return;
+        const float dy = lastY - e.position.y;
+        lastY = e.position.y;
+        if (dy == 0.0f)
+            return;
+        if (! dragging)
+        {
+            model.beginDrag(*binding.parameter); // opened at the first movement: a click alone is no undo step
+            dragging = true;
+        }
+        dragValue = juce::jlimit(0.0f, 1.0f, dragValue + dy / (e.mods.isShiftDown() ? fineDragPixels : dragPixels));
+        model.dragTo(*binding.parameter, dragValue);
+        changed();
+    }
+
+    void Knob::mouseUp(const juce::MouseEvent&)
+    {
+        if (dragging && binding.parameter != nullptr)
+            model.endDrag(*binding.parameter);
+        dragging = false;
+        menuClick = false;
+    }
+
+    void Knob::mouseDoubleClick(const juce::MouseEvent& e)
+    {
+        if (binding.parameter == nullptr || e.mods.isPopupMenu())
+            return;
+        if (numberArea().contains(e.position))
+            openTyping();
+        else
+        {
+            model.resetToDefault(*binding.parameter);
+            changed();
+        }
+    }
+
+    void Knob::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
+    {
+        if (binding.parameter == nullptr)
+            return;
+        if (const int steps = wheelSteps(wheel, wheelSum); steps != 0)
+        {
+            model.nudge(*binding.parameter, static_cast<float>(steps) * wheelStep);
+            changed();
+        }
+    }
+
+    bool Knob::keyPressed(const juce::KeyPress& key)
+    {
+        if (key == juce::KeyPress::returnKey && binding.parameter != nullptr)
+        {
+            openTyping();
+            return true;
+        }
+        return false;
+    }
+
+    void Knob::openTyping()
+    {
+        if (typingBox != nullptr || binding.parameter == nullptr)
+            return;
+        retiredBox.reset();
+        // GAP (WP04 question): no drawing shows the typing box; the little screen's glass and the knob's number for now
+        typingBox = std::make_unique<juce::TextEditor>();
+        auto& box = *typingBox;
+        box.setFont(numberFont());
+        box.setJustification(juce::Justification::centred);
+        box.setIndents(0, 0);
+        box.setBorder({});
+        box.setColour(juce::TextEditor::backgroundColourId, skin.colours.screen);
+        box.setColour(juce::TextEditor::textColourId, skin.colours.wellInk);
+        box.setColour(juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
+        box.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
+        box.setColour(juce::CaretComponent::caretColourId, skin.colours.wellInk);
+        box.setText(binding.text, false);
+        box.setSelectAllWhenFocused(true);
+        box.onReturnKey = [this]
+        {
+            const auto text = typingBox->getText();
+            closeTyping();
+            (void) setTypedText(text);
+        };
+        box.onEscapeKey = [this] { closeTyping(); };
+        box.onFocusLost = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<Knob>(this)] { if (safe != nullptr) safe->closeTyping(); }); };
+        box.setBounds(numberArea().expanded(2.0f, 1.0f).getSmallestIntegerContainer());
+        addAndMakeVisible(box);
+        box.grabKeyboardFocus();
+        repaints.ask(*this);
+    }
+
+    void Knob::closeTyping()
+    {
+        if (typingBox == nullptr)
+            return;
+        // kept until the next box: this is called from the box's own key handling
+        retiredBox = std::move(typingBox);
+        removeChildComponent(retiredBox.get());
+        repaints.ask(*this);
+    }
+
+    std::unique_ptr<juce::AccessibilityHandler> Knob::createAccessibilityHandler()
+    {
+        // A slider with its value as text, so Narrator and UI Automation read "Warmth, 42%" and can type a value
+        struct Value final : juce::AccessibilityTextValueInterface
+        {
+            explicit Value(Knob& k) : knob(k) {}
+            bool isReadOnly() const override { return knob.binding.parameter == nullptr; }
+            juce::String getCurrentValueAsString() const override { return knob.binding.text; }
+            void setValueAsString(const juce::String& text) override { (void) knob.setTypedText(text); }
+            Knob& knob;
+        };
+        return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+                                                            juce::AccessibilityHandler::Interfaces { std::make_unique<Value>(*this) });
+    }
+}

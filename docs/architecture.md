@@ -241,7 +241,8 @@ navigation, Home as the sound browser and live page, the type lists, the knobs, 
 what the MiniLab's own screen and pads show. It runs on the message thread. Three things drive the same model
 and read it back:
 
-- **The on-screen panel**, `PanelEditor` (`src/plugin/PanelEditor.h`), which copies the Arturia MiniLab 3.
+- **The on-screen panel**, `PanelEditor` (`src/plugin/PanelEditor.h`): since D375's WP04 a thin editor round the
+  new panel's board (`src/plugin/panel/`), which reads the model's sound list; the MiniLab drawing is gone.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and
@@ -283,13 +284,14 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 
 | Folder | What is in it |
 | --- | --- |
-| `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), `PanelEditor`, the undo history |
+| `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), `PanelEditor`, the undo history; `panel/`: the new panel (D375, WP04): the board, its frame clock, the map of names, the Play strip, the sound list, the hint line and keys |
 | `src/synth/v3` | The V3 engine: `EngineV3`, `SoundUnit`, `Part` (a layer), `Voice`, every generator and processor, the modulators and matrix, the insert effects, the sample and user libraries, `AudioWorkers` |
 | `src/synth` | Code from before V3 that V3 still uses: the arpeggiator, Euclidean rhythms, the effects of the master rack, the 2× half-band filter |
 | `src/parameters` | The parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters |
 | `src/presets` | Bank files, the factory presets, patch files, My Sounds, state migration |
 | `src/interface` | `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller on the panel; the new interface's models (D375, WP03, not on screen yet): `ModRoutings`, `ViewState`, `Binding` |
-| `src/ui/kit` | The new interface's kit (D375, WP01, only the tests draw with it yet): fonts, shaped text, kept images, the skin's two palettes, one drawing function per primitive |
+| `src/ui/kit` | The new interface's kit (D375, WP01): fonts, shaped text, kept images, the skin's two palettes, one drawing function per primitive |
+| `src/ui/controls` | The new interface's controls (D375, WP04): the knob |
 | `src/midi` | The controller map, ready setups and the computer's setup; the MiniLab 3 protocol; V2's mapping and the MIDI monitor, still used by the app's settings store |
 | `src/standalone` | The standalone app, its MIDI input and settings, the MiniLab driver |
 | `src/diagnostics` | The flight recorder and the audio thread's allocation alarm |
@@ -303,10 +305,10 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 Protocol on `http://127.0.0.1:47613/mcp` (Streamable HTTP, written with JUCE's sockets and JSON): Claude Code reads
 and sets the sound by the values the screen shows, loads presets and files, plays notes and measures the output,
 pictures the window or one part of it enlarged and reads the flight log, which now also logs every knob change
-and file choice. It reads the panel as text and clicks its parts by name (D227): the panel describes itself from
-what it draws (`PanelEditor::describeForMcp`) and a click is a mouse event at that part. Its tools run on the
-message thread. The panel's knobs, faders, pads and buttons also have accessible names and values (JUCE's
-accessibility handlers), which Windows Narrator and UI Automation read (`tools/uia-check.ps1`).
+and file choice. It reads the panel as text and clicks its parts by name (D227): since WP04 through the panel's map of names, with
+no paint first (`PanelEditor::describeForMcp`, `clickForMcp`). Its tools run on the message thread. The panel's
+knobs, buttons and rows also have accessible names and values (JUCE's accessibility handlers), which Windows
+Narrator and UI Automation read (`tools/uia-check.ps1`).
 
 **Tests.** All tests are one program, `CoolSynthMidiLearnTests` (the name is older than what it tests), built
 from `tests/*.cpp` and run by `ctest`. Set `COOLSYNTH_TEST_ONLY` to part of a test's name to run only those

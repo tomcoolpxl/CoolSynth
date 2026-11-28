@@ -227,7 +227,11 @@ SynthAudioProcessor::SynthAudioProcessor()
         setVelocityCurve(pluginOptions().getIntValue("velocityCurve", normalCurve));
     // And so are the new panel's folded rows and compact cards (D375); tests and tools leave the file alone.
     if (madeByHostOrApp())
+    {
         coolsynth::ui::restoreViewState(viewState, pluginOptions());
+        panelThemeChosen = juce::jlimit(0, 1, pluginOptions().getIntValue("panel.theme", 0));
+        panelValueMarksChosen = pluginOptions().getBoolValue("panel.valueMarks", true);
+    }
     // And so is the controller setup (D211): read once for the app and every plugin in this program.
     if (madeByHostOrApp())
         coolsynth::midi::ControllerSetup::instance().start();
@@ -1288,9 +1292,27 @@ void SynthAudioProcessor::rememberViewState()
     pluginOptions().saveIfNeeded();
 }
 
+void SynthAudioProcessor::choosePanelTheme(int theme)
+{
+    panelThemeChosen = juce::jlimit(0, 1, theme);
+    if (! madeByHostOrApp())
+        return;
+    pluginOptions().setValue("panel.theme", panelThemeChosen);
+    pluginOptions().saveIfNeeded();
+}
+
+void SynthAudioProcessor::choosePanelValueMarks(bool on)
+{
+    panelValueMarksChosen = on;
+    if (! madeByHostOrApp())
+        return;
+    pluginOptions().setValue("panel.valueMarks", on);
+    pluginOptions().saveIfNeeded();
+}
+
 juce::AudioProcessorEditor* SynthAudioProcessor::createEditor()
 {
-    // The V3 panel (docs/interface-v3.md). The throwaway AuditionEditor stays in the sources for now.
+    // The new panel (D375, docs/design/INTERFACE_ARCHITECTURE.md). The throwaway AuditionEditor stays in the sources for now.
     return new PanelEditor(*this);
 }
 

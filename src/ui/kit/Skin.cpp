@@ -14,6 +14,32 @@ namespace coolsynth::kit
             const auto lin = [](float u) { return u <= 0.04045f ? u / 12.92f : std::pow((u + 0.055f) / 1.055f, 2.4f); };
             return 0.2126f * lin(c.getFloatRed()) + 0.7152f * lin(c.getFloatGreen()) + 0.0722f * lin(c.getFloatBlue());
         }
+
+        /** The whole window's parts that are the same in both themes (coolsynth-etched-window.html). */
+        void windowParts(Palette& p)
+        {
+            p.capDrop = juce::Colours::black.withAlpha(0.6f); // .cap2: 0 1px 0 rgba(0,0,0,.6)
+            p.wellEdge = C(0xff050506);   // .well border
+            p.wellInk = C(0xffffb35c);    // .well
+            p.wellName = C(0xfff1ebde);   // .well.name
+            p.wellUnit = C(0xff8f9196);   // .well i
+            p.wellHint = C(0xff7d7f84);   // the search field's empty text
+            p.lensOn = C(0xffffb067);     // .lens.on
+            p.lensHalo = C(0xffff8c32).withAlpha(0.3f);
+            p.keysGround = C(0xff0c0c0d); // .keys
+            p.whiteKeyTop = C(0xfffbfaf6);
+            p.whiteKeyBottom = C(0xffe6e2d8);
+            p.blackKey = C(0xff141416);
+            p.glassGround = C(0xff07080a); // picture(): the glass, its screen, ink, arrows, the tags' lettering
+            p.glassScreen = C(0xff161c22);
+            p.glassInk = C(0xffd9d3c4);
+            p.glassAmber = C(0xffffb35c);
+            p.glassTagInk = C(0xff14110c);
+            p.glassSource = C(0xfff0803a); // G.gen, G.shp, G.fx, G.amp
+            p.glassFilter = C(0xffe9bd4a);
+            p.glassEffect = C(0xffe0603f);
+            p.glassAmp = C(0xffe9e4d8);
+        }
     }
 
     float contrastRatio(juce::Colour a, juce::Colour b)
@@ -66,6 +92,15 @@ namespace coolsynth::kit
         p.floatNear = 0.45f;
         p.floatFar = 0.2f;
         p.glassLine = 0.13f;
+        windowParts(p);
+        p.capTop = C(0xff3d3e43);     // --captop
+        p.capBottom = C(0xff232427);  // --capbottom
+        p.capEdge = C(0xff08090a);    // --capedge
+        p.capInk = C(0xffe7e5df);     // --capink
+        p.capLit = juce::Colours::white.withAlpha(0.14f); // --caplit
+        p.selection = C(0xffe8742a).withAlpha(0.2f);      // --sel
+        p.dash = C(0xffe9e4d8).withAlpha(0.36f);          // --dash
+        p.macro4 = C(0xffc9a0ff);     // --m4
         return p;
     }
 
@@ -113,6 +148,15 @@ namespace coolsynth::kit
         p.floatNear = 0.26f;
         p.floatFar = 0.11f;
         p.glassLine = 0.75f;
+        windowParts(p);
+        p.capTop = C(0xfffbfbfc);     // .lt --captop
+        p.capBottom = C(0xffd5d8db);  // --capbottom
+        p.capEdge = C(0xff7c8187);    // --capedge
+        p.capInk = C(0xff16181b);     // --capink
+        p.capLit = C(0xffffffff);     // --caplit
+        p.selection = C(0xffe8742a).withAlpha(0.28f);     // --sel
+        p.dash = C(0xff16181b).withAlpha(0.38f);          // --dash
+        p.macro4 = C(0xff8a52e0);     // --m4
         return p;
     }
 }

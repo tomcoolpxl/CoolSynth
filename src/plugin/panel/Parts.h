@@ -1,0 +1,275 @@
+#pragma once
+
+#include <functional>
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "ui/controls/Repaints.h"
+#include "ui/kit/Draw.h"
+#include "ui/kit/Fonts.h"
+#include "ui/kit/KeptImages.h"
+#include "ui/kit/Text.h"
+
+/*
+    What the new panel's sections share (D375, WP04): the lettering of the whole-window drawing
+    (docs/design/mockups/coolsynth-etched-window.html), a button and a read-out that paint only what moves, and the
+    section itself: an opaque component with one kept image of everything still.
+*/
+namespace coolsynth::panel
+{
+    namespace kit = coolsynth::kit;
+    using coolsynth::controls::Repaints;
+
+    /** The drawing's lettering, by its CSS class. */
+    namespace type
+    {
+        inline juce::Font silk() { return kit::cssFont(kit::Face::labelBold, 9.5f, 0.09f); }      // .silk, uppercase
+        inline juce::Font cap() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.1f); }       // .cap2, uppercase
+        inline juce::Font capBig() { return kit::cssFont(kit::Face::labelBold, 11.5f, 0.1f); }    // .cap2.big
+        inline juce::Font logo() { return kit::cssFont(kit::Face::labelBold, 16.0f, 0.16f); }     // .logo
+        inline juce::Font wellNumber() { return kit::cssFont(kit::Face::mono, 13.0f); }          // .well
+        inline juce::Font wellUnit() { return kit::cssFont(kit::Face::mono, 10.0f); }            // .well i
+        inline juce::Font wellName() { return kit::cssFont(kit::Face::labelBold, 13.0f, 0.06f); } // .well.name
+        inline juce::Font wellNameUnit() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.06f); } // .well.name i
+        inline juce::Font item() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.03f); }     // .it
+        inline juce::Font itemKind() { return kit::cssFont(kit::Face::labelBold, 9.5f, 0.09f); }  // .it em, uppercase
+        inline juce::Font engine() { return kit::cssFont(kit::Face::mono, 9.0f); }               // .eng
+        inline juce::Font hint() { return kit::cssFont(kit::Face::body, 12.0f); }                // .hintline: system-ui 500 in the drawing, the kit's medium face here
+        inline juce::Font glassName() { return kit::cssFont(kit::Face::labelBold, 9.0f, 0.09f); } // .gx-pn, uppercase
+        inline juce::Font glassLetter() { return kit::cssFont(kit::Face::labelBold, 11.0f); }    // .gx-pl
+        inline juce::Font glassTag() { return kit::cssFont(kit::Face::labelBold, 8.0f); }        // .gx-pt: system-ui in the drawing, the tags' face here (WP01)
+    }
+
+    /** Lettering with its middle at `centreY`, from `x`, left or right aligned or centred in `width`. */
+    inline void letter(juce::Graphics& g, const juce::Font& font, juce::Colour colour, const juce::String& text, float x, float centreY,
+                       float width = 2000.0f, juce::Justification just = juce::Justification::centredLeft)
+    {
+        g.setFont(font);
+        g.setColour(colour);
+        kit::shapedText(g, text, juce::Rectangle<float>(x, centreY - 20.0f, width, 40.0f), just, false);
+    }
+
+    /** Lettering whose baseline is at `baseline` (an SVG text's y). */
+    inline void letterOnBaseline(juce::Graphics& g, const juce::Font& font, juce::Colour colour, const juce::String& text, float x, float baseline)
+    {
+        g.setFont(font);
+        g.setColour(colour);
+        kit::shapedText(g, text, juce::Rectangle<float>(x, baseline - font.getAscent(), 2000.0f, font.getHeight()), juce::Justification::topLeft, false);
+    }
+
+    inline float widthOf(const juce::Font& font, const juce::String& text) { return kit::shapedWidth(font, text); }
+
+    /** The small triangles the drawing's lettering carries (▾ ▸), which the kit's faces lack: a filled triangle the size
+        of the browser's fallback glyph (0.4 em wide), its middle at `centre`. */
+    inline void triangle(juce::Graphics& g, juce::Colour colour, juce::Point<float> centre, float em, bool down)
+    {
+        const float w = 0.4f * em, h = 0.28f * em;
+        juce::Path p;
+        if (down)
+            p.addTriangle(centre.x - w * 0.5f, centre.y - h * 0.5f, centre.x + w * 0.5f, centre.y - h * 0.5f, centre.x, centre.y + h * 0.5f);
+        else
+            p.addTriangle(centre.x - h * 0.5f, centre.y - w * 0.5f, centre.x - h * 0.5f, centre.y + w * 0.5f, centre.x + h * 0.5f, centre.y);
+        g.setColour(colour);
+        g.fillPath(p);
+    }
+
+    /** Anything on the board a click works: the MCP's click calls this, as the mouse does. */
+    struct Clickable
+    {
+        virtual ~Clickable() = default;
+        virtual void click() = 0;
+    };
+
+    /** A button of the drawing (.cap2): its body and lettering are in its section's kept image; it paints only its lens. */
+    class CapButton final : public juce::Component, public Clickable
+    {
+    public:
+        CapButton(const kit::Skin& s, Repaints& r, const juce::String& text, bool withLens, bool big = false)
+            : skin(s), repaints(r), label(text), lens(withLens), large(big)
+        {
+            setTitle(text);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+
+        std::function<void()> onClick;
+        std::function<bool()> lit;   // the lens's state, read on a frame
+        bool square = false;         // .cap2.sq: 8 each side instead of 11
+
+        /** As the mouse clicks it. */
+        void click() override
+        {
+            if (onClick)
+                onClick();
+            refresh();
+        }
+
+        /** True when the lens changed; repaints it then. */
+        bool refresh()
+        {
+            const bool now = lit && lit();
+            if (now == shownLit)
+                return false;
+            shownLit = now;
+            repaints.ask(*this);
+            return true;
+        }
+
+        [[nodiscard]] bool isLit() const noexcept { return shownLit; }
+        [[nodiscard]] const juce::String& text() const noexcept { return label; }
+        [[nodiscard]] bool hasLens() const noexcept { return lens; }
+
+        /** Its still part, into its section's image, at its place there. */
+        void paintStill(juce::Graphics& g, juce::Rectangle<float> area) const
+        {
+            kit::drawCap(g, skin, area);
+            const auto font = large ? type::capBig() : type::cap();
+            const float x = area.getX() + 1.0f + padding() + (lens ? 14.0f : 0.0f);
+            auto words = label.toUpperCase();
+            const bool arrow = words.endsWith(juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe")));
+            if (arrow)
+                words = words.dropLastCharacters(2);
+            const float em = large ? 11.5f : 10.0f;
+            letter(g, font, skin.colours.capInk, words, x, area.getCentreY());
+            if (arrow) // "Open the lid ▾"
+                triangle(g, skin.colours.capInk, { x + widthOf(font, words + " ") + 0.3f * em, area.getCentreY() }, em, true);
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            if (lens)
+                kit::drawLens(g, skin, lensCentre(), shownLit);
+        }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+
+    private:
+        /** .cap2: 11 each side; .sq 8; .big 16 */
+        float padding() const { return large ? 16.0f : (square ? 8.0f : 11.0f); }
+        juce::Point<float> lensCentre() const { return { 1.0f + padding() + 3.5f, static_cast<float>(getHeight()) * 0.5f }; }
+
+        const kit::Skin& skin;
+        Repaints& repaints;
+        juce::String label;
+        bool lens, large, shownLit = false;
+    };
+
+    /** Text that changes (the sound's name, the tempo, the load): read on a frame, repainted only when it changed. */
+    class Readout final : public juce::Component
+    {
+    public:
+        Readout(Repaints& r, std::function<juce::String()> read, std::function<void(juce::Graphics&, const juce::String&)> draw)
+            : repaints(r), source(std::move(read)), painter(std::move(draw))
+        {
+            setInterceptsMouseClicks(false, false);
+        }
+
+        bool refresh()
+        {
+            auto now = source ? source() : juce::String();
+            if (now == shown)
+                return false;
+            shown = std::move(now);
+            setTitle(shown);
+            repaints.ask(*this);
+            return true;
+        }
+
+        [[nodiscard]] const juce::String& text() const noexcept { return shown; }
+
+        void paint(juce::Graphics& g) override
+        {
+            if (painter)
+                painter(g, shown);
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::staticText);
+        }
+
+    private:
+        Repaints& repaints;
+        std::function<juce::String()> source;
+        std::function<void(juce::Graphics&, const juce::String&)> painter;
+        juce::String shown { "\x01" }; // never a real text: the first refresh paints
+    };
+
+    /** A section of the board: opaque, with one kept image of everything still, made again when its layout, the
+        skin or the pixel scale changes (while the window is resized the old one is stretched, and made anew 120 ms
+        after the last change). Its controls paint only what moves, over the copy of their rectangle. */
+    class Section : public juce::Component
+    {
+    public:
+        struct Context
+        {
+            const kit::Skin& skin;
+            Repaints& repaints;
+            std::function<juce::Rectangle<float>()> boardArea; // the whole board, for the frame's grain and edge
+            std::function<bool()> resizing;
+        };
+
+        explicit Section(Context c) : context(std::move(c)) { setOpaque(true); }
+
+        /** Draws everything still, in this section's own coordinates. */
+        virtual void paintStill(juce::Graphics&) = 0;
+        /** The structure epoch moved: compare what it would show with what it shows; remake only on a difference. */
+        virtual void lookAgain() {}
+        /** The parameter epoch moved: read the values of the controls in view. */
+        virtual void readValues() {}
+        /** Every frame, cheap: read-outs that change on their own (the load, the tempo). */
+        virtual void poll() {}
+
+        /** The kept image is made again at the next paint. */
+        void remake()
+        {
+            kept.clear();
+            context.repaints.ask(*this);
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            context.repaints.arrived();
+            const float physical = g.getInternalContext().getPhysicalPixelScaleFactor();
+            if (keptScale <= 0.0f || (physical != keptScale && ! (context.resizing && context.resizing())))
+            {
+                if (keptScale > 0.0f && physical != keptScale)
+                    kept.clear();
+                keptScale = physical;
+            }
+            kept.draw(g, getLocalBounds().toFloat(), "still", keptScale, [this](juce::Graphics& c, juce::Rectangle<float>) { paintStill(c); });
+        }
+
+        /** The board's grained panel and its edge, as much of it as lies under this section. */
+        void paintPanel(juce::Graphics& g) const
+        {
+            kit::drawPanel(g, context.skin, context.boardArea().translated(static_cast<float>(-getX()), static_cast<float>(-getY())));
+        }
+
+        /** A section's 1 px bottom line in --line, as the drawing's .tb and .sec have. */
+        void paintRule(juce::Graphics& g, float y) const
+        {
+            g.setColour(context.skin.colours.line);
+            g.fillRect(1.0f, y, static_cast<float>(getWidth()) - 2.0f, 1.0f);
+        }
+
+        const kit::Skin& skin() const noexcept { return context.skin; }
+        Repaints& repaints() noexcept { return context.repaints; }
+
+    protected:
+        Context context;
+
+    private:
+        kit::KeptImages kept;
+        float keptScale = 0.0f;
+    };
+}

@@ -1,0 +1,105 @@
+#pragma once
+
+#include <memory>
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "plugin/panel/FrameClock.h"
+#include "plugin/panel/UiMap.h"
+#include "ui/controls/Repaints.h"
+#include "ui/kit/Skin.h"
+
+class SynthAudioProcessor;
+namespace coolsynth::ui { class InterfaceModel; }
+
+/*
+    The board (D375, WP04): the new panel's root, at the design size (1280 wide, ViewState::designHeight() high),
+    scaled by one transform. It owns the skin, the map of names, the frame clock and the sections: the Play strip, the
+    sound list, the hint line, the keys. Its frame does the work in the architecture's order
+    (docs/design/INTERFACE_ARCHITECTURE.md "A frame"). Message thread.
+*/
+namespace coolsynth::panel
+{
+    class PlayStrip;
+    class SoundList;
+    class HintLine;
+    class KeysRow;
+    class Section;
+
+    class Board final : public juce::Component, private juce::Timer
+    {
+    public:
+        struct Host
+        {
+            std::function<void()> showPrefs;
+            std::function<void(int knob, juce::Component&)> learnMenu; // the old panel's knob 1 to 8; 9 the Master fader
+            std::function<void()> heightChanged;                       // the keys folded or shown
+            std::function<void()> onFrame;                             // the editor's own per-frame work (a learn taken over)
+        };
+
+        Board(SynthAudioProcessor&, Host);
+        ~Board() override;
+
+        static constexpr int designWidth = 1280;
+        [[nodiscard]] int designHeight() const;
+
+        /** The frame clock's call: in this order, the window's showing, the structure epoch, the parameter epoch, the
+            live pass (not in this package), the fades (none yet). */
+        void frame(double secondsNow);
+        /** The frame's work without its check that the window shows: before a picture or a read by the MCP. */
+        void catchUp();
+
+        [[nodiscard]] UiMap& map() noexcept { return names; }
+        [[nodiscard]] const kit::Skin& skin() const noexcept { return look; }
+        [[nodiscard]] coolsynth::controls::Repaints& repaints() noexcept { return ledger; }
+        [[nodiscard]] FrameClock& clock() noexcept { return frameClock; }
+
+        /** The theme (0 graphite, 1 silver) and the value marks: every kept image is made again. */
+        void setSkin(int theme, bool valueMarks);
+        /** The window's scale is changing: kept images are stretched, and made again 120 ms after the last change. */
+        void scaleChanging();
+        [[nodiscard]] bool resizing() const noexcept { return isTimerRunning(); }
+
+        void setNotice(const juce::String& text, int milliseconds);
+        void focusSearch();
+        void typeSearch(const juce::String& text);
+        void toggleKeys();
+
+        [[nodiscard]] PlayStrip& playStrip() noexcept { return *play; }
+        [[nodiscard]] SoundList& soundList() noexcept { return *list; }
+        [[nodiscard]] HintLine& hintLine() noexcept { return *hint; }
+        [[nodiscard]] KeysRow& keysRow() noexcept { return *keys; }
+
+        /** Tests: a board that is not on screen counts as showing, so its frames do their work. */
+        void setShowingForTesting(bool showing) noexcept { showingForTesting = showing; }
+
+        void mouseMove(const juce::MouseEvent&) override;
+        void mouseEnter(const juce::MouseEvent&) override;
+        void mouseExit(const juce::MouseEvent&) override;
+        void mouseDrag(const juce::MouseEvent&) override;
+
+    private:
+        void timerCallback() override;
+        void layOut();
+        void hoverOver(juce::Component*);
+        void setWanted(bool);
+        [[nodiscard]] std::vector<Section*> sections() const;
+
+        SynthAudioProcessor& synth;
+        coolsynth::ui::InterfaceModel& model;
+        Host host;
+        kit::Skin look;
+        UiMap names;
+        coolsynth::controls::Repaints ledger;
+        std::unique_ptr<PlayStrip> play;
+        std::unique_ptr<SoundList> list;
+        std::unique_ptr<HintLine> hint;
+        std::unique_ptr<KeysRow> keys;
+        juce::Component* hovered = nullptr;
+        juce::String hoverShown;
+        std::uint32_t seenStructure = 0, seenParameters = 0;
+        int seenModelNotice = 0;
+        bool showingForTesting = false, wanted = false;
+        FrameClock frameClock; // last: its first tick may come once the rest is made
+    };
+}
