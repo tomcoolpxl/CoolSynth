@@ -63,17 +63,16 @@ html, body.page { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe
 .well.name { min-width: 230px; font: 700 13px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .06em; color: #f1ebde; }
 .wire { flex: none; align-self: center; }
 .wire path, .wire circle { fill: none; stroke: var(--wire); stroke-width: 1.4; }
-/* The live picture: one glass, the chain drawn in it. */
-.scope { display: block; border-radius: 4px; box-shadow: inset 0 2px 5px rgba(0,0,0,.7); }
-.scope .glass { fill: var(--screen); stroke: #050506; }
-.scope .nm { font: 700 9px 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; fill: #cfcbc0; text-transform: uppercase; }
-.scope .tg { font: 700 8px system-ui, sans-serif; fill: #1a120c; }
-.scope .lay { font: 700 11px 'ArchivoSC', system-ui, sans-serif; fill: #8f9196; }
-.scope .base { stroke: rgba(255,255,255,.1); stroke-width: 1; stroke-dasharray: 2 3; }
-.scope .tr2 { fill: none; stroke-width: 1.7; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.scope .glow { fill: none; stroke-width: 6; opacity: .16; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.scope .wire2 { fill: none; stroke: #8a6f45; stroke-width: 1.3; }
-.scope .seg { fill: #1f2226; }
+/* The live picture, as picked: a dark glass with the letters, tags, names, scale and amber arrows printed on it,
+   and under each trace a slightly lighter patch of screen. The same drawing as "reading A" of coolsynth-etched-glass.html. */
+.gx { display: block; border-radius: 5px; box-shadow: 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px #000; }
+.gx-pn { font: 700 9px 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; }
+.gx-pl { font: 700 11px 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; }
+.gx-pt { font: 700 8px system-ui, sans-serif; fill: #14110c; }
+.gx-sh text, .gx-sh rect { fill: #000 !important; }
+.gx-sh path { stroke: #000 !important; fill: none !important; }
+.gx-tr { fill: none; stroke-width: 1.7; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.gx-gl { fill: none; stroke-width: 7; opacity: .17; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 /* Lists: rows printed on a plate, a lens for what is chosen. */
 .lst { border-radius: 6px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
 .list { flex: none; width: 470px; }
@@ -188,23 +187,24 @@ const topBar = () => `<div class="tb"><span class="logo">COOL<b>SYNTH</b></span>
   ${silk('Main Stage · Lead · 2 layers')}<span class="sp"></span>${cap('Arp', { lens: 0 })}<span class="well">120.0<i>BPM</i></span>${silk('CPU 7%')}${cap('Prefs')}</div>`;
 // The live picture: one glass with the chain drawn in it. Each block has its name above a trace of its own shape.
 function picture() {
-  const Wd = 1248, H = 112, gw = 132, gh = 26;
-  const blk = (x, y, code, col, name, path, fill) => { const tw = code ? code.length * 6 + 7 : 0;
-    return `<g transform="translate(${x} ${y})">${code ? `<rect width="${tw}" height="11" rx="2" style="fill:var(${col})"/><text class="tg" x="3.5" y="8.5">${code}</text>` : ''}<text class="nm" x="${tw ? tw + 6 : 0}" y="8.5">${name}</text>
-      <line class="base" x1="0" y1="${16 + gh / 2}" x2="${gw}" y2="${16 + gh / 2}"/><g transform="translate(0 16) scale(${gw / 96} ${gh / 70})">${fill ? `<path d="${path} V70 H2 Z" style="fill:var(${col});opacity:.16"/>` : ''}<path class="glow" d="${path}" style="stroke:var(${col})"/><path class="tr2" d="${path}" style="stroke:var(${col})"/></g></g>`; };
-  const link = (x, y) => `<path class="wire2" d="M${x} ${y} h18 m-5 -4 l5 4 l-5 4"/>`;
-  const X = [44, 204, 364, 524], ya = 8, yb = 60, mid = 16 + gh / 2;
-  let s = `<svg class="scope" viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}"><rect class="glass" x=".5" y=".5" width="${Wd - 1}" height="${H - 1}" rx="4"/>
-    <text class="lay" x="16" y="${ya + mid + 4}">A</text><text class="lay" x="16" y="${yb + mid + 4}">B</text>`;
-  s += blk(X[0], ya, 'G1', '--gen', 'VA · 7 saws', W.saw) + link(X[0] + gw + 5, ya + mid) + blk(X[1], ya, 'P1', '--shp', 'SVF · high-pass', W.hp, 1) + link(X[1] + gw + 5, ya + mid) + blk(X[2], ya, 'P2', '--shp', 'Ladder', W.lp, 1) + link(X[2] + gw + 5, ya + mid) + blk(X[3], ya, '', '--scrink', 'Amp', W.env, 1);
-  s += blk(X[0], yb, 'G1', '--gen', 'VA · sine sub', W.sine) + link(X[0] + gw + 5, yb + mid) + blk(X[1], yb, '', '--scrink', 'Amp', W.envb, 1);
-  const jx = X[3] + gw + 26, ym = (ya + yb) / 2 + mid;
-  s += `<path class="wire2" d="M${X[3] + gw + 6} ${ya + mid} H${jx} V${yb + mid} H${X[1] + gw + 6} M${jx} ${ym} h30 m-5 -4 l5 4 l-5 4"/>`;
-  const fx = jx + 46, fy = (ya + yb) / 2;
-  s += blk(fx, fy, 'F1', '--fx', 'Delay', W.delay) + link(fx + gw + 5, fy + mid) + blk(fx + 160, fy, 'F2', '--fx', 'Reverb', W.verb, 1) + link(fx + 160 + gw + 5, fy + mid);
-  const mx = fx + 320 + 14; s += `<text class="nm" x="${mx}" y="${ya + 8.5}">Out</text>`;
-  for (let c = 0; c < 2; c++) for (let i = 0; i < 12; i++) { const lit = i < (c ? 7 : 8); s += `<rect ${lit ? `style="fill:${i > 9 ? '#ff5a45' : i > 7 ? '#ffb35c' : '#58e06a'}"` : 'class="seg"'} x="${mx + c * 20}" y="${H - 14 - i * 7}" width="15" height="5" rx="1"/>`; }
-  return `<div class="sec">${s}</svg></div>`;
+  const Wd = 1248, H = 112, gw = 132, gh = 26, X = [44, 204, 364, 524], ya = 8, yb = 60, mid = 16 + gh / 2, ink = '#d9d3c4', amber = '#ffb35c', scr = '#161c22';
+  const G = { gen: '#f0803a', shp: '#e9bd4a', fx: '#e0603f', amp: '#e9e4d8' };
+  const jx = X[3] + gw + 26, fx = jx + 46, fy = (ya + yb) / 2, mx = fx + 320 + 14;
+  const B = [[X[0], ya, 'G1', 'gen', 'VA · 7 saws', W.saw], [X[1], ya, 'P1', 'shp', 'SVF · high-pass', W.hp, 1], [X[2], ya, 'P2', 'shp', 'Ladder', W.lp, 1], [X[3], ya, '', 'amp', 'Amp', W.env, 1],
+    [X[0], yb, 'G1', 'gen', 'VA · sine sub', W.sine], [X[1], yb, '', 'amp', 'Amp', W.envb, 1], [fx, fy, 'F1', 'fx', 'Delay', W.delay], [fx + 160, fy, 'F2', 'fx', 'Reverb', W.verb, 1]];
+  // under the glass: a patch of screen per trace and for the meter; this is all that moves
+  let screen = B.map(([x, y]) => `<rect x="${x - 6}" y="${y + 12}" width="${gw + 12}" height="${gh + 11}" rx="3" fill="${scr}"/>`).join('') + `<rect x="${mx - 5}" y="20" width="45" height="${H - 26}" rx="3" fill="${scr}"/>`;
+  B.forEach(([x, y, , c, , path, fill]) => { screen += `<line x1="${x}" y1="${y + mid}" x2="${x + gw}" y2="${y + mid}" stroke="${G[c]}" stroke-width="1" opacity=".22" stroke-dasharray="2 3"/><g transform="translate(${x} ${y + 16}) scale(${gw / 96} ${gh / 70})">${fill ? `<path d="${path} V70 H2 Z" fill="${G[c]}" opacity=".15"/>` : ''}<path class="gx-gl" d="${path}" stroke="${G[c]}"/><path class="gx-tr" d="${path}" stroke="${G[c]}"/></g>`; });
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 12; i++) { const on = i < (c ? 7 : 8); screen += `<rect x="${mx + c * 20}" y="${H - 14 - i * 7}" width="15" height="5" rx="1" fill="${on ? (i > 9 ? '#ff5a45' : i > 7 ? '#ffb35c' : '#58e06a') : '#ffffff'}" opacity="${on ? 1 : .06}"/>`; }
+  // printed on the glass: never moves
+  let print = `<text class="gx-pl" x="16" y="${ya + mid + 4}" fill="${ink}">A</text><text class="gx-pl" x="16" y="${yb + mid + 4}" fill="${ink}">B</text><text class="gx-pn" x="${mx}" y="${ya + 8.5}" fill="${ink}">Out</text>`;
+  B.forEach(([x, y, code, c, name]) => { const tw = code ? code.length * 6 + 7 : 0; let t = ''; for (let k = 0; k <= 11; k++) t += `M${x + k * 12} ${y + 16 + gh + 2} v${k % 3 ? 2.5 : 5}`;
+    print += (code ? `<rect x="${x}" y="${y}" width="${tw}" height="11" rx="2" fill="${G[c]}"/><text class="gx-pt" x="${x + 3.5}" y="${y + 8.5}">${code}</text>` : '') + `<text class="gx-pn" x="${x + (tw ? tw + 6 : 0)}" y="${y + 8.5}" fill="${ink}">${name}</text><path d="${t} M${x} ${y + 16} v${gh} M${x + gw} ${y + 16} v${gh}" stroke="${ink}" stroke-width=".8" opacity=".55" fill="none"/>`; });
+  const arrow = (x, y) => `M${x} ${y} h18 m-5 -4 l5 4 l-5 4`;
+  print += `<path fill="none" stroke="${amber}" stroke-width="1.2" d="${arrow(X[0] + gw + 6, ya + mid)} ${arrow(X[1] + gw + 6, ya + mid)} ${arrow(X[2] + gw + 6, ya + mid)} ${arrow(X[0] + gw + 6, yb + mid)} M${X[3] + gw + 7} ${ya + mid} H${jx} V${yb + mid} H${X[1] + gw + 7} ${arrow(jx, (ya + yb) / 2 + mid)} ${arrow(fx + gw + 6, fy + mid)} ${arrow(fx + 160 + gw + 6, fy + mid)}"/>`;
+  for (let i = 0; i < 12; i += 3) print += `<path d="M${mx + 38} ${H - 11.5 - i * 7} h4" stroke="${ink}" stroke-width=".8" opacity=".7" fill="none"/>`;
+  return `<div class="sec"><svg class="gx" viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}"><defs><linearGradient id="gxr" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".075"/><stop offset=".5" stop-color="#fff" stop-opacity=".02"/><stop offset=".6" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <rect width="${Wd}" height="${H}" rx="5" fill="#07080a"/>${screen}<g class="gx-sh" transform="translate(.9 1.5)" opacity=".75">${print}</g>${print}<rect width="${Wd}" height="${H}" rx="5" fill="url(#gxr)"/><path d="M5 .8 H${Wd - 5}" stroke="#fff" stroke-width="1" opacity=".1"/></svg></div>`;
 }
 const macros = open => `<div class="sec"><div class="knobs"><div class="col">${silk('Macros')}<div class="strip">${kn(58, .42, 'Warmth', '42%', { band: '--m1' })}${kn(58, .2, 'Thickness', '20%', { band: '--m2' })}${kn(58, 0, 'Tail', '0%', { band: '--m3' })}${kn(58, .3, 'Vibrato', '30%', { band: '--m4' })}
     ${[5, 6, 7, 8].map(() => kn(58, 0, 'Free', '', { free: 1 })).join('')}</div></div>

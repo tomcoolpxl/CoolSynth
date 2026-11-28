@@ -61,7 +61,7 @@ struct Palette
     juce::Colour screen, barGround, barFill;                                  // the little screens, a bar's ground and fill
     juce::Colour knobLit, knobMid, knobDark, knobEdge, pointer, tick, paleLine, trace;
     juce::Colour lampOn, onTag;                                               // the red lamp, lettering on a coloured tag
-    juce::Colour source, filter;                                              // warm: the sound's path
+    juce::Colour source, filter, effect;                                      // warm: the sound's path. effect is #d8553a in both
     juce::Colour valueBand;                                                   // a card knob's value band
     std::array<juce::Colour, 3> macro;                                        // cool: what moves. Macros 1 to 3 as picked
     juce::Colour envelope, lfo;
@@ -82,7 +82,8 @@ struct Skin
 
 - The values of `graphite()` come from `.sk-etched` in `coolsynth-styles.html` with the string `DARK` of `coolsynth-etched-arcs.html` laid over it; those of `silver()` from the string `SILVER`.
 - Copy the hex values exactly. The value band is the source orange in both (`--gen`, #e8742a).
-- Colours for the effects, macros 4 to 8 and the other sources are not picked yet: leave them out and list them as a question.
+- Colours for macros 3 to 8 and the sources beyond the envelope and the LFO are not picked yet: leave them out and list them as a question. The third macro colour in the struct is a stand-in.
+- A card's little screen is 68 wide and 70 high in the window (the user narrowed it from the slice's 96 so four cards fit in 1280); a card is 292 wide.
 - The 303's `strengthen` runs when a palette is made.
 
 `Draw.h`, `Draw.cpp`: one function per primitive. Each takes the skin by const reference and draws nothing it was not asked for.
@@ -140,6 +141,6 @@ A new test group "Kit" in the test program.
 
 ## Questions this package hands back, not answers
 
-- Colours for effects, macros 4 to 8, and the sources beyond the envelope and the LFO.
+- Colours for macros 3 to 8 and the sources beyond the envelope and the LFO.
 - The lettering's weight on silver, which the user finds thinner than on dark (TODO 42).
 - Anything the style sheet leaves unclear.
