@@ -222,6 +222,13 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
 31. With the real interface (D227, the user's choice): accessibility for what the screens draw (list rows, slots,
     page tabs, cards, the layer screen's chain blocks), so Windows Narrator and UI Automation read and work the whole
     panel, as the knobs, faders, pads and buttons already are. Check with `tools/uia-check.ps1`.
+42. The real interface's direction (2026-11-28, `docs/research/interface-directions.md`): the MiniLab drawing is a
+    pilot that works for one person. First leanings from one pick list, not yet confirmed: two faces (a Play face
+    and a full editor under a lid), modulation by dragging onto a knob plus a matrix page of the engine's 24
+    routings (it has no screen today), mouse first with any eight knobs following the open block. Open: which
+    editor goes under the lid (one window rack, or the map with one block open), a grid drawing of the matrix,
+    eight macros instead of four, who it is for first. The user reads the research first; then mock-ups in
+    `docs/design/mockups`, then the pick lists for the open points.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
