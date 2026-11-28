@@ -222,33 +222,23 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
 31. With the real interface (D227, the user's choice): accessibility for what the screens draw (list rows, slots,
     page tabs, cards, the layer screen's chain blocks), so Windows Narrator and UI Automation read and work the whole
     panel, as the knobs, faders, pads and buttons already are. Check with `tools/uia-check.ps1`.
-42. The real interface's direction (2026-11-28, `docs/research/interface-directions.md`): the MiniLab drawing is a
-    pilot that works for one person. The user's picks from three pick lists, to be judged on the mock-up before
-    they are logged as decisions: two faces, the lid opening below a Play strip that stays (a live picture of the
-    sound, 8 macros per sound, and Glide, Brightness, Space and Volume in a second row); under the lid a rack of
-    small cards (4 main knobs each, unfolding to the rest), tabs A | B; modulation by dragging a source onto a
-    knob, plus a matrix page of the engine's 24 routings as a list with a grid toggle; mouse first, any eight
-    knobs following the open block. Since then also picked: one linked Arp and Chord box on the Play face, the
-    browser opening over the window, a modulator row that is always there, rows that fold, cards that go compact
-    (4 value bars), the new panel replacing the MiniLab drawing in one step, the Matrix showing the engine's fixed
-    connections, saves from 0.8.0 and older refused. The clickable mock-up:
-    `docs/design/mockups/coolsynth-two-faces.html` (Supersaw with its real settings; served by the `mockups` entry
-    of `.claude/launch.json`). The build plan in 11 phases: `docs/design/INTERFACE_PLAN.md`. The looks on offer,
-    for the styling round: `docs/research/interface-styles.md` and `docs/design/mockups/coolsynth-styles.html`.
-    The look picked: our own etched panel exactly as look 5 of the looks page draws it (the user rejected a
-    rework that added a value arc to the knobs: `coolsynth-etched.html`, kept for the record), colour only in the
-    tags, the little screens and the rings, sources and filters warm, everything that moves cool, and a silver
-    light theme beside the dark one: `docs/design/mockups/coolsynth-etched-colour.html`. A knob's value shows as
-    a hairline along the tips of its tick marks, printed-looking, a macro's knob in the macro's colour, with a
-    switch in Prefs to turn it off: `docs/design/mockups/coolsynth-etched-arcs.html`.
-    Parked for the styling phase (the user, 2026-11-28): on silver the compact card's lettering and thin lines
-    look harsher and thinner than on the dark panel. Light shapes on dark look larger than dark shapes on light
-    (the irradiation illusion), so the light theme wants a slightly heavier weight or a font with a grade axis,
-    softer line colours, and a look at how JUCE smooths text on Windows. Also parked: the look of the Matrix's
-    grid, and colours for the effects and the other macros and sources.
-    Next: the user and the two testers try the mock-up; then the
-    picks are logged as decisions and phase 1 starts. Before phase 4, a sound worth keeping has to be rebuilt or
-    put in a bank file, since older saves will not load.
+42. The interface after the MiniLab drawing (D375, 2026-11-28). Decided and planned, nothing built. What is
+    fixed, what each package still settles with the user, and the order: `docs/design/INTERFACE_PLAN.md`. How
+    it is put together so that much can move cheaply: `docs/design/INTERFACE_ARCHITECTURE.md`. The packages for
+    hand-off, with the rules for whoever builds one: `docs/design/interface-packages/` (WP01 the kit and skin,
+    WP02 the live tap, WP03 the models can start now, one at a time per checkout; WP04 the shell waits for them
+    and for the whole window drawn in the etched look). The mock-ups, served by the `mockups` entry of
+    `.claude/launch.json`: `docs/design/mockups/coolsynth-two-faces.html` (what is where and how it behaves, in a
+    clean look that is not the look), `coolsynth-styles.html` look 5 (the etched panel as approved; never redraw
+    it), `coolsynth-etched-colour.html` (where colour goes, silver), `coolsynth-etched-arcs.html` (the value band,
+    the row marked as the user's pick). `coolsynth-etched.html` is a rejected rework, kept for the record.
+    Next, by the lead session with the user: the whole window in the etched look, as a mock-up, before WP04.
+    Parked for later packages: on silver the lettering and thin lines look harsher and thinner than on the dark
+    panel (light shapes on dark look larger than dark on light; the light theme wants a slightly heavier weight
+    or a font with a grade axis, softer line colours, and a look at how JUCE smooths text on Windows); the
+    Matrix grid's look; colours for the effects, macros 4 to 8 and the remaining sources. Before WP07 a sound
+    worth keeping has to be rebuilt or put in a bank file, since saves from 0.8.0 and older will not load.
+    Not done: the user's brother and colleague have not tried the mock-up.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against

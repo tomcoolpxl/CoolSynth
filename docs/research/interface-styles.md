@@ -2,7 +2,7 @@
 
 Research for the look of the new interface (TODO 42), 2026-11-28, for the styling round that comes last.
 The layout is settled in `docs/design/INTERFACE_PLAN.md`; only the look is in question here.
-Nothing is chosen. The mock-up's clean dark look stays until the styling round.
+The look was chosen the same day (D375): see "The user's picks" below. The sections before it are the research as it stood.
 
 ## What is out there
 
@@ -136,11 +136,15 @@ The look as picked: `docs/design/mockups/coolsynth-etched-colour.html`.
 The value mark: `docs/design/mockups/coolsynth-etched-arcs.html`.
 - The user wants a knob's value shown after all, with a switch in Prefs to turn it off for a clean panel.
 - The page adds each option's mark to the original knobs (again through windows onto the looks page), in dark and in silver, on the macros, a source card and the Ladder card.
-- Picked: a hairline along the tips of the tick marks, brighter up to the pointer, so the marks read as a printed scale. A modulation ring sits just outside it.
-  - Passed over: lit tick marks; a hairline inside the tick marks (in the printed colour it vanishes beside the black knob on silver); a printed wedge; a soft band of light.
-- Its colour, picked: the lettering's colour on every card, as if printed (cream on dark, near-black on silver); only a macro's own knob wears that macro's colour.
-  - That knob is the one place that says which colour a macro has, so a ring elsewhere can be traced back to it.
-  - Passed over: printed everywhere; the card's or macro's colour on every knob; amber as the numbers.
+- First picked: a hairline along the tips of the tick marks, in the lettering's colour, a macro's knob in the macro's colour.
+- Then changed by the user to the line inside the tick marks, and from there, in two more steps, to what stands (the row marked as the user's pick on the page):
+  - a pale printed line all the way round, between the knob and its tick marks, a hair further out than first drawn;
+  - on it a thick band up to the pointer, 3.4 wide, covering the feet of the tick marks;
+  - the band in a strong bright colour: the panel's orange on a card, the macro's own colour on a macro's knob. A thin dark line "doesn't work";
+  - on silver the macros' blue and green brighter (#2a84ff, #2fb24a) than the darker forms first drawn.
+- A macro's knob is the one place that says which colour that macro has, so a ring elsewhere can be traced back to it.
+- Passed over: lit tick marks; the line along the tick tips; a printed wedge; a soft band; the band in a dark groove as the 303's knobs have; the thinner band; amber or the lettering's colour for the band.
+- On silver the bright orange lies on a pale plate, where it is bright but not dark: its contrast is by colour more than by lightness. The user chose it knowing that.
 - Hardware shows a value with a ring of lamps around the knob (an "LED collar"); no source was found on printed scales and wedges, so those were drawn from the idea alone.
 
 Noted by the user for later: on silver the compact card's lettering looks thinner and harsher than on the dark panel.

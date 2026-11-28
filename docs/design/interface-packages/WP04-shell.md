@@ -1,0 +1,113 @@
+# WP04: the shell
+
+Waits for WP01, WP03 and one thing more: the whole window drawn in the etched look as a mock-up and approved by the user.
+That drawing does not exist yet; the lead session makes it. Do not start this package without it, and do not draw the missing parts yourself.
+
+This is the package that removes the MiniLab drawing. From its first commit until WP10, CoolSynth is not releasable (D375).
+
+## What it is for
+
+The new panel in the old one's place, small but whole: it opens, sounds can be chosen, the Play strip's knobs work with the mouse, undo works, the window resizes, and every tool that reached the old panel reaches the new one.
+Everything else is added to it by later packages.
+
+## Read first
+
+- `docs/design/INTERFACE_ARCHITECTURE.md`, all of it.
+- The approved whole-window mock-up (named in `docs/design/INTERFACE_PLAN.md` once it exists), and `docs/design/mockups/coolsynth-two-faces.html` for behaviour.
+- `src/plugin/PanelEditor.h` and `.cpp`: what goes (`Knob` 145, `Pad` 395, `Screen` 508, `Content` 2003, the layer screen 3124 to 3327) and what stays (`FlatKeyboard` 361, `PrefsCard` 1194, `ControllerCard` 1552, `showLearnMenu` 2225, `learn` 2283, `showOptions` 3462, `askToSaveSound` 3505, `keyPressed` 3406).
+- `src/mcp/CoolSynthTools.cpp` 31 to 41 and 417 to 532; `tools/listening-pass/server.py` 71 to 76.
+- `tests/InterfaceModelTests.cpp` 933 to 1084 and 1534 to 1573; `tests/McpServerTests.cpp` 159 to 185; `tests/V3BankTests.cpp` 208 to 218; `tools/uia-check.ps1`.
+- WP01's kit and WP03's models, as built.
+
+## What to build
+
+New folder `src/plugin/panel/`.
+
+The frame clock, `FrameClock.h`.
+- One `juce::VBlankAttachment` on the board.
+- It calls the board's `frame(double secondsNow)`; the board does the work in the order the architecture gives.
+- The live pass (reading the tap) is not in this package; leave its place marked.
+- The check for a window that is closed but still "showing" is in this package.
+
+The map of names, `UiMap.h`.
+
+```cpp
+class UiMap
+{
+public:
+    void add(const juce::String& name, juce::Component&, std::function<juce::String()> valueText = {});
+    void addAlias(const juce::String& alias, const juce::String& name);
+    void remove(juce::Component&);
+    [[nodiscard]] juce::Component* find(const juce::String& name) const;
+    /** Every name with its value, in the order added, for the MCP's read_screen. */
+    [[nodiscard]] juce::String describe() const;
+};
+```
+
+The knob, `src/ui/controls/Knob.h`, `.cpp`.
+- A component that paints only what moves, with WP01's `drawKnobMoving`; its still part is drawn by its section into the section's kept image.
+- It holds a `Binding` and the list of its rings (empty until a later package).
+- The mouse: drag up and down, 180 design pixels for the whole range, 800 with Shift; double-click resets; the wheel nudges by one fiftieth; these go through WP03's `beginDrag`, `dragTo`, `endDrag`, `nudge`, `resetToDefault`.
+- A typed value: Enter or a double-click on the number opens a small text box over it; Enter sets, Escape leaves.
+- It repaints itself straight from mouse events; from a frame only when its `Binding` says the value changed.
+- A title, the slider role and a value for screen readers (`juce::AccessibilityHandler` with a value interface).
+- A right click calls the existing learn menu for now.
+
+Sections. Each is an opaque component with one kept image (WP01's `KeptImages`), made again when its layout, the skin's revision or the pixel scale changes, and 120 ms after the last resize.
+- `PlayStrip`: the sound's name with the buttons before and after it, the room and kind, the tempo, the processor load, Prefs; the place of the live picture, drawn as an empty little screen for now; eight macro knobs, of which the first four are today's four macros of the layer in view and the last four are shown without a setting; the smaller row with Glide, Brightness, Space and Volume; the lid's button, which does nothing yet.
+- `SoundList`: the rooms and their sounds, the switch to kinds, the search, from `InterfaceModel`'s lists as they are (`list()`, `clickListRow`, `setSearch`). Rows are components and are in the map.
+- `KeysRow`: the existing `FlatKeyboard`, the keyboard line, and its fold arrow from `ViewState`.
+- The hint line: one line of text naming what is under the mouse and how to work it, from each control's help text.
+
+`Board`: the root, at the design size, scaled by one transform; it owns the skin, the map, the clock and the sections.
+
+`PanelEditor` becomes thin.
+- It owns the board, keeps `showOptions`, `askToSaveSound`, the learn menu, the Prefs and controller cards, the key presses (Ctrl+Z, Ctrl+Y, Ctrl+F, the pad numbers go away).
+- The window's size: the design width is 1280 and the height `ViewState::designHeight()`; the resize corner keeps the shape; the size is never more than the screen has.
+- `describeForMcp`, `clickForMcp` and `pictureForMcp` keep their names and work through the map. `layer.A` and `chain.A.<code>` stay as second names for what they meant, as far as it exists in this package; list those that have nothing to point at yet.
+- Prefs gains two rows: the theme (graphite, silver) and "Value marks on knobs".
+
+The MiniLab.
+- Its driver keeps its eleven calls of the model and keeps working. Its drawn panel is gone; say in the report what a MiniLab owner now sees and can still do.
+
+Removed.
+- From `PanelEditor.cpp`: the old `Knob`, `Pad`, `Screen`, `Content`, the strips, the layer screen, the 30 Hz refresh.
+- From `InterfaceModel`: nothing. The MiniLab still uses its navigation.
+
+## What must stay untouched
+
+- The sound, the parameters, the saved format.
+- The standalone app's Prefs pages other than the two new rows.
+- The MCP server itself (`src/mcp/McpServer.*`).
+
+## Checks
+
+Tests moved to the new panel, each still testing what it tested.
+- "PanelSnapshot": the pictures `panel-play.png`, `panel-list.png`, `panel-search.png`, `panel-prefs.png`, in both themes. Read them and compare with the approved mock-up.
+- "Browsing with the mouse and keys": through the map, not by position among children.
+- "MCP server": `read_screen` names every control with its value without a paint first; `click` on a sound's row loads it.
+- `tools/uia-check.ps1` lists the Play strip's knobs by name.
+
+New tests, group "Panel".
+- One drag of a macro knob is one undo step; Ctrl+Z puts it back.
+- Double-click resets; a typed "50" sets a percentage knob to half.
+- With nothing changing, twenty frames cause no paint call.
+- Setting one parameter from outside repaints only the knob bound to it.
+- The cost, software renderer at 175 %: one knob's repaint under 1 ms; the whole window made anew under 40 ms. Fail at half as much again; report the numbers.
+- The window asked to be taller than the screen comes out no taller than the screen.
+
+By hand, in the app and in two hosts (Live and Reaper if they are installed; say which were used): the panel opens, a sound loads from the list, a macro knob is heard, the window resizes, undo works. Report what could not be tried.
+
+## Done when
+
+- The build and the touched tests pass, and the whole suite is run once at the end of the package.
+- The pictures match the approved mock-up to the eye, and every difference is listed.
+- `docs/interface-v3.md` is marked at its top as the old panel's specification.
+- `TODO.md` item 42 says what works and what does not until the next packages.
+
+## Questions this package hands back, not answers
+
+- What the four macro knobs without a setting show until WP07.
+- Which of the old MCP names have nothing to point at.
+- What the MiniLab's pads and main knob should do now that the panel has no sections to follow.
+- Anything in the approved mock-up that the kit cannot draw as it is.

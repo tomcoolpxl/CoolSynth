@@ -1,0 +1,61 @@
+# The interface packages
+
+The new interface of D375, cut into packages that one agent can build and check on its own.
+Read `docs/design/INTERFACE_ARCHITECTURE.md` before any package; it holds the rules every package follows.
+The order, and what depends on what, is in `docs/design/INTERFACE_PLAN.md`.
+
+## Rules for whoever builds a package
+
+Read first, every time.
+- `GEMINI.md`, the project's rules. They win over anything here.
+- The package's own file, to its end.
+- `docs/design/INTERFACE_ARCHITECTURE.md`.
+
+Build only what the package names.
+- Nothing extra, no tidying of code beside it, no new option that was not asked for.
+- If a simpler way exists, say so in the report; do not take it silently.
+
+Never decide a look, a name a player sees, a layout or a behaviour that the package does not fix.
+- Leave a marked gap, finish the rest, and list it under "Questions for the user" in the report.
+- This holds for colours, wording, sizes, the order of things on screen and what a click does.
+- The user decides these, from a pick list with the options researched. The lead session asks, not the builder.
+
+The approved drawings are the measure.
+- `docs/design/mockups/coolsynth-styles.html`, look 5: the etched panel, as approved. Change nothing of it.
+- `docs/design/mockups/coolsynth-etched-colour.html`: where colour goes, and the silver theme.
+- `docs/design/mockups/coolsynth-etched-arcs.html`, the row marked as the user's pick: a knob's value band.
+- `docs/design/mockups/coolsynth-two-faces.html`: what is where and how it behaves. Its clean dark look is not the look.
+- Where a package needs something no drawing shows, that is a gap, not a licence.
+
+Checks.
+- One optimised Debug build per change, and only the tests the change touches (`COOLSYNTH_TEST_ONLY=<part of a test's name>`).
+- A picture the package asks for is written beside the test program; read it and compare it with the drawing before reporting.
+- A check that fails is reported with its output, never worked around.
+
+Git.
+- Commit on `main` and push after each checked chunk; no branches.
+- Other sessions work in this checkout: read each file's whole diff before staging, and stage only your own lines.
+- An engine change is committed and pushed in the submodule first, then the pointer here.
+- No heredocs: write commit messages to a file and pass it with `-F`.
+
+Writing.
+- Text a player sees uses plain words.
+- Docs: short paragraphs of one line, bullets with sub-bullets, no tables, no numbered steps, no bold lead-ins.
+- Update `TODO.md` item 42 before and after the package, and `docs/architecture.md` when the engine changes.
+
+The report at the end of a package.
+- What was built, with file paths.
+- What was checked and how, with the numbers measured.
+- What was left out or could not be checked, plainly.
+- Questions for the user, each with what it blocks.
+
+## The packages
+
+- `WP01-kit-and-skin.md`: the fonts, the caches, the skin and the drawing of every primitive. Can start now.
+- `WP02-live-tap.md`: the engine's live tap and the processor's live state. Can start now.
+- `WP03-models.md`: the two epochs, the routings as a model, a slot's type set from outside. Can start now.
+- `WP04-shell.md`: the new panel in the old one's place, with the Play strip. Waits for 01, 03 and the whole window drawn in the etched look.
+- Packages 05 to 13 are outlined in `docs/design/INTERFACE_PLAN.md` and get their own file when they are reached.
+
+Packages 01, 02 and 03 touch different source files, but all three add to `CMakeLists.txt` and the one test program and share the build folder.
+Run them one after another, or give each its own clone of the repository.
