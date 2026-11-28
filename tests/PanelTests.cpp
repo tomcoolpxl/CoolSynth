@@ -276,6 +276,20 @@ public:
                                       static_cast<double>(PanelEditor::designWidth) / panel->designHeight(), 0.01, "the shape kept");
             editor->setSize(PanelEditor::designWidth, panel->designHeight());
         }
+
+        beginTest("A window a pixel wider than the board's shape: the board stays at its scale, on a whole pixel");
+        {
+            // the app's window at 175 % comes out 1281 wide; JUCE's standalone holder hands the editor that width
+            editor->setSize(PanelEditor::designWidth + 1, panel->designHeight());
+            const auto t = board.getTransform();
+            logMessage("editor " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()) + ": board scale "
+                       + juce::String(t.mat00, 6) + ", at " + juce::String(t.mat02, 3) + ", " + juce::String(t.mat12, 3));
+            expectEquals(t.mat00, 1.0f, "the scale is exactly 1");
+            expectEquals(t.mat02, std::floor(t.mat02), "a whole pixel across");
+            expectEquals(t.mat12, std::floor(t.mat12), "and down");
+            editor->setSize(PanelEditor::designWidth, panel->designHeight());
+            expect(board.getTransform().isIdentity(), "at its design size, no transform at all");
+        }
     }
 };
 

@@ -195,14 +195,48 @@ namespace
             setVisible(true);
             toFront(true);
             grabKeyboardFocus();
+            if (onShown)
+                onShown(true);
         }
 
         void hide()
         {
             setVisible(false);
             confirming = false;
+            if (onShown)
+                onShown(false);
         }
 
+        /** Its buttons in the board's map while it shows (WP04: the MCP's read_screen and click reach them), out of it
+            when it hides. Save sound, Audio and MIDI, Reset and the MCP's own On and Off are left out: they open
+            windows or cut the MCP's own connection. */
+        void nameIn(coolsynth::panel::UiMap& names, bool shown)
+        {
+            std::vector<std::pair<juce::String, juce::Button*>> all { { "prefs.close", &close }, { "prefs.controller", &controller } };
+            const auto& sizes = coolsynth::midi::ControllerSetup::keyboardSizes;
+            for (std::size_t i = 0; i < keySize.size(); ++i)
+                all.push_back({ "prefs.keyboard." + (sizes[i] == 0 ? juce::String("none") : juce::String(sizes[i])), &keySize[i] });
+            all.push_back({ "prefs.multicore.auto", &multi[0] });
+            all.push_back({ "prefs.multicore.off", &multi[1] });
+            all.push_back({ "prefs.velocity.soft", &curve[0] });
+            all.push_back({ "prefs.velocity.normal", &curve[1] });
+            all.push_back({ "prefs.velocity.hard", &curve[2] });
+            all.push_back({ "prefs.theme.graphite", &theme[0] });
+            all.push_back({ "prefs.theme.silver", &theme[1] });
+            all.push_back({ "prefs.valueMarks.on", &marks[0] });
+            all.push_back({ "prefs.valueMarks.off", &marks[1] });
+            for (auto& [name, button] : all)
+            {
+                names.remove(*button);
+                if (shown)
+                    names.add(name, *button, [b = button]
+                    {
+                        return "button, " + b->getButtonText() + (b->getToggleState() ? juce::String(" (chosen)") : juce::String());
+                    });
+            }
+        }
+
+        std::function<void(bool)> onShown; // shown or hidden: the editor names its buttons in the map, or takes them out
         std::function<void()> onReset; // the panel goes back to Home, layer A
         std::function<void()> onController; // the controller setup's card (D211)
         std::function<void(int)> onTheme;          // 0 graphite, 1 silver (WP04)
@@ -523,6 +557,8 @@ namespace
             toFront(true);
             grabKeyboardFocus();
             startTimerHz(10);
+            if (onShown)
+                onShown(true);
         }
 
         void hide()
@@ -532,7 +568,20 @@ namespace
             confirming = false;
             stopTimer();
             setVisible(false);
+            if (onShown)
+                onShown(false);
         }
+
+        /** Its close button in the board's map while it shows (WP04); the rest of it learns from a controller and
+            switches the MiniLab's driver, which a tool should not do. */
+        void nameIn(coolsynth::panel::UiMap& names, bool shown)
+        {
+            names.remove(close);
+            if (shown)
+                names.add("controller.close", close, [] { return juce::String("button, closes the controller setup"); });
+        }
+
+        std::function<void(bool)> onShown;
 
         void startSteps() { beginSteps(); }
 
@@ -942,6 +991,8 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     panelBoard->addChildComponent(cards->prefs);        // last, so they lie over everything when shown (D197, D211)
     panelBoard->addChildComponent(cards->controller);
     cards->prefs.onReset = [this] { model.resetView(); panelBoard->catchUp(); };
+    cards->prefs.onShown = [this](bool shown) { cards->prefs.nameIn(panelBoard->map(), shown); };
+    cards->controller.onShown = [this](bool shown) { cards->controller.nameIn(panelBoard->map(), shown); };
     cards->prefs.onController = [this] { cards->controller.show(); placeCards(); };
     cards->prefs.onTheme = [this](int theme)
     {
@@ -967,6 +1018,8 @@ PanelEditor::~PanelEditor()
     cancelLearning();
     if (cards != nullptr && panelBoard != nullptr)
     {
+        cards->prefs.nameIn(panelBoard->map(), false);
+        cards->controller.nameIn(panelBoard->map(), false);
         panelBoard->removeChildComponent(&cards->prefs);
         panelBoard->removeChildComponent(&cards->controller);
     }
@@ -1026,8 +1079,11 @@ void PanelEditor::resized()
     // A host may refuse or undo the size asked for: the board then scales to fit what it was given, centred
     const float w = static_cast<float>(designWidth), h = static_cast<float>(designHeight());
     const float scale = juce::jmin(static_cast<float>(getWidth()) / w, static_cast<float>(getHeight()) / h);
-    panelBoard->setTransform(juce::AffineTransform::scale(scale).translated((static_cast<float>(getWidth()) - w * scale) * 0.5f,
-                                                                             (static_cast<float>(getHeight()) - h * scale) * 0.5f));
+    // Centred on whole pixels: a window a pixel off the shape (the app's window at 175 % comes out 1281 wide, and JUCE's
+    // standalone holder hands the editor that width with the height kept) leaves a pixel of edge, not a board half a
+    // pixel over, whose kept images would all be resampled
+    panelBoard->setTransform(juce::AffineTransform::scale(scale).translated(std::floor((static_cast<float>(getWidth()) - w * scale) * 0.5f),
+                                                                             std::floor((static_cast<float>(getHeight()) - h * scale) * 0.5f)));
     panelBoard->scaleChanging();
     placeCards();
 }
@@ -1261,7 +1317,10 @@ juce::String PanelEditor::describeForMcp()
             + (synth.panelValueMarks() ? "" : ", no value marks on knobs") + ".");
     if (cards->prefs.isVisible() || cards->controller.isVisible())
         out.add("A card covers the panel: " + juce::String(cards->prefs.isVisible() ? "Preferences" : "the controller setup")
-                + " (Escape or its close button closes it; the panel below is as follows).");
+                + " (its names are prefs.* or controller.close below; click 'escape' closes it; the panel below is as follows).");
+    if (cards->prefs.isVisible())
+        out.add("  Not clicked through here: Save sound, Audio and MIDI settings, Reset the sound, Claude (MCP) On and Off "
+                "(they open windows or cut this connection).");
     out.add("PLAY STRIP: " + board.playStrip().says());
     out.add("  the live picture: " + board.playStrip().pictureSays());
     out.add("SOUND LIST: " + board.soundList().says().trimStart());
@@ -1315,9 +1374,21 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         }
         return "Nothing called '" + name + "' to click; read_screen lists the names.";
     }
+    if (name == "escape") // the Escape key: closes a card, stops a learn, or goes back one level in the list
+    {
+        const bool card = cards->prefs.isVisible() || cards->controller.isVisible();
+        keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+        return clicked(card ? " (the card closed)" : " (back one level)");
+    }
     auto* c = panelBoard->map().find(name);
     if (c == nullptr)
         return "Nothing called '" + name + "' to click; read_screen lists the names.";
+    if (auto* button = dynamic_cast<juce::Button*>(c)) // a card's button, as its click does
+    {
+        if (button->onClick)
+            button->onClick();
+        return clicked();
+    }
     if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(c))
     {
         if (! knob->hasSetting())

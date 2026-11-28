@@ -218,6 +218,36 @@ public:
             expect(! synth->getViewState().keysFolded);
             expectEquals(editor->getHeight(), tall);
 
+            // Preferences through the MCP: its buttons named while it shows, the theme switched, the card closed by name
+            // and by 'escape'
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs"}})")).startsWith("Clicked prefs"));
+            auto prefsScreen = readScreen();
+            for (const char* name : { "prefs.close", "prefs.theme.graphite", "prefs.theme.silver", "prefs.valueMarks.on", "prefs.valueMarks.off",
+                                      "prefs.keyboard.25", "prefs.multicore.auto", "prefs.velocity.soft", "prefs.controller" })
+                expect(prefsScreen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+            expect(prefsScreen.contains("Not clicked through here"));
+            const auto stripGraphite = call(R"({"name":"screenshot","arguments":{"area":"playStrip","zoom":1}})")["result"]["content"][0]["data"].toString();
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs.theme.silver"}})")).startsWith("Clicked prefs.theme.silver"));
+            expectEquals(synth->panelTheme(), 1);
+            expect(readScreen().upToFirstOccurrenceOf("\n", false, false).contains("silver"), "the first line says silver");
+            expect(readScreen().contains("prefs.theme.silver: button, Silver (chosen)"));
+            const auto stripSilver = call(R"({"name":"screenshot","arguments":{"area":"playStrip","zoom":1}})")["result"]["content"][0]["data"].toString();
+            expect(stripSilver != stripGraphite, "the Play strip pictured in silver");
+            (void) call(R"({"name":"click","arguments":{"name":"prefs.theme.graphite"}})");
+            expectEquals(synth->panelTheme(), 0);
+            (void) call(R"({"name":"click","arguments":{"name":"prefs.valueMarks.off"}})");
+            expect(! synth->panelValueMarks());
+            expect(readScreen().upToFirstOccurrenceOf("\n", false, false).contains("no value marks"));
+            (void) call(R"({"name":"click","arguments":{"name":"prefs.valueMarks.on"}})");
+            expect(synth->panelValueMarks());
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs.close"}})")).startsWith("Clicked prefs.close"));
+            prefsScreen = readScreen();
+            expect(! prefsScreen.contains("prefs.theme") && ! prefsScreen.contains("A card covers"), "closed, and its names gone");
+            (void) call(R"({"name":"click","arguments":{"name":"prefs"}})");
+            expect(readScreen().contains("prefs.close"));
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"escape"}})")).startsWith("Clicked escape (the card closed)"));
+            expect(! readScreen().contains("prefs.close"), "escape closed it");
+
             // an unknown name, and one that can only be read, are the tool's errors
             const auto missing = call(R"({"name":"click","arguments":{"name":"nope"}})");
             expect(static_cast<bool>(missing["result"]["isError"]), "an unknown name is the tool's error");
