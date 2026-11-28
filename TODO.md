@@ -234,7 +234,7 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     the row marked as the user's pick), `coolsynth-etched-window.html` (the whole window in the look, seven
     states, both themes: the measure for the packages), `coolsynth-etched-glass.html` reading A (the live
     picture's printed glass). `coolsynth-etched.html` is a rejected rework, kept for the record.
-    Open with the user: the unfolded card's look (the first drawing rejected, the second not judged yet).
+    All of it approved by the user, the unfolded card and the crisp shadows included.
     Parked for later packages: on silver the lettering and thin lines look harsher and thinner than on the dark
     panel (light shapes on dark look larger than dark on light; the light theme wants a slightly heavier weight
     or a font with a grade axis, softer line colours, and a look at how JUCE smooths text on Windows); the

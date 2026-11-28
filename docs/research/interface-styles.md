@@ -156,7 +156,13 @@ The whole window: `docs/design/mockups/coolsynth-etched-window.html`.
   - effects take a third warm colour, a brick red (#d8553a); the Amp and Notes tags stay plain (over all plain, or effects cool);
   - the Matrix list with each routing as a line from its source to its target, the amount on a slot in the source's colour, grouped by layer under numbered heads; the grid as a pin board with a lit lens per routing, larger for a larger amount, and a ring for a fixed connection. A first try as a plain table "could be nicer";
   - the sound list and the browser as rows printed on a plate with a lens lit for what is chosen. A first try as dark displays with an orange bar was not liked.
-- Not approved yet: the unfolded card. The first drawing, an outlined panel hanging under the card, was "ugly and does not fit", though better in silver. Drawn again as the same plate grown downward with its further knobs under the main four; the user has not judged it.
+- The unfolded card: the first drawing, an outlined panel hanging under the card, was "ugly and does not fit", though better in silver. Drawn again as the same plate grown downward over what is below it, its further knobs in rows under the main four; the user: it fits.
+- Shadows, picked from a switch on the page: crisp. The others stay on the switch for comparison.
+  - Plates (the macro strips, cards, chips, lists) sit on the board: a light top edge, then a hard shadow 2 down at 55 % black and another 4 down at 22 %; on silver 24 % and 10 %.
+  - The glass and the little displays are set in: a hard black edge 2 deep at the top, a light line under the bottom edge.
+  - What floats (an unfolded card, a knob's box): a hard shadow 5 down at 45 % and another 11 down at 20 %; on silver 26 % and 11 %.
+  - No blur anywhere, so every shadow is a solid shape, as the architecture asks.
+  - Passed over: the approved slice's near-flat edges; soft blurred shadows; only the glass deep; a shadow thrown to one side.
 - Sizes in that drawing: 1280 by 610 with the lid closed, 1280 by 1068 open, 1280 by 715 with both rows compact and the three rows folded.
 - This drawing's defaults, not asked: a setting with a middle (Pan, Pitch, Fine, Brightness, Space) starts its value band at the middle; macro 3's sky blue and macro 4's lilac are stand-ins; long source names wrap in the strip's narrow chips.
 
