@@ -161,6 +161,11 @@ From three pick lists; to be judged on the mock-up before any becomes a logged d
 - A modulator's own settings: a row under the strip that is always there. This was not the recommended option.
   - It adds about 110 of height: the open mock-up is 1280 by 956.
   - Passed over: the effects row swapping to the editor; a pop-up; a Motion tab.
+- Folding: a small arrow on the effects row, the modulator row and the keys folds each to a thin line, remembered for every sound and session.
+  - With the modulator row folded, clicking a source shows its editor where the effects row is.
+  - In the mock-up the open window is 956 high in full, 868 with the modulator row folded, 714 with all three folded.
+  - Others fold on the thing itself too: Ableton's devices fold and Wavetable and Meld have an expanded-view button, Bitwig's device headers show and hide panes, Phase Plant hides its keys behind an icon; Serum 2 has no folding and only resizes.
+  - Passed over: two named views; checkboxes in Prefs; no folding at first.
 - Next step: one clickable mock-up, then the implementation plan (`docs/design/INTERFACE_PLAN.md`).
 - Styling comes last; the looks on offer are in `docs/research/interface-styles.md`.
 
@@ -202,6 +207,10 @@ Reviews and comparisons.
 Makers' pages and manuals.
 - https://www.musicradar.com/music-tech/soft-synths/we-put-a-lot-of-effort-into-making-sound-design-easy-and-visual-and-year-after-year-we-try-to-emphasise-this-even-more-the-story-of-arturias-pigments-synth-from-early-challenges-to-the-huge-milestone-of-version-6
 - https://mixdownmag.com.au/news/arturia-launches-pigments-7-redesigned-interface-and-powerful-new-sound-shaping-tools/
+- https://www.ableton.com/en/live-manual/12/live-instrument-reference/ (devices that fold; the expanded-view button)
+- https://www.bitwig.com/userguide/latest/introduction_to_devices (the Expanded Device View; header buttons that show panes)
+- https://kilohearts.com/docs/phase_plant (the keyboard behind an icon)
+- https://xferrecords.com/web-manual/serum-2/resizing-the-ui (resizing by the corner)
 - https://support.arturia.com/hc/en-us/articles/23729034214940-Pigments-New-in-Pigments-7 (the Play page: macros over a live picture)
 - https://www.gearjunkies.com/2026/02/gearjunkies-review-arturia-pigments-7 (good for playing, slower for quick edits)
 - https://www.soundonsound.com/reviews/arturia-v-collection-8 (the Advanced panel that opens under the simple one)
