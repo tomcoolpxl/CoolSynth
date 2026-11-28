@@ -399,19 +399,20 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
 41. A colleague's feedback (2026-11-28; they play FL Studio from a Novation Circuit, no keyboard controller).
     Investigated and decided (D373), each choice the user's from a pick list:
     - Layer A lost while setting up B: built (D373). A single sound never empties the other layer; an A+B sound
-      still replaces both and the screen says so. Left: that line looked at on a running panel; a saved sound of
+      still replaces both and the screen says so (seen in the panel's snapshot). Left: a saved sound of
       layer B alone still loads whole and empties A.
     - The arp's As Played kept a key once: built (D373, engine `a43b622`). Under Latch, with a key kept down, every
       press is a step, the same key too, up to 64 (as Arturia's KeyStep mk2). Left: played by hand.
     - Reverb length: built (D373). The Size knob of Reverb and Room shows the tail in seconds (the plate measured:
       1.6 s to 43 s; Room 0.1 to 1.2 s); no new parameter. Left: looked at on a running panel.
-    - Pitch bend exists (Bend range on Home's Voice page; in the README now) but a Circuit has no wheel. Chosen: a
-      bend wheel that springs back and a mod wheel beside the screen's keyboard, for the mouse.
+    - Pitch bend for a keyboard without wheels: built (D373). The screen's Pitch and Mod strips play with the mouse,
+      Pitch springing back. Left: dragged by hand in the app and in a DAW (the tests set them by name, as the MCP
+      click does); the strips do not follow a hardware wheel.
     - Sound search. Chosen: a search row that filters every sound and My Sounds by name as you type, and a kind
       per sound in its bank file (Bass, Lead, Pad, Keys and so on), the list by room or by kind. The kinds' own
       list is still to choose; items 24 and 27 keep the full browser.
     - Generator levels: built (D373). "Mixer" is each playing generator's first page: the generators' levels and
-      the layer's own on four knobs; a Level reads as a percent. Left: looked at on a running panel and on the
+      the layer's own on four knobs; a Level reads as a percent (seen in the panel's snapshot). Left: on the
       MiniLab. VA's unison knob is also called Mix, and so is each generator's last page.
     The order, one build, test and commit each: the layer rule (the processor), the arp (the engine), the reverb's
     time (the value text and a measuring pass), then the three on the panel, which share `InterfaceModel` and

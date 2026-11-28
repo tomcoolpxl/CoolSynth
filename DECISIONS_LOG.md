@@ -7892,8 +7892,9 @@ was looked up in the code and online first, then picked by the user from a list.
   colleague first). Built: `loadIntoLayer` no longer empties the other layer; a combination's other half plays on
   as a sound of its own, with the chain at the end and the master as they were, and the sound's name becomes both
   ("Moog Bass + Juno Pad"). A sound of both layers picked from the list says "Juno Pad is an A+B sound: it replaced
-  both layers." on the screen's hint line for six seconds. The InterfaceModel tests hold it; the line itself was
-  not looked at on a running panel. Left as it was: a saved sound of layer B alone still loads whole and empties A.
+  both layers." on the screen's hint line for six seconds. The InterfaceModel tests hold it, and the line is in
+  the panel's snapshot (`panel-notice.png`, beside the test program). Left as it was: a saved sound of layer B
+  alone still loads whole and empties A.
 - The keys leaving CoolSynth in FL after Start/Stop on the Circuit. Found: FL's doing. FL plays the channel selected
   in its rack and selects the next one at a program change from hardware (Image-Line's staff and two more threads on
   their forum, read with the user's login); it has no setting to ignore them. A Circuit Tracks sends program changes
@@ -7921,7 +7922,13 @@ was looked up in the code and online first, then picked by the user from a list.
   lengthens it and is not counted. The same on the MiniLab's screen, which shows the knob's text.
 - Pitch bend. Found: it exists, with a Bend range per layer, and the README did not say so; a Circuit has no wheel.
   Picked: a bend wheel that springs back and a mod wheel on the screen (over: bend from any knob through Learn;
-  both; the README only).
+  both; the README only). Built on the two strips the panel already drew, Pitch and Mod, the MiniLab's: a press or
+  a drag in one sets it by its height (Pitch -1 to 1 around its middle, Mod 0 to 1 from its bottom) and sends the
+  bend wheel or the mod wheel on channel 1 the way the screen's keys send notes; letting go returns Pitch to its
+  rest, Mod stays. Each draws where it is. The MCP's click sets them by name (`strip.pitch`, `strip.mod`), which
+  is how the test plays them: a sine with the Pitch strip at its top sounds higher by the layer's Bend range
+  within 1 %, and back at its rest. Seen in the panel's snapshot; the mouse's own drag was not tried by hand. The
+  strips show what the mouse set, not a hardware wheel's place.
 - Categories and search. Picked: a name search across every sound, and a kind per sound (over: the search alone,
   recommended; wait for the browser of TODO 24 and 27).
 - Levels of the parts in a sound. Found: each generator has Level and Pan on its last page. Picked: a Mixer page
@@ -7930,5 +7937,6 @@ was looked up in the code and online first, then picked by the user from a list.
   generators, named by their types ("G1 VA"), an empty one a dash; knob 4 "Layer", the layer's own level. The
   type's pages follow, one place back, on the MiniLab and in the CLAP's pages ("Gen 1 Mixer") too. A generator's
   Level now reads as a percent (it read "0.8000000"). Two older tests step past the Mixer to the Sample knob.
+  Seen in the panel's snapshot (`panel-mixer.png`): "G1 VA 80 %", two dashes, "Layer 0.0 dB".
 - The order: the layer rule, the arp, the reverb's time, the Mixer page, the wheels, the search and kinds; one
   build, test and commit each.

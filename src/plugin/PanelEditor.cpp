@@ -2260,7 +2260,9 @@ public:
             if (block.area.contains(e.getPosition()))
                 onBlock = &block;
         const int blockKey = onBlock != nullptr ? onBlock->key : -1;
-        setMouseCursor(over >= 0 || onCpu ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+        const bool onStrip = strips[0].contains(e.getPosition()) || strips[1].contains(e.getPosition()); // dragged up and down (D373)
+        setMouseCursor(onStrip ? juce::MouseCursor::UpDownResizeCursor
+                               : (over >= 0 || onCpu ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor));
 
         // What the mouse is on, said on the layer screen itself, in the info row's place (D226, the user's choice).
         const juce::String dot = juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "));
@@ -2379,6 +2381,9 @@ public:
             out.add(line);
         }
 
+        out.add("STRIPS (played with the mouse): Pitch = " + (bendShown == 0.0f ? juce::String("at rest") : juce::String(bendShown, 2))
+                + ", Mod = " + juce::String(juce::roundToInt(modShown * 100.0f)) + " %");
+
         out.add("PADS (left to right)");
         for (int p = 0; p < 8; ++p)
         {
@@ -2411,6 +2416,7 @@ public:
                 "a click edits it, again its types");
         out.add("  pad.1 to pad.8 (as PADS), knob.1 to knob.8 (a press, as KNOBS), hold, octave.down, octave.up, fader.1 to "
                 "fader.4 with a value (0 to 1 of its travel; the Master to 1.25, above 1 the boost)");
+        out.add("  strip.pitch with a value (-1 to 1; it stays bent until set to 0), strip.mod with a value (0 to 1)");
         out.add("  (not by click: LAYER A's menu, Prefs and the CPU, which open cards or menus over the panel)");
         return out.joinIntoString("\n");
     }
@@ -2487,10 +2493,15 @@ public:
             fader.setValue(juce::jlimit(fader.getMinimum(), fader.getMaximum(), value), juce::sendNotificationSync);
             done = true;
         }
+        else if (name == "strip.pitch" || name == "strip.mod")
+        {
+            setStrip(name == "strip.pitch" ? 0 : 1, static_cast<float>(value)); // held there: no mouse to let go (D373)
+            done = true;
+        }
         if (! done)
             return "Nothing called '" + name + "' to click; read_screen lists the names.";
         owner.timerCallback();
-        return "Clicked " + name + (name.startsWith("fader.") ? " to " + juce::String(value, 3) : juce::String()) + ".";
+        return "Clicked " + name + (name.startsWith("fader.") || name.startsWith("strip.") ? " to " + juce::String(value, 3) : juce::String()) + ".";
     }
 
     juce::Image pictureForMcp(const juce::String& name, float zoom, juce::String& error)
@@ -2725,6 +2736,27 @@ public:
             auto strip = strips[static_cast<std::size_t>(s)].toFloat();
             g.setColour(colours::knobEdge);
             g.drawRoundedRectangle(strip, 10.0f, 1.0f);
+            // Where the mouse has them (D373): Pitch a bar around its rest in the middle, Mod filled from the bottom.
+            const auto track = stripTrack(s).toFloat();
+            const auto teal = coolsynth::ui::tintColour(Tint::home);
+            if (s == 0)
+            {
+                g.drawHorizontalLine(juce::roundToInt(track.getCentreY()), track.getX(), track.getRight());
+                const float y = track.getCentreY() - bendShown * 0.5f * track.getHeight();
+                g.setColour(teal.withAlpha(0.25f));
+                g.fillRect(juce::Rectangle<float>::leftTopRightBottom(track.getX(), juce::jmin(y, track.getCentreY()), track.getRight(),
+                                                                      juce::jmax(y, track.getCentreY())));
+                g.setColour(teal.withAlpha(bendShown != 0.0f ? 1.0f : 0.55f));
+                g.fillRoundedRectangle(track.getX(), y - 3.0f, track.getWidth(), 6.0f, 3.0f);
+            }
+            else
+            {
+                const float y = track.getBottom() - modShown * track.getHeight();
+                g.setColour(teal.withAlpha(0.25f));
+                g.fillRect(juce::Rectangle<float>::leftTopRightBottom(track.getX(), y, track.getRight(), track.getBottom()));
+                g.setColour(teal.withAlpha(modShown > 0.0f ? 1.0f : 0.55f));
+                g.fillRoundedRectangle(track.getX(), y - 3.0f, track.getWidth(), 6.0f, 3.0f);
+            }
             g.setColour(colours::print);
             g.drawText(s == 0 ? "Pitch" : "Mod", strip.removeFromBottom(22.0f), juce::Justification::centred);
         }
@@ -2876,8 +2908,60 @@ public:
         cpuArea = layerScreen.reduced(16, 13).removeFromBottom(14).removeFromRight(70); // as paintLayerScreen's info row
     }
 
+    // ---- The Pitch and Mod strips, played with the mouse (D373): for a keyboard without wheels ---------------------
+
+    /** The part of a strip the mouse plays, above its name. */
+    [[nodiscard]] juce::Rectangle<int> stripTrack(int strip) const
+    {
+        return strips[static_cast<std::size_t>(strip)].withTrimmedBottom(22).reduced(7, 10);
+    }
+
+    /** Pitch from -1 to 1, 0 its rest; Mod from 0 to 1. They reach the sound as a keyboard's bend and mod wheels. */
+    void setStrip(int strip, float value)
+    {
+        if (strip == 0)
+        {
+            bendShown = juce::jlimit(-1.0f, 1.0f, value);
+            owner.synth.pushLiveMidi(juce::MidiMessage::pitchWheel(1, juce::jlimit(0, 16383, 8192 + juce::roundToInt(bendShown * 8191.0f))));
+        }
+        else
+        {
+            modShown = juce::jlimit(0.0f, 1.0f, value);
+            owner.synth.pushLiveMidi(juce::MidiMessage::controllerEvent(1, 1, juce::roundToInt(modShown * 127.0f)));
+        }
+        repaint(strips[static_cast<std::size_t>(strip)]);
+    }
+
+    void dragStrip(juce::Point<int> at)
+    {
+        const auto track = stripTrack(draggedStrip).toFloat();
+        const float up = juce::jlimit(0.0f, 1.0f, (track.getBottom() - static_cast<float>(at.y)) / track.getHeight());
+        setStrip(draggedStrip, draggedStrip == 0 ? 2.0f * up - 1.0f : up);
+    }
+
+    void mouseDrag(const juce::MouseEvent& e) override
+    {
+        if (draggedStrip >= 0)
+            dragStrip(e.getPosition());
+    }
+
+    void mouseUp(const juce::MouseEvent&) override
+    {
+        if (draggedStrip == 0)
+            setStrip(0, 0.0f); // the bend springs back; the mod wheel stays where it was left
+        draggedStrip = -1;
+    }
+
     void mouseDown(const juce::MouseEvent& e) override
     {
+        if (! e.mods.isPopupMenu())
+            for (int strip = 0; strip < 2; ++strip)
+                if (strips[static_cast<std::size_t>(strip)].contains(e.getPosition()))
+                {
+                    draggedStrip = strip;
+                    dragStrip(e.getPosition());
+                    return;
+                }
         if (cpuArea.contains(e.getPosition()))
             prefs.show();
         // A block of a layer's chain: that layer's section, on that slot (D226). A right click keeps the layer's menu.
@@ -3159,6 +3243,8 @@ private:
     static inline int shownSetupNotice = 0;          // the setup's last notice shown, by any panel in this program
     int shownModelNotice = model.noticeSerial();     // the model's last notice shown here; an older one stays unsaid (D373)
     std::array<juce::Rectangle<int>, 2> strips;
+    float bendShown = 0.0f, modShown = 0.0f;         // where the mouse left the Pitch and Mod strips (D373)
+    int draggedStrip = -1;                           // the strip the mouse holds, or -1
     bool updatingFaders = false;
     int shownPopup = -1; // the model's last pop-up already shown in a knob (D183)
     static constexpr int firstKey = 36, shownKeySpan = 60, whiteKeys = 36; // C2 to C7, five octaves (D192)

@@ -89,7 +89,7 @@ A sample can be sliced across the keys, in equal pieces or at its hits, on the s
 
 ## Controllers
 
-Any MIDI keyboard plays CoolSynth. Its bend wheel bends each layer by that layer's **Bend range**, on Home's Voice page: 2 semitones unless the sound sets another, up to 24.
+Any MIDI keyboard plays CoolSynth. Its bend wheel bends each layer by that layer's **Bend range**, on Home's Voice page: 2 semitones unless the sound sets another, up to 24. Without wheels, drag the **Pitch** and **Mod** strips on the screen with the mouse: Pitch springs back when you let go, Mod stays.
 
 Set your keyboard's size in **Prefs > Your keyboard** to see its keys marked on the screen's.
 
