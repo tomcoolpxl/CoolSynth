@@ -9,6 +9,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <clap-juce-extensions/clap-juce-extensions.h>
 
+#include "interface/ViewState.h"
 #include "midi/ControllerSetup.h"
 #include "midi/DuplicateNoteFilter.h"
 #include "plugin/RemoteControlPages.h"
@@ -18,7 +19,7 @@
 #include "synth/SynthParameters.h"
 #include "synth/v3/EngineV3.h"
 
-namespace coolsynth::ui { class InterfaceModel; class ControllerInput; class MiniLab3Driver; }
+namespace coolsynth::ui { class InterfaceModel; class ControllerInput; class MiniLab3Driver; class ModRoutings; }
 
 class SynthAudioProcessor final : public juce::AudioProcessor,
                                   public clap_juce_extensions::clap_properties,                    // is_clap (D216)
@@ -292,6 +293,25 @@ public:
 
     /** The interface's state (docs/interface-v3.md), shared by the panel and the MiniLab driver. Message thread. */
     coolsynth::ui::InterfaceModel& getInterfaceModel();
+    /** The routings as rows (D375, WP03), beside the interface's state. Message thread. */
+    coolsynth::ui::ModRoutings& getModRoutings();
+    /** What the new panel has open and folded (D375); folded rows and compact cards come from this computer's
+        options when a host or the app made the CoolSynth. Message thread. */
+    coolsynth::ui::ViewState& getViewState() noexcept { return viewState; }
+    /** Keeps the folded rows and compact cards on this computer (the plugin's options file). Message thread. */
+    void rememberViewState();
+
+    /** Rises whenever any parameter's value changes, from any thread. The panel compares it per frame. */
+    [[nodiscard]] std::uint32_t parameterEpoch() const noexcept { return parameterChanges.load(std::memory_order_relaxed); }
+    /** Rises when what is on screen has to be built again: a slot's type changed, a sound loaded, a layer copied or emptied. */
+    [[nodiscard]] std::uint32_t structureEpoch() const noexcept { return structureChanges.load(std::memory_order_relaxed); }
+    /** Raises the structure epoch: InterfaceModel calls it whenever its revision rises. Any thread. */
+    void structureChanged() noexcept { structureChanges.fetch_add(1, std::memory_order_relaxed); }
+    /** One step of a parameter from a wheel or a key, as a gesture of its own: it joins the newest undo step when the
+        step before it was made this way on the same parameter less than `joinMilliseconds` ago and nothing made,
+        undid or redid a step since (InterfaceModel::nudge). Message thread. */
+    void setAsJoinedStep(juce::RangedAudioParameter& parameter, float normalised, double joinMilliseconds);
+
     coolsynth::synth::v3::Part& getPartForTesting() noexcept { return synthEngine.partForTesting(); }
 
     coolsynth::plugin::ProcessorScopeFifo& getScopeFifo() noexcept { return scopeFifo; }
@@ -434,6 +454,8 @@ private:
     std::vector<bool> slotTypeParameter;           // by index: a slot's type, whose change renames its parameters (D228)
     std::array<std::array<coolsynth::parameters::v3::MacroParameter*, 4>, 2> macroParameters {}; // layer, macro (D248)
     std::atomic<bool> parameterNamesChanged { false }; // set on any thread, told to the host on the message thread
+    std::atomic<std::uint32_t> parameterChanges { 0 };  // the parameter epoch (D375)
+    std::atomic<std::uint32_t> structureChanges { 0 };  // the structure epoch (D375)
 public:
     /** True when the host is still to be told that parameter names changed (D228); for tests. */
     [[nodiscard]] bool hostToHearOfNewNames() const noexcept { return parameterNamesChanged.load(std::memory_order_acquire); }
@@ -514,6 +536,16 @@ private:
     coolsynth::plugin::ParameterUndoHistory undoHistory;
     int activeGestureCount = 0;
     bool suppressGestureSnapshots = false;
+    // A run of joined steps (setAsJoinedStep): the step it made last, and whether the next gesture joins it.
+    struct JoinedStep
+    {
+        juce::RangedAudioParameter* parameter = nullptr;
+        double milliseconds = 0.0;
+        std::uint32_t revision = 0;
+    };
+    JoinedStep lastJoinedStep;
+    bool joinNextGesture = false;
+    bool lastGestureMadeStep = false;
     std::atomic<bool> applyingPatch { false };
     std::atomic<bool> patchDirty { false };
     juce::MemoryBlock editRecall;   // D225: the last edited sound the panel replaced
@@ -547,6 +579,8 @@ private:
     int eventsDropped = 0;                          // this block's events that found no slot: audio thread
 
     std::unique_ptr<coolsynth::ui::InterfaceModel> interfaceModel; // last: it refers to the parameters
+    std::unique_ptr<coolsynth::ui::ModRoutings> modRoutings;       // D375: refers to the parameters too
+    coolsynth::ui::ViewState viewState;                            // D375
     std::unique_ptr<coolsynth::ui::ControllerInput> controllerInput; // after it: it plays on the model (D211)
     std::unique_ptr<coolsynth::ui::MiniLab3Driver> miniLab;          // a plugin's own (D211); last, gone first
     bool miniLabStarted = false;

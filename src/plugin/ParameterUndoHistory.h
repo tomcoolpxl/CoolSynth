@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <vector>
 
 #include <juce_core/juce_core.h>
@@ -34,22 +35,40 @@ namespace coolsynth::plugin
 
         // Closes the edit opened by beginEdit(). The snapshot is kept only when the
         // values actually changed, so a click without a drag leaves no undo step.
-        void commitEdit(const std::vector<float>& valuesAfterEdit)
+        // True when it was kept.
+        bool commitEdit(const std::vector<float>& valuesAfterEdit)
         {
             if (! editPending)
-                return;
+                return false;
 
             editPending = false;
 
             if (pendingEdit.normalisedValues == valuesAfterEdit)
-                return;
+                return false;
 
             undoStack.push_back(std::move(pendingEdit));
             redoStack.clear();
+            ++changes;
 
             if (static_cast<int>(undoStack.size()) > maximumDepth)
                 undoStack.erase(undoStack.begin());
+            return true;
         }
+
+        // Opens the newest step again as the pending edit, its snapshot from before kept: what is
+        // committed next joins it (a run of nudges, D375). Nothing happens without a step.
+        void reopenNewest()
+        {
+            if (! canUndo())
+                return;
+            pendingEdit = std::move(undoStack.back());
+            undoStack.pop_back();
+            editPending = true;
+            ++changes;
+        }
+
+        // Rises whenever a step is made, reopened, undone, redone or cleared.
+        std::uint32_t revision() const noexcept { return changes; }
 
         bool canUndo() const noexcept { return ! undoStack.empty(); }
         bool canRedo() const noexcept { return ! redoStack.empty(); }
@@ -66,6 +85,7 @@ namespace coolsynth::plugin
             undoStack.pop_back();
             current.label = restored.label;
             redoStack.push_back(std::move(current));
+            ++changes;
             return restored;
         }
 
@@ -76,6 +96,7 @@ namespace coolsynth::plugin
             redoStack.pop_back();
             current.label = restored.label;
             undoStack.push_back(std::move(current));
+            ++changes;
             return restored;
         }
 
@@ -84,6 +105,7 @@ namespace coolsynth::plugin
             undoStack.clear();
             redoStack.clear();
             editPending = false;
+            ++changes;
         }
 
     private:
@@ -91,5 +113,6 @@ namespace coolsynth::plugin
         std::vector<Snapshot> redoStack;
         Snapshot pendingEdit;
         bool editPending = false;
+        std::uint32_t changes = 0;
     };
 }

@@ -1,0 +1,370 @@
+// The new panel's models (D375, WP03): the routings as rows with named targets, the two epochs, bindings, and the
+// drag, nudge and reset calls as undo steps. The processors live on the heap (MSVC Debug stack frames).
+
+#include <cmath>
+#include <memory>
+#include <thread>
+#include <vector>
+
+#include <juce_core/juce_core.h>
+
+#include "interface/Binding.h"
+#include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "presets/FactoryPresets.h"
+#include "synth/v3/Modulation.h"
+
+namespace
+{
+    using coolsynth::ui::RoutingRow;
+    namespace sv3 = coolsynth::synth::v3;
+
+    int presetIndex(const juce::String& name)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == name)
+                return i;
+        return -1;
+    }
+
+    /** "A | P2 Ladder | Cutoff" with the panel's middle dots. */
+    juce::String named(const juce::String& bars) { return bars.replace(" | ", juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))); }
+
+    int src(sv3::ModSource s) { return static_cast<int>(s); }
+
+    std::vector<float> allValues(SynthAudioProcessor& synth)
+    {
+        std::vector<float> values;
+        for (auto* p : synth.getParameters())
+            values.push_back(p->getValue());
+        return values;
+    }
+
+    /** Undoes every step there is; how many there were. */
+    int undoSteps(SynthAudioProcessor& synth)
+    {
+        int steps = 0;
+        while (synth.undo())
+            ++steps;
+        return steps;
+    }
+
+    juce::String describe(const RoutingRow& row)
+    {
+        const char* kind = row.kind == RoutingRow::Kind::matrix ? "matrix" : row.kind == RoutingRow::Kind::effectRoute ? "route" : "built-in";
+        return juce::String(kind) + " " + juce::String(row.layer) + "/" + juce::String(row.index) + " src " + juce::String(row.source)
+               + " via " + juce::String(row.via) + " amount " + juce::String(row.amount, 3) + " -> '" + row.targetName + "' ("
+               + row.targetId + ")" + (row.stale ? " stale" : "");
+    }
+}
+
+class RoutingsTests final : public juce::UnitTest
+{
+public:
+    RoutingsTests() : juce::UnitTest("Routings", "CoolSynth") {}
+
+    void runTest() override
+    {
+        beginTest("A bank sound's routings come out as rows with named targets");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->setCurrentProgram(presetIndex("Supersaw"));
+            const auto rows = synth->getModRoutings().rows();
+            for (const auto& row : rows)
+                logMessage("  " + describe(row));
+            bool warmth = false;
+            for (const auto& row : rows)
+                if (row.kind == RoutingRow::Kind::matrix && row.layer == 0 && row.targetName == named("A | P2 Ladder | Cutoff"))
+                    warmth = row.source == src(sv3::ModSource::macro1) && std::abs(row.amount + 0.35f) < 1.0e-4f && ! row.stale
+                             && row.targetId == "pA.p2.p1";
+            expect(warmth, "A | P2 Ladder | Cutoff from macro 1 at -0.35");
+            expectEquals(synth->macroNames(0)[0], juce::String("Warmth"));
+            expectEquals(synth->getModRoutings().sourceNames()[src(sv3::ModSource::macro1)], juce::String("Macro 1"));
+
+            juce::StringArray routes;
+            for (const auto& row : rows)
+                if (row.kind == RoutingRow::Kind::effectRoute)
+                {
+                    routes.add(row.targetName);
+                    expect(! row.stale, row.targetName);
+                }
+            expectEquals(routes.size(), 3);
+            expect(routes.contains(named("Master | F2 Reverb | Damping")), routes.joinIntoString(", "));
+            expect(routes.contains(named("Master | F2 Reverb | Size")), routes.joinIntoString(", "));
+            expect(routes.contains(named("Master | F1 Delay | Feedback")), routes.joinIntoString(", "));
+        }
+
+        beginTest("The built-in rows are there, in order, after each layer's matrix rows");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->setCurrentProgram(presetIndex("Reese"));
+            const auto& rows = synth->getModRoutings().rows();
+            for (int layer = 0; layer < 2; ++layer)
+            {
+                std::vector<int> sources;
+                int firstBuiltIn = -1, lastMatrix = -1;
+                for (int i = 0; i < static_cast<int>(rows.size()); ++i)
+                {
+                    const auto& row = rows[static_cast<std::size_t>(i)];
+                    if (row.layer != layer)
+                        continue;
+                    if (row.kind == RoutingRow::Kind::builtIn)
+                    {
+                        sources.push_back(row.source);
+                        expectEquals(row.index, -1);
+                        if (firstBuiltIn < 0)
+                            firstBuiltIn = i;
+                    }
+                    else if (row.kind == RoutingRow::Kind::matrix)
+                        lastMatrix = i;
+                }
+                const std::vector<int> expected { src(sv3::ModSource::env1), src(sv3::ModSource::env2), src(sv3::ModSource::velocity),
+                                                  src(sv3::ModSource::velocity), src(sv3::ModSource::wheel), src(sv3::ModSource::bend) };
+                expect(sources == expected, "envelope 1, envelope 2, velocity twice, the wheel, bend");
+                expect(lastMatrix < firstBuiltIn, "after the layer's matrix rows");
+            }
+            int env2 = 0;
+            for (const auto& row : rows)
+                if (row.kind == RoutingRow::Kind::builtIn && row.layer == 0 && row.source == src(sv3::ModSource::env2))
+                {
+                    ++env2;
+                    expectEquals(row.targetId, juce::String("pA.p1.p1"));
+                    expectEquals(row.targetName, named("A | P1 Ladder | Cutoff"));
+                    expectWithinAbsoluteError(row.amount, 0.06f, 1.0e-4f); // Reese's env2ToP1
+                }
+            expectEquals(env2, 1);
+        }
+
+        beginTest("add then undo leaves every parameter as it was; a layer with 24 rows used has none free");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            auto& routings = synth->getModRoutings();
+            expectEquals(routings.freeRows(0, RoutingRow::Kind::matrix), 24);
+            expectEquals(routings.freeRows(0, RoutingRow::Kind::effectRoute), 8);
+            const auto before = allValues(*synth);
+            const int row = routings.add(0, src(sv3::ModSource::macro1), "pA.p1.p1", 0.5f);
+            expectEquals(row, 0);
+            expect(allValues(*synth) != before);
+            int added = 0;
+            for (const auto& mover : routings.movers("pA.p1.p1"))
+                added += mover.kind == RoutingRow::Kind::matrix && mover.index == 0 && mover.source == src(sv3::ModSource::macro1) ? 1 : 0;
+            expectEquals(added, 1);
+            expectEquals(undoSteps(*synth), 1);
+            expect(allValues(*synth) == before, "every parameter back");
+
+            for (int i = 0; i < 24; ++i)
+                expectEquals(routings.add(0, src(sv3::ModSource::lfo1), "pA.g1.p1", 0.1f), i);
+            expectEquals(routings.freeRows(0, RoutingRow::Kind::matrix), 0);
+            expectEquals(routings.add(0, src(sv3::ModSource::lfo1), "pA.g1.p2", 0.1f), -1);
+            expectEquals(routings.freeRows(1, RoutingRow::Kind::matrix), 24);
+            expectEquals(routings.add(1, src(sv3::ModSource::lfo1), "pB.g1.p2", 0.1f), 0); // the other layer has its own
+
+            // remove clears all five; built-in rows cannot be removed
+            const auto rows = routings.rows();
+            routings.remove(rows.front());
+            expectEquals(routings.freeRows(0, RoutingRow::Kind::matrix), 1);
+            const auto count = routings.rows().size();
+            for (const auto& r : routings.rows())
+                if (r.kind == RoutingRow::Kind::builtIn)
+                {
+                    routings.remove(r);
+                    break;
+                }
+            expectEquals(routings.rows().size(), count);
+        }
+
+        beginTest("A slot whose type changes turns the rows on its settings stale, kept, when the new type has no such setting");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->setCurrentProgram(presetIndex("Supersaw"));
+            auto& model = synth->getInterfaceModel();
+            auto& routings = synth->getModRoutings();
+            int detune = -1;
+            juce::String detuneId;
+            for (const auto& row : routings.rows())
+                if (row.kind == RoutingRow::Kind::matrix && row.targetName == named("A | G1 VA | Detune"))
+                {
+                    detune = row.index;
+                    detuneId = row.targetId;
+                    expect(! row.stale);
+                }
+            expect(detune >= 0, "Supersaw's Thickness on G1's Detune");
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g1.type"));
+            const int va = type->getIndex();
+            int staleType = -1;
+            for (int t = 1; t < type->choices.size() && staleType < 0; ++t)
+            {
+                if (t == va)
+                    continue;
+                model.setSlotType(0, 0, 0, t);
+                expectEquals(type->getIndex(), t);
+                for (const auto& row : routings.rows())
+                    if (row.kind == RoutingRow::Kind::matrix && row.layer == 0 && row.index == detune && row.stale)
+                    {
+                        staleType = t;
+                        logMessage("  G1 as " + type->choices[t] + ": '" + row.targetName + "' stale");
+                        expectEquals(row.targetId, detuneId); // kept, pointing where it did
+                    }
+            }
+            expect(staleType > 0, "a generator type without that setting");
+            expect(! routings.canBeMoved(detuneId));
+            model.setSlotType(0, 0, 0, va);
+            for (const auto& row : routings.rows())
+                if (row.kind == RoutingRow::Kind::matrix && row.layer == 0 && row.index == detune)
+                    expect(! row.stale && row.targetName == named("A | G1 VA | Detune"), row.targetName);
+            expect(routings.canBeMoved(detuneId));
+        }
+
+        beginTest("movers of a filter's cutoff lists the macro and envelope 2's built-in row");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->setCurrentProgram(presetIndex("Reese"));
+            auto& routings = synth->getModRoutings();
+            const auto movers = routings.movers("pA.p1.p1");
+            bool macro = false, envelope = false;
+            for (const auto& row : movers)
+            {
+                logMessage("  " + describe(row));
+                macro = macro || (row.kind == RoutingRow::Kind::matrix && row.source == src(sv3::ModSource::macro1));
+                envelope = envelope || (row.kind == RoutingRow::Kind::builtIn && row.source == src(sv3::ModSource::env2));
+            }
+            expect(macro, "Bite (macro 1)");
+            expect(envelope, "envelope 2, built in");
+            expect(routings.canBeMoved("pA.p1.p1"));
+            expect(routings.canBeMoved("pA.lfo1.rate"));
+            expect(! routings.canBeMoved("pA.env1.attack"));
+            expect(! routings.canBeMoved("pA.macro1"));
+        }
+    }
+};
+
+static RoutingsTests routingsTests;
+
+class EpochsAndBindingsTests final : public juce::UnitTest
+{
+public:
+    EpochsAndBindingsTests() : juce::UnitTest("Epochs and bindings", "CoolSynth") {}
+
+    void runTest() override
+    {
+        beginTest("A parameter set from another thread raises the parameter epoch; nothing else does");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            auto* resonance = synth->getValueTreeState().getParameter("pA.p1.p2");
+            auto& model = synth->getInterfaceModel();
+            const auto parameters = synth->parameterEpoch(), structure = synth->structureEpoch();
+            // reading changes nothing
+            (void) synth->getModRoutings().rows();
+            expect(synth->parameterEpoch() == parameters, "the routings read");
+            coolsynth::ui::Binding binding { resonance };
+            (void) binding.refresh();
+            expect(synth->parameterEpoch() == parameters, "a binding read");
+            (void) model.knob(1);
+            expect(synth->parameterEpoch() == parameters, "a knob read");
+            expect(synth->structureEpoch() == structure, "nothing read moves the structure epoch");
+            std::thread other([resonance] { resonance->setValueNotifyingHost(0.8f); });
+            other.join();
+            expect(synth->parameterEpoch() != parameters, "the parameter epoch rose");
+            expectEquals(synth->structureEpoch(), structure);
+        }
+
+        beginTest("A slot's type change and a sound load raise the structure epoch");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            auto& model = synth->getInterfaceModel();
+            auto structure = synth->structureEpoch();
+            model.setSlotType(0, 0, 1, 1); // G2 from Off to the first type
+            expect(synth->structureEpoch() != structure, "a type set from outside");
+            structure = synth->structureEpoch();
+            synth->getValueTreeState().getParameter("pA.p1.type")->setValueNotifyingHost(0.0f); // as a host would
+            expect(synth->structureEpoch() != structure, "a type set by the host");
+            structure = synth->structureEpoch();
+            synth->setCurrentProgram(presetIndex("Supersaw"));
+            expect(synth->structureEpoch() != structure, "a factory sound");
+            structure = synth->structureEpoch();
+            synth->loadSoundIntoLayer(presetIndex("Reese"), 1);
+            expect(synth->structureEpoch() != structure, "a sound into a layer");
+            juce::MemoryBlock saved;
+            synth->getStateInformation(saved);
+            structure = synth->structureEpoch();
+            synth->setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
+            expect(synth->structureEpoch() != structure, "a saved state");
+            structure = synth->structureEpoch();
+            synth->emptyLayer(1);
+            expect(synth->structureEpoch() != structure, "a layer emptied");
+        }
+
+        beginTest("A drag of a hundred values is one undo step; ten nudges within 300 ms are one; two a second apart are two");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            auto& model = synth->getInterfaceModel();
+            auto* cutoff = synth->getValueTreeState().getParameter("pA.p1.p1");
+            const float start = cutoff->getValue();
+            model.beginDrag(*cutoff);
+            for (int i = 1; i <= 100; ++i)
+                model.dragTo(*cutoff, static_cast<float>(i) / 100.0f);
+            model.endDrag(*cutoff);
+            expectEquals(cutoff->getValue(), 1.0f);
+            expectEquals(undoSteps(*synth), 1);
+            expectEquals(cutoff->getValue(), start);
+
+            for (int i = 0; i < 10; ++i)
+                model.nudge(*cutoff, 0.01f);
+            expectWithinAbsoluteError(cutoff->getValue(), start + 0.1f, 1.0e-4f);
+            expectEquals(undoSteps(*synth), 1);
+            expectEquals(cutoff->getValue(), start);
+
+            model.nudge(*cutoff, 0.01f);
+            juce::Thread::sleep(1000);
+            model.nudge(*cutoff, 0.01f);
+            expectEquals(undoSteps(*synth), 2);
+
+            // a nudge after a drag of the same setting is a step of its own
+            model.beginDrag(*cutoff);
+            model.dragTo(*cutoff, 0.2f);
+            model.endDrag(*cutoff);
+            model.nudge(*cutoff, 0.01f);
+            expectEquals(undoSteps(*synth), 2);
+
+            model.dragTo(*cutoff, 0.9f); // outside a gesture: no step
+            expect(! synth->canUndo());
+            model.resetToDefault(*cutoff);
+            expectEquals(cutoff->getValue(), cutoff->getDefaultValue());
+            expectEquals(undoSteps(*synth), 1);
+            expectEquals(cutoff->getValue(), 0.9f);
+
+            // a routing's amount dragged is one step too
+            auto& routings = synth->getModRoutings();
+            expectEquals(routings.add(0, src(sv3::ModSource::macro1), "pA.p1.p1", 0.1f), 0);
+            const auto row = routings.rows().front();
+            auto* amount = synth->getValueTreeState().getParameter("pA.mod1.amount");
+            model.beginDrag(*amount);
+            for (int i = 0; i < 50; ++i)
+                routings.setAmount(row, 0.1f + static_cast<float>(i) / 100.0f);
+            model.endDrag(*amount);
+            expectWithinAbsoluteError(amount->convertFrom0to1(amount->getValue()), 0.59f, 1.0e-4f);
+            expectEquals(undoSteps(*synth), 2); // the add and the drag
+        }
+
+        beginTest("Binding::refresh is true once after a change and false after that");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            auto* cutoff = synth->getValueTreeState().getParameter("pA.p1.p1");
+            coolsynth::ui::Binding binding { cutoff };
+            expect(binding.refresh(), "the first read");
+            expect(binding.text.isNotEmpty());
+            expect(! binding.refresh());
+            cutoff->setValueNotifyingHost(0.25f);
+            expect(binding.refresh());
+            expectEquals(binding.shown, 0.25f);
+            expectEquals(binding.text, cutoff->getText(0.25f, 1024));
+            expect(! binding.refresh());
+            expect(! binding.refresh());
+            coolsynth::ui::Binding none;
+            expect(! none.refresh());
+        }
+    }
+};
+
+static EpochsAndBindingsTests epochsAndBindingsTests;

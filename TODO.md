@@ -250,7 +250,10 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     "Interface kit" tests pass (a frame of kept still parts with the moving parts over them 3.8 ms, a moving knob
     0.13 ms), picked colours are never changed by code, the tags use the kit's bold face. It is linked into the
     test program only; WP04 links it into the plugin. Next to hand off: WP02.
-    WP03 (the models: the two epochs, bindings, drag and nudge, the routings, the view's state) is in progress.
+    WP03 (the models) is built and its "Routings" and "Epochs and bindings" tests pass: the parameter and structure
+    epochs, `Binding`, drag, nudge (300 ms to a step) and reset, `setSlotType`, `ModRoutings`, `ViewState` with the
+    two-faces mock-up's heights. Not on screen yet; waits for the lead's check and the questions in its report
+    (amounts in per cent or -1 to 1, the names for a whole layer's pitch, loudness and pan).
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against

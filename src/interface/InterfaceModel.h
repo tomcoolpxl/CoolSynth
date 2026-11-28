@@ -163,6 +163,19 @@ namespace coolsynth::ui
         /** A setting's name as the panel shows it ("Cutoff"). */
         [[nodiscard]] juce::String settingName(const juce::String& parameterId) const;
 
+        // ---- The new panel's gestures (D375, WP03); setNormalised stays for controllers and the MiniLab ----------
+        /** A drag: begin once, set as often as needed, end once. One undo step. */
+        void beginDrag(juce::RangedAudioParameter&);
+        void dragTo(juce::RangedAudioParameter&, float normalised);
+        void endDrag(juce::RangedAudioParameter&);
+        /** One step from a wheel or a key: steps within 300 ms of each other share one undo step. */
+        void nudge(juce::RangedAudioParameter&, float byNormalised);
+        static constexpr double nudgeJoinMilliseconds = 300.0;
+        /** Back to the parameter's default, one undo step. */
+        void resetToDefault(juce::RangedAudioParameter&);
+        /** Sets the type of a slot and its values to that type's defaults, as one undo step. */
+        void setSlotType(int layer, int section, int slot, int typeIndex);
+
         // ---- The mouse on the screen ----------------------------------------------------------
         /** A click on a row of the list in view: moves there and presses (opens, loads, goes back, sets the type). */
         void clickListRow(int row);
@@ -372,6 +385,8 @@ namespace coolsynth::ui
         void openSection(int section);
         void openTypeList();
         void chooseType(int typeIndex);
+        /** chooseType's work on any slot: the type and its defaults, one undo step. False when nothing changed. */
+        bool applyType(const Slot& slot, int typeIndex);
         juce::StringArray typeNames() const;
         juce::String slotKey(int section, int slot) const;
         [[nodiscard]] int playingPreset() const;
@@ -379,7 +394,7 @@ namespace coolsynth::ui
         [[nodiscard]] juce::String soundName(int sound) const;
         [[nodiscard]] juce::StringArray soundPills(int sound) const;
         [[nodiscard]] std::vector<juce::String> faderParameterIds(int fader) const;
-        void touched() noexcept { ++changeCount; }
+        void touched() noexcept; // the revision rises, and with it the processor's structure epoch (D375)
 
         SynthAudioProcessor& synth;
         juce::AudioProcessorValueTreeState& state;
