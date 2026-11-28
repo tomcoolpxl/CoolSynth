@@ -37,7 +37,7 @@ namespace coolsynth::panel
         /** The list as text: its title, its rows with the cursor and what plays. */
         [[nodiscard]] juce::String says() const;
 
-        static constexpr int height = 193;
+        static constexpr int height = 195;
         static constexpr int visibleRows = 5;
 
         class Row;

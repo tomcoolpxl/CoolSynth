@@ -14,6 +14,8 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/FrameClock.h"
+#include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
@@ -173,6 +175,32 @@ public:
             repaints.forget();
             frame();
             expect(repaints.since().empty(), "and nothing on the next frame");
+        }
+
+        beginTest("The mouse rests on a row that a click makes anew: no crash, and the hint line lets the old row's words go");
+        {
+            auto& model = synth->getInterfaceModel();
+            model.openHomeFor(0);
+            model.back(); // the rooms
+            frame();
+            const auto list = model.list();
+            const int at = list.rows.indexOf("Main Stage");
+            expect(at >= 0, "a room's row: " + list.rows.joinIntoString(", "));
+            auto* row = board.map().find("row." + juce::String(at + 1));
+            expect(row != nullptr && row->isVisible(), "the room's row in the map, in view");
+            if (row != nullptr)
+            {
+                const auto words = row->getHelpText();
+                board.mouseEnter(mouseAt(*row, row->getLocalBounds().getCentre().toFloat(), {})); // as the board's mouse listener hears it
+                board.mouseMove(mouseAt(*row, row->getLocalBounds().getCentre().toFloat(), {}));
+                expectEquals(board.hintLine().says(), words, "the hint line names the row under the mouse");
+                if (auto* clickable = dynamic_cast<coolsynth::panel::Clickable*>(row))
+                    clickable->click(); // into the room: its rows are made anew, this one deleted inside its own click
+                expect(model.inCategory(), "in the room");
+                frame();
+                frame();
+                expect(board.hintLine().says() != words, "the deleted row's words are gone: " + board.hintLine().says());
+            }
         }
 
         beginTest("A window closed but still showing: no paint for half a second, and the clock slows to four frames a second");

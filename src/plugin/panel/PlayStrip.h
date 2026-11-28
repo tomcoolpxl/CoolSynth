@@ -38,9 +38,9 @@ namespace coolsynth::panel
         void readValues() override;
         void poll() override;
 
-        /** The design's height of the strip: the top bar, the glass and the knobs (the drawing's 46, 133, 143, less
-            the drawing's own borders; see the layout notes in PlayStrip.cpp). */
-        static constexpr int height = 322;
+        /** The design's height of the strip: the frame's edge, the top bar, the glass and the knobs (the drawing's
+            1, 46, 133 and 144.34, the last 144 here; see the layout notes in PlayStrip.cpp). */
+        static constexpr int height = 324;
 
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
         [[nodiscard]] juce::String says() const;           // the top bar as text: name, room and kind, tempo, load

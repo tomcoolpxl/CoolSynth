@@ -8,10 +8,9 @@
 
 /*
     Layout, in design pixels, read off coolsynth-etched-window.html, state "Lid closed", width 1280, through the page's
-    own DOM (getBoundingClientRect at a device pixel ratio of 1). The drawing's frame is 614.34 high where ViewState's
-    measured height is 610 (WP03): its sections' own borders and the knobs' line heights make the 4.34. Here the glass's
-    section ends 1 higher (its bottom padding 9), the knobs' section 1.34 higher (padding 8.66), and the list's section
-    and everything under it 2.34 higher still; the top bar and the glass are exactly where the drawing has them.
+    own DOM (getBoundingClientRect at a device pixel ratio of 1). Everything is where the drawing has it. The drawing's
+    frame is 614.34 high and the board 614 (ViewState rounds it): the knobs' section ends at 324 for the drawing's
+    324.34 (its bottom padding 0.34 shorter), so the sections under it sit 0.34 higher than the drawing's.
 */
 namespace coolsynth::panel
 {
@@ -32,15 +31,15 @@ namespace coolsynth::panel
         const juce::Rectangle<float> tempoArea { 1064.73f, 10.5f, 85.0f, 26.0f };
         const juce::Rectangle<float> loadArea { 1157.73f, 10.5f, 44.0f, 26.0f };
         const juce::Rectangle<float> prefsArea { 1203.97f, 10.5f, 59.03f, 26.0f };
-        // The glass (.gx) in its section (y 47 to 179, its rule at 178)
+        // The glass (.gx) in its section (y 47 to 180, its rule at 179)
         const juce::Rectangle<float> glassArea { 17.0f, 57.0f, 1248.0f, 112.0f };
-        // The knobs' section (y 179 to 322, its rule at 321): the drawing's 180 to 324.34, 1 higher
-        constexpr float macrosWordMiddle = 193.0f, alwaysWordMiddle = 200.0f;
-        const juce::Rectangle<float> macroStripArea { 17.0f, 208.5f, 644.0f, 103.84f };
-        const juce::Rectangle<float> alwaysStripArea { 673.0f, 215.5f, 236.0f, 89.84f };
-        constexpr float macroX = 37.0f, macroStep = 78.0f, macroY = 219.5f, macroSize = 58.0f;
-        constexpr float alwaysX = 688.0f, alwaysStep = 54.0f, alwaysY = 226.5f, alwaysSize = 44.0f;
-        const juce::Rectangle<float> lidArea { 1115.45f, 230.67f, 147.55f, 40.0f };
+        // The knobs' section (y 180 to 324, its rule at 323): the drawing's 180 to 324.34
+        constexpr float macrosWordMiddle = 194.0f, alwaysWordMiddle = 201.0f;
+        const juce::Rectangle<float> macroStripArea { 17.0f, 209.5f, 644.0f, 103.84f };
+        const juce::Rectangle<float> alwaysStripArea { 673.0f, 216.5f, 236.0f, 89.84f };
+        constexpr float macroX = 37.0f, macroStep = 78.0f, macroY = 220.5f, macroSize = 58.0f;
+        constexpr float alwaysX = 688.0f, alwaysStep = 54.0f, alwaysY = 227.5f, alwaysSize = 44.0f;
+        const juce::Rectangle<float> lidArea { 1115.45f, 231.67f, 147.55f, 40.0f };
 
         // The glass's drawing (picture() in the drawing's script), in the glass's own coordinates
         constexpr float gw = 132.0f, gh = 26.0f, ya = 8.0f, yb = 60.0f, mid = 16.0f + gh / 2.0f, glassH = 112.0f;
@@ -321,7 +320,7 @@ namespace coolsynth::panel
         paintRule(g, 46.0f);
 
         paintGlass(g, glassArea);
-        paintRule(g, 178.0f);
+        paintRule(g, 179.0f);
 
         // the knobs: the strips, each knob's still part and name, the lid's button
         letter(g, type::silk(), p.dim, "MACROS", 17.0f, macrosWordMiddle);
@@ -351,7 +350,7 @@ namespace coolsynth::panel
             }
         }
         lid.paintStill(g, lidArea);
-        paintRule(g, 321.0f);
+        paintRule(g, 323.0f);
     }
 
     void PlayStrip::paintGlass(juce::Graphics& g, juce::Rectangle<float> glass) const
