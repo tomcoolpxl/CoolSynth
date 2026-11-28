@@ -263,6 +263,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     read hundreds of thousands of whole records (none torn). Its questions wait in `INTERFACE_PLAN.md` for WP08
     (what the meters show, Space on an effect's live dot, the scopes' sound). Next to hand off: WP04, the shell,
     which removes the MiniLab drawing; from its first commit to WP10 CoolSynth is not releasable.
+    WP04 (the shell, `src/plugin/panel/`) is in progress: the new panel in the old one's place, with the Play strip.
+    CoolSynth is not releasable from here to WP10.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
