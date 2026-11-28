@@ -271,7 +271,12 @@ namespace coolsynth::panel
                     kept.clear();
                 keptScale = physical;
             }
-            kept.draw(g, getLocalBounds().toFloat(), "still", keptScale, [this](juce::Graphics& c, juce::Rectangle<float>) { paintStill(c); });
+            // A section clear of the frame's round corners covers all of its image: kept without alpha, copied, not
+            // blended (WP05: the Matrix, twice the Play strip's height, cost a third more than its budget blended)
+            const auto board = context.boardArea();
+            const auto mine = getBounds().toFloat();
+            const bool opaque = mine.getY() >= board.getY() + 12.0f && mine.getBottom() <= board.getBottom() - 12.0f;
+            kept.draw(g, getLocalBounds().toFloat(), "still", keptScale, [this](juce::Graphics& c, juce::Rectangle<float>) { paintStill(c); }, opaque);
         }
 
         /** The board's grained panel and its edge, as much of it as lies under this section. */
