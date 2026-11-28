@@ -107,6 +107,22 @@ Our own etched panel, as CoolSynth 808 and 303 have it.
 
 Photorealistic hardware is left out: it needs bitmaps at every size, and this interface is drawn and resizes freely.
 
+## The user's picks, 2026-11-28
+
+- The look: our own etched panel, as drawn as look 5 on `docs/design/mockups/coolsynth-styles.html` ("your mockup is beautiful").
+  - With the orange loosened, or other options explored.
+  - Passed over: flat with a touch of depth (the recommended one), clean and flat, the character look.
+- Themes: dark and light. The light one not too white: light grey or silver, with enough contrast and not ugly.
+  - Passed over: dark only; dark, light and high contrast.
+
+Drawn from those picks: `docs/design/mockups/coolsynth-etched.html`.
+- The original look 5 at the top, shown through a window onto the looks page itself, so it cannot drift.
+- Below it a reworked panel on graphite and on three light panels (silver as the 303's, warm grey, steel), in three sets of colours: the 808's run, six enamel colours, a plain panel with colour only in the rings.
+- The page measures its own contrast; all twelve combinations pass 4.5 for lettering and 3 for rings and display lines.
+- The rework changed more than the colours, and the user noticed: a value arc inside the tick marks, a metal cap on light panels, ticks further out, scopes in small dark screens, traces at the edges, four macros with coloured names.
+- Still to choose, after the user has compared the two: whether the knobs stay as in the original, the set of colours, the light panel.
+- The 808's button colours were set by eye; no measured values were found online.
+
 ## Not verified
 
 - Whether any plugin ships a soft, embossed look that users praise.
@@ -138,3 +154,4 @@ Photorealistic hardware is left out: it needs bitmaps at every size, and this in
 - https://forum.juce.com/t/what-is-the-proper-retina-strategy/16775
 - https://github.com/sudara/melatonin_blur
 - https://musicradar.com/news/aberrant-dsp-digitalis-plugin
+- https://siegal.bio.nyu.edu/color-palette/ (the Okabe-Ito colours)

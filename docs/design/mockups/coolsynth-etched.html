@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoolSynth etched panel</title>
+<!-- The look the user picked for CoolSynth's new interface (TODO 42): our own etched panel, as CoolSynth 808 and 303
+     have it, with the orange loosened. One slice of the interface on four panels (graphite, and three light ones
+     that are not white: silver as the 303's, warm grey, steel) in three sets of colours, switched at the top.
+     Displays stay dark on every panel, so a colour has a bright form for screens and a darker one for light
+     panels. Under each panel the page measures its contrast. Lettering uses CoolSynth 303's fonts when that
+     repository sits beside this one. Nothing here is chosen yet. -->
+<style>
+@font-face { font-family: 'ArchivoSC'; font-weight: 700; src: url(../../../../CoolSynth303/resources/fonts/ArchivoSemiCondensed-Bold.ttf); }
+@font-face { font-family: 'PlexMono'; font-weight: 500; src: url(../../../../CoolSynth303/resources/fonts/IBMPlexMono-Medium.ttf); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe UI', sans-serif; color: #cfd3da; }
+#chrome { position: sticky; top: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 16px; background: #050505; border-bottom: 1px solid #222; font: 500 12px/1.3 system-ui; color: #999; z-index: 5; flex-wrap: wrap; }
+#chrome b { color: #ddd; font-weight: 600; margin-right: 6px; }
+#chrome .tab { background: #1a1a1a; border: 1px solid #333; border-radius: 4px; padding: 6px 9px; cursor: pointer; color: #bbb; }
+#chrome .tab.is { background: #e8742a; border-color: #e8742a; color: #111; }
+#why { flex-basis: 100%; color: #aaa; }
+main { width: 1180px; margin: 0 auto; padding: 18px 0 60px; }
+#origwrap { width: 1180px; margin: 18px auto 0; }
+#origbox { height: 262px; overflow: hidden; border-radius: 12px; }
+#orig { display: block; width: 1180px; height: 2600px; border: 0; }
+.look { margin-bottom: 26px; }
+.look h2 { margin: 0 0 4px; font: 600 16px/1.2 system-ui; color: #f0f2f5; }
+.look p { margin: 0 0 10px; font: 400 13px/1.45 system-ui; color: #9aa0ab; }
+.meas { margin-top: 6px; font: 500 12px/1.4 ui-monospace, Consolas, monospace; color: #8b919c; }
+.meas b { color: #7fd08a; font-weight: 500; } .meas b.bad { color: #ff7a6b; }
+
+.frame { position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 18px 16px; border-radius: 10px; background: var(--bgimg), var(--bg); border: 1px solid var(--edge); color: var(--text); overflow: hidden; box-shadow: inset 0 1px 0 var(--hi); }
+.traces { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.traces path, .traces circle { fill: none; stroke: var(--trace); stroke-width: 1.4; opacity: .7; }
+.col { display: flex; flex-direction: column; gap: 10px; position: relative; }
+.cap, .kn, .ty, .chip span, .bar span, .more { font-family: 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.cap { font-size: 10px; line-height: 1; color: var(--dim); }
+.strip { display: flex; gap: 2px; padding: 10px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--plate); }
+.kb { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.kb svg { display: block; overflow: visible; }
+.kn { font-size: 9px; letter-spacing: .03em; line-height: 1.15; color: var(--text); white-space: nowrap; }
+.kv, .bar em { font: 500 10px/1.15 'PlexMono', ui-monospace, Consolas, monospace; color: var(--num); }
+.ktick { stroke: var(--tick); stroke-width: 1.2; }
+.kval { fill: none; stroke: var(--arc); stroke-width: 2.4; stroke-linecap: round; }
+.kring { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+.kshadow { fill: rgba(0,0,0,.45); }
+.kbody { fill: url(#gHard); stroke: #050505; stroke-width: 1.5; }
+.kcap { fill: var(--capfill); stroke: rgba(0,0,0,.35); }
+.kptr { stroke: var(--ptr); stroke-width: 2; stroke-linecap: round; }
+.klive { fill: var(--text); stroke: var(--card); stroke-width: 1; }
+.card { width: 324px; border-radius: 5px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--plate); }
+.ch { height: 26px; display: flex; align-items: center; gap: 7px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.tag { font: 700 10px/1 system-ui; padding: 3px 5px; border-radius: 2px; color: var(--ontag); }
+.ty { font-size: 12px; line-height: 1; color: var(--text); }
+.more { margin-left: auto; font-size: 9.5px; color: var(--dim); }
+.lamp { width: 7px; height: 7px; border-radius: 50%; background: #ff3b28; box-shadow: 0 0 0 2px rgba(255,59,40,.28); }
+.cb { display: flex; align-items: center; gap: 4px; padding: 8px; }
+.disp { width: 96px; height: 70px; flex: none; border-radius: 3px; background: var(--screen); box-shadow: inset 0 2px 4px rgba(0,0,0,.7); }
+.disp path { fill: none; stroke-width: 2; } .disp .fillp { stroke: none; opacity: .2; }
+.cmp { display: flex; align-items: center; gap: 8px; padding: 8px; }
+.cmp .ttl { width: 84px; display: flex; flex-direction: column; gap: 5px; }
+.bars { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.bar { position: relative; height: 19px; border-radius: 2px; background: var(--barbg); border: 1px solid var(--line); overflow: hidden; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--barfill); }
+.bar u { position: absolute; bottom: 0; height: 3px; }
+.bar span { position: absolute; left: 5px; font-size: 9.5px; line-height: 17px; letter-spacing: .04em; color: var(--text); }
+.bar em { position: absolute; right: 5px; line-height: 17px; font-style: normal; }
+.chips { display: flex; gap: 6px; }
+.chip { width: 96px; height: 58px; position: relative; border-radius: 5px; background: var(--card); border: 1px solid var(--line); overflow: hidden; box-shadow: var(--plate); }
+.chip svg { position: absolute; left: 3px; top: 3px; width: calc(100% - 6px); height: 36px; background: var(--screen); border-radius: 2px; }
+.chip path { fill: none; stroke-width: 2; }
+.chip span { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 9.5px; line-height: 1; color: var(--text); }
+.chip.off span { color: var(--dim); } .chip.off path { stroke: #4a4c50 !important; }
+
+/* The four panels. Displays (--screen) are dark on all of them. */
+.p-graphite { --bg: #26272a; --bgimg: repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px); --edge: #0d0d0e; --hi: #3a3b3f; --card: #1b1c1f; --panel: #1f2023; --line: #3a362f; --text: #e9e4d8; --dim: #a59c88; --num: #e8a15c;
+  --screen: #0e0e0f; --tick: #6a6254; --trace: #8a6f45; --ontag: #17120c; --barbg: #0e0e0f; --barfill: #4a4438; --ptr: #f4f1ea; --capfill: transparent; --plate: inset 0 1px 0 rgba(255,255,255,.04), 0 1px 0 #000; }
+.p-silver { --bg: #c3c6c9; --bgimg: repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 1px, transparent 1px 3px); --edge: #7c8187; --hi: #eef0f1; --card: #e2e4e6; --panel: #d5d8db; --line: #8a8f95; --text: #16181b; --dim: #41464d; --num: #41464d;
+  --screen: #1b1d20; --tick: #6b7076; --trace: #9a9fa5; --ontag: #ffffff; --barbg: #f1f2f3; --barfill: #bcc0c5; --ptr: #16181b; --capfill: url(#gMetal); --plate: inset 0 1px 0 #fff, 0 1px 2px rgba(0,0,0,.3); }
+.p-warm { --bg: #c9c2b1; --bgimg: repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 1px, transparent 1px 3px); --edge: #80786a; --hi: #ece7da; --card: #e2dccd; --panel: #d6cfbf; --line: #8c8472; --text: #1d1a15; --dim: #4b4538; --num: #4b4538;
+  --screen: #1d1b18; --tick: #6f6758; --trace: #a39a85; --ontag: #fffaf0; --barbg: #f0ebdf; --barfill: #bfb7a4; --ptr: #1d1a15; --capfill: url(#gMetal); --plate: inset 0 1px 0 #f7f3ea, 0 1px 2px rgba(0,0,0,.3); }
+.p-steel { --bg: #97a2ab; --bgimg: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, transparent 1px 3px); --edge: #505a63; --hi: #c5ced6; --card: #c2cad1; --panel: #adb7bf; --line: #5c6771; --text: #0f1317; --dim: #2b343c; --num: #2b343c;
+  --screen: #14181c; --tick: #48525b; --trace: #76828c; --ontag: #ffffff; --barbg: #dbe1e6; --barfill: #9aa5af; --ptr: #0f1317; --capfill: url(#gMetal); --plate: inset 0 1px 0 #dde3e8, 0 1px 2px rgba(0,0,0,.35); }
+
+/* The three sets of colours: -s is the bright form for dark screens, -p the form on the panel itself. */
+.c-run { --gen-s: #f08a3c; --shp-s: #f2cf52; --fx-s: #e5553f; --m1-s: #f08a3c; --m2-s: #f2cf52; --m3-s: #e5553f; --m4-s: #efe9da; --env-s: #f08a3c; --lfo-s: #62c0d0; }
+.lt.c-run { --gen-p: #a84408; --shp-p: #7a5d00; --fx-p: #a52515; --m1-p: #a84408; --m2-p: #7a5d00; --m3-p: #a52515; --m4-p: #2c2c2c; --env-p: #a84408; --lfo-p: #075f72; }
+.c-enamel { --gen-s: #e0a04a; --shp-s: #6ea2e6; --fx-s: #dd7fa9; --m1-s: #45c2b4; --m2-s: #e0a04a; --m3-s: #dd7fa9; --m4-s: #a9c95f; --env-s: #e6ae6a; --lfo-s: #a092ee; }
+.lt.c-enamel { --gen-p: #8a5004; --shp-p: #1b56a8; --fx-p: #9a2f61; --m1-p: #066a60; --m2-p: #8a5004; --m3-p: #9a2f61; --m4-p: #4a680a; --env-p: #8a5004; --lfo-p: #4c33ad; }
+.c-safe { --gen-s: #e9e4d8; --shp-s: #e9e4d8; --fx-s: #e9e4d8; --m1-s: #E69F00; --m2-s: #56B4E9; --m3-s: #009E73; --m4-s: #F0E442; --env-s: #D55E00; --lfo-s: #CC79A7; }
+.lt.c-safe { --gen-p: var(--text); --shp-p: var(--text); --fx-p: var(--text); --m1-p: #8a5f00; --m2-p: #0072B2; --m3-p: #00694d; --m4-p: #000000; --env-p: #a84a00; --lfo-p: #96407a; }
+.dk { --gen-p: var(--gen-s); --shp-p: var(--shp-s); --fx-p: var(--fx-s); --m1-p: var(--m1-s); --m2-p: var(--m2-s); --m3-p: var(--m3-s); --m4-p: var(--m4-s); --env-p: var(--env-s); --lfo-p: var(--lfo-s); }
+.dk.c-safe { --gen-p: var(--text); --shp-p: var(--text); --fx-p: var(--text); }
+</style>
+</head>
+<body>
+<div id="chrome"><b>CoolSynth · the etched panel</b><span>Colours:</span>
+  <span class="tab is" data-c="c-run">The 808's run</span><span class="tab" data-c="c-enamel">Six enamel colours</span><span class="tab" data-c="c-safe">Plain panel, colour only in the rings</span>
+  <span id="why"></span></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <radialGradient id="gHard" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#3b3b3d"/><stop offset=".6" stop-color="#161617"/><stop offset="1" stop-color="#0a0a0a"/></radialGradient>
+  <linearGradient id="gMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f5f6"/><stop offset=".5" stop-color="#a9adb2"/><stop offset="1" stop-color="#e3e5e7"/></linearGradient>
+</defs></svg>
+<section class="look" id="origwrap"><h2>The original, unchanged</h2>
+  <p>Look 5 exactly as you saw it: this is the looks page itself shown through a window, not a copy. Everything below it is the reworked version.</p>
+  <div id="origbox"><iframe id="orig" src="coolsynth-styles.html" scrolling="no" title="The original etched panel"></iframe></div>
+  <p id="diff" style="margin-top:10px">What the reworked panels change: the knobs get a value arc inside the tick marks (as the 303's knobs have) and, on light panels, a metal cap; the tick marks sit further out; the source scopes sit in small dark screens; the etched traces move to the panel's edges; there are four macros with coloured names instead of three; and the colours are no longer all orange. The first colour button still makes filters yellow and effects red, which the original did not.</p></section>
+<main id="main"></main>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ang = n => (-135 + 270 * n) * Math.PI / 180, pt = (c, r, n) => [c + r * Math.sin(ang(n)), c - r * Math.cos(ang(n))];
+function arc(c, r, a, b) { if (b < a) [a, b] = [b, a]; if (b - a < .012) b = a + .012; const [x0, y0] = pt(c, r, a), [x1, y1] = pt(c, r, b); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+function knob(s, n, name, val, rings = [], live, nameCol) {
+  const c = s / 2, r = c - 12; let g = '';
+  for (let i = 0; i <= 10; i++) { const [x0, y0] = pt(c, r + 6.5, i / 10), [x1, y1] = pt(c, r + 9, i / 10); g += `<line class="ktick" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/>`; }
+  g += `<path class="kval" d="${arc(c, r + 3.2, 0, n)}"/>`;
+  rings.forEach(([col, amt], i) => { g += `<path class="kring" style="stroke:var(${col})" d="${arc(c, r + 12 + i * 3.2, n, clamp(n + amt))}"/>`; });
+  const [px, py] = pt(c, r - 2, n), [qx, qy] = pt(c, r * .3, n);
+  g += `<circle class="kshadow" cx="${c}" cy="${c + 2}" r="${r + .5}"/><circle class="kbody" cx="${c}" cy="${c}" r="${r}"/><circle class="kcap" cx="${c}" cy="${c}" r="${r * .6}"/><line class="kptr" x1="${qx.toFixed(1)}" y1="${qy.toFixed(1)}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}"/>`;
+  if (live !== undefined) { const [lx, ly] = pt(c, r + 12, live); g += `<circle class="klive" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2.6"/>`; }
+  return `<div class="kb" style="width:${s > 52 ? s + 12 : s + 2}px"><svg width="${s}" height="${s}">${g}</svg><div class="kn" style="${nameCol ? `color:var(${nameCol})` : ''}">${name}</div><div class="kv">${val}</div></div>`;
+}
+const disp = (col, d, fill) => `<svg class="disp" viewBox="0 0 96 70">${fill ? `<path class="fillp" style="fill:var(${col})" d="${d} V70 H2 Z"/>` : ''}<path style="stroke:var(${col})" d="${d}"/></svg>`;
+const bar = (name, val, n, ring) => `<div class="bar"><i style="width:${n * 100}%"></i>${ring ? `<u style="background:var(${ring[0]});left:${ring[1] * 100}%;width:${ring[2] * 100}%"></u>` : ''}<span>${name}</span><em>${val}</em></div>`;
+const chip = (name, col, d, off) => `<div class="chip ${off ? 'off' : ''}"><svg viewBox="0 0 96 40" preserveAspectRatio="none"><path style="stroke:var(${col})" d="${d}"/></svg><span>${name}</span></div>`;
+const card = (tag, col, name, more, body) => `<div class="card" style="--arc:var(${col})"><div class="ch"><span class="tag" style="background:var(${col})">${tag}</span><b class="ty">${name}</b><span class="lamp"></span><span class="more">${more}</span></div><div class="cb">${body}</div></div>`;
+const cmp = (tag, col, name, bars) => `<div class="card cmp"><div class="ttl"><span class="tag" style="background:var(${col});align-self:flex-start">${tag}</span><b class="ty">${name}</b></div><div class="bars">${bars}</div></div>`;
+const slice = () => `
+  <svg class="traces" viewBox="0 0 1148 300" preserveAspectRatio="none"><path d="M0 9 H250 M250 9 V3 M0 290 H330 V297 H760 V288 H1148 M600 3 H900 V10 H1148 M5 60 V250"/><circle cx="250" cy="9" r="3"/><circle cx="330" cy="290" r="3"/><circle cx="900" cy="10" r="3"/><circle cx="760" cy="288" r="3"/><circle cx="5" cy="60" r="3"/></svg>
+  <div class="col"><span class="cap">Macros</span><div class="strip" style="--arc:var(--text)">${knob(58, .42, 'Warmth', '42%', [], undefined, '--m1-p')}${knob(58, .2, 'Thickness', '20%', [], undefined, '--m2-p')}${knob(58, .1, 'Tail', '10%', [], undefined, '--m3-p')}${knob(58, .3, 'Vibrato', '30%', [], undefined, '--m4-p')}</div>
+    <span class="cap">Sources</span><div class="chips">${chip('Env 1', '--env-s', 'M4 36 L16 6 L40 14 L68 14 L92 36')}${chip('LFO 1', '--lfo-s', 'M0 20 C12 -6 36 -6 48 20 C60 46 84 46 96 20')}${chip('LFO 2', '--lfo-s', 'M4 20 H92', true)}</div></div>
+  <div class="col"><span class="cap">A source, open</span>
+    ${card('G1', '--gen-p', 'VA', '8 more', disp('--gen-s', 'M2 50 L24 18 L24 50 L46 18 L46 50 L68 18 L68 50 L90 18') + knob(46, .67, 'Shape', 'Saw') + knob(46, 1, 'Unison', '7') + knob(46, .25, 'Detune', '50 ct', [['--m2-p', .15]], .31) + knob(46, .85, 'Level', '85%'))}
+    <span class="cap">A filter, compact</span>
+    ${cmp('P1', '--shp-p', 'SVF', bar('Cutoff', '120 Hz', .26) + bar('Resonance', '10%', .1) + bar('Mode', 'HP', .17) + bar('Drive', '0.0 dB', 0))}</div>
+  <div class="col"><span class="cap">A filter with a macro and an LFO on it</span>
+    ${card('P2', '--shp-p', 'Ladder', '4 more', disp('--shp-s', 'M2 30 H54 C62 30 62 20 67 20 C74 20 76 58 94 64', true) + knob(46, .78, 'Cutoff', '5.1 kHz', [['--m1-p', -.35], ['--lfo-p', .12]], .63) + knob(46, .05, 'Resonance', '5%') + knob(46, 0, 'Mode', 'LP24') + knob(46, 0, 'Drive', '0.0 dB'))}
+    <span class="cap">An effect, compact</span>
+    ${cmp('F1', '--fx-p', 'Delay', bar('Time', '375 ms', .86) + bar('Feedback', '0.25', .29, ['--m3-p', .29, .2]) + bar('Mix', '12%', .12) + bar('Mode', 'Tape', 0))}</div>`;
+const PANELS = [
+  ['p-graphite dk', 'Graphite', 'The dark panel, as the 808 and the 303\'s graphite theme.'],
+  ['p-silver lt', 'Silver', 'Light without being white: the 303\'s silver, a brushed panel with paler plates, dark knobs with metal caps, dark displays.'],
+  ['p-warm lt', 'Warm grey', 'The putty of old drum machines and tape decks. Softer on the eye than silver, and the orange sits well on it.'],
+  ['p-steel lt', 'Steel', 'A mid blue-grey, darker than silver, for a room that is neither bright nor dark.'],
+];
+const WHY = { 'c-run': 'The 808\'s run of step-button colours, by eye (no measured values were found): orange for sources, yellow for filters, red for effects, white for the fourth macro, and one cool blue-green so LFOs stand apart. Stays in the family; four of the colours are warm and close together.',
+  'c-enamel': 'The six section colours of the clean mock-up, toned down like enamel paint: amber sources, blue filters, pink effects, teal, green and violet for the modulation. Keeps the colour coding you liked; the orange is only one of six.',
+  'c-safe': 'The panel itself has no colour coding: tags and value arcs in the lettering\'s colour. Colour appears only where it carries modulation, from the Okabe-Ito set that colour-blind people can tell apart. The calmest panel; sections differ by their labels only.' };
+let scheme = 'c-run';
+function lum(rgb) { const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; }
+function ratio(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+function resolve(frame, v) { const t = document.createElement('i'); t.style.color = `var(${v})`; frame.appendChild(t); const c = getComputedStyle(t).color; t.remove(); return c; }
+function draw() {
+  document.getElementById('why').textContent = WHY[scheme];
+  document.querySelectorAll('#chrome .tab').forEach(t => t.classList.toggle('is', t.dataset.c === scheme));
+  document.getElementById('main').innerHTML = PANELS.map(([cls, name, text]) => `<section class="look"><h2>${name}</h2><p>${text}</p><div class="frame ${cls} ${scheme}">${slice()}</div><div class="meas"></div></section>`).join('');
+  document.querySelectorAll('.frame').forEach(f => {
+    const g = v => resolve(f, v), fmt = (x, min) => `<b class="${x < min ? 'bad' : ''}">${x.toFixed(1)}:1</b>`;
+    const rings = ['--m1-p', '--m2-p', '--m3-p', '--m4-p', '--lfo-p'].map(v => ratio(g(v), g('--card'))), scr = ['--gen-s', '--shp-s', '--m1-s', '--env-s', '--lfo-s'].map(v => ratio(g(v), g('--screen')));
+    f.nextElementSibling.innerHTML = `Measured contrast: lettering on the panel ${fmt(ratio(g('--text'), g('--bg')), 4.5)} · small lettering ${fmt(ratio(g('--dim'), g('--bg')), 4.5)} · lettering on a card ${fmt(ratio(g('--text'), g('--card')), 4.5)} · weakest ring on a card ${fmt(Math.min(...rings), 3)} · weakest line on a display ${fmt(Math.min(...scr), 3)} (needed: 4.5 for text, 3 for rings and lines)`;
+  });
+}
+function showOriginal() {
+  const fr = document.getElementById('orig'), d = fr.contentDocument, f = d && d.querySelector('.sk-etched .frame'); if (!f) return;
+  const r = f.getBoundingClientRect(); fr.style.marginTop = -(r.top + fr.contentWindow.scrollY) + 'px'; document.getElementById('origbox').style.height = r.height + 'px';
+}
+document.getElementById('orig').addEventListener('load', showOriginal); showOriginal();
+document.getElementById('chrome').addEventListener('click', e => { if (e.target.dataset.c) { scheme = e.target.dataset.c; draw(); } });
+draw();
+</script>
+</body>
+</html>
