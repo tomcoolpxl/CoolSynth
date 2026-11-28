@@ -156,8 +156,27 @@ public:
                 }
                 const std::vector<int> expected { src(sv3::ModSource::env1), src(sv3::ModSource::env2), src(sv3::ModSource::velocity),
                                                   src(sv3::ModSource::velocity), src(sv3::ModSource::wheel), src(sv3::ModSource::bend) };
-                expect(sources == expected, "envelope 1, envelope 2, velocity twice, the wheel, bend");
+                // a layer whose P1 is Off has no connection to it: the two rows to P1 are not listed (WP05's check)
+                const std::vector<int> withoutP1 { src(sv3::ModSource::env1), src(sv3::ModSource::velocity), src(sv3::ModSource::wheel),
+                                                   src(sv3::ModSource::bend) };
+                if (layer == 0)
+                    expect(sources == expected, "envelope 1, envelope 2, velocity twice, the wheel, bend");
+                else
+                    expect(sources == expected || sources == withoutP1, "the same, or without the two to a P1 that is Off");
                 expect(lastMatrix < firstBuiltIn, "after the layer's matrix rows");
+            }
+            {
+                // Supersaw's layer B is a VA straight into the amp: no P1, so nothing is "always made" to one
+                auto other = std::make_unique<SynthAudioProcessor>();
+                other->setCurrentProgram(presetIndex("Supersaw"));
+                int builtInB = 0;
+                for (const auto& row : other->getModRoutings().rows())
+                    if (row.kind == RoutingRow::Kind::builtIn)
+                    {
+                        expect(! row.stale, "no built-in row to a slot that is Off: " + row.targetName);
+                        builtInB += row.layer == 1 ? 1 : 0;
+                    }
+                expectEquals(builtInB, 4, "layer B: envelope 1, velocity, the wheel, bend");
             }
             int env2 = 0;
             for (const auto& row : rows)

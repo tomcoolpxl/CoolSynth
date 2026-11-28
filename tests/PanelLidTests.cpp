@@ -553,6 +553,14 @@ public:
         expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
         expect(firstLine().contains("the lid open on Layer A"), firstLine());
         expect(readScreen().contains("lid: button, the lid open"), "the lid's state in its value");
+        expect(readScreen().contains("  search: text field, empty (not shown now)"), "a name whose part the open lid hides says so");
+        {
+            // a click answers with what the panel says, not with the list of every name (some 4000 tokens with the Matrix)
+            const auto answer = click(R"({"name":"tab.matrix"})");
+            expect(answer.contains("MATRIX: ") && answer.contains("always made by the engine"), "what the panel says");
+            expect(! answer.contains("NAMES (") && ! answer.contains("matrix.row.1.amount"), "without the names");
+            expect(answer.length() < readScreen().length() / 2, "under half of read_screen's length");
+        }
         expect(click(R"({"name":"tab.matrix"})").startsWith("Clicked tab.matrix"));
         auto screen = readScreen();
         expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("the lid open on the Matrix as a list"), screen.upToFirstOccurrenceOf("\n", false, false));
