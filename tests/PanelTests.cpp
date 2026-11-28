@@ -177,6 +177,27 @@ public:
             expect(repaints.since().empty(), "and nothing on the next frame");
         }
 
+        beginTest("Brightness reads a signed number with zero at its middle (D377)");
+        {
+            auto* p = brightness->parameter();
+            expect(p != nullptr);
+            if (p != nullptr)
+            {
+                p->setValueNotifyingHost(0.5f);
+                frame();
+                expectEquals(brightness->valueText(), juce::String("0 %"), "at the middle");
+                expect(brightness->hint().contains("0 %"), "and so on the hint line");
+                p->setValueNotifyingHost(0.65f);
+                frame();
+                expectEquals(brightness->valueText(), juce::String("+30 %"), "above it");
+                p->setValueNotifyingHost(0.35f);
+                frame();
+                expectEquals(brightness->valueText(), juce::String("-30 %"), "below it");
+                p->setValueNotifyingHost(0.5f);
+                frame();
+            }
+        }
+
         beginTest("The mouse rests on a row that a click makes anew: no crash, and the hint line lets the old row's words go");
         {
             auto& model = synth->getInterfaceModel();

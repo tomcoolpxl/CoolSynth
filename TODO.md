@@ -274,6 +274,13 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       meter (WP08), the browser (WP10); the Arp button and the Arp and Chord plates the drawing shows; the
       MiniLab's sections show only on its own screen. The gaps the package left for the user are in its report
       and in the code as "GAP (WP04 question)".
+    - Checked by the lead (D377): the code read, the tests rerun, the pictures laid beside the drawing, and the
+      panel worked through the MCP in the running app (read, click, a knob by value, pictures, notes, a sound and
+      a value set from outside). Found and fixed: the window's heights (614 closed, not 610: the first measure
+      was taken on a scaled screen), a pointer to a list row that could outlive the row, and Preferences out of
+      the MCP's reach (its buttons have names now, `escape` closes a card). The user's picks: Brightness and
+      Space read "0 %" at the middle; the two buttons by the name stay in the room. The questions left are in
+      `docs/design/INTERFACE_PLAN.md` under their packages. Next: WP05, the lid and the Matrix tab.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against

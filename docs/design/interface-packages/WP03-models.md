@@ -133,6 +133,7 @@ struct ViewState
 - Folded rows and compact cards are stored per computer, in the same properties file as the other options; the lid and the tab are not stored.
 - `designHeight` takes its numbers from the approved whole-window drawing, `docs/design/mockups/coolsynth-etched-window.html`: the frame's height in each state, written down as constants with a comment naming the state.
   - This line first named the two-faces mock-up, and the package was built from it; the lead session measured the etched drawing afterwards and replaced the numbers (610 closed, 1068 open, 715 compact and folded, 1025 and 971 for the Matrix).
+  - Those were measured on a scaled screen and came out short. WP04's check measured again with one CSS pixel on one device pixel: 614.34 closed, 1074.64 open, 717.39 compact and folded, 1028.34 and 973.84 for the Matrix; `designHeight()` rounds the sum.
 
 ## What must stay untouched
 

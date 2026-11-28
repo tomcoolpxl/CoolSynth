@@ -284,13 +284,14 @@ namespace
         return group;
     }
 
-    // Knobs 7 and 8, the same on every page (D176): the sound as designed in the middle.
+    // Brightness and Space, the same on every page (D176): the sound as designed in the middle, which reads "0 %"
+    // (D377: an offset shows a signed number with zero at its middle, as other synths' do; it read "as the sound").
     std::unique_ptr<juce::AudioParameterFloat> makeCentred(const char* id, const char* name)
     {
         const auto centred = juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float value, int)
         {
             const int percent = juce::roundToInt(100.0f * value);
-            return percent == 0 ? juce::String("as the sound") : (percent > 0 ? "+" : "") + juce::String(percent) + " %";
+            return (percent > 0 ? "+" : "") + juce::String(percent) + " %";
         });
         return std::make_unique<coolsynth::parameters::FloatParameter>(makeV2ParameterId(id), name, juce::NormalisableRange<float>(-1.0f, 1.0f), 0.0f,
                                                           centred);

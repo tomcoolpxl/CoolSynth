@@ -1,6 +1,6 @@
 # The new interface: the plan
 
-Status: 2026-11-28. Decided in D375. WP01 (the kit), WP02 (the live tap) and WP03 (the models) are built and checked; nothing is on screen yet. WP04 is next.
+Status: 2026-11-28. Decided in D375. WP01 (the kit), WP02 (the live tap), WP03 (the models) and WP04 (the shell) are built and checked. The new panel stands in the MiniLab drawing's place with its lid closed; CoolSynth is not releasable until WP10.
 How the parts fit and what keeps it cheap: `docs/design/INTERFACE_ARCHITECTURE.md`.
 The packages, written so one agent can build and check each: `docs/design/interface-packages/`.
 The research behind every pick: `docs/research/interface-directions.md` and `docs/research/interface-styles.md`.
@@ -57,6 +57,12 @@ How it is built.
 Not everything is drawn or decided, and it does not have to be. Each of these is asked of the user, from a pick list, when its package starts.
 
 - What the Play face's live picture shows while sound plays, block by block. WP10.
+  - From WP04, which prints the glass without traces: a layer with more than four blocks, more than two effects at the end, a layer's own effects, and the small words after a block's name ("7 saws") are not printed yet.
+- The list's two marks. As WP04 built it the lit row is the list's cursor and the lamp is the sound playing; the drawing shows both on one row. WP10.
+- The words a player reads on the hint line and under the sound's name (a saved or edited sound reads "1 layer" with no room), and a notice's colour. WP04 wrote them in the old panel's style. WP11.
+- Preferences in the new look. WP04 kept the old card and draws it smaller to fit, with its two new rows (the theme, the value marks). WP11.
+- The line over the player's keyboard and a held or pointed-at key: no drawing shows them; WP04 kept the old teal. WP13.
+- The box for a typed knob value and the colour of typed search text: no drawing shows them. WP13.
 - The browser's columns, ratings and preview, and how your own sounds and samples appear (TODO 24, 26, 27). WP10.
 - Whether a routing's amount reads as a percentage. WP05.
 - What a routing reads when it moves a whole layer's pitch, loudness or pan, or LFO 1's depth. WP03 filled in the mock-up's words ("A · Amp · Level") and marked them as a gap in `ModRoutings.cpp`. WP05.
@@ -79,7 +85,7 @@ Not everything is drawn or decided, and it does not have to be. Each of these is
 Small things set here, for the user to overrule.
 
 - A card's 4 main knobs are the type's own first page of today, not the Mixer page every generator has first (`src/interface/InterfaceModel.cpp` 539). Each card's Level knob does the mixer's job.
-- The window opens at the largest size that fits the screen. Open, it is 1068 high in the drawing, so on a 1080-line screen it opens a little under full size.
+- The window opens at the largest size that fits the screen. Open, it is 1075 high in the drawing, so on a 1080-line screen it opens a little under full size.
 - A setting with a middle (Pan, Pitch, Fine, Brightness, Space) starts its value band at the middle.
 - The first eight host parameters become the 8 macros; Glide, Brightness, Space and Volume follow.
 - Folded rows, compact cards and the theme are remembered per computer; the lid and the tab are not.
@@ -107,12 +113,14 @@ Done by the lead session with the user: the whole window in the etched look.
 - `docs/design/mockups/coolsynth-etched-window.html`: both faces, the rack, the Matrix and the browser, in graphite and silver.
 - It loads the approved drawing's own code, so nothing approved is redrawn.
 - The user approved the live picture, the Matrix, the sound list, the browser and the unfolded card on it, and picked its crisp shadows.
-- In it the window is 1280 by 610 with the lid closed and 1280 by 1068 open; with both rows compact and three rows folded, 1280 by 715.
+- In it the window is 1280 by 614 with the lid closed and 1280 by 1075 open; with both rows compact and three rows folded, 1280 by 717.
+  - Measured with one CSS pixel on one device pixel. A first measure on a scaled screen gave 610, 1068 and 715, because a browser draws 1 pixel lines thinner there; WP04 found it.
 
 WP04: the shell. After WP01 and WP03.
 - The MiniLab drawing removed; the board, the frame clock, the knob, the Play strip, the plain sound list, the keys, the map of names, the MCP and the tests moved over.
 - Judged by: the panel opens in the app and two hosts, sounds load, a knob is heard, undo works, nothing repaints when nothing changes.
 - From here to WP10 CoolSynth is not releasable.
+- Built: the Arp button and the Arp and Chord box are not in it (WP10); the buttons before and after the sound's name step through the playing sound's room and stop at its ends.
 
 WP05: the lid and the Matrix tab. After WP04.
 - The lid opens and the window grows; the Matrix as a list and as a grid, on WP03's model.

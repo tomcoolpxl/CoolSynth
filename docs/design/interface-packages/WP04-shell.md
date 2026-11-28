@@ -1,6 +1,19 @@
 # WP04: the shell
 
-WP01 and WP03 are built, so this can start.
+Built and checked by the lead session (commits bf6a312, d32d0b3, 75d9a7d).
+
+What was built beyond the wording below, and what the check changed.
+- The kit gained what the whole-window drawing has and the kit lacked: `cssFont`, `drawCap`, `drawWell`, `drawLens`, a value band from the middle, and the window's own colours in the palette.
+- `Repaints` (`src/ui/controls/Repaints.h`): every repaint the panel asks for goes through it, so the clock knows a paint should follow and tests can count.
+- `InterfaceModel::stepSound` for the buttons before and after the sound's name; the theme and the value marks are kept per computer by the processor.
+- The check found the heights of WP03 short (measured on a scaled screen): the board is 614 high with the lid closed, 546 with the keys folded, and every section sits where the drawing has it. Only the 0.34 of the knobs' section is dropped, so from the list down things sit 1 pixel higher than a browser's picture of the drawing.
+- The check found a pointer to the list row under the mouse that could outlive the row, and a row deleted inside its own click; both are fixed, with a test.
+- The check found that the MCP could open Preferences and then reach nothing in it; the card's controls now have names while it shows (`prefs.close`, `prefs.theme.silver`, `prefs.valueMarks.off` and the like, `controller.close`), and `escape` closes a card.
+- The user's picks after the check (D377): Brightness and Space read "0 %" at their middle, everywhere; the buttons before and after the sound's name stay in the room, as built.
+- Tried in the running app through the MCP by the lead session: reading the screen, clicking rows and buttons, a knob set by value, pictures of the whole window and of named parts, notes played, a sound loaded and a value set from outside with the panel following.
+- Not tried: the mouse itself in the app's window (hovering, dragging, resizing) and any host. The user declined screen control for this check; `tools/uia-check.ps1` was not run.
+- Not moved, because what they tested is gone: the test of the Pitch and Mod strips, and the pictures of the old screen's sections.
+
 The measure for everything it draws is `docs/design/mockups/coolsynth-etched-window.html`, its state "Lid closed". The browser in that drawing comes in WP10.
 Where the drawing does not show something, do not draw it yourself: list it as a question.
 
@@ -21,7 +34,7 @@ Everything else is added to it by later packages.
 - WP01's kit and WP03's models, as built.
   - The kit is linked into the test program only; this package links it into the plugin.
   - The structure epoch as WP03 built it also rises when the model's lists move (a row clicked, a search typed, a MiniLab step). Take it as "look again": each section compares what it would show with what it shows, and makes its kept image again only when that differs. Building everything anew on every rise would break the budget.
-  - `ViewState` lives in the processor (`getViewState`); its heights are the whole-window drawing's (610 with the lid closed, 68 less with the keys folded).
+  - `ViewState` lives in the processor (`getViewState`); its heights are the whole-window drawing's (614 with the lid closed, 68 less with the keys folded; this line first said 610, see above).
   - The kit's off lamp lacks the faint dark ring the drawing gives an unlit lens (`.lens` in `coolsynth-etched-window.html`: a 1 pixel inner ring, black at 40 %). Add it to `drawLamp` here, where unlit lenses first appear.
 
 ## What to build
@@ -126,3 +139,10 @@ By hand, in the app and in two hosts (Live and Reaper if they are installed; say
 - Which of the old MCP names have nothing to point at.
 - What the MiniLab's pads and main knob should do now that the panel has no sections to follow.
 - Anything in the approved mock-up that the kit cannot draw as it is.
+
+What came back.
+- The four macro knobs without a setting are the drawing's own faint "Free" knobs; WP07 gives them settings.
+- Old MCP names with nothing to point at: `screen.N`, `card.1` to `card.4`, `pad.1` to `pad.8`, `knob.1` to `knob.8`, `hold`, `octave.down`, `octave.up`, `fader.1` to `fader.4`, `strip.pitch`, `strip.mod`, and the picture areas "main screen", "layer screen", "knobs", "faders", "pads", "keys", "left". `layer.A`, `layer.B` and `chain.A.<code>` still work the model.
+- A MiniLab owner sees the new panel follow the macros, Glide, Brightness, Space and the list; the sections and pages the MiniLab steps into show on its own screen only, and the panel's list is empty meanwhile. What its pads and main knob should do is WP11's question.
+- The kit could draw everything in the lid-closed state once it had the caps, wells and lenses.
+- The rest is in `docs/design/INTERFACE_PLAN.md` under "What a package settles", each with its package; every place in the code is marked "GAP (WP04 question)".
