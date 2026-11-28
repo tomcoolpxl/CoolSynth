@@ -174,7 +174,8 @@ From three pick lists; to be judged on the mock-up before any becomes a logged d
   - Left open: the effects row's arrow still folds the whole row to a thin line, while the Sources and Filters arrows make cards compact.
 - The build: the new panel replaces the MiniLab drawing in one step; the Matrix shows the engine's fixed connections as "built in"; saves from 0.8.0 and older are refused.
 - Next step: one clickable mock-up, then the implementation plan (`docs/design/INTERFACE_PLAN.md`), then samples of the looks (`docs/design/mockups/coolsynth-styles.html`).
-- Styling comes last; the looks on offer are in `docs/research/interface-styles.md`.
+- The look was picked the same day and is built from the first package on: `docs/research/interface-styles.md`.
+- All of it is logged as D375. The plan and the architecture: `docs/design/INTERFACE_PLAN.md`, `docs/design/INTERFACE_ARCHITECTURE.md`.
 
 The mock-up: `docs/design/mockups/coolsynth-two-faces.html`.
 - Supersaw from Main Stage with its real settings, macros, routings and master effects. No sound.
