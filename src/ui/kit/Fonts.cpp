@@ -16,17 +16,14 @@ namespace coolsynth::kit
             KeptFonts()
             {
                 const auto make = [](const char* data, int size) { return juce::Typeface::createSystemTypefaceFor(data, static_cast<size_t>(size)); };
-                // the 303's table (ui/Theme.cpp, typefaceOf): label, labelBold, head (here title), mono, monoBold, body
+                // the 303's table (ui/Theme.cpp, typefaceOf), its head here called title
                 typefaces[Face::label] = make(KitFonts::ArchivoSemiCondensedSemiBold_ttf, KitFonts::ArchivoSemiCondensedSemiBold_ttfSize);
                 typefaces[Face::labelBold] = make(KitFonts::ArchivoSemiCondensedBold_ttf, KitFonts::ArchivoSemiCondensedBold_ttfSize);
                 typefaces[Face::title] = make(KitFonts::ArchivoExtraBold_ttf, KitFonts::ArchivoExtraBold_ttfSize);
                 typefaces[Face::body] = make(KitFonts::ArchivoMedium_ttf, KitFonts::ArchivoMedium_ttfSize);
+                typefaces[Face::stencil] = make(KitFonts::ArchivoCondensedSemiBold_ttf, KitFonts::ArchivoCondensedSemiBold_ttfSize);
                 typefaces[Face::mono] = make(KitFonts::IBMPlexMonoMedium_ttf, KitFonts::IBMPlexMonoMedium_ttfSize);
                 typefaces[Face::monoBold] = make(KitFonts::IBMPlexMonoSemiBold_ttf, KitFonts::IBMPlexMonoSemiBold_ttfSize);
-                // GAP (WP01, a question for the user): the 303's seventh face is "stencil", ArchivoCondensed-SemiBold;
-                // the package names a face bodyMedium instead, which no file of the 303's table is. Until it is
-                // settled bodyMedium is Archivo Medium, the 303's body, and the condensed file is embedded unused.
-                typefaces[Face::bodyMedium] = typefaces[Face::body];
             }
 
             ~KeptFonts() override { clearSingletonInstance(); }

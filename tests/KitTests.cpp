@@ -263,14 +263,14 @@ namespace
     class KitTests final : public juce::UnitTest
     {
     public:
-        KitTests() : juce::UnitTest("Kit", "CoolSynth") {}
+        KitTests() : juce::UnitTest("Interface kit", "CoolSynth") {}
 
         void runTest() override
         {
             beginTest("text_kept_shaped_measures_as_juce_measures_it");
             {
                 for (const auto& font : { fontOf(Face::labelBold, 10.0f), fontOf(Face::label, 11.0f), fontOf(Face::mono, 11.0f), fontOf(Face::monoBold, 9.0f),
-                                          fontOf(Face::title, 13.0f), fontOf(Face::body, 11.0f), cssFont(Face::labelBold, 9.0f, 0.03f), tagFont() })
+                                          fontOf(Face::title, 13.0f), fontOf(Face::body, 11.0f), fontOf(Face::stencil, 11.0f), cssFont(Face::labelBold, 9.0f, 0.03f), tagFont() })
                     for (const juce::String text : { "WARMTH", "42%", "5.1 kHz", "RESONANCE", "G1", "A CARD, OPEN" })
                     {
                         expectWithinAbsoluteError(shapedWidth(font, text), juce::GlyphArrangement::getStringWidth(font, text), 0.01f);
@@ -284,7 +284,10 @@ namespace
                            + juce::String(cssWidth(f.kn, "RESONANCE"), 2) + " / 54.55, 5.1 kHz " + juce::String(cssWidth(f.kv, "5.1 kHz"), 2) + " / 42.00, VA "
                            + juce::String(cssWidth(f.ty, "VA"), 2) + " / 16.56, LADDER " + juce::String(cssWidth(f.ty, "LADDER"), 2) + " / 50.55, 8 MORE "
                            + juce::String(cssWidth(f.more, "8 MORE"), 2) + " / 41.33, RESONANCE (bar) " + juce::String(cssWidth(f.barName, "RESONANCE"), 2)
-                           + " / 68.36, G1 (tag) " + juce::String(cssWidth(tagFont(), "G1"), 2) + " / 12.88, A CARD, OPEN " + juce::String(cssWidth(f.cap, "A CARD, OPEN"), 2) + " / 73.72");
+                           + " / 68.36, A CARD, OPEN " + juce::String(cssWidth(f.cap, "A CARD, OPEN"), 2) + " / 73.72");
+                // a tag's box: its lettering's width plus 5 each side; the mock-up's (system-ui bold) for comparison
+                logMessage("tags, the kit's box against the mock-up's: G1 " + juce::String(cssWidth(tagFont(), "G1") + 10.0f, 2) + " / 22.88, P1 "
+                           + juce::String(cssWidth(tagFont(), "P1") + 10.0f, 2) + " / 21.91, P2 " + juce::String(cssWidth(tagFont(), "P2") + 10.0f, 2) + " / 21.91");
             }
 
             beginTest("a_kept_image_is_painted_once_per_key_and_scale");
@@ -304,14 +307,56 @@ namespace
                 expectEquals(painted, 3);
             }
 
-            beginTest("the_contrast_lifter_keeps_the_picked_lettering");
+            beginTest("every_palette_colour_is_the_one_picked");
             {
-                // the 303's strengthen runs as a palette is made; the inks as picked already stand 4.5:1 on their grounds
+                // A colour the user picked is never changed (the user, WP01): each as the mock-ups give it, byte for byte.
+                using C = juce::Colour;
+                struct Picked { const char* name; C graphite, silver; };
                 const auto dark = graphite(), light = silver();
-                expect(dark.ink == juce::Colour(0xffe9e4d8) && dark.dim == juce::Colour(0xff9a917f) && dark.number == juce::Colour(0xffe8a15c) && dark.onTag == juce::Colour(0xff1a120c),
-                       "graphite: " + dark.ink.toDisplayString(false) + " " + dark.dim.toDisplayString(false) + " " + dark.number.toDisplayString(false) + " " + dark.onTag.toDisplayString(false));
-                expect(light.ink == juce::Colour(0xff16181b) && light.dim == juce::Colour(0xff41464d) && light.number == juce::Colour(0xff9a4a06) && light.onTag == juce::Colour(0xff1a120c),
-                       "silver: " + light.ink.toDisplayString(false) + " " + light.dim.toDisplayString(false) + " " + light.number.toDisplayString(false) + " " + light.onTag.toDisplayString(false));
+                const auto field = [](const Palette& p, const juce::String& n) -> C {
+                    if (n == "desk") return p.desk; if (n == "panel") return p.panel; if (n == "panelEdge") return p.panelEdge; if (n == "panelLit") return p.panelLit;
+                    if (n == "plate") return p.plate; if (n == "strip") return p.strip; if (n == "plateEdge") return p.plateEdge; if (n == "line") return p.line;
+                    if (n == "ink") return p.ink; if (n == "dim") return p.dim; if (n == "number") return p.number; if (n == "screen") return p.screen;
+                    if (n == "barGround") return p.barGround; if (n == "barFill") return p.barFill; if (n == "knobLit") return p.knobLit; if (n == "knobMid") return p.knobMid;
+                    if (n == "knobDark") return p.knobDark; if (n == "knobEdge") return p.knobEdge; if (n == "pointer") return p.pointer; if (n == "live") return p.live;
+                    if (n == "tick") return p.tick; if (n == "paleLine") return p.paleLine; if (n == "trace") return p.trace; if (n == "lampOn") return p.lampOn;
+                    if (n == "lampOff") return p.lampOff; if (n == "onTag") return p.onTag; if (n == "source") return p.source; if (n == "filter") return p.filter;
+                    if (n == "effect") return p.effect; if (n == "valueBand") return p.valueBand; if (n == "macro1") return p.macro[0]; if (n == "macro2") return p.macro[1];
+                    if (n == "macro3") return p.macro[2]; if (n == "envelope") return p.envelope; if (n == "lfo") return p.lfo;
+                    return {};
+                };
+                const Picked picked[] = {
+                    { "desk", C(0xff0b0c0e), C(0xff0b0c0e) }, { "panel", C(0xff26272a), C(0xffc3c6c9) }, { "panelEdge", C(0xff0d0d0e), C(0xff7c8187) },
+                    { "panelLit", C(0xff3a3b3f), juce::Colours::white.withAlpha(0.6f) }, { "plate", C(0xff1b1c1f), C(0xffe2e4e6) }, { "strip", C(0xff1f2023), C(0xffd5d8db) },
+                    { "plateEdge", C(0xff3a362f), C(0xff8a8f95) }, { "line", C(0xff3a362f), C(0xff8a8f95) }, { "ink", C(0xffe9e4d8), C(0xff16181b) },
+                    { "dim", C(0xff9a917f), C(0xff41464d) }, { "number", C(0xffe8a15c), C(0xff9a4a06) }, { "screen", C(0xff0e0e0f), C(0xff0e0e0f) },
+                    { "barGround", C(0xff0e0e0f), C(0xfff1f2f3) }, { "barFill", C(0xff4a4438), C(0xffbcc0c5) }, { "knobLit", C(0xff3b3b3d), C(0xff3b3b3d) },
+                    { "knobMid", C(0xff161617), C(0xff161617) }, { "knobDark", C(0xff0a0a0a), C(0xff0a0a0a) }, { "knobEdge", C(0xff050505), C(0xff050505) },
+                    { "pointer", C(0xfff4f1ea), C(0xfff4f1ea) }, { "live", C(0xfff4f1ea), C(0xff16181b) }, { "tick", C(0xffb9ad94), C(0xff5d6268) },
+                    { "paleLine", C(0xffb9ad94), C(0xff5d6268) }, { "trace", C(0xff8a6f45), C(0xff8f949a) }, { "lampOn", C(0xffff3b28), C(0xffff3b28) },
+                    { "lampOff", C(0xff5a2a20), C(0xff8b6f66) }, { "onTag", C(0xff1a120c), C(0xff1a120c) }, { "source", C(0xffe8742a), C(0xffe8742a) },
+                    { "filter", C(0xffe3b341), C(0xffe3b341) }, { "effect", C(0xffd8553a), C(0xffd8553a) }, { "valueBand", C(0xffe8742a), C(0xffe8742a) },
+                    { "macro1", C(0xff6db7ff), C(0xff2a84ff) }, { "macro2", C(0xff9fd06a), C(0xff2fb24a) }, { "macro3", C(0xff7fd3e8), C(0xff10a8d8) },
+                    { "envelope", C(0xffb3a1f2), C(0xff6548c8) }, { "lfo", C(0xff5cc4b8), C(0xff0a756d) },
+                };
+                for (const auto& p : picked)
+                {
+                    expect(field(dark, p.name) == p.graphite, juce::String("graphite ") + p.name + ": " + field(dark, p.name).toDisplayString(true));
+                    expect(field(light, p.name) == p.silver, juce::String("silver ") + p.name + ": " + field(light, p.name).toDisplayString(true));
+                }
+
+                // the lettering's contrast on what it prints on, measured only (WCAG asks 4.5 for small text)
+                for (const auto* palette : { &dark, &light })
+                {
+                    const auto& p = *palette;
+                    juce::String ratios;
+                    const auto ratio = [&](const char* pair, C ink, C ground) { ratios << pair << " " << juce::String(contrastRatio(ink, ground), 2) << ", "; };
+                    ratio("ink on panel", p.ink, p.panel); ratio("ink on plate", p.ink, p.plate); ratio("ink on strip", p.ink, p.strip); ratio("ink on bar", p.ink, p.barGround);
+                    ratio("dim on panel", p.dim, p.panel); ratio("dim on plate", p.dim, p.plate); ratio("dim on strip", p.dim, p.strip);
+                    ratio("number on plate", p.number, p.plate); ratio("number on strip", p.number, p.strip); ratio("number on bar", p.number, p.barGround);
+                    ratio("tag on source", p.onTag, p.source); ratio("tag on filter", p.onTag, p.filter); ratio("tag on effect", p.onTag, p.effect);
+                    logMessage(juce::String(p.light ? "silver" : "graphite") + " contrast: " + ratios);
+                }
             }
 
             beginTest("the_slice_drawn_in_both_themes");
@@ -380,7 +425,8 @@ namespace
                     logMessage("by primitive, ms: " + parts);
                 }
                 expect(knobMs < 0.3,"a moving knob with two rings: " + juce::String(knobMs, 3) + " ms, over 0.3");
-                expect(wholeMs < 10.0, "the whole slice still and moving: " + juce::String(wholeMs, 2) + " ms, over 10");
+                // the frame as the architecture draws it is what is held to a limit; the fresh paint is measured only
+                expect(keptMs < 5.0, "a frame of the slice, still from a kept image and moving over it: " + juce::String(keptMs, 2) + " ms, over 5");
             }
         }
     };

@@ -18,7 +18,7 @@ namespace coolsynth::kit
         juce::Colour ink, dim, number;                                            // lettering, small lettering, the amber numbers
         juce::Colour screen, barGround, barFill;                                  // the little screens, a bar's ground and fill
         juce::Colour knobLit, knobMid, knobDark, knobEdge, pointer, tick, paleLine, trace;
-        juce::Colour lampOn, onTag;                                               // the red lamp, lettering on a coloured tag
+        juce::Colour lampOn, lampOff, onTag;                                      // the red lamp lit and off, lettering on a coloured tag
         juce::Colour source, filter, effect;                                      // warm: the sound's path. effect is #d8553a in both
         juce::Colour valueBand;                                                   // a card knob's value band
         std::array<juce::Colour, 3> macro;                                        // cool: what moves. Macros 1 to 3 as picked
@@ -26,8 +26,7 @@ namespace coolsynth::kit
         float brush;                                                              // the panel's fine vertical grain, as an alpha
         bool light;
 
-        // Added by WP01's builder where the style sheet holds more than the package's list (listed in its report):
-        juce::Colour strip;     // the ground of the macro strip and the source chips (--panel); a card's is `plate` (--card)
+        juce::Colour strip;    // the ground of the macro strip and the source chips (--panel); a card's is `plate` (--card)
         juce::Colour panelLit;  // the board's top edge, a line inside its border (.frame's inset box-shadow)
         juce::Colour live;      // the live dot on a knob (.klive)
 
@@ -54,6 +53,11 @@ namespace coolsynth::kit
         inline constexpr float screenHeight = 70.0f;
     }
 
+    /** The colours as the user picked them, never changed by code. */
     [[nodiscard]] Palette graphite();
     [[nodiscard]] Palette silver();
+
+    /** WCAG 2's contrast ratio of two colours (CoolSynth 303's measure, D352), from 1 to 21. A measure only: nothing
+        alters a palette by it. */
+    [[nodiscard]] float contrastRatio(juce::Colour a, juce::Colour b);
 }
