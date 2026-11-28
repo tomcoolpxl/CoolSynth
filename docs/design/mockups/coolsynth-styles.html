@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoolSynth looks</title>
+<!-- The looks on offer for CoolSynth's new interface (TODO 42, docs/research/interface-styles.md), for the styling
+     round that comes last. One slice of the interface (three macros, an open source card, an open filter card, a
+     compact card, three modulation sources) drawn five times; only the skin changes, the layout never. Nothing here
+     is chosen. The etched panel's lettering uses CoolSynth 303's fonts when that repository sits beside this one. -->
+<style>
+@font-face { font-family: 'ArchivoSC'; font-weight: 700; src: url(../../../../CoolSynth303/resources/fonts/ArchivoSemiCondensed-Bold.ttf); }
+@font-face { font-family: 'PlexMono'; font-weight: 500; src: url(../../../../CoolSynth303/resources/fonts/IBMPlexMono-Medium.ttf); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe UI', sans-serif; color: #cfd3da; }
+#chrome { position: sticky; top: 0; height: 44px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: #050505; border-bottom: 1px solid #222; font: 500 12px/1 system-ui; color: #999; z-index: 5; }
+#chrome b { color: #ddd; font-weight: 600; }
+main { width: 1180px; margin: 0 auto; padding: 18px 0 60px; }
+.look { margin-bottom: 30px; }
+.look h2 { margin: 0 0 4px; font: 600 16px/1.2 system-ui; color: #f0f2f5; }
+.look p { margin: 0 0 10px; font: 400 13px/1.45 system-ui; color: #9aa0ab; max-width: 1000px; }
+.look p b { color: #cfd3da; font-weight: 600; }
+
+.frame { position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 16px; border-radius: 12px; background: var(--bg); border: 1px solid var(--edge); color: var(--text); overflow: hidden; }
+.col { display: flex; flex-direction: column; gap: 10px; position: relative; }
+.cap { font: 600 10px/1 system-ui; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.strip { display: flex; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
+.kb { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.kb svg { display: block; overflow: visible; }
+.kn { font: 600 10.5px/1.15 system-ui; color: var(--text); white-space: nowrap; }
+.kv { font: 500 10px/1.15 ui-monospace, Consolas, monospace; color: var(--dim); }
+.ktrack { fill: none; stroke: var(--track); stroke-width: 2; }
+.kval { fill: none; stroke: var(--val); stroke-width: 2; }
+.kring { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+.kbody { fill: var(--knob); stroke: var(--knobedge); }
+.kptr { stroke: var(--ptr); stroke-width: 2; stroke-linecap: round; }
+.klive { fill: var(--ptr); }
+.kcap, .kshadow, .ktick { display: none; }
+.card { width: 324px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); }
+.ch { height: 26px; display: flex; align-items: center; gap: 7px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.tag { font: 700 10px/1 system-ui; padding: 3px 5px; border-radius: 3px; color: var(--ontag); }
+.ty { font: 600 12px/1 system-ui; color: var(--text); }
+.more { margin-left: auto; font: 500 10.5px/1 system-ui; color: var(--dim); }
+.lamp { width: 7px; height: 7px; border-radius: 50%; background: var(--lamp); display: none; }
+.cb { display: flex; align-items: center; gap: 4px; padding: 8px; }
+.disp { width: 96px; height: 70px; flex: none; border-radius: 4px; background: var(--screen); }
+.disp path { fill: none; stroke-width: 2; }
+.disp .fillp { stroke: none; opacity: .18; }
+.cmp { display: flex; align-items: center; gap: 8px; padding: 8px; }
+.cmp .ttl { width: 84px; display: flex; flex-direction: column; gap: 5px; }
+.bars { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.bar { position: relative; height: 19px; border-radius: 3px; background: var(--screen); border: 1px solid var(--track); overflow: hidden; font: 500 10.5px/17px system-ui; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--barfill); }
+.bar u { position: absolute; left: 0; bottom: 0; height: 3px; }
+.bar span { position: absolute; left: 5px; color: var(--text); }
+.bar em { position: absolute; right: 5px; font: 500 10px/17px ui-monospace, Consolas, monospace; font-style: normal; color: var(--dim); }
+.chips { display: flex; gap: 6px; }
+.chip { width: 96px; height: 58px; position: relative; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+.chip svg { position: absolute; left: 0; top: 0; width: 100%; height: 40px; }
+.chip path { fill: none; stroke-width: 2; }
+.chip span { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font: 600 10px/1 system-ui; color: var(--text); }
+.chip.off span { color: var(--dim); } .chip.off path { stroke: var(--track) !important; }
+
+/* 1 Clean and flat: the mock-up as it is */
+.sk-flat { --bg: #16181c; --edge: #2a2d33; --panel: #111317; --card: #1a1d22; --line: #2f333a; --text: #dfe2e7; --dim: #8b919c; --screen: #101216; --track: #30343b; --val: #cfd3da;
+  --knob: #2a2d33; --knobedge: #444952; --ptr: #fff; --barfill: #3a3f48; --ontag: #101214; --gen: #f2a33a; --shp: #3b8bff; --m1: #23c4b5; --m2: #f2a33a; --env: #ffb86b; --lfo: #9b7bff; }
+
+/* 2 Flat with a touch of depth */
+.sk-depth { --bg: #1b1d22; --edge: #0c0d0f; --panel: #15171b; --card: #23262c; --line: #101114; --text: #e6e8ec; --dim: #969ca7; --screen: #0b0c0e; --track: #121316; --val: #d8dbe0;
+  --knob: url(#gBody); --knobedge: #0c0d0f; --ptr: #fff; --barfill: #3d424c; --ontag: #101214; --gen: #f2a33a; --shp: #4a95ff; --m1: #23c4b5; --m2: #f2a33a; --env: #ffb86b; --lfo: #a58cff; --lamp: #58e06a; }
+.sk-depth .frame { background: linear-gradient(#202329, #17191d); box-shadow: inset 0 1px 0 #34383f; }
+.sk-depth .card, .sk-depth .strip, .sk-depth .chip { background: linear-gradient(#2a2e35, #20232a); box-shadow: 0 2px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.07); border-color: #0c0d0f; }
+.sk-depth .disp, .sk-depth .bar { box-shadow: inset 0 2px 4px rgba(0,0,0,.8); }
+.sk-depth .kshadow { display: block; fill: rgba(0,0,0,.5); }
+.sk-depth .kcap { display: block; fill: url(#gCap); stroke: rgba(255,255,255,.08); }
+.sk-depth .lamp { display: block; box-shadow: 0 0 5px var(--lamp); }
+.sk-depth .ch { border-bottom-color: #14161a; box-shadow: 0 1px 0 rgba(255,255,255,.05); }
+
+/* 3 A light theme of the clean look */
+.sk-light { --bg: #eceef1; --edge: #c9cdd4; --panel: #e1e4e9; --card: #f8f9fb; --line: #cfd3da; --text: #1b1e24; --dim: #5d6470; --screen: #ffffff; --track: #c3c8d0; --val: #2b2f37;
+  --knob: #ffffff; --knobedge: #8f96a3; --ptr: #1b1e24; --barfill: #d5d9e0; --ontag: #ffffff; --gen: #b86a00; --shp: #1560d6; --m1: #0d8a7e; --m2: #b86a00; --env: #c0661a; --lfo: #6a45e0; }
+
+/* 4 A character look: type as the material */
+.sk-type { --bg: #f1ead9; --edge: #1a1a18; --panel: #f1ead9; --card: #f1ead9; --line: #1a1a18; --text: #1a1a18; --dim: #6b6658; --screen: #1a1a18; --track: #1a1a18; --val: #1a1a18;
+  --knob: #f1ead9; --knobedge: #1a1a18; --ptr: #1a1a18; --barfill: #d9cfb6; --ontag: #f1ead9; --gen: #1a1a18; --shp: #1a1a18; --m1: #d8441f; --m2: #1a1a18; --env: #d8441f; --lfo: #1a1a18; }
+.sk-type .frame { border-width: 2px; border-radius: 2px; }
+.sk-type .card, .sk-type .strip, .sk-type .chip { border-radius: 0; border-width: 1.5px; }
+.sk-type .ty { font: 700 15px/1 Georgia, 'Times New Roman', serif; letter-spacing: -.01em; }
+.sk-type .kn { font: 700 11px/1.15 Georgia, serif; font-style: italic; }
+.sk-type .kv, .sk-type .bar em { font-family: 'PlexMono', ui-monospace, Consolas, monospace; }
+.sk-type .tag { border-radius: 0; }
+.sk-type .ktrack { stroke-width: 1; } .sk-type .kbody { stroke-width: 1.5; }
+.sk-type .disp, .sk-type .bar { border-radius: 0; }
+.sk-type .bar { background: #f1ead9; }
+.sk-type .disp path.tr { stroke: #f1ead9 !important; } .sk-type .disp .fillp { fill: #f1ead9 !important; }
+.sk-type .cap { font: 700 11px/1 Georgia, serif; letter-spacing: .02em; text-transform: none; font-style: italic; }
+.sk-type .bar span { font-family: Georgia, serif; }
+
+/* 5 Our own etched panel, as CoolSynth 808 and 303 have it: the frame and lettering etched, cards and displays clean */
+.sk-etched { --bg: #26272a; --edge: #0d0d0e; --panel: #1f2023; --card: #1b1c1f; --line: #3a362f; --text: #e9e4d8; --dim: #9a917f; --screen: #0e0e0f; --track: #3a362f; --val: #e9e4d8;
+  --knob: url(#gHard); --knobedge: #050505; --ptr: #f4f1ea; --barfill: #4a4438; --ontag: #1a120c; --gen: #e8742a; --shp: #e8742a; --m1: #e8742a; --m2: #f0c94a; --env: #e8742a; --lfo: #f0c94a; --lamp: #ff3b28; }
+.sk-etched .frame { background: repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px), #26272a; box-shadow: inset 0 1px 0 #3a3b3f; }
+.sk-etched .traces { display: block; }
+.sk-etched .cap, .sk-etched .kn, .sk-etched .ty, .sk-etched .chip span, .sk-etched .bar span, .sk-etched .more { font-family: 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.sk-etched .kn { font-size: 9px; letter-spacing: .03em; } .sk-etched .ty { font-size: 12px; }
+.sk-type .kn { font-size: 10px; }
+.sk-etched .kv, .sk-etched .bar em { font-family: 'PlexMono', ui-monospace, Consolas, monospace; color: #e8a15c; }
+.sk-etched .tag { border-radius: 2px; }
+.sk-etched .ktrack, .sk-etched .kval { display: none; }
+.sk-etched .ktick { display: block; stroke: #b9ad94; stroke-width: 1.2; }
+.sk-etched .kshadow { display: block; fill: rgba(0,0,0,.55); }
+.sk-etched .kbody { stroke-width: 1.5; }
+.sk-etched .lamp { display: block; box-shadow: 0 0 0 2px rgba(255,59,40,.3); }
+.sk-etched .card, .sk-etched .chip, .sk-etched .strip { box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 1px 0 #000; }
+.traces { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.traces path { fill: none; stroke: #8a6f45; stroke-width: 1.4; opacity: .55; } .traces circle { fill: none; stroke: #8a6f45; stroke-width: 1.4; opacity: .55; }
+</style>
+</head>
+<body>
+<div id="chrome"><b>CoolSynth · the looks on offer</b><span>The same slice five times: only the skin changes. Nothing is chosen; this is for the styling round.</span></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4f59"/><stop offset="1" stop-color="#1c1e23"/></linearGradient>
+  <linearGradient id="gCap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3e47"/><stop offset="1" stop-color="#2a2d34"/></linearGradient>
+  <radialGradient id="gHard" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#3b3b3d"/><stop offset=".6" stop-color="#161617"/><stop offset="1" stop-color="#0a0a0a"/></radialGradient>
+</defs></svg>
+<main id="main"></main>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ang = n => (-135 + 270 * n) * Math.PI / 180, pt = (c, r, n) => [c + r * Math.sin(ang(n)), c - r * Math.cos(ang(n))];
+function arc(c, r, a, b) { if (b < a) [a, b] = [b, a]; const [x0, y0] = pt(c, r, a), [x1, y1] = pt(c, r, b); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+function knob(s, n, name, val, rings = [], live) {
+  const c = s / 2, r = c - 11; let g = '';
+  for (let i = 0; i <= 10; i++) { const [x0, y0] = pt(c, r + 2.5, i / 10), [x1, y1] = pt(c, r + 5.5, i / 10); g += `<line class="ktick" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/>`; }
+  g += `<path class="ktrack" d="${arc(c, r + 2.5, 0, 1)}"/><path class="kval" d="${arc(c, r + 2.5, 0, n)}"/>`;
+  rings.forEach(([col, amt], i) => { g += `<path class="kring" style="stroke:var(${col})" d="${arc(c, r + 7.5 + i * 3, n, clamp(n + amt))}"/>`; });
+  const [px, py] = pt(c, r - 2, n), [qx, qy] = pt(c, r * .35, n);
+  g += `<circle class="kshadow" cx="${c}" cy="${c + 2}" r="${r + .5}"/><circle class="kbody" cx="${c}" cy="${c}" r="${r}"/><circle class="kcap" cx="${c}" cy="${c}" r="${r * .74}"/><line class="kptr" x1="${qx.toFixed(1)}" y1="${qy.toFixed(1)}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}"/>`;
+  if (live !== undefined) { const [lx, ly] = pt(c, r + 7.5, live); g += `<circle class="klive" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2.2"/>`; }
+  return `<div class="kb" style="width:${s > 50 ? s + 14 : s + 4}px"><svg width="${s}" height="${s}">${g}</svg><div class="kn">${name}</div><div class="kv">${val}</div></div>`;
+}
+const disp = (col, d, fill) => `<svg class="disp" viewBox="0 0 96 70">${fill ? `<path class="fillp" style="fill:var(${col})" d="${d} V70 H2 Z"/>` : ''}<path class="tr" style="stroke:var(${col})" d="${d}"/></svg>`;
+const bar = (name, val, n, ring) => `<div class="bar"><i style="width:${n * 100}%"></i>${ring ? `<u style="background:var(${ring[0]});left:${ring[1] * 100}%;width:${ring[2] * 100}%"></u>` : ''}<span>${name}</span><em>${val}</em></div>`;
+const chip = (name, col, d, off) => `<div class="chip ${off ? 'off' : ''}" style="${off ? '' : `border-color:var(${col})`}"><svg viewBox="0 0 96 40" preserveAspectRatio="none"><path style="stroke:var(${col})" d="${d}"/></svg><span>${name}</span></div>`;
+const slice = () => `
+  <svg class="traces" viewBox="0 0 1148 300" preserveAspectRatio="none"><path d="M0 22 H250 V8 H520 M0 286 H330 V296 H760 V282 H1148 M600 8 H900 V20 H1148 M8 60 V250"/><circle cx="250" cy="22" r="3.5"/><circle cx="330" cy="286" r="3.5"/><circle cx="900" cy="20" r="3.5"/><circle cx="760" cy="282" r="3.5"/><circle cx="8" cy="60" r="3.5"/></svg>
+  <div class="col"><span class="cap">Macros</span><div class="strip">${knob(58, .42, 'Warmth', '42%')}${knob(58, .2, 'Thickness', '20%')}${knob(58, 0, 'Tail', '0%')}</div>
+    <span class="cap">Sources</span><div class="chips">${chip('Env 1', '--env', 'M4 36 L16 6 L40 14 L68 14 L92 36')}${chip('LFO 1', '--lfo', 'M0 20 C12 -6 36 -6 48 20 C60 46 84 46 96 20')}${chip('LFO 2', '--lfo', 'M4 20 H92', true)}</div></div>
+  <div class="col"><span class="cap">A card, open</span>
+    <div class="card"><div class="ch"><span class="tag" style="background:var(--gen)">G1</span><b class="ty">VA</b><span class="lamp"></span><span class="more">8 more</span></div>
+      <div class="cb">${disp('--gen', 'M2 50 L24 18 L24 50 L46 18 L46 50 L68 18 L68 50 L90 18')}${knob(44, .67, 'Shape', 'Saw')}${knob(44, 1, 'Unison', '7')}${knob(44, .25, 'Detune', '50 ct', [['--m2', .15]], .31)}${knob(44, .85, 'Level', '85%')}</div></div>
+    <span class="cap">A card, compact</span>
+    <div class="card cmp"><div class="ttl"><span class="tag" style="background:var(--shp);align-self:flex-start">P1</span><b class="ty">SVF</b></div>
+      <div class="bars">${bar('Cutoff', '120 Hz', .26)}${bar('Resonance', '10%', .1)}${bar('Mode', 'HP', .17)}${bar('Drive', '0.0 dB', 0)}</div></div></div>
+  <div class="col"><span class="cap">A filter with a macro on it</span>
+    <div class="card"><div class="ch"><span class="tag" style="background:var(--shp)">P2</span><b class="ty">Ladder</b><span class="lamp"></span><span class="more">4 more</span></div>
+      <div class="cb">${disp('--shp', 'M2 30 H54 C62 30 62 20 67 20 C74 20 76 58 94 64', true)}${knob(44, .78, 'Cutoff', '5.1 kHz', [['--m1', -.35]], .63)}${knob(44, .05, 'Resonance', '5%')}${knob(44, 0, 'Mode', 'LP24')}${knob(44, 0, 'Drive', '0.0 dB')}</div></div>
+    <span class="cap">The same, compact</span>
+    <div class="card cmp"><div class="ttl"><span class="tag" style="background:var(--shp);align-self:flex-start">P2</span><b class="ty">Ladder</b></div>
+      <div class="bars">${bar('Cutoff', '5.1 kHz', .78, ['--m1', .43, .35])}${bar('Resonance', '5%', .05)}${bar('Mode', 'LP24', 0)}${bar('Drive', '0.0 dB', 0)}</div></div></div>`;
+const LOOKS = [
+  ['sk-flat', '1. Clean and flat', 'The mock-up as it is: a dark surface, one colour per section, colour carrying the modulation. The family of Pigments, Vital and FabFilter. <b>For:</b> the clarity you liked; cheapest to draw and to scale. <b>Against:</b> some call flat looks anonymous or "toy-like".'],
+  ['sk-depth', '2. Flat with a touch of depth', 'The same, with cards slightly raised, knobs with a cap and a soft shadow, displays set in, a small lamp per card. The middle most forum users ask for (TAL-U-NO-LX, Baby Audio BA-1, VCV Rack). <b>For:</b> controls read as controls. <b>Against:</b> shadows cost drawing time and must be cached.'],
+  ['sk-light', '3. A light theme', 'Not a look of its own: a second set of colours for whichever look is chosen (here on the clean one). Light and high-contrast themes are what Zebra 3 and Bitwig users ask for. <b>For:</b> answers the commonest complaints, dark grey on grey and eye strain. <b>Against:</b> every screen has to be checked in each theme.'],
+  ['sk-type', '4. A character look: type as the material', 'Paper and ink, a serif for names, one accent colour. Character looks (Goodhertz, Aberrant DSP) are remembered, and split people on purpose. <b>For:</b> nobody mistakes it for another synth. <b>Against:</b> with one accent, 23 modulation sources cannot differ by colour; they would need labels or line styles.'],
+  ['sk-etched', '5. Our own etched panel', 'As CoolSynth 808 and 303: a machined dark panel, silkscreen capitals, hardware knobs with ticks, traces etched in the frame, orange accent. Here only the frame and lettering are etched; cards and displays stay clean. <b>For:</b> the three apps become one family. <b>Against:</b> a hardware look on a synth that copies no one unit is the questionable case in the research, and the tick knob loses the value arc.'],
+];
+document.getElementById('main').innerHTML = LOOKS.map(([cls, name, text]) => `<section class="look ${cls}"><h2>${name}</h2><p>${text}</p><div class="frame">${slice()}</div></section>`).join('');
+</script>
+</body>
+</html>
