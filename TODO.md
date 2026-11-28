@@ -241,7 +241,10 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     colours for macros 3 to 8 and the remaining sources. Before WP07 a sound
     worth keeping has to be rebuilt or put in a bank file, since saves from 0.8.0 and older will not load.
     Not done: the user's brother and colleague have not tried the mock-up.
-    WP01 (the kit and the skin, `src/ui/kit/`) is built and its pictures match the mock-up; two Kit checks fail and wait on the user: the contrast lifter darkens silver's numbers, and the slice drawn whole costs 20 ms against 10.
+    WP01 (the kit and the skin, `src/ui/kit/`) is built and checked: its pictures match the mock-up, the
+    "Interface kit" tests pass (a frame of kept still parts with the moving parts over them 3.8 ms, a moving knob
+    0.13 ms), picked colours are never changed by code, the tags use the kit's bold face. It is linked into the
+    test program only; WP04 links it into the plugin. Next to hand off: WP02 or WP03.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against

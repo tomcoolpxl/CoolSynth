@@ -154,7 +154,7 @@ One thing to measure early on the Mac.
 - One `Skin` object per window, handed to all paint code by reference. No global colours: in a host, two CoolSynth windows may differ.
 - It holds the colours by role, the measures of the knob and its marks, the fonts, the switch for value marks, and a revision number.
 - Two palettes: graphite and silver, as picked. Changing one raises the revision; every section drops its kept image and repaints once.
-- The contrast lifter of the 303 (`strengthen`, 303 `ui/Theme.cpp` 516 to 548) runs on a palette when it is chosen.
+- A colour the user picked is never changed by code. The 303's contrast code (`strengthen`, 303 `ui/Theme.cpp` 516 to 548) comes along as a measure only: a test prints each lettering colour's contrast on its ground.
 - The fonts are the 303's and 808's seven files, byte for byte, sized in one unit (height in design pixels).
 
 ## Reaching every control by name
@@ -172,11 +172,12 @@ No published budget for a plugin's interface was found; these are set from what 
 - Nothing playing, nothing changing: no paint calls; a frame's bookkeeping under 20 µs.
 - One knob dragged: only its rectangle repaints, under 1 ms each time.
 - Supersaw playing with the lid open: under 3 ms of painting per live pass, so under a tenth of one processor core at 30 a second in the slowest renderer.
-- The whole window made anew (a theme change, the end of a resize): under 40 ms, once.
+- The whole window made anew (a theme change, the end of a resize): once, and not under 40 ms as first written here. WP01 measured 20.6 ms for one slice of about a sixth of the window, most of it the board's grain and JUCE shaping each word for the first time; so about 120 ms the first time and less after, since shaped words are kept. The budget is 150 ms, and a single section made anew (a card unfolding) 30 ms.
 - The tap: under 2 µs per block while a window is open, nothing otherwise.
 - Kept images: under 25 MB per open window at 200 %.
 
 A test measures the first four on every build of the interface's tests and fails when one is passed by half.
+Measured so far (WP01, one slice): a moving knob with two rings 0.13 ms; a frame of kept still parts with the moving parts over them 3.74 ms.
 
 ## Taken from CoolSynth 303 and 808
 

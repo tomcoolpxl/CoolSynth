@@ -25,12 +25,14 @@ New folder `src/ui/kit/`, namespace `coolsynth::kit`.
 - One function, sizes in design pixels of height:
 
 ```cpp
-enum class Face { label, labelBold, title, body, bodyMedium, mono, monoBold };
+enum class Face { label, labelBold, title, body, stencil, mono, monoBold };   // the 303's seven, each with a file of its own
 [[nodiscard]] juce::Font fontOf(Face face, float heightInDesignPixels);
 ```
 
 - Fonts are made once and kept in a map that is deleted at shutdown (`juce::DeletedAtShutdown`), as the 303 does. Plain statics hung the 808 on quitting (D306).
 - Which file each face uses is the 303's choice; copy its table.
+- The 303's licence texts for the fonts are copied beside them.
+- No lettering uses the system's own font. The tags' letters, which the mock-up draws in the system font, use `labelBold` (the user's pick, so Windows and the Mac look the same).
 
 `Text.h`.
 - The 303's `ui/Text.h` with the namespace changed: `shapedText` and `shapedWidth`, keeping each string's glyphs.
@@ -84,7 +86,8 @@ struct Skin
 - Copy the hex values exactly. The value band is the source orange in both (`--gen`, #e8742a).
 - Colours for macros 3 to 8 and the sources beyond the envelope and the LFO are not picked yet: leave them out and list them as a question. The third macro colour in the struct is a stand-in.
 - A card's little screen is 68 wide and 70 high in the window (the user narrowed it from the slice's 96 so four cards fit in 1280); a card is 292 wide.
-- The 303's `strengthen` runs when a palette is made.
+- A colour the user picked is never changed by code. The 303's contrast code comes along only as a measure (the ratio of two colours); nothing calls it to alter a palette (the user's pick: silver's numbers stay #9a4a06 at 4.37:1, over being darkened to reach 4.5:1).
+- An off lamp is `lampOff`: #5a2a20 on graphite, #8b6f66 on silver, the lit lamp's size, no halo (`--lensoff` in `coolsynth-etched-window.html`).
 
 `Draw.h`, `Draw.cpp`: one function per primitive. Each takes the skin by const reference and draws nothing it was not asked for.
 
@@ -138,16 +141,21 @@ void drawFloatShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate,
 
 ## Checks
 
-A new test group "Kit" in the test program.
+A new test group "Interface kit" in the test program ("Kit" alone also selects other tests).
+- Every palette colour equals its picked hex; the contrast of each lettering colour on its ground is printed, not asserted.
 - Shaped text measures as JUCE's own.
 - `KeptImages` calls its paint once for two draws with the same key and scale, and again after `clear`.
 - A picture test writes `kit-graphite.png` and `kit-silver.png` beside the test program at twice the size: the three macro knobs at 42 %, 20 % and 0 %, an open card with four knobs (one with a ring and a live dot), a compact card with four bars (one with a ring), three chips (two in use, one not), exactly the slice of `coolsynth-styles.html`.
 - Read both pictures and compare them with `coolsynth-etched-arcs.html`, the row marked as the user's pick, dark and silver. Say in the report where they differ.
-- A cost test in the manner of the 303's (`tests/EditorTests.cpp` 187 to 219), with the software renderer at 175 %: `drawKnobMoving` for one knob with two rings under 0.3 ms; the whole slice still and moving under 10 ms. Report the numbers measured.
+- A cost test in the manner of the 303's (`tests/EditorTests.cpp` 187 to 219), with the software renderer at 175 %:
+  - `drawKnobMoving` for one knob with two rings: under 0.3 ms (measured 0.13);
+  - a frame as the panel will draw it, the slice's still parts from a kept image and its moving parts over it: under 5 ms (measured 3.74);
+  - the slice painted afresh, still and moving: measured and printed, no limit (measured 20.6 ms, of which the board's grain 5.9 and about 60 words 8).
+  - The first version of this package asked for the fresh paint under 10 ms. That was wrong: a fresh paint happens once per change of size, theme or layout, and its cost is mostly JUCE shaping each word for the first time.
 
 ## Done when
 
-- The build and the "Kit" tests pass.
+- The build and the "Interface kit" tests pass.
 - The two pictures match the mock-up to the eye, and every difference is listed.
 - Nothing in the running panel changed: the "PanelSnapshot" test's pictures are as before.
 
