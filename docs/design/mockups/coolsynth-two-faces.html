@@ -124,6 +124,9 @@ body.assigning .knob.cannot { opacity: .3; }
 .chip span { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 600 10px/1 system-ui; color: #cfd3da; }
 .chip.off span { color: #5d636e; }
 .chip.sel { outline: 2px solid #e9ecf1; outline-offset: 1px; }
+.foldline { height: 24px; display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 0 10px; border: 1px dashed #343840; border-radius: 5px; font: 500 11.5px/1 system-ui; color: #8b919c; cursor: pointer; }
+.foldline:hover, .foldbtn:hover { color: #fff; border-color: #8b919c; }
+.foldbtn { cursor: pointer; color: #8b919c; }
 .modrow { display: flex; align-items: center; gap: 14px; height: 112px; margin-top: 8px; padding: 8px 12px; border: 1px solid #2f333a; border-radius: 6px; background: #1a1d22; }
 .modrow h5 { margin: 0; width: 110px; font: 600 13px/1.2 system-ui; }
 .modrow h5 small { display: block; margin-top: 4px; font: 500 10.5px/1.3 system-ui; color: #8b919c; }
@@ -197,7 +200,7 @@ body.assigning .knob.cannot { opacity: .3; }
 </div>
 <div id="viewport"><div id="stage"><div id="plug"></div></div></div>
 <div id="ghost"></div>
-<div id="about"><b>Mock-up, no sound.</b> Supersaw from Main Stage as the bank has it: two layers, its four macros, its routings and its master effects are real. Proposals to judge: the 4 main knobs on each card, macros 5 to 8 empty on today's sounds, the Arp button in the top bar, and the colours. Click the sound's name for the browser; click a source in the strip for its row.</div>
+<div id="about"><b>Mock-up, no sound.</b> Supersaw from Main Stage as the bank has it: two layers, its four macros, its routings and its master effects are real. Proposals to judge: the 4 main knobs on each card, macros 5 to 8 empty on today's sounds, the Arp button in the top bar, and the colours. Click the sound's name for the browser; click a source in the strip for its row. The ▾ arrows fold the effects, the modulator row and the keys.</div>
 
 <script>
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -205,6 +208,8 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const plug = $('#plug'), stage = $('#stage'), ghost = $('#ghost');
 let scale = 1, held = false, latch = false, gate = 0, T = 0;
 const state = { lid: false, tab: 'A', mview: 'list', unfold: null, pop: null, menu: null, hot: null, sel: 'env1', browser: false, arpOn: false, own: { A: false, B: false } };
+state.fold = { fx: false, mod: false, keys: false }; state.swap = false;
+try { Object.assign(state.fold, JSON.parse(localStorage.getItem('coolsynth-two-faces-fold') || '{}')); } catch (e) {}
 const ARP = ['arp.rate', 'arp.pat', 'arp.oct', 'arp.gate', 'arp.swing', 'chord.type', 'chord.strum'];
 
 /* ---------- settings ---------- */
@@ -450,7 +455,7 @@ function chipHTML(id, L) {
 const ABOUT = { glfo1: 'One wave for all the layer\'s notes; it can lock to the song. Its settings are not in this mock-up.', glfo2: 'One wave for all the layer\'s notes; it can lock to the song. Its settings are not in this mock-up.',
   genv: 'One envelope for the whole layer, opened by a phrase\'s first key. Its settings are not in this mock-up.', chaos: 'A slow random drift. Its settings are not in this mock-up.',
   vel: 'How hard the key was hit. Nothing to set.', key: 'Where on the keyboard the note is. Nothing to set.', press: 'Pressure on a key that is down. Nothing to set.', rand: 'A new random value for every note. Nothing to set.', wheel: 'The mod wheel. Nothing to set.' };
-function modRowHTML(L) {
+function modRowHTML(L, swapped) {
   const id = state.sel, s = S[id], k = `${L}.${id}`, n = R.filter(r => (r.src === id || r.via === id) && (layerOf(r.dst) === L || (L === 'A' && layerOf(r.dst) === 'M'))).length;
   const kn = qs => `<div class="kr">${qs.map(q => knobHTML(`${k}.${q}`, 'md')).join('')}</div>`, cv = (d, a) => `<canvas data-draw="${d}" data-arg="${a}" data-col="${s.c}"></canvas>`;
   let body;
@@ -458,7 +463,8 @@ function modRowHTML(L) {
   else if (id === 'lfo1' || id === 'lfo2') body = cv('lfo', id) + kn(['shape', 'rate', 'delay', 'fade']) + `<p>One per note.</p>`;
   else if (id === 'seq') body = `<div class="steps">${SEQ.map((v, i) => `<div data-step="${i}"><i style="height:${Math.round(v * 100)}%;background:${s.c}"></i></div>`).join('')}</div><p>16 steps in time with the tempo. Drag a step up or down.</p>`;
   else body = cv(s.k === 'lfo' ? 'lfo' : s.k === 'chaos' ? 'chaos' : s.k === 'note' ? 'note' : 'off', id) + `<p>${ABOUT[id]}</p>`;
-  return `<div class="modrow"><h5 style="color:${s.c}">${s.n}<small>${n ? `moves ${n} setting${n > 1 ? 's' : ''} of layer ${L}` : 'not used yet: drag it onto a knob'}</small></h5>${body}</div>`;
+  const lead = swapped ? `<span class="foldbtn" data-swapback>‹ Effects</span><br>` : `<span class="foldbtn" data-fold="mod">▾</span> `;
+  return `<div class="modrow"><h5 style="color:${s.c}">${lead}${s.n}<small>${n ? `moves ${n} setting${n > 1 ? 's' : ''} of layer ${L}` : 'not used yet: drag it onto a knob'}</small></h5>${body}</div>`;
 }
 function browserHTML() {
   const rooms = ['All rooms', 'Workshop', 'Bedroom', 'Arcade', 'Outrun', 'Observatory', 'Greenhouse', 'Basement', 'Studio 1982', 'Main Stage', 'Engine Room', 'Clock Tower', 'Conservatory', 'Museum', 'Night Bus'];
@@ -492,8 +498,12 @@ function editorHTML() {
     ${state.tab === 'M' ? '' : `<span class="other" data-tab="${o}"><b style="color:var(--l${o.toLowerCase()})">Layer ${o}</b> ${sum(lo)} <span style="margin-left:auto">click to edit</span></span>`}</div>`;
   const mods = `<div class="mods"><span class="mcap">Drag onto a knob</span>${STRIP.map(id => chipHTML(id, L)).join('')}</div>`;
   if (state.tab === 'M') return `<div class="editor">${tabs}<div class="matrix">${matrixHTML()}</div></div>`;
-  return `<div class="editor">${tabs}<div class="rack">${l.gen.map(cardHTML).join('')}${cardHTML(l.amp)}${l.shp.map(cardHTML).join('')}${cardHTML(l.play)}</div>
-    <div class="fxrow"><span class="fxcap">Layer ${L} effects</span>${l.ins.map(cardHTML).join('')}<span class="fxcap" style="margin-left:10px">Master effects</span>${MASTER.map(cardHTML).join('')}</div>${mods}${modRowHTML(L)}</div>`;
+  const fxNames = [...l.ins, ...MASTER].filter(c => c.type).map(c => c.type).join(', ') || 'none';
+  const fx = state.fold.mod && state.swap ? modRowHTML(L, true)
+    : state.fold.fx ? `<div class="foldline" data-fold="fx">▸ Effects: ${fxNames}</div>`
+    : `<div class="fxrow"><span class="fxcap foldbtn" data-fold="fx">▾ Layer ${L} effects</span>${l.ins.map(cardHTML).join('')}<span class="fxcap" style="margin-left:10px">Master effects</span>${MASTER.map(cardHTML).join('')}</div>`;
+  const mrow = state.fold.mod ? `<div class="foldline" data-fold="mod">▸ Modulator settings: click a source above to edit it where the effects are</div>` : modRowHTML(L);
+  return `<div class="editor">${tabs}<div class="rack">${l.gen.map(cardHTML).join('')}${cardHTML(l.amp)}${l.shp.map(cardHTML).join('')}${cardHTML(l.play)}</div>${fx}${mods}${mrow}</div>`;
 }
 function keysHTML() {
   let h = ''; for (let i = 0; i < 35; i++) h += `<div class="w" data-key="${i}"></div>`;
@@ -517,8 +527,8 @@ function render() {
       ${[['‹ Rooms', ''], ['Reese', 'Bass'], ['Supersaw', 'Lead'], ['Riser', 'Texture & FX'], ['Pluck Drop', 'Pluck & Bell']].map(([n, k]) => `<div class="row ${n === 'Supersaw' ? 'is' : ''}" data-sound="${n}">${n}<span class="sp"></span><em>${k}</em>${k ? '<span class="pill">VA</span>' : ''}</div>`).join('')}</div>
     <div class="perform"><div class="box"><h4>Arp <span class="btn ${state.arpOn ? 'on' : ''}" data-arp>${state.arpOn ? 'On' : 'Off'}</span><span class="btn">Latch</span><span style="margin-left:auto;color:#8b919c;text-transform:none;letter-spacing:0;font-weight:500">sets both layers</span></h4><div class="kr">${['arp.rate', 'arp.pat', 'arp.oct', 'arp.gate', 'arp.swing'].map(k => knobHTML(k, 'sm')).join('')}</div></div>
       <div class="box" style="flex:.6"><h4>Chord</h4><div class="kr">${['chord.type', 'chord.strum'].map(k => knobHTML(k, 'sm')).join('')}</div></div></div></div>`}
-  <div class="hint" id="hint">Drag a knob up or down. Double-click resets it. Click a knob's name to see what moves it.</div>
-  <div class="keys">${keysHTML()}<span class="btn ${latch ? 'on' : ''}" data-latch style="position:absolute;right:6px;top:8px;z-index:3">Hold a note</span></div>
+  <div class="hint"><span id="hint">Drag a knob up or down. Double-click resets it. Click a knob's name to see what moves it.</span><span class="foldbtn" data-fold="keys" style="margin-left:auto">${state.fold.keys ? '▸ Show the keys' : '▾ Hide the keys'}</span></div>
+  ${state.fold.keys ? '' : `<div class="keys">${keysHTML()}<span class="btn ${latch ? 'on' : ''}" data-latch style="position:absolute;right:6px;top:8px;z-index:3">Hold a note</span></div>`}
   <div id="layer"></div>`;
   overlay(); collect(); fit();
 }
@@ -570,7 +580,7 @@ window.addEventListener('pointerup', e => {
   const a = at(kn); closeAll(); state.pop = { pid: p.id, x: clamp(a.x - 120, 8, 970), y: clamp(a.y + a.h + 6, 8, plug.offsetHeight / 1 - 190) };
   render(); hint(`${S[d.id].n} now moves ${p.name}. Set how much in the box, or remove it.`);
 });
-function chipClick(el) { closeAll(); state.sel = el.dataset.chip; render(); hint(`${S[state.sel].n}: its settings are in the row below. Drag it onto a knob to use it.`); }
+function chipClick(el) { closeAll(); state.sel = el.dataset.chip; if (state.fold.mod) state.swap = true; render(); hint(`${S[state.sel].n}: its settings are ${state.fold.mod ? 'where the effects were' : 'in the row below'}. Drag it onto a knob to use it.`); }
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && state.browser) { state.browser = false; overlay(); } });
 plug.addEventListener('dblclick', e => { const kn = e.target.closest('.knob'); if (kn && e.target.closest('svg')) { const p = P[kn.dataset.p]; p.n = p.def; paintAll(p.id); hint(`${p.name} back to ${fmt(p, p.n)}`); } });
 plug.addEventListener('wheel', e => { const kn = e.target.closest('.knob'); if (!kn) return; e.preventDefault(); const p = P[kn.dataset.p], st = stepped(p) ? 1 / (p.max - p.min) : .02; p.n = clamp(p.n - Math.sign(e.deltaY) * st); paintAll(p.id); }, { passive: false });
@@ -584,6 +594,8 @@ plug.addEventListener('click', e => {
   const t = e.target, q = s => t.closest(s);
   if (q('.browser')) { if (q('[data-bclose]') || q('[data-bpick]')) { state.browser = false; overlay(); hint(q('[data-bpick]') ? 'Only Supersaw is built in this mock-up.' : 'Browser closed.'); } return; }
   if (q('[data-browser]')) { closeAll(); state.browser = true; overlay(); return; }
+  if (q('[data-fold]')) { const k = q('[data-fold]').dataset.fold; closeAll(); state.fold[k] = !state.fold[k]; state.swap = false; try { localStorage.setItem('coolsynth-two-faces-fold', JSON.stringify(state.fold)); } catch (err) {} render(); hint('Folded rows stay folded for every sound until you open them again.'); return; }
+  if (q('[data-swapback]')) { state.swap = false; render(); return; }
   if (q('[data-arp]')) { state.arpOn = !state.arpOn; render(); hint(`Arp ${state.arpOn ? 'on' : 'off'} for both layers; a layer with its own arp keeps its own.`); return; }
   if (q('[data-own]')) { const L = q('[data-own]').dataset.own; state.own[L] = !state.own[L]; state.unfold = L + '.play'; render(); hint(state.own[L] ? `Layer ${L} now has its own arp and chord; the Play face no longer sets them.` : `Layer ${L} follows the Play face's arp and chord again.`); return; }
   if (q('.pop')) {
