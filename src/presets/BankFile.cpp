@@ -246,6 +246,13 @@ namespace coolsynth::presets
         }
     }
 
+    const juce::StringArray& soundKinds()
+    {
+        static const juce::StringArray kinds { "Bass", "Lead", "Pad", "Keys", "Pluck & Bell", "Strings", "Brass & Winds",
+                                               "Drums & Hits", "Arp & Sequence", "Texture & FX" };
+        return kinds;
+    }
+
     BankParseResult parseBankFile(const juce::String& text, const juce::String& sourceFile)
     {
         BankParseResult result;
@@ -357,6 +364,15 @@ namespace coolsynth::presets
             if (key == "family")
             {
                 preset.section = value;
+                continue;
+            }
+
+            if (key == "kind")
+            {
+                if (soundKinds().contains(value))
+                    preset.kind = value;
+                else
+                    error("'" + value + "' is not a kind: " + soundKinds().joinIntoString(", "));
                 continue;
             }
 

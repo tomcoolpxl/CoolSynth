@@ -203,21 +203,85 @@ namespace coolsynth::ui
         for (const auto& file : coolsynth::presets::MySounds::list())
             mySoundFiles.push_back(file);
         bank.clear();
+        const int factoryCount = coolsynth::presets::getFactoryPresetCount();
+        if (search.isNotEmpty())
+        {
+            // A search (D373): one list of every sound whose name holds the text, My Sounds first.
+            bank.push_back({ "Search", {} });
+            for (int k = 0; k < static_cast<int>(mySoundFiles.size()); ++k)
+                if (soundName(mySoundBase + k).containsIgnoreCase(search))
+                    bank.back().presets.push_back(mySoundBase + k);
+            for (int i = 0; i < factoryCount; ++i)
+                if (coolsynth::presets::getFactoryPreset(i).name.containsIgnoreCase(search))
+                    bank.back().presets.push_back(i);
+            browser.category = 0;
+            browser.row = clampInt(browser.row, 0, static_cast<int>(bank.back().presets.size()));
+            touched();
+            return;
+        }
         if (! mySoundFiles.empty())
         {
             bank.push_back({ "My Sounds", {} });
             for (int k = 0; k < static_cast<int>(mySoundFiles.size()); ++k)
                 bank.back().presets.push_back(mySoundBase + k);
         }
-        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+        if (browser.byKind)
         {
-            const auto& preset = coolsynth::presets::getFactoryPreset(i);
-            if (bank.empty() || bank.back().name != preset.category)
-                bank.push_back({ preset.category, {} });
-            bank.back().presets.push_back(i);
+            // By what they are (D373): the kinds in their own order, each with its sounds in bank order.
+            for (const auto& kind : coolsynth::presets::soundKinds())
+            {
+                Category group { kind, {} };
+                for (int i = 0; i < factoryCount; ++i)
+                    if (coolsynth::presets::getFactoryPreset(i).kind == kind)
+                        group.presets.push_back(i);
+                if (! group.presets.empty())
+                    bank.push_back(std::move(group));
+            }
         }
-        browser.category = clampInt(browser.category, -1, static_cast<int>(bank.size()) - 1);
+        else
+        {
+            for (int i = 0; i < factoryCount; ++i)
+            {
+                const auto& preset = coolsynth::presets::getFactoryPreset(i);
+                if (bank.empty() || bank.back().name != preset.category)
+                    bank.push_back({ preset.category, {} });
+                bank.back().presets.push_back(i);
+            }
+        }
+        browser.category = clampInt(browser.category, emptyRow, static_cast<int>(bank.size()) - 1);
         touched();
+    }
+
+    void InterfaceModel::setSearch(const juce::String& text)
+    {
+        const auto wanted = text.trim();
+        if (wanted == search)
+            return;
+        const bool searched = search.isNotEmpty();
+        search = wanted;
+        cancelPendingChoice();
+        refreshMySounds();
+        if (search.isNotEmpty())
+        {
+            currentView = View::home; // the list of what was found, on its first sound
+            typeList.open = false;
+            browser.inCategory = true;
+            browser.row = bank.front().presets.empty() ? 0 : 1;
+        }
+        else if (searched)
+        {
+            browser.inCategory = false; // the rooms again, on the playing sound's
+            browser.category = categoryOfPreset(playingPreset());
+        }
+        touched();
+    }
+
+    void InterfaceModel::leaveCategory()
+    {
+        if (search.isNotEmpty())
+            setSearch({}); // back from what a search found: the search is over
+        else
+            browser.inCategory = false;
     }
 
     int InterfaceModel::categoryOfPreset(int preset) const noexcept
@@ -1291,6 +1355,7 @@ namespace coolsynth::ui
     void InterfaceModel::openHome()
     {
         cancelPendingChoice();
+        search.clear(); // Home opens on the playing sound, whatever was searched for (D373)
         refreshMySounds(); // sounds saved, or copied into the folder, since
         currentView = View::home;
         typeList.open = false;
@@ -1368,8 +1433,8 @@ namespace coolsynth::ui
         {
             if (currentLivePage == layersPage)
                 layerAction = clampInt(layerAction + steps, 0, layerActionNames().size() - 1);
-            else if (! browser.inCategory) // -1: the "Empty layer" row (D194); -2, above it, an edit to go back to (D225)
-                browser.category = clampInt(browser.category + steps, synth.hasEditRecall() ? recallRow : -1, static_cast<int>(bank.size()) - 1);
+            else if (! browser.inCategory) // above the rooms: the switch to kinds (D373), "Empty layer" (D194), an edit to go back to (D225)
+                browser.category = clampInt(browser.category + steps, synth.hasEditRecall() ? recallRow : emptyRow, static_cast<int>(bank.size()) - 1);
             else
                 browser.row = clampInt(browser.row + steps, 0,
                                        static_cast<int>(bank[static_cast<std::size_t>(browser.category)].presets.size()));
@@ -1402,6 +1467,12 @@ namespace coolsynth::ui
                 synth.restoreEditRecall(); // the edit back, as it was (D225)
                 browser.category = 0;
             }
+            else if (! browser.inCategory && browser.category == switchRow)
+            {
+                browser.byKind = ! browser.byKind; // the same sounds, by what they are or by their rooms (D373)
+                refreshMySounds();
+                browser.category = switchRow;
+            }
             else if (! browser.inCategory && browser.category < 0)
             {
                 synth.keepEditForRecall();
@@ -1415,7 +1486,7 @@ namespace coolsynth::ui
                 browser.row = at == presets.end() ? 1 : static_cast<int>(at - presets.begin()) + 1;
             }
             else if (browser.row == 0)
-                browser.inCategory = false; // ‹ Back to categories
+                leaveCategory(); // ‹ Back to categories
             else
             {
                 const int preset = bank[static_cast<std::size_t>(browser.category)].presets[static_cast<std::size_t>(browser.row - 1)];
@@ -1511,7 +1582,7 @@ namespace coolsynth::ui
             else if (browser.inCategory)
                 browser.row = row;
             else
-                browser.category = row - 1 - (synth.hasEditRecall() ? 1 : 0); // "Empty layer" first (D194), an edit before it (D225)
+                browser.category = row - 2 - (synth.hasEditRecall() ? 1 : 0); // "Empty layer" first (D194), an edit before it (D225), the switch after (D373)
         }
         else
             return;
@@ -1573,7 +1644,7 @@ namespace coolsynth::ui
         else if (currentView == View::home)
         {
             if (browser.inCategory)
-                browser.inCategory = false;
+                leaveCategory();
         }
         else
             openHome();
@@ -1608,7 +1679,7 @@ namespace coolsynth::ui
         {
             cancelPendingChoice();
             if (item == 0)
-                browser.inCategory = false; // Categories
+                leaveCategory(); // Categories
             else
                 browser.inCategory = true;  // the room the list is in
             touched();
@@ -1672,26 +1743,30 @@ namespace coolsynth::ui
         }
         if (! browser.inCategory)
         {
-            view.title = "CATEGORIES";
-            // The edited sound another replaced, to go back to (D225), then a way to clear the layer (D194).
+            view.title = browser.byKind ? "KINDS" : "CATEGORIES";
+            // The edited sound another replaced, to go back to (D225), then a way to clear the layer (D194), then the
+            // switch between the rooms and the kinds (D373).
             const int extra = synth.hasEditRecall() ? 1 : 0;
             if (extra != 0)
                 view.rows.add(juce::String(juce::CharPointer_UTF8("\xe2\x86\xba Back to your edit: ")) + synth.editRecallName());
             view.rows.add("Empty layer " + juce::String(currentPart == 0 ? "A" : "B")); // first, to clear the layer (D194)
+            view.rows.add(browser.byKind ? "Show by room" : "Show by kind");
             for (const auto& category : bank)
                 view.rows.add(category.name);
-            view.cursor = juce::jlimit(0, view.rows.size() - 1, browser.category + 1 + extra);
-            view.used = layerEmpty(currentPart) ? extra : categoryOfPreset(playingPreset()) + 1 + extra;
+            view.cursor = juce::jlimit(0, view.rows.size() - 1, browser.category + 2 + extra);
+            view.used = layerEmpty(currentPart) ? extra : categoryOfPreset(playingPreset()) + 2 + extra;
             return view;
         }
         const auto& category = bank[static_cast<std::size_t>(browser.category)];
-        view.title = category.name.toUpperCase();
+        view.title = search.isNotEmpty() ? "SEARCH" : category.name.toUpperCase();
         view.rows.add(juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9 Back to categories")));
         view.pills.emplace_back();
         for (int preset : category.presets)
         {
             view.rows.add(soundName(preset));
             view.pills.push_back(soundPills(preset));
+            if (search.isNotEmpty()) // found across the rooms: each with its room beside it (D373)
+                view.pills.back().add(preset >= mySoundBase ? juce::String("My Sounds") : coolsynth::presets::getFactoryPreset(preset).category);
             if (preset == playingPreset())
                 view.used = view.rows.size() - 1;
         }
@@ -1748,7 +1823,8 @@ namespace coolsynth::ui
                 return "Do";
             if (! browser.inCategory)
                 return browser.category == recallRow ? juce::String("Restore")
-                                                     : (browser.category < 0 ? (layerEmpty(currentPart) ? none : juce::String("Empty")) : juce::String("Open"));
+                       : browser.category == switchRow ? juce::String("Switch")
+                       : (browser.category < 0 ? (layerEmpty(currentPart) ? none : juce::String("Empty")) : juce::String("Open"));
             if (browser.row == 0)
                 return "Back";
             const int preset = bank[static_cast<std::size_t>(browser.category)].presets[static_cast<std::size_t>(browser.row - 1)];

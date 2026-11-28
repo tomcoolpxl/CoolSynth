@@ -4,6 +4,7 @@
 
 [Coin Pulse]
 room = Arcade
+kind = Lead
 # The NES's 25 percent pulse as a lead, its vibrato fading in over 300 ms, with one slap back.
 g1 = Chip chip=nes wave=pulse duty=0.25 level=0.75
 p1 = Off
@@ -24,6 +25,7 @@ mod = src=lfo1 dst=pitch amount=0.008 via=macro4
 
 [Boss Bass]
 room = Arcade
+kind = Bass
 # The NES's 12.5 percent pulse as a bass that jumps between the note and its octave every sixteenth.
 # Buzz brings in the chip's duty sweep, a width step every frame.
 g1 = Chip chip=nes wave=pulse duty=0.125 seq=dutysweep depth=0 oct=-1 level=0.8
@@ -45,6 +47,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.4
 
 [Power-Up]
 room = Arcade
+kind = Texture & FX
 # The NES's square bleep that rises an octave in 120 ms and stops. Buzz brings in the duty sweep.
 g1 = Chip chip=nes wave=pulse duty=0.5 seq=dutysweep depth=0 level=0.75
 p1 = Off
@@ -65,6 +68,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.5
 
 [Static Hit]
 room = Arcade
+kind = Drums & Hits
 # The NES noise channel in short mode, its 93-step buzz on the played note, cut short.
 g1 = Noise type=chip chip=short level=0.8
 p1 = Off
@@ -81,6 +85,7 @@ mod = src=random dst=g1.clock amount=0.04 via=macro4
 
 [SCC Lead]
 room = Arcade
+kind = Lead
 # The SCC's 32-step pulse: its width climbs from 1/8 to 7/16 at 1/16, a step each sixteenth,
 # through a 4-bit crusher, with a vibrato that fades in and one slap back.
 g1 = Chip chip=scc wave=pulse duty=0.125 level=0.75
@@ -104,6 +109,7 @@ mod = src=lfo1 dst=pitch amount=0.006 via=macro4
 
 [Chip Chord]
 room = Arcade
+kind = Keys
 # One key plays a major triad the way a sound chip faked a chord on one channel: the chip's own
 # arpeggio, a note every frame (60 a second), on the NES's square. Spread takes it over two and three octaves.
 g1 = Chip chip=nes wave=pulse duty=0.5 seq=arpmajor speed=1 depth=0 level=0.75

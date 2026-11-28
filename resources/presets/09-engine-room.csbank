@@ -2,6 +2,7 @@
 
 [Pure Sub]
 room = Engine Room
+kind = Bass
 g1 = VA shape=sine level=0.9
 p1 = Off
 env1 = attack=2 decay=80 sustain=1 release=60 velocity=0.3
@@ -18,6 +19,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.36
 
 [808 Boom]
 room = Engine Room
+kind = Bass
 # A sine two octaves under the key whose pitch falls 24 semitones in its first 60 ms, the punch
 # of a modern 808 bass. Both envelopes run to the end whatever the key does; overlapping keys
 # slide without restarting the boom.
@@ -43,6 +45,7 @@ fx = src=macro1 dst=i1.mix amount=0.2
 
 [Wobble]
 room = Engine Room
+kind = Bass
 # Two detuned saws an octave down through a resonant ladder whose cutoff an LFO sweeps at 1/8
 # of the tempo, starting closed at every new note; legato notes keep the wobble going. The mod
 # wheel doubles the wobble rate.
@@ -70,6 +73,7 @@ fx = src=macro2 dst=i1.amount amount=0.1
 
 [FM Knock]
 room = Engine Room
+kind = Bass
 # A 1:1 FM bass an octave down whose index snaps from bright to round in 30 ms: the knock of
 # the attack, then a warm tone under a gentle low-pass. Every note knocks again.
 g1 = FM2 ratio=1 index=0.3 feedback=0.2 oct=-1 level=1
@@ -94,6 +98,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.25
 
 [Donk]
 room = Engine Room
+kind = Bass
 g1 = VA shape=pulse pw=0.5 oct=-1 level=0.8
 p1 = Ladder cutoff=140 res=0.72 key=0.5 bass=0.6
 env1 = attack=0.5 decay=260 sustain=0.55 release=80 velocity=0.5
@@ -113,6 +118,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.25
 
 [Fat Analog]
 room = Engine Room
+kind = Bass
 g1 = VA shape=saw unison=3 detune=18 spread=0.4 mix=0.6 sub=0.5 level=0.8
 p1 = Ladder cutoff=520 res=0.22 key=0.4 drive=3 bass=0.7
 env1 = attack=2 decay=320 sustain=1 release=90 velocity=0.4
@@ -133,6 +139,7 @@ mod = src=macro4 dst=lfo1.rate amount=0.36
 
 [Succession 808]
 room = Engine Room
+kind = Drums & Hits
 # The TR-808 under the Succession theme, as a sound-alike: no source gives its settings (D232).
 # The Kick generator's 808, its circuit (D236): the attack jumps up for 6 ms and then sighs down
 # almost three semitones onto the note. Played at C4 it rings on C2, the theme's C minor root;

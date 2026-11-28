@@ -396,46 +396,21 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     up with a DAW (a cable loop from the outputs back in, or the user's sanity listen); the measurement's method (the
     plain median, or the quickest round trips).
 
-41. A colleague's feedback (2026-11-28; they play FL Studio from a Novation Circuit, no keyboard controller).
-    Investigated and decided (D373), each choice the user's from a pick list:
-    - Layer A lost while setting up B: built (D373). A single sound never empties the other layer; an A+B sound
-      still replaces both and the screen says so (seen in the panel's snapshot). Left: a saved sound of
-      layer B alone still loads whole and empties A.
-    - The arp's As Played kept a key once: built (D373, engine `a43b622`). Under Latch, with a key kept down, every
-      press is a step, the same key too, up to 64 (as Arturia's KeyStep mk2). Left: played by hand.
-    - Reverb length: built (D373). The Size knob of Reverb and Room shows the tail in seconds (the plate measured:
-      1.6 s to 43 s; Room 0.1 to 1.2 s); no new parameter. Left: looked at on a running panel.
-    - Pitch bend for a keyboard without wheels: built (D373). The screen's Pitch and Mod strips play with the mouse,
-      Pitch springing back. Left: dragged by hand in the app and in a DAW (the tests set them by name, as the MCP
-      click does); the strips do not follow a hardware wheel.
-    - Sound search. Chosen: a search row that filters every sound and My Sounds by name as you type, and a kind
-      per sound in its bank file (Bass, Lead, Pad, Keys and so on), the list by room or by kind. The kinds' own
-      list is still to choose; items 24 and 27 keep the full browser.
-    - Generator levels: built (D373). "Mixer" is each playing generator's first page: the generators' levels and
-      the layer's own on four knobs; a Level reads as a percent (seen in the panel's snapshot). Left: on the
-      MiniLab. VA's unison knob is also called Mix, and so is each generator's last page.
-    The order, one build, test and commit each: the layer rule (the processor), the arp (the engine), the reverb's
-    time (the value text and a measuring pass), then the three on the panel, which share `InterfaceModel` and
-    `PanelEditor`: the Mixer page first (it moves every generator's pages one back, on the MiniLab and in the
-    CLAP's pages), the wheels, the search and kinds last (it changes the list the other two leave alone).
-    The keys leaving CoolSynth in FL: FL's doing, not CoolSynth's. Chosen: a note for the colleague and a part in
-    the README (written, 2026-11-28); the FL test here and ignoring program changes were not picked.
-    - The keys left after Start/Stop on the Circuit, back only after closing and reopening CoolSynth's
-      window. FL plays the selected channel only, and a program change from hardware makes FL select the next or
-      previous channel in its rack (Image-Line's staff on their forum, 2026-09-14, thread p=2074474: FL has no
-      setting to ignore them; the ways out are the channel's "Receive notes from", program-change sending off on
-      the device, or an FL script that marks status 0xC0 handled; a 2021 thread, p=1587525, has the same with a
-      Supernova and a JD-XA). FL also moves its selection at a click on a clip in the Playlist (thread p=1958183:
-      General settings' "Auto select linked modules" off and the Playlist's Picker panel "Select from
-      playlist/channel rack" off help partly; "Receive notes from" always holds). A Circuit Tracks sends notes on channels 1, 2,
-      3, 4 and 10, clock and program changes, all on by default, each with a switch in its Setup View. Not shown
-      yet: that a Circuit sends a program change at Play or Stop, and whether a program change reaching CoolSynth
-      replaces the sound (JUCE's VST3 program parameter calls `setCurrentProgram`), a second way to lose layer A.
-      The colleague's answer after switching program-change sending off will tell.
-    Found on the way: the arp's Ratchet, Ratchet Chance, Accent, Rhythm, Euclidean and New Patterns are on no panel
-    page though the README names them; on layer B the Layers page starts on "Copy B to A" and runs at one press;
-    "Empty layer" cannot be undone and the player has no undo; the README does not say a sound loads into the
-    layer Home is on, nor that A+B sounds load whole; the layer's own level (`mix.level`) is on no page.
+41. A colleague's feedback (2026-11-28; they play FL Studio from a Novation Circuit, no keyboard controller): all
+    six picks are built and tested (D373). Left, for hands, ears and eyes:
+    - The colleague's answer: whether the keys stay on CoolSynth in FL with the Circuit's program-change sending
+      off (or the channel's "Receive notes from"), and whether layer A is still lost then. If it is, a program
+      change may be reaching CoolSynth (JUCE's VST3 program parameter calls `setCurrentProgram`): the test in FL
+      through a loopback port and ignoring program changes were offered and not picked.
+    - The kinds of the 139 sounds, given without hearing them: the user's review of `docs/sound-kinds.md`.
+    - By hand in the app and in a DAW: a line built under Latch with a key twice; the Pitch and Mod strips dragged
+      with the mouse; the search box typed in (Ctrl+F, Enter, Escape) with FL's typing keyboard on; the Mixer page
+      and the reverb's seconds on the MiniLab's screen.
+    - Found on the way, not asked for: a saved sound of layer B alone still loads whole and empties A; the arp's
+      Ratchet, Ratchet Chance, Accent, Rhythm, Euclidean and New Patterns are on no panel page though the README
+      names them; on layer B the Layers page starts on "Copy B to A" and runs at one press; "Empty layer" cannot be
+      undone and the player has no undo; the layer's own level is on the Mixer page only; VA's unison knob and each
+      generator's last page are both called Mix, beside the new Mixer; the strips do not follow a hardware wheel.
 
 ## Standing notes
 
