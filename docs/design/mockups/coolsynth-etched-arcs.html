@@ -37,8 +37,8 @@ function arc(c, r, a, b) { const [x0, y0] = pt(c, r, a), [x1, y1] = pt(c, r, b);
 function wedge(c, r, b) { let d = ''; const steps = Math.max(2, Math.round(b * 40)); for (let i = 0; i <= steps; i++) { const a = b * i / steps, [x, y] = pt(c, r + 3.1 + 3.4 * a, a); d += (i ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2); } for (let i = steps; i >= 0; i--) { const [x, y] = pt(c, r + 2.5, b * i / steps); d += 'L' + x.toFixed(2) + ' ' + y.toFixed(2); } return d + 'Z'; }
 
 // The look as picked: colour in tags, screens and rings; warm panel, cool movement; silver as the light theme.
-const DARK = `.sk-etched{--shp:#e3b341;--m1:#6db7ff;--m2:#9fd06a;--m3:#7fd3e8;--env:#b3a1f2;--lfo:#5cc4b8;--gen-a:var(--gen);--shp-a:var(--shp);--print:#e9e4d8;--printdim:#b9ad94;--amber:#e8a15c}`;
-const SILVER = `.sk-etched{--bg:#c3c6c9;--edge:#7c8187;--panel:#d5d8db;--card:#e2e4e6;--line:#8a8f95;--text:#16181b;--dim:#41464d;--track:#8a8f95;--barfill:#bcc0c5;--shp:#e3b341;--m1:#1f63c4;--m2:#3f7410;--m3:#0b6f8f;--env:#6548c8;--lfo:#0a756d;--gen-a:#b5500a;--shp-a:#8a6a00;--print:#16181b;--printdim:#5d6268;--amber:#9a4a06}
+const DARK = `.sk-etched{--shp:#e3b341;--m1:#6db7ff;--m2:#9fd06a;--m3:#7fd3e8;--env:#b3a1f2;--lfo:#5cc4b8;--gen-a:var(--gen);--shp-a:var(--shp);--print:#e9e4d8;--printdim:#b9ad94;--amber:#e8a15c;--groove:#0b0b0c}`;
+const SILVER = `.sk-etched{--bg:#c3c6c9;--edge:#7c8187;--panel:#d5d8db;--card:#e2e4e6;--line:#8a8f95;--text:#16181b;--dim:#41464d;--track:#8a8f95;--barfill:#bcc0c5;--shp:#e3b341;--m1:#2a84ff;--m2:#2fb24a;--m3:#10a8d8;--env:#6548c8;--lfo:#0a756d;--gen-a:#b5500a;--shp-a:#8a6a00;--print:#16181b;--printdim:#5d6268;--amber:#9a4a06;--groove:#17181a}
   .sk-etched .frame{background:repeating-linear-gradient(90deg,rgba(255,255,255,.09) 0 1px,transparent 1px 3px),#c3c6c9;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
   .sk-etched .ktick{stroke:#5d6268} .sk-etched .traces path,.sk-etched .traces circle{stroke:#8f949a} .sk-etched .kv,.sk-etched .bar em{color:#9a4a06}
   .sk-etched .bar{background:#f1f2f3} .sk-etched .klive{fill:#16181b} .sk-etched .card,.sk-etched .chip,.sk-etched .strip{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.3)}`;
@@ -46,6 +46,11 @@ const OPTS = [
   ['off', 'Off: the original', 'No mark at all: a setting is read from the pointer and the number. This is what you get when value arcs are switched off in Prefs.'],
   ['ticks', '1. Lit tick marks', 'No new shape: the tick marks up to the pointer light up, like the ring of lamps around a knob on hardware. Eleven marks, so it says roughly where a setting is; the pointer says it exactly.'],
   ['inner', '2. A printed line inside the tick marks', 'A hairline between the knob and its tick marks, as if printed on the board, brighter up to the pointer. Your idea of a lightly printed inner ring: much thinner and paler than the ring you disliked.'],
+  ['inneramber', '2 on silver, try A: the value part in amber on the cards', 'As 2. On silver the printed value part is near-black and sits against a black knob, so it is hard to see. Here the value part on a card takes the amber of the numbers, on both panels. Macros keep their own colours.'],
+  ['innerout', '2 on silver, try B: the line a hair further out', 'As 2, with the line moved out by less than a pixel, so it runs along the feet of the tick marks and a sliver of the panel shows between it and the knob. Colours as 2.'],
+  ['f1', '2, a thicker band in bright orange', 'As try B (a hair further out), with the value part a thicker band in the panel\'s bright orange instead of a thin dark line. The tick marks stand on it. Macros keep their own colours.'],
+  ['f2', '2, the same band in a dark groove', 'As the row above, with a dark groove all the way round under the band instead of the pale line, as the 303\'s knobs have. The orange then sits on dark on both panels, which is what makes it strong on silver.'],
+  ['f3', '2, a thicker band still (the user\'s pick)', 'As the first of these three, with the band half as thick again. It covers the feet of the tick marks. On silver the macros\' blue and green are the brighter ones the user asked for.'],
   ['innerv', '2b. Inside the tick marks, the value part only', 'As 2, without the pale line all the way round: only the part up to the pointer is drawn. A knob at zero shows nothing.'],
   ['outer', '3. A printed line along the tick tips', 'The same hairline along the tips of the tick marks, which turns them into a printed scale. A modulation ring sits just outside it (see Cutoff).'],
   ['outerv', '3b. Along the tick tips, the value part only', 'As 3, without the pale line all the way round: only the part up to the pointer is drawn. A knob at zero shows nothing.'],
@@ -69,6 +74,11 @@ function apply(fr, opt, theme) {
     const col = mode === 'print' || (mode === 'mix' && card) ? 'var(--print)' : mode === 'amber' ? 'var(--amber)' : card ? (card.querySelector('.tag').getAttribute('style').includes('--gen') ? 'var(--gen-a)' : 'var(--shp-a)') : `var(--m${[...strip.querySelectorAll('svg')].indexOf(svg) + 1})`;
     const top = svg.querySelector('.kptr'), first = svg.querySelector('.ktick'), dim = 'stroke:var(--printdim);stroke-width:1;opacity:.55';
     if (opt === 'ticks') svg.querySelectorAll('.ktick').forEach((t, i) => { if (i / 10 <= n + .001) t.setAttribute('style', `stroke:${col};stroke-width:1.9`); });
+    if (opt === 'f1' || opt === 'f2' || opt === 'f3') { const w = opt === 'f3' ? 3.4 : 2.4, rr = r + 1 + w / 2;
+      add(svg, first, arc(c, rr, 0, 1), opt === 'f2' ? `stroke:var(--groove);stroke-width:${w}` : dim);
+      if (n > .01) add(svg, first, arc(c, rr, 0, n), `stroke:${card ? 'var(--gen)' : col};stroke-width:${w}`); }
+    if (opt === 'inneramber') { add(svg, top, arc(c, r + 1.3, 0, 1), dim); if (n > .01) add(svg, top, arc(c, r + 1.3, 0, n), `stroke:${card && (mode === 'print' || mode === 'mix') ? 'var(--amber)' : col};stroke-width:1.5;stroke-linecap:round`); }
+    if (opt === 'innerout') { add(svg, top, arc(c, r + 2.4, 0, 1), dim); if (n > .01) add(svg, top, arc(c, r + 2.4, 0, n), `stroke:${col};stroke-width:1.5;stroke-linecap:round`); }
     if (opt === 'inner' || opt === 'innerv') { if (opt === 'inner') add(svg, top, arc(c, r + 1.3, 0, 1), dim); if (n > .01) add(svg, top, arc(c, r + 1.3, 0, n), `stroke:${col};stroke-width:1.5;stroke-linecap:round`); }
     if (opt === 'outer' || opt === 'outerv') { if (opt === 'outer') add(svg, top, arc(c, r + 5.5, 0, 1), dim); if (n > .01) add(svg, top, arc(c, r + 5.5, 0, n), `stroke:${col};stroke-width:1.6;stroke-linecap:round`); }
     if (opt === 'wedge') { add(svg, first, wedge(c, r, 1), 'opacity:.3', 'var(--printdim)'); if (n > .01) add(svg, first, wedge(c, r, n), 'opacity:.95', col); }
