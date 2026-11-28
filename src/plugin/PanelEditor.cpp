@@ -972,7 +972,7 @@ PanelEditor::~PanelEditor()
     }
 }
 
-int PanelEditor::designHeight() const { return panelBoard != nullptr ? panelBoard->designHeight() : 610; }
+int PanelEditor::designHeight() const { return panelBoard != nullptr ? panelBoard->designHeight() : 614; }
 
 int PanelEditor::screenHeight() const
 {
@@ -1035,7 +1035,7 @@ void PanelEditor::resized()
 void PanelEditor::placeCards()
 {
     // The cards cover the board; one taller than the board is drawn smaller to fit, its layout as it was.
-    // GAP (WP04 question): Preferences with its two new rows is taller than the 610 of the board (542 with the keys
+    // GAP (WP04 question): Preferences with its two new rows is taller than the 614 of the board (546 with the keys
     // folded); here it is drawn smaller rather than laid out anew
     const auto area = panelBoard->getLocalBounds();
     const auto place = [&area](juce::Component& card, int natural)

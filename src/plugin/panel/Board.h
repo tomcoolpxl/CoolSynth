@@ -95,7 +95,7 @@ namespace coolsynth::panel
         std::unique_ptr<SoundList> list;
         std::unique_ptr<HintLine> hint;
         std::unique_ptr<KeysRow> keys;
-        juce::Component* hovered = nullptr;
+        juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it
         juce::String hoverShown;
         std::uint32_t seenStructure = 0, seenParameters = 0;
         int seenModelNotice = 0;

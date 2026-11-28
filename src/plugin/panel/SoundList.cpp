@@ -4,8 +4,8 @@
 
 /*
     Layout: coolsynth-etched-window.html, state "Lid closed": the list's section is the drawing's 324.34 to 519.34,
-    2.34 higher and 1 shorter (see PlayStrip.cpp); in its own coordinates the search field, its two buttons and the
-    list are where the drawing has them.
+    195 high, here at 324 (0.34 higher, see PlayStrip.cpp); in its own coordinates the search field, its two buttons
+    and the list are where the drawing has them.
 */
 namespace coolsynth::panel
 {
@@ -35,18 +35,22 @@ namespace coolsynth::panel
 
         void click() override
         {
-            owner.model.clickListRow(index);
-            if (owner.changed)
-                owner.changed();
+            // the list made anew after the click deletes this row: nothing of it is touched after the model's call
+            auto& list = owner;
+            const int row = index;
+            list.model.clickListRow(row);
+            if (list.changed)
+                list.changed();
         }
 
         void mouseDown(const juce::MouseEvent& e) override
         {
             if (e.mods.isPopupMenu()) // a right click goes back one level, as on the old screen (D181)
             {
-                owner.model.back();
-                if (owner.changed)
-                    owner.changed();
+                auto& list = owner; // this row may go with the list it leaves: nothing of it is touched after
+                list.model.back();
+                if (list.changed)
+                    list.changed();
             }
         }
 

@@ -6,7 +6,7 @@
 /*
     Layout: coolsynth-etched-window.html, state "Lid closed": the hint line (.hintline) 26 high, its words at 16 in
     from the edge, "Hide the keys" ending 16 from the right; the keys (.keys) 1246 wide and 56 high on their dark
-    ground, 12 above the frame's edge. See PlayStrip.cpp for the 2.34 by which these sit higher than the drawing.
+    ground, 12 above the frame's edge. Both sit 0.34 higher than the drawing's (see PlayStrip.cpp).
 */
 namespace coolsynth::panel
 {

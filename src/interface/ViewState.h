@@ -12,32 +12,35 @@
 namespace coolsynth::ui
 {
     /** The board's heights in design pixels, read from the approved whole-window drawing,
-        docs/design/mockups/coolsynth-etched-window.html (2026-11-28, the frame's offsetHeight at width 1280, in its
-        states "Lid closed", "Lid open", the compact and folded one, and the Matrix as a list and as a grid). */
+        docs/design/mockups/coolsynth-etched-window.html (2026-11-28, the frame's getBoundingClientRect at width 1280,
+        in its states "Lid closed", "Lid open", the compact and folded one, and the Matrix as a list and as a grid).
+        Measured with one CSS pixel on one device pixel: on a scaled screen the browser draws the drawing's 1 pixel
+        lines thinner, and every height comes out some pixels short (the first measure, 610 for the closed lid, was
+        taken that way). The fractions are the drawing's line heights; designHeight() rounds the sum. */
     namespace designHeights
     {
-        // Lid closed, keys shown: the top bar 46, the picture's strip 133, the knobs' strip 143, the list 194, the
-        // hint line 26, the keys 56 and their margin 12; the strips share an edge and the frame adds its own.
-        inline constexpr int lidClosed = 610;
+        // Lid closed, keys shown: the frame's edge 1, the top bar 46, the picture's strip 133, the knobs' strip
+        // 144.34, the list 195, the hint line 26, the keys 56, their margin 12 and the frame's edge 1.
+        inline constexpr double lidClosed = 614.34;
         // Lid open on layer A or B, nothing folded or compact: the editor (tabs, Sources, Filters, the effects row,
-        // the source strip, the modulator row) is 652 in place of the list's 194. An unfolded card grows over the
+        // the source strip, the modulator row) is 655.3 in place of the list's 195. An unfolded card grows over the
         // rows below it and changes nothing here.
-        inline constexpr int layerOpen = 1068;
+        inline constexpr double layerOpen = 1074.64;
         // Lid open on the Matrix, as a list and as a grid, with the drawing's 13 routings; a row of the list is 32.
-        inline constexpr int matrixList = 1025;
-        inline constexpr int matrixGrid = 971;
+        inline constexpr double matrixList = 1028.34;
+        inline constexpr double matrixGrid = 973.84;
         // Taken off, in any state: the keys folded (56 and their margin 12).
-        inline constexpr int keysFolded = 68;
-        // Taken off, layer tabs only: the effects row folded to its line (113 becomes 24).
-        inline constexpr int effectsFolded = 89;
-        // Taken off, layer tabs only: the modulator row folded to its line (109 becomes 24).
-        inline constexpr int modulatorRowFolded = 85;
-        // Taken off per rack row whose cards are all compact, layer tabs only. A card 113 high becomes 54, but the
-        // Sources row stays 61 high in the drawing, for its label. The effects row is not drawn compact and takes
+        inline constexpr double keysFolded = 68.0;
+        // Taken off, layer tabs only: the effects row folded to its line (114 becomes 24).
+        inline constexpr double effectsFolded = 90.0;
+        // Taken off, layer tabs only: the modulator row folded to its line (110 becomes 24).
+        inline constexpr double modulatorRowFolded = 86.0;
+        // Taken off per rack row whose cards are all compact, layer tabs only. A row 114 high becomes 54, but the
+        // Sources row stays 60.75 high in the drawing, for its label. The effects row is not drawn compact and takes
         // the Filters row's number; folded, it is not counted again.
-        inline constexpr int compactSources = 52;
-        inline constexpr int compactFilters = 59;
-        inline constexpr int compactEffects = 59;
+        inline constexpr double compactSources = 53.25;
+        inline constexpr double compactFilters = 60.0;
+        inline constexpr double compactEffects = 60.0;
     }
 
     struct ViewState
@@ -79,17 +82,21 @@ namespace coolsynth::ui
             return true;
         }
 
-        /** The board's height in design pixels for this state. The numbers come from the mock-up. */
-        [[nodiscard]] int designHeight() const
+        /** The board's height in design pixels for this state, a whole number: the drawing's sum, rounded. The
+            numbers come from the mock-up. */
+        [[nodiscard]] int designHeight() const { return juce::roundToInt(exactDesignHeight()); }
+
+        /** The same before rounding, as the drawing has it. */
+        [[nodiscard]] double exactDesignHeight() const
         {
             namespace h = designHeights;
-            const int keys = keysFolded ? h::keysFolded : 0;
+            const double keys = keysFolded ? h::keysFolded : 0.0;
             if (! lidOpen)
                 return h::lidClosed - keys;
             if (tab == 2)
                 return (matrixAsGrid ? h::matrixGrid : h::matrixList) - keys;
             const int layer = tab == 1 ? 1 : 0;
-            int height = h::layerOpen - keys;
+            double height = h::layerOpen - keys;
             if (effectsFolded)
                 height -= h::effectsFolded;
             else if (rowCompact(layer, 2))

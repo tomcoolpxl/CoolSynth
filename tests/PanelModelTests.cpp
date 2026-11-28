@@ -369,20 +369,20 @@ public:
         {
             // docs/design/mockups/coolsynth-etched-window.html, the frame's height in each of its states at width 1280.
             coolsynth::ui::ViewState view;
-            expectEquals(view.designHeight(), 610, "lid closed");
+            expectEquals(view.designHeight(), 614, "lid closed");
             view.lidOpen = true;
-            expectEquals(view.designHeight(), 1068, "lid open on layer A");
+            expectEquals(view.designHeight(), 1075, "lid open on layer A");
             view.tab = 2;
-            expectEquals(view.designHeight(), 1025, "the Matrix as a list");
+            expectEquals(view.designHeight(), 1028, "the Matrix as a list");
             view.matrixAsGrid = true;
-            expectEquals(view.designHeight(), 971, "the Matrix as a grid");
+            expectEquals(view.designHeight(), 974, "the Matrix as a grid");
             // "Both rows of cards compact, the effects row, the modulator row and the keys folded."
             view.tab = 0;
             view.effectsFolded = view.modulatorRowFolded = view.keysFolded = true;
             for (int row = 0; row < 2; ++row)
                 for (const auto& card : coolsynth::ui::ViewState::rowCards(0, row))
                     view.compactCards.insert(card);
-            expectEquals(view.designHeight(), 715, "compact and folded");
+            expectEquals(view.designHeight(), 717, "compact and folded");
         }
     }
 };

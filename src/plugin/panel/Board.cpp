@@ -49,7 +49,8 @@ namespace coolsynth::panel
 
     void Board::layOut()
     {
-        // The drawing's sections, top to bottom (see PlayStrip.cpp for the 2.34 by which the lower ones sit higher)
+        // The drawing's sections, top to bottom: 0 to 324, 324 to 519, 519 to 545, 545 to 614 (546 with the keys
+        // folded); see PlayStrip.cpp for the 0.34 by which the lower ones sit higher
         const bool folded = synth.getViewState().keysFolded;
         setSize(designWidth, designHeight());
         int y = 0;
@@ -113,8 +114,8 @@ namespace coolsynth::panel
         }
         if (host.onFrame)
             host.onFrame();
-        if (hovered != nullptr)
-            hoverOver(hovered); // a value that changed under the mouse
+        if (hovered != nullptr || hoverShown.isNotEmpty())
+            hoverOver(hovered.getComponent()); // a value that changed under the mouse; a row made anew under it
     }
 
     void Board::setSkin(int theme, bool valueMarks)
@@ -175,7 +176,7 @@ namespace coolsynth::panel
 
     void Board::mouseExit(const juce::MouseEvent& e)
     {
-        if (e.eventComponent == hovered)
+        if (e.eventComponent == hovered.getComponent())
             hoverOver(nullptr);
     }
 }
