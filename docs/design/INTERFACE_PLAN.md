@@ -64,10 +64,8 @@ Not everything is drawn or decided, and it does not have to be. Each of these is
 - The line over the player's keyboard and a held or pointed-at key: no drawing shows them; WP04 kept the old teal. WP13.
 - The box for a typed knob value and the colour of typed search text: no drawing shows them. WP13.
 - The browser's columns, ratings and preview, and how your own sounds and samples appear (TODO 24, 26, 27). WP10.
-- Whether a routing's amount reads as a percentage. WP05.
-- What a routing reads when it moves a whole layer's pitch, loudness or pan, or LFO 1's depth. WP03 filled in the mock-up's words ("A · Amp · Level") and marked them as a gap in `ModRoutings.cpp`. WP05.
-- What the built-in connections without an amount of their own show (envelope 1 to loudness, bend to pitch). WP05.
-- How the Matrix list's height follows its rows: the drawing has 13, a row is 32 high. WP05.
+- Settled for WP05, the first three by the approved drawing itself: an amount reads as a percentage; a whole layer's pitch, loudness or pan reads "Amp" with "Pitch", "Level" or "Pan"; a connection the engine always makes reads "Always made by the engine", with no amount.
+  - The Matrix tab's height, the user's pick (D377): the same as the layer tab at that moment, so switching tabs never resizes the window; the list scrolls when a sound has more rows than fit. The drawing's 1028 and 974 are its example's 13 routings.
 - Each slot type's 4 main knobs where its first page of today does not fit. WP06.
 - Colours for macros 3 to 8 and the remaining sources. WP06 and WP08.
 - A single sound loaded into layer B when its macros do not match layer A's. WP07.

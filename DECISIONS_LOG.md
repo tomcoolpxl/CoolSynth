@@ -8050,3 +8050,11 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   Matrix. The first measure (610, 1068, 715, 1025, 971) was taken on a scaled screen, where a browser draws the
   drawing's 1 pixel lines thinner. `ViewState` holds the true numbers and rounds their sum.
 - Next, the user's pick: package 5, the lid and the Matrix tab (over package 7, the 8 macros, and over stopping).
+- For package 5, the user's pick: the Matrix tab is as tall as the layer tab is at that moment, so switching
+  between Layer A, Layer B and Matrix never resizes the window, and the list scrolls when a sound has more rows
+  than fit (over the drawing's own 1028 and 974, which are its example's 13 routings and would shrink the window
+  on the Matrix tab; and over a window as tall as the sound's rows, which resizes with every sound). Looked up:
+  the VST3 rules let a host ignore a size a plugin asks for, and Live and FL have known faults there, so the
+  fewest resizes are the safest.
+- Tried with the mouse in the app's window after the user allowed it: found and fixed, a click on the list
+  handing the computer's keys to the search field (the board now gives them to the editor).
