@@ -224,6 +224,28 @@ public:
             }
         }
 
+        beginTest("A click on a row, a button or the panel's ground leaves the computer's keys with the editor, not the search field");
+        {
+            // Seen in the running app (WP04's check): JUCE hands the keys of a click on something that takes none to the
+            // first control that does, the search field, which then swallows a DAW's space bar and the list's keys.
+            using coolsynth::panel::Board;
+            auto* search = board.map().find("search");
+            expect(search != nullptr);
+            for (const char* name : { "row.1", "list.byRoom", "sound.next", "prefs", "lid", "keys.fold", "keyboard", "soundList", "playStrip", "hintLine", "keysRow" })
+            {
+                auto* c = board.map().find(name);
+                expect(c != nullptr, juce::String(name) + " is in the map");
+                if (c == nullptr)
+                    continue;
+                expect(! c->getMouseClickGrabsKeyboardFocus(), juce::String(name) + ": a click on it moves no keys by itself");
+                expect(! Board::keepsKeys(c), juce::String(name) + ": the board gives the keys to the editor");
+            }
+            expect(Board::keepsKeys(macro), "a knob keeps the keys, for its typed value");
+            expect(search != nullptr && Board::keepsKeys(search), "the search field keeps the keys, for its text");
+            if (search != nullptr && search->getNumChildComponents() > 0)
+                expect(Board::keepsKeys(search->getChildComponent(0)), "and so does what lies inside it");
+        }
+
         beginTest("A window closed but still showing: no paint for half a second, and the clock slows to four frames a second");
         {
             juce::Component dummy;

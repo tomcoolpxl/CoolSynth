@@ -88,6 +88,7 @@ namespace coolsynth::panel
             : skin(s), repaints(r), label(text), lens(withLens), large(big)
         {
             setTitle(text);
+            setMouseClickGrabsKeyboardFocus(false); // the board gives the keys to the editor (Board::mouseDown)
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
 
@@ -218,7 +219,11 @@ namespace coolsynth::panel
             std::function<bool()> resizing;
         };
 
-        explicit Section(Context c) : context(std::move(c)) { setOpaque(true); }
+        explicit Section(Context c) : context(std::move(c))
+        {
+            setOpaque(true);
+            setMouseClickGrabsKeyboardFocus(false); // a click on its ground: see Board::mouseDown
+        }
 
         /** Draws everything still, in this section's own coordinates. */
         virtual void paintStill(juce::Graphics&) = 0;

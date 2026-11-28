@@ -245,8 +245,11 @@ namespace coolsynth::controls
         if (typingBox == nullptr)
             return;
         // kept until the next box: this is called from the box's own key handling
+        const bool hadKeys = typingBox->hasKeyboardFocus(true);
         retiredBox = std::move(typingBox);
         removeChildComponent(retiredBox.get());
+        if (hadKeys)
+            grabKeyboardFocus(); // the keys stay on the knob, not on whatever takes them first (the search field)
         repaints.ask(*this);
     }
 

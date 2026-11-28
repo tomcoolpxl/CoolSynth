@@ -35,6 +35,7 @@ namespace coolsynth::panel
             std::function<void(int knob, juce::Component&)> learnMenu; // the old panel's knob 1 to 8; 9 the Master fader
             std::function<void()> heightChanged;                       // the keys folded or shown
             std::function<void()> onFrame;                             // the editor's own per-frame work (a learn taken over)
+            std::function<void()> takeKeys;                            // the computer's keys go to the editor (the list's keys, undo)
         };
 
         Board(SynthAudioProcessor&, Host);
@@ -73,6 +74,11 @@ namespace coolsynth::panel
         /** Tests: a board that is not on screen counts as showing, so its frames do their work. */
         void setShowingForTesting(bool showing) noexcept { showingForTesting = showing; }
 
+        /** A click on anything but a knob or a text field leaves the computer's keys with the editor. Left to JUCE, a
+            click on a row or on the panel's ground hands them to the first control that takes keys: the search
+            field, which then swallows a DAW's space bar and the list's own keys (seen in the app, WP04's check). */
+        void mouseDown(const juce::MouseEvent&) override;
+        [[nodiscard]] static bool keepsKeys(const juce::Component* clicked);
         void mouseMove(const juce::MouseEvent&) override;
         void mouseEnter(const juce::MouseEvent&) override;
         void mouseExit(const juce::MouseEvent&) override;

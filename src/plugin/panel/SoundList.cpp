@@ -26,6 +26,7 @@ namespace coolsynth::panel
     public:
         Row(SoundList& o, int i) : owner(o), index(i)
         {
+            setMouseClickGrabsKeyboardFocus(false); // not to the search field: see Board::mouseDown
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
 

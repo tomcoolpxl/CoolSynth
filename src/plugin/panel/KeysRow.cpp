@@ -81,7 +81,11 @@ namespace coolsynth::panel
     class HintLine::Fold final : public juce::Component, public Clickable
     {
     public:
-        Fold(HintLine& o) : owner(o) { setMouseCursor(juce::MouseCursor::PointingHandCursor); }
+        Fold(HintLine& o) : owner(o)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
 
         std::function<void()> onClick;
 
@@ -185,6 +189,7 @@ namespace coolsynth::panel
     {
         auto flat = std::make_unique<FlatKeyboard>(state, skin());
         flat->setWantsKeyboardFocus(false);
+        flat->setMouseClickGrabsKeyboardFocus(false);
         flat->setScrollButtonsVisible(false);
         flat->setAvailableRange(firstKey, firstKey + shownKeySpan);
         // the keys inside their ground: 3 round them, less the 1 each white key keeps to its side

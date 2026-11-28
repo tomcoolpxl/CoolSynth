@@ -985,6 +985,7 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     host.learnMenu = [this](int knob, juce::Component& near) { showLearnMenu(knob, near); };
     host.heightChanged = [this] { fitToDesign(); };
     host.onFrame = [this] { everyFrame(); };
+    host.takeKeys = [this] { grabKeyboardFocus(); };
     panelBoard = std::make_unique<coolsynth::panel::Board>(synth, std::move(host));
     addAndMakeVisible(*panelBoard);
     cards = std::make_unique<Cards>(synth);
