@@ -1,6 +1,16 @@
 # WP02: the live tap
 
-Can start now. Changes nothing a player sees or hears.
+Built and checked (engine 371fba1, here 4357b60). Changes nothing a player sees or hears.
+
+What was built beyond these words, and what a later package must know.
+- Slot values are in the module's own units (Hz and so on); insert and master values are the settings from 0 to 1 after the effect routes and before Space.
+- A layer's peak is taken as it leaves its effects, before its level and pan. The sound's peak is the playing sound's own output after its gain and fade: before the engine's soft clip, without earlier sounds still ringing.
+- A layer that did not render has its sources and slots filled, its inserts and peaks 0.
+- `stepPosition` is the step about to play at the block's end; `loudness` the matrix's own offset.
+- With the tap not wanted, a little more runs than a null check and one load: one flag stored per layer per block, and a flag tested per slot in each voice's sub-block.
+- `LiveTap::publishCount()` exists in every build, read from the lock's counter.
+- "One writer per block" holds: each unit's task is claimed once, and the audio thread waits for the helpers before the block ends. It would break if `setLiveTap` were called while audio plays; `LiveState` calls it only as it is made and as it goes.
+- Found on the way: the engine's "same on one core as on several, bit for bit" holds only when the calling thread flushes denormals, as the helpers do. The plugin's audio thread does; a test that renders on its own thread must too (`juce::ScopedNoDenormals`).
 
 ## What it is for
 

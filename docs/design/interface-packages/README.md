@@ -57,10 +57,10 @@ The report at the end of a package.
 ## The packages
 
 - `WP01-kit-and-skin.md`: the fonts, the caches, the skin and the drawing of every primitive. Built and checked (commits a869dcc, 73c7d6a).
-- `WP02-live-tap.md`: the engine's live tap and the processor's live state. Can start now.
+- `WP02-live-tap.md`: the engine's live tap and the processor's live state. Built and checked (engine 371fba1, here 4357b60).
 - `WP03-models.md`: the two epochs, the routings as a model, a slot's type set from outside. Built and checked (commit 3b9ed89).
 - `WP04-shell.md`: the new panel in the old one's place, with the Play strip. Can start: 01 and 03 are built.
 - Packages 05 to 13 are outlined in `docs/design/INTERFACE_PLAN.md` and get their own file when they are reached.
 
-Packages 01, 02 and 03 touch different source files, but all three add to `CMakeLists.txt` and the one test program and share the build folder.
+Packages share `CMakeLists.txt`, the one test program and the build folder.
 Run them one after another, or give each its own clone of the repository.

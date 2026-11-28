@@ -1,6 +1,6 @@
 # The new interface: the plan
 
-Status: 2026-11-28. Decided in D375. WP01 (the kit) and WP03 (the models) are built and checked; nothing is on screen yet.
+Status: 2026-11-28. Decided in D375. WP01 (the kit), WP02 (the live tap) and WP03 (the models) are built and checked; nothing is on screen yet. WP04 is next.
 How the parts fit and what keeps it cheap: `docs/design/INTERFACE_ARCHITECTURE.md`.
 The packages, written so one agent can build and check each: `docs/design/interface-packages/`.
 The research behind every pick: `docs/research/interface-directions.md` and `docs/research/interface-styles.md`.
@@ -67,6 +67,9 @@ Not everything is drawn or decided, and it does not have to be. Each of these is
 - A single sound loaded into layer B when its macros do not match layer A's. WP07.
 - Whether the Play face's arp writes into both layers' arps or is a set of its own. WP07.
 - What the modulator row shows for each kind of source, and the step sequencer's editing. WP08.
+- What the meters show. As WP02 built the tap, a layer's peak is taken after its effects and before its level and pan, and the sound's peak before the engine's soft clip and without earlier sounds still ringing. A meter of what really leaves CoolSynth needs the record published from the engine after its sum instead of from the sound's unit. WP08.
+- Whether an effect's live dot follows Space, as a filter's follows Brightness. As built, an effect's live values are taken before Space. WP08.
+- Whether the scopes of recorded, granular and physical sources get their sound through the tap or a ring of their own. WP08.
 - What a plain controller's page knob and pads do, and what the MiniLab's do. WP11.
 - The right-click menus, already chosen in outline (TODO 29). WP11.
 - The lettering's weight on silver. WP13.

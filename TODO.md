@@ -249,16 +249,20 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     WP01 (the kit and the skin, `src/ui/kit/`) is built and checked: its pictures match the mock-up, the
     "Interface kit" tests pass (a frame of kept still parts with the moving parts over them 3.8 ms, a moving knob
     0.13 ms), picked colours are never changed by code, the tags use the kit's bold face. It is linked into the
-    test program only; WP04 links it into the plugin. Next to hand off: WP02.
+    test program only; WP04 links it into the plugin.
     WP03 (the models) is built and its "Routings" and "Epochs and bindings" tests pass: the parameter and structure
     epochs, `Binding`, drag, nudge (300 ms to a step) and reset, `setSlotType`, `ModRoutings`, `ViewState`.
     Checked by the lead: the tests rerun, the code read, the heights replaced by the whole-window drawing's (610
     closed, 1068 open). Not on screen yet. Its questions wait in `INTERFACE_PLAN.md` for WP05 (amounts in per cent
     or -1 to 1, the names for a whole layer's pitch, loudness and pan, the built-in rows without an amount, the
-    Matrix list's height). WP04 can start once WP02 has left the build folder.
+    Matrix list's height).
     WP02 (the live tap) is built: `LiveTap` in the engine (coolsynth-engine 371fba1), `LiveState` in the processor.
     Its "V3 live tap" and "Live state" tests pass and the sound is bit for bit the same with it; publish takes
-    0.15 to 0.27 us. Nothing calls `windowShown` yet. Waits for the lead's check; CoolSynth 303 and 808 need a rebuild.
+    0.15 to 0.27 us. Nothing calls `windowShown` yet. CoolSynth 303 and 808 need a rebuild against the engine.
+    Checked by the lead: the tests rerun, the audio-path changes read, the reader-against-writer test made to
+    read hundreds of thousands of whole records (none torn). Its questions wait in `INTERFACE_PLAN.md` for WP08
+    (what the meters show, Space on an effect's live dot, the scopes' sound). Next to hand off: WP04, the shell,
+    which removes the MiniLab drawing; from its first commit to WP10 CoolSynth is not releasable.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
