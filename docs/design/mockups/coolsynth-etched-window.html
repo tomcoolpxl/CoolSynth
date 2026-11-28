@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoolSynth etched panel, the whole window</title>
+<!-- The whole window of CoolSynth's new interface (D375) in the etched look, for the user to judge before WP04.
+     Nothing approved is redrawn or copied: at load this page reads coolsynth-styles.html and takes its style sheet,
+     its gradients and its drawing functions (knob, little screen, bar, chip) as they are, and reads the picked
+     colours for graphite and silver from coolsynth-etched-arcs.html. Only two things are this page's own: the
+     layout of the whole window (from coolsynth-two-faces.html) and the parts no approved drawing shows: buttons,
+     displays, lists, tabs, the Matrix, the browser, the keys. Those follow CoolSynth 303 and are proposals.
+     A drawing of states, not a working mock-up: the buttons at the top switch what is shown. Serve it over http
+     (the "mockups" entry of .claude/launch.json): it fetches its two neighbours. -->
+<style>
+* { box-sizing: border-box; }
+html, body.page { margin: 0; background: #0b0c0e; font-family: system-ui, 'Segoe UI', sans-serif; color: #cfd3da; }
+#bar { position: sticky; top: 0; min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 6px 14px; background: #050505; border-bottom: 1px solid #222; font: 500 12px/1.3 system-ui; color: #999; z-index: 60; flex-wrap: wrap; }
+#bar b { color: #ddd; font-weight: 600; margin-right: 6px; }
+#bar .tab { background: #1a1a1a; border: 1px solid #333; border-radius: 4px; padding: 6px 9px; cursor: pointer; color: #bbb; white-space: nowrap; }
+#bar .tab.is { background: #e8742a; border-color: #e8742a; color: #111; }
+#bar .gap { width: 14px; }
+#note { padding: 8px 14px; font: 400 12.5px/1.45 system-ui; color: #9aa0ab; max-width: 1400px; }
+#note b { color: #cfd3da; font-weight: 600; }
+#holder { padding: 6px 0 40px; overflow: hidden; }
+#scaler { width: 1408px; transform-origin: top left; margin-left: 10px; }
+
+/* ---- this page's own: the whole window's layout ---- */
+#win.frame { display: block; width: 1408px; padding: 0; position: relative; }
+#win .tb { height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+#win .sp { flex: 1; }
+#win .sec { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+#win .row { display: flex; align-items: flex-start; gap: 8px; }
+#win .row + .row { margin-top: 8px; }
+#win .rowlab { width: 48px; flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; }
+#win .rowlab span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+#win .strip { align-items: flex-start; }
+#win .knobs { display: flex; align-items: center; gap: 12px; }
+#win .chips .chip { width: auto; flex: 1; }
+#win .chip.sel { outline: 2px solid var(--text); outline-offset: 1px; }
+#win .card.cmp { height: 54px; }
+#win .cb .kb { flex: none; }
+
+/* ---- this page's own: parts no approved drawing shows. Proposals, after CoolSynth 303. ---- */
+.silk { font: 700 9.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.silk.ink { color: var(--text); }
+.logo { font: 700 16px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .16em; color: var(--text); margin-right: 12px; }
+.logo b { color: var(--gen); font-weight: 700; }
+.cap2 { height: 26px; padding: 0 11px; display: inline-flex; align-items: center; gap: 7px; border-radius: 3px; border: 1px solid var(--capedge); background: linear-gradient(var(--captop), var(--capbottom)); color: var(--capink);
+  font: 700 10px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; box-shadow: inset 0 1px 0 var(--caplit), 0 1px 0 rgba(0,0,0,.6); }
+.cap2.sq { padding: 0 8px; }
+.cap2.hot { background: linear-gradient(#ffa25c, #c95a17); color: #1d0f05; border-color: #5a2607; }
+.cap2.big { height: 40px; padding: 0 16px; font-size: 11.5px; }
+.lens { width: 7px; height: 7px; border-radius: 50%; background: var(--lensoff); box-shadow: inset 0 0 0 1px rgba(0,0,0,.4); }
+.lens.on { background: #ffb067; box-shadow: 0 0 0 2px rgba(255,140,50,.3); }
+.well { height: 26px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 3px; background: var(--screen); border: 1px solid #050506; box-shadow: inset 0 2px 4px rgba(0,0,0,.7);
+  font: 500 13px/1 'PlexMono', ui-monospace, Consolas, monospace; color: #ffb35c; white-space: nowrap; }
+.well i { font-style: normal; color: #8f9196; margin-left: 6px; font-size: 10px; }
+.well.name { min-width: 230px; font: 700 13px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .06em; color: #f1ebde; }
+.wire { flex: none; align-self: center; }
+.wire path, .wire circle { fill: none; stroke: var(--wire); stroke-width: 1.4; }
+.pic { display: flex; align-items: stretch; gap: 0; }
+.pic .lay { display: flex; flex-direction: column; gap: 6px; }
+.pic .lrow { display: flex; align-items: center; }
+.blk { position: relative; width: 168px; height: 44px; flex: none; }
+.blk .disp { position: absolute; inset: 0; width: 100%; height: 100%; }
+.blk .bl { position: absolute; left: 5px; top: 4px; display: flex; align-items: center; gap: 5px; font: 700 9px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #f1ebde; }
+.blk .tag { font-size: 9px; padding: 2px 4px; }
+.laytag { width: 24px; height: 44px; margin-right: 8px; display: grid; place-items: center; border-radius: 3px; border: 1px solid var(--line); font: 700 12px/1 'ArchivoSC', system-ui; color: var(--text); background: var(--panel); }
+.meter { width: 30px; display: flex; gap: 4px; padding: 5px 7px; background: var(--screen); border-radius: 3px; border: 1px solid #050506; align-items: flex-end; }
+.meter i { flex: 1; background: #58e06a; border-radius: 1px; }
+.list { flex: none; width: 470px; border-radius: 4px; background: var(--screen); border: 1px solid #050506; box-shadow: inset 0 2px 5px rgba(0,0,0,.7); padding: 6px 0; }
+.lrw { display: flex; align-items: center; gap: 10px; height: 27px; padding: 0 12px; font: 700 11.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; color: #cfcbc0; }
+.lrw em { font-style: normal; color: #7d7f84; font-size: 9.5px; margin-left: auto; }
+.lrw u { text-decoration: none; font: 500 9.5px/1 'PlexMono', ui-monospace, monospace; color: #ffb35c; border: 1px solid #5c4a30; border-radius: 2px; padding: 2px 4px; letter-spacing: 0; }
+.lrw.is { background: #e8742a; color: #1d0f05; } .lrw.is em { color: #5a2607; } .lrw.is u { color: #1d0f05; border-color: #5a2607; }
+.lrw.back { color: #8f9196; }
+.plate { border-radius: 6px; background: var(--card); border: 1px solid var(--line); padding: 8px 10px; }
+.plate .ph { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.keys { position: relative; height: 56px; margin: 0 16px 12px; display: flex; gap: 2px; padding: 3px; background: #0c0c0d; border-radius: 4px; }
+.keys .w { flex: 1; background: linear-gradient(#fbfaf6, #e6e2d8); border-radius: 0 0 2px 2px; }
+.keys .k { position: absolute; top: 3px; height: 32px; background: #141416; border-radius: 0 0 2px 2px; }
+.hintline { height: 26px; display: flex; align-items: center; padding: 0 16px; font: 500 12px/1 system-ui; color: var(--dim); }
+.slot { flex: 1; min-width: 0; height: 113px; border: 1px dashed var(--line); border-radius: 6px; display: flex; align-items: center; gap: 8px; padding: 0 10px; }
+.slot.low { height: 54px; }
+.slot .tag { background: transparent; border: 1px solid var(--line); color: var(--dim); }
+.tile { width: 46px; flex: none; height: 113px; border: 1px dashed var(--line); border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.tile .tag { background: transparent; border: 1px solid var(--line); color: var(--dim); }
+.other { flex: 1; height: 26px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border: 1px dashed var(--line); border-radius: 3px; margin-left: 8px; }
+.fold { height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px dashed var(--line); border-radius: 4px; margin-top: 8px; }
+.arrow { font-size: 10px; color: var(--dim); }
+.bigscr { width: 360px; height: 92px; flex: none; }
+.bigscr .disp { width: 100%; height: 100%; }
+.more2 { position: absolute; left: -1px; right: -1px; top: 100%; z-index: 20; display: flex; flex-wrap: wrap; gap: 6px 4px; padding: 8px 8px 10px 108px; background: var(--card); border: 1px solid var(--text); border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; }
+.box { position: absolute; z-index: 30; width: 320px; background: var(--card); border: 1px solid var(--text); border-radius: 6px; padding: 10px 12px; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+.box .brow { display: grid; grid-template-columns: 10px 84px 1fr 26px; align-items: center; gap: 8px; height: 26px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; }
+.mrow { display: grid; grid-template-columns: 12px 130px 190px 1fr 170px 90px 84px; align-items: center; gap: 10px; height: 31px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+.mrow.head { height: 24px; }
+.mrow .bar { width: 190px; }
+.mrow .bar i { background: var(--barfill2); }
+.grid { border-collapse: collapse; margin-top: 6px; }
+.grid th { padding: 4px 8px; text-align: left; }
+.grid th.gcol { vertical-align: bottom; padding: 6px 0; text-align: center; }
+.grid th.gcol span { writing-mode: vertical-rl; transform: rotate(180deg); }
+.grid td { width: 36px; height: 30px; border: 1px solid var(--line); text-align: center; font: 500 10px/1 'PlexMono', ui-monospace, monospace; color: #14110c; }
+.browser { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; border-radius: 12px; }
+.browser .bh, .browser .bf { height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.browser .bf { border-bottom: 0; border-top: 1px solid var(--line); }
+.browser .bb { flex: 1; display: flex; gap: 10px; padding: 12px 16px; min-height: 0; }
+.browser .col2 { width: 190px; flex: none; }
+.browser .col2 .list, .browser .wide .list { width: auto; height: 100%; }
+.browser .wide { flex: 1; }
+.brw { display: grid; grid-template-columns: 22px 1fr 150px 150px 96px 70px; align-items: center; gap: 10px; height: 27px; padding: 0 12px; font: 700 11.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; color: #cfcbc0; }
+.brw em { font-style: normal; color: #8f9196; font-size: 9.5px; }
+.brw .st { color: #ffb35c; letter-spacing: 1px; font-size: 11px; }
+.brw.is { background: #e8742a; color: #1d0f05; } .brw.is em, .brw.is .st { color: #3a1a05; }
+.brw.head { color: #7d7f84; font-size: 9px; }
+
+/* colours this page had to add, per theme */
+.slot, .tile, .other, .fold { border-color: var(--dash) !important; }
+.sk-etched { --scrink: #e9e4d8; --dash: rgba(233,228,216,.36); --m4: #c9a0ff; --captop: #3d3e43; --capbottom: #232427; --capedge: #08090a; --capink: #e7e5df; --caplit: rgba(255,255,255,.14); --lensoff: #5a2a20; --wire: #8a6f45; --barfill2: #6a6253; }
+.sk-etched.lt { --dash: rgba(22,24,27,.38); --m4: #8a52e0; --captop: #fbfbfc; --capbottom: #d5d8db; --capedge: #7c8187; --capink: #16181b; --caplit: #fff; --lensoff: #8b6f66; --wire: #8f949a; --barfill2: #9aa0a8; }
+</style>
+</head>
+<body class="page">
+<div id="bar"><b>CoolSynth · the whole window, etched</b>
+  <span class="tab" data-v="closed">Lid closed</span><span class="tab" data-v="open">Lid open</span><span class="tab" data-v="detail">A card unfolded, a knob's box</span>
+  <span class="tab" data-v="compact">Compact and folded</span><span class="tab" data-v="matrix">Matrix, list</span><span class="tab" data-v="grid">Matrix, grid</span><span class="tab" data-v="browser">Browser</span>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="note"></div>
+<div id="main" style="display:none"></div>
+<div id="holder"><div id="scaler"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div></div>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html'].map(u => fetch(u).then(r => r.text())));
+// The approved look, taken as it is: the style sheet, the gradients, the drawing functions.
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, bar, chip, arc, pt, clamp };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+const state = { view: 'closed', theme: 'dark' };
+
+// A knob as approved, plus what its value band needs to know. bi: a setting with a middle; its band starts there.
+const kn = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} ${o.free ? 'data-free' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+function bands(root) {   // the value band the user picked (row "2, a thicker band still" of coolsynth-etched-arcs.html)
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); svg.insertBefore(p, first); };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55');
+    const from = 'bi' in h.dataset ? .5 : 0;
+    if (!('free' in h.dataset) && Math.abs(n - from) > .01) add(K.arc(c, rr, Math.min(from, n), Math.max(from, n)), `stroke:var(${h.dataset.band});stroke-width:3.4`);
+    if ('free' in h.dataset) svg.parentElement.style.opacity = .4;
+  });
+}
+const disp = (col, d, fill) => K.disp(col, d, fill).replace('viewBox="0 0 96 70"', 'viewBox="0 0 96 70" preserveAspectRatio="none"');
+const wire = (w = 22) => `<svg class="wire" width="${w}" height="10"><path d="M3 5 H${w - 3}"/><circle cx="3" cy="5" r="2"/><circle cx="${w - 3}" cy="5" r="2"/></svg>`;
+const tag = (code, col) => `<span class="tag" style="background:var(${col})${col === '--text' ? ';color:var(--bg)' : col === '--scrink' ? ';color:#14110c' : ''}">${code}</span>`;
+const cap = (text, o = {}) => `<span class="cap2 ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}">${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const W = { saw: 'M2 50 L24 18 L24 50 L46 18 L46 50 L68 18 L68 50 L90 18', sine: 'M2 35 C14 5 34 5 48 35 C62 65 82 65 94 35', hp: 'M2 62 C20 62 22 30 34 30 H94', lp: 'M2 30 H54 C62 30 62 20 67 20 C74 20 76 58 94 64',
+  env: 'M4 64 L16 8 L40 22 L70 22 L92 64', envb: 'M4 64 L14 8 L36 8 L70 8 L92 64', delay: 'M10 64 V14 M26 64 V40 M42 64 V52 M58 64 V58 M74 64 V61', verb: 'M2 12 C30 40 60 58 94 63' };
+
+/* ---- the Play strip: always there ---- */
+const topBar = () => `<div class="tb"><span class="logo">COOL<b>SYNTH</b></span>${cap('‹', { sq: 1 })}<span class="well name">Supersaw<i>▾</i></span>${cap('›', { sq: 1 })}
+  ${silk('Main Stage · Lead · 2 layers')}<span class="sp"></span>${cap('Arp', { lens: 0 })}<span class="well">120.0<i>BPM</i></span>${silk('CPU 7%')}${cap('Prefs')}</div>`;
+const blk = (code, col, name, path, lineCol, fill) => `<div class="blk">${disp(lineCol, path, fill)}<span class="bl">${code ? tag(code, col) : ''}${name}</span></div>`;
+const picture = () => `<div class="sec"><div class="pic"><div class="lay">
+    <div class="lrow"><span class="laytag">A</span>${blk('G1', '--gen', 'VA · 7 saws', W.saw, '--gen')}${wire()}${blk('P1', '--shp', 'SVF · high-pass', W.hp, '--shp', 1)}${wire()}${blk('P2', '--shp', 'Ladder', W.lp, '--shp', 1)}${wire()}${blk('', '', 'Amp', W.env, '--scrink')}</div>
+    <div class="lrow"><span class="laytag">B</span>${blk('G1', '--gen', 'VA · sine sub', W.sine, '--gen')}${wire()}${blk('', '', 'Amp', W.envb, '--scrink')}</div></div>
+  <span class="sp"></span>${wire(40)}${blk('F1', '--scrink', 'Delay', W.delay, '--scrink')}${wire()}${blk('F2', '--scrink', 'Reverb', W.verb, '--scrink', 1)}${wire()}<div class="meter"><i style="height:62%"></i><i style="height:55%"></i></div></div></div>`;
+const macros = open => `<div class="sec"><div class="knobs"><div class="col">${silk('Macros')}<div class="strip">${kn(58, .42, 'Warmth', '42%', { band: '--m1' })}${kn(58, .2, 'Thickness', '20%', { band: '--m2' })}${kn(58, 0, 'Tail', '0%', { band: '--m3' })}${kn(58, .3, 'Vibrato', '30%', { band: '--m4' })}
+    ${[5, 6, 7, 8].map(() => kn(58, 0, 'Free', '', { free: 1 })).join('')}</div></div>
+  <div class="col">${silk('Always')}<div class="strip">${kn(44, 0, 'Glide', '0 ms')}${kn(44, .5, 'Brightness', '0.00', { bi: 1 })}${kn(44, .5, 'Space', '0.00', { bi: 1 })}${kn(44, .833, 'Volume', '0.0 dB')}</div></div>
+  <span class="sp"></span>${cap(open ? 'Close the lid ▴' : 'Open the lid ▾', { big: 1, lens: open ? 1 : 0 })}</div></div>`;
+const lrw = (n, kind, is) => `<div class="lrw ${is ? 'is' : ''}">${n}<em>${kind}</em><u>VA</u></div>`;
+const playBody = () => `<div class="sec"><div class="row"><div class="col" style="gap:6px"><div class="row" style="align-items:center"><span class="well" style="flex:1;color:#7d7f84">Search every sound</span>${cap('By room', { lens: 1 })}${cap('By kind', { lens: 0 })}</div>
+    <div class="list"><div class="lrw back">‹ Rooms</div>${lrw('Reese', 'Bass')}${lrw('Supersaw', 'Lead', 1)}${lrw('Riser', 'Texture & FX')}${lrw('Pluck Drop', 'Pluck & Bell')}</div></div>
+  <div class="plate" style="flex:1"><div class="ph">${silk('Arp', 1)}${cap('Off', { lens: 0 })}${cap('Latch', { lens: 0 })}<span class="sp" style="flex:1"></span>${silk('sets both layers')}</div>
+    <div class="row">${kn(44, .6, 'Rate', '1/16')}${kn(44, 0, 'Pattern', 'Up')}${kn(44, 0, 'Octaves', '1')}${kn(44, .5, 'Gate', '50%')}${kn(44, 0, 'Swing', '0%')}</div></div>
+  <div class="plate" style="width:210px"><div class="ph">${silk('Chord', 1)}</div><div class="row">${kn(44, 0, 'Chord', 'Off')}${kn(44, 0, 'Strum', '0 ms')}</div></div></div></div>`;
+const keys = () => { let h = ''; for (let i = 0; i < 35; i++) h += '<div class="w"></div>'; [0, 1, 3, 4, 5].forEach(b => { for (let o = 0; o < 5; o++) h += `<div class="k" style="left:calc(${(o * 7 + b + 1) * 100 / 35}% - 1.05%);width:1.9%"></div>`; }); return `<div class="keys">${h}</div>`; };
+const foot = (hint, folded) => `<div class="hintline">${hint}<span class="sp" style="flex:1"></span>${silk(folded ? '▸ Show the keys' : '▾ Hide the keys')}</div>${folded ? '' : keys()}`;
+
+/* ---- under the lid ---- */
+const card = (code, col, name, more, body, extra = '') => `<div class="card" style="position:relative"><div class="ch"><span class="arrow">▾</span>${tag(code, col)}<b class="ty">${name}</b><span class="lamp"></span><span class="more">${more}</span></div><div class="cb">${body}</div>${extra}</div>`;
+const cmp = (code, col, name, bars) => `<div class="card cmp"><div class="ttl"><span style="display:flex;align-items:center;gap:5px"><span class="arrow">▸</span>${tag(code, col)}</span><b class="ty">${name}</b></div><div class="bars">${bars}</div></div>`;
+const slot = (code, text, low) => `<div class="slot ${low ? 'low' : ''}"><span class="tag">${code}</span>${silk('+ ' + text)}</div>`;
+const tile = code => `<div class="tile"><span class="tag">${code}</span>${silk('+')}</div>`;
+const C = {
+  g1: (x = '') => card('G1', '--gen', 'VA', x ? 'Less' : '8 more', disp('--gen', W.saw) + kn(44, .67, 'Shape', 'Saw') + kn(44, 1, 'Unison', '7') + kn(44, .25, 'Detune', '50 ct', { rings: [['--m2', .15]], live: .31 }) + kn(44, .85, 'Level', '85%'), x),
+  amp: () => card('AMP', '--text', 'Env 1', '', disp('--scrink',W.env, 1) + kn(44, .8, 'Level', '80%') + kn(44, .5, 'Pan', '0.00', { bi: 1 }) + kn(44, .5, 'Pitch', '+0.0 st', { bi: 1, rings: [['--lfo', .04]] }) + kn(44, .5, 'Velocity', '50%')),
+  p1: () => card('P1', '--shp', 'SVF', '4 more', disp('--shp', W.hp, 1) + kn(44, .26, 'Cutoff', '120 Hz') + kn(44, .1, 'Resonance', '10%') + kn(44, .17, 'Mode', 'HP') + kn(44, 0, 'Drive', '0.0 dB')),
+  p2: () => card('P2', '--shp', 'Ladder', '4 more', disp('--shp', W.lp, 1) + kn(44, .926, 'Cutoff', '12.0 kHz', { rings: [['--m1', -.35]], live: .78 }) + kn(44, .05, 'Resonance', '5%') + kn(44, 0, 'Mode', 'LP24') + kn(44, 0, 'Drive', '0.0 dB')),
+  notes: () => card('NOTES', '--text', 'Voices', '7 more', disp('--scrink','M14 18 h4 M36 18 h4 M58 18 h4 M80 18 h4 M14 36 h4 M36 36 h4 M58 36 h4 M80 36 h4') + kn(44, 0, 'Mode', 'Poly') + kn(44, .47, 'Voices', '8') + kn(44, 0, 'Glide', '0 ms') + kn(44, .083, 'Bend', '2')),
+  f1: () => card('F1', '--text', 'Delay', '2 more', disp('--scrink',W.delay) + kn(44, .86, 'Time', '375 ms') + kn(44, .29, 'Feedback', '0.25', { rings: [['--m3', .2]] }) + kn(44, .12, 'Mix', '12%') + kn(44, 0, 'Mode', 'Tape')),
+  f2: () => card('F2', '--text', 'Reverb', '3 more', disp('--scrink',W.verb, 1) + kn(44, .75, 'Size', '75%', { rings: [['--m3', .1]] }) + kn(44, .45, 'Damping', '45%', { rings: [['--m1', .2]] }) + kn(44, .24, 'Mix', '24%') + kn(44, 0, 'Shimmer', '0%')),
+};
+const B = K.bar, Cc = {
+  g1: () => cmp('G1', '--gen', 'VA', B('Shape', 'Saw', .67) + B('Unison', '7', 1) + B('Detune', '50 ct', .25, ['--m2', .25, .15]) + B('Level', '85%', .85)),
+  amp: () => cmp('AMP', '--text', 'Env 1', B('Level', '80%', .8) + B('Pan', '0.00', .5) + B('Pitch', '+0.0 st', .5) + B('Velocity', '50%', .5)),
+  p1: () => cmp('P1', '--shp', 'SVF', B('Cutoff', '120 Hz', .26) + B('Resonance', '10%', .1) + B('Mode', 'HP', .17) + B('Drive', '0.0 dB', 0)),
+  p2: () => cmp('P2', '--shp', 'Ladder', B('Cutoff', '12.0 kHz', .926, ['--m1', .576, .35]) + B('Resonance', '5%', .05) + B('Mode', 'LP24', 0) + B('Drive', '0.0 dB', 0)),
+  notes: () => cmp('NOTES', '--text', 'Voices', B('Mode', 'Poly', 0) + B('Voices', '8', .47) + B('Glide', '0 ms', 0) + B('Bend', '2', .083)),
+};
+const tabs = which => `<div class="row" style="align-items:center">${cap('Layer A', { hot: which === 'A' })}${cap('Layer B', { hot: which === 'B' })}${cap('Matrix', { hot: which === 'M' })}
+  ${which === 'M' ? '' : `<div class="other">${silk('Layer B', 1)}${silk('VA → Amp')}<span class="sp" style="flex:1"></span>${silk('click to edit')}</div>`}</div>`;
+const rowlab = (t, open = true) => `<div class="rowlab"><span class="silk">${open ? '▾' : '▸'} ${t}</span></div>`;
+const chips = sel => { const c = [['Env 1', '--env', 'M4 36 L16 6 L40 14 L68 14 L92 36'], ['Env 2', '--env', 'M4 20 H92', 1], ['Env 3', '--env', 'M4 20 H92', 1], ['LFO 1', '--lfo', 'M0 20 C12 -6 36 -6 48 20 C60 46 84 46 96 20'], ['LFO 2', '--lfo', 'M4 20 H92', 1],
+    ['Global LFO 1', '--lfo', 'M4 20 H92', 1], ['Global LFO 2', '--lfo', 'M4 20 H92', 1], ['Global Env', '--env', 'M4 20 H92', 1], ['Step Seq', '--lfo', 'M4 20 H92', 1], ['Chaos', '--lfo', 'M4 20 H92', 1],
+    ['Velocity', '--text', 'M10 12 H86'], ['Key', '--text', 'M4 20 H92', 1], ['Pressure', '--text', 'M4 20 H92', 1], ['Random', '--text', 'M4 20 H92', 1], ['Mod Wheel', '--text', 'M4 20 H92', 1]];
+  return `<div class="row" style="margin-top:10px">${rowlab('Drag onto a knob')}<div class="chips" style="flex:1">${c.map(([n, col, d, off], i) => K.chip(n, col, d, off).replace('class="chip', i === sel ? 'class="chip sel' : 'class="chip')).join('')}</div></div>`; };
+const modRow = () => `<div class="plate" style="margin-top:8px;display:flex;align-items:center;gap:16px"><div style="width:120px"><span class="silk" style="color:var(--env);font-size:12px">▾ Env 1</span><div class="silk" style="margin-top:6px;white-space:normal;line-height:1.4">moves 1 setting of layer A</div></div>
+  <div class="bigscr">${disp('--env', W.env, 1)}</div><div class="row">${kn(44, .3, 'Attack', '8 ms')}${kn(44, .67, 'Decay', '500 ms')}${kn(44, .9, 'Sustain', '90%')}${kn(44, .66, 'Release', '420 ms')}${kn(44, .5, 'Times', '1.00 x', { bi: 1, rings: [['--m3', .25]] })}</div>
+  <span class="silk" style="white-space:normal;line-height:1.5">One per note. Env 1 always shapes the loudness.</span></div>`;
+const effects = () => `<div class="row" style="margin-top:8px">${rowlab('Layer A effects')}${[1, 2, 3, 4, 5, 6].map(i => tile('I' + i)).join('')}${rowlab('Master effects')}${C.f1()}${C.f2()}${[3, 4, 5, 6].map(i => tile('F' + i)).join('')}</div>`;
+const more = `<div class="more2">${kn(44, .5, 'Pulse Width', '50%')}${kn(44, 1, 'Spread', '100%')}${kn(44, .75, 'Mix', '75%')}${kn(44, 1, 'Phase Rand', '100%')}${kn(44, 0, 'Sub', '0%')}${kn(44, .5, 'Pan', '0.00', { bi: 1 })}${kn(44, .5, 'Octave', '0', { bi: 1 })}${kn(44, .5, 'Fine', '0 ct', { bi: 1 })}</div>`;
+const box = `<div class="box" style="left:392px;top:438px"><div style="display:flex;align-items:baseline;gap:8px">${silk('Cutoff', 1)}${silk('A · P2 Ladder')}<span class="sp" style="flex:1"></span>${silk('×')}</div>
+  <div class="kv" style="margin:6px 0 8px">12.0 kHz</div>
+  <div class="brow"><span class="dot" style="background:var(--m1)"></span>${silk('Warmth', 1)}<div class="bar"><i style="left:15%;width:35%;background:var(--barfill2)"></i><em>-35%</em></div>${silk('×')}</div>
+  <div class="brow"><span class="dot" style="background:var(--env)"></span>${silk('Env 2', 1)}<div class="bar"><em>built in</em></div><span></span></div>
+  <div style="display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">${silk('Show in the matrix ›', 1)}${silk('Reset', 1)}</div></div>`;
+const editor = v => v === 'compact'
+  ? `<div class="sec">${tabs('A')}<div class="row" style="margin-top:10px">${rowlab('Sources', false)}${Cc.g1()}${slot('G2', 'Add a source', 1)}${slot('G3', 'Add a source', 1)}${Cc.amp()}</div>
+      <div class="row">${rowlab('Filters', false)}${Cc.p1()}${Cc.p2()}${slot('P3', 'Add a filter or shaper', 1)}${Cc.notes()}</div>
+      <div class="fold">${silk('▸ Effects: Delay, Reverb')}</div>${chips(3)}<div class="fold">${silk('▸ Modulator settings: click a source above to edit it where the effects are')}</div></div>`
+  : `<div class="sec">${tabs('A')}<div class="row" style="margin-top:10px">${rowlab('Sources')}${C.g1(v === 'detail' ? more : '')}${slot('G2', 'Add a source')}${slot('G3', 'Add a source')}${C.amp()}</div>
+      <div class="row">${rowlab('Filters')}${C.p1()}${C.p2()}${slot('P3', 'Add a filter or shaper')}${C.notes()}</div>${effects()}${chips(0)}${modRow()}${v === 'detail' ? box : ''}</div>`;
+
+/* ---- the Matrix ---- */
+const ROWS = [['--m1', 'Warmth', -.35, 'A · P2 Ladder · Cutoff', ''], ['--m2', 'Thickness', .15, 'A · G1 VA · Detune', ''], ['--m3', 'Tail', .5, 'A · Env 1 · Times', ''], ['--lfo', 'LFO 1', .006, 'A · Amp · Pitch', 'Vibrato'], ['--m4', 'Vibrato', .36, 'A · LFO 1 · Rate', ''],
+  ['--env', 'Env 1', null, 'A · Amp · Level', ''], ['--text', 'Velocity', null, 'A · Amp · Level', ''], ['--m2', 'Thickness', .1, 'B · G1 VA · Shape', ''], ['--m3', 'Tail', .5, 'B · Env 1 · Times', ''], ['--env', 'Env 1', null, 'B · Amp · Level', ''],
+  ['--m1', 'Warmth', .2, 'Master · F2 Reverb · Damping', ''], ['--m3', 'Tail', .1, 'Master · F2 Reverb · Size', ''], ['--m3', 'Tail', .2, 'Master · F1 Delay · Feedback', '']];
+const pct = a => (Math.abs(a) < .05 ? (a * 100).toFixed(1) : Math.round(a * 100)) + '%';
+const mtools = g => `<div class="row" style="align-items:center;margin:10px 0 6px">${cap('List', { lens: g ? 0 : 1 })}${cap('Grid', { lens: g ? 1 : 0 })}<span style="width:10px"></span>${silk('Layer A 5 of 24 · Layer B 2 of 24 · master effects 3')}<span class="sp" style="flex:1"></span>${silk('New routings: drag a source onto a knob')}</div>`;
+const matrixList = () => `<div class="sec">${tabs('M')}${mtools(0)}<div class="plate" style="padding:0"><div class="mrow head"><span></span>${silk('Source')}${silk('Amount')}${silk('Moves')}${silk('Scaled by')}${silk('Curve')}<span></span></div>
+  ${ROWS.map(([c, s, a, t, via]) => `<div class="mrow"><span class="dot" style="background:var(${c})"></span>${silk(s, 1)}${a === null ? '<span></span>' : `<div class="bar"><i style="left:${a < 0 ? 50 + a * 50 : 50}%;width:${Math.abs(a) * 50}%"></i><em>${pct(a)}</em></div>`}${silk(t, 1)}${silk(via || 'nothing', !!via)}${silk(a === null ? '' : 'Linear', 1)}${a === null ? silk('built in') : cap('Remove')}</div>`).join('')}</div></div>`;
+const matrixGrid = () => { const srcs = [...new Map(ROWS.map(r => [r[1], r[0]]))], dsts = [...new Set(ROWS.map(r => r[3]))];
+  return `<div class="sec">${tabs('M')}${mtools(1)}<table class="grid"><tr><th></th>${dsts.map(d => `<th class="gcol">${silk(d, 1)}</th>`).join('')}</tr>
+  ${srcs.map(([s, c]) => `<tr><th><span style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:var(${c})"></span>${silk(s, 1)}</span></th>${dsts.map(d => { const r = ROWS.find(x => x[1] === s && x[3] === d); return `<td style="${r ? `background:var(${c});opacity:${r[2] === null ? .45 : 1}` : ''}">${r ? (r[2] === null ? 'fix' : pct(r[2]).replace('%', '')) : ''}</td>`; }).join('')}</tr>`).join('')}</table>
+  <div style="height:14px"></div></div>`; };
+
+/* ---- the browser, over the whole window ---- */
+const browser = () => { const li = (xs, on) => `<div class="list">${xs.map(x => `<div class="lrw ${x === on ? 'is' : ''}">${x}</div>`).join('')}</div>`;
+  const rows = [['Reese', 'Main Stage', 'Bass', 4, 'VA'], ['Supersaw', 'Main Stage', 'Lead', 5, 'VA'], ['Riser', 'Main Stage', 'Texture & FX', 3, 'VA'], ['Pluck Drop', 'Main Stage', 'Pluck & Bell', 0, 'VA'], ['Basic Saw', 'Workshop', '', 0, 'VA'], ['Basic Pulse', 'Workshop', '', 0, 'VA'], ['Basic Sine', 'Workshop', '', 0, 'VA'], ['Basic Arp', 'Workshop', '', 0, 'VA'], ['Basic Noise', 'Workshop', '', 0, 'Noise'], ['Basic FM', 'Workshop', '', 0, 'FM'], ['Basic Wavetable', 'Workshop', '', 0, 'WT']];
+  return `<div class="browser"><div class="bh">${cap('Sounds', { hot: 1 })}${cap('My sounds')}${cap('Samples')}<span class="well" style="width:360px;color:#7d7f84">Search by name</span><span class="sp" style="flex:1"></span>${cap('Close')}</div>
+  <div class="bb"><div class="col2">${silk('Room')}<div style="height:6px"></div>${li(['All rooms', 'Workshop', 'Bedroom', 'Arcade', 'Outrun', 'Observatory', 'Greenhouse', 'Basement', 'Studio 1982', 'Main Stage', 'Engine Room', 'Clock Tower', 'Conservatory', 'Museum', 'Night Bus'], 'All rooms')}</div>
+    <div class="col2">${silk('Kind')}<div style="height:6px"></div>${li(['All kinds', 'Bass', 'Lead', 'Pad', 'Keys', 'Pluck & Bell', 'Strings', 'Brass & Winds', 'Drums & Hits', 'Arp & Sequence', 'Texture & FX'], 'All kinds')}</div>
+    <div class="col2">${silk('Made with')}<div style="height:6px"></div>${li(['Anything', 'VA', 'Sample', 'FM', 'Wavetable', 'Grain', 'Physical', 'Chip', 'Drums'], 'Anything')}</div>
+    <div class="wide">${silk('Sounds')}<div style="height:6px"></div><div class="list"><div class="brw head"><span></span><span>Name</span><span>Room</span><span>Kind</span><span>Rating</span><span>Made with</span></div>
+      ${rows.map(([n, r, k, st, m]) => `<div class="brw ${n === 'Supersaw' ? 'is' : ''}"><span>▶</span><span>${n}</span><em>${r}</em><em>${k}</em><span class="st">${'★'.repeat(st)}<em style="letter-spacing:1px;opacity:.45">${'★'.repeat(5 - st)}</em></span><em>${m}</em></div>`).join('')}</div></div></div>
+  <div class="bf">${silk('11 of 138 sounds shown in this drawing')}<span class="sp" style="flex:1"></span>${silk('Load into')}${cap('The whole sound', { lens: 1 })}${cap('Layer A', { lens: 0 })}${cap('Layer B', { lens: 0 })}</div></div>`; };
+
+const NOTES = { closed: 'The Play face with the lid closed.', open: 'The lid open on layer A: every card open, the modulator row showing Env 1.', detail: 'The VA card unfolded to its other 8 settings, and the box behind Cutoff\'s name.',
+  compact: 'Both rows of cards compact, the effects row, the modulator row and the keys folded.', matrix: 'The Matrix tab as a list, the engine\'s fixed connections marked "built in".', grid: 'The Matrix tab as a grid of only the sources and targets in use.', browser: 'The sound browser over the whole window.' };
+function draw() {
+  const v = state.view, silver = state.theme === 'silver', open = v !== 'closed' && v !== 'browser';
+  theme.textContent = silver ? SILVER : DARK; document.getElementById('skin').classList.toggle('lt', silver);
+  const body = v === 'closed' || v === 'browser' ? playBody() : v === 'matrix' ? matrixList() : v === 'grid' ? matrixGrid() : editor(v);
+  const win = document.getElementById('win');
+  win.innerHTML = topBar() + picture() + macros(open) + body + foot(v === 'detail' ? 'A · P2 Ladder · Cutoff: 12.0 kHz · moved by Warmth -35%, Env 2' : 'Point at a control to see what it does.', v === 'compact') + (v === 'browser' ? browser() : '');
+  bands(win);
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.v === v || t.dataset.t === state.theme));
+  document.getElementById('note').innerHTML = `<b>${NOTES[v]}</b> Design size ${win.offsetWidth} by ${win.offsetHeight}. Taken as approved, untouched: the knobs, cards, little screens, bars, source chips, lettering and colours. This drawing's own, to judge: the top bar, the buttons and displays (after the 303), the lists, the tabs, the empty slots, the Matrix, the browser, the keys, the wires between the picture's blocks, and the stand-in colours named in the notes of the research file.`;
+  fit();
+}
+function fit() { const s = Math.min(1, (document.documentElement.clientWidth - 20) / 1408), sc = document.getElementById('scaler'); sc.style.transform = `scale(${s})`; document.getElementById('holder').style.height = document.getElementById('win').offsetHeight * s + 50 + 'px'; }
+document.getElementById('bar').addEventListener('click', e => { const d = e.target.dataset; if (d.v) state.view = d.v; if (d.t) state.theme = d.t; if (d.v || d.t) draw(); });
+window.addEventListener('resize', fit);
+document.fonts.ready.then(draw); draw(); window.__ready = true;
+})().catch(e => { document.getElementById('note').textContent = 'This page reads its two neighbours over http and could not: ' + e; });
+</script>
+</body>
+</html>
