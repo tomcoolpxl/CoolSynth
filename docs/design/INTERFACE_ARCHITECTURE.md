@@ -59,6 +59,7 @@ The screen learns that a setting changed, whoever changed it (the mouse, the hos
 - The processor already listens to every parameter (202). That listener, which can run on any thread, only adds one to an atomic counter: the parameter epoch.
 - The screen never listens to parameters. On a frame it compares the epoch with the one it saw; if it moved, it reads the values of the controls in view.
 - A second counter, the structure epoch, moves when a slot's type changes or a sound loads; the screen then rebuilds the cards concerned.
+  - As built it also moves whenever `InterfaceModel`'s revision does (a list row clicked, a search typed, a MiniLab step), so it means "look again": a section compares what it would show with what it shows and rebuilds only on a difference.
 
 The screen learns what the engine is doing.
 - Only through the live tap, read on a frame. No other value crosses from the audio side for drawing.
@@ -147,7 +148,7 @@ One thing to measure on the Mac, when it comes back after this version (D376).
 - `ViewState` gives the height; the window keeps its scale and changes its height, and the fixed shape of the resize corner is set again for the new height.
 - The height asked for is never more than the screen has: if it would be, the scale is lowered first. Live and Cubase break when a plugin grows past the screen.
 - A host may refuse or undo a size the plugin asks for. The board then scales to fit what it was given, centred, and nothing is cut off.
-- Folded rows and compact cards are remembered per computer; the lid and the tab per window.
+- Folded rows and compact cards are remembered per computer; the lid and the tab for as long as the plugin is loaded (its window closed and opened again keeps them), not saved.
 
 ## The skin
 

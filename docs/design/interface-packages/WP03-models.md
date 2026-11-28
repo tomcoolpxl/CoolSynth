@@ -1,6 +1,13 @@
 # WP03: the models
 
-Can start now. Changes nothing a player sees.
+Built and checked (commit 3b9ed89, the heights corrected after it). Changes nothing a player sees.
+
+What was built beyond these words, and why.
+- `src/plugin/ParameterUndoHistory.h` can open its newest step again (`reopenNewest`, `revision`): nudges could not share a step without it. Only nudges on the same setting join.
+- The processor gained `getModRoutings`, `getViewState`, `rememberViewState`, `structureChanged` and `setAsJoinedStep`.
+- The structure epoch rises with every rise of `InterfaceModel::revision()`, as written below, and that includes moving through lists and the MiniLab's steps. It means "look again", not "build again": see WP04.
+- A generator's pitch and an envelope's times have no single parameter, so `movers()` cannot find rows on them by parameter.
+- `ModRoutings` has no call that gives a row's amount parameter; the panel finds it by its id to open a drag.
 
 ## What it is for
 
@@ -124,7 +131,8 @@ struct ViewState
 ```
 
 - Folded rows and compact cards are stored per computer, in the same properties file as the other options; the lid and the tab are not stored.
-- `designHeight` takes its numbers from `docs/design/mockups/coolsynth-two-faces.html`: read the mock-up's heights in each state and write them down as constants with a comment naming the state. The whole window in the etched look may change them later.
+- `designHeight` takes its numbers from the approved whole-window drawing, `docs/design/mockups/coolsynth-etched-window.html`: the frame's height in each state, written down as constants with a comment naming the state.
+  - This line first named the two-faces mock-up, and the package was built from it; the lead session measured the etched drawing afterwards and replaced the numbers (610 closed, 1068 open, 715 compact and folded, 1025 and 971 for the Matrix).
 
 ## What must stay untouched
 

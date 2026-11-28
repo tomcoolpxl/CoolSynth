@@ -11,29 +11,33 @@
 */
 namespace coolsynth::ui
 {
-    /** The board's heights in design pixels, read from docs/design/mockups/coolsynth-two-faces.html (2026-11-28,
-        headless Edge, the board's offsetHeight with its 1 px border, at width 1280). The whole window in the etched
-        look may change them later. */
+    /** The board's heights in design pixels, read from the approved whole-window drawing,
+        docs/design/mockups/coolsynth-etched-window.html (2026-11-28, the frame's offsetHeight at width 1280, in its
+        states "Lid closed", "Lid open", the compact and folded one, and the Matrix as a list and as a grid). */
     namespace designHeights
     {
-        // Lid closed, keys shown: the top bar 44, the picture 112, the knobs 104, Home's list and Play 232, the hint
-        // line 26, the keys 54 and their margin 12, the border 2.
-        inline constexpr int lidClosed = 586;
+        // Lid closed, keys shown: the top bar 46, the picture's strip 133, the knobs' strip 143, the list 194, the
+        // hint line 26, the keys 56 and their margin 12; the strips share an edge and the frame adds its own.
+        inline constexpr int lidClosed = 610;
         // Lid open on layer A or B, nothing folded or compact: the editor (tabs, Sources, Filters, the effects row,
-        // the source strip, the modulator row) is 604 in place of Home's 232.
-        inline constexpr int layerOpen = 958;
-        // Lid open on the Matrix, as a list and as a grid, with the mock-up's 13 routings: the list grows with its rows.
-        inline constexpr int matrixList = 868;
-        inline constexpr int matrixGrid = 805;
-        // Taken off, in any state: the keys folded (54 and their margin 12).
-        inline constexpr int keysFolded = 66;
-        // Taken off, layer tabs only: the effects row folded to its line (112 + 8 becomes 24 + 8).
-        inline constexpr int effectsFolded = 88;
-        // Taken off, layer tabs only: the modulator row folded to its line (112 + 8 becomes 24 + 8).
-        inline constexpr int modulatorRowFolded = 88;
-        // Taken off per rack row whose cards are all compact (a card 112 high becomes 52), layer tabs only; an
-        // effects row that is folded is not counted again.
-        inline constexpr int compactRow = 60;
+        // the source strip, the modulator row) is 652 in place of the list's 194. An unfolded card grows over the
+        // rows below it and changes nothing here.
+        inline constexpr int layerOpen = 1068;
+        // Lid open on the Matrix, as a list and as a grid, with the drawing's 13 routings; a row of the list is 32.
+        inline constexpr int matrixList = 1025;
+        inline constexpr int matrixGrid = 971;
+        // Taken off, in any state: the keys folded (56 and their margin 12).
+        inline constexpr int keysFolded = 68;
+        // Taken off, layer tabs only: the effects row folded to its line (113 becomes 24).
+        inline constexpr int effectsFolded = 89;
+        // Taken off, layer tabs only: the modulator row folded to its line (109 becomes 24).
+        inline constexpr int modulatorRowFolded = 85;
+        // Taken off per rack row whose cards are all compact, layer tabs only. A card 113 high becomes 54, but the
+        // Sources row stays 61 high in the drawing, for its label. The effects row is not drawn compact and takes
+        // the Filters row's number; folded, it is not counted again.
+        inline constexpr int compactSources = 52;
+        inline constexpr int compactFilters = 59;
+        inline constexpr int compactEffects = 59;
     }
 
     struct ViewState
@@ -89,12 +93,13 @@ namespace coolsynth::ui
             if (effectsFolded)
                 height -= h::effectsFolded;
             else if (rowCompact(layer, 2))
-                height -= h::compactRow;
+                height -= h::compactEffects;
             if (modulatorRowFolded)
                 height -= h::modulatorRowFolded;
-            for (int row = 0; row < 2; ++row)
-                if (rowCompact(layer, row))
-                    height -= h::compactRow;
+            if (rowCompact(layer, 0))
+                height -= h::compactSources;
+            if (rowCompact(layer, 1))
+                height -= h::compactFilters;
             return height;
         }
     };
