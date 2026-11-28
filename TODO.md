@@ -256,6 +256,7 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     closed, 1068 open). Not on screen yet. Its questions wait in `INTERFACE_PLAN.md` for WP05 (amounts in per cent
     or -1 to 1, the names for a whole layer's pitch, loudness and pan, the built-in rows without an amount, the
     Matrix list's height). WP04 can start once WP02 has left the build folder.
+    WP02 (the live tap) in progress (2026-11-28): `LiveTap` in the engine, `LiveState` in the processor.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
