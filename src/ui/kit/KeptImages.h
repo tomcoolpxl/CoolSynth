@@ -12,9 +12,11 @@ namespace coolsynth::kit
     class KeptImages
     {
     public:
-        /** Draws `paint` into an image the first time a key is asked for at this size and scale, and the kept image after that. */
+        /** Draws `paint` into an image the first time a key is asked for at this size and scale, and the kept image after that.
+            `opaque`: `paint` covers every pixel, so the image is kept without alpha and copied rather than blended (WP05:
+            a section away from the frame's round corners). */
         void draw(juce::Graphics& g, juce::Rectangle<float> area, const juce::String& key, float pixelScale,
-                  const std::function<void(juce::Graphics&, juce::Rectangle<float>)>& paint);
+                  const std::function<void(juce::Graphics&, juce::Rectangle<float>)>& paint, bool opaque = false);
         void clear();
 
     private:

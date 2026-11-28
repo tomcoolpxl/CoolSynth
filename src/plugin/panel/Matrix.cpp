@@ -53,10 +53,11 @@ namespace coolsynth::panel
         /** A tag as the Matrix draws it (.tag): its lettering's width and 5 each side, 16 high. */
         float tagWidth(const juce::String& tag) { return widthOf(kit::tagFont(), tag) + 10.0f; }
 
-        /** True when the component and every parent up to the top are visible. */
+        /** True when the component and every parent under the window are visible (the window's own flag is the host's
+            or the desktop's business: an editor not on screen yet still lays out and asks for its paints). */
         bool visibleWithin(const juce::Component& c)
         {
-            for (auto* at = &c; at != nullptr; at = at->getParentComponent())
+            for (auto* at = &c; at != nullptr && at->getParentComponent() != nullptr; at = at->getParentComponent())
                 if (! at->isVisible())
                     return false;
             return true;
