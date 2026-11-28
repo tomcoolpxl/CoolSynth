@@ -1,6 +1,6 @@
 # The new interface: the plan
 
-Status: 2026-11-28. Decided in D375. WP01 (the kit), WP02 (the live tap), WP03 (the models) and WP04 (the shell) are built and checked. The new panel stands in the MiniLab drawing's place with its lid closed; CoolSynth is not releasable until WP10.
+Status: 2026-11-28. Decided in D375. WP01 (the kit), WP02 (the live tap), WP03 (the models) and WP04 (the shell) are built and checked. The new panel stands in the MiniLab drawing's place; WP05 (the lid and the Matrix tab) is built and waits for the lead's check and the hosts: the lid opens on the tabs, the layer tabs are empty until WP06, the Matrix lists every routing. CoolSynth is not releasable until WP10.
 How the parts fit and what keeps it cheap: `docs/design/INTERFACE_ARCHITECTURE.md`.
 The packages, written so one agent can build and check each: `docs/design/interface-packages/`.
 The research behind every pick: `docs/research/interface-directions.md` and `docs/research/interface-styles.md`.
@@ -124,6 +124,7 @@ WP05: the lid and the Matrix tab. After WP04.
 - The lid opens and the window grows; the Matrix as a list and as a grid, on WP03's model.
 - Tried in Live, Bitwig, FL and Reaper: does each host accept the window changing height.
 - Judged by: every routing of every sound visible and editable for the first time.
+- Built: the Matrix is as tall as the layer tab (D377) and scrolls; adding a routing waits for the source strip (WP08); the gaps it left are marked "GAP (WP05 question)" in the code.
 
 WP06: the rack. After WP05.
 - Cards with drawings from their settings, 4 main knobs, the rest unfolding, compact cards and bars, the type menu, the layer tabs, the effects row, the folds.

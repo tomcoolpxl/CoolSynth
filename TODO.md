@@ -283,11 +283,18 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       Space read "0 %" at the middle; the two buttons by the name stay in the room. The questions left are in
       `docs/design/INTERFACE_PLAN.md` under their packages. WP05, the lid and the Matrix tab, is being built
       (`docs/design/interface-packages/WP05-lid-and-matrix.md`); the lead tries the hosts when it is.
-    - WP05 under way (an agent, 2026-11-28): the drawing's three states measured at one CSS pixel on one device
-      pixel (`build/wp05-measure/`), then the lid, the tabs, the Matrix as a list and a grid, the names, the tests.
-    - Parked from the check: no test notices a knob that was never placed (the four small knobs without bounds
-      passed every test once; only the picture shows it), so a test that every name in the map lies inside its
-      section is owed; the MCP's `click` answers with the whole panel as text each time, some 1300 tokens, where
+    - WP05 built by an agent (2026-11-28, commits 7d394d4 to 9fcdb8b), waiting for the lead's check and the hosts.
+      - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale
+        kept, lowered past the screen); the tabs, every one as tall as the layer tab last in view (D377); the other
+        layer's box; the Matrix as a list (groups, rows, an amount dragged, typed, nudged or set to none, "scaled by"
+        and the curve from a menu, remove, undo, the wheel scrolls) and as a grid (a lens per routing, a ring per
+        built-in one, a click selects); the names and the MCP; the pictures panel-open-a, panel-matrix-list and
+        panel-matrix-grid; the drawing measured at one CSS pixel on one device pixel in `build/wp05-measure/`.
+      - Waits: the layer tabs' rack (WP06), adding a routing (the source strip), the hosts (the lead), and the
+        gaps marked "GAP (WP05 question)" in the code for the user (how more rows show, a stale row, a selected row,
+        the menus' look, the hint line's words, the sources the drawing has no colour for).
+    - Parked from the check: the test that every name in the map lies inside its section and has a size is now
+      in WP05's "Panel: the lid and the Matrix"; the MCP's `click` answers with the whole panel as text each time, some 1300 tokens, where
       what changed would do; `PanelEditor::showOptions` has no caller left.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
