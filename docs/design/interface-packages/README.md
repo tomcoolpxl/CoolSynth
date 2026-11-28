@@ -24,7 +24,7 @@ The approved drawings are the measure.
 - `docs/design/mockups/coolsynth-styles.html`, look 5: the etched panel, as approved. Change nothing of it.
 - `docs/design/mockups/coolsynth-etched-colour.html`: where colour goes, and the silver theme.
 - `docs/design/mockups/coolsynth-etched-arcs.html`, the row marked as the user's pick: a knob's value band.
-- `docs/design/mockups/coolsynth-etched-window.html`: the whole window in the look, in seven states and two themes. Its unfolded card is not approved yet.
+- `docs/design/mockups/coolsynth-etched-window.html`: the whole window in the look, in seven states and two themes, with the shadows set to "Crisp". This is the measure for sizes, shadows and everything the slice does not show.
 - `docs/design/mockups/coolsynth-etched-glass.html`, "reading A": the live picture's printed glass.
 - `docs/design/mockups/coolsynth-two-faces.html`: how things behave when clicked and dragged. Its clean dark look is not the look.
 - Where a package needs something no drawing shows, that is a gap, not a licence.

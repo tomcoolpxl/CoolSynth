@@ -119,6 +119,18 @@ The knob, exactly as the mock-up's script draws it. `c` is the centre, `r` the b
 
 A card's bar, a tag, a chip, the lamp and the little screen follow the `.sk-etched` rules for `.bar`, `.tag`, `.chip`, `.lamp` and `.disp` in the same way: read the sizes off the style sheet.
 
+Shadows are the "Crisp" ones of `coolsynth-etched-window.html` (the rules under `#skin.sh-crisp` and `#skin.sh-crisp.lt`), all solid shapes with no blur. Add three functions and use them from `drawPlate`, `drawScreen` and wherever something floats:
+
+```cpp
+void drawPlateShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // under a plate: 2 down, then 4 down, fainter
+void drawSetInEdge(juce::Graphics&, const Skin&, juce::Rectangle<float> glass, float cornerRadius);      // a display: hard dark edge 2 deep at the top, a light line under it
+void drawFloatShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // an unfolded card, a knob's box: 5 down, then 11 down
+```
+
+- Graphite: a plate's top edge is white at 7 %, its shadows black at 55 % and 22 %; a floating plate's are black at 45 % and 20 %; the light line under a display is white at 13 %.
+- Silver: the top edge is white at 85 %, the shadows black at 24 % and 10 %; floating, 26 % and 11 %; the light line white at 75 %.
+- Put these numbers in the `Palette` as fields; do not write them into the drawing code.
+
 ## What must stay untouched
 
 - `src/plugin/PanelEditor.*`, `src/interface/*`: this package draws nothing in the running panel.
