@@ -281,6 +281,10 @@ namespace coolsynth::ui
             const auto depth = lfoDepthTarget(layer);
             auto row = [&](sv3::ModSource source, float amount, const Target& target)
             {
+                // A connection to a slot that is Off moves nothing: it is not a routing of this sound (WP05's check:
+                // a layer without a P1 listed "Env 2 -> Off · P1" as always made by the engine).
+                if (target.stale)
+                    return;
                 cache.push_back({ Kind::builtIn, layer, -1, sourceIndex(source), 0, amount, 0, target.id, target.name, target.stale,
                                   target.tag, target.type, target.setting });
             };

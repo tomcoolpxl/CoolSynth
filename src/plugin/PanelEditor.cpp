@@ -1061,6 +1061,28 @@ void PanelEditor::fitToDesign()
         setSize(width, height);
     else
         resized();
+    // The app's own window follows the editor's size a moment later: then it is moved up if it grew past the screen's
+    // foot (seen in the app, WP05's check: the open lid ran under the taskbar). A host places its own window.
+    if (juce::JUCEApplicationBase::isStandaloneApp())
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<PanelEditor>(this)]
+        {
+            if (safe != nullptr)
+                safe->keepOnScreen();
+        });
+}
+
+void PanelEditor::keepOnScreen()
+{
+    auto* window = getTopLevelComponent();
+    if (window == nullptr || window == this || ! window->isOnDesktop())
+        return;
+    const auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect(window->getScreenBounds());
+    if (display == nullptr)
+        return;
+    const auto area = display->userBounds.toNearestInt();
+    const auto bounds = window->getBounds();
+    if (bounds.getBottom() > area.getBottom())
+        window->setTopLeftPosition(bounds.getX(), juce::jmax(area.getY(), area.getBottom() - bounds.getHeight()));
 }
 
 void PanelEditor::paint(juce::Graphics& g)
@@ -1309,7 +1331,7 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
 
 // ---- For the MCP server (D227): the panel as text, a click by name, a picture of one part -------------------------
 
-juce::String PanelEditor::describeForMcp()
+juce::String PanelEditor::describeForMcp(bool withNames)
 {
     panelBoard->catchUp();
     auto& board = *panelBoard;
@@ -1341,12 +1363,28 @@ juce::String PanelEditor::describeForMcp()
     out.add("HINT LINE: " + board.hintLine().says());
     if (! view.keysFolded)
         out.add("KEYS: " + board.keysRow().says());
+    if (! withNames)
+    {
+        // after a click: what the panel says, without the list of every name (some 4000 tokens with the Matrix open)
+        out.add("(read_screen lists every name)");
+        return out.joinIntoString("\n");
+    }
     out.add("NAMES (for click; screenshot takes them too, and 'x,y,w,h' in the design's pixels):");
+    const auto shownNow = [&board](const juce::Component* c)
+    {
+        for (auto* at = c; at != nullptr && at != &board; at = at->getParentComponent())
+            if (! at->isVisible())
+                return false;
+        return true;
+    };
     for (const auto& e : board.map().all())
     {
         const auto kind = kindOf(e.component);
         const auto value = e.valueText ? e.valueText() : juce::String();
-        out.add("  " + e.name + ": " + (kind.isNotEmpty() && ! value.startsWith(kind) ? kind + (value.isNotEmpty() ? ", " : "") : juce::String()) + value);
+        // a name whose part is not on the panel now (the sound list under an open lid, the Matrix on a layer's tab)
+        const bool away = ! shownNow(e.component) && ! value.contains("not in view") && ! value.contains("scrolled out of view");
+        out.add("  " + e.name + ": " + (kind.isNotEmpty() && ! value.startsWith(kind) ? kind + (value.isNotEmpty() ? ", " : "") : juce::String()) + value
+                + (away ? " (not shown now)" : ""));
     }
     out.add("  (a knob takes a value from 0 to 1 with click, set as one drag; so does a routing's matrix.row.N.amount, 0.5 its "
             "middle, none; matrix.row.N.via and .curve take a choice by its name; a row, a lens, a tab, a button or keys.fold is clicked)");

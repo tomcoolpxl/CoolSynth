@@ -41,7 +41,8 @@ public:
         a knob or a routing's amount is set to it as one drag; with `choice`, a routing's "scaled by" or curve takes
         that choice by its name); a picture of a section or a named control ("playStrip", "macro.1"), or of
         "x,y,w,h" in the design's pixels, `zoom` (1 to 3) times its size. */
-    [[nodiscard]] juce::String describeForMcp();
+    /** `withNames` false: without the list of every name, as the answer to a click. */
+    [[nodiscard]] juce::String describeForMcp(bool withNames = true);
     [[nodiscard]] juce::String clickForMcp(const juce::String& name, std::optional<double> value = {}, const juce::String& choice = {});
     [[nodiscard]] juce::Image pictureForMcp(const juce::String& area, float zoom, juce::String& error);
     /** The board's frame work now, without waiting for the screen: a value set a moment ago is drawn in a picture. */
@@ -72,6 +73,7 @@ private:
     bool closeCards();
     void everyFrame();
     void fitToDesign();
+    void keepOnScreen();
     void placeCards();
 
     SynthAudioProcessor& synth;

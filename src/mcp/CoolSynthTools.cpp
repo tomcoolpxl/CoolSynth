@@ -538,7 +538,7 @@ namespace coolsynth::mcp
                           "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.via' and '.curve' take a choice by name. "
                           "layer.A and layer.B open Home on that layer; "
                           "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
-                          "(the theme, the value marks, your keyboard...); 'escape' closes a card. Answers with the panel as text afterwards.",
+                          "(the theme, the value marks, your keyboard...); 'escape' closes a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",
                           objectSchema({ { "name", typeSchema("string", "e.g. 'row.3', 'sound.next', 'list.byKind', 'keys.fold', 'macro.1', "
                                                                         "'volume', 'lid', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
                                          { "value", typeSchema("number", "For a knob or a routing's amount: 0 to 1 of its travel") },
@@ -554,7 +554,7 @@ namespace coolsynth::mcp
                                                                      args.hasProperty("value") ? std::optional<double>(static_cast<double>(args["value"]))
                                                                                                  : std::nullopt,
                                                                      args["choice"].toString());
-                              return textResult(result + "\n\n" + panel->describeForMcp(), result.startsWith("Nothing") || result.startsWith("Not "));
+                              return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing") || result.startsWith("Not "));
                           } });
 
         tools.push_back({ "read_log",
