@@ -7958,3 +7958,22 @@ was looked up in the code and online first, then picked by the user from a list.
   Seen in the panel's snapshot (`panel-mixer.png`): "G1 VA 80 %", two dashes, "Layer 0.0 dB".
 - The order: the layer rule, the arp, the reverb's time, the Mixer page, the wheels, the search and kinds; one
   build, test and commit each.
+
+## D374. CoolSynth 0.8.0 (2026-11-28, under way)
+
+The user: release 0.8.0, after D373's six were built.
+
+- In it: D373 (the layer kept, the latched arp line, the reverbs' Size in seconds, the Mixer page, the Pitch and
+  Mod strips, the search box and kinds), D371's engine pointer (D356's 808 bass drum), the README on FL Studio's
+  wandering selection. No parameter was added: projects and sounds of 0.3.0 to 0.7.0 open as they were.
+- Checks here: CoolSynth's whole suite (415 test groups) and the engine's (330), then the click detector on every
+  preset. The whole run found what the filtered runs had missed: an older My Sounds test stepped from "Empty layer"
+  to the first room by position, landed on the new switch row and read past a list's end in its own code. Fixed.
+- The Mac's build had failed on every push since D371 moved the engine pointer, on one of the engine's simulated
+  beat sync tests ("an announce of the new session within 50 ms"); a tag would have failed the same way and
+  published nothing. Found: the engine's own CI runs on Windows only, the simulation draws its delays from
+  `std::uniform_int_distribution`, which differs between compilers, and the test looked for the announce at the
+  very step the node joined though the core may wait out its 50 ms announce gap. With MSVC's numbers it was sent at
+  that step; with the Mac's it was still to come. Taken without asking, the release being ordered: the test runs
+  the gap out before it looks (engine `d700b4d`). The other ways: leave the engine's tests out of CoolSynth's Mac
+  run, or release for Windows alone.
