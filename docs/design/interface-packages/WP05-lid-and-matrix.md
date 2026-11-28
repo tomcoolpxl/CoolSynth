@@ -1,5 +1,10 @@
 # WP05: the lid and the Matrix tab
 
+Built by an agent (commits 7d394d4, 56171f8, ef8ed9e, 9fcdb8b), waiting for the lead's check and the hosts.
+- The lid, the tabs (`src/plugin/panel/Editor.*`), the Matrix as a list and a grid (`src/plugin/panel/Matrix.*`), the names and the MCP, the tests ("Panel: the lid and the Matrix", "MCP server: the lid and the Matrix"), the pictures.
+- Beyond the wording: a section clear of the frame's round corners keeps its image without alpha (`KeptImages`), which halved a frame of the Matrix list (6.5 to 8.9 ms blended, 3.2 kept opaque).
+- Every place the drawing does not show is marked "GAP (WP05 question)" in the code.
+
 WP04 is built and checked, so this can start.
 The measure for everything it draws is `docs/design/mockups/coolsynth-etched-window.html`, its states "Lid open", "Matrix, list" and "Matrix, grid", in graphite and silver, shadows "Crisp".
 Where the drawing does not show something, do not draw it yourself: build the plainest thing that works, mark it "GAP (WP05 question)" and list it in the report.
