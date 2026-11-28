@@ -1,0 +1,205 @@
+# Interface directions
+
+Research for the real interface (TODO 42), 2026-11-28, for the user to read and discuss.
+The question: the panel copies the Arturia MiniLab 3, and that works for one person; what do well-regarded software synths do instead, and which directions fit CoolSynth?
+Nothing here is decided. The answers at the end are first leanings from one pick list.
+
+## What CoolSynth has today
+
+The panel is a drawing of the MiniLab 3: a screen, a main knob, eight knobs, four faders, eight pads.
+- Four knobs change their job per page; knob 5 turns the pages; pads open Home, Sound, Shape, Motion and Effects.
+- The layer screen draws each layer's chain as blocks (three generators, three shapers, the amp, the inserts).
+- Nothing shows every setting of a slot at once, and nothing draws a waveform, a filter curve or an envelope.
+
+The engine has more than the panel shows.
+- A modulation matrix of 24 routings per layer (`src/synth/v3/ModMatrix.h` in the engine): source, amount, target, a second source that scales it, one of 6 curves.
+- About 17 sources: three envelopes, two LFOs, six per-note values, two global LFOs, a global envelope, the 16-step sequencer, four macros, chaos, the wheel, bend and the pedal.
+- Targets are nearly everything: pitch, level, pan, every slot's values, LFO rates, envelope times.
+- The panel has no screen for any of it; routings exist only in the bank files.
+
+What the three users said.
+- The user's brother, who works with Eurorack: the panel is confusing; look at mod matrices.
+- A colleague with a Novation Circuit: fine with it, glad that every stage is there and in a logical place.
+- The user: open to anything, and finds dense synth screens easier to read now that the stages are familiar.
+
+## The families of synth interfaces
+
+One window with live drawings: Serum and Serum 2, Vital, Hive 2, Sylenth1.
+- Oscillators on top with moving waveforms, filters beside them, envelopes and LFOs in a strip below drawn as moving shapes; effects and the matrix on tabs.
+- The most praised family. MusicRadar on Serum: "alive with animated visualisations"; 99sounds names Vital the best synth interface.
+- Complaints: Serum 2 is "cramped"; Vital with many routings is "as bright as a big city Christmas tree".
+
+Slots that take any engine, with a shared modulation strip: Pigments, MiniFreak V, Ableton Meld, Current.
+- Pigments keeps a fixed row of modulators across the middle, each a small moving scope, dark when unused.
+- Sound On Sound: "the clearest approach to modulation I've seen in a soft synth".
+- Arturia said they wanted "something visual, and not end up with an old school modulation matrix".
+
+An empty rack you fill: Phase Plant, Bitwig's Polymer and Grid, Zebra.
+- Phase Plant: generators, modulators and three effect lanes, eight macros along the top.
+- MusicRadar's 2025 comparison found it perhaps the easiest to understand once the idea lands; others call it intimidating at first and unwieldy when a sound grows.
+- Polymer is a fixed frame whose modules swap, and it opens into a fully editable patch.
+
+A drawing of the hardware: Diva, TAL-U-NO-LX, BA-1, Dexed.
+- It works when the hardware was clear (a Juno) and fails when it was not: Dexed inherits the DX7's layout, and users say the eye has to "move back and forth" across six operators.
+- CoolSynth's current panel is in this family, copying a controller instead of a synth.
+
+A simple face over a deep one: Omnisphere, Analog Lab, Pigments Play, FM8's Easy page, Massive's macro row.
+- Omnisphere: a Main page, with zoom pages for depth. Pigments 7 rebuilt its Play view to show a sound at a glance.
+- Mostly liked. The friction: a simple face that can open the deep pages but not edit them, and macros with too small a range.
+
+Patch cables: VCV Rack, Voltage Modular, Bazille.
+- The most freedom and the worst overview; cable programs add tools to trace and hide cables.
+- A KVR user: cables feel natural while patching, "but it makes a patch much more complex to understand".
+
+What is called confusing, and why.
+- Massive X at its release: no drawings of envelopes or LFOs; still 2 of 5 for ease of use in MusicRadar's 2025 comparison.
+- Zebra 2: logic that is implied and never shown. Omnisphere: "stuck in 2005". Dexed: above.
+- The common cause is missing visual feedback, more than too many controls.
+
+How synths with many engines keep one face.
+- A fixed number of knobs whose meaning changes with the engine: Plaits always has Harmonics, Timbre and Morph; Meld two macros per oscillator; MiniFreak V three knobs with changing labels.
+- One slot frame with a swappable module inside: Polymer, Diva, Phase Plant.
+- CoolSynth's slots are already built this way: a type and twelve values named by the type.
+
+## Modulation on screen
+
+A list of rows (source, amount, target): the Oberheim Matrix-12's idea, in Serum's Matrix tab, Hive 2, Surge XT, Dune 3.
+- The best overview of a sound: "the quickest way of figuring out what's going on, modulation-wise, is looking at a matrix view" (KVR).
+- Editing it by menus is "really cerebral, not tactile or intuitive" (Elektronauts, on the Novation Peak); fans call it fast once learned.
+- Sizes found: 12 slots (Hive 2), 32 (Hydrasynth, Dune 3), 40 (Matrix-12 V). CoolSynth's 24 per layer is ordinary.
+
+A grid, sources down and targets across: the EMS VCS3's pin board, the MiniFreak, the MatrixBrute.
+- Lit crossings make it "easy to see at a glance where modulations exist" (Sound On Sound, on the MiniFreak).
+- It only works for small counts: the MiniFreak has 7 sources and about 13 targets, some of them assignable.
+
+Drag a source onto a knob, which shows a ring: Vital, Serum, Pigments, Phase Plant.
+- Called "about as intuitive, simple, and efficient as it gets" (KVR). Vital's rings take the source's colour, so a sound can be traced.
+- Its weakness is the overview, which is why each of these synths also has a matrix page of the same routings.
+
+Assign mode: click a source, then every knob shows and sets that source's depth: Surge XT, Bitwig, the Hydrasynth.
+- No dragging, so it works from the keyboard and with a screen reader.
+
+Both together is the nearest thing to a consensus.
+- A KVR user: "a fork and spoon situation, where ideally you have both": drag to assign, the matrix to review and adjust.
+- Zebra 3's testers asked for a small window per knob listing what moves it, with a jump to the matrix.
+- FabFilter Twin 3 and Phase Plant light up the valid targets while a source is being assigned.
+
+So a matrix as a second view is the usual answer, not an odd one.
+- The engine already stores exactly those rows, so a list page is the cheapest part of any direction and can be built first.
+- A grid could be a second drawing of the same 24 routings, for the handful of targets a sound uses.
+
+## Any controller, or none
+
+Eight is the size everyone uses for a page of knobs.
+- CLAP's remote control pages are eight; so are Bitwig's, NKS's, Ableton's default macros and Cubase's Quick Controls.
+- The MiniLab 3 has eight knobs; the Novation Circuits have eight macro knobs that send CCs (Circuit Rhythm: CC 21 to 28; original Circuit and Tracks: around CC 80 to 87, only partly verified).
+- CoolSynth already lists its eight Home knobs first and publishes CLAP pages that follow the panel.
+
+Macros are the playing surface.
+- Serum 2 went from 4 to 8; Phase Plant and Surge XT have 8; Vital and Pigments 4, and Pigments users ask for 8.
+- Pigments Play and Analog Lab fix four roles: Brightness, Timbre, Time, Movement. CoolSynth's four roles (tone, character, time, movement) match.
+
+Learning a controller inside a plugin is fragile in VST3.
+- VST3 does not hand CC messages to the plugin; the host maps them, and results differ per host.
+- The host's own mapping first, as CoolSynth already advises, is the safe order.
+
+What a mouse user expects from every knob.
+- Drag up and down, Shift for fine, a reset gesture (double-click or Ctrl-click), the wheel, a typed value, a value shown while it moves.
+- A window that resizes, a sound browser with search and kinds, an empty starting sound, undo and redo.
+- Right click: learn, reset, enter a value. This is TODO 29.
+
+## Ideas worth taking
+
+- Moving scopes on the modulators, dark when unused (Pigments).
+- Rings on knobs in the source's colour (Vital).
+- Live drawings of waveform, filter curve and envelope (Serum); leaving them out was Massive X's main fault.
+- Valid targets light up while assigning (Phase Plant, Twin 3).
+- A few knobs per engine with the same roles whatever the engine (Plaits, Meld), with the full twelve one step away.
+- A Play face over the full editor (Omnisphere, Pigments 7), which CoolSynth 303 and 808 already do with Under the Lid.
+- A matrix page of the same routings the rings show.
+
+## Four directions for CoolSynth
+
+One window rack.
+- Every source, filter, effect and modulator visible at once, with live drawings.
+- Two layers of six slots with twelve values each do not fit; it needs layer tabs, compact cards and a large window.
+
+Map on top, one block open.
+- The chain map stays in view; a clicked block opens its whole panel below: a live drawing, all its knobs, what moves it.
+- Closest to today's panel and the smallest window; each block's knobs fall into pages of eight for any controller.
+- Nothing shows the whole sound's settings at once.
+
+Two faces.
+- A Play face (sound list, eight named macros, arp, keys) and a full editor under a lid.
+- It needs one of the other three as its editor, and the two must stay in step.
+
+Patch grid in the middle.
+- The routings as a grid of lit squares, the modules around it.
+- With about 17 sources and hundreds of targets, the columns must be chosen per sound.
+
+## First leanings, 2026-11-28
+
+From one pick list, each the recommended option; to be confirmed after reading.
+- Direction: two faces. Which editor goes under the lid is open.
+- Modulation: drag onto a knob, plus a list of all routings.
+- Controllers: mouse first, no controller drawn, any eight knobs follow the open block; the MiniLab's own screen stays as an extra.
+- Next step: none yet; the user reads first. Mock-ups come after.
+
+Still open.
+- The editor under the lid: the rack, the map with one block open, or a mix.
+- Whether the matrix page also gets a grid drawing.
+- Eight macros per sound instead of four.
+- Who it is for first: the player, the learner or the sound designer.
+
+## Not verified
+
+- No source calls Dexed's interface "a monster"; the complaints are scattered KVR posts.
+- Reddit and ModWiggler could not be read; forum opinion here is KVR, Elektronauts and the Vital and Arturia forums.
+- The Circuit Tracks' full CC table, and whether CC 80 to 87 covers all eight macros on the original Circuit.
+- Which hosts besides Bitwig read CLAP's remote control pages.
+- No design writing by Steve Duda or Matt Tytel was found beyond a press kit and a podcast.
+
+## Sources
+
+Reviews and comparisons.
+- https://www.musicradar.com/music-tech/the-ultimate-soft-synth-showdown-serum-2-pigments-6-phase-plant-vital-and-massive-x-but-which-is-best
+- https://www.musicradar.com/music-tech/plugins/a-copy-of-serum-might-be-the-smartest-investment-any-budding-producer-makes-xfer-serum-2-review
+- https://www.musicradar.com/reviews/tech/xfer-records-serum-613138
+- https://www.soundonsound.com/reviews/arturia-pigments
+- https://www.soundonsound.com/reviews/arturia-pigments-6
+- https://www.soundonsound.com/reviews/native-instruments-massive-x?page=2
+- https://www.soundonsound.com/reviews/arturia-minifreak
+- https://www.soundonsound.com/reviews/arturia-minilab-3
+- https://www.attackmagazine.com/reviews/gear-software/kilohearts-phase-plant/
+- https://routenote.com/blog/vital-matt-tytel-review/
+- https://99sounds.org/best-synth-vst/
+- https://www.musicradar.com/how-to/how-to-make-macro-assignments-that-matter
+
+Makers' pages and manuals.
+- https://www.musicradar.com/music-tech/soft-synths/we-put-a-lot-of-effort-into-making-sound-design-easy-and-visual-and-year-after-year-we-try-to-emphasise-this-even-more-the-story-of-arturias-pigments-synth-from-early-challenges-to-the-huge-milestone-of-version-6
+- https://mixdownmag.com.au/news/arturia-launches-pigments-7-redesigned-interface-and-powerful-new-sound-shaping-tools/
+- https://kilohearts.com/docs/modulation
+- https://surge-synthesizer.github.io/manual-xt
+- https://bitwig.com/userguide/latest/the_unified_modulation_system
+- https://www.bitwig.com/polymer/
+- https://fabfilter.com/help/twin/using/modulationslots
+- https://www.fabfilter.com/help/pro-q/using/knobs
+- https://static.xferrecords.com/Serum%202%20What's%20New.pdf
+- https://support.spectrasonics.net/manual/Omnisphere/edit_page/index.html
+- https://www.ableton.com/en/packs/meld/
+- https://github.com/free-audio/clap/blob/main/include/clap/ext/remote-controls.h
+- https://www.bitwig.com/userguide/latest/midi_controllers
+- https://www.ableton.com/en/live-manual/12/instrument-drum-and-effect-racks/
+- https://fael-downloads-prod.focusrite.com/customer/prod/downloads/circuit_rhythm_programmer_s_reference_guide_v5_2.pdf
+- https://fael-downloads-prod.focusrite.com/customer/prod/downloads/Circuit%20Programmer%27s%20Reference%20Guide%201.3_1.pdf
+- https://forums.steinberg.net/t/vst3-and-midi-cc-pitfall/201879
+
+Forum threads.
+- https://www.kvraudio.com/forum/viewtopic.php?p=7954509 (drag and drop against a matrix)
+- https://www.kvraudio.com/forum/viewtopic.php?p=9276056 (which interfaces made sense quickly)
+- https://www.kvraudio.com/forum/viewtopic.php?p=9174303 (Zebra 3: a window per knob and the matrix)
+- https://www.kvraudio.com/forum/viewtopic.php?p=7847156 (Dexed's layout)
+- https://www.kvraudio.com/forum/viewtopic.php?p=5966344 (what a plugin's interface should do)
+- https://www.kvraudio.com/forum/viewtopic.php?p=9159189 (macros in presets)
+- https://www.elektronauts.com/t/peak-summit-mod-matrix-why-the-hate-and-how-would-you-improve-it/160886
+- https://forum.arturia.com/t/feature-request-at-least-8-macros-please/7930
