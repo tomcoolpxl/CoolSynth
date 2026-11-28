@@ -8058,3 +8058,21 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   fewest resizes are the safest.
 - Tried with the mouse in the app's window after the user allowed it: found and fixed, a click on the list
   handing the computer's keys to the search field (the board now gives them to the editor).
+
+## D378. The Matrix after package 5's check: fixed rows folded, the grid edits, a source can be changed (2026-11-29)
+
+- The connections the engine always makes are six a layer (in Supersaw 10 of 20 rows, where the drawing shows two a
+  layer). The user's pick: each layer ends with one line in the drawing's own fold look, which a click opens on the
+  rows (over all six always shown, as package 5 built it, and over only the two the drawing shows, which would say
+  less than the engine does). Looked up: Logic's EXS24 keeps its hard-wired routings out of its router altogether.
+- A square of the grid, the user's pick: a click selects, a drag up or down on a lens changes its amount as one
+  undo step, a double-click on an empty square makes a routing at 50 %, and removing stays with the list's button
+  (over the two-faces mock-up's click that removes and click that makes, where a slip deletes a routing, and over
+  selecting only, as built).
+- A routing's source can be changed from a menu on its name, the user's pick (over shown only, as built and as the
+  mock-ups have it): until the source strip of package 8 there is no other way to change one.
+- A routing's amount reads as a percentage in the setting itself, so the panel, a DAW and the MCP say the same,
+  the user's pick (over the plain -0.350 a DAW showed beside the panel's -35 %). Text only; no saved value changes.
+- The hosts for package 5's trial: the user will not hand the unfinished build to anyone before a release, so it
+  may stand in the place of the installed 0.8.0 plugin on this computer (over a second plugin under a name and ID
+  of its own, which the question offered).
