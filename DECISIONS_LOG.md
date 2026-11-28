@@ -7903,6 +7903,11 @@ was looked up in the code and online first, then picked by the user from a list.
 - The arp's As Played keeps a key once and 16 at most. Arturia's KeyStep mk2 adds notes under Hold while a key stays
   down, up to 64; Sequential's Rev2 has "Arp Repeats" (each note 1 to 3 times). Picked: under Latch, with a key kept
   down, every press is a step, the same key too, up to 64 (over: a Repeats setting; both; ask what they meant).
+  Built in the engine: the latched line keeps every press in order, 64 at most, the oldest dropped after; a note-on
+  for a key that is already down is the same press, not a step. As Played plays the line as pressed; the other
+  patterns take each note once with its last press's velocity, the 16 pressed last (they held 16 before). Without
+  Latch nothing changed. Six tests of its own in the engine (`tests/ArpeggiatorTests.cpp`), the first the arp has
+  there. The engine pointer moved from `bdf48a2`, past `a0c5810` (D372's oscillator for the 303).
 - Reverb length. Found: Size is a percent that sets the tail; Pre-Delay is in ms already. Other reverbs give the tail
   as a decay time in seconds (FabFilter, Valhalla). Picked: the Size knob of Reverb and Room shows the tail in
   seconds, no new parameter (over: a real Decay knob with every preset remapped; leave it and explain).

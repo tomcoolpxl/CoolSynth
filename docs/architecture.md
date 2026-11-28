@@ -148,7 +148,9 @@ Each layer has its own note layer, in this order (`Part.h`):
 1. **Chord memory** (`src/synth/v3/ChordMemory.h`): one key plays a chord, one of 12 chord types or a chord
    of up to 6 notes learned from the keys, strummed up or down if wanted.
 2. **The arpeggiator** (`src/synth/Arpeggiator.h`): 11 patterns, Euclidean rhythms
-   (`src/synth/EuclideanRhythm.h`), ratchets of 2 to 4, chance, accent, swing and latch.
+   (`src/synth/EuclideanRhythm.h`), ratchets of 2 to 4, chance, accent, swing and latch. Under Latch every key
+   press is a step of a line of up to 64, the same key again too; As Played plays the line as pressed, the other
+   patterns each of its notes once (D373).
 3. **The play mode**: poly, mono, legato, unison (2 to 8 voices on one note, spread in pitch and across the
    stereo field) or kit (one voice holds a drum kit's generators, each note strikes its instrument there and
    note-offs are ignored; strikes that land while the voice's note waits to start wait with it, D252), with glide,
