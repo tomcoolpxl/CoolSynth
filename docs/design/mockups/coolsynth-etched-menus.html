@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth etched panel, menus</title>
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #note { padding: 10px 14px 0; max-width: 1280px; color: #a9a59c; }
+  #holder { padding: 14px; overflow-x: auto; }
+  /* The drawing's own rule (#win.frame, padding 0) is stronger than a plain #win, so the padding is set on #win.frame.
+     16 at the sides as the drawing's sections have, which leaves a row the same 1246 as in the window. */
+  #win.frame { width: 1280px; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win h2 { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--text); margin: 20px 0 2px; }
+  #win h2:first-child { margin-top: 0; }
+  #win p.say { margin: 0 0 8px; font-size: 12px; color: var(--dim); max-width: 1050px; }
+  #win p.fits { margin: 8px 0 0; }
+  #win p.fits.bad { color: #ff5a4a; font-weight: 700; }
+  .fxrow { display: flex; gap: 8px; align-items: stretch; }
+  .fxrow .grp { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
+  #measure { position: absolute; left: 0; top: 0; visibility: hidden; display: flex; gap: 8px; }
+  .sizes { display: flex; gap: 26px; align-items: flex-end; }
+  .sizes .one { display: flex; flex-direction: column; gap: 6px; }
+  .sizes .cap3 { font: 700 9.5px/1 system-ui; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  /* This page's own: the narrow card, the very narrow card with small knobs, the pin.
+     Both are the drawing's card (class card), so the plate, its edge, its corners and its shadow are the drawing's. */
+  #win .card.narrow { width: auto; flex: none; }
+  #win .card.narrow .cb { padding-left: 8px; padding-right: 8px; }
+  #win .card.slim { width: 58px; height: 113px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; padding: 5px 0 6px; gap: 4px; cursor: pointer; }
+  .slim .top { display: flex; align-items: center; gap: 6px; padding: 0 4px; height: 16px; flex: none; }
+  .slim .body { flex: 1; display: flex; gap: 4px; align-items: stretch; justify-content: center; min-height: 0; }
+  /* the name upright, in the lettering the drawing prints upright (its row labels), in the card name's ink */
+  .slim .vname { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 9.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--text); white-space: nowrap; display: flex; align-items: center; justify-content: center; width: 12px; }
+  .slim .mini { display: flex; flex-direction: column; gap: 2px; justify-content: center; }
+  .slim .mini svg { display: block; overflow: visible; }
+  /* the drawing's knob parts at 18: only the line weights are this page's */
+  #win .mini .ktick { stroke-width: .7; }
+  #win .mini .kbody { stroke-width: 1; }
+  #win .mini .kptr { stroke-width: 1.4; }
+  .pin { display: inline-flex; width: 13px; height: 13px; margin-left: 6px; cursor: pointer; opacity: .45; flex: none; }
+  .pin.on { opacity: 1; }
+  .pin svg { width: 13px; height: 13px; }
+  .slim .top .pin { margin: 0 0 0 auto; width: 11px; height: 11px; }
+  .slim .top .pin svg { width: 11px; height: 11px; }
+  /* ---- This page's own: menus ---- */
+  #win h2.sub { margin: 18px 0 6px; font-size: 10px; color: var(--dim); }
+  .menus { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .menus .one { display: flex; flex-direction: column; gap: 6px; }
+  .menus .cap3 { font: 700 9.5px/1 system-ui; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  /* a menu: the drawing's plate, floating with the unfolded card's shadow; its rows are the sound list's rows (.it) */
+  #skin #win .menu { padding: 4px 0; min-width: 190px; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); overflow: hidden; }
+  #win .menu .mhd { display: flex; align-items: center; height: 24px; padding: 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  #win .menu .it { border-bottom: 0; cursor: default; }
+  #win .menu .it.over { background: var(--sel); }
+  #win .menu .it.dis { color: var(--dim); opacity: .55; }
+  #win .menu .it em { letter-spacing: .04em; }
+  #win .menu .msep { height: 1px; background: var(--line); margin: 4px 0; }
+  /* look B: the same rows, closer together */
+  #win .menu.b .it { height: 22px; font-size: 11px; gap: 8px; }
+  #win .menu.b .mhd { height: 20px; }
+  /* a long menu in groups side by side */
+  #win .menu.groups { display: flex; padding: 0; }
+  #win .menu.groups .grp2 { padding: 4px 0; min-width: 150px; }
+  #win .menu.groups .grp2 + .grp2 { border-left: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · menus</b>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="note">Menus in the etched look. Not built. Today the panel's menus are JUCE's plain ones.
+  A menu is the drawing's plate; its rows are the sound list's rows: the row under the mouse has the list's wash, the current choice has its lens lit.
+  Items are today's menus plus the set chosen in D235, in standard words. To judge: the look, the row height (A or B), the long menu in groups.</div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+// the drawing's own small functions, copied from coolsynth-etched-window.html
+const kn = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+function bands(root) {
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); svg.insertBefore(p, first); };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55');
+    const from = 'bi' in h.dataset ? .5 : 0;
+    if (Math.abs(n - from) > .01) add(K.arc(c, rr, Math.min(from, n), Math.max(from, n)), `stroke:var(${h.dataset.band});stroke-width:3.4`);
+  });
+}
+const disp = (col, d, fill) => K.disp(col, d, fill).replace('viewBox="0 0 96 70"', 'viewBox="0 0 96 70" preserveAspectRatio="none"');
+const tag = (code, col) => `<span class="tag" style="background:var(${col})">${code}</span>`;
+const silk = t => `<span class="silk">${t}</span>`;
+const tile = code => `<div class="tile"><span class="tag">${code}</span>${silk('+')}</div>`;
+
+// ---- The drawing's own lettering, copied from coolsynth-etched-window.html ----
+const silk2 = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+
+// ---- This page's own ----
+// a row: the sound list's row (.it). o.on: the current choice (lens lit); o.pick: a choice menu (every row has a lens);
+// o.over: under the mouse; o.dis: not available; o.r: the right-hand text (a submenu's arrow, a shortcut)
+const mi = (t, o = {}) => `<div class="it${o.over ? ' over' : ''}${o.dis ? ' dis' : ''}">${o.pick ? `<span class="lens ${o.on ? 'on' : ''}"></span>` : ''}${t}${o.r ? `<em>${o.r}</em>` : ''}</div>`;
+const sep = '<div class="msep"></div>';
+const menu = (look, head, rows, extra = '') => `<div class="plate menu ${look} ${extra}" data-menu>${head ? `<div class="mhd">${silk2(head)}</div>` : ''}${rows}</div>`;
+const one = (cap, html) => `<div class="one"><span class="cap3">${cap}</span>${html}</div>`;
+// the effect types as the engine has them, Off last as the panel lists it
+const FX = ['Drive', 'LoFi', 'Phaser', 'Flanger', 'Chorus', 'Delay', 'Reverb', 'Compressor', 'EQ', 'Pump', 'Grain', 'Room', 'Pitch', 'Stutter', 'Off'];
+const typeMenu = look => menu(look, 'F1 · Type', FX.map(t => mi(t, { pick: 1, on: t === 'Delay', over: t === 'Reverb' })).join(''));
+const curveMenu = look => menu(look, 'Curve', ['Linear', 'Unipolar', 'Exponential', 'Logarithmic', 'S-Curve', 'Quantized'].map(t => mi(t, { pick: 1, on: t === 'Linear', over: t === 'S-Curve' })).join(''));
+// the Matrix's Source menu: every source, in groups side by side
+const GROUPS = [['Macros', ['Warmth', 'Thickness', 'Tail', 'Vibrato', 'Macro 5', 'Macro 6', 'Macro 7', 'Macro 8']], ['Envelopes', ['Env 1', 'Env 2', 'Env 3', 'Global Env']],
+  ['LFOs and random', ['LFO 1', 'LFO 2', 'Global LFO 1', 'Global LFO 2', 'Step Seq', 'Chaos', 'Drift', 'Random']], ['Playing', ['Velocity', 'Rel Velocity', 'Key', 'Aftertouch', 'Mod Wheel', 'Pitch Bend', 'Expression']]];
+const sourceMenu = look => `<div class="plate menu groups ${look}" data-menu>${GROUPS.map(([g, names]) => `<div class="grp2"><div class="mhd">${silk2(g)}</div>${names.map(t => mi(t, { pick: 1, on: t === 'Warmth', over: t === 'LFO 2' })).join('')}</div>`).join('')}</div>`;
+const knobMenu = look => menu(look, 'A · P2 Ladder · Cutoff', mi('Reset', { r: 'Double-click' }) + mi('Enter value…', { over: 1 }) + sep + mi('MIDI learn') + mi('Remove MIDI mapping', { dis: 1 }) + mi('MIDI controller setup…') + sep + mi('Lock through sound changes') + mi('Host', { r: '›' }));
+const slotMenu = look => menu(look, 'A · P2 Ladder', mi('Change type', { r: '›' }) + sep + mi('Copy', { r: 'Ctrl+C', over: 1 }) + mi('Copy with modulation') + mi('Paste', { r: 'Ctrl+V', dis: 1 }) + mi('Swap with', { r: '›' }) + sep + mi('Reset') + mi('Clear'));
+const rowMenu = look => menu(look, 'Supersaw', mi('Load into layer A', { over: 1 }) + mi('Load into layer B') + sep + mi('Rename…') + mi('Delete…') + mi('Show in folder') + sep + mi('Back'));
+
+function render(silver) {
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win');
+  win.innerHTML = `<h2>1 · A choice: a slot's type, a curve</h2><p class="say">The current choice has its lens lit; the row under the mouse has the list's wash. Look A: rows 28 high, as the sound list. Look B: rows 22 high.</p>
+    <div class="menus" data-set>${one('Look A · type', typeMenu('a'))}${one('Look B · type', typeMenu('b'))}${one('Look A · curve', curveMenu('a'))}${one('Look B · curve', curveMenu('b'))}</div>
+    <h2>2 · A long choice: the Matrix's source</h2><p class="say">27 sources do not fit one column in the closed window (614), so they stand in four groups side by side.</p>
+    <div class="menus" data-set>${one('Look A', sourceMenu('a'))}${one('Look B', sourceMenu('b'))}</div>
+    <h2>3 · Right-click menus</h2><p class="say">On a knob, on a slot, on a row of the sound list (Rename, Delete and Show in folder on your own sounds only). A greyed row is not available now.</p>
+    <div class="menus" data-set>${one('Look A · knob', knobMenu('a'))}${one('Look A · slot', slotMenu('a'))}${one('Look A · list row', rowMenu('a'))}</div>
+    <div class="menus" data-set style="margin-top:18px">${one('Look B · knob', knobMenu('b'))}${one('Look B · slot', slotMenu('b'))}${one('Look B · list row', rowMenu('b'))}</div>`;
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+render(false);
+window.__render = render;
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
