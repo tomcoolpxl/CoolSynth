@@ -7,7 +7,7 @@ Built by an agent (commits 7d394d4, 56171f8, ef8ed9e, 9fcdb8b) and checked by th
   - Bitwig Studio, with the build's CLAP linked in by the user: the lid is not tried. The new panel loads, a sound loads from the list, the keys fold and the window shrinks.
     - The lead session first wrote this down as a fault ("the lid does not open"). That was wrong: its own clicks on the lid's button never arrived. The user said so, and the trace of the second run shows it: no mouse-down reached the panel at all.
     - What the trace does show: at the window's making Bitwig answers "no" to the size asked, then asks to adjust it and sets 2240 by 1075 itself (1280 by 614 at 175 %).
-    - Still to do: one real click on the lid in Bitwig, by the user's hand or by a click that is seen to arrive in the trace.
+    - Postponed by the user on 2026-11-29: Bitwig is not tried further until the user brings it back. The temporary trace in the CLAP wrapper is taken out.
   - Reaper is not installed on this computer.
   - Seen there and fixed: an empty layer listed four connections "always made by the engine" (none are listed now), and an amount of 2.5 % read "3 %" (tenths under 5 %, as the drawing has them).
 - The check: the pictures laid beside the drawing (they match closely; the differences are the agent's list), the tests rerun, and the lid, the tabs and the Matrix tried through the MCP and with the mouse at 175 % (an amount dragged and undone, the list scrolled, the grid, the lid closed again).
