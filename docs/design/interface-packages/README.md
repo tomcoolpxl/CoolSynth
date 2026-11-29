@@ -62,7 +62,7 @@ The report at the end of a package.
 - `WP04-shell.md`: the new panel in the old one's place, with the Play strip. Built and checked (commits bf6a312, d32d0b3, 75d9a7d).
 - Sizes read off a drawing are measured with one CSS pixel on one device pixel (a headless browser at scale 1, or the page zoomed to 1 / devicePixelRatio and the numbers divided by that zoom), after `document.fonts.ready`. On a scaled screen a browser draws 1 pixel lines thinner and every height comes out short; WP03's first heights were wrong that way.
 - `WP05-lid-and-matrix.md`: the lid opens, the three tabs, the Matrix as a list and as a grid. Built (commits 7d394d4 to 9fcdb8b) and checked in the app (b226ab3), in Live and in FL. In Bitwig, with the CLAP, the panel loads and the keys fold; the lid is not tried yet.
-- `WP06-rack.md`: the layer tabs' cards. Being built. `WP06-main-knobs.md` is the proposal of each card's four main knobs, which the user is correcting.
+- `WP06-rack.md`: the layer tabs' cards. Built by an agent (commits af6e814 to e486745); the lead checks it. `WP06-main-knobs.md` is the proposal of each card's four main knobs, which the user is correcting.
 - Packages 06 to 13 are outlined in `docs/design/INTERFACE_PLAN.md` and get their own file when they are reached.
 
 Packages share `CMakeLists.txt`, the one test program and the build folder.

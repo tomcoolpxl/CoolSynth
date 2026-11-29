@@ -293,13 +293,18 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     - Bitwig, which loads the CLAP: the panel loads and the keys fold; the lid is NOT tried. The lead first
       called it a fault; the trace showed its own clicks on the lid never arrived, as the user had said. Owed:
       one real click on the lid there (`WP05-lid-and-matrix.md`).
-    - WP06, the rack: being built by an agent from `docs/design/interface-packages/WP06-rack.md` (2026-11-29).
+    - WP06, the rack: built by an agent from `docs/design/interface-packages/WP06-rack.md` (2026-11-29), waiting for the lead's check.
       The user's picks: the lead proposes each card's 4 main knobs on one page for the user to correct
       (`WP06-main-knobs.md`, waiting for the user), and the little screens of the 31 types no mock-up draws are
       proposed on a mock-up page first (`docs/design/mockups/coolsynth-etched-screens.html`, drawn, waiting for
       the user to approve or correct each) and built after; until then they are plain glass.
-      - Started by the agent on 2026-11-29: each part is committed as it stands (the rows and open cards; the type
-        list and empty slots; unfolding and the knob's box; compact cards and folds; names, MCP and pictures).
+      - Built (commits af6e814 to e486745): the three rows and every card (header, little screen, 4 main knobs from
+        `src/plugin/panel/MainKnobs.cpp`), the type list and empty slots, unfolding, the knob's box, compact cards and
+        folds with the window's height, the names `card.<layer>.<slot>[.part]`, `rack.<layer>.<row>` and `box.*` for
+        the MCP, the pictures panel-layer-a, -layer-b, -card-unfolded, -knob-box and -compact.
+      - Waits: the user's corrections to the 4 main knobs, the 31 little screens, and the gaps marked
+        "GAP (WP06 question)" in the code (the lamp, the type list's look, the file chooser on Sample and Grain, a
+        crowded effects row, the hint line's words, the Amp and Notes cards in the model).
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on. For the lid in Bitwig the CLAP wrapper in `external/clap-juce-extensions` carries a temporary,
       uncommitted trace of the host's sizes: take it out again once the fault is found.
