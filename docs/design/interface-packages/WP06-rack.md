@@ -123,7 +123,8 @@ The Amp and Notes cards.
 - The 4 main knobs: the lead proposes a four for every type on one page and the user corrects it: `WP06-main-knobs.md`.
   - Approved whole on 2026-11-29. Still to build from it, after package 7: a click on a card puts a controller's knobs 1 to 4 on that card's four main knobs, in the card's order, and turning the page on the controller goes through the rest in rows of four as the unfolded card shows them (`InterfaceModel`'s pages for a slot, which this package left as they were).
 - The little screens: this package builds the seven the mock-ups draw and leaves the others as plain dark glass; the lead draws a proposal for each of the 31 on a mock-up page, and they are built after the user has approved them.
-  - Approved, all 31, on 2026-11-29: `docs/design/mockups/coolsynth-etched-screens.html` is the measure. To build after package 7: each type's screen is that page's path, in its kind's colour, with the fill where the page has one; at rest nothing moves.
+  - Approved, all 31, on 2026-11-29: `docs/design/mockups/coolsynth-etched-screens.html` is the look.
+  - Then decided (D381): a screen is a true picture or it is not there. To build after package 7: each type's screen is drawn from its slot's settings, as the seven are, and is the page's picture at the type's starting settings; a turned knob moves it. Sample and Grain show the recording they play, with its start, loop and position marks. A type for which no true picture can be made gets no screen, and its knobs take the room: say which, and why, before building those cards differently.
 
 ## Read first
 
