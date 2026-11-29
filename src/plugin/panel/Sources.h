@@ -7,6 +7,7 @@
 
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Parts.h"
+#include "plugin/panel/Screens.h"
 #include "synth/v3/LiveTap.h"
 #include "ui/controls/Knob.h"
 
@@ -76,7 +77,7 @@ namespace coolsynth::panel
         /** The settings a picture is drawn from, read from the parameters of the layer in view. */
         struct Settings
         {
-            std::array<float, 4> envelope {};   // attack, decay, sustain, release as their knobs' places (0 to 1)
+            screens::Envelope envelope;         // in its units (D397: the real times and curves)
             int lfoShape = 0;                   // the engine's LfoShape
             std::array<float, 16> steps {};
             int stepLength = 16;
@@ -84,7 +85,7 @@ namespace coolsynth::panel
         };
         [[nodiscard]] Settings settingsOf(juce::AudioProcessorValueTreeState&, const Source&, int layer);
 
-        /** The shape, in a box `width` by 40: the Amp card's little screen's rule for an envelope (Screens.h); one cycle
+        /** The shape, in a box `width` by 40: an envelope by screens::envelope (the chips page's rule, D397); one cycle
             of an LFO whose settings fix its shape; the sixteen steps from the middle; else nothing (a line at the value
             now is the mark). */
         [[nodiscard]] Shape shapeOf(const Source&, const Settings&, float width);

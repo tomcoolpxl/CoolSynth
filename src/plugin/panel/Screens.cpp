@@ -148,24 +148,83 @@ namespace coolsynth::panel::screens
         return p;
     }
 
-    juce::Path envelope(float attack, float decayTime, float sustain, float release)
+    namespace
     {
-        float a = 40.0f * juce::jlimit(0.0f, 1.0f, attack), d = 40.0f * juce::jlimit(0.0f, 1.0f, decayTime), r = 40.0f * juce::jlimit(0.0f, 1.0f, release);
-        constexpr float hold = 30.0f, room = 92.0f - 4.0f - hold;
-        if (const float total = a + d + r; total > room)
+        /** The page's bend(): a curve setting c bends t in 0 to 1. */
+        float bend(float t, float c)
         {
-            a *= room / total;
-            d *= room / total;
-            r *= room / total;
+            t = juce::jlimit(0.0f, 1.0f, t);
+            return c >= 0.0f ? std::pow(t, 1.0f + 7.0f * c) : 1.0f - std::pow(1.0f - t, 1.0f + 7.0f * -c);
         }
-        const float level = 64.0f - 56.0f * juce::jlimit(0.0f, 1.0f, sustain);
+
+        /** The t at which bend(t, c) is v. */
+        float unbend(float v, float c)
+        {
+            v = juce::jlimit(0.0f, 1.0f, v);
+            return c >= 0.0f ? std::pow(v, 1.0f / (1.0f + 7.0f * c)) : 1.0f - std::pow(1.0f - v, 1.0f / (1.0f + 7.0f * -c));
+        }
+
+        /** The stages' widths and starts across: the page's envelope(), the sustain a fifth of the width. */
+        struct Stages { float k, x[7]; };
+        Stages stagesOf(const Envelope& e, float x0, float x1)
+        {
+            const float plateau = (x1 - x0) * 0.2f;
+            const float total = std::max(0.0f, e.delay) + std::max(0.0f, e.attack) + std::max(0.0f, e.hold) + std::max(0.0f, e.decay) + std::max(0.0f, e.release);
+            Stages s {};
+            s.k = total > 0.0f ? (x1 - x0 - plateau) / total : 0.0f;
+            const float widths[6] { std::max(0.0f, e.delay) * s.k, std::max(0.0f, e.attack) * s.k, std::max(0.0f, e.hold) * s.k, std::max(0.0f, e.decay) * s.k,
+                                    plateau, std::max(0.0f, e.release) * s.k };
+            s.x[0] = x0;
+            for (int i = 0; i < 6; ++i)
+                s.x[i + 1] = s.x[i] + widths[i];
+            return s;
+        }
+    }
+
+    juce::Path envelope(const Envelope& e, float x0, float x1, float top, float foot)
+    {
+        const auto s = stagesOf(e, x0, x1);
+        const float sus = juce::jlimit(0.0f, 1.0f, e.sustain);
+        const auto y = [&](float v) { return foot - v * (foot - top); };
+        // each stage 14 pieces, as the page's
+        const std::function<float(float)> level[6] {
+            [](float) { return 0.0f; },
+            [&](float t) { return bend(t, e.attackCurve); },
+            [](float) { return 1.0f; },
+            [&](float t) { return sus + (1.0f - sus) * (1.0f - bend(t, -e.decayCurve)); },
+            [&](float) { return sus; },
+            [&](float t) { return sus * (1.0f - bend(t, -e.releaseCurve)); },
+        };
         juce::Path p;
-        p.startNewSubPath(4.0f, 64.0f);
-        p.lineTo(4.0f + a, 8.0f);
-        p.lineTo(4.0f + a + d, level);
-        p.lineTo(4.0f + a + d + hold, level);
-        p.lineTo(4.0f + a + d + hold + r, 64.0f);
+        for (int stage = 0; stage < 6; ++stage)
+            for (int i = 0; i <= 14; ++i)
+            {
+                const float t = static_cast<float>(i) / 14.0f;
+                const juce::Point<float> at { s.x[stage] + (s.x[stage + 1] - s.x[stage]) * t, y(level[stage](t)) };
+                if (stage == 0 && i == 0)
+                    p.startNewSubPath(at);
+                else
+                    p.lineTo(at);
+            }
         return p;
+    }
+
+    std::optional<juce::Point<float>> envelopeMark(const Envelope& e, int stage, float level, float x0, float x1, float top, float foot)
+    {
+        const auto s = stagesOf(e, x0, x1);
+        const float sus = juce::jlimit(0.0f, 1.0f, e.sustain), v = juce::jlimit(0.0f, 1.0f, level);
+        const auto y = [&](float l) { return foot - l * (foot - top); };
+        const auto at = [&](int i, float t, float l) { return juce::Point<float>(s.x[i] + (s.x[i + 1] - s.x[i]) * juce::jlimit(0.0f, 1.0f, t), y(l)); };
+        switch (stage)
+        {
+            case 1: return at(0, 0.0f, 0.0f);
+            case 2: return at(1, unbend(v, e.attackCurve), v);
+            case 3: return at(2, 0.0f, 1.0f);
+            case 4: return at(3, sus < 1.0f ? unbend(1.0f - (v - sus) / (1.0f - sus), -e.decayCurve) : 0.0f, v);
+            case 5: return at(4, 0.0f, sus);
+            case 6: return at(5, sus > 0.0f ? unbend(1.0f - v / sus, -e.releaseCurve) : 1.0f, v);
+            default: return std::nullopt;
+        }
     }
 
     juce::Path dashes(int voices)

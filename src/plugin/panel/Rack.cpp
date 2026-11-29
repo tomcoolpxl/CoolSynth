@@ -497,8 +497,9 @@ namespace coolsynth::panel
             {
                 drawing = Drawing::envelope;
                 colour = p.screenInk;
-                ids = { pv::envelopeParameterId(part, 1, "attack"), pv::envelopeParameterId(part, 1, "decay"),
-                        pv::envelopeParameterId(part, 1, "sustain"), pv::envelopeParameterId(part, 1, "release") };
+                // envelope 1 by the one rule its chip and its modulator row have (D397): its times, sustain and curves
+                for (const char* field : { "delay", "attack", "hold", "decay", "sustain", "release", "attackCurve", "decayCurve", "releaseCurve" })
+                    ids.push_back(pv::envelopeParameterId(part, 1, field));
             }
             else if (v.kind == mainKnobs::Kind::notes)
             {
@@ -579,7 +580,14 @@ namespace coolsynth::panel
                 case Drawing::filter: line = screens::filter(texts[2], n(0), u(1)); fill = true; break;
                 case Drawing::delay: line = screens::taps(u(0), u(1)); break;
                 case Drawing::reverb: line = screens::decay(n(0)); fill = true; break;
-                case Drawing::envelope: line = screens::envelope(n(0), n(1), n(2), n(3)); fill = true; break;
+                case Drawing::envelope:
+                {
+                    // in the screen's box from 4 to 92, its peak at 8 and its foot at 64, as the drawing's
+                    const screens::Envelope e { u(0) / 1000.0f, u(1) / 1000.0f, u(2) / 1000.0f, u(3) / 1000.0f, u(4), u(5) / 1000.0f, u(6), u(7), u(8) };
+                    line = screens::envelope(e, 4.0f, 92.0f, 8.0f, 64.0f);
+                    fill = true;
+                    break;
+                }
                 case Drawing::voices: line = screens::dashes(juce::roundToInt(u(0))); break;
                 case Drawing::type: line = picture.line; fill = picture.fill; break;
                 case Drawing::none: return;

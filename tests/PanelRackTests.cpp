@@ -253,9 +253,23 @@ public:
             moved("the Delay's Feedback", sc::taps(0.25f, 375.0f), sc::taps(0.7f, 375.0f));
             same("the Reverb's decay", sc::decay(sc::example::reverbSize), sc::drawn::verb);
             moved("the Reverb's Size", sc::decay(0.75f), sc::decay(0.3f));
-            same("the Amp's envelope", sc::envelope(sc::example::attack, sc::example::decay, sc::example::sustain, sc::example::release), sc::drawn::env);
-            moved("the Amp's sustain", sc::envelope(0.3f, 0.6f, 0.75f, 0.55f), sc::envelope(0.3f, 0.6f, 0.2f, 0.55f));
-            moved("the Amp's attack", sc::envelope(0.3f, 0.6f, 0.75f, 0.55f), sc::envelope(0.9f, 0.6f, 0.75f, 0.55f));
+            {
+                // the Amp's envelope by the chips page's one rule (D397): the page's Env 1 fills its box from 4 to 92, its
+                // peak at 8 and its foot at 64; its times, sustain and curves move it
+                const sc::Envelope e1 { 0.0f, 0.005f, 0.0f, 0.3f, 0.6f, 0.4f, -0.3f, -0.6f, -0.6f };
+                const auto b = sc::envelope(e1, 4.0f, 92.0f, 8.0f, 64.0f).getBounds();
+                expect(std::abs(b.getX() - 4.0f) < 0.01f && std::abs(b.getRight() - 92.0f) < 0.01f && std::abs(b.getY() - 8.0f) < 0.01f
+                       && std::abs(b.getBottom() - 64.0f) < 0.01f, "the Amp's envelope fills its box: " + b.toString());
+                auto e2 = e1;
+                e2.sustain = 0.2f;
+                moved("the Amp's sustain", sc::envelope(e1, 4.0f, 92.0f, 8.0f, 64.0f), sc::envelope(e2, 4.0f, 92.0f, 8.0f, 64.0f));
+                e2 = e1;
+                e2.attack = 0.8f;
+                moved("the Amp's attack", sc::envelope(e1, 4.0f, 92.0f, 8.0f, 64.0f), sc::envelope(e2, 4.0f, 92.0f, 8.0f, 64.0f));
+                e2 = e1;
+                e2.decayCurve = 0.6f;
+                moved("the Amp's decay curve", sc::envelope(e1, 4.0f, 92.0f, 8.0f, 64.0f), sc::envelope(e2, 4.0f, 92.0f, 8.0f, 64.0f));
+            }
             same("the Notes' eight voices", sc::dashes(sc::example::voices), sc::drawn::notes);
             moved("the Notes' voices", sc::dashes(8), sc::dashes(4));
             expectEquals(sc::dashes(16).getBounds().getBottom(), sc::dashes(sc::mostDashes).getBounds().getBottom(), "past 12 voices, the first 12");
