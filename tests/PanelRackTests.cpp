@@ -527,6 +527,9 @@ public:
             expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
             check("layer B");
+            expect(map.find("rack.B.sources") != nullptr && map.find("rack.A.sources") == nullptr, "the rows' names follow the layer");
+            expect(map.find("card.B.G1") != nullptr && map.find("card.A.G1") == nullptr, "and the cards'");
+            expect(map.find("card.M.F1") != nullptr, "the master's under M on both");
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
         }
 
