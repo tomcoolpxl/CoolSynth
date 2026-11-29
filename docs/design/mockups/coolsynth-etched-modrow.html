@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth etched panel, the modulator row for each kind of source</title>
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #note { padding: 10px 14px 0; max-width: 1280px; color: #a9a59c; }
+  #holder { padding: 14px; overflow-x: auto; }
+  #win { width: 1280px; box-sizing: border-box; padding: 14px 17px 18px; }
+  #win h2 { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--text); margin: 18px 0 2px; }
+  #win h2:first-child { margin-top: 0; }
+  #win p.say { margin: 0 0 6px; font-size: 12px; color: var(--dim); max-width: 1100px; }
+  /* what this page adds to the drawing's plate: a narrower picture so a whole line of knobs fits, and the step bars */
+  .mrow { display: flex; align-items: center; gap: 14px; }
+  .mrow .mwho { width: 118px; flex: none; }
+  .mrow .mscr { width: 340px; height: 92px; flex: none; }
+  .mrow .mscr .disp { width: 100%; height: 100%; }
+  .mrow .mline { display: flex; gap: 4px; flex: 1; min-width: 0; }
+  .mrow .msep { width: 1px; align-self: stretch; background: var(--line); margin: 6px 4px; flex: none; }
+  .msteps { display: flex; gap: 3px; align-items: flex-end; height: 92px; flex: none; }
+  .msteps .mst { width: 22px; height: 92px; position: relative; border-radius: 3px; background: var(--screen); border: 1px solid var(--track); box-sizing: border-box; }
+  .msteps .mst i { position: absolute; left: 2px; right: 2px; border-radius: 2px; background: var(--lfo); }
+  .msteps .mst u { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--track); }
+  .msteps .mst b { position: absolute; left: 0; right: 0; bottom: -14px; text-align: center; font: 500 8px/1 ui-monospace, Consolas, monospace; color: var(--dim); }
+  .msteps .mst.sl::after { content: ''; position: absolute; left: 3px; right: 3px; top: 3px; height: 2px; border-radius: 1px; background: var(--text); }
+  .mmoves { font-size: 12px; color: var(--dim); }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · the modulator row for each kind of source, a proposal</b>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="note">A proposal to approve or change; nothing here is built. The user picked "all settings in one line" (D382): the chosen source's picture, then every one of its settings, the drawn ones first.
+  To make a whole line fit in the row's 1246, the picture is 340 wide here where the approved drawing has 360 (an envelope's fourteen knobs need the 20), and the drawing's sentence at the right ("One per note. Env 1 always shapes the loudness.") moves under the source's name. Both are this page's own, to judge.
+  A thin line parts the settings the drawing shows from the rest. Knobs, plate and lettering are the drawing's own. "Times" is a real setting from D382 on.</div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+const kn = (n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} style="display:contents">${K.knob(44, n, name, val, o.rings || [], o.live)}</span>`;
+function bands(root) {
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); svg.insertBefore(p, first); };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55');
+    const from = 'bi' in h.dataset ? .5 : 0;
+    if (Math.abs(n - from) > .01) add(K.arc(c, rr, Math.min(from, n), Math.max(from, n)), `stroke:var(${h.dataset.band});stroke-width:3.4`);
+  });
+}
+const disp = (col, d, fill) => K.disp(col, d, fill).replace('viewBox="0 0 96 70"', 'viewBox="0 0 96 70" preserveAspectRatio="none"');
+const who = (name, col, says, more) => `<div class="mwho"><span class="silk" style="color:var(${col});font-size:12px">▾ ${name}</span><div class="silk" style="margin-top:6px;white-space:normal;line-height:1.4">${says}</div>${more ? `<div class="silk" style="margin-top:4px;white-space:normal;line-height:1.4;opacity:.8">${more}</div>` : ''}</div>`;
+const sep = '<span class="msep"></span>';
+const plate = inner => `<div class="plate"><div class="mrow">${inner}</div></div>`;
+const ENV = 'M4 64 L16 8 L40 22 L70 22 L92 64', SINE = 'M2 35 C14 5 34 5 48 35 C62 65 82 65 94 35', WANDER = 'M2 38 C12 14 22 52 34 32 C44 16 56 48 66 26 C76 10 86 44 94 30';
+
+const env = () => plate(who('Env 1', '--env', 'moves 1 setting of layer A', 'One per note. Env 1 always shapes the loudness.') + `<div class="mscr">${disp('--env', ENV, 1)}</div><div class="mline">
+  ${kn(.3, 'Attack', '8 ms')}${kn(.67, 'Decay', '500 ms')}${kn(.9, 'Sustain', '90%')}${kn(.66, 'Release', '420 ms')}${kn(.5, 'Times', '1.00 x', { bi: 1, rings: [['--m3', .25]] })}${sep}
+  ${kn(0, 'Delay', '0 ms')}${kn(0, 'Hold', '0 ms')}${kn(.5, 'Atk Curve', '0', { bi: 1 })}${kn(.35, 'Dec Curve', '-0.3', { bi: 1 })}${kn(.35, 'Rel Curve', '-0.3', { bi: 1 })}${kn(.5, 'Velocity', '50%')}${kn(.5, 'Key Time', '0', { bi: 1 })}${kn(0, 'Loop', 'Off')}${kn(0, 'One Shot', 'Off')}</div>`);
+const genv = () => plate(who('Global Env', '--env', 'moves 2 settings of layer A', 'One for the whole layer.') + `<div class="mscr">${disp('--env', 'M4 64 L30 10 L52 30 L74 30 L92 64', 1)}</div><div class="mline">
+  ${kn(.5, 'Attack', '250 ms')}${kn(.6, 'Decay', '1.2 s')}${kn(.6, 'Sustain', '60%')}${kn(.7, 'Release', '2.0 s')}${kn(.5, 'Times', '1.00 x', { bi: 1 })}${sep}
+  ${kn(0, 'Delay', '0 ms')}${kn(0, 'Hold', '0 ms')}${kn(.5, 'Atk Curve', '0', { bi: 1 })}${kn(.5, 'Dec Curve', '0', { bi: 1 })}${kn(.5, 'Rel Curve', '0', { bi: 1 })}${kn(0, 'Loop', 'Off')}${kn(0, 'Sync', 'Off')}${kn(0, 'Trigger', 'First')}</div>`);
+const lfo = () => plate(who('LFO 1', '--lfo', 'moves 1 setting of layer A', 'One per note.') + `<div class="mscr">${disp('--lfo', SINE)}</div><div class="mline">
+  ${kn(0, 'Shape', 'Sine')}${kn(.55, 'Rate', '5.2 Hz')}${kn(.1, 'Delay', '120 ms')}${kn(.2, 'Fade', '300 ms')}${sep}
+  ${kn(0, 'Sync', 'Off')}${kn(.5, 'Division', '1/8')}${kn(0, 'Phase', '0°')}${kn(1, 'Retrigger', 'On')}${kn(0, 'One Shot', 'Off')}${kn(.3, 'Wheel', '30%')}</div>`);
+const glfo = () => plate(who('Global LFO 1', '--lfo', 'not used yet: drag it onto a knob', 'One for the whole layer.') + `<div class="mscr">${disp('--lfo', 'M2 35 L26 10 L50 60 L74 10 L94 44')}</div><div class="mline">
+  ${kn(.14, 'Shape', 'Triangle')}${kn(.4, 'Rate', '1.0 Hz')}${kn(0, 'Delay', '0 ms')}${kn(0, 'Fade', '0 ms')}${sep}
+  ${kn(1, 'Sync', 'On')}${kn(.4, 'Division', '1/4')}${kn(0, 'Phase', '0°')}${kn(0, 'Retrigger', 'Off')}${kn(0, 'One Shot', 'Off')}</div>`);
+const STEPS = [.6, -.2, .9, .1, -.7, .4, 0, .8, -.4, .3, .7, -.9, .2, .5, -.1, .6], SLIDES = [2, 6, 11];
+const bar = (v, i) => { const top = v >= 0 ? 50 - v * 46 : 50, h = Math.abs(v) * 46; return `<div class="mst ${SLIDES.includes(i) ? 'sl' : ''}"><u></u><i style="top:${top}%;height:${h}%"></i><b>${i + 1}</b></div>`; };
+const step = () => plate(who('Step Seq', '--lfo', 'moves 1 setting of layer A', '16 steps in time with the tempo. Drag a step up or down; a click on its top line makes it slide.') + `<div class="msteps" style="margin-bottom:14px">${STEPS.map(bar).join('')}</div>${sep}<div class="mline">
+  ${kn(.4, 'Division', '1/16')}${kn(1, 'Length', '16')}${kn(.5, 'Glide', '50%')}${kn(1, 'Retrigger', 'On')}</div>`);
+const chaos = () => plate(who('Chaos', '--lfo', 'moves 1 setting of layer A', 'One for the whole layer. It never repeats.') + `<div class="mscr">${disp('--lfo', WANDER)}</div><div class="mline">${kn(.3, 'Rate', '0.5 Hz')}</div>`);
+const nothing = () => plate(who('Velocity', '--text', 'moves 2 settings of layer A', 'How hard each note is played.') + `<div class="mscr">${disp('--scrink', 'M10 20 H86')}</div><div class="mline"><div class="mmoves"><span class="silk">Nothing to set.</span><br>It moves: Amp · Level (always made by the engine) · P1 SVF · Cutoff (always made by the engine)</div></div>`);
+
+function render(silver) {
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win');
+  win.innerHTML = `<h2>An envelope of the layer: Env 1, 2, 3</h2><p class="say">Fourteen knobs: the drawing's five, then Delay, Hold, the three curves, Velocity, Key Time, Loop and One Shot.</p>${env()}
+    <h2>The global envelope</h2><p class="say">Thirteen: it has no Velocity, Key Time or One Shot, and has Sync and Trigger.</p>${genv()}
+    <h2>An LFO of the layer: LFO 1, 2</h2><p class="say">The two-faces mock-up's four first (Shape, Rate, Delay, Fade), then Sync, Division, Phase, Retrigger, One Shot. LFO 1 alone has a tenth: how far the mod wheel opens it.</p>${lfo()}
+    <h2>A global LFO</h2><p class="say">The same nine. This one is not used by any routing yet, so its line says so.</p>${glfo()}
+    <h2>The step sequencer</h2><p class="say">Its sixteen steps as bars from the middle, in the picture's place, and its four settings beside them. A step that slides has a line across its top.</p>${step()}
+    <h2>Chaos</h2><p class="say">One setting.</p>${chaos()}
+    <h2>A source with nothing to set: Velocity, Key, Random, Aftertouch, Mod Wheel, Pitch Bend, Expression, Drift</h2><p class="say">It says so and lists what it moves.</p>${nothing()}`;
+  bands(win);
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+render(false);
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
