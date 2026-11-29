@@ -310,6 +310,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         crowded effects row, the hint line's words, the Amp and Notes cards in the model).
       - Then, the user's picks: compact bars cut a name that meets its value with an ellipsis; the seven little screens
         in the etched drawing's shapes, moved by the settings; Pan, Fine and the Combine Amount read as words.
+      - Then D381: the other 31 little screens drawn from their settings; FM4, Wavetable, Folder and EQ keep the
+        page's still picture.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

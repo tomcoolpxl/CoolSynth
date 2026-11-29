@@ -9,6 +9,7 @@
 #include "interface/ModRoutings.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Parts.h"
+#include "plugin/panel/Screens.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/Knob.h"
 
@@ -233,6 +234,8 @@ namespace coolsynth::panel
         [[nodiscard]] coolsynth::ui::ViewState& view() noexcept { return viewState; }
         [[nodiscard]] coolsynth::ui::ModRoutings& routings() noexcept { return modRoutings; }
         [[nodiscard]] CardView viewOf(int row, int place) const;
+        /** A card's little screen as it is now (the other 31's picture, D381), after it read its settings again; for tests. */
+        [[nodiscard]] screens::Picture screenOf(int row, int place);
         [[nodiscard]] int editorTop() const noexcept { return top; }
         [[nodiscard]] int editorBottom() const noexcept { return bottom; }
         void setEditorBottom(int y) noexcept { bottom = y; }

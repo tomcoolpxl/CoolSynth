@@ -9,6 +9,7 @@ Built by an agent on 2026-11-29 (commits af6e814 to e486745): the rows and cards
 - Beyond the wording: a card's knob is 56 wide about the drawing's middle, so a number like "12.00 kHz" is not cut off; a choice's knob steps (`Knob::steps`); a band starts from the middle only on a setting as far below 0 as above.
 - A crowded effects row (21 of 139 factory sounds fill more than two effects in a layer's row): the cards share the room and drop their screen and the knobs that do not fit, a gap for the user.
 - The user's picks after the build (2026-11-29): a compact bar's name is cut with an ellipsis where it would meet its value; the seven little screens are the etched drawing's shapes moved by the settings (`Screens.*`); a source's Pan and Fine, the layer's pan and the Combine Amount read as words, not raw numbers.
+- The other 31 little screens (D381): each drawn from its slot's settings, at its starting settings the approved page's picture within a pixel; Sample and Grain show the factory recording's outline once the engine has made it. FM4, Wavetable, Folder and EQ keep the page's still picture (GAP D381), as do Sample and Grain on a library instrument or a file.
 The facts under "Found out" were gathered first; the build follows "What to build" below them.
 Where the drawing does not show something, do not draw it yourself: build the plainest thing that works, mark it "GAP (WP06 question)" and list it in the report.
 

@@ -1,5 +1,8 @@
 #pragma once
 
+#include <functional>
+#include <vector>
+
 #include <juce_graphics/juce_graphics.h>
 
 /*
@@ -38,6 +41,41 @@ namespace coolsynth::panel::screens
 
     /** The line closed down to the screen's foot, for the screens the drawing fills (.fillp). */
     [[nodiscard]] juce::Path filled(const juce::Path& line);
+
+    // ---- The other 31 slot types (D379, D381): docs/design/mockups/coolsynth-etched-screens.html is their picture at
+    //      the type's starting settings; each moves with the one or two settings it is about.
+
+    /** A slot's setting, by the name its type gives it: its place on its knob (0 to 1), its value in its own units,
+        its text. A setting the type does not have reads 0 and empty. */
+    struct Reading
+    {
+        std::function<float(const juce::String&)> place, units;
+        std::function<juce::String(const juce::String&)> text;
+    };
+
+    /** A recording's outline for Sample and Grain: its peaks from start to end, 0 to 1 (empty while not there). */
+    using Outline = std::vector<float>;
+
+    /** A factory sample's outline (Sample sources 0 to 4, Grain's samples): its peaks in 24 columns, the loudest 1.
+        Worked out once per sample and kept (about 192 000 frames read, under a millisecond). Only once the engine was
+        prepared: the samples are made then (Part::prepare), not here. */
+    [[nodiscard]] const Outline& factoryOutline(int sample);
+
+    /** A screen's picture: the line in the 96 by 70 box, filled to the foot or not. `still`: no true picture can be
+        made for the type yet (D381); the approved page's picture is shown as it is and moves with nothing. */
+    struct Picture
+    {
+        juce::Path line;
+        bool fill = false, still = false, drawn = false;
+    };
+
+    /** The picture of a slot type ("Noise", "Crusher", "Room"...) of a kind (0 a source, 1 a filter or shaper, 2 an
+        effect) for its settings; `drawn` false for a type with no screen of its own here. `outline` for Sample and
+        Grain, empty until the recording is there (the page's picture until then). */
+    [[nodiscard]] Picture pictureOf(int kind, const juce::String& type, const Reading&, const Outline& outline = {});
+
+    /** The approved page's path of a type (`kind` as above), or null: the measure at its starting settings. */
+    [[nodiscard]] const char* pagePath(int kind, const juce::String& type);
 
     /** The drawing's own paths, as it writes them (for the tests). */
     namespace drawn
