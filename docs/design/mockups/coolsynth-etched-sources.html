@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth etched panel, colours for every modulation source</title>
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #note { padding: 10px 14px 0; max-width: 1180px; color: #a9a59c; }
+  #skin { margin: 14px; padding: 18px 20px 24px; border-radius: 8px; max-width: 1180px; background: var(--bg); color: var(--text); border: 1px solid var(--edge); }
+  h2 { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin: 22px 0 6px; }
+  h2:first-child { margin-top: 0; }
+  p.say { margin: 0 0 10px; font-size: 12px; color: var(--dim); max-width: 900px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips .chip { width: 104px; }
+  .chip.new { outline: 1px dashed #e8742a; outline-offset: 2px; }
+  .dots { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 7px 16px; max-width: 1000px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+  .ring { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; border: 2px solid; }
+  .name { font: 700 11px/1 system-ui; letter-spacing: .08em; text-transform: uppercase; }
+  .tagnew { font: 700 8.5px/1 system-ui; letter-spacing: .1em; color: #e8742a; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · colours for every modulation source, a proposal</b>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="note">A proposal to approve or change; nothing here is built.
+  The approved drawing already colours sources by family, not one by one: the envelopes share one colour, everything that moves by itself shares another, what the player's hands do is in the lettering's colour, and only the macros each have their own.
+  This page keeps that and places the sources the drawing has no chip for (marked with a dashed edge; the drawing's one "Pressure" chip is two sources of the engine, shown as two). With nineteen colours already in use, eleven more could not be told apart; within a family the name tells them apart.
+  The page is about colour only: the little lines on the chips are placeholders, not proposals for what a chip draws.</div>
+<div id="main" style="display:none"></div>
+<section class="look sk-etched" id="skin"></section>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { chip };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+
+const flat = 'M4 20 H92', env = 'M4 36 L16 6 L40 14 L68 14 L92 36', sine = 'M0 20 C12 -6 36 -6 48 20 C60 46 84 46 96 20', steps = 'M4 30 H20 V12 H36 V24 H52 V8 H68 V28 H92', wander = 'M2 22 C14 10 22 30 34 20 C46 10 54 28 66 16 C76 8 84 26 94 18';
+// [name, family colour, path, proposed here (not in the drawing)]
+const ENVELOPES = [['Env 1', '--env', env], ['Env 2', '--env', env], ['Env 3', '--env', env], ['Global Env', '--env', env]];
+const MOVERS = [['LFO 1', '--lfo', sine], ['LFO 2', '--lfo', sine], ['Global LFO 1', '--lfo', sine], ['Global LFO 2', '--lfo', sine], ['Step Seq', '--lfo', steps], ['Chaos', '--lfo', wander], ['Drift', '--lfo', wander, 1]];
+const PLAYED = [['Velocity', '--text', 'M10 12 H86'], ['Rel Velocity', '--text', 'M10 26 H86', 1], ['Key', '--text', 'M6 34 L90 8'], ['Random', '--text', 'M8 28 H26 M34 12 H52 M60 22 H88'],
+  ['Aftertouch', '--text', 'M6 34 C30 34 40 10 90 10', 1], ['MPE Pressure', '--text', 'M6 34 C30 34 40 10 90 10', 1], ['MPE Slide', '--text', 'M6 30 C30 30 44 14 90 14', 1],
+  ['Mod Wheel', '--text', 'M6 30 L90 12'], ['Pitch Bend', '--text', 'M6 20 C30 20 36 6 48 20 C60 34 66 20 90 20', 1], ['Expression', '--text', 'M6 16 L90 26', 1]];
+const MACROS = [['Macro 1', '#6db7ff', '#2a84ff'], ['Macro 2', '#9fd06a', '#2fb24a'], ['Macro 3', '#7fd3e8', '#10a8d8'], ['Macro 4', '#f060e8', '#c81ac0'], ['Macro 5', '#ff8496', '#d8304e'], ['Macro 6', '#ffb890', '#96582a'], ['Macro 7', '#f2ea6a', '#7d7d00'], ['Macro 8', '#7ef0b4', '#008f66']];
+
+const chips = list => `<div class="chips">${list.map(([n, col, d, isNew]) => K.chip(n, col, d).replace('class="chip', isNew ? 'class="chip new' : 'class="chip')).join('')}</div>`;
+function render(silver) {
+  theme.textContent = silver ? SILVER : DARK;
+  const skin = document.getElementById('skin');
+  skin.className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const dot = (n, c, isNew) => `<span class="name"><span class="dot" style="background:${c}"></span>${n}${isNew ? '<span class="tagnew">PLACED HERE</span>' : ''}</span>`;
+  const all = [...MACROS.map(m => dot(m[0], m[silver ? 2 : 1])), ...ENVELOPES.map(e => dot(e[0], 'var(--env)')), ...MOVERS.map(e => dot(e[0], 'var(--lfo)', e[3])), ...PLAYED.map(e => dot(e[0], 'var(--text)', e[3]))];
+  skin.innerHTML = `<h2>Envelopes: one colour, as approved</h2><p class="say">Each is told from the others by its name; the modulator row shows which one is chosen.</p>${chips(ENVELOPES)}
+    <h2>What moves by itself: one colour, as approved</h2><p class="say">The LFOs, the step sequencer and Chaos are the drawing's. Drift, a slow wander of each voice, is placed with them.</p>${chips(MOVERS)}
+    <h2>What the player's hands do: the lettering's colour, as approved</h2><p class="say">Velocity, Key, Random and Mod Wheel are the drawing's. The drawing's one "Pressure" chip stands for two sources of the engine, so both are shown: Aftertouch (the whole keyboard's) and MPE Pressure (each note's). Release velocity, MPE Slide, Pitch Bend and Expression are placed with them.</p>${chips(PLAYED)}
+    <h2>All thirty as the Matrix's source dots</h2><div class="dots">${all.join('')}</div>`;
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+render(false);
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
