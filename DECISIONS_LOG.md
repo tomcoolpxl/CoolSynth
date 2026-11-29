@@ -8652,3 +8652,49 @@ under the mouse with the list's wash, the current choice with its lens lit; a ro
 - Still in the old panel's look and words: the controller setup card. It gets its own drawing, from an inventory
   of its code, before it is reworded.
 - Not built: this entry's words.
+
+## D404. What the old panel had and the new one lost: twelve picks (2026-11-29)
+
+The user asked whether everything useful was carried over. An audit of the 0.8.0 panel and its controller model
+against the new panel (`docs/design/interface-packages/OLD-PANEL-AUDIT.md`, read at 75cddb7) found thirteen things
+lost with no plan. The user's picks:
+
+- Pitch and Mod strips: back, left of the on-screen keys, Pitch springing back and Mod staying, folding with the
+  keys (over dropping them). Looked up: Microsoft's and Korg's on-screen keyboards have the two strips beside the
+  keys.
+- Hold, Oct -, Oct + and Stop: a Panic button only, in the top bar beside Prefs; Hold and Oct are dropped (over all
+  four by the keys, which the lead recommended, and over none).
+- The layer actions (copy to the other layer, swap, double, octave down or up, solo, clear): a right-click menu on
+  the Layer A and Layer B tabs, in D402's menu look (over a menu button on each tab, and over dropping them).
+- The volumes: three more Always knobs, so Always is Glide, Brightness, Space, Layer A, Layer B, Effects, Volume,
+  and Volume runs to +12 dB with 0 dB marked (over showing them only when not at full, and over removing the three
+  faders).
+- Layer Balance, Detune and Spread: three knobs in the tab row, in view on every tab (over the Amp card's "more",
+  and over controller and host only).
+- Status: all of it back. The CPU reading amber from 60 % and red from 90 %, the voice count beside it, Solo or
+  Muted on a layer's tab, the layer mode in the room line (over the CPU colours and Solo/Muted only, and over
+  nothing).
+- A sampled instrument loading: a notice on the hint line until it is ready (over a blinking lamp as well, and over
+  nothing).
+- A knob that does nothing now (arp off, layer empty, Rhythm straight): drawn pale, still turnable, the reason at
+  the end of its hint line (over pale with no reason, and over no change). This settles the pale Euclidean knobs of
+  D392 and D395.
+- A controller's pads: no pad navigation. Pads do nothing in CoolSynth; the old sections' pads go, and the setup
+  asks for no pads (over pads following the panel's rows, which the lead recommended, and over pads switching
+  tabs). Panic is the top bar's button.
+- Where a controller's knobs are: the card that has them is outlined as the chosen chip is, and the four settings
+  on knobs 1 to 4 carry a small 1 to 4, only while a controller is set up (over the outline alone, and over
+  nothing). Looked up: NKS keyboards map eight parameters a page with page buttons (NI's manuals).
+- Where a sound loads: a single-layer sound loads into the layer whose tab was last in view, and the list's head
+  says so, "Into layer A", clickable to switch; a click on a card no longer changes it (over always layer A, and
+  over as built).
+- A layer's own arp: while its Own arp is on and its tab is in view, the Arp and Chord box edits that layer's arp,
+  its head reading "Arp · layer A" in place of "sets both layers" (over everything in the Notes card's "more", and
+  over controller only).
+- Faults found by the audit, to fix: a click on a card leaves the model in an old section, so the closed lid's list
+  reads empty; the README still describes the old panel in five places (package 13).
+- Open after this: whether the MiniLab 3's pads, driven by its own driver, also stop navigating; what the main knob
+  does once pads no longer choose a row. Both with the controller setup card's drawing.
+- Not built. Drawings owed first: the keys row with the strips, the top bar with Panic and the status, Always with
+  seven knobs, the tab row with the three layer knobs, a tab's menu, the outlined card, the list's head, the Arp
+  box's head, a pale knob, the controller setup card.
