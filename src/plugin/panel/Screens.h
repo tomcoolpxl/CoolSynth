@@ -3,6 +3,8 @@
 #include <functional>
 #include <vector>
 
+#include <optional>
+
 #include <juce_graphics/juce_graphics.h>
 
 /*
@@ -31,9 +33,23 @@ namespace coolsynth::panel::screens
     /** Reverb: the drawing's decay curve, as long as `size` (0 to 1) against the drawing's 0.75. */
     [[nodiscard]] juce::Path decay(float size);
 
-    /** The Amp: envelope 1, each time's width its knob's place (0 to 1) times 40, its sustain (0 to 1) the height, the
-        hold 30 wide; squeezed to end at 92 when longer. The drawing's is attack 0.3, decay 0.6, sustain 0.75, release 0.55. */
-    [[nodiscard]] juce::Path envelope(float attack, float decay, float sustain, float release);
+    /** An envelope's settings in their units: times in seconds, sustain 0 to 1, curves -1 to 1. */
+    struct Envelope
+    {
+        float delay = 0.0f, attack = 0.0f, hold = 0.0f, decay = 0.0f, sustain = 0.0f, release = 0.0f;
+        float attackCurve = 0.0f, decayCurve = 0.0f, releaseCurve = 0.0f;
+        bool operator==(const Envelope&) const = default;
+    };
+
+    /** An envelope's picture, one rule for its chip, its modulator row's picture and the Amp card's little screen
+        (D397), as coolsynth-etched-chips.html's envelope() and bend() draw it: from `x0` to `x1`, its peak at `top` and
+        its foot at `foot`; each stage as long as its real time, the sustain a fifth of the width, the curves bent by
+        its curve settings. */
+    [[nodiscard]] juce::Path envelope(const Envelope&, float x0, float x1, float top, float foot);
+    /** Where on that picture an envelope is now, from its stage (the engine's: 1 delay, 2 attack, 3 hold, 4 decay, 5
+        sustain, 6 release) and its level; none when idle. Within the delay, hold and sustain the record says nothing
+        of the time, so the mark stands at the stage's start; it waits for package 10's engine change (D397). */
+    [[nodiscard]] std::optional<juce::Point<float>> envelopeMark(const Envelope&, int stage, float level, float x0, float x1, float top, float foot);
 
     /** Notes: a dash a voice, four in a row, rows 18 apart from y 18; at most the three rows that fit (12 voices). */
     [[nodiscard]] juce::Path dashes(int voices);

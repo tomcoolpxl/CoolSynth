@@ -8,6 +8,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/Screens.h"
 #include "synth/v3/Lfo.h"
 #include "synth/v3/Modulation.h"
 
@@ -85,29 +86,6 @@ namespace coolsynth::panel
             return p != nullptr ? p->convertFrom0to1(p->getValue()) : 0.0f;
         }
 
-        /** The Amp card's little screen's rule (screens::envelope): each time's width its knob's place times 40, the
-            sustain 30 wide, all in its 96 by 70 box. Its corners, for the mark. */
-        struct EnvelopeCorners { float a, d, r, level; };
-        EnvelopeCorners envelopeCorners(const std::array<float, 4>& e)
-        {
-            float a = 40.0f * juce::jlimit(0.0f, 1.0f, e[0]), d = 40.0f * juce::jlimit(0.0f, 1.0f, e[1]), r = 40.0f * juce::jlimit(0.0f, 1.0f, e[3]);
-            constexpr float hold = 30.0f, room = 92.0f - 4.0f - hold;
-            if (const float total = a + d + r; total > room)
-            {
-                a *= room / total;
-                d *= room / total;
-                r *= room / total;
-            }
-            return { a, d, r, juce::jlimit(0.0f, 1.0f, e[2]) };
-        }
-
-        /** The Amp's 96 by 70 box into a picture `width` by 40: 4 to 92 across to 4 to width - 4, its peak (8) and foot
-            (64) to the chips page's 6 and 36. */
-        juce::Point<float> fromAmpBox(float x, float y, float width)
-        {
-            return { 4.0f + (x - 4.0f) * (width - 8.0f) / 88.0f, pictureTop + (y - 8.0f) * (pictureFoot - pictureTop) / 56.0f };
-        }
-
         float waveAt(int shape, float p)
         {
             switch (static_cast<sv3::LfoShape>(shape))
@@ -179,10 +157,18 @@ namespace coolsynth::panel
             Settings out;
             if (s.kind == Kind::envelope || s.kind == Kind::globalEnvelope)
             {
-                const char* fields[] { "attack", "decay", "sustain", "release" };
-                for (std::size_t i = 0; i < 4; ++i)
-                    out.envelope[i] = valueOf(state, s.kind == Kind::envelope ? pv::envelopeParameterId(part, s.index, fields[i])
-                                                                               : pv::globalEnvelopeParameterId(part, fields[i]));
+                const auto u = [&](const char* field) { return unitsOf(state, s.kind == Kind::envelope ? pv::envelopeParameterId(part, s.index, field)
+                                                                                                      : pv::globalEnvelopeParameterId(part, field)); };
+                auto& e = out.envelope;
+                e.delay = u("delay") / 1000.0f;
+                e.attack = u("attack") / 1000.0f;
+                e.hold = u("hold") / 1000.0f;
+                e.decay = u("decay") / 1000.0f;
+                e.sustain = u("sustain");
+                e.release = u("release") / 1000.0f;
+                e.attackCurve = u("attackCurve");
+                e.decayCurve = u("decayCurve");
+                e.releaseCurve = u("releaseCurve");
             }
             else if (s.kind == Kind::lfo || s.kind == Kind::globalLfo)
                 out.lfoShape = juce::roundToInt(unitsOf(state, pv::lfoParameterId(part, lfoName(s), "shape")));
@@ -216,17 +202,8 @@ namespace coolsynth::panel
                 case Kind::envelope:
                 case Kind::globalEnvelope:
                 {
-                    // GAP (WP08 question): the brief's rule (the Amp card's little screen) in place of the chips page's
-                    // own, which sizes the stages by their real times and draws the curves
-                    const auto c = envelopeCorners(settings.envelope);
-                    const float levelY = 64.0f - 56.0f * c.level;
-                    const auto p0 = fromAmpBox(4.0f, 64.0f, width), p1 = fromAmpBox(4.0f + c.a, 8.0f, width), p2 = fromAmpBox(4.0f + c.a + c.d, levelY, width),
-                               p3 = fromAmpBox(4.0f + c.a + c.d + 30.0f, levelY, width), p4 = fromAmpBox(4.0f + c.a + c.d + 30.0f + c.r, 64.0f, width);
-                    shape.line.startNewSubPath(p0);
-                    shape.line.lineTo(p1);
-                    shape.line.lineTo(p2);
-                    shape.line.lineTo(p3);
-                    shape.line.lineTo(p4);
+                    // its real curves, each stage as long as its real time (D397), one rule with the row and the Amp screen
+                    shape.line = screens::envelope(settings.envelope, x0, x1, pictureTop, pictureFoot);
                     break;
                 }
                 case Kind::lfo:
@@ -302,30 +279,16 @@ namespace coolsynth::panel
                 {
                     // where it is now from its stage and level; with no note sounding (idle) there is none
                     const auto i = static_cast<std::size_t>(juce::jlimit(1, 3, s.index) - 1);
-                    const int stage = live.envelopeStage[i];
-                    const float level = juce::jlimit(0.0f, 1.0f, live.envelopeLevel[i]);
-                    const auto c = envelopeCorners(settings.envelope);
-                    const float yLevel = 64.0f - 56.0f * level;
-                    float x = 0.0f, y = yLevel;
-                    switch (stage)
+                    if (const auto at = screens::envelopeMark(settings.envelope, live.envelopeStage[i], live.envelopeLevel[i], x0, x1, pictureTop, pictureFoot))
                     {
-                        // GAP (WP08 question): the record has no time within the delay, hold and sustain, so the mark
-                        // stands at the delay's start, the peak, and the middle of the sustain
-                        case 1: x = 4.0f; y = 64.0f; break;
-                        case 2: x = 4.0f + c.a * level; break;
-                        case 3: x = 4.0f + c.a; y = 8.0f; break;
-                        case 4: x = 4.0f + c.a + c.d * (c.level < 1.0f ? juce::jlimit(0.0f, 1.0f, (1.0f - level) / (1.0f - c.level)) : 0.0f); break;
-                        case 5: x = 4.0f + c.a + c.d + 15.0f; y = 64.0f - 56.0f * c.level; break;
-                        case 6: x = 4.0f + c.a + c.d + 30.0f + c.r * (c.level > 0.0f ? juce::jlimit(0.0f, 1.0f, (c.level - level) / c.level) : 1.0f); break;
-                        default: return m;
+                        m.type = Mark::Type::dot;
+                        m.at = *at;
                     }
-                    m.type = Mark::Type::dot;
-                    m.at = fromAmpBox(x, y, width);
                     return m;
                 }
                 case Kind::globalEnvelope:
-                    // GAP (WP08 question): the record has the global envelope's level and not its stage, so no place on
-                    // its shape is known; no mark
+                    // the record has the global envelope's level and not its stage, so no place on its shape is known;
+                    // no mark: waits for package 10's engine change (D397)
                     return m;
                 case Kind::lfo:
                 case Kind::globalLfo:
