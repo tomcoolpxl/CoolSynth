@@ -892,6 +892,10 @@ namespace coolsynth::panel
             more->setVisible(open && ! narrow && ! view.settings.rest.empty());
             own->setVisible(open && view.ownArp >= 0);
             pin->setVisible(effect() && (slim || pinFits(view, area.withPosition(0.0f, 0.0f), narrow)));
+            if (! effect())
+                // chosen again here, where the compact state is set: show() chose them before it, and does not run while
+                // the card's view is unchanged
+                arrow->setHelpText(juce::String(shownCompact ? "Open the card" : "Make the card compact") + dot + "click");
             if (effect())
             {
                 arrow->setHelpText(arrowWords());
