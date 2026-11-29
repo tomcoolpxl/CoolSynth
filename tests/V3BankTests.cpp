@@ -217,12 +217,14 @@ env1 = loop=maybe attack=abc
 env1 = attack=5 times=2
 env3 = times=0.5
 b.env2 = times=4
+genv = attack=4000 times=8
 )", "times.csbank");
             expect(parsed.errors.isEmpty(), parsed.errors.joinIntoString("\n"));
             const auto& preset = parsed.presets.front();
             expect(entryText(preset, "pA.env1.times") == "2");
             expect(entryText(preset, "pA.env3.times") == "0.5");
             expect(entryText(preset, "pB.env2.times") == "4");
+            expect(entryText(preset, "pA.genv.times") == "8", "the global envelope's Times (D388)");
             auto processor = std::make_unique<SynthAudioProcessor>();
             const auto problems = coolsynth::presets::applyFactoryPreset(processor->getValueTreeState(), preset);
             expect(problems.isEmpty(), problems.joinIntoString("\n"));
@@ -230,24 +232,67 @@ b.env2 = times=4
             expectEquals(rawValue(*processor, "pA.env3.times"), 0.5f);
             expectEquals(rawValue(*processor, "pB.env2.times"), 4.0f);
             expectEquals(rawValue(*processor, "pA.env2.times"), 1.0f, "not named: 1");
+            expectEquals(rawValue(*processor, "pA.genv.times"), 8.0f);
+            expectEquals(rawValue(*processor, "pB.genv.times"), 1.0f, "not named: 1");
             auto* times = processor->getValueTreeState().getParameter("pA.env1.times");
-            const auto shown = times->getText(times->getValue(), 32);
-            logMessage("Times 2 reads \"" + shown + "\"");
-            expectWithinAbsoluteError(times->getValueForText(shown), times->getValue(), 1.0e-6f, "its text reads back as the value");
             expectEquals(times->getName(32), juce::String("Env 1 Times"));
+            expectEquals(processor->getValueTreeState().getParameter("pA.genv.times")->getName(32), juce::String("GEnv Times"));
 
-            // Last in the host's list, so no parameter before them moved.
+            // Last in the host's list, so no parameter before them moved: the six of D382, then the global envelopes'.
             const auto& all = processor->getParameters();
             juce::StringArray last;
-            for (int i = all.size() - 6; i < all.size(); ++i)
+            for (int i = all.size() - 8; i < all.size(); ++i)
                 if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[i]))
                     last.add(withId->paramID);
-            expectEquals(last.joinIntoString(" "), juce::String("pA.env1.times pA.env2.times pA.env3.times pB.env1.times pB.env2.times pB.env3.times"));
-            logMessage(juce::String(all.size()) + " parameters; the six Times from place " + juce::String(all.size() - 6));
+            expectEquals(last.joinIntoString(" "), juce::String("pA.env1.times pA.env2.times pA.env3.times pB.env1.times pB.env2.times pB.env3.times pA.genv.times pB.genv.times"));
+            logMessage(juce::String(all.size()) + " parameters; the eight Times from place " + juce::String(all.size() - 8));
 
             const auto& settings = processor->engineSettingsForTesting();
             expectEquals(settings.parts[0].voice.envelopes[0].times, 2.0f, "the engine is given it");
             expectEquals(settings.parts[1].voice.envelopes[1].times, 4.0f);
+            expectEquals(settings.parts[0].globalEnvelope.times, 8.0f, "the global envelope's too");
+            expectEquals(settings.parts[1].globalEnvelope.times, 1.0f);
+        }
+
+        beginTest("an_envelopes_times_reads_as_a_percentage");
+        {
+            // D388: "100 %" at rest, "200 %" twice as long, "50 %" half, one decimal below 10 %; typed back the same way.
+            auto processor = std::make_unique<SynthAudioProcessor>();
+            for (const auto* id : { "pA.env1.times", "pB.env3.times", "pA.genv.times", "pB.genv.times" })
+            {
+                auto* times = dynamic_cast<juce::RangedAudioParameter*>(processor->getValueTreeState().getParameter(id));
+                expect(times != nullptr, id);
+                if (times == nullptr)
+                    continue;
+                const auto textOf = [times](float factor) { return times->getText(times->convertTo0to1(factor), 32); };
+                expectEquals(textOf(1.0f), juce::String("100 %"), id);
+                expectEquals(textOf(2.0f), juce::String("200 %"));
+                expectEquals(textOf(0.5f), juce::String("50 %"));
+                expectEquals(textOf(16.0f), juce::String("1600 %"));
+                expectEquals(textOf(1.0f / 16.0f), juce::String("6.3 %"));
+                expectEquals(textOf(0.08f), juce::String("8.0 %"));
+                expectEquals(textOf(0.1f), juce::String("10 %"));
+                expectEquals(times->getCurrentValueAsText(), juce::String("100 %"), "at rest");
+
+                const auto factorOf = [times](const juce::String& text) { return times->convertFrom0to1(times->getValueForText(text)); };
+                expectEquals(factorOf("100 %"), 1.0f, "exactly 1");
+                expectEquals(times->getValueForText("100 %"), 0.5f, "the knob's middle");
+                expectWithinAbsoluteError(factorOf("200 %"), 2.0f, 1.0e-6f);
+                expectWithinAbsoluteError(factorOf("200%"), 2.0f, 1.0e-6f);
+                expectWithinAbsoluteError(factorOf("200"), 2.0f, 1.0e-6f, "a bare number is a percentage");
+                expectWithinAbsoluteError(factorOf("50 %"), 0.5f, 1.0e-6f);
+                expectWithinAbsoluteError(factorOf("6.3 %"), 0.063f, 1.0e-6f);
+                expectWithinAbsoluteError(factorOf("5000 %"), 16.0f, 1.0e-6f, "held to the range");
+                expectWithinAbsoluteError(factorOf("1 %"), 1.0f / 16.0f, 1.0e-6f);
+
+                // Along the whole travel, every text reads back as itself.
+                for (int i = 0; i <= 200; ++i)
+                {
+                    const float v = static_cast<float>(i) / 200.0f;
+                    const auto shown = times->getText(v, 32);
+                    expectEquals(times->getText(times->getValueForText(shown), 32), shown);
+                }
+            }
         }
 
         beginTest("the_bank_is_the_processors_program_list");

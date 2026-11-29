@@ -130,7 +130,7 @@ Per voice:
 Per layer, shared by its voices:
 
 - **Two global LFOs** with one phase for all voices, which can lock to the song position.
-- **A global envelope** that opens with a phrase's first key or with every key, and can loop.
+- **A global envelope** that opens with a phrase's first key or with every key, and can loop; it has Times too (D388).
 - **A 16-step sequencer** with a slide per step, 1 to 16 steps, locked to the tempo.
 - **Eight macros**, the sound's (D380: both layers are given the same 8, `macroCount` in `Part.h`; macros 5 to 8
   come after Chaos in `ModSource`, so every saved source number keeps its meaning), **chaos** (a slow random

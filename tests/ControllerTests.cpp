@@ -584,6 +584,23 @@ public:
                 expect(! ids.contains(page.id), "a page id once: " + page.name);
                 ids.add(page.id);
             }
+            // An envelope's Times page, after its Timing page (D388), as the model has it.
+            for (const auto* env : { "Amp env", "Filter env", "Mod env" })
+            {
+                int timing = -1, times = -1;
+                for (std::size_t i = 0; i < pages.size(); ++i)
+                {
+                    if (pages[i].name == juce::String(env) + " Timing")
+                        timing = static_cast<int>(i);
+                    if (pages[i].name == juce::String(env) + " Times")
+                        times = static_cast<int>(i);
+                }
+                expect(timing >= 0 && times == timing + 1, juce::String(env) + ": Times right after Timing");
+                if (times >= 0)
+                    expect(pages[static_cast<std::size_t>(times)].parameterIds[0].endsWith(".times")
+                               && pages[static_cast<std::size_t>(times)].parameterIds[1].isEmpty(),
+                           "Times alone on it");
+            }
         }
 
         beginTest("the page the panel shows is the one the host is told");
