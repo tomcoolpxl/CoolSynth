@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -36,6 +37,11 @@ namespace coolsynth::controls
 
         /** Reads its parameter (a frame, after the parameter epoch moved); repaints when the value changed. */
         bool refresh();
+        /** The live dot (WP08, D382): the value the engine really uses, 0 to 1 of its travel, or none. Shown only where it
+            differs from the knob's own by more than a pixel of travel (the user's pick, D387); a small knob shows none.
+            True, with a repaint, when the dot came, went or moved by half a pixel or more. */
+        bool setLive(std::optional<float> live);
+        [[nodiscard]] std::optional<float> liveShown() const noexcept { return shownLive; }
         /** Sets it from outside as a drag would, one undo step (the MCP's click with a value, a typed value). */
         void setFromOutside(float normalised);
         /** A typed value, read as the parameter shows its values; a bare number on a percentage is a percentage. */
@@ -93,6 +99,7 @@ namespace coolsynth::controls
         const float size;
         const bool macro;
         coolsynth::ui::Binding binding;
+        std::optional<float> shownLive;
         bool menuClick = false, dragging = false, bound = false;
         float lastY = 0.0f, dragValue = 0.0f, wheelSum = 0.0f;
         std::unique_ptr<juce::TextEditor> typingBox, retiredBox;

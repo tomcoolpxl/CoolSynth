@@ -5,6 +5,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "plugin/panel/FrameClock.h"
+#include "synth/v3/LiveTap.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/Repaints.h"
 #include "ui/kit/Skin.h"
@@ -53,6 +54,9 @@ namespace coolsynth::panel
         void frame(double secondsNow);
         /** The frame's work without its check that the window shows: before a picture or a read by the MCP. */
         void catchUp();
+        /** The live pass's work with a record (WP08): the marks, the live dots and the meter. Public for tests, which hand
+            it a record made up. */
+        void showLive(const coolsynth::synth::v3::LiveFrame&, double secondsNow);
 
         [[nodiscard]] UiMap& map() noexcept { return names; }
         [[nodiscard]] const kit::Skin& skin() const noexcept { return look; }
@@ -126,6 +130,8 @@ namespace coolsynth::panel
         std::uint32_t seenStructure = 0, seenParameters = 0;
         int seenModelNotice = 0;
         bool showingForTesting = false, wanted = false;
+        double lastLivePass = -1.0e9;
+        coolsynth::synth::v3::LiveFrame live {};
         FrameClock frameClock; // last: its first tick may come once the rest is made
     };
 }

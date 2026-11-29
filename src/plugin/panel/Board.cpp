@@ -9,6 +9,7 @@
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SoundList.h"
+#include "plugin/panel/Sources.h"
 #include "plugin/panel/Trace.h"
 #include "ui/controls/Knob.h"
 
@@ -109,8 +110,12 @@ namespace coolsynth::panel
         cards->layOut(y, open && view.tab < 2);
         lidFace->covered.clear();
         if (open && view.tab < 2)
+        {
             for (int r = 0; r < 3; ++r)
                 lidFace->covered.add(cards->row(r).getBounds().translated(0, -y)); // the rows lie over the editor's ground
+            lidFace->covered.add(cards->strip().getBounds().translated(0, -y));
+            lidFace->covered.add(cards->modulatorRow().getBounds().translated(0, -y));
+        }
         y += body;
         hint->setBounds(0, y, designWidth, HintLine::height + (folded ? 1 : 0)); // folded, it carries the frame's edge
         y += HintLine::height;
@@ -142,7 +147,7 @@ namespace coolsynth::panel
             synth.getLiveState().windowHidden();
     }
 
-    void Board::frame(double)
+    void Board::frame(double secondsNow)
     {
         // 1. A window that is not showing, or shows but gets no paints (the clock's check): the tap is not wanted
         const bool showing = showingForTesting || isShowing();
@@ -151,9 +156,21 @@ namespace coolsynth::panel
             return;
         // 2 and 3. The structure epoch, then the parameter epoch
         catchUp();
-        // 4. The live pass: every 1/30 s, read the tap and move the live dots, scopes and meters. Not in this
-        //    package: WP08 brings it, here.
+        // 4. The live pass (WP08): every 1/30 s, read the tap; with a new record, move the marks, the live dots and the
+        //    meter, each repainting only when it moved
+        if (secondsNow - lastLivePass >= 1.0 / 30.0 - 1.0e-4)
+        {
+            lastLivePass = secondsNow;
+            if (synth.getLiveState().read(live))
+                showLive(live, secondsNow);
+        }
         // 5. The fades of controls that asked for one: none in this package.
+    }
+
+    void Board::showLive(const coolsynth::synth::v3::LiveFrame& frame, double secondsNow)
+    {
+        cards->showLive(frame);
+        play->showLive(frame, secondsNow);
     }
 
     void Board::catchUp()

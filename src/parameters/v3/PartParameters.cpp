@@ -95,6 +95,12 @@ namespace coolsynth::parameters::v3
             { 5.0f, 500.0f, 0.5f, 500.0f, 0.0f },  // env3: free
         } };
 
+        /** An envelope's curve, -1 to 1, with one decimal as the modulator row's page writes it ("-0.3", WP08). */
+        juce::AudioParameterFloatAttributes curveAttributes()
+        {
+            return juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return juce::String(v, 1); });
+        }
+
         std::unique_ptr<juce::AudioProcessorParameterGroup> makeEnvelopeGroup(Part part, int envelope)
         {
             const auto& d = kEnvelopeDefaults[static_cast<std::size_t>(envelope - 1)];
@@ -109,9 +115,9 @@ namespace coolsynth::parameters::v3
             group->addChild(floatParameter(id("decay"), n + "Decay", logRange(1.0f, 20000.0f), d.decayMs, msAttributes()));
             group->addChild(floatParameter(id("sustain"), n + "Sustain", { 0.0f, 1.0f }, d.sustain, percentAttributes()));
             group->addChild(floatParameter(id("release"), n + "Release", logRange(1.0f, 20000.0f), d.releaseMs, msAttributes()));
-            group->addChild(floatParameter(id("attackCurve"), n + "Attack Curve", { -1.0f, 1.0f }, -0.3f));
-            group->addChild(floatParameter(id("decayCurve"), n + "Decay Curve", { -1.0f, 1.0f }, -0.6f));
-            group->addChild(floatParameter(id("releaseCurve"), n + "Release Curve", { -1.0f, 1.0f }, -0.6f));
+            group->addChild(floatParameter(id("attackCurve"), n + "Attack Curve", { -1.0f, 1.0f }, -0.3f, curveAttributes()));
+            group->addChild(floatParameter(id("decayCurve"), n + "Decay Curve", { -1.0f, 1.0f }, -0.6f, curveAttributes()));
+            group->addChild(floatParameter(id("releaseCurve"), n + "Release Curve", { -1.0f, 1.0f }, -0.6f, curveAttributes()));
             group->addChild(floatParameter(id("velocity"), n + "Velocity", { 0.0f, 1.0f }, d.velocity, percentAttributes()));
             group->addChild(floatParameter(id("keyTime"), n + "Key Time", { 0.0f, 1.0f }, 0.0f, percentAttributes()));
             group->addChild(std::make_unique<juce::AudioParameterBool>(makeId(id("loop")), n + "Loop", false));
@@ -231,9 +237,9 @@ namespace coolsynth::parameters::v3
             genv->addChild(floatParameter(g("decay"), "GEnv Decay", logRange(1.0f, 60000.0f), 1000.0f, msAttributes()));
             genv->addChild(floatParameter(g("sustain"), "GEnv Sustain", { 0.0f, 1.0f }, 1.0f, percentAttributes()));
             genv->addChild(floatParameter(g("release"), "GEnv Release", logRange(1.0f, 60000.0f), 1000.0f, msAttributes()));
-            genv->addChild(floatParameter(g("attackCurve"), "GEnv Attack Curve", { -1.0f, 1.0f }, 0.0f));
-            genv->addChild(floatParameter(g("decayCurve"), "GEnv Decay Curve", { -1.0f, 1.0f }, -0.6f));
-            genv->addChild(floatParameter(g("releaseCurve"), "GEnv Release Curve", { -1.0f, 1.0f }, -0.6f));
+            genv->addChild(floatParameter(g("attackCurve"), "GEnv Attack Curve", { -1.0f, 1.0f }, 0.0f, curveAttributes()));
+            genv->addChild(floatParameter(g("decayCurve"), "GEnv Decay Curve", { -1.0f, 1.0f }, -0.6f, curveAttributes()));
+            genv->addChild(floatParameter(g("releaseCurve"), "GEnv Release Curve", { -1.0f, 1.0f }, -0.6f, curveAttributes()));
             genv->addChild(std::make_unique<juce::AudioParameterBool>(makeId(g("loop")), "GEnv Loop", false));
             genv->addChild(std::make_unique<juce::AudioParameterBool>(makeId(g("sync")), "GEnv Sync", false));
             genv->addChild(std::make_unique<juce::AudioParameterChoice>(makeId(g("trigger")), "GEnv Trigger",

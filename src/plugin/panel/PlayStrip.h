@@ -10,6 +10,7 @@
 
 class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; }
+namespace coolsynth::synth::v3 { struct LiveFrame; }
 namespace coolsynth::midi { enum class Place; }
 
 /*
@@ -44,6 +45,13 @@ namespace coolsynth::panel
         /** The design's height of the strip: the frame's edge, the top bar, the glass and the knobs (the drawing's
             1, 46, 133 and 144.34, the last 144 here; see the layout notes in PlayStrip.cpp). */
         static constexpr int height = 324;
+
+        /** The live pass (WP08): the "Out" meter from the record's main output, at the pass's time. */
+        void showLive(const coolsynth::synth::v3::LiveFrame&, double secondsNow);
+        /** The meter's reading for read_screen and the tests: each column's lit cells, the clip's. */
+        [[nodiscard]] juce::String meterSays() const;
+        [[nodiscard]] std::array<int, 2> meterCells() const;
+        [[nodiscard]] bool meterClipLit() const;
 
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
         [[nodiscard]] juce::String says() const;           // the top bar as text: name, room and kind, tempo, load
@@ -85,5 +93,7 @@ namespace coolsynth::panel
         Picture picture;
         std::array<juce::String, 8> shownNames;
         bool lidShownOpen = false;
+        class Meter;
+        std::unique_ptr<Meter> meter;
     };
 }

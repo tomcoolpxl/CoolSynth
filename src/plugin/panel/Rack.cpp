@@ -10,6 +10,8 @@
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Screens.h"
+#include "plugin/panel/Sources.h"
+#include "synth/v3/LiveTap.h"
 #include "synth/v3/Modulation.h"
 #include "synth/v3/Samples.h"
 
@@ -123,6 +125,45 @@ namespace coolsynth::panel
         juce::String percent(float a)
         {
             return (std::abs(a) < 0.05f ? juce::String(a * 100.0f, 1) : juce::String(juce::roundToInt(a * 100.0f))) + "%";
+        }
+
+        /** The value the engine really uses for a card's setting, 0 to 1 of its knob's travel, from the live record (WP08,
+            D382): a source's or a filter's value as its module was given it (after the routings and Brightness), only
+            while the layer sounds; an effect's after the effect routes and Space. None for what the record does not
+            carry (a slot's level, pan, pitch and amount, the Amp and Notes cards: GAP (WP08 question)). */
+        std::optional<float> liveValueOf(const juce::RangedAudioParameter& p, const sv3::LiveFrame& frame)
+        {
+            const auto id = p.getParameterID();
+            const auto field = id.fromLastOccurrenceOf(".", false, false);
+            if (! field.startsWith("p") || ! field.substring(1).containsOnly("0123456789") || field.length() < 2)
+                return std::nullopt;
+            const int k = field.substring(1).getIntValue();
+            if (k < 1 || k > 12)
+                return std::nullopt;
+            if (id.startsWith("f")) // a master effect: "f3.p2"
+            {
+                const int s = id.substring(1).upToFirstOccurrenceOf(".", false, false).getIntValue();
+                if (s < 1 || s > 6)
+                    return std::nullopt;
+                return frame.master[static_cast<std::size_t>(s - 1)][static_cast<std::size_t>(k - 1)];
+            }
+            if (! id.startsWith("pA.") && ! id.startsWith("pB."))
+                return std::nullopt;
+            const auto& layer = frame.layers[id[1] == 'B' ? 1u : 0u];
+            const auto slot = id.fromFirstOccurrenceOf(".", false, false).upToFirstOccurrenceOf(".", false, false); // "g1", "p2", "i3"
+            const int n = slot.substring(1).getIntValue();
+            if (slot.startsWith("i") && n >= 1 && n <= 6)
+                return layer.inserts[static_cast<std::size_t>(n - 1)][static_cast<std::size_t>(k - 1)];
+            if ((slot.startsWith("g") || slot.startsWith("p")) && n >= 1 && n <= 3 && layer.voices > 0)
+                if (auto* generic = dynamic_cast<const pv::GenericSlotParameter*>(&p))
+                {
+                    const auto& d = generic->currentDescriptor();
+                    if (k > d.usedParams)
+                        return std::nullopt;
+                    const auto& live = layer.slots[static_cast<std::size_t>(slot.startsWith("g") ? n - 1 : 2 + n)];
+                    return sv3::unitsToNormalised(d.params[static_cast<std::size_t>(k - 1)], live.value[static_cast<std::size_t>(k - 1)]);
+                }
+            return std::nullopt;
         }
 
         /** Repaints a component through the ledger only when it is in view. */
@@ -1077,6 +1118,17 @@ namespace coolsynth::panel
                 (void) screen->refresh();
         }
 
+        /** The live pass: each knob's dot. Compact bars and a very narrow card's small knobs show none (GAP (WP08
+            question): the drawing shows none there). */
+        void showLive(const sv3::LiveFrame& frame)
+        {
+            if (rack.unfolded().source() == this)
+                return;
+            for (auto& k : knobs)
+                if (k->isVisible() && k->parameter() != nullptr)
+                    (void) k->setLive(liveValueOf(*k->parameter(), frame));
+        }
+
         /** A click on the card, as the mouse's: the model on its slot; an empty slot opens the list of types. */
         void click() override
         {
@@ -1425,6 +1477,22 @@ namespace coolsynth::panel
         if (changed)
             remake();
         readValues();
+    }
+
+    void RackRow::showLive(const sv3::LiveFrame& frame)
+    {
+        for (auto& card : cards)
+            if (card->isVisible() && ! card->view.empty)
+                card->showLive(frame);
+    }
+
+    void Unfolded::showLive(const sv3::LiveFrame& frame)
+    {
+        if (from == nullptr)
+            return;
+        for (int i = 0; i < used; ++i)
+            if (auto& k = *pool[static_cast<std::size_t>(i)]; k.isVisible() && k.parameter() != nullptr)
+                (void) k.setLive(liveValueOf(*k.parameter(), frame));
     }
 
     void RackRow::readValues()
@@ -2156,6 +2224,8 @@ namespace coolsynth::panel
     {
         for (int r = 0; r < 3; ++r)
             rows[static_cast<std::size_t>(r)] = std::make_unique<RackRow>(context, *this, r);
+        sourceStrip = std::make_unique<SourceStrip>(context, *this);
+        modRow = std::make_unique<ModulatorRow>(context, *this);
         floating = std::make_unique<Unfolded>(context, *this);
         floating->setVisible(false);
         knobBox = std::make_unique<KnobBox>(context, *this);
@@ -2186,11 +2256,16 @@ namespace coolsynth::panel
         names.remove(*rows[0]);
         knobBox.reset();
         floating.reset();
+        modRow.reset();
+        sourceStrip.reset();
         for (auto& r : rows)
             r.reset();
     }
 
-    std::vector<Section*> Rack::sections() const { return { rows[0].get(), rows[1].get(), rows[2].get(), floating.get(), knobBox.get() }; }
+    std::vector<Section*> Rack::sections() const
+    {
+        return { rows[0].get(), rows[1].get(), rows[2].get(), sourceStrip.get(), modRow.get(), floating.get(), knobBox.get() };
+    }
 
     int Rack::layer() const { return (viewState.tab == 2 ? viewState.lastLayerTab : viewState.tab) == 1 ? 1 : 0; }
 
@@ -2205,6 +2280,11 @@ namespace coolsynth::panel
         m.filtersHeight = viewState.rowCompact(l, 1) ? cardHeight - static_cast<float>(h::compactFilters) : cardHeight;
         m.effectsTop = m.filtersTop + m.filtersHeight + gap;
         m.effectsHeight = viewState.effectsFolded ? cardHeight - static_cast<float>(h::effectsFolded) : cardHeight;
+        // the window's "Lid open" and "Compact and folded": the strip 10 under the effects, two lines of chips (122,
+        // D386); the modulator row 8 under it, 110 high, or its line of 24
+        m.stripTop = m.effectsTop + m.effectsHeight + 10.0f;
+        m.modulatorTop = m.stripTop + static_cast<float>(h::sourceStrip) + gap;
+        m.modulatorHeight = viewState.modulatorRowFolded ? 24.0f : 110.0f;
         return m;
     }
 
@@ -2224,6 +2304,18 @@ namespace coolsynth::panel
             row.setVisible(shown);
             if (shown)
                 row.lookAgain(); // its layer, its cards, its places
+        }
+        // the strip with room above for its chosen chip's outline and below for the shadows; the row with its shadow
+        const int stripY = top + juce::roundToInt(m.stripTop) - 4, rowY = top + juce::roundToInt(m.modulatorTop);
+        sourceStrip->setBounds(0, stripY, 1280, static_cast<int>(SourceStrip::stripHeight) + 4 + 7);
+        modRow->setBounds(0, rowY, 1280, juce::roundToInt(m.modulatorHeight) + 6);
+        for (auto* s : std::initializer_list<Section*> { sourceStrip.get(), modRow.get() })
+            s->setVisible(shown);
+        if (shown)
+        {
+            sourceStrip->place(4.0f);
+            modRow->place(0.0f, viewState.modulatorRowFolded);
+            sourceStrip->lookAgain();
         }
         if (! shown || ! was)
             closeAll();
@@ -2329,8 +2421,41 @@ namespace coolsynth::panel
         if (auto* card = floating->source())
             out.add("  unfolded: " + card->view.nameBase() + ", " + juce::String(static_cast<int>(card->view.settings.rest.size())) + " more settings (its knobs .knob.5 and on)");
         out.add("  the knob's box: " + knobBox->says());
-        out.add("  the source strip and the modulator row come in a later version");
+        out.add("  " + sourceStrip->says());
+        out.add("  " + modRow->says());
         return out.joinIntoString("\n");
+    }
+
+    void Rack::chooseSource(const juce::String& key)
+    {
+        if (sources::find(key) == nullptr)
+            return;
+        // GAP (WP08 question): with the modulator row folded the plan shows a clicked source's settings where the effects
+        // are; how they give the effects their place back is not drawn, so here a click only chooses
+        viewState.selectedModulator = key;
+        synth.rememberViewState(false);
+        sourceStrip->lookAgain();
+        modRow->lookAgain();
+    }
+
+    void Rack::toggleModulatorRow()
+    {
+        viewState.modulatorRowFolded = ! viewState.modulatorRowFolded;
+        synth.rememberViewState();
+        if (actions.viewChanged)
+            actions.viewChanged();
+    }
+
+    void Rack::showLive(const coolsynth::synth::v3::LiveFrame& frame)
+    {
+        if (! shownNow)
+            return;
+        const auto& live = frame.layers[static_cast<std::size_t>(layer())];
+        sourceStrip->showLive(live);
+        modRow->showLive(live);
+        for (auto& r : rows)
+            r->showLive(frame);
+        floating->showLive(frame);
     }
 
     juce::RangedAudioParameter* Rack::parameter(const juce::String& id) const

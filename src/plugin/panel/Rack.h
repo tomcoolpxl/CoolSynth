@@ -24,15 +24,19 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
     layer's I1 to I6 and the master's F1 to F6), which folds to one line; an effect's card is whole, narrow or very
     narrow, as the row's rule gives room (WP06 effects row). A card has its tag, its type's name, a lamp,
     "N more", a little screen and its 4 main knobs (MainKnobs.h); compact, a grid of 4 bars. "N more" unfolds it over
-    the rows below as a section of its own; a knob's name opens its box (what moves it). The source strip and the
-    modulator row under the effects are WP08's: their places stay the editor's bare ground.
+    the rows below as a section of its own; a knob's name opens its box (what moves it). Under the effects, the source
+    strip and the modulator row (WP08, Sources.h).
 
     Every component is made once and kept: a card shows another type, a slot or another layer by being told so, and
     rows of the knob's box are hidden, never deleted, so nothing is deleted inside its own click. Message thread.
 */
+namespace coolsynth::synth::v3 { struct LiveFrame; }
+
 namespace coolsynth::panel
 {
     class Rack;
+    class SourceStrip;
+    class ModulatorRow;
 
     /** A crowded effects row (D382, D384, docs/design/interface-packages/WP06-effects-row.md): an effect's card in three
         sizes, and the rule that fits the row, as coolsynth-etched-effects-row.html's fit() has it. */
@@ -109,6 +113,8 @@ namespace coolsynth::panel
 
         /** Places the cards for the row's state; `top` is the row's top in the section (its fraction of a pixel). */
         void place(float top, float height, bool compact, bool folded);
+        /** The live pass (WP08): its cards' knobs' live dots. */
+        void showLive(const coolsynth::synth::v3::LiveFrame&);
         [[nodiscard]] juce::String says() const;
 
     private:
@@ -140,6 +146,8 @@ namespace coolsynth::panel
 
         /** Shows the card that `from` shows, over it; null hides it. */
         void show(RackRow::Card* from);
+        /** The live pass (WP08): its knobs' live dots, as the card's. */
+        void showLive(const coolsynth::synth::v3::LiveFrame&);
         [[nodiscard]] RackRow::Card* source() const noexcept { return from; }
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
         [[nodiscard]] float cardHeight() const noexcept { return height; }
@@ -216,7 +224,7 @@ namespace coolsynth::panel
         Rack(Section::Context, SynthAudioProcessor&, UiMap&, Actions);
         ~Rack();
 
-        /** In the board's order: the three rows, the unfolded card, the knob's box. */
+        /** In the board's order: the three rows, the source strip, the modulator row, the unfolded card, the knob's box. */
         [[nodiscard]] std::vector<Section*> sections() const;
         /** Lays the rows out under the editor's tab row (`editorTop` in the board), shown or hidden. */
         void layOut(int editorTop, bool shown);
@@ -228,6 +236,14 @@ namespace coolsynth::panel
         void closeAll();
 
         [[nodiscard]] RackRow& row(int which) { return *rows[static_cast<std::size_t>(which)]; }
+        [[nodiscard]] SourceStrip& strip() { return *sourceStrip; }
+        [[nodiscard]] ModulatorRow& modulatorRow() { return *modRow; }
+        /** A chip clicked (WP08): its source is the chosen one, kept as the folds are; the modulator row shows it. */
+        void chooseSource(const juce::String& key);
+        /** The modulator row's arrow or its folded line: folded or shown, and the window's height follows. */
+        void toggleModulatorRow();
+        /** The live pass (WP08): the newest record; the marks, the live dots and the little screens move. */
+        void showLive(const coolsynth::synth::v3::LiveFrame&);
         [[nodiscard]] Unfolded& unfolded() { return *floating; }
         [[nodiscard]] KnobBox& box() { return *knobBox; }
         /** The layer whose cards show: the layer tab in view, else the one last in view. */
@@ -300,6 +316,7 @@ namespace coolsynth::panel
         struct Measures
         {
             float sourcesTop, sourcesHeight, filtersTop, filtersHeight, effectsTop, effectsHeight;
+            float stripTop, modulatorTop, modulatorHeight; // WP08: the strip 10 under the effects, the row 8 under it
         };
         [[nodiscard]] Measures measures() const;
 
@@ -315,6 +332,8 @@ namespace coolsynth::panel
         UiMap& names;
         Actions actions;
         std::array<std::unique_ptr<RackRow>, 3> rows;
+        std::unique_ptr<SourceStrip> sourceStrip;
+        std::unique_ptr<ModulatorRow> modRow;
         std::unique_ptr<Unfolded> floating;
         std::unique_ptr<KnobBox> knobBox;
         int top = 324, bottom = 979;
