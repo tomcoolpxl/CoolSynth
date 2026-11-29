@@ -121,10 +121,11 @@ namespace coolsynth::panel
             return p.convertFrom0to1(p.getValue());
         }
 
-        /** "-35%", as the two-faces mock-up writes an amount on the hint line. */
+        /** An amount on a card's line, "-35 %", as the Matrix writes it. */
         juce::String percent(float a)
         {
-            return (std::abs(a) < 0.05f ? juce::String(a * 100.0f, 1) : juce::String(juce::roundToInt(a * 100.0f))) + "%";
+            // as the Matrix writes an amount, the app's way with a space: "-35 %", "0.6 %" (routingAmountText)
+            return pv::routingAmountText(a);
         }
 
         /** The value the engine really uses for a card's setting, 0 to 1 of its knob's travel, from the live record (WP08,
