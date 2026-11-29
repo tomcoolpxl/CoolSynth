@@ -105,7 +105,7 @@ public:
         auto& matrix = board.matrix();
         auto& map = board.map();
 
-        beginTest("The lid: a click opens it, 1075 high, the window keeps its scale; a second closes it; with the keys folded 1007 and 546");
+        beginTest("The lid: a click opens it, 1084 high, the window keeps its scale; a second closes it; with the keys folded 1016 and 546");
         {
             editor->setSize(640, 307); // half the design size
             auto* lid = dynamic_cast<coolsynth::panel::CapButton*>(map.find("lid"));
@@ -116,8 +116,8 @@ public:
                 lid->click();
                 expect(view.lidOpen, "open");
                 expectEquals(view.tab, 0, "the first time on layer A");
-                expectEquals(board.getHeight(), 1075);
-                expectEquals(editor->getHeight(), juce::roundToInt(0.5 * 1075), "the window keeps its scale");
+                expectEquals(board.getHeight(), 1084);
+                expectEquals(editor->getHeight(), juce::roundToInt(0.5 * 1084), "the window keeps its scale");
                 expect(lid->isLit() && lid->text().startsWith("Close the lid"), "open: " + lid->text());
                 expect(map.find("lid") != nullptr && board.editor().isVisible() && ! board.soundList().isVisible(), "the editor in the list's place");
                 lid->click();
@@ -127,8 +127,8 @@ public:
                 board.toggleKeys();
                 expectEquals(board.getHeight(), 546);
                 lid->click();
-                expectEquals(board.getHeight(), 1007, "open with the keys folded");
-                expectEquals(editor->getHeight(), juce::roundToInt(0.5 * 1007));
+                expectEquals(board.getHeight(), 1016, "open with the keys folded");
+                expectEquals(editor->getHeight(), juce::roundToInt(0.5 * 1016));
                 lid->click();
                 expectEquals(board.getHeight(), 546);
                 board.toggleKeys();
@@ -141,12 +141,12 @@ public:
             const int screen = panel->screenHeight();
             const double scale = 0.95 * screen / 614.0; // closed, it fits; open, at that scale it would not
             editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(614.0 * scale));
-            expect(scale * 1075.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
+            expect(scale * 1084.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
             (void) clickOn(*panel, "lid");
             logMessage("open at a scale of " + juce::String(scale, 3) + ": the window " + juce::String(editor->getWidth()) + " x "
                        + juce::String(editor->getHeight()) + " on a screen " + juce::String(screen) + " high");
             expect(editor->getHeight() <= screen, "no taller than the screen");
-            expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(), 1280.0 / 1075.0, 0.01, "the shape kept");
+            expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(), 1280.0 / 1084.0, 0.01, "the shape kept");
             (void) clickOn(*panel, "lid");
             editor->setSize(1280, 614);
         }
@@ -160,7 +160,7 @@ public:
             for (const char* tab : { "tab.matrix", "tab.layerB", "tab.matrix", "tab.layerA", "tab.matrix" })
             {
                 expect(clickOn(*panel, tab).startsWith("Clicked"), tab);
-                expectEquals(board.getHeight(), 1075, tab);
+                expectEquals(board.getHeight(), 1084, tab);
             }
             expectEquals(watch.changes, 0, "no change of the window's size");
             expect(editor->getBounds() == bounds);

@@ -371,7 +371,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - CoolSynth 303 and CoolSynth 808 need a rebuild against the new engine (its `LiveFrame` and
         `Envelope::Parameters` grew).
     - WP08, its panel part (`docs/design/interface-packages/WP08-live-parts.md`): being built by an agent. In: what the
-      code holds ("Found out") and the first measure, three small repaints far apart 1.6 ms, joined into one 45 ms.
+      code holds ("Found out") and the first measure, three small repaints far apart 1.6 ms, joined into one 45 ms; the
+      heights for the strip's two lines (the open lid 1084, compact and folded 727).
       - Fixed: "Hosted VST3 / its panel opens in the host" crashed in `PlayStrip::bindKnobs`: the shared code's
         `PlayStrip.obj` was not rebuilt when `PartParameters.h` grew (a stale object in a build folder several
         agents build in), so it read the processor's macro names at the old place. The non-JUCE objects were
