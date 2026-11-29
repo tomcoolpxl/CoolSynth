@@ -183,6 +183,49 @@ public:
             panel->frameNow();
             logMessage(rack.says());
         }
+
+        beginTest("Every setting a card can show, read for a raw number with four decimals or more (listed, not held)");
+        {
+            namespace mk = coolsynth::panel::mainKnobs;
+            auto& state = synth->getValueTreeState();
+            juce::StringArray raw;
+            const auto look = [&](const juce::String& where, const mk::Settings& settings)
+            {
+                std::vector<mk::Setting> all(settings.main.begin(), settings.main.end());
+                all.insert(all.end(), settings.rest.begin(), settings.rest.end());
+                for (const auto& s : all)
+                    if (auto* p = state.getParameter(s.id))
+                        for (const float v : { 0.0f, 0.37f, 1.0f })
+                        {
+                            const auto text = p->getText(v, 64);
+                            bool many = false;
+                            for (int i = 0; i + 4 < text.length() && ! many; ++i)
+                                many = juce::CharacterFunctions::isDigit(text[i]) && text[i + 1] == '.' && text.substring(i + 2, i + 6).containsOnly("0123456789")
+                                       && text.substring(i + 2, i + 6).length() == 4;
+                            if (many)
+                            {
+                                raw.addIfNotAlreadyThere(where + " " + s.name + " (" + s.id + "): \"" + text + "\"");
+                                break;
+                            }
+                        }
+            };
+            const std::array<std::pair<int, mk::Kind>, 3> places { std::pair { 0, mk::Kind::source }, std::pair { 1, mk::Kind::filter }, std::pair { 3, mk::Kind::effect } };
+            for (const auto& [section, kind] : places)
+            {
+                const auto slot = model.slotsOf(section, 0)[section == 3 ? 0u : 1u]; // G2, P2, I1
+                auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slot.typeId));
+                for (int t = 1; type != nullptr && t < type->choices.size(); ++t)
+                {
+                    model.setSlotType(0, section, section == 3 ? 0 : 1, t);
+                    look(type->choices[t], mk::settingsOf(state, kind, slot.typeId.upToLastOccurrenceOf(".", false, false), type->choices[t]));
+                }
+            }
+            look("Amp", mk::ampSettings(0));
+            look("Notes", mk::notesSettings(0));
+            logMessage("settings whose text is a raw number: " + (raw.isEmpty() ? juce::String("none") : raw.joinIntoString("; ")));
+            synth->setCurrentProgram(presetNumber("Supersaw"));
+            panel->frameNow();
+        }
     }
 };
 
@@ -520,6 +563,29 @@ public:
             expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
             check("both rows compact");
+            {
+                // A compact bar's name and value side by side: the name 6 in from the left (the drawing's 5 and the
+                // bar's edge), the value 6 in from the right, in the etched drawing's lettering (.sk-etched .bar span:
+                // ArchivoSC 700, 10.5 px, 0.08 em, capitals; .bar em: PlexMono 10 px). Printed where they meet; the
+                // drawing's own Supersaw bars meet too (Resonance over "10%", Cutoff over "120 Hz"), so not held.
+                const auto nameFont = coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.5f, 0.08f);
+                juce::StringArray meet;
+                int measured = 0;
+                for (const auto& e : map.all())
+                {
+                    if (! e.name.startsWith("card.A.") || e.name.endsWith(".name") || ! e.name.contains(".bar.") || ! shownWithin(e.component, &board))
+                        continue;
+                    const auto said = e.valueText ? e.valueText() : juce::String();
+                    const auto name = said.fromFirstOccurrenceOf("bar, ", false, false).upToFirstOccurrenceOf(" = ", false, false);
+                    const auto value = said.fromFirstOccurrenceOf(" = ", false, false);
+                    const float needed = coolsynth::kit::shapedWidth(nameFont, name.toUpperCase()) + coolsynth::kit::shapedWidth(Knob::numberFont(), value) + 12.0f;
+                    ++measured;
+                    if (needed > static_cast<float>(e.component->getWidth()))
+                        meet.add(e.name + " (" + name + " / " + value + ": " + juce::String(needed, 1) + " in " + juce::String(e.component->getWidth()) + ")");
+                }
+                expect(measured >= 16, "Supersaw's compact bars measured: " + juce::String(measured));
+                logMessage("compact bars whose name and value meet: " + (meet.isEmpty() ? juce::String("none") : meet.joinIntoString("; ")));
+            }
             expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
             check("and the effects folded");
             expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));

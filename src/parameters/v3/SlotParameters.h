@@ -44,6 +44,11 @@ namespace coolsynth::parameters::v3
     inline constexpr int semitoneMin = -12, semitoneMax = 12;
     inline constexpr float fineCentsMin = -50.0f, fineCentsMax = 50.0f;
 
+    /** A pan as a card shows it, two decimals (WP06): "0.00", "-0.25", never "-0.00". */
+    [[nodiscard]] juce::String panText(float pan);
+    /** A fine tune in cents with one decimal (WP06): "0.0 ct", "-12.5 ct", never "-0.0 ct". */
+    [[nodiscard]] juce::String centsText(float cents);
+
     /** Lower case without spaces, '-', '_' or '/': how option names and choices are compared. */
     [[nodiscard]] juce::String normaliseOptionName(const juce::String& name);
 

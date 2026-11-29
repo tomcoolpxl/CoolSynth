@@ -38,6 +38,18 @@ namespace coolsynth::parameters::v3
         }
     }
 
+    juce::String panText(float pan)
+    {
+        const float shown = std::round(pan * 100.0f) / 100.0f;
+        return juce::String(shown == 0.0f ? 0.0f : shown, 2);
+    }
+
+    juce::String centsText(float cents)
+    {
+        const float shown = std::round(cents * 10.0f) / 10.0f;
+        return juce::String(shown == 0.0f ? 0.0f : shown, 1) + " ct";
+    }
+
     juce::String slotPrefix(const SlotPath& path)
     {
         const juce::String slot = juce::String(kindPrefix(path.kind)) + juce::String(path.index);
@@ -294,14 +306,21 @@ namespace coolsynth::parameters::v3
                 {
                     return juce::String(juce::roundToInt(v * 100.0f)) + " %";
                 })));
+            // Pan with two decimals, as the window drawing's Amp card ("0.00"); it showed "0.0000000" (WP06). Typed
+            // values read back through FloatParameter.
             group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
-                makeId(fixedParameterId(path, "pan")), "Pan", juce::NormalisableRange<float>(-1.0f, 1.0f), 0.0f));
+                makeId(fixedParameterId(path, "pan")), "Pan", juce::NormalisableRange<float>(-1.0f, 1.0f), 0.0f,
+                juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return panText(v); })));
             group->addChild(std::make_unique<juce::AudioParameterInt>(
                 makeId(fixedParameterId(path, "oct")), "Octave", octaveMin, octaveMax, 0));
             group->addChild(std::make_unique<juce::AudioParameterInt>(
                 makeId(fixedParameterId(path, "semi")), "Semitone", semitoneMin, semitoneMax, 0));
+            // Fine in cents, with one decimal: a fine drag (800 pixels for the 100 cents) moves it 0.125 ct a pixel,
+            // which a whole number would not show; the layer's Fine reads the same way. GAP (WP06 question): the
+            // drawing's unfolded VA card has "0 ct"
             group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
-                makeId(fixedParameterId(path, "fine")), "Fine", juce::NormalisableRange<float>(fineCentsMin, fineCentsMax), 0.0f));
+                makeId(fixedParameterId(path, "fine")), "Fine", juce::NormalisableRange<float>(fineCentsMin, fineCentsMax), 0.0f,
+                juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return centsText(v); })));
             group->addChild(std::make_unique<juce::AudioParameterBool>(
                 makeId(fixedParameterId(path, "key")), "Key Track", true));
             group->addChild(std::make_unique<juce::AudioParameterChoice>(
