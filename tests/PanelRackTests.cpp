@@ -473,9 +473,15 @@ public:
             look("Amp", mk::ampSettings(0));
             look("Notes", mk::notesSettings(0, false));
             look("Notes (own arp)", mk::notesSettings(0, true));
-            expectEquals(shortened.joinIntoString(", "), juce::String("FM4 Op 2 Level as Op 2 Lvl, String Pick Position as Pick Pos, 808 Snare & Clap CP/MA Level as CP/MA Lvl"),
-                         "the user's short names, on their cards");
-            logMessage(juce::String(names) + " knob names; too long for their room (GAP D383): " + (tooLong.isEmpty() ? juce::String("none") : tooLong.joinIntoString("; ")));
+            // every short name of the table (D383, D385) on its card, once
+            juce::StringArray table;
+            for (const auto& s : mk::shortNames())
+                table.add(juce::String(juce::CharPointer_UTF8(s.type)) + " " + s.setting + " as " + s.lettered);
+            table.sort(false);
+            shortened.sort(false);
+            expectEquals(shortened.joinIntoString(", "), table.joinIntoString(", "), "the user's short names, on their cards");
+            expectEquals(table.size(), 13, "D383's three and D385's ten");
+            logMessage(juce::String(names) + " knob names; too long for their room (D383, D385): " + (tooLong.isEmpty() ? juce::String("none") : tooLong.joinIntoString("; ")));
             expect(meeting.isEmpty(), "a main knob's name meets its neighbour: " + meeting.joinIntoString("; "));
             synth->setCurrentProgram(presetNumber("Supersaw"));
             panel->frameNow();
