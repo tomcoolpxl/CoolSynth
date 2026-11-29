@@ -1059,7 +1059,7 @@ public:
             shoot("search");
             panel->typeSearch({});
             expect(model.searchText().isEmpty());
-            panel->showPreferences(); // with the icon, the version and the two new rows
+            panel->showPreferences(); // in the etched look, two columns (D399)
             shoot("prefs");
             expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape closes Preferences");
             // WP05: the lid open on the empty Layer A tab, the Matrix as a list and as a grid

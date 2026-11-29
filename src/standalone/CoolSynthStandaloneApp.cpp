@@ -115,7 +115,7 @@ private:
     void switchMcp(SynthAudioProcessor& synth, bool on)
     {
         mcp = nullptr;
-        mcpStatus = "Off: Claude cannot reach this app.";
+        mcpStatus = "Off";
         if (! on)
             return;
         // A tool runs on the message thread, as the panel's own edits do, and the server waits for it (10 s at most).
@@ -144,17 +144,17 @@ private:
         auto tools = coolsynth::mcp::coolSynthTools(synth, [this]() -> juce::Component* { return getContentComponent(); }, runner, sendMidi);
         mcp = std::make_unique<coolsynth::mcp::Server>("CoolSynth", coolsynth::build::getVersion(), std::move(tools), runner);
         if (mcp->start(coolsynth::mcp::defaultPort))
-            mcpStatus = "On: Claude reaches this app at http://127.0.0.1:" + juce::String(coolsynth::mcp::defaultPort) + "/mcp.";
+            mcpStatus = "On: http://127.0.0.1:" + juce::String(coolsynth::mcp::defaultPort) + "/mcp";
         else
         {
             mcp = nullptr;
-            mcpStatus = "Could not start: port " + juce::String(coolsynth::mcp::defaultPort) + " is taken (another CoolSynth?).";
+            mcpStatus = "Port " + juce::String(coolsynth::mcp::defaultPort) + " is in use. Close the other CoolSynth.";
         }
     }
 
     std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>>(true);
     std::unique_ptr<coolsynth::mcp::Server> mcp; // stopped before the holder and the panel go
-    juce::String mcpStatus = "Off: Claude cannot reach this app.";
+    juce::String mcpStatus = "Off";
     std::unique_ptr<coolsynth::ui::MiniLab3Driver> miniLab; // destroyed before the holder
     std::array<float, 4> savedVolumes { -1.0f, -1.0f, -1.0f, -1.0f }; // the faders as last saved (D187)
 };

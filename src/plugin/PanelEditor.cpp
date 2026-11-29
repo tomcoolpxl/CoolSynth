@@ -10,20 +10,19 @@
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/Prefs.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SoundList.h"
 #include "presets/MySounds.h"
 #include "synth/v3/AudioWorkers.h"
 #include "ui/controls/Knob.h"
-#include "BuildInfo.h"
-#include <BinaryData.h>
 
 namespace
 {
     using coolsynth::ui::InterfaceModel;
     using coolsynth::ui::Tint;
 
-    // The old panel's dark colours (D143), kept for the Prefs and controller cards, which this package leaves as they are.
+    // The old panel's dark colours (D143), kept for the controller card, which this package leaves as it is.
     namespace colours
     {
         const juce::Colour background { 0xff131619 };
@@ -47,440 +46,6 @@ namespace
     }
 }
 
-// ---- Prefs: a dialog card over the panel (D197) -------------------------------------------------------
-
-namespace
-{
-    /** Prefs as a dialog in the panel's own style: what was a menu (D174) laid out in sections, each choice a row of
-        buttons with a line saying what it does. Over the dimmed panel; x, Escape or a click beside it closes it. */
-    class PrefsCard final : public juce::Component
-    {
-    public:
-        explicit PrefsCard(SynthAudioProcessor& s) : synth(s)
-        {
-            setVisible(false);
-            setWantsKeyboardFocus(true);
-            auto style = [](juce::TextButton& b, bool toggle)
-            {
-                b.setColour(juce::TextButton::buttonColourId, colours::knob);
-                b.setColour(juce::TextButton::buttonOnColourId, colours::ink);
-                b.setColour(juce::TextButton::textColourOffId, colours::ink);
-                b.setColour(juce::TextButton::textColourOnId, colours::background);
-                b.setClickingTogglesState(false);
-                if (toggle)
-                    b.setConnectedEdges(0);
-            };
-            for (auto* b : { &close, &save, &audio, &controller })
-                style(*b, false);
-            controller.setButtonText(juce::String(juce::CharPointer_UTF8("Controller setup\xe2\x80\xa6")));
-            controller.onClick = [this]
-            {
-                hide();
-                if (onController)
-                    onController();
-            };
-            close.setButtonText(juce::String(juce::CharPointer_UTF8("\xc3\x97")));
-            close.onClick = [this] { hide(); };
-            save.setButtonText(juce::String(juce::CharPointer_UTF8("Save sound\xe2\x80\xa6")));
-            save.onClick = [this]
-            {
-                hide();
-                if (auto* parent = getParentComponent())
-                    PanelEditor::askToSaveSound(synth, *parent);
-            };
-            audio.setButtonText(juce::String(juce::CharPointer_UTF8("Audio and MIDI settings\xe2\x80\xa6")));
-            audio.onClick = [this]
-            {
-                // the settings open in a window of their own; Preferences stays open behind them (D199)
-                if (synth.showAudioSettings)
-                    synth.showAudioSettings();
-            };
-            for (auto* b : { &reset, &resetYes, &resetNo })
-                style(*b, false);
-            reset.setButtonText(juce::String(juce::CharPointer_UTF8("Reset the sound\xe2\x80\xa6")));
-            reset.onClick = [this] { confirming = true; layOutReset(); repaint(); };
-            resetYes.setButtonText("Reset");
-            resetYes.onClick = [this]
-            {
-                confirming = false;
-                synth.resetSound();
-                if (onReset)
-                    onReset();
-                hide();
-            };
-            resetNo.setButtonText("Cancel");
-            resetNo.onClick = [this] { confirming = false; layOutReset(); repaint(); };
-            const char* multiNames[] { "Auto", "Off" };
-            for (int i = 0; i < 2; ++i)
-            {
-                auto& b = multi[static_cast<std::size_t>(i)];
-                style(b, true);
-                b.setButtonText(multiNames[i]);
-                b.onClick = [this, i] { synth.chooseMultiCore(i == 0); refresh(); };
-                b.setConnectedEdges(i == 0 ? juce::Button::ConnectedOnRight : juce::Button::ConnectedOnLeft);
-            }
-            // Claude's way into the app (D225): only the app sets the hooks, so the plugin never shows this row.
-            const char* mcpNames[] { "Off", "On" };
-            for (int i = 0; i < 2; ++i)
-            {
-                auto& b = mcp[static_cast<std::size_t>(i)];
-                style(b, true);
-                b.setButtonText(mcpNames[i]);
-                b.onClick = [this, i]
-                {
-                    if (synth.chooseMcpServer)
-                        synth.chooseMcpServer(i == 1);
-                    refresh();
-                };
-                b.setConnectedEdges(i == 0 ? juce::Button::ConnectedOnRight : juce::Button::ConnectedOnLeft);
-                addChildComponent(b);
-            }
-            const char* curveNames[] { "Soft", "Normal", "Hard" };
-            for (int i = 0; i < 3; ++i)
-            {
-                auto& b = curve[static_cast<std::size_t>(i)];
-                style(b, true);
-                b.setButtonText(curveNames[i]);
-                b.onClick = [this, i] { synth.chooseVelocityCurve(i); refresh(); };
-                b.setConnectedEdges(i == 0 ? juce::Button::ConnectedOnRight
-                                           : (i == 2 ? juce::Button::ConnectedOnLeft : juce::Button::ConnectedOnLeft | juce::Button::ConnectedOnRight));
-            }
-            // The player's keyboard size, for the line over the screen's keys (D218): MIDI never says it.
-            const auto& sizes = coolsynth::midi::ControllerSetup::keyboardSizes;
-            for (std::size_t i = 0; i < keySize.size(); ++i)
-            {
-                auto& b = keySize[i];
-                style(b, true);
-                b.setButtonText(sizes[i] == 0 ? juce::String("None") : juce::String(sizes[i]));
-                b.onClick = [this, size = sizes[i]]
-                {
-                    coolsynth::midi::ControllerSetup::instance().setKeyboardKeys(size);
-                    refresh();
-                    if (auto* panel = getParentComponent())
-                        panel->repaint(); // the line over the screen's keys
-                };
-                b.setConnectedEdges(i == 0 ? juce::Button::ConnectedOnRight
-                                           : (i + 1 == keySize.size() ? juce::Button::ConnectedOnLeft
-                                                                      : juce::Button::ConnectedOnLeft | juce::Button::ConnectedOnRight));
-                addAndMakeVisible(b);
-            }
-            // The new panel's theme and its value marks (D375, WP04)
-            const char* themeNames[] { "Graphite", "Silver" };
-            const char* marksNames[] { "On", "Off" };
-            for (int i = 0; i < 2; ++i)
-            {
-                auto& t = theme[static_cast<std::size_t>(i)];
-                style(t, true);
-                t.setButtonText(themeNames[i]);
-                t.onClick = [this, i] { if (onTheme) onTheme(i); refresh(); };
-                t.setConnectedEdges(i == 0 ? juce::Button::ConnectedOnRight : juce::Button::ConnectedOnLeft);
-                addAndMakeVisible(t);
-                auto& m = marks[static_cast<std::size_t>(i)];
-                style(m, true);
-                m.setButtonText(marksNames[i]);
-                m.onClick = [this, i] { if (onValueMarks) onValueMarks(i == 0); refresh(); };
-                m.setConnectedEdges(i == 0 ? juce::Button::ConnectedOnRight : juce::Button::ConnectedOnLeft);
-                addAndMakeVisible(m);
-            }
-            for (auto* c : std::initializer_list<juce::Component*> { &close, &save, &audio, &controller, &multi[0], &multi[1], &curve[0], &curve[1],
-                                                                     &curve[2], &reset, &resetYes, &resetNo })
-                addAndMakeVisible(*c);
-        }
-
-        void show()
-        {
-            audio.setVisible(static_cast<bool>(synth.showAudioSettings)); // the app sets its hook after the panel is built
-            for (auto& b : mcp)
-                b.setVisible(static_cast<bool>(synth.chooseMcpServer));
-            confirming = false;
-            layOutReset();
-            resized();
-            refresh();
-            setVisible(true);
-            toFront(true);
-            grabKeyboardFocus();
-            if (onShown)
-                onShown(true);
-        }
-
-        void hide()
-        {
-            setVisible(false);
-            confirming = false;
-            if (onShown)
-                onShown(false);
-        }
-
-        /** Its buttons in the board's map while it shows (WP04: the MCP's read_screen and click reach them), out of it
-            when it hides. Save sound, Audio and MIDI, Reset and the MCP's own On and Off are left out: they open
-            windows or cut the MCP's own connection. */
-        void nameIn(coolsynth::panel::UiMap& names, bool shown)
-        {
-            std::vector<std::pair<juce::String, juce::Button*>> all { { "prefs.close", &close }, { "prefs.controller", &controller } };
-            const auto& sizes = coolsynth::midi::ControllerSetup::keyboardSizes;
-            for (std::size_t i = 0; i < keySize.size(); ++i)
-                all.push_back({ "prefs.keyboard." + (sizes[i] == 0 ? juce::String("none") : juce::String(sizes[i])), &keySize[i] });
-            all.push_back({ "prefs.multicore.auto", &multi[0] });
-            all.push_back({ "prefs.multicore.off", &multi[1] });
-            all.push_back({ "prefs.velocity.soft", &curve[0] });
-            all.push_back({ "prefs.velocity.normal", &curve[1] });
-            all.push_back({ "prefs.velocity.hard", &curve[2] });
-            all.push_back({ "prefs.theme.graphite", &theme[0] });
-            all.push_back({ "prefs.theme.silver", &theme[1] });
-            all.push_back({ "prefs.valueMarks.on", &marks[0] });
-            all.push_back({ "prefs.valueMarks.off", &marks[1] });
-            for (auto& [name, button] : all)
-            {
-                names.remove(*button);
-                if (shown)
-                    names.add(name, *button, [b = button]
-                    {
-                        return "button, " + b->getButtonText() + (b->getToggleState() ? juce::String(" (chosen)") : juce::String());
-                    });
-            }
-        }
-
-        std::function<void(bool)> onShown; // shown or hidden: the editor names its buttons in the map, or takes them out
-        std::function<void()> onReset; // the panel goes back to Home, layer A
-        std::function<void()> onController; // the controller setup's card (D211)
-        std::function<void(int)> onTheme;          // 0 graphite, 1 silver (WP04)
-        std::function<void(bool)> onValueMarks;    // the value marks on knobs (WP04)
-
-        /** The card's own height, from its rows: the panel draws it smaller when the window is not that high. */
-        [[nodiscard]] int naturalHeight() const
-        {
-            const bool withMcp = static_cast<bool>(synth.chooseMcpServer);
-            const int gap = withMcp ? 10 : 14;
-            return (synth.showAudioSettings ? 622 : 562) + (withMcp ? 60 - 8 * (14 - gap) : 0) + 2 * (16 + 30 + gap);
-        }
-
-        void layOutReset()
-        {
-            reset.setVisible(! confirming);
-            resetYes.setVisible(confirming);
-            resetNo.setVisible(confirming);
-        }
-
-        /** The choices as they are, and the computer's last second (the panel calls this on every frame). */
-        void refresh()
-        {
-            if (! isVisible())
-                return;
-            multi[0].setToggleState(synth.multiCore(), juce::dontSendNotification);
-            multi[1].setToggleState(! synth.multiCore(), juce::dontSendNotification);
-            for (int i = 0; i < 3; ++i)
-                curve[static_cast<std::size_t>(i)].setToggleState(synth.velocityCurve() == i, juce::dontSendNotification);
-            const bool mcpOn = synth.mcpServerOn && synth.mcpServerOn();
-            for (int i = 0; i < 2; ++i)
-            {
-                theme[static_cast<std::size_t>(i)].setToggleState(synth.panelTheme() == i, juce::dontSendNotification);
-                marks[static_cast<std::size_t>(i)].setToggleState(synth.panelValueMarks() == (i == 0), juce::dontSendNotification);
-            }
-            mcp[0].setToggleState(! mcpOn, juce::dontSendNotification);
-            mcp[1].setToggleState(mcpOn, juce::dontSendNotification);
-            const int keys = coolsynth::midi::ControllerSetup::instance().keyboardKeys();
-            for (std::size_t i = 0; i < keySize.size(); ++i)
-                keySize[i].setToggleState(coolsynth::midi::ControllerSetup::keyboardSizes[i] == keys, juce::dontSendNotification);
-            repaint();
-        }
-
-        bool keyPressed(const juce::KeyPress& key) override
-        {
-            if (key == juce::KeyPress::escapeKey)
-            {
-                hide();
-                return true;
-            }
-            return false;
-        }
-
-        void mouseDown(const juce::MouseEvent& e) override
-        {
-            if (! cardArea.contains(e.getPosition()))
-                hide(); // a click beside the card
-        }
-
-        void resized() override
-        {
-            const bool withMcp = static_cast<bool>(synth.chooseMcpServer);
-            // With the MCP row (the app's only) the rows sit a little closer, so the card still fits the panel.
-            const int gap = withMcp ? 10 : 14;
-            cardArea = juce::Rectangle<int>(480, naturalHeight())
-                           .withCentre(getLocalBounds().getCentre());
-            auto r = cardArea.reduced(28, 22);
-            auto head = r.removeFromTop(30);
-            close.setBounds(head.removeFromRight(30));
-            iconArea = head.removeFromLeft(30);
-            head.removeFromLeft(10);
-            versionArea = head.removeFromRight(120).withTrimmedRight(8);
-            titleArea = head;
-            r.removeFromTop(14);
-            auto section = [&](juce::Rectangle<int>& label, int height)
-            {
-                label = r.removeFromTop(16);
-                auto row = r.removeFromTop(height);
-                r.removeFromTop(gap);
-                return row;
-            };
-            save.setBounds(section(soundLabel, 30).withWidth(170));
-            if (synth.showAudioSettings)
-                audio.setBounds(section(audioLabel, 30).withWidth(250));
-            auto controllerRow = section(controllerLabel, 30);
-            controller.setBounds(controllerRow.removeFromLeft(190));
-            controllerText = controllerRow.withTrimmedLeft(12);
-            auto keysRow = section(keysLabel, 48);
-            auto keyButtons = keysRow.removeFromTop(30);
-            for (auto& b : keySize)
-                b.setBounds(keyButtons.removeFromLeft(64));
-            keysText = keysRow;
-            auto multiRow = section(multiLabel, 48);
-            auto buttons = multiRow.removeFromTop(30);
-            for (auto& b : multi)
-                b.setBounds(buttons.removeFromLeft(90));
-            multiText = multiRow;
-            auto curveRow = section(curveLabel, 48);
-            buttons = curveRow.removeFromTop(30);
-            for (auto& b : curve)
-                b.setBounds(buttons.removeFromLeft(90));
-            curveText = curveRow;
-            // GAP (WP04 question): where the two new rows go in the card, and the words beside them; after the
-            // velocity curve, with no line of words
-            auto themeRow = section(themeLabel, 30);
-            for (auto& b : theme)
-                b.setBounds(themeRow.removeFromLeft(90));
-            auto marksRow = section(marksLabel, 30);
-            for (auto& b : marks)
-                b.setBounds(marksRow.removeFromLeft(70));
-            if (withMcp)
-            {
-                auto mcpRow = section(mcpLabel, 30);
-                for (auto& b : mcp)
-                    b.setBounds(mcpRow.removeFromLeft(70));
-                mcpText = mcpRow.withTrimmedLeft(12);
-            }
-            auto resetRow = section(resetLabel, 30);
-            reset.setBounds(resetRow.withWidth(170));
-            resetYes.setBounds(resetRow.removeFromLeft(90));
-            resetRow.removeFromLeft(8);
-            resetNo.setBounds(resetRow.removeFromLeft(90));
-            resetText = resetRow.withTrimmedLeft(12);
-            computerLabel = r.removeFromTop(16);
-            computerText = r.removeFromTop(40);
-        }
-
-        void paint(juce::Graphics& g) override
-        {
-            g.fillAll(juce::Colours::black.withAlpha(0.55f)); // the panel behind, dimmed
-            const auto card = cardArea.toFloat();
-            g.setColour(colours::panel);
-            g.fillRoundedRectangle(card, 14.0f);
-            g.setColour(colours::panelEdge.brighter(0.2f));
-            g.drawRoundedRectangle(card.reduced(0.5f), 14.0f, 1.0f);
-
-            g.drawImage(icon, iconArea.toFloat(), juce::RectanglePlacement::centred);
-            g.setColour(colours::ink);
-            g.setFont(sans(20.0f, true));
-            g.drawText("Preferences", titleArea, juce::Justification::centredLeft);
-            // Which CoolSynth this is, small and faint: the build's own version (CMakeLists.txt), never typed in here.
-            g.setColour(colours::print.withAlpha(0.6f));
-            g.setFont(sans(11.0f));
-            g.drawText("CoolSynth " + coolsynth::build::getVersion(), versionArea, juce::Justification::centredRight);
-
-            auto label = [&](juce::Rectangle<int> area, const juce::String& text)
-            {
-                g.setColour(colours::print);
-                g.setFont(mono(10.0f, true));
-                g.drawText(text, area, juce::Justification::centredLeft);
-            };
-            label(soundLabel, "SOUND");
-            if (synth.showAudioSettings)
-                label(audioLabel, "AUDIO AND MIDI");
-            label(controllerLabel, "CONTROLLER");
-            {
-                const auto& setup = coolsynth::midi::ControllerSetup::instance();
-                using Origin = coolsynth::midi::ControllerSetup::Origin;
-                g.setColour(colours::muted);
-                g.setFont(sans(12.0f));
-                g.drawFittedText(setup.origin() == Origin::none ? juce::String("Nothing set up yet.")
-                                     : (setup.origin() == Origin::found ? setup.map().name + ", set up by itself." : juce::String("Your own setup.")),
-                                 controllerText, juce::Justification::centredLeft, 2);
-            }
-            label(keysLabel, "YOUR KEYBOARD");
-            {
-                const int keys = coolsynth::midi::ControllerSetup::instance().keyboardKeys();
-                g.setColour(colours::muted);
-                g.setFont(sans(12.5f));
-                g.drawText(synth.getInterfaceModel().hardwareConnected() ? juce::String("Your MiniLab 3 needs no setting here: 25 keys.")
-                               : (keys == 0 ? juce::String("No line over the screen's keys.")
-                                            : "The line over the screen's keys shows your " + juce::String(keys) + " keys."),
-                           keysText, juce::Justification::centredLeft);
-            }
-            label(multiLabel, "MULTI-CORE");
-            label(curveLabel, "VELOCITY CURVE");
-            label(themeLabel, "THEME");
-            label(marksLabel, "VALUE MARKS ON KNOBS");
-            label(resetLabel, "RESET");
-            if (synth.chooseMcpServer)
-            {
-                label(mcpLabel, "CLAUDE (MCP)");
-                g.setColour(colours::muted);
-                g.setFont(sans(12.0f));
-                g.drawFittedText(synth.mcpServerStatus ? synth.mcpServerStatus() : juce::String(), mcpText, juce::Justification::centredLeft, 2);
-            }
-            if (confirming)
-            {
-                g.setColour(colours::muted);
-                g.setFont(sans(12.0f));
-                g.drawFittedText(juce::String(SynthAudioProcessor::startSoundName) + " on layer A, layer B empty, faders at the top. Sure?", resetText,
-                                 juce::Justification::centredLeft, 2);
-            }
-            label(computerLabel, "THIS COMPUTER, THE LAST SECOND");
-
-            g.setColour(colours::muted);
-            g.setFont(sans(12.5f));
-            g.drawText(synth.multiCore() ? "Sounds that overlap play on several cores."
-                                         : "Everything on the audio thread.", multiText, juce::Justification::centredLeft);
-            const int c = synth.velocityCurve();
-            g.drawText(c == SynthAudioProcessor::softCurve ? "A light touch plays loud."
-                           : (c == SynthAudioProcessor::hardCurve ? "Loud takes a firm touch." : "As played."),
-                       curveText, juce::Justification::centredLeft);
-
-            const auto& workers = coolsynth::synth::v3::AudioWorkers::instance();
-            g.setColour(colours::muted);
-            g.setFont(mono(11.0f));
-            auto lines = computerText;
-            g.drawText(PanelEditor::cpuSummary(synth), lines.removeFromTop(18), juce::Justification::centredLeft);
-            g.drawText(workers.cpu().describe() + ", " + juce::String(workers.workerCount())
-                           + (workers.workerCount() == 1 ? " helper" : " helpers"),
-                       lines.removeFromTop(18), juce::Justification::centredLeft);
-        }
-
-    private:
-        SynthAudioProcessor& synth;
-        juce::TextButton close, save, audio, controller, reset, resetYes, resetNo;
-        bool confirming = false; // Reset asks first, in the card (D199)
-        std::array<juce::TextButton, 2> multi;
-        std::array<juce::TextButton, 3> curve;
-        std::array<juce::TextButton, 2> mcp;
-        std::array<juce::TextButton, 2> theme, marks;
-        juce::Rectangle<int> themeLabel, marksLabel;
-        juce::Rectangle<int> mcpLabel, mcpText;
-        std::array<juce::TextButton, coolsynth::midi::ControllerSetup::keyboardSizes.size()> keySize;
-        juce::Rectangle<int> cardArea, titleArea, iconArea, versionArea, soundLabel, audioLabel, controllerLabel, multiLabel, curveLabel,
-                             resetLabel, computerLabel, controllerText, multiText, curveText, resetText, computerText, keysLabel, keysText;
-        const juce::Image icon = smallIcon();
-
-        /** CoolSynth's icon (resources/icon) at 64 px, halved step by step from 512 so its thin lines stay smooth;
-            drawn at 30 it stays sharp on a screen scaled up to 200%. */
-        static juce::Image smallIcon()
-        {
-            auto image = juce::ImageCache::getFromMemory(BinaryData::coolsynthicon512_png, BinaryData::coolsynthicon512_pngSize);
-            while (image.isValid() && image.getWidth() > 64)
-                image = image.rescaled(image.getWidth() / 2, image.getHeight() / 2, juce::Graphics::highResamplingQuality);
-            return image;
-        }
-    };
-}
 // ---- Controller: the guided setup (D211) ----------------------------------------------------------------
 
 namespace
@@ -959,8 +524,7 @@ namespace
 
 struct PanelEditor::Cards
 {
-    explicit Cards(SynthAudioProcessor& s) : prefs(s), controller(s) {}
-    PrefsCard prefs;                 // over everything, hidden until Prefs is pressed (D197)
+    explicit Cards(SynthAudioProcessor& s) : controller(s) {}
     ControllerCard controller;       // the controller setup, from Prefs or a right click (D211)
 };
 
@@ -994,18 +558,19 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     panelBoard = std::make_unique<coolsynth::panel::Board>(synth, std::move(host));
     addAndMakeVisible(*panelBoard);
     cards = std::make_unique<Cards>(synth);
-    panelBoard->addChildComponent(cards->prefs);        // last, so they lie over everything when shown (D197, D211)
-    panelBoard->addChildComponent(cards->controller);
-    cards->prefs.onReset = [this] { model.resetView(); panelBoard->catchUp(); };
-    cards->prefs.onShown = [this](bool shown) { cards->prefs.nameIn(panelBoard->map(), shown); };
+    panelBoard->addChildComponent(cards->controller); // last, so it lies over everything when shown (D211)
     cards->controller.onShown = [this](bool shown) { cards->controller.nameIn(panelBoard->map(), shown); };
-    cards->prefs.onController = [this] { cards->controller.show(); placeCards(); };
-    cards->prefs.onTheme = [this](int theme)
+    // Preferences (D399) is the board's; what it opens or changes beyond the board is the editor's
+    auto& prefs = panelBoard->prefs();
+    prefs.actions.saveSound = [this] { askToSaveSound(synth, *panelBoard); };
+    prefs.actions.controllerSetup = [this] { showControllerSetup(false); };
+    prefs.actions.resetDone = [this] { model.resetView(); panelBoard->catchUp(); };
+    prefs.actions.theme = [this](int theme)
     {
         synth.choosePanelTheme(theme);
         panelBoard->setSkin(synth.panelTheme(), synth.panelValueMarks());
     };
-    cards->prefs.onValueMarks = [this](bool on)
+    prefs.actions.valueArcs = [this](bool on)
     {
         synth.choosePanelValueMarks(on);
         panelBoard->setSkin(synth.panelTheme(), synth.panelValueMarks());
@@ -1027,9 +592,7 @@ PanelEditor::~PanelEditor()
     cancelLearning();
     if (cards != nullptr && panelBoard != nullptr)
     {
-        cards->prefs.nameIn(panelBoard->map(), false);
         cards->controller.nameIn(panelBoard->map(), false);
-        panelBoard->removeChildComponent(&cards->prefs);
         panelBoard->removeChildComponent(&cards->controller);
     }
 }
@@ -1126,9 +689,7 @@ void PanelEditor::resized()
 
 void PanelEditor::placeCards()
 {
-    // The cards cover the board; one taller than the board is drawn smaller to fit, its layout as it was.
-    // GAP (WP04 question): Preferences with its two new rows is taller than the 614 of the board (546 with the keys
-    // folded); here it is drawn smaller rather than laid out anew
+    // The controller card covers the board; taller than the board, it is drawn smaller to fit, its layout as it was.
     const auto area = panelBoard->getLocalBounds();
     const auto place = [&area](juce::Component& card, int natural)
     {
@@ -1136,7 +697,6 @@ void PanelEditor::placeCards()
         card.setTransform(juce::AffineTransform::scale(scale));
         card.setBounds(0, 0, juce::roundToInt(static_cast<float>(area.getWidth()) / scale), juce::roundToInt(static_cast<float>(area.getHeight()) / scale));
     };
-    place(cards->prefs, cards->prefs.naturalHeight() + 44);
     place(cards->controller, 570 + 20);
 }
 
@@ -1144,7 +704,6 @@ void PanelEditor::frameNow() { panelBoard->catchUp(); }
 
 void PanelEditor::everyFrame()
 {
-    cards->prefs.refresh();
     // A Learn taken over by another CoolSynth window: this one's prompt goes.
     const auto& setup = coolsynth::midi::ControllerSetup::instance();
     if (learningHere && ! setup.learningWith(learnToken))
@@ -1170,8 +729,7 @@ void PanelEditor::showControllerSetup(bool stepByStep)
 
 void PanelEditor::showPreferences()
 {
-    placeCards();
-    cards->prefs.show();
+    panelBoard->prefs().show();
 }
 
 void PanelEditor::typeSearch(const juce::String& text) { panelBoard->typeSearch(text); }
@@ -1186,9 +744,9 @@ bool PanelEditor::closeCards()
         cards->controller.hide();
         return true;
     }
-    if (! cards->prefs.isVisible())
+    if (! panelBoard->prefs().showing())
         return false;
-    cards->prefs.hide();
+    panelBoard->prefs().hide();
     return true;
 }
 
@@ -1392,11 +950,12 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     out.add("CoolSynth's panel: " + juce::String(designWidth) + " x " + juce::String(designHeight()) + " design pixels, " + lid
             + (view.keysFolded ? ", the keys folded" : "") + ", " + (synth.panelTheme() == 1 ? "silver" : "graphite")
             + (synth.panelValueMarks() ? "" : ", no value marks on knobs") + ".");
-    if (cards->prefs.isVisible() || cards->controller.isVisible())
-        out.add("A card covers the panel: " + juce::String(cards->prefs.isVisible() ? "Preferences" : "the controller setup")
+    const bool prefsShown = panelBoard->prefs().showing();
+    if (prefsShown || cards->controller.isVisible())
+        out.add("A card covers the panel: " + juce::String(prefsShown ? "Preferences" : "the controller setup")
                 + " (its names are prefs.* or controller.close below; click 'escape' closes it; the panel below is as follows).");
-    if (cards->prefs.isVisible())
-        out.add("  Not clicked through here: Save sound, Audio and MIDI settings, Reset the sound, Claude (MCP) On and Off "
+    if (prefsShown)
+        out.add("  Not clicked through here: Save sound, Audio and MIDI settings, Reset sound, MCP server On and Off "
                 "(they open windows or cut this connection).");
     out.add("PLAY STRIP: " + board.playStrip().says());
     out.add("  the live picture: " + board.playStrip().pictureSays());
@@ -1514,7 +1073,7 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     }
     if (name == "escape") // the Escape key: closes a card, stops a learn, or goes back one level in the list
     {
-        const bool card = cards->prefs.isVisible() || cards->controller.isVisible();
+        const bool card = panelBoard->prefs().showing() || cards->controller.isVisible();
         keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
         return clicked(card ? " (the card closed)" : " (back one level)");
     }

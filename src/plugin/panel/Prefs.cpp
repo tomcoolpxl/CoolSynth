@@ -1,0 +1,480 @@
+#include "plugin/panel/Prefs.h"
+
+#include <map>
+
+#include "BuildInfo.h"
+#include "interface/InterfaceModel.h"
+#include "midi/ControllerSetup.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/KeysRow.h"
+#include "synth/v3/AudioWorkers.h"
+#include "ui/controls/Knob.h"
+
+/*
+    Layout: coolsynth-etched-prefs.html, measured at one CSS pixel on one device pixel (build/wp11-prefs-measure/):
+    the plate (.prefs) 760 wide, its 1 px edge, 16 above and 20 at the sides inside it, 14 under the foot; the head 26
+    high, 16 above the columns; two columns 345 and 346 wide, 28 apart with a 1 px line at the right one's left edge;
+    a row's name (.silk, in the lettering's colour), 15.5 under its top its caps (26 high, 6 apart), 47.5 under its top
+    the line of words (11.5 px, 14.95 a line); rows 16 apart; the foot 16 under the columns, a 1 px line, "CPU" 11 under
+    it and the two lines of numbers at 25.5 and 42. Centred in the board.
+*/
+namespace coolsynth::panel
+{
+    namespace
+    {
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+
+        constexpr float plateWidth = 760.0f, edge = 1.0f, padTop = 16.0f, padSide = 20.0f, padBottom = 14.0f;
+        constexpr float headHeight = 26.0f, headGap = 16.0f;
+        constexpr float columnWidth[2] { 345.0f, 346.0f }, columnGap = 28.0f;
+        constexpr float capsDown = 15.5f, capHeight = 26.0f, capGap = 6.0f, saysDown = 47.5f, saysHeight = 14.95f;
+        constexpr float rowWithoutSays = 41.5f, rowWithSays = saysDown + 14.94f, rowGap = 16.0f;
+        constexpr float footGap = 16.0f, footLabelDown = 11.0f, footLine1 = 25.5f, footLine2 = 42.0f, footHeight = 53.5f, lineHeight = 11.5f;
+        constexpr float versionGap = 12.0f;
+        constexpr float contentX = edge + padSide, contentTop = edge + padTop;
+
+        juce::Font titleFont() { return kit::cssFont(kit::Face::labelBold, 14.0f, 0.08f); } // .prefs .title
+
+        /** A cap's width as the drawing's .cap2: its 1 px edges, 11 at each side (8 for .sq), the lens 7 and 7 after it. */
+        float capWidth(const CapButton& b)
+        {
+            const float padding = b.square ? 8.0f : 11.0f;
+            return 2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::cap(), b.text().toUpperCase());
+        }
+
+        juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
+    }
+
+    // ---- The plate ---------------------------------------------------------------------------------------------------
+
+    class Prefs::Plate final : public Section
+    {
+    public:
+        Plate(Context c, Prefs& o) : Section(std::move(c)), owner(o), synth(o.synth),
+              close(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xc3\x97")), false),
+              save(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Save sound\xe2\x80\xa6")), false),
+              audio(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Audio and MIDI settings\xe2\x80\xa6")), false),
+              controller(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Set up\xe2\x80\xa6")), false),
+              reset(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Reset sound\xe2\x80\xa6")), false),
+              resetYes(skin(), repaints(), "Reset", false),
+              resetNo(skin(), repaints(), "Cancel", false),
+              cpuLoad(repaints(), [this] { return owner.words.cpuLoad ? owner.words.cpuLoad() : juce::String(); },
+                      [this](juce::Graphics& g, const juce::String& t) { letter(g, controls::Knob::numberFont(), skin().colours.number, t, 0.0f, lineHeight * 0.5f, 2000.0f); }),
+              cpuCores(repaints(), [this] { return owner.words.cpuCores ? owner.words.cpuCores() : juce::String(); },
+                       [this](juce::Graphics& g, const juce::String& t) { letter(g, controls::Knob::numberFont(), skin().colours.number, t, 0.0f, lineHeight * 0.5f, 2000.0f); })
+        {
+            makeSeeThrough();
+            close.square = true;
+            close.onClick = [this] { owner.hide(); };
+            save.onClick = [this]
+            {
+                owner.hide();
+                if (owner.actions.saveSound)
+                    owner.actions.saveSound();
+            };
+            // the settings open in a window of their own; Preferences stays open behind them (D199)
+            audio.onClick = [this] { if (synth.showAudioSettings) synth.showAudioSettings(); };
+            controller.onClick = [this]
+            {
+                owner.hide();
+                if (owner.actions.controllerSetup)
+                    owner.actions.controllerSetup();
+            };
+            // Reset asks first, in the card (D199)
+            reset.onClick = [this] { confirm(true); };
+            resetNo.onClick = [this] { confirm(false); };
+            resetYes.onClick = [this]
+            {
+                confirm(false);
+                synth.resetSound();
+                if (owner.actions.resetDone)
+                    owner.actions.resetDone();
+                owner.hide();
+            };
+            const auto& sizes = coolsynth::midi::ControllerSetup::keyboardSizes;
+            for (std::size_t i = 0; i < sizes.size(); ++i)
+            {
+                const int size = sizes[i];
+                auto b = std::make_unique<CapButton>(skin(), repaints(), size == 0 ? juce::String("Off") : juce::String(size), true);
+                b->lit = [size] { return coolsynth::midi::ControllerSetup::instance().keyboardKeys() == size; };
+                b->onClick = [size] { coolsynth::midi::ControllerSetup::instance().setKeyboardKeys(size); };
+                keySize.push_back(std::move(b));
+            }
+            const auto choices = [this](std::vector<std::unique_ptr<CapButton>>& set, std::initializer_list<const char*> names,
+                                        std::function<bool(int)> lit, std::function<void(int)> pick)
+            {
+                int i = 0;
+                for (const auto* n : names)
+                {
+                    auto b = std::make_unique<CapButton>(skin(), repaints(), n, true);
+                    b->lit = [lit, i] { return lit(i); };
+                    b->onClick = [pick, i] { pick(i); };
+                    set.push_back(std::move(b));
+                    ++i;
+                }
+            };
+            choices(multi, { "Auto", "Off" }, [this](int i) { return synth.multiCore() == (i == 0); }, [this](int i) { synth.chooseMultiCore(i == 0); });
+            choices(curve, { "Soft", "Normal", "Hard" }, [this](int i) { return synth.velocityCurve() == i; }, [this](int i) { synth.chooseVelocityCurve(i); });
+            choices(theme, { "Graphite", "Silver" }, [this](int i) { return synth.panelTheme() == i; },
+                    [this](int i) { if (owner.actions.theme) owner.actions.theme(i); });
+            choices(arcs, { "On", "Off" }, [this](int i) { return synth.panelValueMarks() == (i == 0); },
+                    [this](int i) { if (owner.actions.valueArcs) owner.actions.valueArcs(i == 0); });
+            choices(mcp, { "Off", "On" }, [this](int i) { return (synth.mcpServerOn && synth.mcpServerOn()) == (i == 1); },
+                    [this](int i) { if (synth.chooseMcpServer) synth.chooseMcpServer(i == 1); });
+
+            // the lines of words under a row (.says)
+            // a line too long for its column ends in "…" (none does at the longest words measured)
+            const auto says = [this](int column, std::function<juce::String()> read)
+            {
+                return std::make_unique<Readout>(repaints(), std::move(read), [this, column](juce::Graphics& g, const juce::String& t)
+                {
+                    const auto font = saysFont();
+                    letter(g, font, skin().colours.dim, HintLine::fitted(t, font, contentWidthOf(column)), 0.0f, saysHeight * 0.5f, 2000.0f);
+                });
+            };
+            controllerSays = says(0, [this] { return owner.words.controller ? owner.words.controller() : juce::String(); });
+            keysSays = says(0, [this]
+            {
+                return synth.getInterfaceModel().hardwareConnected() ? juce::String("MiniLab 3 detected: 25 keys.")
+                                                                     : juce::String("Marks your keyboard's range on the on-screen keys.");
+            });
+            resetSays = says(0, [] { return juce::String("Loads the default sound and clears layer B. Continue?"); });
+            multiSays = says(1, [this] { return synth.multiCore() ? juce::String("Auto: voices run on several CPU cores.") : juce::String("Off: everything on the audio thread."); });
+            curveSays = says(1, [this]
+            {
+                const int c = synth.velocityCurve();
+                return c == SynthAudioProcessor::softCurve ? juce::String("Full volume with light playing.")
+                     : c == SynthAudioProcessor::hardCurve ? juce::String("Needs harder playing for full volume.") : juce::String("Linear.");
+            });
+            mcpSays = says(1, [this] { return owner.words.mcp ? owner.words.mcp() : juce::String(); });
+
+            for (auto* b : allCaps())
+                addChildComponent(*b);
+            for (auto* r : allSays())
+                addChildComponent(*r);
+            addAndMakeVisible(cpuLoad);
+            addAndMakeVisible(cpuCores);
+        }
+
+        std::vector<CapButton*> allCaps()
+        {
+            std::vector<CapButton*> all { &close, &save, &audio, &controller, &reset, &resetYes, &resetNo };
+            for (auto* set : { &keySize, &multi, &curve, &theme, &arcs, &mcp })
+                for (auto& b : *set)
+                    all.push_back(b.get());
+            return all;
+        }
+
+        std::vector<Readout*> allSays() { return { controllerSays.get(), keysSays.get(), resetSays.get(), multiSays.get(), curveSays.get(), mcpSays.get() }; }
+
+        /** A row: its name, its caps, its line of words (or none), its column. */
+        struct Item
+        {
+            juce::String label;
+            std::vector<CapButton*> caps;
+            Readout* says = nullptr;
+            int column = 0;
+            float top = 0.0f;
+        };
+
+        /** The rows as they show now: the app's two, Reset asking or not. */
+        std::vector<Item> items()
+        {
+            std::vector<Item> all;
+            const auto caps = [](std::vector<std::unique_ptr<CapButton>>& set)
+            {
+                std::vector<CapButton*> out;
+                for (auto& b : set)
+                    out.push_back(b.get());
+                return out;
+            };
+            all.push_back({ "Sound", { &save }, nullptr, 0 });
+            if (withAudio)
+                all.push_back({ "Audio and MIDI", { &audio }, nullptr, 0 });
+            all.push_back({ "MIDI controller", { &controller }, controllerSays.get(), 0 });
+            all.push_back({ "Keyboard size", caps(keySize), keysSays.get(), 0 });
+            if (confirming)
+                all.push_back({ "Reset", { &resetYes, &resetNo }, resetSays.get(), 0 });
+            else
+                all.push_back({ "Reset", { &reset }, nullptr, 0 });
+            all.push_back({ "Multicore", caps(multi), multiSays.get(), 1 });
+            all.push_back({ "Velocity curve", caps(curve), curveSays.get(), 1 });
+            all.push_back({ "Theme", caps(theme), nullptr, 1 });
+            all.push_back({ "Knob value arcs", caps(arcs), nullptr, 1 });
+            if (withMcp)
+                all.push_back({ "MCP server", caps(mcp), mcpSays.get(), 1 });
+            return all;
+        }
+
+        /** A column's left edge: the right one 1 back over the gap, where its 1 px line is (.col2 + .col2: margin -1). */
+        [[nodiscard]] static float columnX(int c) { return c == 0 ? contentX : contentX + columnWidth[0] + columnGap - 1.0f; }
+        /** Its content: the right one's after its line and 28 (padding-left). */
+        [[nodiscard]] static float contentXOf(int c) { return c == 0 ? contentX : columnX(1) + 1.0f + columnGap; }
+        [[nodiscard]] static float contentWidthOf(int c) { return c == 0 ? columnWidth[0] : columnWidth[1] - columnGap - 1.0f; }
+
+        /** Places everything for the rows as they show; its height follows. */
+        void layOut()
+        {
+            for (auto* b : allCaps())
+                b->setVisible(false);
+            for (auto* r : allSays())
+                r->setVisible(false);
+            shown = items();
+            const float colsTop = contentTop + headHeight + headGap;
+            std::array<float, 2> y { colsTop, colsTop };
+            for (auto& item : shown)
+            {
+                auto& at = y[static_cast<std::size_t>(item.column)];
+                item.top = at;
+                float x = contentXOf(item.column);
+                for (auto* b : item.caps)
+                {
+                    const float w = capWidth(*b);
+                    b->setBounds(whole({ x, at + capsDown, w, capHeight }));
+                    capAreas[b] = { x, at + capsDown, w, capHeight };
+                    b->setVisible(true);
+                    x += w + capGap;
+                }
+                if (item.says != nullptr)
+                {
+                    item.says->setBounds(whole({ contentXOf(item.column), at + saysDown, contentWidthOf(item.column), saysHeight }));
+                    item.says->setVisible(true);
+                }
+                at += (item.says != nullptr ? rowWithSays : rowWithoutSays) + rowGap;
+            }
+            colsBottom = juce::jmax(y[0], y[1]) - rowGap;
+            footTop = colsBottom + footGap;
+            height = footTop + footHeight + padBottom + edge;
+            // the head: the title, the version, the × at the right
+            const float closeWidth = capWidth(close);
+            closeArea = { contentX + 718.0f - closeWidth, contentTop, closeWidth, headHeight };
+            close.setBounds(whole(closeArea));
+            capAreas[&close] = closeArea;
+            close.setVisible(true);
+            cpuLoad.setBounds(whole({ contentX, footTop + footLine1, 718.0f, lineHeight }));
+            cpuCores.setBounds(whole({ contentX, footTop + footLine2, 718.0f, lineHeight }));
+            remake();
+        }
+
+        void confirm(bool asking)
+        {
+            confirming = asking;
+            layOut();
+            owner.resized();
+        }
+
+        void poll() override
+        {
+            for (auto* b : allCaps())
+                if (b->isVisible())
+                    (void) b->refresh();
+            for (auto* r : allSays())
+                if (r->isVisible())
+                    (void) r->refresh();
+            (void) cpuLoad.refresh();
+            (void) cpuCores.refresh();
+        }
+
+        void paintStill(juce::Graphics& g) override
+        {
+            const auto& p = skin().colours;
+            const juce::Rectangle<float> plate { 0.0f, 0.0f, plateWidth, height };
+            // the kit's plate, floating with the unfolded card's shadow
+            kit::drawFloatShadow(g, skin(), plate, 6.0f);
+            g.setColour(p.plate);
+            g.fillRoundedRectangle(plate, 6.0f);
+            g.setColour(p.plateEdge);
+            g.drawRoundedRectangle(plate.reduced(0.5f), 5.5f, 1.0f);
+            // the head
+            const float middle = contentTop + headHeight * 0.5f;
+            letter(g, titleFont(), p.ink, "PREFERENCES", contentX, middle);
+            const auto version = ("CoolSynth " + coolsynth::build::getVersion()).toUpperCase();
+            letter(g, type::silk(), p.dim, version, closeArea.getX() - versionGap - widthOf(type::silk(), version), middle);
+            close.paintStill(g, closeArea);
+            // the rows
+            for (const auto& item : shown)
+            {
+                letter(g, type::silk(), p.ink, item.label.toUpperCase(), contentXOf(item.column), item.top + 4.75f);
+                for (auto* b : item.caps)
+                    b->paintStill(g, capAreas[b]);
+            }
+            // the right column's line, as high as the columns
+            const float colsTop = contentTop + headHeight + headGap;
+            g.setColour(p.line);
+            g.fillRect(columnX(1), colsTop, 1.0f, colsBottom - colsTop);
+            // the foot: its line, "CPU"
+            g.fillRect(contentX, footTop, 718.0f, 1.0f);
+            letter(g, type::silk(), p.dim, "CPU", contentX, footTop + footLabelDown + 4.75f);
+        }
+
+        Prefs& owner;
+        SynthAudioProcessor& synth;
+        CapButton close, save, audio, controller, reset, resetYes, resetNo;
+        std::vector<std::unique_ptr<CapButton>> keySize, multi, curve, theme, arcs, mcp;
+        std::unique_ptr<Readout> controllerSays, keysSays, resetSays, multiSays, curveSays, mcpSays;
+        Readout cpuLoad, cpuCores;
+        std::map<const CapButton*, juce::Rectangle<float>> capAreas;
+        std::vector<Item> shown;
+        juce::Rectangle<float> closeArea;
+        float height = 400.0f, colsBottom = 0.0f, footTop = 0.0f;
+        bool withAudio = false, withMcp = false, confirming = false;
+    };
+
+    // ---- Preferences -------------------------------------------------------------------------------------------------
+
+    Prefs::Prefs(Section::Context context, SynthAudioProcessor& s, UiMap& names) : synth(s), map(names)
+    {
+        setVisible(false);
+        setMouseClickGrabsKeyboardFocus(false);
+        plate = std::make_unique<Plate>(std::move(context), *this);
+        addChildComponent(*plate);
+        // the words that change, as the computer and the app have them (D400)
+        words.controller = []
+        {
+            const auto& setup = coolsynth::midi::ControllerSetup::instance();
+            using Origin = coolsynth::midi::ControllerSetup::Origin;
+            return setup.origin() == Origin::none ? juce::String("None")
+                 : setup.origin() == Origin::found ? setup.map().name + " (detected)" : juce::String("Custom mapping");
+        };
+        words.mcp = [this] { return synth.mcpServerStatus ? synth.mcpServerStatus() : juce::String(); };
+        words.cpuLoad = [this]
+        {
+            const auto load = synth.cpuLoad();
+            juce::String text = "Load " + juce::String(juce::roundToInt(load.percent[0])) + " %" + dot + "peak "
+                                + juce::String(juce::roundToInt(100.0f * load.worstBlock)) + " %";
+            if (load.threads > 1)
+            {
+                text << dot << "workers";
+                for (int t = 1; t < load.threads; ++t)
+                    text << " " << juce::roundToInt(load.percent[static_cast<std::size_t>(t)]) << " %";
+            }
+            return text;
+        };
+        words.cpuCores = []
+        {
+            const auto& workers = coolsynth::synth::v3::AudioWorkers::instance();
+            const auto cpu = workers.cpu();
+            return juce::String(cpu.physical) + " cores" + dot + juce::String(cpu.logical) + " threads" + dot + juce::String(workers.workerCount())
+                   + (workers.workerCount() == 1 ? " worker thread" : " worker threads");
+        };
+    }
+
+    Prefs::~Prefs()
+    {
+        for (auto* b : plate->allCaps())
+            map.remove(*b);
+    }
+
+    Section& Prefs::plateSection() noexcept { return *plate; }
+
+    juce::Font Prefs::saysFont() { return kit::cssFont(kit::Face::body, 11.5f); } // .says: system-ui 500, the kit's medium face
+
+    void Prefs::show()
+    {
+        // the app sets its hooks after the panel is made
+        plate->withAudio = static_cast<bool>(synth.showAudioSettings);
+        plate->withMcp = static_cast<bool>(synth.chooseMcpServer);
+        plate->confirming = false;
+        plate->layOut();
+        setVisible(true);
+        plate->setVisible(true);
+        resized();
+        toFront(false);
+        plate->poll();
+        // its controls in the board's map while it shows (WP04: the MCP reaches them). Save sound, Audio and MIDI,
+        // Reset and the MCP server's own On and Off are left out: they open windows or cut the MCP's own connection.
+        std::vector<std::pair<juce::String, CapButton*>> named { { "prefs.close", &plate->close }, { "prefs.controller", &plate->controller } };
+        const auto& sizes = coolsynth::midi::ControllerSetup::keyboardSizes;
+        for (std::size_t i = 0; i < sizes.size(); ++i)
+            named.push_back({ "prefs.keyboard." + (sizes[i] == 0 ? juce::String("off") : juce::String(sizes[i])), plate->keySize[i].get() });
+        named.push_back({ "prefs.multicore.auto", plate->multi[0].get() });
+        named.push_back({ "prefs.multicore.off", plate->multi[1].get() });
+        named.push_back({ "prefs.velocity.soft", plate->curve[0].get() });
+        named.push_back({ "prefs.velocity.normal", plate->curve[1].get() });
+        named.push_back({ "prefs.velocity.hard", plate->curve[2].get() });
+        named.push_back({ "prefs.theme.graphite", plate->theme[0].get() });
+        named.push_back({ "prefs.theme.silver", plate->theme[1].get() });
+        named.push_back({ "prefs.valueArcs.on", plate->arcs[0].get() });
+        named.push_back({ "prefs.valueArcs.off", plate->arcs[1].get() });
+        for (auto& [name, b] : named)
+            map.add(name, *b, [b = b] { return "button, " + b->text() + (b->isLit() ? juce::String(" (chosen)") : juce::String()); });
+        repaint();
+    }
+
+    void Prefs::hide()
+    {
+        if (! isVisible())
+            return;
+        plate->confirming = false;
+        setVisible(false);
+        plate->setVisible(false);
+        for (auto* b : plate->allCaps())
+            map.remove(*b);
+    }
+
+    void Prefs::resized()
+    {
+        // centred in the board, on whole pixels; never drawn smaller (it fits the closed window, 546 with the keys hidden)
+        const float x = std::round((static_cast<float>(getWidth()) - plateWidth) * 0.5f);
+        const float y = std::round((static_cast<float>(getHeight()) - plate->height) * 0.5f);
+        plate->setBounds(whole({ x, y, plateWidth, plate->height + 12.0f }));
+    }
+
+    void Prefs::poll()
+    {
+        if (isVisible())
+            plate->poll();
+    }
+
+    void Prefs::remake() { plate->remake(); }
+
+    void Prefs::paint(juce::Graphics& g)
+    {
+        g.fillAll(juce::Colours::black.withAlpha(0.5f)); // the window behind, dimmed (.pwin::before)
+    }
+
+    void Prefs::mouseDown(const juce::MouseEvent& e)
+    {
+        if (! plateArea().contains(e.getEventRelativeTo(getParentComponent()).position))
+            hide(); // a click beside the plate
+    }
+
+    juce::Rectangle<float> Prefs::plateArea() const
+    {
+        return juce::Rectangle<float>(plateWidth, plate->height).withPosition(plate->getPosition().toFloat()) + getPosition().toFloat();
+    }
+
+    juce::Rectangle<float> Prefs::columnArea(int c) const
+    {
+        const float colsTop = contentTop + headHeight + headGap;
+        return juce::Rectangle<float>(Plate::columnX(c), colsTop, columnWidth[c == 0 ? 0 : 1], plate->colsBottom - colsTop) + plateArea().getPosition();
+    }
+
+    std::vector<Prefs::Row> Prefs::rows() const
+    {
+        std::vector<Row> out;
+        const auto origin = plateArea().getPosition();
+        for (const auto& item : plate->shown)
+        {
+            Row r;
+            r.label = item.label;
+            r.column = item.column;
+            juce::Rectangle<float> area(Plate::contentXOf(item.column), item.top, 0.0f, rowWithoutSays);
+            for (auto* b : item.caps)
+                area = area.getUnion(plate->capAreas.at(b));
+            if (item.says != nullptr)
+            {
+                area = area.getUnion({ Plate::contentXOf(item.column), item.top + saysDown, Plate::contentWidthOf(item.column), rowWithSays - saysDown });
+                r.says = HintLine::fitted(item.says->text(), saysFont(), static_cast<float>(item.says->getWidth()));
+            }
+            r.area = area + origin;
+            out.push_back(r);
+        }
+        return out;
+    }
+
+    juce::StringArray Prefs::footLines() const { return { plate->cpuLoad.text(), plate->cpuCores.text() }; }
+
+    bool Prefs::confirmingReset() const noexcept { return plate->confirming; }
+}

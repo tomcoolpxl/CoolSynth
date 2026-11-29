@@ -236,7 +236,7 @@ public:
             // and by 'escape'
             expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs"}})")).startsWith("Clicked prefs"));
             auto prefsScreen = readScreen();
-            for (const char* name : { "prefs.close", "prefs.theme.graphite", "prefs.theme.silver", "prefs.valueMarks.on", "prefs.valueMarks.off",
+            for (const char* name : { "prefs.close", "prefs.theme.graphite", "prefs.theme.silver", "prefs.valueArcs.on", "prefs.valueArcs.off",
                                       "prefs.keyboard.25", "prefs.multicore.auto", "prefs.velocity.soft", "prefs.controller" })
                 expect(prefsScreen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
             expect(prefsScreen.contains("Not clicked through here"));
@@ -249,10 +249,10 @@ public:
             expect(stripSilver != stripGraphite, "the Play strip pictured in silver");
             (void) call(R"({"name":"click","arguments":{"name":"prefs.theme.graphite"}})");
             expectEquals(synth->panelTheme(), 0);
-            (void) call(R"({"name":"click","arguments":{"name":"prefs.valueMarks.off"}})");
+            (void) call(R"({"name":"click","arguments":{"name":"prefs.valueArcs.off"}})");
             expect(! synth->panelValueMarks());
             expect(readScreen().upToFirstOccurrenceOf("\n", false, false).contains("no value marks"));
-            (void) call(R"({"name":"click","arguments":{"name":"prefs.valueMarks.on"}})");
+            (void) call(R"({"name":"click","arguments":{"name":"prefs.valueArcs.on"}})");
             expect(synth->panelValueMarks());
             expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs.close"}})")).startsWith("Clicked prefs.close"));
             prefsScreen = readScreen();

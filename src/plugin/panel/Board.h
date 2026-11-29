@@ -29,6 +29,7 @@ namespace coolsynth::panel
     class KeysRow;
     class Section;
     class Rack;
+    class Prefs;
 
     class Board final : public juce::Component, private juce::Timer
     {
@@ -87,6 +88,8 @@ namespace coolsynth::panel
         [[nodiscard]] HintLine& hintLine() noexcept { return *hint; }
         [[nodiscard]] KeysRow& keysRow() noexcept { return *keys; }
         [[nodiscard]] Rack& rack() noexcept { return *cards; }
+        /** Preferences (D399), over everything when shown. */
+        [[nodiscard]] Prefs& prefs() noexcept { return *preferences; }
 
         /** A rack's row compact or folded, or a layer's filled slots changed (WP06): laid out again, and the window
             takes the new height through the same path as the lid's. */
@@ -125,6 +128,7 @@ namespace coolsynth::panel
         std::unique_ptr<Rack> cards;       // a layer tab's rack (WP06), its rows laid over the editor under its tabs
         std::unique_ptr<HintLine> hint;
         std::unique_ptr<KeysRow> keys;
+        std::unique_ptr<Prefs> preferences; // over all the sections
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it
         juce::String hoverShown;
         std::uint32_t seenStructure = 0, seenParameters = 0;
