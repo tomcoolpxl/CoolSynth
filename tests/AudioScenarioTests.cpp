@@ -273,7 +273,8 @@ public:
         {
             // A chord, then all macros of both parts to full; the level against the same chord with them where the preset
             // starts them: at 0 in every preset but the 808 Kit, whose macros start halfway (D260).
-            // COOLSYNTH_RENDER_HASHES=file writes a hash of each preset's render at rest, to compare two builds.
+            // COOLSYNTH_RENDER_HASHES=file writes a hash of each preset's render at rest and with all macros up, to
+            // compare two builds.
             const auto hashFile = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_RENDER_HASHES", {});
             juce::StringArray hashes;
             float worstRise = -100.0f;
@@ -327,11 +328,12 @@ public:
                     }
                     return std::sqrt(loudest / (10.0 * preparedBlock));
                 };
-                std::uint64_t restHash = 0;
+                std::uint64_t restHash = 0, fullHash = 0;
                 const double rest = play(-1.0f, &restHash);
-                const double full = play(1.0f, nullptr);
+                const double full = play(1.0f, &fullHash);
                 const auto& title = coolsynth::presets::getFactoryPreset(i).name;
                 hashes.add(title + " " + juce::String::toHexString(static_cast<juce::int64>(restHash)));
+                hashes.add(title + " full " + juce::String::toHexString(static_cast<juce::int64>(fullHash)));
                 const float rise = static_cast<float>(juce::Decibels::gainToDecibels(full, -120.0) - juce::Decibels::gainToDecibels(rest, -120.0));
                 if (rise > 4.0f)
                 {
