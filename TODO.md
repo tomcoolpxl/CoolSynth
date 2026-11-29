@@ -308,6 +308,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Waits: the user's corrections to the 4 main knobs, the 31 little screens, and the gaps marked
         "GAP (WP06 question)" in the code (the lamp, the type list's look, the file chooser on Sample and Grain, a
         crowded effects row, the hint line's words, the Amp and Notes cards in the model).
+      - To build: the crowded effects row as the user designed and approved it (D382,
+        `docs/design/mockups/coolsynth-etched-effects-row.html`): a card in three sizes, the row stepping the card
+        touched longest ago down until it fits, a pin.
       - Then, the user's picks: compact bars cut a name that meets its value with an ellipsis; the seven little screens
         in the etched drawing's shapes, moved by the settings; Pan, Fine and the Combine Amount read as words.
       - Then D381: the other 31 little screens drawn from their settings; FM4, Wavetable, Folder and EQ keep the
