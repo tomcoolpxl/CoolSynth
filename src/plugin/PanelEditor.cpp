@@ -1249,13 +1249,13 @@ void PanelEditor::showLearnMenu(int knob, juce::Component& near)
     namespace cm = coolsynth::midi;
     const auto place = knob == 9 ? cm::Place::fader4 : cm::knobPlace(knob);
     const auto& map = cm::ControllerSetup::instance().map();
-    auto lower = [](const juce::String& name) { return name.substring(0, 1).toLowerCase() + name.substring(1); };
-    const auto placeLabel = lower(cm::placeName(place));
     juce::PopupMenu menu;
     const auto* link = map.linkOf(place);
     menu.addSectionHeader(cm::placeName(place) + ": " + (link != nullptr ? link->control.describe() : juce::String("no control")));
     const bool followsPage = place >= cm::Place::knob1 && place <= cm::Place::knob4;
-    menu.addItem(1, "Learn for " + placeLabel + (followsPage ? " (follows the page)" : juce::String()));
+    // WP11's words: MIDI learn, Remove MIDI mapping, MIDI controller setup; a knob of 1 to 4 keeps which of its two each is
+    menu.addItem(1, "MIDI learn" + juce::String(followsPage ? " (follows the page)" : ""));
+    const auto knobLabel = near.getTitle(); // the panel knob's name ("Brightness"), for the learn's words
     juce::String parameterId, settingLabel;
     if (place >= cm::Place::knob1 && place <= cm::Place::knob8 && place != cm::Place::knob5)
         if (auto* p = model.knobParameter(cm::knobOf(place)))
@@ -1263,19 +1263,18 @@ void PanelEditor::showLearnMenu(int knob, juce::Component& near)
             parameterId = p->getParameterID();
             settingLabel = model.settingName(parameterId);
             const auto* setting = map.linkOf(parameterId);
-            menu.addItem(2, "Learn for " + settingLabel + " (on every page)"
-                                + (setting != nullptr ? ", now " + setting->control.describe() : juce::String()));
+            menu.addItem(2, "MIDI learn (on every page)" + (setting != nullptr ? ", now " + setting->control.describe() : juce::String()));
         }
     if (link != nullptr)
-        menu.addItem(3, "Forget " + placeLabel + "'s control");
+        menu.addItem(3, "Remove MIDI mapping" + juce::String(followsPage ? " (follows the page)" : ""));
     if (parameterId.isNotEmpty() && map.linkOf(parameterId) != nullptr)
-        menu.addItem(4, "Forget " + settingLabel + "'s control");
+        menu.addItem(4, "Remove MIDI mapping (on every page)");
     menu.addSeparator();
-    menu.addItem(9, juce::String(juce::CharPointer_UTF8("Controller setup\xe2\x80\xa6")));
+    menu.addItem(9, juce::String(juce::CharPointer_UTF8("MIDI controller setup\xe2\x80\xa6")));
 
     juce::Component::SafePointer<PanelEditor> self(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&near),
-                       [self, place, parameterId, settingLabel](int chosen)
+                       [self, place, parameterId, settingLabel, knobLabel](int chosen)
                        {
                            if (self == nullptr || chosen == 0)
                                return;
@@ -1283,7 +1282,7 @@ void PanelEditor::showLearnMenu(int knob, juce::Component& near)
                            auto changed = setup.map();
                            switch (chosen)
                            {
-                               case 1: self->learn(static_cast<int>(place), {}, {}); return;
+                               case 1: self->learn(static_cast<int>(place), {}, knobLabel); return;
                                case 2: self->learn(static_cast<int>(place), parameterId, settingLabel); return;
                                case 3: changed.forget(place); break;
                                case 4: changed.forget(parameterId); break;
@@ -1291,24 +1290,24 @@ void PanelEditor::showLearnMenu(int knob, juce::Component& near)
                                default: return;
                            }
                            setup.setMap(std::move(changed));
-                           self->panelBoard->setNotice("Forgotten.", 2500);
+                           self->panelBoard->setNotice("MIDI mapping removed.", 2500);
                        });
 }
 
 void PanelEditor::showLearnSettingMenu(const juce::String& parameterId, const juce::String& settingLabel, juce::Component& near)
 {
     // A right click on a knob that stands where no old panel's knob did (macros 5 to 8, D380): learn a control for its
-    // setting, as the knobs 1 to 4 offer it beside their place. GAP (WP07 question): the menu's words, as those knobs'.
+    // setting, as the knobs 1 to 4 offer it beside their place, in WP11's words.
     namespace cm = coolsynth::midi;
     const auto& map = cm::ControllerSetup::instance().map();
     const auto* setting = map.linkOf(parameterId);
     juce::PopupMenu menu;
     menu.addSectionHeader(settingLabel + ": " + (setting != nullptr ? setting->control.describe() : juce::String("no control")));
-    menu.addItem(2, "Learn for " + settingLabel + (setting != nullptr ? ", now " + setting->control.describe() : juce::String()));
+    menu.addItem(2, "MIDI learn" + (setting != nullptr ? ", now " + setting->control.describe() : juce::String()));
     if (setting != nullptr)
-        menu.addItem(4, "Forget " + settingLabel + "'s control");
+        menu.addItem(4, "Remove MIDI mapping");
     menu.addSeparator();
-    menu.addItem(9, juce::String(juce::CharPointer_UTF8("Controller setup\xe2\x80\xa6")));
+    menu.addItem(9, juce::String(juce::CharPointer_UTF8("MIDI controller setup\xe2\x80\xa6")));
 
     juce::Component::SafePointer<PanelEditor> self(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&near),
@@ -1326,7 +1325,7 @@ void PanelEditor::showLearnSettingMenu(const juce::String& parameterId, const ju
                                default: return;
                            }
                            setup.setMap(std::move(changed));
-                           self->panelBoard->setNotice("Forgotten.", 2500);
+                           self->panelBoard->setNotice("MIDI mapping removed.", 2500);
                        });
 }
 
@@ -1337,9 +1336,10 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
     const auto place = static_cast<cm::Place>(placeNumber);
     cancelLearning();
     const bool press = parameterId.isEmpty() && cm::isButtonPlace(place);
-    const auto what = parameterId.isNotEmpty() ? settingLabel : cm::placeName(place);
-    const auto escape = juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Esc cancels"));
-    panelBoard->setNotice("Learning " + what + ": " + (press ? "press a pad or button on your keyboard" : "turn a knob a little right, then left")
+    // WP11: the knob's own name ("MIDI learn Brightness"), else the controller's place
+    const auto what = settingLabel.isNotEmpty() ? settingLabel : cm::placeName(place);
+    const auto escape = juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Esc: cancel"));
+    panelBoard->setNotice("MIDI learn " + what + ": " + (press ? "press a pad or button on your keyboard" : "turn a knob right, then left")
                               + escape, 0);
     learningHere = true;
     juce::Component::SafePointer<PanelEditor> self(this);
@@ -1357,7 +1357,7 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
                 changed.name = "Your controller";
             if (h.button && (parameterId.isNotEmpty() || ! cm::isButtonPlace(place)))
             {
-                self->panelBoard->setNotice("That was a button, but " + what + " needs a knob. Right-click it to try again.", 6000);
+                self->panelBoard->setNotice(what + " needs a knob, not a button. Right-click to retry.", 6000);
                 return;
             }
             if (parameterId.isNotEmpty())
@@ -1365,13 +1365,15 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
             else
                 changed.link(place, h.control, h.encoding);
             setup.setMap(std::move(changed));
-            self->panelBoard->setNotice(what + " is now " + h.control.describe()
-                                            + (h.button ? juce::String() : ", " + cm::encodingName(h.encoding)) + ".", 6000);
+            // WP11: "Brightness: CC 74 ch 1 (knob)"
+            const auto kind = cm::encodingName(h.encoding);
+            self->panelBoard->setNotice(what + ": " + h.control.describe().replace(", channel ", " ch ")
+                                            + (h.button ? juce::String() : " (" + (kind == "knob or fader" ? juce::String("knob") : kind) + ")"), 6000);
         },
         [self](const juce::String& progress)
         {
             if (self != nullptr)
-                self->panelBoard->setNotice(progress + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Esc cancels")), 0);
+                self->panelBoard->setNotice(progress + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Esc: cancel")), 0);
         });
 }
 
@@ -1560,6 +1562,8 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         field->grabKeyboardFocus();
         return clicked(" (it has the keys now)");
     }
+    if (auto* readout = dynamic_cast<coolsynth::panel::Readout*>(c); readout != nullptr && ! readout->clickable())
+        return "Not clicked: " + name + " can only be read.";
     if (auto* target = dynamic_cast<coolsynth::panel::Clickable*>(c))
     {
         target->click();
@@ -1664,7 +1668,7 @@ void PanelEditor::showOptions(SynthAudioProcessor& synth, juce::Component& targe
 void PanelEditor::askToSaveSound(SynthAudioProcessor& synth, juce::Component& near)
 {
     // A name for the sound as it is now (D180); the name it has is offered. Async: nothing waits on the window.
-    auto* window = new juce::AlertWindow("Save sound", "A name for this sound in My Sounds:", juce::MessageBoxIconType::NoIcon, &near);
+    auto* window = new juce::AlertWindow("Save sound", "Sound name:", juce::MessageBoxIconType::NoIcon, &near);
     window->addTextEditor("name", synth.getPatchName());
     window->addButton("Save", 1, juce::KeyPress(juce::KeyPress::returnKey));
     window->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
@@ -1678,7 +1682,7 @@ void PanelEditor::askToSaveSound(SynthAudioProcessor& synth, juce::Component& ne
         {
             if (r == SynthAudioProcessor::SaveResult::failed && safeNear != nullptr)
                 juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Save sound",
-                                                       "\"" + what + "\" could not be saved in " + coolsynth::presets::MySounds::folder().getFullPathName() + ".");
+                                                       "Could not save \"" + what + "\" to " + coolsynth::presets::MySounds::folder().getFullPathName() + ".");
             else if (r == SynthAudioProcessor::SaveResult::saved)
                 synth.getInterfaceModel().refreshMySounds();
         };
@@ -1693,7 +1697,7 @@ void PanelEditor::askToSaveSound(SynthAudioProcessor& synth, juce::Component& ne
         juce::AlertWindow::showAsync(juce::MessageBoxOptions {}
                                          .withIconType(juce::MessageBoxIconType::QuestionIcon)
                                          .withTitle("Save sound")
-                                         .withMessage("My Sounds already has \"" + coolsynth::presets::MySounds::cleanName(name) + "\". Replace it?")
+                                         .withMessage("\"" + coolsynth::presets::MySounds::cleanName(name) + "\" already exists. Replace?")
                                          .withButton(juce::MessageBoxButtonOptions("Replace", 1).withRole(juce::MessageBoxButtonRole::destroy))
                                          .withButton(juce::MessageBoxButtonOptions("Cancel", 0).withRole(juce::MessageBoxButtonRole::cancel))
                                          .withAssociatedComponent(safeNear.getComponent()),

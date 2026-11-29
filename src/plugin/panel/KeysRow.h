@@ -29,6 +29,14 @@ namespace coolsynth::panel
         void setHover(const juce::String& text);
         void setNotice(const juce::String& text, int milliseconds);
         [[nodiscard]] juce::String says() const;
+        /** What it letters: says(), fitted to its room. */
+        [[nodiscard]] juce::String lettered() const;
+
+        /** Words as the hint line letters them in `room` design pixels (WP11): whole when they fit; else the "mod:" list
+            shortened first ("mod: Warmth -35 %, Env 2 and 3 more"), then cut on a whole character, ending in "…". */
+        [[nodiscard]] static juce::String fitted(const juce::String& text, const juce::Font& font, float room);
+        /** The room its words have. */
+        [[nodiscard]] float room() const { return static_cast<float>(line.getWidth()); }
 
         /** The fold arrow, as a click on it. */
         void clickFold();

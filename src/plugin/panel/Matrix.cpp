@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
@@ -413,9 +414,8 @@ namespace coolsynth::panel
         {
             const auto& l = owner.shown[static_cast<std::size_t>(line)];
             setTitle(l.source + arrowWord + l.row.targetName);
-            // GAP (WP05 question): the hint line's words for an amount
-            setHelpText(l.source + arrowWord + l.row.targetName + ": " + text() + dot + "drag left or right, Shift for fine" + dot
-                        + "double-click: none" + dot + "the wheel: a step");
+            setHelpText(l.source + arrowWord + l.row.targetName + ": " + text() + dot + "drag" + dot + "Shift: fine" + dot + "double-click: 0" + dot
+                        + "wheel: step");
         }
         if (visibleWithin(*this))
             owner.repaints().ask(*this);
@@ -608,9 +608,8 @@ namespace coolsynth::panel
         gridButton.lit = [this] { return view.matrixAsGrid; };
         listButton.onClick = [this] { showGrid(false); };
         gridButton.onClick = [this] { showGrid(true); };
-        // GAP (WP05 question): the hint line's words for these
-        listButton.setHelpText("The routings as a list" + dot + "click");
-        gridButton.setHelpText("The routings as a grid" + dot + "click");
+        listButton.setHelpText("List view" + dot + "click");
+        gridButton.setHelpText("Grid view" + dot + "click");
         listButton.setBounds(listButtonArea.getSmallestIntegerContainer());
         gridButton.setBounds(gridButtonArea.getSmallestIntegerContainer());
         addAndMakeVisible(listButton);
@@ -633,7 +632,7 @@ namespace coolsynth::panel
             map.add(layer == 0 ? "matrix.fixed.A" : "matrix.fixed.B", f, [this, layer, &f]
             {
                 return "fold, " + juce::String(view.fixedRowsOpen[static_cast<std::size_t>(layer)] ? "open" : "folded") + ": "
-                       + juce::String(fixedCount(layer)) + " always made by the engine (a click " + (view.fixedRowsOpen[static_cast<std::size_t>(layer)] ? "folds" : "opens")
+                       + juce::String(fixedCount(layer)) + " fixed (a click " + (view.fixedRowsOpen[static_cast<std::size_t>(layer)] ? "folds" : "opens")
                        + " it)" + (visibleWithin(f) ? juce::String() : juce::String(" (not in view)"));
             });
             folds[static_cast<std::size_t>(layer)] = std::move(fold);
@@ -767,12 +766,12 @@ namespace coolsynth::panel
             {
                 rowPool[n]->bar.show(l.row.amount, sourceColour(l.row.source));
                 // the row's line follows its amount, as its bar's own does (the words as layOutList has them)
-                rowPool[n]->setHelpText(l.source + arrowWord + l.row.targetName + ": " + amountText(listed[n]) + dot + "click to select");
+                rowPool[n]->setHelpText(l.source + arrowWord + l.row.targetName + ": " + amountText(listed[n]) + dot + "click: select");
             }
         for (std::size_t n = 0; n < pins.size() && n < cellPool.size(); ++n)
             if (const auto& l = shown[static_cast<std::size_t>(pins[n].line)]; ! l.fixed)
-                cellPool[n]->setHelpText(l.source + arrowWord + l.row.targetName + ": " + amountText(pins[n].line) + dot + "drag up or down, Shift for fine"
-                                         + dot + "click to select"); // and a lens's, as layOutGrid has them
+                cellPool[n]->setHelpText(l.source + arrowWord + l.row.targetName + ": " + amountText(pins[n].line) + dot + "drag" + dot + "Shift: fine"
+                                         + dot + "click: select"); // and a lens's, as layOutGrid has them
         for (auto& cell : cellPool)
             cell->update();
     }
@@ -843,9 +842,7 @@ namespace coolsynth::panel
             const auto where = [this, &row] { return visibleWithin(row) ? juce::String() : juce::String(" (not in view)"); };
             const auto line = [this, n]() -> const Line* { return n < listed.size() ? &shown[static_cast<std::size_t>(listed[n])] : nullptr; };
             row.setTitle(l.source + arrowWord + l.row.targetName);
-            // GAP (WP05 question): the hint line's words for a row, its source, its remove button, its "scaled by" and its curve
-            row.setHelpText(l.source + arrowWord + l.row.targetName + (l.fixed ? ": always made by the engine" : ": " + amountText(listed[n]))
-                            + dot + "click to select");
+            row.setHelpText(l.source + arrowWord + l.row.targetName + (l.fixed ? juce::String(": fixed") : ": " + amountText(listed[n])) + dot + "click: select");
             map.add(base, row, [this, n, line, where]
             {
                 const auto* at = line();
@@ -864,10 +861,10 @@ namespace coolsynth::panel
             });
             if (fixed)
                 continue;
-            row.source.setHelpText("Source: " + l.source + dot + "click to choose");
-            row.remove.setHelpText("Remove this routing" + dot + "click");
-            row.via.setHelpText("Scaled by: " + (l.via.isEmpty() ? juce::String("nothing") : l.via) + dot + "click to choose");
-            row.curve.setHelpText("Curve: " + l.curve + dot + "click to choose");
+            row.source.setHelpText("Source: " + l.source + dot + "click: change");
+            row.remove.setHelpText("Remove modulation" + dot + "click");
+            row.via.setHelpText("Scaled by: " + (l.via.isEmpty() ? juce::String("none") : l.via) + dot + "click: change");
+            row.curve.setHelpText("Curve: " + l.curve + dot + "click: change");
             row.bar.show(l.row.amount, sourceColour(l.row.source));
             map.add(base + ".source", row.source, [line, where]
             {
@@ -893,9 +890,8 @@ namespace coolsynth::panel
         {
             auto& fold = *folds[static_cast<std::size_t>(layer)];
             const bool open = view.fixedRowsOpen[static_cast<std::size_t>(layer)];
-            // GAP (WP05 question): the hint line's words for the fold
-            fold.setTitle(juce::String(fixedCount(layer)) + " always made by the engine");
-            fold.setHelpText(juce::String(fixedCount(layer)) + " connections the engine always makes" + dot + (open ? "click to fold them" : "click to show them"));
+            fold.setTitle(juce::String(fixedCount(layer)) + " fixed");
+            fold.setHelpText(juce::String(fixedCount(layer)) + " fixed" + dot + (open ? "click: hide" : "click: show"));
         }
         setScroll(scroll, gridScrollX, gridScrollY);
         placeRows();
@@ -947,9 +943,8 @@ namespace coolsynth::panel
                 continue;
             const auto& l = shown[static_cast<std::size_t>(pins[n].line)];
             cell.setTitle(l.source + arrowWord + l.row.targetName);
-            // GAP (WP05 question): the hint line's words for a lens
-            cell.setHelpText(l.source + arrowWord + l.row.targetName + (l.fixed ? ": always made by the engine" : ": " + amountText(pins[n].line)
-                             + dot + "drag up or down, Shift for fine") + dot + "click to select");
+            cell.setHelpText(l.source + arrowWord + l.row.targetName + (l.fixed ? juce::String(": fixed") : ": " + amountText(pins[n].line) + dot + "drag" + dot + "Shift: fine")
+                             + dot + "click: select");
             map.add(cellName(l), cell, [this, &cell]
             {
                 const int line = cell.line();
@@ -1211,22 +1206,21 @@ namespace coolsynth::panel
             return false; // a lens or a ring is there
         const auto& from = shown[static_cast<std::size_t>(gridSourceLine[static_cast<std::size_t>(source)])].row;
         const auto& to = shown[static_cast<std::size_t>(gridTargetLine[static_cast<std::size_t>(target)])];
-        // GAP (WP05 question): the hint line's words when a routing cannot be made
         if (to.row.targetId.isEmpty())
         {
-            why = "No routing can be made here: " + to.row.targetName + " is not one setting";
+            why = to.row.targetName + " can't be a destination here.";
             return false;
         }
         const auto kind = to.row.kind == Kind::effectRoute ? Kind::effectRoute : Kind::matrix;
         if (routings.freeRows(to.row.layer, kind) == 0)
         {
-            why = "Layer " + juce::String(to.row.layer == 1 ? "B" : "A") + " has no free "
-                  + (kind == Kind::effectRoute ? juce::String("effect route") : juce::String("row of its 24")) + " left";
+            why = "Layer " + juce::String(to.row.layer == 1 ? "B" : "A") + ": all "
+                  + (kind == Kind::effectRoute ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
             return false;
         }
         if (routings.add(to.row.layer, from.source, to.row.targetId, 0.5f) < 0) // one undo step
         {
-            why = "No routing can be made from " + gridSources[source] + " to " + to.row.targetName;
+            why = gridSources[source] + " can't modulate " + to.row.targetName + ".";
             return false;
         }
         if (changed)
@@ -1234,18 +1228,53 @@ namespace coolsynth::panel
         return true;
     }
 
+    juce::String Matrix::squareHint(int source, int target) const
+    {
+        if (! juce::isPositiveAndBelow(source, gridSources.size()) || ! juce::isPositiveAndBelow(target, gridTargets.size()))
+            return {};
+        if (std::any_of(pins.begin(), pins.end(), [source, target](const Pin& pin) { return pin.source == source && pin.target == target; }))
+            return {}; // a lens or a ring: its own words
+        const auto& to = shown[static_cast<std::size_t>(gridTargetLine[static_cast<std::size_t>(target)])];
+        return gridSources[source] + arrowWord + to.row.targetName + dot + "double-click: add";
+    }
+
+    namespace
+    {
+        /** The grid's square under a point of the Matrix (its source and target), or none. */
+        std::optional<std::pair<int, int>> squareUnder(juce::Point<float> inMatrix, const juce::Component& gridArea, int scrollX, int scrollY)
+        {
+            if (! gridArea.getBounds().toFloat().contains(inMatrix))
+                return std::nullopt;
+            const auto at = inMatrix - gridArea.getPosition().toFloat() + juce::Point<float>(static_cast<float>(scrollX), static_cast<float>(scrollY));
+            if (at.x < gx0 || at.y < gy0)
+                return std::nullopt;
+            return std::make_pair(static_cast<int>(std::floor((at.y - gy0) / rh)), static_cast<int>(std::floor((at.x - gx0) / cw)));
+        }
+    }
+
+    void Matrix::mouseMove(const juce::MouseEvent& e)
+    {
+        // an empty square of the grid says what a double-click does (WP11); the board reads these words after this
+        juce::String words;
+        if (shownGrid)
+            if (const auto square = squareUnder(e.getEventRelativeTo(this).position, *gridArea, gridScrollX, gridScrollY))
+                words = squareHint(square->first, square->second);
+        if (words != getHelpText())
+            setHelpText(words);
+    }
+
+    void Matrix::mouseExit(const juce::MouseEvent&) { setHelpText({}); }
+
     void Matrix::mouseDoubleClick(const juce::MouseEvent& e)
     {
         // an empty square of the grid: the gridArea lets its clicks through to here
         if (! shownGrid || e.mods.isPopupMenu())
             return;
-        const auto at = e.getEventRelativeTo(this).position - gridArea->getPosition().toFloat()
-                        + juce::Point<float>(static_cast<float>(gridScrollX), static_cast<float>(gridScrollY));
-        const int target = static_cast<int>(std::floor((at.x - gx0) / cw)), source = static_cast<int>(std::floor((at.y - gy0) / rh));
-        if (at.x < gx0 || at.y < gy0 || ! gridArea->getBounds().toFloat().contains(e.getEventRelativeTo(this).position))
+        const auto square = squareUnder(e.getEventRelativeTo(this).position, *gridArea, gridScrollX, gridScrollY);
+        if (! square)
             return;
         juce::String why;
-        if (! makeAt(source, target, why) && why.isNotEmpty() && onNotice)
+        if (! makeAt(square->first, square->second, why) && why.isNotEmpty() && onNotice)
             onNotice(why);
     }
 
@@ -1283,11 +1312,11 @@ namespace coolsynth::panel
     juce::String Matrix::says() const
     {
         juce::StringArray out;
-        out.add(juce::String("the Matrix as a ") + (shownGrid ? "grid" : "list") + "; new routings: drag a source onto a knob (in a later version)");
+        out.add(juce::String("the Matrix as a ") + (shownGrid ? "grid" : "list") + "; new modulation: drag a source onto a knob (in a later version)");
         static const char* const groupNames[] { "Layer A", "Layer B", "Master effects" };
         for (int g = 0; g < 3; ++g)
         {
-            out.add("  0" + juce::String(g + 1) + " " + groupNames[g] + ", " + juce::String(groupCount(g)) + (g < 2 ? " of 24" : "") + " routings:");
+            out.add("  0" + juce::String(g + 1) + " " + groupNames[g] + ", " + juce::String(groupCount(g)) + (g < 2 ? " of 24" : "") + ":");
             bool foldSaid = false;
             for (std::size_t n = 0; n < listed.size(); ++n)
             {
@@ -1297,13 +1326,13 @@ namespace coolsynth::panel
                     continue;
                 if (l.fixed && ! foldSaid) // the fold's line before the rows it opened on
                 {
-                    out.add("    " + juce::String(juce::CharPointer_UTF8("\xe2\x96\xbe ")) + juce::String(fixedCount(g)) + " always made by the engine (matrix.fixed."
+                    out.add("    " + juce::String(juce::CharPointer_UTF8("\xe2\x96\xbe ")) + juce::String(fixedCount(g)) + " fixed (matrix.fixed."
                             + (g == 1 ? "B" : "A") + ", open)");
                     foldSaid = true;
                 }
                 juce::String text = "    " + juce::String(static_cast<int>(n) + 1) + ". " + l.source + arrowWord + l.row.targetName + "   ";
                 if (l.fixed)
-                    text << "always made by the engine";
+                    text << "fixed";
                 else
                     text << amountText(index) << "   scaled by " << (l.via.isEmpty() ? juce::String("nothing") : l.via) << "   " << l.curve;
                 if (l.row.stale)
@@ -1313,7 +1342,7 @@ namespace coolsynth::panel
                 out.add(text);
             }
             if (g < 2 && ! foldSaid && fixedCount(g) > 0) // folded: its line in the rows' place
-                out.add("    " + juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 ")) + juce::String(fixedCount(g)) + " always made by the engine (matrix.fixed."
+                out.add("    " + juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 ")) + juce::String(fixedCount(g)) + " fixed (matrix.fixed."
                         + (g == 1 ? "B" : "A") + ", folded)");
         }
         if (! shownGrid && maxScroll() > 0)
@@ -1330,7 +1359,7 @@ namespace coolsynth::panel
         listButton.paintStill(g, listButtonArea);
         gridButton.paintStill(g, gridButtonArea);
         {
-            const auto words = juce::String("New routings: drag a source onto a knob").toUpperCase();
+            const auto words = juce::String("New modulation: drag a source onto a knob").toUpperCase();
             letter(g, type::silk(), p.dim, words, rightEdge - widthOf(type::silk(), words), toolsMiddle);
         }
         if (shownGrid)
@@ -1361,7 +1390,7 @@ namespace coolsynth::panel
             const float middle = y + headHeight * 0.5f;
             letter(g, numberFont(), p.source, "0" + juce::String(group + 1), static_cast<float>(rowX), middle);
             const auto name = juce::String(groupNames[group]).toUpperCase();
-            const auto count = (juce::String(groupCount(group)) + (group < 2 ? " of 24" : "") + " routings").toUpperCase();
+            const auto count = (juce::String(groupCount(group)) + (group < 2 ? " of 24" : "")).toUpperCase();
             float x = static_cast<float>(rowX) + 22.0f;
             letter(g, silk, p.ink, name, x, middle);
             x += widthOf(silk, name) + 10.0f;
@@ -1394,7 +1423,7 @@ namespace coolsynth::panel
     void Matrix::paintFold(juce::Graphics& g, int layer, float y)
     {
         // .fold, as the drawing's "▸ Effects: Delay, Reverb": 24 high, 4 round, a dashed 1 px edge in --dash, ▸ or ▾
-        // and its words in .silk at 11 in (D378: "6 always made by the engine", the layer's own count)
+        // and its words in .silk at 11 in (WP11: "6 fixed", the layer's own count)
         const auto& p = skin().colours;
         const juce::Rectangle<float> box { static_cast<float>(rowX), y, static_cast<float>(rowWidth), 24.0f };
         juce::Path edge, dashed;
@@ -1406,7 +1435,7 @@ namespace coolsynth::panel
         const float middle = box.getCentreY();
         const bool open = view.fixedRowsOpen[static_cast<std::size_t>(layer)];
         triangle(g, p.dim, { box.getX() + 16.5f, middle }, 9.5f, open);
-        letter(g, type::silk(), p.dim, (juce::String(fixedCount(layer)) + " always made by the engine").toUpperCase(), box.getX() + 23.0f, middle);
+        letter(g, type::silk(), p.dim, (juce::String(fixedCount(layer)) + " fixed").toUpperCase(), box.getX() + 23.0f, middle);
     }
 
     void Matrix::paintLine(juce::Graphics& g, int place, float y)
@@ -1457,7 +1486,7 @@ namespace coolsynth::panel
             g.fillEllipse(lens);
         letter(g, silk, p.ink, l.source.toUpperCase(), x + sourceX, middle);
         if (l.fixed)
-            letter(g, silk, p.dim, juce::String("Always made by the engine").toUpperCase(), x + amountX, middle);
+            letter(g, silk, p.dim, juce::String("fixed").toUpperCase(), x + amountX, middle);
         else
         {
             // .amt: the little screen's glass, 7 round, with the crisp glass edge, and its middle line (u)

@@ -95,11 +95,16 @@ namespace coolsynth::panel
         /** The grid's empty square of source `source` and target `target` (their places in the grid) made a routing
             at 50 %, one undo step (D378); false, with the reason said on the hint line, when it cannot be. */
         bool makeAt(int source, int target, juce::String& why);
+        /** The hint line's words for the grid's empty square of `source` and `target` (WP11), or none where no empty
+            square is. */
+        [[nodiscard]] juce::String squareHint(int source, int target) const;
 
         /** What the hint line should say for a while (the board shows it). */
         std::function<void(const juce::String&)> onNotice;
 
         void mouseDoubleClick(const juce::MouseEvent&) override;
+        void mouseMove(const juce::MouseEvent&) override;
+        void mouseExit(const juce::MouseEvent&) override;
 
         class AmountBar;
         class Row;

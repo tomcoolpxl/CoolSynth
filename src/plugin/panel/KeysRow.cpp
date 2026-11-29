@@ -97,6 +97,8 @@ namespace coolsynth::panel
         void click() override { owner.clickFold(); }
 
         [[nodiscard]] juce::String words() const { return owner.view.keysFolded ? "Show the keys" : "Hide the keys"; }
+        /** Its words on the hint line (WP11). */
+        [[nodiscard]] juce::String hint() const { return (owner.view.keysFolded ? "Show keys" : "Hide keys") + dot + "click"; }
 
         void paint(juce::Graphics& g) override
         {
@@ -131,13 +133,14 @@ namespace coolsynth::panel
                {
                    // GAP (WP04 question): a notice (a control learned, a sound that replaced both layers) in the
                    // lettering's own colour, the rest in the drawing's dim
-                   letter(g, type::hint(), notice.isNotEmpty() ? skin().colours.ink : skin().colours.dim, text, 0.0f, hintMiddle, static_cast<float>(line.getWidth()));
+                   letter(g, type::hint(), notice.isNotEmpty() ? skin().colours.ink : skin().colours.dim, fitted(text, type::hint(), room()), 0.0f, hintMiddle,
+                          room());
                })
     {
         fold = std::make_unique<Fold>(*this);
         fold->onClick = std::move(toggleKeys);
         fold->setTitle(fold->words());
-        fold->setHelpText(fold->words() + dot + "click");
+        fold->setHelpText(fold->hint());
         // the fold arrow ends 16 from the right, as the drawing's; wide enough for either of its words
         fold->setBounds(1263 - 110, 0, 110, height);
         line.setBounds(17, 0, 1263 - 110 - 17 - 8, height);
@@ -156,7 +159,7 @@ namespace coolsynth::panel
         if (fold->onClick)
             fold->onClick();
         fold->setTitle(fold->words());
-        fold->setHelpText(fold->words() + dot + "click");
+        fold->setHelpText(fold->hint());
         repaints().ask(*fold);
         remake(); // its bottom edge is the frame's while the keys are folded
     }
@@ -181,6 +184,58 @@ namespace coolsynth::panel
         return hover.isNotEmpty() ? hover : juce::String("Point at a control to see what it does.");
     }
 
+    juce::String HintLine::lettered() const { return fitted(says(), type::hint(), room()); }
+
+    juce::String HintLine::fitted(const juce::String& text, const juce::Font& font, float room)
+    {
+        const auto fits = [&](const juce::String& t) { return widthOf(font, t) <= room; };
+        if (fits(text))
+            return text;
+        // U+2026 where the face has it, else three dots (as a compact card's bar letters a long name)
+        static const juce::String dots = font.getTypefacePtr() != nullptr && font.getTypefacePtr()->getNominalGlyphForCodepoint(0x2026).has_value()
+                                             ? juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6")) : juce::String("...");
+        auto words = text;
+        // The "mod:" list first: its first sources, then how many more
+        const juce::String mod = "mod: ";
+        int at = -1;
+        if (words.startsWith(mod))
+            at = 0;
+        else if (const int i = words.indexOf(dot + mod); i >= 0)
+            at = i + dot.length();
+        if (at >= 0)
+        {
+            const int from = at + mod.length();
+            const int end = words.indexOf(from, dot);
+            const auto head = words.substring(0, from);
+            const auto tail = end < 0 ? juce::String() : words.substring(end);
+            const auto sources = juce::StringArray::fromTokens(words.substring(from, end < 0 ? words.length() : end), ",", "");
+            juce::String shortest;
+            for (int keep = sources.size() - 1; keep >= 1; --keep)
+            {
+                juce::StringArray kept;
+                for (int i = 0; i < keep; ++i)
+                    kept.add(sources[i].trim());
+                shortest = head + kept.joinIntoString(", ") + " and " + juce::String(sources.size() - keep) + " more" + tail;
+                if (fits(shortest))
+                    return shortest;
+            }
+            if (shortest.isNotEmpty())
+                words = shortest;
+        }
+        // the longest start that fits with the dots after it, found by halves (each try is shaped once)
+        int low = 0, high = words.length() - 1;
+        while (low < high)
+        {
+            const int n = (low + high + 1) / 2;
+            if (fits(words.substring(0, n).trimEnd() + dots))
+                low = n;
+            else
+                high = n - 1;
+        }
+        const auto cut = words.substring(0, low).trimEnd() + dots;
+        return fits(cut) ? cut : juce::String();
+    }
+
     void HintLine::poll()
     {
         if (noticeUntil != 0 && static_cast<juce::int32>(juce::Time::getMillisecondCounter() - noticeUntil) >= 0)
@@ -203,7 +258,7 @@ namespace coolsynth::panel
         flat->setBlackNoteLengthProportion(32.0f / 50.0f);
         flat->setBlackNoteWidthProportion(1240.0f * 0.019f / (1242.0f / 35.0f));
         flat->setTitle("Keys");
-        flat->setHelpText("The keys" + dot + "click to play");
+        flat->setHelpText("Keys" + dot + "click: play");
         keys = std::move(flat);
         addAndMakeVisible(*keys);
         map.add("keysRow", *this);

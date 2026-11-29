@@ -498,6 +498,12 @@ namespace coolsynth::panel
             marker.stepX1 = pictureWidth() - 4.0f;
         }
 
+        /** Its words on the hint line (WP11): used, a click edits it; either way a drag onto a knob modulates. */
+        [[nodiscard]] juce::String hint() const
+        {
+            return source.name + dot + (used ? juce::String("click: edit") : juce::String("not used")) + dot + "drag onto a knob: modulate";
+        }
+
         /** Its settings and whether it is used, read again; true when its shape changed (it repaints then). */
         bool refresh(juce::AudioProcessorValueTreeState& state, int layer, bool nowUsed)
         {
@@ -508,6 +514,7 @@ namespace coolsynth::panel
             settings = s;
             shape = newShape;
             used = nowUsed;
+            setHelpText(hint());
             marker.stepWidth = shape.stepWidth;
             strip.repaints().ask(*this);
             return true;
@@ -560,8 +567,7 @@ namespace coolsynth::panel
                 return "chip, " + chip.source.name + (chip.used ? ", used by layer " : ", not used by layer ") + juce::String(rack.layer() == 1 ? "B" : "A")
                        + (view.selectedModulator == chip.source.key ? ", chosen" : "") + " (a click chooses it)";
             });
-            // GAP (WP08 question): the hint line's words for a chip
-            chip.setHelpText(s.name + dot + "click: its settings");
+            chip.setHelpText(chip.hint());
         }
         shownUsed.assign(chips.size(), false);
     }
@@ -793,8 +799,18 @@ namespace coolsynth::panel
                     return false;
                 shownValue = v;
                 shownSlide = s;
+                setHelpText(hint());
                 steps.row.repaints().ask(*this);
                 return true;
+            }
+
+            /** Its words on the hint line (WP11): "Step 5: 40 % · drag · click top: slide". */
+            [[nodiscard]] juce::String hint() const
+            {
+                auto text = value != nullptr ? value->getCurrentValueAsText().trim() : juce::String();
+                if (text.endsWith("%") && ! text.endsWith(" %"))
+                    text = text.dropLastCharacters(1).trimEnd() + " %";
+                return "Step " + juce::String(index + 1) + (text.isNotEmpty() ? ": " + text : juce::String()) + dot + "drag" + dot + "click top: slide";
             }
 
             bool setFromOutside(float travel, juce::String& said) override
@@ -911,8 +927,7 @@ namespace coolsynth::panel
                 bar.slide = state.getParameter(pv::stepParameterId(part, "slide" + juce::String(i + 1)));
                 bar.shownValue = -2.0f;
                 (void) bar.refresh();
-                // GAP (WP08 question): the hint line's words for a step
-                bar.setHelpText("Step " + juce::String(i + 1) + dot + "drag up or down" + dot + "click its top line: slide");
+                bar.setHelpText(bar.hint());
             }
         }
 
@@ -939,9 +954,8 @@ namespace coolsynth::panel
             addChildComponent(*s);
             s->onClick = [this] { rack.toggleModulatorRow(); };
         }
-        // GAP (WP08 question): the hint line's words for the row's fold
-        arrow->setHelpText("Fold the modulator settings to one line" + dot + "click");
-        foldLine->setHelpText("Show the modulator settings" + dot + "click");
+        arrow->setHelpText("Modulator" + dot + "click: collapse");
+        foldLine->setHelpText("Modulator" + dot + "click: expand");
         if (inEffectsPlace)
         {
             // the row's own arrow beside the source's name gives the effects their place back, as a second click on the
@@ -1008,19 +1022,19 @@ namespace coolsynth::panel
             for (const auto& row : rack.routings().rows())
                 if (row.layer == layer && row.source == now->id && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f)
                 {
-                    // "A · P1 SVF · Cutoff" as the page writes it: "P1 SVF · Cutoff (always made by the engine)"
+                    // "A · P1 SVF · Cutoff" as the page writes it: "P1 SVF · Cutoff (fixed)"
                     auto words = row.targetName.fromFirstOccurrenceOf(dot, false, false);
                     if (row.kind == coolsynth::ui::RoutingRow::Kind::builtIn)
                     {
-                        words << " (always made by the engine)";
+                        words << " (fixed)";
                         builtIn = true;
                     }
                     targets.addIfNotAlreadyThere(words);
                 }
         juce::ignoreUnused(builtIn);
         const auto l = juce::String(layer == 1 ? "B" : "A");
-        const auto moves = targets.isEmpty() ? juce::String("not used yet: drag it onto a knob")
-                                             : "moves " + juce::String(targets.size()) + (targets.size() == 1 ? " setting" : " settings") + " of layer " + l;
+        const auto moves = targets.isEmpty() ? juce::String("Not used. Drag onto a knob.")
+                                             : juce::String(targets.size()) + (targets.size() == 1 ? " destination" : " destinations") + " in layer " + l;
         const auto movesNow = moves + "|" + targets.joinIntoString(dot);
         if (! force && now == shown && layer == shownLayer && movesNow == movesText)
         {
@@ -1036,18 +1050,21 @@ namespace coolsynth::panel
         shownLayer = layer;
         movesText = movesNow;
         movesWords = wrap(type::silk(), moves.toUpperCase(), whoWidth);
-        // the sentence under it, the page's for each kind. GAP (WP08 question): the sources the page gives none
+        // the sentence under it, WP11's for each source (none for Aftertouch, Mod Wheel, Pitch Bend, Expression)
         juce::String say;
         if (shown != nullptr)
         {
             switch (shown->kind)
             {
-                case sources::Kind::envelope: say = shown->index == 1 ? "One per note. Env 1 always shapes the loudness." : "One per note."; break;
+                case sources::Kind::envelope: say = shown->index == 1 ? "Per voice. Always controls level." : "Per voice."; break;
                 case sources::Kind::globalEnvelope: case sources::Kind::globalLfo: say = "One for the whole layer."; break;
-                case sources::Kind::lfo: say = "One per note."; break;
+                case sources::Kind::lfo: say = "Per voice."; break;
                 case sources::Kind::step: say = "Drag a step up or down. Click its top: it slides."; break; // D398
-                case sources::Kind::chaos: say = "One for the whole layer. It never repeats."; break;
-                case sources::Kind::level: say = shown->key == "velocity" ? "How hard each note is played." : juce::String(); break;
+                case sources::Kind::chaos: say = "Slow random movement."; break;
+                case sources::Kind::level:
+                    say = shown->key == "velocity" ? "Note-on velocity." : shown->key == "releaseVelocity" ? "Note-off velocity." : shown->key == "key" ? "Key tracking."
+                        : shown->key == "random" ? "New random value per note." : shown->key == "drift" ? "Slow random movement." : juce::String();
+                    break;
             }
         }
         sayWords = wrap(type::silk(), say.toUpperCase(), whoWidth);
@@ -1151,7 +1168,7 @@ namespace coolsynth::panel
             rack.bindKnob(k, place);
             n.setBounds(whole(k.nameArea() + k.getPosition().toFloat()));
             n.onClick = [this, &k, place] { rack.openBox(place, k); };
-            n.setHelpText(place.setting.name + dot + "click: what moves it");
+            n.setHelpText(place.where + dot + place.setting.name + dot + "click: modulation");
             const auto field = settings[i].id.fromLastOccurrenceOf(".", false, false);
             if (on) // the row in view has the names (the folded one has none, the one in the effects' place has them)
                 rack.map().add("modrow." + field, k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
@@ -1203,7 +1220,6 @@ namespace coolsynth::panel
             const bool moved = k.refresh();
             if (rack.ringKnob(k) && ! moved)
                 rack.repaints().ask(k);
-            names[static_cast<std::size_t>(i)]->setHelpText(k.hint());
         }
     }
 
@@ -1235,7 +1251,7 @@ namespace coolsynth::panel
             juce::PathStrokeType(1.0f).createDashedStroke(dashed, edge, dashes, 2);
             g.setColour(p.dash);
             g.fillPath(dashed);
-            const auto text = juce::String(" Modulator settings: click a source above to edit it where the effects are").toUpperCase();
+            const auto text = juce::String(" Modulator: click a source to edit").toUpperCase();
             triangle(g, p.dim, { 28.0f + 0.66f * 9.5f * 0.5f, top + 12.0f }, 9.5f, false);
             letter(g, type::silk(), p.dim, text, 28.0f + 0.66f * 9.5f, top + 12.0f);
             return;
@@ -1292,11 +1308,11 @@ namespace coolsynth::panel
             sepAt(contentX + pictureX + 397.0f + 18.0f);
         if (shown->kind == sources::Kind::level)
         {
-            // "Nothing to set." and what it moves (.mmoves, 12 px, --dim), in the knobs' place
+            // "No settings." and what it modulates (.mmoves, 12 px, --dim), in the knobs' place
             const float x = contentX + knobsX, middleY = contentTop + pictureHeight * 0.5f;
-            letter(g, type::silk(), p.dim, "NOTHING TO SET.", x, middleY - 8.7f);
+            letter(g, type::silk(), p.dim, "NO SETTINGS.", x, middleY - 8.7f);
             const auto moves = movesText.fromFirstOccurrenceOf("|", false, false);
-            letter(g, type::hint(), p.dim, moves.isEmpty() ? juce::String("It moves nothing yet.") : "It moves: " + moves, x, middleY + 8.7f);
+            letter(g, type::hint(), p.dim, moves.isEmpty() ? juce::String("It moves nothing yet.") : "Modulates: " + moves, x, middleY + 8.7f);
         }
     }
 

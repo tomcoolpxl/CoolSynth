@@ -141,16 +141,18 @@ namespace coolsynth::controls
         return true;
     }
 
-    juce::String Knob::hint() const
+    juce::String Knob::hint(bool overNumber) const
     {
-        // GAP (WP04 question): the hint line's words for a knob; the old panel's style (D204) until the user picks
+        // WP11's grammar (D393, D400): name and value, then the mouse, every knob the same tail; on its number a
+        // double-click types a value
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        if (describe)
-            return describe();
         if (binding.parameter == nullptr)
-            return name + dot + "no setting yet";
-        return name + ": " + binding.text + dot + "drag up or down, Shift for fine" + dot + "double-click: back to its start"
-               + dot + "right-click: learn";
+            return describe ? describe() : name + ": not assigned";
+        auto text = (describe ? describe() : name + ": " + binding.text) + dot + "drag" + dot + "Shift: fine" + dot
+                    + (overNumber && ! isSmall(size) ? "double-click: type a value" : "double-click: reset");
+        if (onMenu)
+            text << dot << "right-click: MIDI learn";
+        return text;
     }
 
     bool Knob::setLive(std::optional<float> live)

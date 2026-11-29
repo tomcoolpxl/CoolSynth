@@ -155,14 +155,15 @@ namespace coolsynth::panel
             if (actions.toggleLid)
                 actions.toggleLid();
         };
-        // GAP (WP04 question): the hint line's words for these
-        previous.setHelpText("The sound before this one" + dot + "click");
-        next.setHelpText("The sound after this one" + dot + "click");
+        previous.setHelpText("Previous sound" + dot + "click");
+        next.setHelpText("Next sound" + dot + "click");
         prefs.setHelpText("Preferences" + dot + "click");
-        name.setHelpText("The sound playing");
-        room.setHelpText("Its room, its kind and its layers");
-        tempo.setHelpText("The tempo");
-        load.setHelpText("How busy the processor was in the last second");
+        name.setHint([this] { return "Sound: " + synth.getPatchName(); });
+        room.setHint([] { return "Room" + dot + "kind" + dot + "layers"; });
+        tempo.setHint([this] { return "Tempo: " + juce::String(synth.tempoBpm(), 1) + " BPM"; });
+        load.setHint([this] { return "CPU load: " + juce::String(juce::roundToInt(synth.cpuLoad().percent[0])) + " %" + dot + "click: Preferences"; });
+        // a click on the load opens Preferences, as the old screen's did (D191, D399)
+        load.setOnClick([this] { if (actions.showPrefs) actions.showPrefs(); });
 
         for (auto* b : { &previous, &next, &prefs, &lid })
             addAndMakeVisible(*b);
@@ -270,8 +271,7 @@ namespace coolsynth::panel
     {
         lidShownOpen = open;
         lid.setText(juce::String(juce::CharPointer_UTF8(open ? "Close the lid \xe2\x96\xb4" : "Open the lid \xe2\x96\xbe")));
-        // GAP (WP05 question): the hint line's words for the lid's button
-        lid.setHelpText((open ? juce::String("Close the lid: the sound list again") : juce::String("Open the lid: the sound's layers and the Matrix"))
+        lid.setHelpText((open ? juce::String("Close lid: back to the sound list") : juce::String("Open lid: edit layers and modulation"))
                         + dot + "click");
         lid.setBounds(whole(lidArea()));
         lid.refresh();
@@ -306,6 +306,10 @@ namespace coolsynth::panel
             auto* p = free ? nullptr : state.getParameter(page.ids[static_cast<std::size_t>(i % 4)]);
             const auto& label = page.labels[static_cast<std::size_t>(i % 4)];
             k.name = p == nullptr ? juce::String("Free") : (label.isNotEmpty() ? label : "Macro " + juce::String(i + 1));
+            if (p == nullptr)
+                k.describe = [i] { return "Macro " + juce::String(i + 1) + ": not assigned"; };
+            else
+                k.describe = nullptr;
             k.bind(p);
         }
         const auto part = model.part() == 1 ? pv::Part::b : pv::Part::a;

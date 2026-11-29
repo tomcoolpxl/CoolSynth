@@ -337,3 +337,218 @@ public:
 };
 
 static PanelTests panelTests;
+
+#if JUCE_MSVC
+ #define HINT_TEST_APART __declspec(noinline)
+#else
+ #define HINT_TEST_APART
+#endif
+
+// WP11 (D400, D401): every word a player reads on the hint line, in the list's grammar. Its own class: the panel's
+// many views on one runTest's frame would overflow the Debug build's stack.
+class PanelHintWordsTests final : public juce::UnitTest
+{
+public:
+    PanelHintWordsTests() : juce::UnitTest("Panel: the hint words", "Interface") {}
+
+    /** The line the board puts on the hint line for a component: its own words or its first parent's (Board::hoverOver). */
+    static juce::String lineOf(juce::Component& c, juce::Component& board)
+    {
+        for (auto* at = &c; at != nullptr && at != &board; at = at->getParentComponent())
+        {
+            const auto text = dynamic_cast<Knob*>(at) != nullptr ? static_cast<Knob*>(at)->hint() : at->getHelpText();
+            if (text.isNotEmpty())
+                return text;
+        }
+        return {};
+    }
+
+    /** In view on the board (the editor itself is on no desktop in a test). */
+    static bool inView(const juce::Component& c, const juce::Component& board)
+    {
+        for (auto* at = &c; at != nullptr && at != &board; at = at->getParentComponent())
+            if (! at->isVisible())
+                return false;
+        return true;
+    }
+
+    /** Every named control in view has words, a name or a place first, the mouse after it as "word" or "word: result". */
+    HINT_TEST_APART void everyNameHasWords(PanelEditor& panel, const juce::String& view)
+    {
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        auto& board = panel.board();
+        const juce::StringArray mouseWords { "click", "drag", "Shift", "double-click", "right-click", "wheel", "Ctrl+F", "drag onto a knob" };
+        const juce::StringArray oldWords { "moved by", "routing", "always made by the engine", "Shift for fine", "click to ", "what moves it",
+                                           "the list of types", "back to its start", "no setting yet", "drag up or down", "Esc cancels" };
+        int checked = 0;
+        for (const auto& e : board.map().all())
+        {
+            auto* c = e.component;
+            if (c == nullptr || dynamic_cast<coolsynth::panel::Section*>(c) != nullptr || ! inView(*c, board))
+                continue;
+            bool self = false, children = false;
+            c->getInterceptsMouseClicks(self, children);
+            if (! self)
+                continue; // the mouse never finds it (the hint line's own words, the meter): the line for nothing
+            ++checked;
+            const auto line = lineOf(*c, board);
+            expect(line.isNotEmpty(), view + ": " + e.name + " has no words");
+            if (line.isEmpty())
+                continue;
+            const auto first = line.upToFirstOccurrenceOf(dot, false, false);
+            expect(juce::CharacterFunctions::isUpperCase(first[0]) || juce::CharacterFunctions::isDigit(first[0]),
+                   view + ": " + e.name + " starts with a name or a place: " + line);
+            for (const auto& word : mouseWords)
+                expect(! first.startsWith(word), view + ": " + e.name + " starts with the mouse: " + line);
+            for (const auto& old : oldWords)
+                expect(! line.contains(old), view + ": " + e.name + " keeps \"" + old + "\": " + line);
+            // after the name, each part that is the mouse's is "word" or "word: result" ("click top: slide" too)
+            juce::StringArray parts;
+            parts.addTokens(line.fromFirstOccurrenceOf(dot, false, false), juce::String(juce::CharPointer_UTF8("\xc2\xb7")), "");
+            for (auto part : parts)
+            {
+                part = part.trim();
+                for (const auto& word : mouseWords)
+                    if (part.startsWith(word + " ") || part.startsWith(word + ":") || part == word)
+                    {
+                        expect(part == word || part.startsWith(word + ": ") || (part.startsWith(word + " ") && part.contains(": ")),
+                               view + ": " + e.name + ", \"" + part + "\" in: " + line);
+                        break;
+                    }
+            }
+            if (line.contains("%"))
+                expect(! juce::String(line).replace(" %", "").contains("%"), view + ": " + e.name + " writes a percentage with a space: " + line);
+        }
+        logMessage(view + ": " + juce::String(checked) + " named controls with words");
+        expect(checked > 0, view + ": something checked");
+    }
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        beginTest("The new panel opens"); // a result to count in before the first expect, when this test runs alone
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        panel->frameNow();
+        views(*panel);
+        places(*panel);
+        tooLong(*panel);
+    }
+
+    /** Its own frame: one runTest holding the three overflowed the Debug build's stack. */
+    HINT_TEST_APART void views(PanelEditor& editorShown)
+    {
+        auto* panel = &editorShown;
+        const auto click = [panel](const juce::String& name) { const auto said = panel->clickForMcp(name); panel->frameNow(); return said; };
+        beginTest("Every named control has words in the list's grammar, in each view");
+        {
+            everyNameHasWords(*panel, "lid closed");
+            expect(click("lid").startsWith("Clicked"));
+            everyNameHasWords(*panel, "layer A");
+            expect(click("source.lfo1").startsWith("Clicked"), "a chip: the modulator row");
+            everyNameHasWords(*panel, "layer A, LFO 1's settings");
+            expect(click("card.A.P2.more").startsWith("Clicked"), "a card unfolded");
+            everyNameHasWords(*panel, "layer A, a card unfolded");
+            (void) click("card.A.P2.more");
+            expect(click("card.A.P2.knob.1.name").startsWith("Clicked"), "a knob's box");
+            everyNameHasWords(*panel, "layer A, a knob's box");
+            (void) click("box.close");
+            expect(click("card.A.G1.compact").startsWith("Clicked"), "a compact card");
+            everyNameHasWords(*panel, "layer A, a compact card");
+            (void) click("card.A.G1.compact");
+            expect(click("tab.matrix").startsWith("Clicked"));
+            everyNameHasWords(*panel, "the Matrix as a list");
+            expect(click("matrix.fixed.A").startsWith("Clicked"), "the fixed rows open");
+            everyNameHasWords(*panel, "the Matrix, its fixed rows open");
+            expect(click("matrix.grid").startsWith("Clicked"));
+            everyNameHasWords(*panel, "the Matrix as a grid");
+            (void) click("matrix.list");
+            (void) click("tab.layerA");
+            (void) click("lid");
+        }
+    }
+
+    /** Its own frame: one runTest holding the three overflowed the Debug build's stack. */
+    HINT_TEST_APART void places(PanelEditor& editorShown)
+    {
+        auto* panel = &editorShown;
+        const auto click = [panel](const juce::String& name) { const auto said = panel->clickForMcp(name); panel->frameNow(); return said; };
+        beginTest("The words of a few places, as the list has them");
+        {
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            auto& board = panel->board();
+            auto* macro = dynamic_cast<Knob*>(board.map().find("macro.1"));
+            expect(macro != nullptr);
+            if (macro != nullptr)
+            {
+                expectEquals(macro->hint(), macro->name + ": " + macro->valueText() + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot
+                                                + "right-click: MIDI learn");
+                expect(macro->hint(true).contains("double-click: type a value"), "its number: " + macro->hint(true));
+            }
+            if (auto* load = board.map().find("load"))
+                expect(load->getHelpText().startsWith("CPU load: ") && load->getHelpText().endsWith(" %" + dot + "click: Preferences"), load->getHelpText());
+            if (auto* fold = board.map().find("keys.fold"))
+                expectEquals(fold->getHelpText(), "Hide keys" + dot + "click");
+            expect(click("lid").startsWith("Clicked"));
+            if (auto* cutoff = dynamic_cast<Knob*>(board.map().find("card.A.P2.knob.1")))
+            {
+                const auto line = cutoff->hint();
+                expect(line.startsWith("A" + dot + "P2 ") && line.contains(dot + "mod: ") && line.endsWith(dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset"),
+                       "a card's knob: " + line);
+            }
+            if (auto* name = board.map().find("card.A.P2.knob.1.name"))
+                expect(name->getHelpText().endsWith(dot + "click: modulation"), name->getHelpText());
+            (void) click("lid");
+        }
+    }
+
+    /** Its own frame: one runTest holding the three overflowed the Debug build's stack. */
+    HINT_TEST_APART void tooLong(PanelEditor& editorShown)
+    {
+        auto* panel = &editorShown;
+        const auto click = [panel](const juce::String& name) { const auto said = panel->clickForMcp(name); panel->frameNow(); return said; };
+        beginTest("A line too long for its room: the mod list shortened first, then cut with an ellipsis");
+        {
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+            auto& hint = panel->board().hintLine();
+            const auto font = coolsynth::panel::type::hint();
+            const float room = hint.room();
+            expectEquals(room, 1128.0f, "the hint line's room");
+            juce::StringArray sources;
+            for (int i = 1; i <= 40; ++i)
+                sources.add("Macro " + juce::String(i) + " -" + juce::String(i) + " %");
+            const auto head = "A" + dot + "P2 Ladder" + dot + "Cutoff: 12.0 kHz";
+            const auto tail = dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset";
+            const auto longLine = head + dot + "mod: " + sources.joinIntoString(", ") + tail;
+            expect(coolsynth::panel::widthOf(font, longLine) > room, "too long");
+            const auto fitted = coolsynth::panel::HintLine::fitted(longLine, font, room);
+            logMessage("fitted: " + fitted);
+            expect(coolsynth::panel::widthOf(font, fitted) <= room, "it fits");
+            expect(fitted.startsWith(head + dot + "mod: Macro 1 -1 %, Macro 2 -2 %"), "the first sources stay");
+            expect(fitted.contains(" more" + dot + "drag") && fitted.endsWith(tail), "\"and N more\", the mouse's words whole");
+            const auto count = fitted.fromLastOccurrenceOf(" and ", false, false).upToFirstOccurrenceOf(" more", false, false).getIntValue();
+            const auto kept = juce::StringArray::fromTokens(fitted.fromFirstOccurrenceOf("mod: ", false, false).upToLastOccurrenceOf(" and ", false, false), ",", "");
+            expectEquals(kept.size() + count, 40, "the sources kept and the count make all 40");
+
+            // no mod list: cut on a whole character, ending in the ellipsis
+            const auto words = juce::String::repeatedString("Supersaw uses both layers: A and B replaced. ", 30).trimEnd();
+            const auto cut = coolsynth::panel::HintLine::fitted(words, font, room);
+            expect(cut.endsWith(ellipsis) && coolsynth::panel::widthOf(font, cut) <= room, cut);
+            expect(words.startsWith(cut.dropLastCharacters(1).trimEnd()), "the start of the words");
+
+            // on the hint line itself
+            hint.setNotice(words, 0);
+            expect(hint.says() == words && hint.lettered() == cut, "the line letters it fitted: " + hint.lettered());
+            hint.setNotice({}, 0);
+            expectEquals(hint.lettered(), hint.says(), "a short line whole");
+        }
+    }
+};
+
+static PanelHintWordsTests panelHintWordsTests;

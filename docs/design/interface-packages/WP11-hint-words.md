@@ -1,8 +1,8 @@
-# WP11, the panel's words: proposal for the user to correct
+# WP11, the panel's words: as built
 
 Every hint line, notice and label sentence, reworded in the terms synths and DAWs use (the user, 2026-11-29: no stilted wording anywhere).
 The built words, with their place in the code, are in `WP11-hint-words-as-built.md`.
-Not built. Package 11 builds what stands here after the user's corrections.
+Approved (D401) and built: the panel says these words. Places it does not cover keep their words.
 
 ## Rules
 

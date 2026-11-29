@@ -123,6 +123,7 @@ namespace coolsynth::panel
         const int which;
         std::vector<std::unique_ptr<Card>> cards;
         std::unique_ptr<Label> label, foldLine;
+        juce::Component masterLabel; // the effects row's upright "Master effects": its words on the hint line (WP11)
         float rowTop = 0.0f, rowHeight = 114.0f;
         bool shownCompact = false, shownFolded = false;
         juce::String shownLabel, shownFold;

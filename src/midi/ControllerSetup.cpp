@@ -224,7 +224,7 @@ namespace coolsynth::midi
         {
             current = profile->map;
             currentOrigin = Origin::found;
-            notice = profile->name + " is set up for CoolSynth. To change it: Prefs > Controller setup.";
+            notice = profile->name + " detected and mapped. Change: Prefs > MIDI controller.";
             ++notices;
         }
         publish();
@@ -352,7 +352,7 @@ namespace coolsynth::midi
         values.push_back(event.value);
         lastHeardMs = juce::Time::getMillisecondCounterHiRes();
         if (onProgress && expecting == Expect::turn)
-            onProgress("Heard " + event.control.describe() + ". Now the other way, then let go.");
+            onProgress(event.control.describe().replace(", channel ", " ch ") + " received. Turn the other way, then release");
     }
 
     void ControllerSetup::finishLearning(bool rested)

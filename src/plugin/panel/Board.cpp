@@ -292,7 +292,7 @@ namespace coolsynth::panel
         for (auto* at = c; at != nullptr && at != this && text.isEmpty(); at = at->getParentComponent())
         {
             if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(at))
-                text = knob->hint();
+                text = knob->hint(knob->numberArea().contains(knob->getMouseXYRelative().toFloat()));
             else
                 text = at->getHelpText();
         }

@@ -1569,12 +1569,11 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 
         // Only this version's state loads (D375): one from before WP07 (17 or older) is refused, with no migration. CoolSynth
         // stays on the sound it has, and the hint line says so once.
-        // GAP (WP07 question): the words for a refused state.
         const int version = xml->getIntAttribute(processorStateVersionProperty, 0);
         if (version != processorStateFormatVersion)
         {
-            stateNotice = juce::String("This project was saved by ") + (version > processorStateFormatVersion ? "a newer" : "an older")
-                          + " CoolSynth: its sound cannot be opened.";
+            stateNotice = juce::String("Project from ") + (version > processorStateFormatVersion ? "a newer" : "an older")
+                          + " CoolSynth version: sound not loaded.";
             return;
         }
 

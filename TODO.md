@@ -325,11 +325,12 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Then D383 and D385: thirteen long knob names lettered short on the cards; no name meets another now.
       - Faults found while gathering the hint words (D393, `WP11-hint-words-as-built.md`), read from the code; fixed with
         a test each (6e2dab8 to 05f57ab): a refused saved sound's words on the hint line, a card's arrow after it is
-        made compact, a Matrix row's and a lens's line after a drag, an amount written "-35 %" on a card's line. Left:
-        - an empty effect slot's line reads "+  · click: the list of types", with nothing after the "+";
-        - a hint line longer than its room is cut without "…"; a knob's "moved by" list has no limit.
-      - The hint words themselves: the grammar is picked (D393); the lead's proposal for every line waits for the
-        user's corrections (`WP11-hint-words.md`), built with package 11.
+        made compact, a Matrix row's and a lens's line after a drag, an amount written "-35 %" on a card's line.
+      - The hint words of `WP11-hint-words.md` (D400, D401) are built: every line, notice, menu and printed sentence
+        the list gives, "modulation" for "routing", "fixed" for a connection the engine always makes.
+        - Every knob has the tail "drag · Shift: fine · double-click: reset"; its number "double-click: type a value".
+        - A line too long ends in "…", the "mod:" list shortened first; the CPU reading says its load and opens Preferences.
+        - Tested by "Panel: the hint words". Not tried in the app or a host.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

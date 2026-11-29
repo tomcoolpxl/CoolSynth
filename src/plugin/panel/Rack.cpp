@@ -179,8 +179,8 @@ namespace coolsynth::panel
 
     juce::String CardView::where() const
     {
-        // As the two-faces mock-up words a setting's place: "A · G1 VA", "Master · F1 Delay", "A · Amp". GAP (WP06
-        // question): the Notes card's, which the mock-up calls "Play"; here "Notes", the card's tag
+        // As the two-faces mock-up words a setting's place: "A · G1 VA", "Master · F1 Delay", "A · Amp"; the Notes card's
+        // "A · Notes", as WP11 has it (the mock-up's "Play")
         if (code == "AMP")
             return juce::String(layer == 1 ? "B" : "A") + dot + "Amp";
         if (code == "NOTES")
@@ -288,7 +288,8 @@ namespace coolsynth::panel
             shownValue = v;
             shownText = text;
             ring = line;
-            setHelpText(rack.describe(place));
+            // a knob's tail (WP11); a file's bar chooses from its list
+            setHelpText(rack.describe(place) + dot + (place.setting.chooser ? juce::String("click: choose") : "drag" + dot + "Shift: fine" + dot + "double-click: reset"));
             if (inView(*this))
                 rack.repaints().ask(*this);
             return true;
@@ -681,7 +682,7 @@ namespace coolsynth::panel
             if (now == shown)
                 return false;
             shown = now;
-            setHelpText(rack.describe(place) + dot + "click: the list");
+            setHelpText(rack.describe(place) + dot + "click: choose");
             if (inView(*this))
                 rack.repaints().ask(*this);
             return true;
@@ -790,18 +791,16 @@ namespace coolsynth::panel
                 }
                 bars[k]->bind(placeOf(k));
                 choosers[k]->bind(placeOf(k));
-                knobNames[k]->setHelpText(s.name + dot + "click: what moves it"); // GAP (WP06 question): the hint line's words
-                barNames[k]->setHelpText(s.name + dot + "click: what moves it");
+                knobNames[k]->setHelpText(view.where() + dot + s.name + dot + "click: modulation");
+                barNames[k]->setHelpText(view.where() + dot + s.name + dot + "click: modulation");
             }
             screen->setUp(view);
-            // GAP (WP06 question): the hint line's words for a card's parts
-            arrow->setHelpText(row.which == 2 ? arrowWords() : juce::String(shownCompact ? "Open the card" : "Make the card compact") + dot + "click");
-            type->setHelpText(view.typeName + ": the list of types" + dot + "click");
-            more->setHelpText(juce::String(static_cast<int>(view.settings.rest.size())) + " more settings" + dot + "click");
-            // GAP (WP07 question): the hint line's words for the Own arp switch
-            own->setHelpText(juce::String(view.ownArp == 1 ? "This layer plays its own arp and chord" : "This layer plays the sound's arp and chord")
-                             + dot + "click");
-            setHelpText(view.empty ? "+ " + addWords() + dot + "click: the list of types" : view.where());
+            arrow->setHelpText(arrowWords());
+            type->setHelpText(view.where() + dot + "click: change type");
+            more->setHelpText(view.where() + dot + "click: show all " + juce::String(static_cast<int>(view.settings.rest.size())) + " more");
+            own->setHelpText(view.where() + dot + (view.ownArp == 1 ? "Own arp: on" + dot + "click: off" : "Own arp: off (uses the sound's arp)" + dot + "click: on"));
+            setHelpText(view.empty ? view.code + ": empty" + dot + "click: " + (row.which == 0 ? "add source" : row.which == 1 ? "add filter or shaper" : "add effect")
+                                   : view.where());
             setTitle(view.empty ? view.code + ", empty" : view.where());
             if (newNames)
                 registerNames();
@@ -893,25 +892,30 @@ namespace coolsynth::panel
             more->setVisible(open && ! narrow && ! view.settings.rest.empty());
             own->setVisible(open && view.ownArp >= 0);
             pin->setVisible(effect() && (slim || pinFits(view, area.withPosition(0.0f, 0.0f), narrow)));
-            if (! effect())
-                // chosen again here, where the compact state is set: show() chose them before it, and does not run while
-                // the card's view is unchanged
-                arrow->setHelpText(juce::String(shownCompact ? "Open the card" : "Make the card compact") + dot + "click");
+            // chosen again here, where the compact state is set: show() chose them before it, and does not run while the
+            // card's view is unchanged
+            arrow->setHelpText(arrowWords());
             if (effect())
             {
-                arrow->setHelpText(arrowWords());
-                // the page's own words for the pin, its title
-                pin->setHelpText(juce::String(shownPinned ? "Pinned: it keeps its size" : "Pin: keep this card at its size") + dot + "click");
-                // GAP (effects row question): the hint line's words for a very narrow card
-                setHelpText(slim ? view.where() + dot + "click: open it" : view.where());
+                pin->setHelpText(pinWords(view, shownPinned));
+                setHelpText(slim ? view.where() + dot + "click: expand" : view.where());
             }
             if (renamed && named && ! view.empty)
                 registerKnobNames(); // a very narrow card's knobs are its small ones, under the same names
             return changed;
         }
 
-        /** GAP (effects row question): the hint line's words for an effect's arrow. */
-        [[nodiscard]] static juce::String arrowWords() { return "Make the card narrower" + dot + "click"; }
+        /** The arrow's words (WP11): an effect's card shrinks a size, any other collapses or expands. */
+        [[nodiscard]] juce::String arrowWords() const
+        {
+            return view.where() + dot + (effect() ? "click: shrink" : shownCompact ? "click: expand" : "click: collapse");
+        }
+
+        /** The pin's words (WP11). */
+        [[nodiscard]] static juce::String pinWords(const CardView& v, bool pinned)
+        {
+            return v.where() + dot + (pinned ? "Pin size: on" + dot + "click: off" : "Pin size: off" + dot + "click: on");
+        }
 
         /** A small knob's place on a very narrow card (.slim .mini): 28 in, 18 each and 2 apart, centred down the 80 under
             the top line. */
@@ -1118,7 +1122,6 @@ namespace coolsynth::panel
                     const bool moved = knobs[k]->refresh();
                     if (rack.ringKnob(*knobs[k]) && ! moved)
                         rack.repaints().ask(*knobs[k]);
-                    knobNames[k]->setHelpText(knobs[k]->hint());
                 }
                 if (smallKnobs[k]->isVisible())
                     (void) smallKnobs[k]->refresh();
@@ -1357,6 +1360,12 @@ namespace coolsynth::panel
         }
         label = std::make_unique<Label>(*this);
         addAndMakeVisible(*label);
+        if (row == 2)
+        {
+            masterLabel.setHelpText("Master effects: shared by both layers");
+            masterLabel.setMouseClickGrabsKeyboardFocus(false);
+            addChildComponent(masterLabel);
+        }
     }
 
     RackRow::~RackRow()
@@ -1375,16 +1384,15 @@ namespace coolsynth::panel
         auto& view = rack.view();
         const int layer = rack.layer();
         const juce::String l = layer == 1 ? "B" : "A";
-        // GAP (WP06 question): the hint line's words for the rows' labels
         if (which == 2)
         {
             label->setBounds(folded ? whole({ rowLeft, top, rowRight - rowLeft, 24.0f }) : whole({ rowLeft, top, labelWidth, height }));
-            label->setHelpText((folded ? juce::String("Show the effects") : juce::String("Fold the effects to one line")) + dot + "click");
+            label->setHelpText("Layer " + l + " effects" + dot + "click: collapse"); // folded: below, with the line's words
         }
         else
         {
             label->setBounds(whole({ rowLeft, top, labelWidth, height }));
-            label->setHelpText((compact ? juce::String("Open the row's cards") : juce::String("Make the row's cards compact")) + dot + "click");
+            label->setHelpText(juce::String(which == 0 ? "Sources" : "Filters") + dot + (compact ? "click: expand all" : "click: collapse all"));
         }
         const auto names = juce::StringArray { "sources", "filters", "effects" };
         rack.map().remove(*label); // the other layer's name goes
@@ -1399,6 +1407,7 @@ namespace coolsynth::panel
         {
             for (auto& card : cards)
                 card->setVisible(false);
+            masterLabel.setVisible(false);
             juce::StringArray effects;
             for (auto& card : cards)
                 if (! card->view.empty)
@@ -1406,6 +1415,7 @@ namespace coolsynth::panel
             auto words = "Effects: " + (effects.isEmpty() ? juce::String("none") : effects.joinIntoString(", "));
             changed = changed || words != shownFold;
             shownFold = words;
+            label->setHelpText(shownFold + dot + "click: expand");
             if (changed)
                 remake();
             return;
@@ -1453,6 +1463,11 @@ namespace coolsynth::panel
                 changed = card.layOut({ x, top, cw, h }, false, false, card.view.empty, size) || changed;
                 card.setVisible(true);
                 x += cw + gap;
+            }
+            if (cards.size() > 6)
+            {
+                masterLabel.setBounds(whole({ cards[5]->area.getRight() + gap, top, labelWidth, height }));
+                masterLabel.setVisible(true);
             }
         }
         const auto words = which == 2 ? "Layer " + l + " effects" : juce::String(which == 0 ? "Sources" : "Filters");
@@ -1580,9 +1595,6 @@ namespace coolsynth::panel
             rack.togglePin(shown, effectsRow::Size::whole);
             lookAgain(); // the pin's look
         };
-        // GAP (WP06 question): the hint line's words for these
-        arrowSpot.setHelpText("Make the card compact" + dot + "click");
-        lessSpot.setHelpText("Fold the card again" + dot + "click");
     }
 
     Unfolded::~Unfolded()
@@ -1685,7 +1697,7 @@ namespace coolsynth::panel
             picker.bind(places[i]);
             const auto place = places[i];
             spot.onClick = [this, &k, place] { rack.openBox(place, k); };
-            spot.setHelpText(place.setting.name + dot + "click: what moves it");
+            spot.setHelpText(place.where + dot + place.setting.name + dot + "click: modulation");
             const auto n = base + ".knob." + juce::String(static_cast<int>(i) + 1);
             if (picked)
                 rack.map().add(n, picker, [&picker] { return "a file's list, " + picker.place.setting.name + " = " + picker.valueText() + " (a choice by name)"; });
@@ -1702,7 +1714,11 @@ namespace coolsynth::panel
         const float lw = widthOf(moreFont(), "LESS");
         header[2]->setBounds(whole({ cardWidth - 9.0f - lw - 3.0f, 4.0f, lw + 6.0f, 19.0f }));
         header[1]->setVisible(shown.typeId.isNotEmpty());
-        header[1]->setHelpText(shown.typeName + ": the list of types" + dot + "click");
+        // its plate is the card's (WP11: a card's line), its head's spots as a card's
+        setHelpText(shown.where());
+        header[0]->setHelpText(shown.where() + dot + "click: collapse");
+        header[1]->setHelpText(shown.where() + dot + "click: change type");
+        header[2]->setHelpText(shown.where() + dot + "click: show less");
         rack.map().add(base + ".compact", *header[0], [] { return juce::String("button, open (a click makes it compact)"); });
         if (shown.typeId.isNotEmpty())
             rack.map().add(base + ".type", *header[1], [this] { return "button, the type " + shown.typeName + " (a click opens the list; or a choice by name)"; });
@@ -1716,7 +1732,7 @@ namespace coolsynth::panel
         header[3]->setVisible(hasPin);
         if (hasPin)
         {
-            header[3]->setHelpText(juce::String(shownPinned ? "Pinned: it keeps its size" : "Pin: keep this card at its size") + dot + "click");
+            header[3]->setHelpText(RackRow::Card::pinWords(shown, shownPinned));
             rack.map().add(base + ".pin", *header[3], [this]
             {
                 return juce::String("pin, ") + (rack.pinned(shown) ? "held: the card keeps its size (a click lets it go)" : "free (a click holds the card at its size)");
@@ -1740,7 +1756,7 @@ namespace coolsynth::panel
         else if (hasPin && rack.pinned(shown) != shownPinned)
         {
             shownPinned = ! shownPinned;
-            header[3]->setHelpText(juce::String(shownPinned ? "Pinned: it keeps its size" : "Pin: keep this card at its size") + dot + "click");
+            header[3]->setHelpText(RackRow::Card::pinWords(shown, shownPinned));
             remake();
         }
     }
@@ -1757,7 +1773,6 @@ namespace coolsynth::panel
             const bool moved = k.refresh();
             if (rack.ringKnob(k) && ! moved)
                 rack.repaints().ask(k);
-            names[static_cast<std::size_t>(i)]->setHelpText(k.hint());
         }
         (void) static_cast<RackScreen&>(*screen).refresh();
     }
@@ -1831,6 +1846,9 @@ namespace coolsynth::panel
                 return;
             shownAmount = r.amount;
             shownText = text;
+            // WP11: "Warmth → Cutoff: -35 % · drag · Shift: fine · double-click: 0"
+            setHelpText(rack.routings().sourceName(r.layer, r.source) + juce::String(juce::CharPointer_UTF8(" \xe2\x86\x92 "))
+                        + r.targetName.fromLastOccurrenceOf(dot, false, false) + ": " + shownText + dot + "drag" + dot + "Shift: fine" + dot + "double-click: 0");
             if (inView(*this))
                 rack.repaints().ask(*this);
         }
@@ -1998,10 +2016,8 @@ namespace coolsynth::panel
                 rack.model().resetToDefault(*p); // one undo step
             refresh(false);
         };
-        // GAP (WP06 question): the hint line's words for these
-        closeLink->setHelpText("Close the box" + dot + "click");
-        matrixLink->setHelpText("The Matrix, on this routing" + dot + "click");
-        resetLink->setHelpText("Back to its start" + dot + "click");
+        closeLink->setHelpText("Close" + dot + "click");
+        matrixLink->setHelpText("Show in Matrix" + dot + "click");
         for (auto* l : { closeLink.get(), matrixLink.get(), resetLink.get() })
             addAndMakeVisible(*l);
         value = std::make_unique<Readout>(repaints(), [this]
@@ -2043,6 +2059,7 @@ namespace coolsynth::panel
     void KnobBox::open(const Place& p, juce::Rectangle<float> at)
     {
         shown = p;
+        resetLink->setHelpText("Reset " + p.setting.name + dot + "click");
         anchor = at;
         movers.clear();
         setVisible(true);
@@ -2117,7 +2134,7 @@ namespace coolsynth::panel
                         rack.routings().remove(r); // one undo step; its row is hidden on the refresh
                         refresh(false);
                     };
-                    row.remove.setHelpText("Remove this routing" + dot + "click");
+                    row.remove.setHelpText("Remove modulation" + dot + "click");
                 }
             }
             remake();
@@ -2199,10 +2216,8 @@ namespace coolsynth::panel
         }
         if (movers.empty())
         {
-            // GAP (WP06 question): the etched drawing has no box without a routing; the two-faces mock-up's words.
-            // Dragging a source onto a knob comes with the source strip (WP08)
-            const auto words = canBeMoved ? juce::String("Nothing moves this yet. Drag an envelope, an LFO or a macro's name onto it.")
-                                          : juce::String("This one is set by hand only.");
+            // GAP (WP06 question): the etched drawing has no box without a routing; WP11's words
+            const auto words = canBeMoved ? juce::String("No modulation. Drag an envelope, LFO or macro here.") : juce::String("Can't be modulated.");
             letter(g, kit::cssFont(kit::Face::labelBold, 9.5f, 0.0f), p.dim, words, boxPad, boxRowsTop + boxRowHeight * 0.5f, 294.0f);
         }
         const float footer = boxRowsTop + boxRowHeight * static_cast<float>(juce::jmax(1, static_cast<int>(movers.size()))) + 8.0f;
@@ -2588,14 +2603,14 @@ namespace coolsynth::panel
 
     juce::String Rack::describe(const Place& place) const
     {
-        // As the two-faces mock-up's hint line, and the drawing's: "A · P2 Ladder · Cutoff: 12.0 kHz · moved by Warmth -35%, Env 2"
+        // WP11's line before the mouse's words: "A · P2 Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %, Env 2"
         auto* p = parameter(place.setting.id);
         juce::String text = place.where + dot + place.setting.name + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String());
         juce::StringArray by;
         for (const auto& row : const_cast<coolsynth::ui::ModRoutings&>(modRoutings).movers(place.setting.id))
             by.add(modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? juce::String() : " " + percent(row.amount)));
         if (! by.isEmpty())
-            text << dot << "moved by " << by.joinIntoString(", ");
+            text << dot << "mod: " << by.joinIntoString(", ");
         return text;
     }
 

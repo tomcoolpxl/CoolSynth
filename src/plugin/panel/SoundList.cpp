@@ -148,7 +148,7 @@ namespace coolsynth::panel
         field.setTextToShowWhenEmpty("Search every sound", p.wellHint);
         field.setSelectAllWhenFocused(true);
         field.setTitle("Search every sound");
-        field.setHelpText("Search every sound by name" + dot + "Ctrl+F");
+        field.setHelpText("Search sounds" + dot + "Ctrl+F");
         field.onTextChange = [this]
         {
             model.setSearch(search->getText());
@@ -177,9 +177,8 @@ namespace coolsynth::panel
         byKind.lit = [this] { return model.listedByKind(); };
         byRoom.onClick = [this] { chooseKinds(false); };
         byKind.onClick = [this] { chooseKinds(true); };
-        // GAP (WP04 question): the hint line's words for these
-        byRoom.setHelpText("The sounds by room" + dot + "click");
-        byKind.setHelpText("The sounds by kind" + dot + "click");
+        byRoom.setHelpText("Sort by room" + dot + "click");
+        byKind.setHelpText("Sort by kind" + dot + "click");
         byRoom.setBounds(byRoomArea.getSmallestIntegerContainer());
         byKind.setBounds(byKindArea.getSmallestIntegerContainer());
         addAndMakeVisible(byRoom);
@@ -229,6 +228,25 @@ namespace coolsynth::panel
 
     void SoundList::focusSearch() { search->grabKeyboardFocus(); }
 
+    juce::String SoundList::rowHint(const coolsynth::ui::ListView& list, int i) const
+    {
+        const auto& text = list.rows[i];
+        if (list.firstRowIsBack && i == 0)
+            return "Back" + dot + "click";
+        if (model.typeListOpen() || model.livePage() == coolsynth::ui::InterfaceModel::layersPage)
+            return text + dot + "click"; // a slot's types, the MiniLab's layer actions: the list has no words for them
+        if (model.inCategory())
+            return text + dot + "click: load";
+        const juce::String recall(juce::CharPointer_UTF8("\xe2\x86\xba Back to your edit: "));
+        if (text.startsWith(recall))
+            return "Undo: back to " + text.fromFirstOccurrenceOf(recall, false, false) + " (edited)" + dot + "click";
+        if (text.startsWith("Empty layer "))
+            return "Clear layer " + text.fromLastOccurrenceOf(" ", false, false) + dot + "click";
+        if (text.startsWith("Show by "))
+            return text + dot + "click"; // the switch between rooms and kinds: the list has no words for it
+        return text + dot + "click: open";
+    }
+
     void SoundList::rebuildRows(const coolsynth::ui::ListView& list)
     {
         for (auto& r : rows)
@@ -245,8 +263,7 @@ namespace coolsynth::panel
                 row->pills = list.pills[static_cast<std::size_t>(i)];
             row->back = list.firstRowIsBack && i == 0;
             row->setTitle(row->text);
-            // GAP (WP04 question): the hint line's words for a row
-            row->setHelpText(row->text + dot + "click");
+            row->setHelpText(rowHint(list, i));
             addChildComponent(*row);
             auto& r = *row;
             map.add("row." + juce::String(i + 1), r, [&r]
