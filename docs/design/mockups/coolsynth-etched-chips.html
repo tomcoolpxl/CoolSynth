@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth etched panel, the source strip: what a chip draws</title>
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #note { padding: 10px 14px 0; max-width: 1280px; color: #a9a59c; }
+  #holder { padding: 14px; overflow-x: auto; }
+  /* The drawing's own rule (#win.frame, padding 0) is stronger than a plain #win, so the padding is set on #win.frame.
+     16 at the sides as the drawing's sections have, which leaves a row the same 1246 as in the window. */
+  #win.frame { width: 1280px; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win h2 { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--text); margin: 22px 0 2px; }
+  #win h2:first-child { margin-top: 0; }
+  #win p.say { margin: 0 0 8px; font-size: 12px; color: var(--dim); max-width: 1080px; }
+  #win p.fits { margin: 8px 0 0; }
+  #win p.fits.bad { color: #ff5a4a; font-weight: 700; }
+  #win .strip2 .chips { flex: 1; min-width: 0; }
+  #win .strip2.two .chips { flex-wrap: wrap; }
+  #win .strip2.two .chip { flex: 0 0 calc((100% - 54px) / 10); }
+  .kinds { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+  .kinds .one { display: flex; flex-direction: column; gap: 5px; width: 150px; }
+  .kinds .one .chip { width: 96px; flex: none; }
+  .kinds .cap3 { font: 500 11px/1.3 system-ui; color: var(--dim); }
+  .kinds .cap3 b { color: var(--text); font-weight: 600; }
+  /* This page's own, to judge. The chip itself, its plate, edge, shadow, name and its "off" look are the drawing's. */
+  #win .chip svg .mid { stroke: var(--printdim); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
+  /* the mark and the lit step in the lettering's ink: light on graphite, dark on silver, as the drawing's live dot is */
+  #win .chip svg .lit { stroke: var(--text) !important; }
+  #win .chip svg .mark { fill: var(--text); stroke: var(--panel); stroke-width: 1; }
+  #win .chip.off svg .mark, #win .chip.off svg .mid { display: none; }
+  #win .chip.more { border-style: dashed; border-color: var(--dash) !important; box-shadow: none !important; background: transparent; }
+  #win .chip.more span { color: var(--dim); bottom: 22px; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · the source strip: what a chip draws</b>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="note">A proposal to approve or change; nothing here is built. The user picked (2026-11-29) that a chip draws its source's real shape with a moving mark: a true picture, as for the cards' little screens (D381).
+  The chip, its plate, edge, shadow, its name's lettering, its "off" look and the colours by family are the approved drawings' own. This page's, to judge: what each kind draws inside, the mark, the dashed middle line of a source that goes both ways, and the three ways to fit the real number of chips.
+  The page is still: every mark stands where it would be at one moment. The row at the top is at the strip's real width, and the line under each row is written by the page from what it measured.</div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+await document.fonts.ready;
+
+const silk = t => `<span class="silk">${t}</span>`;
+const rowlab = t => `<div class="rowlab"><span class="silk">▾ ${t}</span></div>`;   // the drawing's own, arrow included
+const f2 = x => x.toFixed(2);
+const TOP = 6, FOOT = 36, MIDY = 20;   // the drawing's own heights inside a chip's 40: its envelope peaks at 6 and stands on 36
+
+// ---- what each kind draws; w is the chip's own width in pixels, so lines keep their weight and the mark stays round ----
+// An envelope: its real shape from its settings (times in seconds, sustain 0..1, curves -1..1), the mark where it is now.
+const bend = (t, c) => c >= 0 ? Math.pow(t, 1 + 7 * c) : 1 - Math.pow(1 - t, 1 + 7 * -c);
+function envelope(w, e, at) {
+  const x0 = 4, x1 = w - 4, plateau = (x1 - x0) * .2, total = e.delay + e.attack + e.hold + e.decay + e.release, k = (x1 - x0 - plateau) / total;
+  const y = v => FOOT - v * (FOOT - TOP), pts = [], stageAt = {};
+  let x = x0; const N = 14;
+  const seg = (name, len, fn) => { const from = x; for (let i = 0; i <= N; i++) pts.push([from + len * i / N, y(fn(i / N))]); stageAt[name] = t => [from + len * t, y(fn(t))]; x = from + len; };
+  seg('delay', e.delay * k, () => 0);
+  seg('attack', e.attack * k, t => bend(t, e.attackCurve));
+  seg('hold', e.hold * k, () => 1);
+  seg('decay', e.decay * k, t => e.sustain + (1 - e.sustain) * (1 - bend(t, -e.decayCurve)));
+  seg('sustain', plateau, () => e.sustain);
+  seg('release', e.release * k, t => e.sustain * (1 - bend(t, -e.releaseCurve)));
+  const d = pts.map(([px, py], i) => `${i ? 'L' : 'M'}${f2(px)} ${f2(py)}`).join('');
+  const m = at ? stageAt[at[0]](at[1]) : null;
+  return `<path d="${d}"/>` + (m ? `<circle class="mark" cx="${f2(m[0])}" cy="${f2(m[1])}" r="3"/>` : '');
+}
+// An LFO whose shape its settings fix: one cycle of its real wave, the mark at its phase.
+const WAVES = { sine: p => Math.sin(2 * Math.PI * p), triangle: p => p < .25 ? 4 * p : p < .75 ? 2 - 4 * p : 4 * p - 4, sawUp: p => 2 * p - 1, sawDown: p => 1 - 2 * p, square: p => p < .5 ? 1 : -1 };
+function lfo(w, shape, phase) {
+  const x0 = 4, x1 = w - 4, y = v => MIDY - v * 14, fn = WAVES[shape], pts = [];
+  if (shape === 'square') pts.push([x0, y(1)], [(x0 + x1) / 2, y(1)], [(x0 + x1) / 2, y(-1)], [x1, y(-1)]);
+  else for (let i = 0; i <= 48; i++) pts.push([x0 + (x1 - x0) * i / 48, y(fn(i / 48))]);
+  const d = pts.map(([px, py], i) => `${i ? 'L' : 'M'}${f2(px)} ${f2(py)}`).join('');
+  return `<path d="${d}"/><circle class="mark" cx="${f2(x0 + (x1 - x0) * phase)}" cy="${f2(y(fn(phase)))}" r="3"/>`;
+}
+// The step sequencer: its sixteen steps from the middle (a step goes from -1 to 1), the playing one lit.
+function steps(w, values, playing) {
+  const x0 = 4, x1 = w - 4, each = (x1 - x0) / 16;
+  return `<path class="mid" d="M${x0} ${MIDY}H${x1}"/>` + values.map((v, i) => { const cx = x0 + each * (i + .5), h = Math.max(1, Math.abs(v) * 14);
+    return `<path class="${i === playing ? 'lit' : ''}" style="stroke-width:${f2(Math.max(1.4, each - 1.4))}" d="M${f2(cx)} ${MIDY}V${f2(v >= 0 ? MIDY - h : MIDY + h)}"/>`; }).join('');
+}
+// Everything else has no shape its settings fix: a line at the value it has now. From the foot for a source that goes
+// from 0 to 1 (as the drawing's Velocity chip has it); about a dashed middle for one that goes both ways.
+function level(w, v, bothWays) {
+  const x0 = 10, x1 = w - 10, y = bothWays ? MIDY - v * 14 : 34 - v * 28;
+  return (bothWays ? `<path class="mid" d="M4 ${MIDY}H${w - 4}"/>` : '') + `<path d="M${x0} ${f2(y)}H${x1}"/>`;
+}
+
+// ---- the sources: the engine's own list without the macros (they are on the Play strip) and without MPE Pressure and
+//      MPE Slide, which the engine does not write yet (D382). Colours by family, as approved. ----
+const E1 = { delay: 0, attack: .005, hold: 0, decay: .3, sustain: .6, release: .4, attackCurve: -.3, decayCurve: -.6, releaseCurve: -.6 };
+const E2 = { delay: 0, attack: .8, hold: 0, decay: .5, sustain: .85, release: 1.2, attackCurve: -.3, decayCurve: -.6, releaseCurve: -.6 };
+const E0 = { delay: 0, attack: .005, hold: 0, decay: .2, sustain: 1, release: .2, attackCurve: -.3, decayCurve: -.6, releaseCurve: -.6 };
+const EH = { delay: .15, attack: .1, hold: .2, decay: .3, sustain: .4, release: .5, attackCurve: -.3, decayCurve: -.6, releaseCurve: -.6 };
+const SEQ = [.8, .2, -.4, .6, 0, .9, -.7, .3, .5, -.2, .7, 0, -.9, .4, .1, -.5];
+// [full name, short name, family colour, what it draws, used by this sound]
+const SOURCES = [
+  ['Env 1', 'Env 1', '--env', w => envelope(w, E1, ['decay', .35]), 1], ['Env 2', 'Env 2', '--env', w => envelope(w, E2, ['attack', .5]), 1], ['Env 3', 'Env 3', '--env', w => envelope(w, E0), 0],
+  ['Global Env', 'G Env', '--env', w => envelope(w, E0), 0],
+  ['LFO 1', 'LFO 1', '--lfo', w => lfo(w, 'sine', .3), 1], ['LFO 2', 'LFO 2', '--lfo', w => lfo(w, 'triangle', .7), 1],
+  ['Global LFO 1', 'G LFO 1', '--lfo', w => lfo(w, 'square', .2), 1], ['Global LFO 2', 'G LFO 2', '--lfo', w => lfo(w, 'sine', 0), 0],
+  ['Step Seq', 'Steps', '--lfo', w => steps(w, SEQ, 5), 1], ['Chaos', 'Chaos', '--lfo', w => level(w, .35, true), 1], ['Drift', 'Drift', '--lfo', w => level(w, -.15, true), 1],
+  ['Velocity', 'Vel', '--text', w => level(w, .8), 1], ['Rel Velocity', 'Rel Vel', '--text', w => level(w, 0), 0], ['Key', 'Key', '--text', w => level(w, .25, true), 1],
+  ['Random', 'Rand', '--text', w => level(w, .4), 0], ['Aftertouch', 'Touch', '--text', w => level(w, 0), 1], ['Mod Wheel', 'Wheel', '--text', w => level(w, .35), 1],
+  ['Pitch Bend', 'Bend', '--text', w => level(w, 0, true), 0], ['Expression', 'Expr', '--text', w => level(w, 1), 0]];
+// The drawing's chip: the same parts and classes as K.chip, with the picture drawn at the chip's own width.
+const chip = ([full, short, col, draw, used], o = {}) => `<div class="chip ${used ? '' : 'off'} ${o.sel ? 'sel' : ''}" style="${used ? `border-color:var(${col})` : ''}" data-draw="${SOURCES.findIndex(s => s[0] === full)}" data-col="${col}" title="${full}"><svg></svg><span>${o.short ? short : full}</span></div>`;
+const moreChip = n => `<div class="chip more" title="The sources this sound does not use"><span>+ ${n} more</span></div>`;
+const strip = (list, o = {}) => `<div class="row strip2 ${o.two ? 'two' : ''}" data-row>${rowlab('Drag onto a knob')}<div class="chips">${list.map((s, i) => chip(s, { short: o.short, sel: i === 0 })).join('')}${o.more ? moreChip(o.more) : ''}</div></div><p class="say fits"></p>`;
+
+// kinds, each at the drawing's own chip width of 96
+const KINDS = [
+  ['An envelope', 'its real shape; the mark climbs, falls and waits on it', ['Env 1', '', '--env', w => envelope(w, E1, ['decay', .35]), 1]],
+  ['A slow envelope', 'in its attack', ['Env 2', '', '--env', w => envelope(w, E2, ['attack', .5]), 1]],
+  ['With a delay and a hold', 'held on its sustain', ['Env 3', '', '--env', w => envelope(w, EH, ['sustain', .5]), 1]],
+  ['An envelope, released', 'the mark runs down the last part', ['Global Env', '', '--env', w => envelope(w, E1, ['release', .4]), 1]],
+  ['Not used by the sound', 'the drawing\'s "off" look: its shape pale, no mark, the name pale', ['Env 3', '', '--env', w => envelope(w, E0), 0]],
+  ['An LFO: sine', 'one cycle of its real wave, the mark at its phase', ['LFO 1', '', '--lfo', w => lfo(w, 'sine', .3), 1]],
+  ['Triangle', '', ['LFO 2', '', '--lfo', w => lfo(w, 'triangle', .7), 1]],
+  ['Saw up', '', ['LFO 1', '', '--lfo', w => lfo(w, 'sawUp', .55), 1]],
+  ['Saw down', '', ['LFO 2', '', '--lfo', w => lfo(w, 'sawDown', .15), 1]],
+  ['Square', '', ['Global LFO 1', '', '--lfo', w => lfo(w, 'square', .2), 1]],
+  ['An LFO on a random shape', 'sample and hold, smooth random: no shape to draw ahead, so a line at its value now', ['LFO 2', '', '--lfo', w => level(w, -.5, true), 1]],
+  ['The step sequencer', 'its sixteen steps, the playing one lit', ['Step Seq', '', '--lfo', w => steps(w, SEQ, 5), 1]],
+  ['Chaos, Drift', 'a line at the value now, about the middle', ['Chaos', '', '--lfo', w => level(w, .35, true), 1]],
+  ['Velocity and the like', 'a line at the value now, from the foot, as the drawing has Velocity', ['Velocity', '', '--text', w => level(w, .8), 1]],
+  ['Pitch Bend, Key', 'both ways about the middle', ['Pitch Bend', '', '--text', w => level(w, -.6, true), 1]],
+];
+
+function fill(win) {   // draw each chip's picture at the width the chip really has
+  const z = parseFloat(document.body.style.zoom) || 1;
+  win.querySelectorAll('.chip[data-draw], .chip[data-kind]').forEach(c => {
+    const w = Math.round(c.clientWidth), svg = c.querySelector('svg');
+    const src = c.dataset.kind !== undefined ? KINDS[+c.dataset.kind][2] : SOURCES[+c.dataset.draw];
+    svg.setAttribute('viewBox', `0 0 ${w} 40`); svg.setAttribute('preserveAspectRatio', 'none');
+    svg.innerHTML = src[3](w);
+    svg.querySelectorAll('path:not(.mid):not(.lit)').forEach(p => p.style.stroke = `var(${src[2]})`);
+  });
+}
+function report(win) {   // under each row: its chips' width, and every name that does not fit its chip
+  window.__rows = [];
+  win.querySelectorAll('[data-row]').forEach(r => {
+    const chips = [...r.querySelectorAll('.chip')], bad = [], wrapped = [], zz = parseFloat(document.body.style.zoom) || 1;
+    chips.forEach(c => { const s = c.querySelector('span'), rg = document.createRange(); rg.selectNodeContents(s); const tw = rg.getBoundingClientRect().width, cw = c.getBoundingClientRect().width;
+      if (tw > cw - 6) bad.push(s.textContent); else if (s.getBoundingClientRect().height / zz > 14) wrapped.push(s.textContent); });
+    const over = r.scrollWidth > r.clientWidth + 1, w = chips[0].getBoundingClientRect().width / (parseFloat(document.body.style.zoom) || 1), p = r.nextElementSibling;
+    p.textContent = `${chips.length} chips, each ${Math.round(w)} wide, the chips ${Math.round(r.querySelector('.chips').getBoundingClientRect().height / zz)} high, the strip ${Math.round(r.getBoundingClientRect().height / zz)} with its upright label. ` + (bad.length ? `Names wider than their chip: ${bad.join(', ')}. ` : '') + (wrapped.length ? `Names that run onto a second line, into the picture: ${wrapped.join(', ')}.` : '') + (bad.length + wrapped.length ? '' : 'Every name fits its chip on one line.') + (over ? ' THE ROW IS TOO WIDE.' : '');
+    p.classList.toggle('bad', bad.length + wrapped.length > 0 || over);
+    window.__rows.push({ chips: chips.length, width: Math.round(w), bad, wrapped, over, high: Math.round(r.getBoundingClientRect().height / zz), chipsHigh: Math.round(r.querySelector('.chips').getBoundingClientRect().height / zz) });
+  });
+}
+
+function render(silver) {
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win'), used = SOURCES.filter(s => s[4]);
+  win.innerHTML = `<h2>The strip with every source, full names</h2><p class="say">The approved window draws fifteen chips. The engine has nineteen sources to show (Drift, Release Velocity, Pitch Bend and Expression are the four more; the drawing's "Pressure" is Aftertouch), so each chip is narrower than drawn. Measured in the approved window: its strip is as high as its upright label "Drag onto a knob" is long, about twice its chips' 58; its chips are 74 wide, and two of its names, Global LFO 1 and 2, already run onto a second line. In this example sound ${used.length} sources are used; the ${SOURCES.length - used.length} it does not use have the drawing's "off" look. Env 1 is the chosen one.</p>${strip(SOURCES)}
+    <h2>Way A: one line, short names</h2><p class="say">As you picked for long knob names (D383): a short name on the chip, the full one in the hint line. At this width only about five letters fit, so nine names need one. Proposed: G Env, G LFO 1, G LFO 2, Steps, Vel, Rel Vel, Rand, Touch, Wheel, Bend, Expr. The chips stay as narrow as in the row above, and their pictures with them.</p>${strip(SOURCES, { short: true })}
+    <h2>Way B: two lines, full names</h2><p class="say">Ten chips on the first line and nine on the second, each twice as wide as in one line. The strip is already as high as its label and its chips use about half of that, so a second line of chips costs little height; the line below says how much.</p>${strip(SOURCES, { two: true })}
+    <h2>Way C: one line, only what the sound uses</h2><p class="say">The sources the sound uses as chips with their full names; the rest behind one "more" chip that opens them.</p>${strip(used, { more: SOURCES.length - used.length })}
+    <h2>What each kind draws</h2><p class="say">At the drawing's own chip width. A shape the source's settings fix is drawn from those settings and changes when they do; a source with no such shape shows a line at the value it has now.</p>
+    <div class="kinds">${KINDS.map(([name, say, src], i) => `<div class="one"><div class="chip ${src[4] ? '' : 'off'}" style="${src[4] ? `border-color:var(${src[2]})` : ''}" data-kind="${i}"><svg></svg><span>${src[0]}</span></div><span class="cap3"><b>${name}</b>${say ? '<br>' + say : ''}</span></div>`).join('')}</div>`;
+  fill(win); report(win);
+  const ps = win.querySelectorAll('p.fits'), R = window.__rows;
+  ps[2].textContent += ` That is ${R[2].high - R[0].high} higher than the strip in one line (${R[0].high}).`;
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+render(false);
+window.__render = render;
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
