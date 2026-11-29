@@ -1,0 +1,1329 @@
+#include "plugin/panel/Sources.h"
+
+#include <cmath>
+
+#include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
+#include "interface/ViewState.h"
+#include "parameters/v3/PartParameters.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Rack.h"
+#include "synth/v3/Lfo.h"
+#include "synth/v3/Modulation.h"
+
+/*
+    Measures from build/wp08-measure/ (the chips page's "Way B", the modulator row's page and the window's "Lid open"
+    and "Compact and folded", at one CSS pixel on one device pixel). See Sources.h.
+*/
+namespace coolsynth::panel
+{
+    namespace
+    {
+        namespace pv = coolsynth::parameters::v3;
+        namespace sv3 = coolsynth::synth::v3;
+        using coolsynth::controls::Knob;
+
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+
+        juce::Font chipFont() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.08f); }  // .sk-etched .chip span
+        juce::Font whoFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.09f); }   // the row's name: .silk at 12
+
+        // A chip's picture (.chip svg): inside its 1 px edge, 40 high; the page's heights inside it
+        constexpr float pictureTop = 6.0f, pictureFoot = 36.0f, middle = 20.0f;
+
+        juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
+
+        juce::Colour familyColour(const kit::Skin& skin, sources::Family f)
+        {
+            const auto& p = skin.colours;
+            return f == sources::Family::envelope ? p.envelope : f == sources::Family::lfo ? p.lfo : p.ink;
+        }
+
+        /** The label read from the bottom up (.rowlab span), its arrow first, as the rack's rows letter theirs. */
+        void verticalLabel(juce::Graphics& g, const kit::Skin& skin, const juce::String& words, juce::Rectangle<float> box)
+        {
+            const auto font = type::silk();
+            const auto text = " " + words.toUpperCase();
+            const float em = 9.5f, arrow = 0.66f * em, length = arrow + widthOf(font, text);
+            juce::Graphics::ScopedSaveState s(g);
+            g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, box.getCentreX(), box.getCentreY()));
+            const float x = box.getCentreX() - length * 0.5f, y = box.getCentreY();
+            triangle(g, skin.colours.dim, { x + arrow * 0.5f, y }, em, true);
+            letter(g, font, skin.colours.dim, text, x + arrow, y);
+        }
+
+        /** Words broken into lines no wider than `width`, as the browser wraps a block. */
+        juce::StringArray wrap(const juce::Font& font, const juce::String& text, float width)
+        {
+            juce::StringArray lines;
+            juce::String line;
+            for (const auto& word : juce::StringArray::fromTokens(text, " ", ""))
+            {
+                const auto tried = line.isEmpty() ? word : line + " " + word;
+                if (line.isNotEmpty() && widthOf(font, tried) > width)
+                {
+                    lines.add(line);
+                    line = word;
+                }
+                else
+                    line = tried;
+            }
+            if (line.isNotEmpty())
+                lines.add(line);
+            return lines;
+        }
+
+        float valueOf(juce::AudioProcessorValueTreeState& state, const juce::String& id)
+        {
+            auto* p = state.getParameter(id);
+            return p != nullptr ? p->getValue() : 0.0f;
+        }
+
+        float unitsOf(juce::AudioProcessorValueTreeState& state, const juce::String& id)
+        {
+            auto* p = state.getParameter(id);
+            return p != nullptr ? p->convertFrom0to1(p->getValue()) : 0.0f;
+        }
+
+        /** The Amp card's little screen's rule (screens::envelope): each time's width its knob's place times 40, the
+            sustain 30 wide, all in its 96 by 70 box. Its corners, for the mark. */
+        struct EnvelopeCorners { float a, d, r, level; };
+        EnvelopeCorners envelopeCorners(const std::array<float, 4>& e)
+        {
+            float a = 40.0f * juce::jlimit(0.0f, 1.0f, e[0]), d = 40.0f * juce::jlimit(0.0f, 1.0f, e[1]), r = 40.0f * juce::jlimit(0.0f, 1.0f, e[3]);
+            constexpr float hold = 30.0f, room = 92.0f - 4.0f - hold;
+            if (const float total = a + d + r; total > room)
+            {
+                a *= room / total;
+                d *= room / total;
+                r *= room / total;
+            }
+            return { a, d, r, juce::jlimit(0.0f, 1.0f, e[2]) };
+        }
+
+        /** The Amp's 96 by 70 box into a picture `width` by 40: 4 to 92 across to 4 to width - 4, its peak (8) and foot
+            (64) to the chips page's 6 and 36. */
+        juce::Point<float> fromAmpBox(float x, float y, float width)
+        {
+            return { 4.0f + (x - 4.0f) * (width - 8.0f) / 88.0f, pictureTop + (y - 8.0f) * (pictureFoot - pictureTop) / 56.0f };
+        }
+
+        float waveAt(int shape, float p)
+        {
+            switch (static_cast<sv3::LfoShape>(shape))
+            {
+                case sv3::LfoShape::sine: return std::sin(juce::MathConstants<float>::twoPi * p);
+                case sv3::LfoShape::triangle: return p < 0.25f ? 4.0f * p : (p < 0.75f ? 2.0f - 4.0f * p : 4.0f * p - 4.0f);
+                case sv3::LfoShape::sawUp: return 2.0f * p - 1.0f;
+                case sv3::LfoShape::sawDown: return 1.0f - 2.0f * p;
+                case sv3::LfoShape::square: return p < 0.5f ? 1.0f : -1.0f;
+                case sv3::LfoShape::steps: return std::min(15.0f, std::floor(p * 16.0f)) * (2.0f / 15.0f) - 1.0f;
+                default: return 0.0f;
+            }
+        }
+
+        bool fixedShape(int shape)
+        {
+            const auto s = static_cast<sv3::LfoShape>(shape);
+            return s != sv3::LfoShape::sampleHold && s != sv3::LfoShape::smoothRandom;
+        }
+
+        juce::String lfoName(const sources::Source& s)
+        {
+            return (s.kind == sources::Kind::globalLfo ? "glfo" : "lfo") + juce::String(s.index + 1);
+        }
+    }
+
+    // ---- The sources ----------------------------------------------------------------------------------------------------
+
+    namespace sources
+    {
+        const std::vector<Source>& all()
+        {
+            using S = sv3::ModSource;
+            static const std::vector<Source> list {
+                { "env1", "Env 1", static_cast<int>(S::env1), Kind::envelope, Family::envelope, false, 1 },
+                { "env2", "Env 2", static_cast<int>(S::env2), Kind::envelope, Family::envelope, false, 2 },
+                { "env3", "Env 3", static_cast<int>(S::env3), Kind::envelope, Family::envelope, false, 3 },
+                { "genv", "Global Env", static_cast<int>(S::genv), Kind::globalEnvelope, Family::envelope, false, 0 },
+                { "lfo1", "LFO 1", static_cast<int>(S::lfo1), Kind::lfo, Family::lfo, true, 0 },
+                { "lfo2", "LFO 2", static_cast<int>(S::lfo2), Kind::lfo, Family::lfo, true, 1 },
+                { "glfo1", "Global LFO 1", static_cast<int>(S::glfo1), Kind::globalLfo, Family::lfo, true, 0 },
+                { "glfo2", "Global LFO 2", static_cast<int>(S::glfo2), Kind::globalLfo, Family::lfo, true, 1 },
+                { "step", "Step Seq", static_cast<int>(S::step), Kind::step, Family::lfo, true, 0 },
+                { "chaos", "Chaos", static_cast<int>(S::chaos), Kind::chaos, Family::lfo, true, 0 },
+                { "drift", "Drift", static_cast<int>(S::drift), Kind::level, Family::lfo, true, 0 },
+                { "velocity", "Velocity", static_cast<int>(S::velocity), Kind::level, Family::hands, false, 0 },
+                { "releaseVelocity", "Rel Velocity", static_cast<int>(S::releaseVelocity), Kind::level, Family::hands, false, 0 },
+                { "key", "Key", static_cast<int>(S::key), Kind::level, Family::hands, true, 0 },
+                { "random", "Random", static_cast<int>(S::noteRandom), Kind::level, Family::hands, true, 0 },
+                { "aftertouch", "Aftertouch", static_cast<int>(S::aftertouch), Kind::level, Family::hands, false, 0 },
+                { "wheel", "Mod Wheel", static_cast<int>(S::wheel), Kind::level, Family::hands, false, 0 },
+                { "bend", "Pitch Bend", static_cast<int>(S::bend), Kind::level, Family::hands, true, 0 },
+                { "expression", "Expression", static_cast<int>(S::expression), Kind::level, Family::hands, false, 0 },
+            };
+            return list;
+        }
+
+        const Source* find(const juce::String& key)
+        {
+            for (const auto& s : all())
+                if (s.key == key)
+                    return &s;
+            return nullptr;
+        }
+
+        Settings settingsOf(juce::AudioProcessorValueTreeState& state, const Source& s, int layer)
+        {
+            const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+            Settings out;
+            if (s.kind == Kind::envelope || s.kind == Kind::globalEnvelope)
+            {
+                const char* fields[] { "attack", "decay", "sustain", "release" };
+                for (std::size_t i = 0; i < 4; ++i)
+                    out.envelope[i] = valueOf(state, s.kind == Kind::envelope ? pv::envelopeParameterId(part, s.index, fields[i])
+                                                                               : pv::globalEnvelopeParameterId(part, fields[i]));
+            }
+            else if (s.kind == Kind::lfo || s.kind == Kind::globalLfo)
+                out.lfoShape = juce::roundToInt(unitsOf(state, pv::lfoParameterId(part, lfoName(s), "shape")));
+            else if (s.kind == Kind::step)
+            {
+                for (int i = 0; i < 16; ++i)
+                    out.steps[static_cast<std::size_t>(i)] = unitsOf(state, pv::stepParameterId(part, "s" + juce::String(i + 1)));
+                out.stepLength = juce::roundToInt(unitsOf(state, pv::stepParameterId(part, "length")));
+            }
+            return out;
+        }
+
+        bool drawsLevel(const Source& s, const Settings& settings)
+        {
+            return s.kind == Kind::level || s.kind == Kind::chaos || ((s.kind == Kind::lfo || s.kind == Kind::globalLfo) && ! fixedShape(settings.lfoShape));
+        }
+
+        Shape shapeOf(const Source& s, const Settings& settings, float width)
+        {
+            Shape shape;
+            const float x0 = 4.0f, x1 = width - 4.0f;
+            if (drawsLevel(s, settings))
+            {
+                // a line at the value now: the mark; about a dashed middle for a source that goes both ways
+                const bool both = s.bothWays || s.kind == Kind::lfo || s.kind == Kind::globalLfo;
+                shape.midLine = both;
+                return shape;
+            }
+            switch (s.kind)
+            {
+                case Kind::envelope:
+                case Kind::globalEnvelope:
+                {
+                    // GAP (WP08 question): the brief's rule (the Amp card's little screen) in place of the chips page's
+                    // own, which sizes the stages by their real times and draws the curves
+                    const auto c = envelopeCorners(settings.envelope);
+                    const float levelY = 64.0f - 56.0f * c.level;
+                    const auto p0 = fromAmpBox(4.0f, 64.0f, width), p1 = fromAmpBox(4.0f + c.a, 8.0f, width), p2 = fromAmpBox(4.0f + c.a + c.d, levelY, width),
+                               p3 = fromAmpBox(4.0f + c.a + c.d + 30.0f, levelY, width), p4 = fromAmpBox(4.0f + c.a + c.d + 30.0f + c.r, 64.0f, width);
+                    shape.line.startNewSubPath(p0);
+                    shape.line.lineTo(p1);
+                    shape.line.lineTo(p2);
+                    shape.line.lineTo(p3);
+                    shape.line.lineTo(p4);
+                    break;
+                }
+                case Kind::lfo:
+                case Kind::globalLfo:
+                {
+                    // one cycle of its wave (the page's lfo(): 48 pieces, a square as its four corners)
+                    const auto y = [](float v) { return middle - v * 14.0f; };
+                    if (static_cast<sv3::LfoShape>(settings.lfoShape) == sv3::LfoShape::square)
+                    {
+                        shape.line.startNewSubPath(x0, y(1.0f));
+                        shape.line.lineTo((x0 + x1) * 0.5f, y(1.0f));
+                        shape.line.lineTo((x0 + x1) * 0.5f, y(-1.0f));
+                        shape.line.lineTo(x1, y(-1.0f));
+                    }
+                    else if (static_cast<sv3::LfoShape>(settings.lfoShape) == sv3::LfoShape::steps)
+                    {
+                        // the engine's staircase of 16 levels over a cycle (Lfo.h), drawn as it is
+                        for (int i = 0; i < 16; ++i)
+                        {
+                            const float v = waveAt(settings.lfoShape, (static_cast<float>(i) + 0.5f) / 16.0f);
+                            const float a = x0 + (x1 - x0) * static_cast<float>(i) / 16.0f, b = x0 + (x1 - x0) * static_cast<float>(i + 1) / 16.0f;
+                            if (i == 0)
+                                shape.line.startNewSubPath(a, y(v));
+                            else
+                                shape.line.lineTo(a, y(v));
+                            shape.line.lineTo(b, y(v));
+                        }
+                    }
+                    else
+                        for (int i = 0; i <= 48; ++i)
+                        {
+                            const auto at = juce::Point<float>(x0 + (x1 - x0) * static_cast<float>(i) / 48.0f, y(waveAt(settings.lfoShape, static_cast<float>(i) / 48.0f)));
+                            if (i == 0)
+                                shape.line.startNewSubPath(at);
+                            else
+                                shape.line.lineTo(at);
+                        }
+                    break;
+                }
+                case Kind::step:
+                {
+                    // its sixteen steps from the middle (the page's steps())
+                    shape.midLine = true;
+                    shape.steps.assign(settings.steps.begin(), settings.steps.end());
+                    shape.stepWidth = std::max(1.4f, (x1 - x0) / 16.0f - 1.4f);
+                    break;
+                }
+                case Kind::chaos:
+                case Kind::level:
+                    break;
+            }
+            return shape;
+        }
+
+        Mark markOf(const Source& s, const Settings& settings, const sv3::LiveLayer& live, float width)
+        {
+            Mark m;
+            const float x0 = 4.0f, x1 = width - 4.0f;
+            const float value = s.id >= 0 && s.id < static_cast<int>(live.sources.size()) ? live.sources[static_cast<std::size_t>(s.id)] : 0.0f;
+            if (drawsLevel(s, settings))
+            {
+                // the page's level(): from the foot for a source that goes from 0 to 1, about the middle for one both ways
+                const bool both = s.bothWays || s.kind == Kind::lfo || s.kind == Kind::globalLfo;
+                const float y = both ? middle - juce::jlimit(-1.0f, 1.0f, value) * 14.0f : 34.0f - juce::jlimit(0.0f, 1.0f, value) * 28.0f;
+                m.type = Mark::Type::line;
+                m.at = { 10.0f, y };
+                m.to = width - 10.0f;
+                return m;
+            }
+            switch (s.kind)
+            {
+                case Kind::envelope:
+                {
+                    // where it is now from its stage and level; with no note sounding (idle) there is none
+                    const auto i = static_cast<std::size_t>(juce::jlimit(1, 3, s.index) - 1);
+                    const int stage = live.envelopeStage[i];
+                    const float level = juce::jlimit(0.0f, 1.0f, live.envelopeLevel[i]);
+                    const auto c = envelopeCorners(settings.envelope);
+                    const float yLevel = 64.0f - 56.0f * level;
+                    float x = 0.0f, y = yLevel;
+                    switch (stage)
+                    {
+                        // GAP (WP08 question): the record has no time within the delay, hold and sustain, so the mark
+                        // stands at the delay's start, the peak, and the middle of the sustain
+                        case 1: x = 4.0f; y = 64.0f; break;
+                        case 2: x = 4.0f + c.a * level; break;
+                        case 3: x = 4.0f + c.a; y = 8.0f; break;
+                        case 4: x = 4.0f + c.a + c.d * (c.level < 1.0f ? juce::jlimit(0.0f, 1.0f, (1.0f - level) / (1.0f - c.level)) : 0.0f); break;
+                        case 5: x = 4.0f + c.a + c.d + 15.0f; y = 64.0f - 56.0f * c.level; break;
+                        case 6: x = 4.0f + c.a + c.d + 30.0f + c.r * (c.level > 0.0f ? juce::jlimit(0.0f, 1.0f, (c.level - level) / c.level) : 1.0f); break;
+                        default: return m;
+                    }
+                    m.type = Mark::Type::dot;
+                    m.at = fromAmpBox(x, y, width);
+                    return m;
+                }
+                case Kind::globalEnvelope:
+                    // GAP (WP08 question): the record has the global envelope's level and not its stage, so no place on
+                    // its shape is known; no mark
+                    return m;
+                case Kind::lfo:
+                case Kind::globalLfo:
+                {
+                    const auto& phases = s.kind == Kind::lfo ? live.lfoPhase : live.globalLfoPhase;
+                    const float p = phases[static_cast<std::size_t>(juce::jlimit(0, 1, s.index))];
+                    const float phase = p - std::floor(p);
+                    m.type = Mark::Type::dot;
+                    m.at = { x0 + (x1 - x0) * phase, middle - waveAt(settings.lfoShape, phase) * 14.0f };
+                    return m;
+                }
+                case Kind::step:
+                    m.type = Mark::Type::step;
+                    m.step = juce::jlimit(0, 15, static_cast<int>(live.stepPosition));
+                    return m;
+                case Kind::chaos:
+                case Kind::level:
+                    break;
+            }
+            return m;
+        }
+    }
+
+    // ---- A mark ---------------------------------------------------------------------------------------------------------
+
+    namespace
+    {
+        /** The mark on a picture: a dot (r 3, the lettering's ink with a thin edge in the ground's colour), a line at a
+            value (2 wide, in the picture's colour), or the lit step. Placed by its parent; paints only itself. */
+        class Marker final : public juce::Component
+        {
+        public:
+            Marker() { setInterceptsMouseClicks(false, false); }
+
+            sources::Mark mark;
+            std::function<juce::Colour()> fill, edge, lineColour; // asked as it paints, so a theme change needs nothing
+            juce::AffineTransform toParent; // the picture's box into the parent's coordinates
+            float stepWidth = 0.0f, stepValue = 0.0f;
+
+            /** Moves to a new mark; true when it moved by half a pixel or more, or came or went. */
+            bool show(const sources::Mark& m, Repaints& repaints)
+            {
+                const auto area = areaOf(m);
+                const bool came = (m.type == sources::Mark::Type::none) != (mark.type == sources::Mark::Type::none);
+                const bool moved = m.type != mark.type || m.step != mark.step || m.at.getDistanceFrom(mark.at) >= 0.5f || std::abs(m.to - mark.to) >= 0.5f;
+                if (! came && ! moved)
+                    return false;
+                mark = m;
+                setVisible(m.type != sources::Mark::Type::none);
+                if (m.type != sources::Mark::Type::none)
+                {
+                    const auto box = whole(area);
+                    if (box != getBounds())
+                        setBounds(box); // the old place repaints with it
+                    repaints.ask(*this);
+                }
+                return true;
+            }
+
+            juce::Rectangle<float> areaOf(const sources::Mark& m) const
+            {
+                switch (m.type)
+                {
+                    case sources::Mark::Type::dot:
+                        return juce::Rectangle<float>(8.0f, 8.0f).withCentre(m.at.transformedBy(toParent));
+                    case sources::Mark::Type::line:
+                    {
+                        const auto a = m.at.transformedBy(toParent), b = juce::Point<float>(m.to, m.at.y).transformedBy(toParent);
+                        return { a.x, a.y - 2.0f, b.x - a.x, 4.0f };
+                    }
+                    case sources::Mark::Type::step:
+                    {
+                        const float x0 = 4.0f, each = (stepX1 - x0) / 16.0f, cx = x0 + each * (static_cast<float>(m.step) + 0.5f);
+                        const auto top = juce::Point<float>(cx, middle - 15.0f).transformedBy(toParent), bottom = juce::Point<float>(cx, middle + 15.0f).transformedBy(toParent);
+                        return { top.x - stepWidth * 0.5f - 1.0f, top.y, stepWidth + 2.0f, bottom.y - top.y };
+                    }
+                    case sources::Mark::Type::none:
+                        break;
+                }
+                return {};
+            }
+
+            float stepX1 = 0.0f; // the picture's width less 4
+
+            void paint(juce::Graphics& g) override
+            {
+                const auto o = -getPosition().toFloat();
+                switch (mark.type)
+                {
+                    case sources::Mark::Type::dot:
+                    {
+                        const auto c = mark.at.transformedBy(toParent) + o;
+                        g.setColour(fill());
+                        g.fillEllipse(juce::Rectangle<float>(6.0f, 6.0f).withCentre(c));
+                        g.setColour(edge());
+                        g.drawEllipse(juce::Rectangle<float>(6.0f, 6.0f).withCentre(c), 1.0f);
+                        break;
+                    }
+                    case sources::Mark::Type::line:
+                    {
+                        const auto a = mark.at.transformedBy(toParent) + o, b = juce::Point<float>(mark.to, mark.at.y).transformedBy(toParent) + o;
+                        g.setColour(lineColour());
+                        g.drawLine({ a, b }, 2.0f);
+                        break;
+                    }
+                    case sources::Mark::Type::step:
+                    {
+                        // the playing step again over its bar, in the lettering's ink (the page's .lit)
+                        const float x0 = 4.0f, each = (stepX1 - x0) / 16.0f, cx = x0 + each * (static_cast<float>(mark.step) + 0.5f);
+                        const float h = std::max(1.0f, std::abs(stepValue) * 14.0f);
+                        const auto a = juce::Point<float>(cx, middle).transformedBy(toParent) + o;
+                        const auto b = juce::Point<float>(cx, stepValue >= 0.0f ? middle - h : middle + h).transformedBy(toParent) + o;
+                        g.setColour(fill());
+                        g.drawLine({ a, b }, stepWidth);
+                        break;
+                    }
+                    case sources::Mark::Type::none:
+                        break;
+                }
+            }
+        };
+
+        /** A picture's shape drawn into `g`, the box `width` by 40 taken through `t`: its line 2 wide in `colour`, its
+            dashed middle, its steps; filled under it at 18 % with `fillUnder`. */
+        void drawShape(juce::Graphics& g, const kit::Skin& skin, const sources::Shape& shape, float width, juce::AffineTransform t, juce::Colour colour,
+                       bool used, bool fillUnder)
+        {
+            if (shape.midLine && used)
+            {
+                // .mid: --printdim, 1 wide, dashes of 2 and gaps of 3, at 70 %
+                juce::Path mid, dashed;
+                mid.startNewSubPath(juce::Point<float>(4.0f, middle).transformedBy(t));
+                mid.lineTo(juce::Point<float>(width - 4.0f, middle).transformedBy(t));
+                const float dashes[] { 2.0f, 3.0f };
+                juce::PathStrokeType(1.0f).createDashedStroke(dashed, mid, dashes, 2);
+                g.setColour(skin.colours.paleLine.withMultipliedAlpha(0.7f));
+                g.fillPath(dashed);
+            }
+            if (! shape.line.isEmpty())
+            {
+                if (fillUnder)
+                {
+                    juce::Path under(shape.line);
+                    under.lineTo(shape.line.getCurrentPosition().x, pictureFoot);
+                    under.lineTo(4.0f, pictureFoot);
+                    under.closeSubPath();
+                    g.setColour(colour.withAlpha(0.18f));
+                    g.fillPath(under, t);
+                }
+                juce::Path line(shape.line);
+                line.applyTransform(t);
+                g.setColour(colour);
+                g.strokePath(line, juce::PathStrokeType(2.0f));
+            }
+            if (! shape.steps.empty())
+            {
+                const float x0 = 4.0f, each = (width - 8.0f) / 16.0f;
+                g.setColour(colour);
+                for (std::size_t i = 0; i < shape.steps.size(); ++i)
+                {
+                    const float v = shape.steps[i], cx = x0 + each * (static_cast<float>(i) + 0.5f), h = std::max(1.0f, std::abs(v) * 14.0f);
+                    const auto a = juce::Point<float>(cx, middle).transformedBy(t), b = juce::Point<float>(cx, v >= 0.0f ? middle - h : middle + h).transformedBy(t);
+                    g.drawLine({ a, b }, shape.stepWidth);
+                }
+            }
+        }
+    }
+
+    // ---- The strip ---------------------------------------------------------------------------------------------------
+
+    /** A chip: its plate, edge and name are in the strip's kept image; it paints its shape, and its mark moves over it. A
+        click chooses its source. */
+    class SourceStrip::Chip final : public juce::Component, public Clickable
+    {
+    public:
+        Chip(SourceStrip& s, const sources::Source& src) : strip(s), source(src)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            addChildComponent(marker);
+            setTitle(source.name);
+            marker.fill = [this] { return strip.skin().colours.ink; };
+            marker.edge = [this] { return strip.skin().colours.strip; };
+            marker.lineColour = [this] { return used ? familyColour(strip.skin(), source.family) : strip.skin().colours.line; };
+        }
+
+        SourceStrip& strip;
+        const sources::Source& source;
+        juce::Rectangle<float> area; // in the strip
+        sources::Settings settings;
+        sources::Shape shape;
+        bool used = false;
+        Marker marker;
+
+        [[nodiscard]] float pictureWidth() const { return area.getWidth() - 2.0f; }
+        /** The picture's box (inside the 1 px edge) in this component. */
+        [[nodiscard]] juce::AffineTransform toHere() const
+        {
+            return juce::AffineTransform::translation(area.getX() + 1.0f - static_cast<float>(getX()), area.getY() + 1.0f - static_cast<float>(getY()));
+        }
+
+        void place(juce::Rectangle<float> where)
+        {
+            area = where;
+            setBounds(whole(area));
+            marker.toParent = toHere();
+            marker.stepX1 = pictureWidth() - 4.0f;
+        }
+
+        /** Its settings and whether it is used, read again; true when its shape changed (it repaints then). */
+        bool refresh(juce::AudioProcessorValueTreeState& state, int layer, bool nowUsed)
+        {
+            const auto s = sources::settingsOf(state, source, layer);
+            const auto newShape = sources::shapeOf(source, s, pictureWidth());
+            if (s == settings && newShape == shape && nowUsed == used)
+                return false;
+            settings = s;
+            shape = newShape;
+            used = nowUsed;
+            marker.stepWidth = shape.stepWidth;
+            strip.repaints().ask(*this);
+            return true;
+        }
+
+        void showLive(const coolsynth::synth::v3::LiveLayer& live)
+        {
+            auto m = sources::markOf(source, settings, live, pictureWidth());
+            // the "off" look has no mark; a line at a value is its picture and stays, pale
+            if (! used && m.type != sources::Mark::Type::line)
+                m = {};
+            if (m.type == sources::Mark::Type::step)
+                marker.stepValue = settings.steps[static_cast<std::size_t>(juce::jlimit(0, 15, m.step))];
+            (void) marker.show(m, strip.repaints());
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& p = strip.skin().colours;
+            juce::Graphics::ScopedSaveState s(g);
+            g.reduceClipRegion(whole(juce::Rectangle<float>(pictureWidth(), 40.0f).transformedBy(toHere())));
+            drawShape(g, strip.skin(), shape, pictureWidth(), toHere(), used ? familyColour(strip.skin(), source.family) : p.line, used, false);
+        }
+
+        void click() override { strip.rack.chooseSource(source.key); }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+    };
+
+    SourceStrip::SourceStrip(Context c, Rack& r) : Section(std::move(c)), rack(r)
+    {
+        for (const auto& s : sources::all())
+        {
+            chips.push_back(std::make_unique<Chip>(*this, s));
+            addAndMakeVisible(*chips.back());
+            auto& chip = *chips.back();
+            rack.map().add("source." + s.key, chip, [this, &chip]
+            {
+                const auto& view = rack.view();
+                return "chip, " + chip.source.name + (chip.used ? ", used by layer " : ", not used by layer ") + juce::String(rack.layer() == 1 ? "B" : "A")
+                       + (view.selectedModulator == chip.source.key ? ", chosen" : "") + " (a click chooses it)";
+            });
+            // GAP (WP08 question): the hint line's words for a chip
+            chip.setHelpText(s.name + dot + "click: its settings");
+        }
+        shownUsed.assign(chips.size(), false);
+    }
+
+    SourceStrip::~SourceStrip()
+    {
+        for (auto& chip : chips)
+            rack.map().remove(*chip);
+    }
+
+    bool SourceStrip::used(int i) const { return chips[static_cast<std::size_t>(i)]->used; }
+    juce::Component& SourceStrip::chip(int i) { return *chips[static_cast<std::size_t>(i)]; }
+
+    void SourceStrip::place(float atTop)
+    {
+        top = atTop;
+        const float w = chipWidth();
+        for (std::size_t i = 0; i < chips.size(); ++i)
+        {
+            const int line = i < 10 ? 0 : 1, column = static_cast<int>(i) - line * 10;
+            chips[i]->place({ firstX + (w + chipGap) * static_cast<float>(column), top + lineStep * static_cast<float>(line), w, chipHeight });
+        }
+        remake();
+    }
+
+    bool SourceStrip::refresh()
+    {
+        auto& state = rack.processor().getValueTreeState();
+        const int layer = rack.layer();
+        auto& routings = rack.routings();
+        std::vector<bool> nowUsed(chips.size(), false);
+        // a source that moves something in the layer in view: a routing of that layer with it as its source, a
+        // destination and an amount (built-in ones included: ModRoutings::rows)
+        for (const auto& row : routings.rows())
+            if (row.layer == layer && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f)
+                for (std::size_t i = 0; i < chips.size(); ++i)
+                    if (chips[i]->source.id == row.source)
+                        nowUsed[i] = true;
+        bool still = nowUsed != shownUsed || rack.view().selectedModulator != shownChosen || layer != shownLayer;
+        for (std::size_t i = 0; i < chips.size(); ++i)
+            if (chips[i]->refresh(state, layer, nowUsed[i]))
+            {
+                // its mark from the last record (a line at a value shows from the start), in its new colour
+                chips[i]->showLive(lastLive);
+                if (chips[i]->marker.isVisible())
+                    repaints().ask(chips[i]->marker);
+            }
+        shownUsed = nowUsed;
+        shownChosen = rack.view().selectedModulator;
+        shownLayer = layer;
+        return still;
+    }
+
+    void SourceStrip::lookAgain()
+    {
+        if (refresh())
+            remake();
+    }
+
+    void SourceStrip::readValues() { lookAgain(); }
+
+    std::optional<juce::Rectangle<int>> SourceStrip::markArea(int i) const
+    {
+        const auto& m = chips[static_cast<std::size_t>(i)]->marker;
+        if (! m.isVisible())
+            return std::nullopt;
+        return m.getBounds() + chips[static_cast<std::size_t>(i)]->getPosition();
+    }
+
+    void SourceStrip::showLive(const coolsynth::synth::v3::LiveLayer& live)
+    {
+        lastLive = live;
+        for (auto& chip : chips)
+            chip->showLive(live);
+    }
+
+    void SourceStrip::paintStill(juce::Graphics& g)
+    {
+        const auto& skin = this->skin();
+        const auto& p = skin.colours;
+        paintPanel(g);
+        // .rowlab: the strip's 122, its label "Drag onto a knob" read upward
+        verticalLabel(g, skin, "Drag onto a knob", { 17.0f, top, 48.0f, stripHeight });
+        for (const auto& chip : chips)
+        {
+            kit::drawChip(g, skin, chip->area, familyColour(skin, chip->source.family), chip->used);
+            // the name: 10 high, 42 from the chip's top, in the lettering's ink, pale when not used
+            letter(g, chipFont(), chip->used ? p.ink : p.dim, chip->source.name.toUpperCase(), chip->area.getX() + 1.0f, chip->area.getY() + 47.0f,
+                   chip->area.getWidth() - 2.0f, juce::Justification::centred);
+            if (chip->source.key == shownChosen)
+            {
+                // .chip.sel: an outline 2 wide in the lettering's ink, 1 outside the edge
+                g.setColour(p.ink);
+                g.drawRoundedRectangle(chip->area.expanded(2.0f), 8.0f, 2.0f);
+            }
+        }
+    }
+
+    juce::String SourceStrip::says() const
+    {
+        juce::StringArray usedNames;
+        for (const auto& chip : chips)
+            if (chip->used)
+                usedNames.add(chip->source.name);
+        const auto* chosen = sources::find(rack.view().selectedModulator);
+        return "Sources of layer " + juce::String(rack.layer() == 1 ? "B" : "A") + ": the chosen one " + (chosen != nullptr ? chosen->name : juce::String("none"))
+               + "; used: " + (usedNames.isEmpty() ? juce::String("none") : usedNames.joinIntoString(", "));
+    }
+
+    // ---- The modulator row ---------------------------------------------------------------------------------------------
+
+    /** A small area of the row a click works: its arrow (the fold), its folded line, a knob's name. */
+    class ModulatorRow::Spot final : public juce::Component, public Clickable
+    {
+    public:
+        Spot()
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+        std::function<void()> onClick;
+        void click() override
+        {
+            if (onClick)
+                onClick();
+        }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+    };
+
+    /** The chosen source's picture, large: the chip's by the same rules, stretched to the glass's 92, with the same mark.
+        Its glass is in the row's kept image. */
+    class ModulatorRow::Picture final : public juce::Component
+    {
+    public:
+        explicit Picture(ModulatorRow& r) : row(r)
+        {
+            setInterceptsMouseClicks(false, false);
+            addChildComponent(marker);
+            // on the dark glass, as the page draws Velocity's line: the hands' sources in the glass's ink, the mark too
+            // GAP (WP08 question): the mark on the glass in its ink (the lettering's dark ink on silver would not show)
+            marker.fill = [this] { return row.skin().colours.screenInk; };
+            marker.edge = [this] { return row.skin().colours.screen; };
+            marker.lineColour = [this] { return colour(); };
+        }
+
+        ModulatorRow& row;
+        const sources::Source* source = nullptr;
+        sources::Settings settings;
+        sources::Shape shape;
+        Marker marker;
+
+        [[nodiscard]] juce::AffineTransform box() const
+        {
+            return juce::AffineTransform::scale(1.0f, static_cast<float>(getHeight()) / 40.0f);
+        }
+
+        bool refresh(juce::AudioProcessorValueTreeState& state, int layer)
+        {
+            if (source == nullptr)
+                return false;
+            const auto s = sources::settingsOf(state, *source, layer);
+            const auto newShape = sources::shapeOf(*source, s, static_cast<float>(getWidth()));
+            if (s == settings && newShape == shape)
+                return false;
+            settings = s;
+            shape = newShape;
+            marker.toParent = box();
+            marker.stepX1 = static_cast<float>(getWidth()) - 4.0f;
+            marker.stepWidth = shape.stepWidth;
+            row.repaints().ask(*this);
+            return true;
+        }
+
+        [[nodiscard]] juce::Colour colour() const
+        {
+            const auto& p = row.skin().colours;
+            return source == nullptr || source->family == sources::Family::hands ? p.screenInk : familyColour(row.skin(), source->family);
+        }
+
+        void showLive(const coolsynth::synth::v3::LiveLayer& live)
+        {
+            if (source == nullptr || source->kind == sources::Kind::step)
+                return;
+            (void) marker.show(sources::markOf(*source, settings, live, static_cast<float>(getWidth())), row.repaints());
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            if (source == nullptr || source->kind == sources::Kind::step)
+                return;
+            juce::Graphics::ScopedSaveState s(g);
+            g.reduceClipRegion(getLocalBounds());
+            const bool envelope = source->kind == sources::Kind::envelope || source->kind == sources::Kind::globalEnvelope;
+            drawShape(g, row.skin(), shape, static_cast<float>(getWidth()), box(), colour(), true, envelope); // the page fills an envelope
+        }
+    };
+
+    /** The step sequencer's sixteen bars (the page's .msteps): drag a bar up or down for its step, one undo step a drag; a
+        click on its top line makes the step slide, or not. */
+    class ModulatorRow::Steps final : public juce::Component
+    {
+    public:
+        class Bar final : public juce::Component, public Settable, public Clickable
+        {
+        public:
+            Bar(Steps& s, int i) : steps(s), index(i) { setMouseCursor(juce::MouseCursor::UpDownResizeCursor); }
+
+            Steps& steps;
+            const int index;
+            juce::RangedAudioParameter* value = nullptr;
+            juce::RangedAudioParameter* slide = nullptr;
+            float shownValue = -2.0f;
+            bool shownSlide = false;
+
+            bool refresh()
+            {
+                const float v = value != nullptr ? value->convertFrom0to1(value->getValue()) : 0.0f;
+                const bool s = slide != nullptr && slide->getValue() >= 0.5f;
+                if (v == shownValue && s == shownSlide)
+                    return false;
+                shownValue = v;
+                shownSlide = s;
+                steps.row.repaints().ask(*this);
+                return true;
+            }
+
+            bool setFromOutside(float travel, juce::String& said) override
+            {
+                if (value == nullptr)
+                    return false;
+                auto& model = steps.row.rack.model();
+                model.beginDrag(*value);
+                model.dragTo(*value, juce::jlimit(0.0f, 1.0f, travel));
+                model.endDrag(*value);
+                (void) refresh();
+                said = value->getCurrentValueAsText();
+                return true;
+            }
+
+            /** A click: the step slides, or not, one undo step. */
+            void click() override
+            {
+                if (slide == nullptr)
+                    return;
+                auto& model = steps.row.rack.model();
+                model.beginDrag(*slide);
+                model.dragTo(*slide, slide->getValue() >= 0.5f ? 0.0f : 1.0f);
+                model.endDrag(*slide);
+                (void) refresh();
+            }
+
+            void paint(juce::Graphics& g) override
+            {
+                const auto& p = steps.row.skin().colours;
+                const auto area = getLocalBounds().toFloat().withHeight(92.0f);
+                // .mst: 22 by 92, the screen's ground, a 1 px edge in --track, 3 round; the middle line; the fill from the
+                // middle, 2 in from the edge, 46 % of the inside for a whole step; a step that slides has a line across
+                // its top; its number under it
+                g.setColour(p.screen);
+                g.fillRoundedRectangle(area, 3.0f);
+                g.setColour(p.line);
+                g.drawRoundedRectangle(area.reduced(0.5f), 2.5f, 1.0f);
+                g.fillRect(1.0f, 46.0f, area.getWidth() - 2.0f, 1.0f);
+                const float v = juce::jlimit(-1.0f, 1.0f, shownValue), h = std::abs(v) * 0.46f * 90.0f;
+                g.setColour(p.lfo);
+                g.fillRoundedRectangle(3.0f, v >= 0.0f ? 46.0f - h : 46.0f, area.getWidth() - 6.0f, h, 2.0f);
+                if (shownSlide)
+                {
+                    g.setColour(p.ink);
+                    g.fillRoundedRectangle(3.0f, 3.0f, area.getWidth() - 6.0f, 2.0f, 1.0f);
+                }
+                g.setColour(p.dim);
+                g.setFont(kit::cssFont(kit::Face::mono, 8.0f));
+                kit::shapedText(g, juce::String(index + 1), juce::Rectangle<float>(1.0f, 97.0f, area.getWidth() - 2.0f, 8.0f), juce::Justification::centred, false);
+            }
+
+            void mouseDown(const juce::MouseEvent& e) override
+            {
+                dragged = false;
+                startY = e.position.y;
+                startValue = value != nullptr ? value->getValue() : 0.0f;
+            }
+
+            void mouseDrag(const juce::MouseEvent& e) override
+            {
+                if (value == nullptr || e.mods.isPopupMenu())
+                    return;
+                if (! dragged)
+                {
+                    if (std::abs(e.position.y - startY) < 2.0f)
+                        return;
+                    steps.row.rack.model().beginDrag(*value);
+                    dragged = true;
+                }
+                // the bar's inside for the whole travel, from -1 at its foot to 1 at its top
+                steps.row.rack.model().dragTo(*value, juce::jlimit(0.0f, 1.0f, startValue - (e.position.y - startY) / 90.0f));
+                (void) refresh();
+            }
+
+            void mouseUp(const juce::MouseEvent& e) override
+            {
+                if (dragged && value != nullptr)
+                    steps.row.rack.model().endDrag(*value);
+                else if (! e.mods.isPopupMenu() && e.position.y <= 8.0f && getLocalBounds().contains(e.getPosition()))
+                    click(); // its top line
+                dragged = false;
+            }
+
+            std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+            {
+                return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider);
+            }
+
+        private:
+            bool dragged = false;
+            float startY = 0.0f, startValue = 0.0f;
+        };
+
+        explicit Steps(ModulatorRow& r) : row(r)
+        {
+            setInterceptsMouseClicks(false, true);
+            for (int i = 0; i < 16; ++i)
+            {
+                bars.push_back(std::make_unique<Bar>(*this, i));
+                addAndMakeVisible(*bars.back());
+                bars.back()->setBounds(25 * i, 0, 22, 106);
+            }
+        }
+
+        void bind(int layer)
+        {
+            auto& state = row.rack.processor().getValueTreeState();
+            const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+            for (int i = 0; i < 16; ++i)
+            {
+                auto& bar = *bars[static_cast<std::size_t>(i)];
+                bar.value = state.getParameter(pv::stepParameterId(part, "s" + juce::String(i + 1)));
+                bar.slide = state.getParameter(pv::stepParameterId(part, "slide" + juce::String(i + 1)));
+                bar.shownValue = -2.0f;
+                (void) bar.refresh();
+                // GAP (WP08 question): the hint line's words for a step
+                bar.setHelpText("Step " + juce::String(i + 1) + dot + "drag up or down" + dot + "click its top line: slide");
+            }
+        }
+
+        void refresh()
+        {
+            for (auto& bar : bars)
+                (void) bar->refresh();
+        }
+
+        ModulatorRow& row;
+        std::vector<std::unique_ptr<Bar>> bars;
+    };
+
+    ModulatorRow::ModulatorRow(Context c, Rack& r) : Section(std::move(c)), rack(r)
+    {
+        picture = std::make_unique<Picture>(*this);
+        addChildComponent(*picture);
+        steps = std::make_unique<Steps>(*this);
+        addChildComponent(*steps);
+        arrow = std::make_unique<Spot>();
+        foldLine = std::make_unique<Spot>();
+        for (auto* s : { arrow.get(), foldLine.get() })
+        {
+            addChildComponent(*s);
+            s->onClick = [this] { rack.toggleModulatorRow(); };
+        }
+        // GAP (WP08 question): the hint line's words for the row's fold
+        arrow->setHelpText("Fold the modulator settings to one line" + dot + "click");
+        foldLine->setHelpText("Show the modulator settings" + dot + "click");
+        rack.map().add("modrow.fold", *arrow, [this] { return juce::String("fold, the modulator row ") + (folded ? "folded to its line (a click shows it)" : "shown (a click folds it)"); });
+    }
+
+    ModulatorRow::~ModulatorRow()
+    {
+        rack.map().remove(*arrow);
+        rack.map().remove(*foldLine);
+        for (auto& k : pool)
+            rack.map().remove(*k);
+        for (auto& n : names)
+            rack.map().remove(*n);
+        for (auto& b : steps->bars)
+            rack.map().remove(*b);
+    }
+
+    std::vector<Knob*> ModulatorRow::knobs() const
+    {
+        std::vector<Knob*> out;
+        for (int i = 0; i < used; ++i)
+            out.push_back(pool[static_cast<std::size_t>(i)].get());
+        return out;
+    }
+
+    float ModulatorRow::knobX(int i) const
+    {
+        // the step sequencer's after its bars: 397 wide, then 14, the thin line with 4 each side, 14
+        const float start = shown != nullptr && shown->kind == sources::Kind::step ? pictureX + 397.0f + 14.0f + 9.0f + 14.0f : knobsX;
+        const float x = contentX + start + knobStep * static_cast<float>(i);
+        return x + (drawnCount > 0 && i >= drawnCount ? sepShift : 0.0f);
+    }
+
+    void ModulatorRow::place(float atTop, bool foldedNow)
+    {
+        top = atTop;
+        folded = foldedNow;
+        rack.map().remove(*foldLine);
+        if (folded)
+            rack.map().add("modrow.fold", *foldLine, [] { return juce::String("fold, the modulator row folded to its line (a click shows it)"); });
+        else
+            rack.map().add("modrow.fold", *arrow, [] { return juce::String("fold, the modulator row shown (a click folds it)"); });
+        (void) refresh(true);
+    }
+
+    bool ModulatorRow::refresh(bool force)
+    {
+        const auto* now = sources::find(rack.view().selectedModulator);
+        const int layer = rack.layer();
+        // what it moves: the routings of the layer in view with it as their source
+        juce::StringArray targets;
+        bool builtIn = false;
+        if (now != nullptr)
+            for (const auto& row : rack.routings().rows())
+                if (row.layer == layer && row.source == now->id && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f)
+                {
+                    // "A · P1 SVF · Cutoff" as the page writes it: "P1 SVF · Cutoff (always made by the engine)"
+                    auto words = row.targetName.fromFirstOccurrenceOf(dot, false, false);
+                    if (row.kind == coolsynth::ui::RoutingRow::Kind::builtIn)
+                    {
+                        words << " (always made by the engine)";
+                        builtIn = true;
+                    }
+                    targets.addIfNotAlreadyThere(words);
+                }
+        juce::ignoreUnused(builtIn);
+        const auto l = juce::String(layer == 1 ? "B" : "A");
+        const auto moves = targets.isEmpty() ? juce::String("not used yet: drag it onto a knob")
+                                             : "moves " + juce::String(targets.size()) + (targets.size() == 1 ? " setting" : " settings") + " of layer " + l;
+        const auto movesNow = moves + "|" + targets.joinIntoString(dot);
+        if (! force && now == shown && layer == shownLayer && movesNow == movesText)
+        {
+            // the same source: its picture and its knobs' values
+            if (picture->isVisible())
+                (void) picture->refresh(rack.processor().getValueTreeState(), layer);
+            if (steps->isVisible())
+                steps->refresh();
+            return false;
+        }
+        const bool sourceChanged = force || now != shown || layer != shownLayer;
+        shown = now;
+        shownLayer = layer;
+        movesText = movesNow;
+        movesWords = wrap(type::silk(), moves.toUpperCase(), whoWidth);
+        // the sentence under it, the page's for each kind. GAP (WP08 question): the sources the page gives none
+        juce::String say;
+        if (shown != nullptr)
+        {
+            switch (shown->kind)
+            {
+                case sources::Kind::envelope: say = shown->index == 1 ? "One per note. Env 1 always shapes the loudness." : "One per note."; break;
+                case sources::Kind::globalEnvelope: case sources::Kind::globalLfo: say = "One for the whole layer."; break;
+                case sources::Kind::lfo: say = "One per note."; break;
+                case sources::Kind::step: say = "16 steps in time with the tempo. Drag a step up or down; a click on its top line makes it slide."; break;
+                case sources::Kind::chaos: say = "One for the whole layer. It never repeats."; break;
+                case sources::Kind::level: say = shown->key == "velocity" ? "How hard each note is played." : juce::String(); break;
+            }
+        }
+        sayWords = wrap(type::silk(), say.toUpperCase(), whoWidth);
+        if (sourceChanged)
+        {
+            // its settings, in the page's order: the drawn ones, then the rest
+            settings.clear();
+            drawnCount = 0;
+            if (shown != nullptr)
+            {
+                const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+                const auto add = [this](const juce::String& id, const char* name) { settings.push_back({ id, name, false, {} }); };
+                switch (shown->kind)
+                {
+                    case sources::Kind::envelope:
+                    case sources::Kind::globalEnvelope:
+                    {
+                        const bool own = shown->kind == sources::Kind::envelope;
+                        const auto id = [&](const char* f) { return own ? pv::envelopeParameterId(part, shown->index, f) : pv::globalEnvelopeParameterId(part, f); };
+                        add(id("attack"), "Attack"); add(id("decay"), "Decay"); add(id("sustain"), "Sustain"); add(id("release"), "Release"); add(id("times"), "Times");
+                        drawnCount = 5;
+                        add(id("delay"), "Delay"); add(id("hold"), "Hold");
+                        add(id("attackCurve"), "Atk Curve"); add(id("decayCurve"), "Dec Curve"); add(id("releaseCurve"), "Rel Curve");
+                        if (own)
+                        {
+                            add(id("velocity"), "Velocity"); add(id("keyTime"), "Key Time"); add(id("loop"), "Loop"); add(id("oneShot"), "One Shot");
+                        }
+                        else
+                        {
+                            add(id("loop"), "Loop"); add(id("sync"), "Sync"); add(id("trigger"), "Trigger");
+                        }
+                        break;
+                    }
+                    case sources::Kind::lfo:
+                    case sources::Kind::globalLfo:
+                    {
+                        const auto name = lfoName(*shown);
+                        const auto id = [&](const char* f) { return pv::lfoParameterId(part, name, f); };
+                        add(id("shape"), "Shape"); add(id("rate"), "Rate"); add(id("delay"), "Delay"); add(id("fade"), "Fade");
+                        drawnCount = 4;
+                        add(id("sync"), "Sync"); add(id("division"), "Division"); add(id("phase"), "Phase"); add(id("retrigger"), "Retrigger"); add(id("oneShot"), "One Shot");
+                        if (name == "lfo1")
+                            add(pv::voiceParameterId(part, "wheelToLfo1"), "Wheel");
+                        break;
+                    }
+                    case sources::Kind::step:
+                        add(pv::stepParameterId(part, "division"), "Division"); add(pv::stepParameterId(part, "length"), "Length");
+                        add(pv::stepParameterId(part, "glide"), "Glide"); add(pv::stepParameterId(part, "retrigger"), "Retrigger");
+                        break;
+                    case sources::Kind::chaos:
+                        add(pv::chaosParameterId(part), "Rate");
+                        break;
+                    case sources::Kind::level:
+                        break;
+                }
+            }
+            layOutParts();
+        }
+        remake();
+        return true;
+    }
+
+    void ModulatorRow::layOutParts()
+    {
+        for (auto& k : pool)
+            rack.map().remove(*k);
+        for (auto& n : names)
+            rack.map().remove(*n);
+        for (auto& b : steps->bars)
+            rack.map().remove(*b);
+        const float contentTop = top + 1.0f + 8.0f;
+        const bool open = ! folded;
+        arrow->setVisible(open);
+        foldLine->setVisible(folded);
+        foldLine->setBounds(whole({ 17.0f, top, 1246.0f, foldHeight }));
+        if (shown != nullptr)
+            arrow->setBounds(whole({ contentX - 2.0f, contentTop + 1.0f, widthOf(whoFont(), " " + shown->name.toUpperCase()) + 12.0f, 17.0f }));
+        while (pool.size() < settings.size())
+        {
+            pool.push_back(std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), 44.0f, false));
+            addChildComponent(*pool.back());
+            names.push_back(std::make_unique<Spot>());
+            addChildComponent(*names.back());
+        }
+        const auto where = shown != nullptr ? juce::String(shownLayer == 1 ? "B" : "A") + dot + shown->name : juce::String();
+        used = 0;
+        for (std::size_t i = 0; i < pool.size(); ++i)
+        {
+            auto& k = *pool[i];
+            auto& n = *names[i];
+            const bool on = open && i < settings.size();
+            k.setVisible(on);
+            n.setVisible(on);
+            if (i >= settings.size())
+                continue;
+            // a knob's .kb 48 wide, centred down the 92 (its knob 2 in, at 12.08 from the content's top), widened to 56 as
+            // a card's so a long number is not cut off
+            const auto box = Knob::boxOf({ knobX(static_cast<int>(i)) + 2.0f, contentTop + 12.08f }, 44.0f);
+            k.setBounds(whole(box.withSizeKeepingCentre(56.0f, box.getHeight())));
+            const Place place { settings[i], where };
+            rack.bindKnob(k, place);
+            n.setBounds(whole(k.nameArea() + k.getPosition().toFloat()));
+            n.onClick = [this, &k, place] { rack.openBox(place, k); };
+            n.setHelpText(place.setting.name + dot + "click: what moves it");
+            const auto field = settings[i].id.fromLastOccurrenceOf(".", false, false);
+            rack.map().add("modrow." + field, k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
+            rack.map().add("modrow." + field + ".name", n, [&k] { return "the name of " + k.name + " (a click opens its box)"; });
+            used = static_cast<int>(i) + 1;
+        }
+        const bool isStep = shown != nullptr && shown->kind == sources::Kind::step;
+        picture->source = isStep ? nullptr : shown;
+        picture->setVisible(open && shown != nullptr && ! isStep);
+        picture->setBounds(whole({ contentX + pictureX, contentTop, pictureWidth, pictureHeight }));
+        picture->settings = {};
+        picture->shape = {};
+        (void) picture->refresh(rack.processor().getValueTreeState(), shownLayer);
+        picture->marker.mark = {};
+        picture->showLive(lastLive);
+        steps->setVisible(open && isStep);
+        // the bars and their numbers (106) centred down the plate's 92, as the page's row centres them
+        steps->setBounds(whole({ contentX + pictureX, contentTop - 7.0f, 397.0f, 106.0f }));
+        if (isStep)
+        {
+            steps->bind(shownLayer);
+            for (int i = 0; i < 16; ++i)
+            {
+                auto& bar = *steps->bars[static_cast<std::size_t>(i)];
+                rack.map().add("modrow.step." + juce::String(i + 1), bar, [&bar]
+                {
+                    return "step " + juce::String(bar.index + 1) + " = " + juce::String(bar.shownValue, 2) + (bar.shownSlide ? ", slides" : "")
+                           + " (a value from 0 to 1 sets it; a click makes it slide or not)";
+                });
+            }
+        }
+    }
+
+    void ModulatorRow::lookAgain()
+    {
+        if (sources::find(rack.view().selectedModulator) != shown || rack.layer() != shownLayer)
+            (void) refresh(true);
+        else
+            (void) refresh(false);
+    }
+
+    void ModulatorRow::readValues()
+    {
+        (void) refresh(false);
+        for (int i = 0; i < used; ++i)
+        {
+            auto& k = *pool[static_cast<std::size_t>(i)];
+            const bool moved = k.refresh();
+            if (rack.ringKnob(k) && ! moved)
+                rack.repaints().ask(k);
+            names[static_cast<std::size_t>(i)]->setHelpText(k.hint());
+        }
+    }
+
+    void ModulatorRow::showLive(const coolsynth::synth::v3::LiveLayer& live)
+    {
+        lastLive = live;
+        if (picture->isVisible())
+            picture->showLive(live);
+    }
+
+    void ModulatorRow::paintStill(juce::Graphics& g)
+    {
+        const auto& skin = this->skin();
+        const auto& p = skin.colours;
+        paintPanel(g);
+        if (folded)
+        {
+            // .fold: 24 high, a dashed edge, 4 round; the drawing's words
+            juce::Path edge, dashed;
+            edge.addRoundedRectangle(juce::Rectangle<float>(17.0f, top, 1246.0f, foldHeight).reduced(0.5f), 3.5f);
+            const float dashes[] { 3.0f, 3.0f };
+            juce::PathStrokeType(1.0f).createDashedStroke(dashed, edge, dashes, 2);
+            g.setColour(p.dash);
+            g.fillPath(dashed);
+            const auto text = juce::String(" Modulator settings: click a source above to edit it where the effects are").toUpperCase();
+            triangle(g, p.dim, { 28.0f + 0.66f * 9.5f * 0.5f, top + 12.0f }, 9.5f, false);
+            letter(g, type::silk(), p.dim, text, 28.0f + 0.66f * 9.5f, top + 12.0f);
+            return;
+        }
+        // .plate: 6 round, --card, a 1 px edge in --line, the crisp shadow
+        const juce::Rectangle<float> plate { 17.0f, top, 1246.0f, plateHeight };
+        kit::drawPlateShadow(g, skin, plate, 6.0f);
+        g.setColour(p.plate);
+        g.fillRoundedRectangle(plate, 6.0f);
+        g.setColour(p.line);
+        g.drawRoundedRectangle(plate.reduced(0.5f), 5.5f, 1.0f);
+        const float contentTop = top + 9.0f;
+        if (shown == nullptr)
+            return;
+        juce::Graphics::ScopedSaveState s(g);
+        g.reduceClipRegion(whole(plate.reduced(1.0f)));
+        // the name column (.mwho), centred down the 92: its name in its family's colour, what it moves, the page's sentence
+        const float whoHeight = 24.85f + 13.3f * static_cast<float>(movesWords.size()) + (sayWords.isEmpty() ? 0.0f : 4.0f + 13.3f * static_cast<float>(sayWords.size()));
+        const float whoTop = contentTop + (pictureHeight - whoHeight) * 0.5f;
+        const auto colour = familyColour(skin, shown->family);
+        triangle(g, colour, { contentX + 0.66f * 12.0f * 0.5f, whoTop + 9.43f }, 12.0f, true);
+        letter(g, whoFont(), colour, " " + shown->name.toUpperCase(), contentX + 0.66f * 12.0f, whoTop + 9.43f);
+        float y = whoTop + 24.85f;
+        for (const auto& line : movesWords)
+        {
+            letter(g, type::silk(), p.dim, line, contentX, y + 6.65f);
+            y += 13.3f;
+        }
+        y += 4.0f;
+        for (const auto& line : sayWords)
+        {
+            letter(g, type::silk(), p.dim.withMultipliedAlpha(0.8f), line, contentX, y + 6.65f);
+            y += 13.3f;
+        }
+        if (shown->kind != sources::Kind::step)
+            kit::drawScreen(g, skin, { contentX + pictureX, contentTop, pictureWidth, pictureHeight });
+        // the knobs' still parts and names, as a card's
+        for (int i = 0; i < used; ++i)
+        {
+            const auto& k = *pool[static_cast<std::size_t>(i)];
+            const auto at = k.getBounds().toFloat();
+            kit::drawKnobStill(g, skin, at.getPosition() + k.centre(), k.look());
+            g.setColour(p.ink);
+            g.setFont(Knob::nameFont());
+            kit::shapedText(g, (k.lettered.isNotEmpty() ? k.lettered : k.name).toUpperCase(), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f),
+                            juce::Justification::centred, false);
+        }
+        // the thin line between the drawn settings and the rest (.msep): 1 wide, 6 down from the knobs' top, 55.84 long;
+        // the step sequencer's between its bars and its settings
+        const auto sepAt = [&](float x) { g.setColour(p.line); g.fillRect(x, contentTop + 12.08f + 6.0f, 1.0f, 55.84f); };
+        if (drawnCount > 0 && used > drawnCount)
+            sepAt(knobX(drawnCount) - 9.0f);
+        if (shown->kind == sources::Kind::step)
+            sepAt(contentX + pictureX + 397.0f + 18.0f);
+        if (shown->kind == sources::Kind::level)
+        {
+            // "Nothing to set." and what it moves (.mmoves, 12 px, --dim), in the knobs' place
+            const float x = contentX + knobsX, middleY = contentTop + pictureHeight * 0.5f;
+            letter(g, type::silk(), p.dim, "NOTHING TO SET.", x, middleY - 8.7f);
+            const auto moves = movesText.fromFirstOccurrenceOf("|", false, false);
+            letter(g, type::hint(), p.dim, moves.isEmpty() ? juce::String("It moves nothing yet.") : "It moves: " + moves, x, middleY + 8.7f);
+        }
+    }
+
+    juce::String ModulatorRow::says() const
+    {
+        if (shown == nullptr)
+            return "The modulator row: no source chosen";
+        juce::StringArray values;
+        for (int i = 0; i < used; ++i)
+            values.add(pool[static_cast<std::size_t>(i)]->name + " " + pool[static_cast<std::size_t>(i)]->valueText());
+        return "The modulator row" + juce::String(folded ? " (folded)" : "") + ": " + shown->name + ", " + movesText.upToFirstOccurrenceOf("|", false, false)
+               + (values.isEmpty() ? juce::String(", nothing to set") : ": " + values.joinIntoString(", "));
+    }
+}

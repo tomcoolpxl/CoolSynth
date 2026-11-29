@@ -181,6 +181,7 @@ namespace coolsynth::ui
         options.setValue("view.effectSizes", sizes.joinIntoString(" "));
         options.setValue("view.effectPins", pins.joinIntoString(" "));
         options.setValue("view.effectTouches", view.touchedCards.joinIntoString(" "));
+        options.setValue("view.selectedModulator", view.selectedModulator); // WP08: the chosen source, kept as the folds are
     }
 
     inline void restoreViewState(ViewState& view, const juce::PropertiesFile& options)
@@ -203,5 +204,6 @@ namespace coolsynth::ui
                 view.pinnedCards.insert(card);
         view.touchedCards = juce::StringArray::fromTokens(options.getValue("view.effectTouches"), " ", "");
         view.touchedCards.removeEmptyStrings();
+        view.selectedModulator = options.getValue("view.selectedModulator", "env1");
     }
 }

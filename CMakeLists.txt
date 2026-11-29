@@ -123,6 +123,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/MainKnobs.cpp
     src/plugin/panel/Rack.cpp
     src/plugin/panel/Screens.cpp
+    src/plugin/panel/Sources.cpp
     src/ui/controls/Knob.cpp
     ${COOLSYNTH_KIT_SOURCES}
     src/plugin/RemoteControlPages.cpp

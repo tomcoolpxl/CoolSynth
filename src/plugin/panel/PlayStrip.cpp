@@ -5,6 +5,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Trace.h"
+#include "synth/v3/LiveTap.h"
 #include "presets/FactoryPresets.h"
 
 /*
@@ -51,7 +52,67 @@ namespace coolsynth::panel
         constexpr int maxColumns = 4, maxEffects = 2;
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
+
+        // The "Out" meter (WP08, D387): it rises at once and falls at a steady rate, with no held peak mark.
+        // GAP (WP08 question): the rate, 20 dB in 1.7 s, the figure broadcast peak meters are said to use (IEC 60268-10
+        // was not read)
+        constexpr float meterFallDbPerSecond = 20.0f / 1.7f;
+        // GAP (WP08 question): the scale; the picture prints four ticks and no numbers. Here the lower ten cells are
+        // 6 dB apart, the tenth lit from -6 dB, the first from -60; the two red ones only while the clip works.
+        constexpr float meterCellDb = 6.0f, meterTenthCellDb = -6.0f;
     }
+
+    /** The meter's lit cells (the drawing's: 0 to 7 green, 8 and 9 amber, 10 and 11 red), over the glass's unlit ones;
+        it paints only when a column's lit cells or the clip's change. */
+    class PlayStrip::Meter final : public juce::Component
+    {
+    public:
+        explicit Meter(PlayStrip& s) : strip(s) { setInterceptsMouseClicks(false, false); }
+
+        std::array<float, 2> shownDb { -100.0f, -100.0f };
+        std::array<int, 2> lit {};
+        bool clipLit = false;
+
+        void show(float left, float right, bool clipped, double now)
+        {
+            const float seconds = lastAt < 0.0 ? 0.0f : static_cast<float>(std::max(0.0, now - lastAt));
+            lastAt = now;
+            const std::array<float, 2> peaks { left, right };
+            std::array<int, 2> cells {};
+            for (std::size_t c = 0; c < 2; ++c)
+            {
+                // at once up, down at the steady rate
+                const float db = juce::Decibels::gainToDecibels(std::abs(peaks[c]), -100.0f);
+                shownDb[c] = std::max(db, std::max(-100.0f, shownDb[c] - meterFallDbPerSecond * seconds));
+                for (int i = 0; i < 10; ++i)
+                    if (shownDb[c] >= meterTenthCellDb - meterCellDb * static_cast<float>(9 - i))
+                        cells[c] = i + 1;
+            }
+            if (cells == lit && clipped == clipLit)
+                return;
+            lit = cells;
+            clipLit = clipped;
+            strip.repaints().ask(*this);
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto o = juce::Point<float>(glassArea.getX() + mx, glassArea.getY() + glassH - 14.0f) - getPosition().toFloat();
+            for (int c = 0; c < 2; ++c)
+                for (int i = 0; i < 12; ++i)
+                {
+                    const bool on = i < 10 ? i < lit[static_cast<std::size_t>(c)] : clipLit;
+                    if (! on)
+                        continue;
+                    g.setColour(juce::Colour(i > 9 ? 0xffff5a45u : i > 7 ? 0xffffb35cu : 0xff58e06au));
+                    g.fillRoundedRectangle(o.x + 20.0f * static_cast<float>(c), o.y - 7.0f * static_cast<float>(i), 15.0f, 5.0f, 1.0f);
+                }
+        }
+
+    private:
+        PlayStrip& strip;
+        double lastAt = -1.0;
+    };
 
     PlayStrip::PlayStrip(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
         : Section(std::move(c)), synth(s), model(m), map(names), actions(std::move(a)),
@@ -174,9 +235,34 @@ namespace coolsynth::panel
 
         picture = pictureNow();
         poll();
+
+        // the "Out" meter's lit cells over the glass's unlit ones (WP08)
+        meter = std::make_unique<Meter>(*this);
+        addAndMakeVisible(*meter);
+        meter->setBounds(whole({ glassArea.getX() + mx, glassArea.getY() + glassH - 14.0f - 7.0f * 11.0f, 35.0f, 82.0f }));
+        map.add("meter.out", *meter, [this] { return meterSays(); });
     }
 
-    PlayStrip::~PlayStrip() = default;
+    PlayStrip::~PlayStrip()
+    {
+        if (meter != nullptr)
+            map.remove(*meter);
+    }
+
+    void PlayStrip::showLive(const coolsynth::synth::v3::LiveFrame& frame, double secondsNow)
+    {
+        meter->show(frame.outputPeakLeft, frame.outputPeakRight, frame.outputClipped != 0, secondsNow);
+    }
+
+    std::array<int, 2> PlayStrip::meterCells() const { return meter->lit; }
+    bool PlayStrip::meterClipLit() const { return meter->clipLit; }
+
+    juce::String PlayStrip::meterSays() const
+    {
+        const auto db = [](float d) { return d <= -99.0f ? juce::String("silent") : juce::String(d, 1) + " dB"; };
+        return "meter, Out: left " + db(meter->shownDb[0]) + " (" + juce::String(meter->lit[0]) + " cells), right " + db(meter->shownDb[1]) + " ("
+               + juce::String(meter->lit[1]) + " cells), the clip's cells " + (meter->clipLit ? "lit" : "dark");
+    }
 
     juce::Rectangle<float> PlayStrip::lidArea() const { return lidShownOpen ? lidOpenArea : lidClosedArea; }
 

@@ -153,6 +153,25 @@ namespace coolsynth::controls
                + dot + "right-click: learn";
     }
 
+    bool Knob::setLive(std::optional<float> live)
+    {
+        // the dot runs on the rings' radius (drawKnobMoving): a pixel of travel is 1 / (radius * 1.5 pi) of the range
+        const float travel = (size * 0.5f - 11.0f + 7.5f) * juce::MathConstants<float>::pi * 1.5f;
+        std::optional<float> now;
+        if (live.has_value() && ! isSmall(size) && binding.parameter != nullptr)
+        {
+            const float v = juce::jlimit(0.0f, 1.0f, *live);
+            if (std::abs(v - value()) * travel > 1.0f)
+                now = v;
+        }
+        const bool same = now.has_value() == shownLive.has_value() && (! now.has_value() || std::abs(*now - *shownLive) * travel < 0.5f);
+        if (same)
+            return false;
+        shownLive = now;
+        repaints.ask(*this);
+        return true;
+    }
+
     void Knob::paint(juce::Graphics& g)
     {
         if (binding.parameter == nullptr)
@@ -162,7 +181,7 @@ namespace coolsynth::controls
             coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), {}, {}); // the knob alone: no rings, no number
             return;
         }
-        coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), {});
+        coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
         if (typingBox == nullptr)
         {
             g.setColour(skin.colours.number);
