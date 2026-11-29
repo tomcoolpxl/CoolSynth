@@ -8698,3 +8698,19 @@ lost with no plan. The user's picks:
 - Not built. Drawings owed first: the keys row with the strips, the top bar with Panic and the status, Always with
   seven knobs, the tab row with the three layer knobs, a tab's menu, the outlined card, the list's head, the Arp
   box's head, a pale knob, the controller setup card.
+
+## D405. The etched menus and leftover words are built; three small things settled (2026-11-29)
+
+- Built by the agent (9282737, 75cddb7): D403's leftover words and D402's menus in look B, as the panel's own
+  component on the board (JUCE's menus open their own window and cannot draw groups side by side). The lead read
+  the Source menu and the MIDI learn menu against the page in both themes: groups, lenses, heads, rows agree. One
+  timing test of the kit failed once in the whole run (5.82 ms against 5) and passed twice alone; it sits at its
+  limit. Not tried in the app or a host.
+- Settled by the lead, from one name for one thing (D400): a source has the source strip's name everywhere, in the
+  Matrix's rows, its menus and the hint lines ("Global LFO 1", "Step Seq", "Rel Velocity", "Random"), not the
+  engine's ("GLFO 1", "Step", "Release Velocity", "Note Random"); the Scaled by menu stands in the Source menu's
+  four groups with "None" above them; a menu never has more than 20 rows in a column and splits into columns
+  beyond that, so a Sample's list is not 1000 high.
+- MPE Pressure and MPE Slide stand under Playing in the Source menu.
+- Seen in a picture and matching the audit's fault: the closed lid's sound list can read empty.
+- Not built: this entry's three.
