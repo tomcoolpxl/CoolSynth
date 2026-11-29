@@ -276,6 +276,16 @@ public:
                 panel->frameNow();
                 expect(valueOf(map, "card.A.G2").startsWith("empty slot"), "empty again: " + valueOf(map, "card.A.G2"));
                 expect(! empty->choose("Kazoo", said) && said.contains("Wavetable"), "an unknown type: " + said);
+                // a Sample slot's sample is chosen from a list in its knob's place, never turned (a gap, the plainest)
+                expect(empty->choose("Sample", said), said);
+                panel->frameNow();
+                auto* sample = map.find("card.A.G2.knob.1");
+                expect(dynamic_cast<Knob*>(sample) == nullptr && dynamic_cast<coolsynth::panel::Choosable*>(sample) != nullptr, "the Sample: a list, not a knob");
+                if (auto* list = dynamic_cast<coolsynth::panel::Choosable*>(sample))
+                    expect(list->choices().size() > 1, "its choices: " + juce::String(list->choices().size()));
+                expect(panel->clickForMcp("card.A.G2.knob.1").startsWith("Not set"), "by name, it lists its choices");
+                expect(synth->undo(), "the type undone");
+                panel->frameNow();
             }
         }
 

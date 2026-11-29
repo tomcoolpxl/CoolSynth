@@ -32,6 +32,9 @@ namespace coolsynth::panel::mainKnobs
     struct Setting
     {
         juce::String id, name;
+        /** A file or sample the slot reads in (a Sample slot's Sample and Style, a Grain slot's Sample): chosen from a
+            list, never turned, so no instrument is read in at every step of a drag. */
+        bool chooser = false;
         bool operator==(const Setting&) const = default;
     };
 
