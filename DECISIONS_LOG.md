@@ -8138,3 +8138,23 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
     near the envelopes' lavender. Each was scored against every colour in use (CIEDE2000); none is nearer its
     neighbour than the approved orange is to the approved red. Built in package 7; the whole-window drawing's
     `--m4` carries the new colour.
+
+## D381. A card's little screen is a true picture or it is not there (2026-11-29)
+
+- The user, after approving the 31 proposed screens, asked whether they would show measured values or were
+  "just decorative", and whether screens not derived from measurement are useful at all. As approved they were
+  fixed pictures; the seven older ones follow their settings; nothing measures a slot's sound.
+- Looked up: Vital calls itself a visual synthesizer for its filter responses, waveforms and LFO shapes, which are
+  drawn from settings and modulation; Phase Plant's source modules show what they output, and its granular one
+  the loaded sample with its grains; players name Serum for the clearest visual feedback and add that it helps
+  most while learning; reviewers of Korg's minilogue scope start at "gimmicky" and end at useful; writers on
+  plugin design fault interfaces that look impressive at the cost of use. Makers', reviewers' and players' words,
+  not measurement.
+- The user's pick: true pictures only. Every screen is drawn from its slot's settings and moves when a knob is
+  turned; Sample and Grain show the actual recording with its marks; a type for which no true picture can be made
+  gets no screen and its knobs take the room. The approved page stays the look at a type's starting settings
+  (over screens that can also be dragged to set two things at once; over the fixed pictures as approved, which
+  only repeat the tag and name; and over no screens beyond the seven).
+- Measured sound stays in one place, the Play strip's live picture (package 10). In package 8 the screens also
+  follow what moves a setting, from the live values the engine already gives.
+- Built after package 7, with the controller's knobs following a clicked card (D379).
