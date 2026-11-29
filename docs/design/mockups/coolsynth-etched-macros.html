@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth etched panel, colours for macros 4 to 8</title>
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #note { padding: 10px 14px 0; max-width: 1100px; color: #a9a59c; }
+  #skin { margin: 14px; padding: 18px 20px 24px; border-radius: 8px; max-width: 1100px; background: var(--bg); color: var(--text); border: 1px solid var(--edge); }
+  h2 { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin: 22px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  .strip { display: flex; gap: 20px; padding: 12px 20px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); width: max-content; }
+  .rows { display: grid; grid-template-columns: 150px 90px 1fr; gap: 6px 14px; align-items: center; max-width: 760px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+  .name { font: 700 11px/1 system-ui; letter-spacing: .08em; text-transform: uppercase; }
+  .hex { font: 500 11px/1 ui-monospace, Consolas, monospace; color: var(--dim); }
+  .why { font-size: 11px; color: var(--dim); }
+  .lens { display: inline-block; border-radius: 50%; margin-right: 10px; vertical-align: middle; box-shadow: inset 0 0 0 2px rgba(0,0,0,.55); }
+  .fixed { opacity: .9; }
+  .tagrow { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · colours for macros 4 to 8, a proposal</b>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="note">A proposal to approve or change; nothing here is built. Macros 1 to 3 are the drawing's own colours, unchanged.
+  Macro 4's stand-in purple sat too near the envelopes' lavender, so 4 is proposed anew with 5 to 8.
+  Each proposed colour was scored against every colour already in use (the other macros, the envelopes, the LFOs, the sources' orange, the filters' ochre, the effects' red, the lettering):
+  the nearest neighbour of each is given below as a colour difference (CIEDE2000), where the approved set's own closest pairs are 13 (orange and red) and 14 (macro 3 and the LFOs).</div>
+<div id="main" style="display:none"></div>
+<section class="look sk-etched" id="skin"></section>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, arc };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+// [name on the knob, graphite, silver, nearest colour in use and its difference in graphite, the same in silver]
+const MACROS = [
+  ['Warmth', null, null, 'the drawing\'s own', ''],
+  ['Thickness', null, null, 'the drawing\'s own', ''],
+  ['Tail', null, null, 'the drawing\'s own', ''],
+  ['Vibrato', '#f060e8', '#c81ac0', 'envelopes 19', 'envelopes 18'],
+  ['Macro 5', '#ff8496', '#d8304e', 'effects 21', 'effects 13'],
+  ['Macro 6', '#ffb890', '#96582a', 'sources 18', 'effects 17'],
+  ['Macro 7', '#f2ea6a', '#7d7d00', 'macro 2, 16', 'filters 24'],
+  ['Macro 8', '#7ef0b4', '#008f66', 'macro 2, 15', 'LFOs 14'],
+];
+const VALUES = [.42, .2, .65, .3, .55, .35, .7, .48];
+
+function bands(root) {   // the value band as the whole-window drawing draws it
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); svg.insertBefore(p, first); };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55');
+    if (n > .01) add(K.arc(c, rr, 0, n), `stroke:${h.dataset.band};stroke-width:3.4`);
+  });
+}
+function render(silver) {
+  theme.textContent = silver ? SILVER : DARK;
+  const skin = document.getElementById('skin');
+  skin.className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const col = (m, i) => m[silver ? 2 : 1] || `var(--m${i + 1})`;
+  const knobs = MACROS.map((m, i) => `<span data-band="${col(m, i)}" data-n="${VALUES[i]}" style="display:contents">${K.knob(58, VALUES[i], m[0], Math.round(VALUES[i] * 100) + '%')}</span>`).join('');
+  const rows = MACROS.map((m, i) => `<div class="name"><span class="dot" style="background:${col(m, i)}"></span>${i + 1} · ${m[0]}</div>
+    <div class="hex">${m[silver ? 2 : 1] || 'as drawn'}</div><div class="why">${i < 3 ? m[3] : 'nearest in use: ' + m[silver ? 4 : 3]}</div>`).join('');
+  const lenses = MACROS.map((m, i) => `<span><span class="lens" style="width:${12 + 2 * (i % 3)}px;height:${12 + 2 * (i % 3)}px;background:${col(m, i)}"></span></span>`).join('');
+  const others = [['Envelopes', 'var(--env)'], ['LFOs', 'var(--lfo)'], ['Sources', 'var(--gen)'], ['Filters', 'var(--shp)'], ['Effects', '#d8553a']]
+    .map(([n, c]) => `<span class="name fixed"><span class="dot" style="background:${c}"></span>${n}</span>`).join('');
+  skin.innerHTML = `<h2>The Play strip's eight macro knobs</h2><div class="strip">${knobs}</div>
+    <h2>The eight, with what each is nearest to</h2><div class="rows">${rows}</div>
+    <h2>As the Matrix grid's lenses, in three sizes</h2><div class="tagrow">${lenses}</div>
+    <h2>The colours already in use beside them</h2><div class="tagrow">${others}</div>`;
+  bands(skin);
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+render(false);
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
