@@ -8539,3 +8539,23 @@ four used chips and fifteen pale ones. Not tried in the app or a host. The build
 - Not built from this entry: the four picks. Not built in package 8 at all: the cards' little screens drawn from
   live values, live dots on compact bars and small knobs, dots for a slot's level, pan and pitch (the record does
   not carry them), the layers' own peaks on the meter.
+
+## D398. The picks of D394, D396 and D397 are built; the step sentence and the way back, again (2026-11-29)
+
+Built by the agent (c546292 to 51aba9b, the whole suite passing at ecef479) and read by the lead from the pictures in
+both themes: an envelope curved by one rule on its chip, in its row and on the Amp card; the meter's scale; a
+source's settings where the effects are; held keys in orange; the typing box in a well; the Matrix's chosen row and
+lens. Not tried in the app or a host. Two things of D397 did not hold when built, and the user picked again:
+
+- The step sequencer's sentence: "Drag a step up or down. Click its top: it slides." D397's sentence takes four
+  lines in the 118 wide column, not three; the lead had proposed it without measuring. This one and the two it was
+  picked over ("16 tempo steps. Drag one; click its top: it slides." and "16 steps in tempo. Drag a step; click its
+  top: slide.") were each measured at three lines on the approved page first.
+- A source's settings where the effects are, closed: by the row's own arrow beside the source's name, and by a
+  second click on the chip; no ×. D397's × at the row's end lies over the last knob on an envelope's row, whose
+  fourteen knobs fill it, and the arrow did nothing there (over the arrow with a small × beside the name, and over
+  a plain × letter in the row's top right corner).
+- Found by the builder and kept: a held key is known from the mouse and from MIDI in, not from the arp's own notes;
+  the typing box has the kit's crisp well and JUCE's own caret; a lens's cell in the grid grew from 66 by 36 to 70
+  by 40 for a full ring; the key under the mouse is in no test or picture (the test program's mouse finds no note).
+- Not built: these two picks.
