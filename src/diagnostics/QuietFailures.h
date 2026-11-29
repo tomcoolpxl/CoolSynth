@@ -7,6 +7,13 @@
 
 #if JUCE_WINDOWS
  #include <crtdbg.h>
+ // or windows.h's macros (min, max, small) break the JUCE headers included after this one
+ #ifndef NOMINMAX
+  #define NOMINMAX
+ #endif
+ #ifndef WIN32_LEAN_AND_MEAN
+  #define WIN32_LEAN_AND_MEAN
+ #endif
  #include <windows.h>
 #endif
 
