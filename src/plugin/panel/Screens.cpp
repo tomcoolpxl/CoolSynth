@@ -1,6 +1,11 @@
 #include "plugin/panel/Screens.h"
 
+#include <array>
 #include <cmath>
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "synth/v3/Samples.h"
 
 namespace coolsynth::panel::screens
 {
@@ -185,5 +190,596 @@ namespace coolsynth::panel::screens
         p.lineTo(2.0f, boxHeight);
         p.closeSubPath();
         return p;
+    }
+
+    // ---- The other 31 (D379, D381) --------------------------------------------------------------------------------
+
+    namespace
+    {
+        /** The approved page's paths (docs/design/mockups/coolsynth-etched-screens.html, D379), as it writes them. */
+        struct Page
+        {
+            int kind;
+            const char* type;
+            const char* path;
+            bool fill;
+        };
+        const std::array<Page, 31> pages { {
+            { 0, "Noise", "M2 38 L8 22 L13 46 L19 28 L24 52 L30 18 L36 42 L41 30 L47 56 L53 24 L58 44 L64 16 L70 40 L75 30 L81 50 L87 26 L94 38", false },
+            { 0, "FM2", "M2 35 C6 8 12 8 16 35 C20 62 26 62 30 35 C33 10 37 10 40 35 C43 60 47 60 50 35 C55 6 63 6 68 35 C73 64 81 64 86 35 C88 22 91 22 94 35", false },
+            { 0, "FM4", "M6 44 h14 v-16 h-14 z M20 36 h9 M29 44 h14 v-16 h-14 z M43 36 h9 M52 44 h14 v-16 h-14 z M66 36 h9 M75 44 h14 v-16 h-14 z", false },
+            { 0, "Wavetable", "M2 56 C10 42 20 42 28 56 S48 70 58 56 M14 42 C22 28 32 28 40 42 S60 56 70 42 M26 28 C34 14 44 14 52 28 S72 42 82 28", false },
+            { 0, "String", "M4 36 L28 12 L92 36 M4 36 H92", false },
+            { 0, "Modal", "M2 35 C5 4 11 4 14 35 C17 60 23 60 26 35 C29 14 35 14 38 35 C41 52 47 52 50 35 C53 22 59 22 62 35 C65 44 71 44 74 35 C77 30 83 30 86 35 H94", false },
+            { 0, "Sample", "M2 35 L7 26 L11 46 L15 14 L19 54 L23 10 L27 58 L31 18 L35 50 L39 24 L43 44 L49 29 L55 41 L61 31 L69 39 L79 33 L94 35", false },
+            { 0, "Grain", "M4 52 q6 -34 12 0 M24 52 q6 -22 12 0 M44 52 q6 -38 12 0 M62 52 q6 -18 12 0 M78 52 q6 -28 12 0", false },
+            { 0, "Chip", "M2 50 H12 V20 H24 V50 H36 V20 H42 V50 H54 V20 H72 V50 H84 V20 H94", false },
+            { 0, "Kick", "M2 35 C4 6 7 6 9 35 C11 62 15 62 18 35 C22 12 28 12 33 35 C39 54 49 54 56 35 C64 22 80 24 94 34", false },
+            { 0, "TB-303", "M2 50 L20 20 L20 58 L24 44 L28 50 L46 20 L46 58 L50 44 L54 50 L72 20 L72 58 L76 44 L80 50 L94 27", false },
+            { 0, "808 Drums", "M8 62 V14 M30 62 V44 M52 62 V14 M66 62 V32 M80 62 V44", false },
+            { 0, "808 Metal", "M6 62 V46 M17 62 V46 M28 62 V46 M39 62 V30 M50 62 V46 M61 62 V46 M72 62 V46 M85 62 V12", false },
+            { 0, "808 Snare & Clap", "M8 62 V54 M26 62 V16 M48 62 V54 M68 62 V26 M73 62 V18 M78 62 V26", false },
+            { 1, "Crusher", "M2 35 H10 V22 H20 V12 H32 V22 H42 V35 H52 V48 H62 V58 H74 V48 H84 V35 H94", false },
+            { 1, "Folder", "M2 35 C8 14 12 10 16 16 C19 22 21 22 24 16 C28 10 32 14 38 35 C44 56 48 60 52 54 C55 48 57 48 60 54 C64 60 68 56 74 35 C80 14 84 10 88 16 L94 22", false },
+            { 1, "Drive", "M2 60 C30 60 38 46 48 35 C58 24 66 10 94 10", false },
+            { 1, "Formant", "M2 62 C10 62 14 18 20 18 C26 18 28 52 36 52 C44 52 46 28 52 28 C58 28 62 56 70 56 C78 56 80 42 84 42 C88 42 91 58 94 62", true },
+            { 1, "Comb", "M2 20 C8 20 10 58 14 58 C18 58 20 20 26 20 C32 20 34 58 38 58 C42 58 44 20 50 20 C56 20 58 58 62 58 C66 58 68 20 74 20 C80 20 82 58 86 58 C90 58 92 30 94 22", true },
+            { 2, "Drive", "M2 60 H24 L72 10 H94", false },
+            { 2, "LoFi", "M2 30 C10 22 18 40 26 32 C34 24 40 36 46 30 H52 M60 34 C66 26 74 44 82 34 C88 28 92 36 94 32", false },
+            { 2, "Phaser", "M2 24 H22 C26 24 27 58 30 58 C33 58 34 24 38 24 H58 C62 24 63 58 66 58 C69 58 70 24 74 24 H94", true },
+            { 2, "Flanger", "M2 22 C6 22 7 56 10 56 C13 56 14 22 19 22 C24 22 26 56 30 56 C34 56 36 22 43 22 C50 22 53 56 58 56 C63 56 66 22 76 22 C86 22 90 56 94 56", false },
+            { 2, "Chorus", "M2 35 C14 9 34 9 48 35 C62 61 82 61 94 35 M2 40 C16 14 36 16 50 40 C63 61 82 59 94 30 M2 30 C12 8 32 4 46 30 C61 61 82 66 94 40", false },
+            { 2, "Compressor", "M2 64 L48 30 C54 26 60 24 94 16", false },
+            { 2, "EQ", "M2 26 C18 26 22 38 34 38 H60 C72 38 76 24 94 24", true },
+            { 2, "Pump", "M2 16 V58 C10 30 18 18 24 16 V58 C32 30 40 18 46 16 V58 C54 30 62 18 68 16 V58 C76 30 84 18 90 16", true },
+            { 2, "Grain", "M6 56 q5 -16 10 0 M22 36 q5 -16 10 0 M38 60 q5 -16 10 0 M52 28 q5 -16 10 0 M66 48 q5 -16 10 0 M80 34 q5 -16 10 0", false },
+            { 2, "Room", "M6 64 V16 M16 64 V34 M24 64 V28 M32 46 C50 56 70 62 94 64", false },
+            { 2, "Pitch", "M2 48 C14 28 34 28 48 48 C62 68 82 68 94 48 M2 22 C8 10 18 10 25 22 C32 34 42 34 48 22 C55 10 65 10 71 22 C78 34 88 34 94 22", false },
+            { 2, "Stutter", "M4 58 L18 20 V58 M26 58 L40 20 V58 M48 58 L62 20 V58 M70 58 L84 20 V58", false },
+        } };
+
+        const Page* pageOf(int kind, const juce::String& type)
+        {
+            for (const auto& p : pages)
+                if (p.kind == kind && type == p.type)
+                    return &p;
+            return nullptr;
+        }
+
+        /** A page's path as points to move: each segment's points in absolute numbers (H, V, S and the small letters
+            written out), each with the subpath it lies in. */
+        struct Segment
+        {
+            char kind = 'M'; // M, L, C, Q, Z
+            std::array<juce::Point<float>, 3> p {};
+            int count = 1;   // points used: M and L 1, Q 2, C 3, Z 0
+            int sub = 0;
+        };
+
+        std::vector<Segment> parse(const char* d)
+        {
+            std::vector<Segment> out;
+            juce::String text(d);
+            int at = 0;
+            char command = 'M';
+            juce::Point<float> current, start, lastControl;
+            int sub = -1;
+            const auto number = [&]
+            {
+                while (at < text.length() && (text[at] == ' ' || text[at] == ','))
+                    ++at;
+                int end = at;
+                if (end < text.length() && (text[end] == '-' || text[end] == '+'))
+                    ++end;
+                while (end < text.length() && (juce::CharacterFunctions::isDigit(text[end]) || text[end] == '.'))
+                    ++end;
+                const float v = text.substring(at, end).getFloatValue();
+                at = end;
+                return v;
+            };
+            while (at < text.length())
+            {
+                while (at < text.length() && text[at] == ' ')
+                    ++at;
+                if (at >= text.length())
+                    break;
+                if (juce::CharacterFunctions::isLetter(text[at]))
+                    command = static_cast<char>(text[at++]);
+                const bool rel = juce::CharacterFunctions::isLowerCase(static_cast<juce::juce_wchar>(command));
+                const auto base = rel ? current : juce::Point<float>();
+                Segment s;
+                switch (juce::CharacterFunctions::toUpperCase(static_cast<juce::juce_wchar>(command)))
+                {
+                    case 'M': { const float x = number(), y = number(); current = base + juce::Point<float>(x, y); start = current; s.kind = 'M'; s.p[0] = current; ++sub; command = rel ? 'l' : 'L'; break; }
+                    case 'L': { const float x = number(), y = number(); current = base + juce::Point<float>(x, y); s.kind = 'L'; s.p[0] = current; break; }
+                    case 'H': { const float x = number(); current = { rel ? current.x + x : x, current.y }; s.kind = 'L'; s.p[0] = current; break; }
+                    case 'V': { const float y = number(); current = { current.x, rel ? current.y + y : y }; s.kind = 'L'; s.p[0] = current; break; }
+                    case 'C':
+                    {
+                        const float a = number(), b = number(), c = number(), e = number(), f = number(), g = number();
+                        s.kind = 'C';
+                        s.p = { base + juce::Point<float>(a, b), base + juce::Point<float>(c, e), base + juce::Point<float>(f, g) };
+                        s.count = 3;
+                        lastControl = s.p[1];
+                        current = s.p[2];
+                        break;
+                    }
+                    case 'S':
+                    {
+                        const float c = number(), e = number(), f = number(), g = number();
+                        s.kind = 'C';
+                        s.p = { current * 2.0f - lastControl, base + juce::Point<float>(c, e), base + juce::Point<float>(f, g) };
+                        s.count = 3;
+                        lastControl = s.p[1];
+                        current = s.p[2];
+                        break;
+                    }
+                    case 'Q':
+                    {
+                        const float a = number(), b = number(), c = number(), e = number();
+                        s.kind = 'Q';
+                        s.p[0] = base + juce::Point<float>(a, b);
+                        s.p[1] = base + juce::Point<float>(c, e);
+                        s.count = 2;
+                        current = s.p[1];
+                        break;
+                    }
+                    default: s.kind = 'Z'; s.count = 0; current = start; break;
+                }
+                s.sub = juce::jmax(0, sub);
+                out.push_back(s);
+            }
+            return out;
+        }
+
+        juce::Path build(const std::vector<Segment>& segments)
+        {
+            juce::Path p;
+            for (const auto& s : segments)
+                switch (s.kind)
+                {
+                    case 'M': p.startNewSubPath(s.p[0]); break;
+                    case 'L': p.lineTo(s.p[0]); break;
+                    case 'C': p.cubicTo(s.p[0], s.p[1], s.p[2]); break;
+                    case 'Q': p.quadraticTo(s.p[0], s.p[1]); break;
+                    default: p.closeSubPath(); break;
+                }
+            return p;
+        }
+
+        /** Every point of a page's path moved by `move(point, subpath)`. */
+        template <class Move>
+        juce::Path moved(const char* d, Move&& move)
+        {
+            auto segments = parse(d);
+            for (auto& s : segments)
+                for (int i = 0; i < s.count; ++i)
+                    s.p[static_cast<std::size_t>(i)] = move(s.p[static_cast<std::size_t>(i)], s.sub);
+            return build(segments);
+        }
+
+        /** A ratio of a setting to its starting value, kept within reason. */
+        float ratio(float value, float start, float most = 4.0f) { return juce::jlimit(0.0f, most, start != 0.0f ? value / start : 0.0f); }
+
+        /** y moved away from or toward a line `centre` by `k`, kept on the glass (2 to 68). */
+        float about(float y, float centre, float k) { return juce::jlimit(2.0f, 68.0f, centre + (y - centre) * k); }
+
+        /** A source's ring dying away: the drawing's decay, `tau` wide, made `k` times as long. */
+        float ringing(juce::Point<float> q, float tau, float k)
+        {
+            const float grow = std::exp((q.x - 2.0f) / tau * (1.0f - 1.0f / juce::jmax(0.05f, k)));
+            return about(q.y, 35.0f, grow);
+        }
+
+        /** The hard clip of the Drive effect (and the processor's Hard curve): its sloped part is 48 wide on the page
+            at the starting amount, 92 (no clipping) at none, narrower with more. */
+        juce::Path clipped(float amount, float start)
+        {
+            const float w = 46.0f / (1.0f + (46.0f / 24.0f - 1.0f) * juce::jmax(0.0f, amount) / start);
+            juce::Path p;
+            p.startNewSubPath(2.0f, 60.0f);
+            if (48.0f - w > 2.0f)
+                p.lineTo(48.0f - w, 60.0f);
+            p.lineTo(48.0f + w, 10.0f);
+            if (48.0f + w < 94.0f)
+                p.lineTo(94.0f, 10.0f);
+            return p;
+        }
+
+        /** A recording's outline (Sample, Grain): a line between its peaks, up and down, from x 2 to 94. */
+        juce::Path outlineOf(const Outline& peaks)
+        {
+            juce::Path p;
+            const int n = static_cast<int>(peaks.size());
+            for (int i = 0; i < n; ++i)
+            {
+                const float x = 2.0f + 92.0f * static_cast<float>(i) / static_cast<float>(juce::jmax(1, n - 1));
+                // as high as the page's (10 to 60), the marks' ends above and below it clear of it
+                const float y = 35.0f + (i % 2 == 0 ? -1.0f : 1.0f) * 25.0f * juce::jlimit(0.0f, 1.0f, peaks[static_cast<std::size_t>(i)]);
+                if (i == 0)
+                    p.startNewSubPath(x, y);
+                else
+                    p.lineTo(x, y);
+            }
+            return p;
+        }
+
+        /** A mark on a recording: a short line at the top and the foot of the glass at a place 0 to 1 of it. */
+        void mark(juce::Path& p, float place)
+        {
+            const float x = 2.0f + 92.0f * juce::jlimit(0.0f, 1.0f, place);
+            p.startNewSubPath(x, 2.0f);
+            p.lineTo(x, 10.0f);
+            p.startNewSubPath(x, 60.0f);
+            p.lineTo(x, 68.0f);
+        }
+    }
+
+    const Outline& factoryOutline(int sample)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        static std::array<Outline, sv3::SampleBank::sampleCount> kept;
+        static const Outline none;
+        if (sample < 0 || sample >= sv3::SampleBank::sampleCount)
+            return none;
+        auto& peaks = kept[static_cast<std::size_t>(sample)];
+        if (peaks.empty())
+        {
+            constexpr int columns = 24; // about 4 of the box's units apart: a line as the page's, not a block
+            const float* data = sv3::SampleBank::instance().data(sample, 0);
+            if (data == nullptr)
+                return none;
+            const int per = sv3::SampleBank::length / columns;
+            float loudest = 1.0e-6f;
+            for (int c = 0; c < columns; ++c)
+            {
+                float most = 0.0f;
+                for (int f = c * per; f < (c + 1) * per; ++f)
+                    most = std::max(most, std::abs(data[f]));
+                peaks.push_back(most);
+                loudest = std::max(loudest, most);
+            }
+            for (auto& peak : peaks)
+                peak /= loudest;
+        }
+        return peaks;
+    }
+
+    const char* pagePath(int kind, const juce::String& type)
+    {
+        const auto* p = pageOf(kind, type);
+        return p != nullptr ? p->path : nullptr;
+    }
+
+    Picture pictureOf(int kind, const juce::String& type, const Reading& r, const Outline& outline)
+    {
+        Picture out;
+        const auto* page = pageOf(kind, type);
+        if (page == nullptr)
+            return out;
+        out.drawn = true;
+        out.fill = page->fill;
+        const auto units = [&r](const char* name) { return r.units ? r.units(name) : 0.0f; };
+        const auto place = [&r](const char* name) { return r.place ? r.place(name) : 0.0f; };
+        const auto text = [&r](const char* name) { return r.text ? r.text(name) : juce::String(); };
+        const auto still = [&]
+        {
+            out.line = juce::Drawable::parseSVGPath(page->path);
+            out.still = true;
+        };
+        const juce::String t(type);
+        if (kind == 0)
+        {
+            if (t == "Noise")
+            {
+                // Tone: the noise's brightness; darker, each point pulled toward its neighbours' mean
+                auto s = parse(page->path);
+                const float tone = juce::jlimit(0.0f, 1.0f, units("Tone"));
+                auto ys = std::vector<float>();
+                for (const auto& seg : s)
+                    ys.push_back(seg.p[0].y);
+                for (std::size_t i = 0; i < s.size(); ++i)
+                {
+                    const float mean = (ys[i == 0 ? 0 : i - 1] + ys[i] + ys[i + 1 < ys.size() ? i + 1 : i]) / 3.0f;
+                    s[i].p[0].y = mean + (ys[i] - mean) * tone;
+                }
+                out.line = build(s);
+            }
+            else if (t == "FM2")
+            {
+                // Index: how far the modulator bends the carrier; none, the cycles evenly 14 apart, more, bunched more
+                const std::array<float, 8> cross { 2, 16, 30, 40, 50, 68, 86, 94 };
+                const float k = juce::jlimit(0.0f, 2.0f, units("Index"));
+                const auto warp = [&](float x)
+                {
+                    for (std::size_t j = 1; j < cross.size(); ++j)
+                        if (x <= cross[j] || j + 1 == cross.size())
+                        {
+                            const auto even = [](std::size_t i) { return i + 1 == 8 ? 94.0f : 2.0f + 14.0f * static_cast<float>(i); };
+                            const auto at = [&](std::size_t i) { return even(i) + (cross[i] - even(i)) * k; };
+                            const float f = (x - cross[j - 1]) / (cross[j] - cross[j - 1]);
+                            return at(j - 1) + f * (at(j) - at(j - 1));
+                        }
+                    return x;
+                };
+                out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(warp(q.x), q.y); });
+            }
+            else if (t == "String")
+            {
+                // where the string is picked (its ends true: 0 and 1 of it), how hard (Pick)
+                const float pos = units("Pick Position");
+                const float f = pos <= 0.2f ? 0.02f + (pos - 0.02f) * (24.0f / 88.0f - 0.02f) / 0.18f
+                                            : 24.0f / 88.0f + (pos - 0.2f) * (0.5f - 24.0f / 88.0f) / 0.3f;
+                const float y = juce::jlimit(2.0f, 36.0f, 36.0f - 24.0f * ratio(units("Pick"), 0.7f, 1.5f));
+                out.line = moved(page->path, [&](juce::Point<float> q, int) { return q == juce::Point<float>(28.0f, 12.0f) ? juce::Point<float>(4.0f + 88.0f * f, y) : q; });
+            }
+            else if (t == "Modal")
+                out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, ringing(q, 39.5f, ratio(units("Decay"), 1.0f, 10.0f))); });
+            else if (t == "Kick")
+                out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, ringing(q, 72.0f, ratio(units("Decay"), 600.0f, 16.0f))); });
+            else if (t == "TB-303")
+            {
+                // the filter's ring after each edge, as big as the Resonance
+                const float k = ratio(units("Resonance"), 0.5f, 2.0f);
+                out.line = moved(page->path, [&](juce::Point<float> q, int) { return q.y == 58.0f || q.y == 44.0f ? juce::Point<float>(q.x, about(q.y, 50.0f, k)) : q; });
+            }
+            else if (t == "Chip")
+            {
+                // each pulse as wide as the Duty makes it (the page's at 50 %)
+                const std::array<float, 4> rises { 12, 36, 54, 84 };
+                const std::array<float, 3> falls { 24, 42, 72 };
+                const float k = ratio(units("Duty"), 0.5f, 2.0f);
+                juce::Path p;
+                p.startNewSubPath(2.0f, 50.0f);
+                for (std::size_t i = 0; i < rises.size(); ++i)
+                {
+                    p.lineTo(rises[i], 50.0f);
+                    p.lineTo(rises[i], 20.0f);
+                    if (i < falls.size())
+                    {
+                        const float fall = juce::jlimit(rises[i] + 0.5f, rises[i + 1] - 0.5f, rises[i] + (falls[i] - rises[i]) * k);
+                        p.lineTo(fall, 20.0f);
+                        p.lineTo(fall, 50.0f);
+                    }
+                }
+                p.lineTo(94.0f, 20.0f);
+                out.line = p;
+            }
+            else if (t == "808 Drums" || t == "808 Metal" || t == "808 Snare & Clap")
+            {
+                // each hit as high as its instrument's level (the page's at 80 %)
+                std::vector<const char*> who;
+                if (t == "808 Drums")
+                    who = { "BD Level", "LT/LC Level", "BD Level", "MT/MC Level", "HT/HC Level" };
+                else if (t == "808 Metal")
+                    who = { "CH Level", "CH Level", "CH Level", "OH Level", "CH Level", "CH Level", "CH Level", "CY Level" };
+                else
+                    who = { "SD Level", "SD Level", "SD Level", "CP/MA Level", "CP/MA Level", "CP/MA Level" };
+                out.line = moved(page->path, [&](juce::Point<float> q, int sub)
+                {
+                    const float k = ratio(units(who[static_cast<std::size_t>(juce::jlimit(0, static_cast<int>(who.size()) - 1, sub))]), 0.8f, 1.25f);
+                    return juce::Point<float>(q.x, about(q.y, 62.0f, k));
+                });
+            }
+            else if (t == "Sample" || t == "Grain")
+            {
+                // the recording the slot plays, with its marks; the page's picture until its outline is there
+                if (outline.empty())
+                    still();
+                else
+                {
+                    out.line = outlineOf(outline);
+                    if (t == "Sample")
+                    {
+                        mark(out.line, units("Start"));
+                        if (text("Loop") == "On")
+                        {
+                            mark(out.line, units("Loop Start"));
+                            mark(out.line, units("Loop End"));
+                        }
+                    }
+                    else
+                    {
+                        // Position, and the grain's Size against the recording's 4 seconds
+                        const float at = units("Position");
+                        mark(out.line, at);
+                        mark(out.line, at + units("Size") / 4000.0f);
+                    }
+                }
+            }
+            else
+                still(); // FM4, Wavetable: GAP (D381): no true picture
+        }
+        else if (kind == 1)
+        {
+            if (t == "Crusher")
+            {
+                // the page's steps: each held as long as the Rate makes it (48 kHz the page's), on levels as fine as the
+                // Bits make them (a level 2^(8 - bits) high: the page's at 8)
+                const std::array<float, 10> edges { 2, 10, 20, 32, 42, 52, 62, 74, 84, 94 };
+                const std::array<float, 9> levels { 35, 22, 12, 22, 35, 48, 58, 48, 35 };
+                const auto wave = [&](float x)
+                {
+                    // the page's levels at their steps' middles, in straight lines between
+                    std::array<float, 9> mids {};
+                    for (std::size_t i = 0; i < mids.size(); ++i)
+                        mids[i] = 0.5f * (edges[i] + edges[i + 1]);
+                    if (x <= mids.front())
+                        return levels.front();
+                    for (std::size_t i = 1; i < mids.size(); ++i)
+                        if (x <= mids[i])
+                            return levels[i - 1] + (levels[i] - levels[i - 1]) * (x - mids[i - 1]) / (mids[i] - mids[i - 1]);
+                    return levels.back();
+                };
+                const float wider = juce::jlimit(1.0f, 48.0f, 48000.0f / juce::jmax(1000.0f, units("Rate")));
+                const float step = std::pow(2.0f, 8.0f - juce::jlimit(1.0f, 16.0f, units("Bits")));
+                juce::Path p;
+                for (std::size_t i = 0; i + 1 < edges.size(); ++i)
+                {
+                    const float a = 2.0f + (edges[i] - 2.0f) * wider, b = juce::jmin(94.0f, 2.0f + (edges[i + 1] - 2.0f) * wider);
+                    if (a >= 94.0f)
+                        break;
+                    const float level = 35.0f + step * std::round((wave(0.5f * (a + b)) - 35.0f) / step);
+                    if (i == 0)
+                        p.startNewSubPath(a, level);
+                    else
+                        p.lineTo(a, level);
+                    p.lineTo(b, level);
+                }
+                out.line = p;
+            }
+            else if (t == "Drive")
+            {
+                // its curve bent as far as the Drive (the page's at 12 dB, straight at none); Hard clips flat
+                const float k = ratio(units("Drive"), 12.0f, 3.0f);
+                if (text("Curve") == "Hard")
+                    out.line = clipped(units("Drive"), 12.0f);
+                else
+                    out.line = moved(page->path, [&](juce::Point<float> q, int)
+                    {
+                        const float straight = 60.0f - (q.x - 2.0f) * 50.0f / 92.0f;
+                        return juce::Point<float>(q.x, juce::jlimit(2.0f, 68.0f, straight + (q.y - straight) * k));
+                    });
+            }
+            else if (t == "Formant")
+            {
+                // Size: the vowel's peaks moved together, as a larger throat lowers them (13.3 per e on the page's log scale)
+                const float shift = -13.3f * std::log(juce::jlimit(0.5f, 2.0f, units("Size")));
+                out.line = moved(page->path, [&](juce::Point<float> q, int)
+                {
+                    return q.x <= 2.0f || q.x >= 94.0f ? q : juce::Point<float>(juce::jlimit(2.0f, 94.0f, q.x + shift), q.y);
+                });
+            }
+            else if (t == "Comb")
+                out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, about(q.y, 20.0f, ratio(units("Feedback"), 0.8f, 1.25f))); });
+            else
+                still(); // Folder: GAP (D381): no true picture
+        }
+        else
+        {
+            if (t == "Drive")
+                out.line = clipped(units("Amount"), 0.3f);
+            else if (t == "LoFi")
+                out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, about(q.y, 32.0f, ratio(units("Wow"), 0.2f, 5.0f))); });
+            else if (t == "Phaser")
+                out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, about(q.y, 24.0f, ratio(units("Depth"), 0.6f, 1.7f))); });
+            else if (t == "Flanger")
+                out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, about(q.y, 22.0f, ratio(units("Mix"), 0.5f, 2.0f))); });
+            else if (t == "Chorus")
+            {
+                // Depth: how far the two copies stray from the wave
+                auto s = parse(page->path);
+                std::vector<Segment> main;
+                for (const auto& seg : s)
+                    if (seg.sub == 0)
+                        main.push_back(seg);
+                const float k = ratio(units("Depth"), 0.5f, 2.0f);
+                for (std::size_t i = 0; i < s.size() && ! main.empty(); ++i)
+                    if (s[i].sub > 0)
+                    {
+                        const auto& m = main[i % main.size()];
+                        for (int j = 0; j < s[i].count; ++j)
+                            s[i].p[static_cast<std::size_t>(j)].y = about(s[i].p[static_cast<std::size_t>(j)].y, m.p[static_cast<std::size_t>(j)].y, k);
+                    }
+                out.line = build(s);
+            }
+            else if (t == "Compressor")
+            {
+                // Amount: how much the line above the knee is held down from the straight one
+                const float k = ratio(units("Amount"), 0.3f, 3.3f);
+                out.line = moved(page->path, [&](juce::Point<float> q, int)
+                {
+                    if (q.x <= 48.0f)
+                        return q;
+                    const float straight = 64.0f - (q.x - 2.0f) * 34.0f / 46.0f;
+                    return juce::Point<float>(q.x, juce::jlimit(2.0f, 68.0f, straight + (q.y - straight) * k));
+                });
+            }
+            else if (t == "Pump")
+            {
+                // on each beat the level ducks as deep as the Depth and comes back as fast as the Release
+                const float deep = 16.0f + 42.0f * ratio(units("Depth"), 0.6f, 1.2f), back = ratio(units("Release"), 0.5f, 1.375f);
+                juce::Path p;
+                p.startNewSubPath(2.0f, 16.0f);
+                for (int beat = 0; beat < 4; ++beat)
+                {
+                    const float b = 2.0f + 22.0f * static_cast<float>(beat);
+                    p.lineTo(b, juce::jmin(68.0f, deep));
+                    const float k = (deep - 16.0f) / 42.0f;
+                    p.cubicTo(b + 8.0f * back, 16.0f + 14.0f * k, b + 16.0f * back, 16.0f + 2.0f * k, b + 22.0f, 16.0f);
+                }
+                out.line = p;
+            }
+            else if (t == "Grain")
+            {
+                // Spray: how far the grains stray from their middle line
+                const float k = ratio(units("Spray"), 0.2f, 5.0f);
+                const std::array<float, 6> base { 56, 36, 60, 28, 48, 34 };
+                const float middle = 43.67f;
+                out.line = moved(page->path, [&](juce::Point<float> q, int sub)
+                {
+                    const float from = base[static_cast<std::size_t>(juce::jlimit(0, 5, sub))];
+                    return juce::Point<float>(q.x, q.y + (middle + (from - middle) * k - from));
+                });
+            }
+            else if (t == "Room")
+            {
+                // Size: the short tail as long as the room is large
+                const float k = ratio(units("Size"), 0.4f, 2.5f);
+                auto s = parse(page->path);
+                for (auto& seg : s)
+                    if (seg.sub == 3)
+                        for (int j = 0; j < seg.count; ++j)
+                            seg.p[static_cast<std::size_t>(j)].x = 32.0f + (seg.p[static_cast<std::size_t>(j)].x - 32.0f) * k;
+                out.line = build(s);
+                if (32.0f + 62.0f * k < 94.0f)
+                    out.line.lineTo(94.0f, 64.0f);
+            }
+            else if (t == "Pitch")
+            {
+                // the copy as many times as fast as the Pitch makes it (two cycles at an octave up, as the page)
+                const float cycles = std::pow(2.0f, juce::jlimit(-24.0f, 24.0f, units("Pitch")) / 12.0f);
+                auto s = parse(page->path);
+                std::vector<Segment> wave;
+                for (const auto& seg : s)
+                    if (seg.sub == 0)
+                        wave.push_back(seg);
+                juce::Path p = build(wave);
+                for (int i = 0; i <= 184; ++i)
+                {
+                    const float x = 2.0f + 0.5f * static_cast<float>(i);
+                    const float y = 22.0f - 9.0f * std::sin(juce::MathConstants<float>::twoPi * cycles * (x - 2.0f) / 92.0f);
+                    if (i == 0)
+                        p.startNewSubPath(x, y);
+                    else
+                        p.lineTo(x, y);
+                }
+                out.line = p;
+            }
+            else if (t == "Stutter")
+            {
+                // Grid: the slice's length (1/16 the page's), played again and again
+                static const std::array<float, 9> sixteenths { 4.0f, 8.0f / 3.0f, 2.0f, 4.0f / 3.0f, 1.0f, 2.0f / 3.0f, 0.5f, 1.0f / 3.0f, 0.25f };
+                const juce::StringArray grids { "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T", "1/64" };
+                const int g = grids.indexOf(text("Grid"));
+                const float len = sixteenths[static_cast<std::size_t>(g < 0 ? 4 : g)];
+                juce::Path p;
+                for (float x = 4.0f; x + 14.0f * len <= 94.0f + 0.01f; x += 22.0f * len)
+                {
+                    p.startNewSubPath(x, 58.0f);
+                    p.lineTo(x + 14.0f * len, 20.0f);
+                    p.lineTo(x + 14.0f * len, 58.0f);
+                }
+                if (p.isEmpty()) // a slice longer than the glass: the first, cut at its edge
+                {
+                    p.startNewSubPath(4.0f, 58.0f);
+                    p.lineTo(94.0f, 58.0f - 38.0f * 90.0f / (14.0f * len));
+                }
+                out.line = p;
+            }
+            else
+                still(); // EQ: GAP (D381): no true picture
+        }
+        return out;
     }
 }

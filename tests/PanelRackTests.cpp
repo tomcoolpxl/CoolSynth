@@ -63,6 +63,28 @@ namespace
         return {};
     }
 
+    /** How far apart two screen paths lie on the card's glass (the 96 by 70 box stretched to 68 by 70): the farthest
+        either's flattened points are from the other path. */
+    float apart(const juce::Path& a, const juce::Path& b)
+    {
+        const auto toGlass = juce::AffineTransform::scale(68.0f / 96.0f, 1.0f);
+        const auto farthest = [&](const juce::Path& x, const juce::Path& y)
+        {
+            float most = 0.0f;
+            juce::Path glass(y);
+            glass.applyTransform(toGlass);
+            for (juce::PathFlatteningIterator it(x, toGlass, 0.05f); it.next();)
+                for (const auto& q : { juce::Point<float>(it.x1, it.y1), juce::Point<float>(it.x2, it.y2) })
+                {
+                    juce::Point<float> onPath;
+                    (void) glass.getNearestPoint(q, onPath);
+                    most = std::max(most, q.getDistanceFrom(onPath));
+                }
+            return most;
+        };
+        return std::max(farthest(a, b), farthest(b, a));
+    }
+
     /** The median of nine paints, in ms, at 175 %, with the software renderer (as WP05's). */
     template <class Paint>
     double medianOfNine(int w, int h, Paint&& paint)
@@ -238,6 +260,111 @@ public:
             expectEquals(sc::dashes(16).getBounds().getBottom(), sc::dashes(sc::mostDashes).getBounds().getBottom(), "past 12 voices, the first 12");
         }
 
+        beginTest("The other 31 little screens (D381): at the type's starting settings the approved page's picture within a pixel; "
+                  "the setting it is about moves it; Sample and Grain show their recording");
+        {
+            namespace sc = coolsynth::panel::screens;
+            namespace mk = coolsynth::panel::mainKnobs;
+            auto& state = synth->getValueTreeState();
+            // the setting each picture is about, and a place on its knob far from its start
+            struct About { int kind; const char* type; const char* setting; float place; };
+            const std::array<About, 27> about { {
+                { 0, "Noise", "Tone", 0.1f }, { 0, "FM2", "Index", 0.0f }, { 0, "String", "Pick Position", 0.9f }, { 0, "Modal", "Decay", 1.0f },
+                { 0, "Kick", "Decay", 0.0f }, { 0, "TB-303", "Resonance", 1.0f }, { 0, "Chip", "Duty", 0.2f }, { 0, "808 Drums", "BD Level", 0.2f },
+                { 0, "808 Metal", "CY Level", 0.2f }, { 0, "808 Snare & Clap", "SD Level", 0.2f }, { 1, "Crusher", "Bits", 0.0f },
+                { 1, "Drive", "Drive", 0.0f }, { 1, "Formant", "Size", 1.0f }, { 1, "Comb", "Feedback", 0.1f }, { 2, "Drive", "Amount", 1.0f },
+                { 2, "LoFi", "Wow", 1.0f }, { 2, "Phaser", "Depth", 0.0f }, { 2, "Flanger", "Mix", 0.0f }, { 2, "Chorus", "Depth", 1.0f },
+                { 2, "Compressor", "Amount", 1.0f }, { 2, "Pump", "Depth", 1.0f }, { 2, "Grain", "Spray", 1.0f }, { 2, "Room", "Size", 1.0f },
+                { 2, "Pitch", "Pitch", 0.25f }, { 2, "Stutter", "Grid", 0.0f }, { 0, "Sample", "Start", 0.5f }, { 0, "Grain", "Position", 0.8f },
+            } };
+            juce::StringArray still, checked;
+            for (int kind = 0; kind < 3; ++kind)
+            {
+                const int section = kind == 0 ? 0 : kind == 1 ? 1 : 3;
+                const auto slot = model.slotsOf(section, 0)[1]; // G2, P2, I2
+                auto* typeParameter = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slot.typeId));
+                for (int t = 1; typeParameter != nullptr && t < typeParameter->choices.size(); ++t)
+                {
+                    const auto type = typeParameter->choices[t];
+                    const auto* page = sc::pagePath(kind, type);
+                    if (page == nullptr)
+                        continue; // the seven of the etched drawing, tested above
+                    model.setSlotType(0, section, 1, t); // its starting settings
+                    const auto prefix = slot.typeId.upToLastOccurrenceOf(".", false, false);
+                    const auto settings = mk::settingsOf(state, kind == 0 ? mk::Kind::source : kind == 1 ? mk::Kind::filter : mk::Kind::effect, prefix, type);
+                    std::vector<mk::Setting> all(settings.main.begin(), settings.main.end());
+                    all.insert(all.end(), settings.rest.begin(), settings.rest.end());
+                    const auto parameterOf = [&](const juce::String& name) -> juce::RangedAudioParameter*
+                    {
+                        for (const auto& s : all)
+                            if (s.name == name)
+                                return state.getParameter(s.id);
+                        return nullptr;
+                    };
+                    sc::Reading reading;
+                    reading.place = [&](const juce::String& n) { auto* p = parameterOf(n); return p != nullptr ? p->getValue() : 0.0f; };
+                    reading.units = [&](const juce::String& n)
+                    {
+                        auto* p = parameterOf(n);
+                        if (p == nullptr)
+                            return 0.0f;
+                        if (auto* g = dynamic_cast<coolsynth::parameters::v3::GenericSlotParameter*>(p))
+                        {
+                            const int i = p->getParameterID().fromLastOccurrenceOf(".p", false, false).getIntValue();
+                            return coolsynth::synth::v3::descriptorToUnits(g->currentDescriptor().params[static_cast<std::size_t>(i - 1)], p->getValue());
+                        }
+                        return p->convertFrom0to1(p->getValue());
+                    };
+                    reading.text = [&](const juce::String& n) { auto* p = parameterOf(n); return p != nullptr ? p->getCurrentValueAsText() : juce::String(); };
+                    const auto picture = sc::pictureOf(kind, type, reading);
+                    const float d = apart(picture.line, juce::Drawable::parseSVGPath(page));
+                    expect(picture.drawn && d <= 1.0f, type + " at its start: " + juce::String(d, 2) + " pixels from the page's");
+                    checked.add(type + " " + juce::String(d, 2));
+                    if (picture.still)
+                    {
+                        still.add(type);
+                        continue;
+                    }
+                    for (const auto& a : about)
+                        if (a.kind == kind && type == a.type && type != "Sample" && type != "Grain")
+                        {
+                            auto* p = parameterOf(a.setting);
+                            expect(p != nullptr, type + " has " + a.setting);
+                            if (p == nullptr)
+                                continue;
+                            p->setValueNotifyingHost(a.place);
+                            const float moved = apart(sc::pictureOf(kind, type, reading).line, picture.line);
+                            expect(moved > 1.0f, type + "'s " + a.setting + " moves its picture: " + juce::String(moved, 2));
+                        }
+                }
+                model.setSlotType(0, section, 1, 0);
+            }
+            logMessage("at their starting settings, pixels from the page: " + checked.joinIntoString(", "));
+            logMessage("no true picture (D381), the page's still: " + still.joinIntoString(", "));
+            expectEquals(still.joinIntoString(", "), juce::String("FM4, Wavetable, Sample, Grain, Folder, EQ"),
+                         "the ones without a true picture (Sample and Grain until their recording is there)");
+
+            // Sample and Grain: the recording itself once the engine made it, with its marks
+            // as a host does before it shows the window: the processor knows its rate (the engine made the samples then)
+            synth->setRateAndBufferSizeDetails(48000.0, 256);
+            for (int sample = 0; sample < 5; ++sample)
+                expectEquals(static_cast<int>(sc::factoryOutline(sample).size()), 24, "the factory sample's outline");
+            for (const auto* type : { "Sample", "Grain" })
+            {
+                sc::Reading reading;
+                float start = 0.0f;
+                reading.units = [&](const juce::String& n) { return n == "Start" || n == "Position" ? start : n == "Size" ? 120.0f : 0.0f; };
+                reading.text = [](const juce::String&) { return juce::String("On"); };
+                const auto shown = sc::pictureOf(0, type, reading, sc::factoryOutline(0));
+                expect(! shown.still && apart(shown.line, juce::Drawable::parseSVGPath(sc::pagePath(0, type))) > 1.0f, juce::String(type) + ": the recording, not the page");
+                start = 0.5f;
+                expect(apart(sc::pictureOf(0, type, reading, sc::factoryOutline(0)).line, shown.line) > 1.0f, juce::String(type) + ": its mark moves");
+            }
+            synth->setRateAndBufferSizeDetails(0.0, 0);
+            synth->setCurrentProgram(presetNumber("Supersaw"));
+            panel->frameNow();
+        }
+
         beginTest("Every setting a card can show, read for a raw number with four decimals or more (listed, not held)");
         {
             namespace mk = coolsynth::panel::mainKnobs;
@@ -383,6 +510,66 @@ public:
                 expect(panel->clickForMcp("card.A.G2.knob.1").startsWith("Not set"), "by name, it lists its choices");
                 expect(synth->undo(), "the type undone");
                 panel->frameNow();
+            }
+        }
+
+        beginTest("A Sample or Grain card's screen reads its settings in bounds, with its recording in memory or not");
+        {
+            // the first reading after a card is set up once read the last reading, still empty, out of its bounds (a
+            // Debug assertion box); each step below sets a card up again and reads its screen at once
+            const auto choose = [&map](const juce::String& name, const juce::String& choice, juce::String& said)
+            {
+                auto* list = dynamic_cast<coolsynth::panel::Choosable*>(map.find(name));
+                return list != nullptr && list->choose(choice, said);
+            };
+            expect(map.find("card.A.G2.type") != nullptr && rack.viewOf(0, 1).code == "G2", "G2 is the sources' second card");
+            {
+                namespace sc = coolsynth::panel::screens;
+                const auto pageOf = [](const char* type) { return juce::Drawable::parseSVGPath(sc::pagePath(0, type)); };
+                for (const auto* type : { "Sample", "Grain" })
+                {
+                    juce::String said;
+                    // no recording in memory: the engine has not made its samples (no rate yet)
+                    expect(synth->getSampleRate() <= 0.0, "not prepared");
+                    expect(choose("card.A.G2.type", type, said), said);
+                    panel->frameNow();
+                    auto shown = rack.screenOf(0, 1);
+                    expect(shown.drawn && shown.still, juce::String(type) + ": the page's still picture without its recording");
+                    expect(apart(shown.line, pageOf(type)) <= 1.0f, juce::String(type) + ": the page's path");
+                    // the recording there: the factory's first and last samples, each chosen from the list
+                    synth->setRateAndBufferSizeDetails(48000.0, 256);
+                    auto* list = dynamic_cast<coolsynth::panel::Choosable*>(map.find("card.A.G2.knob.1"));
+                    expect(list != nullptr, juce::String(type) + "'s sample is a list");
+                    const auto samples = list != nullptr ? list->choices() : juce::StringArray();
+                    if (list != nullptr)
+                        for (const auto* sample : { "Glass", "Harp" })
+                        {
+                            expect(choose("card.A.G2.knob.1", sample, said), said);
+                            panel->frameNow();
+                            shown = rack.screenOf(0, 1);
+                            expect(shown.drawn && ! shown.still && apart(shown.line, pageOf(type)) > 1.0f,
+                                   juce::String(type) + " " + sample + ": the recording's outline");
+                            expect(shown.line.getBounds().getRight() <= 94.5f && shown.line.getBounds().getX() >= 1.5f, "inside the glass");
+                        }
+                    // (a library's instrument keeps the page's picture, a gap; not chosen here: it would load the library)
+                    expect(samples.contains("Glass") && samples.contains("Harp"), "the factory's samples listed: " + samples.joinIntoString(", "));
+                    synth->setRateAndBufferSizeDetails(0.0, 0);
+                    // set up again while not prepared: back to the page's
+                    expect(choose("card.A.G2.type", "Off", said), said);
+                    panel->frameNow();
+                    expect(choose("card.A.G2.type", type, said), said);
+                    panel->frameNow();
+                    expect(rack.screenOf(0, 1).still, juce::String(type) + ": the page's again once not prepared");
+                    expect(choose("card.A.G2.type", "Off", said), said);
+                    panel->frameNow();
+                }
+                // the pictures from an empty reading and from short outlines stay in bounds
+                for (const auto* type : { "Sample", "Grain" })
+                    for (const auto& outline : { sc::Outline {}, sc::Outline { 0.5f }, sc::Outline { 1.0f, 2.0f } })
+                    {
+                        const auto picture = sc::pictureOf(0, type, sc::Reading {}, outline);
+                        expect(picture.drawn && picture.still == outline.empty(), juce::String(type) + " from " + juce::String(static_cast<int>(outline.size())) + " peaks");
+                    }
             }
         }
 
@@ -749,6 +936,77 @@ public:
                            + "the whole open window made anew " + juce::String(wholeMs, 1) + " (budget 150, printed)");
                 expect(frameMs < 7.5, "a frame of the layer tab with one knob moving: " + juce::String(frameMs, 2) + " ms, over 7.5 (budget 5)");
             }
+        }
+
+        beginTest("Every slot filled, every card with its little screen (D381): nothing paints when nothing changes; a frame's cost");
+        {
+            auto& state = synth->getValueTreeState();
+            const auto fill = [&](int section, int slot, const juce::String& type)
+            {
+                auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(model.slotsOf(section, 0)[static_cast<std::size_t>(slot)].typeId));
+                if (choice != nullptr)
+                    model.setSlotType(0, section, slot, choice->choices.indexOf(type));
+            };
+            const juce::StringArray sources { "Noise", "Modal", "Kick" }, shapers { "Crusher", "Comb", "Drive" };
+            const juce::StringArray effects { "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Compressor", "Pump", "Grain", "Room", "Pitch", "Stutter", "Delay" };
+            for (int i = 0; i < 3; ++i)
+            {
+                fill(0, i, sources[i]);
+                fill(1, i, shapers[i]);
+            }
+            for (int i = 0; i < 12; ++i)
+                fill(3, i, effects[i]);
+            panel->frameNow();
+            board.setShowingForTesting(true);
+            double now = 100.0;
+            const auto frame = [&] { now += 1.0 / 60.0; board.frame(now); };
+            frame();
+            frame();
+            const int before = repaints.asked();
+            for (int i = 0; i < 20; ++i)
+                frame();
+            expectEquals(repaints.asked(), before, "every slot filled: no repaint asked for in twenty quiet frames");
+            board.setShowingForTesting(false);
+            auto* knob = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1"));
+            expect(knob != nullptr, "Crusher's first knob");
+            if (knob != nullptr)
+            {
+                std::vector<coolsynth::panel::Section*> parts { &board.editor(), &rack.row(0), &rack.row(1), &rack.row(2) };
+                const auto editorArea = board.editor().getBounds();
+                const auto knobAt = board.getLocalPoint(knob, juce::Point<int>()) - editorArea.getPosition();
+                // a frame: the sections' kept still parts with one knob moving over them (what a frame repaints)
+                const auto tabFrame = [&](juce::Graphics& g)
+                {
+                    for (auto* s : parts)
+                    {
+                        juce::Graphics::ScopedSaveState keep(g);
+                        g.setOrigin(s->getPosition() - editorArea.getPosition());
+                        s->paint(g);
+                    }
+                    g.setOrigin(knobAt);
+                    knob->paint(g);
+                };
+                // every card on the tab drawn at once, its knobs, bars and screen (a sound or a type changed)
+                const auto everyCard = [&](juce::Graphics& g)
+                {
+                    for (auto* s : parts)
+                    {
+                        juce::Graphics::ScopedSaveState keep(g);
+                        g.setOrigin(s->getPosition() - editorArea.getPosition());
+                        s->paintEntireComponent(g, false);
+                    }
+                };
+                medianOfNine(editorArea.getWidth(), editorArea.getHeight(), tabFrame);
+                const double frameMs = medianOfNine(editorArea.getWidth(), editorArea.getHeight(), tabFrame);
+                const double allMs = medianOfNine(editorArea.getWidth(), editorArea.getHeight(), everyCard);
+                logMessage("draw, ms (median of 9, software renderer at 175 %), every slot filled: a frame of the layer tab's kept still parts "
+                           "with one knob moving " + juce::String(frameMs, 2) + " (budget 5); every card's knobs, bars and screen drawn at once "
+                           + juce::String(allMs, 2) + " (a section made anew, budget 30)");
+                expect(frameMs < 7.5, "every slot filled, a frame: " + juce::String(frameMs, 2) + " ms, over 7.5 (budget 5)");
+                expect(allMs < 30.0, "every slot filled, every card at once: " + juce::String(allMs, 2) + " ms, over 30");
+            }
+            synth->setCurrentProgram(presetNumber("Supersaw"));
+            panel->frameNow();
         }
     }
 };

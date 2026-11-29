@@ -1051,6 +1051,38 @@ public:
                 panel->board().viewChanged();
                 expectEquals(panel->designHeight(), 1075, "open again");
             }
+            {
+                // D381: the other 31 little screens at their types' starting settings, three sources, three filters and
+                // two master effects a picture (two effects keep their whole width), six pictures; the engine prepared,
+                // so Sample and Grain show their recording
+                synth->setRateAndBufferSizeDetails(48000.0, 512); // as a host does: the engine made its samples then
+                const juce::StringArray sources { "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick", "TB-303",
+                                                  "808 Drums", "808 Metal", "808 Snare & Clap" };
+                const juce::StringArray shapers { "Crusher", "Folder", "Drive", "Formant", "Comb" };
+                const juce::StringArray effects { "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" };
+                const auto typeIndex = [&](int section, int slot, const juce::String& type)
+                {
+                    auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter(model.slotsOf(section, 0)[static_cast<std::size_t>(slot)].typeId));
+                    return choice != nullptr ? choice->choices.indexOf(type) : 0;
+                };
+                for (int picture = 0; picture < 6; ++picture)
+                {
+                    for (int i = 0; i < 3; ++i)
+                    {
+                        const auto source = sources[picture * 3 + i], shaper = shapers[picture * 3 + i];
+                        model.setSlotType(0, 0, i, source.isEmpty() ? 0 : typeIndex(0, i, source));
+                        model.setSlotType(0, 1, i, shaper.isEmpty() ? 0 : typeIndex(1, i, shaper));
+                    }
+                    for (int i = 0; i < 12; ++i)
+                    {
+                        const auto effect = i >= 6 && i < 8 ? effects[picture * 2 + i - 6] : juce::String();
+                        model.setSlotType(0, 3, i, effect.isEmpty() ? 0 : typeIndex(3, i, effect));
+                    }
+                    shoot("screens-" + juce::String(picture + 1));
+                }
+                synth->setRateAndBufferSizeDetails(0.0, 0);
+                drawnSound();
+            }
             expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
             expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
             shoot("matrix-list"); // the connections the engine always makes folded, as at the start (D378)

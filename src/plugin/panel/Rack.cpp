@@ -11,6 +11,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Screens.h"
 #include "synth/v3/Modulation.h"
+#include "synth/v3/Samples.h"
 
 /*
     Layout, in design pixels, read off coolsynth-etched-window.html at width 1280 with one CSS pixel on one device
@@ -384,19 +385,23 @@ namespace coolsynth::panel
 
     /** A card's little screen: its glass is in the section's kept image; this draws on it, for the seven types a
         mock-up draws (VA, SVF, Ladder, Delay, Reverb, the Amp, Notes), the approved drawing's shape moved by the
-        settings (Screens.h, the user's pick). Every other type's screen is the plain dark glass (WP06: the others wait
-        for the user's word). At rest nothing moves; movement with the note comes with WP08's live pass. */
+        settings (Screens.h, the user's pick); the other 31 types the approved page's picture moved by the one or two
+        settings it is about (D381, screens::pictureOf), or held still where no true picture can be made. At rest
+        nothing moves; movement with the note comes with WP08's live pass. */
     class RackScreen final : public juce::Component
     {
     public:
         explicit RackScreen(Rack& r) : rack(r) { setInterceptsMouseClicks(false, false); }
 
-        enum class Drawing { none, wave, filter, delay, reverb, envelope, voices };
+        enum class Drawing { none, wave, filter, delay, reverb, envelope, voices, type };
 
         void setUp(const CardView& v)
         {
             drawing = Drawing::none;
             ids.clear();
+            names.clear();
+            outline.clear();
+            outlineOf = -1;
             colour = rack.skin().colours.source;
             const auto idOf = [&v](const juce::String& name)
             {
@@ -410,6 +415,12 @@ namespace coolsynth::panel
             };
             const auto part = v.layer == 1 ? pv::Part::b : pv::Part::a;
             const auto& p = rack.skin().colours;
+            kind = v.kind == mainKnobs::Kind::source ? 0 : v.kind == mainKnobs::Kind::filter ? 1 : 2;
+            type = v.typeName;
+            if (v.kind == mainKnobs::Kind::filter)
+                colour = p.filter;
+            else if (v.kind == mainKnobs::Kind::effect)
+                colour = p.effect;
             if (v.empty)
                 ;
             else if (v.kind == mainKnobs::Kind::source && v.typeName == "VA")
@@ -420,19 +431,17 @@ namespace coolsynth::panel
             else if (v.kind == mainKnobs::Kind::filter && (v.typeName == "SVF" || v.typeName == "Ladder"))
             {
                 drawing = Drawing::filter;
-                colour = p.filter;
                 ids = { idOf("Cutoff"), idOf("Resonance"), idOf("Mode") };
+                names = { "", "", "Mode" };
             }
             else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Delay")
             {
                 drawing = Drawing::delay;
-                colour = p.effect;
                 ids = { idOf("Feedback"), idOf("Time") };
             }
             else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Reverb")
             {
                 drawing = Drawing::reverb;
-                colour = p.effect;
                 ids = { idOf("Size") };
             }
             else if (v.kind == mainKnobs::Kind::amp)
@@ -448,7 +457,21 @@ namespace coolsynth::panel
                 colour = p.screenInk;
                 ids = { pv::playParameterId(part, "voices") };
             }
+            else if (screens::pagePath(kind, type) != nullptr)
+            {
+                // the other 31 (D381): every setting of the slot, by its name, for its type's picture
+                drawing = Drawing::type;
+                std::vector<mainKnobs::Setting> all(v.settings.main.begin(), v.settings.main.end());
+                all.insert(all.end(), v.settings.rest.begin(), v.settings.rest.end());
+                for (const auto& s : all)
+                    if (s.id.isNotEmpty())
+                    {
+                        ids.push_back(s.id);
+                        names.add(s.name);
+                    }
+            }
             values.clear();
+            texts.clear();
             (void) refresh();
             rack.repaints().ask(*this);
         }
@@ -457,29 +480,41 @@ namespace coolsynth::panel
         bool refresh()
         {
             std::vector<float> now;
-            juce::String modeNow;
-            for (const auto& id : ids)
-                if (auto* p = rack.parameter(id))
-                {
-                    now.push_back(p->getValue());
-                    now.push_back(unitsOf(*p));
-                }
-                else
-                {
-                    now.push_back(0.0f);
-                    now.push_back(0.0f);
-                }
-            if (drawing == Drawing::filter && ids.size() > 2)
-                if (auto* p = rack.parameter(ids[2]))
-                    modeNow = p->getCurrentValueAsText();
-            if (now == values && modeNow == mode)
+            juce::StringArray textsNow;
+            for (std::size_t i = 0; i < ids.size(); ++i)
+            {
+                auto* p = rack.parameter(ids[i]);
+                now.push_back(p != nullptr ? p->getValue() : 0.0f);
+                now.push_back(p != nullptr ? unitsOf(*p) : 0.0f);
+                // the words of the few choices a picture reads (a Sample's or Grain's other texts can ask the library)
+                static const juce::StringArray worded { "Mode", "Loop", "Curve", "Grid" };
+                textsNow.add(p != nullptr && i < static_cast<std::size_t>(names.size()) && worded.contains(names[static_cast<int>(i)]) ? p->getCurrentValueAsText() : juce::String());
+            }
+            // the outline from this reading: values still holds the last one (empty just after setUp)
+            const bool outlineMoved = drawing == Drawing::type && readOutline(now);
+            if (now == values && textsNow == texts && ! outlineMoved)
                 return false;
             values = std::move(now);
-            mode = modeNow;
+            texts = std::move(textsNow);
+            if (drawing == Drawing::type)
+            {
+                screens::Reading reading;
+                reading.place = [this](const juce::String& name) { return valueOf(values, name, 0); };
+                reading.units = [this](const juce::String& name) { return valueOf(values, name, 1); };
+                reading.text = [this](const juce::String& name)
+                {
+                    const int i = names.indexOf(name);
+                    return i >= 0 && i < texts.size() ? texts[i] : juce::String();
+                };
+                picture = screens::pictureOf(kind, type, reading, outline);
+            }
             if (inView(*this))
                 rack.repaints().ask(*this);
             return true;
         }
+
+        /** The picture as it is now (Drawing::type), for tests. */
+        [[nodiscard]] const screens::Picture& shown() const noexcept { return picture; }
 
         void paint(juce::Graphics& g) override
         {
@@ -492,11 +527,12 @@ namespace coolsynth::panel
             switch (drawing)
             {
                 case Drawing::wave: line = screens::wave(u(0), u(1)); break;
-                case Drawing::filter: line = screens::filter(mode, n(0), u(1)); fill = true; break;
+                case Drawing::filter: line = screens::filter(texts[2], n(0), u(1)); fill = true; break;
                 case Drawing::delay: line = screens::taps(u(0), u(1)); break;
                 case Drawing::reverb: line = screens::decay(n(0)); fill = true; break;
                 case Drawing::envelope: line = screens::envelope(n(0), n(1), n(2), n(3)); fill = true; break;
                 case Drawing::voices: line = screens::dashes(juce::roundToInt(u(0))); break;
+                case Drawing::type: line = picture.line; fill = picture.fill; break;
                 case Drawing::none: return;
             }
             // the drawing's box, 96 by 70, stretched to the glass (.disp: preserveAspectRatio none), its line 2 wide in
@@ -514,11 +550,46 @@ namespace coolsynth::panel
         }
 
     private:
+        /** Sample and Grain: the outline of the recording the slot plays, when it is in memory (D381). The factory's
+            samples (SampleBank) are made when the engine is prepared; until then, and for an instrument of the library
+            or a file of the user's, the page's picture. Worked out here, off the paint, once per recording, and kept.
+            True when the outline changed. */
+        bool readOutline(const std::vector<float>& reading)
+        {
+            if (type != "Sample" && type != "Grain")
+                return false;
+            const int which = names.contains("Sample") ? juce::roundToInt(valueOf(reading, "Sample", 1)) : -1;
+            // GAP (D381): an instrument of the library or the user's own file: no way in from the message thread
+            // that is safe while the audio reads it; the page's picture stays
+            const bool ready = which >= 0 && which < sv3::SampleBank::sampleCount && rack.processor().getSampleRate() > 0.0;
+            const int now = ready ? which : -1;
+            if (now == outlineOf)
+                return false;
+            outlineOf = now;
+            outline = ready ? screens::factoryOutline(which) : screens::Outline();
+            return true;
+        }
+
+        /** A setting's place (0) or units (1) in a reading by its name; 0 when the name or the reading has none. */
+        [[nodiscard]] float valueOf(const std::vector<float>& reading, const juce::String& name, int which) const
+        {
+            const int i = names.indexOf(name);
+            if (i < 0)
+                return 0.0f;
+            const auto at = 2 * static_cast<std::size_t>(i) + static_cast<std::size_t>(which);
+            return at < reading.size() ? reading[at] : 0.0f;
+        }
+
         Rack& rack;
         Drawing drawing = Drawing::none;
+        int kind = 0, outlineOf = -1;
+        juce::String type;
         std::vector<juce::String> ids;
+        juce::StringArray names;
         std::vector<float> values;
-        juce::String mode;
+        juce::StringArray texts;
+        screens::Outline outline;
+        screens::Picture picture;
         juce::Colour colour;
     };
 
@@ -991,6 +1062,12 @@ namespace coolsynth::panel
         }
 
         [[nodiscard]] RackSpot& typeSpot() { return *type; }
+
+        [[nodiscard]] screens::Picture screenNow()
+        {
+            (void) screen->refresh();
+            return screen->shown();
+        }
 
     private:
         void pressed()
@@ -1969,6 +2046,13 @@ namespace coolsynth::panel
     {
         knobBox->close();
         fold();
+    }
+
+    screens::Picture Rack::screenOf(int row, int place)
+    {
+        if (row < 0 || row >= static_cast<int>(rows.size()) || place < 0 || place >= rows[static_cast<std::size_t>(row)]->cardCount())
+            return {};
+        return rows[static_cast<std::size_t>(row)]->card(place).screenNow();
     }
 
     CardView Rack::viewOf(int row, int place) const
