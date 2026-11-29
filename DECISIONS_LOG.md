@@ -8602,3 +8602,17 @@ anywhere.
   Learn" (Xfer's manual); OB-Xf's "Initialize Patch".
 - Dropped from the Preferences' CPU line as of no use to a player: the count of cache groups.
 - The lead's fault: it carried the old card's sentences over unquestioned and wrote more in the same manner.
+
+## D401. The reworded list is approved; "modulation", not "routing" (2026-11-29)
+
+- The user approved the register of `docs/design/interface-packages/WP11-hint-words.md` and the reworded
+  Preferences: build with these (over labels and values with no sentences at all, and over marking lines first).
+  Single lines are corrected whenever the user points at one.
+- A source moving a setting is "modulation" on the panel, "mod" where room is short (over "routing", as built and
+  as on the approved Matrix drawing, whose line "New routings: drag a source onto a knob" becomes "New modulation:
+  drag a source onto a knob").
+- Built and read from pictures before this entry: D398's step sentence (three lines in the panel's lettering) and
+  the row's arrow as the way back, with no ×; the four faults of TODO 42 (a refused saved sound says so, a card's
+  arrow's words, a Matrix line's amount after a drag, "-35 %" on a card's line). The whole suite passed at 429938f.
+  Not tried in the app or a host.
+- To build now: every word of the list, Preferences in two columns (D399), the CPU reading's click.
