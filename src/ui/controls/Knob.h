@@ -56,8 +56,8 @@ namespace coolsynth::controls
         [[nodiscard]] static juce::Font nameFont();
         [[nodiscard]] static juce::Font numberFont();
 
-        /** What the hint line says while the mouse is on it. */
-        [[nodiscard]] juce::String hint() const;
+        /** What the hint line says while the mouse is on it, or on its number. */
+        [[nodiscard]] juce::String hint(bool overNumber = false) const;
         [[nodiscard]] const juce::String& valueText() const noexcept { return binding.text; }
         [[nodiscard]] float value() const noexcept { return binding.shown < 0.0f ? 0.0f : binding.shown; }
         [[nodiscard]] bool hasSetting() const noexcept { return binding.parameter != nullptr; }
@@ -74,7 +74,8 @@ namespace coolsynth::controls
         /** A choice's stops (WP06): with 2 or more, a drag, the wheel and a value from outside land on a stop, and
             its number is the choice's name. 0: a setting without stops. */
         int steps = 0;
-        /** What the hint line says, in place of the knob's own words (WP06: a card's knob). */
+        /** The hint line's name and value, in place of "<name>: <value>" (WP06: a card's knob, with its place and what
+            modulates it); without a setting the whole line (WP11: "Macro 6: not assigned"). */
         std::function<juce::String()> describe;
 
         void paint(juce::Graphics&) override;

@@ -188,13 +188,13 @@ public:
             if (arrow != nullptr)
             {
                 const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-                expectEquals(arrow->getHelpText(), "Make the card compact" + dot + "click");
+                expect(arrow->getHelpText().startsWith("A" + dot + "G1 ") && arrow->getHelpText().endsWith(dot + "click: collapse"), arrow->getHelpText());
                 expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
                 panel->frameNow();
-                expectEquals(map.find("card.A.G1.compact")->getHelpText(), "Open the card" + dot + "click", "compact: its arrow opens it");
+                expect(map.find("card.A.G1.compact")->getHelpText().endsWith(dot + "click: expand"), "compact: its arrow expands it");
                 expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
                 panel->frameNow();
-                expectEquals(map.find("card.A.G1.compact")->getHelpText(), "Make the card compact" + dot + "click", "open again");
+                expect(map.find("card.A.G1.compact")->getHelpText().endsWith(dot + "click: collapse"), "open again");
             }
         }
 
@@ -217,8 +217,8 @@ public:
                 panel->frameNow();
                 bool found = false;
                 for (const auto& e : map.all())
-                    if (e.component != nullptr && e.component->getHelpText().contains(warmth.targetName) && e.component->getHelpText().contains("click to select")
-                        && (grid ? e.component->getHelpText().contains("drag up or down") : e.name.startsWith("matrix.row.") && ! e.name.contains(".amount")))
+                    if (e.component != nullptr && e.component->getHelpText().contains(warmth.targetName) && e.component->getHelpText().contains("click: select")
+                        && (grid ? e.component->getHelpText().contains("Shift: fine") : e.name.startsWith("matrix.row.") && ! e.name.contains(".amount")))
                     {
                         found = true;
                         expect(e.component->getHelpText().contains("-60 %"), juce::String(grid ? "the lens's" : "the row's") + " line: " + e.component->getHelpText());
@@ -239,7 +239,7 @@ public:
             if (cutoff != nullptr)
             {
                 const auto line = cutoff->hint();
-                expect(line.contains("moved by Warmth " + pv::routingAmountText(-0.35f)) && line.contains("-35 %"), line);
+                expect(line.contains("mod: Warmth " + pv::routingAmountText(-0.35f)) && line.contains("-35 %"), line);
             }
         }
 
@@ -831,7 +831,7 @@ public:
             expect(patch->writeTo(file));
             expect(! synth.loadMySoundIntoLayer(file, 0), "refused");
             panel.frameNow();
-            const auto words = offset < 0 ? juce::String("Saved by an older CoolSynth: it cannot be opened.") : juce::String("Saved by a newer CoolSynth: it cannot be opened.");
+            const auto words = offset < 0 ? juce::String("Saved with an older CoolSynth version: can't be loaded.") : juce::String("Saved with a newer CoolSynth version: can't be loaded.");
             expectEquals(board.hintLine().says(), words, "said on the hint line");
             expectEquals(synth.getPatchName(), name, "the sound in work kept its name");
             expectWithinAbsoluteError(cutoff->getValue(), 0.37f, 1.0e-5f, "and its settings");

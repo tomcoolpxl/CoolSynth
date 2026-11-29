@@ -133,7 +133,7 @@ namespace coolsynth::ui
             {
                 busyAnnounced = true;
                 coolsynth::midi::ControllerSetup::instance().announce(
-                    "The MiniLab 3 is in use by another program: it plays as a plain keyboard here.");
+                    "MiniLab 3 is in use by another app: notes only.");
             }
             return;
         }
@@ -195,10 +195,10 @@ namespace coolsynth::ui
             if (juce::PluginHostType().isAbletonLive() && ! liveChannelHintShown)
             {
                 liveChannelHintShown = true;
-                setup.announce("In Live, set this track's MIDI input to channel 1, so the MiniLab's pads don't play notes.");
+                setup.announce("In Live, set this track's MIDI input to channel 1 so the MiniLab pads don't play notes.");
             }
             else
-                setup.announce("MiniLab 3 connected to CoolSynth.");
+                setup.announce("MiniLab 3 connected.");
         }
     }
 

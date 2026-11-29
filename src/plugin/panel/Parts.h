@@ -201,13 +201,43 @@ namespace coolsynth::panel
     };
 
     /** Text that changes (the sound's name, the tempo, the load): read on a frame, repainted only when it changed. */
-    class Readout final : public juce::Component
+    class Readout final : public juce::Component, public Clickable
     {
     public:
         Readout(Repaints& r, std::function<juce::String()> read, std::function<void(juce::Graphics&, const juce::String&)> draw)
             : repaints(r), source(std::move(read)), painter(std::move(draw))
         {
             setInterceptsMouseClicks(false, false);
+            setMouseClickGrabsKeyboardFocus(false);
+        }
+
+        /** Its words on the hint line, read with its text (WP11); with them the mouse finds it. */
+        void setHint(std::function<juce::String()> words)
+        {
+            hint = std::move(words);
+            setInterceptsMouseClicks(hint != nullptr, false);
+            setHelpText(hint ? hint() : juce::String());
+        }
+
+        /** What a click does (D399: the load opens Preferences); none by default. */
+        void setOnClick(std::function<void()> action)
+        {
+            onClick = std::move(action);
+            setMouseCursor(onClick ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+        }
+
+        void click() override
+        {
+            if (onClick)
+                onClick();
+        }
+        /** False for a read-out that only shows (the MCP's click says so). */
+        [[nodiscard]] bool clickable() const noexcept { return onClick != nullptr; }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (onClick && ! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
         }
 
         bool refresh()
@@ -217,6 +247,8 @@ namespace coolsynth::panel
                 return false;
             shown = std::move(now);
             setTitle(shown);
+            if (hint)
+                setHelpText(hint());
             repaints.ask(*this);
             return true;
         }
@@ -231,12 +263,16 @@ namespace coolsynth::panel
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
+            if (onClick)
+                return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                    juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
             return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::staticText);
         }
 
     private:
         Repaints& repaints;
-        std::function<juce::String()> source;
+        std::function<juce::String()> source, hint;
+        std::function<void()> onClick;
         std::function<void(juce::Graphics&, const juce::String&)> painter;
         juce::String shown { "\x01" }; // never a real text: the first refresh paints
     };

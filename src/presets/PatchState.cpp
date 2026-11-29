@@ -20,12 +20,11 @@ namespace coolsynth::presets
             return { PatchStateError::invalidRootTag, "Not a CoolSynth patch file.", nullptr };
 
         // Only this version loads (D375): a sound saved before WP07 (16 or older) is refused, with no migration.
-        // GAP (WP07 question): the words for a refused saved sound.
         const int version = patchXml.getIntAttribute("formatVersion", 0);
         if (version != patchFormatVersion)
             return { PatchStateError::unsupportedFormatVersion,
-                     version < patchFormatVersion ? "Saved by an older CoolSynth: it cannot be opened."
-                                                  : "Saved by a newer CoolSynth: it cannot be opened.", nullptr };
+                     version < patchFormatVersion ? "Saved with an older CoolSynth version: can't be loaded."
+                                                  : "Saved with a newer CoolSynth version: can't be loaded.", nullptr };
 
         if (patchXml.getStringAttribute("stateType") != expectedStateType)
             return { PatchStateError::unexpectedStateType, "Patch file contains incompatible parameter state.", nullptr };

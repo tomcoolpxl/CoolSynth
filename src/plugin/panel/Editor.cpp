@@ -33,8 +33,7 @@ namespace coolsynth::panel
             setTitle(tabWords[i]);
             setMouseClickGrabsKeyboardFocus(false); // see Board::mouseDown
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
-            // GAP (WP05 question): the hint line's words for the tabs
-            setHelpText(juce::String(i == 2 ? "Matrix: every routing of the sound" : tabWords[i]) + dot + "click");
+            setHelpText(juce::String(i == 2 ? "Matrix: all modulation in this sound" : tabWords[i]) + dot + "click");
         }
 
         bool chosen = false;
@@ -155,8 +154,7 @@ namespace coolsynth::panel
             shownOther = std::move(now);
             const auto lines = juce::StringArray::fromLines(shownOther);
             other->setTitle(lines[0] + ", " + lines[1]);
-            // GAP (WP05 question): the hint line's words for the other layer's box
-            other->setHelpText(lines[0] + ": " + lines[1] + dot + "click to edit");
+            other->setHelpText(lines[0] + ": " + lines[1] + dot + "click: edit");
             remake();
         }
         poll();

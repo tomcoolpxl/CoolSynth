@@ -618,7 +618,7 @@ public:
                 press("Juno Pad");
                 expect(synth->layerSound(0).program == juno && synth->layerSound(1).program == juno, "picked from the list");
                 expectEquals(picker->noticeSerial(), said + 1);
-                expectEquals(picker->noticeText(), juce::String("Juno Pad is an A+B sound: it replaced both layers."));
+                expectEquals(picker->noticeText(), juce::String("Juno Pad uses both layers: A and B replaced."));
                 picker->back();
                 press(coolsynth::presets::getFactoryPreset(bass).category);
                 press("Moog Bass");
@@ -1240,7 +1240,7 @@ public:
         panel->frameNow();
         pick("Juno Pad");
         shoot("notice");
-        expect(panel->board().hintLine().says().contains("replaced both layers"), panel->board().hintLine().says());
+        expect(panel->board().hintLine().says().contains("uses both layers: A and B replaced."), panel->board().hintLine().says());
 
         // D373: the list by kind, through the panel's own button
         expect(panel->clickForMcp("list.byKind").startsWith("Clicked"));

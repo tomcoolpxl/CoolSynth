@@ -347,7 +347,7 @@ namespace coolsynth::ui
         // A sound of both layers took the other layer's place too: the screen says so (D373).
         if (const auto& a = synth.layerSound(0); a.combination && a.combinedWith(synth.layerSound(1)))
         {
-            notice = a.name + " is an A+B sound: it replaced both layers.";
+            notice = a.name + " uses both layers: A and B replaced.";
             ++notices;
         }
     }

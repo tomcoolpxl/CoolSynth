@@ -45,6 +45,8 @@ namespace coolsynth::panel
 
     private:
         void rebuildRows(const coolsynth::ui::ListView&);
+        /** A row's words on the hint line (WP11): a sound loads, a room or kind opens, the rows above them by name. */
+        [[nodiscard]] juce::String rowHint(const coolsynth::ui::ListView&, int row) const;
         void placeRows();
         void chooseKinds(bool byKind);
 
