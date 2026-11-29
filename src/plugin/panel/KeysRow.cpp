@@ -29,9 +29,6 @@ namespace coolsynth::panel
                 setColour(keySeparatorLineColourId, juce::Colours::transparentBlack);
                 setColour(whiteNoteColourId, s.colours.keysGround); // JUCE fills its whole area with it first: the gaps
                 setColour(shadowColourId, juce::Colours::transparentBlack);
-                // GAP (WP04 question): no drawing shows a key held or under the mouse; the old panel's teal for now
-                setColour(keyDownOverlayColourId, coolsynth::ui::tintColour(coolsynth::ui::Tint::home).withAlpha(0.6f));
-                setColour(mouseOverKeyOverlayColourId, coolsynth::ui::tintColour(coolsynth::ui::Tint::home).withAlpha(0.25f));
                 setOpaque(true);
             }
 
@@ -49,27 +46,35 @@ namespace coolsynth::panel
                 const auto key = area.reduced(1.0f, 0.0f);
                 juce::Path shape;
                 shape.addRoundedRectangle(key.getX(), key.getY(), key.getWidth(), key.getHeight(), 2.0f, 2.0f, false, false, true, true);
-                g.setGradientFill(juce::ColourGradient(skin.colours.whiteKeyTop, 0.0f, key.getY(), skin.colours.whiteKeyBottom, 0.0f, key.getBottom(), false));
+                // held (D394, look B of coolsynth-etched-states.html): from #f3a56c down to the panel's orange
+                if (isDown)
+                    g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff3a56cu), 0.0f, key.getY(), skin.colours.source, 0.0f, key.getBottom(), false));
+                else
+                    g.setGradientFill(juce::ColourGradient(skin.colours.whiteKeyTop, 0.0f, key.getY(), skin.colours.whiteKeyBottom, 0.0f, key.getBottom(), false));
                 g.fillPath(shape);
-                if (isDown || isOver)
-                {
-                    g.setColour(findColour(isDown ? keyDownOverlayColourId : mouseOverKeyOverlayColourId));
-                    g.fillPath(shape);
-                }
+                if (isOver)
+                    footLine(g, shape, key);
+            }
+
+            /** The key under the mouse (D394, look B): a thin orange line at its foot, inside it (inset 0 -3px 0 --gen). */
+            void footLine(juce::Graphics& g, const juce::Path& shape, juce::Rectangle<float> key) const
+            {
+                juce::Graphics::ScopedSaveState s(g);
+                g.reduceClipRegion(shape);
+                g.setColour(skin.colours.source);
+                g.fillRect(key.withTop(key.getBottom() - 3.0f));
             }
 
             void drawBlackNote(int, juce::Graphics& g, juce::Rectangle<float> area, bool isDown, bool isOver, juce::Colour) override
             {
                 // .keys .k: #141416, 2 round at the bottom, 32 high
-                auto c = skin.colours.blackKey;
-                if (isDown)
-                    c = c.overlaidWith(findColour(keyDownOverlayColourId));
-                else if (isOver)
-                    c = c.overlaidWith(findColour(mouseOverKeyOverlayColourId));
+                // held (D394, look B): the panel's orange, plain; under the mouse the same foot line as a white key's
                 juce::Path shape;
                 shape.addRoundedRectangle(area.getX(), area.getY(), area.getWidth(), area.getHeight(), 2.0f, 2.0f, false, false, true, true);
-                g.setColour(c);
+                g.setColour(isDown ? skin.colours.source : skin.colours.blackKey);
                 g.fillPath(shape);
+                if (isOver)
+                    footLine(g, shape, area);
             }
 
         private:
