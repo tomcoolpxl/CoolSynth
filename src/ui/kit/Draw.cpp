@@ -91,6 +91,29 @@ namespace coolsynth::kit
 
         constexpr float bandRadius = 2.7f;   // past the body's radius: the pale line and the band (f3: r + 1 + 3.4 / 2)
         constexpr float bandWidth = 3.4f;
+
+        // The small knob of a very narrow card (coolsynth-etched-effects-row.html, its mini()): the same parts at 18,
+        // the body 5 in radius, the pale line and the band at 7 (0.8 and 2.2 thick), the ticks from 6.9 to 8.7 and 0.7
+        // thick, the shadow 1 down and 5.3 round, the body's edge 1, the pointer from 1.75 to 4 and 1.4 thick.
+        constexpr float smallBody = 5.0f, smallBandRadius = 7.0f, smallBandWidth = 2.2f;
+
+        void smallTicks(juce::Graphics& g, const Skin& skin, juce::Point<float> c)
+        {
+            g.setColour(skin.colours.tick);
+            for (int i = 0; i <= 10; ++i)
+            {
+                const float n = static_cast<float>(i) / 10.0f;
+                g.drawLine(juce::Line<float>(pointOf(c, smallBody + 1.9f, n), pointOf(c, smallBody + 3.7f, n)), 0.7f);
+            }
+        }
+
+        void smallShadow(juce::Graphics& g, juce::Point<float> c)
+        {
+            g.setColour(black.withAlpha(0.55f));
+            g.fillEllipse(disc(c.translated(0.0f, 1.0f), smallBody + 0.3f));
+        }
+
+        bool isSmall(const KnobLook& k) { return k.size < 30.0f; }
     }
 
     void drawPanel(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
@@ -222,6 +245,24 @@ namespace coolsynth::kit
     void drawKnobStill(juce::Graphics& g, const Skin& skin, juce::Point<float> c, const KnobLook& k)
     {
         const auto& p = skin.colours;
+        if (isSmall(k))
+        {
+            if (skin.valueMarks)
+            {
+                g.setColour(p.paleLine.withAlpha(0.55f));
+                g.strokePath(arcOf(c, smallBandRadius, 0.0f, 1.0f), juce::PathStrokeType(0.8f));
+            }
+            smallTicks(g, skin, c);
+            smallShadow(g, c);
+            const float r = smallBody;
+            juce::ColourGradient body(p.knobLit, c.x - 0.2f * r, c.y - 0.4f * r, p.knobDark, c.x - 0.2f * r + 1.8f * r, c.y - 0.4f * r, true);
+            body.addColour(0.6, p.knobMid);
+            g.setGradientFill(body);
+            g.fillEllipse(disc(c, r));
+            g.setColour(p.knobEdge);
+            g.drawEllipse(disc(c, r), 1.0f);
+            return;
+        }
         const float r = bodyRadiusOf(k);
         // the pale line all the way round, under the tick marks (the value band's ground, f3)
         if (skin.valueMarks)
@@ -244,8 +285,28 @@ namespace coolsynth::kit
                         juce::Span<const Ring> rings, std::optional<float> liveValue)
     {
         const auto& p = skin.colours;
-        const float r = bodyRadiusOf(k);
         const float value = juce::jlimit(0.0f, 1.0f, k.value);
+        if (isSmall(k)) // no rings and no live dot on a small knob (the page's mini())
+        {
+            if (skin.valueMarks && std::abs(value - k.bandFrom) > 0.01f)
+            {
+                juce::Path band;
+                juce::PathStrokeType(smallBandWidth).createStrokedPath(band, arcOf(c, smallBandRadius, k.bandFrom, value));
+                g.setColour(k.band);
+                g.fillPath(band);
+                juce::Graphics::ScopedSaveState s(g);
+                g.reduceClipRegion(band);
+                smallTicks(g, skin, c);
+                smallShadow(g, c);
+            }
+            juce::Path pointer;
+            pointer.startNewSubPath(pointOf(c, smallBody * 0.35f, value));
+            pointer.lineTo(pointOf(c, smallBody - 1.0f, value));
+            g.setColour(p.pointer);
+            g.strokePath(pointer, juce::PathStrokeType(1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            return;
+        }
+        const float r = bodyRadiusOf(k);
         if (skin.valueMarks && std::abs(value - k.bandFrom) > 0.01f)
         {
             juce::Path band;
@@ -352,6 +413,34 @@ namespace coolsynth::kit
         const auto inside = area.reduced(1.0f);
         insetTop(g, inside, corner - 1.0f, 2.0f, black);
         insetRing(g, inside, corner - 1.0f, 1.0f, black);
+    }
+
+    void drawPin(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, bool on)
+    {
+        // .pin (coolsynth-etched-effects-row.html): a 13 by 13 drawing scaled to `area`; held, filled and drawn in --gen;
+        // free, only drawn, in --text at 45 %
+        const auto toArea = juce::AffineTransform::scale(area.getWidth() / 13.0f, area.getHeight() / 13.0f).translated(area.getX(), area.getY());
+        juce::Path head;
+        head.startNewSubPath(4.2f, 1.5f);
+        head.lineTo(8.8f, 1.5f);
+        head.lineTo(8.2f, 5.0f);
+        head.lineTo(10.3f, 7.2f);
+        head.lineTo(2.7f, 7.2f);
+        head.lineTo(4.8f, 5.0f);
+        head.closeSubPath();
+        juce::Path stem;
+        stem.startNewSubPath(6.5f, 7.2f);
+        stem.lineTo(6.5f, 12.0f);
+        juce::Path headOutline, stemOutline;
+        juce::PathStrokeType(1.0f, juce::PathStrokeType::curved, juce::PathStrokeType::butt).createStrokedPath(headOutline, head, toArea);
+        juce::PathStrokeType(1.1f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded).createStrokedPath(stemOutline, stem, toArea);
+        // the page's opacity is the whole drawing's: the head's and the stem's outlines filled as one path, so where they
+        // meet a free pin is not darker
+        headOutline.addPath(stemOutline);
+        g.setColour(on ? skin.colours.source : skin.colours.ink.withMultipliedAlpha(0.45f));
+        if (on) // held: opaque, so its fill may lie under the outline
+            g.fillPath(head, toArea);
+        g.fillPath(headOutline);
     }
 
     void drawLens(juce::Graphics& g, const Skin& skin, juce::Point<float> centre, bool on)

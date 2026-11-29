@@ -42,6 +42,14 @@ namespace coolsynth::panel
         constexpr float sepY = 113.0f, moreTop = 122.0f, moreRowStep = 75.84f, moreX = 82.67f, moreStep = 51.33f;
         // Compact (.cmp): the title (.ttl) 84 wide, the bars (.bars) a grid of 2 by 2, 19 high, 4 apart
         constexpr float barsX = 101.0f, barsY = 6.0f, barHeight = 19.0f, barGap = 4.0f;
+        // An effect's card narrow or very narrow (coolsynth-etched-effects-row.html, measured at one CSS pixel on one
+        // device pixel, build/wp06fx-measure/). Narrow: its knobs from 11 (.cb padded 8, a knob 2 inside its .kb), 52
+        // apart, 14 more than its knobs; its head as a whole card's, the pin 13 after the lamp, then 7, 8 and the edge.
+        constexpr float narrowKnobX = 11.0f, narrowKnobsExtra = 14.0f, narrowHeadExtra = 87.36f;
+        // Very narrow (.card.slim), 58 by 113: the top line 16 high at 6 (the edge and 5), the tag 5 in; under it, 4
+        // apart, the body 80 high: the name upright centred at 18, the small knobs at 28, 18 each and 2 apart.
+        constexpr float slimTopX = 5.0f, slimTopY = 6.0f, slimBodyTop = 26.0f, slimBodyHeight = 80.0f;
+        constexpr float slimNameX = 18.0f, slimKnobX = 28.0f, smallKnobSize = 18.0f, smallKnobGap = 2.0f;
 
         juce::Font typeFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.08f); }   // .ty
         juce::Font moreFont() { return kit::cssFont(kit::Face::labelBold, 10.5f, 0.08f); }   // .more
@@ -673,11 +681,12 @@ namespace coolsynth::panel
             for (std::size_t k = 0; k < 4; ++k)
             {
                 knobs[k] = std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), knobSize, false);
+                smallKnobs[k] = std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), smallKnobSize, false);
                 bars[k] = std::make_unique<RackBar>(rack);
                 choosers[k] = std::make_unique<RackChooser>(rack);
                 knobNames[k] = std::make_unique<RackSpot>();
                 barNames[k] = std::make_unique<RackSpot>();
-                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get() })
+                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), smallKnobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get() })
                 {
                     addChildComponent(*c);
                     c->addMouseListener(&watch, false);
@@ -687,14 +696,16 @@ namespace coolsynth::panel
             }
             screen = std::make_unique<RackScreen>(rack);
             addChildComponent(*screen);
-            for (auto* s : { &arrow, &type, &more, &own })
+            for (auto* s : { &arrow, &type, &more, &own, &pin })
             {
                 *s = std::make_unique<RackSpot>();
                 addChildComponent(**s);
                 (*s)->addMouseListener(&watch, false);
             }
             own->onClick = [this] { rack.toggleOwnArp(view); };
-            arrow->onClick = [this] { rack.toggleCompact(view); };
+            // an effect's arrow steps its card down a size (WP06 effects row); elsewhere it makes the card compact
+            arrow->onClick = [this] { if (effect()) rack.stepDown(view, size); else rack.toggleCompact(view); };
+            pin->onClick = [this] { rack.togglePin(view, size); };
             type->onClick = [this] { rack.showTypeList(view, *type); };
             type->listChoices = [this] { return rack.typeChoices(view); };
             type->pick = [this](const juce::String& c, juce::String& said) { return rack.chooseType(view, c, said); };
@@ -706,6 +717,10 @@ namespace coolsynth::panel
         CardView view;
         bool shownCompact = false, lowered = false, tile = false;
         juce::Rectangle<float> area; // in its row
+        effectsRow::Size size = effectsRow::Size::whole; // an effect's card: whole, narrow or very narrow
+        bool shownPinned = false;
+
+        [[nodiscard]] bool effect() const noexcept { return row.which == 2 && ! view.empty; }
 
         /** Shows a slot; true when what is printed changed. */
         bool show(const CardView& v)
@@ -718,6 +733,11 @@ namespace coolsynth::panel
             {
                 const auto& s = view.settings.main[k];
                 rack.bindKnob(*knobs[k], placeOf(k));
+                if (row.which == 2)
+                {
+                    rack.bindKnob(*smallKnobs[k], placeOf(k));
+                    smallKnobs[k]->rings.clear(); // a small knob wears none (the page's mini())
+                }
                 bars[k]->bind(placeOf(k));
                 choosers[k]->bind(placeOf(k));
                 knobNames[k]->setHelpText(s.name + dot + "click: what moves it"); // GAP (WP06 question): the hint line's words
@@ -725,7 +745,7 @@ namespace coolsynth::panel
             }
             screen->setUp(view);
             // GAP (WP06 question): the hint line's words for a card's parts
-            arrow->setHelpText(juce::String(shownCompact ? "Open the card" : "Make the card compact") + dot + "click");
+            arrow->setHelpText(row.which == 2 ? arrowWords() : juce::String(shownCompact ? "Open the card" : "Make the card compact") + dot + "click");
             type->setHelpText(view.typeName + ": the list of types" + dot + "click");
             more->setHelpText(juce::String(static_cast<int>(view.settings.rest.size())) + " more settings" + dot + "click");
             // GAP (WP07 question): the hint line's words for the Own arp switch
@@ -748,34 +768,39 @@ namespace coolsynth::panel
         [[nodiscard]] Knob& knob(int k) { return *knobs[static_cast<std::size_t>(k)]; }
         [[nodiscard]] RackBar& bar(int k) { return *bars[static_cast<std::size_t>(k)]; }
 
-        /** Lays its parts out for its place in the row; true when what is printed moved. */
-        bool layOut(juce::Rectangle<float> where, bool compact, bool lowerEmpty, bool asTile)
+        /** Lays its parts out for its place in the row; true when what is printed moved. An effect's card has its size
+            (WP06 effects row): whole as the others, narrow without its little screen, very narrow with small knobs. */
+        bool layOut(juce::Rectangle<float> where, bool compact, bool lowerEmpty, bool asTile, effectsRow::Size cardSize = effectsRow::Size::whole)
         {
-            const bool changed = where != area || compact != shownCompact || lowerEmpty != lowered || asTile != tile;
+            using effectsRow::Size;
+            const bool pinnedNow = effect() && rack.pinned(view);
+            const bool changed = where != area || compact != shownCompact || lowerEmpty != lowered || asTile != tile || cardSize != size
+                                 || pinnedNow != shownPinned;
+            const bool renamed = cardSize != size;
             area = where;
-            shownCompact = compact && ! view.empty;
+            shownCompact = compact && ! view.empty && ! effect();
             lowered = lowerEmpty;
             tile = asTile;
+            size = effect() ? cardSize : Size::whole;
+            shownPinned = pinnedNow;
             setBounds(whole(area));
             const auto o = area.getPosition() - getPosition().toFloat();
-            const bool open = ! view.empty && ! shownCompact, folded = shownCompact;
+            const bool slim = size == Size::slim, narrow = size == Size::narrow;
+            const bool open = ! view.empty && ! shownCompact && ! slim, folded = shownCompact;
             const float w = area.getWidth();
-            // GAP (WP06 question): a card narrowed to fit a crowded effects row (no drawing has one) drops its little
-            // screen, and the knobs that do not fit; "N more" unfolds it to its whole width with all of them
-            const bool narrow = w < cardWidth - 0.5f;
-            const float firstKnob = narrow ? screenArea.getX() + 2.0f : knobX;
+            // a narrow card's knobs start where its little screen would (.card.narrow .cb: 8 in, the knob 2 inside its 48)
+            const float firstKnob = narrow ? narrowKnobX : knobX;
             for (std::size_t k = 0; k < 4; ++k)
             {
                 const bool has = view.settings.main[k].id.isNotEmpty();
                 const auto box = cardKnobBox({ firstKnob + knobStep * static_cast<float>(k), knobY }) + o;
-                const bool fits = box.getCentreX() + 24.0f <= o.x + w - 4.0f;
                 const bool picked = view.settings.main[k].chooser;
                 knobs[k]->setBounds(whole(box));
-                knobs[k]->setVisible(open && has && fits && ! picked);
+                knobs[k]->setVisible(open && has && ! picked);
                 choosers[k]->setBounds(knobs[k]->getBounds().withHeight(juce::roundToInt(knobSize)));
-                choosers[k]->setVisible(open && has && fits && picked);
+                choosers[k]->setVisible(open && has && picked);
                 knobNames[k]->setBounds(whole(knobs[k]->nameArea() + knobs[k]->getPosition().toFloat()));
-                knobNames[k]->setVisible(open && has && fits);
+                knobNames[k]->setVisible(open && has);
                 const float barWidth = juce::jmax(10.0f, (w - 114.0f) * 0.5f);
                 const auto barArea = juce::Rectangle<float>(barsX + static_cast<float>(k % 2) * (barWidth + barGap), barsY + static_cast<float>(k / 2) * (barHeight + barGap),
                                                             barWidth, barHeight) + o;
@@ -784,6 +809,9 @@ namespace coolsynth::panel
                 barNames[k]->setBounds(whole(juce::Rectangle<float>(barArea.getX() + 1.0f, barArea.getY() + 1.0f,
                                                                     juce::jmin(barArea.getWidth() * 0.5f, widthOf(barFont(), view.settings.main[k].name.toUpperCase()) + 10.0f), barHeight - 2.0f)));
                 barNames[k]->setVisible(folded && has);
+                // a very narrow card's small knobs, one under the other (.slim .mini)
+                smallKnobs[k]->setBounds(whole(smallKnobArea(static_cast<int>(k)) + o));
+                smallKnobs[k]->setVisible(slim && has && ! picked);
             }
             screen->setBounds(whole(screenArea + o));
             screen->setVisible(open && ! narrow);
@@ -801,17 +829,74 @@ namespace coolsynth::panel
                     const float ox = ownArpX(view, area.withPosition(0.0f, 0.0f), view.settings.rest.empty() ? juce::String() : words);
                     own->setBounds(whole(juce::Rectangle<float>(ox - 3.0f, 4.0f, ow + 6.0f, 19.0f) + o));
                 }
+                pin->setBounds(whole(pinArea(view, area.withPosition(0.0f, 0.0f)) + o));
             }
             else if (folded)
             {
                 arrow->setBounds(whole(juce::Rectangle<float>(arrowX - 3.0f, 9.0f, arrowWidth + 6.0f, 19.0f) + o));
                 type->setBounds(whole(juce::Rectangle<float>(7.0f, 29.0f, 88.0f, 17.0f) + o));
             }
-            arrow->setVisible(! view.empty);
-            type->setVisible(! view.empty && view.typeId.isNotEmpty());
-            more->setVisible(open && ! view.settings.rest.empty());
+            else if (slim)
+                pin->setBounds(whole(slimPinArea(area.withPosition(0.0f, 0.0f)) + o));
+            arrow->setVisible(! view.empty && ! slim);
+            type->setVisible(! view.empty && ! slim && view.typeId.isNotEmpty());
+            more->setVisible(open && ! narrow && ! view.settings.rest.empty());
             own->setVisible(open && view.ownArp >= 0);
+            pin->setVisible(effect() && (slim || pinFits(view, area.withPosition(0.0f, 0.0f), narrow)));
+            if (effect())
+            {
+                arrow->setHelpText(arrowWords());
+                // the page's own words for the pin, its title
+                pin->setHelpText(juce::String(shownPinned ? "Pinned: it keeps its size" : "Pin: keep this card at its size") + dot + "click");
+                // GAP (effects row question): the hint line's words for a very narrow card
+                setHelpText(slim ? view.where() + dot + "click: open it" : view.where());
+            }
+            if (renamed && named && ! view.empty)
+                registerKnobNames(); // a very narrow card's knobs are its small ones, under the same names
             return changed;
+        }
+
+        /** GAP (effects row question): the hint line's words for an effect's arrow. */
+        [[nodiscard]] static juce::String arrowWords() { return "Make the card narrower" + dot + "click"; }
+
+        /** A small knob's place on a very narrow card (.slim .mini): 28 in, 18 each and 2 apart, centred down the 80 under
+            the top line. */
+        [[nodiscard]] juce::Rectangle<float> smallKnobArea(int k) const
+        {
+            int count = 0;
+            for (const auto& s : view.settings.main)
+                count += s.id.isNotEmpty() && ! s.chooser ? 1 : 0;
+            const float column = smallKnobSize * static_cast<float>(count) + smallKnobGap * static_cast<float>(juce::jmax(0, count - 1));
+            const float top = slimBodyTop + (slimBodyHeight - column) * 0.5f;
+            return { slimKnobX, top + (smallKnobSize + smallKnobGap) * static_cast<float>(k), smallKnobSize, smallKnobSize };
+        }
+
+        /** The pin in a whole or narrow card's head: 13 across, 13 after the lamp (.pin's margin and the head's gap). */
+        [[nodiscard]] static juce::Rectangle<float> pinArea(const CardView& v, juce::Rectangle<float> card)
+        {
+            const float lampX = card.getX() + tagX + tagWidth(v.code) + 7.0f + widthOf(typeFont(), v.typeName.toUpperCase()) + 7.0f;
+            return { lampX + 20.0f, card.getY() + 7.0f, 13.0f, 13.0f };
+        }
+
+        /** On a whole card the pin is left out where it would reach "N more", as the lamp is. */
+        [[nodiscard]] bool pinFits(const CardView& v, juce::Rectangle<float> card, bool narrow) const
+        {
+            const auto at = pinArea(v, card);
+            const float end = narrow || v.settings.rest.empty() ? card.getRight() - 9.0f
+                                                               : card.getRight() - 9.0f - widthOf(moreFont(), moreWords().toUpperCase()) - 6.0f;
+            return at.getRight() <= end;
+        }
+
+        /** A very narrow card's pin: 11 across at the right of its top line, 4 in. */
+        [[nodiscard]] static juce::Rectangle<float> slimPinArea(juce::Rectangle<float> card)
+        {
+            return { card.getRight() - 1.0f - 4.0f - 11.0f, card.getY() + slimTopY + 2.5f, 11.0f, 11.0f };
+        }
+
+        /** A very narrow card's lamp: 6 after its tag, in the middle of its top line. */
+        [[nodiscard]] juce::Point<float> slimLampCentre(juce::Rectangle<float> card) const
+        {
+            return { card.getX() + slimTopX + tagWidth(view.code) + 6.0f + 3.5f, card.getY() + slimTopY + 8.0f };
         }
 
         [[nodiscard]] juce::String moreWords() const { return juce::String(static_cast<int>(view.settings.rest.size())) + " more"; }
@@ -862,11 +947,18 @@ namespace coolsynth::panel
                 letter(g, typeFont(), p.ink, view.typeName.toUpperCase(), x + 9.0f, y + 37.5f);
                 return;
             }
+            if (size == effectsRow::Size::slim)
+            {
+                paintSlim(g);
+                return;
+            }
             juce::Graphics::ScopedSaveState s(g);
             kit::drawPlate(g, skin, area, true);
             g.reduceClipRegion(whole(area.withHeight(area.getHeight() + 6.0f)));
-            paintHeader(g, rack, view, area, view.settings.rest.empty() ? juce::String() : moreWords(), false);
-            if (area.getWidth() >= cardWidth - 0.5f) // a narrowed card has no screen (see layOut)
+            const bool narrow = size == effectsRow::Size::narrow;
+            paintHeader(g, rack, view, area, view.settings.rest.empty() || narrow ? juce::String() : moreWords(), false, narrow,
+                        pin->isVisible() ? std::optional<bool>(shownPinned) : std::nullopt);
+            if (! narrow) // a narrow card has no screen
                 kit::drawScreen(g, skin, screenArea + area.getPosition());
             const auto o = getPosition().toFloat();
             for (std::size_t k = 0; k < 4; ++k)
@@ -888,13 +980,40 @@ namespace coolsynth::panel
         /** The name a card letters under a knob: its short name where it has one (D383), in capitals. */
         static juce::String letteredOf(const Knob& k) { return (k.lettered.isNotEmpty() ? k.lettered : k.name).toUpperCase(); }
 
-        /** A card's header (.ch): the compact arrow, the tag, the type's name, the lamp, "N more" or "Less". */
-        static void paintHeader(juce::Graphics& g, Rack& rack, const CardView& view, juce::Rectangle<float> area, const juce::String& moreText, bool less)
+        /** A very narrow card (.card.slim): its plate; on top its tag, lamp and pin; under them its name upright and its
+            small knobs, one under the other. */
+        void paintSlim(juce::Graphics& g) const
+        {
+            const auto& skin = rack.skin();
+            const auto& p = skin.colours;
+            kit::drawPlate(g, skin, area, false);
+            kit::drawTag(g, skin, { area.getX() + slimTopX, area.getY() + slimTopY, tagWidth(view.code), 16.0f }, view.code, rack.tagColour(view.code));
+            // GAP (WP06 question): what the lamp shows; lit, as every card's
+            kit::drawLamp(g, skin, slimLampCentre(area), true);
+            kit::drawPin(g, skin, slimPinArea(area), shownPinned);
+            {
+                // .vname: the row labels' lettering (9.5, capitals) in the card name's ink, reading upward, centred
+                const juce::Point<float> c { area.getX() + slimNameX, area.getY() + slimBodyTop + slimBodyHeight * 0.5f };
+                juce::Graphics::ScopedSaveState s(g);
+                g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, c.x, c.y));
+                letter(g, type::silk(), p.ink, view.typeName.toUpperCase(), c.x - 1000.0f, c.y, 2000.0f, juce::Justification::centred);
+            }
+            const auto o = getPosition().toFloat();
+            for (std::size_t k = 0; k < 4; ++k)
+                if (smallKnobs[k]->isVisible())
+                    kit::drawKnobStill(g, skin, smallKnobs[k]->getBounds().toFloat().getPosition() + o + smallKnobs[k]->centre(), smallKnobs[k]->look());
+        }
+
+        /** A card's header (.ch): the compact arrow, the tag, the type's name, the lamp, "N more" or "Less". An effect's
+            card has its pin after the lamp (WP06 effects row: `pinShown` its state), and a narrow one its arrow pointing
+            right. */
+        static void paintHeader(juce::Graphics& g, Rack& rack, const CardView& view, juce::Rectangle<float> area, const juce::String& moreText, bool less,
+                                bool narrow = false, std::optional<bool> pinShown = {})
         {
             const auto& skin = rack.skin();
             const auto& p = skin.colours;
             const float x = area.getX(), y = area.getY();
-            triangle(g, p.dim, { x + arrowX + arrowWidth * 0.5f, y + headerMiddle }, 10.0f, true);
+            triangle(g, p.dim, { x + arrowX + arrowWidth * 0.5f, y + headerMiddle }, 10.0f, ! narrow);
             const auto ink = view.code == "AMP" || view.code == "NOTES" ? std::optional<juce::Colour>(p.panel) : std::nullopt;
             const float tw = tagWidth(view.code);
             kit::drawTag(g, skin, { x + tagX, y + tagY, tw, 16.0f }, view.code, rack.tagColour(view.code), ink);
@@ -918,6 +1037,8 @@ namespace coolsynth::panel
             const float lampX = nameX + widthOf(typeFont(), name) + 7.0f;
             if (lampX + 7.0f <= moreX - 6.0f)
                 kit::drawLamp(g, skin, { lampX + 3.5f, y + headerMiddle }, true);
+            if (pinShown.has_value())
+                kit::drawPin(g, skin, pinArea(view, area), *pinShown);
             if (less || moreText.isNotEmpty())
                 letter(g, moreFont(), p.dim, words, wordsX, y + headerMiddle);
         }
@@ -945,6 +1066,8 @@ namespace coolsynth::panel
                         rack.repaints().ask(*knobs[k]);
                     knobNames[k]->setHelpText(knobs[k]->hint());
                 }
+                if (smallKnobs[k]->isVisible())
+                    (void) smallKnobs[k]->refresh();
                 if (choosers[k]->isVisible())
                     (void) choosers[k]->refresh();
                 if (bars[k]->isVisible())
@@ -959,6 +1082,12 @@ namespace coolsynth::panel
         {
             if (view.empty)
                 rack.showTypeList(view, *this);
+            else if (size == effectsRow::Size::slim)
+            {
+                rack.touchCard(view);
+                rack.selectSlot(view);
+                rack.openWhole(view); // a click on a very narrow card opens it whole (WP06 effects row)
+            }
             else
                 rack.selectSlot(view);
         }
@@ -969,8 +1098,17 @@ namespace coolsynth::panel
         void mouseDown(const juce::MouseEvent&) override { pressed(); }
         void mouseUp(const juce::MouseEvent& e) override
         {
-            if (view.empty && ! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+            if (e.mods.isPopupMenu() || ! getLocalBounds().contains(e.getPosition()))
+                return;
+            if (view.empty)
                 rack.showTypeList(view, *this);
+            else if (size == effectsRow::Size::slim && e.eventComponent == this)
+            {
+                // outside its knobs and pin (theirs are their own) and its lamp: whole again (WP06 effects row)
+                const auto lamp = slimLampCentre(area) - getPosition().toFloat();
+                if (e.position.getDistanceFrom(lamp) > 5.5f)
+                    rack.openWhole(view);
+            }
         }
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
@@ -988,10 +1126,12 @@ namespace coolsynth::panel
             for (std::size_t k = 0; k < 4; ++k)
                 if (view.settings.main[k].id.isNotEmpty())
                     values.add(view.settings.main[k].name + " "
-                               + (shownCompact ? bars[k]->valueText() : view.settings.main[k].chooser ? choosers[k]->valueText() : knobs[k]->valueText()));
+                               + (shownCompact ? bars[k]->valueText() : view.settings.main[k].chooser ? choosers[k]->valueText()
+                                  : size == effectsRow::Size::slim ? smallKnobs[k]->valueText() : knobs[k]->valueText()));
             const bool unfolded = rack.unfolded().source() == this;
-            return view.code + " " + view.typeName + " (" + (unfolded ? "unfolded" : shownCompact ? "compact" : "open")
-                   + (view.settings.rest.empty() ? juce::String() : ", " + moreWords())
+            const bool isWhole = ! effect() || size == effectsRow::Size::whole;
+            return view.code + " " + view.typeName + " (" + (unfolded ? "unfolded" : shownCompact ? "compact" : effect() ? effectsRow::word(size) : "open")
+                   + (view.settings.rest.empty() || ! isWhole ? juce::String() : ", " + moreWords())
                    + (view.ownArp < 0 ? juce::String() : ", " + ownArpWords(view)) + "): " + values.joinIntoString(", ");
         }
 
@@ -1013,6 +1153,11 @@ namespace coolsynth::panel
                 map.add(base + ".type", *type, [this] { return "button, the type " + view.typeName + " (a click opens the list; or a choice by name)"; });
             if (! view.settings.rest.empty())
                 map.add(base + ".more", *more, [this] { return "button, " + moreWords() + " (a click unfolds the card)"; });
+            if (effect())
+                map.add(base + ".pin", *pin, [this]
+                {
+                    return juce::String("pin, ") + (rack.pinned(view) ? "held: the card keeps its size (a click lets it go)" : "free (a click holds the card at its size)");
+                });
             if (view.ownArp >= 0)
                 map.add(base + ".ownArp", *own, [this]
                 {
@@ -1038,6 +1183,11 @@ namespace coolsynth::panel
                     auto& ch = *choosers[k];
                     map.add(n, ch, [&ch] { return "a file's list, " + ch.place.setting.name + " = " + ch.valueText() + " (a choice by name)"; });
                 }
+                else if (size == effectsRow::Size::slim)
+                {
+                    auto& small = *smallKnobs[k];
+                    map.add(n, small, [&small] { return "small knob, " + small.name + " = " + small.valueText(); });
+                }
                 else
                     map.add(n, kn, [&kn] { return "knob, " + kn.name + " = " + kn.valueText(); });
                 map.add(n + ".name", *knobNames[k], [&kn] { return "the name of " + kn.name + " (a click opens its box)"; });
@@ -1058,9 +1208,9 @@ namespace coolsynth::panel
             auto& map = rack.map();
             map.remove(*this);
             for (std::size_t k = 0; k < 4; ++k)
-                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get() })
+                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), smallKnobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get() })
                     map.remove(*c);
-            for (auto* s : { arrow.get(), type.get(), more.get(), own.get() })
+            for (auto* s : { arrow.get(), type.get(), more.get(), own.get(), pin.get() })
                 map.remove(*s);
         }
 
@@ -1075,20 +1225,23 @@ namespace coolsynth::panel
     private:
         void pressed()
         {
-            if (! view.empty)
-                rack.selectSlot(view);
+            if (view.empty)
+                return;
+            if (effect())
+                rack.touchCard(view); // a mouse press anywhere on it touches it (D384)
+            rack.selectSlot(view);
         }
 
         RackRow& row;
         Rack& rack;
         const int place;
         RackPressWatch watch;
-        std::array<std::unique_ptr<Knob>, 4> knobs;
+        std::array<std::unique_ptr<Knob>, 4> knobs, smallKnobs; // smallKnobs: a very narrow effect card's
         std::array<std::unique_ptr<RackBar>, 4> bars;
         std::array<std::unique_ptr<RackSpot>, 4> knobNames, barNames;
         std::array<std::unique_ptr<RackChooser>, 4> choosers;
         std::unique_ptr<RackScreen> screen;
-        std::unique_ptr<RackSpot> arrow, type, more, own;
+        std::unique_ptr<RackSpot> arrow, type, more, own, pin;
         bool named = false;
     };
 
@@ -1214,25 +1367,25 @@ namespace coolsynth::panel
         }
         else
         {
-            // GAP (WP06 question): more filled effects than fit at the drawing's card width (two fit beside the ten
-            // tiles); here the filled cards share the room, each at most 292, and a knob that no longer fits is left out
-            int filled = 0;
+            // A crowded row (WP06 effects row, D382): each filled card whole, narrow or very narrow, by the row's rule
+            std::vector<CardView> views;
             for (auto& card : cards)
-                filled += card->view.empty ? 0 : 1;
-            const float room = rowRight - firstX - 2.0f * gap - labelWidth - gap * static_cast<float>(cards.size() - 1)
-                               - tileWidth * static_cast<float>(static_cast<int>(cards.size()) - filled);
-            const float w = filled > 0 ? juce::jmin(cardWidth, std::floor(room / static_cast<float>(filled))) : cardWidth;
+                views.push_back(card->view);
+            const auto sizes = rack.effectSizes(views);
+            changed = changed || sizes != shownSizes;
+            shownSizes = sizes;
             for (std::size_t i = 0; i < cards.size(); ++i)
             {
                 if (i == 6)
                     x += labelWidth + gap; // "Master effects"
                 auto& card = *cards[i];
-                const bool isCompact = ! card.view.empty && view.compactCards.count(card.view.owner + "." + card.view.code) > 0;
-                // GAP (WP06 question): no drawing has a compact effects row; its tiles lower with the cards, as a row's
-                // empty slots do
-                const float cw = card.view.empty ? tileWidth : w;
-                const float h = card.view.empty ? (compact ? compactHeight : slotHeight) : (isCompact ? compactHeight : cardHeight);
-                changed = card.layOut({ x, top, cw, h }, isCompact, compact, card.view.empty) || changed;
+                const auto size = sizes[i];
+                const float cw = card.view.empty ? tileWidth
+                                 : size == effectsRow::Size::whole ? cardWidth
+                                 : size == effectsRow::Size::narrow ? Rack::narrowWidth(card.view) : effectsRow::slimWidth;
+                // as the page's row: a whole or narrow card 114 high, a very narrow one and a tile 113
+                const float h = card.view.empty || size == effectsRow::Size::slim ? slotHeight : cardHeight;
+                changed = card.layOut({ x, top, cw, h }, false, false, card.view.empty, size) || changed;
                 card.setVisible(true);
                 x += cw + gap;
             }
@@ -1501,6 +1654,7 @@ namespace coolsynth::panel
         g.drawRoundedRectangle(plate.reduced(0.5f), 5.5f, 1.0f);
         g.setColour(p.line);
         g.fillRect(1.0f, 26.0f, cardWidth - 2.0f, 1.0f);
+        // GAP (effects row question): an effect's card unfolded shows no pin in its head (no drawing has one)
         RackRow::Card::paintHeader(g, rack, shown, plate, {}, true);
         kit::drawScreen(g, skin, screenArea);
         g.setColour(p.line);
@@ -1964,6 +2118,25 @@ namespace coolsynth::panel
         floating->setVisible(false);
         knobBox = std::make_unique<KnobBox>(context, *this);
         names.add("rack", *rows[0], [this] { return "the rack of layer " + juce::String(layer() == 1 ? "B" : "A"); });
+        // the effects' slots whose settings changing from outside touch their cards (D384)
+        auto& state = synth.getValueTreeState();
+        const auto watch = [&](const juce::String& card, const pv::SlotPath& path)
+        {
+            Watched w;
+            w.card = card;
+            w.values[0] = state.getRawParameterValue(pv::typeParameterId(path));
+            for (int i = 1; i <= pv::genericParameterCount; ++i)
+                w.values[static_cast<std::size_t>(i)] = state.getRawParameterValue(pv::genericParameterId(path, i));
+            for (std::size_t i = 0; i < w.values.size(); ++i)
+                w.seen[i] = w.values[i] != nullptr ? w.values[i]->load(std::memory_order_relaxed) : 0.0f;
+            watched.push_back(w);
+        };
+        for (int l = 0; l < 2; ++l)
+            for (int i = 1; i <= pv::partInsertSlots; ++i)
+                watch(juce::String(l == 1 ? "B" : "A") + ".I" + juce::String(i), { l == 1 ? pv::Part::b : pv::Part::a, pv::SlotKind::insert, i });
+        for (int i = 1; i <= pv::masterEffectSlots; ++i)
+            watch("M.F" + juce::String(i), { pv::Part::a, pv::SlotKind::master, i });
+        seenLoads = synth.soundLoads();
     }
 
     Rack::~Rack()
@@ -1989,8 +2162,7 @@ namespace coolsynth::panel
         m.filtersTop = m.sourcesTop + m.sourcesHeight + gap;
         m.filtersHeight = viewState.rowCompact(l, 1) ? cardHeight - static_cast<float>(h::compactFilters) : cardHeight;
         m.effectsTop = m.filtersTop + m.filtersHeight + gap;
-        m.effectsHeight = viewState.effectsFolded ? cardHeight - static_cast<float>(h::effectsFolded)
-                                                  : viewState.rowCompact(l, 2) ? cardHeight - static_cast<float>(h::compactEffects) : cardHeight;
+        m.effectsHeight = viewState.effectsFolded ? cardHeight - static_cast<float>(h::effectsFolded) : cardHeight;
         return m;
     }
 
@@ -2463,5 +2635,216 @@ namespace coolsynth::panel
     {
         if (actions.showRouting)
             actions.showRouting(row);
+    }
+
+    // ---- The effects row's sizes (WP06 effects row, D382, D384) -----------------------------------------------------
+
+    namespace effectsRow
+    {
+        float widthOf(const std::vector<Cell>& cells, const std::vector<Size>& sizes)
+        {
+            // as the page's fit(): two labels and the gaps between the fourteen parts, each card rounded up
+            float total = 2.0f * labelWidth + gap * static_cast<float>(cells.size() + 1);
+            for (std::size_t i = 0; i < cells.size(); ++i)
+                total += cells[i].filled ? std::ceil(cells[i].widths[static_cast<std::size_t>(sizes[i])] - 0.001f) : tileWidth;
+            return total;
+        }
+
+        std::vector<Size> fit(const std::vector<Cell>& cells, const juce::StringArray& newestFirst, float roomWidth)
+        {
+            std::vector<Size> sizes;
+            for (const auto& c : cells)
+                sizes.push_back(c.filled ? c.start : Size::whole);
+            // touched longest ago first: the cards never touched (the last in the row first), then the touched ones
+            std::vector<std::size_t> oldestFirst;
+            for (std::size_t i = cells.size(); i-- > 0;)
+                if (cells[i].filled && ! newestFirst.contains(cells[i].card))
+                    oldestFirst.push_back(i);
+            for (int t = newestFirst.size(); --t >= 0;)
+                for (std::size_t i = 0; i < cells.size(); ++i)
+                    if (cells[i].filled && cells[i].card == newestFirst[t])
+                        oldestFirst.push_back(i);
+            const auto canStep = [&](std::size_t i) { return sizes[i] != Size::slim; };
+            while (widthOf(cells, sizes) > roomWidth)
+            {
+                std::optional<std::size_t> pick;
+                for (const auto i : oldestFirst)
+                    if (canStep(i) && ! cells[i].pinned)
+                    {
+                        pick = i;
+                        break;
+                    }
+                if (! pick.has_value())
+                    for (const auto i : oldestFirst)
+                        if (canStep(i))
+                        {
+                            pick = i;
+                            break;
+                        }
+                if (! pick.has_value())
+                    break;
+                sizes[*pick] = static_cast<Size>(static_cast<int>(sizes[*pick]) + 1);
+            }
+            return sizes;
+        }
+
+        juce::String word(Size s)
+        {
+            return s == Size::whole ? "whole" : s == Size::narrow ? "narrow" : "very narrow";
+        }
+    }
+
+    float Rack::narrowWidth(const CardView& v)
+    {
+        // as wide as its head and its knobs need (the page's .card.narrow, with the built card's knob, 52 apart)
+        int knobs = 0;
+        for (const auto& s : v.settings.main)
+            knobs += s.id.isNotEmpty() ? 1 : 0;
+        const float head = tagWidth(v.code) + widthOf(typeFont(), v.typeName.toUpperCase()) + narrowHeadExtra;
+        return juce::jmax(head, knobStep * static_cast<float>(knobs) + narrowKnobsExtra);
+    }
+
+    bool Rack::pinned(const CardView& v) const { return viewState.pinnedCards.count(v.owner + "." + v.code) > 0; }
+
+    std::vector<effectsRow::Size> Rack::effectSizes(const std::vector<CardView>& views) const
+    {
+        using effectsRow::Size;
+        std::vector<effectsRow::Cell> cells;
+        for (const auto& v : views)
+        {
+            effectsRow::Cell c;
+            c.card = v.owner + "." + v.code;
+            c.filled = ! v.empty;
+            if (c.filled)
+            {
+                c.widths = { effectsRow::wholeWidth, narrowWidth(v), effectsRow::slimWidth };
+                if (const auto found = viewState.cardSizes.find(c.card); found != viewState.cardSizes.end())
+                    c.start = static_cast<Size>(juce::jlimit(0, 2, found->second));
+                c.pinned = viewState.pinnedCards.count(c.card) > 0;
+            }
+            cells.push_back(c);
+        }
+        return effectsRow::fit(cells, viewState.touchedCards);
+    }
+
+    void Rack::fitEffects(bool remember)
+    {
+        if (remember)
+            synth.rememberViewState();
+        // a card touched while a mouse button is held is laid out again when it is let go, so nothing moves under a
+        // drag. GAP (effects row question): the brief does not say when; at once would move a knob from under the mouse
+        if (juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown() && ! remember)
+        {
+            fitWaits = true;
+            return;
+        }
+        fitWaits = false;
+        auto& effects = *rows[2];
+        if (! effects.isVisible())
+            return; // laid out when it comes into view
+        std::vector<CardView> views;
+        for (int i = 0; i < effects.cardCount(); ++i)
+            views.push_back(effects.card(i).view);
+        if (effectSizes(views) != effects.shownSizes) // the cards as they are, placed again
+            effects.place(0.0f, measures().effectsHeight, false, viewState.effectsFolded);
+        // an unfolded card that is no longer whole folds (only a whole card has "N more")
+        if (auto* card = floating->source(); card != nullptr && card->effect() && card->size != effectsRow::Size::whole)
+            fold();
+    }
+
+    void Rack::touchCard(const CardView& v)
+    {
+        if (v.kind != mainKnobs::Kind::effect || v.empty)
+            return;
+        if (viewState.touch(v.owner + "." + v.code))
+        {
+            synth.rememberViewState(false);
+            fitEffects(false);
+        }
+    }
+
+    void Rack::stepDown(const CardView& v, effectsRow::Size shown)
+    {
+        if (v.kind != mainKnobs::Kind::effect || v.empty || shown == effectsRow::Size::slim)
+            return;
+        const auto key = v.owner + "." + v.code;
+        viewState.cardSizes[key] = static_cast<int>(shown) + 1;
+        if (auto* card = floating->source(); card != nullptr && card->view.nameBase() == v.nameBase())
+            fold();
+        fitEffects(true);
+    }
+
+    void Rack::openWhole(const CardView& v)
+    {
+        if (v.kind != mainKnobs::Kind::effect || v.empty)
+            return;
+        const auto key = v.owner + "." + v.code;
+        viewState.cardSizes.erase(key);
+        viewState.touch(key);
+        fitEffects(true);
+    }
+
+    void Rack::togglePin(const CardView& v, effectsRow::Size shown)
+    {
+        if (v.kind != mainKnobs::Kind::effect || v.empty)
+            return;
+        const auto key = v.owner + "." + v.code;
+        if (viewState.pinnedCards.erase(key) == 0)
+        {
+            // held at the size it has
+            viewState.pinnedCards.insert(key);
+            if (shown == effectsRow::Size::whole)
+                viewState.cardSizes.erase(key);
+            else
+                viewState.cardSizes[key] = static_cast<int>(shown);
+        }
+        // GAP (effects row question): let go, a card keeps the size it was held at until the rule or a hand moves it
+        rows[2]->lookAgain(); // the pin's look
+        fitEffects(true);
+    }
+
+    void Rack::noteTouches(bool parametersMoved)
+    {
+        bool changed = false;
+        if (const auto loads = synth.soundLoads(); loads != seenLoads)
+        {
+            // a sound loaded is no touch: every card starts whole; a pin stays while its slot is still filled (D384)
+            seenLoads = loads;
+            noteFilled();
+            for (auto it = viewState.pinnedCards.begin(); it != viewState.pinnedCards.end();)
+            {
+                const bool filled = viewState.filled(0, *it) || viewState.filled(1, *it);
+                it = filled ? std::next(it) : viewState.pinnedCards.erase(it);
+            }
+            for (auto it = viewState.cardSizes.begin(); it != viewState.cardSizes.end();)
+                it = viewState.pinnedCards.count(it->first) > 0 ? std::next(it) : viewState.cardSizes.erase(it);
+            for (auto& w : watched)
+                for (std::size_t i = 0; i < w.values.size(); ++i)
+                    w.seen[i] = w.values[i] != nullptr ? w.values[i]->load(std::memory_order_relaxed) : 0.0f;
+            synth.rememberViewState();
+            changed = true;
+        }
+        else if (parametersMoved)
+        {
+            // a setting of an effect's slot changed by a controller, the host's automation or the mouse touches its card;
+            // a routing moves no setting, so it touches nothing
+            for (auto& w : watched)
+            {
+                bool moved = false;
+                for (std::size_t i = 0; i < w.values.size(); ++i)
+                    if (w.values[i] != nullptr)
+                        if (const float now = w.values[i]->load(std::memory_order_relaxed); now != w.seen[i])
+                        {
+                            w.seen[i] = now;
+                            moved = true;
+                        }
+                if (moved && viewState.touch(w.card))
+                    changed = true;
+            }
+            if (changed)
+                synth.rememberViewState(false);
+        }
+        if (changed || (fitWaits && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown()))
+            fitEffects(false);
     }
 }

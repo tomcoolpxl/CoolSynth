@@ -529,7 +529,7 @@ namespace coolsynth::mcp
                           "the hint line, the keys, and every name in the panel's map with what it is and its value (macro.1 to "
                           "macro.8, glide, brightness, space, volume, sound.previous, sound.next, prefs, lid, search, list.byRoom, "
                           "list.byKind, row.1 and on, keys.fold, tab.layerA, tab.layerB, tab.matrix, matrix.list, matrix.grid, "
-                          "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .more, .compact, .knob.N, .knob.N.name, .bar.N, rack.A.sources, .filters, .effects, box.* for a knob's box, the sections), then the MiniLab's display. "
+                          "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .more, .compact, .knob.N, .knob.N.name, .bar.N, an effect's .pin, rack.A.sources, .filters, .effects, box.* for a knob's box, the sections), then the MiniLab's display. "
                           "Use it instead of a screenshot to see what the panel says.",
                           objectSchema({}),
                           [window](const juce::var&)
@@ -547,7 +547,7 @@ namespace coolsynth::mcp
                           "value as one drag (one undo step). On the Matrix: 'matrix.list' and 'matrix.grid' switch; 'matrix.row.N' "
                           "selects a routing and 'matrix.cell.<source>.<target>' its lens; 'matrix.row.N.amount' (or a lens's name) takes a value as a knob "
                           "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.source', '.via' and '.curve' take a choice by name; "
-                          "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' and '.bar.N' take a value, '.type' a type by its choice, '.more' unfolds it, '.compact' makes it compact, '.knob.N.name' opens its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources' and '.filters' make a row compact, 'rack.A.effects' folds the effects. "
+                          "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' and '.bar.N' take a value, '.type' a type by its choice, '.more' unfolds it, '.compact' makes it compact (an effect's: one size narrower; a very narrow one opens whole by its own name), '.pin' holds an effect's card at its size, '.knob.N.name' opens its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources' and '.filters' make a row compact, 'rack.A.effects' folds the effects. "
                           "layer.A and layer.B open Home on that layer; "
                           "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
                           "(the theme, the value marks, your keyboard...); 'escape' closes a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",

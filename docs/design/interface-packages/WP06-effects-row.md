@@ -1,6 +1,6 @@
 # WP06, the crowded effects row: a card in three sizes
 
-Not built. The user's own design, approved as drawn on 2026-11-29 (D382).
+Built by an agent on 2026-11-29 (`src/plugin/panel/Rack.*`, the test "Panel: the effects row", the pictures panel-effects-*.png); checked from its pictures and tests only, not in the app or a host. The user's own design, approved as drawn on 2026-11-29 (D382).
 The measure is `docs/design/mockups/coolsynth-etched-effects-row.html`, in graphite and in silver; open it and read its style sheet and its `fit` function before building.
 It replaces what the rack does today when a row is crowded (the cards share the room and drop their screen and the knobs that do not fit).
 Where something is not decided here or drawn there, build the plainest thing that works, mark it "GAP (effects row question)" and list it in the report.
