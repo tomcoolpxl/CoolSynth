@@ -112,9 +112,12 @@ namespace coolsynth::panel
         if (open && view.tab < 2)
         {
             for (int r = 0; r < 3; ++r)
-                lidFace->covered.add(cards->row(r).getBounds().translated(0, -y)); // the rows lie over the editor's ground
+                if (cards->row(r).isVisible())
+                    lidFace->covered.add(cards->row(r).getBounds().translated(0, -y)); // the rows lie over the editor's ground
             lidFace->covered.add(cards->strip().getBounds().translated(0, -y));
             lidFace->covered.add(cards->modulatorRow().getBounds().translated(0, -y));
+            if (cards->modulatorRowInEffects().isVisible())
+                lidFace->covered.add(cards->modulatorRowInEffects().getBounds().translated(0, -y));
         }
         y += body;
         hint->setBounds(0, y, designWidth, HintLine::height + (folded ? 1 : 0)); // folded, it carries the frame's edge

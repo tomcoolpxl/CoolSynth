@@ -2234,6 +2234,8 @@ namespace coolsynth::panel
             rows[static_cast<std::size_t>(r)] = std::make_unique<RackRow>(context, *this, r);
         sourceStrip = std::make_unique<SourceStrip>(context, *this);
         modRow = std::make_unique<ModulatorRow>(context, *this);
+        modRowFx = std::make_unique<ModulatorRow>(context, *this, true);
+        modRowFx->setVisible(false);
         floating = std::make_unique<Unfolded>(context, *this);
         floating->setVisible(false);
         knobBox = std::make_unique<KnobBox>(context, *this);
@@ -2264,6 +2266,7 @@ namespace coolsynth::panel
         names.remove(*rows[0]);
         knobBox.reset();
         floating.reset();
+        modRowFx.reset();
         modRow.reset();
         sourceStrip.reset();
         for (auto& r : rows)
@@ -2272,7 +2275,7 @@ namespace coolsynth::panel
 
     std::vector<Section*> Rack::sections() const
     {
-        return { rows[0].get(), rows[1].get(), rows[2].get(), sourceStrip.get(), modRow.get(), floating.get(), knobBox.get() };
+        return { rows[0].get(), rows[1].get(), rows[2].get(), sourceStrip.get(), modRow.get(), modRowFx.get(), floating.get(), knobBox.get() };
     }
 
     int Rack::layer() const { return (viewState.tab == 2 ? viewState.lastLayerTab : viewState.tab) == 1 ? 1 : 0; }
@@ -2319,10 +2322,17 @@ namespace coolsynth::panel
         modRow->setBounds(0, rowY, 1280, juce::roundToInt(m.modulatorHeight) + 6);
         for (auto* s : std::initializer_list<Section*> { sourceStrip.get(), modRow.get() })
             s->setVisible(shown);
+        // the modulator row folded and a chip clicked: its settings in the effects row's place, the window as tall (D397)
+        inEffects = inEffects && viewState.modulatorRowFolded && ! viewState.effectsFolded;
+        rows[2]->setVisible(shown && ! inEffects);
+        modRowFx->setBounds(0, top + juce::roundToInt(m.effectsTop), 1280, 116);
+        modRowFx->setVisible(shown && inEffects);
         if (shown)
         {
             sourceStrip->place(4.0f);
             modRow->place(0.0f, viewState.modulatorRowFolded);
+            if (inEffects)
+                modRowFx->place(0.0f, false);
             sourceStrip->lookAgain();
         }
         if (! shown || ! was)
@@ -2430,7 +2440,7 @@ namespace coolsynth::panel
             out.add("  unfolded: " + card->view.nameBase() + ", " + juce::String(static_cast<int>(card->view.settings.rest.size())) + " more settings (its knobs .knob.5 and on)");
         out.add("  the knob's box: " + knobBox->says());
         out.add("  " + sourceStrip->says());
-        out.add("  " + modRow->says());
+        out.add("  " + (inEffects ? "in the effects' place: " + modRowFx->says() : modRow->says()));
         return out.joinIntoString("\n");
     }
 
@@ -2438,16 +2448,37 @@ namespace coolsynth::panel
     {
         if (sources::find(key) == nullptr)
             return;
-        // GAP (WP08 question): with the modulator row folded the plan shows a clicked source's settings where the effects
-        // are; how they give the effects their place back is not drawn, so here a click only chooses
+        const bool again = viewState.selectedModulator == key;
         viewState.selectedModulator = key;
         synth.rememberViewState(false);
         sourceStrip->lookAgain();
         modRow->lookAgain();
+        if (! viewState.modulatorRowFolded)
+            return;
+        // the row folded (D397): its settings take the effects row's place, a second click on the same chip gives it back;
+        // with the effects row folded too, the click unfolds the row
+        if (viewState.effectsFolded)
+        {
+            toggleModulatorRow();
+            return;
+        }
+        inEffects = ! (inEffects && again);
+        if (actions.viewChanged)
+            actions.viewChanged();
+        if (inEffects)
+            modRowFx->lookAgain();
+    }
+
+    void Rack::showEffectsAgain()
+    {
+        inEffects = false;
+        if (actions.viewChanged)
+            actions.viewChanged();
     }
 
     void Rack::toggleModulatorRow()
     {
+        inEffects = false;
         viewState.modulatorRowFolded = ! viewState.modulatorRowFolded;
         synth.rememberViewState();
         if (actions.viewChanged)
@@ -2461,6 +2492,8 @@ namespace coolsynth::panel
         const auto& live = frame.layers[static_cast<std::size_t>(layer())];
         sourceStrip->showLive(live);
         modRow->showLive(live);
+        if (inEffects)
+            modRowFx->showLive(live);
         for (auto& r : rows)
             r->showLive(frame);
         floating->showLive(frame);
