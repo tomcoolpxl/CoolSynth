@@ -1,6 +1,6 @@
 # WP08, second part: the live parts on the panel
 
-Not built. It follows `WP08-engine-parts.md` (the engine reports what this part shows) and needs the build folder alone.
+Being built by an agent (2026-11-29): "Found out" and the first measure are in. It follows `WP08-engine-parts.md` (the engine reports what this part shows) and needs the build folder alone.
 Decided in D382 (the meter, the live dots, the modulator row, Times) and D386 (what a chip draws, two lines of chips), with the sources' colours and the modulator row approved from their pages.
 Where something is not decided here or drawn on those pages, build the plainest thing that works, mark it "GAP (WP08 question)" and list it in the report.
 
@@ -26,6 +26,32 @@ Judged by: the screen moves with the sound, the frame budget holds, the determin
 ## Found out first, by whoever builds it
 
 Before building, read the code and write a short "Found out" section into this file, as the other package files have: where WP06 left the two places bare and at what heights, what `LiveState` hands the panel after the engine part, what the kit's knob can already draw of a live dot, where the lid's picture draws "Out", how `ModRoutings` says what a source moves, and what the frame clock costs today with every slot filled.
+
+## Found out, by the builder (2026-11-29)
+
+Where WP06 left the two places bare.
+- In the editor's own coordinates (its top is the board's 324): the effects row ends at 404 (24 high folded), then bare ground; the drawing's strip starts 10 below it and its modulator row 8 below the strip, 110 high, and the editor ends 11 lower.
+- Measured at one CSS pixel on one device pixel (`build/wp08-measure/`): the window's strip is 112.3 high (its upright label's length), so two lines of 122 make the open window 9.7 taller, 1084 rounded, not the 1085 that "grows by 10" would give.
+- The chips page's two lines: chips 113.59 wide, 6 apart, from 73; the second line 64 below the first; the name 10 high, 42 from the chip's top.
+- The modulator row's plate: padding 8 by 10, the name column 118, the picture 340 by 92 at 132 in, the knobs from 486 in, 52 apart, a thin line 9 wide after the drawn ones. The page's envelope plate is 113.3 high and its step sequencer's 139.9, against the window's 110: their words and the steps' numbers do not fit 110.
+
+What `LiveState` hands the panel.
+- `read(LiveFrame&)`, once per frame, false when nothing is new; nothing on the panel calls it yet, the board only raises and lowers "wanted".
+- Per layer: the 30 sources by `ModSource` (the newest voice's, else the layer's), the six slots' values in their units after the matrix and Brightness, each envelope's stage (0 idle, 1 delay, 2 attack, 3 hold, 4 decay, 5 sustain, 6 release) and level, the LFOs' and global LFOs' phases (0 to 1), the global envelope's level only, the step's position, the inserts' values (0 to 1, after the effect routes and Space), the layer's peaks.
+- For the sound: the master effects' values (0 to 1, after Space), the playing sound's peak, the main output's peak after the sum and the soft clip, and the clip's flag (a sample above 0.8).
+- Ranges from the engine: 0 to 1 for the envelopes, Global Env, Velocity, Rel Velocity, Aftertouch, Mod Wheel, Expression; -1 to 1 for the LFOs, the global LFOs, Step Seq, Chaos, Drift, Key, Random, Pitch Bend.
+- The LFO's "Steps" shape is a fixed staircase of 16 levels over a cycle, so it can be drawn as one cycle; sample and hold and smooth random cannot.
+
+The knob, the meter, the routings.
+- `kit::drawKnobMoving` already draws a live dot (radius 2.2, at the rings' radius, in the skin's `live`); the `Knob` control always passes none. A small knob draws none.
+- The lid's picture prints "OUT" at the board's (1079, 73.5) and 2 columns of 12 cells, 15 by 5, all unlit; the drawing lights 0 to 7 green, 8 and 9 amber, 10 and 11 red; its scale is four ticks with no numbers.
+- `ModRoutings::rows()` lists every routing with its layer and source (a `ModSource` number); there is no list by source, so a source's uses are the rows of the layer in view with that source. The built-in rows count (Env 1 on loudness, Env 2 and Velocity on P1, Wheel on LFO 1, Bend on pitch).
+- The frame clock today, every slot filled and nothing changing: a frame's bookkeeping 16.4 us (median of 31).
+
+## The first measure (2026-11-29)
+
+- Every slot filled, the software renderer at 175 %, optimised Debug: three small parts far apart (a chip's place, a knob at the effects row's far end, the meter) repainted as three rectangles 1.58 ms; as the one rectangle that holds them, as macOS joins them, 45.4 ms (the test "Panel: the live parts").
+- Windows repaints the three rectangles, so the live parts are built as small repaints; the Mac's joined rectangle is 45 ms a live pass and waits for the Mac's turn (D376).
 
 ## What to build
 

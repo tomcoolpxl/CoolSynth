@@ -215,6 +215,7 @@ if(BUILD_TESTING)
             tests/PanelTests.cpp
             tests/PanelLidTests.cpp
             tests/PanelRackTests.cpp
+            tests/PanelLiveTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests
