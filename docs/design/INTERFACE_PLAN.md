@@ -57,8 +57,10 @@ How it is built.
 Not everything is drawn or decided, and it does not have to be. Each of these is asked of the user, from a pick list, when its package starts.
 
 - What the Play face's live picture shows while sound plays, block by block. WP10.
+  - Settled ahead (D389): a trace is the real sound of its block, from a short snapshot the engine publishes.
   - From WP04, which prints the glass without traces: a layer with more than four blocks, more than two effects at the end, a layer's own effects, and the small words after a block's name ("7 saws") are not printed yet.
 - The list's two marks. As WP04 built it the lit row is the list's cursor and the lamp is the sound playing; the drawing shows both on one row. WP10.
+  - Settled ahead (D389): moving the cursor plays the sound, so both are one row.
 - The words a player reads on the hint line and under the sound's name (a saved or edited sound reads "1 layer" with no room), and a notice's colour. WP04 wrote them in the old panel's style. WP11.
 - Preferences in the new look. WP04 kept the old card and draws it smaller to fit, with its two new rows (the theme, the value marks). WP11.
 - The line over the player's keyboard and a held or pointed-at key: no drawing shows them; WP04 kept the old teal. WP13.
@@ -146,6 +148,7 @@ WP08: the live parts. After WP02 and WP06.
 - Judged by: the screen moves with the sound, the budget holds, the determinism tests pass.
 
 WP09: drag to modulate. After WP06.
+- Settled ahead (D389): an amount is set in the knob's box and by dragging its ring; a knob draws two rings and counts the rest.
 - Sources dragged onto knobs and bars, rings, targets that light up, the box behind a knob's name.
 - Judged by: a routing made by one drag and found again from the knob.
 
