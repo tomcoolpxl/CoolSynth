@@ -8461,3 +8461,27 @@ user's picks:
   (MuseScore's and Dorico's forums; Bespoke's source fades the fill).
 - Not built. The lamp's switch waits for package 10's engine change (D390); the keys and the typing box are the
   kit's and can be built at any time.
+
+## D395. The Arp and Chord box: how "10 more" opens, three short names, the Learn switch (2026-11-29)
+
+Drawn on `docs/design/mockups/coolsynth-etched-arp-box.html`, in graphite and in silver; the user's picks:
+
+- "10 more" sits at the right of the Arp's head, where a card has its "N more". It opens Way A: the box unfolds one
+  line downward and floats with the unfolded card's shadow, nine knobs in one line under the first five in the
+  engine's order, and New Patterns, a switch, joins the head's switches; "Less" folds it. Measured: 551 by 197 open
+  (119 folded), 13 over the hint line across the box's width, never over the keys, so it fits with the keys hidden
+  (over the box turning its line, the nine in place of the five, and over two lines of five with the whole names,
+  which covers the keys and is 64 too tall for the window with the keys hidden).
+- Three names lettered short in that line: Ratch Prob for Ratchet Chance, Acc Every for Accent Every, Accent for
+  Accent Amount; the hint line and the host keep the whole names. The user asked what instruments letter, and the
+  lead looked it up: "RATCH" (Intellijel's Metropolix, Gamechanger's MOTOR Synth), "PROB" (MOTOR Synth), "Chance"
+  and "Accent" whole (Cherry Audio's Mercury-8, Roland's T-8); no panel found with "Rat" or "Acc" (over Ratch
+  Chance, which stands 2 from its neighbour; over the lead's own Rat Chance, Acc Every, Acc Amount; and over
+  renaming the first knob to Prob as well). At least 8.1 between any two names.
+- The Chord's Learn switch: as drawn. In the Chord box's head, at its right, lit only while it listens; after, dark
+  again and Chord reads "Learned". The Chord box is 119 high with it, as the Arp box beside it (over a switch that
+  stays lit while the learned chord plays).
+- Still the lead's proposal and not picked: the three Euclidean numbers pale while Rhythm is Straight.
+- The lead's fault: the first names it drew were its own cuts, put on the page without looking up what instruments
+  letter; the user asked.
+- Not built: package 10.

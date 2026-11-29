@@ -67,7 +67,8 @@
 <div id="bar"><b>CoolSynth · the Arp and Chord box: "10 more" and the Chord's Learn</b>
   <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
 <div id="note">The Play face's Arp and Chord box with what your picks add (2026-11-29); nothing here is built.
-  The box, its knobs, switches, the sound list, the hint line and the keys are the approved window drawing's own. What is this page's, to judge: where "10 more" sits, how the ten further settings appear (two ways), their names, and the Chord's Learn switch.
+  The box, its knobs, switches, the sound list, the hint line and the keys are the approved window drawing's own. What is this page's, to judge: where "10 more" sits, how the ten further settings appear (three ways), their names, and the Chord's Learn switch.
+  <b>Picked by the user (D395): Way A; the short names Ratch Prob, Acc Every and Accent; the Learn switch as drawn.</b> The other ways stay on the page to show what was chosen between.
   Look at each in graphite and in silver.</div>
 <div id="main" style="display:none"></div>
 <div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
@@ -113,7 +114,7 @@ const foot = hint => `<div class="hintline">${hint}<span class="sp" style="flex:
 // ---- This page's own ----
 const first5 = () => `${kn(44, .6, 'Rate', '1/16')}${kn(44, 0, 'Pattern', 'Up')}${kn(44, 0, 'Octaves', '1')}${kn(44, .5, 'Gate', '50%')}${kn(44, 0, 'Swing', '0%')}`;
 // the ten behind "more", in the engine's order (D392); the names are the host's, short where they would not fit
-const NAMES = { full: ['Chance', 'Ratchet', 'Ratchet Chance', 'Accent Every', 'Accent Amount', 'Rhythm', 'Pulses', 'Steps', 'Rotation'], short: ['Chance', 'Ratchet', 'Rat Chance', 'Acc Every', 'Acc Amount', 'Rhythm', 'Pulses', 'Steps', 'Rotation'] };
+const NAMES = { full: ['Chance', 'Ratchet', 'Ratchet Chance', 'Accent Every', 'Accent Amount', 'Rhythm', 'Pulses', 'Steps', 'Rotation'], short: ['Chance', 'Ratchet', 'Ratch Prob', 'Acc Every', 'Accent', 'Rhythm', 'Pulses', 'Steps', 'Rotation'] };
 const VALS = [[1, '100%'], [0, 'Off'], [0, '0%'], [0, 'Off'], [0, '0%'], [0, 'Straight'], [.2, '4'], [.47, '8'], [0, '0']];
 const further = (names, from, to, pale) => VALS.slice(from, to).map(([n, v], i) => { const k = kn(44, n, names[from + i], v); return pale && from + i >= 6 ? `<span class="pale" style="display:contents">${k}</span>` : k; }).join('');
 const newPatterns = () => `<div class="capcell">${cap('New Patterns', { lens: 0 })}</div>`;
@@ -135,7 +136,7 @@ function render(silver) {
   const win = document.getElementById('win');
   win.innerHTML = `<h2>As drawn, with "10 more" and Learn added</h2><p class="say">The window drawing's box: the Arp's switch, Latch and five knobs, the Chord's two. New here: "10 more" at the right of the Arp's head, where a card has its "N more", and the Learn switch in the Chord's head (your picks).</p>
     ${scene(arpFolded(), chord(0, 'Off'), 'Point at a control to see what it does.')}
-    <h2>Way A · "10 more" unfolds the box one line downward, as a card unfolds</h2><p class="say">The box floats with the unfolded card's shadow and shows nine knobs in one line under the first five, in the engine's order; the tenth, New Patterns, is a switch and joins the head's switches. "Less" folds it. It reaches a little over the hint line and never as far as the keys, so it also fits with the keys hidden. The three Euclidean numbers are pale while Rhythm is Straight. Three names are cut short to fit: Rat Chance, Acc Every, Acc Amount.</p>
+    <h2>Way A · "10 more" unfolds the box one line downward, as a card unfolds</h2><p class="say">The box floats with the unfolded card's shadow and shows nine knobs in one line under the first five, in the engine's order; the tenth, New Patterns, is a switch and joins the head's switches. "Less" folds it. It reaches a little over the hint line and never as far as the keys, so it also fits with the keys hidden. The three Euclidean numbers are pale while Rhythm is Straight. Three names are lettered short to fit (the user's pick): Ratch Prob for Ratchet Chance, Acc Every for Accent Every, Accent for Accent Amount.</p>
     ${scene(arpOneLine(NAMES.short), chord(0, 'Off'), 'Arp · Chance: 100 % · drag, Shift for fine · double-click: back to its start')}
     <h2>Way B · "10 more" turns the box's line</h2><p class="say">Nothing floats and nothing is covered: the five knobs give their place to the nine, New Patterns joins the head, and the head's right end leads back. The first five are out of sight while the nine are shown. The same three short names.</p>
     ${scene(arpTurned(NAMES.short), chord(0, 'Off'), 'Arp · Chance: 100 % · drag, Shift for fine · double-click: back to its start')}

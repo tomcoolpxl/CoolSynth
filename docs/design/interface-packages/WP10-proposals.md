@@ -61,6 +61,11 @@ Shown, as the window drawing has them.
 - Arp: the on switch, Latch, then the knobs Rate, Pattern, Octaves, Gate, Swing.
 - Chord: Chord, Strum.
 
+How "more" opens, the user's pick (D395, `docs/design/mockups/coolsynth-etched-arp-box.html`, Way A).
+- "10 more" sits at the right of the Arp's head; the box unfolds one line downward and floats, as a card does on "N more"; "Less" folds it.
+- Nine knobs in one line under the first five; New Patterns, a switch, joins the head's switches.
+- Lettered short in that line: Ratch Prob (Ratchet Chance), Acc Every (Accent Every), Accent (Accent Amount). The hint line and the host keep the whole names.
+
 Behind "more", in the engine's order, the order a host's list shows (D392).
 - Chance: how often a step plays.
 - Ratchet and Ratchet Chance: a step repeated two, three or four times, and how often.
@@ -73,7 +78,7 @@ The chord's Learn, the user's pick (D392).
 - A Learn switch in the Chord box's head, beside the word Chord, as Latch sits in the Arp's head: click it, play a chord, Chord reads "Learned".
 - The five learned notes are set by playing only and are not shown; they stay saved and a host can still automate them.
 - A controller's Chord page already has Chord, Strum and Learn on its first three knobs.
-- The switch is not on the window drawing; the lead draws it with the box for approval.
+- Drawn and approved as drawn (D395): at the right of the Chord's head, lit only while it listens; the Chord box is 119 high with it.
 
 Still the lead's proposal, not picked.
 - The three Euclidean numbers pale while Rhythm is Straight.
