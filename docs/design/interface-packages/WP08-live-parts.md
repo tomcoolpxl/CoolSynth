@@ -60,14 +60,14 @@ The modulator row, as the approved page draws it for each kind.
 
 Live dots.
 - A card's knob shows the drawing's live dot at the value the engine really uses (D382): after routings, Brightness, and for an effect's Mix after Space.
-- When it shows: whenever that value differs from the knob's own by more than a pixel of travel; equal, it is gone. Mark this rule "GAP (WP08 question)": the user has not said.
+- When it shows, the user's pick (D387): only when that value differs from the knob's own, by more than a pixel of travel; equal, it is gone (over a dot on every knob that something can move, and over one on every knob).
 - Compact bars and the very narrow effect cards' small knobs: nothing live in this part, unless the drawing shows it; a gap otherwise.
 - A card's little screen that is drawn from its settings is drawn from the live values where the record has them, so a filter's curve moves with what moves its cutoff. Only if the frame budget holds with every slot filled; say what you measured.
 
 The "Out" meter.
 - It shows the main output's peak after the sum and the soft clip, left and right, tails of earlier sounds included, on the scale the picture prints.
 - Its red cells are lit while the clip works (the engine's flag), and only then.
-- How fast it falls and whether it holds a peak: the plainest (rise at once, a steady fall), the numbers marked "GAP (WP08 question)", with what meters commonly use looked up online (free sources).
+- The user's pick (D387): it rises at once and falls at a steady rate, with no held peak mark (over a peak mark, and over no smoothing). The rate: 20 dB in 1.7 seconds, the figure broadcast peak meters are said to use; the lead could not read the standard (IEC 60268-10) for free, so mark the number "GAP (WP08 question)" and keep it in one named constant.
 - The layers' own peaks, where the picture draws them: the record's layer peaks, as they are.
 
 Names for the MCP and the tests.

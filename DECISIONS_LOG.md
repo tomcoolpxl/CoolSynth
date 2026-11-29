@@ -8270,3 +8270,20 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   - Found while measuring: the approved strip is 112 high, as long as its upright label, and its chips use 58 of
     it. Two lines of chips are 122, so the open window grows by 10 and `ViewState`'s heights follow.
 - Not built: the panel's part of package 8.
+
+## D387. Package 8: the live dot, the meter's fall; the engine part is in (2026-11-29)
+
+- The engine part of package 8 is built by an agent and checked from its tests (engine 4004c59, here d295788,
+  c4909ee): the output's peak after the sum and the clip with a flag while the clip works, effects' values after
+  Space, Times for each of a layer's three envelopes; saved formats 19 and 18; all 139 sounds render bit for bit
+  as before; the live record went from 2064 to 2076 bytes. The six Times parameters are the last of the host's
+  list, so nothing moved. CoolSynth 303 and 808 need a rebuild against the new engine.
+  - Its whole-suite run found the plugin's panel crashing when a host opens it (`PlayStrip::bindKnobs`), from
+    before the engine change. Being fixed first; the system plugin folders link to this build.
+- A card's live dot shows only when the value in use differs from the knob's own, the user's pick (over a dot on
+  every knob something can move, and over one on every knob).
+- The "Out" meter rises at once and falls at a steady rate with no held peak mark, the user's pick (over a peak
+  mark and over no smoothing). The rate, 20 dB in 1.7 seconds, is from memory of the broadcast meters' standard,
+  which could not be read for free: unchecked, kept as one constant.
+- Open from the engine part, for the user: Times' range (built as 1/16 to 16), how its value reads (it shows a
+  raw "2.0000000" now), whether the global envelope gets one, and whether a controller's envelope pages show it.
