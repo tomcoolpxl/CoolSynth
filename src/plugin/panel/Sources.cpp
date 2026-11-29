@@ -1052,7 +1052,7 @@ namespace coolsynth::panel
                 case sources::Kind::envelope: say = shown->index == 1 ? "One per note. Env 1 always shapes the loudness." : "One per note."; break;
                 case sources::Kind::globalEnvelope: case sources::Kind::globalLfo: say = "One for the whole layer."; break;
                 case sources::Kind::lfo: say = "One per note."; break;
-                case sources::Kind::step: say = "16 steps in time with the tempo. Drag a step up or down; a click on its top line makes it slide."; break;
+                case sources::Kind::step: say = "Drag a step up or down. Click its top: it slides."; break; // D398
                 case sources::Kind::chaos: say = "One for the whole layer. It never repeats."; break;
                 case sources::Kind::level: say = shown->key == "velocity" ? "How hard each note is played." : juce::String(); break;
             }
