@@ -62,6 +62,8 @@ namespace coolsynth::controls
         [[nodiscard]] float value() const noexcept { return binding.shown < 0.0f ? 0.0f : binding.shown; }
         [[nodiscard]] bool hasSetting() const noexcept { return binding.parameter != nullptr; }
         [[nodiscard]] bool typing() const noexcept { return typingBox != nullptr; }
+        /** The typing box while it is open (it lies on the knob's section, D394): for tests. */
+        [[nodiscard]] juce::TextEditor* typingEditor() const noexcept { return typingBox.get(); }
 
         juce::String name;                         // printed under it, by its section
         juce::String lettered;                     // printed in place of the name when set (D383: a card's short name)
@@ -92,6 +94,7 @@ namespace coolsynth::controls
         void changed();
         void openTyping();
         void closeTyping();
+        void placeTyping();
 
         const coolsynth::kit::Skin& skin;
         coolsynth::ui::InterfaceModel& model;
