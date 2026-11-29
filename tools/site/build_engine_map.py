@@ -351,7 +351,7 @@ def item(x, y, width, head, body):
 y = MBY + 42
 y = item(204, y, 338, "3 envelopes",
          "delay, attack, hold, decay, sustain, release; a curve per stage; times that shorten up the keyboard; "
-         "loop; one-shot")
+         "loop; one-shot; Times, all at once")
 y = item(204, y, 338, "2 LFOs",
          "8 shapes with sample-and-hold and a 16-step staircase; in Hz or 16 tempo divisions; delay and fade-in")
 y = item(204, y, 338, "Per note", "velocity, release velocity, key position, a random value, a slow drift, key pressure (the keyboard's or the key's own)")

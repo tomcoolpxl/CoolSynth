@@ -8,8 +8,9 @@ namespace coolsynth::presets
 {
     inline constexpr char patchRootTag[] = "COOLSYNTH_PATCH";
     // 16: the SVF's modes (D233). 17: the sound's 8 macros and its own arp and chord, each layer's Own arp (D375, D380).
-    // Only this version loads: an older or newer sound is refused, with no migration (D375).
-    inline constexpr int patchFormatVersion = 17;
+    // 18: each envelope's Times (D382). Only this version loads: an older or newer sound is refused, with no migration
+    // (D375).
+    inline constexpr int patchFormatVersion = 18;
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 
     enum class PatchStateError : uint8_t

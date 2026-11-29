@@ -1,6 +1,6 @@
 # WP08, first part: what the engine must report and hold
 
-Not built. It changes the shared engine and the saved format, so it goes before the panel's part of WP08 and alone in the build folder.
+Built by an agent (engine 4004c59), waiting for the lead's check. It changes the shared engine and the saved format, so it goes before the panel's part of WP08 and alone in the build folder.
 Decided in D382: the "Out" meter, the live dots, "Times".
 Where something is not decided here, build the plainest thing that works, mark it "GAP (WP08 question)" and list it in the report.
 

@@ -18,7 +18,8 @@
         pA.g1 .. pA.g3      generator slots (G1 defaults to VA)
         pA.p1 .. pA.p3      processor slots (P1 defaults to the ladder)
         pA.env1 .. env3     delay, attack, hold, decay, sustain, release (ms), curves, velocity,
-                            keyTime, loop, oneShot; env1 drives the amplifier
+                            keyTime, loop, oneShot; env1 drives the amplifier; times, a factor on
+                            all its times at once (D382), last in the list so nothing moves
         pA.lfo1, pA.lfo2    local LFOs: shape, rate (Hz), sync, division, phase (degrees),
                             retrigger, delay and fade (ms), oneShot
         pA.glfo1, pA.glfo2  global LFOs, the same fields; synced and free-running by default
@@ -101,6 +102,9 @@ namespace coolsynth::parameters::v3
     /** A layer's parameters. withControls false leaves out its Glide: layer A's is in the Controls group, after the
         sound's macros, for DAWs that map a controller's first knobs (D216). */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makePartGroup(Part part, bool withControls = true);
+    /** A layer's three "Times" (D382), one per envelope: at the end of the host's list, after every other parameter,
+        so none of them moves. */
+    [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeEnvelopeTimesGroup(Part part);
 
     /** A macro whose host name is the playing sound's name for it, "1 Bite" (D248), or "Macro 1" without one. The
         processor sets the name on the message thread and tells the host (JUCE's parameter-info notice, as D228). */
@@ -158,6 +162,7 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* keyTime = nullptr;
         std::atomic<float>* loop = nullptr;
         std::atomic<float>* oneShot = nullptr;
+        std::atomic<float>* times = nullptr; // D382; none for the global envelope
     };
 
     struct LfoPointers

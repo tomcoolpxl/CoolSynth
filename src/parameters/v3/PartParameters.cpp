@@ -616,6 +616,25 @@ namespace coolsynth::parameters::v3
         return group;
     }
 
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeEnvelopeTimesGroup(Part part)
+    {
+        // GAP (WP08 question): the range, the skew and the reading are the plainest that work, not decided. 1/16 to
+        // 16, even in octaves so 1 sits in the middle of the knob; one matrix route at full (4 octaves) on top of
+        // either end reaches the engine's clamp of 1/256 to 256. Exact at 1: log2 and exp2 of 1 are 0 and 1, so a
+        // sound that does not name Times plays bit for bit as before.
+        static constexpr float octaves = 4.0f;
+        const juce::NormalisableRange<float> range { 1.0f / 16.0f, 16.0f,
+            [](float, float, float proportion) { return std::exp2(octaves * (2.0f * proportion - 1.0f)); },
+            [](float, float, float value) { return (std::log2(value) / octaves + 1.0f) * 0.5f; },
+            [](float start, float end, float value) { return juce::jlimit(start, end, value); } };
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".times",
+                                                                          part == Part::a ? "Layer A Times" : "Layer B Times", "|");
+        for (int envelope = 1; envelope <= partEnvelopes; ++envelope)
+            group->addChild(floatParameter(envelopeParameterId(part, envelope, "times"), "Env " + juce::String(envelope) + " Times",
+                                           range, 1.0f, juce::AudioParameterFloatAttributes()));
+        return group;
+    }
+
     PartParameterPointers bindPartPointers(juce::AudioProcessorValueTreeState& state, Part part)
     {
         PartParameterPointers p;
@@ -643,6 +662,7 @@ namespace coolsynth::parameters::v3
             e.keyTime = get("keyTime");
             e.loop = get("loop");
             e.oneShot = get("oneShot");
+            e.times = get("times");
         }
 
         for (int i = 0; i < partLocalLfos; ++i)
@@ -768,6 +788,7 @@ namespace coolsynth::parameters::v3
             out.keyTimeTracking = load(e.keyTime, 0.0f);
             out.loop = load(e.loop, 0.0f) >= 0.5f;
             out.oneShot = load(e.oneShot, 0.0f) >= 0.5f;
+            out.times = load(e.times, 1.0f);
         }
 
         auto readLfo = [](const LfoPointers& l, bool global)

@@ -120,7 +120,8 @@ master gain.
 Per voice:
 
 - **Three envelopes** with delay, attack, hold, decay, sustain and release, a curve per stage, times that
-  shorten up the keyboard, loop and one-shot.
+  shorten up the keyboard, loop and one-shot; each has Times, a factor on all its times at once, under the
+  matrix's envelope-time routes (D382).
 - **Two LFOs** with 8 shapes, sample-and-hold and a 16-step staircase among them, in hertz or 16 tempo
   divisions, with delay and fade-in.
 - **Per note**: velocity, release velocity, key position, a random value, a slow drift, and key pressure (the
@@ -144,7 +145,8 @@ pitch, and key tracking per slot.
 
 MPE, each note with its own bend, pressure and slide, is planned and not built.
 
-The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches the screen: once per block the playing sound's unit publishes a record, per layer the newest sounding voice's sources, what each slot was given, its envelopes and LFOs, the inserts after the effect routes and the peak, and for the whole sound the master effects and its peak.
+The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches the screen: once per block the playing sound's unit fills a record, per layer the newest sounding voice's sources, what each slot was given, its envelopes and LFOs, the inserts after the effect routes and the peak, and for the whole sound the master effects and its peak.
+- Since D382 the engine publishes it after its sum and soft clip, adding the main output's peak (earlier sounds' tails included) and whether the clip worked; the effects' values are those they are processed with, after Space.
 - It sits behind a sequence lock for one writer, so a window copies it without the audio ever waiting; `src/plugin/LiveState` owns it and counts the windows showing.
 - With no window showing nothing is filled or published, and the sound is bit for bit the same either way.
 
@@ -272,9 +274,9 @@ sources but no longer used.
 - **Parameters** are a JUCE `AudioProcessorValueTreeState`, laid out in `src/parameters`
   (`ParameterLayout`, and in `src/parameters/v3` the per-layer and per-slot parameters).
 - **The processor state**, which a host saves in its project, is XML with the root `COOLSYNTH_PROCESSOR_STATE`,
-  at format version 18. It holds the parameters, the sound's name and file, each layer's sound, the macros' 8
+  at format version 19. It holds the parameters, the sound's name and file, each layer's sound, the macros' 8
   names and the player's files a slot uses. The controller setup is not in it: it is the computer's (D211).
-- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 17, with its 8
+- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 18, with its 8
   macro names. The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
 - **The factory presets** are text bank files, `resources/presets/*.csbank`, one per room, read by
   `src/presets/BankFile` and compiled into the binary.

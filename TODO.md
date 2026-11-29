@@ -346,6 +346,15 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Waits: the gaps marked "GAP (WP07 question)" in the code, listed in the package's report.
       - CoolSynth 303 and CoolSynth 808 build against the engine's `PartSettings` and `LiveLayer`, which changed in
         coolsynth-engine 6af32b4 (8 macros, a live record of 30 sources): both need a rebuild against it.
+    - WP08, its engine part (D382, `docs/design/interface-packages/WP08-engine-parts.md`): built by an agent
+      (2026-11-29), waits for the lead's check. Saves from before it are refused, with no migration.
+      - Built: the live record's main output peak after the sum and the soft clip, with a clip flag, the engine
+        publishing it; the effects' values after Space; each envelope's Times (`pA.env1.times` and so on, last in the
+        host's list); the state at 19 and saved sounds at 18.
+      - Waits: the gaps marked "GAP (WP08 question)" in the code (Times' range, skew and reading), listed in the
+        package's report; then the panel's part of WP08.
+      - CoolSynth 303 and CoolSynth 808 need a rebuild against the new engine (its `LiveFrame` and
+        `Envelope::Parameters` grew).
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against

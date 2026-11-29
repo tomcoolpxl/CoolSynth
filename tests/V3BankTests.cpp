@@ -210,6 +210,46 @@ env1 = loop=maybe attack=abc
             expectEquals(problems.size(), 5);
         }
 
+        beginTest("an_envelopes_times_is_a_setting_like_its_others");
+        {
+            // Times (D382): parsed into its parameter and read back as written; a sound that does not name it has 1.
+            const auto parsed = parseBankFile(R"([Stretched]
+env1 = attack=5 times=2
+env3 = times=0.5
+b.env2 = times=4
+)", "times.csbank");
+            expect(parsed.errors.isEmpty(), parsed.errors.joinIntoString("\n"));
+            const auto& preset = parsed.presets.front();
+            expect(entryText(preset, "pA.env1.times") == "2");
+            expect(entryText(preset, "pA.env3.times") == "0.5");
+            expect(entryText(preset, "pB.env2.times") == "4");
+            auto processor = std::make_unique<SynthAudioProcessor>();
+            const auto problems = coolsynth::presets::applyFactoryPreset(processor->getValueTreeState(), preset);
+            expect(problems.isEmpty(), problems.joinIntoString("\n"));
+            expectEquals(rawValue(*processor, "pA.env1.times"), 2.0f);
+            expectEquals(rawValue(*processor, "pA.env3.times"), 0.5f);
+            expectEquals(rawValue(*processor, "pB.env2.times"), 4.0f);
+            expectEquals(rawValue(*processor, "pA.env2.times"), 1.0f, "not named: 1");
+            auto* times = processor->getValueTreeState().getParameter("pA.env1.times");
+            const auto shown = times->getText(times->getValue(), 32);
+            logMessage("Times 2 reads \"" + shown + "\"");
+            expectWithinAbsoluteError(times->getValueForText(shown), times->getValue(), 1.0e-6f, "its text reads back as the value");
+            expectEquals(times->getName(32), juce::String("Env 1 Times"));
+
+            // Last in the host's list, so no parameter before them moved.
+            const auto& all = processor->getParameters();
+            juce::StringArray last;
+            for (int i = all.size() - 6; i < all.size(); ++i)
+                if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[i]))
+                    last.add(withId->paramID);
+            expectEquals(last.joinIntoString(" "), juce::String("pA.env1.times pA.env2.times pA.env3.times pB.env1.times pB.env2.times pB.env3.times"));
+            logMessage(juce::String(all.size()) + " parameters; the six Times from place " + juce::String(all.size() - 6));
+
+            const auto& settings = processor->engineSettingsForTesting();
+            expectEquals(settings.parts[0].voice.envelopes[0].times, 2.0f, "the engine is given it");
+            expectEquals(settings.parts[1].voice.envelopes[1].times, 4.0f);
+        }
+
         beginTest("the_bank_is_the_processors_program_list");
         {
             auto processor = std::make_unique<SynthAudioProcessor>();

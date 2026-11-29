@@ -335,6 +335,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout coolsynth::parameters::creat
                coolsynth::parameters::v3::makeMasterEffectsGroup(),
                makeOutputGroup(),
                coolsynth::parameters::v3::makePartGroup(coolsynth::parameters::v3::Part::b),
-               makeArpGroup(1));
+               makeArpGroup(1),
+               // Last, so no parameter before them moves in the host's list (D382).
+               coolsynth::parameters::v3::makeEnvelopeTimesGroup(coolsynth::parameters::v3::Part::a),
+               coolsynth::parameters::v3::makeEnvelopeTimesGroup(coolsynth::parameters::v3::Part::b));
     return layout;
 }

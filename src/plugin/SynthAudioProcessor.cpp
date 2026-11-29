@@ -77,9 +77,10 @@ namespace
     inline constexpr char processorStateRootTag[] = "COOLSYNTH_PROCESSOR_STATE";
     inline constexpr char processorStateVersionProperty[] = "formatVersion";
     // 17: the SVF's seven modes, Morph and Character (D233). 18: the sound's 8 macros and its own arp and chord, each
-    // layer's Own arp (D375, D380). A state must name every parameter, so a new one always raises the version; a state
+    // layer's Own arp (D375, D380). 19: each envelope's Times (D382). A state must name every parameter, so a new one
+    // always raises the version; a state
     // of another version is refused (D375: no migration since WP07).
-    inline constexpr int processorStateFormatVersion = 18;
+    inline constexpr int processorStateFormatVersion = 19;
     inline constexpr char processorStateMacrosProperty[] = "macros"; // the sound's 8 macro names, comma-separated
     inline constexpr char mySoundMacrosProperty[] = "macros";        // the same in a saved sound's file
     inline constexpr char processorStateProductProperty[] = "product";
