@@ -25,9 +25,11 @@ namespace coolsynth::ui
         // 144.34, the list 195, the hint line 26, the keys 56, their margin 12 and the frame's edge 1.
         inline constexpr double lidClosed = 614.34;
         // Lid open on layer A or B, nothing folded or compact: the editor (tabs, Sources, Filters, the effects row,
-        // the source strip, the modulator row) is 655.3 in place of the list's 195. An unfolded card grows over the
-        // rows below it and changes nothing here.
-        inline constexpr double layerOpen = 1074.64;
+        // the source strip, the modulator row) is 665 in place of the list's 195. An unfolded card grows over the
+        // rows below it and changes nothing here. The drawing's editor is 655.3 with its strip 112.3 high; the strip
+        // is two lines of chips, 122 (D386, WP08), so 9.7 more.
+        inline constexpr double sourceStrip = 122.0, drawnSourceStrip = 112.3;
+        inline constexpr double layerOpen = 1074.64 + sourceStrip - drawnSourceStrip;
         // Lid open on the Matrix, as a list and as a grid, with the drawing's 13 routings; a row of the list is 32.
         // A note of what the drawing measures only: the Matrix is as tall as the layer tab last in view (D377), and
         // nothing computes with these.
