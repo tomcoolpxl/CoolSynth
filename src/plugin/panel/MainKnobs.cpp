@@ -104,6 +104,12 @@ namespace coolsynth::panel::mainKnobs
             }
         }
 
+        /** The settings that read a file or a sample in: chosen from a list on a card (Setting::chooser). */
+        bool readsIn(const juce::String& type, const juce::String& name)
+        {
+            return (type == "Sample" && (name == "Sample" || name == "Style")) || (type == "Grain" && name == "Sample");
+        }
+
         int indexIn(const sv3::ModuleDescriptor& d, const juce::String& name)
         {
             for (int i = 0; i < d.usedParams; ++i)
@@ -142,6 +148,13 @@ namespace coolsynth::panel::mainKnobs
         for (int i = 0; i < d.usedParams; ++i)
             if (! taken[static_cast<std::size_t>(i)])
                 out.rest.push_back({ prefix + ".p" + juce::String(i + 1), juce::String(juce::CharPointer_UTF8(d.params[static_cast<std::size_t>(i)].name)) });
+        if (kind == Kind::source)
+        {
+            for (auto& s : out.main)
+                s.chooser = s.id.isNotEmpty() && readsIn(type, s.name);
+            for (auto& s : out.rest)
+                s.chooser = readsIn(type, s.name);
+        }
         if (kind == Kind::source)
         {
             // G2 and G3 are linked to the slot before them; G1 has no link

@@ -1489,8 +1489,9 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
             button->onClick();
         return clicked();
     }
-    // WP06: a card's type takes a type by its name; with none, the types are listed
-    if (auto* choosable = dynamic_cast<coolsynth::panel::Choosable*>(c); choosable != nullptr && (choice.isNotEmpty() || name.endsWith(".type")))
+    // WP06: a card's type, and a file a slot reads in, take a choice by its name; with none, the choices are listed
+    if (auto* choosable = dynamic_cast<coolsynth::panel::Choosable*>(c);
+        choosable != nullptr && (choice.isNotEmpty() || name.endsWith(".type") || dynamic_cast<coolsynth::panel::Clickable*>(c) == nullptr))
     {
         if (choice.isEmpty())
             return "Not set: " + name + " takes a choice by name, one of: " + choosable->choices().joinIntoString(", ") + ".";

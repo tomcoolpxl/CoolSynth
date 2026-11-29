@@ -114,7 +114,7 @@ namespace coolsynth::panel
         CardView shown;
         float height = 0.0f;
         std::vector<std::unique_ptr<coolsynth::controls::Knob>> pool;
-        std::vector<std::unique_ptr<juce::Component>> names;
+        std::vector<std::unique_ptr<juce::Component>> names, pickers; // a knob's name, a file's list in its place
         std::unique_ptr<juce::Component> screen;
         std::array<std::unique_ptr<juce::Component>, 3> header; // the arrow, the type, "Less"
         int used = 0;
@@ -206,6 +206,10 @@ namespace coolsynth::panel
         void unfold(RackRow::Card&);
         void fold();
         void openBox(const Place&, const juce::Component& at);
+        /** A setting that reads a file or a sample in (Setting::chooser): its list, and one chosen by name, one undo step. */
+        void showChooser(const Place&, juce::Component& near);
+        [[nodiscard]] juce::StringArray chooserChoices(const Place&) const;
+        bool chooseSetting(const Place&, const juce::String& choice, juce::String& said);
         void showRouting(const std::optional<coolsynth::ui::RoutingRow>&);
         /** A knob of a card: its setting, its stops, its band's start, its words, its rings. */
         void bindKnob(coolsynth::controls::Knob&, const Place&);

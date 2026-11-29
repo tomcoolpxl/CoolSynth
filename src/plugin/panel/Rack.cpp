@@ -246,9 +246,9 @@ namespace coolsynth::panel
 
         bool setFromOutside(float travel, juce::String& said) override
         {
-            if (parameter == nullptr)
+            if (parameter == nullptr || place.setting.chooser)
             {
-                said = "it has no setting";
+                said = parameter == nullptr ? "it has no setting" : "a file or a sample is chosen by name, on the card's knob in its place";
                 return false;
             }
             auto& model = rack.model();
@@ -280,7 +280,7 @@ namespace coolsynth::panel
 
         void mouseDrag(const juce::MouseEvent& e) override
         {
-            if (parameter == nullptr || e.mods.isPopupMenu())
+            if (parameter == nullptr || e.mods.isPopupMenu() || place.setting.chooser) // a file: from its list only
                 return;
             const float dx = e.position.x - lastX;
             lastX = e.position.x;
@@ -297,16 +297,18 @@ namespace coolsynth::panel
             (void) refresh();
         }
 
-        void mouseUp(const juce::MouseEvent&) override
+        void mouseUp(const juce::MouseEvent& e) override
         {
             if (dragging && parameter != nullptr)
                 rack.model().endDrag(*parameter);
+            else if (place.setting.chooser && ! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                rack.showChooser(place, *this);
             dragging = false;
         }
 
         void mouseDoubleClick(const juce::MouseEvent& e) override
         {
-            if (parameter == nullptr || e.mods.isPopupMenu())
+            if (parameter == nullptr || e.mods.isPopupMenu() || place.setting.chooser)
                 return;
             rack.model().resetToDefault(*parameter);
             (void) refresh();
@@ -314,7 +316,7 @@ namespace coolsynth::panel
 
         void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override
         {
-            if (parameter == nullptr)
+            if (parameter == nullptr || place.setting.chooser)
                 return;
             const float step = stops >= 2 ? 1.0f / static_cast<float>(stops - 1) : Knob::wheelStep;
             if (wheel.deltaY != 0.0f)
@@ -597,6 +599,72 @@ namespace coolsynth::panel
         juce::Colour colour;
     };
 
+    /** A file or sample a slot reads in, in its knob's place (Setting::chooser). GAP (WP06 question): no drawing has
+        one; here the plainest that works: its name under it as a knob's, its choice's name where the knob would be, and
+        a click opens the list of its choices (the instruments, or the samples), one undo step. The user's own files
+        (D207) are not in the list. Its name in the kept image is the section's. */
+    class RackChooser final : public juce::Component, public Choosable
+    {
+    public:
+        explicit RackChooser(Rack& r) : rack(r)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+
+        Place place;
+
+        void bind(const Place& p)
+        {
+            place = p;
+            setTitle(p.setting.name);
+            shown = "\x01";
+            (void) refresh();
+        }
+
+        bool refresh()
+        {
+            auto* p = rack.parameter(place.setting.id);
+            const auto now = p != nullptr ? p->getCurrentValueAsText() : juce::String();
+            if (now == shown)
+                return false;
+            shown = now;
+            setHelpText(rack.describe(place) + dot + "click: the list");
+            if (inView(*this))
+                rack.repaints().ask(*this);
+            return true;
+        }
+
+        [[nodiscard]] const juce::String& valueText() const noexcept { return shown; }
+        [[nodiscard]] juce::StringArray choices() const override { return rack.chooserChoices(place); }
+        bool choose(const juce::String& choice, juce::String& said) override { return rack.chooseSetting(place, choice, said); }
+
+        void paint(juce::Graphics& g) override
+        {
+            // the choice's name in the knob's round place, two lines at most
+            g.setColour(rack.skin().colours.number);
+            g.setFont(Knob::numberFont());
+            g.drawFittedText(shown, juce::Rectangle<int>(0, 8, getWidth(), 28), juce::Justification::centred, 2, 0.8f);
+        }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                rack.showChooser(place, *this);
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press,
+                                                                                                       [this] { rack.showChooser(place, *this); }));
+        }
+
+    private:
+        Rack& rack;
+        juce::String shown;
+    };
+
     // ---- A card ----------------------------------------------------------------------------------------------------
 
     /** A card of a row: open, compact, or an empty slot (a dashed box, or the effects row's narrow tile). Its plate,
@@ -612,9 +680,10 @@ namespace coolsynth::panel
             {
                 knobs[k] = std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), knobSize, false);
                 bars[k] = std::make_unique<RackBar>(rack);
+                choosers[k] = std::make_unique<RackChooser>(rack);
                 knobNames[k] = std::make_unique<RackSpot>();
                 barNames[k] = std::make_unique<RackSpot>();
-                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get() })
+                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get() })
                 {
                     addChildComponent(*c);
                     c->addMouseListener(&watch, false);
@@ -655,6 +724,7 @@ namespace coolsynth::panel
                 const auto& s = view.settings.main[k];
                 rack.bindKnob(*knobs[k], placeOf(k));
                 bars[k]->bind(placeOf(k));
+                choosers[k]->bind(placeOf(k));
                 knobNames[k]->setHelpText(s.name + dot + "click: what moves it"); // GAP (WP06 question): the hint line's words
                 barNames[k]->setHelpText(s.name + dot + "click: what moves it");
             }
@@ -701,8 +771,11 @@ namespace coolsynth::panel
                 const bool has = view.settings.main[k].id.isNotEmpty();
                 const auto box = cardKnobBox({ firstKnob + knobStep * static_cast<float>(k), knobY }) + o;
                 const bool fits = box.getCentreX() + 24.0f <= o.x + w - 4.0f;
+                const bool picked = view.settings.main[k].chooser;
                 knobs[k]->setBounds(whole(box));
-                knobs[k]->setVisible(open && has && fits);
+                knobs[k]->setVisible(open && has && fits && ! picked);
+                choosers[k]->setBounds(knobs[k]->getBounds().withHeight(juce::roundToInt(knobSize)));
+                choosers[k]->setVisible(open && has && fits && picked);
                 knobNames[k]->setBounds(whole(knobs[k]->nameArea() + knobs[k]->getPosition().toFloat()));
                 knobNames[k]->setVisible(open && has && fits);
                 const float barWidth = juce::jmax(10.0f, (w - 114.0f) * 0.5f);
@@ -781,9 +854,20 @@ namespace coolsynth::panel
             if (area.getWidth() >= cardWidth - 0.5f) // a narrowed card has no screen (see layOut)
                 kit::drawScreen(g, skin, screenArea + area.getPosition());
             const auto o = getPosition().toFloat();
-            for (const auto& k : knobs)
-                if (k->isVisible())
-                    paintKnobStill(g, rack, *k, o);
+            for (std::size_t k = 0; k < 4; ++k)
+                if (knobs[k]->isVisible())
+                    paintKnobStill(g, rack, *knobs[k], o);
+                else if (choosers[k]->isVisible())
+                    paintKnobName(g, rack, *knobs[k], o); // a file's list in the knob's place: only its name is still
+        }
+
+        /** A knob's name alone, where the knob is (a setting chosen from a list). */
+        static void paintKnobName(juce::Graphics& g, Rack& rack, const Knob& k, juce::Point<float> o)
+        {
+            const auto at = k.getBounds().toFloat() + o;
+            g.setColour(rack.skin().colours.ink);
+            g.setFont(Knob::nameFont());
+            kit::shapedText(g, k.name.toUpperCase(), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
         }
 
         /** A card's header (.ch): the compact arrow, the tag, the type's name, the lamp, "N more" or "Less". */
@@ -837,6 +921,8 @@ namespace coolsynth::panel
                         rack.repaints().ask(*knobs[k]);
                     knobNames[k]->setHelpText(knobs[k]->hint());
                 }
+                if (choosers[k]->isVisible())
+                    (void) choosers[k]->refresh();
                 if (bars[k]->isVisible())
                     (void) bars[k]->refresh();
             }
@@ -877,7 +963,8 @@ namespace coolsynth::panel
             juce::StringArray values;
             for (std::size_t k = 0; k < 4; ++k)
                 if (view.settings.main[k].id.isNotEmpty())
-                    values.add(view.settings.main[k].name + " " + (shownCompact ? bars[k]->valueText() : knobs[k]->valueText()));
+                    values.add(view.settings.main[k].name + " "
+                               + (shownCompact ? bars[k]->valueText() : view.settings.main[k].chooser ? choosers[k]->valueText() : knobs[k]->valueText()));
             const bool unfolded = rack.unfolded().source() == this;
             return view.code + " " + view.typeName + " (" + (unfolded ? "unfolded" : shownCompact ? "compact" : "open")
                    + (view.settings.rest.empty() ? juce::String() : ", " + moreWords()) + "): " + values.joinIntoString(", ");
@@ -915,7 +1002,13 @@ namespace coolsynth::panel
                     continue;
                 const auto n = base + ".knob." + juce::String(static_cast<int>(k) + 1);
                 auto& kn = *knobs[k];
-                map.add(n, kn, [&kn] { return "knob, " + kn.name + " = " + kn.valueText(); });
+                if (view.settings.main[k].chooser)
+                {
+                    auto& ch = *choosers[k];
+                    map.add(n, ch, [&ch] { return "a file's list, " + ch.place.setting.name + " = " + ch.valueText() + " (a choice by name)"; });
+                }
+                else
+                    map.add(n, kn, [&kn] { return "knob, " + kn.name + " = " + kn.valueText(); });
                 map.add(n + ".name", *knobNames[k], [&kn] { return "the name of " + kn.name + " (a click opens its box)"; });
                 const auto b = base + ".bar." + juce::String(static_cast<int>(k) + 1);
                 auto& br = *bars[k];
@@ -929,7 +1022,7 @@ namespace coolsynth::panel
             auto& map = rack.map();
             map.remove(*this);
             for (std::size_t k = 0; k < 4; ++k)
-                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get() })
+                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get() })
                     map.remove(*c);
             for (auto* s : { arrow.get(), type.get(), more.get() })
                 map.remove(*s);
@@ -951,6 +1044,7 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<Knob>, 4> knobs;
         std::array<std::unique_ptr<RackBar>, 4> bars;
         std::array<std::unique_ptr<RackSpot>, 4> knobNames, barNames;
+        std::array<std::unique_ptr<RackChooser>, 4> choosers;
         std::unique_ptr<RackScreen> screen;
         std::unique_ptr<RackSpot> arrow, type, more;
         bool named = false;
@@ -1198,6 +1292,8 @@ namespace coolsynth::panel
             rack.map().remove(*k);
         for (auto& n : names)
             rack.map().remove(*n);
+        for (auto& c : pickers)
+            rack.map().remove(*c);
         for (auto& h : header)
             rack.map().remove(*h);
     }
@@ -1219,6 +1315,8 @@ namespace coolsynth::panel
             rack.map().remove(*k);
         for (auto& n : names)
             rack.map().remove(*n);
+        for (auto& c : pickers)
+            rack.map().remove(*c);
         for (auto& h : header)
             rack.map().remove(*h);
         if (from != nullptr && from != card)
@@ -1263,26 +1361,37 @@ namespace coolsynth::panel
             auto spot = std::make_unique<RackSpot>();
             addChildComponent(*spot);
             names.push_back(std::move(spot));
+            auto picker = std::make_unique<RackChooser>(rack);
+            addChildComponent(*picker);
+            pickers.push_back(std::move(picker));
         }
         for (std::size_t i = 0; i < pool.size(); ++i)
         {
             auto& k = *pool[i];
             auto& spot = static_cast<RackSpot&>(*names[i]);
+            auto& picker = static_cast<RackChooser&>(*pickers[i]);
             const bool on = i < places.size() && places[i].setting.id.isNotEmpty();
-            k.setVisible(on);
+            const bool picked = on && places[i].setting.chooser;
+            k.setVisible(on && ! picked);
+            picker.setVisible(picked);
             spot.setVisible(on);
             if (! on)
                 continue;
             const auto topLeft = i < 4 ? juce::Point<float>(knobX + knobStep * static_cast<float>(i), knobY)
                                        : juce::Point<float>(moreX + moreStep * static_cast<float>((i - 4) % 4), moreTop + moreRowStep * static_cast<float>((i - 4) / 4));
             k.setBounds(whole(cardKnobBox(topLeft)));
+            picker.setBounds(k.getBounds().withHeight(juce::roundToInt(knobSize)));
             spot.setBounds(whole(k.nameArea() + k.getPosition().toFloat()));
             rack.bindKnob(k, places[i]);
+            picker.bind(places[i]);
             const auto place = places[i];
             spot.onClick = [this, &k, place] { rack.openBox(place, k); };
             spot.setHelpText(place.setting.name + dot + "click: what moves it");
             const auto n = base + ".knob." + juce::String(static_cast<int>(i) + 1);
-            rack.map().add(n, k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
+            if (picked)
+                rack.map().add(n, picker, [&picker] { return "a file's list, " + picker.place.setting.name + " = " + picker.valueText() + " (a choice by name)"; });
+            else
+                rack.map().add(n, k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
             rack.map().add(n + ".name", spot, [&k] { return "the name of " + k.name + " (a click opens its box)"; });
             used = static_cast<int>(i) + 1;
         }
@@ -1321,6 +1430,8 @@ namespace coolsynth::panel
         for (int i = 0; i < used; ++i)
         {
             auto& k = *pool[static_cast<std::size_t>(i)];
+            if (pickers[static_cast<std::size_t>(i)]->isVisible())
+                (void) static_cast<RackChooser&>(*pickers[static_cast<std::size_t>(i)]).refresh();
             if (! k.isVisible())
                 continue;
             const bool moved = k.refresh();
@@ -1353,6 +1464,8 @@ namespace coolsynth::panel
         for (int i = 0; i < used; ++i)
             if (pool[static_cast<std::size_t>(i)]->isVisible())
                 RackRow::Card::paintKnobStill(g, rack, *pool[static_cast<std::size_t>(i)], {});
+            else if (pickers[static_cast<std::size_t>(i)]->isVisible())
+                RackRow::Card::paintKnobName(g, rack, *pool[static_cast<std::size_t>(i)], {});
     }
 
     // ---- The knob's box ----------------------------------------------------------------------------------------------
@@ -2211,6 +2324,58 @@ namespace coolsynth::panel
         auto* board = rows[0]->getParentComponent();
         const auto area = board != nullptr ? board->getLocalArea(&at, at.getLocalBounds()).toFloat() : at.getBounds().toFloat();
         knobBox->open(place, area);
+    }
+
+    juce::StringArray Rack::chooserChoices(const Place& place) const
+    {
+        // every stop of the setting, by the name the setting gives it
+        juce::StringArray out;
+        if (auto* p = parameter(place.setting.id))
+        {
+            const int stops = stopsOf(*p);
+            for (int i = 0; i < stops; ++i)
+                out.add(p->getText(stops > 1 ? static_cast<float>(i) / static_cast<float>(stops - 1) : 0.0f, 128));
+        }
+        return out;
+    }
+
+    bool Rack::chooseSetting(const Place& place, const juce::String& choice, juce::String& said)
+    {
+        auto* p = parameter(place.setting.id);
+        const auto names = chooserChoices(place);
+        const int index = names.indexOf(choice.trim(), true);
+        if (p == nullptr || index < 0)
+        {
+            said = "choose one of: " + names.joinIntoString(", ");
+            return false;
+        }
+        interfaceModel.beginDrag(*p); // one undo step; the slot reads the file or sample in once
+        interfaceModel.dragTo(*p, names.size() > 1 ? static_cast<float>(index) / static_cast<float>(names.size() - 1) : 0.0f);
+        interfaceModel.endDrag(*p);
+        said = names[index];
+        return true;
+    }
+
+    void Rack::showChooser(const Place& place, juce::Component& near)
+    {
+        auto* p = parameter(place.setting.id);
+        if (p == nullptr)
+            return;
+        // GAP (WP06 question): a file's list on a card; here the Matrix's menus' look, every choice the setting has
+        const auto names = chooserChoices(place);
+        const auto current = p->getCurrentValueAsText();
+        juce::PopupMenu menu;
+        for (int i = 0; i < names.size(); ++i)
+            menu.addItem(i + 1, names[i], true, names[i] == current);
+        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&near), [this, place, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
+        {
+            if (alive == nullptr || chosen == 0)
+                return;
+            juce::String said;
+            (void) chooseSetting(place, chooserChoices(place)[chosen - 1], said);
+            if (actions.changed)
+                actions.changed();
+        });
     }
 
     void Rack::showRouting(const std::optional<RoutingRow>& row)
