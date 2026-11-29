@@ -8439,3 +8439,25 @@ Every line the panel can put on its hint line and every notice is gathered as bu
   slot's line has nothing after its "+"; an amount is written "-35%" on a card and "-35 %" in the Matrix; a line
   longer than its room is cut without "…".
 - Not built: all of it.
+
+## D394. Three small states: a lamp that is off, a held key, a typed value (2026-11-29)
+
+Drawn in three looks each on `docs/design/mockups/coolsynth-etched-states.html`, in graphite and in silver; the
+user's picks:
+
+- A card whose lamp is off (its slot silenced, D390): look B. The lamp is the drawing's own unlit lens (the one its
+  buttons have) and the card's name goes pale; everything else stays (over the lamp alone, and over the whole card
+  at 40 % ink).
+- A held key and the key under the mouse: look B. A held key, white or black, is filled with the panel's orange; the
+  key under the mouse has a thin orange line at its foot (over a key drawn pressed down, darker, and over an orange
+  bar at the key's foot).
+- The box a knob's value is typed in: look A. The number sits in the drawing's own well, selected, the caret after
+  it; the box is as wide as the text needs, takes no room of its own and lies over the neighbours' values while one
+  types (over an orange outline, and over a line under the number).
+- Checked on the page before it was shown: the unlit lamp has the unlit lens's computed colour and edge in both
+  themes; nothing of a card outside its box; a knob's cell keeps its height with the box in it; the longest value
+  ("1/16 dotted") between two neighbours.
+- Looked up: other programs fill a held key with one bright colour, and users complain where it is faint
+  (MuseScore's and Dorico's forums; Bespoke's source fades the fill).
+- Not built. The lamp's switch waits for package 10's engine change (D390); the keys and the typing box are the
+  kit's and can be built at any time.
