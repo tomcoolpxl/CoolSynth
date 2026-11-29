@@ -107,6 +107,11 @@ The Amp and Notes cards.
 - The MCP's `set_slot_type` sets the parameters itself and does not go through the model; the structure epoch still moves.
 - `ViewState::rowCards` counts empty slots as cards, so a row is compact only when its empty slots are marked too; the drawing lowers empty slots with the filled ones. This package tells `ViewState` which slots are filled.
 
+## Picked by the user on 2026-11-29
+
+- The 4 main knobs: the lead proposes a four for every type on one page and the user corrects it: `WP06-main-knobs.md`.
+- The little screens: this package builds the seven the mock-ups draw and leaves the others as plain dark glass; the lead draws a proposal for each of the 31 on a mock-up page, and they are built after the user has approved them.
+
 ## Open, for the user
 
 - The 4 main knobs of each type, where the first page does not give them (the list above), and whether a choice may be one of the four, as the drawing has Mode.
