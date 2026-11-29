@@ -8082,3 +8082,26 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   edge, which would shrink everything on opening and ask the host for a second size).
 - Bitwig picks the CLAP, which was still the installed 0.8.0; the user links the CLAP to the build as well (over
   leaving Bitwig for later). Next, the user's pick: package 6, the rack (over package 7 and over stopping).
+
+## D379. The rack: how its open points are settled, and what package 6's check picked (2026-11-29)
+
+- Each card's 4 main knobs, the user's pick: the lead proposes a four for every type on one page and the user
+  corrects it (`docs/design/interface-packages/WP06-main-knobs.md`; over today's first page as it is, which gives
+  weak cards for FM4, the kits, Sample and others and does not match the five drawn cards, and over going type by
+  type with pick lists). The page is not corrected yet; the rack is built from it as a table of data.
+- The little screens of the 31 types no mock-up draws, the user's pick: proposals on a mock-up page first
+  (`docs/design/mockups/coolsynth-etched-screens.html`), built after the user has approved them; until then plain
+  glass (over plain glass with no proposals, and over the building agent drawing them as it sees fit).
+- A compact bar whose name and value meet, the user's pick: the value stays whole and the name is cut with an
+  ellipsis, the hint line giving the whole name (over shorter values in bars than on knobs, and over leaving the
+  overlap the approved drawing itself has). Looked up: Wikimedia's Codex and Chrome's guidance cut with an
+  ellipsis and keep the whole text within reach.
+- The seven little screens the mock-ups do draw, the user's pick: from the settings, in the approved drawing's
+  shapes (over the drawing's fixed pictures whatever the settings, and over the two-faces mock-up's shapes as
+  package 6 first built them, where VA and Notes did not look like the approved drawing).
+- Trying package 6, the user's pick: in the app through the MCP, without control of the screen (over the user
+  trying it, and over a mouse burst as well). Done: the cards read, a knob set, a type chosen, a card compact.
+  A press on a card's knob opening that slot in the model stays untried; it needs a real mouse.
+- Bitwig's lid, a correction: the lead reported "the lid does not open in Bitwig" as a fault and took the screen
+  twice for it. The user said the clicks were not arriving; the panel's trace showed no mouse-down at all. No
+  fault is shown; the lid in Bitwig is not tried.
