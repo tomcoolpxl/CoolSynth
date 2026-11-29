@@ -8559,3 +8559,28 @@ lens. Not tried in the app or a host. Two things of D397 did not hold when built
   the typing box has the kit's crisp well and JUCE's own caret; a lens's cell in the grid grew from 66 by 36 to 70
   by 40 for a full ring; the key under the mouse is in no test or picture (the test program's mouse finds no note).
 - Not built: these two picks.
+
+## D399. Preferences in two columns, with everything the old card has (2026-11-29)
+
+Drawn on `docs/design/mockups/coolsynth-etched-prefs.html`, in graphite and in silver, in four views: in a host, in
+the app, the app with every line at its longest and Reset asking, and that over the window with its keys hidden.
+
+- The user asked whether everything useful of the old dialog was carried over. The lead's first draft was made from
+  a picture of the card in a host and lacked the app's two rows ("Audio and MIDI settings…", "Claude (MCP)" with
+  its message), Reset's asking step (Reset, Cancel, "Reese on layer A, layer B empty, faders at the top. Sure?"),
+  the helpers' loads in the computer's line, and had made-up example sentences. Read from the card's code
+  (`src/plugin/PanelEditor.cpp`, PrefsCard, and the app's words in `src/standalone/CoolSynthStandaloneApp.cpp`) and
+  the older options menu, every row and every sentence is now on the page with today's words.
+- The layout, the user's pick: as drawn. Left: Sound, Audio and MIDI (the app), Controller, Your keyboard, Reset.
+  Right: Multi-core, Velocity curve, Theme, Value marks on knobs, Claude (MCP) (the app). The computer's two lines
+  at the foot. A set of choices is the drawing's caps side by side, the chosen one's lens lit, as List and Grid
+  (over Reset alone at the foot, and over the columns sorted by kind).
+- Measured: 760 by 478 at its fullest; 68 clear above and below in the closed window of 614, 34 with the keys
+  hidden (546); nothing cut or pushed out with the longest controller name, the MCP's longest message and a
+  computer of 64 cores.
+- No icon in the card's head, as drawn: the title in the panel's lettering, the version, the × (over keeping the
+  old card's icon).
+- A click on the Play strip's CPU reading opens Preferences again, as the old screen had it (D191) and the new
+  one had lost (over the Prefs button alone).
+- Not carried over, on purpose: nothing. Not checked by this entry: the old panel's parts other than this card.
+- Not built.
