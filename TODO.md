@@ -290,9 +290,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       let the window follow the lid, the tabs and the keys' fold. Reaper is not installed here. The system's VST3
       and CLAP folders now hold links to the Debug build; the release is beside them at
       `C:\Program Files\Common Files\CoolSynth-0.8.0.vst3` and `CoolSynth-0.8.0.clap`.
-    - Bitwig, which loads the CLAP: the panel loads and the keys fold; the lid is NOT tried. The lead first
-      called it a fault; the trace showed its own clicks on the lid never arrived, as the user had said. Owed:
-      one real click on the lid there (`WP05-lid-and-matrix.md`).
+    - Bitwig: postponed by the user (2026-11-29). The panel loads there and the keys fold; the lid is not tried,
+      and nothing is owed until the user brings Bitwig back. No fault was ever shown: the lead's clicks had not
+      arrived, as the user said.
     - WP06, the rack: built by an agent from `docs/design/interface-packages/WP06-rack.md` (2026-11-29), checked by the lead from its pictures and tests only: not tried in the app, a host or with the
       mouse (a press on a card's knob opening that slot in the model needs a real mouse). Open for the user: how
       a compact bar gives way when its name and value meet, the seven drawn little screens at rest, a crowded
@@ -311,8 +311,7 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Then, the user's picks: compact bars cut a name that meets its value with an ellipsis; the seven little screens
         in the etched drawing's shapes, moved by the settings; Pan, Fine and the Combine Amount read as words.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
-      on. For the lid in Bitwig the CLAP wrapper in `external/clap-juce-extensions` carries a temporary,
-      uncommitted trace of the host's sizes: take it out again once the fault is found.
+      on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale
         kept, lowered past the screen); the tabs, every one as tall as the layer tab last in view (D377); the other
         layer's box; the Matrix as a list (groups, rows, an amount dragged, typed, nudged or set to none, "scaled by"

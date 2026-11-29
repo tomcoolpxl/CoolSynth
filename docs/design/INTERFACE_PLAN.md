@@ -173,7 +173,7 @@ WP13: the papers and the release.
 ## Risks
 
 - The lid changes the plugin window's size; a host may refuse. WP05 tries the four hosts before more is built on it.
-  - Tried on 2026-11-29: Live 12 and FL Studio 2025 accept it (VST3). Bitwig waits for the build's CLAP in the system's folder; Reaper is not installed here.
+  - Tried on 2026-11-29: Live 12 and FL Studio 2025 accept it (VST3). Bitwig is postponed by the user; Reaper is not installed here.
   - Left as the hosts have it: a window the host placed low runs past the screen's foot when the lid opens (seen in FL).
 - Replacing in one step leaves `main` without a releasable CoolSynth from WP04 to WP10; a fix for 0.8.0 in that time needs its own way out.
 - Refusing older saves ends every project and My Sound made so far; a sound worth keeping has to be rebuilt or put in a bank file before WP07.
