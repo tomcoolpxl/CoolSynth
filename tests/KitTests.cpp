@@ -316,7 +316,9 @@ namespace
                     if (n == "tick") return p.tick; if (n == "paleLine") return p.paleLine; if (n == "trace") return p.trace; if (n == "lampOn") return p.lampOn;
                     if (n == "lampOff") return p.lampOff; if (n == "onTag") return p.onTag; if (n == "source") return p.source; if (n == "filter") return p.filter;
                     if (n == "effect") return p.effect; if (n == "valueBand") return p.valueBand; if (n == "macro1") return p.macro[0]; if (n == "macro2") return p.macro[1];
-                    if (n == "macro3") return p.macro[2]; if (n == "envelope") return p.envelope; if (n == "lfo") return p.lfo;
+                    if (n == "macro3") return p.macro[2]; if (n == "macro4") return p.macro[3]; if (n == "macro5") return p.macro[4];
+                    if (n == "macro6") return p.macro[5]; if (n == "macro7") return p.macro[6]; if (n == "macro8") return p.macro[7];
+                    if (n == "envelope") return p.envelope; if (n == "lfo") return p.lfo;
                     return {};
                 };
                 const Picked picked[] = {
@@ -331,6 +333,9 @@ namespace
                     { "lampOff", C(0xff5a2a20), C(0xff8b6f66) }, { "onTag", C(0xff1a120c), C(0xff1a120c) }, { "source", C(0xffe8742a), C(0xffe8742a) },
                     { "filter", C(0xffe3b341), C(0xffe3b341) }, { "effect", C(0xffd8553a), C(0xffd8553a) }, { "valueBand", C(0xffe8742a), C(0xffe8742a) },
                     { "macro1", C(0xff6db7ff), C(0xff2a84ff) }, { "macro2", C(0xff9fd06a), C(0xff2fb24a) }, { "macro3", C(0xff7fd3e8), C(0xff10a8d8) },
+                    // 4 to 8 as approved on coolsynth-etched-macros.html (D380)
+                    { "macro4", C(0xfff060e8), C(0xffc81ac0) }, { "macro5", C(0xffff8496), C(0xffd8304e) }, { "macro6", C(0xffffb890), C(0xff96582a) },
+                    { "macro7", C(0xfff2ea6a), C(0xff7d7d00) }, { "macro8", C(0xff7ef0b4), C(0xff008f66) },
                     { "envelope", C(0xffb3a1f2), C(0xff6548c8) }, { "lfo", C(0xff5cc4b8), C(0xff0a756d) },
                 };
                 for (const auto& p : picked)

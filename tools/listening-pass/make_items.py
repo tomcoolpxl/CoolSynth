@@ -188,7 +188,7 @@ def bank_cards(special_names):
             family = p["keys"].get("family", [""])[0]
             tries = []
             for i, macro in enumerate(p["macros"][:4]):
-                tries.append({"label": macro + " 100 %", "values": {"pA.macro%d" % (i + 1): "100 %"}})
+                tries.append({"label": macro + " 100 %", "values": {"macro%d" % (i + 1): "100 %"}})
             tries.append({"label": "Soft touch (40)", "vel": 40})
             tries.append({"label": "Hard touch (127)", "vel": 127})
             listen = ["The idea: " + idea if idea else "No description in the bank.",

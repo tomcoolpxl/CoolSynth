@@ -341,7 +341,7 @@ public:
             expect(tally.clicked.isEmpty(), "clicked: " + tally.clicked.joinIntoString(", "));
         }
 
-        beginTest("All four macros turned full up at once while a chord rings do not click, on every preset (D177)");
+        beginTest("All the sound's macros turned full up at once while a chord rings do not click, on every preset (D177)");
         {
             Tally tally;
             for (int i = 0; i < presets; ++i)
@@ -357,9 +357,8 @@ public:
                     r->play(0.7);
                     const auto at = r->now();
                     if (turn)
-                        for (const char* part : { "pA", "pB" })
-                            for (int m = 1; m <= 4; ++m)
-                                r->set((juce::String(part) + ".macro" + juce::String(m)).toRawUTF8(), 1.0f);
+                        for (int m = 1; m <= coolsynth::synth::v3::macroCount; ++m) // the sound's 8 (D380)
+                            r->set(("macro" + juce::String(m)).toRawUTF8(), 1.0f);
                     r->play(0.6);
                     return std::make_pair(std::move(r), at);
                 };
@@ -400,8 +399,7 @@ public:
                 {
                     auto r = std::make_unique<Recorder>();
                     r->loadPreset(i);
-                    for (const char* part : { "pA.macro3", "pB.macro3" })
-                        r->set(part, time);
+                    r->set("macro3", time); // the sound's, both layers' (D380)
                     r->play(0.05);
                     const auto at = r->now();
                     r->note(60, true);
@@ -510,7 +508,9 @@ public:
                     r->set((juce::String(part) + ".play.voices").toRawUTF8(), static_cast<float>(voices));
                     r->set((juce::String(part) + ".chord.type").toRawUTF8(), 0.0f);
                 }
-                r->set(coolsynth::parameters::ids::arpEnabled, 0.0f);
+                // the sound's arp and chord off, which layer A plays (D380); a layer B with its own keeps its arp, as before
+                r->set(coolsynth::parameters::ids::arpOfLayer(coolsynth::parameters::ids::soundArp, coolsynth::parameters::ids::arpEnabled), 0.0f);
+                r->set("chord.type", 0.0f);
                 r->play(0.05);
                 r->note(57, true);
                 r->play(0.7);

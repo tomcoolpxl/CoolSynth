@@ -85,7 +85,8 @@ namespace coolsynth::kit
         p.filter = C(0xffe3b341);     // DARK --shp
         p.effect = C(0xffd8553a);     // the window's --fx
         p.valueBand = C(0xffe8742a);  // --gen
-        p.macro = { C(0xff6db7ff), C(0xff9fd06a), C(0xff7fd3e8) }; // DARK --m1, --m2, --m3 (the third a stand-in)
+        // DARK --m1, --m2, --m3 (the third a stand-in); 4 to 8 as approved on coolsynth-etched-macros.html (D380)
+        p.macro = { C(0xff6db7ff), C(0xff9fd06a), C(0xff7fd3e8), C(0xfff060e8), C(0xffff8496), C(0xffffb890), C(0xfff2ea6a), C(0xff7ef0b4) };
         p.envelope = C(0xffb3a1f2);   // DARK --env
         p.lfo = C(0xff5cc4b8);        // DARK --lfo
         p.brush = 0.012f;
@@ -104,7 +105,6 @@ namespace coolsynth::kit
         p.capLit = juce::Colours::white.withAlpha(0.14f); // --caplit
         p.selection = C(0xffe8742a).withAlpha(0.2f);      // --sel
         p.dash = C(0xffe9e4d8).withAlpha(0.36f);          // --dash
-        p.macro4 = C(0xffc9a0ff);     // --m4
         p.stripe = juce::Colours::white.withAlpha(0.03f); // --stripe
         p.barFill2 = C(0xff6a6253);   // --barfill2
         p.screenInk = C(0xffe9e4d8);  // --scrink
@@ -144,7 +144,8 @@ namespace coolsynth::kit
         p.filter = C(0xffe3b341);
         p.effect = C(0xffd8553a);
         p.valueBand = C(0xffe8742a);
-        p.macro = { C(0xff2a84ff), C(0xff2fb24a), C(0xff10a8d8) }; // SILVER --m1, --m2, --m3 (the third a stand-in)
+        // SILVER --m1, --m2, --m3 (the third a stand-in); 4 to 8 as approved on coolsynth-etched-macros.html (D380)
+        p.macro = { C(0xff2a84ff), C(0xff2fb24a), C(0xff10a8d8), C(0xffc81ac0), C(0xffd8304e), C(0xff96582a), C(0xff7d7d00), C(0xff008f66) };
         p.envelope = C(0xff6548c8);
         p.lfo = C(0xff0a756d);
         p.brush = 0.09f;
@@ -163,7 +164,6 @@ namespace coolsynth::kit
         p.capLit = C(0xffffffff);     // --caplit
         p.selection = C(0xffe8742a).withAlpha(0.28f);     // --sel
         p.dash = C(0xff16181b).withAlpha(0.38f);          // --dash
-        p.macro4 = C(0xff8a52e0);     // --m4
         p.stripe = juce::Colours::black.withAlpha(0.045f); // --stripe
         p.barFill2 = C(0xff9aa0a8);   // .lt --barfill2
         p.screenInk = C(0xffe9e4d8);  // --scrink, not changed by .lt

@@ -29,6 +29,8 @@ namespace coolsynth::panel
             std::function<void(int knob, juce::Component&)> learnMenu; // the old panel's knob 1 to 8, 9 the Master fader
             std::function<void()> changed;                             // a click changed the model: look again now
             std::function<void()> toggleLid;                           // the lid's button (WP05)
+            // macros 5 to 8 (D380): no old panel's knob stands there, so their menu learns the setting itself
+            std::function<void(const juce::String& parameterId, const juce::String& label, juce::Component&)> learnSettingMenu;
         };
 
         PlayStrip(Context, SynthAudioProcessor&, coolsynth::ui::InterfaceModel&, UiMap&, Actions);

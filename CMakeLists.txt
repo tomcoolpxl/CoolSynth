@@ -104,7 +104,6 @@ set(COOLSYNTH_SHARED_SOURCES
     src/presets/FactoryPresets.cpp
     src/presets/PatchState.cpp
     src/presets/MySounds.cpp
-    src/presets/StateMigration.cpp
     src/midi/ControllerMap.cpp
     src/midi/ControllerSetup.cpp
     src/parameters/ParameterLayout.cpp

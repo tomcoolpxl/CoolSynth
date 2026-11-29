@@ -46,7 +46,6 @@ f2 = Reverb size=0.75 damping=0.45 mix=0.24
 master = -9
 # Macros (drafted 2026-11-15 for the user's review, D177): Warmth, Thickness, Tail, Vibrato
 macros = names=Warmth,Thickness,Tail,Vibrato
-b.macros = names=Warmth,Thickness,Tail,Vibrato
 mod = src=macro1 dst=p2.cutoff amount=-0.35
 mod = src=macro2 dst=g1.detune amount=0.15
 mod = src=macro3 dst=env1.time amount=0.5

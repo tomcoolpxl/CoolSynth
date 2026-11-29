@@ -581,6 +581,12 @@ namespace coolsynth::presets
                 continue;
             }
 
+            if (key == "macros" && onPart)
+            {
+                error("a sound has one set of macros, for both layers (D380): write 'macros', not '" + line.substring(0, 2) + "macros'");
+                continue;
+            }
+
             if (key == "genv" || key == "step" || key == "macros" || key == "chaos")
             {
                 for (const auto& token : tokens)
@@ -638,19 +644,18 @@ namespace coolsynth::presets
                     }
                     else if (key == "macros" && k == "names")
                     {
-                        // The four macros' names on the Macros page (D177): "names=Blare,Thickness,Swell,Shimmer".
+                        // The sound's macros' names (D177, D380), one to eight: "names=Blare,Thickness,Swell,Shimmer".
                         const auto names = juce::StringArray::fromTokens(v, ",", "");
-                        if (names.size() != sv3::macroCount)
+                        if (names.size() < 1 || names.size() > sv3::macroCount)
                         {
-                            error("'names' takes the four macros' names, comma-separated, without spaces");
+                            error("'names' takes one to eight macros' names, comma-separated, without spaces");
                             continue;
                         }
                         // "-" marks a macro the sound does not use: the knob shows a dash, as an empty one does.
-                        auto& target = preset.macroNames[part == pv3::Part::a ? 0u : 1u];
-                        for (int m = 0; m < sv3::macroCount; ++m)
+                        for (int m = 0; m < names.size(); ++m)
                         {
                             const auto name = names[m].trim().replaceCharacter('_', ' ');
-                            target[static_cast<std::size_t>(m)] = name == "-" ? juce::String(juce::CharPointer_UTF8("\xe2\x80\x94")) : name;
+                            preset.macroNames[static_cast<std::size_t>(m)] = name == "-" ? juce::String(juce::CharPointer_UTF8("\xe2\x80\x94")) : name;
                         }
                     }
                     else if (key == "macros")
@@ -659,7 +664,7 @@ namespace coolsynth::presets
                         if (macro < 1 || macro > sv3::macroCount)
                             error("'macros' has no setting '" + k + "'");
                         else
-                            add(pv3::macroParameterId(part, macro), v);
+                            add(pv3::macroParameterId(macro), v);
                     }
                     else if (k == "rate")
                     {
@@ -684,12 +689,16 @@ namespace coolsynth::presets
 
             if (key == "voice" || key == "play" || key == "chord" || key == "mix")
             {
+                // "chord" is the sound's; "a.chord" and "b.chord" a layer's own, which switches its Own arp on (D380).
+                if (key == "chord" && onPart)
+                    add(ids::ownArpOf(part == pv3::Part::b ? 1 : 0), "on");
                 readPairs(0, [&](const juce::String& k) -> juce::String
                 {
                     if (key == "voice")
                         return voiceKeys().contains(k) ? pv3::voiceParameterId(part, k.toRawUTF8()) : juce::String();
                     if (key == "chord")
-                        return chordKeys().contains(k) ? pv3::chordParameterId(part, k) : juce::String();
+                        return ! chordKeys().contains(k) ? juce::String()
+                                                         : (onPart ? pv3::chordParameterId(part, k) : pv3::soundChordParameterId(k));
                     if (key == "mix")
                         return pv3::mixFields().contains(k) ? pv3::mixParameterId(part, k) : juce::String();
                     return playKeys().contains(k) ? pv3::playParameterId(part, k.toRawUTF8()) : juce::String();
@@ -699,8 +708,11 @@ namespace coolsynth::presets
 
             if (const auto section = globalSections().find(key); section != globalSections().end())
             {
-                // The arp is each layer's own since D194 ("arp" layer A, "b.arp" layer B); its tempo is the sound's.
-                const int layer = part == pv3::Part::b ? 1 : 0;
+                // "arp" is the sound's (D380); "a.arp" and "b.arp" a layer's own (D194), which switches its Own arp on.
+                // The tempo is the sound's.
+                const int layer = ! onPart ? ids::soundArp : (part == pv3::Part::b ? 1 : 0);
+                if (onPart)
+                    add(ids::ownArpOf(layer), "on");
                 readPairs(0, [&](const juce::String& k) -> juce::String
                 {
                     const auto found = section->second.keys.find(k);

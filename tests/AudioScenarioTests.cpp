@@ -269,10 +269,10 @@ public:
             expectEquals(flood(true), 0, "every released key ended");
         }
 
-        beginTest("Every preset with all four macros full up stays sound, and not much louder (D177)");
+        beginTest("Every preset with all its macros full up stays sound, and not much louder (D177)");
         {
-            // A chord, then all macros of both parts to full; the level against the same chord with them where the preset
-            // starts them: at 0 in every preset but the 808 Kit, whose macros start halfway (D260).
+            // A chord, then all 8 of the sound's macros to full (D380); the level against the same chord with them where
+            // the preset starts them: at 0 in every preset but the 808 Kit, whose macros start halfway (D260).
             // COOLSYNTH_RENDER_HASHES=file writes a hash of each preset's render at rest and with all macros up, to
             // compare two builds.
             const auto hashFile = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_RENDER_HASHES", {});
@@ -291,10 +291,9 @@ public:
                     auto rig = std::make_unique<Rig>();
                     rig->loadPreset(i);
                     auto& state = rig->synth->getValueTreeState();
-                    for (const char* part : { "pA", "pB" })
-                        for (int m = 1; m <= 4; ++m)
-                            if (auto* p = state.getParameter(juce::String(part) + ".macro" + juce::String(m)); p != nullptr && macro >= 0.0f && (only == 0 || only == m))
-                                p->setValueNotifyingHost(macro);
+                    for (int m = 1; m <= coolsynth::synth::v3::macroCount; ++m)
+                        if (auto* p = state.getParameter("macro" + juce::String(m)); p != nullptr && macro >= 0.0f && (only == 0 || only == m))
+                            p->setValueNotifyingHost(macro);
                     rig->play(0.05);
                     rig->chord(57, true);
                     // How loud: the loudest 53 ms (ten blocks) of the second, as an ear hears "louder"; a longer
@@ -360,7 +359,7 @@ public:
                 {
                     // which macro does it
                     juce::String each;
-                    for (int m = 1; m <= 4; ++m)
+                    for (int m = 1; m <= coolsynth::synth::v3::macroCount; ++m)
                         each << " m" << m << " "
                              << juce::String(juce::Decibels::gainToDecibels(play(1.0f, nullptr, m), -120.0) - juce::Decibels::gainToDecibels(rest, -120.0), 1);
                     tooLoud.add(title + " +" + juce::String(rise, 1) + " dB (" + each.trim() + ")");
@@ -479,7 +478,7 @@ public:
                 set("pA.fx1.dst", static_cast<float>(coolsynth::synth::v3::effectDestination::master(0, 2))); // F1 mix
                 set("pA.fx1.amount", 0.6f);
             }
-            set("pA.macro1", sweep ? 0.0f : macro);
+            set("macro1", sweep ? 0.0f : macro);
             std::vector<float> out;
             rig->chord(57, true);
             for (int b = 0; b < 375; ++b) // 2 s
@@ -487,7 +486,7 @@ public:
                 if (b == 94)
                     rig->chord(57, false);
                 if (sweep && b == 60)
-                    set("pA.macro1", 1.0f);
+                    set("macro1", 1.0f);
                 rig->block(preparedBlock);
                 out.insert(out.end(), rig->buffer.getReadPointer(0), rig->buffer.getReadPointer(0) + preparedBlock);
             }

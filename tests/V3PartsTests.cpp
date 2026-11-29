@@ -2,10 +2,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <memory>
 #include <set>
 #include <vector>
 
+#include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/BankFile.h"
@@ -459,7 +461,10 @@ master = -3
                 expect(entryText(preset, "pB.mix.fx") == "0");
                 expect(entryText(preset, "pB.arpEnabled") == "off", "b.arp is layer B's own arp (D194)");
                 expect(entryText(preset, "pB.arpRateDivision") == "1/8");
+                expect(entryText(preset, "pB.ownArp") == "on", "b.arp and b.chord switch layer B's Own arp on (D380)");
                 expect(entryText(preset, "pA.arpEnabled") == "<none>");
+                expect(entryText(preset, "arpEnabled") == "<none>", "the sound's arp untouched");
+                expect(entryText(preset, "pA.ownArp") == "<none>");
             }
 
             const auto wrong = coolsynth::presets::parseBankFile("[X]\nb.master = -3\nb.f1 = Reverb\nparts = both\nb.mix = wide=1\n", "bad.csbank");
@@ -554,3 +559,316 @@ b.mix = transpose=-12 fx=0 level=-4
 };
 
 static V3PartsProcessorTests v3PartsProcessorTests;
+
+namespace
+{
+    int presetNamed(const juce::String& name)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == name)
+                return i;
+        return -1;
+    }
+
+    void setText(SynthAudioProcessor& p, const juce::String& id, const juce::String& text)
+    {
+        auto* parameter = p.getValueTreeState().getParameter(id);
+        parameter->setValueNotifyingHost(parameter->getValueForText(text));
+    }
+
+    void setNormalised(SynthAudioProcessor& p, const juce::String& id, float value)
+    {
+        p.getValueTreeState().getParameter(id)->setValueNotifyingHost(value);
+    }
+
+    juce::String textOf(SynthAudioProcessor& p, const juce::String& id)
+    {
+        return p.getValueTreeState().getParameter(id)->getCurrentValueAsText();
+    }
+
+    /** A processor set up by `setUp`, then half a second of a chord at middle C, its left channel. The same on every
+        computer: no block lets a sound go for being late, and one core. */
+    std::vector<float> chordOf(const std::function<void(SynthAudioProcessor&)>& setUp)
+    {
+        auto p = std::make_unique<SynthAudioProcessor>();
+        p->ignoreLoadForTesting(true);
+        p->setMultiCore(false);
+        setUp(*p);
+        p->setPlayConfigDetails(0, 2, 48000.0, 256);
+        p->prepareToPlay(48000.0, 256);
+        juce::AudioBuffer<float> buffer(2, 256);
+        std::vector<float> out;
+        for (int b = 0; b < 94; ++b)
+        {
+            juce::MidiBuffer midi;
+            if (b == 0)
+                for (const int note : { 48, 60, 64, 67 })
+                    midi.addEvent(juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(100)), 0);
+            buffer.clear();
+            p->processBlock(buffer, midi);
+            out.insert(out.end(), buffer.getReadPointer(0), buffer.getReadPointer(0) + 256);
+        }
+        return out;
+    }
+
+    float loudest(const std::vector<float>& x)
+    {
+        float peak = 0.0f;
+        for (const float s : x)
+            peak = std::max(peak, std::abs(s));
+        return peak;
+    }
+}
+
+/*
+    The sound's 8 macros (D375, D380): whose are which when two sounds share the panel. Layer A's sound has 1 to 4, a
+    sound loaded into layer B brings its four onto 5 to 8, a two-layer sound is one sound whose knobs move both layers,
+    and a kept layer B that read 1 to 4 moves to 5 to 8 first. A load into a layer is one undo step. Heap processors.
+*/
+class EightMacrosProcessorTests final : public juce::UnitTest
+{
+public:
+    EightMacrosProcessorTests() : juce::UnitTest("Eight macros in the processor", "V3") {}
+
+    void runTest() override
+    {
+        const int supersaw = presetNamed("Supersaw"), keys = presetNamed("Cassette Keys"), bass = presetNamed("Moog Bass");
+
+        beginTest("Supersaw's macro 2 moves layer A's detune and layer B's shape, one knob for both");
+        expect(supersaw >= 0 && keys >= 0 && bass >= 0);
+        if (supersaw < 0 || keys < 0 || bass < 0)
+            return;
+        {
+            auto p = std::make_unique<SynthAudioProcessor>();
+            p->setCurrentProgram(supersaw);
+            expectEquals(textOf(*p, "pA.mod2.src"), juce::String("Macro 2"));
+            expectEquals(textOf(*p, "pB.mod1.src"), juce::String("Macro 2"));
+            setNormalised(*p, "macro2", 0.75f);
+            const auto& settings = p->engineSettingsForTesting();
+            expectEquals(settings.parts[0].macros[1], 0.75f, "both parts are given the sound's macro 2");
+            expectEquals(settings.parts[1].macros[1], 0.75f);
+            for (const int empty : { 0, 1 })
+            {
+                const auto at = [&](float macro)
+                {
+                    return chordOf([&](SynthAudioProcessor& s)
+                    {
+                        s.setCurrentProgram(supersaw);
+                        setNormalised(s, "macro2", macro);
+                        s.emptyLayer(empty);
+                    });
+                };
+                const auto rest = at(0.0f), turned = at(1.0f);
+                expect(loudest(rest) > 0.01f, "it plays");
+                expect(rest != turned, juce::String(empty == 1 ? "layer A's detune" : "layer B's shape") + " moves with macro 2");
+            }
+        }
+
+        beginTest("A sound loaded into layer B brings its routings, names and values onto knobs 5 to 8");
+        {
+            auto p = std::make_unique<SynthAudioProcessor>();
+            p->loadSoundIntoLayer(keys, 0);
+            p->loadSoundIntoLayer(bass, 1);
+            const auto& bassPreset = coolsynth::presets::getFactoryPreset(bass);
+            const auto& keysPreset = coolsynth::presets::getFactoryPreset(keys);
+            for (std::size_t m = 0; m < 4; ++m)
+            {
+                expectEquals(p->macroNames()[m], keysPreset.macroNames[m], "1 to 4 are the keys'");
+                expectEquals(p->macroNames()[m + 4], bassPreset.macroNames[m], "5 to 8 the bass's");
+            }
+            // every routing source of the bass, now in layer B, moved from 1 to 4 to 5 to 8
+            auto alone = std::make_unique<SynthAudioProcessor>();
+            alone->loadSoundIntoLayer(bass, 0);
+            int moved = 0;
+            for (auto* base : alone->getParameters())
+                if (auto* source = dynamic_cast<juce::RangedAudioParameter*>(base); source != nullptr && source->paramID.startsWith("pA.")
+                    && (source->paramID.endsWith(".src") || source->paramID.endsWith(".via")) && (source->paramID.contains(".mod") || source->paramID.contains(".fx")))
+                {
+                    const auto was = source->getCurrentValueAsText();
+                    const auto now = textOf(*p, "pB." + source->paramID.substring(3));
+                    if (was.startsWith("Macro "))
+                    {
+                        expectEquals(now, "Macro " + juce::String(was.getTrailingIntValue() + 4), source->paramID);
+                        ++moved;
+                    }
+                    else
+                        expectEquals(now, was, source->paramID);
+                }
+            logMessage(juce::String(moved) + " of the bass's routings moved onto 5 to 8");
+            expectGreaterThan(moved, 0);
+
+            // Layer A's knobs move nothing in it, its own 5 to 8 do (layer A emptied, so only B plays)
+            const auto render = [&](float first, float second)
+            {
+                return chordOf([&](SynthAudioProcessor& s)
+                {
+                    s.loadSoundIntoLayer(keys, 0);
+                    s.loadSoundIntoLayer(bass, 1);
+                    s.emptyLayer(0);
+                    for (int m = 1; m <= 4; ++m)
+                    {
+                        setNormalised(s, "macro" + juce::String(m), first);
+                        setNormalised(s, "macro" + juce::String(m + 4), second);
+                    }
+                });
+            };
+            const auto rest = render(0.0f, 0.0f);
+            expect(loudest(rest) > 0.01f, "the bass plays");
+            expect(render(1.0f, 0.0f) == rest, "knobs 1 to 4 move nothing in layer B");
+            expect(render(0.0f, 1.0f) != rest, "knobs 5 to 8 move it");
+        }
+
+        beginTest("A sound loaded into layer A beside the other half of a two-layer sound leaves that half as it was, on 5 to 8");
+        {
+            const auto halfB = [&](bool loadIntoA)
+            {
+                return chordOf([&](SynthAudioProcessor& s)
+                {
+                    s.setCurrentProgram(supersaw);
+                    setNormalised(s, "macro2", 0.7f);
+                    setNormalised(s, "macro3", 0.4f);
+                    if (loadIntoA)
+                        s.loadSoundIntoLayer(keys, 0);
+                    s.emptyLayer(0);
+                });
+            };
+            const auto before = halfB(false), after = halfB(true);
+            expect(loudest(before) > 0.01f, "Supersaw's layer B plays");
+            expect(before == after, "bit for bit, its turned macros on 5 to 8 now");
+
+            auto p = std::make_unique<SynthAudioProcessor>();
+            p->setCurrentProgram(supersaw);
+            setNormalised(*p, "macro2", 0.7f);
+            p->loadSoundIntoLayer(keys, 0);
+            expectEquals(textOf(*p, "pB.mod1.src"), juce::String("Macro 6"), "B's Thickness on knob 6");
+            expectEquals(textOf(*p, "pB.mod2.src"), juce::String("Macro 7"));
+            expectWithinAbsoluteError(p->getValueTreeState().getParameter("macro6")->getValue(), 0.7f, 1.0e-6f, "with its value");
+            expectEquals(p->macroNames()[5], juce::String("Thickness"), "and its name");
+            expectEquals(p->macroNames()[1], coolsynth::presets::getFactoryPreset(keys).macroNames[1], "1 to 4 the new sound's");
+        }
+
+        beginTest("Undo puts a load into a layer back whole, its names too");
+        {
+            auto p = std::make_unique<SynthAudioProcessor>();
+            p->setCurrentProgram(supersaw);
+            setNormalised(*p, "macro2", 0.7f);
+            std::vector<float> values;
+            for (auto* parameter : p->getParameters())
+                values.push_back(parameter->getValue());
+            const auto names = p->macroNames();
+            p->loadSoundIntoLayer(keys, 0);
+            expect(p->macroNames() != names);
+            expect(p->canUndo(), "one undo step");
+            expect(p->undo());
+            juce::StringArray differ;
+            for (int i = 0; i < p->getParameters().size(); ++i)
+                if (std::abs(p->getParameters()[i]->getValue() - values[static_cast<std::size_t>(i)]) > 1.0e-6f)
+                    if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(p->getParameters()[i]))
+                        differ.add(withId->paramID + " " + juce::String(values[static_cast<std::size_t>(i)]) + " -> " + juce::String(p->getParameters()[i]->getValue()));
+            expect(differ.isEmpty(), "every value back: " + differ.joinIntoString(", "));
+            expect(p->macroNames() == names, "the names back");
+            expectEquals(p->getPatchName(), juce::String("Supersaw"));
+            expect(p->layerSound(0).combination && p->layerSound(1).combination, "a two-layer sound again");
+            expect(p->redo());
+            expectEquals(textOf(*p, "pB.mod1.src"), juce::String("Macro 6"), "and redo loads it again");
+            expectEquals(p->macroNames()[5], juce::String("Thickness"));
+        }
+
+        beginTest("A layer emptied gives its knobs' names back");
+        {
+            auto p = std::make_unique<SynthAudioProcessor>();
+            p->loadSoundIntoLayer(keys, 0);
+            p->loadSoundIntoLayer(bass, 1);
+            p->emptyLayer(1);
+            for (std::size_t m = 4; m < 8; ++m)
+                expect(p->macroNames()[m].isEmpty(), "knob " + juce::String(static_cast<int>(m) + 1) + " free again");
+            expect(p->macroNames()[0].isNotEmpty(), "layer A keeps its own");
+        }
+    }
+};
+
+static EightMacrosProcessorTests eightMacrosProcessorTests;
+
+/*
+    The sound's own arp and chord (D380): a layer with Own arp off plays them, with it on its own. The engine is handed
+    one arp and one chord per part as before. Heap processors.
+*/
+class SoundArpProcessorTests final : public juce::UnitTest
+{
+public:
+    SoundArpProcessorTests() : juce::UnitTest("The sound's arp in the processor", "V3") {}
+
+    void runTest() override
+    {
+        namespace ids = coolsynth::parameters::ids;
+        const auto soundArp = [](const char* layerAId) { return juce::String(ids::arpOfLayer(ids::soundArp, layerAId)); };
+
+        beginTest("A layer plays the sound's arp and chord, or with Own arp on its own");
+        {
+            auto p = std::make_unique<SynthAudioProcessor>();
+            setText(*p, soundArp(ids::arpEnabled), "On");
+            setText(*p, soundArp(ids::arpRateDivision), "1/8T");
+            setText(*p, "chord.type", "Minor 7");
+            setText(*p, ids::arpEnabled, "Off"); // layer A's own
+            setText(*p, "pA.chord.type", "Fifth");
+            setText(*p, "pB.arpEnabled", "On");
+            setText(*p, "pB.arpRateDivision", "1/4");
+            for (const bool ownB : { false, true })
+            {
+                setText(*p, "pB.ownArp", ownB ? "On" : "Off");
+                const auto& s = p->engineSettingsForTesting();
+                expect(s.parts[0].arp.enabled, "layer A, Own arp off: the sound's arp");
+                expect(s.parts[0].arp.rate == coolsynth::parameters::ArpRateChoice::eighthTriplet);
+                expectEquals(s.parts[0].chord.type, static_cast<int>(coolsynth::synth::v3::chordType::minor7), "and the sound's chord");
+                expect(s.parts[1].arp.enabled);
+                expect(s.parts[1].arp.rate == (ownB ? coolsynth::parameters::ArpRateChoice::quarter : coolsynth::parameters::ArpRateChoice::eighthTriplet),
+                       ownB ? "layer B, Own arp on: its own" : "layer B follows the sound's too");
+                expectEquals(s.parts[1].chord.type, ownB ? 0 : static_cast<int>(coolsynth::synth::v3::chordType::minor7));
+            }
+            setText(*p, "pA.ownArp", "On");
+            const auto& s = p->engineSettingsForTesting();
+            expect(! s.parts[0].arp.enabled, "layer A's own arp, off");
+            expectEquals(s.parts[0].chord.type, static_cast<int>(coolsynth::synth::v3::chordType::fifth), "and its own chord");
+        }
+
+        beginTest("Sea Pad's layer B has its own arp; a sound with an arp gives it to the sound");
+        {
+            auto p = std::make_unique<SynthAudioProcessor>();
+            p->setCurrentProgram(presetNamed("Sea Pad"));
+            expectEquals(textOf(*p, "pB.ownArp"), juce::String("On"), "b.arp is layer B's own");
+            expectEquals(textOf(*p, "pB.arpEnabled"), juce::String("On"));
+            expectEquals(textOf(*p, "pA.ownArp"), juce::String("Off"));
+            expectEquals(textOf(*p, soundArp(ids::arpEnabled)), juce::String("Off"), "the sound's arp off: layer A plays none, as before");
+            int arps = 0;
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                for (const auto& e : coolsynth::presets::getFactoryPreset(i).entries)
+                    arps += e.parameterId == soundArp(ids::arpEnabled) && e.text == "on" ? 1 : 0;
+            expectEquals(arps, 9, "the nine sounds with an arp have the sound's");
+        }
+
+        beginTest("A one-layer sound loaded beside a kept layer brings its arp and chord as the layer's own");
+        {
+            // GAP (WP07 question): whether a loaded sound's arp becomes its layer's own, as built
+            int withArp = -1;
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && withArp < 0; ++i)
+                for (const auto& e : coolsynth::presets::getFactoryPreset(i).entries)
+                    if (e.parameterId == soundArp(ids::arpEnabled) && e.text == "on" && ! SynthAudioProcessor::isCombination(i))
+                        withArp = i;
+            expect(withArp >= 0);
+            auto p = std::make_unique<SynthAudioProcessor>();
+            p->loadSoundIntoLayer(presetNamed("Moog Bass"), 0);
+            p->loadSoundIntoLayer(withArp, 1);
+            expectEquals(textOf(*p, "pB.ownArp"), juce::String("On"), "its switch on");
+            expectEquals(textOf(*p, "pB.arpEnabled"), juce::String("On"), "its arp, as the layer's own");
+            expectEquals(textOf(*p, soundArp(ids::arpEnabled)), juce::String("Off"), "the sound's left as it was: layer A plays as it did");
+
+            auto q = std::make_unique<SynthAudioProcessor>();
+            q->emptyLayer(0);
+            q->loadSoundIntoLayer(withArp, 0);
+            expectEquals(textOf(*q, "pA.ownArp"), juce::String("Off"), "into an empty sound");
+            expectEquals(textOf(*q, soundArp(ids::arpEnabled)), juce::String("On"), "its arp is the sound's");
+        }
+    }
+};
+
+static SoundArpProcessorTests soundArpProcessorTests;

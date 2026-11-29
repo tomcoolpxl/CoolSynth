@@ -68,6 +68,7 @@ private:
     struct Cards;
 
     void showLearnMenu(int knob, juce::Component& near);
+    void showLearnSettingMenu(const juce::String& parameterId, const juce::String& settingLabel, juce::Component& near);
     void learn(int place, const juce::String& parameterId, const juce::String& settingLabel);
     bool cancelLearning();
     bool closeCards();

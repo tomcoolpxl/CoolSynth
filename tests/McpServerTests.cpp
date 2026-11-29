@@ -117,6 +117,20 @@ public:
             expect(static_cast<bool>(unknown["result"]["isError"]), "an unknown id is the tool's error");
             const auto parameters = firstText(server.handleMessage(request(11, "tools/call", json(R"({"name":"list_parameters","arguments":{"prefix":"pA.play"}})"))));
             expect(parameters.contains("pA.play.mode | Play Mode | Mono"), parameters);
+
+            // the sound's 8 macros and the two Own arp switches (D380)
+            const auto turned = firstText(server.handleMessage(request(14, "tools/call",
+                json(R"({"name":"set_values","arguments":{"values":{"macro7":"30 %","pB.ownArp":"On"}}})"))));
+            expect(turned.contains("macro7 = 30 %") && turned.contains("pB.ownArp = On"), turned);
+            const auto again = json(firstText(server.handleMessage(request(15, "tools/call", json(R"({"name":"get_sound","arguments":{}})")))));
+            expectEquals(again["macros"].size(), 8, "8 macros");
+            expectEquals(again["macros"][6]["id"].toString(), juce::String("macro7"));
+            expectEquals(again["macros"][6]["value"].toString(), juce::String("30 %"));
+            expectEquals(again["macros"][0]["name"].toString(), synth->macroNames()[0]);
+            expectEquals(again["layers"][0]["ownArp"].toString(), juce::String("Off"));
+            expectEquals(again["layers"][1]["ownArp"].toString(), juce::String("On"));
+            const auto macros = firstText(server.handleMessage(request(16, "tools/call", json(R"({"name":"list_parameters","arguments":{"prefix":"macro"}})"))));
+            expectEquals(juce::StringArray::fromLines(macros).size(), 8, macros);
         }
 
         beginTest("HTTP: POST only, this computer's pages only, nonsense refused");
@@ -195,7 +209,7 @@ public:
             expect(loaded.contains("PLAY STRIP: Basic Pulse"), "and the answer shows it");
 
             // a macro knob set by a value: read_screen shows it, one undo puts it back
-            auto* macro = synth->getValueTreeState().getParameter(coolsynth::parameters::v3::macroParameterId(coolsynth::parameters::v3::Part::a, 1));
+            auto* macro = synth->getValueTreeState().getParameter(coolsynth::parameters::v3::macroParameterId(1));
             expect(macro != nullptr);
             const float was = macro->getValue();
             const auto set = firstText(call(R"({"name":"click","arguments":{"name":"macro.1","value":0.5}})"));

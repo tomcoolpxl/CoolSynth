@@ -389,24 +389,34 @@ public:
             expectEquals(model->list().title, model->categories()[3].name.toUpperCase());
         }
 
-        beginTest("Home's knob 5 turns the live pages: macros, then the arpeggiator");
+        beginTest("Home's knob 5 turns the live pages: macros 1 to 4, 5 to 8, then the arpeggiator");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
             // CoolSynth opens in Home (D186); pressing Home there would switch to layer B, empty (D185, D190)
             expectEquals(model->knob(1).role, juce::String("Tone"));
+            expectEquals(model->currentPage().ids[0], juce::String("macro1"));
+            expect(model->pageTint() == coolsynth::ui::Tint::home);
+            model->turnPageKnob(1); // GAP (WP07 question): the second Macros page, for the sound's macros 5 to 8 (D380)
+            expectEquals(model->currentPage().ids[0], juce::String("macro5"));
+            expectEquals(model->currentPage().ids[3], juce::String("macro8"));
             expect(model->pageTint() == coolsynth::ui::Tint::home);
             model->turnPageKnob(1);
-            expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpEnabled));
+            // layer A plays the sound's arp (its Own arp off, D380)
+            expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpOfLayer(coolsynth::parameters::ids::soundArp,
+                                                                                                         coolsynth::parameters::ids::arpEnabled)));
             expect(model->pageTint() == coolsynth::ui::Tint::perform);
+            synth->getValueTreeState().getParameter("pA.ownArp")->setValueNotifyingHost(1.0f);
+            expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpEnabled), "with its Own arp on, its own");
         }
 
         beginTest("Home pressed again switches the part the sections edit, and lights in its colour (D185)");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            expect(model->currentPage().ids[0].startsWith("pA."));
+            expectEquals(model->currentPage().ids[0], juce::String("macro1"), "Home's macros are the sound's (D380)");
             model->pressPad(InterfaceModel::padOfSection(0), false); // a section first: CoolSynth opens in Home (D186)
+            expect(model->currentPage().ids[0].startsWith("pA."), "the sections edit layer A");
             model->pressPad(InterfaceModel::homePad, false); // opens Home
             expectEquals(model->part(), 0);
             expect(model->padLight(InterfaceModel::homePad, false).tint == coolsynth::ui::Tint::home);
@@ -474,13 +484,13 @@ public:
             auto target = std::make_unique<SynthAudioProcessor>();
             target->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
             expectEquals(target->playingFactoryProgram(), juno, "the screen names what plays, not program 0");
-            expect(target->macroNames(0) == source->macroNames(0), "with its macro names");
+            expect(target->macroNames() == source->macroNames(), "with its macro names");
 
             auto withName = [&](const juce::String& name)
             {
                 auto root = juce::AudioProcessor::getXmlFromBinary(state.getData(), static_cast<int>(state.getSize()));
                 root->setAttribute("patchName", name);
-                for (const char* key : { "layerA", "layerAFile", "layerAMacros", "layerB", "layerBFile", "layerBMacros" })
+                for (const char* key : { "layerA", "layerAFile", "layerB", "layerBFile" })
                     root->removeAttribute(key); // a state from before D194 names only the whole sound
                 juce::MemoryBlock changed;
                 juce::AudioProcessor::copyXmlToBinary(*root, changed);
@@ -493,7 +503,7 @@ public:
             expectEquals(target->playingFactoryProgram(), indexOf("Contact"));
             withName("A sound the bank lacks");
             expectEquals(target->playingFactoryProgram(), -1, "no factory sound, rather than the wrong one");
-            expect(target->macroNames(0)[0].isEmpty());
+            expect(target->macroNames() == source->macroNames(), "the macro names the state keeps (D380), whatever the sound's name");
         }
 
         beginTest("Each layer holds a sound: a pick fills the layer Home is on; a combination loads whole (D194)");
@@ -519,7 +529,11 @@ public:
             expectEquals(value(*synth, "pA.g1.type"), keysType);
             expect(value(*synth, "pB.g1.type") != 0.0f, "layer B plays the bass");
             expect(synth->layerSound(0).name == "Cassette Keys" && synth->layerSound(1).name == "Moog Bass");
-            expect(synth->macroNames(1) == coolsynth::presets::getFactoryPreset(bass).macroNames[0], "B shows the bass's macros");
+            for (std::size_t m = 0; m < 4; ++m)
+            {
+                expectEquals(synth->macroNames()[m + 4], coolsynth::presets::getFactoryPreset(bass).macroNames[m], "knobs 5 to 8 show the bass's macros (D380)");
+                expectEquals(synth->macroNames()[m], coolsynth::presets::getFactoryPreset(keys).macroNames[m], "1 to 4 the keys'");
+            }
             expectEquals(synth->getPatchName(), juce::String("Cassette Keys + Moog Bass"));
 
             // The state keeps both layers' sounds.
@@ -636,7 +650,7 @@ public:
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            model->turnPageKnob(1); // Arp: knob 1 switches the layer's arp on and off
+            model->turnPageKnob(InterfaceModel::arpPage); // Arp: knob 1 switches the arp the layer plays on and off
             auto* arp = synth->getValueTreeState().getParameter(model->currentPage().ids[0]);
             expectEquals(arp->getValue(), 0.0f);
             model->turnKnobFromDevice(1, InterfaceModel::countsPerSwitchStep - 1, false);
@@ -665,7 +679,7 @@ public:
             model->turnKnob(2, 5, false);
             expect(synth->getValueTreeState().getParameter("part.detune")->getValue() > before, "but it still turns");
 
-            model->turnPageKnob(-(InterfaceModel::layersPage - 1)); // the Arp page
+            model->turnPageKnob(-(InterfaceModel::layersPage - InterfaceModel::arpPage)); // the Arp page
             expect(! model->knob(1).idle, "the arp switch itself always acts");
             expectEquals(model->knob(2).why, juce::String("arp off"));
             model->turnKnob(1, 1, false); // the arp on
@@ -673,16 +687,17 @@ public:
             expect(model->knob(6).why.isEmpty(), "Glide acts on a layer that plays");
         }
 
-        beginTest("An empty layer's Home says so; the MiniLab's keys follow the notes it plays (D192)");
+        beginTest("An empty layer's Home shows the sound's macros; the MiniLab's keys follow the notes it plays (D192, D380)");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
             expect(! model->currentLayerEmpty(), "layer A plays");
             model->togglePart();
             expect(model->currentLayerEmpty(), "layer B starts empty (D190)");
-            expectEquals(model->currentPage().name, juce::String("Layer B is empty"));
-            expectEquals(model->knob(1).name, juce::String(juce::CharPointer_UTF8("\xe2\x80\x94")), "a dash, no fake name");
-            expect(! model->knob(1).active);
+            // The macros are the sound's since D380, not the layer's (D192's "Layer B is empty" page is gone)
+            expectEquals(model->currentPage().name, juce::String("Macros"));
+            expectEquals(model->currentPage().ids[0], juce::String("macro1"));
+            expect(model->knob(1).active);
 
             model->setHardwareConnected(true); // the MiniLab: 25 keys, whatever Preferences says
             expectEquals(model->keyboardKeys(), 25);
@@ -953,13 +968,15 @@ public:
             return -1;
         };
         // the drawing's sound, Home on it, its first four macros where the drawing has them
-        synth->setCurrentProgram(indexOf("Supersaw"));
+        const auto drawnSound = [&]
         {
+            synth->setCurrentProgram(indexOf("Supersaw"));
             const std::array<float, 4> drawn { 0.42f, 0.2f, 0.0f, 0.3f };
             for (int m = 0; m < 4; ++m)
-                if (auto* p = synth->getValueTreeState().getParameter(coolsynth::parameters::v3::macroParameterId(coolsynth::parameters::v3::Part::a, m + 1)))
+                if (auto* p = synth->getValueTreeState().getParameter(coolsynth::parameters::v3::macroParameterId(m + 1)))
                     p->setValueNotifyingHost(drawn[static_cast<std::size_t>(m)]);
-        }
+        };
+        drawnSound();
         model.openHomeFor(0);
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
         auto* panel = dynamic_cast<PanelEditor*>(editor.get());
@@ -1046,6 +1063,15 @@ public:
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
             expect(panel->clickForMcp("lid").startsWith("Clicked"));
             expect(! synth->getViewState().lidOpen, "closed again");
+            // WP07: all 8 macros alive, a one-layer sound in each layer (Cassette Keys on 1 to 4, Moog Bass on 5 to 8),
+            // some turned
+            synth->loadSoundIntoLayer(indexOf("Cassette Keys"), 0);
+            synth->loadSoundIntoLayer(indexOf("Moog Bass"), 1);
+            for (int m = 1; m <= 8; ++m)
+                synth->getValueTreeState().getParameter("macro" + juce::String(m))->setValueNotifyingHost(0.1f * static_cast<float>(m));
+            model.openHomeFor(0);
+            shoot("play-eight");
+            drawnSound();
         }
         theme = {};
         panel->board().setSkin(0, true);
@@ -1424,7 +1450,7 @@ public:
         beginTest("Saving the sound as it is, refusing to overwrite unless asked, and loading it back");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(named("Neon Brass"));
-        auto* macro = synth->getValueTreeState().getParameter("pA.macro1");
+        auto* macro = synth->getValueTreeState().getParameter("macro1");
         macro->setValueNotifyingHost(0.5f);
         expect(synth->saveMySound("My Brass", false) == SynthAudioProcessor::SaveResult::saved);
         const auto file = MySounds::fileFor("My Brass");
@@ -1433,7 +1459,7 @@ public:
         expect(synth->saveMySound("My Brass", true) == SynthAudioProcessor::SaveResult::saved);
         expect(synth->playingMySound() == file);
         expectEquals(synth->getPatchName(), juce::String("My Brass"));
-        const auto factoryNames = coolsynth::presets::getFactoryPreset(named("Neon Brass")).macroNames[0];
+        const auto factoryNames = coolsynth::presets::getFactoryPreset(named("Neon Brass")).macroNames;
 
         synth->setCurrentProgram(named("Basic Saw"));
         expect(synth->playingMySound() == juce::File(), "a factory sound again");
@@ -1442,7 +1468,7 @@ public:
         expectWithinAbsoluteError(macro->getValue(), 0.5f, 1.0e-3f, "the macro as it was saved");
         expect(synth->playingMySound() == file);
         expectEquals(synth->getPatchName(), juce::String("My Brass"));
-        expectEquals(synth->macroNames(0)[0], factoryNames[0], "the macro names travel with the sound");
+        expect(synth->macroNames() == factoryNames, "the macro names travel with the sound");
         expect(! SynthAudioProcessor::mySoundPills(file).isEmpty(), "and its pills");
 
         beginTest("My Sounds is the first room in Home, its sounds load from there");

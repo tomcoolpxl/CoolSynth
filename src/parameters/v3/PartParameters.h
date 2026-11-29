@@ -25,7 +25,6 @@
         pA.mod1 .. mod24    matrix slots: src, dst, amount (-1..1), via, curve
         pA.genv.*           global envelope: delay .. release (ms), curves, loop, sync, trigger
         pA.step.*           s1 .. s16 (-1..1), slide1 .. slide16, division, length, glide, retrigger
-        pA.macro1 .. 4      macros, 0..1
         pA.chaos.rate       the chaos source's rate (Hz)
         pA.voice.*          env2ToP1, velToP1, glide (ms), glideMode, glideDown, drift (cents), wheelToLfo1
         pA.play.*           mode, priority, voices, unison, unisonDetune, unisonSpread, voiceSpread,
@@ -37,6 +36,8 @@
         pA.i1 .. pA.i3      insert slots: type, p1 .. p8 (named and ranged by the type)
 
     Part B has the same parameters under "pB.". Belonging to the patch as a whole:
+        macro1 .. macro8    the sound's macros, 0..1, read by both parts (D375, D380)
+        chord.*             the sound's chord, as a part's; a part whose Own arp is off plays it (D380)
         part.mode           A, Layer, Split, B
         f1 .. f6            the master effect slots: type, p1 .. p12 (named and ranged by the type),
                             a chain in slot order after the parts are mixed (decision D135)
@@ -90,14 +91,18 @@ namespace coolsynth::parameters::v3
     [[nodiscard]] const juce::StringArray& stepFields();
     [[nodiscard]] juce::String globalEnvelopeParameterId(Part part, const char* field);
     [[nodiscard]] juce::String stepParameterId(Part part, const juce::String& field);
-    [[nodiscard]] juce::String macroParameterId(Part part, int oneBasedMacro);
+    /** The sound's macro 1 to 8 (D375): "macro1" .. "macro8". */
+    [[nodiscard]] juce::String macroParameterId(int oneBasedMacro);
     [[nodiscard]] juce::String chaosParameterId(Part part);
+    /** The sound's chord (D380): "chord.type", "chord.strum", "chord.n1" .. "chord.n5", "chord.learn". */
+    [[nodiscard]] juce::String soundChordParameterId(const juce::String& field);
+    [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeSoundChordGroup();
 
-    /** A layer's parameters. withControls false leaves out its macros and Glide: layer A's are first in the list, in
-        the Controls group, for DAWs that map a controller's first eight knobs (D216). */
+    /** A layer's parameters. withControls false leaves out its Glide: layer A's is in the Controls group, after the
+        sound's macros, for DAWs that map a controller's first knobs (D216). */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makePartGroup(Part part, bool withControls = true);
 
-    /** A macro whose host name is the playing sound's name for it, "A1 Bite" (D248), or "A Macro 1" without one. The
+    /** A macro whose host name is the playing sound's name for it, "1 Bite" (D248), or "Macro 1" without one. The
         processor sets the name on the message thread and tells the host (JUCE's parameter-info notice, as D228). */
     class MacroParameter final : public coolsynth::parameters::FloatParameter
     {
@@ -108,11 +113,11 @@ namespace coolsynth::parameters::v3
         juce::String getName(int maximumStringLength) const override;
 
     private:
-        const juce::String prefix; // "A1 " .. "B4 "
+        const juce::String prefix; // "1 " .. "8 "
         mutable juce::SpinLock nameLock; // hosts may ask for names from any thread
         juce::String soundName;
     };
-    [[nodiscard]] std::unique_ptr<juce::AudioParameterFloat> makeMacroParameter(Part part, int oneBasedMacro);
+    [[nodiscard]] std::unique_ptr<juce::AudioParameterFloat> makeMacroParameter(int oneBasedMacro);
     [[nodiscard]] std::unique_ptr<juce::AudioParameterFloat> makeGlideParameter(Part part);
     /** What belongs to the patch as a whole: the part mode. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makePartsGroup();
@@ -188,9 +193,19 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* stepLength = nullptr;
         std::atomic<float>* stepGlide = nullptr;
         std::atomic<float>* stepRetrigger = nullptr;
-        std::array<std::atomic<float>*, coolsynth::synth::v3::macroCount> macros {};
         std::atomic<float>* chaosRate = nullptr;
     };
+
+    struct ChordPointers
+    {
+        std::atomic<float>* type = nullptr;
+        std::atomic<float>* strum = nullptr;
+        std::array<std::atomic<float>*, coolsynth::synth::v3::learnedIntervalCount> notes {};
+        std::atomic<float>* learn = nullptr;
+    };
+    /** A chord memory's pointers: a layer's ("pA") or, with an empty prefix, the sound's (D380). */
+    [[nodiscard]] ChordPointers bindChordPointers(juce::AudioProcessorValueTreeState& state, const juce::String& prefix);
+    void readChord(const ChordPointers& pointers, coolsynth::synth::v3::ChordSettings& chord) noexcept;
 
     struct MixPointers
     {
@@ -232,16 +247,15 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* voiceSpread = nullptr;
         std::atomic<float>* bendRange = nullptr;
         std::atomic<float>* glideLegato = nullptr;
-        std::atomic<float>* chordType = nullptr;
-        std::atomic<float>* chordStrum = nullptr;
-        std::array<std::atomic<float>*, coolsynth::synth::v3::learnedIntervalCount> chordNotes {};
-        std::atomic<float>* chordLearn = nullptr;
+        ChordPointers chord {};
+        std::atomic<float>* ownArp = nullptr; // D380: off, the part plays the sound's arp and chord
         MixPointers mix {};
     };
 
     [[nodiscard]] PartParameterPointers bindPartPointers(juce::AudioProcessorValueTreeState& state, Part part);
 
-    /** Fills everything except settings.arp, which lives outside the part. */
+    /** Fills everything except settings.arp, which lives outside the part, and the macros, which are the sound's; the
+        chord is the part's own (the processor gives a part whose Own arp is off the sound's). */
     void readPartSettings(const PartParameterPointers& pointers, coolsynth::synth::v3::PartSettings& settings) noexcept;
     void readPartMix(const PartParameterPointers& pointers, coolsynth::synth::v3::PartMix& mix) noexcept;
     void readPartInserts(const PartParameterPointers& pointers,

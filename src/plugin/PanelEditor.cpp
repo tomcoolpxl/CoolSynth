@@ -987,6 +987,7 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     coolsynth::panel::Board::Host host;
     host.showPrefs = [this] { showPreferences(); };
     host.learnMenu = [this](int knob, juce::Component& near) { showLearnMenu(knob, near); };
+    host.learnSettingMenu = [this](const juce::String& id, const juce::String& label, juce::Component& near) { showLearnSettingMenu(id, label, near); };
     host.heightChanged = [this] { fitToDesign(); };
     host.onFrame = [this] { everyFrame(); };
     host.takeKeys = [this] { grabKeyboardFocus(); };
@@ -1285,6 +1286,41 @@ void PanelEditor::showLearnMenu(int knob, juce::Component& near)
                                case 1: self->learn(static_cast<int>(place), {}, {}); return;
                                case 2: self->learn(static_cast<int>(place), parameterId, settingLabel); return;
                                case 3: changed.forget(place); break;
+                               case 4: changed.forget(parameterId); break;
+                               case 9: self->showControllerSetup(false); return;
+                               default: return;
+                           }
+                           setup.setMap(std::move(changed));
+                           self->panelBoard->setNotice("Forgotten.", 2500);
+                       });
+}
+
+void PanelEditor::showLearnSettingMenu(const juce::String& parameterId, const juce::String& settingLabel, juce::Component& near)
+{
+    // A right click on a knob that stands where no old panel's knob did (macros 5 to 8, D380): learn a control for its
+    // setting, as the knobs 1 to 4 offer it beside their place. GAP (WP07 question): the menu's words, as those knobs'.
+    namespace cm = coolsynth::midi;
+    const auto& map = cm::ControllerSetup::instance().map();
+    const auto* setting = map.linkOf(parameterId);
+    juce::PopupMenu menu;
+    menu.addSectionHeader(settingLabel + ": " + (setting != nullptr ? setting->control.describe() : juce::String("no control")));
+    menu.addItem(2, "Learn for " + settingLabel + (setting != nullptr ? ", now " + setting->control.describe() : juce::String()));
+    if (setting != nullptr)
+        menu.addItem(4, "Forget " + settingLabel + "'s control");
+    menu.addSeparator();
+    menu.addItem(9, juce::String(juce::CharPointer_UTF8("Controller setup\xe2\x80\xa6")));
+
+    juce::Component::SafePointer<PanelEditor> self(this);
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&near),
+                       [self, parameterId, settingLabel](int chosen)
+                       {
+                           if (self == nullptr || chosen == 0)
+                               return;
+                           auto& setup = cm::ControllerSetup::instance();
+                           auto changed = setup.map();
+                           switch (chosen)
+                           {
+                               case 2: self->learn(static_cast<int>(cm::Place::knob1), parameterId, settingLabel); return;
                                case 4: changed.forget(parameterId); break;
                                case 9: self->showControllerSetup(false); return;
                                default: return;

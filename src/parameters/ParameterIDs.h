@@ -7,7 +7,8 @@
 #include "synth/ArpChoices.h" // the arpeggiator's choices live with the engine (D265)
 
 /*
-    IDs of the parameters outside a V3 part's slot paths: the two layers' arpeggiators (D194), the tempo and the output. A part's own
+    IDs of the parameters outside a V3 part's slot paths: the sound's 8 macros, the sound's arpeggiator and chord and the
+    two layers' own (D194, D380), the tempo and the output. A part's own
     parameters (generator and processor slots, envelopes, voice and play settings) and the master
     effect slots F1..F6 ("f1.type", "f1.p1") are built from slot paths in parameters/v3 and are not
     listed here.
@@ -21,8 +22,9 @@ namespace coolsynth::parameters::ids
     inline constexpr int parameterVersionHintV6 = 6;
     inline constexpr int parameterVersionHintV7 = 7;
 
-    // The arpeggiator: one per layer since D194, each layer's own, as Korg's wavestate gives each layer one. These
-    // name layer A's ("pA.arpEnabled"); arpOfLayer() gives layer B's. Before D194 one arp ("arpEnabled") served both.
+    // The arpeggiator: the sound's own, which both layers follow (D380), and one per layer, each layer's own (D194, as
+    // Korg's wavestate gives each layer one), played by a layer whose "Own arp" is on. These name layer A's
+    // ("pA.arpEnabled"); arpOfLayer() gives layer B's and the sound's ("arpEnabled").
     inline constexpr char arpEnabled[] = "pA.arpEnabled";
     inline constexpr char arpRateDivision[] = "pA.arpRateDivision";
     inline constexpr char arpPattern[] = "pA.arpPattern";
@@ -84,16 +86,33 @@ namespace coolsynth::parameters::ids
         { arpNewPatterns, layerB::arpNewPatterns }
     }};
 
-    /** Layer `layer`'s (0 A, 1 B) arp parameter, given layer A's ID. */
+    /** arpOfLayer's layer for the sound's own arp (D380). */
+    inline constexpr int soundArp = 2;
+
+    /** Layer `layer`'s (0 A, 1 B) arp parameter, or the sound's (soundArp), given layer A's ID. */
     [[nodiscard]] inline const char* arpOfLayer(int layer, const char* layerAId) noexcept
     {
         if (layer == 0)
             return layerAId;
+        if (layer == soundArp)
+            return std::string_view(layerAId).starts_with("pA.") ? layerAId + 3 : layerAId; // "pA.arpEnabled": "arpEnabled"
         for (const auto& [a, b] : arpLayerIds)
             if (std::string_view(a) == layerAId)
                 return b;
         return layerAId;
     }
+
+    // A layer's "Own arp" (D380): off, it plays the sound's arp and chord; on, its own.
+    inline constexpr char ownArpA[] = "pA.ownArp";
+    inline constexpr char ownArpB[] = "pB.ownArp";
+    [[nodiscard]] inline const char* ownArpOf(int layer) noexcept { return layer == 1 ? ownArpB : ownArpA; }
+
+    // The sound's 8 macros (D375, D380), the first eight parameters a host sees (D216).
+    inline constexpr std::array<const char*, 8> macroIds { "macro1", "macro2", "macro3", "macro4",
+                                                           "macro5", "macro6", "macro7", "macro8" };
+    // The sound's chord (D380): "chord.type" and so on, as a layer's "pA.chord.type".
+    inline constexpr std::array<const char*, 8> soundChordIds { "chord.type", "chord.strum", "chord.n1", "chord.n2",
+                                                                "chord.n3", "chord.n4", "chord.n5", "chord.learn" };
 
     inline constexpr char masterGainDb[] = "masterGainDb";
     inline constexpr char brightness[] = "brightness"; // knob 7: every filter of the sound, -1..1 (D176)
@@ -112,6 +131,14 @@ namespace coolsynth::parameters::ids
 namespace coolsynth::parameters
 {
     inline constexpr auto allParameterIds = std::to_array<const char*>({
+        "macro1", "macro2", "macro3", "macro4", "macro5", "macro6", "macro7", "macro8", // ids::macroIds
+        // the sound's arp, as arpOfLayer(soundArp, ...) names it, and its chord (ids::soundChordIds)
+        "arpEnabled", "arpRateDivision", "arpPattern", "arpOctaveRange", "arpGate", "arpSwing", "arpChance",
+        "arpRatchetCount", "arpRatchetChance", "arpAccentEvery", "arpAccentAmount", "arpRhythm", "arpEuclideanPulses",
+        "arpEuclideanSteps", "arpEuclideanRotation", "arpLatch", "arpNewPatterns",
+        "chord.type", "chord.strum", "chord.n1", "chord.n2", "chord.n3", "chord.n4", "chord.n5", "chord.learn",
+        ids::ownArpA,
+        ids::ownArpB,
         ids::arpEnabled,
         ids::arpRateDivision,
         ids::arpPattern,

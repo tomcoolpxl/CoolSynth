@@ -36,6 +36,7 @@ namespace coolsynth::panel
         {
             std::function<void()> showPrefs;
             std::function<void(int knob, juce::Component&)> learnMenu; // the old panel's knob 1 to 8; 9 the Master fader
+            std::function<void(const juce::String& parameterId, const juce::String& label, juce::Component&)> learnSettingMenu; // macros 5 to 8 (D380)
             std::function<void()> heightChanged;                       // the keys folded or shown, the lid opened or closed
             std::function<void()> onFrame;                             // the editor's own per-frame work (a learn taken over)
             std::function<void()> takeKeys;                            // the computer's keys go to the editor (the list's keys, undo)

@@ -684,12 +684,11 @@ namespace coolsynth::panel
         // aftertouch, MPE, pitch bend, expression) take --text here
         const auto& p = skin().colours;
         using S = sv3::ModSource;
+        for (int k = 0; k < sv3::macroCount; ++k) // the sound's 8 macros, each its own (D380)
+            if (source == static_cast<int>(sv3::macroSource(k)))
+                return p.macro[static_cast<std::size_t>(k)];
         switch (static_cast<S>(source))
         {
-            case S::macro1: return p.macro[0];
-            case S::macro2: return p.macro[1];
-            case S::macro3: return p.macro[2];
-            case S::macro4: return p.macro4;
             case S::env1: case S::env2: case S::env3: case S::genv: return p.envelope;
             case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: case S::step: case S::chaos: return p.lfo;
             default: return p.ink;

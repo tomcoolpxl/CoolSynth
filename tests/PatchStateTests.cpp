@@ -7,8 +7,6 @@
 #include "presets/FactoryPresets.h"
 #include "presets/PatchState.h"
 #include "synth/v3/Inserts.h"
-#include "synth/v3/NoiseGenerator.h"
-#include "synth/v3/SampleGenerator.h"
 
 class AudioProcessorXmlHarness final : public juce::AudioProcessor
 {
@@ -68,10 +66,10 @@ public:
             }
 
             // each part: 3 generators x 21, 3 processors x 13, 3 envelopes x 13, 4 LFOs x 9, 24 matrix slots x 5,
-            // global envelope 12, step 16 + 16 + 4, 4 macros, chaos 1, 7 voice, 9 play, 8 chord, 9 mix, 6 inserts x 13 (D194),
-            // 8 effect routes x 5 (D179);
+            // global envelope 12, step 16 + 16 + 4, chaos 1, 7 voice, 9 play, 8 chord, 9 mix, 6 inserts x 13 (D194),
+            // 8 effect routes x 5 (D179); the macros are the sound's since D380, in allParameterIds;
             // then the layer mode with its velocity split and fade (D190), and the six master effect slots x 13
-            constexpr int onePart = 3 * 21 + 3 * 13 + 3 * 13 + 4 * 9 + 24 * 5 + 12 + 36 + 4 + 1 + 7 + 9 + 8 + 9 + 6 * 13 + 8 * 5;
+            constexpr int onePart = 3 * 21 + 3 * 13 + 3 * 13 + 4 * 9 + 24 * 5 + 12 + 36 + 1 + 7 + 9 + 8 + 9 + 6 * 13 + 8 * 5;
             constexpr int partParameterCount = 2 * onePart + 6; // mode, velocity split and fade; balance, detune, spread (D196)
             constexpr int masterSlotParameterCount = 6 * 13;
             expectEquals(registeredIds.size(),
@@ -81,7 +79,7 @@ public:
 
             for (const auto* expectedId : coolsynth::parameters::allParameterIds)
                 expect(registeredIds.contains(expectedId));
-            for (const auto* partId : { "pA.g1.type", "pA.g3.amount", "pA.p1.p8", "pA.env3.oneShot", "pA.lfo2.oneShot", "pA.mod24.curve", "pA.mod1.src", "pA.genv.trigger", "pA.step.slide16", "pA.macro4", "pA.chaos.rate", "pA.glfo1.division", "pA.voice.wheelToLfo1", "pA.voice.drift", "pA.play.glideLegato" })
+            for (const auto* partId : { "pA.g1.type", "pA.g3.amount", "pA.p1.p8", "pA.env3.oneShot", "pA.lfo2.oneShot", "pA.mod24.curve", "pA.mod1.src", "pA.genv.trigger", "pA.step.slide16", "pA.chaos.rate", "pA.glfo1.division", "pA.voice.wheelToLfo1", "pA.voice.drift", "pA.play.glideLegato" })
                 expect(registeredIds.contains(partId), juce::String("missing ") + partId);
         }
 
@@ -186,7 +184,7 @@ public:
             {
                 auto legacyPatchXml = coolsynth::presets::createWrappedPatchXml(*stateXml,
                                                                                 processor.getParameterStateTypeName());
-                legacyPatchXml->setAttribute("formatVersion", 7); // before the V3 contract; 8 is carried over (D135)
+                legacyPatchXml->setAttribute("formatVersion", 7); // before the V3 contract; since WP07 only 17 loads (D375)
                 auto parsedLegacy = coolsynth::presets::parseWrappedPatchXml(*legacyPatchXml,
                                                                              processor.getParameterStateTypeName());
                 expect(!parsedLegacy.succeeded());
@@ -455,364 +453,138 @@ public:
 
 static PatchStateTests patchStateTests;
 
-/**
-    A state or a patch saved while the master section was the fixed chain of ten (decision D135): the effects that
-    were on move into the master slots in the old chain's order, with their values. (A state's learned knobs are not
-    read since D211: the controller setup is the computer's.) Its own class and heap processors: the test runner's
-    stack frame is small in Debug.
+/*
+    The saved format since WP07 (D375, D380): a project's or the app's state of version 18 and a saved sound of version
+    17 go round whole, every parameter named, with the sound's 8 macro names and both layers' Own arp; anything older
+    (or newer) is refused and changes nothing, with no migration. The migrations of older versions (the fixed master
+    effects, the old layer modes, one arp for both layers, the Sample slices, the Noise and SVF choices, the newer
+    parameters at their defaults) are gone, and their tests with them. Heap processors: the test runner's stack frame
+    is small in Debug.
 */
-class MasterEffectMigrationTests final : public juce::UnitTest
+class SavedFormatTests final : public juce::UnitTest
 {
 public:
-    MasterEffectMigrationTests() : juce::UnitTest("Master effect migration", "CoolSynth") {}
+    SavedFormatTests() : juce::UnitTest("Saved format", "Presets") {}
 
     void runTest() override
     {
-        namespace types = coolsynth::synth::v3::insertType;
-        using coolsynth::synth::v3::insertDescriptor;
-        using coolsynth::synth::v3::descriptorToUnits;
-
-        // A parameter state as version 9 wrote it: no master slots, the fixed effects' own parameters instead.
-        auto oldParameterState = [](juce::XmlElement state)
+        namespace pv3 = coolsynth::parameters::v3;
+        auto value = [](SynthAudioProcessor& p, const juce::String& id) { return p.getValueTreeState().getParameter(id)->getValue(); };
+        auto set = [](SynthAudioProcessor& p, const juce::String& id, const juce::String& text)
         {
-            for (int i = state.getNumChildElements(); --i >= 0;)
-                if (state.getChildElement(i)->getStringAttribute("id").startsWith("f"))
-                    state.removeChildElement(state.getChildElement(i), true);
-            auto add = [&](const char* id, double value)
-            {
-                auto* child = state.createNewChildElement("PARAM");
-                child->setAttribute("id", id);
-                child->setAttribute("value", value);
-            };
-            add("driveEnabled", 0.0); add("driveAmount", 0.5); add("driveMix", 1.0);
-            add("reverbEnabled", 1.0); add("reverbSize", 0.75); add("reverbDamping", 0.45); add("reverbMix", 0.24);
-            add("delayEnabled", 1.0); add("delayTimeMs", 375.0); add("delayFeedback", 0.25); add("delayMix", 0.12);
-            add("delaySync", 0.0); add("delayDivision", 5.0); add("delayMode", 1.0);
-            add("chorusEnabled", 0.0); add("chorusRateHz", 0.6); add("chorusDepth", 0.4); add("chorusMix", 0.3);
-            return state;
+            auto* parameter = p.getValueTreeState().getParameter(id);
+            parameter->setValueNotifyingHost(parameter->getValueForText(text));
         };
-
-        auto slotType = [](SynthAudioProcessor& p, int slot)
+        // A sound with both layers' switches set apart, a macro turned and two macros named (Supersaw names 1 to 4).
+        auto makeSource = [&]
         {
-            return static_cast<int>(std::lround(p.getValueTreeState().getRawParameterValue("f" + juce::String(slot) + ".type")->load()));
+            auto source = std::make_unique<SynthAudioProcessor>();
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                    source->setCurrentProgram(i);
+            set(*source, "pB.ownArp", "On");
+            set(*source, "macro6", "40 %");
+            set(*source, "pA.play.mode", "Mono");
+            return source;
         };
-        auto slotUnits = [](SynthAudioProcessor& p, int slot, int type, int index)
+        auto stateOf = [](SynthAudioProcessor& p, int version)
         {
-            const auto& d = insertDescriptor(type).params[static_cast<std::size_t>(index)];
-            return descriptorToUnits(d, p.getValueTreeState().getRawParameterValue("f" + juce::String(slot) + ".p" + juce::String(index + 1))->load());
-        };
-        auto expectCarriedOver = [&](SynthAudioProcessor& p)
-        {
-            expectEquals(slotType(p, 1), static_cast<int>(types::delay), "the delay first, as in the old chain");
-            expectWithinAbsoluteError(slotUnits(p, 1, types::delay, 0), 375.0f, 0.01f);
-            expectWithinAbsoluteError(slotUnits(p, 1, types::delay, 2), 0.12f, 1.0e-4f);
-            expectWithinAbsoluteError(slotUnits(p, 1, types::delay, 5), 1.0f, 1.0e-4f, "ping-pong");
-            expectEquals(slotType(p, 2), static_cast<int>(types::reverb));
-            expectWithinAbsoluteError(slotUnits(p, 2, types::reverb, 0), 0.75f, 1.0e-4f);
-            expectWithinAbsoluteError(slotUnits(p, 2, types::reverb, 2), 0.24f, 1.0e-4f);
-            expectWithinAbsoluteError(slotUnits(p, 2, types::reverb, 5), 0.5f, 1.0e-4f, "a value the state lacks takes the old default");
-            for (int slot = 3; slot <= 6; ++slot)
-                expectEquals(slotType(p, slot), static_cast<int>(types::off), "the drive and chorus were off");
-        };
-
-        beginTest("a_state_saved_with_the_fixed_effects_is_carried_into_the_slots");
-        {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            juce::MemoryBlock saved;
-            source->getStateInformation(saved);
-            auto root = juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize()));
-            expect(root != nullptr);
-            root->setAttribute("formatVersion", 9);
-            auto* parameters = root->getChildByName(source->getParameterStateTypeName());
-            expect(parameters != nullptr);
-            const auto old = oldParameterState(*parameters);
-            root->replaceChildElement(parameters, new juce::XmlElement(old));
-
-            juce::MemoryBlock oldState;
-            juce::AudioProcessor::copyXmlToBinary(*root, oldState);
-            auto target = std::make_unique<SynthAudioProcessor>();
-            target->setStateInformation(oldState.getData(), static_cast<int>(oldState.getSize()));
-            expectCarriedOver(*target);
-        }
-
-        beginTest("a_patch_saved_with_the_fixed_effects_is_carried_into_the_slots");
-        {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            auto patchXml = coolsynth::presets::createWrappedPatchXml(oldParameterState(*source->createParameterStateXml()),
-                                                                      source->getParameterStateTypeName());
-            patchXml->setAttribute("formatVersion", 8);
-            auto parsed = coolsynth::presets::parseWrappedPatchXml(*patchXml, source->getParameterStateTypeName());
-            expect(parsed.succeeded(), parsed.message);
-            auto target = std::make_unique<SynthAudioProcessor>();
-            expect(target->applyParameterStateXml(*parsed.parameterStateXml));
-            expectCarriedOver(*target);
-        }
-
-        beginTest("a_state_from_before_version_9_is_still_refused");
-        {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            auto patchXml = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
-            patchXml->setAttribute("formatVersion", 7);
-            expect(! coolsynth::presets::parseWrappedPatchXml(*patchXml, source->getParameterStateTypeName()).succeeded());
-        }
-    }
-};
-
-static MasterEffectMigrationTests masterEffectMigrationTests;
-
-/** The layer modes before D190 (A, Layer, Split, B) carried into Stack, Split, Velocity. Heap processors. */
-class LayerModeMigrationTests final : public juce::UnitTest
-{
-public:
-    LayerModeMigrationTests() : juce::UnitTest("Layer mode migration", "Presets") {}
-
-    void runTest() override
-    {
-        // A parameter state as an old version wrote it: both layers with a generator and a processor, the old mode.
-        auto oldState = [](SynthAudioProcessor& source, int oldMode)
-        {
-            auto state = source.createParameterStateXml();
-            auto set = [&](const juce::String& id, double value)
-            {
-                for (auto* child : state->getChildWithTagNameIterator("PARAM"))
-                    if (child->getStringAttribute("id") == id)
-                    {
-                        child->setAttribute("value", value);
-                        return;
-                    }
-                auto* child = state->createNewChildElement("PARAM");
-                child->setAttribute("id", id);
-                child->setAttribute("value", value);
-            };
-            const double va = source.getValueTreeState().getRawParameterValue("pA.g1.type")->load();
-            const double filter = source.getValueTreeState().getRawParameterValue("pA.p1.type")->load();
-            set("pB.g1.type", va);
-            set("pB.p1.type", filter);
-            set("part.mode", oldMode);
-            return state;
-        };
-        auto value = [](SynthAudioProcessor& p, const juce::String& id) { return p.getValueTreeState().getRawParameterValue(id)->load(); };
-
-        struct Case { int oldMode; int newMode; bool aPlays; bool bPlays; const char* name; };
-        const Case cases[] { { 0, 0, true, false, "A: a stack with B emptied" },
-                             { 1, 0, true, true, "Layer: a stack" },
-                             { 2, 1, true, true, "Split stays split" },
-                             { 3, 0, false, true, "B: a stack with A emptied" } };
-
-        beginTest("a_state_with_the_old_layer_modes_plays_as_before");
-        {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            for (const auto& c : cases)
-            {
-                juce::MemoryBlock saved;
-                source->getStateInformation(saved);
-                auto root = juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize()));
-                expect(root != nullptr);
-                root->setAttribute("formatVersion", 10);
-                auto* parameters = root->getChildByName(source->getParameterStateTypeName());
-                expect(parameters != nullptr);
-                root->replaceChildElement(parameters, oldState(*source, c.oldMode).release());
-                juce::MemoryBlock old;
-                juce::AudioProcessor::copyXmlToBinary(*root, old);
-
-                auto target = std::make_unique<SynthAudioProcessor>();
-                target->setStateInformation(old.getData(), static_cast<int>(old.getSize()));
-                expectEquals(static_cast<int>(value(*target, "part.mode")), c.newMode, c.name);
-                expect((value(*target, "pA.g1.type") != 0.0f) == c.aPlays, c.name);
-                expect((value(*target, "pA.p1.type") != 0.0f) == c.aPlays, c.name);
-                expect((value(*target, "pB.g1.type") != 0.0f) == c.bPlays, c.name);
-                expect((value(*target, "pB.p1.type") != 0.0f) == c.bPlays, c.name);
-            }
-        }
-
-        beginTest("a_saved_sound_with_the_old_layer_modes_plays_as_before");
-        {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            for (const auto& c : cases)
-            {
-                auto patchXml = coolsynth::presets::createWrappedPatchXml(*oldState(*source, c.oldMode), source->getParameterStateTypeName());
-                patchXml->setAttribute("formatVersion", 9);
-                auto parsed = coolsynth::presets::parseWrappedPatchXml(*patchXml, source->getParameterStateTypeName());
-                expect(parsed.succeeded(), parsed.message);
-                auto target = std::make_unique<SynthAudioProcessor>();
-                expect(target->applyParameterStateXml(*parsed.parameterStateXml));
-                expectEquals(static_cast<int>(value(*target, "part.mode")), c.newMode, c.name);
-                expect((value(*target, "pA.g1.type") != 0.0f) == c.aPlays, c.name);
-                expect((value(*target, "pB.g1.type") != 0.0f) == c.bPlays, c.name);
-            }
-        }
-
-        beginTest("a_state_of_this_version_is_left_as_it_is");
-        {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            auto state = oldState(*source, 2); // Velocity now, not the old Split
-            auto patchXml = coolsynth::presets::createWrappedPatchXml(*state, source->getParameterStateTypeName());
-            auto parsed = coolsynth::presets::parseWrappedPatchXml(*patchXml, source->getParameterStateTypeName());
-            expect(parsed.succeeded(), parsed.message);
-            auto target = std::make_unique<SynthAudioProcessor>();
-            expect(target->applyParameterStateXml(*parsed.parameterStateXml));
-            expectEquals(static_cast<int>(value(*target, "part.mode")), 2);
-            expect(value(*target, "pB.g1.type") != 0.0f);
-        }
-    }
-};
-
-static LayerModeMigrationTests layerModeMigrationTests;
-
-/** Before D194 one arp served both layers and each layer had three effect slots. Heap processors. */
-class LayerArpMigrationTests final : public juce::UnitTest
-{
-public:
-    LayerArpMigrationTests() : juce::UnitTest("Layer arp migration", "Presets") {}
-
-    void runTest() override
-    {
-        // A version 11 state as it was written: the global arp IDs, each layer's follow flag, three slots, routes.
-        auto oldState = [](SynthAudioProcessor& source, bool bFollows)
-        {
-            auto state = source.createParameterStateXml();
-            std::vector<juce::XmlElement*> drop;
-            for (auto* child : state->getChildWithTagNameIterator("PARAM"))
-            {
-                const auto id = child->getStringAttribute("id");
-                if (id.contains(".arp") || id.matchesWildcard("p?.i4.*", true) || id.matchesWildcard("p?.i5.*", true) || id.matchesWildcard("p?.i6.*", true))
-                    drop.push_back(child);
-            }
-            for (auto* child : drop)
-                state->removeChildElement(child, true);
-            auto add = [&](const juce::String& id, double value)
-            {
-                auto* child = state->createNewChildElement("PARAM");
-                child->setAttribute("id", id);
-                child->setAttribute("value", value);
-            };
-            add("arpEnabled", 1.0);
-            add("arpRateDivision", 1.0); // 1/8
-            add("arpGate", 0.8);
-            add("pA.mix.arp", 1.0);
-            add("pB.mix.arp", bFollows ? 1.0 : 0.0);
-            for (auto* child : state->getChildWithTagNameIterator("PARAM"))
-                if (child->getStringAttribute("id") == "pA.fx1.dst")
-                    child->setAttribute("value", 1 + 3 * 12 + 2); // F1's third setting, as numbered with three insert slots
-            return state;
-        };
-        auto value = [](SynthAudioProcessor& p, const juce::String& id) { return p.getValueTreeState().getRawParameterValue(id)->load(); };
-
-        beginTest("an_old_state_gives_each_layer_the_arp_it_followed");
-        {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            for (const bool bFollows : { true, false })
-            {
-                juce::MemoryBlock saved;
-                source->getStateInformation(saved);
-                auto root = juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize()));
-                root->setAttribute("formatVersion", 11);
-                auto* parameters = root->getChildByName(source->getParameterStateTypeName());
-                root->replaceChildElement(parameters, oldState(*source, bFollows).release());
-                juce::MemoryBlock old;
-                juce::AudioProcessor::copyXmlToBinary(*root, old);
-
-                auto target = std::make_unique<SynthAudioProcessor>();
-                target->setStateInformation(old.getData(), static_cast<int>(old.getSize()));
-                expectEquals(value(*target, "pA.arpEnabled"), 1.0f, "the state loaded, with layer A's arp on");
-                expectEquals(value(*target, "pB.arpEnabled"), bFollows ? 1.0f : 0.0f);
-                expectEquals(value(*target, "pA.arpRateDivision"), 1.0f);
-                expectWithinAbsoluteError(value(*target, "pB.arpGate"), 0.8f, 1.0e-6f);
-                expectEquals(value(*target, "pA.fx1.dst"), static_cast<float>(1 + 6 * 12 + 2), "the route still aims at F1's third setting");
-                expectEquals(value(*target, "pA.i6.type"), 0.0f, "a new slot, Off");
-            }
-        }
-
-        beginTest("an_old_saved_sound_loads_with_the_new_settings_at_their_defaults");
-        {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            auto patchXml = coolsynth::presets::createWrappedPatchXml(*oldState(*source, false), source->getParameterStateTypeName());
-            patchXml->setAttribute("formatVersion", 10);
-            const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-d194-old.cspatch");
-            expect(coolsynth::presets::writePatchFile(file, *patchXml).succeeded());
-            auto target = std::make_unique<SynthAudioProcessor>();
-            expect(target->loadMySound(file), "an older saved sound loads");
-            expectEquals(value(*target, "pB.arpEnabled"), 0.0f);
-            expectEquals(value(*target, "pA.arpEnabled"), 1.0f);
-            file.deleteFile();
-        }
-    }
-};
-
-static LayerArpMigrationTests layerArpMigrationTests;
-
-
-class SampleSliceMigrationTests final : public juce::UnitTest
-{
-public:
-    SampleSliceMigrationTests() : juce::UnitTest("Sample slice migration", "Presets") {}
-
-    void runTest() override
-    {
-        namespace sv3 = coolsynth::synth::v3;
-        const auto& d = sv3::SampleGenerator::descriptor();
-        auto defaultOf = [&](int index) { return sv3::unitsToNormalised(d.params[static_cast<std::size_t>(index)], d.params[static_cast<std::size_t>(index)].def); };
-        auto value = [](SynthAudioProcessor& p, const juce::String& id) { return p.getValueTreeState().getRawParameterValue(id)->load(); };
-
-        // A state with a Sample slot whose ninth to twelfth values were unused, saved as 0 (before D207).
-        auto saved = [&](int version)
-        {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            auto& state = source->getValueTreeState();
-            auto* type = state.getParameter("pA.g2.type");
-            type->setValueNotifyingHost(type->getValueForText("Sample"));
-            for (int n = 9; n <= 12; ++n)
-                state.getParameter("pA.g2.p" + juce::String(n))->setValueNotifyingHost(0.0f);
             juce::MemoryBlock block;
-            source->getStateInformation(block);
+            p.getStateInformation(block);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            root->setAttribute("formatVersion", version);
-            juce::MemoryBlock old;
-            juce::AudioProcessor::copyXmlToBinary(*root, old);
-            return old;
+            if (version > 0)
+                root->setAttribute("formatVersion", version);
+            juce::MemoryBlock out;
+            juce::AudioProcessor::copyXmlToBinary(*root, out);
+            return out;
         };
 
-        beginTest("an_old_sample_slot_gets_the_slice_defaults_and_stays_unsliced");
+        beginTest("a_state_of_this_version_goes_round_whole");
         {
-            const auto old = saved(13);
+            auto source = makeSource();
+            const auto block = stateOf(*source, 0);
+            auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
+            expectEquals(root->getIntAttribute("formatVersion"), 18);
+            auto* parameters = root->getChildByName(source->getParameterStateTypeName());
+            int named = 0;
+            for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
+                named += child->hasAttribute("id") ? 1 : 0;
+            expectEquals(named, source->getParameters().size(), "the state names every parameter");
+
             auto target = std::make_unique<SynthAudioProcessor>();
-            target->setStateInformation(old.getData(), static_cast<int>(old.getSize()));
-            expectEquals(value(*target, "pA.g2.p9"), 0.0f, "Slices stays Off");
-            expectWithinAbsoluteError(value(*target, "pA.g2.p10"), defaultOf(sv3::SampleGenerator::count), 1.0e-6f, "Count 16");
-            expectWithinAbsoluteError(value(*target, "pA.g2.p11"), defaultOf(sv3::SampleGenerator::sense), 1.0e-6f, "Sensitivity 50 %");
-            expectWithinAbsoluteError(value(*target, "pA.g2.p12"), defaultOf(sv3::SampleGenerator::firstKey), 1.0e-6f, "First Key C3");
+            target->setStateInformation(block.getData(), static_cast<int>(block.getSize()));
+            for (auto* p : source->getParameters())
+                if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(p))
+                    expectWithinAbsoluteError(value(*target, withId->paramID), p->getValue(), 1.0e-4f, withId->paramID);
+            expect(target->macroNames() == source->macroNames(), "the 8 names");
+            expectEquals(target->macroNames()[1], juce::String("Thickness"));
+            expect(target->macroNames()[4].isEmpty(), "5 to 8 free");
+            expectEquals(target->getValueTreeState().getParameter("pB.ownArp")->getCurrentValueAsText(), juce::String("On"));
+            expectEquals(target->getValueTreeState().getParameter("pA.ownArp")->getCurrentValueAsText(), juce::String("Off"));
+            expect(target->takeStateNotice().isEmpty(), "nothing to say");
         }
 
-        beginTest("a_current_state_keeps_its_values");
+        beginTest("a_state_of_version_17_is_refused_and_changes_nothing");
         {
-            const auto current = saved(14);
-            auto target = std::make_unique<SynthAudioProcessor>();
-            target->setStateInformation(current.getData(), static_cast<int>(current.getSize()));
-            expectEquals(value(*target, "pA.g2.p12"), 0.0f, "First Key C-1, as saved");
+            auto source = makeSource();
+            for (const int version : { 17, 9, 19 })
+            {
+                const auto old = stateOf(*source, version);
+                auto target = std::make_unique<SynthAudioProcessor>();
+                const auto before = target->createParameterStateXml()->toString();
+                const auto namesBefore = target->macroNames();
+                const auto nameBefore = target->getPatchName();
+                target->setStateInformation(old.getData(), static_cast<int>(old.getSize()));
+                expect(target->createParameterStateXml()->toString() == before, "version " + juce::String(version) + ": no parameter changed");
+                expect(target->macroNames() == namesBefore && target->getPatchName() == nameBefore, "nor the names");
+                const auto said = target->takeStateNotice();
+                logMessage("version " + juce::String(version) + ": \"" + said + "\"");
+                expect(said.contains(version < 18 ? "older" : "newer"), said);
+                expect(target->takeStateNotice().isEmpty(), "said once");
+            }
         }
 
-        beginTest("an_old_saved_sound_is_migrated_too");
+        beginTest("a_saved_sound_of_this_version_goes_round_and_one_of_16_is_refused");
         {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            auto& state = source->getValueTreeState();
-            auto* type = state.getParameter("pA.g1.type");
-            type->setValueNotifyingHost(type->getValueForText("Sample"));
-            for (int n = 9; n <= 12; ++n)
-                state.getParameter("pA.g1.p" + juce::String(n))->setValueNotifyingHost(0.0f);
-            auto patchXml = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
-            patchXml->setAttribute("formatVersion", 12);
-            const auto result = coolsynth::presets::parseWrappedPatchXml(*patchXml, source->getParameterStateTypeName());
-            expect(result.parameterStateXml != nullptr);
-            if (result.parameterStateXml != nullptr)
-                for (auto* child : result.parameterStateXml->getChildWithTagNameIterator("PARAM"))
-                    if (child->getStringAttribute("id") == "pA.g1.p12")
-                        expectWithinAbsoluteError(static_cast<float>(child->getDoubleAttribute("value")), defaultOf(sv3::SampleGenerator::firstKey), 1.0e-6f);
-            expect(result.migrated, "an older patch says it was migrated");
+            const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynthSavedFormat");
+            folder.createDirectory();
+            auto source = makeSource();
+            auto stateXml = source->createParameterStateXml();
+            auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 17);
+            juce::StringArray names;
+            for (const auto& n : source->macroNames())
+                names.add(n);
+            patchXml->setAttribute("name", "Round");
+            patchXml->setAttribute("macros", names.joinIntoString(","));
+            const auto file = folder.getChildFile("round.cspatch");
+            expect(coolsynth::presets::writePatchFile(file, *patchXml).succeeded());
+
+            auto target = std::make_unique<SynthAudioProcessor>();
+            expect(target->loadMySound(file), "a sound of this version loads");
+            expect(target->macroNames() == source->macroNames(), "its 8 names");
+            expectEquals(target->getValueTreeState().getParameter("pB.ownArp")->getCurrentValueAsText(), juce::String("On"));
+            expectEquals(target->getValueTreeState().getParameter("macro6")->getCurrentValueAsText(), juce::String("40 %"));
+
+            patchXml->setAttribute("formatVersion", 16);
+            const auto old = folder.getChildFile("old.cspatch");
+            expect(coolsynth::presets::writePatchFile(old, *patchXml).succeeded());
+            const auto parsed = coolsynth::presets::readPatchFile(old, source->getParameterStateTypeName());
+            expect(! parsed.succeeded() && parsed.error == coolsynth::presets::PatchStateError::unsupportedFormatVersion);
+            logMessage("a saved sound of 16: \"" + parsed.message + "\"");
+            expect(parsed.message.contains("older"), parsed.message);
+            auto fresh = std::make_unique<SynthAudioProcessor>();
+            const auto before = fresh->createParameterStateXml()->toString();
+            expect(! fresh->loadMySound(old), "refused");
+            expect(! fresh->loadMySoundIntoLayer(old, 1), "into a layer too");
+            expect(fresh->createParameterStateXml()->toString() == before, "nothing changed");
+            folder.deleteRecursively();
         }
     }
 };
 
-static SampleSliceMigrationTests sampleSliceMigrationTests;
+static SavedFormatTests savedFormatTests;
+
 
 // A saved sound's path from a project made on another computer (JUCE 9.0.5 reads "/Users/..." as a full path on
 // Windows): only a path that names a place here is opened.
@@ -842,130 +614,6 @@ public:
 
 static SavedPathTests savedPathTests;
 
-/** D221: the Noise generator's Type ran over four kinds and runs over five, Brown added last. Heap processors. */
-class NoiseTypeMigrationTests final : public juce::UnitTest
-{
-public:
-    NoiseTypeMigrationTests() : juce::UnitTest("Noise type migration", "Presets") {}
-
-    void runTest() override
-    {
-        namespace sv3 = coolsynth::synth::v3;
-        auto value = [](SynthAudioProcessor& p, const juce::String& id) { return p.getValueTreeState().getRawParameterValue(id)->load(); };
-        // A Noise slot set to Chip as an older version stored it: the top of a 0..3 range, 1.0.
-        auto saved = [&](int version)
-        {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            auto& state = source->getValueTreeState();
-            auto* type = state.getParameter("pA.g2.type");
-            type->setValueNotifyingHost(type->getValueForText("Noise"));
-            state.getParameter("pA.g2.p1")->setValueNotifyingHost(1.0f);
-            juce::MemoryBlock block;
-            source->getStateInformation(block);
-            auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            root->setAttribute("formatVersion", version);
-            juce::MemoryBlock old;
-            juce::AudioProcessor::copyXmlToBinary(*root, old);
-            return old;
-        };
-        const auto& d = sv3::NoiseGenerator::descriptor();
-        auto kindOf = [&](float normalised) { return juce::roundToInt(sv3::descriptorToUnits(d.params[sv3::NoiseGenerator::type], normalised)); };
-
-        beginTest("an_older_state_keeps_its_noise_kind");
-        {
-            const auto old = saved(14);
-            auto target = std::make_unique<SynthAudioProcessor>();
-            target->setStateInformation(old.getData(), static_cast<int>(old.getSize()));
-            expectEquals(kindOf(value(*target, "pA.g2.p1")), static_cast<int>(sv3::NoiseGenerator::Kind::chip), "Chip stays Chip");
-
-            const auto current = saved(15);
-            auto now = std::make_unique<SynthAudioProcessor>();
-            now->setStateInformation(current.getData(), static_cast<int>(current.getSize()));
-            expectEquals(kindOf(value(*now, "pA.g2.p1")), static_cast<int>(sv3::NoiseGenerator::Kind::brown), "a current state's top value is Brown");
-        }
-
-        beginTest("an_older_saved_sound_keeps_its_noise_kind");
-        {
-            auto source = std::make_unique<SynthAudioProcessor>();
-            auto& state = source->getValueTreeState();
-            auto* type = state.getParameter("pA.g2.type");
-            type->setValueNotifyingHost(type->getValueForText("Noise"));
-            state.getParameter("pA.g2.p1")->setValueNotifyingHost(1.0f);
-            auto patchXml = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
-            patchXml->setAttribute("formatVersion", 13);
-            const auto result = coolsynth::presets::parseWrappedPatchXml(*patchXml, source->getParameterStateTypeName());
-            expect(result.parameterStateXml != nullptr && result.migrated);
-            if (result.parameterStateXml != nullptr)
-                for (auto* child : result.parameterStateXml->getChildWithTagNameIterator("PARAM"))
-                    if (child->getStringAttribute("id") == "pA.g2.p1")
-                        expectEquals(kindOf(static_cast<float>(child->getDoubleAttribute("value"))), static_cast<int>(sv3::NoiseGenerator::Kind::chip));
-        }
-    }
-};
-
-static NoiseTypeMigrationTests noiseTypeMigrationTests;
-
-/*
-    A state or a saved sound from before the arps' New Patterns and the Master Boost loads, with those at their defaults
-    (D224, D225): a state must name every parameter, and the user's app came back on Reese when a state of version 15
-    lacked them (the test pass of 2026-11-19).
-*/
-class NewerParametersMigrationTests final : public juce::UnitTest
-{
-public:
-    NewerParametersMigrationTests() : juce::UnitTest("Newer parameters migration", "Presets") {}
-
-    void runTest() override
-    {
-        // A sound of one's own (layer A in Mono) saved by a version that had neither parameter.
-        auto withoutNewest = [](juce::XmlElement& stateXml)
-        {
-            for (const char* id : { "pA.arpNewPatterns", "pB.arpNewPatterns", "masterBoost" })
-                for (auto* child : stateXml.getChildWithTagNameIterator("PARAM"))
-                    if (child->getStringAttribute("id") == id)
-                    {
-                        stateXml.removeChildElement(child, true);
-                        break;
-                    }
-        };
-        auto source = std::make_unique<SynthAudioProcessor>();
-        auto* mode = source->getValueTreeState().getParameter("pA.play.mode");
-        mode->setValueNotifyingHost(mode->getValueForText("Mono"));
-
-        beginTest("an_app_or_project_state_of_version_15_loads");
-        {
-            juce::MemoryBlock block;
-            source->getStateInformation(block);
-            auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            for (auto* child : root->getChildIterator())
-                withoutNewest(*child);
-            root->setAttribute("formatVersion", 15);
-            juce::MemoryBlock old;
-            juce::AudioProcessor::copyXmlToBinary(*root, old);
-            auto target = std::make_unique<SynthAudioProcessor>();
-            target->setStateInformation(old.getData(), static_cast<int>(old.getSize()));
-            expectEquals(target->getValueTreeState().getParameter("pA.play.mode")->getCurrentValueAsText(), juce::String("Mono"),
-                         "the saved sound, not the start sound");
-            expectEquals(target->getValueTreeState().getRawParameterValue("masterBoost")->load(), 0.0f);
-        }
-
-        beginTest("a_saved_sound_of_version_14_loads");
-        {
-            auto stateXml = source->createParameterStateXml();
-            withoutNewest(*stateXml);
-            auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            patchXml->setAttribute("formatVersion", 14);
-            const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("coolsynth-v14", ".cspatch");
-            file.replaceWithText(patchXml->toString());
-            auto target = std::make_unique<SynthAudioProcessor>();
-            expect(target->loadMySound(file), "a version-14 sound loads");
-            expectEquals(target->getValueTreeState().getParameter("pA.play.mode")->getCurrentValueAsText(), juce::String("Mono"));
-            file.deleteFile();
-        }
-    }
-};
-
-static NewerParametersMigrationTests newerParametersMigrationTests;
 
 /*
     Opt-in (COOLSYNTH_STATE_BLOB=a file): a state as a host stored it (JUCE's "VC2!" block, e.g. taken out of an FL

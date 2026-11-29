@@ -33,7 +33,6 @@ f2 = Reverb size=0.55 damping=0.5 mix=0.15
 master = -11
 # Macros (drafted 2026-11-15 for the user's review, D177): Bright, Resonance, Swell, Swirl
 macros = names=Bright,Resonance,Swell,Swirl
-b.macros = names=Bright,Resonance,Swell,Swirl
 mod = src=macro1 dst=p1.cutoff amount=0.15
 mod = src=macro2 dst=p1.res amount=0.3
 mod = src=macro3 dst=env1.time amount=0.25

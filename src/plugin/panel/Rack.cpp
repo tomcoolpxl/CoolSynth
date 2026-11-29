@@ -5,6 +5,7 @@
 
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
+#include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -615,12 +616,13 @@ namespace coolsynth::panel
             }
             screen = std::make_unique<RackScreen>(rack);
             addChildComponent(*screen);
-            for (auto* s : { &arrow, &type, &more })
+            for (auto* s : { &arrow, &type, &more, &own })
             {
                 *s = std::make_unique<RackSpot>();
                 addChildComponent(**s);
                 (*s)->addMouseListener(&watch, false);
             }
+            own->onClick = [this] { rack.toggleOwnArp(view); };
             arrow->onClick = [this] { rack.toggleCompact(view); };
             type->onClick = [this] { rack.showTypeList(view, *type); };
             type->listChoices = [this] { return rack.typeChoices(view); };
@@ -655,6 +657,9 @@ namespace coolsynth::panel
             arrow->setHelpText(juce::String(shownCompact ? "Open the card" : "Make the card compact") + dot + "click");
             type->setHelpText(view.typeName + ": the list of types" + dot + "click");
             more->setHelpText(juce::String(static_cast<int>(view.settings.rest.size())) + " more settings" + dot + "click");
+            // GAP (WP07 question): the hint line's words for the Own arp switch
+            own->setHelpText(juce::String(view.ownArp == 1 ? "This layer plays its own arp and chord" : "This layer plays the sound's arp and chord")
+                             + dot + "click");
             setHelpText(view.empty ? "+ " + addWords() + dot + "click: the list of types" : view.where());
             setTitle(view.empty ? view.code + ", empty" : view.where());
             if (newNames)
@@ -719,6 +724,12 @@ namespace coolsynth::panel
                 const auto words = moreWords();
                 const float mw = widthOf(moreFont(), words.toUpperCase());
                 more->setBounds(whole(juce::Rectangle<float>(w - 9.0f - mw - 3.0f, 4.0f, mw + 6.0f, 19.0f) + o));
+                if (view.ownArp >= 0)
+                {
+                    const float ow = widthOf(moreFont(), ownArpWords(view).toUpperCase());
+                    const float ox = ownArpX(view, area.withPosition(0.0f, 0.0f), view.settings.rest.empty() ? juce::String() : words);
+                    own->setBounds(whole(juce::Rectangle<float>(ox - 3.0f, 4.0f, ow + 6.0f, 19.0f) + o));
+                }
             }
             else if (folded)
             {
@@ -728,10 +739,21 @@ namespace coolsynth::panel
             arrow->setVisible(! view.empty);
             type->setVisible(! view.empty && view.typeId.isNotEmpty());
             more->setVisible(open && ! view.settings.rest.empty());
+            own->setVisible(open && view.ownArp >= 0);
             return changed;
         }
 
         [[nodiscard]] juce::String moreWords() const { return juce::String(static_cast<int>(view.settings.rest.size())) + " more"; }
+
+        /** The Notes card's switch (D380), as the two-faces mock-up words it in the card's header, before "N more".
+            GAP (WP07 question): its place and words, and how "on" looks (here only its words differ). */
+        [[nodiscard]] static juce::String ownArpWords(const CardView& v) { return v.ownArp == 1 ? "Own arp: on" : "Own arp: off"; }
+        /** Where its words start in a card of `area` (its row's coordinates), 12 before "N more" (or the right edge). */
+        [[nodiscard]] static float ownArpX(const CardView& v, juce::Rectangle<float> area, const juce::String& moreText)
+        {
+            const float moreStart = moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), moreText.toUpperCase()) : area.getRight() - 9.0f;
+            return moreStart - 12.0f - widthOf(moreFont(), ownArpWords(v).toUpperCase());
+        }
 
         /** Its still parts, into its row's image (in the row's coordinates). */
         void paintStill(juce::Graphics& g) const
@@ -805,7 +827,13 @@ namespace coolsynth::panel
             const auto name = view.typeName.toUpperCase();
             const float nameX = x + tagX + tw + 7.0f;
             const auto words = (less ? juce::String("Less") : moreText).toUpperCase();
-            const float moreX = less || moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), words) : area.getRight() - 9.0f;
+            float moreX = less || moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), words) : area.getRight() - 9.0f;
+            const float wordsX = moreX;
+            if (view.ownArp >= 0 && ! less) // the Notes card's Own arp switch (D380), before "N more"
+            {
+                moreX = ownArpX(view, area, moreText);
+                letter(g, moreFont(), p.dim, ownArpWords(view).toUpperCase(), moreX, y + headerMiddle);
+            }
             {
                 // the name, cut off before "N more" on a narrowed card
                 juce::Graphics::ScopedSaveState s(g);
@@ -817,7 +845,7 @@ namespace coolsynth::panel
             if (lampX + 7.0f <= moreX - 6.0f)
                 kit::drawLamp(g, skin, { lampX + 3.5f, y + headerMiddle }, true);
             if (less || moreText.isNotEmpty())
-                letter(g, moreFont(), p.dim, words, moreX, y + headerMiddle);
+                letter(g, moreFont(), p.dim, words, wordsX, y + headerMiddle);
         }
 
         /** A knob's body, ticks and name, where the knob component is (`o`: its parent's place in the image). */
@@ -889,7 +917,8 @@ namespace coolsynth::panel
                                + (shownCompact ? bars[k]->valueText() : view.settings.main[k].chooser ? choosers[k]->valueText() : knobs[k]->valueText()));
             const bool unfolded = rack.unfolded().source() == this;
             return view.code + " " + view.typeName + " (" + (unfolded ? "unfolded" : shownCompact ? "compact" : "open")
-                   + (view.settings.rest.empty() ? juce::String() : ", " + moreWords()) + "): " + values.joinIntoString(", ");
+                   + (view.settings.rest.empty() ? juce::String() : ", " + moreWords())
+                   + (view.ownArp < 0 ? juce::String() : ", " + ownArpWords(view)) + "): " + values.joinIntoString(", ");
         }
 
         /** Its names in the map, in the pattern card.<layer>.<slot>[.part]. */
@@ -910,6 +939,12 @@ namespace coolsynth::panel
                 map.add(base + ".type", *type, [this] { return "button, the type " + view.typeName + " (a click opens the list; or a choice by name)"; });
             if (! view.settings.rest.empty())
                 map.add(base + ".more", *more, [this] { return "button, " + moreWords() + " (a click unfolds the card)"; });
+            if (view.ownArp >= 0)
+                map.add(base + ".ownArp", *own, [this]
+                {
+                    return juce::String("switch, Own arp ") + (view.ownArp == 1 ? "on: the layer plays its own arp and chord (a click turns it off)"
+                                                                                 : "off: the layer plays the sound's arp and chord (a click turns it on)");
+                });
             registerKnobNames();
         }
 
@@ -951,7 +986,7 @@ namespace coolsynth::panel
             for (std::size_t k = 0; k < 4; ++k)
                 for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get() })
                     map.remove(*c);
-            for (auto* s : { arrow.get(), type.get(), more.get() })
+            for (auto* s : { arrow.get(), type.get(), more.get(), own.get() })
                 map.remove(*s);
         }
 
@@ -973,7 +1008,7 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<RackSpot>, 4> knobNames, barNames;
         std::array<std::unique_ptr<RackChooser>, 4> choosers;
         std::unique_ptr<RackScreen> screen;
-        std::unique_ptr<RackSpot> arrow, type, more;
+        std::unique_ptr<RackSpot> arrow, type, more, own;
         bool named = false;
     };
 
@@ -1959,7 +1994,9 @@ namespace coolsynth::panel
                 v.code = "NOTES";
                 v.typeName = "Voices"; // as drawn
                 v.kind = mainKnobs::Kind::notes;
-                v.settings = mainKnobs::notesSettings(l);
+                const auto* own = state.getRawParameterValue(coolsynth::parameters::ids::ownArpOf(l));
+                v.ownArp = own != nullptr && own->load() >= 0.5f ? 1 : 0;
+                v.settings = mainKnobs::notesSettings(l, v.ownArp == 1);
             }
             return v;
         }
@@ -2095,12 +2132,11 @@ namespace coolsynth::panel
         // step sequencer and chaos --lfo, the rest --text. GAP (WP05 question) as there: the sources without a chip
         const auto& p = skin().colours;
         using S = sv3::ModSource;
+        for (int k = 0; k < sv3::macroCount; ++k) // the sound's 8 macros, each its own (D380)
+            if (source == static_cast<int>(sv3::macroSource(k)))
+                return p.macro[static_cast<std::size_t>(k)];
         switch (static_cast<S>(source))
         {
-            case S::macro1: return p.macro[0];
-            case S::macro2: return p.macro[1];
-            case S::macro3: return p.macro[2];
-            case S::macro4: return p.macro4;
             case S::env1: case S::env2: case S::env3: case S::genv: return p.envelope;
             case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: case S::step: case S::chaos: return p.lfo;
             default: return p.ink;
@@ -2186,6 +2222,19 @@ namespace coolsynth::panel
             actions.changed();
         said = type->choices[index];
         return true;
+    }
+
+    void Rack::toggleOwnArp(const CardView& v)
+    {
+        if (v.ownArp < 0)
+            return;
+        if (auto* own = synth.getValueTreeState().getParameter(coolsynth::parameters::ids::ownArpOf(v.layer)))
+            synth.performUndoableEdit("Own arp", [own, on = v.ownArp == 0]
+            {
+                own->beginChangeGesture();
+                own->setValueNotifyingHost(on ? 1.0f : 0.0f);
+                own->endChangeGesture();
+            });
     }
 
     void Rack::toggleCompact(const CardView& v)

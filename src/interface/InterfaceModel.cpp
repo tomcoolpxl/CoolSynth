@@ -637,7 +637,7 @@ namespace coolsynth::ui
                                                        static_cast<int>(slots.size()) - 1))];
     }
 
-    juce::StringArray InterfaceModel::livePageNames() const { return { "Macros", "Arp", "Groove", "Chord", "Voice", "Layers" }; }
+    juce::StringArray InterfaceModel::livePageNames() const { return { "Macros", "Macros 5-8", "Arp", "Groove", "Chord", "Voice", "Layers" }; }
 
     juce::StringArray InterfaceModel::layerActionNames(int layer) const
     {
@@ -670,35 +670,38 @@ namespace coolsynth::ui
     {
         const auto part = currentPart == 0 ? pv::Part::a : pv::Part::b;
         namespace ids = coolsynth::parameters::ids;
+        // The arp and chord the layer in view plays (D380): its own with its Own arp on, else the sound's.
+        const bool ownArp = [&] { auto* own = parameter(ids::ownArpOf(currentPart)); return own != nullptr && own->getValue() >= 0.5f; }();
+        const int arpLayer = ownArp ? currentPart : ids::soundArp;
+        const auto chordId = [&](const char* field) { return ownArp ? pv::chordParameterId(part, field) : pv::soundChordParameterId(field); };
         {
             switch (livePage)
             {
-                case 0:
+                case macrosPage:
+                case moreMacrosPage:
                 {
-                    // An empty layer's macros do nothing: Home says so and the knobs show a dash, no names (D192).
-                    if (currentLayerEmpty())
-                        return { "Layer " + juce::String(currentPart == 0 ? "A" : "B") + " is empty", {}, {} };
-                    // The playing sound's own names where it has them (D177; a saved sound keeps them, D180), else the roles.
-                    std::array<juce::String, 4> labels { macroRoles[0], macroRoles[1], macroRoles[2], macroRoles[3] };
-                    const auto names = synth.macroNames(currentPart);
-                    for (std::size_t m = 0; m < labels.size(); ++m)
-                        if (names[m].isNotEmpty())
-                            labels[m] = names[m];
-                    return { "Macros", { pv::macroParameterId(part, 1), pv::macroParameterId(part, 2),
-                                         pv::macroParameterId(part, 3), pv::macroParameterId(part, 4) },
-                             labels };
+                    // The sound's 8 macros (D375, D380), four to a page; the sound's own names where it has them (D177;
+                    // a saved sound keeps them, D180), else the roles on the first four and the plain names on the rest.
+                    const int first = livePage == macrosPage ? 0 : 4;
+                    Page page { livePage == macrosPage ? "Macros" : "Macros 5-8", {}, {} };
+                    for (int m = 0; m < 4; ++m)
+                    {
+                        const auto& name = synth.macroNames()[static_cast<std::size_t>(first + m)];
+                        page.ids[static_cast<std::size_t>(m)] = pv::macroParameterId(first + m + 1);
+                        page.labels[static_cast<std::size_t>(m)] = name.isNotEmpty() ? name
+                                                                   : (first == 0 ? juce::String(macroRoles[static_cast<std::size_t>(m)]) : juce::String());
+                    }
+                    return page;
                 }
-                // the layer's own arp (D194)
-                case 1: return { "Arp", { ids::arpOfLayer(currentPart, ids::arpEnabled), ids::arpOfLayer(currentPart, ids::arpRateDivision),
-                                          ids::arpOfLayer(currentPart, ids::arpPattern), ids::arpOfLayer(currentPart, ids::arpOctaveRange) },
-                                 { "Arp", "Rate", "Pattern", "Octaves" } };
-                case 2: return { "Groove", { ids::arpOfLayer(currentPart, ids::arpGate), ids::arpOfLayer(currentPart, ids::arpSwing),
-                                             ids::arpOfLayer(currentPart, ids::arpChance), ids::arpOfLayer(currentPart, ids::arpLatch) },
-                                 { "Gate", "Swing", "Chance", "Latch" } };
-                case 3: return { "Chord", { pv::chordParameterId(part, "type"), pv::chordParameterId(part, "strum"),
-                                            pv::chordParameterId(part, "learn"), {} },
+                case arpPage: return { "Arp", { ids::arpOfLayer(arpLayer, ids::arpEnabled), ids::arpOfLayer(arpLayer, ids::arpRateDivision),
+                                                ids::arpOfLayer(arpLayer, ids::arpPattern), ids::arpOfLayer(arpLayer, ids::arpOctaveRange) },
+                                       { "Arp", "Rate", "Pattern", "Octaves" } };
+                case groovePage: return { "Groove", { ids::arpOfLayer(arpLayer, ids::arpGate), ids::arpOfLayer(arpLayer, ids::arpSwing),
+                                                      ids::arpOfLayer(arpLayer, ids::arpChance), ids::arpOfLayer(arpLayer, ids::arpLatch) },
+                                          { "Gate", "Swing", "Chance", "Latch" } };
+                case 4: return { "Chord", { chordId("type"), chordId("strum"), chordId("learn"), {} },
                                  { "Chord", "Strum", "Learn", {} } };
-                case 4: return { "Voice", { pv::playParameterId(part, "mode"), pv::playParameterId(part, "voices"),
+                case 5: return { "Voice", { pv::playParameterId(part, "mode"), pv::playParameterId(part, "voices"),
                                             pv::voiceParameterId(part, "glide"), pv::playParameterId(part, "bendRange") },
                                  { "Mode", "Voices", "Glide", "Bend range" } };
                 default: // the Layers page (D196): between the layers, and the other layer's transposition
@@ -727,7 +730,7 @@ namespace coolsynth::ui
     Tint InterfaceModel::pageTint() const noexcept
     {
         if (currentView == View::home) // Home belongs to the layer it is on: teal for A, yellow for B (D194)
-            return currentLivePage == 0 ? (currentPart == 0 ? Tint::home : Tint::partB) : Tint::perform;
+            return currentLivePage == macrosPage || currentLivePage == moreMacrosPage ? (currentPart == 0 ? Tint::home : Tint::partB) : Tint::perform;
         return sectionTint(currentSection);
     }
 
@@ -744,7 +747,7 @@ namespace coolsynth::ui
             const auto k = static_cast<std::size_t>(knobNumber - 1);
             p = parameter(page.ids[k]);
             label = page.labels[k];
-            view.role = currentView == View::home && currentLivePage == 0
+            view.role = currentView == View::home && currentLivePage == macrosPage
                             ? (page.ids[k].isNotEmpty() ? juce::String(macroRoles[k]) : juce::String())
                             : "knob " + juce::String(knobNumber);
             if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p); generic != nullptr && ! generic->isUsedByCurrentType())
@@ -784,7 +787,10 @@ namespace coolsynth::ui
         {
             const bool arpOn = [this]
             {
-                auto* on = parameter(coolsynth::parameters::ids::arpOfLayer(currentPart, coolsynth::parameters::ids::arpEnabled));
+                // the arp the layer in view plays (D380)
+                namespace ids = coolsynth::parameters::ids;
+                auto* own = parameter(ids::ownArpOf(currentPart));
+                auto* on = parameter(ids::arpOfLayer(own != nullptr && own->getValue() >= 0.5f ? currentPart : ids::soundArp, ids::arpEnabled));
                 return on != nullptr && on->getValue() >= 0.5f;
             }();
             if (currentLivePage == layersPage)
@@ -795,7 +801,7 @@ namespace coolsynth::ui
                 else if (knobNumber != 3 && ! bothSound)
                     idle(synth.soloLayer() >= 0 ? "solo" : "both layers");
             }
-            else if ((currentLivePage == 1 && knobNumber >= 2) || currentLivePage == 2)
+            else if ((currentLivePage == arpPage && knobNumber >= 2) || currentLivePage == groovePage)
             {
                 if (! arpOn)
                     idle("arp off");

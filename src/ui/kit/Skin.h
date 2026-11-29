@@ -21,7 +21,7 @@ namespace coolsynth::kit
         juce::Colour lampOn, lampOff, onTag;                                      // the red lamp lit and off, lettering on a coloured tag
         juce::Colour source, filter, effect;                                      // warm: the sound's path. effect is #d8553a in both
         juce::Colour valueBand;                                                   // a card knob's value band
-        std::array<juce::Colour, 3> macro;                                        // cool: what moves. Macros 1 to 3 as picked
+        std::array<juce::Colour, 8> macro;                                        // what moves: the sound's 8 macros as picked (D380)
         juce::Colour envelope, lfo;
         float brush;                                                              // the panel's fine vertical grain, as an alpha
         bool light;
@@ -42,7 +42,6 @@ namespace coolsynth::kit
         juce::Colour wellEdge, wellInk, wellName, wellUnit, wellHint;       // a display: its edge, numbers, the sound's name, a unit, an empty field
         juce::Colour lensOn, lensHalo;                                      // a lit lens and its ring (an unlit one is lampOff)
         juce::Colour selection, dash;                                       // a chosen row, a dashed or faint edge
-        juce::Colour macro4;                                                // the drawing's fourth macro (--m4): a stand-in, as macro[2]
         juce::Colour keysGround, whiteKeyTop, whiteKeyBottom, blackKey;     // the keys
         juce::Colour glassGround, glassScreen, glassInk, glassAmber, glassTagInk;  // the live picture, the same in both themes
         juce::Colour glassSource, glassFilter, glassEffect, glassAmp;

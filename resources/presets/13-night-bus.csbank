@@ -64,7 +64,6 @@ f2 = Delay time=352 feedback=0.35 mix=0.22
 f3 = Reverb size=0.3 damping=0.5 mix=0.12
 master = 4.5
 macros = names=Open,Bark,Decay,Wobble
-b.macros = names=Open,Bark,Decay,Wobble
 mod = src=macro1 dst=p1.cutoff amount=0.3
 mod = src=macro2 dst=g1.level2 amount=0.12
 mod = src=macro3 dst=env1.time amount=0.3
@@ -178,7 +177,6 @@ f2 = Delay sync=on division=1/8. feedback=0.3 mix=0.18
 f3 = Reverb size=0.5 damping=0.5 mix=0.16
 master = -3.5
 macros = names=Bright,Fizz,Glint,Strings
-b.macros = names=Bright,Fizz,Glint,Strings
 mod = src=macro1 dst=p1.cutoff amount=0.15
 fx = src=macro2 dst=i1.amount amount=0.3
 fx = src=macro2 dst=i2.mix amount=0.3
@@ -389,7 +387,6 @@ f1 = Delay time=420 feedback=0.5 mix=0.25
 f2 = Reverb size=0.85 damping=0.6 mix=0.3 predelay=30 lowcut=120
 master = 2.5
 macros = names=Glow,Wear,Swell,Bass
-b.macros = names=Glow,Wear,Swell,Bass
 mod = src=macro1 dst=p1.cutoff amount=0.15
 mod = src=macro3 dst=env1.time amount=0.4
 fx = src=macro2 dst=i1.wow amount=0.3

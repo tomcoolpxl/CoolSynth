@@ -191,6 +191,9 @@ public:
             namespace pv3 = coolsynth::parameters::v3;
             expectEquals(pv3::modDestinationNames().size(), dst::count);
             expectEquals(pv3::modSourceNames().size(), ModSources::count);
+            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::macro4)], juce::String("Macro 4"));
+            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::macro5)], juce::String("Macro 5"), "5 to 8 after Chaos (D380)");
+            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::macro8)], juce::String("Macro 8"));
             expectEquals(pv3::modCurveNames().size(), modCurveCount);
             expectEquals(pv3::modDestinationNames()[dst::generatorParameter(1, 2)], juce::String("G2 Param 3"));
             expectEquals(pv3::modDestinationNames()[dst::processorParameter(0, 0)], juce::String("P1 Param 1"));
