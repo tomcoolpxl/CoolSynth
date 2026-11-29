@@ -11,30 +11,40 @@
   #bar .gap { width: 14px; }
   #note { padding: 10px 14px 0; max-width: 1280px; color: #a9a59c; }
   #holder { padding: 14px; overflow-x: auto; }
-  #win { width: 1280px; box-sizing: border-box; padding: 14px 17px 18px; }
+  /* The drawing's own rule (#win.frame, padding 0) is stronger than a plain #win, so the padding is set on #win.frame.
+     16 at the sides as the drawing's sections have, which leaves a row the same 1246 as in the window. */
+  #win.frame { width: 1280px; box-sizing: border-box; padding: 14px 16px 18px; }
   #win h2 { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--text); margin: 20px 0 2px; }
   #win h2:first-child { margin-top: 0; }
   #win p.say { margin: 0 0 8px; font-size: 12px; color: var(--dim); max-width: 1050px; }
+  #win p.fits { margin: 8px 0 0; }
+  #win p.fits.bad { color: #ff5a4a; font-weight: 700; }
   .fxrow { display: flex; gap: 8px; align-items: stretch; }
   .fxrow .grp { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
+  #measure { position: absolute; left: 0; top: 0; visibility: hidden; display: flex; gap: 8px; }
   .sizes { display: flex; gap: 26px; align-items: flex-end; }
   .sizes .one { display: flex; flex-direction: column; gap: 6px; }
   .sizes .cap3 { font: 700 9.5px/1 system-ui; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
-  /* this page's own: the narrow card, the super narrow card with small knobs, the pin */
+  /* This page's own: the narrow card, the very narrow card with small knobs, the pin.
+     Both are the drawing's card (class card), so the plate, its edge, its corners and its shadow are the drawing's. */
   #win .card.narrow { width: auto; flex: none; }
   #win .card.narrow .cb { padding-left: 8px; padding-right: 8px; }
-  .slim { width: 54px; flex: none; height: 113px; box-sizing: border-box; border-radius: 6px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 7px 0 6px; gap: 4px; cursor: pointer; position: relative; }
-  .slim .tag { color: #14110c; }
-  .slim .body { flex: 1; display: flex; gap: 3px; align-items: stretch; min-height: 0; }
-  .slim .vname { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 9.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--text); display: flex; align-items: center; justify-content: center; width: 12px; }
+  #win .card.slim { width: 58px; height: 113px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; padding: 5px 0 6px; gap: 4px; cursor: pointer; }
+  .slim .top { display: flex; align-items: center; gap: 6px; padding: 0 4px; height: 16px; flex: none; }
+  .slim .body { flex: 1; display: flex; gap: 4px; align-items: stretch; justify-content: center; min-height: 0; }
+  /* the name upright, in the lettering the drawing prints upright (its row labels), in the card name's ink */
+  .slim .vname { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 9.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--text); white-space: nowrap; display: flex; align-items: center; justify-content: center; width: 12px; }
   .slim .mini { display: flex; flex-direction: column; gap: 2px; justify-content: center; }
-  .slim .mini svg { display: block; }
-  .slim .lamp { position: absolute; left: 7px; bottom: 7px; }
-  .pin { display: inline-flex; width: 13px; height: 13px; margin-left: 6px; cursor: pointer; opacity: .45; }
+  .slim .mini svg { display: block; overflow: visible; }
+  /* the drawing's knob parts at 18: only the line weights are this page's */
+  #win .mini .ktick { stroke-width: .7; }
+  #win .mini .kbody { stroke-width: 1; }
+  #win .mini .kptr { stroke-width: 1.4; }
+  .pin { display: inline-flex; width: 13px; height: 13px; margin-left: 6px; cursor: pointer; opacity: .45; flex: none; }
   .pin.on { opacity: 1; }
   .pin svg { width: 13px; height: 13px; }
-  .slim .pin { position: absolute; right: 3px; bottom: 4px; margin: 0; width: 11px; height: 11px; }
-  .slim .pin svg { width: 11px; height: 11px; }
+  .slim .top .pin { margin: 0 0 0 auto; width: 11px; height: 11px; }
+  .slim .top .pin svg { width: 11px; height: 11px; }
 </style>
 </head>
 <body>
@@ -42,8 +52,8 @@
   <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
 <div id="note">A proposal from the user's own idea (2026-11-29), to approve or change; nothing here is built.
   An effect's card has three sizes: whole, narrow, and very narrow with its knobs small, one under the other. The row gives room by itself: the card you touch opens, and the others step down, the one touched longest ago first, until everything fits. A pin holds a card at its size.
-  The whole card, its knobs, tags and the empty slots are the approved drawing's own. The narrow card, the very narrow card, the small knobs and the pin are this page's, to judge.
-  The rows below are laid out by that rule, not by hand: the page works out each card's size from the room there is.</div>
+  The whole card, its knobs, tags, lamp and the empty slots are the approved drawing's own. The narrow and the very narrow card are the drawing's card plate, with its edge and shadow; what is this page's, to judge: their layouts, the small knob (the drawing's knob parts at 18), the upright name and the pin.
+  The rows are laid out by the rule, not by hand: the page measures each card and works out the sizes, and the line under each row is written by the page from what it measured.</div>
 <div id="main" style="display:none"></div>
 <div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
 <script>
@@ -75,18 +85,32 @@ const silk = t => `<span class="silk">${t}</span>`;
 const tile = code => `<div class="tile"><span class="tag">${code}</span>${silk('+')}</div>`;
 const rowlab = t => `<div class="rowlab"><span class="silk">▾ ${t}</span></div>`;
 
-// this page's own: a pin, and a knob of 18 without lettering (its band and pointer only)
+// this page's own: a pin
 const pin = on => `<span class="pin ${on ? 'on' : ''}" title="${on ? 'Pinned: it keeps its size' : 'Pin: keep this card at its size'}"><svg viewBox="0 0 13 13"><path d="M4.2 1.5 H8.8 L8.2 5 L10.3 7.2 H2.7 L4.8 5 Z" fill="${on ? 'var(--gen)' : 'none'}" stroke="${on ? 'var(--gen)' : 'var(--text)'}" stroke-width="1" stroke-linejoin="round"/><path d="M6.5 7.2 V12" stroke="${on ? 'var(--gen)' : 'var(--text)'}" stroke-width="1.1" stroke-linecap="round"/></svg></span>`;
-const mini = (n, title) => { const a = (-135 + 270 * n) * Math.PI / 180, c = 9, r = 6.2; const px = c + Math.sin(a) * 4.6, py = c - Math.cos(a) * 4.6;
-  return `<svg width="18" height="18" viewBox="0 0 18 18"><title>${title}</title><path d="${K.arc(c, 8, 0, 1)}" fill="none" style="stroke:var(--printdim);stroke-width:1;opacity:.55"/>${n > .01 ? `<path d="${K.arc(c, 8, 0, n)}" fill="none" style="stroke:var(--gen);stroke-width:2"/>` : ''}<circle cx="${c}" cy="${c}" r="${r}" fill="#17181b" stroke="#050506" stroke-width="1"/><path d="M${c} ${c} L${px.toFixed(2)} ${py.toFixed(2)}" stroke="#f1ece0" stroke-width="1.5" stroke-linecap="round"/></svg>`; };
+// The small knob: the drawing's knob at 18 instead of 44, without its name and value. The same parts in the same order
+// and with the drawing's own classes, so its body, shadow, pointer, tick marks and value band take the drawing's
+// colours in both themes: the printed line and the value band, eleven tick marks, the shadow, the body, the pointer.
+const ang = n => (-135 + 270 * n) * Math.PI / 180, pt = (c, r, n) => [c + r * Math.sin(ang(n)), c - r * Math.cos(ang(n))];
+const arc2 = (c, r, a, b) => { const [x0, y0] = pt(c, r, a), [x1, y1] = pt(c, r, b); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+const mini = (n, title) => { const c = 9, r = 5; let g = `<title>${title}</title><path d="${arc2(c, r + 2, 0, 1)}" fill="none" style="stroke:var(--printdim);stroke-width:.8;opacity:.55"/>`;
+  if (n > .01) g += `<path d="${arc2(c, r + 2, 0, n)}" fill="none" style="stroke:var(--gen);stroke-width:2.2"/>`;
+  for (let i = 0; i <= 10; i++) { const [x0, y0] = pt(c, r + 1.9, i / 10), [x1, y1] = pt(c, r + 3.7, i / 10); g += `<line class="ktick" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`; }
+  const [px, py] = pt(c, r - 1, n), [qx, qy] = pt(c, r * .35, n);
+  g += `<circle class="kshadow" cx="${c}" cy="${c + 1}" r="${r + .3}"/><circle class="kbody" cx="${c}" cy="${c}" r="${r}"/><line class="kptr" x1="${qx.toFixed(2)}" y1="${qy.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}"/>`;
+  return `<svg width="18" height="18" viewBox="0 0 18 18">${g}</svg>`; };
 
-// the effects of the examples; their screens are the approved ones (coolsynth-etched-screens.html)
+// The effects of the examples: the real types and their main knobs (src/plugin/panel/MainKnobs.cpp); their screens
+// are the approved ones (coolsynth-etched-screens.html).
 const S = { drive: 'M2 60 H24 L72 10 H94', chorus: 'M2 35 C14 9 34 9 48 35 C62 61 82 61 94 35 M2 40 C16 14 36 16 50 40 C63 61 82 59 94 30 M2 30 C12 8 32 4 46 30 C61 61 82 66 94 40',
   delay: 'M10 64 V14 M26 64 V40 M42 64 V52 M58 64 V58 M74 64 V61', verb: 'M2 12 C30 40 60 58 94 63', eq: 'M2 26 C18 26 22 38 34 38 H60 C72 38 76 24 94 24',
   phaser: 'M2 24 H22 C26 24 27 58 30 58 C33 58 34 24 38 24 H58 C62 24 63 58 66 58 C69 58 70 24 74 24 H94', comp: 'M2 64 L48 30 C54 26 60 24 94 16',
-  room: 'M6 64 V16 M16 64 V34 M24 64 V28 M32 46 C50 56 70 62 94 64', flanger: 'M2 22 C6 22 7 56 10 56 C13 56 14 22 19 22 C24 22 26 56 30 56 C34 56 36 22 43 22 C50 22 53 56 58 56 C63 56 66 22 76 22 C86 22 90 56 94 56' };
+  room: 'M6 64 V16 M16 64 V34 M24 64 V28 M32 46 C50 56 70 62 94 64', flanger: 'M2 22 C6 22 7 56 10 56 C13 56 14 22 19 22 C24 22 26 56 30 56 C34 56 36 22 43 22 C50 22 53 56 58 56 C63 56 66 22 76 22 C86 22 90 56 94 56',
+  lofi: 'M2 30 C10 22 18 40 26 32 C34 24 40 36 46 30 H52 M60 34 C66 26 74 44 82 34 C88 28 92 36 94 32',
+  pitch: 'M2 48 C14 28 34 28 48 48 C62 68 82 68 94 48 M2 22 C8 10 18 10 25 22 C32 34 42 34 48 22 C55 10 65 10 71 22 C78 34 88 34 94 22',
+  stutter: 'M4 58 L18 20 V58 M26 58 L40 20 V58 M48 58 L62 20 V58 M70 58 L84 20 V58' };
 const TYPES = {
   Drive: { more: '', scr: [S.drive, 0], knobs: [[.4, 'Amount', '40%'], [1, 'Mix', '100%']] },
+  LoFi: { more: '', scr: [S.lofi, 0], knobs: [[.3, 'Wow', '30%'], [.7, 'Bandwidth', '70%'], [.8, 'Bits', '12'], [.5, 'Mix', '50%']] },
   Chorus: { more: '', scr: [S.chorus, 0], knobs: [[.3, 'Rate', '0.8 Hz'], [.5, 'Depth', '50%'], [.35, 'Mix', '35%']] },
   Phaser: { more: '', scr: [S.phaser, 1], knobs: [[.25, 'Rate', '0.4 Hz'], [.6, 'Depth', '60%']] },
   Flanger: { more: '', scr: [S.flanger, 0], knobs: [[.2, 'Rate', '0.3 Hz'], [.5, 'Depth', '50%'], [.4, 'Feedback', '40%'], [.5, 'Mix', '50%']] },
@@ -95,21 +119,38 @@ const TYPES = {
   Reverb: { more: '3 more', scr: [S.verb, 1], knobs: [[.75, 'Size', '75%'], [.45, 'Damping', '45%'], [.24, 'Mix', '24%'], [0, 'Shimmer', '0%']] },
   EQ: { more: '', scr: [S.eq, 1], knobs: [[.6, 'Low', '+2 dB'], [.5, 'Tilt', '0'], [.65, 'High', '+3 dB']] },
   Room: { more: '', scr: [S.room, 0], knobs: [[.4, 'Size', '40%'], [.5, 'Damping', '50%'], [.7, 'Width', '70%'], [.2, 'Mix', '20%']] },
+  Pitch: { more: '', scr: [S.pitch, 0], knobs: [[.75, 'Pitch', '+12 st'], [.5, 'Fine', '0 ct'], [.3, 'Spread', '30%'], [.5, 'Mix', '50%']] },
+  Stutter: { more: '', scr: [S.stutter, 0], knobs: [[.5, 'Interval', '1/8'], [.4, 'Chance', '40%'], [.25, 'Roll', '25%'], [0, 'Mode', 'Repeat']] },
 };
 const CODES = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6'];
 const knobsOf = t => TYPES[t].knobs.map(([n, name, val]) => kn(44, n, name, val)).join('');
 const head = (code, t, more, arrow, pinned) => `<div class="ch"><span class="arrow">${arrow}</span>${tag(code, '--fx')}<b class="ty">${t}</b><span class="lamp"></span>${pin(pinned)}<span class="more">${more}</span></div>`;
 // the three sizes
-const whole = (code, t, pinned) => `<div class="card">${head(code, t, TYPES[t].more, '▾', pinned)}<div class="cb">${disp('--fx', TYPES[t].scr[0], TYPES[t].scr[1])}${knobsOf(t)}</div></div>`;
-const narrow = (code, t, pinned) => `<div class="card narrow">${head(code, t, '', '▸', pinned)}<div class="cb">${knobsOf(t)}</div></div>`;
-const slim = (code, t, pinned) => `<div class="slim" title="${t}">${tag(code, '--fx')}<div class="body"><span class="vname">${t}</span><span class="mini">${TYPES[t].knobs.map(([n, name]) => mini(n, name)).join('')}</span></div><span class="lamp"></span>${pinned ? pin(true) : ''}</div>`;
-const WIDTH = { whole: () => 292, narrow: t => Math.max(126, 18 + TYPES[t].knobs.length * 52), slim: () => 54, empty: () => 44 };
+const whole = (code, t, pinned) => `<div class="card" data-size="whole" data-type="${t}">${head(code, t, TYPES[t].more, '▾', pinned)}<div class="cb">${disp('--fx', TYPES[t].scr[0], TYPES[t].scr[1])}${knobsOf(t)}</div></div>`;
+const narrow = (code, t, pinned) => `<div class="card narrow" data-size="narrow" data-type="${t}">${head(code, t, '', '▸', pinned)}<div class="cb">${knobsOf(t)}</div></div>`;
+const slim = (code, t, pinned) => `<div class="card slim" data-size="slim" data-type="${t}" title="${t}"><div class="top">${tag(code, '--fx')}<span class="lamp"></span>${pin(pinned)}</div><div class="body"><span class="vname">${t}</span><span class="mini">${TYPES[t].knobs.map(([n, name]) => mini(n, name)).join('')}</span></div></div>`;
+
+// Every width the rule works with is measured from the cards as the page draws them, not estimated.
+const W = { whole: {}, narrow: {}, slim: {}, empty: 0 };
+function measure(win) {
+  const m = document.createElement('div'); m.id = 'measure';
+  m.innerHTML = Object.keys(TYPES).map(t => whole('F1', t, false) + narrow('F1', t, false) + slim('F1', t, false)).join('') + tile('F1');
+  win.appendChild(m);
+  m.querySelectorAll('.card').forEach(c => W[c.dataset.size][c.dataset.type] = Math.ceil(c.getBoundingClientRect().width / zoomOf()));
+  W.empty = Math.ceil(m.querySelector('.tile').getBoundingClientRect().width / zoomOf());
+  m.remove();
+}
+const zoomOf = () => parseFloat(document.body.style.zoom) || 1;
+const GAP = 8, LABEL = 48;
+// the row's room: the window's 1280 less its edge of 1 on each side and its padding, as in the drawing (1246)
+const roomOf = win => { const cs = getComputedStyle(win); return parseFloat(cs.width) - 2 - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
 
 // The rule: every filled card starts whole; while the row is too wide, the card touched longest ago that is not
 // pinned steps down one size (whole, narrow, very narrow); pinned cards step down only when nothing else can.
+// A row is: label, six cells, label, six cells, a gap between each two neighbours.
 function fit(filled, order, pins, room) {
   const size = {}; Object.keys(filled).forEach(c => size[c] = 'whole');
-  const total = () => CODES.reduce((w, c) => w + (filled[c] ? WIDTH[size[c]](filled[c]) : WIDTH.empty()), 0) + 8 * (CODES.length - 1);
+  const total = () => 2 * LABEL + 3 * GAP + 10 * GAP + CODES.reduce((w, c) => w + (filled[c] ? W[size[c]][filled[c]] : W.empty), 0);
   const next = { whole: 'narrow', narrow: 'slim' };
   for (let guard = 0; total() > room && guard < 60; ++guard) {
     const can = c => next[size[c]];
@@ -120,32 +161,47 @@ function fit(filled, order, pins, room) {
   }
   return size;
 }
-const ROOM = 1246 - 48 - 48 - 8 * 3;   // the row's room between its two labels
-function row(filled, order, pins = []) {
-  const size = fit(filled, order, pins, ROOM);
+function row(filled, order, pins, room) {
+  const size = fit(filled, order, pins, room);
   const cell = c => !filled[c] ? tile(c) : ({ whole, narrow, slim })[size[c]](c, filled[c], pins.includes(c));
-  return `<div class="fxrow">${rowlab('Layer A effects')}<div class="grp">${CODES.slice(0, 6).map(cell).join('')}</div>${rowlab('Master effects')}<div class="grp">${CODES.slice(6).map(cell).join('')}</div></div>`;
+  return `<div class="fxrow" data-row>${rowlab('Layer A effects')}<div class="grp">${CODES.slice(0, 6).map(cell).join('')}</div>${rowlab('Master effects')}<div class="grp">${CODES.slice(6).map(cell).join('')}</div></div><p class="say fits"></p>`;
+}
+// Under each row, written from the row as drawn: which card has which size, and how much of the room it uses.
+function report(win, room) {
+  const z = zoomOf(); window.__rows = [];
+  win.querySelectorAll('[data-row]').forEach(r => {
+    const first = r.firstElementChild.getBoundingClientRect(), last = r.lastElementChild.lastElementChild.getBoundingClientRect();
+    const used = Math.round((last.right - first.left) / z), names = s => [...r.querySelectorAll(`.card[data-size="${s}"]`)].map(c => c.dataset.type).join(', ');
+    const parts = [['whole', 'Whole'], ['narrow', 'Narrow'], ['slim', 'Very narrow']].filter(([s]) => names(s)).map(([s, word]) => `${word}: ${names(s)}.`);
+    const p = r.nextElementSibling, ok = used <= room;
+    p.textContent = `${parts.join(' ')} The row uses ${used} of its ${room}.${ok ? '' : ' IT DOES NOT FIT.'}`; p.classList.toggle('bad', !ok);
+    window.__rows.push({ used, room, ok });
+  });
 }
 
 function render(silver) {
   theme.textContent = silver ? SILVER : DARK;
   document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
   const win = document.getElementById('win');
-  win.innerHTML = `<h2>The three sizes of a card</h2><p class="say">Whole, as drawn. Narrow: the same card without its little screen, as wide as its knobs need. Very narrow: its tag, its name upright and its knobs small, one under the other, still turnable; the hint line says each knob's name and value under the mouse. The arrow in a card's head steps it down by hand, a click on a very narrow one opens it, and the pin beside the lamp holds a card at its size.</p>
+  win.innerHTML = ''; measure(win); const room = Math.round(roomOf(win));
+  const R = (filled, order, pins = []) => row(filled, order, pins, room);
+  win.innerHTML = `<h2>The three sizes of a card</h2><p class="say">Whole, as drawn. Narrow: the same card without its little screen, as wide as its head and knobs need. Very narrow: its tag, lamp and pin on top, its name upright and its knobs small, one under the other, still turnable; the hint line says each knob's name and value under the mouse. The arrow in a card's head steps it down by hand, a click on a very narrow one opens it, and the pin holds a card at its size.</p>
     <div class="sizes"><div class="one"><span class="cap3">Whole</span>${whole('F1', 'Delay', false)}</div><div class="one"><span class="cap3">Narrow · 4 knobs</span>${narrow('F1', 'Delay', false)}</div><div class="one"><span class="cap3">Narrow · 2</span>${narrow('I1', 'Drive', false)}</div>
-      <div class="one"><span class="cap3">Very narrow · 4, 3, 2 knobs</span><div style="display:flex;gap:8px">${slim('F1', 'Delay', false)}${slim('I2', 'Chorus', false)}${slim('I1', 'Drive', false)}</div></div><div class="one"><span class="cap3">Pinned</span><div style="display:flex;gap:8px">${narrow('I2', 'Chorus', true)}${slim('F2', 'Reverb', true)}</div></div></div>
-    <h2>Two effects: as the approved drawing</h2><p class="say">Everything fits whole, so nothing changes from the drawing.</p>${row({ F1: 'Delay', F2: 'Reverb' }, ['F2', 'F1'])}
-    <h2>Three: the one touched longest ago gives way</h2><p class="say">Chorus was just touched, then Reverb. Three whole cards do not fit, and Delay as a narrow card of four knobs would still be too wide, so Delay goes very narrow and the row fits.</p>${row({ I2: 'Chorus', F1: 'Delay', F2: 'Reverb' }, ['I2', 'F2', 'F1'])}
-    <h2>Five</h2><p class="say">Touched in this order, newest first: Reverb, Chorus, EQ, Delay, Drive. The newest stay whole as long as there is room; the oldest are very narrow.</p>${row({ I1: 'Drive', I2: 'Chorus', F1: 'Delay', F2: 'Reverb', F3: 'EQ' }, ['F2', 'I2', 'F3', 'F1', 'I1'])}
-    <h2>Five, with Delay pinned</h2><p class="say">The same five in the same order, but Delay is pinned: it stays whole and the unpinned ones give way instead.</p>${row({ I1: 'Drive', I2: 'Chorus', F1: 'Delay', F2: 'Reverb', F3: 'EQ' }, ['F2', 'I2', 'F3', 'F1', 'I1'], ['F1'])}
-    <h2>Eight</h2><p class="say">Reverb was touched last and is whole; the rest are narrow or very narrow.</p>${row({ I1: 'Drive', I2: 'Chorus', I3: 'Phaser', I4: 'Compressor', F1: 'Delay', F2: 'Reverb', F3: 'EQ', F4: 'Room' }, ['F2', 'F1', 'I2', 'F3', 'F4', 'I3', 'I4', 'I1'])}
-    <h2>All twelve slots filled</h2><p class="say">The worst case, still on one line: the one you touched is whole and the other eleven very narrow with their knobs within reach. It uses 1086 of the row's 1246, so one of them could be narrow as well.</p>${row({ I1: 'Drive', I2: 'Chorus', I3: 'Phaser', I4: 'Compressor', I5: 'Flanger', I6: 'EQ', F1: 'Delay', F2: 'Reverb', F3: 'EQ', F4: 'Room', F5: 'Chorus', F6: 'Compressor' }, ['F2', 'F1', 'I2', 'F3', 'F4', 'I3', 'I4', 'I1', 'I5', 'I6', 'F5', 'F6'])}`;
+      <div class="one"><span class="cap3">Very narrow · 4, 3, 2 knobs, the longest name</span><div style="display:flex;gap:8px">${slim('F1', 'Delay', false)}${slim('I2', 'Chorus', false)}${slim('I1', 'Drive', false)}${slim('I4', 'Compressor', false)}</div></div><div class="one"><span class="cap3">Pinned</span><div style="display:flex;gap:8px">${narrow('I2', 'Chorus', true)}${slim('F2', 'Reverb', true)}</div></div></div>
+    <h2>Two effects: as the approved drawing</h2><p class="say">Touched last: Reverb, then Delay.</p>${R({ F1: 'Delay', F2: 'Reverb' }, ['F2', 'F1'])}
+    <h2>Three: the one touched longest ago gives way</h2><p class="say">Touched in this order, newest first: Chorus, Reverb, Delay.</p>${R({ I2: 'Chorus', F1: 'Delay', F2: 'Reverb' }, ['I2', 'F2', 'F1'])}
+    <h2>Five</h2><p class="say">Touched in this order, newest first: Reverb, Chorus, EQ, Delay, Drive.</p>${R({ I1: 'Drive', I2: 'Chorus', F1: 'Delay', F2: 'Reverb', F3: 'EQ' }, ['F2', 'I2', 'F3', 'F1', 'I1'])}
+    <h2>Five, with Delay pinned</h2><p class="say">The same five in the same order, but Delay is pinned whole: the unpinned ones give way instead.</p>${R({ I1: 'Drive', I2: 'Chorus', F1: 'Delay', F2: 'Reverb', F3: 'EQ' }, ['F2', 'I2', 'F3', 'F1', 'I1'], ['F1'])}
+    <h2>Eight</h2><p class="say">Touched in this order, newest first: Reverb, Delay, Chorus, EQ, Room, Phaser, Compressor, Drive.</p>${R({ I1: 'Drive', I2: 'Chorus', I3: 'Phaser', I4: 'Compressor', F1: 'Delay', F2: 'Reverb', F3: 'EQ', F4: 'Room' }, ['F2', 'F1', 'I2', 'F3', 'F4', 'I3', 'I4', 'I1'])}
+    <h2>All twelve slots filled</h2><p class="say">The worst case: twelve different effects, eight of them with four knobs. Reverb was touched last, then Delay.</p>${R({ I1: 'Drive', I2: 'LoFi', I3: 'Phaser', I4: 'Flanger', I5: 'Chorus', I6: 'Compressor', F1: 'Delay', F2: 'Reverb', F3: 'EQ', F4: 'Room', F5: 'Pitch', F6: 'Stutter' }, ['F2', 'F1', 'I5', 'F3', 'F4', 'I3', 'I6', 'I1', 'I2', 'I4', 'F5', 'F6'])}
+    <h2>All twelve, four of them pinned whole</h2><p class="say">What the rule does when the pins ask for more than there is room: Delay, Reverb, Chorus and EQ are pinned whole, which cannot fit beside eight others. Everything unpinned goes very narrow first, and only then the pinned ones step down, the one touched longest ago first.</p>${R({ I1: 'Drive', I2: 'LoFi', I3: 'Phaser', I4: 'Flanger', I5: 'Chorus', I6: 'Compressor', F1: 'Delay', F2: 'Reverb', F3: 'EQ', F4: 'Room', F5: 'Pitch', F6: 'Stutter' }, ['F2', 'F1', 'I5', 'F3', 'F4', 'I3', 'I6', 'I1', 'I2', 'I4', 'F5', 'F6'], ['F1', 'F2', 'I5', 'F3'])}`;
   bands(win);
+  report(win, room);
   document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
-  window.__rows = [...win.querySelectorAll('.fxrow')].map(r => Math.round(r.scrollWidth));
 }
 document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
 render(false);
+window.__render = render;
 window.__ready = true;
 })();
 </script>

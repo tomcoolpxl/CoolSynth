@@ -8195,4 +8195,15 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 - A crowded effects row: the user set the three drawn ways aside for an idea of their own: a card that folds from
   whole to narrow to very narrow, the very narrow one with its 1 to 4 knobs small and one under the other; the
   other cards made smaller by themselves as room runs out; perhaps a pin. Drawn on
-  `coolsynth-etched-effects-row.html` for the user to judge; not approved yet.
+  `coolsynth-etched-effects-row.html` and approved by the user as drawn (2026-11-29).
+  - The three sizes: whole as the drawing has it; narrow, without its little screen and as wide as its head and
+    knobs need; very narrow, 58 wide, with tag, lamp and pin on top, the name upright and the knobs at 18, one
+    under the other, still turnable.
+  - The rule: every filled card starts whole; while the row is too wide, the card touched longest ago that is not
+    pinned steps down one size; pinned cards step down only when nothing else can. The arrow in a card's head steps
+    it down by hand, a click on a very narrow one opens it, the pin holds a card at its size.
+  - The worst case, all twelve slots filled: one card whole and eleven very narrow, 1130 of the row's 1246. With
+    twelve filled a second whole card does not fit, so a pin cannot hold one then.
+  - The lead's first drawing of the very narrow card was wrong and the user caught it: no shadow (so it looked
+    shorter), its own knob instead of the drawing's, another tag ink, the lamp on a long name's last letter, the
+    page's side padding not applied. The page now measures its own cards and writes the line under each row.
