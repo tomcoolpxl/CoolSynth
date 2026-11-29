@@ -8076,3 +8076,9 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 - The hosts for package 5's trial: the user will not hand the unfinished build to anyone before a release, so it
   may stand in the place of the installed 0.8.0 plugin on this computer (over a second plugin under a name and ID
   of its own, which the question offered).
+- Tried on 2026-11-29: Live 12 and FL Studio 2025 let the window follow the lid, the tabs and the keys' fold. In
+  FL the opened window ran past the screen's foot, because FL had placed it low. The user's pick: the panel keeps
+  its size there and the player moves the host's window (over lowering its scale to what fits under its own top
+  edge, which would shrink everything on opening and ask the host for a second size).
+- Bitwig picks the CLAP, which was still the installed 0.8.0; the user links the CLAP to the build as well (over
+  leaving Bitwig for later). Next, the user's pick: package 6, the rack (over package 7 and over stopping).
