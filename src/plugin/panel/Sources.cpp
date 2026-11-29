@@ -709,8 +709,8 @@ namespace coolsynth::panel
         {
             setInterceptsMouseClicks(false, false);
             addChildComponent(marker);
-            // on the dark glass, as the page draws Velocity's line: the hands' sources in the glass's ink, the mark too
-            // GAP (WP08 question): the mark on the glass in its ink (the lettering's dark ink on silver would not show)
+            // on the dark glass, as the page draws Velocity's line: the hands' sources in the glass's ink, and the mark in the
+            // glass's ink in both themes (D397: the lettering's dark ink on silver would not show there)
             marker.fill = [this] { return row.skin().colours.screenInk; };
             marker.edge = [this] { return row.skin().colours.screen; };
             marker.lineColour = [this] { return colour(); };
