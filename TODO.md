@@ -323,14 +323,10 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Then a controller's knobs follow the clicked card: a slot's pages are the card's four, then the rest in
         fours; the Mixer page is gone. The Amp card opens Home's Amp page (its four), Notes Home's Voice page.
       - Then D383 and D385: thirteen long knob names lettered short on the cards; no name meets another now.
-      - Faults found while gathering the hint words (D393, `WP11-hint-words-as-built.md`), read from the code and not
-        tried in the app, to fix:
-        - a saved sound of another version, clicked in the list: nothing happens and nothing is said; its words exist
-          (`PatchState.cpp`) and belong on the hint line, as a refused project's do (D390);
-        - a card's arrow may keep "Make the card compact" after the card is compact; a Matrix row's and a lens's line
-          keep the amount from before a drag;
+      - Faults found while gathering the hint words (D393, `WP11-hint-words-as-built.md`), read from the code; fixed with
+        a test each (6e2dab8 to 05f57ab): a refused saved sound's words on the hint line, a card's arrow after it is
+        made compact, a Matrix row's and a lens's line after a drag, an amount written "-35 %" on a card's line. Left:
         - an empty effect slot's line reads "+  · click: the list of types", with nothing after the "+";
-        - an amount reads "-35%" on a card's line and "-35 %" in the Matrix;
         - a hint line longer than its room is cut without "…"; a knob's "moved by" list has no limit.
       - The hint words themselves: the grammar is picked (D393); the lead's proposal for every line waits for the
         user's corrections (`WP11-hint-words.md`), built with package 11.
@@ -380,7 +376,7 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Then D397, D394 and D396 built: an envelope curved by one rule on its chip, in its row and on the Amp card; a
         chip clicked with the row folded shows its settings where the effects are (back by the same chip or the ×);
         the meter's scale; held keys and the key under the mouse; the typing box; the Matrix's chosen row and lens.
-      - Not built: D397's step sentence, which takes four lines (the page's lettering too), so the old one stays; the
+      - D398 built: the step sentence in three lines; the row's own arrow gives the effects back, no ×. Not built: the
         cards' little screens drawn from live values. Waits: the gaps marked "GAP (WP08 question)" in the code.
       - Fixed: "Hosted VST3 / its panel opens in the host" crashed in `PlayStrip::bindKnobs`: the shared code's
         `PlayStrip.obj` was not rebuilt when `PartParameters.h` grew (a stale object in a build folder several
