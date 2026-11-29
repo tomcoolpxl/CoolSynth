@@ -8634,3 +8634,21 @@ under the mouse with the list's wash, the current choice with its lens lit; a ro
   colour in both themes.
 - Not built: the looks replace JUCE's plain menus (the type list's "GAP (WP06 question)" and the Matrix's menus);
   the right-click sets of D235 beyond MIDI learn are not built at all (TODO 29).
+
+## D403. The words and Preferences are built; the leftovers (2026-11-29)
+
+- Built by the agent (97e25dd, f86e3d9), the whole suite passing: every hint line, notice, menu and printed
+  sentence in the list's words, and Preferences in two columns from the approved page, with the CPU reading's
+  click. The lead read the Preferences pictures in both themes against the page: rows, order, columns, caps, lenses
+  and foot agree; the plate sits on whole pixels and its shadow is the kit's unfolded card's. The hint words were
+  checked by the agent's test over every named control, not by the lead. Not tried in the app or a host.
+- The user's pick for a macro knob's two MIDI learns: "MIDI learn: page knob 1" and "MIDI learn: Warmth", with
+  "Remove mapping: page knob 1" and "Remove mapping: Warmth" (over "(page control)" and "(this parameter)", and
+  over the built "(follows the page)" and "(on every page)").
+- Settled by the lead from D400 and D401, written into the list's section "Added after the first build": printed
+  rows and their hints say the same; "fixed" and "modulation" in the grid's legend and the knob's box; a learned
+  control reads "CC 74 ch 1", "(relative)" for an endless knob, since a knob and a fader cannot be told apart; the
+  remaining MIDI learn notices; the modulator row's two arrows.
+- Still in the old panel's look and words: the controller setup card. It gets its own drawing, from an inventory
+  of its code, before it is reworded.
+- Not built: this entry's words.
