@@ -293,8 +293,13 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     - OPEN, a fault: in Bitwig, which loads the CLAP, the lid does not open. The keys fold and the window
       shrinks, but a click on "Open the lid" changes nothing. The cause is not found; next is a trace of what the
       lid's click and the host's sizes do there (`WP05-lid-and-matrix.md` has what is known).
-    - WP06, the rack: its facts are gathered in `docs/design/interface-packages/WP06-rack.md`, a draft that waits
-      for the user's answers (each type's 4 main knobs, the little screens no mock-up draws, the type list on a card).
+    - WP06, the rack: being built by an agent from `docs/design/interface-packages/WP06-rack.md` (2026-11-29).
+      The user's picks: the lead proposes each card's 4 main knobs on one page for the user to correct
+      (`WP06-main-knobs.md`, waiting for the user), and the little screens of the 31 types no mock-up draws are
+      proposed on a mock-up page first (owed by the lead) and built after; until then they are plain glass.
+    - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
+      on. For Bitwig's lid fault the CLAP wrapper in `external/clap-juce-extensions` carries a temporary,
+      uncommitted trace of the host's sizes: take it out again once the fault is found.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale
         kept, lowered past the screen); the tabs, every one as tall as the layer tab last in view (D377); the other
         layer's box; the Matrix as a list (groups, rows, an amount dragged, typed, nudged or set to none, "scaled by"
