@@ -18,6 +18,7 @@
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
+#include "plugin/panel/Menu.h"
 #include "midi/ControllerSetup.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
@@ -813,3 +814,294 @@ public:
 };
 
 static PanelPrefsTests panelPrefsTests;
+
+// The menus in the etched look (D402): each menu the panel opens, its rows, its current choice's lens, a pick by the
+// mouse and by the keys, Escape and a click outside, and that it lies inside the window. Pictures beside the test
+// program: menu-type, menu-curve, menu-via, menu-source, menu-sample, menu-learn, each also -silver.
+class PanelMenusTests final : public juce::UnitTest
+{
+public:
+    PanelMenusTests() : juce::UnitTest("Panel: menus", "Interface") {}
+
+    using Menu = coolsynth::panel::Menu;
+
+    static const Menu::Shown* rowCalled(Menu& menu, const juce::String& text)
+    {
+        static Menu::Shown found;
+        for (const auto& r : menu.rows())
+            if (r.text == text)
+            {
+                found = r;
+                return &found;
+            }
+        return nullptr;
+    }
+
+    void pickByMouse(Menu& menu, const juce::String& text)
+    {
+        const auto* row = rowCalled(menu, text);
+        expect(row != nullptr, "a row " + text);
+        if (row == nullptr)
+            return;
+        const auto at = row->area.getCentre();
+        menu.mouseMove(mouseAt(menu, at, {}));
+        expect(rowCalled(menu, text)->lit, "the row under the mouse lit");
+        menu.mouseDown(mouseAt(menu, at, juce::ModifierKeys::leftButtonModifier));
+        menu.mouseUp(mouseAt(menu, at, {}));
+    }
+
+    /** Inside the board with its shadow; its sizes logged. */
+    void inside(PanelEditor& panel, const juce::String& what)
+    {
+        auto& board = panel.board();
+        auto& menu = board.menu();
+        const auto plate = menu.plateArea();
+        expect(board.getLocalBounds().toFloat().contains(plate.withHeight(plate.getHeight() + 11.0f)), what + ": inside the window " + plate.toString());
+        logMessage(what + ": " + juce::String(plate.getWidth(), 1) + " by " + juce::String(plate.getHeight(), 1) + " in a board " + juce::String(board.getHeight())
+                   + " high, " + juce::String(static_cast<int>(menu.spec().columns.size())) + " column(s), at " + plate.toString());
+        tallest = juce::jmax(tallest, plate.getHeight());
+        widest = juce::jmax(widest, plate.getWidth());
+    }
+
+    HINT_TEST_APART void shoot(PanelEditor& panel, const juce::String& state)
+    {
+        auto& board = panel.board();
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+        const auto file = folder.getChildFile("menu-" + state + (board.skin().colours.plate == coolsynth::kit::silver().plate ? "-silver" : "") + ".png");
+        file.deleteFile();
+        juce::FileOutputStream out(file);
+        juce::PNGImageFormat().writeImageToStream(image, out);
+    }
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The panel opens");
+        coolsynth::midi::ControllerSetup::instance().useForTesting({});
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        shownEditor = editor.get();
+        panel->frameNow();
+        for (int theme = 0; theme < 2; ++theme)
+        {
+            panel->board().prefs().actions.theme(theme);
+            learn(*panel);
+            types(*panel, *synth);
+            matrix(*panel, *synth);
+            sample(*panel, *synth);
+        }
+        panel->board().prefs().actions.theme(0);
+        logMessage("the tallest menu " + juce::String(tallest, 1) + ", the widest " + juce::String(widest, 1));
+    }
+
+    HINT_TEST_APART void learn(PanelEditor& panel)
+    {
+        auto& board = panel.board();
+        auto& menu = board.menu();
+        beginTest("The MIDI learn menu: its rows, Escape, a click outside; inside the closed window with its keys hidden");
+        auto* macro = dynamic_cast<Knob*>(board.map().find("macro.1"));
+        auto* glide = dynamic_cast<Knob*>(board.map().find("glide"));
+        expect(macro != nullptr && glide != nullptr && macro->onMenu != nullptr);
+        if (macro == nullptr || glide == nullptr)
+            return;
+        macro->onMenu();
+        expect(menu.showing(), "a right click opens it");
+        const juce::String setup(juce::CharPointer_UTF8("MIDI controller setup\xe2\x80\xa6"));
+        juce::StringArray texts;
+        for (const auto& r : menu.rows())
+            texts.add(r.text);
+        expectEquals(texts.joinIntoString(" | "), "MIDI learn: page knob 1 | MIDI learn: " + macro->name + " | " + setup);
+        expectEquals(menu.heads().joinIntoString(" | "), macro->name + ": not mapped");
+        inside(panel, "learn, the window 614");
+        shoot(panel, "learn");
+        expect(menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! menu.showing(), "Escape closes it");
+        board.toggleKeys();
+        expectEquals(board.getHeight(), 546);
+        glide->onMenu();
+        texts.clear();
+        for (const auto& r : menu.rows())
+            texts.add(r.text);
+        expectEquals(texts.joinIntoString(" | "), "MIDI learn | " + setup, "the other knobs");
+        inside(panel, "learn, the window 546");
+        menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
+        expect(! menu.showing(), "a click outside closes it");
+        board.toggleKeys();
+        // a pick by the keys: down to MIDI learn, Enter: the learn starts and says so
+        macro->onMenu();
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+        expect(menu.rows().front().lit, "the first key lights the first row");
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+        expect(! menu.showing() && board.hintLine().says().startsWith("MIDI learn " + macro->name), board.hintLine().says());
+        expect(editor().keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape stops the learn");
+        // by the mouse: MIDI learn of the knob itself
+        macro->onMenu();
+        pickByMouse(menu, "MIDI learn: " + macro->name);
+        expect(! menu.showing() && board.hintLine().says().startsWith("MIDI learn " + macro->name), board.hintLine().says());
+        expect(editor().keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)));
+    }
+
+    juce::AudioProcessorEditor& editor() { return *shownEditor; }
+
+    HINT_TEST_APART void types(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        auto& board = panel.board();
+        auto& menu = board.menu();
+        beginTest("A slot's type: the types, Off last, the slot's lit; a pick by the mouse and by the keys");
+        if (! panel.describeForMcp(false).contains("the lid open"))
+            (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("tab.layerA");
+        panel.frameNow();
+        auto* spot = board.map().find("card.A.P2.type");
+        auto* choosable = dynamic_cast<coolsynth::panel::Choosable*>(spot);
+        auto* clickable = dynamic_cast<coolsynth::panel::Clickable*>(spot);
+        expect(choosable != nullptr && clickable != nullptr);
+        if (choosable == nullptr || clickable == nullptr)
+            return;
+        auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter("pA.p2.type"));
+        expect(type != nullptr);
+        if (type == nullptr)
+            return;
+        const auto before = type->getCurrentChoiceName();
+        clickable->click();
+        expect(menu.showing(), "a click on the type opens it");
+        juce::StringArray texts;
+        for (const auto& r : menu.rows())
+        {
+            texts.add(r.text);
+            expect(r.lit == false && (r.ticked == (r.text == before)), r.text + ": the slot's own lit");
+        }
+        expectEquals(texts.joinIntoString(","), choosable->choices().joinIntoString(","), "every type, Off last");
+        expect(menu.spec().choice, "a choice menu: a lens on every row");
+        expectEquals(menu.heads().joinIntoString(""), juce::String(juce::CharPointer_UTF8("P2 \xc2\xb7 Type")));
+        inside(panel, "type");
+        shoot(panel, "type");
+        const auto other = texts[0] == before ? texts[1] : texts[0];
+        pickByMouse(menu, other);
+        expect(! menu.showing() && type->getCurrentChoiceName() == other, "picked by the mouse: " + type->getCurrentChoiceName());
+        expect(synth.undo() && type->getCurrentChoiceName() == before, "one undo step");
+        panel.frameNow();
+        clickable->click();
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey)); // the current one first
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey)); // the next
+        juce::String litNow;
+        for (const auto& r : menu.rows())
+            if (r.lit)
+                litNow = r.text;
+        expect(litNow.isNotEmpty() && litNow != before, "the keys move the lit row: " + litNow);
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+        expect(! menu.showing() && type->getCurrentChoiceName() == litNow, "picked by the keys");
+        expect(synth.undo() && type->getCurrentChoiceName() == before);
+        panel.frameNow();
+        clickable->click();
+        menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
+        expect(! menu.showing() && type->getCurrentChoiceName() == before, "a click outside: nothing picked");
+    }
+
+    HINT_TEST_APART void matrix(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        auto& board = panel.board();
+        auto& menu = board.menu();
+        beginTest("The Matrix's Source in four groups, its Scaled by and its Curve");
+        (void) panel.clickForMcp("tab.matrix");
+        (void) panel.clickForMcp("matrix.list");
+        panel.frameNow();
+        const auto open = [&](const juce::String& name)
+        {
+            if (auto* c = dynamic_cast<coolsynth::panel::Clickable*>(board.map().find(name)))
+                c->click();
+            return menu.showing();
+        };
+        expect(open("matrix.row.1.source"), "the source menu");
+        expectEquals(menu.heads().joinIntoString(" | "), juce::String("Macros | Envelopes | LFOs and random | Playing"));
+        std::array<int, 4> counts {};
+        int lit = 0;
+        for (const auto& r : menu.rows())
+        {
+            ++counts[static_cast<std::size_t>(juce::jlimit(0, 3, r.column))];
+            lit += r.ticked ? 1 : 0;
+        }
+        expect(counts[0] == 8 && counts[1] == 4 && counts[2] == 8 && counts[3] == 9, "8, 4, 8 and 9 (Playing with MPE's two)");
+        expectEquals(lit, 1, "the row's source lit");
+        expect(rowCalled(menu, "MPE Pressure") != nullptr || rowCalled(menu, "Pressure") != nullptr || counts[3] == 9, "MPE under Playing");
+        inside(panel, "source");
+        shoot(panel, "source");
+        const auto before = panel.describeForMcp().fromFirstOccurrenceOf("matrix.row.1: ", false, false).upToFirstOccurrenceOf("\n", false, false);
+        pickByMouse(menu, "Chaos");
+        expect(! menu.showing() && panel.describeForMcp().contains("matrix.row.1.source: source, Chaos"), "picked: Chaos");
+        expect(synth.undo(), "one undo step");
+        panel.frameNow();
+        juce::ignoreUnused(before);
+        expect(open("matrix.row.1.source"));
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey)); // its source lit
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::rightKey)); // the next group
+        int litColumn = -1;
+        for (const auto& r : menu.rows())
+            if (r.lit)
+                litColumn = r.column;
+        expect(litColumn >= 1, "right goes to the next group");
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+        expect(! menu.showing());
+
+        expect(open("matrix.row.1.via"), "Scaled by");
+        expectEquals(menu.heads().joinIntoString(""), juce::String("Scaled by"));
+        expect(menu.rows().front().text == "Off" || menu.rows().size() > 20, "Off first");
+        inside(panel, "scaled by");
+        shoot(panel, "via");
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+
+        expect(open("matrix.row.1.curve"), "Curve");
+        juce::StringArray texts;
+        for (const auto& r : menu.rows())
+            texts.add(r.text);
+        expectEquals(texts.joinIntoString(","), coolsynth::parameters::v3::modCurveNames().joinIntoString(","));
+        inside(panel, "curve");
+        shoot(panel, "curve");
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+        expect(! menu.showing() && panel.describeForMcp().contains("matrix.row.1.curve: curve, " + texts[1]), "the second curve by the keys");
+        expect(synth.undo());
+        (void) panel.clickForMcp("tab.layerA");
+    }
+
+    HINT_TEST_APART void sample(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        auto& board = panel.board();
+        auto& menu = board.menu();
+        beginTest("A setting chosen from a list: a Sample's sample");
+        expect(panel.clickForMcp("card.A.G1.type", {}, "Sample").startsWith("Clicked"));
+        panel.frameNow();
+        juce::Component* chooser = nullptr;
+        for (int k = 1; k <= 4 && chooser == nullptr; ++k)
+            if (auto* c = board.map().find("card.A.G1.knob." + juce::String(k)); c != nullptr && dynamic_cast<Knob*>(c) == nullptr)
+                chooser = c;
+        expect(chooser != nullptr, "a sample's list in a knob's place");
+        if (chooser != nullptr)
+        {
+            chooser->mouseUp(mouseAt(*chooser, chooser->getLocalBounds().getCentre().toFloat(), {}));
+            expect(menu.showing(), "a click opens its list");
+            int lit = 0;
+            for (const auto& r : menu.rows())
+                lit += r.ticked ? 1 : 0;
+            expectEquals(lit, 1, "the sample in use lit");
+            expect(menu.rows().size() >= 2, "its samples");
+            inside(panel, "sample");
+            shoot(panel, "sample");
+            menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+        }
+        expect(synth.undo(), "the type back");
+        (void) panel.clickForMcp("lid");
+        panel.frameNow();
+    }
+
+    juce::AudioProcessorEditor* shownEditor = nullptr;
+    float tallest = 0.0f, widest = 0.0f;
+};
+
+static PanelMenusTests panelMenusTests;

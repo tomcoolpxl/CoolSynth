@@ -9,6 +9,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Menu.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
 #include "synth/v3/LiveTap.h"
@@ -2687,14 +2688,17 @@ namespace coolsynth::panel
         if (type == nullptr)
             return;
         selectSlot(v);
-        // GAP (WP06 question): the type list's look; here the Matrix's menus' as they are now, JUCE's own
-        juce::PopupMenu menu;
+        // the etched menu (D402): the types, "Off" last, the slot's lit; its head the slot's code, as the page's "F1 · Type"
+        Menu::Spec spec;
+        spec.head = v.code + dot + "Type";
+        spec.choice = true;
+        spec.columns.push_back({});
         const int current = type->getIndex();
         for (int i = 1; i < type->choices.size(); ++i)
-            menu.addItem(i + 1, type->choices[i], true, i == current);
-        menu.addItem(1, type->choices[0], true, current == 0);
+            spec.columns.front().items.push_back({ Menu::Item::Kind::row, type->choices[i], {}, i + 1, true, i == current });
+        spec.columns.front().items.push_back({ Menu::Item::Kind::row, type->choices[0], {}, 1, true, current == 0 });
         const auto slot = v;
-        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&near), [this, slot, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
+        Menu::showFor(near, std::move(spec), [this, slot, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
         {
             if (alive == nullptr || chosen == 0)
                 return;
@@ -2842,13 +2846,15 @@ namespace coolsynth::panel
         auto* p = parameter(place.setting.id);
         if (p == nullptr)
             return;
-        // GAP (WP06 question): a file's list on a card; here the Matrix's menus' look, every choice the setting has
+        // GAP (WP06 question): a file's list on a card; here the etched menu (D402), every choice the setting has
         const auto names = chooserChoices(place);
         const auto current = p->getCurrentValueAsText();
-        juce::PopupMenu menu;
+        Menu::Spec spec;
+        spec.choice = true;
+        spec.columns.push_back({});
         for (int i = 0; i < names.size(); ++i)
-            menu.addItem(i + 1, names[i], true, names[i] == current);
-        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&near), [this, place, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
+            spec.columns.front().items.push_back({ Menu::Item::Kind::row, names[i], {}, i + 1, true, names[i] == current });
+        Menu::showFor(near, std::move(spec), [this, place, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
         {
             if (alive == nullptr || chosen == 0)
                 return;
