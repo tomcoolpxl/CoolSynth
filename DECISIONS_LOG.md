@@ -8220,3 +8220,16 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
     users of audio programs complain about ellipses on names (Steinberg and JUCE forums).
 - The same holds for a long name among a card's further knobs: each short name is proposed to the user, none is
   made up in the code.
+
+## D384. The effects row: what touches a card, and what is remembered (2026-11-29)
+
+- For the approved row of D382, where the card touched longest ago steps down first.
+- Touching, the user's pick: everything that moves the card counts. A mouse press on it, and one of its settings
+  changed by a controller's knob or by the host's automation (over the mouse alone, which the lead recommended so
+  cards never change size by themselves while playing, and over mouse and controller without automation).
+  - Known and accepted: with automation running, cards change size during playback.
+  - A routing moving a setting is not a touch, and loading a sound does not touch every card.
+- Remembered, the user's pick: sizes set by hand, pins and the order of touching are view state, kept as the folds
+  are and back with the session (over saving them inside each sound, which would add view data to the sound's
+  format, and over remembering nothing).
+- The brief is `docs/design/interface-packages/WP06-effects-row.md`. Not built.
