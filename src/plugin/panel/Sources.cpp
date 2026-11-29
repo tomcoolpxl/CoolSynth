@@ -961,8 +961,7 @@ namespace coolsynth::panel
             // the row's own arrow beside the source's name gives the effects their place back, as a second click on the
             // chip does (D398)
             arrow->onClick = [this] { rack.showEffectsAgain(); };
-            // GAP (WP08 question): the hint line's words for it
-            arrow->setHelpText("Give the effects their place back" + dot + "click");
+            arrow->setHelpText("Modulator" + dot + "click: back to effects");
             rack.map().add("modrow.arrow", *arrow, [] { return juce::String("arrow, the source's settings where the effects are (a click gives the effects their place back)"); });
         }
         else
@@ -1312,7 +1311,7 @@ namespace coolsynth::panel
             const float x = contentX + knobsX, middleY = contentTop + pictureHeight * 0.5f;
             letter(g, type::silk(), p.dim, "NO SETTINGS.", x, middleY - 8.7f);
             const auto moves = movesText.fromFirstOccurrenceOf("|", false, false);
-            letter(g, type::hint(), p.dim, moves.isEmpty() ? juce::String("It moves nothing yet.") : "Modulates: " + moves, x, middleY + 8.7f);
+            letter(g, type::hint(), p.dim, moves.isEmpty() ? juce::String("Not used.") : "Modulates: " + moves, x, middleY + 8.7f);
         }
     }
 

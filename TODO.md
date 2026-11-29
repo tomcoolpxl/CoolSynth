@@ -331,6 +331,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         - Every knob has the tail "drag · Shift: fine · double-click: reset"; its number "double-click: type a value".
         - A line too long ends in "…", the "mod:" list shortened first; the CPU reading says its load and opens Preferences.
         - Tested by "Panel: the hint words". Not tried in the app or a host.
+        - The leftovers of D403 too: the list's rows print their hint's words, the grid's legend and the box's fixed rows,
+          the macro knobs' "MIDI learn: page knob 1" and "MIDI learn: Warmth", the learn's notices. The controller
+          setup card keeps its words until its own drawing.
       - Preferences in the etched look, two columns (D399, `src/plugin/panel/Prefs.cpp`): every row of the old card in the
         list's words, the kit's caps with lit lenses, centred over the dimmed board at full size (68 clear in the app's
         614, 34 with the keys hidden); the CPU reading opens it.

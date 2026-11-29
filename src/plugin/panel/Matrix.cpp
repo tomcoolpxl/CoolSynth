@@ -1600,7 +1600,7 @@ namespace coolsynth::panel
         const float legend = o.y + gy0 + static_cast<float>(ns) * rh + 8.0f + 2.0f + 4.75f;
         const auto silk = type::silk();
         float x = static_cast<float>(area.getX());
-        for (const auto* words : { "A lit lens: a routing, larger for a larger amount, its amount beside it", "\xc2\xb7", "A ring: always made by the engine" })
+        for (const auto* words : { "Lens: modulation, larger for a larger amount", "\xc2\xb7", "Ring: fixed" }) // WP11 (D403)
         {
             const auto text = juce::String(juce::CharPointer_UTF8(words)).toUpperCase();
             letter(g, silk, p.dim, text, x - static_cast<float>(gridScrollX), legend);

@@ -1818,8 +1818,8 @@ namespace coolsynth::ui
             // switch between the rooms and the kinds (D373).
             const int extra = synth.hasEditRecall() ? 1 : 0;
             if (extra != 0)
-                view.rows.add(juce::String(juce::CharPointer_UTF8("\xe2\x86\xba Back to your edit: ")) + synth.editRecallName());
-            view.rows.add("Empty layer " + juce::String(currentPart == 0 ? "A" : "B")); // first, to clear the layer (D194)
+                view.rows.add("Undo: back to " + synth.editRecallName() + " (edited)"); // WP11 (D403)
+            view.rows.add("Clear layer " + juce::String(currentPart == 0 ? "A" : "B")); // first, to clear the layer (D194, WP11)
             view.rows.add(browser.byKind ? "Show by room" : "Show by kind");
             for (const auto& category : bank)
                 view.rows.add(category.name);
@@ -1829,7 +1829,7 @@ namespace coolsynth::ui
         }
         const auto& category = bank[static_cast<std::size_t>(browser.category)];
         view.title = search.isNotEmpty() ? "SEARCH" : category.name.toUpperCase();
-        view.rows.add(juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9 Back to categories")));
+        view.rows.add(juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9 Back"))); // WP11 (D403)
         view.pills.emplace_back();
         for (int preset : category.presets)
         {

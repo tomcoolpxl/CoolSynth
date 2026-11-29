@@ -233,17 +233,14 @@ namespace coolsynth::panel
         const auto& text = list.rows[i];
         if (list.firstRowIsBack && i == 0)
             return "Back" + dot + "click";
-        if (model.typeListOpen() || model.livePage() == coolsynth::ui::InterfaceModel::layersPage)
-            return text + dot + "click"; // a slot's types, the MiniLab's layer actions: the list has no words for them
+        if (model.typeListOpen())
+            return text + dot + "click: choose"; // a slot's types (D403)
+        if (model.livePage() == coolsynth::ui::InterfaceModel::layersPage)
+            return text + dot + "click"; // the MiniLab's layer actions: the list has no words for them
         if (model.inCategory())
             return text + dot + "click: load";
-        const juce::String recall(juce::CharPointer_UTF8("\xe2\x86\xba Back to your edit: "));
-        if (text.startsWith(recall))
-            return "Undo: back to " + text.fromFirstOccurrenceOf(recall, false, false) + " (edited)" + dot + "click";
-        if (text.startsWith("Empty layer "))
-            return "Clear layer " + text.fromLastOccurrenceOf(" ", false, false) + dot + "click";
-        if (text.startsWith("Show by "))
-            return text + dot + "click"; // the switch between rooms and kinds: the list has no words for it
+        if (text.startsWith("Undo: back to ") || text.startsWith("Clear layer ") || text.startsWith("Show by "))
+            return text + dot + "click"; // the rows above the rooms: their words and their hint the same (D403)
         return text + dot + "click: open";
     }
 

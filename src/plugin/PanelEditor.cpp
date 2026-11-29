@@ -532,6 +532,27 @@ namespace
 {
     const juce::String dotWord(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
+    /** A control as WP11 writes it: "CC 74 ch 1". */
+    juce::String shortControl(const coolsynth::midi::ControlId& control) { return control.describe().replace(", channel ", " ch "); }
+
+    /** A learn's progress in WP11's words (D403). The controller setup's card keeps ControllerSetup's own words, which
+        are read here by their fixed starts and put in the list's. */
+    juce::String learnProgressWords(const juce::String& progress, const juce::String& what)
+    {
+        const juce::String escape(juce::CharPointer_UTF8(" \xc2\xb7 Esc: cancel"));
+        if (progress.startsWith("Heard "))
+        {
+            const auto control = progress.fromFirstOccurrenceOf("Heard ", false, false).upToFirstOccurrenceOf(". ", false, false).replace(", channel ", " ch ");
+            if (progress.contains("Now the other way"))
+                return control + " received. Turn the other way, then release" + escape;
+            if (progress.contains("a little more"))
+                return control + " received. Turn a bit more, right then left" + escape;
+        }
+        if (progress.startsWith("That was a knob or fader"))
+            return what + " needs a pad or button, not a knob.";
+        return progress + escape;
+    }
+
     /** What a name in the map is, for read_screen. */
     juce::String kindOf(juce::Component* c)
     {
@@ -809,30 +830,41 @@ void PanelEditor::showLearnMenu(int knob, juce::Component& near)
     const auto& map = cm::ControllerSetup::instance().map();
     juce::PopupMenu menu;
     const auto* link = map.linkOf(place);
-    menu.addSectionHeader(cm::placeName(place) + ": " + (link != nullptr ? link->control.describe() : juce::String("no control")));
-    const bool followsPage = place >= cm::Place::knob1 && place <= cm::Place::knob4;
-    // WP11's words: MIDI learn, Remove MIDI mapping, MIDI controller setup; a knob of 1 to 4 keeps which of its two each is
-    menu.addItem(1, "MIDI learn" + juce::String(followsPage ? " (follows the page)" : ""));
-    const auto knobLabel = near.getTitle(); // the panel knob's name ("Brightness"), for the learn's words
-    juce::String parameterId, settingLabel;
-    if (place >= cm::Place::knob1 && place <= cm::Place::knob8 && place != cm::Place::knob5)
+    // WP11 (D403): the knob's own name; a macro knob of 1 to 4 learns its page knob or the macro itself, the others
+    // their place alone
+    const auto knobLabel = near.getTitle(); // the panel knob's name ("Warmth", "Brightness")
+    const bool pageKnob = place >= cm::Place::knob1 && place <= cm::Place::knob4;
+    const auto pageWords = "page knob " + juce::String(static_cast<int>(place) - static_cast<int>(cm::Place::knob1) + 1);
+    juce::String parameterId;
+    if (pageKnob)
         if (auto* p = model.knobParameter(cm::knobOf(place)))
-        {
             parameterId = p->getParameterID();
-            settingLabel = model.settingName(parameterId);
-            const auto* setting = map.linkOf(parameterId);
-            menu.addItem(2, "MIDI learn (on every page)" + (setting != nullptr ? ", now " + setting->control.describe() : juce::String()));
-        }
-    if (link != nullptr)
-        menu.addItem(3, "Remove MIDI mapping" + juce::String(followsPage ? " (follows the page)" : ""));
-    if (parameterId.isNotEmpty() && map.linkOf(parameterId) != nullptr)
-        menu.addItem(4, "Remove MIDI mapping (on every page)");
+    const auto* setting = parameterId.isNotEmpty() ? map.linkOf(parameterId) : nullptr;
+    // the head names what moves the knob now: the macro's own first
+    menu.addSectionHeader(knobLabel + ": " + (setting != nullptr ? shortControl(setting->control)
+                                              : link != nullptr ? shortControl(link->control) : juce::String("not mapped")));
+    if (pageKnob)
+    {
+        menu.addItem(1, "MIDI learn: " + pageWords);
+        if (parameterId.isNotEmpty())
+            menu.addItem(2, "MIDI learn: " + knobLabel);
+        if (link != nullptr)
+            menu.addItem(3, "Remove mapping: " + pageWords);
+        if (setting != nullptr)
+            menu.addItem(4, "Remove mapping: " + knobLabel);
+    }
+    else
+    {
+        menu.addItem(1, "MIDI learn");
+        if (link != nullptr)
+            menu.addItem(3, "Remove MIDI mapping");
+    }
     menu.addSeparator();
     menu.addItem(9, juce::String(juce::CharPointer_UTF8("MIDI controller setup\xe2\x80\xa6")));
 
     juce::Component::SafePointer<PanelEditor> self(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&near),
-                       [self, place, parameterId, settingLabel, knobLabel](int chosen)
+                       [self, place, parameterId, knobLabel](int chosen)
                        {
                            if (self == nullptr || chosen == 0)
                                return;
@@ -841,7 +873,7 @@ void PanelEditor::showLearnMenu(int knob, juce::Component& near)
                            switch (chosen)
                            {
                                case 1: self->learn(static_cast<int>(place), {}, knobLabel); return;
-                               case 2: self->learn(static_cast<int>(place), parameterId, settingLabel); return;
+                               case 2: self->learn(static_cast<int>(place), parameterId, knobLabel); return;
                                case 3: changed.forget(place); break;
                                case 4: changed.forget(parameterId); break;
                                case 9: self->showControllerSetup(false); return;
@@ -860,8 +892,8 @@ void PanelEditor::showLearnSettingMenu(const juce::String& parameterId, const ju
     const auto& map = cm::ControllerSetup::instance().map();
     const auto* setting = map.linkOf(parameterId);
     juce::PopupMenu menu;
-    menu.addSectionHeader(settingLabel + ": " + (setting != nullptr ? setting->control.describe() : juce::String("no control")));
-    menu.addItem(2, "MIDI learn" + (setting != nullptr ? ", now " + setting->control.describe() : juce::String()));
+    menu.addSectionHeader(settingLabel + ": " + (setting != nullptr ? shortControl(setting->control) : juce::String("not mapped")));
+    menu.addItem(2, "MIDI learn");
     if (setting != nullptr)
         menu.addItem(4, "Remove MIDI mapping");
     menu.addSeparator();
@@ -897,7 +929,7 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
     // WP11: the knob's own name ("MIDI learn Brightness"), else the controller's place
     const auto what = settingLabel.isNotEmpty() ? settingLabel : cm::placeName(place);
     const auto escape = juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Esc: cancel"));
-    panelBoard->setNotice("MIDI learn " + what + ": " + (press ? "press a pad or button on your keyboard" : "turn a knob right, then left")
+    panelBoard->setNotice("MIDI learn " + what + ": " + (press ? "press a pad or button" : "turn a knob right, then left")
                               + escape, 0);
     learningHere = true;
     juce::Component::SafePointer<PanelEditor> self(this);
@@ -923,15 +955,14 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
             else
                 changed.link(place, h.control, h.encoding);
             setup.setMap(std::move(changed));
-            // WP11: "Brightness: CC 74 ch 1 (knob)"
-            const auto kind = cm::encodingName(h.encoding);
-            self->panelBoard->setNotice(what + ": " + h.control.describe().replace(", channel ", " ch ")
-                                            + (h.button ? juce::String() : " (" + (kind == "knob or fader" ? juce::String("knob") : kind) + ")"), 6000);
+            // WP11 (D403): "Brightness: CC 74 ch 1", "(relative)" for an endless knob (a knob and a fader look alike)
+            self->panelBoard->setNotice(what + ": " + shortControl(h.control)
+                                            + (! h.button && h.encoding != cm::Encoding::absolute ? juce::String(" (relative)") : juce::String()), 6000);
         },
-        [self](const juce::String& progress)
+        [self, what](const juce::String& progress)
         {
             if (self != nullptr)
-                self->panelBoard->setNotice(progress + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Esc: cancel")), 0);
+                self->panelBoard->setNotice(learnProgressWords(progress, what), 0);
         });
 }
 
