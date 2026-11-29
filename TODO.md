@@ -361,6 +361,13 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         `PlayStrip.obj` was not rebuilt when `PartParameters.h` grew (a stale object in a build folder several
         agents build in), so it read the processor's macro names at the old place. The non-JUCE objects were
         deleted and rebuilt; no code changed.
+      - Parked: "Hosted VST3" run alone ends with a debug leak dump of six 24-byte blocks. They are the plugin's own
+        copy of JUCE's thread record (`CurrentThreadHolder` in `juce_Thread.cpp` and its five per-thread entries; its
+        vtable lies inside CoolSynth.vst3). After both instances are deleted the plugin's module stays loaded to the
+        program's end, with juce threads of its own still running (29 threads left of 59), so the process's end kills
+        them and the record is never freed. A `ScopedJuceInitialiser_GUI` in the test did not change it. Not found:
+        what keeps the module loaded, since JUCE's host frees it with its last instance and nothing pins it. Harmless in
+        a host that exits; a host that unloads and loads the plugin again would want it looked into.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
