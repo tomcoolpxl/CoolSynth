@@ -298,6 +298,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       (`WP06-main-knobs.md`, waiting for the user), and the little screens of the 31 types no mock-up draws are
       proposed on a mock-up page first (`docs/design/mockups/coolsynth-etched-screens.html`, drawn, waiting for
       the user to approve or correct each) and built after; until then they are plain glass.
+      - Started by the agent on 2026-11-29: each part is committed as it stands (the rows and open cards; the type
+        list and empty slots; unfolding and the knob's box; compact cards and folds; names, MCP and pictures).
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on. For Bitwig's lid fault the CLAP wrapper in `external/clap-juce-extensions` carries a temporary,
       uncommitted trace of the host's sizes: take it out again once the fault is found.
