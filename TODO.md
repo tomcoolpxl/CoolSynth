@@ -287,9 +287,14 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       a built-in connection to a slot that is Off is no longer listed, the app's window stays on screen when the
       lid opens, the MCP's `click` answers without the list of names). Tried in two hosts on
       2026-11-29, with the build's VST3 linked into the system's folder by the user: Live 12 and FL Studio 2025
-      let the window follow the lid, the tabs and the keys' fold. Bitwig is not tried: it picks the CLAP, and the
-      CLAP in the system's folder is still the 0.8.0 release. Reaper is not installed here. The system's VST3
-      folder now holds a link to the Debug build; the release is at `C:\Program Files\Common Files\CoolSynth-0.8.0.vst3`.
+      let the window follow the lid, the tabs and the keys' fold. Reaper is not installed here. The system's VST3
+      and CLAP folders now hold links to the Debug build; the release is beside them at
+      `C:\Program Files\Common Files\CoolSynth-0.8.0.vst3` and `CoolSynth-0.8.0.clap`.
+    - OPEN, a fault: in Bitwig, which loads the CLAP, the lid does not open. The keys fold and the window
+      shrinks, but a click on "Open the lid" changes nothing. The cause is not found; next is a trace of what the
+      lid's click and the host's sizes do there (`WP05-lid-and-matrix.md` has what is known).
+    - WP06, the rack: its facts are gathered in `docs/design/interface-packages/WP06-rack.md`, a draft that waits
+      for the user's answers (each type's 4 main knobs, the little screens no mock-up draws, the type list on a card).
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale
         kept, lowered past the screen); the tabs, every one as tall as the layer tab last in view (D377); the other
         layer's box; the Matrix as a list (groups, rows, an amount dragged, typed, nudged or set to none, "scaled by"
