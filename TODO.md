@@ -312,6 +312,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         in the etched drawing's shapes, moved by the settings; Pan, Fine and the Combine Amount read as words.
       - Then D381: the other 31 little screens drawn from their settings; FM4, Wavetable, Folder and EQ keep the
         page's still picture.
+      - Then a controller's knobs follow the clicked card: a slot's pages are the card's four, then the rest in
+        fours; the Mixer page is gone. The Amp card opens Motion's E1, Notes Home's Voice page (a gap).
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale
@@ -521,13 +523,13 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       through a loopback port and ignoring program changes were offered and not picked.
     - The kinds of the 139 sounds, given without hearing them: the user's review of `docs/sound-kinds.md`.
     - By hand in the app and in a DAW: a line built under Latch with a key twice; the Pitch and Mod strips dragged
-      with the mouse; the search box typed in (Ctrl+F, Enter, Escape) with FL's typing keyboard on; the Mixer page
-      and the reverb's seconds on the MiniLab's screen.
+      with the mouse; the search box typed in (Ctrl+F, Enter, Escape) with FL's typing keyboard on; the reverb's
+      seconds on the MiniLab's screen.
     - Found on the way, not asked for: a saved sound of layer B alone still loads whole and empties A; the arp's
       Ratchet, Ratchet Chance, Accent, Rhythm, Euclidean and New Patterns are on no panel page though the README
       names them; on layer B the Layers page starts on "Copy B to A" and runs at one press; "Empty layer" cannot be
-      undone and the player has no undo; the layer's own level is on the Mixer page only; VA's unison knob and each
-      generator's last page are both called Mix, beside the new Mixer; the strips do not follow a hardware wheel.
+      undone and the player has no undo; the layer's own level, pan and pitch are on no controller page (the Mixer
+      page went with WP06's card order); the strips do not follow a hardware wheel.
 
 ## Standing notes
 

@@ -8,6 +8,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/MainKnobs.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "synth/v3/SampleLibrary.h"
@@ -524,45 +525,28 @@ namespace coolsynth::ui
             slot.empty = type == nullptr || type->getIndex() == 0;
             if (! slot.empty)
             {
-                if (auto* first = dynamic_cast<pv::GenericSlotParameter*>(parameter(pv::genericParameterId(path, 1))))
+                // The card's order (WP06, D379): its four main knobs first, then the rest in rows of four as the
+                // unfolded card has them, from the one table (MainKnobs), so a controller and the card never disagree.
+                // A page is named after its first setting. The generators' Mixer page (D373) is gone with it: no card
+                // shows it, and the other generators' levels on one page are on no page now.
+                namespace mk = coolsynth::panel::mainKnobs;
+                const auto kind = path.kind == pv::SlotKind::generator ? mk::Kind::source
+                                  : path.kind == pv::SlotKind::processor ? mk::Kind::filter : mk::Kind::effect;
+                const auto settings = mk::settingsOf(state, kind, pv::slotPrefix(path), slot.typeName);
+                std::vector<mk::Setting> order(settings.main.begin(), settings.main.end());
+                order.insert(order.end(), settings.rest.begin(), settings.rest.end());
+                for (std::size_t start = 0; start < order.size(); start += 4)
                 {
-                    const auto& descriptor = first->currentDescriptor();
-                    for (int start = 0; start < descriptor.usedParams; start += 4)
+                    Page page;
+                    for (std::size_t k = 0; k < 4 && start + k < order.size(); ++k)
                     {
-                        Page page;
-                        page.name = descriptor.params[static_cast<std::size_t>(start)].name;
-                        for (int k = 0; k < 4 && start + k < descriptor.usedParams; ++k)
-                            page.ids[static_cast<std::size_t>(k)] = pv::genericParameterId(path, start + k + 1);
+                        page.ids[k] = order[start + k].id;
+                        page.labels[k] = order[start + k].name;
+                        if (page.name.isEmpty())
+                            page.name = order[start + k].name;
+                    }
+                    if (page.name.isNotEmpty())
                         slot.pages.push_back(page);
-                    }
-                }
-                if (path.kind == pv::SlotKind::generator)
-                {
-                    // The Mixer first, on every generator (D373): the levels of the layer's generators that play, by
-                    // their types, and the layer's own.
-                    Page mixer;
-                    mixer.name = "Mixer";
-                    for (int g = 1; g <= pv::partGeneratorSlots && g <= 3; ++g)
-                    {
-                        const pv::SlotPath other { path.part, pv::SlotKind::generator, g };
-                        if (auto* otherType = dynamic_cast<juce::AudioParameterChoice*>(parameter(pv::typeParameterId(other)));
-                            otherType != nullptr && otherType->getIndex() != 0)
-                        {
-                            mixer.ids[static_cast<std::size_t>(g - 1)] = pv::fixedParameterId(other, "level");
-                            mixer.labels[static_cast<std::size_t>(g - 1)] = "G" + juce::String(g) + " " + otherType->getCurrentChoiceName();
-                        }
-                    }
-                    mixer.ids[3] = pv::mixParameterId(path.part, "level");
-                    mixer.labels[3] = "Layer";
-                    slot.pages.insert(slot.pages.begin(), mixer);
-                    slot.pages.push_back({ "Mix",
-                                           { pv::fixedParameterId(path, "level"), pv::fixedParameterId(path, "pan"),
-                                             pv::fixedParameterId(path, "oct"), pv::fixedParameterId(path, "fine") },
-                                           { "Level", "Pan", "Octave", "Fine" } });
-                    if (path.index > 1)
-                        slot.pages.push_back({ "Link",
-                                               { pv::fixedParameterId(path, "combine"), pv::fixedParameterId(path, "amount"), {}, {} },
-                                               { "Combine", "Amount", {}, {} } });
                 }
             }
             slots.push_back(std::move(slot));

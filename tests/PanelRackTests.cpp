@@ -599,6 +599,35 @@ public:
                 card->mouseUp(mouseOn(*card, { 150.0f, 20.0f }, {}));
                 expect(! model.typeListOpen(), "and again: no type list");
             }
+            // the Amp and Notes cards, no slot (a gap): Motion's E1, the envelope the Amp's screen draws; Home's Voice
+            // page on the layer, the Notes card's four main settings
+            namespace mk = coolsynth::panel::mainKnobs;
+            using View = coolsynth::ui::InterfaceModel::View;
+            if (auto* amp = dynamic_cast<coolsynth::panel::Clickable*>(map.find("card.A.AMP")))
+                for (int press = 0; press < 2; ++press)
+                {
+                    amp->click();
+                    expectEquals(model.openSlotOf(0, 2), 0, "the Amp: Motion on E1");
+                    expectEquals(model.currentPage().name, juce::String("Envelope"), "its envelope's page");
+                    expect(! model.typeListOpen(), "no type list");
+                }
+            else
+                expect(false, "the Amp card is clickable");
+            if (auto* notes = dynamic_cast<coolsynth::panel::Clickable*>(map.find("card.A.NOTES")))
+                for (int press = 0; press < 2; ++press)
+                {
+                    notes->click();
+                    expect(model.view() == View::home && model.part() == 0, "Notes: Home on layer A");
+                    const auto page = model.currentPage();
+                    expectEquals(page.name, juce::String("Voice"), "the Voice page");
+                    const auto main = mk::notesSettings(0, false).main;
+                    for (std::size_t k = 0; k < 4; ++k)
+                        expectEquals(page.ids[k], main[k].id, "the Notes card's " + main[k].name);
+                }
+            else
+                expect(false, "the Notes card is clickable");
+            model.openHomeFor(0);
+            model.clickPage(coolsynth::ui::InterfaceModel::macrosPage);
             panel->frameNow();
         }
 
