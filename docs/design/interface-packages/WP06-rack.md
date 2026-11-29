@@ -11,7 +11,7 @@ Built by an agent on 2026-11-29 (commits af6e814 to e486745): the rows and cards
 - The user's picks after the build (2026-11-29): a compact bar's name is cut with an ellipsis where it would meet its value; the seven little screens are the etched drawing's shapes moved by the settings (`Screens.*`); a source's Pan and Fine, the layer's pan and the Combine Amount read as words, not raw numbers.
 - The other 31 little screens (D381): each drawn from its slot's settings, at its starting settings the approved page's picture within a pixel; Sample and Grain show the factory recording's outline once the engine has made it. FM4, Wavetable, Folder and EQ keep the page's still picture (GAP D381), as do Sample and Grain on a library instrument or a file.
 - A controller's knobs follow the clicked card: a slot's pages are the card's four main knobs, then the rest in fours as unfolded, each named after its first setting (`InterfaceModel::slotsOf` from `MainKnobs`). The Mixer page is gone. The Amp card opens Home's Amp page (its four: Level, Pan, Pitch, Velocity), the Notes card Home's Voice page (GAP (WP06 question)).
-- D383: a card letters a long knob name short (Pick Pos, Op 2 Lvl, CP/MA Lvl, from `mainKnobs::shortNames`); the hint line and a controller keep the whole name. The names still too long are listed below.
+- D383: a card letters a long knob name short (Pick Pos, Op 2 Lvl, CP/MA Lvl, from `mainKnobs::shortNames`); the hint line and a controller keep the whole name. D385 adds the user's ten for the unfolded card; no name meets another now.
 The facts under "Found out" were gathered first; the build follows "What to build" below them.
 Where the drawing does not show something, do not draw it yourself: build the plainest thing that works, mark it "GAP (WP06 question)" and list it in the report.
 
@@ -129,17 +129,10 @@ The Amp and Notes cards.
   - Approved, all 31, on 2026-11-29: `docs/design/mockups/coolsynth-etched-screens.html` is the look.
   - Then decided (D381): a screen is a true picture or it is not there. To build after package 7: each type's screen is drawn from its slot's settings, as the seven are, and is the page's picture at the type's starting settings; a turned knob moves it. Sample and Grain show the recording they play, with its start, loop and position marks. A type for which no true picture can be made gets no screen, and its knobs take the room: say which, and why, before building those cards differently.
 
-## Names too long for their knob (GAP D383)
+## Names too long for their knob (D383, D385)
 
 Measured by the test "Every knob's name in a card's lettering" over all 393 knob names of every type, the Amp and Notes: a name's room is the way to the name, little screen or card edge beside it, both sides, less 1.95.
-No main knob's name meets anything now that String, FM4 and 808 Snare & Clap have their short names; FM4's "Algorithm" (52.0 wide) clears the little screen by about 2.
-The unfolded card's further knobs whose names meet a neighbour, for the lead to propose short names to the user (width, then room, in design pixels):
-- String: Release Damp, 67.0 in 47.3; Excitation, 51.5 in 31.8 (beside Release Damp).
-- Modal: Release Damp, 67.0 in 57.8; Damping, 41.0 in 31.8 (beside Release Damp).
-- 808 Drums: LT/LC Level, 51.9 in 40.4; LT/LC Tuning, 58.3 in 40.8; MT/MC Level, 57.9 in 40.4; MT/MC Tuning, 64.3 in 43.2; HT/HC Level, 55.6 in 34.4; HT/HC Tuning, 62.0 in 43.2; RS/CL Level, 54.8 in 36.8.
-- 808 Snare & Clap: Snappy Decay, 65.9 in 56.2; CP Decay, 42.5 in 32.9 (beside Snappy Decay).
-
-The user's short names for them (D385), to build: Rel Damp; Snap Decay; LT/LC Lvl and LT/LC Tune, the same for MT/MC and HT/HC; RS/CL Lvl. Excitation, Damping and CP Decay keep their names. A pair that still meets when measured goes back to the user.
+With the user's short names (D383's three, D385's ten: Rel Damp, Snap Decay, LT/LC Lvl and LT/LC Tune, the same for MT/MC and HT/HC, RS/CL Lvl) no name meets anything; MT/MC Lvl beside MT/MC Tune fits. FM4's "Algorithm" (52.0 wide) clears the little screen by about 2. The test fails on a main knob's name that meets something and lists any further name that does.
 
 ## Read first
 

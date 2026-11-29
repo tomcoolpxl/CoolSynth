@@ -74,6 +74,17 @@ namespace coolsynth::panel::mainKnobs
             { Kind::source, "String", "Pick Position", "Pick Pos" },
             { Kind::source, "FM4", "Op 2 Level", "Op 2 Lvl" },
             { Kind::source, "808 Snare & Clap", "CP/MA Level", "CP/MA Lvl" },
+            // D385: the unfolded card's further names
+            { Kind::source, "String", "Release Damp", "Rel Damp" },
+            { Kind::source, "Modal", "Release Damp", "Rel Damp" },
+            { Kind::source, "808 Snare & Clap", "Snappy Decay", "Snap Decay" },
+            { Kind::source, "808 Drums", "LT/LC Level", "LT/LC Lvl" },
+            { Kind::source, "808 Drums", "LT/LC Tuning", "LT/LC Tune" },
+            { Kind::source, "808 Drums", "MT/MC Level", "MT/MC Lvl" },
+            { Kind::source, "808 Drums", "MT/MC Tuning", "MT/MC Tune" },
+            { Kind::source, "808 Drums", "HT/HC Level", "HT/HC Lvl" },
+            { Kind::source, "808 Drums", "HT/HC Tuning", "HT/HC Tune" },
+            { Kind::source, "808 Drums", "RS/CL Level", "RS/CL Lvl" },
         };
         return names;
     }
