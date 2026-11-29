@@ -2241,7 +2241,28 @@ namespace coolsynth::panel
 
     void Rack::selectSlot(const CardView& v)
     {
-        // GAP (WP06 question): what the Amp and Notes cards open in the model; they are no slot, here nothing
+        // GAP (WP06 question): the Amp and Notes cards are no slot; the plainest true place in the model for each.
+        // Notes: Home's Voice page on its layer, which holds the card's four main settings.
+        if (v.kind == mainKnobs::Kind::notes)
+        {
+            const int voice = interfaceModel.livePageNames().indexOf("Voice");
+            const bool there = interfaceModel.view() == coolsynth::ui::InterfaceModel::View::home && interfaceModel.part() == v.layer
+                               && interfaceModel.livePage() == voice;
+            if (! there && voice >= 0)
+            {
+                interfaceModel.openHomeFor(v.layer);
+                interfaceModel.clickPage(voice);
+            }
+            return;
+        }
+        // The Amp: Motion's E1, the envelope its screen draws (its Velocity on E1's Timing page). The layer's Level,
+        // Pan and Pitch, its other three, are on no page of a controller's.
+        if (v.kind == mainKnobs::Kind::amp)
+        {
+            if (interfaceModel.openSlotOf(v.layer, 2) != 0)
+                interfaceModel.openSlot(v.layer, 2, 0);
+            return;
+        }
         if (v.section < 0 || v.empty)
             return;
         // a second openSlot on the slot already open would open the type list on the MiniLab's screen
