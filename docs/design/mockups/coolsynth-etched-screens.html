@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth etched panel, the cards' little screens</title>
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #note { padding: 10px 14px 0; max-width: 1180px; color: #a9a59c; }
+  #skin { margin: 14px; padding: 18px 20px 26px; border-radius: 8px; max-width: 1180px; background: var(--bg); color: var(--text); border: 1px solid var(--edge); }
+  h2 { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin: 22px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 10px; }
+  .cell { display: grid; grid-template-columns: 68px 136px minmax(100px, 1fr); gap: 10px; align-items: start; padding: 9px; border-radius: 5px; background: var(--card); border: 1px solid var(--line); }
+  .cell .disp { width: 68px; height: 70px; }
+  .cell .big .disp { width: 136px; height: 140px; }
+  .cell b { display: block; font: 700 12px/1.2 system-ui; letter-spacing: .04em; text-transform: uppercase; }
+  .cell i { display: block; font-style: normal; font-size: 11px; line-height: 1.35; color: var(--dim); margin-top: 3px; }
+  .cell .ok { display: inline-block; margin-top: 5px; font: 700 9px/1 system-ui; letter-spacing: .1em; text-transform: uppercase; padding: 3px 5px; border-radius: 2px; border: 1px solid var(--dim); color: var(--dim); }
+  .cell .new { border-color: #e8742a; color: #e8742a; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · the cards' little screens, a proposal</b>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="note">A proposal for the 31 slot types no mock-up draws a little screen for, to approve or correct one by one; nothing here is built.
+  Each is one line of 2 on a screen of 96 by 70, some with the faint fill, as the seven approved ones are, in its kind's colour.
+  Left: the size it has on a card (68 by 70). Right of it: twice that, to judge the line.
+  The seven marked "approved" are the drawing's own, unchanged, for comparison.</div>
+<div id="main" style="display:none"></div>
+<section class="look sk-etched" id="skin"></section>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html'].map(u => fetch(u).then(r => r.text())));
+// The approved look, taken as it is: the style sheet and the screen's drawing function.
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { disp };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+// The whole-window drawing's own additions to the look that a screen needs.
+const extra = document.createElement('style'); extra.textContent = '.sk-etched { --fx: #d8553a; --scrink: #e9e4d8; }'; document.head.appendChild(extra);
+const disp = (col, d, fill) => K.disp(col, d, fill).replace('viewBox="0 0 96 70"', 'viewBox="0 0 96 70" preserveAspectRatio="none"');
+
+// [name, path, fill, what it shows, approved]
+const GEN = [
+  ['VA', 'M2 50 L24 18 L24 50 L46 18 L46 50 L68 18 L68 50 L90 18', 0, 'The wave it makes; the two-faces mock-up draws it from Shape.', 1],
+  ['Noise', 'M2 38 L8 22 L13 46 L19 28 L24 52 L30 18 L36 42 L41 30 L47 56 L53 24 L58 44 L64 16 L70 40 L75 30 L81 50 L87 26 L94 38', 0, 'A line with no pattern.'],
+  ['FM2', 'M2 35 C6 8 12 8 16 35 C20 62 26 62 30 35 C33 10 37 10 40 35 C43 60 47 60 50 35 C55 6 63 6 68 35 C73 64 81 64 86 35 C88 22 91 22 94 35', 0, 'A sine whose cycles bunch and stretch: one operator bending another.'],
+  ['FM4', 'M6 44 h14 v-16 h-14 z M20 36 h9 M29 44 h14 v-16 h-14 z M43 36 h9 M52 44 h14 v-16 h-14 z M66 36 h9 M75 44 h14 v-16 h-14 z', 0, 'Four operators in a chain.'],
+  ['Wavetable', 'M2 56 C10 42 20 42 28 56 S48 70 58 56 M14 42 C22 28 32 28 40 42 S60 56 70 42 M26 28 C34 14 44 14 52 28 S72 42 82 28', 0, 'Three waves one behind the other: the table.'],
+  ['String', 'M4 36 L28 12 L92 36 M4 36 H92', 0, 'A string at rest and pulled at the pick\'s place.'],
+  ['Modal', 'M2 35 C5 4 11 4 14 35 C17 60 23 60 26 35 C29 14 35 14 38 35 C41 52 47 52 50 35 C53 22 59 22 62 35 C65 44 71 44 74 35 C77 30 83 30 86 35 H94', 0, 'A struck bar ringing out.'],
+  ['Sample', 'M2 35 L7 26 L11 46 L15 14 L19 54 L23 10 L27 58 L31 18 L35 50 L39 24 L43 44 L49 29 L55 41 L61 31 L69 39 L79 33 L94 35', 0, 'A recording: loud at its start, fading.'],
+  ['Grain', 'M4 52 q6 -34 12 0 M24 52 q6 -22 12 0 M44 52 q6 -38 12 0 M62 52 q6 -18 12 0 M78 52 q6 -28 12 0', 0, 'Short grains, one after the other.'],
+  ['Chip', 'M2 50 H12 V20 H24 V50 H36 V20 H42 V50 H54 V20 H72 V50 H84 V20 H94', 0, 'A square wave whose width changes.'],
+  ['Kick', 'M2 35 C4 6 7 6 9 35 C11 62 15 62 18 35 C22 12 28 12 33 35 C39 54 49 54 56 35 C64 22 80 24 94 34', 0, 'A tone falling in pitch and fading.'],
+  ['TB-303', 'M2 50 L20 20 L20 58 L24 44 L28 50 L46 20 L46 58 L50 44 L54 50 L72 20 L72 58 L76 44 L80 50 L94 27', 0, 'A saw with the filter ringing at each edge.'],
+  ['808 Drums', 'M8 62 V14 M30 62 V44 M52 62 V14 M66 62 V32 M80 62 V44', 0, 'A bar of hits: bass drum and toms.'],
+  ['808 Metal', 'M6 62 V46 M17 62 V46 M28 62 V46 M39 62 V30 M50 62 V46 M61 62 V46 M72 62 V46 M85 62 V12', 0, 'A bar of hats, an open one, a cymbal at the end.'],
+  ['808 Snare & Clap', 'M8 62 V54 M26 62 V16 M48 62 V54 M68 62 V26 M73 62 V18 M78 62 V26', 0, 'A snare on the beat and a clap\'s three strokes.'],
+];
+const SHP = [
+  ['SVF', 'M2 62 C20 62 22 30 34 30 H94', 1, 'The filter\'s curve; the two-faces mock-up draws it from Mode.', 1],
+  ['Ladder', 'M2 30 H54 C62 30 62 20 67 20 C74 20 76 58 94 64', 1, 'The filter\'s curve, with its peak.', 1],
+  ['Crusher', 'M2 35 H10 V22 H20 V12 H32 V22 H42 V35 H52 V48 H62 V58 H74 V48 H84 V35 H94', 0, 'A wave in steps.'],
+  ['Folder', 'M2 35 C8 14 12 10 16 16 C19 22 21 22 24 16 C28 10 32 14 38 35 C44 56 48 60 52 54 C55 48 57 48 60 54 C64 60 68 56 74 35 C80 14 84 10 88 16 L94 22', 0, 'A wave whose tops fold back.'],
+  ['Drive', 'M2 60 C30 60 38 46 48 35 C58 24 66 10 94 10', 0, 'What goes in against what comes out: bent at both ends.'],
+  ['Formant', 'M2 62 C10 62 14 18 20 18 C26 18 28 52 36 52 C44 52 46 28 52 28 C58 28 62 56 70 56 C78 56 80 42 84 42 C88 42 91 58 94 62', 1, 'A vowel\'s peaks.'],
+  ['Comb', 'M2 20 C8 20 10 58 14 58 C18 58 20 20 26 20 C32 20 34 58 38 58 C42 58 44 20 50 20 C56 20 58 58 62 58 C66 58 68 20 74 20 C80 20 82 58 86 58 C90 58 92 30 94 22', 1, 'Evenly spaced notches.'],
+];
+const FX = [
+  ['Delay', 'M10 64 V14 M26 64 V40 M42 64 V52 M58 64 V58 M74 64 V61', 0, 'Echoes dying away.', 1],
+  ['Reverb', 'M2 12 C30 40 60 58 94 63', 1, 'A long tail.', 1],
+  ['Drive', 'M2 60 H24 L72 10 H94', 0, 'In against out, cut off flat.'],
+  ['LoFi', 'M2 30 C10 22 18 40 26 32 C34 24 40 36 46 30 H52 M60 34 C66 26 74 44 82 34 C88 28 92 36 94 32', 0, 'A line that wobbles and drops out.'],
+  ['Phaser', 'M2 24 H22 C26 24 27 58 30 58 C33 58 34 24 38 24 H58 C62 24 63 58 66 58 C69 58 70 24 74 24 H94', 1, 'Two notches.'],
+  ['Flanger', 'M2 22 C6 22 7 56 10 56 C13 56 14 22 19 22 C24 22 26 56 30 56 C34 56 36 22 43 22 C50 22 53 56 58 56 C63 56 66 22 76 22 C86 22 90 56 94 56', 0, 'Notches that spread apart.'],
+  ['Chorus', 'M2 35 C14 9 34 9 48 35 C62 61 82 61 94 35 M2 40 C16 14 36 16 50 40 C63 61 82 59 94 30 M2 30 C12 8 32 4 46 30 C61 61 82 66 94 40', 0, 'One wave and two copies a little off.'],
+  ['Compressor', 'M2 64 L48 30 C54 26 60 24 94 16', 0, 'In against out, with a knee.'],
+  ['EQ', 'M2 26 C18 26 22 38 34 38 H60 C72 38 76 24 94 24', 1, 'Low and high raised, the middle left.'],
+  ['Pump', 'M2 16 V58 C10 30 18 18 24 16 V58 C32 30 40 18 46 16 V58 C54 30 62 18 68 16 V58 C76 30 84 18 90 16', 1, 'The level ducking on each beat and coming back.'],
+  ['Grain', 'M6 56 q5 -16 10 0 M22 36 q5 -16 10 0 M38 60 q5 -16 10 0 M52 28 q5 -16 10 0 M66 48 q5 -16 10 0 M80 34 q5 -16 10 0', 0, 'Grains scattered high and low.'],
+  ['Room', 'M6 64 V16 M16 64 V34 M24 64 V28 M32 46 C50 56 70 62 94 64', 0, 'First echoes, then a short tail.'],
+  ['Pitch', 'M2 48 C14 28 34 28 48 48 C62 68 82 68 94 48 M2 22 C8 10 18 10 25 22 C32 34 42 34 48 22 C55 10 65 10 71 22 C78 34 88 34 94 22', 0, 'A wave and its copy an octave up.'],
+  ['Stutter', 'M4 58 L18 20 V58 M26 58 L40 20 V58 M48 58 L62 20 V58 M70 58 L84 20 V58', 0, 'One slice, played again and again.'],
+];
+const OTHER = [
+  ['Amp', 'M4 64 L16 8 L40 22 L70 22 L92 64', 1, 'Envelope 1.', 1],
+  ['Notes', 'M8 22 H26 M34 22 H52 M60 22 H78 M8 36 H26 M34 36 H52 M60 36 H78 M8 50 H26 M34 50 H52', 0, 'One dash a voice. Redrawn here from the description of the approved card, which is the measure.', 1],
+];
+const cell = (col, [name, d, fill, says, approved]) => `<div class="cell">${disp(col, d, fill)}<div class="big">${disp(col, d, fill)}</div>
+  <div><b>${name}</b><i>${says}</i><span class="ok ${approved ? '' : 'new'}">${approved ? 'approved' : 'proposed'}</span></div></div>`;
+const group = (title, col, list) => `<h2>${title}</h2><div class="grid">${list.map(x => cell(col, x)).join('')}</div>`;
+function render(silver) {
+  theme.textContent = silver ? SILVER : DARK;
+  const skin = document.getElementById('skin');
+  skin.className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  skin.innerHTML = group('Sources', '--gen', GEN) + group('Filters and shapers', '--shp', SHP) + group('Effects', '--fx', FX) + group('The two cards that are not slots', '--scrink', OTHER);
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+render(false);
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
