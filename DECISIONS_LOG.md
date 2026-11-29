@@ -8395,3 +8395,24 @@ page: sizes, places, heads, pins, upright names and small knobs match. The build
   with twelve filled and 64.1 with two, paid at each size change, so also during playback when automation moves two effects in
   turn. Over the 30 ms a section may take; the next builder is asked to cut it without changing a pixel.
 - Not tried: in the app or a host, or with a real mouse.
+
+## D392. The preview's phrases, the Arp box's "more", the chord's Learn (2026-11-29)
+
+The lead's proposals of D390, written out in `docs/design/interface-packages/WP10-proposals.md`; the user's picks:
+
+- The preview's ten phrases, one for each kind of sound: as proposed, two bars at 120, four seconds each (over the
+  same ideas in one bar, and over one bar for short sounds and two for long). A note the user wants changed is
+  changed in that file.
+- The Arp box's ten settings behind "more": in the engine's order, the order a host's list shows, and tied to that
+  list if it grows: Chance, Ratchet, Ratchet Chance, Accent Every, Accent Amount, Rhythm, Pulses, Steps, Rotation,
+  New Patterns (over the lead's "by how often they are used", the same order today, and over Rhythm first).
+- The chord's Learn: a switch in the Chord box's head, beside the word Chord, as Latch sits in the Arp's head. Click
+  it, play a chord, Chord reads "Learned". The five learned notes are set by playing only and are not shown (over
+  the notes named in the box, and over Learn and five number knobs behind a "more" of the box's own). The lead draws
+  it with the box for approval.
+- Looked up: Serum 2 plays a clip its maker stored with the sound and a fallback when there is none (Xfer's help
+  page); NI's browsers play a recorded clip, by habit one C3 for a bar (NI's forum); Roland's Junos switch Chord
+  Memory with a lit button (their manuals). No published rule for a phrase per kind was found.
+- Still the lead's proposal and not picked: the three Euclidean numbers pale while Rhythm is Straight; the Keys
+  phrase for a sound with no kind; the host's tempo for the preview when a host plays.
+- Not built: all of it; package 10.
