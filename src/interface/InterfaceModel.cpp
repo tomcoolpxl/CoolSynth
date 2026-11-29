@@ -621,7 +621,7 @@ namespace coolsynth::ui
                                                        static_cast<int>(slots.size()) - 1))];
     }
 
-    juce::StringArray InterfaceModel::livePageNames() const { return { "Macros", "Macros 5-8", "Arp", "Groove", "Chord", "Voice", "Layers" }; }
+    juce::StringArray InterfaceModel::livePageNames() const { return { "Macros", "Macros 5-8", "Arp", "Groove", "Chord", "Voice", "Layers", "Amp" }; }
 
     juce::StringArray InterfaceModel::layerActionNames(int layer) const
     {
@@ -688,6 +688,18 @@ namespace coolsynth::ui
                 case 5: return { "Voice", { pv::playParameterId(part, "mode"), pv::playParameterId(part, "voices"),
                                             pv::voiceParameterId(part, "glide"), pv::playParameterId(part, "bendRange") },
                                  { "Mode", "Voices", "Glide", "Bend range" } };
+                case ampPage:
+                {
+                    // the layer's Amp card's four, from the one table (MainKnobs); the card shows nothing more
+                    const auto amp = coolsynth::panel::mainKnobs::ampSettings(currentPart);
+                    Page page { "Amp", {}, {} };
+                    for (std::size_t k = 0; k < 4; ++k)
+                    {
+                        page.ids[k] = amp.main[k].id;
+                        page.labels[k] = amp.main[k].name;
+                    }
+                    return page;
+                }
                 default: // the Layers page (D196): between the layers, and the other layer's transposition
                 {
                     const auto other = currentPart == 0 ? pv::Part::b : pv::Part::a;

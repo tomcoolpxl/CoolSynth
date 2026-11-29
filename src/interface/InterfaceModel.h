@@ -120,9 +120,11 @@ namespace coolsynth::ui
         static constexpr int sectionCount = 4;   // Sound, Shape, Motion, Effects
         // Macros, Macros 5-8, Arp, Groove, Chord, Voice, Layers (D196). GAP (WP07 question): the second Macros page,
         // for the sound's macros 5 to 8 (D380), the plainest place after the first.
-        static constexpr int livePageCount = 7;
+        // Then the Amp (WP06, D379): the layer's Amp card's four (level, pan, pitch, velocity), where a click on that
+        // card puts a controller's knobs; last, so the pages before keep their places.
+        static constexpr int livePageCount = 8;
         static constexpr int macrosPage = 0, moreMacrosPage = 1, arpPage = 2, groovePage = 3;
-        static constexpr int layersPage = 6;
+        static constexpr int voicePage = 5, layersPage = 6, ampPage = 7;
         /** The Layers page's actions, for the layer Home is on (D196). */
         [[nodiscard]] juce::StringArray layerActionNames() const { return layerActionNames(currentPart); }
         /** The same actions worded for a layer (0 A, 1 B): a right click on its panel on the screen offers them. */

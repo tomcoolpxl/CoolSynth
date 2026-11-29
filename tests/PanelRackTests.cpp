@@ -702,20 +702,39 @@ public:
                 card->mouseUp(mouseOn(*card, { 150.0f, 20.0f }, {}));
                 expect(! model.typeListOpen(), "and again: no type list");
             }
-            // the Amp and Notes cards, no slot (a gap): Motion's E1, the envelope the Amp's screen draws; Home's Voice
-            // page on the layer, the Notes card's four main settings
+            // the Amp and Notes cards, no slot: Home's Amp page and Voice page on the layer, each the card's four main
+            // settings on a controller's knobs 1 to 4
             namespace mk = coolsynth::panel::mainKnobs;
             using View = coolsynth::ui::InterfaceModel::View;
             if (auto* amp = dynamic_cast<coolsynth::panel::Clickable*>(map.find("card.A.AMP")))
                 for (int press = 0; press < 2; ++press)
                 {
                     amp->click();
-                    expectEquals(model.openSlotOf(0, 2), 0, "the Amp: Motion on E1");
-                    expectEquals(model.currentPage().name, juce::String("Envelope"), "its envelope's page");
+                    expect(model.view() == View::home && model.part() == 0, "the Amp: Home on layer A");
+                    const auto page = model.currentPage();
+                    expectEquals(page.name, juce::String("Amp"), "the Amp page");
+                    const auto main = mk::ampSettings(0).main;
+                    for (std::size_t k = 0; k < 4; ++k)
+                    {
+                        expectEquals(page.ids[k], main[k].id, "the Amp card's " + main[k].name);
+                        expectEquals(model.knob(static_cast<int>(k) + 1).name, main[k].name, "knob " + juce::String(static_cast<int>(k) + 1) + "'s name");
+                    }
                     expect(! model.typeListOpen(), "no type list");
                 }
             else
                 expect(false, "the Amp card is clickable");
+            // on layer B, layer B's
+            expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
+            panel->frameNow();
+            if (auto* ampB = dynamic_cast<coolsynth::panel::Clickable*>(map.find("card.B.AMP")))
+            {
+                ampB->click();
+                expect(model.part() == 1 && model.currentPage().ids[0] == mk::ampSettings(1).main[0].id, "layer B's Amp: " + model.currentPage().ids[0]);
+            }
+            else
+                expect(false, "layer B's Amp card");
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            panel->frameNow();
             if (auto* notes = dynamic_cast<coolsynth::panel::Clickable*>(map.find("card.A.NOTES")))
                 for (int press = 0; press < 2; ++press)
                 {
