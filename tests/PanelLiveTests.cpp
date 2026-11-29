@@ -180,6 +180,24 @@ public:
         beginTest("A saved sound of another version clicked in the list: its words on the hint line, the sound in work untouched");
         refusedSound(*synth, *panel);
 
+        beginTest("A card's arrow says what a click does now: compact, then open");
+        {
+            auto& map = panel->board().map();
+            auto* arrow = map.find("card.A.G1.compact");
+            expect(arrow != nullptr);
+            if (arrow != nullptr)
+            {
+                const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+                expectEquals(arrow->getHelpText(), "Make the card compact" + dot + "click");
+                expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
+                panel->frameNow();
+                expectEquals(map.find("card.A.G1.compact")->getHelpText(), "Open the card" + dot + "click", "compact: its arrow opens it");
+                expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
+                panel->frameNow();
+                expectEquals(map.find("card.A.G1.compact")->getHelpText(), "Make the card compact" + dot + "click", "open again");
+            }
+        }
+
         beginTest("Every name of the strip, the row and the meter inside its section");
         namesInside(*panel);
 
