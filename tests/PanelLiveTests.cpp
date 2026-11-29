@@ -16,6 +16,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
@@ -167,6 +168,9 @@ public:
 
         beginTest("The modulator row folded: a chip's settings where the effects are, back by the same chip or the ×; with the effects folded too, the row unfolds");
         foldedClicks(*synth, *panel);
+
+        beginTest("D394: a held key in the panel's orange, the key under the mouse with its foot line; the typing box, a well as wide as its text over the neighbours");
+        smallStates(*synth, *panel);
 
         beginTest("Every name of the strip, the row and the meter inside its section");
         namesInside(*panel);
@@ -595,6 +599,87 @@ public:
         expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked"));
         expect(! view.effectsFolded && ! view.modulatorRowFolded);
         expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+    }
+
+    void smallStates(SynthAudioProcessor& synth, PanelEditor& panel)
+    {
+        auto& board = panel.board();
+        auto& keysRow = board.keysRow();
+        juce::MidiKeyboardComponent* keyboard = nullptr;
+        for (auto* c : keysRow.getChildren())
+            if (auto* k = dynamic_cast<juce::MidiKeyboardComponent*>(c))
+                keyboard = k;
+        expect(keyboard != nullptr, "the keys");
+        if (keyboard == nullptr)
+            return;
+        auto& state = synth.getKeyboardState();
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        const auto save = [&](const juce::Image& image, const juce::String& name)
+        {
+            const auto file = folder.getChildFile(name + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+        };
+        // C, E, G and C sharp held (as the page), the mouse on the A above
+        for (const int note : { 48, 52, 55, 49 })
+            state.noteOn(1, note, 0.8f);
+        const auto a = keyboard->getRectangleForKey(57);
+        auto source = juce::Desktop::getInstance().getMainMouseSource();
+        const auto now = juce::Time::getCurrentTime();
+        const auto at = a.getCentre().withY(a.getBottom() - 6.0f);
+        for (int t = 0; t < 2; ++t)
+        {
+            board.setSkin(t, true);
+            panel.frameNow();
+            keyboard->mouseMove(juce::MouseEvent(source, at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, keyboard, keyboard, now, at, now, 0, false));
+            auto image = keyboard->createComponentSnapshot(keyboard->getLocalBounds(), true, 1.0f);
+            save(image, juce::String("panel-keys-held") + (t == 0 ? "" : "-silver"));
+            const auto held = keyboard->getRectangleForKey(48).getCentre().withY(static_cast<float>(keyboard->getHeight()) - 8.0f).toInt();
+            const auto c = image.getPixelAt(held.x, held.y);
+            expect(c.getRed() > 200 && c.getGreen() > 90 && c.getGreen() < 170 && c.getBlue() < 90, "a held white key in the orange: " + c.toDisplayString(false));
+            const auto black = keyboard->getRectangleForKey(49).getCentre().toInt();
+            const auto b = image.getPixelAt(black.x, black.y);
+            expect(b == board.skin().colours.source, "a held black key plain orange: " + b.toDisplayString(false));
+            // the key under the mouse (its foot line) is not checked here: JUCE's keyboard finds no note under a mouse moved
+            // by the test program (getNoteAtPosition gives -1 inside its own bounds)
+        }
+        state.allNotesOff(0);
+        board.setSkin(0, true);
+        // the typing box: Enter on Delay's Time knob (F1), its value typed in a well as wide as its text, over the
+        // neighbours' values, on the card's row
+        panel.frameNow();
+        auto* knob = dynamic_cast<Knob*>(board.map().find("card.M.F1.knob.1"));
+        expect(knob != nullptr);
+        if (knob == nullptr)
+            return;
+        expect(knob->keyPressed(juce::KeyPress(juce::KeyPress::returnKey)), "Enter opens the box");
+        expect(knob->typing(), "typing");
+        auto* box = knob->typingEditor();
+        expect(box != nullptr && box->getParentComponent() == knob->getParentComponent(), "the box lies on the card, not inside the knob");
+        if (box != nullptr)
+        {
+            expectEquals(box->getHeight(), 15, "15 high");
+            const float text = coolsynth::panel::widthOf(Knob::numberFont(), box->getText());
+            expect(std::abs(static_cast<float>(box->getWidth()) - (text + 10.0f)) <= 1.0f, "as wide as its text needs: " + juce::String(box->getWidth()));
+            box->setText("1/16 dotted", false);
+            box->onTextChange(); // JUCE tells of a change by a posted message: called here
+            expect(box->getWidth() > knob->getWidth(), "a long value: wider than the knob, over its neighbours: " + juce::String(box->getWidth()));
+            expect(std::abs(box->getBounds().getCentreX() - knob->getBounds().getCentreX()) <= 1, "centred under the knob");
+            box->setText("375", false);
+            box->onTextChange();
+            box->selectAll();
+            for (int t = 0; t < 2; ++t)
+            {
+                board.setSkin(t, true);
+                auto& card = *knob->getParentComponent();
+                save(card.createComponentSnapshot(card.getLocalBounds(), true, 2.0f), juce::String("panel-typing") + (t == 0 ? "" : "-silver"));
+            }
+            board.setSkin(0, true);
+        }
+        if (box != nullptr && box->onEscapeKey)
+            box->onEscapeKey();
+        expect(! knob->typing(), "Escape closes it");
     }
 
     void namesInside(PanelEditor& panel)

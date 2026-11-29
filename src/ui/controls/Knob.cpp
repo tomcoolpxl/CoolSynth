@@ -273,19 +273,35 @@ namespace coolsynth::controls
         if (typingBox != nullptr || binding.parameter == nullptr)
             return;
         retiredBox.reset();
-        // GAP (WP04 question): no drawing shows the typing box; the little screen's glass and the knob's number for now
-        typingBox = std::make_unique<juce::TextEditor>();
+        // The typing box (D394, look A of coolsynth-etched-states.html): the drawing's well, 15 high, 3 at each side of
+        // the text, as wide as the text needs; the number selected (#f1ebde on the panel's orange at 50 %), the caret
+        // after it. It lies over the neighbours' values, so it sits on the knob's section, not inside the knob.
+        struct Box final : juce::TextEditor
+        {
+            explicit Box(const coolsynth::kit::Skin& s) : skin(s) {}
+            void paint(juce::Graphics& g) override
+            {
+                coolsynth::kit::drawWell(g, skin, getLocalBounds().toFloat());
+                juce::TextEditor::paint(g);
+            }
+            const coolsynth::kit::Skin& skin;
+        };
+        typingBox = std::make_unique<Box>(skin);
         auto& box = *typingBox;
+        const juce::Colour ink(0xfff1ebdeu);
         box.setFont(numberFont());
         box.setJustification(juce::Justification::centred);
         box.setIndents(0, 0);
         box.setBorder({});
-        box.setColour(juce::TextEditor::backgroundColourId, skin.colours.screen);
-        box.setColour(juce::TextEditor::textColourId, skin.colours.wellInk);
+        box.setColour(juce::TextEditor::backgroundColourId, juce::Colours::transparentBlack);
+        box.setColour(juce::TextEditor::textColourId, ink);
+        box.setColour(juce::TextEditor::highlightColourId, juce::Colour(232, 116, 42).withAlpha(0.5f));
+        box.setColour(juce::TextEditor::highlightedTextColourId, ink);
         box.setColour(juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
         box.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
-        box.setColour(juce::CaretComponent::caretColourId, skin.colours.wellInk);
+        box.setColour(juce::CaretComponent::caretColourId, ink);
         box.setText(binding.text, false);
+        box.onTextChange = [this] { placeTyping(); };
         box.setSelectAllWhenFocused(true);
         box.onReturnKey = [this]
         {
@@ -295,10 +311,26 @@ namespace coolsynth::controls
         };
         box.onEscapeKey = [this] { closeTyping(); };
         box.onFocusLost = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<Knob>(this)] { if (safe != nullptr) safe->closeTyping(); }); };
-        box.setBounds(numberArea().expanded(2.0f, 1.0f).getSmallestIntegerContainer());
-        addAndMakeVisible(box);
+        if (auto* parent = getParentComponent())
+            parent->addAndMakeVisible(box);
+        else
+            addAndMakeVisible(box);
+        placeTyping();
+        box.toFront(false);
         box.grabKeyboardFocus();
         repaints.ask(*this);
+    }
+
+    void Knob::placeTyping()
+    {
+        if (typingBox == nullptr)
+            return;
+        // centred on the value's place: the text's width, 3 at each side, the caret and the 1 px edges; 15 high
+        const float w = coolsynth::kit::shapedWidth(numberFont(), typingBox->getText()) + 6.0f + 2.0f + 2.0f;
+        auto area = juce::Rectangle<float>(w, 15.0f).withCentre(numberArea().getCentre());
+        if (auto* parent = typingBox->getParentComponent(); parent != nullptr && parent != this)
+            area = area + getPosition().toFloat();
+        typingBox->setBounds(area.toNearestInt());
     }
 
     void Knob::closeTyping()
@@ -308,7 +340,8 @@ namespace coolsynth::controls
         // kept until the next box: this is called from the box's own key handling
         const bool hadKeys = typingBox->hasKeyboardFocus(true);
         retiredBox = std::move(typingBox);
-        removeChildComponent(retiredBox.get());
+        if (auto* parent = retiredBox->getParentComponent())
+            parent->removeChildComponent(retiredBox.get());
         if (hadKeys)
             grabKeyboardFocus(); // the keys stay on the knob, not on whatever takes them first (the search field)
         repaints.ask(*this);

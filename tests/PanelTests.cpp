@@ -122,12 +122,12 @@ public:
             expect(macro->typing(), "the text box over the number");
             expectWithinAbsoluteError(macroParameter->getValue(), 0.5f, 0.005f, "a double-click on the number does not reset");
             // the text box tells of Escape and Enter by a message (JUCE posts them): their handlers are called here
-            if (auto* box = dynamic_cast<juce::TextEditor*>(macro->getChildComponent(0)); box != nullptr && box->onEscapeKey)
+            if (auto* box = macro->typingEditor(); box != nullptr && box->onEscapeKey)
                 box->onEscapeKey();
             expect(! macro->typing(), "Escape left it");
             expect(macro->keyPressed(juce::KeyPress(juce::KeyPress::returnKey)), "Enter opens it");
             expect(macro->typing());
-            if (auto* box = dynamic_cast<juce::TextEditor*>(macro->getChildComponent(0)))
+            if (auto* box = macro->typingEditor())
             {
                 box->setText("25");
                 if (box->onReturnKey)
