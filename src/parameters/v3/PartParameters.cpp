@@ -133,14 +133,6 @@ namespace coolsynth::parameters::v3
             return group;
         }
 
-        juce::AudioParameterFloatAttributes amountAttributes()
-        {
-            return juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
-            {
-                return juce::String(v, 3);
-            });
-        }
-
         /** A routing's amount reads as a percentage, as the Matrix shows it (D378): "-35 %", "15 %", one decimal under
             1 % ("0.6 %"). A typed "-35 %" and a bare "-35" both mean -35 %; anything else as every float parameter
             reads its text. Text only: the value is -1 to 1 as before. */
@@ -580,7 +572,9 @@ namespace coolsynth::parameters::v3
                                      {
                                          return v <= -60.0f ? juce::String("off") : juce::String(v, 1) + " dB";
                                      })));
-        mix->addChild(floatParameter(mixParameterId(part, "pan"), "Layer Pan", { -1.0f, 1.0f }, 0.0f, amountAttributes()));
+        // two decimals, as the window drawing's Amp card has it ("0.00"; WP06)
+        mix->addChild(floatParameter(mixParameterId(part, "pan"), "Layer Pan", { -1.0f, 1.0f }, 0.0f,
+                                     juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return panText(v); })));
         mix->addChild(std::make_unique<juce::AudioParameterInt>(makeId(mixParameterId(part, "transpose")), "Layer Transpose", -36, 36, 0));
         mix->addChild(floatParameter(mixParameterId(part, "fine"), "Layer Fine", { -100.0f, 100.0f }, 0.0f, centsAttributes()));
         mix->addChild(std::make_unique<juce::AudioParameterInt>(makeId(mixParameterId(part, "keyLow")), "Key Low", 0, 127, lower ? 0 : 60));

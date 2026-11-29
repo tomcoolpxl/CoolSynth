@@ -135,8 +135,21 @@ public:
             expectEquals(coolsynth::parameters::v3::routingAmountText(0.0496f), juce::String("5 %"));
             expectEquals(coolsynth::parameters::v3::routingAmountText(0.064f), juce::String("6 %"));
             expectEquals(coolsynth::parameters::v3::routingAmountText(-0.0004f), juce::String("0 %"));
-            // the layer's pan, which shared the old text, keeps it
-            expectEquals(state.getParameter(coolsynth::parameters::v3::mixParameterId(coolsynth::parameters::v3::Part::a, "pan"))->getText(0.5f, 64), juce::String("0.000"));
+            // the layer's pan reads with two decimals, as the window drawing's Amp card (WP06), and reads typed text back
+            auto* layerPan = state.getParameter(coolsynth::parameters::v3::mixParameterId(coolsynth::parameters::v3::Part::a, "pan"));
+            expectEquals(layerPan->getText(0.5f, 64), juce::String("0.00"));
+            expectEquals(layerPan->getText(0.375f, 64), juce::String("-0.25"));
+            expectWithinAbsoluteError(layerPan->getValueForText("-0.25"), 0.375f, 1.0e-4f);
+            // a source's own Pan and Fine (WP06): two decimals, and cents with one
+            auto* pan = state.getParameter("pA.g1.pan");
+            auto* fine = state.getParameter("pA.g1.fine");
+            expectEquals(pan->getText(0.5f, 64), juce::String("0.00"));
+            expectEquals(pan->getText(0.6f, 64), juce::String("0.20"));
+            expectWithinAbsoluteError(pan->getValueForText("0.2"), 0.6f, 1.0e-4f);
+            expectEquals(fine->getText(0.5f, 64), juce::String("0.0 ct"));
+            expectEquals(fine->getText(0.625f, 64), juce::String("12.5 ct"));
+            expectEquals(fine->getText(0.4999f, 64), juce::String("0.0 ct"), "never -0.0");
+            expectWithinAbsoluteError(fine->getValueForText("12.5 ct"), 0.625f, 1.0e-4f);
         }
 
         beginTest("A row's target apart, as the Matrix draws it: the tag, the type, the setting (WP05)");
