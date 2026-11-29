@@ -882,8 +882,11 @@ namespace coolsynth::panel
             const auto at = k.getBounds().toFloat() + o;
             g.setColour(rack.skin().colours.ink);
             g.setFont(Knob::nameFont());
-            kit::shapedText(g, k.name.toUpperCase(), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+            kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
         }
+
+        /** The name a card letters under a knob: its short name where it has one (D383), in capitals. */
+        static juce::String letteredOf(const Knob& k) { return (k.lettered.isNotEmpty() ? k.lettered : k.name).toUpperCase(); }
 
         /** A card's header (.ch): the compact arrow, the tag, the type's name, the lamp, "N more" or "Less". */
         static void paintHeader(juce::Graphics& g, Rack& rack, const CardView& view, juce::Rectangle<float> area, const juce::String& moreText, bool less)
@@ -926,7 +929,7 @@ namespace coolsynth::panel
             kit::drawKnobStill(g, rack.skin(), at.getPosition() + k.centre(), k.look());
             g.setColour(rack.skin().colours.ink);
             g.setFont(Knob::nameFont());
-            kit::shapedText(g, k.name.toUpperCase(), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+            kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
         }
 
         void readValues()
@@ -2149,6 +2152,7 @@ namespace coolsynth::panel
     {
         auto* p = parameter(place.setting.id);
         knob.name = place.setting.name;
+        knob.lettered = place.setting.lettered;
         knob.steps = p != nullptr ? stopsOf(*p) : 0;
         // a setting with a middle starts its band there (the drawing's data-bi: a pan, a pitch, an octave, a fine tune):
         // one that runs as far below 0 as above, from its 0. A level in dB (-60 to +6) has no middle.

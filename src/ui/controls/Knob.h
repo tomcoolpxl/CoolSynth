@@ -57,6 +57,7 @@ namespace coolsynth::controls
         [[nodiscard]] bool typing() const noexcept { return typingBox != nullptr; }
 
         juce::String name;                         // printed under it, by its section
+        juce::String lettered;                     // printed in place of the name when set (D383: a card's short name)
         juce::Colour band;                         // its value band's colour
         float bandFrom = 0.0f;                     // 0.5 for a setting with a middle
         std::vector<coolsynth::kit::Ring> rings;   // what moves it (WP06: a card's knob, ModRoutings::movers)
