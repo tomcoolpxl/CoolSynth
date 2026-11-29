@@ -139,6 +139,8 @@ The unfolded card's further knobs whose names meet a neighbour, for the lead to 
 - 808 Drums: LT/LC Level, 51.9 in 40.4; LT/LC Tuning, 58.3 in 40.8; MT/MC Level, 57.9 in 40.4; MT/MC Tuning, 64.3 in 43.2; HT/HC Level, 55.6 in 34.4; HT/HC Tuning, 62.0 in 43.2; RS/CL Level, 54.8 in 36.8.
 - 808 Snare & Clap: Snappy Decay, 65.9 in 56.2; CP Decay, 42.5 in 32.9 (beside Snappy Decay).
 
+The user's short names for them (D385), to build: Rel Damp; Snap Decay; LT/LC Lvl and LT/LC Tune, the same for MT/MC and HT/HC; RS/CL Lvl. Excitation, Damping and CP Decay keep their names. A pair that still meets when measured goes back to the user.
+
 ## Read first
 
 - `docs/design/interface-packages/README.md`: the rules, and how a drawing is measured (one CSS pixel on one device pixel).
