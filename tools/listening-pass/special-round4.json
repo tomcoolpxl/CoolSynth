@@ -9,9 +9,9 @@
  "items": [
   {"id": "L1", "group": "drive", "title": "Ladder Chords at full Drive, levelled",
    "setup": [["load_preset", {"name": "Ladder Chords"}],
-             ["set_values", {"values": {"pA.mod5.src": "Macro 1", "pA.mod5.dst": "VCA", "pA.mod5.amount": "-0.340", "pA.macro1": "100 %"}}]],
+             ["set_values", {"values": {"pA.mod5.src": "Macro 1", "pA.mod5.dst": "VCA", "pA.mod5.amount": "-34 %", "pA.macro1": "100 %"}}]],
    "view": {}, "phrase": "keys",
-   "tries": [{"label": "Before: full Drive, no trim", "values": {"pA.mod5.amount": "0.000"}},
+   "tries": [{"label": "Before: full Drive, no trim", "values": {"pA.mod5.amount": "0 %"}},
              {"label": "Drive 50 %", "values": {"pA.macro1": "50 %"}},
              {"label": "Drive 0 %, as it starts", "values": {"pA.macro1": "0 %"}}],
    "choices": ["Keep", "Something's off"], "knobs": [],

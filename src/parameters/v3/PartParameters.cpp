@@ -141,6 +141,27 @@ namespace coolsynth::parameters::v3
             });
         }
 
+        /** A routing's amount reads as a percentage, as the Matrix shows it (D378): "-35 %", "15 %", one decimal under
+            1 % ("0.6 %"). A typed "-35 %" and a bare "-35" both mean -35 %; anything else as every float parameter
+            reads its text. Text only: the value is -1 to 1 as before. */
+        class RoutingAmountParameter final : public coolsynth::parameters::FloatParameter
+        {
+        public:
+            RoutingAmountParameter(const juce::String& id, const juce::String& name)
+                : FloatParameter(makeId(id), name, juce::NormalisableRange<float> { -1.0f, 1.0f }, 0.0f,
+                                 juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return routingAmountText(v); }))
+            {
+            }
+
+            float getValueForText(const juce::String& text) const override
+            {
+                const auto bare = text.trim().removeCharacters("% ");
+                if (bare.isNotEmpty() && bare.containsOnly("+-.0123456789"))
+                    return convertTo0to1(juce::jlimit(-1.0f, 1.0f, bare.getFloatValue() / 100.0f));
+                return FloatParameter::getValueForText(text);
+            }
+        };
+
         std::unique_ptr<juce::AudioProcessorParameterGroup> makeMatrixGroup(Part part)
         {
             auto group = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".matrix", "Matrix", "|");
@@ -152,8 +173,7 @@ namespace coolsynth::parameters::v3
                                                                                  "Mod " + juce::String(i), "|");
                 slot->addChild(std::make_unique<juce::AudioParameterChoice>(id("src"), n + "Source", modSourceNames(), 0));
                 slot->addChild(std::make_unique<juce::AudioParameterChoice>(id("dst"), n + "Destination", modDestinationNames(), 0));
-                slot->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(id("amount"), n + "Amount", juce::NormalisableRange<float> { -1.0f, 1.0f },
-                                                                           0.0f, amountAttributes()));
+                slot->addChild(std::make_unique<RoutingAmountParameter>(matrixParameterId(part, i, "amount"), n + "Amount"));
                 slot->addChild(std::make_unique<juce::AudioParameterChoice>(id("via"), n + "Via", modSourceNames(), 0));
                 slot->addChild(std::make_unique<juce::AudioParameterChoice>(id("curve"), n + "Curve", modCurveNames(), 0));
                 group->addChild(std::move(slot));
@@ -173,8 +193,7 @@ namespace coolsynth::parameters::v3
                                                                                   "FX Route " + juce::String(i), "|");
                 route->addChild(std::make_unique<juce::AudioParameterChoice>(id("src"), n + "Source", modSourceNames(), 0));
                 route->addChild(std::make_unique<juce::AudioParameterChoice>(id("dst"), n + "Destination", effectDestinationNames(), 0));
-                route->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(id("amount"), n + "Amount", juce::NormalisableRange<float> { -1.0f, 1.0f },
-                                                                            0.0f, amountAttributes()));
+                route->addChild(std::make_unique<RoutingAmountParameter>(effectRouteParameterId(part, i, "amount"), n + "Amount"));
                 route->addChild(std::make_unique<juce::AudioParameterChoice>(id("via"), n + "Via", modSourceNames(), 0));
                 route->addChild(std::make_unique<juce::AudioParameterChoice>(id("curve"), n + "Curve", modCurveNames(), 0));
                 group->addChild(std::move(route));
@@ -413,6 +432,18 @@ namespace coolsynth::parameters::v3
     juce::String stepParameterId(Part part, const juce::String& field) { return partPrefix(part) + ".step." + field; }
     juce::String macroParameterId(Part part, int oneBasedMacro) { return partPrefix(part) + ".macro" + juce::String(oneBasedMacro); }
     juce::String chaosParameterId(Part part) { return partPrefix(part) + ".chaos.rate"; }
+
+    juce::String routingAmountText(float amount)
+    {
+        // one decimal under 1 % (the drawing's 0.6 %, toFixed(1)), whole numbers from there; never "-0 %"
+        const float percent = 100.0f * amount;
+        const float tenths = std::round(percent * 10.0f) / 10.0f;
+        if (std::abs(tenths) < 0.05f)
+            return "0 %";
+        if (std::abs(tenths) < 1.0f)
+            return juce::String(tenths, 1) + " %";
+        return juce::String(juce::roundToInt(percent)) + " %";
+    }
 
     const juce::StringArray& modCurveNames()
     {

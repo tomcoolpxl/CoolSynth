@@ -27,7 +27,7 @@
       "values": {
        "pA.mod5.src": "Macro 1",
        "pA.mod5.dst": "VCA",
-       "pA.mod5.amount": "-0.340",
+       "pA.mod5.amount": "-34 %",
        "pA.macro1": "100 %"
       }
      }
@@ -38,7 +38,7 @@
     {
      "label": "Before: full Drive, no trim",
      "values": {
-      "pA.mod5.amount": "0.000"
+      "pA.mod5.amount": "0 %"
      }
     },
     {

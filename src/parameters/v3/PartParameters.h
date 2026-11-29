@@ -78,6 +78,8 @@ namespace coolsynth::parameters::v3
     [[nodiscard]] const juce::StringArray& modSourceNames();
     [[nodiscard]] const juce::StringArray& modDestinationNames();
     [[nodiscard]] const juce::StringArray& modCurveNames();
+    /** A matrix row's or an effect route's amount (-1 to 1) as its setting reads it (D378): "-35 %", "15 %", "0.6 %". */
+    [[nodiscard]] juce::String routingAmountText(float amount);
 
     /** The effect routes (D179): "pA.fx1.src" and so on; their destinations, "Off", "I1 Param 1" .. "F6 Param 12". */
     [[nodiscard]] juce::String effectRouteParameterId(Part part, int oneBasedRoute, const char* field);

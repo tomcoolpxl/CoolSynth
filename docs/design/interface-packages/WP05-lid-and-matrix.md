@@ -8,6 +8,7 @@ Built by an agent (commits 7d394d4, 56171f8, ef8ed9e, 9fcdb8b) and checked by th
 - The lid, the tabs (`src/plugin/panel/Editor.*`), the Matrix as a list and a grid (`src/plugin/panel/Matrix.*`), the names and the MCP, the tests ("Panel: the lid and the Matrix", "MCP server: the lid and the Matrix"), the pictures.
 - Beyond the wording: a section clear of the frame's round corners keeps its image without alpha (`KeptImages`), which halved a frame of the Matrix list (6.5 to 8.9 ms blended, 3.2 kept opaque).
 - Every place the drawing does not show is marked "GAP (WP05 question)" in the code.
+- After the check, the user's picks of D378, built: the fixed rows fold to one line a layer (`matrix.fixed.A`, `.B`); the grid's lens dragged for its amount and an empty square double-clicked for a routing at 50 %; a routing's source from a menu (`matrix.row.N.source`); amounts read "-35 %" in the setting itself.
 
 WP04 is built and checked, so this can start.
 The measure for everything it draws is `docs/design/mockups/coolsynth-etched-window.html`, its states "Lid open", "Matrix, list" and "Matrix, grid", in graphite and silver, shadows "Crisp".

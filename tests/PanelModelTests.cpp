@@ -95,6 +95,43 @@ public:
             expect(routes.contains(named("Master | F1 Delay | Feedback")), routes.joinIntoString(", "));
         }
 
+        beginTest("A routing's amount reads as a percentage in the setting itself, and reads typed text back (D378)");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->setCurrentProgram(presetIndex("Supersaw"));
+            auto& state = synth->getValueTreeState();
+            for (const char* id : { "pA.mod1.amount", "pB.mod24.amount", "pA.fx1.amount", "pB.fx8.amount" })
+            {
+                auto* p = state.getParameter(id);
+                expect(p != nullptr, id);
+                if (p == nullptr)
+                    continue;
+                const auto text = [p](float amount) { return p->getText(p->convertTo0to1(amount), 64); };
+                expectEquals(text(-0.35f), juce::String("-35 %"), id);
+                expectEquals(text(0.15f), juce::String("15 %"));
+                expectEquals(text(0.006f), juce::String("0.6 %"), "one decimal under 1 %, as the drawing's 0.6");
+                expectEquals(text(-0.004f), juce::String("-0.4 %"));
+                expectEquals(text(0.0f), juce::String("0 %"));
+                expectEquals(text(-0.0001f), juce::String("0 %"), "never -0 %");
+                expectEquals(text(1.0f), juce::String("100 %"));
+                expectEquals(text(0.0996f), juce::String("10 %"));
+                const auto read = [p](const juce::String& typed) { return p->convertFrom0to1(p->getValueForText(typed)); };
+                expectWithinAbsoluteError(read("-35 %"), -0.35f, 1.0e-5f, "-35 %");
+                expectWithinAbsoluteError(read("-35"), -0.35f, 1.0e-5f, "a bare -35 is -35 %");
+                expectWithinAbsoluteError(read("15%"), 0.15f, 1.0e-5f);
+                expectWithinAbsoluteError(read("0.6 %"), 0.006f, 1.0e-5f);
+                expectWithinAbsoluteError(read("250"), 1.0f, 1.0e-5f, "held to the travel");
+                // text only: the range and the default are as before
+                expectEquals(p->getNormalisableRange().start, -1.0f);
+                expectEquals(p->getNormalisableRange().end, 1.0f);
+                expectWithinAbsoluteError(p->convertFrom0to1(p->getDefaultValue()), 0.0f, 1.0e-6f);
+            }
+            expectEquals(state.getParameter("pA.mod1.amount")->getCurrentValueAsText(), juce::String("-35 %"), "Supersaw's Warmth");
+            expectEquals(coolsynth::parameters::v3::routingAmountText(0.15f), juce::String("15 %"));
+            // the layer's pan, which shared the old text, keeps it
+            expectEquals(state.getParameter(coolsynth::parameters::v3::mixParameterId(coolsynth::parameters::v3::Part::a, "pan"))->getText(0.5f, 64), juce::String("0.000"));
+        }
+
         beginTest("A row's target apart, as the Matrix draws it: the tag, the type, the setting (WP05)");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();

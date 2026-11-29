@@ -18,6 +18,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Editor.h"
+#include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
@@ -196,10 +197,20 @@ public:
                     expect(a.kind == b.kind && a.layer == b.layer && a.source == b.source && a.targetName == b.targetName && a.amount == b.amount,
                            juce::String(sound) + ": row " + juce::String(static_cast<int>(i) + 1) + " " + a.targetName);
                     expectEquals(lines[i].source, routings.sourceName(a.layer, a.source));
-                    const auto name = "matrix.row." + juce::String(static_cast<int>(i) + 1);
-                    expect(map.find(name) != nullptr, juce::String(sound) + ": " + name + " in the map");
                 }
-                expect(map.find("matrix.row." + juce::String(static_cast<int>(rows.size()) + 1)) == nullptr, "no name past the last row");
+                // the list numbers the rows it shows: with the connections the engine always makes folded (the start),
+                // every routing but those, in order (D378)
+                int listedRows = 0;
+                for (std::size_t i = 0; i < lines.size(); ++i)
+                    if (! lines[i].fixed)
+                    {
+                        const auto name = "matrix.row." + juce::String(listedRows + 1);
+                        expect(map.find(name) != nullptr, juce::String(sound) + ": " + name + " in the map");
+                        expectEquals(matrix.lineAt(listedRows), static_cast<int>(i), name);
+                        ++listedRows;
+                    }
+                expectEquals(matrix.rowsListed(), listedRows, sound);
+                expect(map.find("matrix.row." + juce::String(listedRows + 1)) == nullptr, "no name past the last row");
                 logMessage(juce::String(sound) + ": " + juce::String(static_cast<int>(rows.size())) + " rows, " + juce::String(routes) + " effect routes");
                 if (juce::String(sound) != "Basic Saw")
                     expect(routes > 0, juce::String(sound) + " has effect routes");
@@ -289,16 +300,65 @@ public:
             expectEquals(matrix.lines().front().row.targetName, target);
         }
 
-        beginTest("A built-in row has no amount to drag, no curve and no remove");
+        beginTest("The connections the engine always makes fold to one line per layer, folded at first; a click opens them (D378)");
         {
-            int fixed = -1;
-            for (std::size_t i = 0; i < matrix.lines().size() && fixed < 0; ++i)
-                if (matrix.lines()[i].fixed)
-                    fixed = static_cast<int>(i);
-            expect(fixed >= 0, "Supersaw's built-in rows");
-            const auto base = "matrix.row." + juce::String(fixed + 1);
+            const int folded = matrix.rowsListed();
+            expectEquals(matrix.fixedCount(0), 6, "layer A: six");
+            expectEquals(matrix.fixedCount(1), 4, "layer B, whose P1 is Off: four");
+            auto* foldA = map.find("matrix.fixed.A");
+            auto* foldB = map.find("matrix.fixed.B");
+            expect(foldA != nullptr && foldB != nullptr, "both folds in the map");
+            const auto valueOf = [&map](const juce::String& name)
+            {
+                for (const auto& e : map.all())
+                    if (e.name == name)
+                        return e.valueText ? e.valueText() : juce::String();
+                return juce::String();
+            };
+            expect(valueOf("matrix.fixed.A").contains("folded: 6 always made by the engine"), valueOf("matrix.fixed.A"));
+            auto screen = panel->describeForMcp();
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 6 always made by the engine (matrix.fixed.A, folded)"))), "read_screen prints the fold's line");
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 4 always made by the engine (matrix.fixed.B, folded)"))));
+            expect(! screen.contains(juce::String(juce::CharPointer_UTF8("Env 1 \xe2\x86\x92 A \xc2\xb7 Amp \xc2\xb7 Level   always made"))), "and not its rows");
+            expect(clickOn(*panel, "matrix.fixed.A").startsWith("Clicked"));
+            expect(view.fixedRowsOpen[0] && ! view.fixedRowsOpen[1], "layer A's open, B's folded");
+            expectEquals(matrix.rowsListed(), folded + 6, "six rows more");
+            expect(valueOf("matrix.fixed.A").contains("open: 6"), valueOf("matrix.fixed.A"));
+            screen = panel->describeForMcp();
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xbe 6 always made by the engine (matrix.fixed.A, open)"))));
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("Env 1 \xe2\x86\x92 A \xc2\xb7 Amp \xc2\xb7 Level   always made by the engine"))), "its rows");
+            // the rows numbered as shown: layer A's six follow its own five
+            for (int n = 0; n < matrix.rowsListed(); ++n)
+                expect(matrix.lines()[static_cast<std::size_t>(matrix.lineAt(n))].fixed == (n >= 5 && n < 11), "row " + juce::String(n + 1));
+            // kept per computer with the other folds
+            const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-wp05-folds.settings");
+            file.deleteFile();
+            {
+                juce::PropertiesFile::Options o;
+                juce::PropertiesFile options(file, o);
+                coolsynth::ui::storeViewState(view, options);
+                coolsynth::ui::ViewState back;
+                coolsynth::ui::restoreViewState(back, options);
+                expect(back.fixedRowsOpen[0] && ! back.fixedRowsOpen[1], "stored and read back");
+            }
+            file.deleteFile();
+            expect(clickOn(*panel, "matrix.fixed.A").startsWith("Clicked"));
+            expect(! view.fixedRowsOpen[0]);
+            expectEquals(matrix.rowsListed(), folded, "folded again");
+        }
+
+        beginTest("A built-in row has no amount to drag, no source, no curve and no remove");
+        {
+            (void) clickOn(*panel, "matrix.fixed.A");
+            int place = -1;
+            for (int n = 0; n < matrix.rowsListed() && place < 0; ++n)
+                if (matrix.lines()[static_cast<std::size_t>(matrix.lineAt(n))].fixed)
+                    place = n;
+            expect(place >= 0, "Supersaw's built-in rows, the fold open");
+            const int fixed = matrix.lineAt(place);
+            const auto base = "matrix.row." + juce::String(place + 1);
             expect(map.find(base) != nullptr);
-            for (const char* part : { ".amount", ".curve", ".remove", ".via" })
+            for (const char* part : { ".amount", ".curve", ".remove", ".via", ".source" })
                 expect(map.find(base + part) == nullptr, base + part + " is not there");
             juce::String error;
             expect(! matrix.setAmountFromOutside(fixed, 0.9f, error), "no amount to set");
@@ -306,7 +366,27 @@ public:
             const auto rows = routings.rows().size();
             matrix.removeLine(fixed);
             expectEquals(routings.rows().size(), rows, "nothing removed");
+            expect(! matrix.choose(fixed, Matrix::Menu::source, "LFO 2", error), "no source to change");
             expect(panel->describeForMcp().contains("always made by the engine"));
+            (void) clickOn(*panel, "matrix.fixed.A");
+        }
+
+        beginTest("A routing's source from a menu of the sources, without Off, one undo step (D378)");
+        {
+            const auto first = matrix.lines().front();
+            expect(map.find("matrix.row.1.source") != nullptr);
+            const auto choices = matrix.choicesFor(0, Matrix::Menu::source);
+            expect(! choices.contains("Off") && choices.contains("LFO 2") && choices.contains("Tail"), choices.joinIntoString(", "));
+            expectEquals(choices.size(), sv3::ModSources::count - 1);
+            juce::String error;
+            expect(matrix.choose(0, Matrix::Menu::source, "Tail", error), error);
+            panel->frameNow();
+            expectEquals(matrix.lines().front().row.source, static_cast<int>(sv3::ModSource::macro3), "Tail is macro 3");
+            expectEquals(matrix.lines().front().source, juce::String("Tail"));
+            expect(! matrix.choose(0, Matrix::Menu::source, "Off", error), "Off is not a source");
+            expect(synth->undo(), "one undo step");
+            panel->frameNow();
+            expectEquals(matrix.lines().front().row.source, first.row.source, "back to Warmth");
         }
 
         beginTest("A sound with more routings than fit: the wheel scrolls, and every row can be reached");
@@ -315,7 +395,7 @@ public:
             for (int free = routings.freeRows(0, RoutingRow::Kind::matrix); free > 0; --free)
                 expect(routings.add(0, static_cast<int>(sv3::ModSource::lfo2), "pA.g1.p" + juce::String(1 + free % 4), 0.05f * static_cast<float>(free % 10)) >= 0);
             panel->frameNow();
-            const int n = static_cast<int>(matrix.lines().size());
+            const int n = matrix.rowsListed();
             expect(matrix.maxScroll() > 0, "more rows than fit: " + juce::String(n));
             expectEquals(matrix.groupCount(0), 24);
             std::set<int> seen;
@@ -349,7 +429,7 @@ public:
             expectEquals(matrix.scrollOffset(), 0, "and back to the top");
             // a row worked by name comes into view first
             const auto last = "matrix.row." + juce::String(n);
-            if (! matrix.lines().back().fixed)
+            if (! matrix.lines()[static_cast<std::size_t>(matrix.lineAt(n - 1))].fixed)
             {
                 expect(panel->clickForMcp(last + ".amount", 0.75).startsWith("Clicked"));
                 auto* row = map.find(last);
@@ -358,7 +438,7 @@ public:
             else
             {
                 expect(panel->clickForMcp(last).startsWith("Clicked"));
-                expectEquals(matrix.selection(), n - 1, "the last row selected");
+                expectEquals(matrix.selection(), matrix.lineAt(n - 1), "the last row selected");
                 expectEquals(matrix.scrollOffset(), matrix.maxScroll(), "and brought into view");
             }
             synth->setCurrentProgram(presetIndex("Supersaw"));
@@ -410,6 +490,115 @@ public:
             (void) clickOn(*panel, "matrix.list");
             frame();
         }
+
+        beginTest("The grid edits (D378): a drag up or down on a lens is one undo step and repaints only it; a ring is not "
+                  "dragged; a double-click on an empty square makes a routing at 50 %, or says why not");
+        {
+            synth->setCurrentProgram(presetIndex("Supersaw"));
+            (void) clickOn(*panel, "matrix.grid");
+            frame();
+            auto* lens = map.find("matrix.cell.Warmth.A.P2.Ladder.Cutoff");
+            expect(lens != nullptr, "Warmth's lens");
+            auto* amount = synth->getValueTreeState().getParameter("pA.mod1.amount");
+            const auto plain = [amount] { return amount->convertFrom0to1(amount->getValue()); };
+            if (lens != nullptr)
+            {
+                const float before = plain();
+                const juce::Point<float> at { 17.0f, 17.0f };
+                repaints.forget();
+                lens->mouseDown(mouseAt(*lens, at, juce::ModifierKeys::leftButtonModifier));
+                for (int i = 1; i <= 30; ++i) // 90 design pixels up: half the knob's 180, a whole unit of the -1 to 1
+                    lens->mouseDrag(mouseAt(*lens, at.translated(0.0f, -3.0f * static_cast<float>(i)), juce::ModifierKeys::leftButtonModifier, 1, true));
+                lens->mouseUp(mouseAt(*lens, at.translated(0.0f, -90.0f), {}, 1, true));
+                expectWithinAbsoluteError(plain(), before + 1.0f, 0.002f, "90 pixels up: a whole unit");
+                bool onlyLens = ! repaints.since().empty();
+                for (auto* c : repaints.since())
+                    onlyLens = onlyLens && c == lens;
+                expect(onlyLens, "only the lens repainted");
+                expectEquals(matrix.selection(), -1, "a drag selects nothing");
+                expect(synth->undo(), "one undo step");
+                expectWithinAbsoluteError(plain(), before, 1.0e-4f, "puts it back");
+                // Shift: 800 pixels for the whole travel
+                lens->mouseDown(mouseAt(*lens, at, juce::ModifierKeys::leftButtonModifier));
+                lens->mouseDrag(mouseAt(*lens, at.translated(0.0f, -80.0f), juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier), 1, true));
+                lens->mouseUp(mouseAt(*lens, at.translated(0.0f, -80.0f), {}, 1, true));
+                expectWithinAbsoluteError(plain(), before + 0.2f, 0.002f, "with Shift, 80 pixels are a tenth of the travel");
+                expect(synth->undo());
+                // a click selects
+                lens->mouseDown(mouseAt(*lens, at, juce::ModifierKeys::leftButtonModifier));
+                lens->mouseUp(mouseAt(*lens, at, {}));
+                expectEquals(matrix.selection(), 0, "a click selects Warmth's routing");
+            }
+            // a ring: a connection the engine always makes has no amount to drag
+            if (auto* ring = map.find("matrix.cell.Env1.A.AMP.Level"); ring != nullptr)
+            {
+                std::vector<float> values;
+                for (auto* p : synth->getParameters())
+                    values.push_back(p->getValue());
+                ring->mouseDown(mouseAt(*ring, { 17.0f, 17.0f }, juce::ModifierKeys::leftButtonModifier));
+                ring->mouseDrag(mouseAt(*ring, { 17.0f, -60.0f }, juce::ModifierKeys::leftButtonModifier, 1, true));
+                ring->mouseUp(mouseAt(*ring, { 17.0f, -60.0f }, {}, 1, true));
+                std::vector<float> after;
+                for (auto* p : synth->getParameters())
+                    after.push_back(p->getValue());
+                expect(after == values, "nothing changed");
+            }
+            else
+                expect(false, "Env 1's ring on A's level");
+            // a double-click on an empty square: Thickness (the grid's second source) onto P2's cutoff (its first target)
+            const auto square = [&matrix](int source, int target)
+            {
+                return juce::Point<float>(17.0f + 170.0f + 48.0f * static_cast<float>(target) + 24.0f, 38.0f + 158.0f + 40.0f * static_cast<float>(source) + 20.0f);
+            };
+            const int before = matrix.groupCount(0);
+            matrix.mouseDoubleClick(mouseAt(matrix, square(1, 0), juce::ModifierKeys::leftButtonModifier, 2));
+            panel->frameNow();
+            expectEquals(matrix.groupCount(0), before + 1, "a routing made");
+            bool made = false;
+            for (const auto& l : matrix.lines())
+                made = made || (l.source == "Thickness" && l.row.targetId == "pA.p2.p1" && std::abs(l.row.amount - 0.5f) < 1.0e-4f);
+            expect(made, "Thickness on P2's cutoff at 50 %");
+            expect(synth->undo(), "one undo step");
+            panel->frameNow();
+            expectEquals(matrix.groupCount(0), before, "undone");
+            // a whole layer's pitch has no one setting: nothing made, and the hint line says why
+            // (the grid's targets in the order the rows first name them, as the grid lays them out)
+            int pitch = -1;
+            {
+                juce::StringArray targets;
+                for (const auto& l : matrix.lines())
+                {
+                    const auto key = l.owner + "|" + l.row.targetTag + "|" + l.target();
+                    if (! targets.contains(key))
+                        targets.add(key);
+                    if (pitch < 0 && l.row.targetId.isEmpty() && ! l.fixed && l.source != "Warmth")
+                        pitch = targets.indexOf(key);
+                }
+            }
+            expect(pitch >= 0, "a whole layer's target in the grid");
+            if (pitch >= 0)
+            {
+                juce::String why;
+                expect(! matrix.makeAt(0, pitch, why) && why.contains("not one setting"), why);
+            }
+            if (pitch >= 0)
+            {
+                matrix.mouseDoubleClick(mouseAt(matrix, square(0, pitch), juce::ModifierKeys::leftButtonModifier, 2));
+                expect(board.hintLine().says().contains("not one setting"), board.hintLine().says());
+                expectEquals(matrix.groupCount(0), before, "nothing made");
+            }
+            // a layer with no free row left: nothing made, and the hint line says why
+            for (int free = routings.freeRows(0, RoutingRow::Kind::matrix); free > 0; --free)
+                (void) routings.add(0, static_cast<int>(sv3::ModSource::lfo2), "pA.g1.p1", 0.1f);
+            panel->frameNow();
+            const auto rows = routings.rows().size();
+            juce::String why;
+            expect(! matrix.makeAt(1, 0, why) && why.contains("no free"), why);
+            expectEquals(routings.rows().size(), rows);
+            synth->setCurrentProgram(presetIndex("Supersaw"));
+            (void) clickOn(*panel, "matrix.list");
+            frame();
+        }
         board.setShowingForTesting(false);
 
         beginTest("Every name in the map lies inside its section's bounds and has a size, in each state");
@@ -447,13 +636,16 @@ public:
             check("the lid open on layer A");
             (void) clickOn(*panel, "tab.matrix");
             check("the Matrix as a list");
+            (void) clickOn(*panel, "matrix.fixed.A");
+            check("the Matrix as a list, layer A's fold open");
             (void) clickOn(*panel, "matrix.grid");
             check("the Matrix as a grid");
             (void) clickOn(*panel, "matrix.list");
         }
 
-        beginTest("What the Matrix costs to draw: the software renderer at 175 %");
+        beginTest("What the Matrix costs to draw: the software renderer at 175 %, layer A's fold open");
         {
+            expect(view.fixedRowsOpen[0], "the fold left open by the step above");
             auto* bar = map.find("matrix.row.1.amount");
             expect(bar != nullptr && matrix.isVisible());
             if (bar != nullptr)
@@ -565,7 +757,7 @@ public:
         auto screen = readScreen();
         expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("the lid open on the Matrix as a list"), screen.upToFirstOccurrenceOf("\n", false, false));
         expect(screen.contains("MATRIX: "), "the routings as text");
-        expect(screen.contains(juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff   -35%"))), "Warmth's row");
+        expect(screen.contains(juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff   -35 %"))), "Warmth's row: the setting's own text");
         expect(screen.contains("01 Layer A, 5 of 24 routings") && screen.contains("03 Master effects, 3 routings"), "the groups");
         for (const char* name : { "tab.layerA", "tab.layerB", "tab.matrix", "matrix", "matrix.list", "matrix.grid", "matrix.row.1", "matrix.row.1.amount",
                                   "matrix.row.1.remove", "matrix.row.1.via", "matrix.row.1.curve", "matrix.cell.Warmth.A.P2.Ladder.Cutoff" })
@@ -575,7 +767,7 @@ public:
         auto* amount = synth->getValueTreeState().getParameter("pA.mod1.amount");
         const float was = amount->getValue();
         const auto set = click(R"({"name":"matrix.row.1.amount","value":0.25})");
-        expect(set.startsWith("Clicked matrix.row.1.amount to 0.250 (-50%)"), set.substring(0, 80));
+        expect(set.startsWith("Clicked matrix.row.1.amount to 0.250 (-50 %)"), set.substring(0, 80));
         expectWithinAbsoluteError(amount->convertFrom0to1(amount->getValue()), -0.5f, 1.0e-4f);
         expect(synth->undo(), "one undo");
         expectWithinAbsoluteError(amount->getValue(), was, 1.0e-6f, "puts it back");
@@ -591,6 +783,22 @@ public:
         expectEquals(matrix.lines().front().curve, juce::String("Exponential"));
         expect(click(R"({"name":"matrix.row.1.curve","choice":"Wobbly"})").startsWith("Not set"), "an unknown choice");
         expect(click(R"({"name":"matrix.row.1.curve"})").contains("Linear, Unipolar"), "no choice: the choices");
+        // its source, by name (D378)
+        expect(click(R"({"name":"matrix.row.1.source","choice":"LFO 2"})").startsWith("Clicked matrix.row.1.source to LFO 2"));
+        expectEquals(matrix.lines().front().source, juce::String("LFO 2"));
+        expect(click(R"({"name":"matrix.row.1.source","choice":"Off"})").startsWith("Not set"), "Off is not a source");
+        expect(synth->undo(), "one undo");
+        panel->frameNow();
+        expectEquals(matrix.lines().front().source, juce::String("Warmth"));
+        // the connections the engine always makes: folded, opened by name
+        expect(readScreen().contains("matrix.fixed.A: fold, folded: 6 always made by the engine"));
+        expect(click(R"({"name":"matrix.fixed.A"})").startsWith("Clicked matrix.fixed.A"));
+        expect(readScreen().contains("matrix.fixed.A: fold, open: 6"));
+        expect(click(R"({"name":"matrix.fixed.A"})").startsWith("Clicked"));
+        // a lens takes a value as its row's amount does
+        expect(click(R"({"name":"matrix.cell.Warmth.A.P2.Ladder.Cutoff","value":0.75})").startsWith("Clicked matrix.cell.Warmth.A.P2.Ladder.Cutoff to 0.750 (50 %)"));
+        expectWithinAbsoluteError(amount->convertFrom0to1(amount->getValue()), 0.5f, 1.0e-4f);
+        expect(synth->undo());
 
         // a row removed
         const auto count = matrix.lines().size();
@@ -615,10 +823,12 @@ public:
                picture["result"]["content"][1]["text"].toString());
         const auto pictureOf = [&](const char* area) { return call(R"({"name":"screenshot","arguments":{"area":")" + juce::String(area) + R"(","zoom":1}})")["result"]["content"][0]["data"].toString(); };
         const auto before = pictureOf("matrix.row.2.amount");
-        const auto moved = firstText(call(R"({"name":"set_values","arguments":{"values":{"pA.mod2.amount":"0.9"}}})"));
+        const auto moved = firstText(call(R"({"name":"set_values","arguments":{"values":{"pA.mod2.amount":"90 %"}}})"));
         expect(moved.contains("pA.mod2.amount"), moved);
         expect(pictureOf("matrix.row.2.amount") != before, "the amount's picture changed");
-        expect(readScreen().contains("90%"), "read_screen says it");
+        expect(readScreen().contains("90 %"), "read_screen says it");
+        expectWithinAbsoluteError(synth->getValueTreeState().getParameter("pA.mod2.amount")->convertFrom0to1(synth->getValueTreeState().getParameter("pA.mod2.amount")->getValue()), 0.9f, 1.0e-4f, "\"90 %\" is 0.9");
+        expect(firstText(call(R"({"name":"set_values","arguments":{"values":{"pA.mod2.amount":"-35"}}})")).contains("pA.mod2.amount = -35 %"), "a bare -35 is -35 %");
         expect(static_cast<bool>(call(R"({"name":"screenshot","arguments":{"area":"soundList"}})")["result"]["isError"]), "the sound list is not in view with the lid open");
 
         expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
