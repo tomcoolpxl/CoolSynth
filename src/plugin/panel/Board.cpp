@@ -8,6 +8,7 @@
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
+#include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
@@ -63,6 +64,8 @@ namespace coolsynth::panel
             addChildComponent(*section);
         preferences = std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
         addChildComponent(*preferences);
+        menus = std::make_unique<Menu>(look); // over everything while open (D402)
+        addChildComponent(*menus);
         play->setVisible(true);
         hint->setVisible(true);
         layOut();
@@ -78,6 +81,7 @@ namespace coolsynth::panel
     {
         setWanted(false);
         removeMouseListener(this);
+        menus = nullptr;
         preferences = nullptr; // its names leave the map first
     }
 
@@ -141,6 +145,8 @@ namespace coolsynth::panel
         show(*routings, open && view.tab == 2);
         show(*keys, ! folded);
         preferences->setBounds(getLocalBounds());
+        menus->close(0); // a menu stands where it opened: the board laid out anew, it closes
+        menus->setBounds(getLocalBounds());
     }
 
     void Board::setWanted(bool now)
@@ -318,6 +324,7 @@ namespace coolsynth::panel
         // are its children)
         for (auto* at = clicked; at != nullptr; at = at->getParentComponent())
             if (dynamic_cast<const coolsynth::controls::Knob*>(at) != nullptr || dynamic_cast<const Matrix::AmountBar*>(at) != nullptr
+                || dynamic_cast<const Menu*>(at) != nullptr
                 || dynamic_cast<const juce::TextEditor*>(at) != nullptr)
                 return true;
         return false;
@@ -329,8 +336,10 @@ namespace coolsynth::panel
               + " at " + e.getEventRelativeTo(this).getPosition().toString());
         if (! keepsKeys(e.eventComponent) && host.takeKeys)
             host.takeKeys();
-        // a click outside the knob's box closes it, outside the unfolded card folds it (the two-faces mock-up)
-        cards->clickedOn(e.eventComponent);
+        // a click outside the knob's box closes it, outside the unfolded card folds it (the two-faces mock-up); a click
+        // on an open menu is the menu's
+        if (dynamic_cast<const Menu*>(e.eventComponent) == nullptr)
+            cards->clickedOn(e.eventComponent);
     }
 
     void Board::mouseMove(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }

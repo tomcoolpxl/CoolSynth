@@ -9,6 +9,7 @@
 #include "plugin/panel/Editor.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
+#include "plugin/panel/Menu.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
 #include "plugin/panel/Rack.h"
@@ -532,6 +533,16 @@ namespace
 {
     const juce::String dotWord(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
+    /** The learn menus in the panel's etched menu (D402), built as JUCE's were: a head, rows, a separator. */
+    struct LearnMenu
+    {
+        coolsynth::panel::Menu::Spec spec { {}, false, { {} } };
+        void addSectionHeader(const juce::String& text) { spec.head = text; }
+        void addItem(int id, const juce::String& text) { spec.columns.front().items.push_back({ coolsynth::panel::Menu::Item::Kind::row, text, {}, id }); }
+        void addSeparator() { spec.columns.front().items.push_back({ coolsynth::panel::Menu::Item::Kind::separator }); }
+        void show(juce::Component& near, std::function<void(int)> picked) { coolsynth::panel::Menu::showFor(near, std::move(spec), std::move(picked)); }
+    };
+
     /** A control as WP11 writes it: "CC 74 ch 1". */
     juce::String shortControl(const coolsynth::midi::ControlId& control) { return control.describe().replace(", channel ", " ch "); }
 
@@ -828,7 +839,7 @@ void PanelEditor::showLearnMenu(int knob, juce::Component& near)
     namespace cm = coolsynth::midi;
     const auto place = knob == 9 ? cm::Place::fader4 : cm::knobPlace(knob);
     const auto& map = cm::ControllerSetup::instance().map();
-    juce::PopupMenu menu;
+    LearnMenu menu;
     const auto* link = map.linkOf(place);
     // WP11 (D403): the knob's own name; a macro knob of 1 to 4 learns its page knob or the macro itself, the others
     // their place alone
@@ -863,7 +874,7 @@ void PanelEditor::showLearnMenu(int knob, juce::Component& near)
     menu.addItem(9, juce::String(juce::CharPointer_UTF8("MIDI controller setup\xe2\x80\xa6")));
 
     juce::Component::SafePointer<PanelEditor> self(this);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&near),
+    menu.show(near,
                        [self, place, parameterId, knobLabel](int chosen)
                        {
                            if (self == nullptr || chosen == 0)
@@ -891,7 +902,7 @@ void PanelEditor::showLearnSettingMenu(const juce::String& parameterId, const ju
     namespace cm = coolsynth::midi;
     const auto& map = cm::ControllerSetup::instance().map();
     const auto* setting = map.linkOf(parameterId);
-    juce::PopupMenu menu;
+    LearnMenu menu;
     menu.addSectionHeader(settingLabel + ": " + (setting != nullptr ? shortControl(setting->control) : juce::String("not mapped")));
     menu.addItem(2, "MIDI learn");
     if (setting != nullptr)
@@ -900,7 +911,7 @@ void PanelEditor::showLearnSettingMenu(const juce::String& parameterId, const ju
     menu.addItem(9, juce::String(juce::CharPointer_UTF8("MIDI controller setup\xe2\x80\xa6")));
 
     juce::Component::SafePointer<PanelEditor> self(this);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&near),
+    menu.show(near,
                        [self, parameterId, settingLabel](int chosen)
                        {
                            if (self == nullptr || chosen == 0)

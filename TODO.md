@@ -339,6 +339,11 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         614, 34 with the keys hidden); the CPU reading opens it.
         - Renamed for the MCP: `prefs.keyboard.none` is `prefs.keyboard.off`, `prefs.valueMarks.*` is `prefs.valueArcs.*`.
         - Tested by "Panel: Preferences", with pictures `prefs-*.png`; not tried in the app or a host.
+      - The menus in the etched look (D402, look B, `src/plugin/panel/Menu.cpp`): a slot's type, the Matrix's Source (in
+        four groups), Scaled by and Curve, a Sample's list, the MIDI learn menu. The panel's own component on the board,
+        with JUCE's menus' keys and clicks; a list too tall for the window stands in columns.
+        - Tested by "Panel: menus", with pictures `menu-*.png`; not tried in the app or a host. D235's right-click sets
+          are not built.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

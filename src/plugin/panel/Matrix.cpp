@@ -8,6 +8,7 @@
 #include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Menu.h"
 #include "synth/v3/Modulation.h"
 
 /*
@@ -1282,18 +1283,48 @@ namespace coolsynth::panel
     {
         if (! juce::isPositiveAndBelow(index, static_cast<int>(shown.size())) || shown[static_cast<std::size_t>(index)].fixed)
             return;
-        // GAP (WP05 question): the menus' look in the etched panel; here JUCE's own, as today's learn menu
+        // the etched menu (D402): a choice, the current one's lens lit
         const auto& row = shown[static_cast<std::size_t>(index)].row;
         const auto names = choicesFor(index, which);
         // the menu's first item is the choice `first`: a source's menu leaves Off out (D378)
         const int first = which == Menu::source ? 1 : 0;
         const int current = which == Menu::source ? row.source : which == Menu::via ? row.via : row.curve;
-        juce::PopupMenu menu;
-        menu.addSectionHeader(which == Menu::source ? "Source" : which == Menu::via ? "Scaled by" : "Curve");
-        for (int i = 0; i < names.size(); ++i)
-            menu.addItem(i + 1, names[i], true, i + first == current);
+        using Etched = coolsynth::panel::Menu;
+        Etched::Spec spec;
+        spec.choice = true;
+        const auto itemOf = [&](int i) { return Etched::Item { Etched::Item::Kind::row, names[i], {}, i + 1, true, i + first == current }; };
+        if (which == Menu::source)
+        {
+            // in four groups side by side, as the page has them (D402); a source the page does not list (MPE's pressure
+            // and slide) stands under Playing
+            spec.columns = { { "Macros", {} }, { "Envelopes", {} }, { "LFOs and random", {} }, { "Playing", {} } };
+            using S = sv3::ModSource;
+            const std::vector<std::vector<S>> groups {
+                { S::macro1, S::macro2, S::macro3, S::macro4, S::macro5, S::macro6, S::macro7, S::macro8 },
+                { S::env1, S::env2, S::env3, S::genv },
+                { S::lfo1, S::lfo2, S::glfo1, S::glfo2, S::step, S::chaos, S::drift, S::noteRandom },
+                { S::velocity, S::releaseVelocity, S::key, S::aftertouch, S::wheel, S::bend, S::expression } };
+            std::vector<bool> placedAlready(static_cast<std::size_t>(names.size()), false);
+            for (std::size_t g = 0; g < groups.size(); ++g)
+                for (const auto s : groups[g])
+                    if (const int i = static_cast<int>(s) - first; juce::isPositiveAndBelow(i, names.size()))
+                    {
+                        spec.columns[g].items.push_back(itemOf(i));
+                        placedAlready[static_cast<std::size_t>(i)] = true;
+                    }
+            for (int i = 0; i < names.size(); ++i)
+                if (! placedAlready[static_cast<std::size_t>(i)])
+                    spec.columns[3].items.push_back(itemOf(i));
+        }
+        else
+        {
+            spec.head = which == Menu::via ? "Scaled by" : "Curve";
+            spec.columns.push_back({});
+            for (int i = 0; i < names.size(); ++i)
+                spec.columns.front().items.push_back(itemOf(i));
+        }
         juce::Component::SafePointer<Matrix> self(this);
-        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&near), [self, row, which, first](int chosen)
+        Etched::showFor(near, std::move(spec), [self, row, which, first](int chosen)
         {
             if (self == nullptr || chosen == 0)
                 return;
