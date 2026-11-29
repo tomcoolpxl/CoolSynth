@@ -1393,8 +1393,21 @@ namespace coolsynth::panel
         const auto words = which == 2 ? "Layer " + l + " effects" : juce::String(which == 0 ? "Sources" : "Filters");
         changed = changed || words != shownLabel;
         shownLabel = words;
-        if (changed)
+        if (! changed)
+            return;
+        if (which < 2)
+        {
             remake();
+            return;
+        }
+        // The effects row's cards change size by themselves while automation plays (D384): the picture of each of its
+        // last layouts is kept, so two or three effects automated in turn draw the row once per layout, not at every
+        // change. A card's look (its slot, its type) changing still makes them all anew (lookAgain).
+        juce::StringArray layout { juce::String(rowTop, 3), juce::String(rowHeight, 3), shownLabel, shownCompact ? "c" : "o" };
+        for (const auto& card : cards)
+            layout.add(card->area.toString() + "/" + juce::String(static_cast<int>(card->size)) + (card->shownPinned ? "p" : "")
+                       + (card->tile ? "t" : "") + (card->shownCompact ? "c" : "") + (card->lowered ? "l" : "") + (card->isVisible() ? "" : "h"));
+        showLayout(layout.joinIntoString(";"), layoutsKept);
     }
 
     void RackRow::lookAgain()

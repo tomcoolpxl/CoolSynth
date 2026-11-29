@@ -11,8 +11,10 @@ namespace coolsynth::kit
         auto found = images.find(name);
         if (found == images.end())
         {
-            if (images.size() > 200)
-                images.clear(); // a bound, should the window's scale keep changing
+            // a bound, should the window's scale keep changing: the one drawn longest ago goes
+            while (! images.empty() && static_cast<int>(images.size()) >= limit)
+                images.erase(std::min_element(images.begin(), images.end(),
+                                              [](const auto& a, const auto& b) { return a.second.lastDrawn < b.second.lastDrawn; }));
             juce::Image image(opaque ? juce::Image::RGB : juce::Image::ARGB, std::max(1, juce::roundToInt(area.getWidth() * scale)),
                               std::max(1, juce::roundToInt(area.getHeight() * scale)), true);
             {
@@ -20,9 +22,10 @@ namespace coolsynth::kit
                 c.addTransform(juce::AffineTransform::scale(scale));
                 paint(c, area.withPosition(0.0f, 0.0f));
             }
-            found = images.emplace(name, image).first;
+            found = images.emplace(name, Kept { image, 0 }).first;
         }
-        g.drawImageTransformed(found->second, juce::AffineTransform::scale(1.0f / scale).translated(area.getX(), area.getY()));
+        found->second.lastDrawn = ++draws;
+        g.drawImageTransformed(found->second.image, juce::AffineTransform::scale(1.0f / scale).translated(area.getX(), area.getY()));
     }
 
     void KeptImages::clear() { images.clear(); }

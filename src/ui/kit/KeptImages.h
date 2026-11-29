@@ -2,6 +2,8 @@
 
 #include <juce_graphics/juce_graphics.h>
 
+#include <algorithm>
+#include <cstdint>
 #include <functional>
 #include <map>
 
@@ -18,8 +20,19 @@ namespace coolsynth::kit
         void draw(juce::Graphics& g, juce::Rectangle<float> area, const juce::String& key, float pixelScale,
                   const std::function<void(juce::Graphics&, juce::Rectangle<float>)>& paint, bool opaque = false);
         void clear();
+        /** At most `count` images are kept; a new one past that drops the one drawn longest ago (WP08: the effects row
+            keeps the pictures of its last layouts). */
+        void keepAtMost(int count) noexcept { limit = std::max(1, count); }
+        [[nodiscard]] int count() const noexcept { return static_cast<int>(images.size()); }
 
     private:
-        std::map<juce::String, juce::Image> images;
+        struct Kept
+        {
+            juce::Image image;
+            std::uint64_t lastDrawn = 0;
+        };
+        std::map<juce::String, Kept> images;
+        std::uint64_t draws = 0;
+        int limit = 201;
     };
 }

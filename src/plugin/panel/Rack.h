@@ -121,6 +121,8 @@ namespace coolsynth::panel
         bool shownCompact = false, shownFolded = false;
         juce::String shownLabel, shownFold;
         std::vector<effectsRow::Size> shownSizes; // the effects row's, as laid out
+        // the effects row keeps the pictures of its last three layouts (WP08): 2.5 MB each at 200 %
+        static constexpr int layoutsKept = 3;
     };
 
     /** An unfolded card: the card grown downward over the rows below, its header reading "Less", the rest of its

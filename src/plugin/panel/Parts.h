@@ -277,6 +277,18 @@ namespace coolsynth::panel
             context.repaints.ask(*this);
         }
 
+        /** Only the layout changed (WP08: the effects row's cards changing size): the kept image of this layout is shown,
+            drawn the first time and kept, beside those of the layouts before it; `layout` names everything the still
+            picture depends on but what remake() clears. The same picture as made anew, pixel for pixel: it is the
+            same image. */
+        void showLayout(const juce::String& layout, int layoutsKept)
+        {
+            kept.keepAtMost(layoutsKept);
+            stillKey = layout;
+            context.repaints.ask(*this);
+        }
+        [[nodiscard]] int keptCount() const noexcept { return kept.count(); }
+
         void paint(juce::Graphics& g) override
         {
             context.repaints.arrived();
@@ -300,7 +312,7 @@ namespace coolsynth::panel
             // what other opaque sections lie over (WP06: the rack's rows over the editor) is not drawn twice
             for (const auto& r : covered)
                 g.excludeClipRegion(r);
-            kept.draw(g, area, "still", keptScale, [this](juce::Graphics& c, juce::Rectangle<float>) { paintStill(c); }, opaque);
+            kept.draw(g, area, stillKey, keptScale, [this](juce::Graphics& c, juce::Rectangle<float>) { paintStill(c); }, opaque);
         }
 
         /** The board's grained panel and its edge, as much of it as lies under this section. */
@@ -335,6 +347,7 @@ namespace coolsynth::panel
 
     private:
         bool seeThrough = false;
+        juce::String stillKey { "still" };
         kit::KeptImages kept;
         float keptScale = 0.0f;
     };
