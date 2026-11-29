@@ -27,8 +27,9 @@ the current state.
   written `src/synth/...` are inside it. An engine change: commit and push it in the submodule (its `main`), then
   commit the new submodule pointer here. Its 23 own test files run in `CoolSynthEngineTests`; everything that
   needs presets or the plugin, the determinism and click tests among them, stays in this repository.
-- The V3 engine (`src/synth/v3/`): two layers, each with three generator slots, three processor slots, its own
-  arpeggiator and six effect slots (I1-I6); six master effect slots (F1-F6) at the end, any of 14 effect types. 138 presets in 14 rooms
+- The V3 engine (`src/synth/v3/`): two layers, each with three generator slots, three processor slots, the sound's
+  arpeggiator and chord or, with its Own arp on, its own (D380), and six effect slots (I1-I6); 8 macros for the whole
+  sound; six master effect slots (F1-F6) at the end, any of 14 effect types. 138 presets in 14 rooms
   (`resources/presets/*.csbank`), including the recorded instruments of the Conservatory and the Museum's rebuilt
   classic synths.
 - The panel (`src/plugin/PanelEditor`, `src/plugin/panel/`) is being replaced by the new interface (D375, TODO 42):
@@ -38,7 +39,7 @@ the current state.
 - Any MIDI controller plays the panel through the computer's controller setup (`src/midi/ControllerSetup`,
   `%APPDATA%\CoolSynth\controller.json`, D211). DAW scripts for the MiniLab's pads are in `resources/daw-scripts/`.
 - In a DAW (D216, `docs/design/CONTROLLERS.md`): the host's own mapping comes first. The first eight parameters are
-  the panel's Home knobs (layer A's macros, glide, Brightness, Space, master volume); the CLAP's remote control pages
+  the sound's 8 macros (D380), then glide, Brightness, Space and the master volume; the CLAP's remote control pages
   follow the panel's page; a note reaching CoolSynth by two routes within 3 ms plays once (`src/midi/DuplicateNoteFilter.h`).
 - A new CoolSynth starts on Main Stage's Reese (D212). Stop ends every sound (All Sound Off, after a 3 ms fade).
 - The app has an MCP server (D225, `src/mcp`): switched on in Prefs, on `http://127.0.0.1:47613/mcp`, registered
@@ -54,7 +55,8 @@ the current state.
   transport starts, a bounce waits for sounds to load, and a voice cap by measured cost (`src/synth/v3/VoiceCost.h`)
   keeps a sound within half a block; `tests/DeterminismTests.cpp` holds every preset to it bit for bit.
 - A state must name every parameter (`buildSanitizedParameterStateTree`): a new parameter always raises
-  `processorStateFormatVersion` and `patchFormatVersion`, or older states are refused (D225). The Master Boost
+  `processorStateFormatVersion` and `patchFormatVersion`, or older states are refused (D225). Since WP07 (state 18,
+  saved sound 17) only the current version loads, with no migration (D375). The Master Boost
   (`masterBoost`, 0 to +12 dB) sits above the Master fader's top; presets stay at -20 LUFS (D153). A controller's
   fader 4 runs along the Master's whole travel, 0 dB at four fifths (D228).
 - Plugin checks (D228): `tests/HostedPluginTests.cpp` hosts the built VST3; pluginval and clap-validator live in

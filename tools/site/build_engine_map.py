@@ -228,7 +228,7 @@ c.para(24, mode_end + 3, 128, "Stack plays both layers; Split gives each layer i
 # ---- part A panel
 c.rect(PX, PA_TOP, PW, PA_BOTTOM - PA_TOP, "panel", "line", rx=10)
 c.text(PX + 16, 123, [R("LAYER A", w=700, f="ink", ls=0.8),
-                      R("one whole sound: its own patch, note layer and arpeggiator, voices, modulation and six "
+                      R("one whole sound: its own patch, note layer, voices, modulation and six "
                         "insert effects", f="ink2", dx=10)], size=11.5)
 
 # ---- note layer
@@ -362,7 +362,7 @@ y = MBY + 42
 y = item(572, y, 346, "2 global LFOs", "one phase for all voices; song-position lock")
 y = item(572, y, 346, "Global envelope", "from a phrase’s first key, or from every key")
 y = item(572, y, 346, "16-step sequencer", "slide per step, 1 to 16 steps, tempo-locked")
-y = item(572, y, 346, "4 macros · chaos · wheel · bend · pedal", "(chaos: a slow random walk; pedal: CC 11)")
+y = item(572, y, 346, "8 macros (the sound's) · chaos · wheel · bend · pedal", "(chaos: a slow random walk; pedal: CC 11)")
 pl = "planned: MPE, each note with its own bend, pressure and slide"
 y += 6
 c.rect(566, y - 14, measure(pl, 11, italic=True) + 14, 20, fill=None, stroke="ink3", rx=4, sw=1.1, dash="4 3")
@@ -391,7 +391,7 @@ c.text(PX + 16, BLY + 20, [R("LAYER B", w=700, f="ink", ls=0.8),
                              "16 voices, each sure of 8", f="ink2", dx=10)], size=11.5)
 my, mh = BY - 13, 26
 c.rect(188, my, 398, mh, "note-bg", "note-line", rx=5)
-c.text(387, my + 17, "chord memory → its own arpeggiator → play mode", size=10.5,
+c.text(387, my + 17, "chord memory → the sound's arpeggiator or its own → play mode", size=10.5,
        fill="ink2", anchor="middle", maxw=390)
 c.arrow([(586, BY), (626, BY)], **NW)
 for i, x in enumerate((626, 672, 718)):
@@ -734,7 +734,7 @@ def render_svg(mode):
 
 
 ARIA = ("CoolSynth V3 engine architecture. Keys and MIDI feed two layers, each a whole sound: a note layer of "
-        "chord memory, its own arpeggiator and play mode; per voice three generator slots that can sync, ring, FM "
+        "chord memory, the sound's arpeggiator or its own, and play mode; per voice three generator slots that can sync, ring, FM "
         "or AM one another, three processor slots in series and an amplifier; then six insert effects. Modulation "
         "sources and a 24-routing matrix feed the voice from below. Both layers are mixed into six master effect "
         "slots, gain, soft clipper and stereo out. Three lists give the 14 generator types, 7 processor types "

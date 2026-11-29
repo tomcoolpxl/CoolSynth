@@ -27,8 +27,9 @@ that script, run `python tools/site/build_engine_map.py --png`, and commit `docs
 
 ## The two layers and the master chain
 
-A sound is two layers, A and B. Each layer is a whole sound of its own: its own patch, note layer and
-arpeggiator, voices, modulation and six insert effect slots, I1 to I6. After the layers are mixed come six
+A sound is two layers, A and B. Each layer is a whole sound of its own: its own patch, note layer, voices,
+modulation and six insert effect slots, I1 to I6. The 8 macros are the sound's, and so are an arpeggiator and a
+chord that each layer plays unless its Own arp is on (D380). After the layers are mixed come six
 master effect slots, F1 to F6, then the master gain. The master chain belongs to the combination; one-layer
 presets keep their effects in layer A and leave the master slots empty.
 
@@ -130,7 +131,9 @@ Per layer, shared by its voices:
 - **Two global LFOs** with one phase for all voices, which can lock to the song position.
 - **A global envelope** that opens with a phrase's first key or with every key, and can loop.
 - **A 16-step sequencer** with a slide per step, 1 to 16 steps, locked to the tempo.
-- **Four macros**, **chaos** (a slow random walk), the mod wheel, pitch bend and the expression pedal (CC 11).
+- **Eight macros**, the sound's (D380: both layers are given the same 8, `macroCount` in `Part.h`; macros 5 to 8
+  come after Chaos in `ModSource`, so every saved source number keeps its meaning), **chaos** (a slow random
+  walk), the mod wheel, pitch bend and the expression pedal (CC 11).
 
 **The matrix** (`src/synth/v3/ModMatrix.h`) has 24 routings per layer. Each routing has a source, a
 destination, an amount, a second source that scales it (via) and one of 6 curves; one curve snaps pitch to
@@ -147,7 +150,8 @@ The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches 
 
 ## The note layer
 
-Each layer has its own note layer, in this order (`Part.h`):
+Each layer has its own note layer, in this order (`Part.h`). A layer whose Own arp is off is handed the sound's
+chord and arpeggiator settings, with it on its own (D380); the engine is given one of each per layer as before.
 
 1. **Chord memory** (`src/synth/v3/ChordMemory.h`): one key plays a chord, one of 12 chord types or a chord
    of up to 6 notes learned from the keys, strummed up or down if wanted.
@@ -255,9 +259,9 @@ and read it back:
   setup and a right click's Learn make the rest. Linked messages reach the panel through a lock-free queue and
   never the sound.
 - **In a DAW** (D216, [design/CONTROLLERS.md](design/CONTROLLERS.md)) the host's own mapping comes first: the
-  first eight parameters are the panel's Home knobs, and the CLAP publishes remote control pages that follow
-  the panel's page (`src/plugin/RemoteControlPages.h`). The macros' host names follow the playing sound
-  (`MacroParameter`, D248).
+  first parameters are the sound's 8 macros, then Glide, Brightness, Space and the master volume, and the CLAP
+  publishes remote control pages that follow the panel's page (`src/plugin/RemoteControlPages.h`). The macros'
+  host names follow the playing sound (`MacroParameter`, D248).
 
 The interface is specified in [interface-v3.md](interface-v3.md), and the MiniLab 3 protocol, as tested on the
 device, in [minilab3-screen.md](minilab3-screen.md). `AuditionEditor` is an older editor that is still in the
@@ -268,14 +272,14 @@ sources but no longer used.
 - **Parameters** are a JUCE `AudioProcessorValueTreeState`, laid out in `src/parameters`
   (`ParameterLayout`, and in `src/parameters/v3` the per-layer and per-slot parameters).
 - **The processor state**, which a host saves in its project, is XML with the root `COOLSYNTH_PROCESSOR_STATE`,
-  at format version 17. It holds the parameters, the sound's name and file, and the player's files a slot uses.
-  The controller setup is not in it: it is the computer's (D211).
-- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 16. The player's
-  own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
+  at format version 18. It holds the parameters, the sound's name and file, each layer's sound, the macros' 8
+  names and the player's files a slot uses. The controller setup is not in it: it is the computer's (D211).
+- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 17, with its 8
+  macro names. The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
 - **The factory presets** are text bank files, `resources/presets/*.csbank`, one per room, read by
   `src/presets/BankFile` and compiled into the binary.
-- **Older formats** are carried forward by `src/presets/StateMigration`: processor states from version 9 (the
-  first V3 state) and patches from version 8. Anything older is refused.
+- **Other formats** are refused, with no migration (D375, since WP07): a refused project's state leaves CoolSynth
+  on its sound and the hint line says so once.
 
 ## Source map
 
@@ -288,7 +292,7 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 | `src/synth/v3` | The V3 engine: `EngineV3`, `SoundUnit`, `Part` (a layer), `Voice`, every generator and processor, the modulators and matrix, the insert effects, the sample and user libraries, `AudioWorkers` |
 | `src/synth` | Code from before V3 that V3 still uses: the arpeggiator, Euclidean rhythms, the effects of the master rack, the 2× half-band filter |
 | `src/parameters` | The parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters |
-| `src/presets` | Bank files, the factory presets, patch files, My Sounds, state migration |
+| `src/presets` | Bank files, the factory presets, patch files, My Sounds |
 | `src/interface` | `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller on the panel; the new interface's models (D375, WP03, not on screen yet): `ModRoutings`, `ViewState`, `Binding` |
 | `src/ui/kit` | The new interface's kit (D375, WP01): fonts, shaped text, kept images, the skin's two palettes, one drawing function per primitive |
 | `src/ui/controls` | The new interface's controls (D375, WP04): the knob |

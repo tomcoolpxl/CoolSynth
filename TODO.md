@@ -329,8 +329,14 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       memory, steady, minutes after starting (2026-11-29, Debug build, Supersaw): not looked into, and not compared
       with the 0.8.0 release.
     - WP07, the 8 shared macros and the sound's own arp (D380, `docs/design/interface-packages/WP07-eight-macros.md`):
-      being built by an agent (2026-11-29). It changes the engine and the saved format; saves from before it are
-      refused.
+      built by an agent (2026-11-29), waits for the lead's check. Saves from before it are refused, with no migration.
+      - Built: the engine's 8 macros (coolsynth-engine 6af32b4); `macro1` to `macro8` the first host parameters; the
+        sound's arp and chord with each layer's Own arp; the loading rules of D380 and a load into a layer as one
+        undo step; the bank's one set of names; the state at 18 and saved sounds at 17; the Play strip's 8 knobs in
+        the approved colours, Home's second Macros page, the Notes card's switch, the MCP.
+      - Waits: the gaps marked "GAP (WP07 question)" in the code, listed in the package's report.
+      - CoolSynth 303 and CoolSynth 808 build against the engine's `PartSettings` and `LiveLayer`, which changed in
+        coolsynth-engine 6af32b4 (8 macros, a live record of 30 sources): both need a rebuild against it.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
