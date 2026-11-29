@@ -1,6 +1,6 @@
 # WP08, second part: the live parts on the panel
 
-Built by an agent (2026-11-29, commits 479f40e, 84a9e05, 78ba467): the source strip, the modulator row, live dots and the "Out" meter (`src/plugin/panel/Sources.*`, the test "Panel: the live parts", the pictures panel-live-*.png); checked from its pictures and tests only, not in the app or a host. Not built: the little screens drawn from live values, the settings shown where the effects are while the row is folded. It follows `WP08-engine-parts.md` (the engine reports what this part shows) and needs the build folder alone.
+Built by an agent (2026-11-29, commits 479f40e, 84a9e05, 78ba467): the source strip, the modulator row, live dots and the "Out" meter (`src/plugin/panel/Sources.*`, the test "Panel: the live parts", the pictures panel-live-*.png); checked from its pictures and tests only, not in the app or a host. The user's picks of D397 built after (c546292 to c57389e); its step sentence not, as it takes four lines. Not built: the little screens drawn from live values. It follows `WP08-engine-parts.md` (the engine reports what this part shows) and needs the build folder alone.
 Decided in D382 (the meter, the live dots, the modulator row, Times) and D386 (what a chip draws, two lines of chips), with the sources' colours and the modulator row approved from their pages.
 Where something is not decided here or drawn on those pages, build the plainest thing that works, mark it "GAP (WP08 question)" and list it in the report.
 
