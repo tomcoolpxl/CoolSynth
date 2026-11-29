@@ -8105,3 +8105,23 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 - Bitwig's lid, a correction: the lead reported "the lid does not open in Bitwig" as a fault and took the screen
   twice for it. The user said the clicks were not arriving; the panel's trace showed no mouse-down at all. No
   fault is shown; the lid in Bitwig is not tried.
+
+## D380. Package 7: whose macros are which, the sound's own arp, Bitwig postponed (2026-11-29)
+
+- Bitwig is postponed by the user ("we're gonna postpone Bitwig"): nothing more is tried there until the user
+  brings it back, and the temporary trace is out. Next, the user's pick: package 7, the 8 macros (over package 8,
+  package 9, and going through the rack's two pages first).
+- The 8 shared macros of D375, when two sounds are layered, the user's pick: layer A's sound owns knobs 1 to 4, a
+  sound loaded into layer B brings its four onto knobs 5 to 8 under its own names, and a two-layer factory sound
+  is one sound whose four knobs move both layers, 5 to 8 free (over the same number sharing one knob, where a knob
+  gets two names and moves unrelated things; and over sharing by name with the rest on the next free knob, the
+  most rules of the three). As found: today each layer has its own four and nothing links them; all 139 factory
+  sounds name four or fewer; the six two-layer sounds give both layers the same names. This replaces D192's
+  macros per layer. Looked up: an Ableton rack's and a Studio One multi instrument's macros are one set for all
+  layers.
+- The Play strip's arp and chord, the user's pick: a set of its own, the sound's, which both layers follow, and a
+  layer with "Own arp" on uses its own (over layer A's arp doing double duty, which leaves the layers unlike; and
+  over a box that writes both layers, which a DAW's automation can pull apart). "Own arp" covers the chord too,
+  as the two-faces mock-up has it.
+- Colours for macros 5 to 8, the user's pick: proposed on a mock-up first, the lettering's colour until then (over
+  repeating 1 to 4, which the Matrix could not tell apart).
