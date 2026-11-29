@@ -504,11 +504,11 @@ public:
         auto& board = panel.board();
         auto& play = board.playStrip();
         sv3::LiveFrame f {};
-        f.outputPeakLeft = 0.52f; // -5.7 dB: every lower cell
+        f.outputPeakLeft = 0.52f; // -5.7 dB: lit up to the cell of -6 dB, the eighth (D397's scale)
         f.outputPeakRight = 0.1f; // -20 dB
         board.showLive(f, 30.0);
-        expectEquals(play.meterCells()[0], 10, "left at -6 dB: the ten lower cells");
-        expectEquals(play.meterCells()[1], 7, "right at -20 dB");
+        expectEquals(play.meterCells()[0], 8, "left at -5.7 dB: eight cells");
+        expectEquals(play.meterCells()[1], 4, "right at -20 dB: four cells (-60, -48, -36, -24)");
         expect(! play.meterClipLit(), "no clip: the red cells dark");
         f.outputClipped = 1;
         board.showLive(f, 30.05);
@@ -516,11 +516,15 @@ public:
         // silence: it falls 20 dB in 1.7 s, so 10 dB in 0.85 s
         f = {};
         board.showLive(f, 30.05 + 0.85);
-        expectEquals(play.meterCells()[0], 8, "-6 dB less 10 dB: eight cells");
+        expectEquals(play.meterCells()[0], 5, "-5.7 dB less 10 dB: five cells (to -18)");
         expect(! play.meterClipLit(), "the red cells only with the flag");
         expect(play.meterSays().contains("Out:"), play.meterSays());
         expect(panel.describeForMcp().contains("meter, Out:"), "read_screen says the meter");
-        board.showLive(f, 40.0);
+        f.outputPeakLeft = 0.95f; // -0.45 dB: all ten
+        board.showLive(f, 31.0);
+        expectEquals(play.meterCells()[0], 10, "at -0.45 dB: all ten");
+        f = {};
+        board.showLive(f, 41.0);
         expectEquals(play.meterCells()[0], 0, "fallen to nothing");
     }
 
@@ -622,7 +626,8 @@ public:
                 const auto said = juce::String(t == 0 ? "graphite" : "silver") + ", " + s.name + ": " + juce::String(row.whoLines()) + " lines, "
                                   + juce::String(who.getY() - plate.getY(), 1) + " to " + juce::String(who.getBottom() - plate.getY(), 1) + " in the plate's 108";
                 if (s.key == "step")
-                    // GAP (WP08 question): the page's own plate grows to 139.9 for this sentence; the window's row is 110
+                    // GAP (WP08 question): D397's shorter sentence also takes four lines (the page's own lettering too:
+                    // a column of 108.6 in the row's 92); the page's plate grows for it, the window's row is 110
                     logMessage("the step sequencer's name column, as the page letters it (118 wide, lines of 13.3): " + said + (inside ? "" : " (outside)"));
                 else
                     expect(inside, said);

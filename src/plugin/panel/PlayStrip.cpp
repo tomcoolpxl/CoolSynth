@@ -57,9 +57,9 @@ namespace coolsynth::panel
         // GAP (WP08 question): the rate, 20 dB in 1.7 s, the figure broadcast peak meters are said to use (IEC 60268-10
         // was not read)
         constexpr float meterFallDbPerSecond = 20.0f / 1.7f;
-        // GAP (WP08 question): the scale; the picture prints four ticks and no numbers. Here the lower ten cells are
-        // 6 dB apart, the tenth lit from -6 dB, the first from -60; the two red ones only while the clip works.
-        constexpr float meterCellDb = 6.0f, meterTenthCellDb = -6.0f;
+        // The scale (D397): the ten lower cells lit from these levels, finer near the top; the two red ones only while the
+        // clip works.
+        constexpr std::array<float, 10> meterCellDb { -60.0f, -48.0f, -36.0f, -24.0f, -18.0f, -12.0f, -9.0f, -6.0f, -3.0f, -1.0f };
     }
 
     /** The meter's lit cells (the drawing's: 0 to 7 green, 8 and 9 amber, 10 and 11 red), over the glass's unlit ones;
@@ -85,7 +85,7 @@ namespace coolsynth::panel
                 const float db = juce::Decibels::gainToDecibels(std::abs(peaks[c]), -100.0f);
                 shownDb[c] = std::max(db, std::max(-100.0f, shownDb[c] - meterFallDbPerSecond * seconds));
                 for (int i = 0; i < 10; ++i)
-                    if (shownDb[c] >= meterTenthCellDb - meterCellDb * static_cast<float>(9 - i))
+                    if (shownDb[c] >= meterCellDb[static_cast<std::size_t>(i)])
                         cells[c] = i + 1;
             }
             if (cells == lit && clipped == clipLit)
