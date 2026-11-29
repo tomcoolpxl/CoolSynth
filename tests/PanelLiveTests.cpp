@@ -23,6 +23,7 @@
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/Sources.h"
 #include "presets/FactoryPresets.h"
+#include "presets/PatchState.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
 
@@ -175,6 +176,9 @@ public:
 
         beginTest("D396: the Matrix's chosen row, a wash and an orange bar; its chosen lens, a ring and its two lines in the ink");
         matrixChosen(*synth, *panel);
+
+        beginTest("A saved sound of another version clicked in the list: its words on the hint line, the sound in work untouched");
+        refusedSound(*synth, *panel);
 
         beginTest("Every name of the strip, the row and the meter inside its section");
         namesInside(*panel);
@@ -744,6 +748,35 @@ public:
         }
         expect(panel.clickForMcp("matrix.list").startsWith("Clicked"));
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+    }
+
+    void refusedSound(SynthAudioProcessor& synth, PanelEditor& panel)
+    {
+        auto& board = panel.board();
+        synth.setCurrentProgram(presetIndex("Supersaw"));
+        panel.frameNow();
+        auto* cutoff = synth.getValueTreeState().getParameter("pA.p2.p1");
+        cutoff->setValueNotifyingHost(0.37f);
+        const auto name = synth.getPatchName();
+        const auto state = synth.getValueTreeState().copyState().createXml();
+        for (const int offset : { -1, 1 })
+        {
+            // a saved sound as this version writes it, its format one older or one newer
+            auto patch = coolsynth::presets::createWrappedPatchXml(*state, synth.getParameterStateTypeName());
+            patch->setAttribute("formatVersion", coolsynth::presets::patchFormatVersion + offset);
+            const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-refused.cspatch");
+            expect(patch->writeTo(file));
+            expect(! synth.loadMySoundIntoLayer(file, 0), "refused");
+            panel.frameNow();
+            const auto words = offset < 0 ? juce::String("Saved by an older CoolSynth: it cannot be opened.") : juce::String("Saved by a newer CoolSynth: it cannot be opened.");
+            expectEquals(board.hintLine().says(), words, "said on the hint line");
+            expectEquals(synth.getPatchName(), name, "the sound in work kept its name");
+            expectWithinAbsoluteError(cutoff->getValue(), 0.37f, 1.0e-5f, "and its settings");
+            file.deleteFile();
+            board.setNotice({}, 0);
+        }
+        synth.setCurrentProgram(presetIndex("Supersaw"));
+        panel.frameNow();
     }
 
     void namesInside(PanelEditor& panel)
