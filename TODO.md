@@ -323,6 +323,17 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Then a controller's knobs follow the clicked card: a slot's pages are the card's four, then the rest in
         fours; the Mixer page is gone. The Amp card opens Home's Amp page (its four), Notes Home's Voice page.
       - Then D383 and D385: thirteen long knob names lettered short on the cards; no name meets another now.
+      - Faults found while gathering the hint words (D393, `WP11-hint-words-as-built.md`), read from the code and not
+        tried in the app, to fix:
+        - a saved sound of another version, clicked in the list: nothing happens and nothing is said; its words exist
+          (`PatchState.cpp`) and belong on the hint line, as a refused project's do (D390);
+        - a card's arrow may keep "Make the card compact" after the card is compact; a Matrix row's and a lens's line
+          keep the amount from before a drag;
+        - an empty effect slot's line reads "+  · click: the list of types", with nothing after the "+";
+        - an amount reads "-35%" on a card's line and "-35 %" in the Matrix;
+        - a hint line longer than its room is cut without "…"; a knob's "moved by" list has no limit.
+      - The hint words themselves: the grammar is picked (D393); the lead's proposal for every line waits for the
+        user's corrections (`WP11-hint-words.md`), built with package 11.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale
