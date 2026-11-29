@@ -8331,3 +8331,42 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 - Still open for package 10 and waiting for a drawing first: the browser's columns, ratings and preview, and how
   the user's own sounds and samples appear (TODO 24, 26, 27); what the Arp and Chord box holds.
 - Not built: all of the above.
+
+## D390. Twelve open points settled in one round (2026-11-29)
+
+The user asked for every open question that could be asked without a new drawing. Their picks:
+
+- The browser's preview (package 10): it loads the sound and plays a phrase, and gives the sound in work back when
+  the row is left or the browser closes (over a recorded clip beside each sound, as NI's NKS browsers have, which
+  the lead recommended; and over no preview button).
+  - The phrase is one for each kind of sound: a low line for a bass, a held chord for a pad, a pattern for drums,
+    a held chord for an arp sound, and so on (over one phrase for all, and over a phrase stored in each sound).
+    The lead proposes the ten phrases as notes for the user to correct.
+- Star ratings: one small file in the user's CoolSynth folder, for factory sounds and the user's own, shared by the
+  app and the plugins (over inside each sound's file, and over the app's settings).
+- The Arp and Chord box: the mock-up's seven settings and the on switch, the other ten behind "more" (over all
+  seventeen at once, and over the seven alone). The lead lists the ten for the user to correct.
+- A card's lamp: on and off. Lit, the slot plays; a click silences the slot without losing its settings (over a
+  lamp that glows with the slot's level, and over no lamp). It needs an on/off setting for each slot in the engine
+  and in the saved sound, to land with package 10's engine change so the format rises once.
+- A macro's name in a host stays "1 Warmth", as built and as D248 had it (over "Macro 1" always, and over
+  "Macro 1: Warmth").
+- A one-layer sound with an arp, loaded beside a kept layer: its arp becomes that layer's own, as built (over
+  becoming the whole sound's, and over being left behind).
+- A project from 0.8.0 or older, refused: told once on the hint line, as built (over a notice that stays until
+  clicked, which the lead recommended, and over the hint line and the flight log).
+- Layer A's sound uses macros 5 to 8 and another sound is loaded into layer B: knobs 5 to 8 stay layer A's, and
+  B's sound plays with its own macros at their starting values, with a line on the hint line (over sharing the
+  knobs, as built, and over refusing the load). To build.
+- The hint line's words: the lead gathers every hint line and notice into one list, as built and as proposed, for
+  the user to correct; built with package 11 (over keeping the builders' words, and over asking part by part).
+- The live picture with more blocks than drawn: every filled block in order, narrower as their number grows (over
+  four and two with a count, and over a second line). The lead draws the fullest case for approval first.
+- Preferences: two columns, so it fits the closed window at full size (over scrolling inside the window, which
+  the lead recommended, and over the window growing while it is open). It needs a drawing first.
+- Already settled and not asked again: the right-click menus (D235, TODO 29), and the Sample and Grain cards'
+  chooser, which is the one browser (D235, TODO 26).
+- Waiting for a drawing before they can be asked: the look of a lamp that is off, the held and pointed-at key, the
+  typing box, a chosen row and lens in the Matrix, the menus in the etched look, Preferences in two columns, the
+  fullest live picture. Waiting for package 11: what a plain controller's page knob and pads do.
+- Not built: all of the above that is new.
