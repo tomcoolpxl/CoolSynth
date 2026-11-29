@@ -8370,3 +8370,28 @@ The user asked for every open question that could be asked without a new drawing
   typing box, a chosen row and lens in the Matrix, the menus in the etched look, Preferences in two columns, the
   fullest live picture. Waiting for package 11: what a plain controller's page knob and pads do.
 - Not built: all of the above that is new.
+
+## D391. The effects row is built; its four open points (2026-11-29)
+
+The crowded effects row (D382, D384) is built (5ebbb75) and the lead laid its fourteen pictures against the approved
+page: sizes, places, heads, pins, upright names and small knobs match. The builder's questions, the user's picks:
+
+- After a load, between cards never touched: the first in the row stays whole and the row shrinks from its right end,
+  as built (over the last staying whole, and over the master's effects staying whole longest).
+- A pin clicked off: the card keeps the size it was held at, as if stepped down by hand, until the row needs room or
+  a click opens it; as built (over going back to the rule and opening whole at once).
+- A card touched with the mouse: the row is laid out again when the button is let go, as built (over waiting until
+  the mouse leaves the row).
+- An effect's card unfolded shows the pin in its head, the whole card's head reused (over no pin, as built). To build.
+- Settled without asking, as built: the lamp is D390's on and off switch and waits for package 10's engine change;
+  the arrow's and the very narrow card's hint words go into the one list of hint words (D390); the global envelope's
+  Times is "GEnv Times" in the host, after the names its other settings have.
+- Looked up: Live folds a device only by hand (its manual, "Working with Instruments and Effects"); Bitwig's guide
+  says nothing on devices shrinking by themselves. Nothing to lean on, so the options came from the design itself.
+- Differences from the page, kept: the lamp on a very narrow card is round (the page squashes it by accident); a
+  knob that rests in its middle (EQ) draws its band from the middle; the upright name sits about 1 px higher.
+- Measured by the builder, in the optimised Debug build with the software renderer at 175 %: a layer tab with twelve
+  effects and one knob moving 4.18 ms a frame (4.20 before); the effects row drawn again after a size change 96.6 ms
+  with twelve filled and 64.1 with two, paid at each size change, so also during playback when automation moves two effects in
+  turn. Over the 30 ms a section may take; the next builder is asked to cut it without changing a pixel.
+- Not tried: in the app or a host, or with a real mouse.
