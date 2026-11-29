@@ -72,7 +72,18 @@ namespace coolsynth::controls
         if (getTitle() != name)
             setTitle(name);
         if (bound && p == binding.parameter)
+        {
+            // the same parameter can be another setting now (a slot's type changed under it, its value the same, as
+            // Noise's Type "White" and Kick's Model "808" both at 0): its words read again
+            if (p != nullptr)
+                if (const auto text = p->getText(p->getValue(), 1024); text != binding.text)
+                {
+                    binding.shown = p->getValue();
+                    binding.text = text;
+                    repaints.ask(*this);
+                }
             return;
+        }
         bound = true;
         binding = {};
         binding.parameter = p;

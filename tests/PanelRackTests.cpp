@@ -513,6 +513,36 @@ public:
             }
         }
 
+        beginTest("A slot's type changed under a knob: its value reads in the new type's words (Noise's \"White\" to Kick's \"808\")");
+        {
+            // the same parameter (pA.g1.p1) at the same place (0) is Noise's Type and Kick's Model: a knob kept on it
+            // once read the old type's word
+            const auto choose = [&map](const juce::String& choice, juce::String& said)
+            {
+                auto* list = dynamic_cast<coolsynth::panel::Choosable*>(map.find("card.A.G1.type"));
+                return list != nullptr && list->choose(choice, said);
+            };
+            const auto first = [&map]
+            {
+                auto* knob = dynamic_cast<Knob*>(map.find("card.A.G1.knob.1"));
+                return knob != nullptr ? knob->name + " " + knob->valueText() : juce::String("no knob");
+            };
+            juce::String said;
+            expect(choose("Noise", said), said);
+            panel->frameNow();
+            expectEquals(first(), juce::String("Type White"), "Noise's first knob");
+            expect(choose("Kick", said), said);
+            panel->frameNow();
+            expectEquals(first(), juce::String("Model 808"), "Kick's first knob, the Noise's word gone");
+            expect(choose("Wavetable", said), said);
+            panel->frameNow();
+            expect(first().startsWith("Table ") && ! first().contains("White") && ! first().contains("808"), "Wavetable's first knob: " + first());
+            for (int i = 0; i < 3; ++i)
+                expect(synth->undo(), "the types undone");
+            panel->frameNow();
+            expect(first().startsWith("Shape"), "back to the sound's VA: " + first());
+        }
+
         beginTest("A Sample or Grain card's screen reads its settings in bounds, with its recording in memory or not");
         {
             // the first reading after a card is set up once read the last reading, still empty, out of its bounds (a
