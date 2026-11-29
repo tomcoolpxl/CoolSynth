@@ -285,8 +285,11 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       (`docs/design/interface-packages/WP05-lid-and-matrix.md`); the lead tries the hosts when it is.
     - WP05 built by an agent (2026-11-28, commits 7d394d4 to 9fcdb8b) and checked by the lead in the app (b226ab3:
       a built-in connection to a slot that is Off is no longer listed, the app's window stays on screen when the
-      lid opens, the MCP's `click` answers without the list of names). The hosts are not tried: they load the
-      0.8.0 release from the system's VST3 folder, which takes an administrator; the user links it to the build.
+      lid opens, the MCP's `click` answers without the list of names). Tried in two hosts on
+      2026-11-29, with the build's VST3 linked into the system's folder by the user: Live 12 and FL Studio 2025
+      let the window follow the lid, the tabs and the keys' fold. Bitwig is not tried: it picks the CLAP, and the
+      CLAP in the system's folder is still the 0.8.0 release. Reaper is not installed here. The system's VST3
+      folder now holds a link to the Debug build; the release is at `C:\Program Files\Common Files\CoolSynth-0.8.0.vst3`.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale
         kept, lowered past the screen); the tabs, every one as tall as the layer tab last in view (D377); the other
         layer's box; the Matrix as a list (groups, rows, an amount dragged, typed, nudged or set to none, "scaled by"
@@ -296,7 +299,7 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - D378, built after the check: each layer's connections the engine always makes fold to one line (folded at
         first, kept per computer); a lens is dragged up or down for its amount, a double-click on an empty square
         makes a routing at 50 %; a routing's source from a menu; amounts read "-35 %" in the setting itself.
-      - Waits: the layer tabs' rack (WP06), dragging a source onto a knob (the source strip), the hosts (the lead), and the
+      - Waits: the layer tabs' rack (WP06), dragging a source onto a knob (the source strip), Bitwig with the build's CLAP, and the
         gaps marked "GAP (WP05 question)" in the code for the user (how more rows show, a stale row, a selected row,
         the menus' look, the hint line's words, the sources the drawing has no colour for).
     - Parked from the check: the test that every name in the map lies inside its section and has a size is now
