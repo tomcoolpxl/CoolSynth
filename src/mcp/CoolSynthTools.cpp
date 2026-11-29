@@ -457,7 +457,7 @@ namespace coolsynth::mcp
                           "read_screen gives what it shows as text.",
                           objectSchema({ { "area", typeSchema("string", "Optional: a section ('playStrip', 'soundList', 'editor', 'matrix', "
                                                                         "'hintLine', 'keysRow'; the lid open shows 'editor' and on its Matrix tab 'matrix'), "
-                                                                        "any name read_screen lists ('macro.1', 'row.3', 'prefs', a card's 'prefs.theme.silver'), or 'x,y,w,h' in the "
+                                                                        "any name read_screen lists ('macro.1', 'row.3', 'card.A.G1', 'prefs', a card's 'prefs.theme.silver'), or 'x,y,w,h' in the "
                                                                         "panel's design pixels (1280 wide, as high as read_screen's first line says); "
                                                                         "empty: the whole window") },
                                          { "zoom", typeSchema("number", "With an area: 1 to 3 times its size, 2 by default") },
@@ -514,11 +514,11 @@ namespace coolsynth::mcp
         tools.push_back({ "read_screen",
                           "The panel as text, as it is now: its first line says whether the lid is open and which tab shows; the Play "
                           "strip (the sound's name, room and kind, tempo, load; the live picture's blocks), the sound list with its "
-                          "cursor and what plays (lid closed) or the tabs and, on the Matrix, every routing under its group (lid open), "
+                          "cursor and what plays (lid closed) or the tabs and, on a layer's tab, each card with its type and four values, on the Matrix, every routing under its group (lid open), "
                           "the hint line, the keys, and every name in the panel's map with what it is and its value (macro.1 to "
                           "macro.8, glide, brightness, space, volume, sound.previous, sound.next, prefs, lid, search, list.byRoom, "
                           "list.byKind, row.1 and on, keys.fold, tab.layerA, tab.layerB, tab.matrix, matrix.list, matrix.grid, "
-                          "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the sections), then the MiniLab's display. "
+                          "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .more, .compact, .knob.N, .knob.N.name, .bar.N, rack.A.sources, .filters, .effects, box.* for a knob's box, the sections), then the MiniLab's display. "
                           "Use it instead of a screenshot to see what the panel says.",
                           objectSchema({}),
                           [window](const juce::var&)
@@ -536,14 +536,14 @@ namespace coolsynth::mcp
                           "value as one drag (one undo step). On the Matrix: 'matrix.list' and 'matrix.grid' switch; 'matrix.row.N' "
                           "selects a routing and 'matrix.cell.<source>.<target>' its lens; 'matrix.row.N.amount' (or a lens's name) takes a value as a knob "
                           "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.source', '.via' and '.curve' take a choice by name; "
-                          "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. "
+                          "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' and '.bar.N' take a value, '.type' a type by its choice, '.more' unfolds it, '.compact' makes it compact, '.knob.N.name' opens its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources' and '.filters' make a row compact, 'rack.A.effects' folds the effects. "
                           "layer.A and layer.B open Home on that layer; "
                           "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
                           "(the theme, the value marks, your keyboard...); 'escape' closes a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",
                           objectSchema({ { "name", typeSchema("string", "e.g. 'row.3', 'sound.next', 'list.byKind', 'keys.fold', 'macro.1', "
                                                                         "'volume', 'lid', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
-                                         { "value", typeSchema("number", "For a knob or a routing's amount: 0 to 1 of its travel") },
-                                         { "choice", typeSchema("string", "For matrix.row.N.source, .via or .curve: the choice's name, e.g. 'Vibrato', "
+                                         { "value", typeSchema("number", "For a knob, a card's bar or a routing's amount: 0 to 1 of its travel") },
+                                         { "choice", typeSchema("string", "For matrix.row.N.source, .via or .curve, or a card's .type: the choice's name, e.g. 'Vibrato', 'Wavetable', "
                                                                           "'Off', 'Exponential'") } },
                                        { "name" }),
                           [window](const juce::var& args)
