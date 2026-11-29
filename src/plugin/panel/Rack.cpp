@@ -46,6 +46,14 @@ namespace coolsynth::panel
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
 
+        /** A card's knob: the drawing's .kb (48 wide) about the same middle, 56 wide so that a number as long as
+            "12.00 kHz" is not cut off (the drawing's lets it run over, as CSS does); 2 over each neighbour. */
+        juce::Rectangle<float> cardKnobBox(juce::Point<float> knobTopLeft)
+        {
+            const auto box = coolsynth::controls::Knob::boxOf(knobTopLeft, 44.0f);
+            return box.withSizeKeepingCentre(56.0f, box.getHeight());
+        }
+
         /** The small arrow the drawing sets before a label ("▾ Sources"): its advance, as the browser's fallback glyph. */
         float arrowAdvance(float em) { return 0.66f * em; }
 
@@ -684,11 +692,15 @@ namespace coolsynth::panel
             const auto o = area.getPosition() - getPosition().toFloat();
             const bool open = ! view.empty && ! shownCompact, folded = shownCompact;
             const float w = area.getWidth();
+            // GAP (WP06 question): a card narrowed to fit a crowded effects row (no drawing has one) drops its little
+            // screen, and the knobs that do not fit; "N more" unfolds it to its whole width with all of them
+            const bool narrow = w < cardWidth - 0.5f;
+            const float firstKnob = narrow ? screenArea.getX() + 2.0f : knobX;
             for (std::size_t k = 0; k < 4; ++k)
             {
                 const bool has = view.settings.main[k].id.isNotEmpty();
-                const auto box = Knob::boxOf({ knobX + knobStep * static_cast<float>(k), knobY }, knobSize) + o;
-                const bool fits = box.getRight() <= o.x + w - 4.0f; // a card narrowed to fit the effects row (GAP below)
+                const auto box = cardKnobBox({ firstKnob + knobStep * static_cast<float>(k), knobY }) + o;
+                const bool fits = box.getCentreX() + 24.0f <= o.x + w - 4.0f;
                 knobs[k]->setBounds(whole(box));
                 knobs[k]->setVisible(open && has && fits);
                 knobNames[k]->setBounds(whole(knobs[k]->nameArea() + knobs[k]->getPosition().toFloat()));
@@ -703,7 +715,7 @@ namespace coolsynth::panel
                 barNames[k]->setVisible(folded && has);
             }
             screen->setBounds(whole(screenArea + o));
-            screen->setVisible(open);
+            screen->setVisible(open && ! narrow);
             if (open)
             {
                 arrow->setBounds(whole(juce::Rectangle<float>(arrowX - 3.0f, 4.0f, arrowWidth + 6.0f, 19.0f) + o));
@@ -766,7 +778,8 @@ namespace coolsynth::panel
             kit::drawPlate(g, skin, area, true);
             g.reduceClipRegion(whole(area.withHeight(area.getHeight() + 6.0f)));
             paintHeader(g, rack, view, area, view.settings.rest.empty() ? juce::String() : moreWords(), false);
-            kit::drawScreen(g, skin, screenArea + area.getPosition());
+            if (area.getWidth() >= cardWidth - 0.5f) // a narrowed card has no screen (see layOut)
+                kit::drawScreen(g, skin, screenArea + area.getPosition());
             const auto o = getPosition().toFloat();
             for (const auto& k : knobs)
                 if (k->isVisible())
@@ -785,12 +798,20 @@ namespace coolsynth::panel
             kit::drawTag(g, skin, { x + tagX, y + tagY, tw, 16.0f }, view.code, rack.tagColour(view.code), ink);
             const auto name = view.typeName.toUpperCase();
             const float nameX = x + tagX + tw + 7.0f;
-            letter(g, typeFont(), p.ink, name, nameX, y + headerMiddle);
-            // GAP (WP06 question): what the lamp shows; the drawing lights every card's, and so does this
-            kit::drawLamp(g, skin, { nameX + widthOf(typeFont(), name) + 7.0f + 3.5f, y + headerMiddle }, true);
             const auto words = (less ? juce::String("Less") : moreText).toUpperCase();
+            const float moreX = less || moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), words) : area.getRight() - 9.0f;
+            {
+                // the name, cut off before "N more" on a narrowed card
+                juce::Graphics::ScopedSaveState s(g);
+                g.reduceClipRegion(whole({ nameX, y, juce::jmax(0.0f, moreX - 6.0f - nameX), 26.0f }));
+                letter(g, typeFont(), p.ink, name, nameX, y + headerMiddle);
+            }
+            // GAP (WP06 question): what the lamp shows; the drawing lights every card's, and so does this
+            const float lampX = nameX + widthOf(typeFont(), name) + 7.0f;
+            if (lampX + 7.0f <= moreX - 6.0f)
+                kit::drawLamp(g, skin, { lampX + 3.5f, y + headerMiddle }, true);
             if (less || moreText.isNotEmpty())
-                letter(g, moreFont(), p.dim, words, area.getRight() - 9.0f - widthOf(moreFont(), words), y + headerMiddle);
+                letter(g, moreFont(), p.dim, words, moreX, y + headerMiddle);
         }
 
         /** A knob's body, ticks and name, where the knob component is (`o`: its parent's place in the image). */
@@ -1254,7 +1275,7 @@ namespace coolsynth::panel
                 continue;
             const auto topLeft = i < 4 ? juce::Point<float>(knobX + knobStep * static_cast<float>(i), knobY)
                                        : juce::Point<float>(moreX + moreStep * static_cast<float>((i - 4) % 4), moreTop + moreRowStep * static_cast<float>((i - 4) / 4));
-            k.setBounds(whole(Knob::boxOf(topLeft, knobSize)));
+            k.setBounds(whole(cardKnobBox(topLeft)));
             spot.setBounds(whole(k.nameArea() + k.getPosition().toFloat()));
             rack.bindKnob(k, places[i]);
             const auto place = places[i];
@@ -1964,8 +1985,10 @@ namespace coolsynth::panel
         auto* p = parameter(place.setting.id);
         knob.name = place.setting.name;
         knob.steps = p != nullptr ? stopsOf(*p) : 0;
-        // a setting with a middle starts its band there (the drawing's data-bi): where its own units are 0
+        // a setting with a middle starts its band there (the drawing's data-bi: a pan, a pitch, an octave, a fine tune):
+        // one that runs as far below 0 as above, from its 0. A level in dB (-60 to +6) has no middle.
         knob.bandFrom = 0.0f;
+        const auto even = [](float low, float high) { return low < 0.0f && high > 0.0f && std::abs(low + high) <= 1.0e-4f * (high - low); };
         if (p != nullptr)
         {
             if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p))
@@ -1975,11 +1998,11 @@ namespace coolsynth::panel
                 if (n >= 1 && n <= d.usedParams)
                 {
                     const auto& one = d.params[static_cast<std::size_t>(n - 1)];
-                    if (one.min < 0.0f && one.max > 0.0f)
+                    if (even(one.min, one.max))
                         knob.bandFrom = sv3::unitsToNormalised(one, 0.0f);
                 }
             }
-            else if (const auto range = p->getNormalisableRange(); range.start < 0.0f && range.end > 0.0f)
+            else if (const auto range = p->getNormalisableRange(); even(range.start, range.end))
                 knob.bandFrom = range.convertTo0to1(0.0f);
         }
         knob.band = skin().colours.valueBand;

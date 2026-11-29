@@ -143,6 +143,42 @@ public:
                 }
             }
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            // for the report: how many factory sounds fill more effects in a layer's row than fit at the drawing's width
+            int crowded = 0, most = 0;
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            {
+                synth->setCurrentProgram(i);
+                for (int layer = 0; layer < 2; ++layer)
+                {
+                    int filled = 0;
+                    for (const auto& slot : model.slotsOf(3, layer))
+                        filled += slot.empty ? 0 : 1;
+                    most = juce::jmax(most, filled);
+                    if (filled > 2)
+                    {
+                        ++crowded;
+                        break;
+                    }
+                }
+            }
+            {
+                // a crowded effects row (Washed Poly, six of layer A's): each card narrowed, its first knob still there
+                synth->setCurrentProgram(presetNumber("Washed Poly"));
+                panel->frameNow();
+                int narrowed = 0;
+                for (const auto& slot : model.slotsOf(3, 0))
+                {
+                    if (slot.empty)
+                        continue;
+                    const auto owner = slot.code.startsWith("F") ? juce::String("M") : juce::String("A");
+                    auto* card = map.find("card." + owner + "." + slot.code);
+                    narrowed += card != nullptr && card->getWidth() < 292 ? 1 : 0;
+                    expect(shownWithin(map.find("card." + owner + "." + slot.code + ".knob.1"), &board), "Washed Poly's " + slot.code + ": its first knob");
+                }
+                expect(narrowed >= 3, "narrowed: " + juce::String(narrowed));
+            }
+            logMessage(juce::String(crowded) + " of " + juce::String(coolsynth::presets::getFactoryPresetCount())
+                       + " factory sounds fill more than two effects in a layer's row (at most " + juce::String(most) + ")");
             synth->setCurrentProgram(presetNumber("Supersaw"));
             panel->frameNow();
             logMessage(rack.says());
