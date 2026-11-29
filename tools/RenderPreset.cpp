@@ -25,6 +25,8 @@
 #include <memory>
 #include <fstream>
 #include <iostream>
+
+#include "diagnostics/QuietFailures.h"
 #include <vector>
 
 #include <juce_audio_basics/juce_audio_basics.h>
@@ -111,6 +113,7 @@ namespace
 
 int main(int argc, char* argv[])
 {
+    coolsynth::diag::keepFailuresOffTheScreen(); // no dialog on the desktop when a run goes wrong
     juce::ScopedJuceInitialiser_GUI juceInit;
     const juce::StringArray args(argv + 1, argc - 1);
     auto value = [&](const char* flag, const juce::String& fallback = {})

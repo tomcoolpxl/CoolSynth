@@ -10,6 +10,8 @@
 #include <atomic>
 #include <cstring>
 #include <iostream>
+
+#include "diagnostics/QuietFailures.h"
 #include <vector>
 
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -107,6 +109,7 @@ namespace
 
 int main(int argc, char* argv[])
 {
+    coolsynth::diag::keepFailuresOffTheScreen(); // no dialog on the desktop when a run goes wrong
     juce::ScopedJuceInitialiser_GUI juceInit;
     auto root = sv3::SampleLibrary::defaultRoot();
     int threads = std::max(1, juce::SystemStats::getNumCpus() - 2);
