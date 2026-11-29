@@ -1434,12 +1434,13 @@ coolsynth::ui::ModRoutings& SynthAudioProcessor::getModRoutings()
     return *modRoutings;
 }
 
-void SynthAudioProcessor::rememberViewState()
+void SynthAudioProcessor::rememberViewState(bool saveNow)
 {
     if (! madeByHostOrApp())
         return; // a test or a tool: this computer's options stay as they are
     coolsynth::ui::storeViewState(viewState, pluginOptions());
-    pluginOptions().saveIfNeeded();
+    if (saveNow)
+        pluginOptions().saveIfNeeded();
 }
 
 void SynthAudioProcessor::choosePanelTheme(int theme)

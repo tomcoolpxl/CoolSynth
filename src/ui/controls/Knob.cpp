@@ -12,6 +12,8 @@ namespace coolsynth::controls
         constexpr float nameLine = 10.35f, numberLine = 11.5f, gap = 1.0f;
 
         float boxWidthOf(float size) { return size > 50.0f ? size + 14.0f : size + 4.0f; }
+        /** A small knob (a very narrow effect card's, 18): the knob alone, no name and no number under it. */
+        bool isSmall(float size) { return size < 30.0f; }
 
         /** A mouse wheel's notches (the old panel's D193): one notch is one step; a smooth wheel adds up. */
         int wheelSteps(const juce::MouseWheelDetails& wheel, float& sum)
@@ -47,20 +49,29 @@ namespace coolsynth::controls
         band = skin.colours.valueBand;
         setWantsKeyboardFocus(true);
         setMouseClickGrabsKeyboardFocus(true);
-        setSize(juce::roundToInt(boxWidthOf(size)), juce::roundToInt(size + gap + nameLine + gap + numberLine));
+        const auto box = boxOf({}, size);
+        setSize(juce::roundToInt(box.getWidth()), juce::roundToInt(box.getHeight()));
     }
 
     Knob::~Knob() = default;
 
     juce::Rectangle<float> Knob::boxOf(juce::Point<float> knobTopLeft, float size)
     {
+        if (isSmall(size))
+            return { knobTopLeft.x, knobTopLeft.y, size, size };
         const float w = boxWidthOf(size);
         return { knobTopLeft.x - (w - size) * 0.5f, knobTopLeft.y, w, size + gap + nameLine + gap + numberLine };
     }
 
     juce::Point<float> Knob::centre() const noexcept { return { static_cast<float>(getWidth()) * 0.5f, size * 0.5f }; }
-    juce::Rectangle<float> Knob::nameArea() const noexcept { return { 0.0f, size + gap, static_cast<float>(getWidth()), nameLine }; }
-    juce::Rectangle<float> Knob::numberArea() const noexcept { return { 0.0f, size + gap + nameLine + gap, static_cast<float>(getWidth()), numberLine }; }
+    juce::Rectangle<float> Knob::nameArea() const noexcept
+    {
+        return isSmall(size) ? juce::Rectangle<float>() : juce::Rectangle<float>(0.0f, size + gap, static_cast<float>(getWidth()), nameLine);
+    }
+    juce::Rectangle<float> Knob::numberArea() const noexcept
+    {
+        return isSmall(size) ? juce::Rectangle<float>() : juce::Rectangle<float>(0.0f, size + gap + nameLine + gap, static_cast<float>(getWidth()), numberLine);
+    }
 
     coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom }; }
 
@@ -146,6 +157,11 @@ namespace coolsynth::controls
     {
         if (binding.parameter == nullptr)
             return; // a knob without a setting never moves: its section keeps all of it, faint (the drawing's "free")
+        if (isSmall(size))
+        {
+            coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), {}, {}); // the knob alone: no rings, no number
+            return;
+        }
         coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), {});
         if (typingBox == nullptr)
         {
@@ -225,7 +241,7 @@ namespace coolsynth::controls
 
     bool Knob::keyPressed(const juce::KeyPress& key)
     {
-        if (key == juce::KeyPress::returnKey && binding.parameter != nullptr)
+        if (key == juce::KeyPress::returnKey && binding.parameter != nullptr && ! isSmall(size)) // a small knob has no number to type in
         {
             openTyping();
             return true;

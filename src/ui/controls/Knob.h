@@ -25,7 +25,8 @@ namespace coolsynth::controls
     class Knob final : public juce::Component
     {
     public:
-        /** size: 58 on the Play strip's macro strip, 44 elsewhere (the drawing's knob(s, ...)). */
+        /** size: 58 on the Play strip's macro strip, 44 elsewhere (the drawing's knob(s, ...)); 18 the small knob of a
+            very narrow effect card, 18 by 18 with no name or number (WP06 effects row: no typed value, no rings). */
         Knob(const coolsynth::kit::Skin& skin, coolsynth::ui::InterfaceModel& model, Repaints& repaints, float size, bool macro);
         ~Knob() override;
 

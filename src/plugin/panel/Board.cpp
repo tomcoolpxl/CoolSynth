@@ -170,13 +170,17 @@ namespace coolsynth::panel
                 if (s->isVisible())
                     s->lookAgain();
         }
+        bool parametersMoved = false;
         if (const auto e = synth.parameterEpoch(); e != seenParameters)
         {
             seenParameters = e;
+            parametersMoved = true;
             for (auto* s : sections())
                 if (s->isVisible())
                     s->readValues();
         }
+        // an effect's setting changed from outside touches its card; the effects row fits itself again (WP06 effects row)
+        cards->noteTouches(parametersMoved);
         for (auto* s : sections())
             if (s->isVisible())
                 s->poll();

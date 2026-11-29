@@ -305,8 +305,10 @@ public:
     /** What the new panel has open and folded (D375); folded rows and compact cards come from this computer's
         options when a host or the app made the CoolSynth. Message thread. */
     coolsynth::ui::ViewState& getViewState() noexcept { return viewState; }
-    /** Keeps the folded rows and compact cards on this computer (the plugin's options file). Message thread. */
-    void rememberViewState();
+    /** Keeps the folded rows and compact cards on this computer (the plugin's options file). Message thread.
+        saveNow false: into the options only, written with the next save (an effect card touched while automation
+        runs, WP06 effects row, so the file is not written every frame). */
+    void rememberViewState(bool saveNow = true);
     /** The new panel's theme (0 graphite, 1 silver) and its value marks on knobs, Prefs' two rows (D375, WP04): this
         computer's, kept in the same options file when a host or the app made the CoolSynth. Message thread. */
     [[nodiscard]] int panelTheme() const noexcept { return panelThemeChosen; }
@@ -318,6 +320,8 @@ public:
     [[nodiscard]] std::uint32_t parameterEpoch() const noexcept { return parameterChanges.load(std::memory_order_relaxed); }
     /** Rises when what is on screen has to be built again: a slot's type changed, a sound loaded, a layer copied or emptied. */
     [[nodiscard]] std::uint32_t structureEpoch() const noexcept { return structureChanges.load(std::memory_order_relaxed); }
+    /** Rises when a sound loads into the processor or a layer (D158, D194): a preset, a saved sound, a state. */
+    [[nodiscard]] std::uint32_t soundLoads() const noexcept { return soundGeneration.load(std::memory_order_relaxed); }
     /** Raises the structure epoch: InterfaceModel calls it whenever its revision rises. Any thread. */
     void structureChanged() noexcept { structureChanges.fetch_add(1, std::memory_order_relaxed); }
     /** One step of a parameter from a wheel or a key, as a gesture of its own: it joins the newest undo step when the

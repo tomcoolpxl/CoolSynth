@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <memory>
 #include <optional>
 #include <set>
@@ -20,7 +21,8 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
     The rack (D375, WP06): a layer tab's cards under the open lid (coolsynth-etched-window.html, states "Lid open",
     "A card unfolded, a knob's box" and "Compact and folded"). Three rows, each a section with one kept image: the
     sources (G1 to G3 and the Amp card), the filters and shapers (P1 to P3 and the Notes card), the effects (the
-    layer's I1 to I6 and the master's F1 to F6), which folds to one line. A card has its tag, its type's name, a lamp,
+    layer's I1 to I6 and the master's F1 to F6), which folds to one line; an effect's card is whole, narrow or very
+    narrow, as the row's rule gives room (WP06 effects row). A card has its tag, its type's name, a lamp,
     "N more", a little screen and its 4 main knobs (MainKnobs.h); compact, a grid of 4 bars. "N more" unfolds it over
     the rows below as a section of its own; a knob's name opens its box (what moves it). The source strip and the
     modulator row under the effects are WP08's: their places stay the editor's bare ground.
@@ -31,6 +33,38 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
 namespace coolsynth::panel
 {
     class Rack;
+
+    /** A crowded effects row (D382, D384, docs/design/interface-packages/WP06-effects-row.md): an effect's card in three
+        sizes, and the rule that fits the row, as coolsynth-etched-effects-row.html's fit() has it. */
+    namespace effectsRow
+    {
+        enum class Size { whole = 0, narrow = 1, slim = 2 }; // slim: "very narrow"
+
+        /** One of the row's twelve places as the rule sees it. */
+        struct Cell
+        {
+            juce::String card;               // "A.I1", "M.F2": the view's card codes
+            bool filled = false;
+            std::array<float, 3> widths {};  // whole, narrow, very narrow, as laid out
+            Size start = Size::whole;        // a size set by hand or held by the pin
+            bool pinned = false;
+        };
+
+        // The row (.fxrow): a label 48 wide, six places, the master's label, six places, 8 apart, in a room of 1246
+        inline constexpr float room = 1246.0f, labelWidth = 48.0f, gap = 8.0f, tileWidth = 44.0f;
+        inline constexpr float wholeWidth = 292.0f, slimWidth = 58.0f;
+
+        /** Every card starts at its start size; while the row is wider than `roomWidth`, the card touched longest ago
+            that is not pinned steps down one size (whole, narrow, very narrow), the same again if it can, then the next;
+            pinned ones only when no other can, the one touched longest ago first. `newestFirst` is the order of
+            touching; cards not in it count as touched longest ago. GAP (effects row question): between cards never
+            touched the last in the row steps down first. */
+        [[nodiscard]] std::vector<Size> fit(const std::vector<Cell>& cells, const juce::StringArray& newestFirst, float roomWidth = room);
+        /** The row's width as the rule counts it: each card's width rounded up, as the page measures its cards. */
+        [[nodiscard]] float widthOf(const std::vector<Cell>& cells, const std::vector<Size>& sizes);
+        /** "whole", "narrow", "very narrow". */
+        [[nodiscard]] juce::String word(Size);
+    }
 
     /** One setting's place on a card: as the card shows it, what moves it, and its words for the hint line. */
     struct Place
@@ -86,6 +120,7 @@ namespace coolsynth::panel
         float rowTop = 0.0f, rowHeight = 114.0f;
         bool shownCompact = false, shownFolded = false;
         juce::String shownLabel, shownFold;
+        std::vector<effectsRow::Size> shownSizes; // the effects row's, as laid out
     };
 
     /** An unfolded card: the card grown downward over the rows below, its header reading "Less", the rest of its
@@ -207,6 +242,24 @@ namespace coolsynth::panel
         void toggleOwnArp(const CardView&);
         void toggleRowCompact(int row);
         void toggleEffects();
+
+        // The effects row's cards (WP06 effects row, D382, D384)
+        /** The sizes of the effects row of the layer in view, by the rule, for its cards' views in row order. */
+        [[nodiscard]] std::vector<effectsRow::Size> effectSizes(const std::vector<CardView>&) const;
+        /** A narrow card's width: as wide as its head and its knobs need. */
+        [[nodiscard]] static float narrowWidth(const CardView&);
+        /** A mouse press on an effect's card: it is touched. */
+        void touchCard(const CardView&);
+        /** The arrow of a whole or narrow card: one size smaller, by hand. */
+        void stepDown(const CardView&, effectsRow::Size shown);
+        /** A click on a very narrow card: whole again, and touched. */
+        void openWhole(const CardView&);
+        /** The pin: it holds the card at the size it has, or lets it go. */
+        void togglePin(const CardView&, effectsRow::Size shown);
+        /** The frame: a setting of an effect's slot changed from outside (a controller, the host's automation) touches
+            its card; a sound loaded starts every card whole. The row is laid out again only when the sizes change. */
+        void noteTouches(bool parametersMoved);
+        [[nodiscard]] bool pinned(const CardView& v) const;
         void unfold(RackRow::Card&);
         void fold();
         void openBox(const Place&, const juce::Component& at);
@@ -248,6 +301,9 @@ namespace coolsynth::panel
         [[nodiscard]] Measures measures() const;
 
     private:
+        /** The effects row laid out again if its sizes changed; while a mouse button is held, after it is let go. */
+        void fitEffects(bool remember);
+
         Section::Context context;
         SynthAudioProcessor& synth;
         coolsynth::ui::InterfaceModel& interfaceModel;
@@ -260,5 +316,17 @@ namespace coolsynth::panel
         std::unique_ptr<KnobBox> knobBox;
         int top = 324, bottom = 979;
         bool shownNow = false;
+
+        // What the effects' slots held at the last frame, to see what changed from outside: the layers' I1 to I6 and
+        // the master's F1 to F6, each its type and 12 values
+        struct Watched
+        {
+            juce::String card;
+            std::array<std::atomic<float>*, 13> values {};
+            std::array<float, 13> seen {};
+        };
+        std::vector<Watched> watched;
+        std::uint32_t seenLoads = 0;
+        bool fitWaits = false; // a touch while a mouse button was held
     };
 }

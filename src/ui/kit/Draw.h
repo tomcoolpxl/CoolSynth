@@ -12,7 +12,8 @@
 */
 namespace coolsynth::kit
 {
-    /** size 58 on the Play strip, 44 on a card. bandFrom: where the value band starts; a setting with a middle
+    /** size 58 on the Play strip, 44 on a card, 18 on a very narrow effect card (its own small measures, no rings or
+        live dot; WP06 effects row). bandFrom: where the value band starts; a setting with a middle
         (Brightness, Space, a pan) starts it there, 0.5 (the window drawing's data-bi, WP04). */
     struct KnobLook { float size; float value; juce::Colour band; bool macro; float bandFrom = 0.0f; };
     struct Ring { juce::Colour colour; float from; float to; };                             // one modulation ring, in 0 to 1
@@ -44,6 +45,9 @@ namespace coolsynth::kit
     void drawWell(juce::Graphics&, const Skin&, juce::Rectangle<float>);
     /** A lens (.lens): 7 across; lit, amber with a ring; unlit, the off lamp. */
     void drawLens(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on);
+    /** An effect card's pin (coolsynth-etched-effects-row.html, WP06 effects row): 13 across, 11 on a very narrow
+        card; held, filled in --gen; free, drawn in --text at 45 %. */
+    void drawPin(juce::Graphics&, const Skin&, juce::Rectangle<float> area, bool on);
 
     /** The lettering on a tag: the kit's bold face, Archivo SemiCondensed Bold, 10 design px as the style sheet sizes
         its letters (the user). A tag is that text's width plus 5 each side, and 16 high. */

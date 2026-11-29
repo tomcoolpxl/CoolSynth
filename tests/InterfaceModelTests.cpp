@@ -7,11 +7,13 @@
 
 #include "BuildInfo.h"
 #include "interface/InterfaceModel.h"
+#include "interface/ViewState.h"
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Rack.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -1124,6 +1126,47 @@ public:
                     shoot("screens-" + juce::String(picture + 1));
                 }
                 synth->setRateAndBufferSizeDetails(0.0, 0);
+                drawnSound();
+            }
+            {
+                // WP06 effects row (D382): coolsynth-etched-effects-row.html's rows rebuilt on slots filled here, each
+                // with the page's order of touching (newest first) and its pins
+                struct Row { const char* name; juce::StringArray types, newestFirst, pins; };
+                const juce::StringArray twelve { "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Compressor", "Delay", "Reverb", "EQ", "Room", "Pitch", "Stutter" };
+                const juce::StringArray twelveOrder { "F2", "F1", "I5", "F3", "F4", "I3", "I6", "I1", "I2", "I4", "F5", "F6" };
+                const std::vector<Row> rows {
+                    { "2", { "", "", "", "", "", "", "Delay", "Reverb" }, { "F2", "F1" }, {} },
+                    { "3", { "", "Chorus", "", "", "", "", "Delay", "Reverb" }, { "I2", "F2", "F1" }, {} },
+                    { "5", { "Drive", "Chorus", "", "", "", "", "Delay", "Reverb", "EQ" }, { "F2", "I2", "F3", "F1", "I1" }, {} },
+                    { "5-pinned", { "Drive", "Chorus", "", "", "", "", "Delay", "Reverb", "EQ" }, { "F2", "I2", "F3", "F1", "I1" }, { "F1" } },
+                    { "8", { "Drive", "Chorus", "Phaser", "Compressor", "", "", "Delay", "Reverb", "EQ", "Room" },
+                      { "F2", "F1", "I2", "F3", "F4", "I3", "I4", "I1" }, {} },
+                    { "12", twelve, twelveOrder, {} },
+                    { "12-pinned", twelve, twelveOrder, { "F1", "F2", "I5", "F3" } },
+                };
+                auto& view = synth->getViewState();
+                const auto cardOf = [](const juce::String& code) { return (code.startsWith("F") ? "M." : "A.") + code; };
+                for (const auto& row : rows)
+                {
+                    for (int i = 0; i < 12; ++i)
+                    {
+                        auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter(model.slotsOf(3, 0)[static_cast<std::size_t>(i)].typeId));
+                        const auto type = row.types[i];
+                        model.setSlotType(0, 3, i, type.isEmpty() || choice == nullptr ? 0 : choice->choices.indexOf(type));
+                    }
+                    panel->frameNow();
+                    view.touchedCards.clear();
+                    for (const auto& c : row.newestFirst)
+                        view.touchedCards.add(cardOf(c));
+                    view.pinnedCards.clear();
+                    for (const auto& c : row.pins)
+                        view.pinnedCards.insert(cardOf(c));
+                    view.cardSizes.clear();
+                    panel->board().rack().row(2).lookAgain();
+                    shoot("effects-" + juce::String(row.name));
+                }
+                view.touchedCards.clear();
+                view.pinnedCards.clear();
                 drawnSound();
             }
             expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));

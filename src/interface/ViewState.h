@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <map>
 #include <set>
 
 #include <juce_data_structures/juce_data_structures.h>
@@ -39,11 +40,10 @@ namespace coolsynth::ui
         // Taken off, layer tabs only: the modulator row folded to its line (110 becomes 24).
         inline constexpr double modulatorRowFolded = 86.0;
         // Taken off per rack row whose cards are all compact, layer tabs only. A row 114 high becomes 54, but the
-        // Sources row stays 60.75 high in the drawing, for its label. The effects row is not drawn compact and takes
-        // the Filters row's number; folded, it is not counted again.
+        // Sources row stays 60.75 high in the drawing, for its label. The effects row has no compact cards: its arrow
+        // steps a card down a size instead (WP06 effects row).
         inline constexpr double compactSources = 53.25;
         inline constexpr double compactFilters = 60.0;
-        inline constexpr double compactEffects = 60.0;
     }
 
     struct ViewState
@@ -62,6 +62,23 @@ namespace coolsynth::ui
         /** The slots that hold a type, per layer, by code ("A.G1", "M.F2"); the board tells it on "look again" (WP06).
             The Amp and Notes cards are always there and count as filled without being listed. */
         std::array<std::set<juce::String>, 2> filledCards;
+
+        /** The effects row's cards (D382, D384, WP06 effects row), by code as compactCards: a card's size set by hand
+            or held by its pin (1 narrow, 2 very narrow; a whole card is not listed), the pinned cards, and the order
+            of touching, the newest first. Kept per computer with the folds. */
+        std::map<juce::String, int> cardSizes;
+        std::set<juce::String> pinnedCards;
+        juce::StringArray touchedCards;
+
+        /** A card touched: first in the order of touching. True when the order changed. */
+        bool touch(const juce::String& card)
+        {
+            if (touchedCards.indexOf(card) == 0)
+                return false;
+            touchedCards.removeString(card);
+            touchedCards.insert(0, card);
+            return true;
+        }
 
         /** The cards of a layer's rack rows, by code. GAP (WP03): the Amp and Notes cards have no slot code in the
             package; "AMP" and "NOTES" are the mock-up's slot labels. Empty slots are listed too. */
@@ -98,10 +115,13 @@ namespace coolsynth::ui
             return card.endsWith(".AMP") || card.endsWith(".NOTES") || filledCards[layer == 1 ? 1u : 0u].count(card) > 0;
         }
 
-        /** True when every filled card of the row (0 Sources, 1 Filters, 2 the effects) of the layer is compact, and
-            it has one: its empty slots lower with them, as the drawing has it (WP06). */
+        /** True when every filled card of the row (0 Sources, 1 Filters) of the layer is compact, and it has one: its
+            empty slots lower with them, as the drawing has it (WP06). Never the effects row (2), whose cards are not
+            made compact (WP06 effects row). */
         [[nodiscard]] bool rowCompact(int layer, int row) const
         {
+            if (row >= 2)
+                return false;
             bool any = false;
             for (const auto& card : rowCards(layer, row))
                 if (filled(layer, card))
@@ -129,8 +149,6 @@ namespace coolsynth::ui
             double height = h::layerOpen - keys;
             if (effectsFolded)
                 height -= h::effectsFolded;
-            else if (rowCompact(layer, 2))
-                height -= h::compactEffects;
             if (modulatorRowFolded)
                 height -= h::modulatorRowFolded;
             if (rowCompact(layer, 0))
@@ -153,6 +171,14 @@ namespace coolsynth::ui
         for (const auto& card : view.compactCards)
             cards.add(card);
         options.setValue("view.compactCards", cards.joinIntoString(" "));
+        juce::StringArray sizes, pins;
+        for (const auto& [card, size] : view.cardSizes)
+            sizes.add(card + ":" + juce::String(size));
+        for (const auto& card : view.pinnedCards)
+            pins.add(card);
+        options.setValue("view.effectSizes", sizes.joinIntoString(" "));
+        options.setValue("view.effectPins", pins.joinIntoString(" "));
+        options.setValue("view.effectTouches", view.touchedCards.joinIntoString(" "));
     }
 
     inline void restoreViewState(ViewState& view, const juce::PropertiesFile& options)
@@ -165,5 +191,15 @@ namespace coolsynth::ui
         for (const auto& card : juce::StringArray::fromTokens(options.getValue("view.compactCards"), " ", ""))
             if (card.isNotEmpty())
                 view.compactCards.insert(card);
+        view.cardSizes.clear();
+        for (const auto& entry : juce::StringArray::fromTokens(options.getValue("view.effectSizes"), " ", ""))
+            if (const int size = entry.fromLastOccurrenceOf(":", false, false).getIntValue(); size == 1 || size == 2)
+                view.cardSizes[entry.upToLastOccurrenceOf(":", false, false)] = size;
+        view.pinnedCards.clear();
+        for (const auto& card : juce::StringArray::fromTokens(options.getValue("view.effectPins"), " ", ""))
+            if (card.isNotEmpty())
+                view.pinnedCards.insert(card);
+        view.touchedCards = juce::StringArray::fromTokens(options.getValue("view.effectTouches"), " ", "");
+        view.touchedCards.removeEmptyStrings();
     }
 }
