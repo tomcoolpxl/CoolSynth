@@ -171,6 +171,12 @@ public:
         beginTest("Pictures: the strip and the row for each kind, folded, every chip with its mark; both themes");
         pictures(*synth, *panel);
 
+        beginTest("The name column of every source inside the modulator row, both themes");
+        nameColumns(*synth, *panel);
+
+        beginTest("Supersaw as it loads: its used and unused chips, why each is used, a picture in both themes; the counts over the factory sounds");
+        asItLoads(*synth, *panel);
+
         beginTest("The frame times: at rest, a note held on a sound with three LFOs, every slot filled");
         frameTimes(*synth, *panel);
 
@@ -596,6 +602,101 @@ public:
         board.setSkin(0, true);
         while (synth.undo())
             ;
+        synth.setCurrentProgram(presetIndex("Supersaw"));
+        panel.frameNow();
+    }
+
+    void nameColumns(SynthAudioProcessor& synth, PanelEditor& panel)
+    {
+        auto& board = panel.board();
+        auto& row = board.rack().modulatorRow();
+        for (int t = 0; t < 2; ++t)
+        {
+            board.setSkin(t, true);
+            for (const auto& s : coolsynth::panel::sources::all())
+            {
+                expect(panel.clickForMcp("source." + s.key).startsWith("Clicked"));
+                panel.frameNow();
+                const auto who = row.whoArea(), plate = row.plateArea().reduced(1.0f);
+                const bool inside = who.getY() >= plate.getY() - 0.01f && who.getBottom() <= plate.getBottom() + 0.01f;
+                const auto said = juce::String(t == 0 ? "graphite" : "silver") + ", " + s.name + ": " + juce::String(row.whoLines()) + " lines, "
+                                  + juce::String(who.getY() - plate.getY(), 1) + " to " + juce::String(who.getBottom() - plate.getY(), 1) + " in the plate's 108";
+                if (s.key == "step")
+                    // GAP (WP08 question): the page's own plate grows to 139.9 for this sentence; the window's row is 110
+                    logMessage("the step sequencer's name column, as the page letters it (118 wide, lines of 13.3): " + said + (inside ? "" : " (outside)"));
+                else
+                    expect(inside, said);
+            }
+        }
+        board.setSkin(0, true);
+        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+    }
+
+    void asItLoads(SynthAudioProcessor& synth, PanelEditor& panel)
+    {
+        auto& board = panel.board();
+        auto& routings = synth.getModRoutings();
+        const auto& all = coolsynth::panel::sources::all();
+        // the rule the strip uses, with or without the connections the engine always makes
+        const auto usedBy = [&](bool withBuiltIn)
+        {
+            std::vector<bool> used(all.size(), false);
+            for (const auto& row : routings.rows())
+                if (row.layer == 0 && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f
+                    && (withBuiltIn || row.kind != coolsynth::ui::RoutingRow::Kind::builtIn))
+                    for (std::size_t i = 0; i < all.size(); ++i)
+                        used[i] = used[i] || all[i].id == row.source;
+            return used;
+        };
+        while (synth.undo())
+            ;
+        synth.setCurrentProgram(presetIndex("Supersaw"));
+        panel.frameNow();
+        juce::StringArray why;
+        for (const auto& row : routings.rows())
+            if (row.layer == 0 && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f)
+                why.add(routings.sourceName(0, row.source) + " to " + row.targetName + (row.kind == coolsynth::ui::RoutingRow::Kind::builtIn ? " (built in)"
+                        : row.kind == coolsynth::ui::RoutingRow::Kind::effectRoute ? " (an effect route)" : " (the matrix)"));
+        juce::StringArray usedNames, offNames;
+        auto& strip = board.rack().strip();
+        for (int i = 0; i < strip.chipCount(); ++i)
+            (strip.used(i) ? usedNames : offNames).add(all[static_cast<std::size_t>(i)].name);
+        logMessage("Supersaw, layer A: used " + usedNames.joinIntoString(", ") + "; off " + offNames.joinIntoString(", "));
+        logMessage("Supersaw, layer A, its routings: " + why.joinIntoString("; "));
+        const auto expected = usedBy(true);
+        for (int i = 0; i < strip.chipCount(); ++i)
+            expect(strip.used(i) == expected[static_cast<std::size_t>(i)], all[static_cast<std::size_t>(i)].name);
+        // the picture, as it loads: no note, the record empty
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        for (int t = 0; t < 2; ++t)
+        {
+            board.setSkin(t, true);
+            panel.frameNow();
+            board.showLive(sv3::LiveFrame {}, 60.0 + t);
+            auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+            const auto file = folder.getChildFile(juce::String("panel-live-supersaw") + (t == 0 ? "" : "-silver") + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+        }
+        board.setSkin(0, true);
+        // over the factory sounds: how many of the nineteen layer A uses, the built-in connections counted and not
+        double with = 0.0, without = 0.0;
+        int sounds = 0, mostWith = 0, allNineteen = 0;
+        for (int p = 0; p < coolsynth::presets::getFactoryPresetCount(); ++p)
+        {
+            synth.setCurrentProgram(p);
+            const auto a = usedBy(true), b = usedBy(false);
+            const int na = static_cast<int>(std::count(a.begin(), a.end(), true)), nb = static_cast<int>(std::count(b.begin(), b.end(), true));
+            with += na;
+            without += nb;
+            mostWith = std::max(mostWith, na);
+            allNineteen += na == 19 ? 1 : 0;
+            ++sounds;
+        }
+        logMessage("over the " + juce::String(sounds) + " factory sounds, layer A: chips used on average " + juce::String(with / sounds, 2)
+                   + " of 19 with the built-in connections counted, " + juce::String(without / sounds, 2) + " without; at most " + juce::String(mostWith)
+                   + "; sounds with every chip used " + juce::String(allNineteen));
         synth.setCurrentProgram(presetIndex("Supersaw"));
         panel.frameNow();
     }

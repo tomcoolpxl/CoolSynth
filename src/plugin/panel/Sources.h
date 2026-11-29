@@ -155,6 +155,11 @@ namespace coolsynth::panel
         void showLive(const coolsynth::synth::v3::LiveLayer&);
         [[nodiscard]] juce::String says() const;
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
+        /** The name column's lines as lettered (its name, what it moves, the sentence) and the plate, in the section:
+            for tests. */
+        [[nodiscard]] juce::Rectangle<float> whoArea() const;
+        [[nodiscard]] juce::Rectangle<float> plateArea() const { return { 17.0f, top, 1246.0f, plateHeight }; }
+        [[nodiscard]] int whoLines() const { return 1 + movesWords.size() + sayWords.size(); }
 
         class Picture;
         class Steps;
