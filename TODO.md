@@ -317,6 +317,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         page's still picture.
       - Then a controller's knobs follow the clicked card: a slot's pages are the card's four, then the rest in
         fours; the Mixer page is gone. The Amp card opens Motion's E1, Notes Home's Voice page (a gap).
+      - Then D383: three long knob names lettered short on the cards; the further names still too long are listed in
+        `WP06-rack.md` for the user.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

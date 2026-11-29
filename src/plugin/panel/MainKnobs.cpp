@@ -66,6 +66,26 @@ namespace coolsynth::panel::mainKnobs
         return lines;
     }
 
+    // D383: the short names the user has seen, proposed and open to correction. A new one is added only once the user
+    // has it; the names still too long are listed in WP06-rack.md ("Names too long for their knob").
+    const std::vector<ShortName>& shortNames()
+    {
+        static const std::vector<ShortName> names {
+            { Kind::source, "String", "Pick Position", "Pick Pos" },
+            { Kind::source, "FM4", "Op 2 Level", "Op 2 Lvl" },
+            { Kind::source, "808 Snare & Clap", "CP/MA Level", "CP/MA Lvl" },
+        };
+        return names;
+    }
+
+    juce::String shortNameOf(Kind kind, const juce::String& type, const juce::String& setting)
+    {
+        for (const auto& s : shortNames())
+            if (s.kind == kind && type == s.type && setting == s.setting)
+                return juce::String(juce::CharPointer_UTF8(s.lettered));
+        return {};
+    }
+
     const Line* find(Kind kind, const juce::String& type)
     {
         for (const auto& line : table())
@@ -167,6 +187,10 @@ namespace coolsynth::panel::mainKnobs
                 out.rest.push_back({ prefix + "." + f.suffix, name });
             }
         }
+        for (auto& s : out.main)
+            s.lettered = shortNameOf(kind, type, s.name);
+        for (auto& s : out.rest)
+            s.lettered = shortNameOf(kind, type, s.name);
         return out;
     }
 

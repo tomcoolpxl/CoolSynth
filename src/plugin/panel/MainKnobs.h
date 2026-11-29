@@ -35,8 +35,23 @@ namespace coolsynth::panel::mainKnobs
         /** A file or sample the slot reads in (a Sample slot's Sample and Style, a Grain slot's Sample): chosen from a
             list, never turned, so no instrument is read in at every step of a drag. */
         bool chooser = false;
+        /** The name as the card letters it under its knob when the whole one is too long (D383, shortNames); empty:
+            the name. The hint line and a controller's display keep the whole name. */
+        juce::String lettered;
         bool operator==(const Setting&) const = default;
     };
+
+    /** A short name a card letters in place of a setting's whole name (D383): each one the user's, none made up here. */
+    struct ShortName
+    {
+        Kind kind;
+        const char* type;
+        const char* setting;
+        const char* lettered;
+    };
+    [[nodiscard]] const std::vector<ShortName>& shortNames();
+    /** A setting's short name on a card of a type, or empty when it keeps its whole name. */
+    [[nodiscard]] juce::String shortNameOf(Kind, const juce::String& type, const juce::String& setting);
 
     /** What a card shows: its four (an empty id leaves a place empty) and the rest, in the order the unfolded card
         stands them (the type's other settings in the type's own order; for a source then Level when it is not among

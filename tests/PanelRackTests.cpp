@@ -407,6 +407,79 @@ public:
             synth->setCurrentProgram(presetNumber("Supersaw"));
             panel->frameNow();
         }
+
+        beginTest("Every knob's name in a card's lettering (D383): a main knob's meets no neighbour; the names too long listed");
+        {
+            namespace mk = coolsynth::panel::mainKnobs;
+            auto& state = synth->getValueTreeState();
+            // Rack.cpp's measures, in a card 292 wide: the main four 52 apart (knobStep) with the first's middle at 105, 28
+            // right of the little screen's edge (77); the unfolded card's rest in rows of four 51.33 apart (moreStep), the
+            // first's middle at 104.67. Each name is centred under its knob. Its room: twice the least of the ways to the
+            // name, the screen or the card's edge beside it, each less the drawing's least gap between two words (1.95,
+            // a compact bar's name and value).
+            constexpr float cardRight = 292.0f, clear = 1.95f;
+            const auto widthOf = [](const mk::Setting& s)
+            {
+                return coolsynth::kit::shapedWidth(Knob::nameFont(), (s.lettered.isNotEmpty() ? s.lettered : s.name).toUpperCase());
+            };
+            juce::StringArray tooLong, meeting, shortened;
+            int names = 0;
+            const auto look = [&](const juce::String& type, const mk::Settings& settings)
+            {
+                const auto row = [&](const std::vector<mk::Setting>& knobs, float firstMiddle, float step, float leftEdge, bool main)
+                {
+                    for (std::size_t i = 0; i < knobs.size(); ++i)
+                    {
+                        const auto& s = knobs[i];
+                        if (s.id.isEmpty())
+                            continue;
+                        ++names;
+                        const auto place = i % 4;
+                        const float middle = firstMiddle + step * static_cast<float>(place);
+                        const float w = widthOf(s);
+                        float left = leftEdge + clear, right = cardRight - clear;
+                        if (place > 0 && knobs[i - 1].id.isNotEmpty())
+                            left = middle - step + 0.5f * widthOf(knobs[i - 1]) + clear;
+                        if (place < 3 && i + 1 < knobs.size() && knobs[i + 1].id.isNotEmpty())
+                            right = middle + step - 0.5f * widthOf(knobs[i + 1]) - clear;
+                        const float room = 2.0f * juce::jmin(middle - left, right - middle);
+                        if (s.lettered.isNotEmpty())
+                            shortened.add(type + " " + s.name + " as " + s.lettered);
+                        if (w > room)
+                        {
+                            const auto line = type + ", " + s.name + (main ? " (main)" : " (more)") + ": \"" + (s.lettered.isNotEmpty() ? s.lettered : s.name).toUpperCase()
+                                              + "\" " + juce::String(w, 1) + " wide, room " + juce::String(room, 1);
+                            tooLong.add(line);
+                            if (main)
+                                meeting.add(line);
+                        }
+                    }
+                };
+                row(std::vector<mk::Setting>(settings.main.begin(), settings.main.end()), 105.0f, 52.0f, 77.0f, true);
+                row(settings.rest, 104.67f, 51.33f, 9.0f, false);
+            };
+            const std::array<std::pair<int, mk::Kind>, 3> places { std::pair { 0, mk::Kind::source }, std::pair { 1, mk::Kind::filter }, std::pair { 3, mk::Kind::effect } };
+            for (const auto& [section, kind] : places)
+            {
+                const auto slot = model.slotsOf(section, 0)[1]; // G2, P2, I2
+                auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slot.typeId));
+                for (int t = 1; type != nullptr && t < type->choices.size(); ++t)
+                {
+                    model.setSlotType(0, section, 1, t);
+                    look(type->choices[t], mk::settingsOf(state, kind, slot.typeId.upToLastOccurrenceOf(".", false, false), type->choices[t]));
+                }
+                model.setSlotType(0, section, 1, 0);
+            }
+            look("Amp", mk::ampSettings(0));
+            look("Notes", mk::notesSettings(0, false));
+            look("Notes (own arp)", mk::notesSettings(0, true));
+            expectEquals(shortened.joinIntoString(", "), juce::String("FM4 Op 2 Level as Op 2 Lvl, String Pick Position as Pick Pos, 808 Snare & Clap CP/MA Level as CP/MA Lvl"),
+                         "the user's short names, on their cards");
+            logMessage(juce::String(names) + " knob names; too long for their room (GAP D383): " + (tooLong.isEmpty() ? juce::String("none") : tooLong.joinIntoString("; ")));
+            expect(meeting.isEmpty(), "a main knob's name meets its neighbour: " + meeting.joinIntoString("; "));
+            synth->setCurrentProgram(presetNumber("Supersaw"));
+            panel->frameNow();
+        }
     }
 };
 
