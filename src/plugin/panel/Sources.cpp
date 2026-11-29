@@ -944,15 +944,12 @@ namespace coolsynth::panel
         foldLine->setHelpText("Show the modulator settings" + dot + "click");
         if (inEffectsPlace)
         {
-            // the drawing's small cap with × (as the Matrix's rows have) at the row's right end. GAP (WP08 question): an
-            // envelope's fourteen knobs reach that end, so there the × lies over One Shot
-            close = std::make_unique<CapButton>(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xc3\x97")), false);
-            close->square = true;
-            close->onClick = [this] { rack.showEffectsAgain(); };
-            // GAP (WP08 question): the hint line's words for the ×
-            close->setHelpText("Give the effects their place back" + dot + "click");
-            addAndMakeVisible(*close);
-            rack.map().add("modrow.close", *close, [] { return juce::String("button, × (a click gives the effects their place back)"); });
+            // the row's own arrow beside the source's name gives the effects their place back, as a second click on the
+            // chip does (D398)
+            arrow->onClick = [this] { rack.showEffectsAgain(); };
+            // GAP (WP08 question): the hint line's words for it
+            arrow->setHelpText("Give the effects their place back" + dot + "click");
+            rack.map().add("modrow.arrow", *arrow, [] { return juce::String("arrow, the source's settings where the effects are (a click gives the effects their place back)"); });
         }
         else
             rack.map().add("modrow.fold", *arrow, [this] { return juce::String("fold, the modulator row ") + (folded ? "folded to its line (a click shows it)" : "shown (a click folds it)"); });
@@ -960,8 +957,6 @@ namespace coolsynth::panel
 
     ModulatorRow::~ModulatorRow()
     {
-        if (close != nullptr)
-            rack.map().remove(*close);
         rack.map().remove(*arrow);
         rack.map().remove(*foldLine);
         for (auto& k : pool)
@@ -992,8 +987,6 @@ namespace coolsynth::panel
     {
         top = atTop;
         folded = foldedNow && ! inEffectsPlace;
-        if (close != nullptr)
-            close->setBounds(whole({ 1263.0f - 1.0f - 10.0f - 30.0f, top + 9.0f + (pictureHeight - 26.0f) * 0.5f, 30.0f, 26.0f }));
         rack.map().remove(*foldLine);
         if (inEffectsPlace)
             ;
@@ -1127,7 +1120,7 @@ namespace coolsynth::panel
             rack.map().remove(*b);
         const float contentTop = top + 1.0f + 8.0f;
         const bool open = ! folded;
-        arrow->setVisible(open && ! inEffectsPlace); // GAP (WP08 question): the arrow in the effects' place works nothing
+        arrow->setVisible(open);
         foldLine->setVisible(folded);
         foldLine->setBounds(whole({ 17.0f, top, 1246.0f, foldHeight }));
         if (shown != nullptr)
@@ -1279,8 +1272,6 @@ namespace coolsynth::panel
         }
         if (shown->kind != sources::Kind::step)
             kit::drawScreen(g, skin, { contentX + pictureX, contentTop, pictureWidth, pictureHeight });
-        if (close != nullptr)
-            close->paintStill(g, close->getBounds().toFloat());
         // the knobs' still parts and names, as a card's
         for (int i = 0; i < used; ++i)
         {
