@@ -293,7 +293,10 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     - Bitwig, which loads the CLAP: the panel loads and the keys fold; the lid is NOT tried. The lead first
       called it a fault; the trace showed its own clicks on the lid never arrived, as the user had said. Owed:
       one real click on the lid there (`WP05-lid-and-matrix.md`).
-    - WP06, the rack: built by an agent from `docs/design/interface-packages/WP06-rack.md` (2026-11-29), waiting for the lead's check.
+    - WP06, the rack: built by an agent from `docs/design/interface-packages/WP06-rack.md` (2026-11-29), checked by the lead from its pictures and tests only: not tried in the app, a host or with the
+      mouse (a press on a card's knob opening that slot in the model needs a real mouse). Open for the user: how
+      a compact bar gives way when its name and value meet, the seven drawn little screens at rest, a crowded
+      effects row, Fine as "0.0 ct"; G2's and G3's Combine Amount still reads "0.0000000".
       The user's picks: the lead proposes each card's 4 main knobs on one page for the user to correct
       (`WP06-main-knobs.md`, waiting for the user), and the little screens of the 31 types no mock-up draws are
       proposed on a mock-up page first (`docs/design/mockups/coolsynth-etched-screens.html`, drawn, waiting for
