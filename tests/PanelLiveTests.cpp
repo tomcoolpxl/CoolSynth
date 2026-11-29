@@ -831,12 +831,9 @@ public:
                 const bool inside = who.getY() >= plate.getY() - 0.01f && who.getBottom() <= plate.getBottom() + 0.01f;
                 const auto said = juce::String(t == 0 ? "graphite" : "silver") + ", " + s.name + ": " + juce::String(row.whoLines()) + " lines, "
                                   + juce::String(who.getY() - plate.getY(), 1) + " to " + juce::String(who.getBottom() - plate.getY(), 1) + " in the plate's 108";
+                expect(inside, said);
                 if (s.key == "step")
-                    // GAP (WP08 question): D397's shorter sentence also takes four lines (the page's own lettering too:
-                    // a column of 108.6 in the row's 92); the page's plate grows for it, the window's row is 110
-                    logMessage("the step sequencer's name column, as the page letters it (118 wide, lines of 13.3): " + said + (inside ? "" : " (outside)"));
-                else
-                    expect(inside, said);
+                    logMessage("the step sequencer's name column (D398's sentence): " + said);
             }
         }
         board.setSkin(0, true);
