@@ -1,7 +1,7 @@
 # WP10, the lead's proposals for the user to correct
 
-Proposals only, asked for in D390; nothing here is decided or built until the user has corrected it.
-Each list is the lead's first try. Change a note, a length, a name or the order and it is changed here.
+Asked for in D390 and picked by the user in D392: the ten phrases as written, the order behind "more", the chord's Learn. Not built.
+A note, a length or a name the user still wants changed is changed here.
 
 ## The preview's phrase for each kind of sound
 
@@ -61,7 +61,7 @@ Shown, as the window drawing has them.
 - Arp: the on switch, Latch, then the knobs Rate, Pattern, Octaves, Gate, Swing.
 - Chord: Chord, Strum.
 
-Behind "more", in this order.
+Behind "more", in the engine's order, the order a host's list shows (D392).
 - Chance: how often a step plays.
 - Ratchet and Ratchet Chance: a step repeated two, three or four times, and how often.
 - Accent Every and Accent Amount: a louder step every second, third or fourth, and by how much.
@@ -69,6 +69,12 @@ Behind "more", in this order.
 - Pulses, Steps and Rotation: the Euclidean rhythm's three numbers, pale while Rhythm is Straight.
 - New Patterns: a random pattern drawn anew each time instead of repeating.
 
-Not covered by the drawing, so an open point.
-- The chord's Learn switch and its five learned notes. Chord has a kind called "Learned" that plays the notes Learn took in.
+The chord's Learn, the user's pick (D392).
+- A Learn switch in the Chord box's head, beside the word Chord, as Latch sits in the Arp's head: click it, play a chord, Chord reads "Learned".
+- The five learned notes are set by playing only and are not shown; they stay saved and a host can still automate them.
 - A controller's Chord page already has Chord, Strum and Learn on its first three knobs.
+- The switch is not on the window drawing; the lead draws it with the box for approval.
+
+Still the lead's proposal, not picked.
+- The three Euclidean numbers pale while Rhythm is Straight.
+- The Keys phrase for a sound with no kind, and the host's tempo for the preview when a host plays.
