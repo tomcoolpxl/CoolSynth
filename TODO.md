@@ -290,9 +290,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       let the window follow the lid, the tabs and the keys' fold. Reaper is not installed here. The system's VST3
       and CLAP folders now hold links to the Debug build; the release is beside them at
       `C:\Program Files\Common Files\CoolSynth-0.8.0.vst3` and `CoolSynth-0.8.0.clap`.
-    - OPEN, a fault: in Bitwig, which loads the CLAP, the lid does not open. The keys fold and the window
-      shrinks, but a click on "Open the lid" changes nothing. The cause is not found; next is a trace of what the
-      lid's click and the host's sizes do there (`WP05-lid-and-matrix.md` has what is known).
+    - Bitwig, which loads the CLAP: the panel loads and the keys fold; the lid is NOT tried. The lead first
+      called it a fault; the trace showed its own clicks on the lid never arrived, as the user had said. Owed:
+      one real click on the lid there (`WP05-lid-and-matrix.md`).
     - WP06, the rack: being built by an agent from `docs/design/interface-packages/WP06-rack.md` (2026-11-29).
       The user's picks: the lead proposes each card's 4 main knobs on one page for the user to correct
       (`WP06-main-knobs.md`, waiting for the user), and the little screens of the 31 types no mock-up draws are
@@ -301,7 +301,7 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Started by the agent on 2026-11-29: each part is committed as it stands (the rows and open cards; the type
         list and empty slots; unfolding and the knob's box; compact cards and folds; names, MCP and pictures).
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
-      on. For Bitwig's lid fault the CLAP wrapper in `external/clap-juce-extensions` carries a temporary,
+      on. For the lid in Bitwig the CLAP wrapper in `external/clap-juce-extensions` carries a temporary,
       uncommitted trace of the host's sizes: take it out again once the fault is found.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale
         kept, lowered past the screen); the tabs, every one as tall as the layer tab last in view (D377); the other
