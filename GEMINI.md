@@ -33,7 +33,7 @@ the current state.
   classic synths.
 - The panel (`src/plugin/PanelEditor`, `src/plugin/panel/`) is being replaced by the new interface (D375, TODO 42):
   since WP04 the board with the Play strip and the sound list stands where the MiniLab drawing was (since WP05 its
-  lid opens on the tabs and the Matrix of routings), and CoolSynth is not releasable until WP10. `src/interface/InterfaceModel` still drives the Arturia MiniLab 3
+  lid opens on the tabs and the Matrix of routings, since WP06 a layer's tab shows its rack of cards), and CoolSynth is not releasable until WP10. `src/interface/InterfaceModel` still drives the Arturia MiniLab 3
   (`src/interface/MiniLab3Driver`, in the app and in the VST3 through Windows MIDI Services).
 - Any MIDI controller plays the panel through the computer's controller setup (`src/midi/ControllerSetup`,
   `%APPDATA%\CoolSynth\controller.json`, D211). DAW scripts for the MiniLab's pads are in `resources/daw-scripts/`.

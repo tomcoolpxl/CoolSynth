@@ -1,6 +1,6 @@
 # The new interface: the plan
 
-Status: 2026-11-28. Decided in D375. WP01 (the kit), WP02 (the live tap), WP03 (the models) and WP04 (the shell) are built and checked. The new panel stands in the MiniLab drawing's place; WP05 (the lid and the Matrix tab) is built and checked in the app, in Live and in FL: the lid opens on the tabs, the layer tabs are empty until WP06, the Matrix lists every routing. CoolSynth is not releasable until WP10.
+Status: 2026-11-28. Decided in D375. WP01 (the kit), WP02 (the live tap), WP03 (the models) and WP04 (the shell) are built and checked. The new panel stands in the MiniLab drawing's place; WP05 (the lid and the Matrix tab) is built and checked in the app, in Live and in FL: the lid opens on the tabs, the Matrix lists every routing. WP06 (the rack) is built by an agent and waits for the lead's check: the layer tabs show their cards. CoolSynth is not releasable until WP10.
 How the parts fit and what keeps it cheap: `docs/design/INTERFACE_ARCHITECTURE.md`.
 The packages, written so one agent can build and check each: `docs/design/interface-packages/`.
 The research behind every pick: `docs/research/interface-directions.md` and `docs/research/interface-styles.md`.
@@ -131,6 +131,7 @@ WP06: the rack. After WP05.
 - A clicked card opens that slot in the model, so a controller's knobs and the MiniLab's screen follow.
 - `ViewState` as WP03 built it calls a row compact only when every slot of it is, empty ones too. The drawing counts only the filled cards and lowers the empty slots with them: this package tells `ViewState` which slots are filled.
 - Judged by: a whole layer on one screen, in both themes.
+- Built (2026-11-29, commits af6e814 to e486745, to be checked by the lead): every card, its type list, unfolding, the knob's box, compact cards and folds, the names and the MCP; the 4 main knobs wait for the user's corrections (`WP06-main-knobs.md`) and the 31 little screens without a drawing for the user's word; the gaps it left are marked "GAP (WP06 question)" in the code.
 
 WP07: 8 shared macros. Any time after WP03; best before WP08.
 - The engine (macros 5 to 8 after `chaos` in the source list), the parameters, the bank parser and six bank lines, the tests, the first eight host parameters.

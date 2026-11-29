@@ -1,6 +1,10 @@
 # WP06: the rack
 
 WP05 is built and checked, so this can start.
+Built by an agent on 2026-11-29 (commits af6e814 to e486745): the rows and cards (`src/plugin/panel/Rack.*`), the table of main knobs (`MainKnobs.*`), the tests "Panel: the rack", "Panel: the rack, worked" and "MCP server: the rack"; the lead checks it next.
+- Beyond the wording: a section's kept image lands on whole screen pixels (a row at 46 below the editor fell between two at 175 % and was resampled, three times as slow), and the editor leaves out what the rows cover (a frame of a layer tab 13.8 ms, then 3.9).
+- Beyond the wording: a card's knob is 56 wide about the drawing's middle, so a number like "12.00 kHz" is not cut off; a choice's knob steps (`Knob::steps`); a band starts from the middle only on a setting as far below 0 as above.
+- A crowded effects row (21 of 139 factory sounds fill more than two effects in a layer's row): the cards share the room and drop their screen and the knobs that do not fit, a gap for the user.
 The facts under "Found out" were gathered first; the build follows "What to build" below them.
 Where the drawing does not show something, do not draw it yourself: build the plainest thing that works, mark it "GAP (WP06 question)" and list it in the report.
 
