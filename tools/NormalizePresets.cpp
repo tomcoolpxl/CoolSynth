@@ -17,6 +17,8 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+
+#include "diagnostics/QuietFailures.h"
 #include <map>
 #include <tuple>
 #include <sstream>
@@ -540,6 +542,7 @@ namespace
 
 int main(int argc, char* argv[])
 {
+    coolsynth::diag::keepFailuresOffTheScreen(); // no dialog on the desktop when a run goes wrong
     juce::ScopedJuceInitialiser_GUI juceInit;
 
     for (int a = 1; a < argc; ++a)

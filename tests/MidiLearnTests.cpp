@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdio>
 #include <juce_core/juce_core.h>
+#include "diagnostics/QuietFailures.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "standalone/SettingsStore.h"
@@ -289,16 +290,18 @@ static ProcessorUxTests processorUxTests;
 
 int main()
 {
+    // First of all: no dialog on the desktop when a run goes wrong (an assertion, abort, a crash). Each prints where it
+    // happened to stderr and ends the program with a failure (diagnostics/QuietFailures.h).
+    coolsynth::diag::keepFailuresOffTheScreen();
+    if (! coolsynth::diag::failuresAreOffTheScreen())
+    {
+        std::fputs("The test program will not run: a failure could put a dialog on the screen.\n", stderr);
+        return 2;
+    }
     StdoutLogger logger;
     juce::Logger::setCurrentLogger(&logger);
 
     juce::ScopedJuceInitialiser_GUI initialiser;
-    // A crash prints where it happened (the thread's stack, with names when the .pdb is beside the runner).
-    juce::SystemStats::setApplicationCrashHandler([](void*)
-    {
-        std::fputs(("\nCRASH\n" + juce::SystemStats::getStackBacktrace() + "\n").toRawUTF8(), stderr);
-        std::fflush(stderr);
-    });
     // No test reads the real sampled-instrument library: a small stand-in is written and used instead.
     coolsynth::testing::installTestSampleLibrary();
     juce::UnitTestRunner runner;
