@@ -230,6 +230,19 @@ public:
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
         }
 
+        beginTest("A card's line writes an amount as the Matrix does");
+        {
+            synth->setCurrentProgram(presetIndex("Supersaw"));
+            panel->frameNow();
+            auto* cutoff = dynamic_cast<Knob*>(panel->board().map().find("card.A.P2.knob.1"));
+            expect(cutoff != nullptr);
+            if (cutoff != nullptr)
+            {
+                const auto line = cutoff->hint();
+                expect(line.contains("moved by Warmth " + pv::routingAmountText(-0.35f)) && line.contains("-35 %"), line);
+            }
+        }
+
         beginTest("Every name of the strip, the row and the meter inside its section");
         namesInside(*panel);
 
