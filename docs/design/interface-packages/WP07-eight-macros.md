@@ -1,6 +1,7 @@
 # WP07: 8 shared macros, and the sound's own arp
 
-WP03 is built, so this can start. It changes the shared engine and the saved format.
+Built by an agent on 2026-11-29 (engine 6af32b4, then the commits here that name WP07); waits for the lead's check. It changed the shared engine and the saved format.
+The gaps it left are marked "GAP (WP07 question)" in the code and listed in its report.
 Decided in D375 (8 macros per sound, shared by both layers; saves from 0.8.0 and older are refused, with no migration) and D380 (whose macros are which; the sound's own arp).
 Where something is not decided or drawn, build the plainest thing that works, mark it "GAP (WP07 question)" and list it in the report.
 
@@ -70,7 +71,7 @@ The saved format.
 
 The panel and the model.
 - The Play strip's 8 knobs are the 8 macros, each with its name, a learn menu and a ring like the first four; a macro without a name or a routing is "Free", faint.
-- Macros 5 to 8 have no colour yet (the user approves colours on a mock-up first, D380): their value bands, rings and Matrix dots use the lettering's colour.
+- Macros 4 to 8 take the colours the user approved on `docs/design/mockups/coolsynth-etched-macros.html` (D380), macros 1 to 3 the drawing's own: the palette holds eight macro colours, used for the Play strip's value bands, a knob's rings in the rack, the Matrix's dots, bars and lenses and the knob's box. A "Free" macro stays faint.
 - Home's Macros page in `InterfaceModel` holds four knobs: a second page for 5 to 8 after it is the plainest thing, as a gap. The CLAP's remote control pages follow the same way.
 - `ModRoutings` names all 8 by the sound's names; the Matrix and the rack's rings and knob's box follow.
 - The MCP: `get_sound`, `list_parameters`, `set_values` and `read_screen` say 8 macros and the two "Own arp" switches; the tools' descriptions follow.

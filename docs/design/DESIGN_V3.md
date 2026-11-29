@@ -356,7 +356,7 @@ instead of 0.202.
 Per part: GLFO1 and GLFO2 (same shapes as the local LFOs, tempo-synced, one phase shared by all
 voices, the V2 global LFO generalised), GENV (an envelope with stage times in seconds or bars,
 triggered by the first note after silence or by every note, parameter), STEP (16 steps, value
-per step, slide per step, division, length), four macros, mod wheel, pitch bend, expression,
+per step, slide per step, division, length), eight macros (the sound's, the same in both parts, D380), mod wheel, pitch bend, expression,
 sustain state, and a global chaos source (slow random walk).
 
 Matrix: 24 slots per part. Each slot: source (enumeration of local and global sources),
@@ -560,9 +560,9 @@ All IDs are stable strings built from the slot path, never from the type:
 pA.g1.type  pA.g1.p1 .. pA.g1.p8  pA.g1.level  pA.g1.pan  pA.g1.oct  pA.g1.semi  pA.g1.fine  pA.g1.key  pA.g1.combine
 pA.p1.type  pA.p1.p1 .. pA.p1.p8
 pA.env1.a .. pA.env1.loop         pA.lfo1.shape .. pA.lfo1.oneshot
-pA.glfo1.*  pA.genv.*  pA.step.s1 .. s16 pA.step.div ...  pA.macro1 .. 4
+pA.glfo1.*  pA.genv.*  pA.step.s1 .. s16 pA.step.div ...  macro1 .. 8 (the sound's)
 pA.m1.src  pA.m1.dst  pA.m1.amt  pA.m1.via  pA.m1.curve   (24 slots)
-pA.chord.*  pA.arp.*  pA.play.*  pA.glide.*  pA.poly.cap
+pA.chord.*  pA.arp.*  pA.ownArp  chord.*  arp*  pA.play.*  pA.glide.*  pA.poly.cap
 pA.i1.type  pA.i1.p1 .. p12      pA.mix.level .. pA.mix.velHi
 pB.*  (same)
 part.mode   f1.type f1.p1 .. p12 .. f6.*   master.gain

@@ -125,7 +125,7 @@ Global (one instance, shared across voices):
   note, with stage times up to 16 bars in tempo units. This is the riser and the "pad that swells
   once per chord" tool.
 - One 16-step modulation sequencer at a tempo division, with slide per step.
-- Four macros, mod wheel, pitch bend, expression pedal, sustain.
+- Eight macros for the whole sound (D380), mod wheel, pitch bend, expression pedal, sustain.
 - Chaos / drift: a slow random walk per voice (replaces Vintage) and a global one.
 
 Modulation matrix: 24 slots, each source to destination with a bipolar amount, an optional "via"

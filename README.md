@@ -65,11 +65,12 @@ What the engine has:
   - envelopes and LFOs
   - a 16-step mod sequencer
   - a 24-slot modulation matrix
-  - four macros per sound
+  - eight macros per sound, shared by both layers
 - Arpeggiator and chords
   - Euclidean rhythms, ratchets and chance
   - with Latch on and a key kept down, every key you press adds a step, the same key again too: a line of up to 64, played by the As Played pattern
   - chord memory
+  - one arpeggiator and chord for the whole sound; a layer can have its own
 - Effects
   - drive, lo-fi, phaser, flanger and chorus
   - tape and ping-pong delay
@@ -93,7 +94,7 @@ Any MIDI keyboard plays CoolSynth. Its bend wheel bends each layer by that layer
 
 Set your keyboard's size in **Prefs > Your keyboard** to see its keys marked on the screen's.
 
-In a DAW, the simplest way to put your controller's knobs on CoolSynth is the DAW's own mapping (MIDI Map in Live, Link to controller in FL Studio, Quick Controls in Cubase, learn in Bitwig or Reaper). CoolSynth lists its four macros, Glide, Brightness, Space and the master volume first, and the macros carry the sound's own names, such as "A1 Bite".
+In a DAW, the simplest way to put your controller's knobs on CoolSynth is the DAW's own mapping (MIDI Map in Live, Link to controller in FL Studio, Quick Controls in Cubase, learn in Bitwig or Reaper). CoolSynth lists its eight macros, Glide, Brightness, Space and the master volume first, and the macros carry the sound's own names, such as "1 Bite".
 
 CoolSynth can also learn your controller itself, so its knobs, faders and pads follow the panel's pages the way the MiniLab does. The Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and Native Instruments Komplete Kontrol M32 and A-series set themselves up when plugged in. For anything else, open **Prefs > Controller setup > Set up step by step**, or right-click a control and choose **Learn**. In FL Studio this needs your keyboard on a numbered MIDI port, the same in FL's MIDI settings and in the plugin wrapper's **Settings** tab.
 
