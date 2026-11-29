@@ -355,6 +355,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         package's report; then the panel's part of WP08.
       - CoolSynth 303 and CoolSynth 808 need a rebuild against the new engine (its `LiveFrame` and
         `Envelope::Parameters` grew).
+      - Found on the way, not looked into: "Hosted VST3 / its panel opens in the host" crashes the test program in
+        `PlayStrip::bindKnobs` inside the hosted plugin's `createView`, with a VST3 built before WP08 as well; the
+        in-process panel tests pass.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
