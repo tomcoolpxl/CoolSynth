@@ -51,7 +51,8 @@ namespace coolsynth::presets
         const juce::StringArray& envelopeKeys()
         {
             static const juce::StringArray keys { "delay", "attack", "hold", "decay", "sustain", "release", "attackCurve",
-                                                  "decayCurve", "releaseCurve", "velocity", "keyTime", "loop", "oneShot" };
+                                                  "decayCurve", "releaseCurve", "velocity", "keyTime", "loop", "oneShot",
+                                                  "times" }; // D382
             return keys;
         }
 

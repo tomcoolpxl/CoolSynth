@@ -46,6 +46,8 @@ public:
             play(false);
             expect(live.read(*frame), "a block: a new record");
             expect(frame->layers[0].voices + frame->layers[1].voices > 0, "the key held sounds in the record");
+            // The main output's peak, after the engine's sum and soft clip (D382), comes through too.
+            expect(frame->outputPeakLeft > 0.0f && frame->outputPeakLeft <= 1.0f, "the output's peak");
             expect(! live.read(*frame), "no new block: none newer");
             expect(! live.read(*frame), "and again none newer");
             play(false);

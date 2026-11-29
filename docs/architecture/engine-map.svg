@@ -175,11 +175,12 @@
 <text x="572" y="413" font-size="10.5" font-weight="700" letter-spacing="0.7" fill="#FF93BC">PER LAYER, SHARED BY ITS VOICES</text>
 <polyline points="556,402 556,546" fill="none" stroke="#3B4753" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="204" y="434" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">3 envelopes </tspan><tspan fill="#B4C0CB">delay, attack, hold, decay, sustain, release; a curve</tspan></text>
-<text x="204" y="449" font-size="11.5" fill="#B4C0CB"><tspan fill="#B4C0CB">per stage; times that shorten up the keyboard; loop; one-shot</tspan></text>
-<text x="204" y="469" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">2 LFOs </tspan><tspan fill="#B4C0CB">8 shapes with sample-and-hold and a 16-step staircase;</tspan></text>
-<text x="204" y="484" font-size="11.5" fill="#B4C0CB"><tspan fill="#B4C0CB">in Hz or 16 tempo divisions; delay and fade-in</tspan></text>
-<text x="204" y="504" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">Per note </tspan><tspan fill="#B4C0CB">velocity, release velocity, key position, a random value, a</tspan></text>
-<text x="204" y="519" font-size="11.5" fill="#B4C0CB"><tspan fill="#B4C0CB">slow drift, key pressure (the keyboard's or the key's own)</tspan></text>
+<text x="204" y="449" font-size="11.5" fill="#B4C0CB"><tspan fill="#B4C0CB">per stage; times that shorten up the keyboard; loop; one-shot;</tspan></text>
+<text x="204" y="464" font-size="11.5" fill="#B4C0CB"><tspan fill="#B4C0CB">Times, all at once</tspan></text>
+<text x="204" y="484" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">2 LFOs </tspan><tspan fill="#B4C0CB">8 shapes with sample-and-hold and a 16-step staircase;</tspan></text>
+<text x="204" y="499" font-size="11.5" fill="#B4C0CB"><tspan fill="#B4C0CB">in Hz or 16 tempo divisions; delay and fade-in</tspan></text>
+<text x="204" y="519" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">Per note </tspan><tspan fill="#B4C0CB">velocity, release velocity, key position, a random value, a</tspan></text>
+<text x="204" y="534" font-size="11.5" fill="#B4C0CB"><tspan fill="#B4C0CB">slow drift, key pressure (the keyboard's or the key's own)</tspan></text>
 <text x="572" y="434" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">2 global LFOs </tspan><tspan fill="#B4C0CB">one phase for all voices; song-position lock</tspan></text>
 <text x="572" y="454" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">Global envelope </tspan><tspan fill="#B4C0CB">from a phrase’s first key, or from every key</tspan></text>
 <text x="572" y="474" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">16-step sequencer </tspan><tspan fill="#B4C0CB">slide per step, 1 to 16 steps, tempo-locked</tspan></text>

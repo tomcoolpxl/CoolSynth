@@ -454,8 +454,9 @@ public:
 static PatchStateTests patchStateTests;
 
 /*
-    The saved format since WP07 (D375, D380): a project's or the app's state of version 18 and a saved sound of version
-    17 go round whole, every parameter named, with the sound's 8 macro names and both layers' Own arp; anything older
+    The saved format since WP08 (D375, D380, D382): a project's or the app's state of version 19 and a saved sound of
+    version 18 go round whole, every parameter named, with the sound's 8 macro names, both layers' Own arp and each
+    envelope's Times; anything older
     (or newer) is refused and changes nothing, with no migration. The migrations of older versions (the fixed master
     effects, the old layer modes, one arp for both layers, the Sample slices, the Noise and SVF choices, the newer
     parameters at their defaults) are gone, and their tests with them. Heap processors: the test runner's stack frame
@@ -485,6 +486,8 @@ public:
             set(*source, "pB.ownArp", "On");
             set(*source, "macro6", "40 %");
             set(*source, "pA.play.mode", "Mono");
+            set(*source, "pA.env2.times", "2");   // Times (D382)
+            set(*source, "pB.env3.times", "0.25");
             return source;
         };
         auto stateOf = [](SynthAudioProcessor& p, int version)
@@ -504,7 +507,7 @@ public:
             auto source = makeSource();
             const auto block = stateOf(*source, 0);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            expectEquals(root->getIntAttribute("formatVersion"), 18);
+            expectEquals(root->getIntAttribute("formatVersion"), 19);
             auto* parameters = root->getChildByName(source->getParameterStateTypeName());
             int named = 0;
             for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -521,13 +524,16 @@ public:
             expect(target->macroNames()[4].isEmpty(), "5 to 8 free");
             expectEquals(target->getValueTreeState().getParameter("pB.ownArp")->getCurrentValueAsText(), juce::String("On"));
             expectEquals(target->getValueTreeState().getParameter("pA.ownArp")->getCurrentValueAsText(), juce::String("Off"));
+            expectEquals(target->getValueTreeState().getRawParameterValue("pA.env2.times")->load(), 2.0f, "Times kept");
+            expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);
+            expectEquals(target->getValueTreeState().getRawParameterValue("pA.env1.times")->load(), 1.0f, "an untouched Times at 1");
             expect(target->takeStateNotice().isEmpty(), "nothing to say");
         }
 
-        beginTest("a_state_of_version_17_is_refused_and_changes_nothing");
+        beginTest("a_state_of_version_18_is_refused_and_changes_nothing");
         {
             auto source = makeSource();
-            for (const int version : { 17, 9, 19 })
+            for (const int version : { 18, 9, 20 })
             {
                 const auto old = stateOf(*source, version);
                 auto target = std::make_unique<SynthAudioProcessor>();
@@ -539,19 +545,19 @@ public:
                 expect(target->macroNames() == namesBefore && target->getPatchName() == nameBefore, "nor the names");
                 const auto said = target->takeStateNotice();
                 logMessage("version " + juce::String(version) + ": \"" + said + "\"");
-                expect(said.contains(version < 18 ? "older" : "newer"), said);
+                expect(said.contains(version < 19 ? "older" : "newer"), said);
                 expect(target->takeStateNotice().isEmpty(), "said once");
             }
         }
 
-        beginTest("a_saved_sound_of_this_version_goes_round_and_one_of_16_is_refused");
+        beginTest("a_saved_sound_of_this_version_goes_round_and_one_of_17_is_refused");
         {
             const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynthSavedFormat");
             folder.createDirectory();
             auto source = makeSource();
             auto stateXml = source->createParameterStateXml();
             auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            expectEquals(patchXml->getIntAttribute("formatVersion"), 17);
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 18);
             juce::StringArray names;
             for (const auto& n : source->macroNames())
                 names.add(n);
@@ -565,13 +571,15 @@ public:
             expect(target->macroNames() == source->macroNames(), "its 8 names");
             expectEquals(target->getValueTreeState().getParameter("pB.ownArp")->getCurrentValueAsText(), juce::String("On"));
             expectEquals(target->getValueTreeState().getParameter("macro6")->getCurrentValueAsText(), juce::String("40 %"));
+            expectEquals(target->getValueTreeState().getRawParameterValue("pA.env2.times")->load(), 2.0f, "the saved sound keeps Times");
+            expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);
 
-            patchXml->setAttribute("formatVersion", 16);
+            patchXml->setAttribute("formatVersion", 17);
             const auto old = folder.getChildFile("old.cspatch");
             expect(coolsynth::presets::writePatchFile(old, *patchXml).succeeded());
             const auto parsed = coolsynth::presets::readPatchFile(old, source->getParameterStateTypeName());
             expect(! parsed.succeeded() && parsed.error == coolsynth::presets::PatchStateError::unsupportedFormatVersion);
-            logMessage("a saved sound of 16: \"" + parsed.message + "\"");
+            logMessage("a saved sound of 17: \"" + parsed.message + "\"");
             expect(parsed.message.contains("older"), parsed.message);
             auto fresh = std::make_unique<SynthAudioProcessor>();
             const auto before = fresh->createParameterStateXml()->toString();
