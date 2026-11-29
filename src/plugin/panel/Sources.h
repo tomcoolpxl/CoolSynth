@@ -144,7 +144,9 @@ namespace coolsynth::panel
     class ModulatorRow final : public Section
     {
     public:
-        ModulatorRow(Context, Rack&);
+        /** `inEffectsPlace`: the row shown where the effects are while it is folded (D397), with a cap of × at its right
+            end that gives the effects their place back. */
+        ModulatorRow(Context, Rack&, bool inEffectsPlace = false);
         ~ModulatorRow() override;
 
         void paintStill(juce::Graphics&) override;
@@ -180,6 +182,8 @@ namespace coolsynth::panel
         [[nodiscard]] float knobX(int i) const; // a knob's .kb left in the section
 
         Rack& rack;
+        const bool inEffectsPlace;
+        std::unique_ptr<CapButton> close;
         const sources::Source* shown = nullptr;
         int shownLayer = -1;
         float top = 0.0f;

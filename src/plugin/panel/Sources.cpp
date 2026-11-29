@@ -926,7 +926,7 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<Bar>> bars;
     };
 
-    ModulatorRow::ModulatorRow(Context c, Rack& r) : Section(std::move(c)), rack(r)
+    ModulatorRow::ModulatorRow(Context c, Rack& r, bool effectsPlace) : Section(std::move(c)), rack(r), inEffectsPlace(effectsPlace)
     {
         picture = std::make_unique<Picture>(*this);
         addChildComponent(*picture);
@@ -942,11 +942,26 @@ namespace coolsynth::panel
         // GAP (WP08 question): the hint line's words for the row's fold
         arrow->setHelpText("Fold the modulator settings to one line" + dot + "click");
         foldLine->setHelpText("Show the modulator settings" + dot + "click");
-        rack.map().add("modrow.fold", *arrow, [this] { return juce::String("fold, the modulator row ") + (folded ? "folded to its line (a click shows it)" : "shown (a click folds it)"); });
+        if (inEffectsPlace)
+        {
+            // the drawing's small cap with × (as the Matrix's rows have) at the row's right end. GAP (WP08 question): an
+            // envelope's fourteen knobs reach that end, so there the × lies over One Shot
+            close = std::make_unique<CapButton>(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xc3\x97")), false);
+            close->square = true;
+            close->onClick = [this] { rack.showEffectsAgain(); };
+            // GAP (WP08 question): the hint line's words for the ×
+            close->setHelpText("Give the effects their place back" + dot + "click");
+            addAndMakeVisible(*close);
+            rack.map().add("modrow.close", *close, [] { return juce::String("button, × (a click gives the effects their place back)"); });
+        }
+        else
+            rack.map().add("modrow.fold", *arrow, [this] { return juce::String("fold, the modulator row ") + (folded ? "folded to its line (a click shows it)" : "shown (a click folds it)"); });
     }
 
     ModulatorRow::~ModulatorRow()
     {
+        if (close != nullptr)
+            rack.map().remove(*close);
         rack.map().remove(*arrow);
         rack.map().remove(*foldLine);
         for (auto& k : pool)
@@ -976,9 +991,13 @@ namespace coolsynth::panel
     void ModulatorRow::place(float atTop, bool foldedNow)
     {
         top = atTop;
-        folded = foldedNow;
+        folded = foldedNow && ! inEffectsPlace;
+        if (close != nullptr)
+            close->setBounds(whole({ 1263.0f - 1.0f - 10.0f - 30.0f, top + 9.0f + (pictureHeight - 26.0f) * 0.5f, 30.0f, 26.0f }));
         rack.map().remove(*foldLine);
-        if (folded)
+        if (inEffectsPlace)
+            ;
+        else if (folded)
             rack.map().add("modrow.fold", *foldLine, [] { return juce::String("fold, the modulator row folded to its line (a click shows it)"); });
         else
             rack.map().add("modrow.fold", *arrow, [] { return juce::String("fold, the modulator row shown (a click folds it)"); });
@@ -1108,7 +1127,7 @@ namespace coolsynth::panel
             rack.map().remove(*b);
         const float contentTop = top + 1.0f + 8.0f;
         const bool open = ! folded;
-        arrow->setVisible(open);
+        arrow->setVisible(open && ! inEffectsPlace); // GAP (WP08 question): the arrow in the effects' place works nothing
         foldLine->setVisible(folded);
         foldLine->setBounds(whole({ 17.0f, top, 1246.0f, foldHeight }));
         if (shown != nullptr)
@@ -1141,8 +1160,10 @@ namespace coolsynth::panel
             n.onClick = [this, &k, place] { rack.openBox(place, k); };
             n.setHelpText(place.setting.name + dot + "click: what moves it");
             const auto field = settings[i].id.fromLastOccurrenceOf(".", false, false);
-            rack.map().add("modrow." + field, k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
-            rack.map().add("modrow." + field + ".name", n, [&k] { return "the name of " + k.name + " (a click opens its box)"; });
+            if (on) // the row in view has the names (the folded one has none, the one in the effects' place has them)
+                rack.map().add("modrow." + field, k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
+            if (on)
+                rack.map().add("modrow." + field + ".name", n, [&k] { return "the name of " + k.name + " (a click opens its box)"; });
             used = static_cast<int>(i) + 1;
         }
         const bool isStep = shown != nullptr && shown->kind == sources::Kind::step;
@@ -1157,7 +1178,7 @@ namespace coolsynth::panel
         steps->setVisible(open && isStep);
         // the bars and their numbers (106) centred down the plate's 92, as the page's row centres them
         steps->setBounds(whole({ contentX + pictureX, contentTop - 7.0f, 397.0f, 106.0f }));
-        if (isStep)
+        if (isStep && open)
         {
             steps->bind(shownLayer);
             for (int i = 0; i < 16; ++i)
@@ -1258,6 +1279,8 @@ namespace coolsynth::panel
         }
         if (shown->kind != sources::Kind::step)
             kit::drawScreen(g, skin, { contentX + pictureX, contentTop, pictureWidth, pictureHeight });
+        if (close != nullptr)
+            close->paintStill(g, close->getBounds().toFloat());
         // the knobs' still parts and names, as a card's
         for (int i = 0; i < used; ++i)
         {

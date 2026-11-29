@@ -238,6 +238,11 @@ namespace coolsynth::panel
         [[nodiscard]] RackRow& row(int which) { return *rows[static_cast<std::size_t>(which)]; }
         [[nodiscard]] SourceStrip& strip() { return *sourceStrip; }
         [[nodiscard]] ModulatorRow& modulatorRow() { return *modRow; }
+        /** The modulator row shown where the effects are (D397), and whether it is. */
+        [[nodiscard]] ModulatorRow& modulatorRowInEffects() { return *modRowFx; }
+        [[nodiscard]] bool settingsInEffects() const noexcept { return inEffects; }
+        /** The × of the row in the effects' place: the effects come back. */
+        void showEffectsAgain();
         /** A chip clicked (WP08): its source is the chosen one, kept as the folds are; the modulator row shows it. */
         void chooseSource(const juce::String& key);
         /** The modulator row's arrow or its folded line: folded or shown, and the window's height follows. */
@@ -333,11 +338,12 @@ namespace coolsynth::panel
         Actions actions;
         std::array<std::unique_ptr<RackRow>, 3> rows;
         std::unique_ptr<SourceStrip> sourceStrip;
-        std::unique_ptr<ModulatorRow> modRow;
+        std::unique_ptr<ModulatorRow> modRow, modRowFx;
         std::unique_ptr<Unfolded> floating;
         std::unique_ptr<KnobBox> knobBox;
         int top = 324, bottom = 979;
         bool shownNow = false;
+        bool inEffects = false; // the modulator row folded, a chip clicked: its settings where the effects are (D397)
 
         // What the effects' slots held at the last frame, to see what changed from outside: the layers' I1 to I6 and
         // the master's F1 to F6, each its type and 12 values
