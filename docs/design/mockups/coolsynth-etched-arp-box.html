@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth etched panel, the Arp and Chord box: more, and Learn</title>
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #note { padding: 10px 14px 0; max-width: 1280px; color: #a9a59c; }
+  #holder { padding: 14px; overflow-x: auto; }
+  /* The drawing's own rule (#win.frame, padding 0) is stronger than a plain #win, so the padding is set on #win.frame.
+     16 at the sides as the drawing's sections have, which leaves a row the same 1246 as in the window. */
+  #win.frame { width: 1280px; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win h2 { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--text); margin: 20px 0 2px; }
+  #win h2:first-child { margin-top: 0; }
+  #win p.say { margin: 0 0 8px; font-size: 12px; color: var(--dim); max-width: 1050px; }
+  #win p.fits { margin: 8px 0 0; }
+  #win p.fits.bad { color: #ff5a4a; font-weight: 700; }
+  .fxrow { display: flex; gap: 8px; align-items: stretch; }
+  .fxrow .grp { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
+  #measure { position: absolute; left: 0; top: 0; visibility: hidden; display: flex; gap: 8px; }
+  .sizes { display: flex; gap: 26px; align-items: flex-end; }
+  .sizes .one { display: flex; flex-direction: column; gap: 6px; }
+  .sizes .cap3 { font: 700 9.5px/1 system-ui; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  /* This page's own: the narrow card, the very narrow card with small knobs, the pin.
+     Both are the drawing's card (class card), so the plate, its edge, its corners and its shadow are the drawing's. */
+  #win .card.narrow { width: auto; flex: none; }
+  #win .card.narrow .cb { padding-left: 8px; padding-right: 8px; }
+  #win .card.slim { width: 58px; height: 113px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; padding: 5px 0 6px; gap: 4px; cursor: pointer; }
+  .slim .top { display: flex; align-items: center; gap: 6px; padding: 0 4px; height: 16px; flex: none; }
+  .slim .body { flex: 1; display: flex; gap: 4px; align-items: stretch; justify-content: center; min-height: 0; }
+  /* the name upright, in the lettering the drawing prints upright (its row labels), in the card name's ink */
+  .slim .vname { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 9.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--text); white-space: nowrap; display: flex; align-items: center; justify-content: center; width: 12px; }
+  .slim .mini { display: flex; flex-direction: column; gap: 2px; justify-content: center; }
+  .slim .mini svg { display: block; overflow: visible; }
+  /* the drawing's knob parts at 18: only the line weights are this page's */
+  #win .mini .ktick { stroke-width: .7; }
+  #win .mini .kbody { stroke-width: 1; }
+  #win .mini .kptr { stroke-width: 1.4; }
+  .pin { display: inline-flex; width: 13px; height: 13px; margin-left: 6px; cursor: pointer; opacity: .45; flex: none; }
+  .pin.on { opacity: 1; }
+  .pin svg { width: 13px; height: 13px; }
+  .slim .top .pin { margin: 0 0 0 auto; width: 11px; height: 11px; }
+  .slim .top .pin svg { width: 11px; height: 11px; }
+  /* ---- This page's own: the Arp and Chord box ---- */
+  #win h2.sub { margin: 18px 0 6px; font-size: 10px; color: var(--dim); }
+  /* a piece of the window as the drawing has it: its sections reach the window's edges and pad themselves by 16 */
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; }
+  #win .scene .sec { border-bottom: 1px solid var(--line); }
+  #win .scene .keys { margin: 0 16px 12px; }
+  /* the box unfolded: it floats over what is under it, with the unfolded card's own shadow (the drawing's .cardwrap) */
+  #skin #win .platewrap { flex: 1; position: relative; align-self: stretch; min-width: 0; }
+  #skin #win .platewrap > .plate { position: absolute; left: 0; right: 0; top: 0; z-index: 20; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
+  #win .plate .row.further { margin-top: 10px; align-items: center; }
+  #win .plate .row.nine { justify-content: space-between; gap: 0; }
+  #win .plate .ph .more { margin-left: 12px; cursor: pointer; }
+  #win .plate .ph .back { cursor: pointer; }
+  #win .plate .capcell { display: flex; align-items: center; justify-content: center; height: 67.8px; }
+  #win .pale { opacity: .4; }
+  .chords { display: flex; gap: 26px; align-items: flex-end; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · the Arp and Chord box: "10 more" and the Chord's Learn</b>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="note">The Play face's Arp and Chord box with what your picks add (2026-11-29); nothing here is built.
+  The box, its knobs, switches, the sound list, the hint line and the keys are the approved window drawing's own. What is this page's, to judge: where "10 more" sits, how the ten further settings appear (two ways), their names, and the Chord's Learn switch.
+  Look at each in graphite and in silver.</div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+// the drawing's own small functions, copied from coolsynth-etched-window.html
+const kn = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+function bands(root) {
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); svg.insertBefore(p, first); };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55');
+    const from = 'bi' in h.dataset ? .5 : 0;
+    if (Math.abs(n - from) > .01) add(K.arc(c, rr, Math.min(from, n), Math.max(from, n)), `stroke:var(${h.dataset.band});stroke-width:3.4`);
+  });
+}
+const disp = (col, d, fill) => K.disp(col, d, fill).replace('viewBox="0 0 96 70"', 'viewBox="0 0 96 70" preserveAspectRatio="none"');
+const tag = (code, col) => `<span class="tag" style="background:var(${col})">${code}</span>`;
+const silk = t => `<span class="silk">${t}</span>`;
+const tile = code => `<div class="tile"><span class="tag">${code}</span>${silk('+')}</div>`;
+const rowlab = t => `<div class="rowlab"><span class="silk">▾ ${t}</span></div>`;
+
+
+// ---- The drawing's own Play face parts, copied from coolsynth-etched-window.html (cap, silk, lrw, playBody, foot) ----
+const cap = (text, o = {}) => `<span class="cap2 ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}">${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk2 = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const lrw = (n, kind, is) => `<div class="it ${is ? 'is' : ''}"><span class="lens ${is ? 'on' : ''}"></span>${n}<em>${kind}</em><span class="eng">VA</span></div>`;
+const list = () => `<div class="col" style="gap:6px"><div class="row" style="align-items:center"><span class="well" style="flex:1;color:#7d7f84">Search every sound</span>${cap('By room', { lens: 1 })}${cap('By kind', { lens: 0 })}</div>
+    <div class="lst list"><div class="it back">‹ Rooms · Main Stage</div>${lrw('Reese', 'Bass')}${lrw('Supersaw', 'Lead', 1)}${lrw('Riser', 'Texture & FX')}${lrw('Pluck Drop', 'Pluck & Bell')}</div></div>`;
+const keys = () => { let h = ''; for (let i = 0; i < 35; i++) h += '<div class="w"></div>'; [0, 1, 3, 4, 5].forEach(b => { for (let o = 0; o < 5; o++) h += `<div class="k" style="left:calc(${(o * 7 + b + 1) * 100 / 35}% - 1.05%);width:1.9%"></div>`; }); return `<div class="keys">${h}</div>`; };
+const foot = hint => `<div class="hintline">${hint}<span class="sp" style="flex:1"></span>${silk2('▾ Hide the keys')}</div>${keys()}`;
+
+// ---- This page's own ----
+const first5 = () => `${kn(44, .6, 'Rate', '1/16')}${kn(44, 0, 'Pattern', 'Up')}${kn(44, 0, 'Octaves', '1')}${kn(44, .5, 'Gate', '50%')}${kn(44, 0, 'Swing', '0%')}`;
+// the ten behind "more", in the engine's order (D392); the names are the host's, short where they would not fit
+const NAMES = { full: ['Chance', 'Ratchet', 'Ratchet Chance', 'Accent Every', 'Accent Amount', 'Rhythm', 'Pulses', 'Steps', 'Rotation'], short: ['Chance', 'Ratchet', 'Rat Chance', 'Acc Every', 'Acc Amount', 'Rhythm', 'Pulses', 'Steps', 'Rotation'] };
+const VALS = [[1, '100%'], [0, 'Off'], [0, '0%'], [0, 'Off'], [0, '0%'], [0, 'Straight'], [.2, '4'], [.47, '8'], [0, '0']];
+const further = (names, from, to, pale) => VALS.slice(from, to).map(([n, v], i) => { const k = kn(44, n, names[from + i], v); return pale && from + i >= 6 ? `<span class="pale" style="display:contents">${k}</span>` : k; }).join('');
+const newPatterns = () => `<div class="capcell">${cap('New Patterns', { lens: 0 })}</div>`;
+const arpHead = (tail, np) => `<div class="ph">${silk2('Arp', 1)}${cap('Off', { lens: 0 })}${cap('Latch', { lens: 0 })}${np ? cap('New Patterns', { lens: 0 }) : ''}<span class="sp" style="flex:1"></span>${silk2('sets both layers')}${tail}</div>`;
+const arpDrawn = () => `<div class="plate" style="flex:1" data-arp>${arpHead('')}<div class="row">${first5()}</div></div>`;
+const arpFolded = () => `<div class="plate" style="flex:1" data-arp>${arpHead('<span class="more">10 more</span>')}<div class="row">${first5()}</div></div>`;
+// Way A: the box unfolds one line downward and floats, as a card does on "N more"; New Patterns joins the head's switches
+const arpOneLine = names => `<div class="platewrap"><div class="plate" data-arp>${arpHead('<span class="more">Less</span>', 1)}<div class="row">${first5()}</div><div class="row nine further">${further(names, 0, 9, true)}</div></div></div>`;
+// Way C: two lines of five under the first five
+const arpUnfolded = names => `<div class="platewrap"><div class="plate" data-arp>${arpHead('<span class="more">Less</span>')}<div class="row">${first5()}</div><div class="row further">${further(names, 0, 5)}</div><div class="row further">${further(names, 5, 9, true)}${newPatterns()}</div></div></div>`;
+// Way B: the box turns its line: the ten in one line in place of the five
+const arpTurned = names => `<div class="plate" style="flex:1;min-width:0" data-arp>${arpHead('<span class="more back">‹ The first five</span>', 1)}<div class="row nine">${further(names, 0, 9, true)}</div></div>`;
+const chord = (learn, val) => `<div class="plate" style="width:210px" data-chord><div class="ph">${silk2('Chord', 1)}${learn === undefined ? '' : `<span class="sp" style="flex:1"></span>${cap('Learn', { lens: learn })}`}</div><div class="row">${kn(44, val === 'Learned' ? 1 : 0, 'Chord', val)}${kn(44, .5, 'Strum', '0 ms')}</div></div>`;
+const scene = (arp, ch, hint) => `<div class="scene"><div class="sec"><div class="row">${list()}${arp}${ch}</div></div>${foot(hint)}</div>`;
+
+function render(silver) {
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win');
+  win.innerHTML = `<h2>As drawn, with "10 more" and Learn added</h2><p class="say">The window drawing's box: the Arp's switch, Latch and five knobs, the Chord's two. New here: "10 more" at the right of the Arp's head, where a card has its "N more", and the Learn switch in the Chord's head (your picks).</p>
+    ${scene(arpFolded(), chord(0, 'Off'), 'Point at a control to see what it does.')}
+    <h2>Way A · "10 more" unfolds the box one line downward, as a card unfolds</h2><p class="say">The box floats with the unfolded card's shadow and shows nine knobs in one line under the first five, in the engine's order; the tenth, New Patterns, is a switch and joins the head's switches. "Less" folds it. It reaches a little over the hint line and never as far as the keys, so it also fits with the keys hidden. The three Euclidean numbers are pale while Rhythm is Straight. Three names are cut short to fit: Rat Chance, Acc Every, Acc Amount.</p>
+    ${scene(arpOneLine(NAMES.short), chord(0, 'Off'), 'Arp · Chance: 100 % · drag, Shift for fine · double-click: back to its start')}
+    <h2>Way B · "10 more" turns the box's line</h2><p class="say">Nothing floats and nothing is covered: the five knobs give their place to the nine, New Patterns joins the head, and the head's right end leads back. The first five are out of sight while the nine are shown. The same three short names.</p>
+    ${scene(arpTurned(NAMES.short), chord(0, 'Off'), 'Arp · Chance: 100 % · drag, Shift for fine · double-click: back to its start')}
+    <h2>Way C · "10 more" unfolds two lines of five, with the whole names</h2><p class="say">Two lines under the first five, every knob as far apart as the longest name needs, so no name is cut short, and New Patterns in its place as the tenth. It covers the hint line and the keys while it is open. With the keys hidden the window is too short for it by about 64, so the window would have to grow while the box is open.</p>
+    <div class="scene wide">${`<div class="sec"><div class="row">${list()}${arpUnfolded(NAMES.full)}${chord(0, 'Off')}</div></div>${foot('Arp · Ratchet Chance: 0 % · drag, Shift for fine · double-click: back to its start')}`}</div>
+    <h2>The Chord's Learn switch</h2><p class="say">Off; listening (lit) after a click, while you play a chord; and after: the switch is off again and Chord reads "Learned".</p>
+    <div class="chords" data-chords><div class="one"><span class="cap3">As drawn, no switch</span>${chord(undefined, 'Off')}</div><div class="one"><span class="cap3">Learn, off</span>${chord(0, 'Off')}</div><div class="one"><span class="cap3">Listening</span>${chord(1, 'Off')}</div><div class="one"><span class="cap3">After: Learned</span>${chord(0, 'Learned')}</div></div>`;
+  bands(win);
+  // the scene with whole names: every knob's cell as wide as the longest name of the box needs
+  win.querySelectorAll('.scene.wide [data-arp]').forEach(p => { const w = Math.ceil(Math.max(...[...p.querySelectorAll('.kn')].map(n => n.scrollWidth))); p.querySelectorAll('.kb').forEach(k => k.style.width = Math.max(48, w) + 'px'); });
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+render(false);
+window.__render = render;
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
