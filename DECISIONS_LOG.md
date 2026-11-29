@@ -8233,3 +8233,18 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   are and back with the session (over saving them inside each sound, which would add view data to the sound's
   format, and over remembering nothing).
 - The brief is `docs/design/interface-packages/WP06-effects-row.md`. Not built.
+
+## D385. Short names for the further knobs; the Amp page stays last (2026-11-29)
+
+- After D383 ten names on an unfolded card still met a neighbour (the list in `WP06-rack.md`, "Names too long for
+  their knob"). The user's pick, in the pattern of the three approved before: "Release Damp" as "Rel Damp" (String,
+  Modal); "Snappy Decay" as "Snap Decay"; the 808 Drums' "LT/LC Level" as "LT/LC Lvl" and "LT/LC Tuning" as "LT/LC
+  Tune", the same for MT/MC and HT/HC, and "RS/CL Level" as "RS/CL Lvl" (over "Tun" and "Dec", one step shorter,
+  and over leaving them to meet).
+  - Excitation, Damping and CP Decay need none once their neighbour is short.
+  - If a pair still meets when measured (MT/MC Lvl beside MT/MC Tune is close), the lead asks again; no name is
+    changed without the user.
+- On a controller the Amp card's page (Level, Pan, Pitch, Velocity; built in 6342b4a) stays the last of Home's
+  pages, the user's pick: Macros, Macros 5-8, Arp, Groove, Chord, Voice, Layers, Amp (over after Voice and over
+  right after the macros, which would move pages the tests and a host's remote pages count).
+- Not built yet: the ten names wait for the build folder, which package 8's engine part has.
