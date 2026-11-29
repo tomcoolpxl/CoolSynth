@@ -1,6 +1,12 @@
 # WP05: the lid and the Matrix tab
 
-Built by an agent (commits 7d394d4, 56171f8, ef8ed9e, 9fcdb8b) and checked by the lead session in the app (b226ab3); the hosts are not tried yet.
+Built by an agent (commits 7d394d4, 56171f8, ef8ed9e, 9fcdb8b) and checked by the lead session in the app (b226ab3) and in two hosts.
+- The hosts, tried by the lead session on 2026-11-29 with the VST3 of the build linked into the system's VST3 folder by the user:
+  - Ableton Live 12 Intro: the window follows the lid opening, the Matrix tab, the keys folding and the lid closing.
+  - FL Studio 2025: the same. FL had placed the window lower, so opened it ran past the screen's foot; a host's window is the host's to move.
+  - Bitwig Studio: not tried. Bitwig picks the CLAP of a plugin it has in both kinds, and the CLAP in the system's folder is still the 0.8.0 release.
+  - Reaper is not installed on this computer.
+  - Seen there and fixed: an empty layer listed four connections "always made by the engine" (none are listed now), and an amount of 2.5 % read "3 %" (tenths under 5 %, as the drawing has them).
 - The check: the pictures laid beside the drawing (they match closely; the differences are the agent's list), the tests rerun, and the lid, the tabs and the Matrix tried through the MCP and with the mouse at 175 % (an amount dragged and undone, the list scrolled, the grid, the lid closed again).
   - Found and fixed: a layer whose P1 is Off listed "Env 2 to Off · P1" as always made by the engine (`ModRoutings` no longer lists a built-in connection to a slot that is Off); the app's window grew under the taskbar when the lid opened (the app moves its window up); the MCP's `click` answered with every name, some 4000 tokens with the Matrix open (it answers with what the panel says, and `read_screen` marks a name whose part is not on the panel now).
   - Seen and left for the user: the engine's own connections are six rows a layer, more than half of a list like Supersaw's, where the drawing shows two.

@@ -1,5 +1,6 @@
 #include "ModRoutings.h"
 
+#include "interface/InterfaceModel.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/v3/EffectRoutes.h"
@@ -274,6 +275,10 @@ namespace coolsynth::ui
         {
             // The connections the engine always makes (Voice.cpp): envelope 1 to loudness, envelope 2 to P1's first
             // value (a filter's cutoff), velocity to both, the wheel to LFO 1's depth, bend to pitch.
+            // An empty layer makes no sound, so nothing is "always made" in it (seen in Live and FL, WP05's trial:
+            // Reese's empty layer B listed four).
+            if (synth.getInterfaceModel().layerEmpty(layer))
+                return;
             const auto part = partOf(layer);
             const auto p1 = genericTarget(state, { part, pv::SlotKind::processor, 1 }, 0);
             const auto loudness = wholeLayerTarget(layer, md::vca);

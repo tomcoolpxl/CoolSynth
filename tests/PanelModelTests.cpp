@@ -128,6 +128,13 @@ public:
             }
             expectEquals(state.getParameter("pA.mod1.amount")->getCurrentValueAsText(), juce::String("-35 %"), "Supersaw's Warmth");
             expectEquals(coolsynth::parameters::v3::routingAmountText(0.15f), juce::String("15 %"));
+            // tenths under 5 %, as the drawing has them, without ".0" on a whole number
+            expectEquals(coolsynth::parameters::v3::routingAmountText(0.025f), juce::String("2.5 %"));
+            expectEquals(coolsynth::parameters::v3::routingAmountText(-0.002f), juce::String("-0.2 %"));
+            expectEquals(coolsynth::parameters::v3::routingAmountText(0.02f), juce::String("2 %"));
+            expectEquals(coolsynth::parameters::v3::routingAmountText(0.0496f), juce::String("5 %"));
+            expectEquals(coolsynth::parameters::v3::routingAmountText(0.064f), juce::String("6 %"));
+            expectEquals(coolsynth::parameters::v3::routingAmountText(-0.0004f), juce::String("0 %"));
             // the layer's pan, which shared the old text, keeps it
             expectEquals(state.getParameter(coolsynth::parameters::v3::mixParameterId(coolsynth::parameters::v3::Part::a, "pan"))->getText(0.5f, 64), juce::String("0.000"));
         }
@@ -193,13 +200,15 @@ public:
                 }
                 const std::vector<int> expected { src(sv3::ModSource::env1), src(sv3::ModSource::env2), src(sv3::ModSource::velocity),
                                                   src(sv3::ModSource::velocity), src(sv3::ModSource::wheel), src(sv3::ModSource::bend) };
-                // a layer whose P1 is Off has no connection to it: the two rows to P1 are not listed (WP05's check)
-                const std::vector<int> withoutP1 { src(sv3::ModSource::env1), src(sv3::ModSource::velocity), src(sv3::ModSource::wheel),
-                                                   src(sv3::ModSource::bend) };
                 if (layer == 0)
                     expect(sources == expected, "envelope 1, envelope 2, velocity twice, the wheel, bend");
                 else
-                    expect(sources == expected || sources == withoutP1, "the same, or without the two to a P1 that is Off");
+                {
+                    // Reese's layer B is empty: an empty layer makes no sound, so nothing is "always made" in it
+                    expect(synth->getInterfaceModel().layerEmpty(1), "Reese has one layer");
+                    expect(sources.empty(), "an empty layer lists no built-in connection");
+                    continue;
+                }
                 expect(lastMatrix < firstBuiltIn, "after the layer's matrix rows");
             }
             {

@@ -435,14 +435,15 @@ namespace coolsynth::parameters::v3
 
     juce::String routingAmountText(float amount)
     {
-        // one decimal under 1 % (the drawing's 0.6 %, toFixed(1)), whole numbers from there; never "-0 %"
+        // tenths under 5 %, as the drawing has them (its 0.6 %; a small vibrato of 2.5 % would read 3 % otherwise),
+        // without a ".0" on a whole number; whole numbers from 5 % on; never "-0 %"
         const float percent = 100.0f * amount;
         const float tenths = std::round(percent * 10.0f) / 10.0f;
         if (std::abs(tenths) < 0.05f)
             return "0 %";
-        if (std::abs(tenths) < 1.0f)
+        if (std::abs(tenths) < 5.0f && std::abs(tenths - std::round(tenths)) > 0.01f)
             return juce::String(tenths, 1) + " %";
-        return juce::String(juce::roundToInt(percent)) + " %";
+        return juce::String(juce::roundToInt(tenths)) + " %";
     }
 
     const juce::StringArray& modCurveNames()

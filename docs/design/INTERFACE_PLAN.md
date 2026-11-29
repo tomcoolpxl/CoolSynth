@@ -1,6 +1,6 @@
 # The new interface: the plan
 
-Status: 2026-11-28. Decided in D375. WP01 (the kit), WP02 (the live tap), WP03 (the models) and WP04 (the shell) are built and checked. The new panel stands in the MiniLab drawing's place; WP05 (the lid and the Matrix tab) is built and checked in the app, the hosts not yet tried: the lid opens on the tabs, the layer tabs are empty until WP06, the Matrix lists every routing. CoolSynth is not releasable until WP10.
+Status: 2026-11-28. Decided in D375. WP01 (the kit), WP02 (the live tap), WP03 (the models) and WP04 (the shell) are built and checked. The new panel stands in the MiniLab drawing's place; WP05 (the lid and the Matrix tab) is built and checked in the app, in Live and in FL: the lid opens on the tabs, the layer tabs are empty until WP06, the Matrix lists every routing. CoolSynth is not releasable until WP10.
 How the parts fit and what keeps it cheap: `docs/design/INTERFACE_ARCHITECTURE.md`.
 The packages, written so one agent can build and check each: `docs/design/interface-packages/`.
 The research behind every pick: `docs/research/interface-directions.md` and `docs/research/interface-styles.md`.
@@ -172,6 +172,8 @@ WP13: the papers and the release.
 ## Risks
 
 - The lid changes the plugin window's size; a host may refuse. WP05 tries the four hosts before more is built on it.
+  - Tried on 2026-11-29: Live 12 and FL Studio 2025 accept it (VST3). Bitwig waits for the build's CLAP in the system's folder; Reaper is not installed here.
+  - Left as the hosts have it: a window the host placed low runs past the screen's foot when the lid opens (seen in FL).
 - Replacing in one step leaves `main` without a releasable CoolSynth from WP04 to WP10; a fix for 0.8.0 in that time needs its own way out.
 - Refusing older saves ends every project and My Sound made so far; a sound worth keeping has to be rebuilt or put in a bank file before WP07.
 - On the Mac, scattered moving parts repaint everything between them. The design expects that to be cheap, but it is not measured until the Mac comes back after this version (D376).
