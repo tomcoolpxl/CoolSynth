@@ -5,6 +5,7 @@
 #include "midi/ControllerSetup.h"
 #include "parameters/ParameterIDs.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Trace.h"
 #include "plugin/panel/Editor.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
@@ -1012,12 +1013,15 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     setWantsKeyboardFocus(true);
     setResizable(true, true);
     shownHeight = designHeight();
+    coolsynth::panel::trace("editor made, of processor " + juce::String::toHexString(reinterpret_cast<juce::pointer_sized_int>(&synth)) + ", the lid "
+                            + (synth.getViewState().lidOpen ? "open" : "closed") + ", design height " + juce::String(shownHeight));
     setSize(designWidth, shownHeight);
     fitToDesign();
 }
 
 PanelEditor::~PanelEditor()
 {
+    coolsynth::panel::trace("editor gone, of processor " + juce::String::toHexString(reinterpret_cast<juce::pointer_sized_int>(&synth)));
     cancelLearning();
     if (cards != nullptr && panelBoard != nullptr)
     {
@@ -1057,6 +1061,9 @@ void PanelEditor::fitToDesign()
     if (height > maxHeight)
         height = maxHeight;
     const int width = juce::roundToInt(static_cast<double>(height) * designWidth / h);
+    coolsynth::panel::trace("fit: design height " + juce::String(h) + ", scale " + juce::String(scale, 4) + ", the screen " + juce::String(maxHeight)
+                            + ", the editor is " + juce::String(getWidth()) + " x " + juce::String(getHeight()) + ", asks " + juce::String(width)
+                            + " x " + juce::String(height));
     if (width != getWidth() || height != getHeight())
         setSize(width, height);
     else
@@ -1093,6 +1100,8 @@ void PanelEditor::paint(juce::Graphics& g)
 
 void PanelEditor::resized()
 {
+    coolsynth::panel::trace("resized: the editor is " + juce::String(getWidth()) + " x " + juce::String(getHeight()) + ", design height "
+                            + juce::String(designHeight()) + (fitting ? ", fitting to the screen" : ""));
     if (! fitting && getHeight() > screenHeight())
     {
         // never taller than the screen: the scale is lowered to fit

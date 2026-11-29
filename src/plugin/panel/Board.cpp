@@ -8,6 +8,7 @@
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/SoundList.h"
+#include "plugin/panel/Trace.h"
 #include "ui/controls/Knob.h"
 
 namespace coolsynth::panel
@@ -188,10 +189,12 @@ namespace coolsynth::panel
     {
         auto& view = synth.getViewState();
         view.lidOpen = ! view.lidOpen; // it opens on the tab it had last; the first time layer A
+        trace("lid toggled, now " + juce::String(view.lidOpen ? "open" : "closed") + ", design height " + juce::String(designHeight()));
         layOut();
         if (host.heightChanged)
             host.heightChanged();
         catchUp(); // the button's words and lens, the sections now in view
+        trace("lid toggle done, lid " + juce::String(view.lidOpen ? "open" : "closed"));
     }
 
     void Board::showTab(int tab)
@@ -236,6 +239,8 @@ namespace coolsynth::panel
 
     void Board::mouseDown(const juce::MouseEvent& e)
     {
+        trace("mouse down on " + (e.eventComponent != nullptr ? names.nameOf(*e.eventComponent) : juce::String("nothing"))
+              + " at " + e.getEventRelativeTo(this).getPosition().toString());
         if (! keepsKeys(e.eventComponent) && host.takeKeys)
             host.takeKeys();
     }
