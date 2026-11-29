@@ -66,7 +66,8 @@ The report at the end of a package.
 - `WP06-effects-row.md`: a crowded effects row, the user's own design (D382, D384): an effect's card in three sizes, the row stepping the card touched longest ago down, a pin. Not built.
 - `WP07-eight-macros.md`: one set of 8 macros for the sound, and the sound's own arp and chord (D380). Built by an agent (engine 6af32b4) and checked from its picture and tests (D382); not tried in the app or a host. It changed the shared engine and the saved format.
 - `WP08-engine-parts.md`: what the engine must report and hold for the live parts (D382): the output's peak after the sum and clip, effects' values after Space, "Times" for each envelope. Built by an agent (engine 4004c59) and checked from its tests; not tried in the app or a host. It changed the shared engine and the saved format once more (19 and 18).
-- The rest of package 08 and packages 09 to 13 are outlined in `docs/design/INTERFACE_PLAN.md` and get their own file when they are reached.
+- `WP08-live-parts.md`: the panel's live parts (D382, D386): the source strip in two lines with chips that draw what a source really does, the modulator row, live dots on the cards' knobs, the "Out" meter. Not built.
+- Packages 09 to 13 are outlined in `docs/design/INTERFACE_PLAN.md` and get their own file when they are reached.
 
 Packages share `CMakeLists.txt`, the one test program and the build folder.
 Run them one after another, or give each its own clone of the repository.
