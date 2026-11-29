@@ -764,7 +764,15 @@ namespace coolsynth::panel
             shown[i].row.amount = now[i].row.amount;
         for (std::size_t n = 0; n < listed.size() && n < rowPool.size(); ++n)
             if (const auto& l = shown[static_cast<std::size_t>(listed[n])]; ! l.fixed)
+            {
                 rowPool[n]->bar.show(l.row.amount, sourceColour(l.row.source));
+                // the row's line follows its amount, as its bar's own does (the words as layOutList has them)
+                rowPool[n]->setHelpText(l.source + arrowWord + l.row.targetName + ": " + amountText(listed[n]) + dot + "click to select");
+            }
+        for (std::size_t n = 0; n < pins.size() && n < cellPool.size(); ++n)
+            if (const auto& l = shown[static_cast<std::size_t>(pins[n].line)]; ! l.fixed)
+                cellPool[n]->setHelpText(l.source + arrowWord + l.row.targetName + ": " + amountText(pins[n].line) + dot + "drag up or down, Shift for fine"
+                                         + dot + "click to select"); // and a lens's, as layOutGrid has them
         for (auto& cell : cellPool)
             cell->update();
     }

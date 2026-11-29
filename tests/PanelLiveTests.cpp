@@ -198,6 +198,38 @@ public:
             }
         }
 
+        beginTest("A Matrix row's line and a lens's line follow its amount, as its bar does");
+        {
+            auto& map = panel->board().map();
+            auto& routings = synth->getModRoutings();
+            synth->setCurrentProgram(presetIndex("Supersaw"));
+            expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
+            for (const bool grid : { false, true })
+            {
+                expect(panel->clickForMcp(grid ? "matrix.grid" : "matrix.list").startsWith("Clicked"));
+                panel->frameNow();
+                // Warmth to the Ladder's Cutoff: its amount changed as a drag changes it, without the list made anew
+                coolsynth::ui::RoutingRow warmth {};
+                for (const auto& r : routings.rows())
+                    if (r.layer == 0 && r.kind == coolsynth::ui::RoutingRow::Kind::matrix && r.targetName.endsWith("Cutoff"))
+                        warmth = r;
+                routings.setAmount(warmth, -0.6f);
+                panel->frameNow();
+                bool found = false;
+                for (const auto& e : map.all())
+                    if (e.component != nullptr && e.component->getHelpText().contains(warmth.targetName) && e.component->getHelpText().contains("click to select")
+                        && (grid ? e.component->getHelpText().contains("drag up or down") : e.name.startsWith("matrix.row.") && ! e.name.contains(".amount")))
+                    {
+                        found = true;
+                        expect(e.component->getHelpText().contains("-60 %"), juce::String(grid ? "the lens's" : "the row's") + " line: " + e.component->getHelpText());
+                    }
+                expect(found, grid ? "the lens" : "the row");
+                expect(synth->undo(), "one undo step");
+            }
+            expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+        }
+
         beginTest("Every name of the strip, the row and the meter inside its section");
         namesInside(*panel);
 
