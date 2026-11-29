@@ -8485,3 +8485,18 @@ Drawn on `docs/design/mockups/coolsynth-etched-arp-box.html`, in graphite and in
 - The lead's fault: the first names it drew were its own cuts, put on the page without looking up what instruments
   letter; the user asked.
 - Not built: package 10.
+
+## D396. The Matrix: a chosen row and a chosen lens (2026-11-29)
+
+Drawn in three looks each on `docs/design/mockups/coolsynth-etched-matrix-states.html`, in graphite and in silver. A
+routing is chosen by a click on its row or lens, or by "Show in the Matrix" in a knob's box, and is then the chosen
+one in both views. The user's picks:
+
+- The chosen row in the list: look B. The sound list's own wash over the row, and a bar 3 wide in the panel's orange
+  at the row's left edge (over the wash alone, which the lead recommended, and over an outline in the lettering's
+  ink as the chosen chip has).
+- The chosen lens in the grid: look B. A ring in the lettering's ink around the lens, and the lens's row line and
+  column line in that ink (over the ring alone, and over the two lines in orange without a ring).
+- Checked on the page before it was shown: the wash has the sound list's lit row's computed colour in both themes;
+  4 between the ring and the lens's own number and 21 to anything else; the grid inside its section.
+- Not built: it replaces the Matrix's "GAP (WP05 question)" marks for a chosen row and lens.
