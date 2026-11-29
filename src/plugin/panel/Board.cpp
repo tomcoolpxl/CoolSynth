@@ -7,6 +7,7 @@
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/Prefs.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
@@ -60,6 +61,8 @@ namespace coolsynth::panel
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names);
         for (auto* section : sections())
             addChildComponent(*section);
+        preferences = std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
+        addChildComponent(*preferences);
         play->setVisible(true);
         hint->setVisible(true);
         layOut();
@@ -75,6 +78,7 @@ namespace coolsynth::panel
     {
         setWanted(false);
         removeMouseListener(this);
+        preferences = nullptr; // its names leave the map first
     }
 
     int Board::designHeight() const { return synth.getViewState().designHeight(); }
@@ -136,6 +140,7 @@ namespace coolsynth::panel
         show(*lidFace, open);
         show(*routings, open && view.tab == 2);
         show(*keys, ! folded);
+        preferences->setBounds(getLocalBounds());
     }
 
     void Board::setWanted(bool now)
@@ -204,6 +209,7 @@ namespace coolsynth::panel
         for (auto* s : sections())
             if (s->isVisible())
                 s->poll();
+        preferences->poll();
         // the model's word: a sound of both layers just replaced both (D373)
         if (model.noticeSerial() != seenModelNotice)
         {
@@ -227,6 +233,7 @@ namespace coolsynth::panel
         play->lookAgain(); // the knobs' bands take the theme's colours
         for (auto* s : sections())
             s->remake();
+        preferences->remake();
     }
 
     void Board::scaleChanging() { startTimer(120); }
@@ -237,6 +244,8 @@ namespace coolsynth::panel
         stopTimer();
         for (auto* s : sections())
             ledger.ask(*s);
+        if (preferences->isVisible())
+            ledger.ask(preferences->plateSection());
     }
 
     void Board::setNotice(const juce::String& text, int milliseconds) { hint->setNotice(text, milliseconds); }

@@ -331,6 +331,11 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         - Every knob has the tail "drag · Shift: fine · double-click: reset"; its number "double-click: type a value".
         - A line too long ends in "…", the "mod:" list shortened first; the CPU reading says its load and opens Preferences.
         - Tested by "Panel: the hint words". Not tried in the app or a host.
+      - Preferences in the etched look, two columns (D399, `src/plugin/panel/Prefs.cpp`): every row of the old card in the
+        list's words, the kit's caps with lit lenses, centred over the dimmed board at full size (68 clear in the app's
+        614, 34 with the keys hidden); the CPU reading opens it.
+        - Renamed for the MCP: `prefs.keyboard.none` is `prefs.keyboard.off`, `prefs.valueMarks.*` is `prefs.valueArcs.*`.
+        - Tested by "Panel: Preferences", with pictures `prefs-*.png`; not tried in the app or a host.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

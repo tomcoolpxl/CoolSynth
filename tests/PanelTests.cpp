@@ -17,6 +17,8 @@
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/Prefs.h"
+#include "midi/ControllerSetup.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
 
@@ -552,3 +554,257 @@ public:
 };
 
 static PanelHintWordsTests panelHintWordsTests;
+
+// Preferences in the etched look, two columns (D399): every row of the old card, in its column, nothing cut at the
+// longest words, each control doing what it did, and a click on the CPU reading opening it. Pictures beside the test
+// program: prefs-host, prefs-app, prefs-longest, prefs-longest-keys-hidden, each also -silver.
+class PanelPrefsTests final : public juce::UnitTest
+{
+public:
+    PanelPrefsTests() : juce::UnitTest("Panel: Preferences", "Interface") {}
+
+    using Prefs = coolsynth::panel::Prefs;
+    using CapButton = coolsynth::panel::CapButton;
+
+    static CapButton* capCalled(Prefs& prefs, const juce::String& text)
+    {
+        for (auto* c : prefs.plateSection().getChildren())
+            if (auto* b = dynamic_cast<CapButton*>(c); b != nullptr && b->isVisible() && b->text() == text)
+                return b;
+        return nullptr;
+    }
+
+    HINT_TEST_APART void shoot(PanelEditor& panel, const juce::String& state)
+    {
+        panel.frameNow();
+        auto& board = panel.board();
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+        const auto file = folder.getChildFile("prefs-" + state + (board.skin().colours.plate == coolsynth::kit::silver().plate ? "-silver" : "") + ".png");
+        file.deleteFile();
+        juce::FileOutputStream out(file);
+        juce::PNGImageFormat().writeImageToStream(image, out);
+        expect(image.isValid());
+    }
+
+    /** Its rows in their order, each inside its column; the plate whole in the board at its full size; no line cut. */
+    HINT_TEST_APART void checkLayout(PanelEditor& panel, const juce::String& view, const juce::StringArray& left, const juce::StringArray& right)
+    {
+        panel.frameNow();
+        auto& board = panel.board();
+        auto& prefs = board.prefs();
+        expect(prefs.showing(), view + ": shown");
+        juce::StringArray shownLeft, shownRight;
+        const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+        for (const auto& row : prefs.rows())
+        {
+            (row.column == 0 ? shownLeft : shownRight).add(row.label);
+            const auto column = prefs.columnArea(row.column);
+            expect(row.area.getX() >= column.getX() - 0.01f && row.area.getRight() <= column.getRight() + 0.01f
+                       && row.area.getY() >= column.getY() - 0.01f && row.area.getBottom() <= column.getBottom() + 0.5f,
+                   view + ": " + row.label + " " + row.area.toString() + " inside its column " + column.toString());
+            expect(! row.says.endsWith(ellipsis) && ! row.says.endsWith("..."), view + ": " + row.label + "'s line cut: " + row.says);
+        }
+        expectEquals(shownLeft.joinIntoString(", "), left.joinIntoString(", "), view + ": the left column");
+        expectEquals(shownRight.joinIntoString(", "), right.joinIntoString(", "), view + ": the right column");
+        const auto plate = prefs.plateArea();
+        expect(board.getLocalBounds().toFloat().contains(plate.withHeight(plate.getHeight() + 11.0f)), view + ": the plate and its shadow inside the board");
+        expectEquals(prefs.plateSection().getWidth(), 760, view + ": at full size");
+        expect(prefs.getTransform().isIdentity() && prefs.plateSection().getTransform().isIdentity(), view + ": never drawn smaller");
+        for (const auto& line : prefs.footLines())
+            expect(coolsynth::panel::widthOf(coolsynth::controls::Knob::numberFont(), line) <= 718.0f, view + ": the foot's line fits: " + line);
+        logMessage(view + ": the plate " + juce::String(plate.getWidth(), 2) + " by " + juce::String(plate.getHeight(), 2) + " in a board "
+                   + juce::String(board.getHeight()) + " high, " + juce::String(plate.getY(), 2) + " clear above and "
+                   + juce::String(static_cast<float>(board.getHeight()) - plate.getBottom(), 2) + " below");
+    }
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Preferences opens over the panel");
+        coolsynth::midi::ControllerSetup::instance().useForTesting({}); // nothing written to this computer's setup
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->rememberMultiCore = [](bool) {};       // nor to its plugin options
+        synth->rememberVelocityCurve = [](int) {};
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        panel->frameNow();
+        views(*panel, *synth);
+        controls(*panel, *synth, *editor);
+        cpuClick(*panel);
+    }
+
+    HINT_TEST_APART void views(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        auto& board = panel.board();
+        auto& prefs = board.prefs();
+        const juce::StringArray hostLeft { "Sound", "MIDI controller", "Keyboard size", "Reset" };
+        const juce::StringArray hostRight { "Multicore", "Velocity curve", "Theme", "Knob value arcs" };
+        const juce::StringArray appLeft { "Sound", "Audio and MIDI", "MIDI controller", "Keyboard size", "Reset" };
+        const juce::StringArray appRight { "Multicore", "Velocity curve", "Theme", "Knob value arcs", "MCP server" };
+        // the longest words: the longest ready controller's name, the MCP's longest line, a computer of 64 cores (the page's)
+        juce::String longestController;
+        for (const auto& p : coolsynth::midi::readyProfiles())
+            if (coolsynth::panel::widthOf(Prefs::saysFont(), p.name) > coolsynth::panel::widthOf(Prefs::saysFont(), longestController))
+                longestController = p.name;
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const auto realWords = prefs.words;
+
+        beginTest("Its rows in their columns, at full size, in a host and in the app, both themes");
+        for (int theme = 0; theme < 2; ++theme)
+        {
+            prefs.actions.theme(theme); // chosen as its own caps choose it: the board's skin and the lens on its name
+            synth.showAudioSettings = nullptr;
+            synth.chooseMcpServer = nullptr;
+            synth.mcpServerOn = nullptr;
+            synth.mcpServerStatus = nullptr;
+            panel.showPreferences();
+            checkLayout(panel, "in a host", hostLeft, hostRight);
+            shoot(panel, "host");
+            prefs.hide();
+
+            bool mcpOn = false;
+            synth.showAudioSettings = [] {};
+            synth.chooseMcpServer = [&mcpOn](bool on) { mcpOn = on; };
+            synth.mcpServerOn = [&mcpOn] { return mcpOn; };
+            synth.mcpServerStatus = [&mcpOn] { return mcpOn ? juce::String("On: http://127.0.0.1:47613/mcp") : juce::String("Off"); };
+            panel.showPreferences();
+            checkLayout(panel, "in the app", appLeft, appRight);
+            shoot(panel, "app");
+
+            // the longest lines, Reset asking
+            prefs.words.controller = [longestController] { return longestController + " (detected)"; };
+            prefs.words.mcp = [] { return juce::String("Port 47613 is in use. Close the other CoolSynth."); };
+            prefs.words.cpuLoad = [dot]
+            {
+                return "Load 100 %" + dot + "peak 100 %" + dot + "workers 100 % 100 % 100 % 100 % 100 % 100 % 100 %"; // the page's
+            };
+            prefs.words.cpuCores = [dot] { return "64 cores" + dot + "128 threads" + dot + "12 worker threads"; };
+            if (auto* reset = capCalled(prefs, juce::String(juce::CharPointer_UTF8("Reset sound\xe2\x80\xa6"))))
+                reset->click();
+            expect(prefs.confirmingReset(), "Reset asks");
+            checkLayout(panel, "in the app, the longest lines, Reset asking", appLeft, appRight);
+            shoot(panel, "longest");
+            board.toggleKeys();
+            expectEquals(board.getHeight(), 546, "the keys hidden");
+            checkLayout(panel, "the same, the keys hidden", appLeft, appRight);
+            shoot(panel, "longest-keys-hidden");
+            board.toggleKeys();
+            prefs.hide();
+            prefs.words = realWords;
+            synth.showAudioSettings = nullptr;
+            synth.chooseMcpServer = nullptr;
+            synth.mcpServerOn = nullptr;
+            synth.mcpServerStatus = nullptr;
+        }
+        prefs.actions.theme(0);
+    }
+
+    HINT_TEST_APART void controls(PanelEditor& panel, SynthAudioProcessor& synth, juce::AudioProcessorEditor& editor)
+    {
+        auto& board = panel.board();
+        auto& prefs = board.prefs();
+        const auto click = [&panel](const juce::String& name) { return panel.clickForMcp(name).startsWith("Clicked"); };
+        int audioOpened = 0, saved = 0, setups = 0, resets = 0, themes = 0;
+        bool mcpOn = false;
+        synth.showAudioSettings = [&audioOpened] { ++audioOpened; };
+        synth.chooseMcpServer = [&mcpOn](bool on) { mcpOn = on; };
+        synth.mcpServerOn = [&mcpOn] { return mcpOn; };
+        synth.mcpServerStatus = [] { return juce::String("Off"); };
+        const auto actions = prefs.actions;
+        prefs.actions.saveSound = [&saved] { ++saved; }; // the real one opens a window
+        prefs.actions.controllerSetup = [&setups] { ++setups; };
+        prefs.actions.resetDone = [&resets, real = actions.resetDone] { ++resets; if (real) real(); };
+        prefs.actions.theme = [&themes, real = actions.theme](int t) { ++themes; if (real) real(t); };
+
+        beginTest("Each control does what the old card's did");
+        panel.showPreferences();
+        for (const char* name : { "prefs.close", "prefs.controller", "prefs.keyboard.off", "prefs.keyboard.61", "prefs.multicore.auto", "prefs.multicore.off",
+                                  "prefs.velocity.soft", "prefs.velocity.normal", "prefs.velocity.hard", "prefs.theme.graphite", "prefs.theme.silver",
+                                  "prefs.valueArcs.on", "prefs.valueArcs.off" })
+            expect(board.map().find(name) != nullptr, juce::String("named ") + name);
+        expect(click("prefs.keyboard.61"));
+        expectEquals(coolsynth::midi::ControllerSetup::instance().keyboardKeys(), 61, "your keyboard's 61 keys");
+        panel.frameNow();
+        expect(panel.describeForMcp().contains("prefs.keyboard.61: button, 61 (chosen)"), "its lens lit");
+        expect(click("prefs.keyboard.off"));
+        expectEquals(coolsynth::midi::ControllerSetup::instance().keyboardKeys(), 0);
+        expect(click("prefs.multicore.off") && ! synth.multiCore(), "Multicore off");
+        expect(click("prefs.multicore.auto") && synth.multiCore(), "and on");
+        expect(click("prefs.velocity.hard") && synth.velocityCurve() == SynthAudioProcessor::hardCurve, "a hard curve");
+        expect(click("prefs.velocity.soft") && synth.velocityCurve() == SynthAudioProcessor::softCurve, "a soft curve");
+        expect(click("prefs.velocity.normal") && synth.velocityCurve() == SynthAudioProcessor::normalCurve, "normal");
+        expect(click("prefs.theme.silver") && synth.panelTheme() == 1 && themes == 1, "silver");
+        expect(board.skin().colours.plate == coolsynth::kit::silver().plate, "the board in silver");
+        expect(click("prefs.theme.graphite") && synth.panelTheme() == 0, "graphite");
+        expect(click("prefs.valueArcs.off") && ! synth.panelValueMarks() && ! board.skin().valueMarks, "no value arcs");
+        expect(click("prefs.valueArcs.on") && synth.panelValueMarks(), "value arcs");
+        if (auto* audio = capCalled(prefs, juce::String(juce::CharPointer_UTF8("Audio and MIDI settings\xe2\x80\xa6"))))
+            audio->click();
+        expectEquals(audioOpened, 1, "Audio and MIDI settings opened");
+        expect(prefs.showing(), "Preferences stays open behind them");
+        // "On": the arcs' (on already) and the MCP server's
+        for (auto* c : prefs.plateSection().getChildren())
+            if (auto* b = dynamic_cast<CapButton*>(c); b != nullptr && b->isVisible() && b->text() == "On")
+                b->click();
+        expect(mcpOn, "the MCP server on");
+        // Reset: it asks, Cancel goes back, Reset resets and closes
+        synth.setCurrentProgram(presetIndex("Supersaw"));
+        if (auto* reset = capCalled(prefs, juce::String(juce::CharPointer_UTF8("Reset sound\xe2\x80\xa6"))))
+            reset->click();
+        expect(prefs.confirmingReset() && capCalled(prefs, "Cancel") != nullptr && capCalled(prefs, "Reset") != nullptr, "Reset asks first");
+        if (auto* cancel = capCalled(prefs, "Cancel"))
+            cancel->click();
+        expect(! prefs.confirmingReset() && synth.getPatchName() == "Supersaw", "Cancel: nothing reset");
+        if (auto* reset = capCalled(prefs, juce::String(juce::CharPointer_UTF8("Reset sound\xe2\x80\xa6"))))
+            reset->click();
+        if (auto* yes = capCalled(prefs, "Reset"))
+            yes->click();
+        expect(resets == 1 && synth.getPatchName() == SynthAudioProcessor::startSoundName && ! prefs.showing(), "Reset: the start sound, closed");
+        // Save sound and the controller setup close it and open theirs
+        panel.showPreferences();
+        if (auto* save = capCalled(prefs, juce::String(juce::CharPointer_UTF8("Save sound\xe2\x80\xa6"))))
+            save->click();
+        expect(saved == 1 && ! prefs.showing(), "Save sound");
+        panel.showPreferences();
+        expect(click("prefs.controller") && setups == 1 && ! prefs.showing(), "the controller setup");
+        // closed by its ×, by Escape, by a click beside it
+        panel.showPreferences();
+        expect(click("prefs.close") && ! prefs.showing(), "the ×");
+        expect(board.map().find("prefs.close") == nullptr, "its names gone with it");
+        panel.showPreferences();
+        expect(editor.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! prefs.showing(), "Escape");
+        panel.showPreferences();
+        prefs.mouseDown(mouseAt(prefs, { 5.0f, 5.0f }, juce::ModifierKeys::leftButtonModifier));
+        expect(! prefs.showing(), "a click beside it");
+        prefs.actions = actions;
+        synth.showAudioSettings = nullptr;
+        synth.chooseMcpServer = nullptr;
+        synth.mcpServerOn = nullptr;
+        synth.mcpServerStatus = nullptr;
+    }
+
+    HINT_TEST_APART void cpuClick(PanelEditor& panel)
+    {
+        auto& board = panel.board();
+        beginTest("A click on the Play strip's CPU reading opens Preferences (D399)");
+        auto* load = board.map().find("load");
+        expect(load != nullptr && ! board.prefs().showing());
+        if (load == nullptr)
+            return;
+        bool self = false, children = false;
+        load->getInterceptsMouseClicks(self, children);
+        expect(self, "the mouse finds it");
+        load->mouseUp(mouseAt(*load, load->getLocalBounds().getCentre().toFloat(), {}));
+        expect(board.prefs().showing(), "a click opens Preferences");
+        board.prefs().hide();
+        expect(panel.clickForMcp("load").startsWith("Clicked") && board.prefs().showing(), "and the MCP's click");
+        board.prefs().hide();
+        expect(panel.clickForMcp("tempo").startsWith("Not clicked"), "the tempo only shows");
+    }
+};
+
+static PanelPrefsTests panelPrefsTests;
