@@ -328,6 +328,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       in WP05's "Panel: the lid and the Matrix"; `PanelEditor::showOptions` has no caller left; the app held 4.7 GB of
       memory, steady, minutes after starting (2026-11-29, Debug build, Supersaw): not looked into, and not compared
       with the 0.8.0 release.
+    - WP07, the 8 shared macros and the sound's own arp (D380, `docs/design/interface-packages/WP07-eight-macros.md`):
+      being built by an agent (2026-11-29). It changes the engine and the saved format; saves from before it are
+      refused.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
