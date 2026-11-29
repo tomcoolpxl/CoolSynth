@@ -8207,3 +8207,16 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   - The lead's first drawing of the very narrow card was wrong and the user caught it: no shadow (so it looked
     shorter), its own knob instead of the drawing's, another tag ink, the lamp on a long name's last letter, the
     page's side padding not applied. The page now measures its own cards and writes the line under each row.
+
+## D383. A long knob name on a card gets a short name (2026-11-29)
+
+- Found in the pictures of the built rack: three of the cards' main-knob names are too long for their place and
+  meet their neighbour (String's "Pick Position", FM4's "Op 2 Level", 808 Snare & Clap's "CP/MA Level").
+- The user's pick: such a knob gets a short name on the card, and the hint line and a controller's display keep
+  the full one. Proposed and open to the user's correction: "Pick Pos", "Op 2 Lvl", "CP/MA Lvl".
+  - Over cutting the name with an ellipsis (as the compact bars do), a second line (the card would grow from its
+    113) and smaller lettering (uneven along a row, 7 px hard to read).
+  - Looked up first: design guides advise short labels and against cutting them (SAP Fiori, Maersk, KDE), and
+    users of audio programs complain about ellipses on names (Steinberg and JUCE forums).
+- The same holds for a long name among a card's further knobs: each short name is proposed to the user, none is
+  made up in the code.
