@@ -1,0 +1,214 @@
+#include "plugin/panel/MainKnobs.h"
+
+#include "parameters/ParameterIDs.h"
+#include "parameters/v3/PartParameters.h"
+#include "parameters/v3/SlotParameters.h"
+#include "synth/v3/Inserts.h"
+#include "synth/v3/Voice.h"
+
+namespace coolsynth::panel::mainKnobs
+{
+    namespace
+    {
+        namespace pv = coolsynth::parameters::v3;
+        namespace sv3 = coolsynth::synth::v3;
+        namespace ids = coolsynth::parameters::ids;
+    }
+
+    // docs/design/interface-packages/WP06-main-knobs.md, line by line. A corrected line there is one changed line here.
+    const std::vector<Line>& table()
+    {
+        static const std::vector<Line> lines {
+            // Sources
+            { Kind::source, "VA", { "Shape", "Unison", "Detune", "Level" } },
+            { Kind::source, "Noise", { "Type", "Tone", "Resonance", "Level" } },
+            { Kind::source, "FM2", { "Ratio", "Index", "Feedback", "Level" } },
+            { Kind::source, "FM4", { "Algorithm", "Op 2 Level", "Feedback", "Level" } },
+            { Kind::source, "Wavetable", { "Table", "Position", "Detune", "Level" } },
+            { Kind::source, "String", { "Decay", "Damping", "Pick Position", "Level" } },
+            { Kind::source, "Modal", { "Material", "Decay", "Hardness", "Level" } },
+            { Kind::source, "Sample", { "Sample", "Start", "Loop", "Level" } },
+            { Kind::source, "Grain", { "Sample", "Position", "Size", "Level" } },
+            { Kind::source, "Chip", { "Chip", "Wave", "Duty", "Level" } },
+            { Kind::source, "Kick", { "Model", "Decay", "Punch", "Level" } },
+            { Kind::source, "TB-303", { "Cutoff", "Resonance", "Env Mod", "Decay" } },
+            { Kind::source, "808 Drums", { "BD Level", "BD Decay", "Accent", "Level" } },
+            { Kind::source, "808 Metal", { "CH Level", "OH Level", "OH Decay", "Level" } },
+            { Kind::source, "808 Snare & Clap", { "SD Level", "SD Snappy", "CP/MA Level", "Level" } },
+            // Filters and shapers
+            { Kind::filter, "Ladder", { "Cutoff", "Resonance", "Mode", "Drive" } },
+            { Kind::filter, "SVF", { "Cutoff", "Resonance", "Mode", "Drive" } },
+            { Kind::filter, "Crusher", { "Bits", "Rate", "Mix", "" } },
+            { Kind::filter, "Folder", { "Drive", "Symmetry", "Mix", "" } },
+            { Kind::filter, "Drive", { "Drive", "Curve", "Tone", "Mix" } },
+            { Kind::filter, "Formant", { "Vowel", "Size", "Resonance", "Mix" } },
+            { Kind::filter, "Comb", { "Tune", "Feedback", "Damping", "Mix" } },
+            // Effects, a layer's and the master's
+            { Kind::effect, "Drive", { "Amount", "Mix", "", "" } },
+            { Kind::effect, "LoFi", { "Wow", "Bandwidth", "Bits", "Mix" } },
+            { Kind::effect, "Phaser", { "Rate", "Depth", "", "" } },
+            { Kind::effect, "Flanger", { "Rate", "Depth", "Feedback", "Mix" } },
+            { Kind::effect, "Chorus", { "Rate", "Depth", "Mix", "" } },
+            { Kind::effect, "Delay", { "Time", "Feedback", "Mix", "Mode" } },
+            { Kind::effect, "Reverb", { "Size", "Damping", "Mix", "Shimmer" } },
+            { Kind::effect, "Compressor", { "Amount", "Mix", "", "" } },
+            { Kind::effect, "EQ", { "Low", "Tilt", "High", "" } },
+            { Kind::effect, "Pump", { "Depth", "Division", "Release", "" } },
+            { Kind::effect, "Grain", { "Size", "Density", "Pitch", "Mix" } },
+            { Kind::effect, "Room", { "Size", "Damping", "Width", "Mix" } },
+            { Kind::effect, "Pitch", { "Pitch", "Fine", "Spread", "Mix" } },
+            { Kind::effect, "Stutter", { "Interval", "Chance", "Roll", "Mode" } },
+            // The two cards that are not slots: the layer's level, pan and transpose and envelope 1's velocity; the
+            // Voice page. Their settings are named in ampSettings and notesSettings below.
+            { Kind::amp, "Amp", { "Level", "Pan", "Pitch", "Velocity" } },
+            { Kind::notes, "Notes", { "Mode", "Voices", "Glide", "Bend" } },
+        };
+        return lines;
+    }
+
+    const Line* find(Kind kind, const juce::String& type)
+    {
+        for (const auto& line : table())
+            if (line.kind == kind && type == line.type)
+                return &line;
+        return nullptr;
+    }
+
+    namespace
+    {
+        /** A source's own settings, beside its type's: the name a card prints, the parameter's last part. */
+        struct Fixed
+        {
+            const char* name;
+            const char* suffix;
+        };
+        constexpr std::array<Fixed, 8> fixedSettings { { { "Level", "level" }, { "Pan", "pan" }, { "Octave", "oct" }, { "Fine", "fine" },
+                                                         { "Semitone", "semi" }, { "Key Track", "key" }, { "Combine", "combine" },
+                                                         { "Amount", "amount" } } };
+
+        const Fixed* fixedNamed(const juce::String& name)
+        {
+            for (const auto& f : fixedSettings)
+                if (name == f.name)
+                    return &f;
+            return nullptr;
+        }
+
+        sv3::SlotTypeTable tableOf(Kind kind)
+        {
+            switch (kind)
+            {
+                case Kind::source: return sv3::GeneratorSlot::typeTable();
+                case Kind::filter: return sv3::ProcessorSlot::typeTable();
+                default: return sv3::insertTypeTable();
+            }
+        }
+
+        int indexIn(const sv3::ModuleDescriptor& d, const juce::String& name)
+        {
+            for (int i = 0; i < d.usedParams; ++i)
+                if (name == d.params[static_cast<std::size_t>(i)].name)
+                    return i;
+            return -1;
+        }
+    }
+
+    Settings settingsOf(juce::AudioProcessorValueTreeState& state, Kind kind, const juce::String& prefix, const juce::String& type)
+    {
+        Settings out;
+        auto* first = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter(prefix + ".p1"));
+        const auto* line = find(kind, type);
+        if (first == nullptr || line == nullptr)
+            return out;
+        const auto& d = first->currentDescriptor();
+        std::vector<bool> taken(static_cast<std::size_t>(d.usedParams), false);
+        juce::StringArray fixedTaken;
+        for (std::size_t k = 0; k < 4; ++k)
+        {
+            const juce::String name(juce::CharPointer_UTF8(line->knobs[k]));
+            if (name.isEmpty())
+                continue;
+            if (const int i = indexIn(d, name); i >= 0)
+            {
+                out.main[k] = { prefix + ".p" + juce::String(i + 1), name };
+                taken[static_cast<std::size_t>(i)] = true;
+            }
+            else if (const auto* f = kind == Kind::source ? fixedNamed(name) : nullptr)
+            {
+                out.main[k] = { prefix + "." + f->suffix, name };
+                fixedTaken.add(name);
+            }
+        }
+        for (int i = 0; i < d.usedParams; ++i)
+            if (! taken[static_cast<std::size_t>(i)])
+                out.rest.push_back({ prefix + ".p" + juce::String(i + 1), juce::String(juce::CharPointer_UTF8(d.params[static_cast<std::size_t>(i)].name)) });
+        if (kind == Kind::source)
+        {
+            // G2 and G3 are linked to the slot before them; G1 has no link
+            const bool linked = ! prefix.endsWith("g1");
+            for (const auto& f : fixedSettings)
+            {
+                const juce::String name(f.name);
+                if (fixedTaken.contains(name) || (! linked && (name == "Combine" || name == "Amount")))
+                    continue;
+                out.rest.push_back({ prefix + "." + f.suffix, name });
+            }
+        }
+        return out;
+    }
+
+    Settings ampSettings(int layer)
+    {
+        const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+        Settings out;
+        out.main = { Setting { pv::mixParameterId(part, "level"), "Level" }, Setting { pv::mixParameterId(part, "pan"), "Pan" },
+                     Setting { pv::mixParameterId(part, "transpose"), "Pitch" }, Setting { pv::envelopeParameterId(part, 1, "velocity"), "Velocity" } };
+        return out;
+    }
+
+    Settings notesSettings(int layer)
+    {
+        const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+        Settings out;
+        out.main = { Setting { pv::playParameterId(part, "mode"), "Mode" }, Setting { pv::playParameterId(part, "voices"), "Voices" },
+                     Setting { pv::voiceParameterId(part, "glide"), "Glide" }, Setting { pv::playParameterId(part, "bendRange"), "Bend" } };
+        // under "7 more": the layer's own arp, then its chord
+        out.rest = { { ids::arpOfLayer(layer, ids::arpRateDivision), "Rate" }, { ids::arpOfLayer(layer, ids::arpPattern), "Pattern" },
+                     { ids::arpOfLayer(layer, ids::arpOctaveRange), "Octaves" }, { ids::arpOfLayer(layer, ids::arpGate), "Gate" },
+                     { ids::arpOfLayer(layer, ids::arpSwing), "Swing" }, { pv::chordParameterId(part, "type"), "Chord" },
+                     { pv::chordParameterId(part, "strum"), "Strum" } };
+        return out;
+    }
+
+    juce::StringArray problems()
+    {
+        juce::StringArray out;
+        for (const auto kind : { Kind::source, Kind::filter, Kind::effect })
+        {
+            const auto types = tableOf(kind);
+            juce::StringArray engineTypes;
+            for (int t = 1; t < types.count; ++t) // 0 is Off
+            {
+                const auto& d = types.descriptor(t);
+                const juce::String type(juce::CharPointer_UTF8(d.name));
+                engineTypes.add(type);
+                const auto* line = find(kind, type);
+                if (line == nullptr)
+                {
+                    out.add("no line for " + type);
+                    continue;
+                }
+                for (const char* knob : line->knobs)
+                {
+                    const auto name = juce::String(juce::CharPointer_UTF8(knob));
+                    if (name.isNotEmpty() && indexIn(d, name) < 0 && (kind != Kind::source || fixedNamed(name) == nullptr))
+                        out.add(type + " has no setting called " + name);
+                }
+            }
+            for (const auto& line : table())
+                if (line.kind == kind && ! engineTypes.contains(juce::String(juce::CharPointer_UTF8(line.type))))
+                    out.add(juce::String("a line for no type: ") + line.type);
+        }
+        return out;
+    }
+}

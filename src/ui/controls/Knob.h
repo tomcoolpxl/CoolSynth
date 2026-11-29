@@ -59,8 +59,13 @@ namespace coolsynth::controls
         juce::String name;                         // printed under it, by its section
         juce::Colour band;                         // its value band's colour
         float bandFrom = 0.0f;                     // 0.5 for a setting with a middle
-        std::vector<coolsynth::kit::Ring> rings;   // what moves it; empty until a later package (WP06)
+        std::vector<coolsynth::kit::Ring> rings;   // what moves it (WP06: a card's knob, ModRoutings::movers)
         std::function<void()> onMenu;              // a right click: the learn menu, for now
+        /** A choice's stops (WP06): with 2 or more, a drag, the wheel and a value from outside land on a stop, and
+            its number is the choice's name. 0: a setting without stops. */
+        int steps = 0;
+        /** What the hint line says, in place of the knob's own words (WP06: a card's knob). */
+        std::function<juce::String()> describe;
 
         void paint(juce::Graphics&) override;
         void mouseDown(const juce::MouseEvent&) override;

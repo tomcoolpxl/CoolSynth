@@ -106,6 +106,8 @@ namespace coolsynth::kit
         p.dash = C(0xffe9e4d8).withAlpha(0.36f);          // --dash
         p.macro4 = C(0xffc9a0ff);     // --m4
         p.stripe = juce::Colours::white.withAlpha(0.03f); // --stripe
+        p.barFill2 = C(0xff6a6253);   // --barfill2
+        p.screenInk = C(0xffe9e4d8);  // --scrink
         return p;
     }
 
@@ -163,6 +165,8 @@ namespace coolsynth::kit
         p.dash = C(0xff16181b).withAlpha(0.38f);          // --dash
         p.macro4 = C(0xff8a52e0);     // --m4
         p.stripe = juce::Colours::black.withAlpha(0.045f); // --stripe
+        p.barFill2 = C(0xff9aa0a8);   // .lt --barfill2
+        p.screenInk = C(0xffe9e4d8);  // --scrink, not changed by .lt
         return p;
     }
 }

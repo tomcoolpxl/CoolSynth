@@ -145,8 +145,7 @@ namespace coolsynth::panel
     juce::String Editor::says() const
     {
         const int tab = juce::jlimit(0, 2, view.tab);
-        return juce::String(tabWords[tab]) + (tab < 2 ? "; the other layer's box: " + shownOther.replace("\n", ", ") + ", click to edit (tab.other)" : juce::String())
-               + (tab < 2 ? "; the layer's rack comes in a later version" : juce::String());
+        return juce::String(tabWords[tab]) + (tab < 2 ? "; the other layer's box: " + shownOther.replace("\n", ", ") + ", click to edit (tab.other)" : juce::String());
     }
 
     void Editor::lookAgain()

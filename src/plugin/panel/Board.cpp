@@ -7,6 +7,7 @@
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/Rack.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Trace.h"
 #include "ui/controls/Knob.h"
@@ -30,7 +31,29 @@ namespace coolsynth::panel
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, names, [this](int tab) { showTab(tab); });
         routings = std::make_unique<Matrix>(context, synth, names, changed);
         routings->onNotice = [this](const juce::String& text) { setNotice(text, 5000); };
-        hint = std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
+        cards = std::make_unique<Rack>(context, synth, names,
+                                       Rack::Actions { [this] { viewChanged(); }, changed,
+                                                       [this](const std::optional<coolsynth::ui::RoutingRow>& row)
+                                                       {
+                                                           // "Show in the matrix": the Matrix tab, with that routing selected
+                                                           showTab(2);
+                                                           routings->lookAgain();
+                                                           if (! row.has_value())
+                                                               return;
+                                                           const auto& lines = routings->lines();
+                                                           for (std::size_t i = 0; i < lines.size(); ++i)
+                                                           {
+                                                               const auto& r = lines[i].row;
+                                                               if (r.kind == row->kind && r.layer == row->layer && r.index == row->index && r.source == row->source
+                                                                   && r.targetId == row->targetId && r.targetName == row->targetName)
+                                                               {
+                                                                   routings->select(static_cast<int>(i));
+                                                                   return;
+                                                               }
+                                                           }
+                                                       } });
+        cards->noteFilled();
+        hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names);
         for (auto* section : sections())
             addChildComponent(*section);
@@ -55,7 +78,13 @@ namespace coolsynth::panel
 
     std::vector<Section*> Board::sections() const
     {
-        return { play.get(), list.get(), lidFace.get(), routings.get(), hint.get(), keys.get() };
+        // in the order they lie on each other: the rack's unfolded card and the knob's box over its rows
+        std::vector<Section*> all { play.get(), list.get(), lidFace.get(), routings.get() };
+        for (auto* s : cards->sections())
+            all.push_back(s);
+        all.push_back(hint.get());
+        all.push_back(keys.get());
+        return all;
     }
 
     void Board::layOut()
@@ -74,6 +103,12 @@ namespace coolsynth::panel
         list->setBounds(0, y, designWidth, SoundList::height);
         lidFace->setBounds(0, y, designWidth, body);
         routings->setBounds(0, y + Editor::tabRowHeight, designWidth, body - Editor::tabRowHeight);
+        cards->setEditorBottom(y + body);
+        cards->layOut(y, open && view.tab < 2);
+        lidFace->covered.clear();
+        if (open && view.tab < 2)
+            for (int r = 0; r < 3; ++r)
+                lidFace->covered.add(cards->row(r).getBounds().translated(0, -y)); // the rows lie over the editor's ground
         y += body;
         hint->setBounds(0, y, designWidth, HintLine::height + (folded ? 1 : 0)); // folded, it carries the frame's edge
         y += HintLine::height;
@@ -125,6 +160,10 @@ namespace coolsynth::panel
         if (const auto e = synth.structureEpoch(); e != seenStructure)
         {
             seenStructure = e;
+            // the slots each layer has filled: a compact row's height can follow (WP06)
+            cards->noteFilled();
+            if (designHeight() != getHeight())
+                viewChanged();
             for (auto* s : sections())
                 if (s->isVisible())
                     s->lookAgain();
@@ -185,8 +224,16 @@ namespace coolsynth::panel
             host.heightChanged();
     }
 
+    void Board::viewChanged()
+    {
+        layOut();
+        if (host.heightChanged)
+            host.heightChanged();
+    }
+
     void Board::toggleLid()
     {
+        cards->closeAll();
         auto& view = synth.getViewState();
         view.lidOpen = ! view.lidOpen; // it opens on the tab it had last; the first time layer A
         trace("lid toggled, now " + juce::String(view.lidOpen ? "open" : "closed") + ", design height " + juce::String(designHeight()));
@@ -200,6 +247,7 @@ namespace coolsynth::panel
     void Board::showTab(int tab)
     {
         auto& view = synth.getViewState();
+        cards->closeAll();
         const int before = designHeight();
         view.showTab(tab);
         layOut();
@@ -243,6 +291,8 @@ namespace coolsynth::panel
               + " at " + e.getEventRelativeTo(this).getPosition().toString());
         if (! keepsKeys(e.eventComponent) && host.takeKeys)
             host.takeKeys();
+        // a click outside the knob's box closes it, outside the unfolded card folds it (the two-faces mock-up)
+        cards->clickedOn(e.eventComponent);
     }
 
     void Board::mouseMove(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }

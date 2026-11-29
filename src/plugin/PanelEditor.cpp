@@ -10,6 +10,7 @@
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/Rack.h"
 #include "plugin/panel/SoundList.h"
 #include "presets/MySounds.h"
 #include "synth/v3/AudioWorkers.h"
@@ -1368,6 +1369,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         out.add("EDITOR (the lid open): the tab " + board.editor().says());
         if (view.tab == 2)
             out.add("MATRIX: " + board.matrix().says().trimStart());
+        else
+            out.add("RACK: " + board.rack().says()); // WP06: each card with its type and its four values
     }
     out.add("HINT LINE: " + board.hintLine().says());
     if (! view.keysFolded)
@@ -1397,7 +1400,9 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     }
     out.add("  (a knob takes a value from 0 to 1 with click, set as one drag; so does a routing's matrix.row.N.amount, 0.5 its "
             "middle, none, and a lens's matrix.cell.* name; matrix.row.N.source, .via and .curve take a choice by its name; a row, a lens, a "
-            "tab, a fold (matrix.fixed.A), a button or keys.fold is clicked)");
+            "tab, a fold (matrix.fixed.A), a button or keys.fold is clicked; on a layer's tab a card's .knob.N and .bar.N and the box's "
+            "box.row.N.amount take a value, a card's .type a type by name, and a card, its .compact, .more, .knob.N.name, a row's "
+            "rack.A.sources, .filters, .effects and box.close, box.matrix, box.reset are clicked)");
     out.add("SECOND NAMES: layer.A, layer.B: Home on that layer, its rooms and sounds in the sound list; chain.A.<code>, "
             "chain.B.<code> (G1, P2, E1, L1, I3, F2): that slot of the sound for the MiniLab's knobs and the panel tool "
             "(nothing on this panel shows it yet)");
@@ -1483,6 +1488,26 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         if (button->onClick)
             button->onClick();
         return clicked();
+    }
+    // WP06: a card's type takes a type by its name; with none, the types are listed
+    if (auto* choosable = dynamic_cast<coolsynth::panel::Choosable*>(c); choosable != nullptr && (choice.isNotEmpty() || name.endsWith(".type")))
+    {
+        if (choice.isEmpty())
+            return "Not set: " + name + " takes a choice by name, one of: " + choosable->choices().joinIntoString(", ") + ".";
+        juce::String said;
+        if (! choosable->choose(choice, said))
+            return "Not set: " + name + ": " + said + ".";
+        return clicked(" to " + said);
+    }
+    // WP06: a compact card's bar and an amount in the knob's box take a value from 0 to 1, as a knob
+    if (auto* settable = dynamic_cast<coolsynth::panel::Settable*>(c))
+    {
+        if (! value.has_value())
+            return "Not set: " + name + " takes a value from 0 to 1" + (name.startsWith("box.") ? " of its bar (0.5 is none)." : ".");
+        juce::String said;
+        if (! settable->setFromOutside(static_cast<float>(juce::jlimit(0.0, 1.0, *value)), said))
+            return "Not set: " + name + ": " + said + ".";
+        return clicked(" to " + juce::String(*value, 3) + " (" + said + ")");
     }
     if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(c))
     {

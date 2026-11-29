@@ -12,7 +12,7 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
     The lid's open face (D375, WP05): what stands in the sound list's place while the lid is open. Its top row holds
     the three tabs, Layer A, Layer B and Matrix, and on a layer's tab the other layer as a thin box to click
     (coolsynth-etched-window.html, states "Lid open" and "Matrix, list"). Under the row: on a layer's tab the panel's
-    ground, which WP06 fills with the rack; on the Matrix tab the Matrix section (Matrix.h), which the board lays over
+    ground, with the rack's rows (Rack.h, WP06) laid over it by the board; on the Matrix tab the Matrix section (Matrix.h), which the board lays over
     this one.
 */
 namespace coolsynth::panel

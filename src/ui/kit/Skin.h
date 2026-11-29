@@ -51,6 +51,10 @@ namespace coolsynth::kit
         // every other row (--stripe).
         juce::Colour hotTop, hotBottom, hotEdge, hotInk;
         juce::Colour stripe;
+
+        // The rack (D375, WP06): an amount's fill in a knob's box (--barfill2) and what the Amp and Notes cards' little
+        // screens are drawn in (--scrink, the same in both themes).
+        juce::Colour barFill2, screenInk;
     };
 
     struct Skin

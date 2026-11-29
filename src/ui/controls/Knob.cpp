@@ -30,6 +30,15 @@ namespace coolsynth::controls
             sum -= static_cast<float>(steps);
             return steps;
         }
+
+        /** A value on the nearest of `stops` stops, or as it is without stops. */
+        float onStop(float value, int stops)
+        {
+            if (stops < 2)
+                return value;
+            const float last = static_cast<float>(stops - 1);
+            return std::round(juce::jlimit(0.0f, 1.0f, value) * last) / last;
+        }
     }
 
     Knob::Knob(const coolsynth::kit::Skin& s, coolsynth::ui::InterfaceModel& m, Repaints& r, float knobSize, bool isMacro)
@@ -90,7 +99,7 @@ namespace coolsynth::controls
         if (binding.parameter == nullptr)
             return;
         model.beginDrag(*binding.parameter);
-        model.dragTo(*binding.parameter, juce::jlimit(0.0f, 1.0f, normalised));
+        model.dragTo(*binding.parameter, onStop(juce::jlimit(0.0f, 1.0f, normalised), steps));
         model.endDrag(*binding.parameter);
         changed();
     }
@@ -114,6 +123,8 @@ namespace coolsynth::controls
     {
         // GAP (WP04 question): the hint line's words for a knob; the old panel's style (D204) until the user picks
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        if (describe)
+            return describe();
         if (binding.parameter == nullptr)
             return name + dot + "no setting yet";
         return name + ": " + binding.text + dot + "drag up or down, Shift for fine" + dot + "double-click: back to its start"
@@ -161,7 +172,7 @@ namespace coolsynth::controls
             dragging = true;
         }
         dragValue = juce::jlimit(0.0f, 1.0f, dragValue + dy / (e.mods.isShiftDown() ? fineDragPixels : dragPixels));
-        model.dragTo(*binding.parameter, dragValue);
+        model.dragTo(*binding.parameter, onStop(dragValue, steps));
         changed();
     }
 
@@ -190,9 +201,13 @@ namespace coolsynth::controls
     {
         if (binding.parameter == nullptr)
             return;
-        if (const int steps = wheelSteps(wheel, wheelSum); steps != 0)
+        if (const int notches = wheelSteps(wheel, wheelSum); notches != 0)
         {
-            model.nudge(*binding.parameter, static_cast<float>(steps) * wheelStep);
+            if (steps >= 2) // a choice: one stop a notch
+                model.nudge(*binding.parameter, onStop(binding.parameter->getValue() + static_cast<float>(notches) / static_cast<float>(steps - 1), steps)
+                                                    - binding.parameter->getValue());
+            else
+                model.nudge(*binding.parameter, static_cast<float>(notches) * wheelStep);
             changed();
         }
     }

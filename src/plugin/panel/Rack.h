@@ -1,0 +1,254 @@
+#pragma once
+
+#include <array>
+#include <memory>
+#include <optional>
+#include <set>
+#include <vector>
+
+#include "interface/ModRoutings.h"
+#include "plugin/panel/MainKnobs.h"
+#include "plugin/panel/Parts.h"
+#include "plugin/panel/UiMap.h"
+#include "ui/controls/Knob.h"
+
+class SynthAudioProcessor;
+namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
+
+/*
+    The rack (D375, WP06): a layer tab's cards under the open lid (coolsynth-etched-window.html, states "Lid open",
+    "A card unfolded, a knob's box" and "Compact and folded"). Three rows, each a section with one kept image: the
+    sources (G1 to G3 and the Amp card), the filters and shapers (P1 to P3 and the Notes card), the effects (the
+    layer's I1 to I6 and the master's F1 to F6), which folds to one line. A card has its tag, its type's name, a lamp,
+    "N more", a little screen and its 4 main knobs (MainKnobs.h); compact, a grid of 4 bars. "N more" unfolds it over
+    the rows below as a section of its own; a knob's name opens its box (what moves it). The source strip and the
+    modulator row under the effects are WP08's: their places stay the editor's bare ground.
+
+    Every component is made once and kept: a card shows another type, a slot or another layer by being told so, and
+    rows of the knob's box are hidden, never deleted, so nothing is deleted inside its own click. Message thread.
+*/
+namespace coolsynth::panel
+{
+    class Rack;
+
+    /** One setting's place on a card: as the card shows it, what moves it, and its words for the hint line. */
+    struct Place
+    {
+        mainKnobs::Setting setting;
+        juce::String where; // "A · G1 VA", "Master · F1 Delay"
+    };
+
+    /** A card as it shows: its slot and what it holds. Compared on "look again"; a difference makes it anew. */
+    struct CardView
+    {
+        juce::String code;              // "G1", "AMP", "NOTES", "I3", "F2"
+        juce::String owner;             // "A", "B", or "M" for a master effect
+        int layer = 0;                  // the layer tab it shows on
+        int section = -1, slot = -1;    // InterfaceModel's section and slot; -1 for the Amp and Notes cards
+        juce::String typeId, typeName;  // the slot's type parameter and its type ("VA"); the Amp's "Env 1", the Notes' "Voices"
+        bool empty = true;
+        mainKnobs::Kind kind = mainKnobs::Kind::source;
+        mainKnobs::Settings settings;
+        [[nodiscard]] juce::String where() const;
+        [[nodiscard]] juce::String nameBase() const { return "card." + owner + "." + code; }
+        bool operator==(const CardView&) const = default;
+    };
+
+    /** A row of the rack: 0 the sources, 1 the filters and shapers, 2 the effects. */
+    class RackRow final : public Section
+    {
+    public:
+        RackRow(Context, Rack&, int row);
+        ~RackRow() override;
+
+        void paintStill(juce::Graphics&) override;
+        void lookAgain() override;
+        void readValues() override;
+
+        class Card;
+        class Label;
+        [[nodiscard]] Card& card(int place) { return *cards[static_cast<std::size_t>(place)]; }
+        [[nodiscard]] int cardCount() const noexcept { return static_cast<int>(cards.size()); }
+        [[nodiscard]] int row() const noexcept { return which; }
+
+        /** Places the cards for the row's state; `top` is the row's top in the section (its fraction of a pixel). */
+        void place(float top, float height, bool compact, bool folded);
+        [[nodiscard]] juce::String says() const;
+
+    private:
+        friend class Rack;
+        Rack& rack;
+        const int which;
+        std::vector<std::unique_ptr<Card>> cards;
+        std::unique_ptr<Label> label, foldLine;
+        float rowTop = 0.0f, rowHeight = 114.0f;
+        bool shownCompact = false, shownFolded = false;
+        juce::String shownLabel, shownFold;
+    };
+
+    /** An unfolded card: the card grown downward over the rows below, its header reading "Less", the rest of its
+        settings in rows of 4 knobs under the main four (state "A card unfolded"). Floats with the crisp shadow. */
+    class Unfolded final : public Section
+    {
+    public:
+        Unfolded(Context, Rack&);
+        ~Unfolded() override;
+
+        void paintStill(juce::Graphics&) override;
+        void lookAgain() override;
+        void readValues() override;
+        bool hitTest(int x, int y) override;
+
+        /** Shows the card that `from` shows, over it; null hides it. */
+        void show(RackRow::Card* from);
+        [[nodiscard]] RackRow::Card* source() const noexcept { return from; }
+        [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
+        [[nodiscard]] float cardHeight() const noexcept { return height; }
+
+        class Header;
+
+    private:
+        void setUp();
+        Rack& rack;
+        RackRow::Card* from = nullptr;
+        CardView shown;
+        float height = 0.0f;
+        std::vector<std::unique_ptr<coolsynth::controls::Knob>> pool;
+        std::vector<std::unique_ptr<juce::Component>> names;
+        std::unique_ptr<juce::Component> screen;
+        std::array<std::unique_ptr<juce::Component>, 3> header; // the arrow, the type, "Less"
+        int used = 0;
+    };
+
+    /** A knob's box (state "A card unfolded, a knob's box"): the setting's name and slot, its value, a row per routing
+        that moves it (its source, its amount as a bar, remove; "built in" for an engine connection), "Show in the
+        matrix" and "Reset". Opened by a click on a knob's name, as the two-faces mock-up has it. */
+    class KnobBox final : public Section
+    {
+    public:
+        KnobBox(Context, Rack&);
+        ~KnobBox() override;
+
+        void paintStill(juce::Graphics&) override;
+        void lookAgain() override;
+        void readValues() override;
+        bool hitTest(int x, int y) override;
+
+        /** Opens the box of a setting, beside the knob or bar whose box in the board is `anchor`. */
+        void open(const Place&, juce::Rectangle<float> anchor);
+        void close();
+        [[nodiscard]] bool isOpen() const noexcept { return isVisible(); }
+        [[nodiscard]] const Place& place() const noexcept { return shown; }
+        [[nodiscard]] const std::vector<coolsynth::ui::RoutingRow>& rows() const noexcept { return movers; }
+        [[nodiscard]] juce::String says() const;
+
+        class Row;
+        class Link;
+
+        static constexpr float width = 320.0f;
+
+    private:
+        void refresh(bool force);
+        void showInMatrix();
+        Rack& rack;
+        Place shown;
+        juce::Rectangle<float> anchor;
+        std::vector<coolsynth::ui::RoutingRow> movers;
+        std::vector<std::unique_ptr<Row>> pool;
+        std::unique_ptr<Link> closeLink, matrixLink, resetLink;
+        std::unique_ptr<Readout> value;
+        float height = 0.0f;
+        bool canBeMoved = false;
+    };
+
+    /** The rack: its rows, the unfolded card and the knob's box, and what they share. Owned by the board. */
+    class Rack
+    {
+    public:
+        struct Actions
+        {
+            std::function<void()> viewChanged;  // a row compact or folded: the window's height follows
+            std::function<void()> changed;      // the model changed: look again now
+            /** "Show in the matrix": the Matrix tab, that routing selected (none: the tab only). */
+            std::function<void(const std::optional<coolsynth::ui::RoutingRow>&)> showRouting;
+        };
+
+        Rack(Section::Context, SynthAudioProcessor&, UiMap&, Actions);
+        ~Rack();
+
+        /** In the board's order: the three rows, the unfolded card, the knob's box. */
+        [[nodiscard]] std::vector<Section*> sections() const;
+        /** Lays the rows out under the editor's tab row (`editorTop` in the board), shown or hidden. */
+        void layOut(int editorTop, bool shown);
+        /** Tells the view which slots of each layer are filled (the board, on "look again"). */
+        void noteFilled();
+        /** The board's mouse down: a click outside the knob's box closes it, outside the unfolded card folds it. */
+        void clickedOn(const juce::Component*);
+        /** The lid or the tab changed: the box closes, the unfolded card folds. */
+        void closeAll();
+
+        [[nodiscard]] RackRow& row(int which) { return *rows[static_cast<std::size_t>(which)]; }
+        [[nodiscard]] Unfolded& unfolded() { return *floating; }
+        [[nodiscard]] KnobBox& box() { return *knobBox; }
+        /** The layer whose cards show: the layer tab in view, else the one last in view. */
+        [[nodiscard]] int layer() const;
+        /** The rack as text for the MCP's read_screen. */
+        [[nodiscard]] juce::String says() const;
+
+        // What the cards call
+        void selectSlot(const CardView&);
+        void showTypeList(const CardView&, juce::Component& near);
+        [[nodiscard]] juce::StringArray typeChoices(const CardView&) const;
+        bool chooseType(const CardView&, const juce::String& type, juce::String& said);
+        void toggleCompact(const CardView&);
+        void toggleRowCompact(int row);
+        void toggleEffects();
+        void unfold(RackRow::Card&);
+        void fold();
+        void openBox(const Place&, const juce::Component& at);
+        void showRouting(const std::optional<coolsynth::ui::RoutingRow>&);
+        /** A knob of a card: its setting, its stops, its band's start, its words, its rings. */
+        void bindKnob(coolsynth::controls::Knob&, const Place&);
+        /** Its rings from ModRoutings::movers; true when they changed. */
+        bool ringKnob(coolsynth::controls::Knob&);
+        [[nodiscard]] juce::String describe(const Place&) const;
+        [[nodiscard]] juce::Colour sourceColour(int source) const;
+        [[nodiscard]] juce::Colour tagColour(const juce::String& code) const;
+        [[nodiscard]] juce::RangedAudioParameter* parameter(const juce::String& id) const;
+        /** The stops of a setting with choices, else 0. */
+        [[nodiscard]] int stopsOf(const juce::RangedAudioParameter&) const;
+
+        [[nodiscard]] const kit::Skin& skin() const noexcept { return context.skin; }
+        [[nodiscard]] Repaints& repaints() const noexcept { return context.repaints; }
+        [[nodiscard]] UiMap& map() noexcept { return names; }
+        [[nodiscard]] SynthAudioProcessor& processor() noexcept { return synth; }
+        [[nodiscard]] coolsynth::ui::InterfaceModel& model() noexcept { return interfaceModel; }
+        [[nodiscard]] coolsynth::ui::ViewState& view() noexcept { return viewState; }
+        [[nodiscard]] coolsynth::ui::ModRoutings& routings() noexcept { return modRoutings; }
+        [[nodiscard]] CardView viewOf(int row, int place) const;
+        [[nodiscard]] int editorTop() const noexcept { return top; }
+        [[nodiscard]] int editorBottom() const noexcept { return bottom; }
+        void setEditorBottom(int y) noexcept { bottom = y; }
+
+        /** The editor's measures, in its own coordinates (its top is the drawing's 324.34): the rows' tops and heights. */
+        struct Measures
+        {
+            float sourcesTop, sourcesHeight, filtersTop, filtersHeight, effectsTop, effectsHeight;
+        };
+        [[nodiscard]] Measures measures() const;
+
+    private:
+        Section::Context context;
+        SynthAudioProcessor& synth;
+        coolsynth::ui::InterfaceModel& interfaceModel;
+        coolsynth::ui::ViewState& viewState;
+        coolsynth::ui::ModRoutings& modRoutings;
+        UiMap& names;
+        Actions actions;
+        std::array<std::unique_ptr<RackRow>, 3> rows;
+        std::unique_ptr<Unfolded> floating;
+        std::unique_ptr<KnobBox> knobBox;
+        int top = 324, bottom = 979;
+        bool shownNow = false;
+    };
+}

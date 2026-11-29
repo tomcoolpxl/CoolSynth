@@ -59,8 +59,12 @@ namespace coolsynth::ui
         // per computer with the other folds.
         std::array<bool, 2> fixedRowsOpen {};
 
+        /** The slots that hold a type, per layer, by code ("A.G1", "M.F2"); the board tells it on "look again" (WP06).
+            The Amp and Notes cards are always there and count as filled without being listed. */
+        std::array<std::set<juce::String>, 2> filledCards;
+
         /** The cards of a layer's rack rows, by code. GAP (WP03): the Amp and Notes cards have no slot code in the
-            package; "AMP" and "NOTES" are the mock-up's slot labels. Empty slots count as cards of their row. */
+            package; "AMP" and "NOTES" are the mock-up's slot labels. Empty slots are listed too. */
         [[nodiscard]] static juce::StringArray rowCards(int layer, int row)
         {
             const juce::String l = layer == 1 ? "B." : "A.";
@@ -88,13 +92,25 @@ namespace coolsynth::ui
                 lastLayerTab = tab;
         }
 
-        /** True when every card of the row (0 Sources, 1 Filters, 2 the effects) of the layer is compact. */
+        /** True when the card holds a type (the Amp and Notes cards always do). */
+        [[nodiscard]] bool filled(int layer, const juce::String& card) const
+        {
+            return card.endsWith(".AMP") || card.endsWith(".NOTES") || filledCards[layer == 1 ? 1u : 0u].count(card) > 0;
+        }
+
+        /** True when every filled card of the row (0 Sources, 1 Filters, 2 the effects) of the layer is compact, and
+            it has one: its empty slots lower with them, as the drawing has it (WP06). */
         [[nodiscard]] bool rowCompact(int layer, int row) const
         {
+            bool any = false;
             for (const auto& card : rowCards(layer, row))
-                if (compactCards.count(card) == 0)
-                    return false;
-            return true;
+                if (filled(layer, card))
+                {
+                    if (compactCards.count(card) == 0)
+                        return false;
+                    any = true;
+                }
+            return any;
         }
 
         /** The board's height in design pixels for this state, a whole number: the drawing's sum, rounded. The

@@ -90,6 +90,22 @@ namespace coolsynth::panel
         virtual void click() = 0;
     };
 
+    /** Anything that takes a value from 0 to 1 of its travel as one undo step (WP06: a compact card's bar, an amount in
+        a knob's box): the MCP's click with a value. False, with the reason, when it cannot. */
+    struct Settable
+    {
+        virtual ~Settable() = default;
+        virtual bool setFromOutside(float travel, juce::String& said) = 0;
+    };
+
+    /** Anything that takes a choice by its name (WP06: a card's type): the MCP's click with a choice. */
+    struct Choosable
+    {
+        virtual ~Choosable() = default;
+        [[nodiscard]] virtual juce::StringArray choices() const = 0;
+        virtual bool choose(const juce::String& choice, juce::String& said) = 0;
+    };
+
     /** A button of the drawing (.cap2): its body and lettering are in its section's kept image; it paints only its lens. */
     class CapButton final : public juce::Component, public Clickable
     {
@@ -275,8 +291,16 @@ namespace coolsynth::panel
             // blended (WP05: the Matrix, twice the Play strip's height, cost a third more than its budget blended)
             const auto board = context.boardArea();
             const auto mine = getBounds().toFloat();
-            const bool opaque = mine.getY() >= board.getY() + 12.0f && mine.getBottom() <= board.getBottom() - 12.0f;
-            kept.draw(g, getLocalBounds().toFloat(), "still", keptScale, [this](juce::Graphics& c, juce::Rectangle<float>) { paintStill(c); }, opaque);
+            const bool opaque = ! seeThrough && mine.getY() >= board.getY() + 12.0f && mine.getBottom() <= board.getBottom() - 12.0f;
+            // On whole pixels of the screen (WP06): a section whose place falls between two (a rack's row at 46 below
+            // the editor, 80.5 pixels at 175 %) would have its image resampled, blurred and three times as slow; the
+            // image moves by less than half a pixel instead
+            const auto fraction = [physical](float at) { return (at * physical - std::round(at * physical)) / physical; };
+            const auto area = getLocalBounds().toFloat().translated(-fraction(mine.getX()), -fraction(mine.getY()));
+            // what other opaque sections lie over (WP06: the rack's rows over the editor) is not drawn twice
+            for (const auto& r : covered)
+                g.excludeClipRegion(r);
+            kept.draw(g, area, "still", keptScale, [this](juce::Graphics& c, juce::Rectangle<float>) { paintStill(c); }, opaque);
         }
 
         /** The board's grained panel and its edge, as much of it as lies under this section. */
@@ -295,10 +319,22 @@ namespace coolsynth::panel
         const kit::Skin& skin() const noexcept { return context.skin; }
         Repaints& repaints() noexcept { return context.repaints; }
 
+        /** Areas, in its own coordinates, that opaque sections lying over it cover: left out of its paint (WP06). */
+        juce::RectangleList<int> covered;
+
     protected:
+        /** A section that floats over others with a shadow (WP06: an unfolded card, a knob's box): not opaque, and its
+            kept image keeps its alpha. */
+        void makeSeeThrough()
+        {
+            seeThrough = true;
+            setOpaque(false);
+        }
+
         Context context;
 
     private:
+        bool seeThrough = false;
         kit::KeptImages kept;
         float keptScale = 0.0f;
     };

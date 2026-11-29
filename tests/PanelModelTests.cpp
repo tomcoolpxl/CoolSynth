@@ -477,13 +477,26 @@ public:
             expectEquals(view.designHeight(), 1075, "the Matrix as a list, nothing folded");
             view.matrixAsGrid = true;
             expectEquals(view.designHeight(), 1075, "the Matrix as a grid, nothing folded");
-            // "Both rows of cards compact, the effects row, the modulator row and the keys folded."
+            // "Both rows of cards compact, the effects row, the modulator row and the keys folded." The drawing's layer A:
+            // G1, P1 and P2 filled, the master's F1 and F2 (WP06: the board tells the view which slots are filled; a row
+            // is compact when its filled cards are, and its empty slots lower with them)
             view.showTab(0);
+            view.filledCards[0] = { "A.G1", "A.P1", "A.P2", "M.F1", "M.F2" };
+            view.filledCards[1] = { "B.G1", "M.F1", "M.F2" };
             view.effectsFolded = view.modulatorRowFolded = view.keysFolded = true;
-            for (int row = 0; row < 2; ++row)
-                for (const auto& card : coolsynth::ui::ViewState::rowCards(0, row))
-                    view.compactCards.insert(card);
+            for (const auto& card : { "A.G1", "A.AMP" })
+                view.compactCards.insert(card);
+            expect(view.rowCompact(0, 0) && ! view.rowCompact(0, 1), "the sources compact, G2 and G3 empty; the filters not yet");
+            for (const auto& card : { "A.P1", "A.P2" })
+                view.compactCards.insert(card);
+            expect(! view.rowCompact(0, 1), "the Notes card is not compact yet");
+            view.compactCards.insert("A.NOTES");
+            expect(view.rowCompact(0, 1), "P3 is empty: it lowers with the others");
             expectEquals(view.designHeight(), 717, "compact and folded");
+            {
+                coolsynth::ui::ViewState empty;
+                expect(! empty.rowCompact(0, 2), "an effects row with nothing filled is never compact");
+            }
             view.showTab(2);
             expectEquals(view.designHeight(), 717, "the Matrix after layer A, compact and folded: layer A's height");
             // layer B's rows are not compact: its tab is taller, and the Matrix after it takes that height

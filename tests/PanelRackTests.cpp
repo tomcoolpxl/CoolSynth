@@ -1,0 +1,645 @@
+// The rack (D375, interface package WP06): a layer tab's cards as InterfaceModel::slotsOf has them, the table of main
+// knobs, a knob dragged and a choice stepped, a type chosen, a click opening its slot, rings and the knob's box, unfolding
+// and compact cards with the board's heights, frames, names, the cost; and the same through the MCP. Groups "Panel" and
+// "MCP server". The processors and editors live on the heap (MSVC Debug frames).
+
+#include <algorithm>
+#include <memory>
+#include <vector>
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
+#include "interface/ViewState.h"
+#include "mcp/CoolSynthTools.h"
+#include "mcp/McpServer.h"
+#include "parameters/v3/PartParameters.h"
+#include "plugin/PanelEditor.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Board.h"
+#include "plugin/panel/Editor.h"
+#include "plugin/panel/MainKnobs.h"
+#include "plugin/panel/Matrix.h"
+#include "plugin/panel/Parts.h"
+#include "plugin/panel/Rack.h"
+#include "presets/FactoryPresets.h"
+#include "ui/controls/Knob.h"
+
+namespace
+{
+    using coolsynth::controls::Knob;
+    using coolsynth::panel::Rack;
+
+    int presetNumber(const juce::String& wanted)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == wanted)
+                return i;
+        return -1;
+    }
+
+    juce::MouseEvent mouseOn(juce::Component& target, juce::Point<float> at, juce::ModifierKeys mods, int clicks = 1, bool dragged = false)
+    {
+        auto source = juce::Desktop::getInstance().getMainMouseSource();
+        const auto now = juce::Time::getCurrentTime();
+        return juce::MouseEvent(source, at, mods, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &target, &target, now, at, now, clicks, dragged);
+    }
+
+    bool shownWithin(const juce::Component* c, const juce::Component* top)
+    {
+        for (auto* at = c; at != nullptr && at != top; at = at->getParentComponent())
+            if (! at->isVisible())
+                return false;
+        return c != nullptr;
+    }
+
+    juce::String valueOf(coolsynth::panel::UiMap& map, const juce::String& name)
+    {
+        for (const auto& e : map.all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String();
+        return {};
+    }
+
+    /** The median of nine paints, in ms, at 175 %, with the software renderer (as WP05's). */
+    template <class Paint>
+    double medianOfNine(int w, int h, Paint&& paint)
+    {
+        std::vector<double> ms;
+        for (int i = 0; i < 9; ++i)
+        {
+            juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(w) * 1.75f), juce::roundToInt(static_cast<float>(h) * 1.75f), true, juce::SoftwareImageType());
+            juce::Graphics g(image);
+            g.addTransform(juce::AffineTransform::scale(1.75f));
+            const double t0 = juce::Time::getMillisecondCounterHiRes();
+            paint(g);
+            ms.push_back(juce::Time::getMillisecondCounterHiRes() - t0);
+        }
+        std::sort(ms.begin(), ms.end());
+        return ms[ms.size() / 2];
+    }
+}
+
+class PanelRackTests final : public juce::UnitTest
+{
+public:
+    PanelRackTests() : juce::UnitTest("Panel: the rack", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("Every type in the table of main knobs names settings it has, and every type the engine has is in the table");
+        {
+            const auto problems = coolsynth::panel::mainKnobs::problems();
+            expect(problems.isEmpty(), problems.joinIntoString("; "));
+            logMessage(juce::String(static_cast<int>(coolsynth::panel::mainKnobs::table().size())) + " lines in the table");
+        }
+
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNumber("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& rack = board.rack();
+        auto& map = board.map();
+        auto& view = synth->getViewState();
+        auto& model = synth->getInterfaceModel();
+        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        expect(view.lidOpen && view.tab == 0);
+
+        beginTest("A layer's cards are InterfaceModel::slotsOf, for three factory sounds: the same types in the same slots, the empty slots empty");
+        {
+            for (const char* sound : { "Supersaw", "Reese", "Juno Pad" })
+            {
+                synth->setCurrentProgram(presetNumber(sound));
+                panel->frameNow();
+                for (int layer = 0; layer < 2; ++layer)
+                {
+                    expect(panel->clickForMcp(layer == 0 ? "tab.layerA" : "tab.layerB").startsWith("Clicked"));
+                    panel->frameNow();
+                    const juce::String l = layer == 0 ? "A" : "B";
+                    for (int row = 0; row < 3; ++row)
+                    {
+                        const int section = row == 0 ? 0 : row == 1 ? 1 : 3;
+                        const auto slots = model.slotsOf(section, layer);
+                        for (std::size_t i = 0; i < slots.size(); ++i)
+                        {
+                            const auto owner = slots[i].code.startsWith("F") ? juce::String("M") : l;
+                            const auto name = "card." + owner + "." + slots[i].code;
+                            auto* card = map.find(name);
+                            expect(card != nullptr && shownWithin(card, &board) == ! (row == 2 && view.effectsFolded), juce::String(sound) + ": " + name);
+                            const auto said = valueOf(map, name);
+                            if (slots[i].empty)
+                                expect(said.startsWith("empty slot, " + slots[i].code + " empty"), juce::String(sound) + ": " + said);
+                            else
+                                expect(said.startsWith("card, " + slots[i].code + " " + slots[i].typeName + " ("), juce::String(sound) + ": " + said);
+                        }
+                    }
+                    expect(map.find("card." + l + ".AMP") != nullptr && map.find("card." + l + ".NOTES") != nullptr, "the Amp and Notes cards");
+                }
+            }
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            synth->setCurrentProgram(presetNumber("Supersaw"));
+            panel->frameNow();
+            logMessage(rack.says());
+        }
+    }
+};
+
+static PanelRackTests panelRackTests;
+
+/** The cards worked with the mouse and by name: knobs, choices, types, slots, rings, the knob's box. */
+class PanelRackWorkTests final : public juce::UnitTest
+{
+public:
+    PanelRackWorkTests() : juce::UnitTest("Panel: the rack, worked", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("One drag of a card's knob is one undo step");
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNumber("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& rack = board.rack();
+        auto& map = board.map();
+        auto& view = synth->getViewState();
+        auto& model = synth->getInterfaceModel();
+        auto& routings = synth->getModRoutings();
+        auto& state = synth->getValueTreeState();
+        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        {
+            auto* knob = dynamic_cast<Knob*>(map.find("card.A.G1.knob.3"));
+            expect(knob != nullptr && knob->name == "Detune", "G1's third knob is Detune");
+            if (knob != nullptr)
+            {
+                auto* p = state.getParameter("pA.g1.p4"); // VA: Shape, Pulse Width, Unison, Detune
+                expect(knob->parameter() == p, "bound to G1's Detune");
+                const float before = p->getValue();
+                const juce::Point<float> at = knob->centre();
+                knob->mouseDown(mouseOn(*knob, at, juce::ModifierKeys::leftButtonModifier));
+                for (int i = 1; i <= 20; ++i)
+                    knob->mouseDrag(mouseOn(*knob, at.translated(0.0f, -2.0f * static_cast<float>(i)), juce::ModifierKeys::leftButtonModifier, 1, true));
+                knob->mouseUp(mouseOn(*knob, at.translated(0.0f, -40.0f), {}, 1, true));
+                expectWithinAbsoluteError(p->getValue(), before + 40.0f / 180.0f, 0.002f, "40 pixels up");
+                expect(synth->undo(), "one undo step");
+                expectWithinAbsoluteError(p->getValue(), before, 1.0e-5f, "the whole drag undone at once");
+            }
+        }
+
+        beginTest("A choice steps and shows its name");
+        {
+            auto* mode = dynamic_cast<Knob*>(map.find("card.A.P1.knob.3"));
+            expect(mode != nullptr && mode->name == "Mode", "SVF's Mode");
+            if (mode != nullptr)
+            {
+                expectEquals(mode->steps, 7, "SVF's seven modes");
+                const juce::StringArray modes { "LP", "HP", "BP", "Notch", "LP>HP", "LP+BP", "BP+HP" };
+                const juce::Point<float> at = mode->centre();
+                mode->mouseDown(mouseOn(*mode, at, juce::ModifierKeys::leftButtonModifier));
+                for (int i = 1; i <= 10; ++i) // 40 pixels: past a stop and a bit
+                    mode->mouseDrag(mouseOn(*mode, at.translated(0.0f, -4.0f * static_cast<float>(i)), juce::ModifierKeys::leftButtonModifier, 1, true));
+                mode->mouseUp(mouseOn(*mode, at.translated(0.0f, -40.0f), {}, 1, true));
+                const float v = mode->parameter()->getValue();
+                expectWithinAbsoluteError(v * 6.0f, std::round(v * 6.0f), 1.0e-4f, "on a stop: " + juce::String(v));
+                expect(modes.contains(mode->valueText()), "its number is the mode's name: " + mode->valueText());
+                expect(synth->undo());
+                expectEquals(mode->parameter()->getCurrentValueAsText(), juce::String("HP"), "back to the sound's HP");
+            }
+        }
+
+        beginTest("A type chosen from the list is one undo step, and the card shows the new type's four");
+        {
+            auto* empty = dynamic_cast<coolsynth::panel::Choosable*>(map.find("card.A.G2.type"));
+            expect(empty != nullptr, "G2 empty takes a type");
+            if (empty != nullptr)
+            {
+                const auto choices = empty->choices();
+                expectEquals(choices[choices.size() - 1], juce::String("Off"), "Off last");
+                expectEquals(choices[0], juce::String("VA"), "in the engine's order");
+                expect(choices.contains("808 Metal") && choices.contains("808 Snare & Clap"), "the two 808 types too");
+                juce::String said;
+                expect(empty->choose("Wavetable", said), said);
+                panel->frameNow();
+                juce::StringArray four;
+                for (int k = 1; k <= 4; ++k)
+                    if (auto* knob = dynamic_cast<Knob*>(map.find("card.A.G2.knob." + juce::String(k))))
+                        four.add(knob->name);
+                expectEquals(four.joinIntoString(", "), juce::String("Table, Position, Detune, Level"), "Wavetable's four");
+                expect(valueOf(map, "card.A.G2").startsWith("card, G2 Wavetable"), valueOf(map, "card.A.G2"));
+                expect(synth->undo(), "one undo step");
+                panel->frameNow();
+                expect(valueOf(map, "card.A.G2").startsWith("empty slot"), "empty again: " + valueOf(map, "card.A.G2"));
+                expect(! empty->choose("Kazoo", said) && said.contains("Wavetable"), "an unknown type: " + said);
+            }
+        }
+
+        beginTest("A click on a card opens that slot in the model; a second click on it does not open the MiniLab's type list");
+        {
+            model.openHomeFor(0);
+            auto* p2 = dynamic_cast<coolsynth::panel::Clickable*>(map.find("card.A.P2"));
+            expect(p2 != nullptr);
+            if (p2 != nullptr)
+            {
+                p2->click();
+                expectEquals(model.openSlotOf(0, 1), 1, "the filters on P2");
+                expect(! model.typeListOpen());
+                p2->click();
+                expectEquals(model.openSlotOf(0, 1), 1);
+                expect(! model.typeListOpen(), "no type list");
+            }
+            // the mouse on one of the card's knobs does as much
+            model.openHomeFor(0);
+            // (a press on its knobs reaches the card through a listener, which only JUCE's own mouse calls)
+            if (auto* card = map.find("card.A.G1"))
+            {
+                card->mouseDown(mouseOn(*card, { 150.0f, 20.0f }, juce::ModifierKeys::leftButtonModifier));
+                card->mouseUp(mouseOn(*card, { 150.0f, 20.0f }, {}));
+                expectEquals(model.openSlotOf(0, 0), 0, "the mouse on G1: the sources on G1");
+                card->mouseDown(mouseOn(*card, { 150.0f, 20.0f }, juce::ModifierKeys::leftButtonModifier));
+                card->mouseUp(mouseOn(*card, { 150.0f, 20.0f }, {}));
+                expect(! model.typeListOpen(), "and again: no type list");
+            }
+            panel->frameNow();
+        }
+
+        beginTest("A knob's rings are ModRoutings::movers of its setting; a routing removed in the knob's box is gone from the Matrix, in one undo step");
+        {
+            auto* cutoff = dynamic_cast<Knob*>(map.find("card.A.P2.knob.1"));
+            expect(cutoff != nullptr);
+            if (cutoff != nullptr)
+            {
+                const auto movers = routings.movers("pA.p2.p1");
+                expect(! movers.empty(), "Warmth moves P2's cutoff");
+                expectEquals(static_cast<int>(cutoff->rings.size()), static_cast<int>(movers.size()), "a ring each");
+                for (std::size_t i = 0; i < movers.size() && i < cutoff->rings.size(); ++i)
+                {
+                    expect(cutoff->rings[i].colour == rack.sourceColour(movers[i].source), "in its source's colour");
+                    expectWithinAbsoluteError(cutoff->rings[i].to - cutoff->rings[i].from, juce::jlimit(0.0f, 1.0f, cutoff->value() + movers[i].amount) - cutoff->value(), 1.0e-5f);
+                }
+                expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"), "its name opens its box");
+                expect(rack.box().isOpen());
+                expectEquals(static_cast<int>(rack.box().rows().size()), static_cast<int>(movers.size()), "a row each");
+                const auto lines = [&]
+                {
+                    int n = 0;
+                    for (const auto& r : routings.rows())
+                        n += r.targetId == "pA.p2.p1" && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn ? 1 : 0;
+                    return n;
+                };
+                const int before = lines();
+                expect(panel->clickForMcp("box.row.1.remove").startsWith("Clicked"), "remove");
+                expectEquals(lines(), before - 1, "gone");
+                panel->frameNow();
+                expectEquals(static_cast<int>(cutoff->rings.size()), static_cast<int>(movers.size()) - 1, "and it went");
+                expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
+                bool listed = false;
+                for (const auto& l : board.matrix().lines())
+                    listed = listed || (l.row.targetId == "pA.p2.p1" && l.source == "Warmth");
+                expect(! listed, "gone from the Matrix");
+                expect(synth->undo(), "one undo step");
+                panel->frameNow();
+                listed = false;
+                for (const auto& l : board.matrix().lines())
+                    listed = listed || (l.row.targetId == "pA.p2.p1" && l.source == "Warmth");
+                expect(listed, "back in the Matrix");
+                expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+                expect(! rack.box().isOpen(), "the tab closed the box");
+                // the box's amount: one undo step; "Show in the matrix" selects the routing there
+                expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
+                auto* amount = state.getParameter("pA.mod1.amount");
+                const float was = amount->getValue();
+                expect(panel->clickForMcp("box.row.1.amount", 0.75).startsWith("Clicked box.row.1.amount to 0.750"), "set as a knob");
+                expectWithinAbsoluteError(amount->convertFrom0to1(amount->getValue()), 0.5f, 1.0e-4f);
+                expect(synth->undo());
+                expectWithinAbsoluteError(amount->getValue(), was, 1.0e-6f);
+                expect(panel->clickForMcp("box.matrix").startsWith("Clicked"));
+                expectEquals(view.tab, 2, "the Matrix tab");
+                const int selected = board.matrix().selection();
+                expect(selected >= 0 && board.matrix().lines()[static_cast<std::size_t>(selected)].row.targetId == "pA.p2.p1", "the routing selected");
+                expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+                // Reset: the setting back to its start, one undo step
+                expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
+                auto* p = state.getParameter("pA.p2.p1");
+                const float cut = p->getValue();
+                expect(panel->clickForMcp("box.reset").startsWith("Clicked"));
+                expectWithinAbsoluteError(p->getValue(), p->getDefaultValue(), 1.0e-6f, "reset");
+                expect(synth->undo());
+                expectWithinAbsoluteError(p->getValue(), cut, 1.0e-6f);
+                expect(panel->clickForMcp("box.close").startsWith("Clicked"));
+                expect(! rack.box().isOpen());
+            }
+        }
+
+        beginTest("Unfold and Less; compact and open; a row compact when its filled cards are; the effects row folded: each with the board's height as ViewState gives it");
+        {
+            const auto heightIs = [&](int wanted, const juce::String& state)
+            {
+                expectEquals(view.designHeight(), wanted, state);
+                expectEquals(board.getHeight(), view.designHeight(), state + ": the board");
+            };
+            heightIs(1075, "open");
+            expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+            expect(rack.unfolded().source() != nullptr && rack.unfolded().isVisible(), "unfolded");
+            expect(valueOf(map, "card.A.G1.more").contains("Less"), valueOf(map, "card.A.G1.more"));
+            expect(map.find("card.A.G1.knob.5") != nullptr, "its fifth knob, the first of the rest");
+            heightIs(1075, "unfolded: over the rows below");
+            expect(rack.unfolded().getBottom() > rack.row(1).getY(), "it lies over the filters");
+            // a click elsewhere folds it, as the two-faces mock-up has it
+            board.mouseDown(mouseOn(rack.row(2), { 600.0f, 50.0f }, juce::ModifierKeys::leftButtonModifier));
+            expect(rack.unfolded().source() == nullptr, "a click elsewhere folds it");
+            expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+            expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "Less");
+            expect(rack.unfolded().source() == nullptr && ! rack.unfolded().isVisible(), "folded again");
+            expect(valueOf(map, "card.A.G1.more").contains("more"), valueOf(map, "card.A.G1.more"));
+            expect(map.find("card.A.G1.knob.5") == nullptr, "the rest's names went with it");
+
+            expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
+            heightIs(1075, "G1 compact, the Amp card open: the row is not");
+            expect(shownWithin(map.find("card.A.G1.bar.1"), &board) && ! shownWithin(map.find("card.A.G1.knob.1"), &board), "bars, not knobs");
+            expect(panel->clickForMcp("card.A.AMP.compact").startsWith("Clicked"));
+            heightIs(juce::roundToInt(coolsynth::ui::designHeights::layerOpen - coolsynth::ui::designHeights::compactSources), "the sources compact");
+            expect(rack.row(0).getHeight() < 80, "the row is low");
+            // a bar dragged: one undo step
+            if (auto* bar = map.find("card.A.G1.bar.4"))
+            {
+                auto* level = state.getParameter("pA.g1.level");
+                const float before = level->getValue();
+                bar->mouseDown(mouseOn(*bar, { 40.0f, 9.0f }, juce::ModifierKeys::leftButtonModifier));
+                for (int i = 1; i <= 10; ++i)
+                    bar->mouseDrag(mouseOn(*bar, { 40.0f - 2.0f * static_cast<float>(i), 9.0f }, juce::ModifierKeys::leftButtonModifier, 1, true));
+                bar->mouseUp(mouseOn(*bar, { 20.0f, 9.0f }, {}, 1, true));
+                expectWithinAbsoluteError(level->getValue(), before - 20.0f / static_cast<float>(bar->getWidth() - 2), 0.002f, "the bar's width for the whole travel");
+                expect(synth->undo(), "one undo step");
+                expectWithinAbsoluteError(level->getValue(), before, 1.0e-5f);
+            }
+            else
+                expect(false, "G1's fourth bar");
+            expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
+            heightIs(juce::roundToInt(coolsynth::ui::designHeights::layerOpen - coolsynth::ui::designHeights::compactSources - coolsynth::ui::designHeights::compactFilters),
+                     "both rows compact");
+            expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
+            heightIs(juce::roundToInt(coolsynth::ui::designHeights::layerOpen - coolsynth::ui::designHeights::compactSources - coolsynth::ui::designHeights::compactFilters
+                                      - coolsynth::ui::designHeights::effectsFolded), "and the effects folded");
+            expect(valueOf(map, "rack.A.effects").contains("Effects: Delay, Reverb"), valueOf(map, "rack.A.effects"));
+            // a type chosen into an empty slot of a compact row: the row opens, the window grows (its new card is open)
+            if (auto* g2 = dynamic_cast<coolsynth::panel::Choosable*>(map.find("card.A.G2.type")))
+            {
+                juce::String said;
+                expect(g2->choose("Noise", said), said);
+                panel->frameNow();
+                heightIs(juce::roundToInt(coolsynth::ui::designHeights::layerOpen - coolsynth::ui::designHeights::compactFilters - coolsynth::ui::designHeights::effectsFolded),
+                         "G2 filled and open: the sources are not compact");
+                expect(synth->undo());
+                panel->frameNow();
+                heightIs(juce::roundToInt(coolsynth::ui::designHeights::layerOpen - coolsynth::ui::designHeights::compactSources - coolsynth::ui::designHeights::compactFilters
+                                          - coolsynth::ui::designHeights::effectsFolded), "undone: compact again");
+            }
+            expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
+            expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
+            expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"), "the sources' label opens the row's cards");
+            heightIs(1075, "open again");
+            expect(view.compactCards.empty(), "nothing compact");
+        }
+
+        auto& repaints = board.repaints();
+        board.setShowingForTesting(true);
+        double now = 0.0;
+        auto frame = [&] { now += 1.0 / 60.0; board.frame(now); };
+
+        beginTest("With the lid open on a layer tab and nothing changing, twenty frames cause no paint call; a setting changed from outside repaints only its knob");
+        {
+            frame();
+            frame();
+            const int before = repaints.asked();
+            for (int i = 0; i < 20; ++i)
+                frame();
+            expectEquals(repaints.asked(), before, "no repaint asked for");
+            auto* drive = state.getParameter("pA.p1.p3"); // SVF's Drive: on no little screen, moved by nothing
+            auto* knob = map.find("card.A.P1.knob.4");
+            expect(dynamic_cast<Knob*>(knob) != nullptr && dynamic_cast<Knob*>(knob)->parameter() == drive, "P1's fourth knob is its Drive");
+            repaints.forget();
+            drive->setValueNotifyingHost(0.4f);
+            frame();
+            expectEquals(static_cast<int>(repaints.since().size()), 1, "one repaint");
+            expect(! repaints.since().empty() && repaints.since().front() == knob, "its knob");
+            repaints.forget();
+            frame();
+            expect(repaints.since().empty(), "and nothing on the next frame");
+        }
+        board.setShowingForTesting(false);
+
+        beginTest("Every name in the map lies inside its section and has a size, in each state");
+        {
+            const auto check = [&](const juce::String& what)
+            {
+                panel->frameNow();
+                int checked = 0;
+                for (const auto& e : map.all())
+                {
+                    auto* c = e.component;
+                    if (! shownWithin(c, &board))
+                        continue;
+                    expect(! c->getBounds().isEmpty(), what + ": " + e.name + " has a size");
+                    const coolsynth::panel::Section* section = nullptr;
+                    for (auto* at = c; at != nullptr && section == nullptr; at = at->getParentComponent())
+                        section = dynamic_cast<const coolsynth::panel::Section*>(at);
+                    if (section == nullptr)
+                        continue;
+                    auto area = board.getLocalArea(c, c->getLocalBounds());
+                    for (auto* at = c->getParentComponent(); at != nullptr && at != &board; at = at->getParentComponent())
+                        area = area.getIntersection(board.getLocalArea(at, at->getLocalBounds()));
+                    expect(! area.isEmpty(), what + ": " + e.name + " is in view");
+                    expect(section->getBounds().contains(area), what + ": " + e.name + " " + area.toString() + " inside " + section->getBounds().toString());
+                    ++checked;
+                }
+                logMessage(what + ": " + juce::String(checked) + " names checked");
+            };
+            check("layer A");
+            expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+            check("G1 unfolded");
+            expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
+            check("and P2's Cutoff's box");
+            expect(panel->clickForMcp("box.close").startsWith("Clicked"));
+            expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+            expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
+            expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
+            check("both rows compact");
+            expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
+            check("and the effects folded");
+            expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
+            expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
+            expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
+            expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
+            check("layer B");
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+        }
+
+        beginTest("What a layer tab costs to draw: the software renderer at 175 %");
+        {
+            panel->frameNow();
+            auto* knob = dynamic_cast<Knob*>(map.find("card.A.P2.knob.1"));
+            expect(knob != nullptr);
+            if (knob != nullptr)
+            {
+                std::vector<coolsynth::panel::Section*> parts { &board.editor(), &rack.row(0), &rack.row(1), &rack.row(2) };
+                const auto editorArea = board.editor().getBounds();
+                const auto knobAt = board.getLocalPoint(knob, juce::Point<int>()) - editorArea.getPosition();
+                // a frame of the layer tab: its sections' kept still parts, with one knob moving over them
+                const auto tabFrame = [&](juce::Graphics& g)
+                {
+                    for (auto* s : parts)
+                    {
+                        juce::Graphics::ScopedSaveState keep(g);
+                        g.setOrigin(s->getPosition() - editorArea.getPosition());
+                        s->paint(g);
+                    }
+                    g.setOrigin(knobAt);
+                    knob->paint(g);
+                };
+                // one knob's repaint, as JUCE does it: its row copies that rectangle from its kept image, the knob draws over it
+                auto& row = rack.row(1);
+                const auto inRow = row.getLocalArea(knob, knob->getLocalBounds());
+                const auto knobRepaint = [&](juce::Graphics& g)
+                {
+                    g.setOrigin(-inRow.getPosition());
+                    g.reduceClipRegion(inRow);
+                    row.paint(g);
+                    g.setOrigin(inRow.getPosition());
+                    knob->paint(g);
+                };
+                // a row made anew (a card unfolding or changing type)
+                const auto rowAnew = [&](juce::Graphics& g)
+                {
+                    row.remake();
+                    row.paint(g);
+                };
+                const auto whole = [&](juce::Graphics& g)
+                {
+                    board.setSkin(synth->panelTheme(), synth->panelValueMarks());
+                    board.paintEntireComponent(g, false);
+                };
+                medianOfNine(editorArea.getWidth(), editorArea.getHeight(), tabFrame); // the kept images made at this scale once
+                const double knobMs = medianOfNine(inRow.getWidth(), inRow.getHeight(), knobRepaint);
+                const double frameMs = medianOfNine(editorArea.getWidth(), editorArea.getHeight(), tabFrame);
+                const double rowMs = medianOfNine(row.getWidth(), row.getHeight(), rowAnew);
+                const double wholeMs = medianOfNine(board.getWidth(), board.getHeight(), whole);
+                logMessage("draw, ms (median of 9, software renderer at 175 %): one knob's repaint " + juce::String(knobMs, 3)
+                           + "; a frame of the layer tab's kept still parts with one knob moving " + juce::String(frameMs, 2)
+                           + " (budget 5); a row made anew " + juce::String(rowMs, 1) + " (a section made anew, budget 30, printed); "
+                           + "the whole open window made anew " + juce::String(wholeMs, 1) + " (budget 150, printed)");
+                expect(frameMs < 7.5, "a frame of the layer tab with one knob moving: " + juce::String(frameMs, 2) + " ms, over 7.5 (budget 5)");
+            }
+        }
+    }
+};
+
+static PanelRackWorkTests panelRackWorkTests;
+
+namespace
+{
+    juce::var rackRequest(int id, const juce::String& method, const juce::var& params = {})
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty("jsonrpc", "2.0");
+        o->setProperty("id", id);
+        o->setProperty("method", method);
+        if (! params.isVoid())
+            o->setProperty("params", params);
+        return juce::var(o);
+    }
+
+    juce::String firstTextOf(const juce::var& response) { return response["result"]["content"][0]["text"].toString(); }
+}
+
+class McpRackTests final : public juce::UnitTest
+{
+public:
+    McpRackTests() : juce::UnitTest("MCP server: the rack", "Tools") {}
+
+    void runTest() override
+    {
+        beginTest("the cards read, a knob, a bar, a type and a fold clicked, the box opened and worked, pictures");
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNumber("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        auto server = std::make_unique<coolsynth::mcp::Server>("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        int id = 300;
+        auto call = [&](const juce::String& arguments) { return server->handleMessage(rackRequest(++id, "tools/call", juce::JSON::parse(arguments))); };
+        auto click = [&](const juce::String& args) { return firstTextOf(call(R"({"name":"click","arguments":)" + args + "}")); };
+        auto readScreen = [&] { return firstTextOf(call(R"({"name":"read_screen","arguments":{}})")); };
+        auto& state = synth->getValueTreeState();
+
+        expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
+        auto screen = readScreen();
+        expect(screen.contains("RACK: the rack of layer A:"), "the rack as text");
+        expect(screen.contains("G1 VA (open, 10 more): Shape Saw, Unison 7, Detune 50 ct"), "G1 with its four values");
+        expect(screen.contains("F1 Delay (open, 2 more): Time 375 ms"), "the master's F1");
+        for (const char* name : { "card.A.G1", "card.A.G1.type", "card.A.G1.more", "card.A.G1.compact", "card.A.G1.knob.1", "card.A.G1.knob.1.name",
+                                  "card.A.G1.bar.1", "card.A.G2", "card.A.G2.type", "card.A.AMP", "card.A.NOTES.knob.2", "card.M.F1.knob.1", "card.A.I1",
+                                  "rack.A.sources", "rack.A.filters", "rack.A.effects", "box", "box.close", "box.matrix", "box.reset" })
+            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+
+        // a knob by a value, one undo puts it back
+        auto* detune = state.getParameter("pA.g1.p4");
+        const float was = detune->getValue();
+        expect(click(R"({"name":"card.A.G1.knob.3","value":0.8})").startsWith("Clicked card.A.G1.knob.3 to 0.800"));
+        expectWithinAbsoluteError(detune->getValue(), 0.8f, 1.0e-5f);
+        expect(synth->undo(), "undo the knob");
+        expectWithinAbsoluteError(detune->getValue(), was, 1.0e-6f);
+        // a type by name; without one, the types
+        expect(click(R"({"name":"card.A.G2.type"})").contains("Wavetable"), "the types listed");
+        expect(click(R"({"name":"card.A.G2.type","choice":"Noise"})").startsWith("Clicked card.A.G2.type to Noise"));
+        expect(readScreen().contains("G2 Noise (open"), "G2 is Noise");
+        expect(synth->undo(), "undo the type");
+        // the box: opened by a knob's name, its amount set, closed
+        expect(click(R"({"name":"card.A.P2.knob.1.name"})").startsWith("Clicked"));
+        screen = readScreen();
+        expect(screen.contains("the knob's box: A · P2 Ladder · Cutoff"), "the box as text");
+        expect(screen.contains("moved by Warmth"), "its routing");
+        expect(click(R"({"name":"box.row.1.amount"})").startsWith("Not set"), "an amount wants a value");
+        expect(click(R"({"name":"box.close"})").startsWith("Clicked"));
+        // compact by name: a bar takes a value
+        expect(click(R"({"name":"card.A.G1.compact"})").startsWith("Clicked"));
+        auto* level = state.getParameter("pA.g1.level");
+        expect(click(R"({"name":"card.A.G1.bar.4","value":0.25})").startsWith("Clicked card.A.G1.bar.4 to 0.250"));
+        expectWithinAbsoluteError(level->getValue(), 0.25f, 1.0e-5f);
+        expect(synth->undo(), "undo the bar");
+        expect(click(R"({"name":"card.A.G1.compact"})").startsWith("Clicked"));
+        // the effects row folded and shown again
+        expect(click(R"({"name":"rack.A.effects"})").startsWith("Clicked"));
+        expect(readScreen().contains("Effects, folded to a line: Effects: Delay, Reverb"));
+        expect(click(R"({"name":"rack.A.effects"})").startsWith("Clicked"));
+
+        // pictures: a card has its size
+        auto& map = panel->board().map();
+        auto* g1 = map.find("card.A.G1");
+        const auto picture = call(R"({"name":"screenshot","arguments":{"area":"card.A.G1","zoom":1}})");
+        expectEquals(picture["result"]["content"][0]["type"].toString(), juce::String("image"));
+        expect(g1 != nullptr && picture["result"]["content"][1]["text"].toString().contains(juce::String(g1->getWidth()) + " x " + juce::String(g1->getHeight())),
+               picture["result"]["content"][1]["text"].toString());
+        const auto pictureOf = [&](const char* area) { return call(R"({"name":"screenshot","arguments":{"area":")" + juce::String(area) + R"(","zoom":1}})")["result"]["content"][0]["data"].toString(); };
+        const auto before = pictureOf("card.A.P1.knob.4");
+        expect(firstTextOf(call(R"({"name":"set_values","arguments":{"values":{"pA.p1.p3":"12 dB"}}})")).contains("pA.p1.p3"));
+        expect(pictureOf("card.A.P1.knob.4") != before, "a value set from outside is in a picture taken at once");
+        expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
+        editor.reset();
+    }
+};
+
+static McpRackTests mcpRackTests;
