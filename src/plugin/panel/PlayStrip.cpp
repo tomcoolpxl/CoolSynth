@@ -4,6 +4,7 @@
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Trace.h"
 #include "presets/FactoryPresets.h"
 
 /*
@@ -87,7 +88,12 @@ namespace coolsynth::panel
         next.onClick = [this] { model.stepSound(1); if (actions.changed) actions.changed(); };
         prefs.onClick = [this] { if (actions.showPrefs) actions.showPrefs(); };
         lid.lit = [this] { return synth.getViewState().lidOpen; };
-        lid.onClick = [this] { if (actions.toggleLid) actions.toggleLid(); };
+        lid.onClick = [this]
+        {
+            trace("the lid's button clicked");
+            if (actions.toggleLid)
+                actions.toggleLid();
+        };
         // GAP (WP04 question): the hint line's words for these
         previous.setHelpText("The sound before this one" + dot + "click");
         next.setHelpText("The sound after this one" + dot + "click");
