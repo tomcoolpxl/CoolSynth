@@ -4,7 +4,9 @@ Built by an agent (commits 7d394d4, 56171f8, ef8ed9e, 9fcdb8b) and checked by th
 - The hosts, tried by the lead session on 2026-11-29 with the VST3 of the build linked into the system's VST3 folder by the user:
   - Ableton Live 12 Intro: the window follows the lid opening, the Matrix tab, the keys folding and the lid closing.
   - FL Studio 2025: the same. FL had placed the window lower, so opened it ran past the screen's foot; a host's window is the host's to move.
-  - Bitwig Studio: not tried. Bitwig picks the CLAP of a plugin it has in both kinds, and the CLAP in the system's folder is still the 0.8.0 release.
+  - Bitwig Studio, with the build's CLAP linked in by the user: a fault. The keys fold and the window shrinks, a sound loads, but a click on "Open the lid" changes nothing: the button keeps its words and the window its size, tried four times, with the keys shown and folded.
+    - Not found out: why. Nothing in our code closes a lid again, so the lid's state is either not set or set twice. The CLAP wrapper (`external/clap-juce-extensions/src/wrapper/clap-juce-wrapper.cpp` 2139 to 2380) asks the host with `guiRequestResize`, ignores the answer and takes the new size itself.
+    - Not tried: Bitwig with the VST3, FL with the CLAP, and a trace of the sizes the host hands back.
   - Reaper is not installed on this computer.
   - Seen there and fixed: an empty layer listed four connections "always made by the engine" (none are listed now), and an amount of 2.5 % read "3 %" (tenths under 5 %, as the drawing has them).
 - The check: the pictures laid beside the drawing (they match closely; the differences are the agent's list), the tests rerun, and the lid, the tabs and the Matrix tried through the MCP and with the mouse at 175 % (an amount dragged and undone, the list scrolled, the grid, the lid closed again).
