@@ -1237,6 +1237,13 @@ namespace coolsynth::panel
             picture->showLive(live);
     }
 
+    juce::Rectangle<float> ModulatorRow::whoArea() const
+    {
+        // as paintStill letters it: the name's line of 18.85 and 6, then lines of 13.3, 4 between the two blocks
+        const float height = 24.85f + 13.3f * static_cast<float>(movesWords.size()) + (sayWords.isEmpty() ? 0.0f : 4.0f + 13.3f * static_cast<float>(sayWords.size()));
+        return { contentX, top + 9.0f + (pictureHeight - height) * 0.5f, whoWidth, height };
+    }
+
     void ModulatorRow::paintStill(juce::Graphics& g)
     {
         const auto& skin = this->skin();

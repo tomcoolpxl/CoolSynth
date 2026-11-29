@@ -370,9 +370,15 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         the last of the host's list); a controller's envelope has a Times page after Timing. Then the panel's part of WP08.
       - CoolSynth 303 and CoolSynth 808 need a rebuild against the new engine (its `LiveFrame` and
         `Envelope::Parameters` grew).
-    - WP08, its panel part (`docs/design/interface-packages/WP08-live-parts.md`): being built by an agent. In: what the
-      code holds ("Found out") and the first measure, three small repaints far apart 1.6 ms, joined into one 45 ms; the
-      heights for the strip's two lines (the open lid 1084, compact and folded 727).
+    - WP08, its panel part (`docs/design/interface-packages/WP08-live-parts.md`): built by an agent (2026-11-29), waits
+      for the lead's check; not tried in the app or a host.
+      - Built: the source strip in two lines, the modulator row for every kind of source, live dots on the cards'
+        knobs, the "Out" meter, the live pass every 1/30 s; the open lid 1084 high, compact and folded 727.
+      - Measured: three small repaints far apart 1.6 ms, joined into one (the Mac's way) 45 ms; a note held on a sound
+        with three LFOs, painting what moved 3.8 ms a live pass, every slot filled 4.2 ms (budget 3, software
+        renderer at 175 %, the test reading Direct2D's kept images back).
+      - Not built: the cards' little screens drawn from live values; with the modulator row folded, a clicked source's
+        settings where the effects are. Waits: the gaps marked "GAP (WP08 question)" in the code.
       - Fixed: "Hosted VST3 / its panel opens in the host" crashed in `PlayStrip::bindKnobs`: the shared code's
         `PlayStrip.obj` was not rebuilt when `PartParameters.h` grew (a stale object in a build folder several
         agents build in), so it read the processor's macro names at the old place. The non-JUCE objects were
