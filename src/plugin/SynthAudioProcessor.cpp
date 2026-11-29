@@ -1234,7 +1234,13 @@ bool SynthAudioProcessor::loadMySoundIntoLayer(const juce::File& file, int layer
 {
     auto result = coolsynth::presets::readPatchFile(file, getParameterStateTypeName());
     if (! result.succeeded() || result.parameterStateXml == nullptr)
+    {
+        // a saved sound of another version, clicked in the list: its words on the hint line, as a refused project's;
+        // the sound in work stays as it is
+        if (result.error == coolsynth::presets::PatchStateError::unsupportedFormatVersion)
+            stateNotice = result.message;
         return false;
+    }
     auto plays = [&](const juce::String& prefix)
     {
         for (auto* child : result.parameterStateXml->getChildWithTagNameIterator(apvtsParameterChildType))
