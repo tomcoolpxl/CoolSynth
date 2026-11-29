@@ -8416,3 +8416,26 @@ The lead's proposals of D390, written out in `docs/design/interface-packages/WP1
 - Still the lead's proposal and not picked: the three Euclidean numbers pale while Rhythm is Straight; the Keys
   phrase for a sound with no kind; the host's tempo for the preview when a host plays.
 - Not built: all of it; package 10.
+
+## D393. The hint line's grammar (2026-11-29)
+
+Every line the panel can put on its hint line and every notice is gathered as built in
+`docs/design/interface-packages/WP11-hint-words-as-built.md` (read at f7cb4a0). Before new words, the user's picks:
+
+- What a control's line says: its name and value, then what the mouse does there, as Bitwig's footer does (over what
+  the setting is for in a sentence, as Live's Info View does, and over both). The empty line's "to see what it does"
+  gets new words.
+- A control's place: with the card's tag, `A · P2 Ladder · Cutoff`, as built and as the Matrix names its targets
+  (over the layer and block in words, and over no place on a card).
+- Which knobs say what the mouse does: every knob, the same short tail (over only what is unusual, and over the Play
+  strip's knobs alone, as built).
+- The lead's proposal for every line by this grammar is `docs/design/interface-packages/WP11-hint-words.md`, with
+  the built words under each line that changes; the user corrects it, package 11 builds it. Not decided line by line.
+- Looked up: Bitwig's footer starts with the object's name and state, then the click and modifier-click options (its
+  user guide, "The Window Footer"); Live's Info View shows the name and function of what the mouse is over (its
+  manual, "First Steps").
+- Found while gathering, faults and not words, in `TODO.md` item 42: a refused saved sound says nothing and the
+  click does nothing; a card's arrow and a Matrix row's line may keep old words or an old amount; an empty effect
+  slot's line has nothing after its "+"; an amount is written "-35%" on a card and "-35 %" in the Matrix; a line
+  longer than its room is cut without "…".
+- Not built: all of it.
