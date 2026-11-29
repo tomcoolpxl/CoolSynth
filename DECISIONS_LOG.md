@@ -8307,3 +8307,27 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 - The ten short names of D385 are built (a03ec59): measured over all 393 knob names, none meets a neighbour.
 - Not built: Times' reading, the global envelope's Times, the controller's page.
  
+## D389. Settled ahead for packages 9 and 10: amounts, rings, the live picture's traces, the list (2026-11-29)
+
+- Package 9, drag to modulate. The behaviour mock-up the user picked on 2026-11-28
+  (`docs/design/mockups/coolsynth-two-faces.html`) already settles the drag: a chip or a macro's name is dragged
+  onto a knob or bar, the new routing starts at 25 %, and the knob's box opens with a slider for each routing.
+  - A routing's amount, the user's pick: in the box as picked, and also by dragging that routing's ring on the knob
+    itself (over the box alone, and over a small amount knob that appears beside the knob, as Vital has). Looked up:
+    Logic's Ultrabeat sets a value by dragging in the ring (Apple's guide); Ultra shows a ring with a small knob
+    for its range (its help pages).
+  - More routings than rings, the user's pick: a knob draws two rings, the two routings with the largest amounts;
+    further ones show as a small count by the name and are listed in the box (over one ring for each colour
+    family, and over a ring for every routing, which runs over the neighbouring knobs from the third on).
+- Package 10, the Play face.
+  - The live picture's traces, the user's pick: the real sound of each block. The engine publishes a short
+    snapshot of each block's output and a trace is that block's waveform as it plays (over traces drawn from
+    settings and live values, and over real sound only for the sources with no shape to compute). An engine
+    change, its cost to be measured on the audio thread; CoolSynth 303 and 808 rebuild once more.
+  - The sound list, the user's pick: moving the cursor plays it. Arrow keys or a click load the sound at once, so
+    the lit row and the lamp are one row, as drawn (over two marks, look then load, as built in package 4).
+    Looked up: Vital and Omnisphere step through sounds with the arrow keys (Vital's forum, KVR users); Kontakt
+    separates looking from loading with a double-click (its manual).
+- Still open for package 10 and waiting for a drawing first: the browser's columns, ratings and preview, and how
+  the user's own sounds and samples appear (TODO 24, 26, 27); what the Arp and Chord box holds.
+- Not built: all of the above.
