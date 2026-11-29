@@ -8158,3 +8158,29 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 - Measured sound stays in one place, the Play strip's live picture (package 10). In package 8 the screens also
   follow what moves a setting, from the live values the engine already gives.
 - Built after package 7, with the controller's knobs following a clicked card (D379).
+
+## D382. Package 8, settled ahead: the meter, the live dots, the modulator row, Times (2026-11-29)
+
+- Package 7 is built and checked from its picture and tests (engine 6af32b4, here 20d0fba): 8 macros for the
+  sound in the approved colours, the sound's own arp, the saved format 18 and 17; all 139 sounds render bit for
+  bit as before. Not tried in the app or a host.
+- The "Out" meter, the user's pick: what leaves CoolSynth, tails of earlier sounds included, with its red cells
+  lit while the soft clip is working (over the playing sound before the clip, as the engine reports now, which
+  reads higher than a DAW and misses tails; and over the real output with no sign of the clip). The engine
+  reports the peak after its sum and clip as well as before.
+- A live dot is the value the engine really uses, the user's pick: the Mix dots of Delay, Reverb and Room move
+  with Space, as a Cutoff's dot moves with Brightness (over effects' dots ignoring Space, as reported now). The
+  engine reports effects after Space. Looked up: one synth's manual words its dot the same way.
+- The modulator row, the user's pick: the chosen source's picture, then every one of its settings in one line,
+  the drawn ones first; the step sequencer as 16 bars to drag with its settings beside them; a source with
+  nothing to set says so and lists what it moves (over main knobs and "more", like a card). Each kind's line is
+  shown on a mock-up before it is built.
+- "Times", the fifth knob of the drawing's Env 1, the user's pick: a real setting, each envelope's own, that scales
+  all its times at once and that routings move as they move the target today (over a knob that cannot be
+  turned, and over leaving it out of the built row). It raises the saved format once more, to 19 and 18; nothing
+  released carries 18.
+- Found for package 8: the engine never writes MPE Pressure and MPE Slide, so they have nothing to show yet; a
+  source's chip can show its value now but the tap keeps no history; no audio is published.
+- The app's 4.7 GB of memory, looked into by reading the code and the app's own log: explained and on purpose.
+  3.8 GB is the sample memory the app takes and locks at start (D155, D162), about 0.6 GB the engine's voices and
+  effect buffers (D270), the rest the app. A plugin takes the sample memory only when a sampled sound asks for it.
