@@ -1168,6 +1168,15 @@ public:
                 view.touchedCards.clear();
                 view.pinnedCards.clear();
                 drawnSound();
+                // D391: an effect's card unfolded with its pin in its head, held; Reverb beside it with its pin free
+                panel->frameNow();
+                expect(panel->clickForMcp("card.M.F1.pin").startsWith("Clicked"));
+                expect(panel->clickForMcp("card.M.F1.more").startsWith("Clicked"));
+                shoot("card-unfolded-effect");
+                expect(panel->clickForMcp("card.M.F1.more").startsWith("Clicked"));
+                expect(panel->clickForMcp("card.M.F1.pin").startsWith("Clicked"));
+                view.pinnedCards.clear();
+                view.cardSizes.clear();
             }
             expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
             expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));

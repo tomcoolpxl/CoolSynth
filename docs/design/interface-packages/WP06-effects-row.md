@@ -1,6 +1,7 @@
 # WP06, the crowded effects row: a card in three sizes
 
 Built by an agent on 2026-11-29 (`src/plugin/panel/Rack.*`, the test "Panel: the effects row", the pictures panel-effects-*.png); checked from its pictures and tests only, not in the app or a host. The user's own design, approved as drawn on 2026-11-29 (D382).
+Checked by the lead against its page (D391): its open points are settled as built, and an unfolded effect's card shows its pin. Only the hint line's words for the arrow and a very narrow card wait, for the one list of hint words (D390).
 The measure is `docs/design/mockups/coolsynth-etched-effects-row.html`, in graphite and in silver; open it and read its style sheet and its `fit` function before building.
 It replaces what the rack does today when a row is crowded (the cards share the room and drop their screen and the knobs that do not fit).
 Where something is not decided here or drawn there, build the plainest thing that works, mark it "GAP (effects row question)" and list it in the report.
@@ -39,7 +40,8 @@ Very narrow.
 By hand.
 - The arrow in a whole or narrow card's head steps that card down one size.
 - A click on a very narrow card, outside its knobs, lamp and pin, opens it whole and counts as touching it.
-- The pin holds a card at the size it has; a click on a lit pin lets it go.
+- The pin holds a card at the size it has; a click on a lit pin lets it go, and the card keeps that size until the row needs room or a click opens it (D391).
+- An effect's card unfolded keeps its pin in its head, where the whole card has it (D391).
 
 What counts as touching a card, the user's pick (D384): everything that moves it.
 - A mouse press anywhere on the card, a turn of one of its knobs with the mouse included.

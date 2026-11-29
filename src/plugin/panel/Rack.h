@@ -57,8 +57,8 @@ namespace coolsynth::panel
         /** Every card starts at its start size; while the row is wider than `roomWidth`, the card touched longest ago
             that is not pinned steps down one size (whole, narrow, very narrow), the same again if it can, then the next;
             pinned ones only when no other can, the one touched longest ago first. `newestFirst` is the order of
-            touching; cards not in it count as touched longest ago. GAP (effects row question): between cards never
-            touched the last in the row steps down first. */
+            touching; cards not in it count as touched longest ago. Between cards never touched the last in the row
+            steps down first, so the first stays whole and the row shrinks from its right end (the user's pick, D391). */
         [[nodiscard]] std::vector<Size> fit(const std::vector<Cell>& cells, const juce::StringArray& newestFirst, float roomWidth = room);
         /** The row's width as the rule counts it: each card's width rounded up, as the page measures its cards. */
         [[nodiscard]] float widthOf(const std::vector<Cell>& cells, const std::vector<Size>& sizes);
@@ -155,8 +155,9 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<coolsynth::controls::Knob>> pool;
         std::vector<std::unique_ptr<juce::Component>> names, pickers; // a knob's name, a file's list in its place
         std::unique_ptr<juce::Component> screen;
-        std::array<std::unique_ptr<juce::Component>, 3> header; // the arrow, the type, "Less"
+        std::array<std::unique_ptr<juce::Component>, 4> header; // the arrow, the type, "Less", an effect's pin (D391)
         int used = 0;
+        bool hasPin = false, shownPinned = false;
     };
 
     /** A knob's box (state "A card unfolded, a knob's box"): the setting's name and slot, its value, a row per routing

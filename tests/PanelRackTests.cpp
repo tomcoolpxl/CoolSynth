@@ -1392,6 +1392,9 @@ public:
         beginTest("What touches a card: a setting changed from outside, not a routing; a sound loaded starts every card whole");
         touches(*synth, *panel);
 
+        beginTest("An effect's card unfolded shows its pin in its head, where the whole card has it; lit when pinned (D391)");
+        unfoldedPin(*synth, *panel);
+
         beginTest("The frame time of a layer tab with twelve effects, two of them automated in turn");
         frameTimes(*synth, *panel);
 
@@ -1738,6 +1741,61 @@ public:
         expectEquals(sizeOf(map, "F2"), juce::String("whole"));
         expectEquals(view.touchedCards[0], juce::String("M.F6"), "the load touched nothing");
         board.setShowingForTesting(false);
+    }
+
+    void unfoldedPin(SynthAudioProcessor& synth, PanelEditor& panel)
+    {
+        auto& map = panel.board().map();
+        auto& view = synth.getViewState();
+        auto& rack = panel.board().rack();
+        build(synth, panel, pageRows()[0]); // Delay and Reverb, both whole
+        auto* cardPin = map.find("card.M.F1.pin");
+        auto* card = map.find("card.M.F1");
+        expect(cardPin != nullptr && card != nullptr, "the whole card's pin");
+        if (cardPin == nullptr || card == nullptr)
+            return;
+        const auto onCard = cardPin->getBounds(); // in its card
+        expect(panel.clickForMcp("card.M.F1.more").startsWith("Clicked"));
+        panel.frameNow();
+        auto& unfolded = rack.unfolded();
+        expect(unfolded.isVisible() && unfolded.source() != nullptr, "unfolded");
+        auto* pin = map.find("card.M.F1.pin");
+        expect(pin != nullptr && pin->getParentComponent() == &unfolded, "the pin's name is the unfolded card's");
+        if (pin == nullptr || pin->getParentComponent() != &unfolded)
+            return;
+        expect(pin->isVisible(), "shown");
+        expectEquals(pin->getBounds().toString(), onCard.toString(), "where the whole card has it");
+        expect(pin->getBottom() <= 27 && pin->getY() >= 1, "inside the head (26 under the edge): " + pin->getBounds().toString());
+        for (auto* other : unfolded.getChildren())
+            if (other != pin && other->isVisible() && map.nameOf(*other).isNotEmpty())
+                expect(! other->getBounds().intersects(pin->getBounds()), "on no other part: " + map.nameOf(*other) + " " + other->getBounds().toString());
+        // lit when pinned: only the pin's place changes in the picture
+        const auto picture = [&]
+        {
+            juce::Image image(juce::Image::ARGB, unfolded.getWidth(), unfolded.getHeight(), true, juce::SoftwareImageType());
+            juce::Graphics g(image);
+            unfolded.paintEntireComponent(g, false);
+            return image;
+        };
+        const auto free = picture();
+        expect(panel.clickForMcp("card.M.F1.pin").startsWith("Clicked"));
+        panel.frameNow();
+        expect(view.pinnedCards.count("M.F1") == 1 && valueOf(map, "card.M.F1.pin").contains("held"), valueOf(map, "card.M.F1.pin"));
+        expect(unfolded.source() != nullptr, "still unfolded");
+        const auto held = picture();
+        int inside = 0, outside = 0;
+        const auto pinArea = pin->getBounds().expanded(1);
+        for (int y = 0; y < free.getHeight(); ++y)
+            for (int x = 0; x < free.getWidth(); ++x)
+                if (free.getPixelAt(x, y) != held.getPixelAt(x, y))
+                    ++(pinArea.contains(x, y) ? inside : outside);
+        expect(inside > 0 && outside == 0, "pinned: the pin drawn lit, nothing else changed (" + juce::String(inside) + " inside, " + juce::String(outside) + " outside)");
+        // let go from the unfolded card; folded, the name goes back to the card
+        expect(panel.clickForMcp("card.M.F1.pin").startsWith("Clicked"));
+        expect(view.pinnedCards.count("M.F1") == 0, "let go");
+        expect(panel.clickForMcp("card.M.F1.more").startsWith("Clicked"));
+        panel.frameNow();
+        expect(map.find("card.M.F1.pin") == cardPin, "folded: the card's own pin again");
     }
 
     void frameTimes(SynthAudioProcessor& synth, PanelEditor& panel)

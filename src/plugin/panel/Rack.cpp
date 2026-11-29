@@ -1491,6 +1491,14 @@ namespace coolsynth::panel
         typeSpot.listChoices = [this] { return rack.typeChoices(shown); };
         typeSpot.pick = [this](const juce::String& c, juce::String& said) { return rack.chooseType(shown, c, said); };
         lessSpot.onClick = [this] { rack.fold(); };
+        auto& pinSpot = static_cast<RackSpot&>(*header[3]);
+        pinSpot.onClick = [this]
+        {
+            if (from == nullptr || ! hasPin)
+                return;
+            rack.togglePin(shown, effectsRow::Size::whole);
+            lookAgain(); // the pin's look
+        };
         // GAP (WP06 question): the hint line's words for these
         arrowSpot.setHelpText("Make the card compact" + dot + "click");
         lessSpot.setHelpText("Fold the card again" + dot + "click");
@@ -1618,6 +1626,21 @@ namespace coolsynth::panel
         if (shown.typeId.isNotEmpty())
             rack.map().add(base + ".type", *header[1], [this] { return "button, the type " + shown.typeName + " (a click opens the list; or a choice by name)"; });
         rack.map().add(base + ".more", *header[2], [] { return juce::String("button, Less (a click folds the card again)"); });
+        // an effect's pin (D391): the whole card's head, the pin where the whole card has it and shown when it shows
+        // there, the same words and name
+        const juce::Rectangle<float> wholeCard { 0.0f, 0.0f, cardWidth, coolsynth::panel::cardHeight };
+        hasPin = from->effect() && from->pinFits(shown, wholeCard, false);
+        shownPinned = hasPin && rack.pinned(shown);
+        header[3]->setBounds(whole(RackRow::Card::pinArea(shown, wholeCard)));
+        header[3]->setVisible(hasPin);
+        if (hasPin)
+        {
+            header[3]->setHelpText(juce::String(shownPinned ? "Pinned: it keeps its size" : "Pin: keep this card at its size") + dot + "click");
+            rack.map().add(base + ".pin", *header[3], [this]
+            {
+                return juce::String("pin, ") + (rack.pinned(shown) ? "held: the card keeps its size (a click lets it go)" : "free (a click holds the card at its size)");
+            });
+        }
         remake();
         readValues();
     }
@@ -1633,6 +1656,12 @@ namespace coolsynth::panel
         }
         if (! (from->view == shown))
             setUp();
+        else if (hasPin && rack.pinned(shown) != shownPinned)
+        {
+            shownPinned = ! shownPinned;
+            header[3]->setHelpText(juce::String(shownPinned ? "Pinned: it keeps its size" : "Pin: keep this card at its size") + dot + "click");
+            remake();
+        }
     }
 
     void Unfolded::readValues()
@@ -1667,8 +1696,8 @@ namespace coolsynth::panel
         g.drawRoundedRectangle(plate.reduced(0.5f), 5.5f, 1.0f);
         g.setColour(p.line);
         g.fillRect(1.0f, 26.0f, cardWidth - 2.0f, 1.0f);
-        // GAP (effects row question): an effect's card unfolded shows no pin in its head (no drawing has one)
-        RackRow::Card::paintHeader(g, rack, shown, plate, {}, true);
+        // an effect's card unfolded shows its pin in its head, the whole card's head reused (D391)
+        RackRow::Card::paintHeader(g, rack, shown, plate, {}, true, false, hasPin ? std::optional<bool>(shownPinned) : std::nullopt);
         kit::drawScreen(g, skin, screenArea);
         g.setColour(p.line);
         g.fillRect(81.0f, sepY, 202.0f, 1.0f); // .sepline: 80 in from the card's inside, 8 from its right
@@ -2745,7 +2774,7 @@ namespace coolsynth::panel
         if (remember)
             synth.rememberViewState();
         // a card touched while a mouse button is held is laid out again when it is let go, so nothing moves under a
-        // drag. GAP (effects row question): the brief does not say when; at once would move a knob from under the mouse
+        // drag (the user's pick, D391, over waiting until the mouse leaves the row)
         if (juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown() && ! remember)
         {
             fitWaits = true;
@@ -2811,7 +2840,8 @@ namespace coolsynth::panel
             else
                 viewState.cardSizes[key] = static_cast<int>(shown);
         }
-        // GAP (effects row question): let go, a card keeps the size it was held at until the rule or a hand moves it
+        // let go, a card keeps the size it was held at, as if stepped down by hand, until the row needs room or a click
+        // opens it (the user's pick, D391)
         rows[2]->lookAgain(); // the pin's look
         fitEffects(true);
     }

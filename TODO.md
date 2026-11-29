@@ -310,7 +310,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         crowded effects row, the hint line's words, the Amp and Notes cards in the model).
       - Built: the crowded effects row as the user designed and approved it (D382, D384,
         `docs/design/mockups/coolsynth-etched-effects-row.html`): a card whole, narrow or very narrow, the row stepping
-        the card touched longest ago down until it fits, a pin. Waits: its "GAP (effects row question)" marks.
+        the card touched longest ago down until it fits, a pin. Checked against its page (D391): its open points
+        settled as built, and an unfolded effect's card shows its pin. Waits: the hint words for its arrow and a very
+        narrow card, in the one list of hint words (D390).
       - The row laid out again keeps the pictures of its last three layouts, the same pixels as made anew: a layer tab
         painted while two effects are automated in turn 12.9 ms, 33.4 before. A layout it has not had yet is still
         drawn whole, about 25 ms with twelve filled (the software renderer at 175 %).
