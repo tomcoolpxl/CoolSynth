@@ -360,7 +360,7 @@ namespace coolsynth::panel
 
     /** A card's little screen: its glass is in the section's kept image; this draws on it what the two-faces mock-up
         draws from the settings, for the seven types a mock-up draws (VA, SVF, Ladder, Delay, Reverb, the Amp, Notes).
-        Every other type's screen is the plain dark glass (WP06: the others wait for the user's word). With nothing
+        Every other type's screen is the plain dark glass (WP06: the others wait for the user's word). GAP (WP06 question): with nothing
         playing: the mock-up's drawings with its gate closed and its time at 0; they move with WP08's live pass. */
     class RackScreen final : public juce::Component
     {
@@ -1239,6 +1239,7 @@ namespace coolsynth::panel
             letter(g, type::silk(), skin.colours.dim, text, 28.0f + arrowAdvance(9.5f), rowTop + 12.0f);
             return;
         }
+        // GAP (WP06 question): a compact effects row (54 high) is shorter than its label, which is cut off at its ends
         verticalLabel(g, skin, shownLabel, ! (shownCompact && which < 2), { rowLeft, rowTop, labelWidth, rowHeight });
         if (which == 2 && cards.size() > 6)
         {
@@ -1475,8 +1476,10 @@ namespace coolsynth::panel
     {
         // .box at the drawing's (393, 439): 320 wide, 1 px edge, padding 10 by 12. Its parts in its own coordinates.
         constexpr float boxPad = 13.0f, boxHeaderMiddle = 15.75f, boxValueY = 26.5f, boxRowsTop = 46.0f, boxRowHeight = 26.0f;
-        // The drawing's box beside the knob of its setting (P2's Cutoff, whose .kb is at 454, 528.42)
-        constexpr float boxFromKnobX = -61.0f, boxFromKnobY = -89.42f;
+        // The drawing's box beside the knob of its setting (P2's Cutoff, whose .kb is at 454, 528.42). GAP (WP06 question):
+        // where the box goes for another knob; here the same offset from it, kept inside the editor (the two-faces
+        // mock-up puts it under the knob)
+        constexpr float boxFromKnobX = -85.0f, boxFromKnobY = -89.42f; // from the knob's middle (the .kb is 48 wide) and its top
         // A row (.brow): a dot of 9, the source in 84, the amount's bar 150 wide, remove in 26; 8 apart
         constexpr float rowNameX = 18.0f, rowBarX = 110.0f, rowBarWidth = 150.0f, rowRemoveX = 268.0f;
     }
@@ -1755,7 +1758,7 @@ namespace coolsynth::panel
         if (still)
         {
             // beside the knob as the drawing has it, kept inside the editor under its tabs
-            const float x = juce::jlimit(rowLeft, rowRight - width, anchor.getX() + boxFromKnobX);
+            const float x = juce::jlimit(rowLeft, rowRight - width, anchor.getCentreX() + boxFromKnobX);
             const float y = juce::jlimit(static_cast<float>(rack.editorTop()) + 36.0f, juce::jmax(static_cast<float>(rack.editorTop()) + 36.0f, static_cast<float>(rack.editorBottom()) - height - 12.0f),
                                          anchor.getY() + boxFromKnobY);
             setBounds(whole({ x, y, width, height + 12.0f }));
