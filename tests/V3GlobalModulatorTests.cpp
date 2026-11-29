@@ -230,7 +230,7 @@ public:
         {
             auto part = makePart();
             auto settings = quietPart();
-            settings.macros = { 0.8f, 0.0f, 0.3f, 1.0f };
+            settings.macros = { 0.8f, 0.0f, 0.3f, 1.0f, 0.6f, 0.0f, 0.0f, 0.4f }; // the sound's 8 (D380)
             settings.step.values[0] = 0.75f;
             run(*part, settings, 0.03, { event(Type::noteOn, 60) });
             const int v = voiceFor(*part, 60);
@@ -238,6 +238,8 @@ public:
             const auto& sources = part->voiceForTesting(v).sourcesForTesting();
             expectWithinAbsoluteError(sources.get(ModSource::macro1), 0.8f, 1.0e-4f, "the first block starts at the setting");
             expectWithinAbsoluteError(sources.get(ModSource::macro4), 1.0f, 1.0e-4f);
+            expectWithinAbsoluteError(sources.get(ModSource::macro5), 0.6f, 1.0e-4f);
+            expectWithinAbsoluteError(sources.get(ModSource::macro8), 0.4f, 1.0e-4f);
             expectWithinAbsoluteError(sources.get(ModSource::step), 0.75f, 1.0e-6f);
             expectWithinAbsoluteError(sources.get(ModSource::genv), part->globalEnvelopeForTesting().getValue(), 0.02f);
             expect(sources.get(ModSource::chaos) >= -1.0f && sources.get(ModSource::chaos) <= 1.0f);
@@ -281,7 +283,7 @@ public:
                 "[Global]\n"
                 "genv = attack=8bars decay=2beats sustain=0.7 sync=on trigger=everyNote\n"
                 "step = values=1,0.5,-0.25,0 slides=0,1 division=1/8 length=4 glide=0.3 s12=0.9 slide16=on\n"
-                "macros = macro1=0.5 macro4=1\n"
+                "macros = macro1=0.5 macro4=1 macro8=0.3\n"
                 "chaos = rate=0.2\n"
                 "mod = src=step dst=env2.time amount=0.1\n",
                 "global.csbank");
@@ -292,11 +294,11 @@ public:
             for (const auto* wanted : { "pA.genv.attack=16000", "pA.genv.decay=1000", "pA.genv.sync=on", "pA.genv.trigger=everyNote",
                                         "pA.step.s1=1", "pA.step.s3=-0.25", "pA.step.slide1=off", "pA.step.slide2=on",
                                         "pA.step.division=1/8", "pA.step.length=4", "pA.step.s12=0.9", "pA.step.slide16=on",
-                                        "pA.macro1=0.5", "pA.macro4=1", "pA.chaos.rate=0.2", "pA.mod1.src=Step", "pA.mod1.dst=Env 2 Time" })
+                                        "macro1=0.5", "macro4=1", "macro8=0.3", "pA.chaos.rate=0.2", "pA.mod1.src=Step", "pA.mod1.dst=Env 2 Time" })
                 expect(entries.contains(wanted), juce::String("missing ") + wanted + " in " + entries.joinIntoString(", "));
 
             const auto bad = coolsynth::presets::parseBankFile(
-                "[Bad]\ngenv = speed=1\nstep = s17=1\nmacros = macro5=1\nchaos = speed=1\ngenv = attack=xbars\nstep = values=\n",
+                "[Bad]\ngenv = speed=1\nstep = s17=1\nmacros = macro9=1\nchaos = speed=1\ngenv = attack=xbars\nstep = values=\n",
                 "bad.csbank");
             expectEquals(bad.errors.size(), 6, bad.errors.joinIntoString("; "));
         }

@@ -7,11 +7,9 @@
 namespace coolsynth::presets
 {
     inline constexpr char patchRootTag[] = "COOLSYNTH_PATCH";
-    // 8: V3 parameter contract (older patches are rejected); 9: the master effect slots (an 8 is carried over, D135)
-    // 10: the layer modes Stack, Split, Velocity (D190; a 9 or 8 is carried over)
-    // 11: an arp and six effect slots per layer (D194; a 10, 9 or 8 is carried over)
-    // 12: the Layers page's balance, detune and spread (D196; an 11 gets them at their defaults)
-    inline constexpr int patchFormatVersion = 16; // 14: Brown noise (D221). 15: New Patterns, the Master Boost (D224, D225). 16: the SVF's modes (D233)
+    // 16: the SVF's modes (D233). 17: the sound's 8 macros and its own arp and chord, each layer's Own arp (D375, D380).
+    // Only this version loads: an older or newer sound is refused, with no migration (D375).
+    inline constexpr int patchFormatVersion = 17;
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 
     enum class PatchStateError : uint8_t
@@ -42,7 +40,6 @@ namespace coolsynth::presets
     struct PatchLoadResult : PatchIoResult
     {
         std::unique_ptr<juce::XmlElement> parameterStateXml;
-        bool migrated = false; // an older version, converted: the processor fills what it still lacks with defaults
     };
 
     std::unique_ptr<juce::XmlElement> createWrappedPatchXml(const juce::XmlElement& parameterStateXml,

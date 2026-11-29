@@ -105,13 +105,20 @@ namespace coolsynth::mcp
                                     { "playMode", valueOf(synth, p + ".play.mode") },
                                     { "voices", valueOf(synth, p + ".play.voices") },
                                     { "level", valueOf(synth, p + ".mix.level") },
+                                    { "ownArp", valueOf(synth, p + ".ownArp") }, // D380: Off, it plays the sound's arp and chord
                                     { "slots", slots } }));
             }
+            // The sound's 8 macros (D375, D380), each with its id, the sound's name for it (empty: none) and its value.
+            juce::Array<juce::var> macros;
+            for (int m = 1; m <= coolsynth::synth::v3::macroCount; ++m)
+                macros.add(object({ { "id", pv3::macroParameterId(m) }, { "name", synth.macroNames()[static_cast<std::size_t>(m - 1)] },
+                                    { "value", valueOf(synth, pv3::macroParameterId(m)) } }));
             juce::Array<juce::var> master;
             for (int i = 1; i <= coolsynth::synth::v3::masterSlotCount; ++i)
                 master.add(describeSlot(synth, { pv3::Part::a, pv3::SlotKind::master, i }));
             return object({ { "sound", synth.getPatchName() }, { "edited", synth.isPatchDirty() },
                             { "layerMode", valueOf(synth, pv3::partModeParameterId) },
+                            { "macros", macros }, { "arp", valueOf(synth, "arpEnabled") },
                             { "layers", layers }, { "master", master },
                             { "voicesPlaying", synth.voicesPlaying() }, { "voiceLimit", synth.voiceLimit() } });
         }
@@ -150,7 +157,9 @@ namespace coolsynth::mcp
         std::vector<Tool> tools;
 
         tools.push_back({ "get_sound",
-                          "The sound playing now: its name, both layers (play mode, voices, level) with every slot (G1-G3 "
+                          "The sound playing now: its name, its 8 macros (id 'macro1' to 'macro8', the sound's name for each, "
+                          "its value), whether the sound's own arp is on, both layers (play mode, voices, level, Own arp: Off "
+                          "plays the sound's arp and chord, On the layer's own) with every slot (G1-G3 "
                           "generators, P1-P3 processors, I1-I6 effects) and the master effects F1-F6; each slot's type and its "
                           "values by name, as the screen shows them, with each value's id for set_values. A Sample slot also "
                           "names its file.",
@@ -158,8 +167,9 @@ namespace coolsynth::mcp
                           [&synth](const juce::var&) { return textResult(juce::JSON::toString(describeSound(synth), false)); } });
 
         tools.push_back({ "list_parameters",
-                          "Every parameter whose id starts with a prefix (e.g. 'pA.play', 'pA.g1', 'f2', 'pA.arp'): id, name and "
-                          "value as the screen shows it.",
+                          "Every parameter whose id starts with a prefix (e.g. 'pA.play', 'pA.g1', 'f2', 'macro' for the sound's "
+                          "8 macros, 'arp' and 'chord.' for the sound's own arp and chord, 'pA.arp' and 'pA.chord' for a layer's "
+                          "own, 'pA.ownArp' for its Own arp switch): id, name and value as the screen shows it.",
                           objectSchema({ { "prefix", typeSchema("string", "The start of the ids, e.g. 'pA.mix'; empty lists all.") } }),
                           [&synth](const juce::var& args)
                           {
@@ -175,7 +185,8 @@ namespace coolsynth::mcp
         tools.push_back({ "set_values",
                           "Sets parameters by id to values written as the screen shows them ('Mono', '21 %', '-6.0 dB', 'On'), "
                           "each as one undoable change. Returns each value as it then is.",
-                          objectSchema({ { "values", typeSchema("object", "id to value, e.g. {\"pA.play.mode\": \"Mono\", \"pA.g1.p2\": \"0 %\"}") } },
+                          objectSchema({ { "values", typeSchema("object", "id to value, e.g. {\"pA.play.mode\": \"Mono\", \"pA.g1.p2\": \"0 %\", "
+                                                                          "\"macro5\": \"40 %\", \"pB.ownArp\": \"On\"}") } },
                                        { "values" }),
                           [&synth](const juce::var& args)
                           {

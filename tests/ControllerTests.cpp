@@ -437,14 +437,15 @@ public:
             ControllerSetup::instance().useForTesting({});
         }
 
-        beginTest("the first eight parameters a DAW sees are the panel's knobs on Home");
+        beginTest("the first parameters a DAW sees are the sound's 8 macros, then Glide, Brightness, Space, Volume");
         {
             // DAWs that give a controller a plugin's first eight controls (Cubase's Quick Controls, Ableton's banks,
-            // generic scripts) start here (D216): layer A's four macros, Glide, Brightness, Space, the master volume.
+            // generic scripts) start here (D216): the sound's 8 macros (D380), then Glide, Brightness, Space, the master
+            // volume.
             auto processor = std::make_unique<SynthAudioProcessor>();
             const auto& all = processor->getParameters();
-            const juce::StringArray wanted { "pA.macro1", "pA.macro2", "pA.macro3", "pA.macro4", "pA.voice.glide",
-                                             coolsynth::parameters::ids::brightness, coolsynth::parameters::ids::space,
+            const juce::StringArray wanted { "macro1", "macro2", "macro3", "macro4", "macro5", "macro6", "macro7", "macro8",
+                                             "pA.voice.glide", coolsynth::parameters::ids::brightness, coolsynth::parameters::ids::space,
                                              coolsynth::parameters::ids::volumeMaster };
             expect(all.size() > wanted.size());
             for (int i = 0; i < wanted.size() && i < all.size(); ++i)
@@ -453,46 +454,49 @@ public:
                 expect(ranged != nullptr && ranged->getParameterID() == wanted[i],
                        "parameter " + juce::String(i + 1) + ": " + (ranged != nullptr ? ranged->getParameterID() : juce::String("?")));
             }
-            expectEquals(all[0]->getName(32), juce::String("A Macro 1"));
+            expectEquals(all[0]->getName(32), juce::String("Macro 1"));
+            expectEquals(all[7]->getName(32), juce::String("Macro 8"));
         }
 
-        beginTest("a host sees the playing sound's macro names (D248)");
+        beginTest("a host sees the playing sound's macro names (D248, D380)");
         {
             auto processor = std::make_unique<SynthAudioProcessor>();
-            auto* macroA1 = processor->getParameters()[0];
-            auto* macroB2 = processor->getValueTreeState().getParameter("pB.macro2");
+            auto* macro1 = processor->getParameters()[0];
+            auto* macro6 = processor->getParameters()[5];
             int named = -1;
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && named < 0; ++i)
-                if (const auto& p = coolsynth::presets::getFactoryPreset(i); p.macroNames[0][0].isNotEmpty() && ! p.macroNames[1][0].isNotEmpty())
+                if (const auto& p = coolsynth::presets::getFactoryPreset(i); p.macroNames[0].isNotEmpty() && p.macroNames[1].isNotEmpty()
+                                                                             && ! SynthAudioProcessor::isCombination(i))
                     named = i;
             expect(named >= 0, "a single-layer sound that names its macros");
-            if (named >= 0 && macroB2 != nullptr)
+            if (named >= 0)
             {
                 const auto& preset = coolsynth::presets::getFactoryPreset(named);
                 processor->loadSoundIntoLayer(named, 0);
                 processor->followMacroNames();
-                expectEquals(macroA1->getName(64), "A1 " + preset.macroNames[0][0], preset.name);
+                expectEquals(macro1->getName(64), "1 " + preset.macroNames[0], preset.name);
                 expect(processor->hostToHearOfNewNames(), "the host is told");
-                expectEquals(macroB2->getName(64), juce::String("B Macro 2"), "an empty layer keeps the plain names");
-                expectEquals(macroA1->getName(8), ("A1 " + preset.macroNames[0][0]).substring(0, 8), "cut to the host's length");
+                expectEquals(macro6->getName(64), juce::String("Macro 6"), "a knob the sound does not name keeps its plain name");
+                expectEquals(macro1->getName(6), ("1 " + preset.macroNames[0]).substring(0, 6), "cut to the host's length");
 
                 processor->loadSoundIntoLayer(named, 1);
                 processor->followMacroNames();
-                expectEquals(macroB2->getName(64), "B2 " + preset.macroNames[0][1], "layer B takes the sound's names");
+                expectEquals(macro6->getName(64), "6 " + preset.macroNames[1], "a sound in layer B names knobs 5 to 8");
+                expectEquals(macro1->getName(64), "1 " + preset.macroNames[0], "and layer A keeps 1 to 4");
                 // A project reopened: the names come back with the state, and a VST3 host hears of them after the load
                 // (from the timer), not inside it, where Ableton Live ignores them.
-                processor->loadSoundIntoLayer(named, 0);
                 processor->emptyLayer(1);
                 juce::MemoryBlock state;
                 processor->getStateInformation(state);
                 auto reopened = std::make_unique<SynthAudioProcessor>();
                 reopened->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
-                expectEquals(reopened->getParameters()[0]->getName(64), "A1 " + preset.macroNames[0][0], "the reopened project's names");
+                expectEquals(reopened->getParameters()[0]->getName(64), "1 " + preset.macroNames[0], "the reopened project's names");
+                expectEquals(reopened->getParameters()[5]->getName(64), juce::String("Macro 6"), "layer B emptied gave 5 to 8 back");
                 expect(reopened->hostToHearOfNewNames(), "a VST3 host is told after the load");
 
                 processor->emptyLayer(0);
                 processor->followMacroNames();
-                expectEquals(macroA1->getName(64), juce::String("A Macro 1"), "an emptied layer goes back to the plain names");
+                expectEquals(macro1->getName(64), juce::String("Macro 1"), "an emptied layer gives its knobs' names back");
             }
         }
 
@@ -558,11 +562,15 @@ public:
         beginTest("every panel page, eight knobs each, the last four the same everywhere");
         {
             const auto pages = coolsynth::plugin::remotePages(model);
-            expect(pages.size() > 6, "Home's six pages and the sections' pages: " + juce::String(static_cast<int>(pages.size())));
+            expect(pages.size() > 7, "Home's seven pages and the sections' pages: " + juce::String(static_cast<int>(pages.size())));
             const auto live = model.livePageNames();
             for (int i = 0; i < live.size() && i < static_cast<int>(pages.size()); ++i)
                 expect(pages[static_cast<std::size_t>(i)].section == "Home" && pages[static_cast<std::size_t>(i)].name == live[i]);
-            expectEquals(pages[0].parameterIds[0], juce::String("pA.macro1"), "Home's Macros page: layer A's macro 1 first");
+            expectEquals(pages[0].parameterIds[0], juce::String("macro1"), "Home's Macros page: the sound's macro 1 first");
+            // GAP (WP07 question): the CLAP's page for macros 5 to 8, after the first, as Home's second Macros page
+            expectEquals(pages[1].name, juce::String("Macros 5-8"));
+            for (std::size_t knob = 0; knob < 4; ++knob)
+                expectEquals(pages[1].parameterIds[knob], "macro" + juce::String(static_cast<int>(knob) + 5));
             juce::Array<std::uint32_t> ids;
             for (const auto& page : pages)
             {
@@ -601,11 +609,11 @@ public:
             juce::String section, name;
             std::uint32_t id = 0;
             std::array<juce::AudioProcessorParameter*, CLAP_REMOTE_CONTROLS_COUNT> knobs {};
-            expect(processor->remoteControlsPageCount() > 6);
+            expect(processor->remoteControlsPageCount() > 7);
             expect(processor->remoteControlsPageFill(0, section, id, name, knobs));
             expect(section == "Home" && name == "Macros");
             auto* macro1 = dynamic_cast<juce::RangedAudioParameter*>(knobs[0]);
-            expect(macro1 != nullptr && macro1->getParameterID() == "pA.macro1",
+            expect(macro1 != nullptr && macro1->getParameterID() == "macro1",
                    (knobs[0] == nullptr ? juce::String("no parameter") : knobs[0]->getName(100)) + ", layer " + juce::String(model.part()));
             expect(! processor->remoteControlsPageFill(100000, section, id, name, knobs), "no such page");
             expect(! processor->madeByHostOrApp(), "a test is a test, not a CLAP plugin");

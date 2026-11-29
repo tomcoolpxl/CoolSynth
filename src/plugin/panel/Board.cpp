@@ -26,7 +26,9 @@ namespace coolsynth::panel
         play = std::make_unique<PlayStrip>(context, synth, model, names,
                                            PlayStrip::Actions { [this] { if (host.showPrefs) host.showPrefs(); },
                                                                 [this](int knob, juce::Component& near) { if (host.learnMenu) host.learnMenu(knob, near); },
-                                                                changed, [this] { toggleLid(); } });
+                                                                changed, [this] { toggleLid(); },
+                                                                [this](const juce::String& id, const juce::String& label, juce::Component& near)
+                                                                { if (host.learnSettingMenu) host.learnSettingMenu(id, label, near); } });
         list = std::make_unique<SoundList>(context, model, names, changed);
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, names, [this](int tab) { showTab(tab); });
         routings = std::make_unique<Matrix>(context, synth, names, changed);
@@ -184,6 +186,9 @@ namespace coolsynth::panel
             seenModelNotice = model.noticeSerial();
             setNotice(model.noticeText(), 6000);
         }
+        // a project's state refused (D375: saves from before WP07 do not load), said once
+        if (const auto refused = synth.takeStateNotice(); refused.isNotEmpty())
+            setNotice(refused, 9000);
         if (host.onFrame)
             host.onFrame();
         if (hovered != nullptr || hoverShown.isNotEmpty())

@@ -87,7 +87,6 @@ f1 = Reverb size=0.85 damping=0.5 mix=0.3
 master = -12.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Light, Focus, Swell, Tide
 macros = names=Light,Focus,Swell,Tide
-b.macros = names=Light,Focus,Swell,Tide
 mod = src=macro1 dst=p1.cutoff amount=0.15
 mod = src=macro2 dst=p1.res amount=0.3
 mod = src=macro3 dst=env1.time amount=0.2

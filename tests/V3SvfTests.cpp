@@ -5,7 +5,6 @@
 #include <memory>
 #include <vector>
 
-#include "presets/StateMigration.h"
 #include "synth/v3/SvfProcessor.h"
 #include "synth/v3/Voice.h"
 
@@ -348,33 +347,6 @@ public:
                         late = std::max(late, std::abs(v));
             }
             expectLessThan(late, 1.0e-4f, "the 6581's top step rings, then dies away");
-        }
-
-        beginTest("an_older_sound_keeps_its_svf_mode");
-        {
-            juce::XmlElement state("STATE");
-            auto add = [&](const juce::String& id, double value)
-            {
-                auto* e = state.createNewChildElement("PARAM");
-                e->setAttribute("id", id);
-                e->setAttribute("value", value);
-            };
-            add("pA.p1.type", processorType::svf);
-            add("pA.p1.p5", 2.0 / 3.0); // BP over four modes
-            add("pA.p1.p7", 0.8);       // left over from another type
-            add("pB.p2.type", processorType::ladder);
-            add("pB.p2.p5", 2.0 / 3.0); // not an SVF: untouched
-            coolsynth::presets::migrateSvfModes(state);
-            auto valueOf = [&](const juce::String& id)
-            {
-                for (auto* e : state.getChildWithTagNameIterator("PARAM"))
-                    if (e->getStringAttribute("id") == id)
-                        return e->getDoubleAttribute("value");
-                return -1.0;
-            };
-            expectWithinAbsoluteError(valueOf("pA.p1.p5") * (SvfProcessor::modeCount - 1), 2.0, 1.0e-9, "BP stays BP");
-            expectEquals(valueOf("pA.p1.p7"), 0.0, "Clean");
-            expectWithinAbsoluteError(valueOf("pB.p2.p5"), 2.0 / 3.0, 1.0e-12);
         }
     }
 

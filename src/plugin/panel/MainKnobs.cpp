@@ -179,17 +179,18 @@ namespace coolsynth::panel::mainKnobs
         return out;
     }
 
-    Settings notesSettings(int layer)
+    Settings notesSettings(int layer, bool ownArp)
     {
         const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
         Settings out;
         out.main = { Setting { pv::playParameterId(part, "mode"), "Mode" }, Setting { pv::playParameterId(part, "voices"), "Voices" },
                      Setting { pv::voiceParameterId(part, "glide"), "Glide" }, Setting { pv::playParameterId(part, "bendRange"), "Bend" } };
-        // under "7 more": the layer's own arp, then its chord
-        out.rest = { { ids::arpOfLayer(layer, ids::arpRateDivision), "Rate" }, { ids::arpOfLayer(layer, ids::arpPattern), "Pattern" },
-                     { ids::arpOfLayer(layer, ids::arpOctaveRange), "Octaves" }, { ids::arpOfLayer(layer, ids::arpGate), "Gate" },
-                     { ids::arpOfLayer(layer, ids::arpSwing), "Swing" }, { pv::chordParameterId(part, "type"), "Chord" },
-                     { pv::chordParameterId(part, "strum"), "Strum" } };
+        // under "7 more": the arp the layer plays, then its chord: its own with Own arp on, else the sound's (D380)
+        const int arp = ownArp ? layer : ids::soundArp;
+        const auto chord = [&](const char* field) { return ownArp ? pv::chordParameterId(part, field) : pv::soundChordParameterId(field); };
+        out.rest = { { ids::arpOfLayer(arp, ids::arpRateDivision), "Rate" }, { ids::arpOfLayer(arp, ids::arpPattern), "Pattern" },
+                     { ids::arpOfLayer(arp, ids::arpOctaveRange), "Octaves" }, { ids::arpOfLayer(arp, ids::arpGate), "Gate" },
+                     { ids::arpOfLayer(arp, ids::arpSwing), "Swing" }, { chord("type"), "Chord" }, { chord("strum"), "Strum" } };
         return out;
     }
 

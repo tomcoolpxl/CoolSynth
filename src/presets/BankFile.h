@@ -25,7 +25,8 @@
     slot type first, then its parameters by descriptor key (generators also take level, pan, oct,
     semi, fine, key, combine, amount). The master slots run in slot order (decision D135).
     env1..env3, voice and play take the part parameters by name. arp takes on or off first, then
-    its settings. Values are written as the parameter shows them: units for numbers, names for
+    its settings. macros, arp and chord are the sound's (D380); a.arp, b.arp, a.chord and b.chord are
+    a layer's own and switch its Own arp on. Values are written as the parameter shows them: units for numbers, names for
     choices, on and off for switches. Anything not written keeps its default, and naming a slot
     type loads that type's defaults. A generator may name the user's own sound, a file inside the
     User folder: g1 = Wavetable file="Pads/Glass.wav" pos=0.3 (quotes keep spaces in a value).
@@ -50,8 +51,9 @@ namespace coolsynth::presets
         std::vector<PresetEntry> entries;
         juce::String section;    // a family inside the room ("family = Strings"), or empty
         juce::String kind;       // what it is ("kind = Bass"), one of soundKinds(): Home's list by kind (D373)
-        // Each part's four macro names ("macros = names=Blare,Thickness,Swell,Shimmer"), or empty: the roles (D177).
-        std::array<std::array<juce::String, 4>, 2> macroNames {};
+        // The sound's 8 macro names ("macros = names=Blare,Thickness,Swell,Shimmer", one to eight), or empty: the roles
+        // (D177, D380).
+        std::array<juce::String, 8> macroNames {};
     };
 
     struct BankParseResult

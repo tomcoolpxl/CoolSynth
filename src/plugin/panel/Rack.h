@@ -49,6 +49,7 @@ namespace coolsynth::panel
         bool empty = true;
         mainKnobs::Kind kind = mainKnobs::Kind::source;
         mainKnobs::Settings settings;
+        int ownArp = -1;                // the Notes card's Own arp switch (D380): 0 off, 1 on; -1 another card
         [[nodiscard]] juce::String where() const;
         [[nodiscard]] juce::String nameBase() const { return "card." + owner + "." + code; }
         bool operator==(const CardView&) const = default;
@@ -201,6 +202,8 @@ namespace coolsynth::panel
         [[nodiscard]] juce::StringArray typeChoices(const CardView&) const;
         bool chooseType(const CardView&, const juce::String& type, juce::String& said);
         void toggleCompact(const CardView&);
+        /** The Notes card's Own arp switch (D380), one undo step. */
+        void toggleOwnArp(const CardView&);
         void toggleRowCompact(int row);
         void toggleEffects();
         void unfold(RackRow::Card&);

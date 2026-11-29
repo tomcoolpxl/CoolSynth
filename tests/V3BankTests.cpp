@@ -70,8 +70,9 @@ master = -6
             expect(entryText(preset, "pA.env1.loop") == "off");
             expect(entryText(preset, "pA.voice.glide") == "15");
             expect(entryText(preset, "pA.play.priority") == "low");
-            expect(entryText(preset, "pA.arpEnabled") == "on");
-            expect(entryText(preset, "pA.arpPattern") == "up/down");
+            expect(entryText(preset, "arpEnabled") == "on", "'arp' is the sound's (D380)");
+            expect(entryText(preset, "arpPattern") == "up/down");
+            expect(entryText(preset, "pA.ownArp") == "<missing>", "layer A follows it");
             expect(entryText(preset, "f1.type") == "Drive");
             expect(entryText(preset, "f1.p1") == "0.15");      // amount is the drive's first value
             expect(entryText(preset, "f2.type") == "Reverb");
@@ -90,6 +91,7 @@ fx = src=glfo1 dst=i1.p2 amount=0.1 via=macro4 curve=unipolar
 fx = src=lfo1 dst=f1.mix amount=0.2
 fx = src=macro1 dst=f2.mix amount=0.2
 b.fx = src=macro1 dst=f1.size amount=0.1
+fx = src=macro7 dst=f1.mix amount=0.1 via=macro8
 )", "fx.csbank");
             for (const auto& e : parsed.errors)
                 logMessage(e);
@@ -99,12 +101,14 @@ b.fx = src=macro1 dst=f1.size amount=0.1
                 entries.add(e.parameterId + "=" + e.text);
             for (const auto* wanted : { "pA.fx1.src=Macro 2", "pA.fx1.dst=F1 Param 3", "pA.fx1.amount=0.3",
                                         "pA.fx2.src=GLFO 1", "pA.fx2.dst=I1 Param 2", "pA.fx2.via=Macro 4", "pA.fx2.curve=unipolar",
-                                        "pB.fx1.src=Macro 1", "pB.fx1.dst=F1 Param 1" })
+                                        "pB.fx1.src=Macro 1", "pB.fx1.dst=F1 Param 1",
+                                        "pA.fx5.src=Macro 7", "pA.fx5.via=Macro 8" }) // 5 to 8 are part-wide too (D380)
                 expect(entries.contains(wanted), juce::String("missing ") + wanted + " in " + entries.joinIntoString(", "));
         }
 
-        beginTest("macro_names_per_part_and_a_wrong_count_reported");
+        beginTest("the_sounds_macro_names_one_to_eight_b_macros_refused_macro_5_to_8_as_sources_and_values");
         {
+            // D380: one set of macros for the sound, one to eight names; "b.macros" is an error that says so
             const auto parsed = parseBankFile(R"([Named]
 parts = layer
 macros = names=Blare,Thickness,Swell,Shimmer
@@ -112,14 +116,31 @@ b.macros = names=Air,Grit,Bloom,Drift
 mod = src=macro1 dst=p1.cutoff amount=0.2
 [Short]
 macros = names=One,Two
+[Eight]
+macros = names=A1,A2,A3,A4,B1,B2,B3,B4 macro5=0.5 macro8=0.25
+mod = src=macro5 dst=p1.cutoff amount=0.3 via=macro8
+[Nine]
+macros = names=1,2,3,4,5,6,7,8,9
 )", "names.csbank");
-            expectEquals(parsed.errors.size(), 1, parsed.errors.joinIntoString("; "));
-            expect(parsed.errors[0].contains("names.csbank:7"), parsed.errors[0]);
+            for (const auto& e : parsed.errors)
+                logMessage(e);
+            expectEquals(parsed.errors.size(), 2, parsed.errors.joinIntoString("; "));
+            expect(parsed.errors[0].contains("names.csbank:4") && parsed.errors[0].contains("one set of macros"), parsed.errors[0]);
+            expect(parsed.errors[1].contains("names.csbank:12"), "nine names: " + parsed.errors[1]);
             const auto& named = parsed.presets[0];
-            expectEquals(named.macroNames[0][0], juce::String("Blare"));
-            expectEquals(named.macroNames[0][3], juce::String("Shimmer"));
-            expectEquals(named.macroNames[1][1], juce::String("Grit"));
-            expect(parsed.presets[1].macroNames[0][0].isEmpty(), "a wrong count names nothing");
+            expectEquals(named.macroNames[0], juce::String("Blare"));
+            expectEquals(named.macroNames[3], juce::String("Shimmer"));
+            expect(named.macroNames[4].isEmpty(), "5 to 8 free");
+            const auto& two = parsed.presets[1];
+            expectEquals(two.macroNames[1], juce::String("Two"), "two names, the rest free");
+            expect(two.macroNames[2].isEmpty());
+            const auto& eight = parsed.presets[2];
+            expectEquals(eight.macroNames[7], juce::String("B4"));
+            expectEquals(entryText(eight, "macro5"), juce::String("0.5"), "a starting value for macro 5");
+            expectEquals(entryText(eight, "macro8"), juce::String("0.25"));
+            expectEquals(entryText(eight, "pA.mod1.src"), juce::String("Macro 5"), "macro 5 as a source");
+            expectEquals(entryText(eight, "pA.mod1.via"), juce::String("Macro 8"), "and as 'scaled by'");
+            expect(parsed.presets[3].macroNames[0].isEmpty(), "nine names: none taken");
         }
 
         beginTest("parse_reports_unknown_settings_with_file_and_line");
@@ -167,8 +188,8 @@ master = -7.5
             expectWithinAbsoluteError(rawValue(*processor, "pA.p1.p1"), std::log(140.0f / 20.0f) / std::log(1000.0f), 1.0e-4f);
             expectEquals(static_cast<int>(rawValue(*processor, "pA.play.mode")), 2);            // Legato
             expectEquals(static_cast<int>(rawValue(*processor, "pA.play.voices")), 6);
-            expectEquals(static_cast<int>(rawValue(*processor, "pA.arpEnabled")), 1);
-            expectEquals(static_cast<int>(rawValue(*processor, "pA.arpRateDivision")), 2);         // 1/8T
+            expectEquals(static_cast<int>(rawValue(*processor, "arpEnabled")), 1);                // the sound's arp (D380)
+            expectEquals(static_cast<int>(rawValue(*processor, "arpRateDivision")), 2);           // 1/8T
             expectWithinAbsoluteError(rawValue(*processor, "masterGainDb"), -7.5f, 1.0e-3f);
             expectEquals(static_cast<int>(rawValue(*processor, "pA.g1.type")), 1);              // untouched: back to its default
         }
@@ -231,7 +252,7 @@ env1 = loop=maybe attack=abc
                 // An arp that skips steps at random could stay silent for a second; give it four.
                 bool randomArp = false;
                 for (const auto& e : preset.entries)
-                    randomArp = randomArp || (e.parameterId == "pA.arpChance" && e.text.getFloatValue() < 1.0f);
+                    randomArp = randomArp || (e.parameterId.endsWith("arpChance") && e.text.getFloatValue() < 1.0f); // the sound's or a layer's (D380)
                 const int blocks = randomArp ? 750 : 188;
 
                 juce::AudioBuffer<float> buffer(2, 256);
@@ -301,8 +322,9 @@ public:
             bool arp = false, chord = false;
             for (const auto& e : coolsynth::presets::getFactoryPreset(i).entries)
             {
-                arp = arp || (e.parameterId == "pA.arpEnabled" && e.text == "on");
-                chord = chord || (e.parameterId == "pA.chord.type" && e.text != "off");
+                // the sound's arp and chord, which layer A plays, or its own (D380)
+                arp = arp || ((e.parameterId == "arpEnabled" || e.parameterId == "pA.arpEnabled") && e.text == "on");
+                chord = chord || ((e.parameterId == "chord.type" || e.parameterId == "pA.chord.type") && e.text != "off");
             }
             if (! arp && ! chord)
                 candidates.push_back(i);

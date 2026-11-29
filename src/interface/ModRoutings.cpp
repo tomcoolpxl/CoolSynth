@@ -182,12 +182,13 @@ namespace coolsynth::ui
 
     juce::StringArray ModRoutings::sourceNames() const { return pv::modSourceNames(); }
 
-    juce::String ModRoutings::sourceName(int layer, int source) const
+    juce::String ModRoutings::sourceName(int, int source) const
     {
-        const int first = sourceIndex(sv3::ModSource::macro1);
-        if (source >= first && source <= sourceIndex(sv3::ModSource::macro4))
-            if (const auto named = synth.macroNames(layer)[static_cast<std::size_t>(source - first)]; named.isNotEmpty())
-                return named;
+        // A macro by the sound's name for it (D380: the 8 are the sound's, the same in both layers).
+        for (int k = 0; k < sv3::macroCount; ++k)
+            if (source == sourceIndex(sv3::macroSource(k)))
+                if (const auto& named = synth.macroNames()[static_cast<std::size_t>(k)]; named.isNotEmpty())
+                    return named;
         const auto& names = pv::modSourceNames();
         return juce::isPositiveAndBelow(source, names.size()) ? names[source] : juce::String();
     }

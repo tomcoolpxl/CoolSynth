@@ -116,14 +116,22 @@ namespace coolsynth::panel
         tempo.setBounds(whole(tempoArea));
         load.setBounds(whole(loadArea));
 
-        const std::array<juce::Colour, 4> macroBands { skin().colours.macro[0], skin().colours.macro[1], skin().colours.macro[2], skin().colours.macro4 };
         for (int i = 0; i < 8; ++i)
         {
             auto knob = std::make_unique<Knob>(skin(), model, repaints(), macroSize, true);
-            knob->band = i < 4 ? macroBands[static_cast<std::size_t>(i)] : skin().colours.valueBand;
+            knob->band = skin().colours.macro[static_cast<std::size_t>(i)];
             knob->setBounds(whole(Knob::boxOf({ macroX + macroStep * static_cast<float>(i), macroY }, macroSize)));
+            // 1 to 4 stand where the old panel's knobs 1 to 4 did; 5 to 8 have no such place, so their menu learns
+            // the macro itself (D380)
             if (i < 4)
                 knob->onMenu = [this, i] { if (actions.learnMenu) actions.learnMenu(i + 1, *macros[static_cast<std::size_t>(i)]); };
+            else
+                knob->onMenu = [this, i]
+                {
+                    auto& k = *macros[static_cast<std::size_t>(i)];
+                    if (actions.learnSettingMenu && k.parameter() != nullptr)
+                        actions.learnSettingMenu(k.parameter()->getParameterID(), k.name, k);
+                };
             addAndMakeVisible(*knob);
             macros[static_cast<std::size_t>(i)] = std::move(knob);
         }
@@ -196,20 +204,22 @@ namespace coolsynth::panel
     void PlayStrip::bindKnobs()
     {
         auto& state = synth.getValueTreeState();
-        // The first four: today's four macros of the layer in view (the layer Home is on), named as Home's Macros
-        // page names them: the sound's own names, else their roles
-        const auto page = model.livePageAt(0);
-        const std::array<juce::Colour, 4> macroBands { skin().colours.macro[0], skin().colours.macro[1], skin().colours.macro[2], skin().colours.macro4 };
+        // The sound's 8 macros (D375, D380), named as Home's two Macros pages name them: the sound's own names, else
+        // the roles on 1 to 4. A macro with no name that no routing of either layer reads is the drawing's "Free" knob,
+        // faint, with no number. GAP (WP07 question): the name of a macro a routing reads but the sound does not name
+        // (5 to 8: its plain name, "Macro 5").
+        const std::array<coolsynth::ui::Page, 2> pages { model.livePageAt(coolsynth::ui::InterfaceModel::macrosPage),
+                                                         model.livePageAt(coolsynth::ui::InterfaceModel::moreMacrosPage) };
         for (int i = 0; i < 8; ++i)
         {
             auto& k = *macros[static_cast<std::size_t>(i)];
-            k.band = i < 4 ? macroBands[static_cast<std::size_t>(i)] : skin().colours.valueBand;
-            juce::RangedAudioParameter* p = nullptr;
-            if (i < 4 && page.ids[static_cast<std::size_t>(i)].isNotEmpty())
-                p = state.getParameter(page.ids[static_cast<std::size_t>(i)]);
-            // GAP (WP04 question): what the macro knobs without a setting show until WP07; here as the drawing's
-            // "Free" knobs, faint, named "Free", with no number
-            k.name = p != nullptr ? page.labels[static_cast<std::size_t>(i)] : juce::String("Free");
+            k.band = skin().colours.macro[static_cast<std::size_t>(i)];
+            const auto& page = pages[static_cast<std::size_t>(i / 4)];
+            const bool named = synth.macroNames()[static_cast<std::size_t>(i)].isNotEmpty();
+            const bool free = ! named && ! synth.layerReadsMacro(0, i) && ! synth.layerReadsMacro(1, i);
+            auto* p = free ? nullptr : state.getParameter(page.ids[static_cast<std::size_t>(i % 4)]);
+            const auto& label = page.labels[static_cast<std::size_t>(i % 4)];
+            k.name = p == nullptr ? juce::String("Free") : (label.isNotEmpty() ? label : "Macro " + juce::String(i + 1));
             k.bind(p);
         }
         const auto part = model.part() == 1 ? pv::Part::b : pv::Part::a;

@@ -1,7 +1,5 @@
 #include "PatchState.h"
 
-#include "StateMigration.h"
-
 namespace coolsynth::presets
 {
     std::unique_ptr<juce::XmlElement> createWrappedPatchXml(const juce::XmlElement& parameterStateXml,
@@ -21,9 +19,13 @@ namespace coolsynth::presets
         if (!patchXml.hasTagName(patchRootTag))
             return { PatchStateError::invalidRootTag, "Not a CoolSynth patch file.", nullptr };
 
+        // Only this version loads (D375): a sound saved before WP07 (16 or older) is refused, with no migration.
+        // GAP (WP07 question): the words for a refused saved sound.
         const int version = patchXml.getIntAttribute("formatVersion", 0);
-        if (version < patchVersionWithFixedEffects || version > patchFormatVersion)
-            return { PatchStateError::unsupportedFormatVersion, "Unsupported CoolSynth patch version.", nullptr };
+        if (version != patchFormatVersion)
+            return { PatchStateError::unsupportedFormatVersion,
+                     version < patchFormatVersion ? "Saved by an older CoolSynth: it cannot be opened."
+                                                  : "Saved by a newer CoolSynth: it cannot be opened.", nullptr };
 
         if (patchXml.getStringAttribute("stateType") != expectedStateType)
             return { PatchStateError::unexpectedStateType, "Patch file contains incompatible parameter state.", nullptr };
@@ -46,19 +48,6 @@ namespace coolsynth::presets
 
         PatchLoadResult result;
         result.parameterStateXml.reset(new juce::XmlElement(*matchingChild));
-        if (version == patchVersionWithFixedEffects)
-            migrateFixedMasterEffects(*result.parameterStateXml); // its fixed master effects move into the slots
-        if (version <= patchVersionWithOldLayerModes)
-            migrateLayerModes(*result.parameterStateXml); // the layer modes of before D190
-        if (version <= patchVersionWithGlobalArp)
-            migrateLayerArps(*result.parameterStateXml); // one arp and three slots per layer before D194
-        if (version <= patchVersionBeforeSlices)
-            migrateSampleSlices(*result.parameterStateXml); // a Sample slot's slice values at their defaults (D207)
-        if (version <= patchVersionBeforeBrownNoise)
-            migrateNoiseTypes(*result.parameterStateXml); // a Noise slot's Type over five choices (D221)
-        if (version <= patchVersionBeforeSvfModes)
-            migrateSvfModes(*result.parameterStateXml); // an SVF slot's Mode over seven choices (D233)
-        result.migrated = version != patchFormatVersion;
         return result;
     }
 

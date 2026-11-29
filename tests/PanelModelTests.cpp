@@ -79,7 +79,7 @@ public:
                     warmth = row.source == src(sv3::ModSource::macro1) && std::abs(row.amount + 0.35f) < 1.0e-4f && ! row.stale
                              && row.targetId == "pA.p2.p1";
             expect(warmth, "A | P2 Ladder | Cutoff from macro 1 at -0.35");
-            expectEquals(synth->macroNames(0)[0], juce::String("Warmth"));
+            expectEquals(synth->macroNames()[0], juce::String("Warmth"));
             expectEquals(synth->getModRoutings().sourceNames()[src(sv3::ModSource::macro1)], juce::String("Macro 1"));
 
             juce::StringArray routes;
@@ -179,11 +179,12 @@ public:
                     expect(row.targetName.endsWith(row.targetSetting) && row.targetName.contains(row.targetType), row.targetName);
 
             expectEquals(routings.sourceName(0, src(sv3::ModSource::macro1)), juce::String("Warmth"), "a macro by its sound's name");
-            expectEquals(routings.sourceName(1, src(sv3::ModSource::macro3)), juce::String("Tail"), "layer B's own names");
+            expectEquals(routings.sourceName(1, src(sv3::ModSource::macro3)), juce::String("Tail"), "the sound's names, in layer B too (D380)");
+            expectEquals(routings.sourceName(1, src(sv3::ModSource::macro5)), juce::String("Macro 5"), "a knob without a name: the engine's");
             expectEquals(routings.sourceName(0, src(sv3::ModSource::lfo1)), juce::String("LFO 1"));
             expectEquals(routings.sourceName(0, src(sv3::ModSource::velocity)), juce::String("Velocity"));
             synth->setCurrentProgram(presetIndex("Basic Saw"));
-            expectEquals(routings.sourceName(0, src(sv3::ModSource::macro2)), synth->macroNames(0)[1].isNotEmpty() ? synth->macroNames(0)[1] : juce::String("Macro 2"),
+            expectEquals(routings.sourceName(0, src(sv3::ModSource::macro2)), synth->macroNames()[1].isNotEmpty() ? synth->macroNames()[1] : juce::String("Macro 2"),
                          "a sound without a name for it: the engine's");
         }
 
@@ -347,7 +348,7 @@ public:
             expect(routings.canBeMoved("pA.p1.p1"));
             expect(routings.canBeMoved("pA.lfo1.rate"));
             expect(! routings.canBeMoved("pA.env1.attack"));
-            expect(! routings.canBeMoved("pA.macro1"));
+            expect(! routings.canBeMoved("macro1"));
         }
     }
 };

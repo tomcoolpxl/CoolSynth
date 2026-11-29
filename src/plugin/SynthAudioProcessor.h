@@ -86,8 +86,6 @@ public:
 
     std::unique_ptr<juce::XmlElement> createParameterStateXml();
     bool applyParameterStateXml(const juce::XmlElement& stateXml);
-    /** Adds every parameter `stateXml` lacks, at its default: for a state of an older version (D194). */
-    void addMissingParameters(juce::XmlElement& stateXml) const;
     void resetAutomatableParametersToDefaults();
     juce::String getParameterStateTypeName() const;
 
@@ -222,13 +220,13 @@ public:
     /** The saved sound playing, or no file when a factory sound plays. */
     [[nodiscard]] juce::File playingMySound() const { return layerSounds[0].mySound; }
 
-    /** What a layer plays since D194: a factory program, a saved sound, or nothing; its name and macro names. */
+    /** What a layer plays since D194: a factory program, a saved sound, or nothing, and its name. The macros' names
+        are the sound's (macroNames). */
     struct LayerSound
     {
         int program = -1;
         juce::File mySound;
         juce::String name;
-        std::array<juce::String, 4> macros {};
         bool combination = false; // loaded whole as one of a combination's two layers; a copy is not
         [[nodiscard]] bool combinedWith(const LayerSound& other) const
         {
@@ -240,7 +238,9 @@ public:
     [[nodiscard]] static bool isCombination(int program);
     /** Picks a factory sound for one layer (D194). A combination loads whole. A single sound fills `layer` and leaves
         the other layer, the chain at the end and the master as they are; a combination's other half plays on too
-        (D373). One undo step. */
+        (D373). The macros (D380): a sound in layer A has knobs 1 to 4, one in layer B brings its four onto 5 to 8;
+        a kept layer B that read 1 to 4 moves to 5 to 8 first. Beside a kept layer the sound's arp and chord become
+        the layer's own, its Own arp on. One undo step. */
     void loadSoundIntoLayer(int program, int layer);
     /** The same for a saved sound: one that fills both layers loads whole. */
     bool loadMySoundIntoLayer(const juce::File& file, int layer);
@@ -271,8 +271,14 @@ public:
     /** The factory sound playing, or -1 when the state holds one the bank does not have (D193). The host's program
         number (getCurrentProgram) stays a valid one either way. */
     [[nodiscard]] int playingFactoryProgram() const noexcept { return layerSounds[0].program; }
-    /** A part's four macro names: the playing saved sound's, else the factory sound's; empty where it has none. */
-    [[nodiscard]] std::array<juce::String, 4> macroNames(int part) const;
+    /** The sound's 8 macro names (D375, D380); empty where a knob has none. */
+    [[nodiscard]] const std::array<juce::String, coolsynth::synth::v3::macroCount>& macroNames() const noexcept { return soundMacroNames; }
+    /** True when a routing of `layer` (a matrix row or an effect route, as its source or "scaled by") reads macro
+        `macro` (0 to 7); never for an empty layer. */
+    [[nodiscard]] bool layerReadsMacro(int layer, int macro) const;
+    /** Once: why the last project or app state was refused (D375: saves from before WP07 do not load), for the hint
+        line; empty when none was. Message thread. */
+    [[nodiscard]] juce::String takeStateNotice();
     /** The engine pills a saved sound's file carries. */
     [[nodiscard]] static juce::StringArray mySoundPills(const juce::File& file);
 
@@ -461,7 +467,11 @@ private:
     coolsynth::synth::GlobalParameterPointers parameterValues;
     juce::StringArray knownParameterIds; // every parameter, for patch and state validation
     std::vector<bool> slotTypeParameter;           // by index: a slot's type, whose change renames its parameters (D228)
-    std::array<std::array<coolsynth::parameters::v3::MacroParameter*, 4>, 2> macroParameters {}; // layer, macro (D248)
+    std::vector<bool> structureParameter;          // by index: an Own arp or a routing's source, which change what shows (D380)
+    std::array<coolsynth::parameters::v3::MacroParameter*, coolsynth::synth::v3::macroCount> macroParameters {}; // D248, D375
+    std::array<std::atomic<float>*, coolsynth::synth::v3::macroCount> macroValues {}; // the sound's 8, for both parts
+    coolsynth::synth::ArpParameterPointers soundArpValues {};             // the sound's arp (D380)
+    coolsynth::parameters::v3::ChordPointers soundChordValues {};         // and its chord
     std::atomic<bool> parameterNamesChanged { false }; // set on any thread, told to the host on the message thread
     std::atomic<std::uint32_t> parameterChanges { 0 };  // the parameter epoch (D375)
     std::atomic<std::uint32_t> structureChanges { 0 };  // the structure epoch (D375)
@@ -527,13 +537,16 @@ private:
     juce::File playingMySoundFile;                                  // D180: a saved sound playing, else none
     bool playingFactorySound = true;                                // D193: currentProgram is the sound playing
     std::array<LayerSound, 2> layerSounds {};                       // D194: what each layer plays
-    /** Loads a whole sound with `applyWhole`, then keeps only its layer A, in `layer` (D194). */
-    bool loadIntoLayer(int layer, const std::function<bool()>& applyWhole, LayerSound sound);
+    /** Loads a whole sound with `applyWhole`, then keeps only its layer A, in `layer` (D194), with its macro names
+        `names` placed as loadSoundIntoLayer says (D380). */
+    bool loadIntoLayer(int layer, const std::function<bool()>& applyWhole, LayerSound sound,
+                       const std::array<juce::String, coolsynth::synth::v3::macroCount>& names);
     [[nodiscard]] bool layerHasSound(int layer) const;
     void updatePatchName();
     /** After a state is loaded: which sound it holds, by its My Sounds file or its name (D193). */
     void restorePlayingSound(const juce::String& name, const juce::String& mySoundPath);
-    std::array<std::array<juce::String, 4>, 2> mySoundMacroNames {}; // its macro names, part A and B
+    std::array<juce::String, coolsynth::synth::v3::macroCount> soundMacroNames {}; // the sound's 8 (D375, D380)
+    juce::String stateNotice; // a refused state, told once (takeStateNotice)
     std::array<coolsynth::midi::ControllerEvent, 256> controllerEventSlots {};
     juce::AbstractFifo controllerEvents { static_cast<int> (controllerEventSlots.size()) };
     std::atomic<uint64_t> droppedControllerEventCount { 0 };

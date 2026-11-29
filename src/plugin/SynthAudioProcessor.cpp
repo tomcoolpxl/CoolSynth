@@ -26,7 +26,6 @@
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "presets/PatchState.h"
-#include "presets/StateMigration.h"
 #include "synth/v3/AudioWorkers.h"
 #include "synth/v3/UserLibrary.h"
 
@@ -34,13 +33,42 @@ namespace
 {
     std::atomic<int> liveProcessors { 0 }; // CoolSynths alive in this program (the controller setup's timers)
 
-    std::array<juce::String, 4> splitNames(const juce::String& text)
+    using MacroNames = std::array<juce::String, coolsynth::synth::v3::macroCount>;
+
+    MacroNames splitNames(const juce::String& text)
     {
-        std::array<juce::String, 4> names {};
+        MacroNames names {};
         const auto parts = juce::StringArray::fromTokens(text, ",", "");
-        for (int i = 0; i < std::min(4, parts.size()); ++i)
+        for (int i = 0; i < std::min(static_cast<int>(names.size()), parts.size()); ++i)
             names[static_cast<std::size_t>(i)] = parts[i];
         return names;
+    }
+
+    juce::String joinNames(const MacroNames& names)
+    {
+        juce::StringArray all;
+        for (const auto& n : names)
+            all.add(n.replaceCharacter(',', ' '));
+        return all.joinIntoString(",");
+    }
+
+    /** Macro 1 to 8 as 0 to 7 from a routing's source (a ModSource's number), or -1 for another source. */
+    int macroOfSource(int source) noexcept
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        for (int k = 0; k < sv3::macroCount; ++k)
+            if (source == static_cast<int>(sv3::macroSource(k)))
+                return k;
+        return -1;
+    }
+
+    /** A layer's setting that names a source a macro can be: a matrix row's or an effect route's source or "scaled by". */
+    bool isRoutingSourceId(const juce::String& id, const juce::String& layerPrefix)
+    {
+        if (! id.startsWith(layerPrefix))
+            return false;
+        const auto rest = id.substring(layerPrefix.length());
+        return (rest.startsWith("mod") || rest.startsWith("fx")) && (rest.endsWith(".src") || rest.endsWith(".via"));
     }
 
     inline constexpr char apvtsParameterChildType[] = "PARAM";
@@ -48,14 +76,12 @@ namespace
     inline constexpr char apvtsParameterValueProperty[] = "value";
     inline constexpr char processorStateRootTag[] = "COOLSYNTH_PROCESSOR_STATE";
     inline constexpr char processorStateVersionProperty[] = "formatVersion";
-    // 9: V3 parameter contract; 10: the master effect slots (a version 9 state is carried over, D135);
-    // 11: the layer modes Stack, Split, Velocity (a 10 or 9 is carried over, D190);
-    // 12: an arp and six effect slots per layer (an 11, 10 or 9 is carried over, D194);
-    // 13: the Layers page's balance, detune and spread (D196; a 12 gets them at their defaults)
-    // 15: Brown noise (D221). 16: the arps' New Patterns and the Master Boost (D224, D225): a state of 15 or before gets
-    // them at their defaults; a state must name every parameter, so a new one always raises the version.
-    // 17: the SVF's seven modes, Morph and Character (D233): a 16 or before has its SVF modes rescaled.
-    inline constexpr int processorStateFormatVersion = 17;
+    // 17: the SVF's seven modes, Morph and Character (D233). 18: the sound's 8 macros and its own arp and chord, each
+    // layer's Own arp (D375, D380). A state must name every parameter, so a new one always raises the version; a state
+    // of another version is refused (D375: no migration since WP07).
+    inline constexpr int processorStateFormatVersion = 18;
+    inline constexpr char processorStateMacrosProperty[] = "macros"; // the sound's 8 macro names, comma-separated
+    inline constexpr char mySoundMacrosProperty[] = "macros";        // the same in a saved sound's file
     inline constexpr char processorStateProductProperty[] = "product";
     inline constexpr char processorStateStateTypeProperty[] = "stateType";
     inline constexpr char processorStatePatchNameProperty[] = "patchName";
@@ -205,15 +231,22 @@ SynthAudioProcessor::SynthAudioProcessor()
         if (withId != nullptr)
             knownParameterIds.add(withId->paramID);
         slotTypeParameter.push_back(withId != nullptr && withId->paramID.endsWith(".type"));
+        // What changes what the panel shows (D380): a layer's Own arp (whose arp and chord it shows), a routing's source
+        // (which macro knobs are free)
+        structureParameter.push_back(withId != nullptr
+                                     && (withId->paramID == coolsynth::parameters::ids::ownArpA || withId->paramID == coolsynth::parameters::ids::ownArpB
+                                         || isRoutingSourceId(withId->paramID, "pA.") || isRoutingSourceId(withId->paramID, "pB.")));
     }
     for (auto& handle : userSoundHandles)
         handle.store(-1);
-    for (int layer = 0; layer < 2; ++layer)
-        for (int m = 0; m < 4; ++m)
-            macroParameters[static_cast<std::size_t>(layer)][static_cast<std::size_t>(m)] =
-                dynamic_cast<coolsynth::parameters::v3::MacroParameter*>(parameters.getParameter(
-                    coolsynth::parameters::v3::macroParameterId(layer == 0 ? coolsynth::parameters::v3::Part::a
-                                                                           : coolsynth::parameters::v3::Part::b, m + 1)));
+    soundArpValues = coolsynth::synth::bindArpPointers(parameters, coolsynth::parameters::ids::soundArp); // D380
+    soundChordValues = coolsynth::parameters::v3::bindChordPointers(parameters, {});
+    for (int m = 0; m < coolsynth::synth::v3::macroCount; ++m)
+    {
+        macroParameters[static_cast<std::size_t>(m)] = dynamic_cast<coolsynth::parameters::v3::MacroParameter*>(
+            parameters.getParameter(coolsynth::parameters::v3::macroParameterId(m + 1)));
+        macroValues[static_cast<std::size_t>(m)] = parameters.getRawParameterValue(coolsynth::parameters::v3::macroParameterId(m + 1));
+    }
     parameters.state.addListener(this);
     keyboardState.addListener(this);
 
@@ -967,10 +1000,11 @@ void SynthAudioProcessor::setCurrentProgram(int index)
     coolsynth::presets::applyFactoryPreset(parameters, preset);
     playingMySoundFile = juce::File(); // a factory sound again (D180)
     setPatchIdentity(preset.name, false);
-    // Each layer's sound (D194): a combination fills both, a single sound layer A.
+    // Each layer's sound (D194): a combination fills both, a single sound layer A. Its macro names are the sound's (D380).
     const bool combination = isCombination(index);
-    layerSounds[0] = { index, {}, preset.name, preset.macroNames[0], combination };
-    layerSounds[1] = combination ? LayerSound { index, {}, preset.name, preset.macroNames[1], true } : LayerSound {};
+    layerSounds[0] = { index, {}, preset.name, combination };
+    layerSounds[1] = combination ? LayerSound { index, {}, preset.name, true } : LayerSound {};
+    soundMacroNames = preset.macroNames;
 }
 
 bool SynthAudioProcessor::isCombination(int program)
@@ -1008,7 +1042,8 @@ void SynthAudioProcessor::updatePatchName()
         setPatchIdentity(sa.name, false);
 }
 
-bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& applyWhole, LayerSound sound)
+bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& applyWhole, LayerSound sound,
+                                        const std::array<juce::String, coolsynth::synth::v3::macroCount>& names)
 {
     layer = juce::jlimit(0, 1, layer);
     // A single sound never empties the other layer, a combination's other half included: it plays on (D373; D194
@@ -1021,45 +1056,136 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
         if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(all[i]))
             indexOf.emplace(ranged->paramID, i);
 
+    // One undo step, which puts the layer, its macros' names and the sounds' names back whole (D380).
+    if (undoHistory.isEditPending())
+        undoHistory.commitEdit(captureNormalisedValues());
+    activeGestureCount = 0;
+    undoHistory.beginEdit(captureSnapshot("Load " + sound.name));
     const auto before = captureNormalisedValues();
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
     const BulkEdit whole(*this);
     const NewSoundScope newSound(*this);
     const juce::ScopedValueSetter<bool> loading(loadingSound, true);
     if (! applyWhole())
+    {
+        undoHistory.commitEdit(before); // nothing changed: no step
         return false;
+    }
     const auto after = captureNormalisedValues();
 
     namespace ids = coolsynth::parameters::ids;
-    const bool soundArpOn = indexOf.count(ids::arpEnabled) != 0 && after[static_cast<std::size_t>(indexOf[ids::arpEnabled])] >= 0.5f;
+    namespace pv3 = coolsynth::parameters::v3;
+    namespace sv3 = coolsynth::synth::v3;
+    const auto at = [&](const juce::String& id) { return static_cast<std::size_t>(indexOf.at(id)); };
+    const auto ranged = [&](std::size_t i) { return dynamic_cast<juce::RangedAudioParameter*>(all[static_cast<int>(i)]); };
     const juce::String mine = layer == 1 ? "pB." : "pA.", other = layer == 1 ? "pA." : "pB.";
+
+    // Whose arp the new sound plays (D380): its layer A's own when its switch is on, else the sound's. Beside a kept
+    // layer the new sound's arp and chord become this layer's own, its switch on, so the kept layer plays as it did.
+    // GAP (WP07 question): whether a loaded sound's arp becomes its layer's own, as built here.
+    const bool newOwnArp = after[at(ids::ownArpA)] >= 0.5f;
+    const bool arpBecomesOwn = ! takeGlobals && ! newOwnArp;
+    const bool newArpOn = after[at(newOwnArp ? ids::arpEnabled : ids::arpOfLayer(ids::soundArp, ids::arpEnabled))] >= 0.5f;
+
+    // Whose macros are which (D380): the new sound's 1 to 4 are 1 to 4 in layer A and 5 to 8 in layer B. A kept layer B
+    // that reads 1 to 4 (the other half of a two-layer sound) moves to 5 to 8 first, so it goes on as it was.
+    // GAP (WP07 question): a kept layer B that reads 5 to 8 as well stays as it is, and a layer A sound that reads 5 to
+    // 8 meets the sound loaded into B there.
+    const auto reads = [&](const std::vector<float>& values, const juce::String& prefix, int first)
+    {
+        for (const auto& [id, i] : indexOf)
+            if (isRoutingSourceId(id, prefix))
+                if (const int k = macroOfSource(juce::roundToInt(ranged(static_cast<std::size_t>(i))->convertFrom0to1(values[static_cast<std::size_t>(i)])));
+                    k >= first && k < first + 4)
+                    return true;
+        return false;
+    };
+    const bool moveKeptB = layer == 0 && ! takeGlobals && reads(before, "pB.", 0) && ! reads(before, "pB.", 4);
+
+    std::vector<float> target = before;
     for (const auto& [id, i] : indexOf)
     {
-        auto* p = dynamic_cast<juce::RangedAudioParameter*>(all[i]);
-        float target = before[static_cast<std::size_t>(i)];
+        auto& t = target[static_cast<std::size_t>(i)];
         if (id.startsWith(mine))
         {
             // the sound's layer A, in this layer
             if (const auto from = indexOf.find("pA." + id.substring(3)); from != indexOf.end())
-                target = after[static_cast<std::size_t>(from->second)];
+                t = after[static_cast<std::size_t>(from->second)];
         }
         else if (id.startsWith(other))
         {
             // the other layer stays as it is
         }
         else if (id == ids::volumeA || id == ids::volumeB || id == ids::volumeFx || id == ids::volumeMaster || id == ids::masterBoost)
-            target = before[static_cast<std::size_t>(i)]; // the player's faders stay (D184)
-        else if (takeGlobals || (id == ids::arpInternalTempoBpm && soundArpOn))
-            target = after[static_cast<std::size_t>(i)]; // the sound's global settings, or its tempo for its arp
-        if (p->getValue() != target)
-            p->setValueNotifyingHost(target);
+            t = before[static_cast<std::size_t>(i)]; // the player's faders stay (D184)
+        else if (takeGlobals || (id == ids::arpInternalTempoBpm && newArpOn))
+            t = after[static_cast<std::size_t>(i)]; // the sound's global settings, or its tempo for its arp
     }
+    if (arpBecomesOwn)
+    {
+        for (const auto& [layerAId, layerBId] : ids::arpLayerIds)
+            target[at(ids::arpOfLayer(layer, layerAId))] = after[at(ids::arpOfLayer(ids::soundArp, layerAId))];
+        for (const auto* soundId : ids::soundChordIds)
+            target[at(mine + soundId)] = after[at(soundId)];
+        target[at(ids::ownArpOf(layer))] = 1.0f;
+    }
+    for (int k = 0; k < 4; ++k)
+    {
+        const auto first = at(pv3::macroParameterId(k + 1)), second = at(pv3::macroParameterId(k + 5));
+        if (layer == 1)
+        {
+            target[second] = after[first];
+            target[first] = before[first];
+        }
+        else
+        {
+            target[first] = after[first];
+            if (moveKeptB)
+                target[second] = before[first];
+        }
+    }
+    const auto moveSources = [&](const juce::String& prefix)
+    {
+        for (const auto& [id, i] : indexOf)
+            if (isRoutingSourceId(id, prefix))
+            {
+                auto* p = ranged(static_cast<std::size_t>(i));
+                auto& t = target[static_cast<std::size_t>(i)];
+                if (const int k = macroOfSource(juce::roundToInt(p->convertFrom0to1(t))); k >= 0 && k < 4)
+                    t = p->convertTo0to1(static_cast<float>(static_cast<int>(sv3::macroSource(k + 4))));
+            }
+    };
+    if (layer == 1)
+        moveSources(mine);
+    if (moveKeptB)
+        moveSources("pB.");
+
+    for (const auto& [id, i] : indexOf)
+        if (auto* p = ranged(static_cast<std::size_t>(i)); p->getValue() != target[static_cast<std::size_t>(i)])
+            p->setValueNotifyingHost(target[static_cast<std::size_t>(i)]);
+
+    auto placed = soundMacroNames;
+    for (int k = 0; k < 4; ++k)
+    {
+        const auto first = static_cast<std::size_t>(k), second = static_cast<std::size_t>(k + 4);
+        if (layer == 1)
+            placed[second] = names[first];
+        else
+        {
+            if (moveKeptB)
+                placed[second] = soundMacroNames[first];
+            else if (takeGlobals)
+                placed[second] = names[second];
+            placed[first] = names[first];
+        }
+    }
+    soundMacroNames = placed;
 
     layerSounds[static_cast<std::size_t>(1 - layer)].combination = false; // half a combination is a sound of its own now
     layerSounds[static_cast<std::size_t>(layer)] = std::move(sound);
     playingMySoundFile = juce::File();
     updatePatchName();
-    undoHistory.clear();
+    undoHistory.commitEdit(captureNormalisedValues());
     return true;
 }
 
@@ -1078,7 +1204,7 @@ void SynthAudioProcessor::loadSoundIntoLayer(int program, int layer)
     {
         coolsynth::presets::applyFactoryPreset(parameters, preset);
         return true;
-    }, { program, {}, preset.name, preset.macroNames[0] });
+    }, { program, {}, preset.name }, preset.macroNames);
     currentProgram = program;
 }
 
@@ -1108,8 +1234,6 @@ bool SynthAudioProcessor::loadMySoundIntoLayer(const juce::File& file, int layer
     auto result = coolsynth::presets::readPatchFile(file, getParameterStateTypeName());
     if (! result.succeeded() || result.parameterStateXml == nullptr)
         return false;
-    if (result.migrated)
-        addMissingParameters(*result.parameterStateXml);
     auto plays = [&](const juce::String& prefix)
     {
         for (auto* child : result.parameterStateXml->getChildWithTagNameIterator(apvtsParameterChildType))
@@ -1126,9 +1250,9 @@ bool SynthAudioProcessor::loadMySoundIntoLayer(const juce::File& file, int layer
         return loadMySound(file);
     const auto root = juce::parseXML(file);
     const auto name = root != nullptr ? root->getStringAttribute("name", file.getFileNameWithoutExtension()) : file.getFileNameWithoutExtension();
-    const auto macros = splitNames(root != nullptr ? root->getStringAttribute("macrosA") : juce::String());
+    const auto macros = splitNames(root != nullptr ? root->getStringAttribute(mySoundMacrosProperty) : juce::String());
     auto state = std::move(result.parameterStateXml);
-    return loadIntoLayer(layer, [&] { return applyParameterStateXml(*state); }, { -1, file, name, macros });
+    return loadIntoLayer(layer, [&] { return applyParameterStateXml(*state); }, { -1, file, name }, macros);
 }
 
 void SynthAudioProcessor::copyLayerValues(int from, int to)
@@ -1246,12 +1370,37 @@ void SynthAudioProcessor::emptyLayer(int layer)
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
     const BulkEdit whole(*this);
     const NewSoundScope newSound(*this);
+    // Its knobs (D380): the ones it read, and its own place's (A 1 to 4, B 5 to 8), unless the layer still playing reads them.
+    std::array<bool, coolsynth::synth::v3::macroCount> its {};
+    for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k)
+        its[static_cast<std::size_t>(k)] = (k / 4 == layer || layerReadsMacro(layer, k)) && ! layerReadsMacro(1 - layer, k);
     for (int s = 1; s <= 3; ++s)
         for (const char* kind : { ".g", ".p" })
             if (auto* type = parameters.getParameter(prefix + kind + juce::String(s) + ".type"); type != nullptr && type->getValue() != 0.0f)
                 type->setValueNotifyingHost(0.0f);
     layerSounds[static_cast<std::size_t>(layer)] = {};
+    // ... and gives their names back: a knob no routing reads and with no name is free again.
+    for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k)
+        if (its[static_cast<std::size_t>(k)])
+            soundMacroNames[static_cast<std::size_t>(k)] = {};
     updatePatchName();
+}
+
+bool SynthAudioProcessor::layerReadsMacro(int layer, int macro) const
+{
+    if (! layerHasSound(layer))
+        return false; // an empty layer plays nothing: its rows move nothing
+    const juce::String prefix = layer == 1 ? "pB." : "pA.";
+    for (auto* base : getParameters())
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(base); p != nullptr && isRoutingSourceId(p->paramID, prefix)
+            && macroOfSource(juce::roundToInt(p->convertFrom0to1(p->getValue()))) == macro)
+            return true;
+    return false;
+}
+
+juce::String SynthAudioProcessor::takeStateNotice()
+{
+    return std::exchange(stateNotice, {});
 }
 
 void SynthAudioProcessor::startFlightRecorderIfWanted()
@@ -1347,16 +1496,11 @@ bool SynthAudioProcessor::remoteControlsPageFill(uint32_t pageIndex, juce::Strin
 
 void SynthAudioProcessor::followMacroNames()
 {
-    // An empty layer's macros do nothing (D192): they keep their plain names, as a sound without macro names does.
+    // The sound's 8 names (D375, D380); a knob without one keeps its plain name.
     bool changed = false;
-    for (int layer = 0; layer < 2; ++layer)
-    {
-        const bool sounding = layerHasSound(layer);
-        const auto names = macroNames(layer);
-        for (std::size_t m = 0; m < names.size(); ++m)
-            if (auto* macro = macroParameters[static_cast<std::size_t>(layer)][m])
-                changed = macro->setSoundName(sounding ? names[m] : juce::String()) || changed;
-    }
+    for (std::size_t m = 0; m < soundMacroNames.size(); ++m)
+        if (auto* macro = macroParameters[m])
+            changed = macro->setSoundName(soundMacroNames[m]) || changed;
     if (changed)
     {
         parameterNamesChanged.store(true, std::memory_order_release);
@@ -1415,13 +1559,16 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
         if (! xml->hasTagName(processorStateRootTag))
             return;
 
+        // Only this version's state loads (D375): one from before WP07 (17 or older) is refused, with no migration. CoolSynth
+        // stays on the sound it has, and the hint line says so once.
+        // GAP (WP07 question): the words for a refused state.
         const int version = xml->getIntAttribute(processorStateVersionProperty, 0);
-        const bool fixedEffects = version == coolsynth::presets::processorStateVersionWithFixedEffects;
-        const bool oldLayerModes = version == coolsynth::presets::processorStateVersionWithOldLayerModes || fixedEffects;
-        const bool globalArp = version == coolsynth::presets::processorStateVersionWithGlobalArp || oldLayerModes;
-        const bool older = version >= coolsynth::presets::processorStateVersionWithFixedEffects && version < processorStateFormatVersion;
-        if (version != processorStateFormatVersion && ! older)
+        if (version != processorStateFormatVersion)
+        {
+            stateNotice = juce::String("This project was saved by ") + (version > processorStateFormatVersion ? "a newer" : "an older")
+                          + " CoolSynth: its sound cannot be opened.";
             return;
+        }
 
         const auto expectedStateType = getParameterStateTypeName();
         if (xml->getStringAttribute(processorStateStateTypeProperty) != expectedStateType)
@@ -1430,23 +1577,7 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
         auto* found = findSingleMatchingChild(*xml, expectedStateType);
         if (found == nullptr)
             return;
-
-        // A state saved before the master effect slots: its fixed effects move into the slots (D135).
-        juce::XmlElement parameterStateXml(*found);
-        if (fixedEffects)
-            coolsynth::presets::migrateFixedMasterEffects(parameterStateXml);
-        if (oldLayerModes)
-            coolsynth::presets::migrateLayerModes(parameterStateXml); // A, Layer, Split, B: now Stack, Split, Velocity
-        if (globalArp)
-            coolsynth::presets::migrateLayerArps(parameterStateXml); // one arp per layer
-        if (version <= coolsynth::presets::processorStateVersionBeforeSlices)
-            coolsynth::presets::migrateSampleSlices(parameterStateXml); // a Sample slot's slice values at their defaults (D207)
-        if (version <= coolsynth::presets::processorStateVersionBeforeBrownNoise)
-            coolsynth::presets::migrateNoiseTypes(parameterStateXml); // a Noise slot's Type over five choices (D221)
-        if (version <= coolsynth::presets::processorStateVersionBeforeSvfModes)
-            coolsynth::presets::migrateSvfModes(parameterStateXml); // an SVF slot's Mode over seven choices (D233)
-        if (version != processorStateFormatVersion)
-            addMissingParameters(parameterStateXml); // what the older version did not have, at its default
+        const juce::XmlElement parameterStateXml(*found);
 
         const AtomicFlagScope applying(applyingPatch, true);
         const BulkEdit whole(*this);
@@ -1476,10 +1607,10 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
                         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
                             if (coolsynth::presets::getFactoryPreset(i).name == sound.name)
                                 sound.program = i;
-                    sound.macros = splitNames(xml->getStringAttribute(key + "Macros"));
                     sound.combination = xml->getBoolAttribute(key + "Combination", false);
                     layerSounds[static_cast<std::size_t>(layer)] = sound;
                 }
+            soundMacroNames = splitNames(xml->getStringAttribute(processorStateMacrosProperty)); // the sound's 8 (D380)
             undoHistory.clear();
             // Never "Init" (D198): the untouched default an older version saved gives way to the start sound.
             if (madeByHostOrApp() && isUntouchedDefault(getPatchName(), isPatchDirty()))
@@ -1490,22 +1621,6 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 }
 
 // ---- My Sounds (D180) ------------------------------------------------------------------------------------
-
-namespace
-{
-    juce::String joinNames(const std::array<juce::String, 4>& names)
-    {
-        juce::StringArray all;
-        for (const auto& n : names)
-            all.add(n.replaceCharacter(',', ' '));
-        return all.joinIntoString(",");
-    }
-}
-
-std::array<juce::String, 4> SynthAudioProcessor::macroNames(int part) const
-{
-    return layerSounds[static_cast<std::size_t>(juce::jlimit(0, 1, part))].macros; // each layer's sound's own (D194)
-}
 
 SynthAudioProcessor::SaveResult SynthAudioProcessor::saveMySound(const juce::String& rawName, bool replace)
 {
@@ -1520,10 +1635,8 @@ SynthAudioProcessor::SaveResult SynthAudioProcessor::saveMySound(const juce::Str
     if (stateXml == nullptr)
         return SaveResult::failed;
     auto patch = coolsynth::presets::createWrappedPatchXml(*stateXml, getParameterStateTypeName());
-    const auto macrosA = macroNames(0), macrosB = macroNames(1);
     patch->setAttribute("name", name);
-    patch->setAttribute("macrosA", joinNames(macrosA));
-    patch->setAttribute("macrosB", joinNames(macrosB));
+    patch->setAttribute(mySoundMacrosProperty, joinNames(soundMacroNames)); // the sound's 8 (D380)
     // The pills as the browser shows them, worked out by the same rules from the sound as it is now.
     const auto pills = coolsynth::ui::enginePillsOf([this](const juce::String& id, const juce::String& otherwise)
     {
@@ -1534,10 +1647,9 @@ SynthAudioProcessor::SaveResult SynthAudioProcessor::saveMySound(const juce::Str
     if (! file.getParentDirectory().createDirectory() || ! coolsynth::presets::writePatchFile(file, *patch).succeeded())
         return SaveResult::failed;
     playingMySoundFile = file;
-    mySoundMacroNames = { macrosA, macrosB };
     const bool both = layerHasSound(0) && layerHasSound(1);
-    layerSounds[0] = { -1, file, name, macrosA, both }; // the saved sound plays now, in its layers (D194)
-    layerSounds[1] = layerHasSound(1) ? LayerSound { -1, file, name, macrosB, both } : LayerSound {};
+    layerSounds[0] = { -1, file, name, both }; // the saved sound plays now, in its layers (D194)
+    layerSounds[1] = layerHasSound(1) ? LayerSound { -1, file, name, both } : LayerSound {};
     setPatchIdentity(name, false);
     return SaveResult::saved;
 }
@@ -1561,8 +1673,6 @@ bool SynthAudioProcessor::loadMySound(const juce::File& file)
     const NewSoundScope newSound(*this); // notes ringing keep the sound before, if it changed (D158, D194)
     const juce::ScopedValueSetter<bool> loading(loadingSound, true);
     suppressGestureSnapshots = true;
-    if (result.migrated)
-        addMissingParameters(*result.parameterStateXml); // a sound saved by an older version: new settings at their defaults
     const bool applied = applyParameterStateXml(*result.parameterStateXml);
     suppressGestureSnapshots = false;
     if (! applied)
@@ -1571,12 +1681,11 @@ bool SynthAudioProcessor::loadMySound(const juce::File& file)
         p->setValueNotifyingHost(value);
 
     playingMySoundFile = file;
-    mySoundMacroNames = { splitNames(root != nullptr ? root->getStringAttribute("macrosA") : juce::String()),
-                          splitNames(root != nullptr ? root->getStringAttribute("macrosB") : juce::String()) };
+    soundMacroNames = splitNames(root != nullptr ? root->getStringAttribute(mySoundMacrosProperty) : juce::String()); // its 8 (D380)
     const auto name = root != nullptr ? root->getStringAttribute("name", file.getFileNameWithoutExtension()) : file.getFileNameWithoutExtension();
     const bool both = layerHasSound(0) && layerHasSound(1);
-    layerSounds[0] = { -1, file, name, mySoundMacroNames[0], both };
-    layerSounds[1] = layerHasSound(1) ? LayerSound { -1, file, name, mySoundMacroNames[1], both } : LayerSound {};
+    layerSounds[0] = { -1, file, name, both };
+    layerSounds[1] = layerHasSound(1) ? LayerSound { -1, file, name, both } : LayerSound {};
     coolsynth::diag::record(coolsynth::diag::Event::presetLoaded, -1, 0, 0.0f, 0.0f, ("my sound: " + name).toRawUTF8());
     setPatchIdentity(name, false);
     undoHistory.clear();
@@ -1599,22 +1708,19 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createParameterStateXml()
 void SynthAudioProcessor::restorePlayingSound(const juce::String& name, const juce::String& mySoundPath)
 {
     // The state keeps the parameters, the sound's name and, for a saved sound, its file; the browser's "playing"
-    // mark and the macro names come from the program number, which a state did not keep: after a restart the screen
-    // named program 0 whatever played (D193). Now the sound is found again, by its file or its name; old names are
-    // read as renamed. A sound the bank does not have is no factory sound, rather than the wrong one.
+    // mark comes from the program number, which a state did not keep: after a restart the screen named program 0
+    // whatever played (D193). Now the sound is found again, by its file or its name; old names are read as renamed. A
+    // sound the bank does not have is no factory sound, rather than the wrong one. The macro names the state keeps.
     playingMySoundFile = juce::File();
-    mySoundMacroNames = {};
     layerSounds = {};
     const bool bPlays = layerHasSound(1);
     if (mySoundPath.isNotEmpty() && coolsynth::isFullPathHere(mySoundPath))
         if (const juce::File file(mySoundPath); file.existsAsFile())
         {
             playingMySoundFile = file;
-            if (const auto root = juce::parseXML(file))
-                mySoundMacroNames = { splitNames(root->getStringAttribute("macrosA")), splitNames(root->getStringAttribute("macrosB")) };
-            layerSounds[0] = { -1, file, name, mySoundMacroNames[0], bPlays };
+            layerSounds[0] = { -1, file, name, bPlays };
             if (bPlays)
-                layerSounds[1] = { -1, file, name, mySoundMacroNames[1], true };
+                layerSounds[1] = { -1, file, name, true };
             return;
         }
 
@@ -1631,10 +1737,9 @@ void SynthAudioProcessor::restorePlayingSound(const juce::String& name, const ju
             playingFactorySound = true;
             if (wanted != name)
                 setPatchIdentity(wanted, isPatchDirty());
-            const auto& preset = coolsynth::presets::getFactoryPreset(i);
-            layerSounds[0] = { i, {}, wanted, preset.macroNames[0], bPlays };
+            layerSounds[0] = { i, {}, wanted, bPlays };
             if (bPlays)
-                layerSounds[1] = { i, {}, wanted, preset.macroNames[1], true };
+                layerSounds[1] = { i, {}, wanted, true };
             return;
         }
 }
@@ -1656,32 +1761,13 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
         root->setAttribute(key, sound.name);
         if (sound.mySound != juce::File())
             root->setAttribute(key + "File", sound.mySound.getFullPathName());
-        juce::StringArray macros;
-        for (const auto& m : sound.macros)
-            macros.add(m);
-        root->setAttribute(key + "Macros", macros.joinIntoString(","));
         root->setAttribute(key + "Combination", sound.combination);
     }
+    root->setAttribute(processorStateMacrosProperty, joinNames(soundMacroNames)); // the sound's 8 (D380)
 
     auto parameterState = const_cast<SynthAudioProcessor*> (this)->parameters.copyState();
     root->addChildElement(parameterState.createXml().release());
     return root;
-}
-
-void SynthAudioProcessor::addMissingParameters(juce::XmlElement& stateXml) const
-{
-    // A state of an older version lacks the parameters added since; the loader wants every one, so each missing one
-    // comes in at its default (D194; the layer modes' split and fade of D190 were missed so, and are now filled too).
-    std::set<juce::String> present;
-    for (auto* child : stateXml.getChildWithTagNameIterator(apvtsParameterChildType))
-        present.insert(child->getStringAttribute(apvtsParameterIdProperty));
-    for (auto* parameter : getParameters())
-        if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(parameter); ranged != nullptr && present.count(ranged->paramID) == 0)
-        {
-            auto* child = stateXml.createNewChildElement(apvtsParameterChildType);
-            child->setAttribute(apvtsParameterIdProperty, ranged->paramID);
-            child->setAttribute(apvtsParameterValueProperty, ranged->convertFrom0to1(ranged->getDefaultValue()));
-        }
 }
 
 bool SynthAudioProcessor::applyParameterStateXml(const juce::XmlElement& stateXml)
@@ -1804,6 +1890,9 @@ void SynthAudioProcessor::parameterValueChanged(int parameterIndex, float newVal
         parameterNamesChanged.store(true, std::memory_order_release);
         structureChanged();
     }
+    else if (parameterIndex >= 0 && static_cast<std::size_t>(parameterIndex) < structureParameter.size()
+             && structureParameter[static_cast<std::size_t>(parameterIndex)])
+        structureChanged();
     // Every change made on the panel, a controller or Learn, as the screen shows it, so a note in the flight log can
     // be matched to the settings it played with (the user's test pass, D224). Not a preset's own values (it is
     // logged by name), and not the host's automation, which arrives on the audio thread.
@@ -1877,7 +1966,21 @@ std::vector<float> SynthAudioProcessor::captureNormalisedValues() const
 
 coolsynth::plugin::ParameterUndoHistory::Snapshot SynthAudioProcessor::captureSnapshot(juce::String label) const
 {
-    return { std::move(label), captureNormalisedValues(), getPatchName(), isPatchDirty() };
+    // With the values, what each layer plays and the macros' names, so undoing a load into a layer puts it back whole
+    // (D380): the same attributes a state keeps.
+    juce::XmlElement sound("SOUND");
+    for (int layer = 0; layer < 2; ++layer)
+    {
+        const auto& s = layerSounds[static_cast<std::size_t>(layer)];
+        const juce::String key = layer == 0 ? "layerA" : "layerB";
+        sound.setAttribute(key, s.name);
+        sound.setAttribute(key + "Program", s.program);
+        sound.setAttribute(key + "File", s.mySound.getFullPathName());
+        sound.setAttribute(key + "Combination", s.combination);
+    }
+    sound.setAttribute(processorStateMacrosProperty, joinNames(soundMacroNames));
+    sound.setAttribute(processorStateMySoundProperty, playingMySoundFile.getFullPathName());
+    return { std::move(label), captureNormalisedValues(), getPatchName(), isPatchDirty(), sound.toString(juce::XmlElement::TextFormat().singleLine()) };
 }
 
 void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndoHistory::Snapshot& snapshot)
@@ -1900,6 +2003,23 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
     }
 
     setPatchIdentity(snapshot.patchName, snapshot.patchDirty);
+    if (const auto sound = juce::parseXML(snapshot.sound))
+    {
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            const juce::String key = layer == 0 ? "layerA" : "layerB";
+            auto& s = layerSounds[static_cast<std::size_t>(layer)];
+            s.name = sound->getStringAttribute(key);
+            s.program = sound->getIntAttribute(key + "Program", -1);
+            const auto path = sound->getStringAttribute(key + "File");
+            s.mySound = path.isNotEmpty() && coolsynth::isFullPathHere(path) ? juce::File(path) : juce::File();
+            s.combination = sound->getBoolAttribute(key + "Combination");
+        }
+        soundMacroNames = splitNames(sound->getStringAttribute(processorStateMacrosProperty));
+        const auto playing = sound->getStringAttribute(processorStateMySoundProperty);
+        playingMySoundFile = playing.isNotEmpty() && coolsynth::isFullPathHere(playing) ? juce::File(playing) : juce::File();
+        structureChanged();
+    }
 }
 
 void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const std::function<void()>& edit)
@@ -2037,13 +2157,16 @@ void SynthAudioProcessor::applyPendingLearnedChord()
         if (packed == 0)
             continue;
 
+        // Into the chord the part plays: its own with its Own arp on, else the sound's (D380).
         const auto part = index == 0 ? pv3::Part::a : pv3::Part::b;
+        const bool own = partParameterValues[index].ownArp->load() >= 0.5f;
+        const auto id = [&](const juce::String& field) { return own ? pv3::chordParameterId(part, field) : pv3::soundChordParameterId(field); };
         const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
         const auto intervals = sv3::unpackLearnedChord(packed);
         for (std::size_t i = 0; i < intervals.size(); ++i)
-            set(pv3::chordParameterId(part, "n" + juce::String(static_cast<int>(i) + 1)), static_cast<float>(intervals[i]));
-        set(pv3::chordParameterId(part, "type"), static_cast<float>(sv3::chordType::learned));
-        set(pv3::chordParameterId(part, "learn"), 0.0f);
+            set(id("n" + juce::String(static_cast<int>(i) + 1)), static_cast<float>(intervals[i]));
+        set(id("type"), static_cast<float>(sv3::chordType::learned));
+        set(id("learn"), 0.0f);
     }
 }
 
@@ -2129,10 +2252,19 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
     const auto& v = parameterValues;
     auto index = [](const std::atomic<float>* p) { return static_cast<int>(std::lround(p->load())); };
 
-    // Each layer's own arpeggiator (D194); the tempo while no host plays is the sound's.
+    // The sound's 8 macros, the same for both parts (D375, D380).
+    for (auto& part : settings.parts)
+        for (std::size_t k = 0; k < part.macros.size(); ++k)
+            part.macros[k] = macroValues[k]->load(std::memory_order_relaxed);
+
+    // A layer plays the sound's arp and chord, or with its Own arp on its own (D194, D380); the tempo while no host plays
+    // is the sound's. The engine is handed one arp and one chord per part as before.
     for (int layer = 0; layer < coolsynth::synth::v3::partCount; ++layer)
     {
-        const auto& a = v.arps[static_cast<std::size_t>(layer)];
+        const bool own = decodeBool(partParameterValues[static_cast<std::size_t>(layer)].ownArp->load());
+        const auto& a = own ? v.arps[static_cast<std::size_t>(layer)] : soundArpValues;
+        if (! own)
+            coolsynth::parameters::v3::readChord(soundChordValues, settings.parts[static_cast<std::size_t>(layer)].chord);
         auto& arp = settings.parts[static_cast<std::size_t>(layer)].arp;
         arp.enabled = decodeBool(a.enabled->load());
         arp.internalTempoBpm = v.arpInternalTempoBpm->load();

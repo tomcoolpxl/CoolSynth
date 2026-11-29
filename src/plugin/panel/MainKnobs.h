@@ -53,7 +53,8 @@ namespace coolsynth::panel::mainKnobs
     [[nodiscard]] Settings settingsOf(juce::AudioProcessorValueTreeState&, Kind, const juce::String& prefix, const juce::String& type);
     /** The Amp card's and the Notes card's, for layer 0 or 1. */
     [[nodiscard]] Settings ampSettings(int layer);
-    [[nodiscard]] Settings notesSettings(int layer);
+    /** The Notes card: under "more", the arp and chord the layer plays (D380): its own with `ownArp`, else the sound's. */
+    [[nodiscard]] Settings notesSettings(int layer, bool ownArp = false);
 
     /** What is wrong with the table, one line each: a type of the engine with no line, a line for no type, a name its
         type does not have. Empty when the table is whole (the package's check). */

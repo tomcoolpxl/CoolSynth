@@ -396,17 +396,22 @@ public:
 
     void runTest() override
     {
-        beginTest("a_chord_played_while_learn_is_on_becomes_the_learned_chord");
+        // Into the chord layer A plays (D380): the sound's while its Own arp is off, its own with it on.
+        for (const bool own : { false, true })
         {
+            beginTest(own ? "a_chord_played_while_learn_is_on_becomes_the_layers_own_with_its_own_arp_on"
+                          : "a_chord_played_while_learn_is_on_becomes_the_learned_chord_of_the_sound");
             namespace pv3 = coolsynth::parameters::v3;
             auto processor = std::make_unique<SynthAudioProcessor>();
             processor->prepareToPlay(48000.0, 256);
             auto& state = processor->getValueTreeState();
+            state.getParameter("pA.ownArp")->setValueNotifyingHost(own ? 1.0f : 0.0f);
+            const auto id = [&](const juce::String& field) { return own ? pv3::chordParameterId(pv3::Part::a, field) : pv3::soundChordParameterId(field); };
             auto plain = [&](const juce::String& field)
             {
-                return state.getRawParameterValue(pv3::chordParameterId(pv3::Part::a, field))->load();
+                return state.getRawParameterValue(id(field))->load();
             };
-            auto* learn = state.getParameter(pv3::chordParameterId(pv3::Part::a, "learn"));
+            auto* learn = state.getParameter(id("learn"));
             expect(learn != nullptr);
             if (learn == nullptr)
                 return;
@@ -433,6 +438,11 @@ public:
             expectEquals(static_cast<int>(plain("n3")), 10);
             expectEquals(static_cast<int>(plain("n4")), 0);
             expectEquals(static_cast<int>(plain("n5")), 0);
+            const auto other = [&](const juce::String& field)
+            {
+                return state.getRawParameterValue(own ? pv3::soundChordParameterId(field) : pv3::chordParameterId(pv3::Part::a, field))->load();
+            };
+            expectEquals(static_cast<int>(other("type")), 0, "the chord it does not play is left alone");
         }
 
         beginTest("a_bank_preset_can_name_its_chord");

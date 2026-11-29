@@ -20,6 +20,7 @@ namespace coolsynth::plugin
             std::vector<float> normalisedValues;
             juce::String patchName;
             bool patchDirty = false;
+            juce::String sound; // what the processor keeps beside the values: each layer's sound and the macros' names (D380)
         };
 
         static constexpr int maximumDepth = 200;

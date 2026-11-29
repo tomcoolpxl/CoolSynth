@@ -236,17 +236,23 @@ namespace
         return keys;
     }
 
+    /** The arp layer A plays: the sound's (D380), or its own. */
     bool lookupArpEnabled(const coolsynth::presets::FactoryPreset& preset)
     {
-        const auto* entry = findEntry(preset, coolsynth::parameters::ids::arpEnabled);
-        return entry != nullptr && entry->text.trim().equalsIgnoreCase("on");
+        namespace ids = coolsynth::parameters::ids;
+        for (const char* id : { ids::arpOfLayer(ids::soundArp, ids::arpEnabled), ids::arpEnabled })
+            if (const auto* entry = findEntry(preset, id); entry != nullptr && entry->text.trim().equalsIgnoreCase("on"))
+                return true;
+        return false;
     }
 
-    /** True if one key already plays a chord (chord memory on). */
+    /** True if one key already plays a chord (chord memory on): the sound's (D380), or layer A's own. */
     bool lookupChordMemory(const coolsynth::presets::FactoryPreset& preset)
     {
-        const auto* entry = findEntry(preset, "pA.chord.type");
-        return entry != nullptr && ! entry->text.trim().equalsIgnoreCase("off");
+        for (const char* id : { "chord.type", "pA.chord.type" })
+            if (const auto* entry = findEntry(preset, id); entry != nullptr && ! entry->text.trim().equalsIgnoreCase("off"))
+                return true;
+        return false;
     }
 
     /** Plays the processor at kProbeMasterDb; returns the dB to add to what it measures to get the preset's own level. */
