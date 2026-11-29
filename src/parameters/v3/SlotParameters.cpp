@@ -325,8 +325,14 @@ namespace coolsynth::parameters::v3
                 makeId(fixedParameterId(path, "key")), "Key Track", true));
             group->addChild(std::make_unique<juce::AudioParameterChoice>(
                 makeId(fixedParameterId(path, "combine")), "Combine", combineModeNames, 0));
+            // How deep the link with the slot before reaches (sync, ring, FM, AM or live), 0 to 1: a percent, whole, as the
+            // Level reads (WP06; it showed "0.5000000"). GAP (WP06 question): its words on a card
             group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
-                makeId(fixedParameterId(path, "amount")), "Combine Amount", juce::NormalisableRange<float>(0.0f, 1.0f), 0.5f));
+                makeId(fixedParameterId(path, "amount")), "Combine Amount", juce::NormalisableRange<float>(0.0f, 1.0f), 0.5f,
+                juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
+                {
+                    return juce::String(juce::roundToInt(v * 100.0f)) + " %";
+                })));
         }
 
         return group;

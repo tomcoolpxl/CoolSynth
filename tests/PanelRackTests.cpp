@@ -23,6 +23,7 @@
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/Screens.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
 
@@ -182,6 +183,59 @@ public:
             synth->setCurrentProgram(presetNumber("Supersaw"));
             panel->frameNow();
             logMessage(rack.says());
+        }
+
+        beginTest("The seven little screens: with the drawing's example settings each is the drawing's own path, within a pixel; a changed setting changes it");
+        {
+            namespace sc = coolsynth::panel::screens;
+            // in the card's glass: the drawing's 96 by 70 stretched to 68 by 70
+            const auto toGlass = juce::AffineTransform::scale(68.0f / sc::boxWidth, 1.0f);
+            const auto farthest = [&](const juce::Path& a, const juce::Path& b)
+            {
+                float most = 0.0f;
+                juce::Path glass(b);
+                glass.applyTransform(toGlass);
+                for (juce::PathFlatteningIterator it(a, toGlass, 0.05f); it.next();)
+                    for (const auto& q : { juce::Point<float>(it.x1, it.y1), juce::Point<float>(it.x2, it.y2) })
+                    {
+                        juce::Point<float> onPath;
+                        (void) glass.getNearestPoint(q, onPath);
+                        most = std::max(most, q.getDistanceFrom(onPath));
+                    }
+                return most;
+            };
+            const auto same = [&](const juce::String& what, const juce::Path& ours, const char* drawing)
+            {
+                const auto theirs = juce::Drawable::parseSVGPath(drawing);
+                const float d = std::max(farthest(ours, theirs), farthest(theirs, ours));
+                expect(d <= 1.0f, what + ": " + juce::String(d, 2) + " pixels from the drawing's");
+                logMessage(what + ": at most " + juce::String(d, 2) + " pixels from the drawing's");
+            };
+            const auto moved = [&](const juce::String& what, const juce::Path& a, const juce::Path& b)
+            {
+                const float d = std::max(farthest(a, b), farthest(b, a));
+                expect(d > 1.0f, what + " moves the picture: " + juce::String(d, 2));
+            };
+            same("VA's Saw", sc::wave(2.0f, 0.5f), sc::drawn::saw);
+            moved("VA's Shape", sc::wave(2.0f, 0.5f), sc::wave(0.0f, 0.5f));
+            moved("a pulse's width", sc::wave(3.0f, 0.5f), sc::wave(3.0f, 0.2f));
+            same("the SVF's HP at 120 Hz", sc::filter("HP", sc::example::svfCutoff, sc::example::svfResonance), sc::drawn::hp);
+            moved("the SVF's Cutoff", sc::filter("HP", sc::example::svfCutoff, 0.1f), sc::filter("HP", 0.6f, 0.1f));
+            same("the Ladder's LP24 at 12 kHz", sc::filter("LP24", sc::example::ladderCutoff, sc::example::ladderResonance), sc::drawn::lp);
+            moved("the Ladder's Cutoff", sc::filter("LP24", sc::example::ladderCutoff, 0.05f), sc::filter("LP24", 0.5f, 0.05f));
+            moved("the Ladder's Resonance", sc::filter("LP24", 0.7f, 0.05f), sc::filter("LP24", 0.7f, 0.8f));
+            moved("a mode", sc::filter("LP", 0.5f, 0.1f), sc::filter("BP", 0.5f, 0.1f));
+            same("the Delay's taps", sc::taps(sc::example::delayFeedback, sc::example::delayTimeMs), sc::drawn::delay);
+            moved("the Delay's Time", sc::taps(0.25f, 375.0f), sc::taps(0.25f, 200.0f));
+            moved("the Delay's Feedback", sc::taps(0.25f, 375.0f), sc::taps(0.7f, 375.0f));
+            same("the Reverb's decay", sc::decay(sc::example::reverbSize), sc::drawn::verb);
+            moved("the Reverb's Size", sc::decay(0.75f), sc::decay(0.3f));
+            same("the Amp's envelope", sc::envelope(sc::example::attack, sc::example::decay, sc::example::sustain, sc::example::release), sc::drawn::env);
+            moved("the Amp's sustain", sc::envelope(0.3f, 0.6f, 0.75f, 0.55f), sc::envelope(0.3f, 0.6f, 0.2f, 0.55f));
+            moved("the Amp's attack", sc::envelope(0.3f, 0.6f, 0.75f, 0.55f), sc::envelope(0.9f, 0.6f, 0.75f, 0.55f));
+            same("the Notes' eight voices", sc::dashes(sc::example::voices), sc::drawn::notes);
+            moved("the Notes' voices", sc::dashes(8), sc::dashes(4));
+            expectEquals(sc::dashes(16).getBounds().getBottom(), sc::dashes(sc::mostDashes).getBounds().getBottom(), "past 12 voices, the first 12");
         }
 
         beginTest("Every setting a card can show, read for a raw number with four decimals or more (listed, not held)");
@@ -563,29 +617,6 @@ public:
             expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
             check("both rows compact");
-            {
-                // A compact bar's name and value side by side: the name 6 in from the left (the drawing's 5 and the
-                // bar's edge), the value 6 in from the right, in the etched drawing's lettering (.sk-etched .bar span:
-                // ArchivoSC 700, 10.5 px, 0.08 em, capitals; .bar em: PlexMono 10 px). Printed where they meet; the
-                // drawing's own Supersaw bars meet too (Resonance over "10%", Cutoff over "120 Hz"), so not held.
-                const auto nameFont = coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.5f, 0.08f);
-                juce::StringArray meet;
-                int measured = 0;
-                for (const auto& e : map.all())
-                {
-                    if (! e.name.startsWith("card.A.") || e.name.endsWith(".name") || ! e.name.contains(".bar.") || ! shownWithin(e.component, &board))
-                        continue;
-                    const auto said = e.valueText ? e.valueText() : juce::String();
-                    const auto name = said.fromFirstOccurrenceOf("bar, ", false, false).upToFirstOccurrenceOf(" = ", false, false);
-                    const auto value = said.fromFirstOccurrenceOf(" = ", false, false);
-                    const float needed = coolsynth::kit::shapedWidth(nameFont, name.toUpperCase()) + coolsynth::kit::shapedWidth(Knob::numberFont(), value) + 12.0f;
-                    ++measured;
-                    if (needed > static_cast<float>(e.component->getWidth()))
-                        meet.add(e.name + " (" + name + " / " + value + ": " + juce::String(needed, 1) + " in " + juce::String(e.component->getWidth()) + ")");
-                }
-                expect(measured >= 16, "Supersaw's compact bars measured: " + juce::String(measured));
-                logMessage("compact bars whose name and value meet: " + (meet.isEmpty() ? juce::String("none") : meet.joinIntoString("; ")));
-            }
             expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
             check("and the effects folded");
             expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
@@ -597,6 +628,70 @@ public:
             expect(map.find("card.B.G1") != nullptr && map.find("card.A.G1") == nullptr, "and the cards'");
             expect(map.find("card.M.F1") != nullptr, "the master's under M on both");
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+        }
+
+        beginTest("A compact bar's name is cut where it would meet its value, ends in an ellipsis, and is whole when it fits; the hint line has it whole");
+        {
+            // The etched drawing's lettering (.sk-etched .bar span: ArchivoSC 700, 10.5 px, 0.08 em, capitals, 6 in;
+            // .bar em: PlexMono 10 px, 6 in from the right) and its least gap between a name and a value, 1.95
+            const auto nameFont = coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.5f, 0.08f);
+            constexpr float gap = 1.95f;
+            int sampleSound = -1;
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && sampleSound < 0; ++i)
+            {
+                synth->setCurrentProgram(i);
+                for (const auto& slot : model.slotsOf(0, 0))
+                    if (slot.typeName == "Sample")
+                        sampleSound = i;
+            }
+            expect(sampleSound >= 0, "a sound with a Sample card");
+            for (const auto& sound : { juce::String("Supersaw"), juce::String("Reese"), coolsynth::presets::getFactoryPreset(sampleSound).name })
+            {
+                synth->setCurrentProgram(presetNumber(sound));
+                panel->frameNow();
+                // every filled card of layer A compact
+                for (int row = 0; row < 3; ++row)
+                    for (const auto& card : coolsynth::ui::ViewState::rowCards(0, row))
+                        if (view.filled(0, card))
+                            view.compactCards.insert(card);
+                board.viewChanged();
+                panel->frameNow();
+                int bars = 0, cut = 0;
+                juce::StringArray cuts;
+                for (const auto& e : map.all())
+                {
+                    if (! e.name.startsWith("card.") || ! e.name.contains(".bar.") || e.name.endsWith(".name") || ! shownWithin(e.component, &board))
+                        continue;
+                    const auto said = e.valueText ? e.valueText() : juce::String();
+                    const auto name = said.fromFirstOccurrenceOf("bar, ", false, false).upToFirstOccurrenceOf(" = ", false, false);
+                    auto value = said.fromFirstOccurrenceOf(" = ", false, false);
+                    juce::String lettered = name.toUpperCase();
+                    if (value.contains(" (lettered \""))
+                    {
+                        lettered = value.fromFirstOccurrenceOf(" (lettered \"", false, false).upToLastOccurrenceOf("\")", false, false);
+                        value = value.upToFirstOccurrenceOf(" (lettered \"", false, false);
+                        ++cut;
+                        cuts.add(name + " as " + lettered);
+                    }
+                    ++bars;
+                    const float valueStarts = static_cast<float>(e.component->getWidth()) - 6.0f - coolsynth::kit::shapedWidth(Knob::numberFont(), value);
+                    const float nameEnds = 6.0f + coolsynth::kit::shapedWidth(nameFont, lettered);
+                    expect(nameEnds + gap <= valueStarts + 0.01f, sound + ": " + e.name + " \"" + lettered + "\" reaches \"" + value + "\"");
+                    if (6.0f + coolsynth::kit::shapedWidth(nameFont, name.toUpperCase()) + gap <= valueStarts)
+                        expectEquals(lettered, name.toUpperCase(), sound + ": " + e.name + " fits and is whole");
+                    else
+                        expect(lettered.isEmpty() || lettered.endsWith(juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6"))) || lettered.endsWith("..."),
+                               sound + ": " + e.name + " cut with an ellipsis: " + lettered);
+                    expect(e.component->getHelpText().contains(name), sound + ": the hint line names " + name + " whole: " + e.component->getHelpText());
+                }
+                expect(bars >= 8, sound + ": compact bars " + juce::String(bars));
+                logMessage(sound + ": " + juce::String(bars) + " bars, cut: " + (cuts.isEmpty() ? juce::String("none") : cuts.joinIntoString("; ")));
+                juce::ignoreUnused(cut);
+            }
+            view.compactCards.clear();
+            board.viewChanged();
+            synth->setCurrentProgram(presetNumber("Supersaw"));
+            panel->frameNow();
         }
 
         beginTest("What a layer tab costs to draw: the software renderer at 175 %");
