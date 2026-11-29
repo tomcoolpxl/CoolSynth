@@ -17,6 +17,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Matrix.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
@@ -171,6 +172,9 @@ public:
 
         beginTest("D394: a held key in the panel's orange, the key under the mouse with its foot line; the typing box, a well as wide as its text over the neighbours");
         smallStates(*synth, *panel);
+
+        beginTest("D396: the Matrix's chosen row, a wash and an orange bar; its chosen lens, a ring and its two lines in the ink");
+        matrixChosen(*synth, *panel);
 
         beginTest("Every name of the strip, the row and the meter inside its section");
         namesInside(*panel);
@@ -680,6 +684,54 @@ public:
         if (box != nullptr && box->onEscapeKey)
             box->onEscapeKey();
         expect(! knob->typing(), "Escape closes it");
+    }
+
+    void matrixChosen(SynthAudioProcessor& synth, PanelEditor& panel)
+    {
+        auto& board = panel.board();
+        auto& matrix = board.matrix();
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        synth.setCurrentProgram(presetIndex("Supersaw"));
+        expect(panel.clickForMcp("tab.matrix").startsWith("Clicked"));
+        const auto picture = [&] { panel.frameNow(); return matrix.createComponentSnapshot(matrix.getLocalBounds(), true, 1.0f); };
+        // the changed pixels of a colour between two pictures
+        const auto changedOf = [](const juce::Image& before, const juce::Image& after, juce::Colour c)
+        {
+            int n = 0;
+            for (int y = 0; y < after.getHeight(); ++y)
+                for (int x = 0; x < after.getWidth(); ++x)
+                    if (const auto a = after.getPixelAt(x, y); before.getPixelAt(x, y) != a
+                        && std::abs(a.getRed() - c.getRed()) + std::abs(a.getGreen() - c.getGreen()) + std::abs(a.getBlue() - c.getBlue()) < 40) // its edges are smoothed
+                        ++n;
+            return n;
+        };
+        for (const bool grid : { false, true })
+        {
+            expect(panel.clickForMcp(grid ? "matrix.grid" : "matrix.list").startsWith("Clicked"));
+            synth.setCurrentProgram(presetIndex("Supersaw")); // nothing chosen after a load
+            const auto before = picture();
+            matrix.select(grid ? 1 : 0); // a load keeps the list's choice: the grid chooses another
+            const auto after = picture();
+            if (grid)
+                expect(changedOf(before, after, board.skin().colours.ink) > 40, "the grid: the ring and the two lines in the ink: "
+                       + juce::String(changedOf(before, after, board.skin().colours.ink)));
+            else
+                expect(changedOf(before, after, board.skin().colours.source) >= 3 * 20, "the list: the orange bar at the row's left edge: "
+                       + juce::String(changedOf(before, after, board.skin().colours.source)));
+            for (int t = 0; t < 2; ++t)
+            {
+                board.setSkin(t, true);
+                panel.frameNow();
+                auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+                const auto file = folder.getChildFile(juce::String("panel-matrix-chosen-") + (grid ? "grid" : "list") + (t == 0 ? "" : "-silver") + ".png");
+                file.deleteFile();
+                juce::FileOutputStream out(file);
+                juce::PNGImageFormat().writeImageToStream(image, out);
+            }
+            board.setSkin(0, true);
+        }
+        expect(panel.clickForMcp("matrix.list").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
     }
 
     void namesInside(PanelEditor& panel)

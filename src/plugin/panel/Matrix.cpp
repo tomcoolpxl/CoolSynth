@@ -256,7 +256,7 @@ namespace coolsynth::panel
         }
 
         int pin = -1;
-        static constexpr float middle = 17.0f; // the lens's centre in the cell
+        static constexpr float middle = 20.0f; // the lens's centre in the cell: room for the chosen one's ring (D396)
 
         [[nodiscard]] int line() const
         {
@@ -364,18 +364,20 @@ namespace coolsynth::panel
                 g.fillEllipse(disc(rad));
                 g.setColour(juce::Colours::white.withAlpha(0.4f));
                 g.fillEllipse(juce::Rectangle<float>(at.x - rad * 0.3f - rad * 0.28f, at.y - rad * 0.32f - rad * 0.28f, rad * 0.56f, rad * 0.56f));
-                // the setting's own number, without its unit (the drawing's lens has none)
+                // the setting's own number, without its unit (the drawing's lens has none); moved out past the chosen
+                // lens's ring (D396: 9 from the lens in place of 4)
                 const auto value = owner.amountText(l).upToLastOccurrenceOf(" %", false, false);
-                letterOnBaseline(g, valueFont(), p.dim, value, at.x + rad + 4.0f, at.y + rad + 3.0f);
+                letterOnBaseline(g, valueFont(), p.dim, value, at.x + rad + (shownChosen ? 9.0f : 4.0f), at.y + rad + 3.0f);
+                outer = rad;
             }
             if (routing.row.stale)
                 g.endTransparencyLayer();
             if (shownChosen)
             {
-                // GAP (WP05 question): no drawing shows a selected lens; here the drawing's selected chip's outline
-                // (.chip.sel: 2 px in --text, 1 px off)
+                // the chosen lens (D396, look B): a ring 2 wide in the lettering's ink, 5 out from the lens; its two lines
+                // are the grid's, in its kept image
                 g.setColour(p.ink);
-                g.drawEllipse(disc(outer + 2.0f), 2.0f);
+                g.drawEllipse(disc(outer + 5.0f), 2.0f);
             }
         }
 
@@ -1029,7 +1031,7 @@ namespace coolsynth::panel
             const auto& pin = pins[static_cast<std::size_t>(cell->pin)];
             const float x = gx0 + static_cast<float>(pin.target) * cw + cw * 0.5f - static_cast<float>(gridScrollX);
             const float y = gy0 + static_cast<float>(pin.source) * rh + rh * 0.5f - static_cast<float>(gridScrollY);
-            cell->setBounds(juce::roundToInt(x - Cell::middle), juce::roundToInt(y - Cell::middle), 66, 36);
+            cell->setBounds(juce::roundToInt(x - Cell::middle), juce::roundToInt(y - Cell::middle), 70, 40);
             cell->setVisible(shownGrid && cell->getBounds().intersects(gridArea->getLocalBounds()));
         }
     }
@@ -1114,8 +1116,7 @@ namespace coolsynth::panel
         selectedKey = keyOf(shown[static_cast<std::size_t>(index)].row);
         for (auto& cell : cellPool)
             cell->update();
-        if (listShowing())
-            remake(); // the list's lit row is in its kept image
+        remake(); // the list's lit row, the grid's two lines of the chosen lens (D396), are in its kept image
     }
 
     void Matrix::removeLine(int index)
@@ -1423,9 +1424,16 @@ namespace coolsynth::panel
         const juce::Rectangle<float> plate { x, y, static_cast<float>(rowWidth), static_cast<float>(rowHeight) };
         if (index == selected)
         {
-            // GAP (WP05 question): no drawing shows a selected row; here lit as the sound list's chosen row (--sel)
+            // the chosen row (D396, look B of coolsynth-etched-matrix-states.html): the sound list's wash (--sel), and a
+            // bar 3 wide in the panel's orange at its left edge, inside its round corners (inset 3px 0 0 --gen)
             g.setColour(p.selection);
             g.fillRoundedRectangle(plate, 4.0f);
+            juce::Graphics::ScopedSaveState s(g);
+            juce::Path round;
+            round.addRoundedRectangle(plate, 4.0f);
+            g.reduceClipRegion(round);
+            g.setColour(p.source);
+            g.fillRect(plate.withWidth(3.0f));
         }
         else if (inGroup % 2 == 0) // .mr:nth-child(odd): every other row from the first of its group
         {
@@ -1531,6 +1539,15 @@ namespace coolsynth::panel
             }
             letterOnBaseline(g, font, p.ink, l.target().toUpperCase(), tw + 20.0f, 0.0f);
         }
+        // the chosen lens's row line and column line in the lettering's ink (D396, look B), under the lenses
+        for (const auto& pin : pins)
+            if (pin.line == selected && selected >= 0)
+            {
+                const float y = o.y + gy0 + static_cast<float>(pin.source) * rh + rh * 0.5f, x = o.x + gx0 + static_cast<float>(pin.target) * cw + cw * 0.5f;
+                g.setColour(p.ink);
+                g.drawLine(o.x + gx0 - 14.0f, y, o.x + gx0 + static_cast<float>(nt) * cw - cw * 0.5f + 12.0f, y, 1.0f);
+                g.drawLine(x, o.y + gy0 - 6.0f, x, o.y + gy0 + static_cast<float>(ns) * rh - rh * 0.5f + 12.0f, 1.0f);
+            }
         // a hole where no routing is
         for (int i = 0; i < ns; ++i)
             for (int j = 0; j < nt; ++j)
