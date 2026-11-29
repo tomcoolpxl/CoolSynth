@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth etched panel, small states: a lamp off, a held key, a typed value</title>
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #note { padding: 10px 14px 0; max-width: 1280px; color: #a9a59c; }
+  #holder { padding: 14px; overflow-x: auto; }
+  /* The drawing's own rule (#win.frame, padding 0) is stronger than a plain #win, so the padding is set on #win.frame.
+     16 at the sides as the drawing's sections have, which leaves a row the same 1246 as in the window. */
+  #win.frame { width: 1280px; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win h2 { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--text); margin: 20px 0 2px; }
+  #win h2:first-child { margin-top: 0; }
+  #win p.say { margin: 0 0 8px; font-size: 12px; color: var(--dim); max-width: 1050px; }
+  #win p.fits { margin: 8px 0 0; }
+  #win p.fits.bad { color: #ff5a4a; font-weight: 700; }
+  .fxrow { display: flex; gap: 8px; align-items: stretch; }
+  .fxrow .grp { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
+  #measure { position: absolute; left: 0; top: 0; visibility: hidden; display: flex; gap: 8px; }
+  .sizes { display: flex; gap: 26px; align-items: flex-end; }
+  .sizes .one { display: flex; flex-direction: column; gap: 6px; }
+  .sizes .cap3 { font: 700 9.5px/1 system-ui; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  /* This page's own: the narrow card, the very narrow card with small knobs, the pin.
+     Both are the drawing's card (class card), so the plate, its edge, its corners and its shadow are the drawing's. */
+  #win .card.narrow { width: auto; flex: none; }
+  #win .card.narrow .cb { padding-left: 8px; padding-right: 8px; }
+  #win .card.slim { width: 58px; height: 113px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; padding: 5px 0 6px; gap: 4px; cursor: pointer; }
+  .slim .top { display: flex; align-items: center; gap: 6px; padding: 0 4px; height: 16px; flex: none; }
+  .slim .body { flex: 1; display: flex; gap: 4px; align-items: stretch; justify-content: center; min-height: 0; }
+  /* the name upright, in the lettering the drawing prints upright (its row labels), in the card name's ink */
+  .slim .vname { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 9.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--text); white-space: nowrap; display: flex; align-items: center; justify-content: center; width: 12px; }
+  .slim .mini { display: flex; flex-direction: column; gap: 2px; justify-content: center; }
+  .slim .mini svg { display: block; overflow: visible; }
+  /* the drawing's knob parts at 18: only the line weights are this page's */
+  #win .mini .ktick { stroke-width: .7; }
+  #win .mini .kbody { stroke-width: 1; }
+  #win .mini .kptr { stroke-width: 1.4; }
+  .pin { display: inline-flex; width: 13px; height: 13px; margin-left: 6px; cursor: pointer; opacity: .45; flex: none; }
+  .pin.on { opacity: 1; }
+  .pin svg { width: 13px; height: 13px; }
+  .slim .top .pin { margin: 0 0 0 auto; width: 11px; height: 11px; }
+  .slim .top .pin svg { width: 11px; height: 11px; }
+  /* ---- This page's own states ---- */
+  #win h2.sub { margin: 14px 0 6px; font-size: 10px; color: var(--dim); }
+  #win .cap3.gapabove { display: block; margin: 14px 0 6px; }
+  #win > .cap3 { display: block; margin: 0 0 6px; }
+  /* 1. The unlit lamp: the drawing's own unlit lens (coolsynth-etched-window.html, .lens) */
+  #win .card.off .lamp { background: var(--lensoff); box-shadow: inset 0 0 0 1px rgba(0,0,0,.4); }
+  #win .card.off.b .ty, #win .card.off.b .vname, #win .card.off.c .ty, #win .card.off.c .vname { color: var(--dim); }
+  #win .card.off.c .cb, #win .card.off.c .mini, #win .card.off.c .tag, #win .card.off.c .more, #win .card.off.c .arrow { opacity: .4; }
+  /* 2. The keys */
+  #win .keys.a .w.held { background: linear-gradient(#cdc8bb, #b9b3a5); box-shadow: inset 0 3px 3px rgba(0,0,0,.35); }
+  #win .keys.a .k.held { background: #3a3c42; }
+  #win .keys.a .w.over { background: linear-gradient(#ffffff, #f3f0e8); }
+  #win .keys.b .w.held { background: linear-gradient(#f3a56c, var(--gen)); }
+  #win .keys.b .k.held { background: var(--gen); }
+  #win .keys.b .w.over { box-shadow: inset 0 -3px 0 var(--gen); }
+  #win .keys.c .w.held { box-shadow: inset 0 -6px 0 var(--gen); }
+  #win .keys.c .k.held { box-shadow: inset 0 -5px 0 var(--gen); }
+  #win .keys.c .w.over { box-shadow: inset 0 -6px 0 rgba(232,116,42,.38); }
+  /* 3. The typing box, in the value's place under a knob */
+  /* The box takes no room of its own: the value's line keeps its height and the box lies over it, and over the
+     neighbours' values when the typed text is longer than the knob is wide. So every look has a ground. */
+  #win .kv:has(.type) { height: 11.5px; display: flex; align-items: center; justify-content: center; overflow: visible; position: relative; z-index: 2; }
+  #win .slim .top .lamp { flex: none; }
+  #win .type { display: inline-flex; align-items: center; flex: none; height: 15px; padding: 0 3px; box-sizing: border-box; white-space: nowrap; background: var(--card); }
+  #win .type .sel { background: var(--sel); color: var(--text); }
+  #win .type .caret { width: 1px; height: 10px; background: var(--text); margin-left: 1px; flex: none; }
+  /* A: the drawing's well (its .well: the screen's ground, a dark edge, pressed in) */
+  #win .type.a { background: var(--screen); border: 1px solid #050506; border-radius: 3px; box-shadow: inset 0 2px 4px rgba(0,0,0,.7); }
+  #win .type.a .sel { color: #f1ebde; background: rgba(232,116,42,.5); }
+  #win .type.a .caret { background: #f1ebde; }
+  #win .type.b { outline: 1px solid var(--gen); outline-offset: 0; border-radius: 2px; }
+  #win .type.c { box-shadow: 0 1px 0 var(--gen); }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · small states to choose: a lamp that is off, a held key, a typed value</b>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="note">Three small states the approved drawings do not show, each in three looks to choose from (2026-11-29); nothing here is built.
+  The cards, lamps, knobs and keys are the approved drawing's own. What is this page's, to judge: how a silenced card looks, how a held key and a key under the mouse look, and the box a value is typed in.
+  Look at each in graphite and in silver.</div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+// the drawing's own small functions, copied from coolsynth-etched-window.html
+const kn = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+function bands(root) {
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); svg.insertBefore(p, first); };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55');
+    const from = 'bi' in h.dataset ? .5 : 0;
+    if (Math.abs(n - from) > .01) add(K.arc(c, rr, Math.min(from, n), Math.max(from, n)), `stroke:var(${h.dataset.band});stroke-width:3.4`);
+  });
+}
+const disp = (col, d, fill) => K.disp(col, d, fill).replace('viewBox="0 0 96 70"', 'viewBox="0 0 96 70" preserveAspectRatio="none"');
+const tag = (code, col) => `<span class="tag" style="background:var(${col})">${code}</span>`;
+const silk = t => `<span class="silk">${t}</span>`;
+const tile = code => `<div class="tile"><span class="tag">${code}</span>${silk('+')}</div>`;
+const rowlab = t => `<div class="rowlab"><span class="silk">▾ ${t}</span></div>`;
+
+// this page's own: a pin
+const pin = on => `<span class="pin ${on ? 'on' : ''}" title="${on ? 'Pinned: it keeps its size' : 'Pin: keep this card at its size'}"><svg viewBox="0 0 13 13"><path d="M4.2 1.5 H8.8 L8.2 5 L10.3 7.2 H2.7 L4.8 5 Z" fill="${on ? 'var(--gen)' : 'none'}" stroke="${on ? 'var(--gen)' : 'var(--text)'}" stroke-width="1" stroke-linejoin="round"/><path d="M6.5 7.2 V12" stroke="${on ? 'var(--gen)' : 'var(--text)'}" stroke-width="1.1" stroke-linecap="round"/></svg></span>`;
+// The small knob: the drawing's knob at 18 instead of 44, without its name and value. The same parts in the same order
+// and with the drawing's own classes, so its body, shadow, pointer, tick marks and value band take the drawing's
+// colours in both themes: the printed line and the value band, eleven tick marks, the shadow, the body, the pointer.
+const ang = n => (-135 + 270 * n) * Math.PI / 180, pt = (c, r, n) => [c + r * Math.sin(ang(n)), c - r * Math.cos(ang(n))];
+const arc2 = (c, r, a, b) => { const [x0, y0] = pt(c, r, a), [x1, y1] = pt(c, r, b); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+const mini = (n, title) => { const c = 9, r = 5; let g = `<title>${title}</title><path d="${arc2(c, r + 2, 0, 1)}" fill="none" style="stroke:var(--printdim);stroke-width:.8;opacity:.55"/>`;
+  if (n > .01) g += `<path d="${arc2(c, r + 2, 0, n)}" fill="none" style="stroke:var(--gen);stroke-width:2.2"/>`;
+  for (let i = 0; i <= 10; i++) { const [x0, y0] = pt(c, r + 1.9, i / 10), [x1, y1] = pt(c, r + 3.7, i / 10); g += `<line class="ktick" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`; }
+  const [px, py] = pt(c, r - 1, n), [qx, qy] = pt(c, r * .35, n);
+  g += `<circle class="kshadow" cx="${c}" cy="${c + 1}" r="${r + .3}"/><circle class="kbody" cx="${c}" cy="${c}" r="${r}"/><line class="kptr" x1="${qx.toFixed(2)}" y1="${qy.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}"/>`;
+  return `<svg width="18" height="18" viewBox="0 0 18 18">${g}</svg>`; };
+
+// The effects of the examples: the real types and their main knobs (src/plugin/panel/MainKnobs.cpp); their screens
+// are the approved ones (coolsynth-etched-screens.html).
+const S = { drive: 'M2 60 H24 L72 10 H94', chorus: 'M2 35 C14 9 34 9 48 35 C62 61 82 61 94 35 M2 40 C16 14 36 16 50 40 C63 61 82 59 94 30 M2 30 C12 8 32 4 46 30 C61 61 82 66 94 40',
+  delay: 'M10 64 V14 M26 64 V40 M42 64 V52 M58 64 V58 M74 64 V61', verb: 'M2 12 C30 40 60 58 94 63', eq: 'M2 26 C18 26 22 38 34 38 H60 C72 38 76 24 94 24',
+  phaser: 'M2 24 H22 C26 24 27 58 30 58 C33 58 34 24 38 24 H58 C62 24 63 58 66 58 C69 58 70 24 74 24 H94', comp: 'M2 64 L48 30 C54 26 60 24 94 16',
+  room: 'M6 64 V16 M16 64 V34 M24 64 V28 M32 46 C50 56 70 62 94 64', flanger: 'M2 22 C6 22 7 56 10 56 C13 56 14 22 19 22 C24 22 26 56 30 56 C34 56 36 22 43 22 C50 22 53 56 58 56 C63 56 66 22 76 22 C86 22 90 56 94 56',
+  lofi: 'M2 30 C10 22 18 40 26 32 C34 24 40 36 46 30 H52 M60 34 C66 26 74 44 82 34 C88 28 92 36 94 32',
+  pitch: 'M2 48 C14 28 34 28 48 48 C62 68 82 68 94 48 M2 22 C8 10 18 10 25 22 C32 34 42 34 48 22 C55 10 65 10 71 22 C78 34 88 34 94 22',
+  stutter: 'M4 58 L18 20 V58 M26 58 L40 20 V58 M48 58 L62 20 V58 M70 58 L84 20 V58' };
+const TYPES = {
+  Drive: { more: '', scr: [S.drive, 0], knobs: [[.4, 'Amount', '40%'], [1, 'Mix', '100%']] },
+  LoFi: { more: '', scr: [S.lofi, 0], knobs: [[.3, 'Wow', '30%'], [.7, 'Bandwidth', '70%'], [.8, 'Bits', '12'], [.5, 'Mix', '50%']] },
+  Chorus: { more: '', scr: [S.chorus, 0], knobs: [[.3, 'Rate', '0.8 Hz'], [.5, 'Depth', '50%'], [.35, 'Mix', '35%']] },
+  Phaser: { more: '', scr: [S.phaser, 1], knobs: [[.25, 'Rate', '0.4 Hz'], [.6, 'Depth', '60%']] },
+  Flanger: { more: '', scr: [S.flanger, 0], knobs: [[.2, 'Rate', '0.3 Hz'], [.5, 'Depth', '50%'], [.4, 'Feedback', '40%'], [.5, 'Mix', '50%']] },
+  Compressor: { more: '', scr: [S.comp, 0], knobs: [[.45, 'Amount', '45%'], [1, 'Mix', '100%']] },
+  Delay: { more: '2 more', scr: [S.delay, 0], knobs: [[.86, 'Time', '375 ms'], [.29, 'Feedback', '0.25'], [.12, 'Mix', '12%'], [0, 'Mode', 'Tape']] },
+  Reverb: { more: '3 more', scr: [S.verb, 1], knobs: [[.75, 'Size', '75%'], [.45, 'Damping', '45%'], [.24, 'Mix', '24%'], [0, 'Shimmer', '0%']] },
+  EQ: { more: '', scr: [S.eq, 1], knobs: [[.6, 'Low', '+2 dB'], [.5, 'Tilt', '0'], [.65, 'High', '+3 dB']] },
+  Room: { more: '', scr: [S.room, 0], knobs: [[.4, 'Size', '40%'], [.5, 'Damping', '50%'], [.7, 'Width', '70%'], [.2, 'Mix', '20%']] },
+  Pitch: { more: '', scr: [S.pitch, 0], knobs: [[.75, 'Pitch', '+12 st'], [.5, 'Fine', '0 ct'], [.3, 'Spread', '30%'], [.5, 'Mix', '50%']] },
+  Stutter: { more: '', scr: [S.stutter, 0], knobs: [[.5, 'Interval', '1/8'], [.4, 'Chance', '40%'], [.25, 'Roll', '25%'], [0, 'Mode', 'Repeat']] },
+};
+const CODES = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6'];
+const knobsOf = t => TYPES[t].knobs.map(([n, name, val]) => kn(44, n, name, val)).join('');
+const head = (code, t, more, arrow, pinned) => `<div class="ch"><span class="arrow">${arrow}</span>${tag(code, '--fx')}<b class="ty">${t}</b><span class="lamp"></span>${pin(pinned)}<span class="more">${more}</span></div>`;
+// the three sizes
+const whole = (code, t, pinned) => `<div class="card" data-size="whole" data-type="${t}">${head(code, t, TYPES[t].more, '▾', pinned)}<div class="cb">${disp('--fx', TYPES[t].scr[0], TYPES[t].scr[1])}${knobsOf(t)}</div></div>`;
+const narrow = (code, t, pinned) => `<div class="card narrow" data-size="narrow" data-type="${t}">${head(code, t, '', '▸', pinned)}<div class="cb">${knobsOf(t)}</div></div>`;
+const slim = (code, t, pinned) => `<div class="card slim" data-size="slim" data-type="${t}" title="${t}"><div class="top">${tag(code, '--fx')}<span class="lamp"></span>${pin(pinned)}</div><div class="body"><span class="vname">${t}</span><span class="mini">${TYPES[t].knobs.map(([n, name]) => mini(n, name)).join('')}</span></div></div>`;
+
+// ---- This page's own: three small states, each in the looks to choose from ----
+// A slot switched off by its lamp (D390). The unlit lamp is the drawing's own unlit lens (its .lens rule).
+const off = (html, look) => html.replace('class="card', `class="card off ${look}`);
+// The keys as the drawing's own (its keys()), with keys held and one under the mouse.
+const BLACKS = [0, 1, 3, 4, 5];
+const keys = (look, heldW, heldB, overW) => { let h = '';
+  for (let i = 0; i < 35; i++) h += `<div class="w${heldW.includes(i) ? ' held' : ''}${overW === i ? ' over' : ''}"></div>`;
+  BLACKS.forEach(b => { for (let o = 0; o < 5; o++) { const id = o * 7 + b; h += `<div class="k${heldB.includes(id) ? ' held' : ''}" style="left:calc(${(id + 1) * 100 / 35}% - 1.05%);width:1.9%"></div>`; } });
+  return `<div class="keys ${look}" style="margin:0">${h}</div>`; };
+// A knob whose number is being typed: the drawing's knob, its value's place taken by the box.
+const typing = (look, n, name, val) => kn(44, n, name, `<span class="type ${look}"><span class="sel">${val}</span><i class="caret"></i></span>`);
+const one = (cap, html) => `<div class="one"><span class="cap3">${cap}</span>${html}</div>`;
+const lampRow = (cap, look) => { const f = look ? h => off(h, look) : h => h;
+  return `<div class="sizes" data-lamp="${look || 'lit'}">${one(cap, f(whole('F1', 'Delay', false)))}${one('Narrow', f(narrow('I2', 'Chorus', false)))}${one('Very narrow', `<div style="display:flex;gap:8px">${f(slim('F2', 'Reverb', false))}${f(slim('I1', 'Drive', true))}</div>`)}</div>`; };
+
+function render(silver) {
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win');
+  // C major held in the second octave with one black key, and the mouse on the A above
+  const K3 = look => keys(look, [7, 9, 11], [10], 12);
+  win.innerHTML = `<h2>1 · A lamp that is off</h2><p class="say">A click on a card's lamp silences its slot and keeps its settings (your pick). The first line is the card as drawn, lit. In all three looks the unlit lamp is the drawing's own unlit lens, the one its buttons have. What differs is how much of the card goes pale with it.</p>
+    ${lampRow('Lit, as drawn', '')}
+    <h2 class="sub">Look A · the lamp only</h2>${lampRow('Whole', 'a')}
+    <h2 class="sub">Look B · the lamp, and the name pale</h2>${lampRow('Whole', 'b')}
+    <h2 class="sub">Look C · the whole card pale, only its lamp and pin at full ink</h2>${lampRow('Whole', 'c')}
+    <h2>2 · A key held, a key under the mouse</h2><p class="say">The keys are the drawing's. Held here: C, E, G and one black key; the mouse is on the A. A black key under the mouse is shown the same way as a white one.</p>
+    <span class="cap3">As drawn, nothing held</span>${keys('', [], [], -1)}
+    <span class="cap3 gapabove">Look A · pressed down: the held key darker, as a real key that is down; the key under the mouse a shade lighter</span>${K3('a')}
+    <span class="cap3 gapabove">Look B · lit: the held key in the panel's orange; a thin orange line at the foot of the key under the mouse</span>${K3('b')}
+    <span class="cap3 gapabove">Look C · a mark: the key stays as it is, with an orange bar at its foot; the same bar pale under the mouse</span>${K3('c')}
+    <h2>3 · Typing a knob's value</h2><p class="say">A double-click on a knob's number lets you type it. The first knob is as drawn. The number is shown selected, with the caret after it, as it is right after the double-click.</p>
+    <div class="sizes" data-typing>${one('As drawn', kn(44, .6, 'Cutoff', '12.0 kHz'))}${one('Look A · a well', typing('a', .6, 'Cutoff', '12.0 kHz'))}${one('Look B · an outline', typing('b', .6, 'Cutoff', '12.0 kHz'))}${one('Look C · a line under it', typing('c', .6, 'Cutoff', '12.0 kHz'))}
+      </div><p class="say" style="margin-top:12px">Between neighbours with the longest value a knob can read: the box is as wide as the text needs and lies over the neighbours' values while you type.</p>
+    <div class="sizes" data-typing-long>${['a', 'b', 'c'].map(l => one('Look ' + l.toUpperCase(), `<div class="card" style="width:auto"><div class="cb">${kn(44, .3, 'Rate', '0.80 Hz')}${typing(l, .86, 'Time', '1/16 dotted')}${kn(44, .5, 'Feedback', '100 %')}</div></div>`)).join('')}</div>`;
+  bands(win);
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+render(false);
+window.__render = render;
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
