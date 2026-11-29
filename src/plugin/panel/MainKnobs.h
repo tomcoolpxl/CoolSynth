@@ -1,0 +1,58 @@
+#pragma once
+
+#include <array>
+#include <vector>
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+/*
+    The four main knobs of every card (D375, WP06), as one table of data: docs/design/interface-packages/
+    WP06-main-knobs.md, a proposal the user is still correcting. A corrected line there is one changed line in
+    MainKnobs.cpp. A name is the setting's own name in its type (the engine's descriptor), or for a source one of the
+    slot's own settings: Level, Pan, Octave, Fine, Semitone, Key Track, Combine, Amount. An empty name leaves its place
+    empty. Message thread.
+*/
+namespace coolsynth::panel::mainKnobs
+{
+    enum class Kind { source, filter, effect, amp, notes };
+
+    struct Line
+    {
+        Kind kind;
+        const char* type;                 // the type's name as the engine has it ("VA", "808 Snare & Clap")
+        std::array<const char*, 4> knobs; // "" for an empty place
+    };
+
+    /** Every line of the table, in the order of WP06-main-knobs.md. */
+    [[nodiscard]] const std::vector<Line>& table();
+    /** The line of a type, or null when the table has none. */
+    [[nodiscard]] const Line* find(Kind, const juce::String& type);
+
+    /** One setting a card shows: its parameter and the name printed under its knob. */
+    struct Setting
+    {
+        juce::String id, name;
+        bool operator==(const Setting&) const = default;
+    };
+
+    /** What a card shows: its four (an empty id leaves a place empty) and the rest, in the order the unfolded card
+        stands them (the type's other settings in the type's own order; for a source then Level when it is not among
+        the four, Pan, Octave, Fine, Semitone, Key Track, and on G2 and G3 Combine and Amount). */
+    struct Settings
+    {
+        std::array<Setting, 4> main;
+        std::vector<Setting> rest;
+        bool operator==(const Settings&) const = default;
+    };
+
+    /** A slot's card: `kind` source, filter or effect, the slot's type parameter's prefix ("pA.g1", "f2"), its type's
+        name. Empty when the slot is Off. */
+    [[nodiscard]] Settings settingsOf(juce::AudioProcessorValueTreeState&, Kind, const juce::String& prefix, const juce::String& type);
+    /** The Amp card's and the Notes card's, for layer 0 or 1. */
+    [[nodiscard]] Settings ampSettings(int layer);
+    [[nodiscard]] Settings notesSettings(int layer);
+
+    /** What is wrong with the table, one line each: a type of the engine with no line, a line for no type, a name its
+        type does not have. Empty when the table is whole (the package's check). */
+    [[nodiscard]] juce::StringArray problems();
+}

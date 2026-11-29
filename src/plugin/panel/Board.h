@@ -27,6 +27,7 @@ namespace coolsynth::panel
     class HintLine;
     class KeysRow;
     class Section;
+    class Rack;
 
     class Board final : public juce::Component, private juce::Timer
     {
@@ -80,6 +81,11 @@ namespace coolsynth::panel
         [[nodiscard]] Matrix& matrix() noexcept { return *routings; }
         [[nodiscard]] HintLine& hintLine() noexcept { return *hint; }
         [[nodiscard]] KeysRow& keysRow() noexcept { return *keys; }
+        [[nodiscard]] Rack& rack() noexcept { return *cards; }
+
+        /** A rack's row compact or folded, or a layer's filled slots changed (WP06): laid out again, and the window
+            takes the new height through the same path as the lid's. */
+        void viewChanged();
 
         /** Tests: a board that is not on screen counts as showing, so its frames do their work. */
         void setShowingForTesting(bool showing) noexcept { showingForTesting = showing; }
@@ -111,6 +117,7 @@ namespace coolsynth::panel
         std::unique_ptr<SoundList> list;
         std::unique_ptr<Editor> lidFace;   // the tabs; under the open lid in the list's place
         std::unique_ptr<Matrix> routings;  // the Matrix tab, laid over the editor under its tabs
+        std::unique_ptr<Rack> cards;       // a layer tab's rack (WP06), its rows laid over the editor under its tabs
         std::unique_ptr<HintLine> hint;
         std::unique_ptr<KeysRow> keys;
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it

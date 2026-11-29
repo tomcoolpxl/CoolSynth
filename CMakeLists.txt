@@ -121,6 +121,8 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/KeysRow.cpp
     src/plugin/panel/Editor.cpp
     src/plugin/panel/Matrix.cpp
+    src/plugin/panel/MainKnobs.cpp
+    src/plugin/panel/Rack.cpp
     src/ui/controls/Knob.cpp
     ${COOLSYNTH_KIT_SOURCES}
     src/plugin/RemoteControlPages.cpp
@@ -212,6 +214,7 @@ if(BUILD_TESTING)
             tests/LiveStateTests.cpp
             tests/PanelTests.cpp
             tests/PanelLidTests.cpp
+            tests/PanelRackTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

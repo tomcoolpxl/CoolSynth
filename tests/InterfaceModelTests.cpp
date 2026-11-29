@@ -1004,6 +1004,36 @@ public:
             expect(panel->clickForMcp("lid").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
             shoot("open-a");
+            // WP06: the rack. Layer A and B as they open; G1 unfolded; with it the box of P2's Cutoff, as the drawing's
+            // "A card unfolded, a knob's box"; both rows compact and the effects row folded (with the modulator row and
+            // the keys folded too, as the drawing's "Compact and folded", 717 high)
+            shoot("layer-a");
+            expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
+            shoot("layer-b");
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+            shoot("card-unfolded");
+            expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
+            shoot("knob-box");
+            expect(panel->clickForMcp("box.close").startsWith("Clicked"));
+            expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+            {
+                auto& view = synth->getViewState();
+                expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
+                expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
+                expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
+                view.modulatorRowFolded = true;
+                panel->board().toggleKeys();
+                shoot("compact");
+                expectEquals(panel->designHeight(), 717, "compact and folded, as the drawing");
+                panel->board().toggleKeys();
+                view.modulatorRowFolded = false;
+                expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
+                expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
+                expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
+                panel->board().viewChanged();
+                expectEquals(panel->designHeight(), 1075, "open again");
+            }
             expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
             expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
             shoot("matrix-list"); // the connections the engine always makes folded, as at the start (D378)
