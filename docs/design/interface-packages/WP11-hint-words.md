@@ -216,6 +216,40 @@ Approved (D401) and built: the panel says these words. Places it does not cover 
 - `CPU`: `Load 12 % · peak 30 % · workers 3 % 5 % 2 %`, `8 cores · 16 threads · 2 worker threads`
   - Built: `This computer, the last second`, `CPU 12%, slowest block 30%, helpers 3 5 2%`, `8 cores, 16 threads, 2 cache groups, 0 helpers`
 
+## Added after the first build (D403)
+
+Places the first list missed, and printed words that must match their hint.
+
+- Printed and hint the same: the list's rows print `Clear layer A`, `‹ Back`, `Undo: back to Supersaw (edited)`; the keys' fold prints and hints `Hide the keys` and `Show the keys`, as the approved drawing.
+- `Show by kind · click`, `Show by room · click` stay.
+- Type list rows: `Ladder · click: choose`.
+- Modulator row, folded line's hint: `Modulator · click: expand`.
+- Modulator row in the effects' place, its arrow: `Modulator · click: back to effects`
+  - Built: `Give the effects their place back · click`
+- A source with no destination, in its row: `Not used.`
+  - Built: `It moves nothing yet.`
+- The Matrix's grid legend: `Lens: modulation, larger for a larger amount` and `Ring: fixed`
+  - Built: `A lit lens: a routing, larger for a larger amount, its amount beside it`, `A ring: always made by the engine`
+- The knob's box, a fixed row: `fixed`
+  - Built: `built in`
+- The Matrix's master group head: `Master effects · 3`
+- MIDI learn menu
+  - Head: `Warmth: CC 21 ch 1`, or `Warmth: not mapped`
+    - Built: `Knob 1: CC 21, channel 1`, `Knob 1: no control`
+  - On macro knobs 1 to 4 (the user's pick): `MIDI learn: page knob 1`, `MIDI learn: Warmth`, `Remove mapping: page knob 1`, `Remove mapping: Warmth`
+    - Built: `MIDI learn (follows the page)`, `MIDI learn (on every page)`
+  - On the other knobs: `MIDI learn`, `Remove MIDI mapping`
+- MIDI learn notices
+  - A pad or button: `MIDI learn Arp: press a pad or button · Esc: cancel`
+  - More needed: `CC 74 ch 1 received. Turn a bit more, right then left · Esc: cancel`
+    - Built: `Heard CC 74, channel 1. Turn it a little more, right then left.`
+  - Wrong control: `Arp needs a pad or button, not a knob.`
+    - Built: `That was a knob or fader: press a button or pad.`
+  - Done: `Brightness: CC 74 ch 1`, and for an endless knob `Brightness: CC 21 ch 1 (relative)`
+    - Built: `… (knob)` for a knob and for a fader alike
+- Kept as they are: the other layer's printed `CLICK TO EDIT` (the approved drawing's), the Preferences shadow as the kit's unfolded card.
+- Not reworded yet: the controller setup card. It is the old panel's card and gets its own drawing first.
+
 ## Still open
 
 - The words on the approved drawings themselves (`Add a source`, `10 more`, `Less`, `Drag onto a knob`, `sets both layers`, `Always`) are kept as approved.
