@@ -311,6 +311,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Built: the crowded effects row as the user designed and approved it (D382, D384,
         `docs/design/mockups/coolsynth-etched-effects-row.html`): a card whole, narrow or very narrow, the row stepping
         the card touched longest ago down until it fits, a pin. Waits: its "GAP (effects row question)" marks.
+      - The row laid out again keeps the pictures of its last three layouts, the same pixels as made anew: a layer tab
+        painted while two effects are automated in turn 12.9 ms, 33.4 before. A layout it has not had yet is still
+        drawn whole, about 25 ms with twelve filled (the software renderer at 175 %).
       - Then, the user's picks: compact bars cut a name that meets its value with an ellipsis; the seven little screens
         in the etched drawing's shapes, moved by the settings; Pan, Fine and the Combine Amount read as words.
       - Then D381: the other 31 little screens drawn from their settings; FM4, Wavetable, Folder and EQ keep the

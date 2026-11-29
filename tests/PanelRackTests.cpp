@@ -1786,8 +1786,54 @@ public:
         const auto median = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return v[v.size() / 2]; };
         const auto most = [](const std::vector<double>& v) { return *std::max_element(v.begin(), v.end()); };
         logMessage("two effects automated in turn, twelve filled (ms, software renderer at 175 %): the frame's bookkeeping median "
-                   + juce::String(median(frames), 3) + ", most " + juce::String(most(frames), 3) + "; the layer tab painted, its effects row made anew each time, median "
-                   + juce::String(median(paints), 2) + ", most " + juce::String(most(paints), 2));
+                   + juce::String(median(frames), 3) + ", most " + juce::String(most(frames), 3) + "; the layer tab painted, its effects row laid out again "
+                   + "each time (from the kept picture of each layout after the first two), median " + juce::String(median(paints), 2) + ", most " + juce::String(most(paints), 2));
+        // the row laid out again shows the pixels it shows made anew (WP08): each of the two layouts, from its kept picture
+        // and made anew, pixel for pixel, and the two differ
+        {
+            auto& effects = rack.row(2);
+            const auto picture = [&]
+            {
+                juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(effects.getWidth()) * 1.75f),
+                                  juce::roundToInt(static_cast<float>(effects.getHeight()) * 1.75f), true, juce::SoftwareImageType());
+                juce::Graphics g(image);
+                g.addTransform(juce::AffineTransform::scale(1.75f));
+                effects.paint(g);
+                return image;
+            };
+            const auto differing = [](const juce::Image& x, const juce::Image& y)
+            {
+                if (x.getBounds() != y.getBounds())
+                    return -1;
+                const juce::Image::BitmapData bx(x, juce::Image::BitmapData::readOnly), by(y, juce::Image::BitmapData::readOnly);
+                int n = 0;
+                for (int yy = 0; yy < x.getHeight(); ++yy)
+                    for (int xx = 0; xx < x.getWidth(); ++xx)
+                        n += bx.getPixelColour(xx, yy) != by.getPixelColour(xx, yy) ? 1 : 0;
+                return n;
+            };
+            const auto turn = [&](juce::RangedAudioParameter* p)
+            {
+                p->setValueNotifyingHost(p->getValue() < 0.5f ? 0.6f : 0.4f);
+                now += 1.0 / 60.0;
+                board.frame(now);
+            };
+            turn(a);
+            const auto keptA = picture();
+            effects.remake();
+            const auto anewA = picture();
+            turn(b);
+            const auto anewB = picture(); // the cache was cleared: made anew
+            turn(a);
+            const auto keptA2 = picture(); // made anew above, kept since
+            turn(b);
+            const auto keptB = picture();
+            expectEquals(differing(keptA, anewA), 0, "Delay's layout: kept and made anew, the pixels that differ");
+            expectEquals(differing(keptA2, anewA), 0, "Delay's layout again, from its kept picture");
+            expectEquals(differing(keptB, anewB), 0, "Drive's layout again, from its kept picture");
+            expect(differing(anewA, anewB) > 0, "the two layouts differ");
+            expect(effects.keptCount() <= 3, "at most three layouts kept: " + juce::String(effects.keptCount()));
+        }
         // the same with nothing automated: a quiet frame and the tab from its kept images
         std::vector<double> quiet;
         for (int i = 0; i < 9; ++i)
