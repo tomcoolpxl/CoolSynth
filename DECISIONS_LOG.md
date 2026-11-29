@@ -8184,3 +8184,15 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 - The app's 4.7 GB of memory, looked into by reading the code and the app's own log: explained and on purpose.
   3.8 GB is the sample memory the app takes and locks at start (D155, D162), about 0.6 GB the engine's voices and
   effect buffers (D270), the rest the app. A plugin takes the sample memory only when a sampled sound asks for it.
+- Approved by the user the same day, from the mock-ups:
+  - The sources' colours by family (`docs/design/mockups/coolsynth-etched-sources.html`): Drift with the LFOs'
+    colour; Release Velocity, Aftertouch, Pitch Bend and Expression with Velocity, Key and Mod Wheel in the
+    lettering's colour; no chip for MPE Pressure and MPE Slide while the engine does not write them (over a second
+    neutral for what is moved while playing).
+  - The modulator row for each kind of source, as drawn (`coolsynth-etched-modrow.html`): the picture 340 wide,
+    every setting in one line, the step sequencer as sixteen bars (over keeping the picture at 360 with an
+    envelope's last two switches on a second line).
+- A crowded effects row: the user set the three drawn ways aside for an idea of their own: a card that folds from
+  whole to narrow to very narrow, the very narrow one with its 1 to 4 knobs small and one under the other; the
+  other cards made smaller by themselves as room runs out; perhaps a pin. Drawn on
+  `coolsynth-etched-effects-row.html` for the user to judge; not approved yet.
