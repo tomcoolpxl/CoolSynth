@@ -316,7 +316,7 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Then D381: the other 31 little screens drawn from their settings; FM4, Wavetable, Folder and EQ keep the
         page's still picture.
       - Then a controller's knobs follow the clicked card: a slot's pages are the card's four, then the rest in
-        fours; the Mixer page is gone. The Amp card opens Motion's E1, Notes Home's Voice page (a gap).
+        fours; the Mixer page is gone. The Amp card opens Home's Amp page (its four), Notes Home's Voice page.
       - Then D383: three long knob names lettered short on the cards; the further names still too long are listed in
         `WP06-rack.md` for the user.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
@@ -533,8 +533,7 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     - Found on the way, not asked for: a saved sound of layer B alone still loads whole and empties A; the arp's
       Ratchet, Ratchet Chance, Accent, Rhythm, Euclidean and New Patterns are on no panel page though the README
       names them; on layer B the Layers page starts on "Copy B to A" and runs at one press; "Empty layer" cannot be
-      undone and the player has no undo; the layer's own level, pan and pitch are on no controller page (the Mixer
-      page went with WP06's card order); the strips do not follow a hardware wheel.
+      undone and the player has no undo; the strips do not follow a hardware wheel.
 
 ## Standing notes
 
