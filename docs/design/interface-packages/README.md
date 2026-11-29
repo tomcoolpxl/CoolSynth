@@ -63,8 +63,9 @@ The report at the end of a package.
 - Sizes read off a drawing are measured with one CSS pixel on one device pixel (a headless browser at scale 1, or the page zoomed to 1 / devicePixelRatio and the numbers divided by that zoom), after `document.fonts.ready`. On a scaled screen a browser draws 1 pixel lines thinner and every height comes out short; WP03's first heights were wrong that way.
 - `WP05-lid-and-matrix.md`: the lid opens, the three tabs, the Matrix as a list and as a grid. Built (commits 7d394d4 to 9fcdb8b) and checked in the app (b226ab3), in Live and in FL. In Bitwig, with the CLAP, the panel loads and the keys fold; the lid is not tried yet.
 - `WP06-rack.md`: the layer tabs' cards. Built by an agent (commits af6e814 to f4c2471) and checked from its pictures and tests; not tried in the app or a host yet. `WP06-main-knobs.md` is the proposal of each card's four main knobs, which the user is correcting.
-- `WP07-eight-macros.md`: one set of 8 macros for the sound, and the sound's own arp and chord (D380). Built by an agent (engine 6af32b4); waits for the lead's check. It changed the shared engine and the saved format.
-- Packages 08 to 13 are outlined in `docs/design/INTERFACE_PLAN.md` and get their own file when they are reached.
+- `WP07-eight-macros.md`: one set of 8 macros for the sound, and the sound's own arp and chord (D380). Built by an agent (engine 6af32b4) and checked from its picture and tests (D382); not tried in the app or a host. It changed the shared engine and the saved format.
+- `WP08-engine-parts.md`: what the engine must report and hold for the live parts (D382): the output's peak after the sum and clip, effects' values after Space, "Times" for each envelope. Not built. It changes the shared engine and the saved format once more.
+- The rest of package 08 and packages 09 to 13 are outlined in `docs/design/INTERFACE_PLAN.md` and get their own file when they are reached.
 
 Packages share `CMakeLists.txt`, the one test program and the build folder.
 Run them one after another, or give each its own clone of the repository.
