@@ -8248,3 +8248,25 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   pages, the user's pick: Macros, Macros 5-8, Arp, Groove, Chord, Voice, Layers, Amp (over after Voice and over
   right after the macros, which would move pages the tests and a host's remote pages count).
 - Not built yet: the ten names wait for the build folder, which package 8's engine part has.
+
+## D386. The source strip: what a chip draws, and two lines of chips (2026-11-29)
+
+- A chip draws its source's real shape with a moving mark, the user's pick (over a running trace of its value, as one
+  other synth's strip has, which needs a history the live record does not keep and draws fast LFOs wrong; and over
+  a still shape with a level, which is the decoration D381 ruled out). Looked up first: Vital marks its envelopes
+  with a moving dot (its forum); Pigments shows used sources as small animated scopes (Sound On Sound).
+- Drawn for every kind on `docs/design/mockups/coolsynth-etched-chips.html` and approved by the user as drawn:
+  - an envelope: its shape from its settings, the mark where it is now;
+  - an LFO whose shape its settings fix: one cycle of its wave, the mark at its phase;
+  - the step sequencer: its sixteen steps from the middle, the playing one lit;
+  - everything else, an LFO on a random shape included: a line at the value it has now, from the foot for a
+    source that goes from 0 to 1 and about a dashed middle for one that goes both ways;
+  - a source the sound does not use: the drawing's "off" look, its shape pale, no mark.
+- The strip shows nineteen sources, not the drawing's fifteen: the engine's list without the macros (they are the
+  Play strip's knobs) and without MPE Pressure and MPE Slide (D382). In one line a chip is 57 wide and eleven names
+  do not fit.
+- The user's pick: two lines of chips, ten and nine, each 114 wide with its full name (over one line with short
+  names, and over showing only the sources a sound uses behind a "more" chip).
+  - Found while measuring: the approved strip is 112 high, as long as its upright label, and its chips use 58 of
+    it. Two lines of chips are 122, so the open window grows by 10 and `ViewState`'s heights follow.
+- Not built: the panel's part of package 8.
