@@ -8500,3 +8500,42 @@ one in both views. The user's picks:
 - Checked on the page before it was shown: the wash has the sound list's lit row's computed colour in both themes;
   4 between the ring and the lens's own number and 21 to anything else; the grid inside its section.
 - Not built: it replaces the Matrix's "GAP (WP05 question)" marks for a chosen row and lens.
+
+## D397. Package 8's panel part is built; four open points (2026-11-29)
+
+The source strip in two lines, the modulator row, the live dots and the Out meter are built (479f40e to dce6888)
+and the lead read the pictures panel-live-*.png in both themes: the strip, the chosen chip, the row for an
+envelope, an LFO, the step sequencer and a source with nothing to set, the fold, and Supersaw as it loads with its
+four used chips and fifteen pale ones. Not tried in the app or a host. The builder's questions, the user's picks:
+
+- An envelope's picture: curved everywhere. Chips and the modulator row's picture as the approved chips page has
+  them, with the envelope's real curves and each stage as long as its real time, and the Amp card's little screen
+  redrawn the same way, so one envelope looks the same in all three places (over the chips and row curved with the
+  Amp screen kept straight, and over straight everywhere, as built). The straight lines were the lead's fault: its
+  brief named the Amp screen's rule against the approved page.
+- The step sequencer's row: a shorter sentence, "16 tempo steps. Drag one up or down; click its top: it slides.",
+  so every source's text fits the row and the row keeps its height (over no sentence for it, and over the row
+  growing by 30 as the page's plate did, which would resize the window on a click).
+- The modulator row folded, a click on a chip: its settings take the effects row's place, as the folded line says;
+  a second click on that chip, or the × at the row's end, brings the effects back; with the effects row folded too
+  the click unfolds the modulator row (over the click always unfolding the row, and over the click only choosing,
+  as built).
+- The Out meter's ten cells: finer near the top, lit from -60, -48, -36, -24, -18, -12, -9, -6, -3 and -1 dB; the
+  two red ones only while the clip works (over 6 dB a cell, as built, and over 5 dB a cell). Looked up: SSL's meter
+  has a non-linear scale (0, -5, -10, -20, -30, -40, -60) and a linear one in steps of 5; no standard for a ladder
+  of ten was found, so it is a design choice.
+- Settled without asking, as technical: the mark on the row's dark glass is in the glass's ink in both themes (the
+  lettering's dark ink would not show there); the open lid is 1084 high (the strip measures 112.3, not 112).
+- To come with package 10's engine change, so the engine changes once: the live record says how far each envelope
+  is through its stage, and the global envelope's stage, so a mark moves through delay, hold and sustain and the
+  global envelope gets one. Until then the mark stands at the stage's start and the global envelope has none.
+- The sentences under a source's name where the page gives none (Env 2 and 3, the hands' sources) and the hint
+  words for chips, steps and the fold go into the one list of words (D390, D393).
+- Measured by the builder (software renderer at 175 %, optimised Debug): the effects row laid out again while two
+  effects are automated in turn 12.9 ms a tab, 33.4 before; a layout not had yet about 25 ms; a note held with
+  every slot filled 0.10 ms of work and 4.2 ms of painting a frame, over the 3 ms aimed at, not measured in the
+  app. The "Hosted VST3" tests' leak dump is the plugin's own copy of JUCE's per-thread record, left because the
+  module stays loaded to the program's end; parked in TODO.
+- Not built from this entry: the four picks. Not built in package 8 at all: the cards' little screens drawn from
+  live values, live dots on compact bars and small knobs, dots for a slot's level, pan and pitch (the record does
+  not carry them), the layers' own peaks on the meter.
