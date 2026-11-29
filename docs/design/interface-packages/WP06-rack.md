@@ -1,7 +1,10 @@
 # WP06: the rack
 
-A draft. It holds what was found out before the package can be written; the user's answers to "Open, for the user" come first.
-Nothing here is built.
+WP05 is built and checked, so this can start.
+The facts under "Found out" were gathered first; the build follows "What to build" below them.
+Where the drawing does not show something, do not draw it yourself: build the plainest thing that works, mark it "GAP (WP06 question)" and list it in the report.
+
+CoolSynth stays not releasable until WP10 (D375).
 
 The measure is `docs/design/mockups/coolsynth-etched-window.html`, its states "Lid open", "A card unfolded, a knob's box" and "Compact and folded".
 `docs/design/mockups/coolsynth-two-faces.html` is the measure for behaviour, and for what the etched drawing leaves out.
@@ -111,6 +114,104 @@ The Amp and Notes cards.
 
 - The 4 main knobs: the lead proposes a four for every type on one page and the user corrects it: `WP06-main-knobs.md`.
 - The little screens: this package builds the seven the mock-ups draw and leaves the others as plain dark glass; the lead draws a proposal for each of the 31 on a mock-up page, and they are built after the user has approved them.
+
+## Read first
+
+- `docs/design/interface-packages/README.md`: the rules, and how a drawing is measured (one CSS pixel on one device pixel).
+- `docs/design/INTERFACE_ARCHITECTURE.md`, all of it.
+- The two mock-ups named at the top, and `docs/design/mockups/coolsynth-styles.html`, whose `knob`, `disp`, `bar`, `chip` and `arc` functions draw the cards' parts.
+- WP04 and WP05 as built: `src/plugin/panel/` (`Board`, `Parts.h`, `Editor`, `Matrix` and its amount bar, `PlayStrip`, `UiMap`), `src/ui/controls/Knob.*`, `src/ui/kit/`, and what their checks found in `WP04-shell.md` and `WP05-lid-and-matrix.md`.
+- `src/interface/InterfaceModel.h` (`slotsOf`, `openSlot`, `openSlotOf`, `setSlotType`), `src/interface/ModRoutings.h` (`movers`), `src/interface/ViewState.h`.
+- `docs/design/interface-packages/WP06-main-knobs.md`: the four main knobs of every type, a proposal the user is correcting. Build it as a table of data in one place, so a corrected line is one changed line.
+
+## What to build
+
+`ViewState`.
+- It is told which slots of each layer are filled (the board tells it on "look again"). A row is compact when every filled card of it is compact, and the empty slots lower with them, as the drawing has it.
+- The heights test in `tests/PanelModelTests.cpp` follows; the compact and folded state of the drawing stays 717.
+
+The layer tabs.
+- Layer A and Layer B show that layer's rack in the place WP05 left bare: the row of sources (G1 to G3 and the Amp card), the row of filters and shapers (P1 to P3 and the Notes card), the effects row (the layer's I1 to I6 and the master's F1 to F6), each with what the drawing prints beside it.
+- The source strip and the modulator row under them are WP08: their places stay bare ground at the heights the drawing gives them, so the window's height does not change.
+- The effects row folds to its line and back (`ViewState::effectsFolded`), as the "Compact and folded" state draws it; the window's height follows through the path the lid uses.
+
+A card, open.
+- As drawn: the header (the compact arrow, the tag in its kind's colour, the name, the lamp, "N more"), the little screen, 4 knobs.
+- The knobs are WP04's `Knob` at 44, bound to the settings the table names; a choice is a knob that steps through its choices and shows the choice's name; a place the table leaves empty shows nothing.
+  - A file chooser among the four (Sample, Grain) is not drawn anywhere: the plainest thing that works, as a gap.
+- The little screen: the seven the mock-ups draw (VA, SVF, Ladder, Delay, Reverb, the Amp, Notes), as the two-faces mock-up draws them from their settings where it does, else as the etched drawing's fixed path. Every other type: the screen's plain dark glass, nothing on it. Do not draw the others.
+- A knob wears a ring for each routing that moves its setting (`ModRoutings::movers`), in the source's colour, as the kit's `Ring` draws it.
+- A click on a card puts the model on that slot (`openSlot`), so the MiniLab's screen and a controller follow. Call it only when that slot is not the open one already (`openSlotOf`): a second call opens the type list on the MiniLab.
+- The Amp and Notes cards as drawn, with the settings `WP06-main-knobs.md` names for them.
+
+A card's type.
+- The name opens the list of types for that kind of slot, in the engine's order, Off last, in the look the Matrix's menus have now (a gap for the menus' look). Choosing one goes through `InterfaceModel::setSlotType`, one undo step; the card is made again for the new type.
+- An empty slot as drawn: the dashed box with its tag and "+ Add a source" or "+ Add a filter or shaper", or the effects row's narrow tile with "+". A click opens the same list.
+
+A card, unfolded.
+- "N more" unfolds it as the "A card unfolded" state draws it: it lies over the rows below with the crisp shadow, its header reads "Less", and the rest of its settings stand in rows of 4 knobs under the main four. Which settings and in what order: the type's other settings in the type's own order, then for a source Pan, Octave, Fine. `WP06-main-knobs.md` proposes Semitone, Key Track and the Link settings after those: build that too, it is one list.
+- How many cards can be unfolded at once, and what folds one again, follow the two-faces mock-up.
+
+A knob's box.
+- As drawn: the setting's name with its slot, its value, one row per routing that moves it (the source, an amount bar as the Matrix's, remove; "built in" for an engine connection), "Show in the matrix" (the Matrix tab with that routing selected) and "Reset".
+- What opens it follows the two-faces mock-up.
+
+A card, compact.
+- The card's arrow makes it compact and open again (`ViewState::compactCards`, kept per computer). Compact as drawn: 54 high, the tag and name at the left, the four main settings as bars at the right, each with its name, its value and the thin line for a routing. A drag on a bar changes its setting as one undo step.
+- A row whose filled cards are all compact is as low as the drawing's compact row, and the window's height follows.
+
+Not in this package.
+- The little screens of the 31 types without a drawing; the source strip and the modulator row (WP08); dragging a source onto a knob; macros 5 to 8 (WP07); the browser (WP10).
+- The pages a controller's knobs show. `InterfaceModel`'s pages stay as they are; the proposal to put a controller on a card's four waits for the user's word.
+
+The map of names and the MCP.
+- Every card, its type name, its "more", its compact arrow, each of its knobs or bars, every empty slot and every fold gets a name, in one pattern that says the layer and the slot (`card.A.G1`, `card.A.G1.type`, `card.A.G1.knob.2` and so on; say the pattern in the report).
+- `read_screen` prints each layer's cards with their type and their four values when a layer tab shows; `click` works every name (a knob with a value, a type with a choice, as the Matrix's names do); `screenshot` takes them.
+- The tools' descriptions say the new names in a few words. `src/mcp/McpServer.*` stays.
+
+## What must stay untouched
+
+- The sound, the parameters, the saved format, the engine.
+- `InterfaceModel`'s pages and navigation; the MiniLab's driver.
+- The Play strip, the sound list, the Matrix, the keys and the hint line, apart from what a card must call.
+- `external/clap-juce-extensions` has an uncommitted, temporary trace of the lead's in it (for Bitwig's lid fault): leave it as it is and never commit it.
+
+## Checks
+
+Pictures written by the PanelSnapshot test, each with its `-silver` twin, on Supersaw: `panel-layer-a.png`, `panel-layer-b.png`, `panel-card-unfolded.png`, `panel-knob-box.png`, `panel-compact.png` (both rows compact, the effects row folded).
+- Lay them beside the drawing's states at true size, crop by crop, and list every difference.
+
+Tests, a group of their own beside WP05's.
+- A layer's cards are `InterfaceModel::slotsOf` for three factory sounds: the same types in the same slots, the empty slots empty.
+- Every type in the table of main knobs names settings that exist for that type, and every type the engine has is in the table.
+- One drag of a card's knob is one undo step; a choice steps and shows its name; a type chosen from the list is one undo step and the card shows the new type's four.
+- A click on a card opens that slot in the model; a second click on it does not open the MiniLab's type list.
+- A knob's rings are `ModRoutings::movers` of its setting; a routing removed in the knob's box is gone from the Matrix, in one undo step.
+- Unfold and "Less"; compact and open; a row compact when its filled cards are; the effects row folded: each with the board's height as `ViewState` gives it.
+- With the lid open on a layer tab and nothing changing, twenty frames cause no paint call; a setting changed from outside repaints only its knob.
+- Every name in the map lies inside its section and has a size, in each state.
+- The cost, software renderer at 175 %: a frame of a layer tab's kept still parts with one knob moving under 5 ms, failing at half as much again; the whole open window made anew printed against 150 ms.
+
+Tests, group "MCP server": the names above read, clicked and pictured, as WP05's test does for the Matrix.
+
+Not for the agent: the running app and the hosts. Do not start them.
+- A host may be open for the lead's trial while you build. If linking the VST3 or the CLAP fails because the file is in use, build the test program and the app, go on, and link the two again later. Never close a program you did not start.
+
+## Done when
+
+- The build (the test program, the app, the VST3, the CLAP) and the touched tests pass; the whole suite is run once at the end.
+- The pictures match the drawing to the eye, and every difference is listed.
+- `TODO.md` item 42, `docs/design/INTERFACE_PLAN.md`'s status line and this file's first lines say what was built.
+- Commits on `main`, small and checked, each pushed; only your own files, by path. `docs/design/mockups/lid/` is another session's.
+- The work is large: commit after each part that stands (the rows and open cards; the type list and empty slots; unfolding and the knob's box; compact cards and folds; names, MCP and pictures), so a run that ends early leaves whole parts.
+
+## Questions this package hands back, not answers
+
+- The Sample's and the Grain's file chooser on a card.
+- What a card's lamp shows, which the drawing always lights.
+- How a choice's knob shows its choices, if the drawing's Mode knob leaves it open.
+- The type list's look.
+- Anything in the three states of the drawing that the kit cannot draw as it is.
 
 ## Open, for the user
 
