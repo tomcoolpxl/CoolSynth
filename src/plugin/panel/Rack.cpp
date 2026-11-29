@@ -1957,7 +1957,7 @@ namespace coolsynth::panel
         bool dragging = false;
     };
 
-    /** A row of the box: its dot, its source and "built in" are in the box's kept image; its amount and remove are
+    /** A row of the box: its dot, its source and "fixed" are in the box's kept image; its amount and remove are
         components. Kept in a pool: a removed routing's row is hidden, never deleted inside its own click. */
     class KnobBox::Row final : public juce::Component
     {
@@ -2209,7 +2209,7 @@ namespace coolsynth::panel
                 kit::drawBar(g, skin, bar, 0.0f, std::nullopt);
                 g.setColour(p.number);
                 g.setFont(Knob::numberFont());
-                kit::shapedText(g, "built in", bar.withTrimmedRight(6.0f), juce::Justification::centredRight, false);
+                kit::shapedText(g, "fixed", bar.withTrimmedRight(6.0f), juce::Justification::centredRight, false);
             }
             else
                 letter(g, silk, p.dim, juce::String(juce::CharPointer_UTF8("\xc3\x97")), boxPad + rowRemoveX, middle);

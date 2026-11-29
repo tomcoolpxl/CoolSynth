@@ -196,7 +196,7 @@ public:
             };
             model->back(); // up to the rooms
             expectEquals(model->list().title, juce::String("CATEGORIES"));
-            expectEquals(model->list().rows[0], juce::String("Empty layer A"));
+            expectEquals(model->list().rows[0], juce::String("Clear layer A"));
             expectEquals(model->list().rows[1], juce::String("Show by kind"), "the switch, above the rooms");
             expect(model->list().rows.contains("Workshop") && ! model->list().rows.contains("Bass"));
             expectEquals(factoryListed(), count);
@@ -631,7 +631,7 @@ public:
             auto model = std::make_unique<InterfaceModel>(*synth);
             model->togglePart(); // layer B
             model->back();       // up to the categories
-            expectEquals(model->list().rows[0], juce::String("Empty layer B"));
+            expectEquals(model->list().rows[0], juce::String("Clear layer B"));
             model->turnMain(-1000);
             model->pressMain();
             expectEquals(value(*synth, "pB.g1.type"), 0.0f, "layer B emptied");
@@ -775,14 +775,14 @@ public:
             // Back to the rooms: the edit is the first row.
             model->clickListRow(0); // "Back to categories"
             const auto rooms = model->list();
-            expect(rooms.rows[0].contains("Back to your edit: " + edited), rooms.rows[0]);
+            expect(rooms.rows[0] == "Undo: back to " + edited + " (edited)", rooms.rows[0]);
             expectEquals(model->mainPressRole(), juce::String("Open"));
             model->turnMain(-100); // to the top
             expectEquals(model->mainPressRole(), juce::String("Restore"));
             model->pressMain();
             expectEquals(mode->getCurrentValueAsText(), juce::String("Mono"), "the edit is back");
             expect(! synth->hasEditRecall(), "and no longer kept");
-            expect(! model->list().rows[0].contains("Back to your edit"), "the row is gone");
+            expect(! model->list().rows[0].startsWith("Undo: back to"), "the row is gone");
         }
 
         beginTest("The Master's boost above its top: 6 dB doubles the output; below the top it is gone (D225)");

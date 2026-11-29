@@ -218,7 +218,7 @@ Approved (D401) and built: the panel says these words. Places it does not cover 
 
 ## Added after the first build (D403)
 
-Places the first list missed, and printed words that must match their hint.
+Places the first list missed, and printed words that must match their hint. Built.
 
 - Printed and hint the same: the list's rows print `Clear layer A`, `‹ Back`, `Undo: back to Supersaw (edited)`; the keys' fold prints and hints `Hide the keys` and `Show the keys`, as the approved drawing.
 - `Show by kind · click`, `Show by room · click` stay.

@@ -381,7 +381,8 @@ public:
         auto& board = panel.board();
         const juce::StringArray mouseWords { "click", "drag", "Shift", "double-click", "right-click", "wheel", "Ctrl+F", "drag onto a knob" };
         const juce::StringArray oldWords { "moved by", "routing", "always made by the engine", "Shift for fine", "click to ", "what moves it",
-                                           "the list of types", "back to its start", "no setting yet", "drag up or down", "Esc cancels" };
+                                           "the list of types", "back to its start", "no setting yet", "drag up or down", "Esc cancels",
+                                           "Give the effects", "Empty layer", "Back to categories", "Back to your edit" };
         int checked = 0;
         for (const auto& e : board.map().all())
         {
@@ -495,7 +496,11 @@ public:
             if (auto* load = board.map().find("load"))
                 expect(load->getHelpText().startsWith("CPU load: ") && load->getHelpText().endsWith(" %" + dot + "click: Preferences"), load->getHelpText());
             if (auto* fold = board.map().find("keys.fold"))
-                expectEquals(fold->getHelpText(), "Hide keys" + dot + "click");
+                expectEquals(fold->getHelpText(), "Hide the keys" + dot + "click", "as printed (D403)");
+            // the list's rows above the rooms print what their hint says (D403)
+            (void) click("escape"); // back one level: the rooms, with the rows above them
+            if (auto* row = board.map().find("row.1"))
+                expectEquals(row->getHelpText(), "Clear layer A" + dot + "click", "the first row above the rooms");
             expect(click("lid").startsWith("Clicked"));
             if (auto* cutoff = dynamic_cast<Knob*>(board.map().find("card.A.P2.knob.1")))
             {

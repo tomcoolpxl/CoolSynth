@@ -98,7 +98,7 @@ namespace coolsynth::panel
 
         [[nodiscard]] juce::String words() const { return owner.view.keysFolded ? "Show the keys" : "Hide the keys"; }
         /** Its words on the hint line (WP11). */
-        [[nodiscard]] juce::String hint() const { return (owner.view.keysFolded ? "Show keys" : "Hide keys") + dot + "click"; }
+        [[nodiscard]] juce::String hint() const { return words() + dot + "click"; } // as printed (D403)
 
         void paint(juce::Graphics& g) override
         {

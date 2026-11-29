@@ -352,7 +352,7 @@ namespace coolsynth::midi
         values.push_back(event.value);
         lastHeardMs = juce::Time::getMillisecondCounterHiRes();
         if (onProgress && expecting == Expect::turn)
-            onProgress(event.control.describe().replace(", channel ", " ch ") + " received. Turn the other way, then release");
+            onProgress("Heard " + event.control.describe() + ". Now the other way, then let go.");
     }
 
     void ControllerSetup::finishLearning(bool rested)
