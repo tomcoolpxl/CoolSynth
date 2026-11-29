@@ -573,6 +573,8 @@ namespace coolsynth::ui
                                                       { "Attack", "Decay", "Sustain", "Release" } },
                                         { "Timing", { id("delay"), id("hold"), id("velocity"), id("keyTime") },
                                                     { "Delay", "Hold", "Velocity", "Key time" } },
+                                        // D388: Times on a page of its own, after Timing
+                                        { "Times", { id("times"), {}, {}, {} }, { "Times", {}, {}, {} } },
                                         { "Curves", { id("attackCurve"), id("decayCurve"), id("releaseCurve"), id("loop") },
                                                     { "Attack curve", "Decay curve", "Release curve", "Loop" } } } });
                 }

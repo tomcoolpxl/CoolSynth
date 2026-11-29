@@ -58,6 +58,32 @@ namespace coolsynth::parameters::v3
             return std::make_unique<coolsynth::parameters::FloatParameter>(makeId(id), name, range, defaultValue, attributes);
         }
 
+        /** An envelope's Times as a percentage (D388): "100 %" at rest, "200 %" twice as long, "50 %" half; one decimal
+            below 10 % ("6.3 %" for 1/16), as a routing's amount keeps tenths where whole numbers say too little. */
+        juce::String timesText(float factor)
+        {
+            const float tenths = std::round(factor * 1000.0f) / 10.0f;
+            return tenths < 10.0f ? juce::String(tenths, 1) + " %" : juce::String(juce::roundToInt(tenths)) + " %";
+        }
+
+        /** Times reads typed text the way it shows: "200 %", "200%" and a bare "200" are twice as long, exactly. */
+        class TimesParameter final : public coolsynth::parameters::FloatParameter
+        {
+        public:
+            using coolsynth::parameters::FloatParameter::FloatParameter;
+
+            float getValueForText(const juce::String& text) const override
+            {
+                double amount = 0.0;
+                if (! coolsynth::parameters::amountOfText(text, amount))
+                    return convertTo0to1(get());
+                if (! text.containsChar('%'))
+                    amount *= 0.01; // a bare number is a percentage, as the display says
+                const auto& travel = getNormalisableRange();
+                return travel.convertTo0to1(juce::jlimit(travel.start, travel.end, static_cast<float>(amount)));
+            }
+        };
+
         struct EnvelopeDefaults
         {
             float attackMs, decayMs, sustain, releaseMs, velocity;
@@ -420,7 +446,8 @@ namespace coolsynth::parameters::v3
     const juce::StringArray& globalEnvelopeFields()
     {
         static const juce::StringArray fields { "delay", "attack", "hold", "decay", "sustain", "release", "attackCurve",
-                                                "decayCurve", "releaseCurve", "loop", "sync", "trigger" };
+                                                "decayCurve", "releaseCurve", "loop", "sync", "trigger",
+                                                "times" }; // D388, its parameter last in the host's list
         return fields;
     }
 
@@ -616,22 +643,39 @@ namespace coolsynth::parameters::v3
         return group;
     }
 
+    namespace
+    {
+        /** One envelope's Times (D382, D388): 1/16 to 16, even in octaves so 1 sits in the middle of the knob; one
+            matrix route at full (4 octaves) on top of either end reaches the engine's clamp of 1/256 to 256. Exact at
+            1: log2 and exp2 of 1 are 0 and 1, so a sound that does not name Times plays bit for bit as before. */
+        std::unique_ptr<juce::AudioParameterFloat> timesParameter(const juce::String& id, const juce::String& name)
+        {
+            static constexpr float octaves = 4.0f;
+            const juce::NormalisableRange<float> range { 1.0f / 16.0f, 16.0f,
+                [](float, float, float proportion) { return std::exp2(octaves * (2.0f * proportion - 1.0f)); },
+                [](float, float, float value) { return (std::log2(value) / octaves + 1.0f) * 0.5f; },
+                [](float start, float end, float value) { return juce::jlimit(start, end, value); } };
+            return std::make_unique<TimesParameter>(makeId(id), name, range, 1.0f,
+                                                    juce::AudioParameterFloatAttributes().withStringFromValueFunction(
+                                                        [](float v, int) { return timesText(v); }));
+        }
+    }
+
     std::unique_ptr<juce::AudioProcessorParameterGroup> makeEnvelopeTimesGroup(Part part)
     {
-        // GAP (WP08 question): the range, the skew and the reading are the plainest that work, not decided. 1/16 to
-        // 16, even in octaves so 1 sits in the middle of the knob; one matrix route at full (4 octaves) on top of
-        // either end reaches the engine's clamp of 1/256 to 256. Exact at 1: log2 and exp2 of 1 are 0 and 1, so a
-        // sound that does not name Times plays bit for bit as before.
-        static constexpr float octaves = 4.0f;
-        const juce::NormalisableRange<float> range { 1.0f / 16.0f, 16.0f,
-            [](float, float, float proportion) { return std::exp2(octaves * (2.0f * proportion - 1.0f)); },
-            [](float, float, float value) { return (std::log2(value) / octaves + 1.0f) * 0.5f; },
-            [](float start, float end, float value) { return juce::jlimit(start, end, value); } };
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".times",
                                                                           part == Part::a ? "Layer A Times" : "Layer B Times", "|");
         for (int envelope = 1; envelope <= partEnvelopes; ++envelope)
-            group->addChild(floatParameter(envelopeParameterId(part, envelope, "times"), "Env " + juce::String(envelope) + " Times",
-                                           range, 1.0f, juce::AudioParameterFloatAttributes()));
+            group->addChild(timesParameter(envelopeParameterId(part, envelope, "times"), "Env " + juce::String(envelope) + " Times"));
+        return group;
+    }
+
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeGlobalEnvelopeTimesGroup(Part part)
+    {
+        // Named like the layer's Global Envelope group and its GEnv settings.
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".genvTimes",
+                                                                          part == Part::a ? "Layer A Global Envelope" : "Layer B Global Envelope", "|");
+        group->addChild(timesParameter(globalEnvelopeParameterId(part, "times"), "GEnv Times"));
         return group;
     }
 
@@ -683,6 +727,7 @@ namespace coolsynth::parameters::v3
             g.envelope.decayCurve = get("decayCurve");
             g.envelope.releaseCurve = get("releaseCurve");
             g.envelope.loop = get("loop");
+            g.envelope.times = get("times");
             g.envelopeSync = get("sync");
             g.envelopeTrigger = get("trigger");
             for (int i = 0; i < sv3::stepCount; ++i)
@@ -824,6 +869,7 @@ namespace coolsynth::parameters::v3
             out.decayCurve = load(g.envelope.decayCurve, -0.6f);
             out.releaseCurve = load(g.envelope.releaseCurve, -0.6f);
             out.loop = load(g.envelope.loop, 0.0f) >= 0.5f;
+            out.times = load(g.envelope.times, 1.0f);
             out.velocitySensitivity = 0.0f;
             out.keyTimeTracking = 0.0f;
             settings.globalEnvelopeSync = load(g.envelopeSync, 0.0f) >= 0.5f;

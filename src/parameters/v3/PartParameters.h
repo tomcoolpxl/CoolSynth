@@ -24,7 +24,8 @@
                             retrigger, delay and fade (ms), oneShot
         pA.glfo1, pA.glfo2  global LFOs, the same fields; synced and free-running by default
         pA.mod1 .. mod24    matrix slots: src, dst, amount (-1..1), via, curve
-        pA.genv.*           global envelope: delay .. release (ms), curves, loop, sync, trigger
+        pA.genv.*           global envelope: delay .. release (ms), curves, loop, sync, trigger; times
+                            (D388), last in the list
         pA.step.*           s1 .. s16 (-1..1), slide1 .. slide16, division, length, glide, retrigger
         pA.chaos.rate       the chaos source's rate (Hz)
         pA.voice.*          env2ToP1, velToP1, glide (ms), glideMode, glideDown, drift (cents), wheelToLfo1
@@ -105,6 +106,8 @@ namespace coolsynth::parameters::v3
     /** A layer's three "Times" (D382), one per envelope: at the end of the host's list, after every other parameter,
         so none of them moves. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeEnvelopeTimesGroup(Part part);
+    /** The layer's global envelope's Times (D388), "pA.genv.times": after the six above, the last of the list. */
+    [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeGlobalEnvelopeTimesGroup(Part part);
 
     /** A macro whose host name is the playing sound's name for it, "1 Bite" (D248), or "Macro 1" without one. The
         processor sets the name on the message thread and tells the host (JUCE's parameter-info notice, as D228). */
@@ -162,7 +165,7 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* keyTime = nullptr;
         std::atomic<float>* loop = nullptr;
         std::atomic<float>* oneShot = nullptr;
-        std::atomic<float>* times = nullptr; // D382; none for the global envelope
+        std::atomic<float>* times = nullptr; // D382; the global envelope's since D388
     };
 
     struct LfoPointers

@@ -126,6 +126,43 @@ public:
                 expect(p.name != "Mixer", "no Mixer page");
         }
 
+        beginTest("An envelope's pages: Envelope, Timing, then Times on its own, then Curves (D388)");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            auto model = std::make_unique<InterfaceModel>(*synth);
+            for (int part = 0; part < 2; ++part)
+            {
+                const auto slots = model->slotsOf(2);
+                for (int e = 0; e < 3; ++e)
+                {
+                    const auto& slot = slots[static_cast<std::size_t>(e)];
+                    juce::StringArray names;
+                    for (const auto& p : slot.pages)
+                        names.add(p.name);
+                    expectEquals(names.joinIntoString(", "), juce::String("Envelope, Timing, Times, Curves"), slot.code);
+                    const auto& times = slot.pages[2];
+                    expectEquals(times.ids[0], juce::String(part == 0 ? "pA" : "pB") + ".env" + juce::String(e + 1) + ".times");
+                    expect(times.ids[1].isEmpty() && times.ids[2].isEmpty() && times.ids[3].isEmpty(), "Times alone");
+                }
+                if (part == 0)
+                {
+                    model->pressPad(InterfaceModel::padOfSection(0), false);
+                    model->pressPad(InterfaceModel::homePad, false); // opens Home
+                    model->pressPad(InterfaceModel::homePad, false); // again: layer B
+                    expectEquals(model->part(), 1);
+                }
+            }
+            // Turned to on a controller: knob 1 is Times, reading as a percentage.
+            model->pressPad(InterfaceModel::padOfSection(2), false);
+            expectEquals(model->currentSlot().code, juce::String("E1"));
+            model->turnPageKnob(1);
+            model->turnPageKnob(1);
+            expectEquals(model->currentPage().name, juce::String("Times"));
+            expectEquals(model->knob(1).value, juce::String("100 %"));
+            model->turnKnob(1, 5, false);
+            expect(synth->getValueTreeState().getRawParameterValue(model->currentPage().ids[0])->load() > 1.0f, "knob 1 lengthens it");
+        }
+
         beginTest("Home lists the sounds by room or by kind, and finds them by name (D373)");
         {
             // Every factory sound has one of the ten kinds; a bank file cannot name another.

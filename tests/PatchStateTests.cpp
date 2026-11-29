@@ -66,10 +66,10 @@ public:
             }
 
             // each part: 3 generators x 21, 3 processors x 13, 3 envelopes x 14 (Times since D382), 4 LFOs x 9, 24 matrix
-            // slots x 5, global envelope 12, step 16 + 16 + 4, chaos 1, 7 voice, 9 play, 8 chord, 9 mix, 6 inserts x 13
+            // slots x 5, global envelope 13 (Times since D388), step 16 + 16 + 4, chaos 1, 7 voice, 9 play, 8 chord, 9 mix, 6 inserts x 13
             // (D194), 8 effect routes x 5 (D179); the macros are the sound's since D380, in allParameterIds;
             // then the layer mode with its velocity split and fade (D190), and the six master effect slots x 13
-            constexpr int onePart = 3 * 21 + 3 * 13 + 3 * 14 + 4 * 9 + 24 * 5 + 12 + 36 + 1 + 7 + 9 + 8 + 9 + 6 * 13 + 8 * 5;
+            constexpr int onePart = 3 * 21 + 3 * 13 + 3 * 14 + 4 * 9 + 24 * 5 + 13 + 36 + 1 + 7 + 9 + 8 + 9 + 6 * 13 + 8 * 5;
             constexpr int partParameterCount = 2 * onePart + 6; // mode, velocity split and fade; balance, detune, spread (D196)
             constexpr int masterSlotParameterCount = 6 * 13;
             expectEquals(registeredIds.size(),
@@ -79,7 +79,7 @@ public:
 
             for (const auto* expectedId : coolsynth::parameters::allParameterIds)
                 expect(registeredIds.contains(expectedId));
-            for (const auto* partId : { "pA.g1.type", "pA.g3.amount", "pA.p1.p8", "pA.env3.oneShot", "pA.env3.times", "pB.env1.times", "pA.lfo2.oneShot", "pA.mod24.curve", "pA.mod1.src", "pA.genv.trigger", "pA.step.slide16", "pA.chaos.rate", "pA.glfo1.division", "pA.voice.wheelToLfo1", "pA.voice.drift", "pA.play.glideLegato" })
+            for (const auto* partId : { "pA.g1.type", "pA.g3.amount", "pA.p1.p8", "pA.env3.oneShot", "pA.env3.times", "pB.env1.times", "pA.genv.times", "pB.genv.times", "pA.lfo2.oneShot", "pA.mod24.curve", "pA.mod1.src", "pA.genv.trigger", "pA.step.slide16", "pA.chaos.rate", "pA.glfo1.division", "pA.voice.wheelToLfo1", "pA.voice.drift", "pA.play.glideLegato" })
                 expect(registeredIds.contains(partId), juce::String("missing ") + partId);
         }
 
@@ -486,8 +486,9 @@ public:
             set(*source, "pB.ownArp", "On");
             set(*source, "macro6", "40 %");
             set(*source, "pA.play.mode", "Mono");
-            set(*source, "pA.env2.times", "2");   // Times (D382)
-            set(*source, "pB.env3.times", "0.25");
+            set(*source, "pA.env2.times", "200 %"); // Times (D382), as it reads (D388)
+            set(*source, "pB.env3.times", "25 %");
+            set(*source, "pA.genv.times", "400 %"); // the global envelope's (D388)
             return source;
         };
         auto stateOf = [](SynthAudioProcessor& p, int version)
@@ -527,6 +528,7 @@ public:
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env2.times")->load(), 2.0f, "Times kept");
             expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env1.times")->load(), 1.0f, "an untouched Times at 1");
+            expectEquals(target->getValueTreeState().getRawParameterValue("pA.genv.times")->load(), 4.0f, "the global envelope's Times kept");
             expect(target->takeStateNotice().isEmpty(), "nothing to say");
         }
 
@@ -573,6 +575,7 @@ public:
             expectEquals(target->getValueTreeState().getParameter("macro6")->getCurrentValueAsText(), juce::String("40 %"));
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env2.times")->load(), 2.0f, "the saved sound keeps Times");
             expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);
+            expectEquals(target->getValueTreeState().getRawParameterValue("pA.genv.times")->load(), 4.0f);
 
             patchXml->setAttribute("formatVersion", 17);
             const auto old = folder.getChildFile("old.cspatch");

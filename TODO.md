@@ -350,8 +350,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Built: the live record's main output peak after the sum and the soft clip, with a clip flag, the engine
         publishing it; the effects' values after Space; each envelope's Times (`pA.env1.times` and so on, last in the
         host's list); the state at 19 and saved sounds at 18.
-      - Waits: the gaps marked "GAP (WP08 question)" in the code (Times' range, skew and reading), listed in the
-        package's report; then the panel's part of WP08.
+      - D388 built: Times reads "100 %", one decimal under 10 %; the global envelope has one too (`pA.genv.times`,
+        the last of the host's list); a controller's envelope has a Times page after Timing. Then the panel's part of WP08.
       - CoolSynth 303 and CoolSynth 808 need a rebuild against the new engine (its `LiveFrame` and
         `Envelope::Parameters` grew).
       - Fixed: "Hosted VST3 / its panel opens in the host" crashed in `PlayStrip::bindKnobs`: the shared code's
