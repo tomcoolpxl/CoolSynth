@@ -8584,3 +8584,21 @@ the app, the app with every line at its longest and Reset asking, and that over 
   one had lost (over the Prefs button alone).
 - Not carried over, on purpose: nothing. Not checked by this entry: the old panel's parts other than this card.
 - Not built.
+
+## D400. Standard terms everywhere; no stilted wording (2026-11-29)
+
+The user, on reading "This computer, the last second" on the Preferences drawing: cut the AI slop, no AI bullshit,
+anywhere.
+
+- Every word a player reads uses the terms synths and DAWs use, kept short: modulation, mod source, destination,
+  reset, collapse, expand, MIDI learn, MIDI controller, CPU load, detected. No homemade paraphrase of a known term.
+  The product's own nouns stay: sound, layer, room, kind, lid, Matrix, macro.
+- This overrides the wording of D393's proposal and the sentences carried over in D399. The grammar of D393 (name
+  and value, then the mouse; the place with the card's tag; every knob the same tail) stays.
+- Reworded by the lead, for the user to correct, not built: `docs/design/interface-packages/WP11-hint-words.md`
+  (every hint line, notice, menu and Preferences word, the built words under each) and the Preferences drawing
+  `docs/design/mockups/coolsynth-etched-prefs.html`. It still fits: 760 by 476 at its fullest.
+- Looked up: Arturia's "Audio MIDI Settings" and "Multicore" (its support pages); Serum's "Init Preset" and "MIDI
+  Learn" (Xfer's manual); OB-Xf's "Initialize Patch".
+- Dropped from the Preferences' CPU line as of no use to a player: the count of cache groups.
+- The lead's fault: it carried the old card's sentences over unquestioned and wrote more in the same manner.

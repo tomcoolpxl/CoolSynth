@@ -68,11 +68,7 @@
 <body>
 <div id="bar"><b>CoolSynth · Preferences in two columns</b>
   <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
-<div id="note">Preferences in two columns, in the etched look, so it fits the closed window at full size (your pick, D390); nothing here is built.
-  Its buttons and switches are the approved window drawing's own caps, the chosen one of a set with its lens lit, as List and Grid have it; its plate is the drawing's plate with the unfolded card's shadow. The words are the ones the card has today.
-  What is this page's, to judge: the card's layout, which setting stands in which column, and the lettering of its title, labels and sentences.
-  Look at it in graphite and in silver.
-  <b>Approved as drawn by the user (D399), with no icon in its head.</b></div>
+<div id="note">Preferences in two columns. Layout approved (D399). The words are reworded in standard terms and wait for approval. Not built.</div>
 <div id="main" style="display:none"></div>
 <div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
 <script>
@@ -111,36 +107,35 @@ const silk2 = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
 // a set of which one is chosen: the drawing's caps side by side, the chosen one's lens lit (as List and Grid)
 const set = (names, on) => names.map(n => cap(n, { lens: n === on ? 1 : 0 })).join('');
 const item = (label, ctl, says) => `<div class="item">${silk2(label, 1)}<div class="ctl">${ctl}</div>${says ? `<span class="says">${says}</span>` : ''}</div>`;
-// Every row and every sentence is the card's of today (src/plugin/PanelEditor.cpp, PrefsCard; the app's words from
-// src/standalone/CoolSynthStandaloneApp.cpp). o.app: the app's two rows more; o.worst: each line at its longest;
-// o.confirm: Reset pressed, asking.
+// The rows are the old card's (src/plugin/PanelEditor.cpp, PrefsCard); the words are new, in the terms other synths
+// use. o.app: the app's two rows; o.worst: each line at its longest; o.confirm: Reset pressed.
 const prefs = (o = {}) => `<div class="plate prefs" data-prefs><div class="head"><span class="title">Preferences</span><span class="sp" style="flex:1"></span>${silk2('CoolSynth 0.8.0')}${cap('×', { sq: 1 })}</div>
   <div class="cols"><div class="col2">
     ${item('Sound', cap('Save sound…'))}
     ${o.app ? item('Audio and MIDI', cap('Audio and MIDI settings…')) : ''}
-    ${item('Controller', cap('Controller setup…'), o.worst ? 'NI Komplete Kontrol M32 / A series, set up by itself.' : 'Nothing set up yet.')}
-    ${item('Your keyboard', set(['None', '25', '37', '49', '61', '88'], o.worst ? '61' : 'None'), o.worst ? 'The line over the screen\'s keys shows your 61 keys.' : 'No line over the screen\'s keys.')}
-    ${item('Reset', o.confirm ? cap('Reset') + cap('Cancel') : cap('Reset the sound…'), o.confirm ? 'Reese on layer A, layer B empty, faders at the top. Sure?' : '')}
+    ${item('MIDI controller', cap('Set up…'), o.worst ? 'NI Komplete Kontrol M32 / A series (detected)' : 'None')}
+    ${item('Keyboard size', set(['Off', '25', '37', '49', '61', '88'], o.worst ? '61' : 'Off'), 'Marks your keyboard\'s range on the on-screen keys.')}
+    ${item('Reset', o.confirm ? cap('Reset') + cap('Cancel') : cap('Reset sound…'), o.confirm ? 'Loads the default sound and clears layer B. Continue?' : '')}
   </div><div class="col2">
-    ${item('Multi-core', set(['Auto', 'Off'], 'Auto'), 'Sounds that overlap play on several cores.')}
-    ${item('Velocity curve', set(['Soft', 'Normal', 'Hard'], o.worst ? 'Hard' : 'Normal'), o.worst ? 'Loud takes a firm touch.' : 'As played.')}
+    ${item('Multicore', set(['Auto', 'Off'], 'Auto'), 'Auto: voices run on several CPU cores.')}
+    ${item('Velocity curve', set(['Soft', 'Normal', 'Hard'], o.worst ? 'Hard' : 'Normal'), o.worst ? 'Needs harder playing for full volume.' : 'Linear.')}
     ${item('Theme', set(['Graphite', 'Silver'], document.getElementById('skin').classList.contains('lt') ? 'Silver' : 'Graphite'))}
-    ${item('Value marks on knobs', set(['On', 'Off'], 'On'))}
-    ${o.app ? item('Claude (MCP)', set(['Off', 'On'], o.worst ? 'On' : 'Off'), o.worst ? 'Could not start: port 47613 is taken (another CoolSynth?).' : 'Off: Claude cannot reach this app.') : ''}
+    ${item('Knob value arcs', set(['On', 'Off'], 'On'))}
+    ${o.app ? item('MCP server', set(['Off', 'On'], o.worst ? 'On' : 'Off'), o.worst ? 'Port 47613 is in use. Close the other CoolSynth.' : 'Off') : ''}
   </div></div>
-  <div class="foot">${silk2('This computer, the last second')}<span class="kv">${o.worst ? 'CPU 100%, slowest block 100%, helpers 100 100 100 100 100 100 100%' : 'CPU 0%, slowest block 0%'}</span><span class="kv">${o.worst ? '64 cores, 128 threads, 16 cache groups, 12 helpers' : '8 cores, 16 threads, 2 cache groups, 0 helpers'}</span></div></div>`;
+  <div class="foot">${silk2('CPU')}<span class="kv">${o.worst ? 'Load 100 % · peak 100 % · workers 100 % 100 % 100 % 100 % 100 % 100 % 100 %' : 'Load 0 % · peak 0 %'}</span><span class="kv">${o.worst ? '64 cores · 128 threads · 12 worker threads' : '8 cores · 16 threads · 0 worker threads'}</span></div></div>`;
 
 function render(silver) {
   theme.textContent = silver ? SILVER : DARK;
   document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
   const win = document.getElementById('win');
-  win.innerHTML = `<h2>In a DAW: Preferences over the closed window</h2><p class="say">The closed window at full size, 1280 by 614, dimmed, with the card in its middle. Every row the card has today is here, with today's words. On the left what you do and set up (the sound, the controller, your keyboard, the reset), on the right how CoolSynth plays and looks (multi-core, the velocity curve, the theme, the value marks). The line at the foot is the computer's.</p>
+  win.innerHTML = `<h2>In a DAW</h2><p class="say">Closed window, 1280 by 614.</p>
     <div class="pwin" data-pwin>${prefs()}</div>
-    <h2>In the app: two rows more</h2><p class="say">The app alone has "Audio and MIDI settings…" and "Claude (MCP)"; they take the second place on the left and the last on the right.</p>
+    <h2>In the app</h2><p class="say">Two more rows: Audio and MIDI, MCP server.</p>
     <div class="pwin" data-pwin>${prefs({ app: 1 })}</div>
-    <h2>In the app, every line at its longest, Reset asking</h2><p class="say">The longest controller name the setup knows, a keyboard chosen, the MCP's longest message, a large computer with its helpers' loads, and "Reset the sound…" pressed: it turns into Reset and Cancel with its question under them. To see that nothing is cut or pushed out.</p>
+    <h2>In the app, longest lines, Reset pressed</h2><p class="say">Worst case for fit.</p>
     <div class="pwin" data-pwin>${prefs({ app: 1, worst: 1, confirm: 1 })}</div>
-    <h2>With the keys hidden: the shortest window, 546</h2><p class="say">The same fullest card over the closed window with its keys folded away.</p>
+    <h2>Keys hidden, window 546</h2><p class="say">The same worst case in the shortest window.</p>
     <div class="pwin short" data-pwin>${prefs({ app: 1, worst: 1, confirm: 1 })}</div>`;
   document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
 }
