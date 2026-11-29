@@ -377,8 +377,11 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Measured: three small repaints far apart 1.6 ms, joined into one (the Mac's way) 45 ms; a note held on a sound
         with three LFOs, painting what moved 3.8 ms a live pass, every slot filled 4.2 ms (budget 3, software
         renderer at 175 %, the test reading Direct2D's kept images back).
-      - Not built: the cards' little screens drawn from live values; with the modulator row folded, a clicked source's
-        settings where the effects are. Waits: the gaps marked "GAP (WP08 question)" in the code.
+      - Then D397, D394 and D396 built: an envelope curved by one rule on its chip, in its row and on the Amp card; a
+        chip clicked with the row folded shows its settings where the effects are (back by the same chip or the ×);
+        the meter's scale; held keys and the key under the mouse; the typing box; the Matrix's chosen row and lens.
+      - Not built: D397's step sentence, which takes four lines (the page's lettering too), so the old one stays; the
+        cards' little screens drawn from live values. Waits: the gaps marked "GAP (WP08 question)" in the code.
       - Fixed: "Hosted VST3 / its panel opens in the host" crashed in `PlayStrip::bindKnobs`: the shared code's
         `PlayStrip.obj` was not rebuilt when `PartParameters.h` grew (a stale object in a build folder several
         agents build in), so it read the processor's macro names at the old place. The non-JUCE objects were
