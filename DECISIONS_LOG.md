@@ -8125,3 +8125,9 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   as the two-faces mock-up has it.
 - Colours for macros 5 to 8, the user's pick: proposed on a mock-up first, the lettering's colour until then (over
   repeating 1 to 4, which the Matrix could not tell apart).
+  - Approved by the user the same day ("I approve the colors in coolsynth-etched-macros.html"): macro 4 magenta,
+    5 rose, 6 peach, 7 lemon, 8 mint on graphite (#f060e8, #ff8496, #ffb890, #f2ea6a, #7ef0b4) and their darker
+    matches on silver (#c81ac0, #d8304e, #96582a, #7d7d00, #008f66). Macro 4's stand-in purple goes: it sat too
+    near the envelopes' lavender. Each was scored against every colour in use (CIEDE2000); none is nearer its
+    neighbour than the approved orange is to the approved red. Built in package 7; the whole-window drawing's
+    `--m4` carries the new colour.
