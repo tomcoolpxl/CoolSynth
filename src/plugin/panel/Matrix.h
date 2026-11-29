@@ -15,9 +15,11 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
     The Matrix tab (D375, WP05): every routing of the sound, as a list and as a grid
     (coolsynth-etched-window.html, states "Matrix, list" and "Matrix, grid"). The rows are ModRoutings::rows(): each
     layer's matrix rows in use and its built-in rows, then the effect routes of both layers as the master effects'
-    group. The list changes an amount (drag, Shift, double-click to none, the wheel, a typed value), what scales it and
-    its curve, and removes a row; the grid shows the same as a pin board, a click on a lens selects its routing. Adding
-    a routing comes with the source strip (WP08).
+    group. A layer's connections the engine always makes fold to one line, folded at first (D378). The list changes an
+    amount (drag, Shift, double-click to none, the wheel, a typed value), a routing's source, what scales it and its
+    curve, and removes a row; the grid shows the same as a pin board: a click on a lens selects its routing, a drag up
+    or down changes its amount, a double-click on an empty square makes one at 50 % (D378). Dragging a source onto a
+    knob comes with the source strip (WP08).
 
     A section like the others: everything still (the plates of the rows, their words, tags and arrows; the grid's
     lines, holes and labels) is in its kept image, and only an amount moves: a row's bar and number, a lens's size.
@@ -57,8 +59,18 @@ namespace coolsynth::panel
         [[nodiscard]] int groupCount(int group) const;
         /** The routings as text under their groups, for the MCP's read_screen. */
         [[nodiscard]] juce::String says() const;
-        /** As the drawing writes an amount: "-35%", "0.6%". */
-        [[nodiscard]] static juce::String percent(float amount);
+        /** A line's amount as its setting reads it ("-35 %"); empty for a connection the engine always makes. */
+        [[nodiscard]] juce::String amountText(int line) const;
+
+        /** The list's rows, numbered as matrix.row.N (from 0): the line each shows. With a layer's connections the engine
+            always makes folded, its rows are not among them (D378). -1 past the last. */
+        [[nodiscard]] int lineAt(int position) const;
+        [[nodiscard]] int rowsListed() const noexcept { return static_cast<int>(listed.size()); }
+        /** The line a lens of the grid shows, or -1 when the component is none of them. */
+        [[nodiscard]] int lineOfCell(const juce::Component*) const;
+        /** A layer's connections the engine always makes: how many, and folding or opening them (one line, D378). */
+        [[nodiscard]] int fixedCount(int layer) const;
+        void toggleFixed(int layer);
 
         [[nodiscard]] bool showsGrid() const noexcept { return shownGrid; }
         void showGrid(bool grid);
@@ -70,39 +82,54 @@ namespace coolsynth::panel
         [[nodiscard]] int selection() const noexcept { return selected; }
         void select(int index);
 
-        /** The MCP's ways in: an amount as 0 to 1 of its bar (0.5 none), as a knob's travel, one undo step; what scales
-            a row and its curve by the choice's name. False, with the reason, when it cannot. */
+        /** The menus of a row: its source, what scales it, its curve. */
+        enum class Menu { source, via, curve };
+
+        /** The MCP's ways in, by line: an amount as 0 to 1 of its bar (0.5 none), as a knob's travel, one undo step; a
+            source, what scales a row and its curve by the choice's name. False, with the reason, when it cannot. */
         bool setAmountFromOutside(int index, float travel, juce::String& error);
-        bool choose(int index, bool via, const juce::String& choice, juce::String& error);
-        [[nodiscard]] juce::StringArray choicesFor(int index, bool via) const;
+        bool choose(int index, Menu, const juce::String& choice, juce::String& error);
+        [[nodiscard]] juce::StringArray choicesFor(int index, Menu) const;
         /** Removes a row, one undo step. */
         void removeLine(int index);
+        /** The grid's empty square of source `source` and target `target` (their places in the grid) made a routing
+            at 50 %, one undo step (D378); false, with the reason said on the hint line, when it cannot be. */
+        bool makeAt(int source, int target, juce::String& why);
+
+        /** What the hint line should say for a while (the board shows it). */
+        std::function<void(const juce::String&)> onNotice;
+
+        void mouseDoubleClick(const juce::MouseEvent&) override;
 
         class AmountBar;
         class Row;
         class Cell;
         class MenuCell;
+        class Fold;
 
     private:
         friend class AmountBar;
         friend class Row;
         friend class Cell;
         friend class MenuCell;
+        friend class Fold;
 
         [[nodiscard]] std::vector<Line> linesNow();
         void refresh();
         void rebuild();       // the lines' still parts changed: rows, cells and names follow, the kept image is made again
+        void layOutList();    // which lines the list shows and where (the folds), its rows and their names
         void placeRows();     // after a scroll or a resize
         void placeCells();
         void setScroll(int list, int gridX, int gridY);
-        void showMenu(int index, bool via, juce::Component& near);
+        void showMenu(int index, Menu, juce::Component& near);
+        void paintFold(juce::Graphics&, int layer, float y);
         [[nodiscard]] juce::RangedAudioParameter* amountParameter(int index) const;
         [[nodiscard]] juce::Colour sourceColour(int source) const;
         [[nodiscard]] juce::Colour tagColour(const juce::String& tag) const;
         [[nodiscard]] bool listShowing() const;
         void paintList(juce::Graphics&);
         void paintGrid(juce::Graphics&);
-        void paintLine(juce::Graphics&, int index, float y);
+        void paintLine(juce::Graphics&, int place, float y); // place: the row's place in the list
 
         SynthAudioProcessor& synth;
         coolsynth::ui::ModRoutings& routings;
@@ -115,8 +142,11 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<Row>> rowPool;
         std::vector<std::unique_ptr<Cell>> cellPool;
         std::vector<Line> shown;
-        std::vector<int> lineY;                   // each line's top in the list's content
+        std::vector<int> listed;                  // the list's rows: the line each shows
+        std::vector<int> lineY;                   // each listed row's top in the list's content
         std::array<int, 3> groupY {};
+        std::array<int, 2> foldY { -1, -1 };      // each layer's fold line's top, or -1 with none
+        std::array<std::unique_ptr<Fold>, 2> folds;
         int contentHeight = 0;
         int scroll = 0, gridScrollX = 0, gridScrollY = 0;
         bool shownGrid = false;
@@ -137,7 +167,7 @@ namespace coolsynth::panel
     /** A row's amount (.amt): a bar from the middle, its handle and its number. Its ground is in the Matrix's kept
         image; it paints only what moves. A drag left or right sets it (the bar's width for the whole travel, Shift a
         quarter as fast), one undo step a drag; a double-click sets none, on the number it opens a text box (as Enter
-        does); the wheel nudges. */
+        does); the wheel nudges. `index` is its row's place in the list (matrix.row.N), not the line's. */
     class Matrix::AmountBar final : public juce::Component
     {
     public:
@@ -146,7 +176,8 @@ namespace coolsynth::panel
         /** The line it shows; repaints when what it shows changed. */
         void show(float amount, juce::Colour colour);
         [[nodiscard]] float amount() const noexcept { return value; }
-        [[nodiscard]] juce::String text() const { return Matrix::percent(value); }
+        /** The number it shows: the amount's setting's own text (D378). */
+        [[nodiscard]] juce::String text() const;
         [[nodiscard]] bool typing() const noexcept { return typingBox != nullptr; }
         bool setTypedText(const juce::String&);
 

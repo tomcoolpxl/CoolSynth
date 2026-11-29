@@ -1387,7 +1387,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
                 + (away ? " (not shown now)" : ""));
     }
     out.add("  (a knob takes a value from 0 to 1 with click, set as one drag; so does a routing's matrix.row.N.amount, 0.5 its "
-            "middle, none; matrix.row.N.via and .curve take a choice by its name; a row, a lens, a tab, a button or keys.fold is clicked)");
+            "middle, none, and a lens's matrix.cell.* name; matrix.row.N.source, .via and .curve take a choice by its name; a row, a lens, a "
+            "tab, a fold (matrix.fixed.A), a button or keys.fold is clicked)");
     out.add("SECOND NAMES: layer.A, layer.B: Home on that layer, its rooms and sounds in the sound list; chain.A.<code>, "
             "chain.B.<code> (G1, P2, E1, L1, I3, F2): that slot of the sound for the MiniLab's knobs and the panel tool "
             "(nothing on this panel shows it yet)");
@@ -1404,15 +1405,17 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         panelBoard->catchUp();
         return "Clicked " + name + extra + ".";
     };
-    // A routing's parts (WP05): its row comes into view first; its amount takes a value, "scaled by" and its curve a
-    // choice by name
-    if (name.startsWith("matrix.row."))
+    // A routing's parts (WP05, D378): its row comes into view first; its amount takes a value, its source, "scaled by"
+    // and its curve a choice by name. A lens of the grid takes a value as its row's amount does.
+    if (name.startsWith("matrix.row.") || (name.startsWith("matrix.cell.") && value.has_value()))
     {
+        using Matrix = coolsynth::panel::Matrix;
         auto& matrix = panelBoard->matrix();
+        const bool cell = name.startsWith("matrix.cell.");
         const auto rest = name.fromFirstOccurrenceOf("matrix.row.", false, false);
-        const int line = rest.upToFirstOccurrenceOf(".", false, false).getIntValue() - 1;
-        const auto part = rest.fromFirstOccurrenceOf(".", false, false);
-        if (panelBoard->map().find(name) == nullptr || ! juce::isPositiveAndBelow(line, static_cast<int>(matrix.lines().size())))
+        const auto part = cell ? juce::String("amount") : rest.fromFirstOccurrenceOf(".", false, false);
+        const int line = cell ? matrix.lineOfCell(panelBoard->map().find(name)) : matrix.lineAt(rest.upToFirstOccurrenceOf(".", false, false).getIntValue() - 1);
+        if (panelBoard->map().find(name) == nullptr || line < 0)
             return "Nothing called '" + name + "' to click; read_screen lists the names.";
         matrix.bringIntoView(line);
         juce::String error;
@@ -1422,13 +1425,14 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
                 return "Not set: " + name + " is an amount; give it a value from 0 to 1 of its bar (0.5 is none).";
             if (! matrix.setAmountFromOutside(line, static_cast<float>(*value), error))
                 return "Not set: " + name + ": " + error + ".";
-            return clicked(" to " + juce::String(*value, 3) + " (" + coolsynth::panel::Matrix::percent(matrix.lines()[static_cast<std::size_t>(line)].row.amount) + ")");
+            return clicked(" to " + juce::String(*value, 3) + " (" + matrix.amountText(line) + ")");
         }
-        if (part == "via" || part == "curve")
+        if (part == "source" || part == "via" || part == "curve")
         {
+            const auto menu = part == "source" ? Matrix::Menu::source : part == "via" ? Matrix::Menu::via : Matrix::Menu::curve;
             if (choice.isEmpty())
-                return "Not set: " + name + " takes a choice by name, one of: " + matrix.choicesFor(line, part == "via").joinIntoString(", ") + ".";
-            if (! matrix.choose(line, part == "via", choice, error))
+                return "Not set: " + name + " takes a choice by name, one of: " + matrix.choicesFor(line, menu).joinIntoString(", ") + ".";
+            if (! matrix.choose(line, menu, choice, error))
                 return "Not set: " + name + ": " + error + ".";
             return clicked(" to " + choice.trim());
         }

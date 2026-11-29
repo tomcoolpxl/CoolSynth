@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <set>
 
 #include <juce_data_structures/juce_data_structures.h>
@@ -54,6 +55,9 @@ namespace coolsynth::ui
         std::set<juce::String> compactCards;      // by slot code: "A.G1", "B.P2", "M.F1"
         juce::String selectedModulator { "env1" };
         bool matrixAsGrid = false;
+        // The Matrix list's connections the engine always makes, per layer: folded to one line, or open (D378). Kept
+        // per computer with the other folds.
+        std::array<bool, 2> fixedRowsOpen {};
 
         /** The cards of a layer's rack rows, by code. GAP (WP03): the Amp and Notes cards have no slot code in the
             package; "AMP" and "NOTES" are the mock-up's slot labels. Empty slots count as cards of their row. */
@@ -127,6 +131,8 @@ namespace coolsynth::ui
         options.setValue("view.effectsFolded", view.effectsFolded);
         options.setValue("view.modulatorRowFolded", view.modulatorRowFolded);
         options.setValue("view.keysFolded", view.keysFolded);
+        options.setValue("view.fixedRowsOpenA", view.fixedRowsOpen[0]);
+        options.setValue("view.fixedRowsOpenB", view.fixedRowsOpen[1]);
         juce::StringArray cards;
         for (const auto& card : view.compactCards)
             cards.add(card);
@@ -138,6 +144,7 @@ namespace coolsynth::ui
         view.effectsFolded = options.getBoolValue("view.effectsFolded", false);
         view.modulatorRowFolded = options.getBoolValue("view.modulatorRowFolded", false);
         view.keysFolded = options.getBoolValue("view.keysFolded", false);
+        view.fixedRowsOpen = { options.getBoolValue("view.fixedRowsOpenA", false), options.getBoolValue("view.fixedRowsOpenB", false) };
         view.compactCards.clear();
         for (const auto& card : juce::StringArray::fromTokens(options.getValue("view.compactCards"), " ", ""))
             if (card.isNotEmpty())

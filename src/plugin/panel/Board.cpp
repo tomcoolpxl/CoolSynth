@@ -28,6 +28,7 @@ namespace coolsynth::panel
         list = std::make_unique<SoundList>(context, model, names, changed);
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, names, [this](int tab) { showTab(tab); });
         routings = std::make_unique<Matrix>(context, synth, names, changed);
+        routings->onNotice = [this](const juce::String& text) { setNotice(text, 5000); };
         hint = std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names);
         for (auto* section : sections())

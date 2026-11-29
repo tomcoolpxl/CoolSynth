@@ -293,7 +293,10 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         and the curve from a menu, remove, undo, the wheel scrolls) and as a grid (a lens per routing, a ring per
         built-in one, a click selects); the names and the MCP; the pictures panel-open-a, panel-matrix-list and
         panel-matrix-grid; the drawing measured at one CSS pixel on one device pixel in `build/wp05-measure/`.
-      - Waits: the layer tabs' rack (WP06), adding a routing (the source strip), the hosts (the lead), and the
+      - D378, built after the check: each layer's connections the engine always makes fold to one line (folded at
+        first, kept per computer); a lens is dragged up or down for its amount, a double-click on an empty square
+        makes a routing at 50 %; a routing's source from a menu; amounts read "-35 %" in the setting itself.
+      - Waits: the layer tabs' rack (WP06), dragging a source onto a knob (the source strip), the hosts (the lead), and the
         gaps marked "GAP (WP05 question)" in the code for the user (how more rows show, a stale row, a selected row,
         the menus' look, the hint line's words, the sources the drawing has no colour for).
     - Parked from the check: the test that every name in the map lies inside its section and has a size is now

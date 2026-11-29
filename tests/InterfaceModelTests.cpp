@@ -1006,7 +1006,10 @@ public:
             shoot("open-a");
             expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
             expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
-            shoot("matrix-list");
+            shoot("matrix-list"); // the connections the engine always makes folded, as at the start (D378)
+            expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"));
+            shoot("matrix-list-fixed"); // layer A's open
+            expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"));
             expect(panel->clickForMcp("matrix.grid").startsWith("Clicked"));
             shoot("matrix-grid");
             expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
