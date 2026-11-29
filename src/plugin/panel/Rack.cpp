@@ -1127,6 +1127,7 @@ namespace coolsynth::panel
             label->setHelpText((compact ? juce::String("Open the row's cards") : juce::String("Make the row's cards compact")) + dot + "click");
         }
         const auto names = juce::StringArray { "sources", "filters", "effects" };
+        rack.map().remove(*label); // the other layer's name goes
         rack.map().add("rack." + l + "." + names[which], *label, [this]
         {
             if (which == 2)
