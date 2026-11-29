@@ -8616,3 +8616,21 @@ anywhere.
   arrow's words, a Matrix line's amount after a drag, "-35 %" on a card's line). The whole suite passed at 429938f.
   Not tried in the app or a host.
 - To build now: every word of the list, Preferences in two columns (D399), the CPU reading's click.
+
+## D402. Menus in the etched look (2026-11-29)
+
+Drawn on `docs/design/mockups/coolsynth-etched-menus.html`, in graphite and in silver: a slot's type, a curve, the
+Matrix's source, and the right-click menus on a knob, a slot and a row of the sound list (D235's set, in standard
+words). A menu is the drawing's plate with the unfolded card's shadow; its rows are the sound list's rows, the row
+under the mouse with the list's wash, the current choice with its lens lit; a row not available is dim.
+
+- Row height, the user's pick: look B, 22 high (over 28, as the sound list). The type menu with 15 types is 363
+  high, the source menu 217.
+- "Back" stands only in the sound list's row menu, where it goes up one level (over D235's "in every menu"); other
+  menus close with Esc or a click outside.
+- The Matrix's source menu: its 27 sources in four groups side by side, Macros, Envelopes, LFOs and random,
+  Playing, 601 wide (over one column that scrolls, and over a submenu for each group).
+- Checked on the page: no row's text cut or against its right-hand text; the wash is the list's lit row's computed
+  colour in both themes.
+- Not built: the looks replace JUCE's plain menus (the type list's "GAP (WP06 question)" and the Matrix's menus);
+  the right-click sets of D235 beyond MIDI learn are not built at all (TODO 29).
