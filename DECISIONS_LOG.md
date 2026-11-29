@@ -8089,9 +8089,16 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   corrects it (`docs/design/interface-packages/WP06-main-knobs.md`; over today's first page as it is, which gives
   weak cards for FM4, the kits, Sample and others and does not match the five drawn cards, and over going type by
   type with pick lists). The page is not corrected yet; the rack is built from it as a table of data.
+  - Approved by the user the same day, whole ("i approve the 4 knobs proposal"), the lines marked unsure with the
+    rest, and the page's three small things: an unfolded source card ends with Pan, Octave, Fine, Semitone, Key
+    Track and on G2 and G3 the Link settings; a click on a card puts a controller's knobs 1 to 4 on that card's
+    four, the rest following in rows of four; a card's name opens the type list. The first and third are built;
+    the controller's knobs are built after package 7.
 - The little screens of the 31 types no mock-up draws, the user's pick: proposals on a mock-up page first
   (`docs/design/mockups/coolsynth-etched-screens.html`), built after the user has approved them; until then plain
   glass (over plain glass with no proposals, and over the building agent drawing them as it sees fit).
+  - Approved by the user the same day, all 31 as drawn ("i approve all screens"). They are built after package 7,
+    which is using the build folder; each is the page's one line on the screen's glass in its kind's colour.
 - A compact bar whose name and value meet, the user's pick: the value stays whole and the name is cut with an
   ellipsis, the hint line giving the whole name (over shorter values in bars than on knobs, and over leaving the
   overlap the approved drawing itself has). Looked up: Wikimedia's Codex and Chrome's guidance cut with an

@@ -1,6 +1,6 @@
-# WP06: each card's 4 main knobs, a proposal to correct
+# WP06: each card's 4 main knobs
 
-A proposal for the user, not a decision. Correct any line; what is not corrected is built as written.
+Approved by the user on 2026-11-29, whole, as written below ("i approve the 4 knobs proposal"; D379). The lines marked "unsure" are approved with the rest.
 The rest of a type's settings stay one click away, under "N more".
 
 ## The rules the proposal follows

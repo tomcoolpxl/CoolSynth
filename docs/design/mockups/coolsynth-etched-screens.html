@@ -24,9 +24,9 @@
 </style>
 </head>
 <body>
-<div id="bar"><b>CoolSynth · the cards' little screens, a proposal</b>
+<div id="bar"><b>CoolSynth · the cards' little screens, approved</b>
   <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
-<div id="note">A proposal for the 31 slot types no mock-up draws a little screen for, to approve or correct one by one; nothing here is built.
+<div id="note">Approved by the user on 2026-11-29, all 31 as drawn here (D379). The 31 slot types no other mock-up draws a little screen for; they are built after package 7.
   Each is one line of 2 on a screen of 96 by 70, some with the faint fill, as the seven approved ones are, in its kind's colour.
   Left: the size it has on a card (68 by 70). Right of it: twice that, to judge the line.
   The seven marked "approved" are the drawing's own, unchanged, for comparison.</div>
@@ -92,7 +92,7 @@ const OTHER = [
   ['Notes', 'M8 22 H26 M34 22 H52 M60 22 H78 M8 36 H26 M34 36 H52 M60 36 H78 M8 50 H26 M34 50 H52', 0, 'One dash a voice. Redrawn here from the description of the approved card, which is the measure.', 1],
 ];
 const cell = (col, [name, d, fill, says, approved]) => `<div class="cell">${disp(col, d, fill)}<div class="big">${disp(col, d, fill)}</div>
-  <div><b>${name}</b><i>${says}</i><span class="ok ${approved ? '' : 'new'}">${approved ? 'approved' : 'proposed'}</span></div></div>`;
+  <div><b>${name}</b><i>${says}</i><span class="ok ${approved ? '' : 'new'}">${approved ? 'the drawing\'s own' : 'approved'}</span></div></div>`;
 const group = (title, col, list) => `<h2>${title}</h2><div class="grid">${list.map(x => cell(col, x)).join('')}</div>`;
 function render(silver) {
   theme.textContent = silver ? SILVER : DARK;
