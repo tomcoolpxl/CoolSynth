@@ -1,0 +1,65 @@
+#pragma once
+
+#include <juce_graphics/juce_graphics.h>
+
+/*
+    The seven little screens the mock-ups draw (D375, WP06, the user's pick of 2026-11-29): in the approved drawing's
+    shapes (`W` in docs/design/mockups/coolsynth-etched-window.html, and its Notes dashes), moved by the settings in the
+    plainest true way. Each path is in the drawing's own box, 96 by 70 (its .disp viewBox, stretched to 68 by 70 on a
+    card); with the drawing's example settings it is the drawing's path. At rest nothing moves: movement with the note
+    comes with WP08's live pass. Pure functions, so tests can lay them beside the drawing's.
+*/
+namespace coolsynth::panel::screens
+{
+    inline constexpr float boxWidth = 96.0f, boxHeight = 70.0f;
+
+    /** VA: four cycles from x 2 to 90 between y 18 and 50. `shape` 0 Sine, 1 Triangle, 2 Saw, 3 Pulse, the morphs
+        between; `pulseWidth` 0.05 to 0.95 moves a pulse's edge. Saw (2) is the drawing's four teeth. */
+    [[nodiscard]] juce::Path wave(float shape, float pulseWidth);
+
+    /** SVF and Ladder: the drawing's high-pass (HP at 120 Hz) and low-pass with its peak (LP24 at 12 kHz). `cutoff` is
+        the setting's place on its knob (0 to 1), which moves the corner; `resonance` 0 to 1 the low-pass's peak. */
+    [[nodiscard]] juce::Path filter(const juce::String& mode, float cutoff, float resonance);
+
+    /** Delay: the drawing's five taps, `timeMs` apart in the drawing's 16 per 375 ms, each echo's height the square root
+        of its level (the feedback to its power): the drawing's halves at a feedback of 0.25. */
+    [[nodiscard]] juce::Path taps(float feedback, float timeMs);
+
+    /** Reverb: the drawing's decay curve, as long as `size` (0 to 1) against the drawing's 0.75. */
+    [[nodiscard]] juce::Path decay(float size);
+
+    /** The Amp: envelope 1, each time's width its knob's place (0 to 1) times 40, its sustain (0 to 1) the height, the
+        hold 30 wide; squeezed to end at 92 when longer. The drawing's is attack 0.3, decay 0.6, sustain 0.75, release 0.55. */
+    [[nodiscard]] juce::Path envelope(float attack, float decay, float sustain, float release);
+
+    /** Notes: a dash a voice, four in a row, rows 18 apart from y 18; at most the three rows that fit (12 voices). */
+    [[nodiscard]] juce::Path dashes(int voices);
+    inline constexpr int mostDashes = 12;
+
+    /** The line closed down to the screen's foot, for the screens the drawing fills (.fillp). */
+    [[nodiscard]] juce::Path filled(const juce::Path& line);
+
+    /** The drawing's own paths, as it writes them (for the tests). */
+    namespace drawn
+    {
+        inline constexpr const char* saw = "M2 50 L24 18 L24 50 L46 18 L46 50 L68 18 L68 50 L90 18";
+        inline constexpr const char* hp = "M2 62 C20 62 22 30 34 30 H94";
+        inline constexpr const char* lp = "M2 30 H54 C62 30 62 20 67 20 C74 20 76 58 94 64";
+        inline constexpr const char* env = "M4 64 L16 8 L40 22 L70 22 L92 64";
+        inline constexpr const char* delay = "M10 64 V14 M26 64 V40 M42 64 V52 M58 64 V58 M74 64 V61";
+        inline constexpr const char* verb = "M2 12 C30 40 60 58 94 63";
+        inline constexpr const char* notes = "M14 18 h4 M36 18 h4 M58 18 h4 M80 18 h4 M14 36 h4 M36 36 h4 M58 36 h4 M80 36 h4";
+    }
+
+    /** The drawing's example settings, as its knobs show them. */
+    namespace example
+    {
+        inline constexpr float svfCutoff = 0.25938f;   // 120 Hz of 20 Hz to 20 kHz, on its knob
+        inline constexpr float ladderCutoff = 0.92605f; // 12 kHz
+        inline constexpr float svfResonance = 0.1f, ladderResonance = 0.05f;
+        inline constexpr float delayFeedback = 0.25f, delayTimeMs = 375.0f;
+        inline constexpr float reverbSize = 0.75f;
+        inline constexpr float attack = 0.3f, decay = 0.6f, sustain = 0.75f, release = 0.55f;
+        inline constexpr int voices = 8;
+    }
+}

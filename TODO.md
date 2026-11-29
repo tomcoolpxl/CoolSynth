@@ -308,6 +308,8 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
       - Waits: the user's corrections to the 4 main knobs, the 31 little screens, and the gaps marked
         "GAP (WP06 question)" in the code (the lamp, the type list's look, the file chooser on Sample and Grain, a
         crowded effects row, the hint line's words, the Amp and Notes cards in the model).
+      - Then, the user's picks: compact bars cut a name that meets its value with an ellipsis; the seven little screens
+        in the etched drawing's shapes, moved by the settings; Pan, Fine and the Combine Amount read as words.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on. For the lid in Bitwig the CLAP wrapper in `external/clap-juce-extensions` carries a temporary,
       uncommitted trace of the host's sizes: take it out again once the fault is found.

@@ -8,6 +8,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Screens.h"
 #include "synth/v3/Modulation.h"
 
 /*
@@ -244,6 +245,28 @@ namespace coolsynth::panel
         [[nodiscard]] float value() const noexcept { return shownValue < 0.0f ? 0.0f : shownValue; }
         [[nodiscard]] const juce::String& valueText() const noexcept { return shownText; }
 
+        /** The least room the drawing leaves between a bar's name and its value where they do not meet (Pitch, 1.95). */
+        static constexpr float nameGap = 1.95f;
+
+        /** The name as the bar letters it (the user's pick): whole, or, where it would meet the value, cut on a whole
+            character where the value begins, ending in an ellipsis; the value is always whole. The hint line has the
+            whole name. */
+        [[nodiscard]] juce::String lettered() const
+        {
+            const auto font = barFont();
+            const auto name = place.setting.name.toUpperCase();
+            const float room = static_cast<float>(getWidth()) - 6.0f - kit::shapedWidth(Knob::numberFont(), shownText) - nameGap - 6.0f;
+            if (widthOf(font, name) <= room)
+                return name;
+            // U+2026 where the lettering's face has it, else three dots
+            static const juce::String dots = font.getTypefacePtr() != nullptr && font.getTypefacePtr()->getNominalGlyphForCodepoint(0x2026).has_value()
+                                                 ? juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6")) : juce::String("...");
+            for (int n = name.length() - 1; n > 0; --n)
+                if (const auto cut = name.substring(0, n).trimEnd() + dots; widthOf(font, cut) <= room)
+                    return cut;
+            return widthOf(font, dots) <= room ? dots : juce::String();
+        }
+
         bool setFromOutside(float travel, juce::String& said) override
         {
             if (parameter == nullptr || place.setting.chooser)
@@ -265,7 +288,7 @@ namespace coolsynth::panel
             const auto& p = rack.skin().colours;
             const auto area = getLocalBounds().toFloat();
             kit::drawBar(g, rack.skin(), area, value(), ring);
-            letter(g, barFont(), p.ink, place.setting.name.toUpperCase(), 6.0f, area.getCentreY());
+            letter(g, barFont(), p.ink, lettered(), 6.0f, area.getCentreY());
             g.setColour(p.number);
             g.setFont(Knob::numberFont());
             kit::shapedText(g, shownText, juce::Rectangle<float>(0.0f, 0.0f, area.getWidth() - 6.0f, area.getHeight()), juce::Justification::centredRight, false);
@@ -358,10 +381,10 @@ namespace coolsynth::panel
         bool dragging = false;
     };
 
-    /** A card's little screen: its glass is in the section's kept image; this draws on it what the two-faces mock-up
-        draws from the settings, for the seven types a mock-up draws (VA, SVF, Ladder, Delay, Reverb, the Amp, Notes).
-        Every other type's screen is the plain dark glass (WP06: the others wait for the user's word). GAP (WP06 question): with nothing
-        playing: the mock-up's drawings with its gate closed and its time at 0; they move with WP08's live pass. */
+    /** A card's little screen: its glass is in the section's kept image; this draws on it, for the seven types a
+        mock-up draws (VA, SVF, Ladder, Delay, Reverb, the Amp, Notes), the approved drawing's shape moved by the
+        settings (Screens.h, the user's pick). Every other type's screen is the plain dark glass (WP06: the others wait
+        for the user's word). At rest nothing moves; movement with the note comes with WP08's live pass. */
     class RackScreen final : public juce::Component
     {
     public:
@@ -391,7 +414,7 @@ namespace coolsynth::panel
             else if (v.kind == mainKnobs::Kind::source && v.typeName == "VA")
             {
                 drawing = Drawing::wave;
-                ids = { idOf("Shape"), idOf("Unison"), idOf("Detune"), idOf("Pulse Width"), idOf("Level") };
+                ids = { idOf("Shape"), idOf("Pulse Width") }; // Unison and Detune do not change the picture
             }
             else if (v.kind == mainKnobs::Kind::filter && (v.typeName == "SVF" || v.typeName == "Ladder"))
             {
@@ -403,13 +426,13 @@ namespace coolsynth::panel
             {
                 drawing = Drawing::delay;
                 colour = p.effect;
-                ids = { idOf("Feedback"), idOf("Time"), idOf("Mix") };
+                ids = { idOf("Feedback"), idOf("Time") };
             }
             else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Reverb")
             {
                 drawing = Drawing::reverb;
                 colour = p.effect;
-                ids = { idOf("Size"), idOf("Damping") };
+                ids = { idOf("Size") };
             }
             else if (v.kind == mainKnobs::Kind::amp)
             {
@@ -461,133 +484,32 @@ namespace coolsynth::panel
         {
             if (drawing == Drawing::none || values.empty())
                 return;
-            const float w = static_cast<float>(getWidth()), h = static_cast<float>(getHeight());
-            const auto n = [this](std::size_t i) { return 2 * i < values.size() ? values[2 * i] : 0.0f; };      // normalised
-            const auto u = [this](std::size_t i) { return 2 * i + 1 < values.size() ? values[2 * i + 1] : 0.0f; }; // units
-            constexpr float gate = 0.0f;
-            const auto line = [&](const std::function<float(float)>& f, bool fill)
-            {
-                juce::Path path;
-                for (float x = 0.0f; x <= w; x += 2.0f)
-                {
-                    const float y = f(x / w);
-                    if (x == 0.0f)
-                        path.startNewSubPath(x, y);
-                    else
-                        path.lineTo(x, y);
-                }
-                if (fill)
-                {
-                    juce::Path area(path);
-                    area.lineTo(w, h);
-                    area.lineTo(0.0f, h);
-                    area.closeSubPath();
-                    g.setColour(colour.withAlpha(0.18f));
-                    g.fillPath(area);
-                }
-                g.setColour(colour);
-                g.strokePath(path, juce::PathStrokeType(2.0f));
-            };
+            const auto n = [this](std::size_t i) { return 2 * i < values.size() ? values[2 * i] : 0.0f; };      // its knob's place
+            const auto u = [this](std::size_t i) { return 2 * i + 1 < values.size() ? values[2 * i + 1] : 0.0f; }; // its units
+            juce::Path line;
+            bool fill = false;
             switch (drawing)
             {
-                case Drawing::wave:
-                {
-                    // two-faces DRAW.wave: the unison's voices summed, at the level, with the gate closed
-                    const int shape = juce::roundToInt(u(0)), voices = juce::jmax(1, juce::roundToInt(u(1)));
-                    const float detune = n(2), width = u(3), a = (0.4f + 0.6f * gate) * n(4);
-                    const auto osc = [shape, width](float phase)
-                    {
-                        phase -= std::floor(phase);
-                        if (shape == 0) return std::sin(phase * 6.283f);
-                        if (shape == 1) return phase < 0.5f ? 4.0f * phase - 1.0f : 3.0f - 4.0f * phase;
-                        if (shape == 2) return 2.0f * phase - 1.0f;
-                        return phase < width ? 1.0f : -1.0f;
-                    };
-                    line([&](float x)
-                    {
-                        float y = 0.0f;
-                        for (int i = 0; i < voices; ++i)
-                        {
-                            const float o = static_cast<float>(i) - static_cast<float>(voices - 1) * 0.5f;
-                            y += osc(x * 2.0f * (1.0f + o * detune * 0.05f));
-                        }
-                        return h * 0.5f - y / static_cast<float>(voices) * a * (h * 0.5f - 5.0f);
-                    }, false);
-                    break;
-                }
-                case Drawing::filter:
-                {
-                    // two-faces DRAW.filt: the response from the cutoff, the resonance's bump and the mode
-                    const float cutoff = n(0), res = n(1);
-                    const bool hp = mode.startsWith("H"), bp = mode.startsWith("B") || mode == "Notch";
-                    const bool gentle = mode == "LP12" || mode == "HP12";
-                    line([&](float x)
-                    {
-                        float d = (x - cutoff) * 9.0f;
-                        if (hp)
-                            d = -d;
-                        const float lev = bp ? std::max(0.0f, 1.0f - std::abs(d) * 0.7f) : d < 0.0f ? 1.0f : std::max(0.0f, 1.0f - d * (gentle ? 0.5f : 0.9f));
-                        const float bump = res * std::exp(-d * d * 6.0f) * 0.7f;
-                        return h - 5.0f - (mode == "Notch" ? 1.0f - lev : lev) * (h * 0.5f) - bump * h * 0.32f;
-                    }, true);
-                    break;
-                }
-                case Drawing::delay:
-                {
-                    // two-faces DRAW.delay: seven taps, each the feedback's power of the one before
-                    const float feedback = u(0), time = n(1), mix = n(2);
-                    for (int i = 0; i < 7; ++i)
-                    {
-                        const float v = (i > 0 ? std::pow(feedback, static_cast<float>(i)) * (0.4f + mix) : 1.0f) * (0.5f + 0.5f * gate);
-                        g.setColour(colour.withAlpha(i > 0 ? 0.75f : 1.0f));
-                        g.fillRect(6.0f + static_cast<float>(i) * (8.0f + time * 10.0f), h - 5.0f - v * (h - 12.0f), 5.0f, v * (h - 12.0f));
-                    }
-                    break;
-                }
-                case Drawing::reverb:
-                {
-                    const float size = n(0), damping = n(1);
-                    line([&](float x) { return h - 5.0f - std::exp(-x / (0.08f + size * 0.5f)) * (h - 12.0f) * (1.0f - damping * 0.3f) * (0.55f + 0.45f * gate); }, true);
-                    break;
-                }
-                case Drawing::envelope:
-                {
-                    // two-faces envPts: attack, decay, sustain, release from their places on their knobs; "Times" 1
-                    const float a = n(0) * 0.28f, d = n(1) * 0.3f, s = n(2), r = n(3) * 0.3f, total = std::max(1.0f, a + d + r + 0.25f);
-                    const auto X = [&](float v) { return 4.0f + v / total * (w - 8.0f); };
-                    const auto Y = [&](float v) { return h - 5.0f - v * (h - 12.0f); };
-                    juce::Path path;
-                    path.startNewSubPath(X(0.0f), Y(0.0f));
-                    path.lineTo(X(a), Y(1.0f));
-                    path.lineTo(X(a + d), Y(s));
-                    path.lineTo(X(a + d + 0.25f), Y(s));
-                    path.lineTo(X(a + d + 0.25f + r), Y(0.0f));
-                    juce::Path area(path);
-                    area.lineTo(X(a + d + 0.25f + r), h);
-                    area.lineTo(X(0.0f), h);
-                    area.closeSubPath();
-                    g.setColour(colour.withAlpha(0.1f + 0.25f * gate));
-                    g.fillPath(area);
-                    g.setColour(colour);
-                    g.strokePath(path, juce::PathStrokeType(2.0f));
-                    break;
-                }
-                case Drawing::voices:
-                {
-                    // two-faces DRAW.voices: 16 places, lit for the voices the layer has. GAP (WP06 question): an unlit
-                    // place's colour in the etched look; the mock-up's own is #2a2d33, here --line
-                    const int count = juce::roundToInt(u(0));
-                    for (int i = 0; i < 16; ++i)
-                    {
-                        g.setColour((i < count ? colour : rack.skin().colours.line).withAlpha(0.55f));
-                        const float cx = 14.0f + static_cast<float>(i % 4) * ((w - 28.0f) / 3.0f), cy = 12.0f + static_cast<float>(i / 4) * ((h - 24.0f) / 3.0f);
-                        g.fillEllipse(cx - 4.0f, cy - 4.0f, 8.0f, 8.0f);
-                    }
-                    break;
-                }
-                case Drawing::none:
-                    break;
+                case Drawing::wave: line = screens::wave(u(0), u(1)); break;
+                case Drawing::filter: line = screens::filter(mode, n(0), u(1)); fill = true; break;
+                case Drawing::delay: line = screens::taps(u(0), u(1)); break;
+                case Drawing::reverb: line = screens::decay(n(0)); fill = true; break;
+                case Drawing::envelope: line = screens::envelope(n(0), n(1), n(2), n(3)); fill = true; break;
+                case Drawing::voices: line = screens::dashes(juce::roundToInt(u(0))); break;
+                case Drawing::none: return;
             }
+            // the drawing's box, 96 by 70, stretched to the glass (.disp: preserveAspectRatio none), its line 2 wide in
+            // that box and its fill at 18 % (.fillp)
+            juce::Graphics::ScopedSaveState s(g);
+            g.reduceClipRegion(getLocalBounds());
+            const auto box = juce::AffineTransform::scale(static_cast<float>(getWidth()) / screens::boxWidth, static_cast<float>(getHeight()) / screens::boxHeight);
+            if (fill)
+            {
+                g.setColour(colour.withAlpha(0.18f));
+                g.fillPath(screens::filled(line), box);
+            }
+            g.setColour(colour);
+            g.strokePath(line, juce::PathStrokeType(2.0f), box);
         }
 
     private:
@@ -1012,7 +934,12 @@ namespace coolsynth::panel
                 map.add(n + ".name", *knobNames[k], [&kn] { return "the name of " + kn.name + " (a click opens its box)"; });
                 const auto b = base + ".bar." + juce::String(static_cast<int>(k) + 1);
                 auto& br = *bars[k];
-                map.add(b, br, [&br] { return "bar, " + br.place.setting.name + " = " + br.valueText(); });
+                map.add(b, br, [&br]
+                {
+                    const auto shown = br.lettered();
+                    return "bar, " + br.place.setting.name + " = " + br.valueText()
+                           + (shown == br.place.setting.name.toUpperCase() ? juce::String() : " (lettered \"" + shown + "\")");
+                });
                 map.add(b + ".name", *barNames[k], [&br] { return "the name of " + br.place.setting.name + " (a click opens its box)"; });
             }
         }
