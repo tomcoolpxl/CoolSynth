@@ -8287,3 +8287,23 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   which could not be read for free: unchecked, kept as one constant.
 - Open from the engine part, for the user: Times' range (built as 1/16 to 16), how its value reads (it shows a
   raw "2.0000000" now), whether the global envelope gets one, and whether a controller's envelope pages show it.
+
+## D388. Times: its range, its reading, the global envelope, a controller's page (2026-11-29)
+
+- The user's picks, after the engine part of package 8 left them open:
+  - The range stays 1/16 to 16, even in octaves with 1 in the middle, as built (over 1/10 to 10 as Logic's
+    envelopes have, and over 1/4 to 4). One full routing on top reaches the engine's limit of 256 exactly.
+  - It reads as a percentage, "200 %" for twice as long and "100 %" at rest (over "x2.0" and over "2x" and
+    "1/2"). Below 10 % a decimal, so 1/16 is not a bare "6 %".
+  - The global envelope gets a Times too, like a layer's three (over leaving its line one knob shorter). One more
+    parameter at the end of the host's list and a small engine change; the saved formats stay 19 and 18.
+  - On a controller an envelope gets one more page, after Timing, holding Times (over putting it in place of
+    Key time, and over the screen only).
+- Looked up by the engine's agent: Logic's Sculpture and ES2 envelopes scale from 10 % to 1000 % (Apple's guides);
+  Ableton's Operator and Sampler have a Time for all envelopes, range not found.
+- The hosted panel's crash of D387 was a stale object file in the plugin's build, not a fault in the code: the
+  processor's members moved with the Times parameters and one file was not rebuilt. Rebuilt clean; the whole suite
+  passes (476 and 342 sections); the linked VST3, CLAP and app are the fixed ones.
+- The ten short names of D385 are built (a03ec59): measured over all 393 knob names, none meets a neighbour.
+- Not built: Times' reading, the global envelope's Times, the controller's page.
+ 
