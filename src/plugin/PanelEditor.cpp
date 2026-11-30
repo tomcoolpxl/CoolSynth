@@ -805,15 +805,18 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         return true;
     }
     // The sound list: up and down move through it, Page Up and Down five rows, Home and End to its ends, Enter loads
-    // the row, Escape and Backspace go back one level (D181). The pad numbers are gone with the pads.
-    if (code == juce::KeyPress::upKey) model.turnMain(-1);
-    else if (code == juce::KeyPress::downKey) model.turnMain(1);
-    else if (code == juce::KeyPress::pageUpKey) model.turnMain(-5);
-    else if (code == juce::KeyPress::pageDownKey) model.turnMain(5);
-    else if (code == juce::KeyPress::homeKey) model.turnMain(-10000);
-    else if (code == juce::KeyPress::endKey) model.turnMain(10000);
-    else if (code == juce::KeyPress::escapeKey || code == juce::KeyPress::backspaceKey) model.back();
-    else if (code == juce::KeyPress::returnKey) model.pressMain();
+    // the row, Escape and Backspace go back one level (D181). The pad numbers are gone with the pads. With the lid
+    // closed they work the list whatever a controller's knobs are on (D404).
+    const bool list = ! synth.getViewState().lidOpen;
+    const auto turn = [&](int steps) { if (list) model.turnBrowser(steps); else model.turnMain(steps); };
+    if (code == juce::KeyPress::upKey) turn(-1);
+    else if (code == juce::KeyPress::downKey) turn(1);
+    else if (code == juce::KeyPress::pageUpKey) turn(-5);
+    else if (code == juce::KeyPress::pageDownKey) turn(5);
+    else if (code == juce::KeyPress::homeKey) turn(-10000);
+    else if (code == juce::KeyPress::endKey) turn(10000);
+    else if (code == juce::KeyPress::escapeKey || code == juce::KeyPress::backspaceKey) list ? model.browserBack() : model.back();
+    else if (code == juce::KeyPress::returnKey) list ? model.pressBrowser() : model.pressMain();
     else
         return false;
     panelBoard->catchUp();

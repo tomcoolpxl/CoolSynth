@@ -39,7 +39,7 @@ namespace coolsynth::panel
             // the list made anew after the click deletes this row: nothing of it is touched after the model's call
             auto& list = owner;
             const int row = index;
-            list.model.clickListRow(row);
+            list.model.clickBrowserRow(row);
             if (list.changed)
                 list.changed();
         }
@@ -49,7 +49,7 @@ namespace coolsynth::panel
             if (e.mods.isPopupMenu()) // a right click goes back one level, as on the old screen (D181)
             {
                 auto& list = owner; // this row may go with the list it leaves: nothing of it is touched after
-                list.model.back();
+                list.model.browserBack();
                 if (list.changed)
                     list.changed();
             }
@@ -118,7 +118,7 @@ namespace coolsynth::panel
         {
             if (key == juce::KeyPress::upKey || key == juce::KeyPress::downKey)
             {
-                owner.model.turnMain(key == juce::KeyPress::upKey ? -1 : 1);
+                owner.model.turnBrowser(key == juce::KeyPress::upKey ? -1 : 1);
                 if (owner.changed)
                     owner.changed();
                 return true;
@@ -157,7 +157,7 @@ namespace coolsynth::panel
         };
         field.onReturnKey = [this]
         {
-            model.pressMain();
+            model.pressBrowser();
             if (changed)
                 changed();
         };
@@ -206,14 +206,12 @@ namespace coolsynth::panel
             return;
         if (model.searchText().isNotEmpty())
             typeSearch({});
-        if (model.view() != coolsynth::ui::InterfaceModel::View::home || model.typeListOpen())
-            model.openHomeFor(model.part());
         if (model.inCategory())
-            model.back();
-        const auto list = model.list();
+            model.browserBack();
+        const auto list = model.browserList();
         const int row = list.rows.indexOf(kinds ? "Show by kind" : "Show by room");
         if (row >= 0)
-            model.clickListRow(row);
+            model.clickBrowserRow(row);
         if (changed)
             changed();
     }
@@ -233,10 +231,6 @@ namespace coolsynth::panel
         const auto& text = list.rows[i];
         if (list.firstRowIsBack && i == 0)
             return "Back" + dot + "click";
-        if (model.typeListOpen())
-            return text + dot + "click: choose"; // a slot's types (D403)
-        if (model.livePage() == coolsynth::ui::InterfaceModel::layersPage)
-            return text + dot + "click"; // the MiniLab's layer actions: the list has no words for them
         if (model.inCategory())
             return text + dot + "click: load";
         if (text.startsWith("Undo: back to ") || text.startsWith("Clear layer ") || text.startsWith("Show by "))
@@ -299,7 +293,7 @@ namespace coolsynth::panel
     {
         // Look again: the rows are made anew only when the list's rows changed; the cursor and what plays only
         // move the lit row and the lens
-        const auto list = model.list();
+        const auto list = model.browserList();
         bool same = static_cast<int>(rows.size()) == list.rows.size() && shownTitle == list.title;
         for (int i = 0; same && i < list.rows.size(); ++i)
         {
@@ -350,8 +344,6 @@ namespace coolsynth::panel
                 + (model.listedByKind() ? ", by kind" : ", by room") + ":");
         for (const auto& r : rows)
             out.add("  " + juce::String(r->cursor ? "> " : "  ") + r->text + (r->used ? "   (playing or in use)" : ""));
-        if (rows.empty())
-            out.add("  (empty: the MiniLab is on one of the sound's parts; Home on it, or layer.A, brings the list back)");
         return out.joinIntoString("\n");
     }
 
@@ -372,7 +364,7 @@ namespace coolsynth::panel
         wheelSum -= static_cast<float>(steps);
         if (steps == 0)
             return;
-        model.turnMain(-steps);
+        model.turnBrowser(-steps);
         if (changed)
             changed();
     }
@@ -381,7 +373,7 @@ namespace coolsynth::panel
     {
         if (e.mods.isPopupMenu())
         {
-            model.back();
+            model.browserBack();
             if (changed)
                 changed();
         }
