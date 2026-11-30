@@ -64,6 +64,19 @@
   #win .lbars { display: flex; gap: 6px; margin-left: 8px; flex: none; }
   #win .lbars .bar { width: 118px; flex: none; }
   #win .lknobs { display: flex; gap: 4px; margin-left: 8px; flex: none; }
+  /* the three layer settings, four ways, all 26 high */
+  #win .lset { display: flex; gap: 14px; margin-left: 12px; flex: none; align-items: center; }
+  #win .lset .lv { display: inline-flex; align-items: center; gap: 6px; }
+  #win .lset .well { height: 22px; padding: 0 7px; position: relative; overflow: hidden; font-size: 11px; }
+  #win .lset .well.pos::after { content: ''; position: absolute; bottom: 0; height: 2px; background: var(--gen); left: var(--from); width: var(--len); }
+  #win .lset .mini svg { display: block; overflow: visible; }
+  #win .lset .amt { width: 64px; flex: none; }
+  #win .lset .kv { min-width: 42px; }
+  /* 2b. the strip's two groups on the same lines */
+  #win .knobs.aligned { align-items: stretch; }
+  #win .knobs.aligned .col { justify-content: flex-start; }
+  #win .knobs.aligned .strip { flex: 1; align-items: flex-end; }
+  #win .knobs.aligned > .cap2 { align-self: center; position: relative; top: 10px; }
   /* 4. the Pitch and Mod strips left of the keys: the drawing's well, upright, with a cap for a handle */
   #win .keysrow { display: flex; gap: 8px; padding: 0 16px 12px; }
   #win .keysrow .keys { margin: 0; flex: 1; }
@@ -127,11 +140,19 @@ const keys = () => { let h = ''; for (let i = 0; i < 35; i++) h += '<div class="
 const lrw = (n, kind, is) => `<div class="it ${is ? 'is' : ''}"><span class="lens ${is ? 'on' : ''}"></span>${n}<em>${kind}</em><span class="eng">VA</span></div>`;
 
 // ---- This page's own ----
+const ang = n => (-135 + 270 * n) * Math.PI / 180, pt = (c, r, n) => [c + r * Math.sin(ang(n)), c - r * Math.cos(ang(n))];
+const arc2 = (c, r, a, b) => { const [x0, y0] = pt(c, r, a), [x1, y1] = pt(c, r, b); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+const mini = (n, title) => { const c = 9, r = 5; let g = `<title>${title}</title><path d="${arc2(c, r + 2, 0, 1)}" fill="none" style="stroke:var(--printdim);stroke-width:.8;opacity:.55"/>`;
+  if (n > .01) g += `<path d="${arc2(c, r + 2, 0, n)}" fill="none" style="stroke:var(--gen);stroke-width:2.2"/>`;
+  for (let i = 0; i <= 10; i++) { const [x0, y0] = pt(c, r + 1.9, i / 10), [x1, y1] = pt(c, r + 3.7, i / 10); g += `<line class="ktick" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`; }
+  const [px, py] = pt(c, r - 1, n), [qx, qy] = pt(c, r * .35, n);
+  g += `<circle class="kshadow" cx="${c}" cy="${c + 1}" r="${r + .3}"/><circle class="kbody" cx="${c}" cy="${c}" r="${r}"/><line class="kptr" x1="${qx.toFixed(2)}" y1="${qy.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}"/>`;
+  return `<svg width="18" height="18" viewBox="0 0 18 18">${g}</svg>`; };
 // 1. the top bar: the layer mode in the room line, the voice count, the CPU reading's colours, Panic
 const topBar = o => `<div class="tb" data-tb><span class="logo">COOL<b>SYNTH</b></span>${cap('‹', { sq: 1 })}<span class="well name">Supersaw<i>▾</i></span>${cap('›', { sq: 1 })}
   ${silk2(o.room)}<span class="sp"></span>${cap('Arp', { lens: 0 })}<span class="well">120.0<i>BPM</i></span>${silk2(o.voices + ' voices')}<span class="silk cpu ${o.k || ''}">CPU ${o.cpu}%</span>${cap('Panic')}${cap('Prefs')}</div>`;
 // 2. Always with seven knobs; Volume to +12 dB, its 0 dB marked at four fifths of the turn
-const strip7 = () => `<div class="sec"><div class="knobs" data-knobs><div class="col">${silk2('Macros')}<div class="strip">${kn2(58, .42, 'Warmth', '42%', { band: '--m1' })}${kn2(58, .2, 'Thickness', '20%', { band: '--m2' })}${kn2(58, 0, 'Tail', '0%', { band: '--m3' })}${kn2(58, .3, 'Vibrato', '30%', { band: '--m4' })}
+const strip7 = aligned => `<div class="sec"><div class="knobs${aligned ? ' aligned' : ''}" data-knobs="${aligned ? 'aligned' : 'drawn'}"><div class="col">${silk2('Macros')}<div class="strip">${kn2(58, .42, 'Warmth', '42%', { band: '--m1' })}${kn2(58, .2, 'Thickness', '20%', { band: '--m2' })}${kn2(58, 0, 'Tail', '0%', { band: '--m3' })}${kn2(58, .3, 'Vibrato', '30%', { band: '--m4' })}
     ${[5, 6, 7, 8].map(() => kn2(58, 0, 'Free', '', { free: 1 })).join('')}</div></div>
   <div class="col" data-always>${silk2('Always')}<div class="strip">${kn2(44, 0, 'Glide', '0 ms')}${kn2(44, .5, 'Brightness', '0 %', { bi: 1 })}${kn2(44, .5, 'Space', '0 %', { bi: 1 })}${kn2(44, 1, 'Layer A', '0.0 dB')}${kn2(44, .75, 'Layer B', '-6.0 dB')}${kn2(44, 1, 'Effects', '0.0 dB')}${kn2(44, .8, 'Volume', '0.0 dB', { zero: .8 })}</div></div>
   <span class="sp"></span>${cap('Open the lid ▾', { big: 1, lens: 0 })}</div></div>`;
@@ -139,11 +160,17 @@ const strip7 = () => `<div class="sec"><div class="knobs" data-knobs><div class=
 const tab = (t, hot, badge) => `<span class="cap2 ${hot ? 'hot' : ''}">${t}${badge ? `<span class="badge ${badge === 'Muted' ? 'muted' : ''}">${badge}</span>` : ''}</span>`;
 const other = `<div class="other" data-other>${silk2('Layer B', 1)}${silk2('VA → Amp')}<span class="sp" style="flex:1"></span>${silk2('click to edit')}</div>`;
 const lbars = () => `<div class="lbars" data-lctl>${K.bar('Balance', '60 : 40', .6)}${K.bar('Detune', '8 ct', .16)}${K.bar('Spread', '40 %', .4)}</div>`;
+// the three layer settings, four ways: [name, value, position 0..1, from the middle]
+const LSET = [['Balance', '60 : 40', .6, 1], ['Detune', '8 ct', .16, 0], ['Spread', '40 %', .4, 0]];
+const span = (n, bi) => bi ? [Math.min(.5, n), Math.abs(n - .5)] : [0, n];
+const lwells = pos => `<div class="lset" data-lctl>${LSET.map(([nm, v, n, bi]) => { const [f, l] = span(n, bi); return `<span class="lv">${silk2(nm, 1)}<span class="well${pos ? ' pos' : ''}" style="--from:${f * 100}%;--len:${l * 100}%">${v}</span></span>`; }).join('')}</div>`;
+const lminis = () => `<div class="lset" data-lctl>${LSET.map(([nm, v, n]) => `<span class="lv"><span class="mini">${mini(n, nm)}</span>${silk2(nm, 1)}<span class="kv">${v}</span></span>`).join('')}</div>`;
+const lslides = () => `<div class="lset" data-lctl>${LSET.map(([nm, v, n, bi]) => { const [f, l] = span(n, bi); return `<span class="lv">${silk2(nm, 1)}<div class="amt">${bi ? '<u></u>' : ''}<i style="left:${f * 100}%;width:${l * 100}%;background:var(--gen)"></i><b style="left:${n * 100}%"></b></div><span class="kv">${v}</span></span>`; }).join('')}</div>`;
 const lknobs = () => `<div class="lknobs" data-lctl>${kn2(44, .6, 'Balance', '60 : 40', { bi: 1 })}${kn2(44, .16, 'Detune', '8 ct')}${kn2(44, .4, 'Spread', '40 %')}</div>`;
 const tabsRow = (ctl, o = {}) => `<div class="sec"><div class="row" style="align-items:center" data-tabs>${tab('Layer A', 1, o.a)}${tab('Layer B', 0, o.b)}${tab('Matrix', 0)}${ctl}${other}</div></div>`;
 // 4. the keys with the two strips
 const wheels = () => `<div class="wheels" data-wheels><span class="wlab">Pitch</span><div class="wheel"><u></u><b style="top:50%"></b></div><span class="wlab">Mod</span><div class="wheel"><i style="height:35%"></i><b style="top:calc(100% - 3px - 35%)"></b></div></div>`;
-const keysRow = () => `<div class="hintline">Pitch bend: 0 · drag · springs back<span class="sp" style="flex:1"></span>${silk2('▾ Hide the keys')}</div><div class="keysrow" data-keysrow>${wheels()}${keys()}</div>`;
+const keysRow = () => `<div class="hintline">Pitch bend: 0<span class="sp" style="flex:1"></span>${silk2('▾ Hide the keys')}</div><div class="keysrow" data-keysrow>${wheels()}${keys()}</div>`;
 // 5. the card a controller's knobs are on
 const focusCard = () => `<div class="card focus" data-focus><div class="ch"><span class="arrow">▾</span>${tag('P2', '--shp')}<b class="ty">Ladder</b><span class="lamp"></span><span class="more">4 more</span></div><div class="cb">${disp('--shp', 'M2 30 H54 C62 30 62 20 67 20 C74 20 76 58 94 64', 1)}${kn2(44, .926, 'Cutoff', '12.0 kHz')}${kn2(44, .05, 'Resonance', '5%')}${kn2(44, 0, 'Mode', 'LP24')}${kn2(44, 0, 'Drive', '0.0 dB')}</div></div>`;
 const plainCard = () => `<div class="card"><div class="ch"><span class="arrow">▾</span>${tag('P1', '--shp')}<b class="ty">SVF</b><span class="lamp"></span><span class="more">4 more</span></div><div class="cb">${disp('--shp', 'M2 62 C20 62 22 30 34 30 H94', 1)}${kn2(44, .26, 'Cutoff', '120 Hz')}${kn2(44, .1, 'Resonance', '10%')}${kn2(44, .17, 'Mode', 'HP')}${kn2(44, 0, 'Drive', '0.0 dB')}</div></div>`;
@@ -162,10 +189,14 @@ function render(silver) {
   win.innerHTML = `<h2>1 · Top bar: layer mode, voices, CPU colours, Panic</h2><p class="say">The room line ends with the layer mode. Voices sounding of the most allowed. CPU in the lettering's ink, yellow from 60 %, red from 90 %. Panic left of Prefs.</p>
     <div class="scene">${topBar({ room: 'Main Stage · Lead · Stack', voices: '12/32', cpu: 7 })}</div><div class="scene">${topBar({ room: 'Main Stage · Lead · Velocity split 64', voices: '28/32', cpu: 64, k: 'warn' })}</div><div class="scene">${topBar({ room: 'Main Stage · Lead · Stack', voices: '32/32', cpu: 93, k: 'high' })}</div>
     <h2>2 · Always: seven knobs, Volume to +12 dB</h2><p class="say">Layer A, Layer B and Effects are the three volumes a controller's faders move. Volume's 0 dB is marked on its ring; past it is the boost.</p>
-    <div class="scene">${strip7()}</div>
-    <h2>3 · Tab row: Balance, Detune, Spread; Solo and Muted</h2><p class="say">Way A: three bars, the row keeps its height. Way B: three knobs, the row and the open window grow by 42. Second line of each: layer A soloed.</p>
-    <h2 class="sub">Way A · bars</h2><div class="scene">${tabsRow(lbars())}</div><div class="scene">${tabsRow(lbars(), { a: 'Solo', b: 'Muted' })}</div>
-    <h2 class="sub">Way B · knobs</h2><div class="scene">${tabsRow(lknobs())}</div><div class="scene">${tabsRow(lknobs(), { a: 'Solo', b: 'Muted' })}</div>
+    <h2 class="sub">As the window drawing lays the strip out: the two groups centred on each other, so their labels, plates and knob names sit 7 apart</h2><div class="scene">${strip7(0)}</div>
+    <h2 class="sub">Aligned: both labels on one line, both plates the same height, knob names and values on the same lines, the lid button centred on the plates</h2><div class="scene">${strip7(1)}</div>
+    <h2>3 · Tab row: Balance, Detune, Spread; Solo and Muted</h2><p class="say">Four ways to show the three settings in the row's 26 height. In each the value never touches a fill. Second line of each: layer A soloed.</p>
+    <h2 class="sub">Way 1 · little screens: the name, then the value in a well as the tempo has; drag the well</h2><div class="scene">${tabsRow(lwells(0))}</div><div class="scene">${tabsRow(lwells(0), { a: 'Solo', b: 'Muted' })}</div>
+    <h2 class="sub">Way 2 · little screens with a line at their foot showing where the setting stands</h2><div class="scene">${tabsRow(lwells(1))}</div><div class="scene">${tabsRow(lwells(1), { a: 'Solo', b: 'Muted' })}</div>
+    <h2 class="sub">Way 3 · small knobs, as on a very narrow effect card, with name and value beside them</h2><div class="scene">${tabsRow(lminis())}</div><div class="scene">${tabsRow(lminis(), { a: 'Solo', b: 'Muted' })}</div>
+    <h2 class="sub">Way 4 · sliders, as the Matrix's amounts, with name before and value after</h2><div class="scene">${tabsRow(lslides())}</div><div class="scene">${tabsRow(lslides(), { a: 'Solo', b: 'Muted' })}</div>
+    <h2 class="sub">Before · the kit's bars, as first drawn: the value sits on the fill</h2><div class="scene">${tabsRow(lbars())}</div>
     <h2>4 · Pitch and Mod strips</h2><p class="say">Left of the keys. Pitch rests in the middle and springs back; Mod stays where it is left. They fold away with the keys.</p>
     <div class="scene">${keysRow()}</div>
     <h2>5 · The card a controller's knobs are on</h2><p class="say">Outlined as the chosen source chip is; 1 to 4 on the settings its knobs have. Only while a controller is set up.</p>
