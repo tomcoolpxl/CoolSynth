@@ -8743,3 +8743,19 @@ Drawn on `docs/design/mockups/coolsynth-etched-additions.html`, in graphite and 
   alone). The old sections leave the code.
 - Not built: this entry. Built before it by the agent: the empty-list fault (4293c1b), the load target (86b90d3),
   Panic (d5f7aea).
+
+## D407. The buttons: low bevel (2026-11-30)
+
+The user found the panel's buttons, orange and dark, too round and sculpted: domed. Five looks drawn on
+`docs/design/mockups/coolsynth-etched-buttons.html`, each as tabs with one lit, with Solo and Muted tags, as the
+‹ › pair, with a light off and on, plain, and as the large lid button, in graphite and in silver.
+
+- The user's pick: look 1, low bevel. Almost flat: a slight light-to-dark fall (the drawing's two button tones
+  mixed 62 to 38 and 38 to 62; the lit one from #ee8c48 to #de7632), a hairline of light on top, a hairline of
+  shade at the foot, the 1 px drop under it, corners of 2 in place of 3 (over a slab with its front edge showing, a
+  dished cap, a cap set into the plate, and an engraved outline).
+- It replaces the approved window drawing's button everywhere: tabs, caps with a light, the ‹ › pair, Panic, Prefs,
+  the lid button, the buttons in Preferences and in the boxes. Sizes, lettering and lights do not change.
+- Looked up: Shopify's Polaris keeps a bevel and a drop shadow as separate layers and uses an inset shadow for
+  pressed; guides on soft "neumorphic" buttons warn that states become hard to tell apart.
+- Not built.
