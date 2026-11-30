@@ -8714,3 +8714,32 @@ lost with no plan. The user's picks:
 - MPE Pressure and MPE Slide stand under Playing in the Source menu.
 - Seen in a picture and matching the audit's fault: the closed lid's sound list can read empty.
 - Not built: this entry's three.
+
+## D406. The additions of D404, drawn; alignment over copied pixels (2026-11-30)
+
+Drawn on `docs/design/mockups/coolsynth-etched-additions.html`, in graphite and in silver. The user's answers:
+
+- The top bar as drawn: the layer mode at the end of the room line, "12/32 voices", the CPU reading yellow from
+  60 % and red from 90 % (darker on silver, to read on the light plate), Panic left of Prefs.
+- Always with seven knobs as drawn: Glide, Brightness, Space, Layer A, Layer B, Effects, Volume; Volume's 0 dB
+  marked on its ring at four fifths of the turn.
+- The user's remark on these two: the lead copies pixel positions from the prototypes, so things are not properly
+  aligned. Measured: the approved window drawing centres the Macros and Always groups on each other, so their
+  labels, plates, knob names and values sit 7 apart. The user's pick: both groups on the same lines (one label
+  line, one plate top and bottom, one line for names and one for values, the lid button centred on the plates), and
+  a review of the whole built panel for the same kind of fault, each one listed and fixed (over the strip alone,
+  and over keeping the drawing's centring). From now on alignment to shared lines outranks a drawing's own pixel
+  positions.
+- Balance, Detune and Spread in the tab row: way 2, little screens with a position line. The name, then the value
+  in a small well as the tempo has, with a thin orange line at the well's foot showing where the setting stands,
+  from the middle for Balance; the row keeps its 26 height (over the wells without the line, small knobs, and
+  sliders). The user had first taken the kit's bars and found them ugly: the value sat on the fill.
+- Solo and Muted as small tags on a layer's tab, as drawn.
+- The Pitch and Mod strips left of the keys, the outlined card with 1 to 4 on the settings a controller's knobs
+  have, "Into A / B" beside By room and By kind, and the Arp box's head "Arp · layer A": all as drawn.
+- The strips' hint line: name and value only, "Pitch bend: 0", "Mod wheel: 35 %" (over nothing, and over the name
+  alone). The user rejected "Pitch bend: 0 · drag · springs back". Sliders and strips name no mouse action.
+- The MiniLab 3's pads stop navigating too, the same as any controller (over keeping them, renamed, on the MiniLab
+  alone). The old sections leave the code.
+- Not built: this entry. Built before it by the agent: the empty-list fault (4293c1b), the load target (86b90d3),
+  Panic (d5f7aea).
