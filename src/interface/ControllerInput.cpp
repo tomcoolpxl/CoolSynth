@@ -86,7 +86,7 @@ namespace coolsynth::ui
                 case Place::mainRight: model.turnMain(1); break;
                 case Place::mainPress: model.pressMain(); break;
                 case Place::back:      model.back(); break;
-                default:               model.pressPad(cm::padOf(place), shift); break;
+                default:               break; // a pad: nothing in CoolSynth (D404); its link only keeps its note off the sound
             }
             return;
         }

@@ -318,15 +318,64 @@ public:
                 const float moved = sixth->getValue();
                 expect(moved > 0.5f && moved < 0.52f, "a count up moves it a little, as a knob: " + juce::String(moved));
             }
+            // a pad does nothing in CoolSynth (D404): no Home, no section, no other layer; its note stays off the sound
+            model.openSlot(0, 1, 0);
+            const auto revision = model.revision();
             const float pad = play(juce::MidiMessage::noteOn(10, 36, static_cast<juce::uint8>(100)));
             expectWithinAbsoluteError(pad, 0.0f, 1.0e-6f, "the pad plays no note");
-            expect(model.view() == coolsynth::ui::InterfaceModel::View::home, "pad 1 opened Home");
+            expect(model.view() == coolsynth::ui::InterfaceModel::View::section && model.section() == 1 && model.part() == 0, "pad 1 opened nothing");
+            expectEquals(model.revision(), revision, "the model untouched");
             play(juce::MidiMessage::noteOff(10, 36));
 
             const float key = play(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)));
             expect(key > 1.0e-4f, "a key still plays");
 
             expect(! ControllerSetup::takesFromSound(juce::MidiMessage::controllerEvent(1, 1, 90)), "the mod wheel stays the sound's");
+            ControllerSetup::instance().useForTesting({});
+        }
+
+        beginTest("a plain controller's pads do nothing: no Home, no section, no layer, no Panic, no note (D404)");
+        {
+            // a ready profile's pads (the Akai MPK mini mk3's: notes 36 to 43 on channel 10) are still linked, so their
+            // notes stay off the sound, and they do nothing
+            const auto* mpk = coolsynth::midi::readyProfile("akai.mpkmini3");
+            expect(mpk != nullptr, "the MPK mini mk3's ready setup");
+            if (mpk == nullptr)
+                return;
+            ControllerSetup::instance().useForTesting(mpk->map);
+            auto processor = std::make_unique<SynthAudioProcessor>();
+            processor->prepareToPlay(48000.0, 128);
+            auto& model = processor->getInterfaceModel();
+            juce::AudioBuffer<float> buffer(2, 128);
+            auto play = [&](const juce::MidiMessage& m)
+            {
+                juce::MidiBuffer midi;
+                if (m.getRawDataSize() > 0)
+                    midi.addEvent(m, 0);
+                buffer.clear();
+                processor->processBlock(buffer, midi);
+                processor->flushMappedControllerEventsSync();
+            };
+            play(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100))); // a key held: Panic from pad 5 would end it
+            for (int i = 0; i < 4; ++i)
+                play({});
+            const int voices = processor->engineForTesting().activeVoiceCount();
+            expect(voices > 0, "the key plays");
+            for (const bool inSection : { false, true })
+            {
+                if (inSection)
+                    model.openSlot(0, 1, 0); // a card clicked: the model in a section
+                const auto view = model.view();
+                const int section = model.section(), part = model.part(), revision = model.revision();
+                for (int pad = 0; pad < 8; ++pad)
+                {
+                    play(juce::MidiMessage::noteOn(10, 36 + pad, static_cast<juce::uint8>(100)));
+                    play(juce::MidiMessage::noteOff(10, 36 + pad));
+                    expect(model.view() == view && model.section() == section && model.part() == part, "pad " + juce::String(pad + 1) + " moved nothing");
+                }
+                expectEquals(model.revision(), revision, "the model untouched");
+                expectEquals(processor->engineForTesting().activeVoiceCount(), voices, "no note from a pad, and no Panic");
+            }
             ControllerSetup::instance().useForTesting({});
         }
 
@@ -427,7 +476,7 @@ public:
             processor->processBlock(buffer, both);
             processor->flushMappedControllerEventsSync();
             expectEquals(processor->engineForTesting().activeVoiceCount(), 0, "the pad plays no note by either route");
-            expect(processor->getInterfaceModel().view() == coolsynth::ui::InterfaceModel::View::home, "and pad 1 opened Home");
+            expect(processor->getInterfaceModel().part() == 0, "and pad 1 switched no layer (D404)");
 
             // A key of that pitch a moment later is a key.
             juce::MidiBuffer key;
@@ -609,7 +658,7 @@ public:
             // A new panel is on Home with layer A (pressing Home there would switch to layer B, which is empty).
             expect(model.view() == InterfaceModel::View::home && model.part() == 0);
             expectEquals(coolsynth::plugin::openRemotePage(model, pages), model.livePage(), "Home's live page");
-            model.pressPad(InterfaceModel::padOfSection(0), false); // Sound
+            model.pressMiniLabPad(InterfaceModel::padOfSection(0), false); // Sound
             const int open = coolsynth::plugin::openRemotePage(model, pages);
             expect(open >= 0, "a Sound page: " + InterfaceModel::sectionName(model.section()) + " / " + model.currentSlot().label + " / " + model.currentPage().name
                                   + ", view " + juce::String(static_cast<int>(model.view())));

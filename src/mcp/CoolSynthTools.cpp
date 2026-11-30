@@ -445,7 +445,7 @@ namespace coolsynth::mcp
                               const int number = static_cast<int>(args["number"]);
                               const int steps = args.hasProperty("steps") ? static_cast<int>(args["steps"]) : 1;
                               if (control == "pad" && action == "press" && number >= 1 && number <= 8)
-                                  model.pressPad(number - 1, static_cast<bool>(args["shift"]));
+                                  model.pressMiniLabPad(number - 1, static_cast<bool>(args["shift"]));
                               else if (control == "knob" && action == "turn" && number == 5)
                                   model.turnPageKnob(steps);
                               else if (control == "knob" && action == "turn" && number >= 1 && number <= 8)

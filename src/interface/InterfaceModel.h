@@ -150,7 +150,9 @@ namespace coolsynth::ui
         static constexpr int countsPerListStep = 6;
         /** A click on knob 1-4 (the panel's knob or its card): loads the instrument it shows, if one is waiting. */
         void pressKnob(int knob);
-        void pressPad(int pad, bool shift);                   // pads 0-7
+        /** The MiniLab 3's own pads 0-7, from its driver (and the MCP's panel tool), as before D404: Home (again: the
+            other layer), the sections, Stop. A plain controller's pads do nothing in CoolSynth (D404, ControllerInput). */
+        void pressMiniLabPad(int pad, bool shift);
         /** Faders 0-3; with pickup the value takes over only once it meets the stored one. */
         void moveFader(int fader, float value01, bool pickup);
 

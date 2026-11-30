@@ -1631,7 +1631,7 @@ namespace coolsynth::ui
         return section >= 0 && section < 3 ? section + 1 : 7;
     }
 
-    void InterfaceModel::pressPad(int pad, bool shift)
+    void InterfaceModel::pressMiniLabPad(int pad, bool shift)
     {
         // No Shift on the pads (D185): Shift + pads 1-3 are the MiniLab's own (program, pad bank). Home pressed again
         // while Home is open switches the part, as a lit section pad pressed again moves to the next slot.

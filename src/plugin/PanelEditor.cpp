@@ -326,8 +326,7 @@ namespace
             using cm::Place;
             steps = { Place::mainTurn, Place::mainPress, Place::knob5, Place::knob1, Place::knob2, Place::knob3, Place::knob4,
                       Place::knob6, Place::knob7, Place::knob8, Place::fader1, Place::fader2, Place::fader3, Place::fader4,
-                      Place::pad1, Place::pad2, Place::pad3, Place::pad4, Place::pad5, Place::pad6, Place::pad7, Place::pad8,
-                      Place::shift, Place::back };
+                      Place::shift, Place::back }; // no pads: they do nothing in CoolSynth (D404)
             stepping = true;
             confirming = false;
             goToStep(0);
