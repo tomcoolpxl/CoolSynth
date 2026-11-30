@@ -26,6 +26,7 @@ Approved (D401) and built: the panel says these words. Places it does not cover 
 - `Previous sound · click`, `Next sound · click`
   - Built: `The sound before this one · click`
 - `Preferences · click`
+- `Panic: all sound off · click` (D404)
 - `Sound: Supersaw`
   - Built: `The sound playing`
 - `Room · kind · layers`

@@ -12,6 +12,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Parts.h"
 #include "plugin/panel/SoundList.h"
 #include "presets/FactoryPresets.h"
 
@@ -158,6 +159,100 @@ public:
             expectEquals(model.loadLayer(), 1);
             model.resetView();
             expectEquals(model.loadLayer(), 0, "after a reset, layer A");
+            synth->setCurrentProgram(presetNamed("Supersaw"));
+            panel->frameNow();
+        }
+
+        beginTest("Panic in the top bar left of Prefs ends every sound at once, tails too (D404)");
+        {
+            auto& map = board.map();
+            auto* panic = dynamic_cast<coolsynth::panel::CapButton*>(map.find("play.panic"));
+            auto* prefs = map.find("prefs");
+            expect(panic != nullptr && prefs != nullptr, "play.panic and prefs are in the map");
+            if (panic == nullptr || prefs == nullptr)
+                return;
+            expectEquals(panic->getHelpText(), juce::String(juce::CharPointer_UTF8("Panic: all sound off \xc2\xb7 click")));
+            expectEquals(panic->text(), juce::String("Panic"));
+            expect(panic->getParentComponent() == prefs->getParentComponent(), "on the Play strip");
+            expectEquals(prefs->getX() - panic->getRight(), 7, "the bar's gap of 8 before Prefs (whole pixels)");
+            expectEquals(panic->getHeight(), prefs->getHeight());
+            expectWithinAbsoluteError(static_cast<float>(panic->getWidth()),
+                                      static_cast<float>(prefs->getWidth()) - coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "PREFS")
+                                          + coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "PANIC"),
+                                      1.0f, "the kit's cap, its padding as Prefs has");
+
+            // nothing in the top bar is pushed out or cut, at the widest each part's words can be
+            const auto bounds = [&](const char* name) { auto* c = map.find(name); return c != nullptr ? c->getBounds() : juce::Rectangle<int>(); };
+            const juce::StringArray order { "sound.previous", "sound.name", "sound.next", "sound.room", "tempo", "load", "play.panic", "prefs" };
+            for (int i = 0; i + 1 < order.size(); ++i)
+                expect(bounds(order[i].toRawUTF8()).getRight() <= bounds(order[i + 1].toRawUTF8()).getX(),
+                       order[i] + " ends before " + order[i + 1] + " starts: " + bounds(order[i].toRawUTF8()).toString() + " and "
+                           + bounds(order[i + 1].toRawUTF8()).toString());
+            expect(bounds("prefs").getRight() <= 1280 - 16, "Prefs inside the bar's padding");
+            namespace type = coolsynth::panel::type;
+            using coolsynth::panel::widthOf;
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            float widestRoom = 0.0f;
+            juce::String widestRoomLine;
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            {
+                const auto& p = coolsynth::presets::getFactoryPreset(i);
+                const auto line = (p.category + (p.kind.isNotEmpty() ? dot + p.kind : juce::String()) + dot + "2 layers").toUpperCase();
+                if (const float w = widthOf(type::silk(), line); w > widestRoom)
+                {
+                    widestRoom = w;
+                    widestRoomLine = line;
+                }
+            }
+            logMessage("the room line's widest: " + widestRoomLine + ", " + juce::String(widestRoom, 1) + " of " + juce::String(bounds("sound.room").getWidth()));
+            expect(widestRoom <= static_cast<float>(bounds("sound.room").getWidth()), "the widest room line fits: " + widestRoomLine);
+            const float tempoWords = 11.0f + widthOf(type::wellNumber(), "999.9") + 6.0f + widthOf(type::wellUnit(), "BPM");
+            expect(tempoWords <= static_cast<float>(bounds("tempo").getWidth()), "999.9 BPM fits: " + juce::String(tempoWords, 1));
+            const float loadWords = widthOf(type::silk(), "CPU 100%");
+            logMessage("CPU 100%: " + juce::String(loadWords, 1) + " of " + juce::String(bounds("load").getWidth()));
+            expect(loadWords <= static_cast<float>(bounds("load").getWidth()), "CPU 100% fits its place before Panic: " + juce::String(loadWords, 1));
+            expect(bounds("play.panic").getX() - bounds("load").getRight() >= 7, "and the bar's gap after it");
+            expect(widthOf(type::cap(), "PANIC") + 22.0f <= static_cast<float>(panic->getWidth()) + 0.5f, "its own word fits");
+
+            // its picture in both themes: the top bar
+            const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+            for (int t = 0; t < 2; ++t)
+            {
+                board.setSkin(t, true);
+                panel->frameNow();
+                auto image = board.createComponentSnapshot({ 0, 0, 1280, 47 }, true, 2.0f);
+                const auto file = folder.getChildFile(juce::String("topbar-panic") + (t == 1 ? "-silver" : "") + ".png");
+                file.deleteFile();
+                juce::FileOutputStream out(file);
+                expect(juce::PNGImageFormat().writeImageToStream(image, out));
+            }
+            board.setSkin(0, true);
+
+            // every sound off: a held note and a ringing tail end at once
+            synth->setCurrentProgram(presetNamed("Glass Bell")); // a long release
+            synth->prepareToPlay(48000.0, 512);
+            juce::AudioBuffer<float> buffer(2, 512);
+            const auto run = [&](juce::MidiBuffer midi, int blocks)
+            {
+                for (int b = 0; b < blocks; ++b)
+                {
+                    buffer.clear();
+                    synth->processBlock(buffer, midi);
+                    midi.clear();
+                }
+            };
+            juce::MidiBuffer on, off;
+            on.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), 0);
+            on.addEvent(juce::MidiMessage::noteOn(1, 64, static_cast<juce::uint8>(100)), 0);
+            off.addEvent(juce::MidiMessage::noteOff(1, 60), 0);
+            run(on, 20);
+            run(off, 2);
+            const int before = synth->engineForTesting().activeVoiceCount();
+            expect(before >= 2, "a held note and a ringing one: " + juce::String(before));
+            panic->click();
+            run({}, 4);
+            expectEquals(synth->engineForTesting().activeVoiceCount(), 0, "every voice ended, the held one and the tail");
+            synth->releaseResources();
             synth->setCurrentProgram(presetNamed("Supersaw"));
             panel->frameNow();
         }
