@@ -430,7 +430,7 @@ namespace coolsynth::mcp
                           "the left: 1 Home, 2 Sound, 3 Shape, 4 Motion, 5 Stop, 8 Effects), turn a knob (1-8; 5 turns the pages) or "
                           "the main knob by steps, or press a knob or the main knob. What it moves is heard, and a setting it turns "
                           "shows on the panel's knobs; the pages and sections it moves to show on the MiniLab's own screen only (read "
-                          "in read_screen's MINILAB DISPLAY line). The panel's sound list follows Home's list.",
+                          "in read_screen's MINILAB DISPLAY line). The panel's sound list shows the rooms and sounds whatever they are on (D404).",
                           objectSchema({ { "control", typeSchema("string", "'pad', 'knob', 'main' (the big knob under the screen)") },
                                          { "number", typeSchema("integer", "The pad (1-8) or knob (1-8); not for 'main'") },
                                          { "action", typeSchema("string", "'press' or 'turn'") },

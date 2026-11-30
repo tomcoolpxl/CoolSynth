@@ -184,6 +184,14 @@ namespace coolsynth::ui
         // ---- The mouse on the screen ----------------------------------------------------------
         /** A click on a row of the list in view: moves there and presses (opens, loads, goes back, sets the type). */
         void clickListRow(int row);
+        /** The new panel's sound list (D404's fault): the rooms, a room's sounds, the kinds or what a search found, and
+            worked as such, whatever a controller's knobs are on (a section, a slot's type list, the Layers page). A click
+            on a card leaves the model in a section; the closed lid's list stays a list of sounds. */
+        [[nodiscard]] ListView browserList() const;
+        void clickBrowserRow(int row);
+        void turnBrowser(int steps);
+        void pressBrowser();
+        void browserBack();
         /** A click on a slot of the section map: focuses it. */
         void clickSlot(int slot);
         /** A block of the layer screen's chain clicked (D226): that layer's section, on that slot; the slot already
@@ -336,6 +344,10 @@ namespace coolsynth::ui
         // between the rooms and the kinds (D373).
         static constexpr int recallRow = -3, emptyRow = -2, switchRow = -1;
         void leaveCategory();
+        /** The browser's own part of turnMain, pressMain and clickListRow, with no touched(). */
+        void moveBrowser(int steps);
+        void pressBrowserRow();
+        void pointBrowserAt(int row);
         struct Browser
         {
             bool byKind = false; // the list by kind instead of by room; kept while this CoolSynth lives, not saved

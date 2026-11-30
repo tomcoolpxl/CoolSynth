@@ -1480,11 +1480,8 @@ namespace coolsynth::ui
         {
             if (currentLivePage == layersPage)
                 layerAction = clampInt(layerAction + steps, 0, layerActionNames().size() - 1);
-            else if (! browser.inCategory) // above the rooms: the switch to kinds (D373), "Empty layer" (D194), an edit to go back to (D225)
-                browser.category = clampInt(browser.category + steps, synth.hasEditRecall() ? recallRow : emptyRow, static_cast<int>(bank.size()) - 1);
             else
-                browser.row = clampInt(browser.row + steps, 0,
-                                       static_cast<int>(bank[static_cast<std::size_t>(browser.category)].presets.size()));
+                moveBrowser(steps);
         }
         else
         {
@@ -1509,40 +1506,91 @@ namespace coolsynth::ui
         {
             if (currentLivePage == layersPage)
                 doLayerAction(layerAction); // (D196)
-            else if (! browser.inCategory && browser.category == recallRow)
-            {
-                synth.restoreEditRecall(); // the edit back, as it was (D225)
-                browser.category = 0;
-            }
-            else if (! browser.inCategory && browser.category == switchRow)
-            {
-                browser.byKind = ! browser.byKind; // the same sounds, by what they are or by their rooms (D373)
-                refreshMySounds();
-                browser.category = switchRow;
-            }
-            else if (! browser.inCategory && browser.category < 0)
-            {
-                synth.keepEditForRecall();
-                synth.emptyLayer(currentPart); // "Empty layer A/B" (D194)
-            }
-            else if (! browser.inCategory)
-            {
-                browser.inCategory = true;
-                const auto& presets = bank[static_cast<std::size_t>(browser.category)].presets;
-                const auto at = std::find(presets.begin(), presets.end(), playingPreset());
-                browser.row = at == presets.end() ? 1 : static_cast<int>(at - presets.begin()) + 1;
-            }
-            else if (browser.row == 0)
-                leaveCategory(); // ‹ Back to categories
             else
-            {
-                const int preset = bank[static_cast<std::size_t>(browser.category)].presets[static_cast<std::size_t>(browser.row - 1)];
-                if (preset != playingPreset())
-                    loadPreset(preset);
-            }
+                pressBrowserRow();
         }
         else
             openTypeList();
+        touched();
+    }
+
+    void InterfaceModel::moveBrowser(int steps)
+    {
+        if (! browser.inCategory) // above the rooms: the switch to kinds (D373), "Empty layer" (D194), an edit to go back to (D225)
+            browser.category = clampInt(browser.category + steps, synth.hasEditRecall() ? recallRow : emptyRow, static_cast<int>(bank.size()) - 1);
+        else
+            browser.row = clampInt(browser.row + steps, 0, static_cast<int>(bank[static_cast<std::size_t>(browser.category)].presets.size()));
+    }
+
+    void InterfaceModel::pressBrowserRow()
+    {
+        if (! browser.inCategory && browser.category == recallRow)
+        {
+            synth.restoreEditRecall(); // the edit back, as it was (D225)
+            browser.category = 0;
+        }
+        else if (! browser.inCategory && browser.category == switchRow)
+        {
+            browser.byKind = ! browser.byKind; // the same sounds, by what they are or by their rooms (D373)
+            refreshMySounds();
+            browser.category = switchRow;
+        }
+        else if (! browser.inCategory && browser.category < 0)
+        {
+            synth.keepEditForRecall();
+            synth.emptyLayer(currentPart); // "Empty layer A/B" (D194)
+        }
+        else if (! browser.inCategory)
+        {
+            browser.inCategory = true;
+            const auto& presets = bank[static_cast<std::size_t>(browser.category)].presets;
+            const auto at = std::find(presets.begin(), presets.end(), playingPreset());
+            browser.row = at == presets.end() ? 1 : static_cast<int>(at - presets.begin()) + 1;
+        }
+        else if (browser.row == 0)
+            leaveCategory(); // ‹ Back to categories
+        else
+        {
+            const int preset = bank[static_cast<std::size_t>(browser.category)].presets[static_cast<std::size_t>(browser.row - 1)];
+            if (preset != playingPreset())
+                loadPreset(preset);
+        }
+    }
+
+    void InterfaceModel::pointBrowserAt(int row)
+    {
+        if (browser.inCategory)
+            browser.row = row;
+        else
+            browser.category = row - 2 - (synth.hasEditRecall() ? 1 : 0); // "Empty layer" first (D194), an edit before it (D225), the switch after (D373)
+    }
+
+    void InterfaceModel::turnBrowser(int steps)
+    {
+        if (steps == 0)
+            return;
+        moveBrowser(steps);
+        touched();
+    }
+
+    void InterfaceModel::pressBrowser()
+    {
+        pressBrowserRow();
+        touched();
+    }
+
+    void InterfaceModel::clickBrowserRow(int row)
+    {
+        if (row < 0 || row >= browserList().rows.size())
+            return;
+        pointBrowserAt(row);
+        pressBrowser();
+    }
+
+    void InterfaceModel::browserBack()
+    {
+        if (browser.inCategory)
+            leaveCategory();
         touched();
     }
 
@@ -1626,10 +1674,8 @@ namespace coolsynth::ui
         {
             if (currentLivePage == layersPage)
                 layerAction = row;
-            else if (browser.inCategory)
-                browser.row = row;
             else
-                browser.category = row - 2 - (synth.hasEditRecall() ? 1 : 0); // "Empty layer" first (D194), an edit before it (D225), the switch after (D373)
+                pointBrowserAt(row);
         }
         else
             return;
@@ -1811,6 +1857,12 @@ namespace coolsynth::ui
             view.cursor = clampInt(layerAction, 0, view.rows.size() - 1);
             return view;
         }
+        return browserList();
+    }
+
+    ListView InterfaceModel::browserList() const
+    {
+        ListView view;
         if (! browser.inCategory)
         {
             view.title = browser.byKind ? "KINDS" : "CATEGORIES";
