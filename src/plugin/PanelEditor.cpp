@@ -596,7 +596,13 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     auto& prefs = panelBoard->prefs();
     prefs.actions.saveSound = [this] { askToSaveSound(synth, *panelBoard); };
     prefs.actions.controllerSetup = [this] { showControllerSetup(false); };
-    prefs.actions.resetDone = [this] { model.resetView(); panelBoard->catchUp(); };
+    prefs.actions.resetDone = [this]
+    {
+        if (synth.getViewState().tab == 1)
+            panelBoard->showTab(0); // layer A again, where sounds load after a reset (D404)
+        model.resetView();
+        panelBoard->catchUp();
+    };
     prefs.actions.theme = [this](int theme)
     {
         synth.choosePanelTheme(theme);
@@ -1096,7 +1102,10 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     // The second names the listening pass uses (D227): what they meant, as far as it is there in this package
     if (name == "layer.A" || name == "layer.B")
     {
-        model.openHomeFor(name.endsWith("A") ? 0 : 1);
+        // the old layer screen's name: sounds load into that layer from now on, as its tab chosen would make them (D404)
+        const int layer = name.endsWith("A") ? 0 : 1;
+        panelBoard->showTab(layer);
+        model.openHomeFor(layer);
         return clicked();
     }
     if (name.startsWith("chain."))

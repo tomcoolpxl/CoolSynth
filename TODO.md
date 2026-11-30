@@ -346,6 +346,7 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
           are not built.
       - D404's and D405's small picks, tested by "Panel: the old panel's parts"; not tried in the app or a host.
         - The closed lid's list shows the rooms and sounds whatever a controller's knobs are on; a card's click had left it empty.
+        - A single-layer sound loads into the layer whose tab was last in view, A at first and after a reset; a card's click and the MiniLab's Home pad no longer move it.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

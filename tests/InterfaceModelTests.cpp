@@ -629,7 +629,7 @@ public:
             // Home: the first row of the categories empties the layer it is on.
             synth->loadSoundIntoLayer(keys, 1);
             auto model = std::make_unique<InterfaceModel>(*synth);
-            model->togglePart(); // layer B
+            synth->getViewState().showTab(1); // layer B's tab last in view: sounds load there (D404)
             model->back();       // up to the categories
             expectEquals(model->list().rows[0], juce::String("Clear layer B"));
             model->turnMain(-1000);

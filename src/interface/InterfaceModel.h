@@ -215,6 +215,10 @@ namespace coolsynth::ui
         [[nodiscard]] View view() const noexcept { return currentView; }
         [[nodiscard]] int section() const noexcept { return currentSection; }
         [[nodiscard]] int part() const noexcept { return currentPart; }
+        /** Where a single-layer sound loads, and the layer the list's "Clear layer" and its lens are about (D404): the
+            layer whose tab was last in view (ViewState::lastLayerTab), A at the start and after a reset. A click on a
+            card, or a MiniLab's Home pad, moves part() and not this. */
+        [[nodiscard]] int loadLayer() const noexcept;
         /** The layer the sections edit has every generator and processor slot Off: it is left out (D190). */
         [[nodiscard]] bool currentLayerEmpty() const;
         /** For the layer screen (D195): a layer is empty, what it plays, and the layer mode in words. */

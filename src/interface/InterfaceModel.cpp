@@ -296,8 +296,8 @@ namespace coolsynth::ui
 
     int InterfaceModel::playingPreset() const
     {
-        // The sound the edited layer plays (D194). A saved sound has its own id past the factory's (D180).
-        const auto& sound = synth.layerSound(currentPart);
+        // The sound the layer sounds load into plays (D194, D404). A saved sound has its own id past the factory's (D180).
+        const auto& sound = synth.layerSound(loadLayer());
         if (const auto mine = sound.mySound; mine != juce::File())
         {
             for (std::size_t k = 0; k < mySoundFiles.size(); ++k)
@@ -340,10 +340,10 @@ namespace coolsynth::ui
         {
             const auto k = static_cast<std::size_t>(preset - mySoundBase);
             if (k < mySoundFiles.size())
-                synth.loadMySoundIntoLayer(mySoundFiles[k], currentPart);
+                synth.loadMySoundIntoLayer(mySoundFiles[k], loadLayer());
         }
         else
-            synth.loadSoundIntoLayer(preset, currentPart); // into the layer Home is on; a combination whole (D194)
+            synth.loadSoundIntoLayer(preset, loadLayer()); // into the layer whose tab was last in view (D404); a combination whole (D194)
         // A sound of both layers took the other layer's place too: the screen says so (D373).
         if (const auto& a = synth.layerSound(0); a.combination && a.combinedWith(synth.layerSound(1)))
         {
@@ -354,9 +354,12 @@ namespace coolsynth::ui
 
     // ---- Hold and the octave, for the screen's keys when no MiniLab is connected (D184) -----------------------
 
+    int InterfaceModel::loadLayer() const noexcept { return synth.getViewState().lastLayerTab == 1 ? 1 : 0; }
+
     void InterfaceModel::resetView()
     {
         currentPart = 0;
+        synth.getViewState().lastLayerTab = 0; // sounds load into layer A again (D404)
         currentLivePage = 0;
         openHome();
         touched();
@@ -1538,7 +1541,7 @@ namespace coolsynth::ui
         else if (! browser.inCategory && browser.category < 0)
         {
             synth.keepEditForRecall();
-            synth.emptyLayer(currentPart); // "Empty layer A/B" (D194)
+            synth.emptyLayer(loadLayer()); // "Empty layer A/B" (D194)
         }
         else if (! browser.inCategory)
         {
@@ -1871,12 +1874,12 @@ namespace coolsynth::ui
             const int extra = synth.hasEditRecall() ? 1 : 0;
             if (extra != 0)
                 view.rows.add("Undo: back to " + synth.editRecallName() + " (edited)"); // WP11 (D403)
-            view.rows.add("Clear layer " + juce::String(currentPart == 0 ? "A" : "B")); // first, to clear the layer (D194, WP11)
+            view.rows.add("Clear layer " + juce::String(loadLayer() == 0 ? "A" : "B")); // first, to clear the layer (D194, WP11)
             view.rows.add(browser.byKind ? "Show by room" : "Show by kind");
             for (const auto& category : bank)
                 view.rows.add(category.name);
             view.cursor = juce::jlimit(0, view.rows.size() - 1, browser.category + 2 + extra);
-            view.used = layerEmpty(currentPart) ? extra : categoryOfPreset(playingPreset()) + 2 + extra;
+            view.used = layerEmpty(loadLayer()) ? extra : categoryOfPreset(playingPreset()) + 2 + extra;
             return view;
         }
         const auto& category = bank[static_cast<std::size_t>(browser.category)];
@@ -1946,7 +1949,7 @@ namespace coolsynth::ui
             if (! browser.inCategory)
                 return browser.category == recallRow ? juce::String("Restore")
                        : browser.category == switchRow ? juce::String("Switch")
-                       : (browser.category < 0 ? (layerEmpty(currentPart) ? none : juce::String("Empty")) : juce::String("Open"));
+                       : (browser.category < 0 ? (layerEmpty(loadLayer()) ? none : juce::String("Empty")) : juce::String("Open"));
             if (browser.row == 0)
                 return "Back";
             const int preset = bank[static_cast<std::size_t>(browser.category)].presets[static_cast<std::size_t>(browser.row - 1)];
