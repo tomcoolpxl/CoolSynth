@@ -11,7 +11,10 @@
 #include "interface/ViewState.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "parameters/v3/PartParameters.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Editor.h"
+#include "plugin/panel/Menu.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/SoundList.h"
 #include "presets/FactoryPresets.h"
@@ -254,6 +257,145 @@ public:
             expectEquals(synth->engineForTesting().activeVoiceCount(), 0, "every voice ended, the held one and the tail");
             synth->releaseResources();
             synth->setCurrentProgram(presetNamed("Supersaw"));
+            panel->frameNow();
+        }
+
+        beginTest("A right click on a layer's tab opens its menu; each item does its action (D404)");
+        {
+            using Editor = coolsynth::panel::Editor;
+            auto& menu = board.menu();
+            auto& map = board.map();
+            const auto value = [&](const juce::String& id) { return synth->getValueTreeState().getRawParameterValue(id)->load(); };
+            const auto setUp = [&]
+            {
+                // two different sounds: Moog Bass on A, Glass Bell on B
+                synth->setSoloLayer(-1);
+                synth->loadSoundIntoLayer(presetNamed("Moog Bass"), 0);
+                synth->loadSoundIntoLayer(presetNamed("Glass Bell"), 1);
+                panel->frameNow();
+                expectEquals(synth->layerSound(0).name, juce::String("Moog Bass"));
+                expectEquals(synth->layerSound(1).name, juce::String("Glass Bell"));
+            };
+            const auto pick = [&](int layer, int item)
+            {
+                board.editor().showLayerMenu(layer);
+                expect(menu.showing(), "the menu opens");
+                menu.close(item);
+                panel->frameNow();
+            };
+            if (! view.lidOpen)
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+
+            // the right click itself, its words and its hint
+            auto* tabA = map.find("tab.layerA");
+            auto* tabB = map.find("tab.layerB");
+            expect(tabA != nullptr && tabB != nullptr);
+            if (tabA == nullptr || tabB == nullptr)
+                return;
+            expectEquals(tabA->getHelpText(), juce::String(juce::CharPointer_UTF8("Layer A \xc2\xb7 click \xc2\xb7 right-click: menu")));
+            expectEquals(tabB->getHelpText(), juce::String(juce::CharPointer_UTF8("Layer B \xc2\xb7 click \xc2\xb7 right-click: menu")));
+            expect(! map.find("tab.matrix")->getHelpText().contains("right-click"), "the Matrix tab has no menu");
+            {
+                const auto now = juce::Time::getCurrentTime();
+                const juce::Point<float> at { 10.0f, 10.0f };
+                const juce::MouseEvent right(juce::Desktop::getInstance().getMainMouseSource(), at,
+                                             juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                             tabA, tabA, now, at, now, 1, false);
+                tabA->mouseDown(right);
+            }
+            expect(menu.showing(), "a right click on Layer A's tab opens the menu");
+            expectEquals(menu.heads().joinIntoString("|"), juce::String("Layer A"));
+            juce::StringArray texts;
+            for (const auto& r : menu.rows())
+                texts.add(r.text);
+            expectEquals(texts.joinIntoString("|"), juce::String("Copy to layer B|Swap A and B|Double|Other layer: octave down|Other layer: octave up|Solo|Clear"));
+            int separators = 0;
+            for (const auto& column : menu.spec().columns)
+                for (const auto& i : column.items)
+                    separators += i.kind == coolsynth::panel::Menu::Item::Kind::separator ? 1 : 0;
+            expectEquals(separators, 1, "a separator before Solo");
+            menu.close(0);
+            expect(! menu.showing());
+            board.editor().showLayerMenu(1);
+            expectEquals(menu.heads().joinIntoString("|"), juce::String("Layer B"));
+            expectEquals(menu.rows().front().text, juce::String("Copy to layer A"));
+            menu.close(0);
+
+            setUp();
+            pick(0, Editor::copyToOther);
+            expectEquals(synth->layerSound(1).name, juce::String("Moog Bass"), "Copy to layer B");
+            expectEquals(value("pB.g1.type"), value("pA.g1.type"));
+
+            setUp();
+            pick(0, Editor::swap);
+            expect(synth->layerSound(0).name == "Glass Bell" && synth->layerSound(1).name == "Moog Bass", "Swap A and B");
+
+            setUp();
+            pick(1, Editor::doubleLayer);
+            expectEquals(synth->layerSound(0).name, juce::String("Glass Bell"), "Double from B: A plays B's sound too");
+            expectWithinAbsoluteError(value(coolsynth::parameters::v3::layerDetuneParameterId), 14.0f, 1.0e-3f, "detuned apart");
+
+            setUp();
+            pick(0, Editor::octaveDown);
+            expectEquals(synth->layerSound(1).name, juce::String("Moog Bass"), "the other layer plays A's sound");
+            expectWithinAbsoluteError(value("pB.mix.transpose"), value("pA.mix.transpose") - 12.0f, 1.0e-3f, "an octave down");
+
+            setUp();
+            pick(0, Editor::octaveUp);
+            expectWithinAbsoluteError(value("pB.mix.transpose"), value("pA.mix.transpose") + 12.0f, 1.0e-3f, "an octave up");
+
+            setUp();
+            pick(1, Editor::solo);
+            expectEquals(synth->soloLayer(), 1, "Solo B");
+            board.editor().showLayerMenu(1);
+            bool lit = false, lensOnly = true;
+            for (const auto& column : menu.spec().columns)
+                for (const auto& i : column.items)
+                {
+                    if (i.text == "Solo")
+                        lit = i.lens && i.ticked;
+                    else if (i.lens)
+                        lensOnly = false;
+                }
+            expect(lit, "Solo's lens lit while on");
+            expect(lensOnly, "no other row has a lens");
+            menu.close(Editor::solo);
+            expectEquals(synth->soloLayer(), -1, "Solo again: off");
+            board.editor().showLayerMenu(0);
+            for (const auto& column : menu.spec().columns)
+                for (const auto& i : column.items)
+                    if (i.text == "Solo")
+                        expect(i.lens && ! i.ticked, "unlit while off");
+            menu.close(0);
+
+            setUp();
+            pick(1, Editor::clear);
+            expect(model.layerEmpty(1), "Clear empties layer B");
+            expect(! model.layerEmpty(0), "layer A plays on");
+            synth->undo();
+            expect(! model.layerEmpty(1), "one undo step brings it back");
+
+            // the menu's picture in both themes
+            const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+            synth->setSoloLayer(0);
+            for (int t = 0; t < 2; ++t)
+            {
+                board.setSkin(t, true);
+                board.editor().showLayerMenu(0);
+                panel->frameNow();
+                const auto plate = menu.plateArea().getSmallestIntegerContainer().expanded(20);
+                auto image = board.createComponentSnapshot(plate.getUnion({ 0, plate.getY() - 60, 10, 10 }).withX(0).withWidth(400), true, 2.0f);
+                const auto file = folder.getChildFile(juce::String("menu-layer") + (t == 1 ? "-silver" : "") + ".png");
+                file.deleteFile();
+                juce::FileOutputStream out(file);
+                expect(juce::PNGImageFormat().writeImageToStream(image, out));
+                menu.close(0);
+            }
+            board.setSkin(0, true);
+            synth->setSoloLayer(-1);
+            synth->setCurrentProgram(presetNamed("Supersaw"));
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
             panel->frameNow();
         }
     }

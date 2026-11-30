@@ -2,6 +2,7 @@
 
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
+#include "plugin/panel/Menu.h"
 
 /*
     Layout: coolsynth-etched-window.html, states "Lid open" and "Matrix, list", width 1280, measured with one CSS pixel
@@ -33,7 +34,8 @@ namespace coolsynth::panel
             setTitle(tabWords[i]);
             setMouseClickGrabsKeyboardFocus(false); // see Board::mouseDown
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
-            setHelpText(juce::String(i == 2 ? "Matrix: all modulation in this sound" : tabWords[i]) + dot + "click");
+            setHelpText(juce::String(i == 2 ? "Matrix: all modulation in this sound" : tabWords[i]) + dot + "click"
+                        + (i < 2 ? dot + "right-click: menu" : juce::String()));
         }
 
         bool chosen = false;
@@ -52,6 +54,12 @@ namespace coolsynth::panel
                    static_cast<float>(getHeight()) * 0.5f);
         }
 
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            if (e.mods.isPopupMenu() && index < 2)
+                owner.showLayerMenu(index); // the layer's actions (D404)
+        }
+
         void mouseUp(const juce::MouseEvent& e) override
         {
             if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
@@ -60,8 +68,10 @@ namespace coolsynth::panel
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
-            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
-                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+            auto actions = juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); });
+            if (index < 2)
+                actions.addAction(juce::AccessibilityActionType::showMenu, [this] { owner.showLayerMenu(index); });
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button, std::move(actions));
         }
 
     private:
@@ -102,8 +112,9 @@ namespace coolsynth::panel
         Editor& owner;
     };
 
-    Editor::Editor(Context c, coolsynth::ui::ViewState& v, coolsynth::ui::InterfaceModel& m, UiMap& names, std::function<void(int)> show)
-        : Section(std::move(c)), view(v), model(m), map(names), showTab(std::move(show))
+    Editor::Editor(Context c, coolsynth::ui::ViewState& v, coolsynth::ui::InterfaceModel& m, UiMap& names, std::function<void(int)> show,
+                   std::function<void()> onChange)
+        : Section(std::move(c)), view(v), model(m), map(names), showTab(std::move(show)), changed(std::move(onChange))
     {
         for (int i = 0; i < 3; ++i)
         {
@@ -139,6 +150,49 @@ namespace coolsynth::panel
             blocks.add("Amp");
         }
         return juce::String(layer == 0 ? "Layer A" : "Layer B") + "\n" + (blocks.isEmpty() ? juce::String("empty") : blocks.joinIntoString(arrow));
+    }
+
+    void Editor::showLayerMenu(int layer)
+    {
+        layer = juce::jlimit(0, 1, layer);
+        const juce::String name = layer == 0 ? "Layer A" : "Layer B", other = layer == 0 ? "B" : "A";
+        // the panel's menu look (D402); the words are D404's. GAP (D404 question): Solo's lens shows unlit while it is
+        // off, as a cap's lens does; and the tab carries no mark of Solo yet (it waits for a drawing)
+        using Item = Menu::Item;
+        Menu::Spec spec;
+        spec.head = name;
+        spec.columns.push_back({});
+        auto& items = spec.columns.front().items;
+        items.push_back({ Item::Kind::row, "Copy to layer " + other, {}, copyToOther });
+        items.push_back({ Item::Kind::row, "Swap A and B", {}, swap });
+        items.push_back({ Item::Kind::row, "Double", {}, doubleLayer });
+        items.push_back({ Item::Kind::row, "Other layer: octave down", {}, octaveDown });
+        items.push_back({ Item::Kind::row, "Other layer: octave up", {}, octaveUp });
+        items.push_back({ Item::Kind::separator });
+        items.push_back({ Item::Kind::row, "Solo", {}, solo, true, model.soloLayer() == layer, true });
+        items.push_back({ Item::Kind::row, "Clear", {}, clear });
+        auto& near = *tabs[static_cast<std::size_t>(layer)];
+        juce::Component::SafePointer<Editor> self(this);
+        Menu::showFor(near, std::move(spec), [self, layer](int chosen)
+        {
+            if (self == nullptr || chosen == 0)
+                return;
+            auto& m = self->model;
+            // the model's actions of the Layers page (D196), for this layer
+            switch (chosen)
+            {
+                case copyToOther: m.doLayerAction(0, layer); break;
+                case swap:        m.doLayerAction(2, layer); break;
+                case doubleLayer: m.doLayerAction(3, layer); break;
+                case octaveDown:  m.doLayerAction(4, layer); break;
+                case octaveUp:    m.doLayerAction(5, layer); break;
+                case solo:        m.doLayerAction(6, layer); break;
+                case clear:       m.clearLayer(layer); break;
+                default:          return;
+            }
+            if (self->changed)
+                self->changed();
+        });
     }
 
     juce::String Editor::says() const

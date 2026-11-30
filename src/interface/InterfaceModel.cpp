@@ -655,6 +655,15 @@ namespace coolsynth::ui
         }
     }
 
+    int InterfaceModel::soloLayer() const noexcept { return synth.soloLayer(); }
+
+    void InterfaceModel::clearLayer(int layer)
+    {
+        synth.keepEditForRecall();
+        synth.emptyLayer(clampInt(layer, 0, 1));
+        touched();
+    }
+
     Page InterfaceModel::livePageAt(int livePage) const
     {
         const auto part = currentPart == 0 ? pv::Part::a : pv::Part::b;
