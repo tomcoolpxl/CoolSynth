@@ -28,11 +28,31 @@ namespace coolsynth::panel
         const juce::Rectangle<float> previousArea { 150.97f, 10.5f, 22.25f, 26.0f };
         const juce::Rectangle<float> nameArea { 181.22f, 10.5f, 230.0f, 26.0f };
         const juce::Rectangle<float> nextArea { 419.22f, 10.5f, 22.25f, 26.0f };
-        const juce::Rectangle<float> roomArea { 449.47f, 10.5f, 540.0f, 26.0f };
+        const juce::Rectangle<float> drawnRoomArea { 449.47f, 10.5f, 540.0f, 26.0f };
         // GAP (WP04 question): the drawing's Arp button (996.75, 10.5, 59.98, 26) is not in this package; its place stays empty
-        const juce::Rectangle<float> tempoArea { 1064.73f, 10.5f, 85.0f, 26.0f };
-        const juce::Rectangle<float> loadArea { 1157.73f, 10.5f, 44.0f, 26.0f };
+        const juce::Rectangle<float> drawnTempoArea { 1064.73f, 10.5f, 85.0f, 26.0f };
+        const juce::Rectangle<float> drawnLoadArea { 1157.73f, 10.5f, 44.0f, 26.0f };
         const juce::Rectangle<float> prefsArea { 1203.97f, 10.5f, 59.03f, 26.0f };
+        constexpr float barGap = 8.0f; // the top bar's gap between its parts (.tb)
+
+        // Panic (D404): the kit's cap as Prefs is, the bar's gap before Prefs. As the drawing's flex row would place it,
+        // the parts before it (the load, the tempo, the Arp button's empty place) move left, and the room line has as
+        // much less room. The load is as wide as "CPU 100%", its widest, so it never runs into Panic. Measured at first
+        // use, when the fonts are there.
+        float panicWidth()
+        {
+            static const float w = prefsArea.getWidth() - widthOf(type::cap(), "PREFS") + widthOf(type::cap(), "PANIC");
+            return w;
+        }
+        juce::Rectangle<float> panicArea() { return { prefsArea.getX() - barGap - panicWidth(), prefsArea.getY(), panicWidth(), prefsArea.getHeight() }; }
+        juce::Rectangle<float> loadArea()
+        {
+            static const float w = std::max(drawnLoadArea.getWidth(), std::ceil(widthOf(type::silk(), "CPU 100%")));
+            return { panicArea().getX() - barGap - w, drawnLoadArea.getY(), w, drawnLoadArea.getHeight() };
+        }
+        float leftShift() { return drawnLoadArea.getX() - loadArea().getX(); }
+        juce::Rectangle<float> roomArea() { return drawnRoomArea.withWidth(drawnRoomArea.getWidth() - leftShift()); }
+        juce::Rectangle<float> tempoArea() { return drawnTempoArea.translated(-leftShift(), 0.0f); }
         // The glass (.gx) in its section (y 47 to 180, its rule at 179)
         const juce::Rectangle<float> glassArea { 17.0f, 57.0f, 1248.0f, 112.0f };
         // The knobs' section (y 180 to 324, its rule at 323): the drawing's 180 to 324.34
@@ -119,6 +139,7 @@ namespace coolsynth::panel
           previous(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9")), false),
           next(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xe2\x80\xba")), false),
           prefs(skin(), repaints(), "Prefs", false),
+          panic(skin(), repaints(), "Panic", false),
           lid(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Open the lid \xe2\x96\xbe")), true, true),
           name(repaints(), [this] { return synth.getPatchName(); },
                [this](juce::Graphics& g, const juce::String& text)
@@ -148,6 +169,7 @@ namespace coolsynth::panel
         previous.onClick = [this] { model.stepSound(-1); if (actions.changed) actions.changed(); };
         next.onClick = [this] { model.stepSound(1); if (actions.changed) actions.changed(); };
         prefs.onClick = [this] { if (actions.showPrefs) actions.showPrefs(); };
+        panic.onClick = [this] { synth.requestPanic(); }; // every sound ends at once, its tails too (D404)
         lid.lit = [this] { return synth.getViewState().lidOpen; };
         lid.onClick = [this]
         {
@@ -158,6 +180,7 @@ namespace coolsynth::panel
         previous.setHelpText("Previous sound" + dot + "click");
         next.setHelpText("Next sound" + dot + "click");
         prefs.setHelpText("Preferences" + dot + "click");
+        panic.setHelpText("Panic: all sound off" + dot + "click");
         name.setHint([this] { return "Sound: " + synth.getPatchName(); });
         room.setHint([] { return "Room" + dot + "kind" + dot + "layers"; });
         tempo.setHint([this] { return "Tempo: " + juce::String(synth.tempoBpm(), 1) + " BPM"; });
@@ -165,7 +188,7 @@ namespace coolsynth::panel
         // a click on the load opens Preferences, as the old screen's did (D191, D399)
         load.setOnClick([this] { if (actions.showPrefs) actions.showPrefs(); });
 
-        for (auto* b : { &previous, &next, &prefs, &lid })
+        for (auto* b : { &previous, &next, &prefs, &panic, &lid })
             addAndMakeVisible(*b);
         for (auto* r : { &name, &room, &tempo, &load })
             addAndMakeVisible(*r);
@@ -174,9 +197,10 @@ namespace coolsynth::panel
         prefs.setBounds(whole(prefsArea));
         showLid(synth.getViewState().lidOpen);
         name.setBounds(whole(nameArea));
-        room.setBounds(whole(roomArea));
-        tempo.setBounds(whole(tempoArea));
-        load.setBounds(whole(loadArea));
+        room.setBounds(whole(roomArea()));
+        tempo.setBounds(whole(tempoArea()));
+        load.setBounds(whole(loadArea()));
+        panic.setBounds(whole(panicArea()));
 
         for (int i = 0; i < 8; ++i)
         {
@@ -218,6 +242,7 @@ namespace coolsynth::panel
         map.add("tempo", tempo, [this] { return "display, " + tempo.text() + " BPM"; });
         map.add("load", load, [this] { return "display, " + load.text(); });
         map.add("prefs", prefs, [] { return juce::String("button, opens Preferences"); });
+        map.add("play.panic", panic, [] { return juce::String("button, ends every sound at once, tails too"); });
         for (int i = 0; i < 8; ++i)
         {
             auto& k = *macros[static_cast<std::size_t>(i)];
@@ -443,8 +468,9 @@ namespace coolsynth::panel
         previous.paintStill(g, previousArea);
         next.paintStill(g, nextArea);
         prefs.paintStill(g, prefsArea);
+        panic.paintStill(g, panicArea());
         kit::drawWell(g, skin(), nameArea);
-        kit::drawWell(g, skin(), tempoArea);
+        kit::drawWell(g, skin(), tempoArea());
         paintRule(g, 46.0f);
 
         paintGlass(g, glassArea);

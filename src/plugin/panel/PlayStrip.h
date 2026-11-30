@@ -15,7 +15,7 @@ namespace coolsynth::midi { enum class Place; }
 
 /*
     The Play strip (D375, WP04), always on the board: the top bar (the sound's name with the buttons before and after
-    it, its room and kind, the tempo, the processor's load, Prefs), the live picture's glass with everything printed on
+    it, its room and kind, the tempo, the processor's load, Panic, Prefs), the live picture's glass with everything printed on
     it, the eight macro knobs and the smaller row (Glide, Brightness, Space, Volume), and the lid's button. As the
     whole-window drawing has it, state "Lid closed" (docs/design/mockups/coolsynth-etched-window.html).
 */
@@ -86,7 +86,7 @@ namespace coolsynth::panel
         UiMap& map;
         Actions actions;
 
-        CapButton previous, next, prefs, lid;
+        CapButton previous, next, prefs, panic, lid; // Panic (D404) left of Prefs
         Readout name, room, tempo, load;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 8> macros;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 4> always;
