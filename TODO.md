@@ -348,6 +348,7 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
         - The closed lid's list shows the rooms and sounds whatever a controller's knobs are on; a card's click had left it empty.
         - A single-layer sound loads into the layer whose tab was last in view, A at first and after a reset; a card's click and the MiniLab's Home pad no longer move it.
         - Panic, a cap left of Prefs (`play.panic`): every sound off at once, tails too; the load, the tempo and the Arp button's place move left to make room, the load as wide as "CPU 100%".
+        - A plain controller's pads do nothing (no Home, section, layer or Panic); the guided setup asks for no pads; a ready setup's pad links still keep the pads' notes off the sound. The MiniLab 3's own driver keeps its pads (`pressMiniLabPad`): Home, again the other layer's knobs, the sections, Stop; the user decides.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

@@ -283,7 +283,7 @@ namespace coolsynth::ui
                 break;
             case Kind::pad:
                 if (control.value != 0)
-                    model.pressPad(control.index, shiftHeld);
+                    model.pressMiniLabPad(control.index, shiftHeld);
                 break;
             case Kind::other:
                 break;
