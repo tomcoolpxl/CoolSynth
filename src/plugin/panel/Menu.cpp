@@ -111,14 +111,13 @@ namespace coolsynth::panel
         shownSpec.columns = columns;
 
         // the columns' widths: their words, their lenses and right-hand words, at least the drawing's
-        const float lensRoom = shownSpec.choice ? lensSize + lensGap : 0.0f;
         std::vector<float> widths;
         for (const auto& c : shownSpec.columns)
         {
             float w = c.head.isNotEmpty() ? side + widthOf(type::silk(), c.head.toUpperCase()) + side : 0.0f;
             for (const auto& i : c.items)
                 if (i.kind == Item::Kind::row)
-                    w = juce::jmax(w, side + lensRoom + widthOf(rowFont(), i.text)
+                    w = juce::jmax(w, side + (shownSpec.choice || i.lens ? lensSize + lensGap : 0.0f) + widthOf(rowFont(), i.text)
                                           + (i.right.isNotEmpty() ? rightGap + widthOf(rightFont(), i.right.toUpperCase()) : 0.0f) + side);
             widths.push_back(std::ceil(juce::jmax(w, grouped || shownSpec.columns.size() > 1 ? minGroupWidth : 0.0f)));
         }
@@ -228,7 +227,7 @@ namespace coolsynth::panel
             const float middle = r.getCentreY();
             float x = at.area.getX() + side;
             const float alpha = item.enabled ? 1.0f : 0.55f;
-            if (shownSpec.choice)
+            if (shownSpec.choice || item.lens)
             {
                 kit::drawLens(g, skin, { x + lensSize * 0.5f, middle }, item.ticked);
                 x += lensSize + lensGap;

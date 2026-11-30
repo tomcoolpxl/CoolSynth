@@ -131,6 +131,10 @@ namespace coolsynth::ui
         [[nodiscard]] juce::StringArray layerActionNames(int layer) const;
         /** One of those actions, for that layer (an index into layerActionNames). */
         void doLayerAction(int action, int layer);
+        /** The layer heard alone, or -1 (D196): the tabs' menu lights its Solo (D404). */
+        [[nodiscard]] int soloLayer() const noexcept;
+        /** Empties that layer, its edit kept to go back to, as the list's "Clear layer" row does (D194; the tab's menu, D404). */
+        void clearLayer(int layer);
 
         explicit InterfaceModel(SynthAudioProcessor& processor);
 

@@ -29,6 +29,7 @@ namespace coolsynth::panel
             juce::String text, right; // right: a shortcut or a submenu's arrow
             int id = 0;               // handed back when picked; 0 is never a row's
             bool enabled = true, ticked = false;
+            bool lens = false;        // a lens before its words, lit while ticked, in a menu that is not a choice (D404: Solo)
         };
 
         struct Column
