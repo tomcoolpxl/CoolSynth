@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth etched panel, the live picture with more blocks</title>
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #note { padding: 10px 14px 0; max-width: 1280px; color: #a9a59c; }
+  #holder { padding: 14px; overflow-x: auto; }
+  /* The drawing's own rule (#win.frame, padding 0) is stronger than a plain #win, so the padding is set on #win.frame.
+     16 at the sides as the drawing's sections have, which leaves a row the same 1246 as in the window. */
+  #win.frame { width: 1280px; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win h2 { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--text); margin: 20px 0 2px; }
+  #win h2:first-child { margin-top: 0; }
+  #win p.say { margin: 0 0 8px; font-size: 12px; color: var(--dim); max-width: 1050px; }
+  #win p.fits { margin: 8px 0 0; }
+  #win p.fits.bad { color: #ff5a4a; font-weight: 700; }
+  /* ---- This page's own: the live picture with more blocks (D389, D390) ---- */
+  #win h2.sub { margin: 18px 0 6px; font-size: 10px; color: var(--dim); }
+  /* a glass in its section, as the window has it: the section's 16 at the sides and its rules */
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; }
+  #win .scene .sec { border-bottom: 0; }
+  /* the numbers under a glass, read from the glass itself */
+  #win p.num { margin: 6px 0 0; font: 500 11px/1.3 'PlexMono', ui-monospace, Consolas, monospace; color: var(--dim); }
+  #win p.num b { font-weight: 500; color: var(--text); }
+  #measure { position: absolute; left: -9999px; top: 0; width: 10px; height: 10px; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · the live picture with more blocks (D389, D390)</b>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="note">The Play face's glass at its real size, 1246 by 112 (ending on the panel's right line), with every filled block in order, narrower as their number grows (D390); each trace an example of that block's own waveform (D389). Not built, not approved.
+  The glass, its patches, tags, names, scales, arrows and meter are picture()'s own from coolsynth-etched-window.html. New and to judge: the widths, and the four ways below.</div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<svg id="measure" width="10" height="10"><text class="gx-pn" x="0" y="10"></text></svg>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc, bar };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+// the drawing's own small functions, copied from coolsynth-etched-window.html
+const silk = t => `<span class="silk">${t}</span>`;
+
+// ---- The drawing's own parts, copied verbatim from coolsynth-etched-window.html: the traces' shapes (W) and the live picture (picture()) ----
+const W = { saw: 'M2 50 L24 18 L24 50 L46 18 L46 50 L68 18 L68 50 L90 18', sine: 'M2 35 C14 5 34 5 48 35 C62 65 82 65 94 35', hp: 'M2 62 C20 62 22 30 34 30 H94', lp: 'M2 30 H54 C62 30 62 20 67 20 C74 20 76 58 94 64',
+  env: 'M4 64 L16 8 L40 22 L70 22 L92 64', envb: 'M4 64 L14 8 L36 8 L70 8 L92 64', delay: 'M10 64 V14 M26 64 V40 M42 64 V52 M58 64 V58 M74 64 V61', verb: 'M2 12 C30 40 60 58 94 63' };
+function picture() {
+  const Wd = 1248, H = 112, gw = 132, gh = 26, X = [44, 204, 364, 524], ya = 8, yb = 60, mid = 16 + gh / 2, ink = '#d9d3c4', amber = '#ffb35c', scr = '#161c22';
+  const G = { gen: '#f0803a', shp: '#e9bd4a', fx: '#e0603f', amp: '#e9e4d8' };
+  const jx = X[3] + gw + 26, fx = jx + 46, fy = (ya + yb) / 2, mx = fx + 320 + 14;
+  const B = [[X[0], ya, 'G1', 'gen', 'VA · 7 saws', W.saw], [X[1], ya, 'P1', 'shp', 'SVF · high-pass', W.hp, 1], [X[2], ya, 'P2', 'shp', 'Ladder', W.lp, 1], [X[3], ya, '', 'amp', 'Amp', W.env, 1],
+    [X[0], yb, 'G1', 'gen', 'VA · sine sub', W.sine], [X[1], yb, '', 'amp', 'Amp', W.envb, 1], [fx, fy, 'F1', 'fx', 'Delay', W.delay], [fx + 160, fy, 'F2', 'fx', 'Reverb', W.verb, 1]];
+  // under the glass: a patch of screen per trace and for the meter; this is all that moves
+  let screen = B.map(([x, y]) => `<rect x="${x - 6}" y="${y + 12}" width="${gw + 12}" height="${gh + 11}" rx="3" fill="${scr}"/>`).join('') + `<rect x="${mx - 5}" y="20" width="45" height="${H - 26}" rx="3" fill="${scr}"/>`;
+  B.forEach(([x, y, , c, , path, fill]) => { screen += `<line x1="${x}" y1="${y + mid}" x2="${x + gw}" y2="${y + mid}" stroke="${G[c]}" stroke-width="1" opacity=".22" stroke-dasharray="2 3"/><g transform="translate(${x} ${y + 16}) scale(${gw / 96} ${gh / 70})">${fill ? `<path d="${path} V70 H2 Z" fill="${G[c]}" opacity=".15"/>` : ''}<path class="gx-gl" d="${path}" stroke="${G[c]}"/><path class="gx-tr" d="${path}" stroke="${G[c]}"/></g>`; });
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 12; i++) { const on = i < (c ? 7 : 8); screen += `<rect x="${mx + c * 20}" y="${H - 14 - i * 7}" width="15" height="5" rx="1" fill="${on ? (i > 9 ? '#ff5a45' : i > 7 ? '#ffb35c' : '#58e06a') : '#ffffff'}" opacity="${on ? 1 : .06}"/>`; }
+  // printed on the glass: never moves
+  let print = `<text class="gx-pl" x="16" y="${ya + mid + 4}" fill="${ink}">A</text><text class="gx-pl" x="16" y="${yb + mid + 4}" fill="${ink}">B</text><text class="gx-pn" x="${mx}" y="${ya + 8.5}" fill="${ink}">Out</text>`;
+  B.forEach(([x, y, code, c, name]) => { const tw = code ? code.length * 6 + 7 : 0; let t = ''; for (let k = 0; k <= 11; k++) t += `M${x + k * 12} ${y + 16 + gh + 2} v${k % 3 ? 2.5 : 5}`;
+    print += (code ? `<rect x="${x}" y="${y}" width="${tw}" height="11" rx="2" fill="${G[c]}"/><text class="gx-pt" x="${x + 3.5}" y="${y + 8.5}">${code}</text>` : '') + `<text class="gx-pn" x="${x + (tw ? tw + 6 : 0)}" y="${y + 8.5}" fill="${ink}">${name}</text><path d="${t} M${x} ${y + 16} v${gh} M${x + gw} ${y + 16} v${gh}" stroke="${ink}" stroke-width=".8" opacity=".55" fill="none"/>`; });
+  const arrow = (x, y) => `M${x} ${y} h18 m-5 -4 l5 4 l-5 4`;
+  print += `<path fill="none" stroke="${amber}" stroke-width="1.2" d="${arrow(X[0] + gw + 6, ya + mid)} ${arrow(X[1] + gw + 6, ya + mid)} ${arrow(X[2] + gw + 6, ya + mid)} ${arrow(X[0] + gw + 6, yb + mid)} M${X[3] + gw + 7} ${ya + mid} H${jx} V${yb + mid} H${X[1] + gw + 7} ${arrow(jx, (ya + yb) / 2 + mid)} ${arrow(fx + gw + 6, fy + mid)} ${arrow(fx + 160 + gw + 6, fy + mid)}"/>`;
+  for (let i = 0; i < 12; i += 3) print += `<path d="M${mx + 38} ${H - 11.5 - i * 7} h4" stroke="${ink}" stroke-width=".8" opacity=".7" fill="none"/>`;
+  return `<div class="sec"><svg class="gx" viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}"><defs><linearGradient id="gxr" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".075"/><stop offset=".5" stop-color="#fff" stop-opacity=".02"/><stop offset=".6" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <rect width="${Wd}" height="${H}" rx="5" fill="#07080a"/>${screen}<g class="gx-sh" transform="translate(.9 1.5)" opacity=".75">${print}</g>${print}<rect width="${Wd}" height="${H}" rx="5" fill="url(#gxr)"/><path d="M5 .8 H${Wd - 5}" stroke="#fff" stroke-width="1" opacity=".1"/></svg></div>`;
+}
+
+// ---- This page's own ----
+// The glass for any number of blocks. Every part is picture()'s, at picture()'s sizes: a trace gw wide and gh high, its
+// patch of screen 6 beyond it, its tag and name 16 above the trace, its scale under it; 28 from a trace to the next with
+// the arrow from 6 to 24; the joint 26 after the longer line, the master effects 46 after the joint, the meter 42 after
+// the last effect. Two things are this page's: the glass is 1246 wide, ending on the panel's right line (the drawing's
+// 1248 runs 2 past it), and its contents span it: the meter's scale ends 16 from the right edge as the layer letters
+// start 16 from the left, and the blocks share out the room between (picture() packs them left, the meter at 1062 and
+// 146 empty at the right). Only gw changes. o.asDrawn lays out as picture() does (1248, gw 132 at most, the meter
+// after the last effect); it is used only for the check against picture() (?check=1).
+const GX = { Wd: 1246, H: 112, gh: 26, x0: 44, ya: 8, yb: 60, gap: 28, strip: 12, toJoint: 26, toFx: 46, toMeter: 42, scaleEnd: 42, edge: 16 };
+GX.mid = 16 + GX.gh / 2;
+const COL = { gen: '#f0803a', shp: '#e9bd4a', fx: '#e0603f', amp: '#e9e4d8' }, INK = '#d9d3c4', AMBER = '#ffb35c', SCR = '#161c22'; // picture()'s G, ink, amber, scr
+
+// Example waveforms, as a block's snapshot would show them (D389): in the trace's 96 by 70, three or so cycles.
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const fr = x => x - Math.floor(x), saw = p => 2 * fr(p) - 1, sq = (p, w = .5) => fr(p) < w ? 1 : -1, sn = p => Math.sin(2 * Math.PI * p);
+const N = 160, T = i => i / N;
+const arr = f => Array.from({ length: N + 1 }, (_, i) => f(T(i)));
+const lpA = (a, k) => { let y = a[0]; return a.map(x => (y += k * (x - y))); };
+const norm = (a, to = .85) => { const m = Math.max(...a.map(Math.abs)) || 1; return a.map(x => x / m * to); };
+const noise = (s, n = N + 1) => { const r = rng(s); return Array.from({ length: n }, () => r() * 2 - 1); };
+const grains = t => [.12, .36, .6, .84].reduce((s, c, i) => s + (Math.abs(t - c) < .1 ? .5 - .5 * Math.cos(Math.PI * (t - c + .1) / .1) : 0) * sn(14 * t + i * .3) * (1 - i * .12), 0);
+const WAVES = {
+  va7: () => norm(arr(t => [0, 1, 2, 3, 4, 5, 6].reduce((s, k) => s + saw(3 * t * (1 + (k - 3) * .011) + k * .37), 0))),
+  saw: () => norm(arr(t => saw(3 * t))), sine: () => arr(t => .85 * sn(1.5 * t)),
+  noise: () => norm(noise(7)), fm: () => arr(t => .85 * Math.sin(2 * Math.PI * 3 * t + 2.2 * sn(6 * t))),
+  wt: () => norm(arr(t => sn(3 * t) + .45 * sn(9 * t + .2) + .3 * saw(6 * t))),
+  sample: () => norm(arr(t => (sn(2.5 * t) + .5 * sn(5 * t + .3) + .3 * sn(7.5 * t) + .18 * sn(12.5 * t)) * (1 - .4 * t))),
+  grain: () => norm(arr(grains)), string: () => norm(lpA(arr(t => saw(3 * t) + .15 * sn(21 * t)), .35)),
+  modal: () => norm(arr(t => (.55 * sn(4 * t) + .3 * sn(10.7 * t) + .2 * sn(17.3 * t)) * Math.exp(-1.2 * t))),
+  chip: () => arr(t => .8 * Math.round(2 * sq(3 * t, .25)) / 2), kick: () => arr(t => .9 * Math.sin(2 * Math.PI * (7 * t - 3 * t * t)) * Math.exp(-1.6 * t)),
+  sc808: () => { const n = noise(11); return norm(arr(t => (n[Math.round(t * N)] * .8 + .5 * sn(11 * t)) * Math.exp(-7 * fr(2 * t)))); },
+  lp: () => norm(lpA(arr(t => saw(3 * t)), .18)), hp: () => { const a = arr(t => saw(3 * t)), l = lpA(a, .12); return norm(a.map((x, i) => x - l[i])); },
+  formant: () => norm(arr(t => .7 * saw(3 * t) + .5 * sn(15 * t) * Math.exp(-6 * fr(3 * t)))), comb: () => norm(arr(t => saw(3 * t) + .55 * saw(3 * t - .08) + .3 * saw(3 * t - .16))),
+  crusher: () => arr(t => .85 * Math.round(4 * sn(3 * Math.floor(t * 36) / 36)) / 4), folder: () => norm(arr(t => Math.sin(3.2 * sn(3 * t)))),
+  drive: () => arr(t => .85 * Math.tanh(3.5 * sn(3 * t)) / Math.tanh(3.5)), amp: () => norm(lpA(arr(t => saw(3 * t)), .25), .7),
+  chorus: () => norm(lpA(arr(t => saw(3 * t) + saw(3 * t * 1.025 + .15)), .5)),
+  delay: () => norm(arr(t => [0, .36, .72].reduce((s, d, i) => s + (t >= d ? Math.pow(.5, i) * sn(7 * (t - d)) * Math.exp(-9 * (t - d)) : 0), 0))),
+  reverb: () => { const n = lpA(noise(23), .3); return norm(arr(t => .7 * n[Math.round(t * N)] * (1 - .5 * t) + .35 * sn(3 * t))); },
+  comp: () => norm(arr(t => Math.tanh(2.6 * sn(3 * t) * (.55 + .45 * sn(.8 * t))))), flanger: () => norm(arr(t => saw(3 * t) + saw(3 * t - .03 - .02 * sn(t)))),
+  phaser: () => norm(arr(t => sn(3 * t) + .55 * sn(9 * t + .6 * sn(t)))), eq: () => norm(arr(t => .7 * sn(3 * t) + .3 * sn(13 * t))),
+  pump: () => norm(arr(t => saw(3 * t) * Math.sqrt(fr(2 * t)))), stutter: () => norm(arr(t => fr(5 * t) < .55 ? saw(6 * t) : 0)),
+  pitch: () => norm(arr(t => saw(6 * t))), room: () => { const n = lpA(noise(31), .4); return norm(arr(t => .75 * sn(3 * t) + .25 * n[Math.round(t * N)])); },
+  lofi: () => { const n = noise(41); return arr(t => .8 * Math.round(4 * sn(3 * t + .06 * sn(1.3 * t))) / 4 + .06 * n[Math.round(t * N)]); },
+  grainfx: () => norm(arr(t => grains(fr(t + .05)))),
+};
+const pathOf = a => a.map((y, i) => (i ? 'L' : 'M') + (2 + 92 * T(i)).toFixed(1) + ' ' + (35 - 27 * Math.max(-1.2, Math.min(1.2, y))).toFixed(1)).join('');
+const WAVE = Object.fromEntries(Object.entries(WAVES).map(([k, f]) => [k, pathOf(f())]));
+// a type's example waveform (the engine's type names)
+const OF = { VA: 'va7', Noise: 'noise', FM2: 'fm', FM4: 'fm', Wavetable: 'wt', String: 'string', Modal: 'modal', Sample: 'sample', Grain: 'grain', Chip: 'chip', Kick: 'kick', '808 Snare & Clap': 'sc808', 'TB-303': 'lp',
+  SVF: 'hp', Ladder: 'lp', Formant: 'formant', Comb: 'comb', Crusher: 'crusher', Folder: 'folder', Drive: 'drive', Amp: 'amp',
+  LoFi: 'lofi', Phaser: 'phaser', Flanger: 'flanger', Chorus: 'chorus', Delay: 'delay', Reverb: 'reverb', Compressor: 'comp', EQ: 'eq', Pump: 'pump', Room: 'room', Pitch: 'pitch', Stutter: 'stutter' };
+// a block: its code (G1, P2, I3, F1; none for the Amp), its colour, its name, its trace
+const blk = (code, type, o = {}) => { const c = !code ? 'amp' : code[0] === 'G' ? 'gen' : code[0] === 'P' ? 'shp' : 'fx';
+  return { code, c, name: o.name || type, d: o.d || WAVE[type === 'Grain' && c === 'fx' ? 'grainfx' : OF[type]], fill: o.fill }; };
+const line = s => s.split(',').map(x => x.trim()).map(x => { const [code, ...t] = x.split(' '); return code === 'Amp' ? blk('', 'Amp') : blk(code, t.join(' ')); });
+
+// the measure of a name as the glass prints it (.gx-pn)
+const mtext = document.querySelector('#measure text');
+const wOf = s => { mtext.textContent = s; return mtext.getBBox().width; };
+const cutTo = (s, room) => { if (wOf(s) <= room) return s; for (let n = s.length - 1; n > 0; n--) { const c = s.slice(0, n).trimEnd() + '…'; if (wOf(c) <= room) return c; } return ''; };
+
+let uid = 0;
+// o.fx: 'line' (a layer's effects as blocks with arrows) or 'strip' (one patch, no arrows inside); o.narrow: 'tag' (the
+// tag alone), 'cut' (the name cut), 'notrace' (the name in the trace's place, no trace); o.scale: 'shared' or 'own';
+// o.src: 'plus' (sources side by side, + between) or 'lanes' (the sources in one block, one lane each)
+function glass(spec, o) {
+  const { H, gh, ya, yb, mid } = GX, id = 'lp' + (++uid), Wd = o.asDrawn ? 1248 : GX.Wd, gwMax = o.asDrawn ? 132 : Infinity;
+  const mxAt = Wd - GX.edge - GX.scaleEnd; // the meter's x when the contents span the glass
+  const units = bl => { const us = []; bl.forEach(b => { const last = us[us.length - 1];
+    if (o.src === 'lanes' && b.c === 'gen' && last && last.lanes) last.lanes.push(b); else us.push(o.src === 'lanes' && b.c === 'gen' ? { lanes: [b], b } : { b }); }); return us; };
+  const isFx = u => u.b.c === 'fx';
+  const gapKind = (p, u) => o.fx === 'strip' && isFx(p) && isFx(u) ? 'strip' : o.src !== 'lanes' && p.b.c === 'gen' && u.b.c === 'gen' ? 'plus' : 'arrow';
+  const gaps = us => us.slice(1).map((u, i) => gapKind(us[i], u)), gsum = us => gaps(us).reduce((s, k) => s + (k === 'strip' ? GX.strip : GX.gap), 0);
+  const L = [units(spec.a), units(spec.b)], F = units(spec.f);
+  const fixed = GX.x0 + GX.toJoint + GX.toFx + GX.toMeter;
+  let w = gwMax;
+  L.forEach(us => { if (us.length) w = Math.min(w, (mxAt - fixed - gsum(us) - gsum(F)) / (us.length + F.length)); });
+  const E = GX.x0 + Math.max(...L.map(us => us.length ? us.length * w + gsum(us) : 0));
+  const ws = L.map(us => o.scale === 'own' && us.length ? Math.min(gwMax, (E - GX.x0 - gsum(us)) / us.length) : w);
+  // positions
+  const place = (us, x, y, gw) => { const g = gaps(us); us.forEach((u, i) => { u.x = x; u.y = y; u.w = gw; u.gapAfter = g[i]; x += gw + (g[i] === 'strip' ? GX.strip : GX.gap); }); return us; };
+  place(L[0], GX.x0, ya, ws[0]); place(L[1], GX.x0, yb, ws[1]);
+  const ends = L.map(us => us.length ? us[us.length - 1].x + us[us.length - 1].w : null);
+  const jx = E + GX.toJoint, fx = jx + GX.toFx, fy = (ya + yb) / 2;
+  place(F, fx, fy, w);
+  const lastF = F[F.length - 1], mx = lastF.x + lastF.w + GX.toMeter;
+  const all = [...L[0], ...L[1], ...F];
+  // each block's head: its tags, its name as it fits
+  const facts = [];
+  all.forEach(u => { const bs = u.lanes || [u.b]; let tx = u.x;
+    // a block's tags side by side, 3 apart; a lanes block too narrow for them gets one tag for the run ("G1–3")
+    let codes = bs.filter(b => b.code).map(b => b.code);
+    if (codes.length > 1 && codes.reduce((s, c) => s + c.length * 6 + 7 + 3, -3) > u.w) codes = [codes[0] + '–' + codes[codes.length - 1].slice(1)];
+    u.tags = codes.map(code => { const tw = code.length * 6 + 7, t = { x: tx, w: tw, code, c: bs[0].c }; tx += tw + 3; return t; });
+    const tagsEnd = u.tags.length ? u.tags[u.tags.length - 1].x + u.tags[u.tags.length - 1].w + 6 : u.x;
+    const full = bs.map(b => b.name).join(' + '), need = wOf(full), room = u.x + u.w - tagsEnd;
+    u.noTrace = false; u.nameX = tagsEnd; u.nameY = u.y + 8.5;
+    if (need <= room) u.shown = full;
+    else if (o.narrow === 'cut') u.shown = cutTo(full, room);
+    else if (o.narrow === 'notrace') { u.noTrace = true; u.nameX = u.x; u.nameY = u.y + 16 + gh / 2 + 3; u.shown = cutTo(full, u.w); }
+    else u.shown = '';
+    facts.push({ full, need, room, whole: u.shown === full }); });
+  // under the glass: the patches (a strip's effects share one), the traces, the meter's patch and cells
+  let screen = '', run = null;
+  const patch = (a, b, y) => `<rect x="${a - 6}" y="${y + 12}" width="${b - a + 12}" height="${gh + 11}" rx="3" fill="${SCR}"/>`;
+  [L[0], L[1], F].forEach(us => { run = null; us.forEach((u, i) => { if (u.noTrace) { if (run) screen += patch(run[0], run[1], u.y); run = null; return; }
+      if (run && us[i - 1].gapAfter === 'strip' && !us[i - 1].noTrace) run[1] = u.x + u.w; else { if (run) screen += patch(run[0], run[1], u.y); run = [u.x, u.x + u.w]; } });
+    if (run) screen += patch(run[0], run[1], us[0].y); });
+  screen += `<rect x="${mx - 5}" y="20" width="45" height="${H - 26}" rx="3" fill="${SCR}"/>`;
+  all.forEach(u => { if (u.noTrace) return; const bs = u.lanes || [u.b], lh = gh / bs.length;
+    bs.forEach((b, k) => { const ly = u.y + 16 + k * lh;
+      screen += `<line x1="${u.x}" y1="${ly + lh / 2}" x2="${u.x + u.w}" y2="${ly + lh / 2}" stroke="${COL[b.c]}" stroke-width="1" opacity=".22" stroke-dasharray="2 3"/><g transform="translate(${u.x} ${ly}) scale(${u.w / 96} ${lh / 70})">${b.fill ? `<path d="${b.d} V70 H2 Z" fill="${COL[b.c]}" opacity=".15"/>` : ''}<path class="gx-gl" d="${b.d}" stroke="${COL[b.c]}"/><path class="gx-tr" d="${b.d}" stroke="${COL[b.c]}"/></g>`; }); });
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 12; i++) { const on = i < (c ? 7 : 8); screen += `<rect x="${mx + c * 20}" y="${H - 14 - i * 7}" width="15" height="5" rx="1" fill="${on ? (i > 9 ? '#ff5a45' : i > 7 ? '#ffb35c' : '#58e06a') : '#ffffff'}" opacity="${on ? 1 : .06}"/>`; }
+  // printed on the glass
+  let print = `<text class="gx-pl" x="16" y="${ya + mid + 4}" fill="${INK}">A</text><text class="gx-pl" x="16" y="${yb + mid + 4}" fill="${INK}">B</text><text class="gx-pn" x="${mx}" y="${ya + 8.5}" fill="${INK}">Out</text>`;
+  all.forEach(u => { let t = '';
+    if (!u.noTrace) { const n = Math.max(1, Math.round(u.w / 12)); for (let k = 0; k <= n; k++) t += `M${+(u.x + k * u.w / n).toFixed(2)} ${u.y + 16 + gh + 2} v${k % 3 ? 2.5 : 5}`; t += ` M${u.x} ${u.y + 16} v${gh} M${u.x + u.w} ${u.y + 16} v${gh}`; }
+    print += u.tags.map(g => `<rect x="${g.x}" y="${u.y}" width="${g.w}" height="11" rx="2" fill="${COL[g.c]}"/><text class="gx-pt" x="${g.x + 3.5}" y="${u.y + 8.5}">${g.code}</text>`).join('')
+      + (u.shown ? `<text class="gx-pn" data-name x="${u.nameX}" y="${u.nameY}" fill="${INK}" data-x0="${u.x}" data-x1="${u.x + u.w}">${u.shown}</text>` : '') + (t ? `<path d="${t}" stroke="${INK}" stroke-width=".8" opacity=".55" fill="none"/>` : ''); });
+  const arrow = (x, y) => `M${x} ${y} h18 m-5 -4 l5 4 l-5 4`, plus = (x, y) => `M${x - 4} ${y} h8 M${x} ${y - 4} v8`;
+  let d = '';
+  [L[0], L[1], F].forEach(us => us.forEach(u => { if (u.gapAfter === 'arrow') d += arrow(u.x + u.w + 6, u.y + mid) + ' '; if (u.gapAfter === 'plus') d += plus(u.x + u.w + 15, u.y + mid) + ' '; }));
+  if (ends[0] !== null && ends[1] !== null) d += `M${ends[0] + 7} ${ya + mid} H${jx} V${yb + mid} H${ends[1] + 7} `;
+  d += arrow(jx, fy + mid) + ' ' + arrow(lastF.x + lastF.w + 6, fy + mid);
+  print += `<path fill="none" stroke="${AMBER}" stroke-width="1.2" d="${d}"/>`;
+  for (let i = 0; i < 12; i += 3) print += `<path d="M${mx + 38} ${H - 11.5 - i * 7} h4" stroke="${INK}" stroke-width=".8" opacity=".7" fill="none"/>`;
+  const svg = `<div class="sec"><svg class="gx" data-glass viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".075"/><stop offset=".5" stop-color="#fff" stop-opacity=".02"/><stop offset=".6" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <rect width="${Wd}" height="${H}" rx="5" fill="#07080a"/>${screen}<g class="gx-sh" transform="translate(.9 1.5)" opacity=".75">${print}</g>${print}<rect width="${Wd}" height="${H}" rx="5" fill="url(#${id})"/><path d="M5 .8 H${Wd - 5}" stroke="#fff" stroke-width="1" opacity=".1"/></svg></div>`;
+  // the numbers, from the layout just drawn
+  const narrow = facts.reduce((a, f) => f.room < a.room ? f : a, facts[0]), whole = facts.filter(f => f.whole).length;
+  const f1 = v => (+v).toFixed(1);
+  const blocks = `A <b>${spec.a.length}</b> · B <b>${spec.b.length}</b> · master <b>${spec.f.length}</b> blocks`;
+  const width = o.scale === 'own' && ws[0] !== ws[1] ? `width A <b>${f1(ws[0])}</b>, B <b>${f1(ws[1])}</b>, master <b>${f1(w)}</b>` : `width <b>${f1(w)}</b>`;
+  const num = `${blocks} · ${width} · narrowest name room <b>${f1(narrow.room)}</b> (${narrow.full} needs ${f1(narrow.need)}) · all names fit: <b>${whole === facts.length ? 'yes' : 'no'}</b>, ${whole} of ${facts.length}`;
+  return `<div class="scene" data-scene>${svg}</div><p class="num" data-num>${num}</p>`;
+}
+
+// ---- The cases ----
+// the drawing's own sound, its names as drawn, its traces as waveforms
+const DRAWN = { a: [blk('G1', 'VA', { name: 'VA · 7 saws' }), blk('P1', 'SVF', { name: 'SVF · high-pass' }), blk('P2', 'Ladder'), blk('', 'Amp')], b: [blk('G1', 'VA', { name: 'VA · sine sub', d: WAVE.sine }), blk('', 'Amp')], f: line('F1 Delay, F2 Reverb') };
+// the same with picture()'s own traces: drawn only to check this page's glass against picture() (?check=1)
+const DRAWN_SHAPES = { a: [blk('G1', 'VA', { name: 'VA · 7 saws', d: W.saw }), blk('P1', 'SVF', { name: 'SVF · high-pass', d: W.hp, fill: 1 }), blk('P2', 'Ladder', { d: W.lp, fill: 1 }), blk('', 'Amp', { d: W.env, fill: 1 })],
+  b: [blk('G1', 'VA', { name: 'VA · sine sub', d: W.sine }), blk('', 'Amp', { d: W.envb, fill: 1 })], f: [blk('F1', 'Delay', { d: W.delay }), blk('F2', 'Reverb', { d: W.verb, fill: 1 })] };
+const MIDDLE = { a: line('G1 VA, G2 Noise, P1 SVF, P2 Ladder, Amp, I1 Chorus'), b: line('G1 Wavetable, P1 Formant, Amp, I1 Drive, I2 Phaser, I3 Delay'), f: line('F1 Compressor, F2 Delay, F3 Reverb') };
+const BUSY = { a: line('G1 VA, G2 VA, P1 SVF, P2 Ladder, Amp, I1 Chorus, I2 Compressor, I3 Delay'), b: line('G1 Wavetable, G2 Noise, P1 Formant, P2 Drive, Amp, I1 Phaser, I2 Flanger, I3 Reverb'), f: line('F1 Pump, F2 EQ, F3 Delay, F4 Reverb') };
+const FULL = { a: line('G1 Wavetable, G2 FM4, G3 Noise, P1 Ladder, P2 Formant, P3 Folder, Amp, I1 Compressor, I2 Flanger, I3 Phaser, I4 Chorus, I5 Delay, I6 Reverb'),
+  b: line('G1 Sample, G2 Grain, G3 808 Snare & Clap, P1 SVF, P2 Comb, P3 Crusher, Amp, I1 Drive, I2 LoFi, I3 Stutter, I4 Pitch, I5 Room, I6 Compressor'), f: line('F1 EQ, F2 Compressor, F3 Flanger, F4 Stutter, F5 Delay, F6 Reverb') };
+// Fizz Melody (Night Bus), a factory sound with one long line and one short
+const FIZZ = { a: line('G1 VA, G2 VA, P1 Ladder, Amp, I1 Drive, I2 LoFi, I3 Pitch'), b: line('G1 Sample, Amp'), f: line('F1 Pump, F2 Delay, F3 Reverb') };
+const BASE = { fx: 'line', narrow: 'tag', scale: 'shared', src: 'plus' };
+const way = (o) => Object.assign({}, BASE, o);
+const sub = t => `<h2 class="sub">${t}</h2>`;
+
+function render(silver) {
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win');
+  const check = /check=1/.test(location.search);
+  win.innerHTML = (check ? `<div data-check>${sub('Check: this page\'s glass laid out as picture(), with its traces')}<div class="scene" data-scene data-mine>${glass(DRAWN_SHAPES, way({ asDrawn: 1 })).match(/<div class="sec">[\s\S]*?<\/svg><\/div>/)[0]}</div></div>` : '')
+    + `<h2>1 · Three sounds</h2><p class="say">Every filled block in order; the contents span the glass, 16 from each edge.</p>
+    ${sub('As drawn: picture() of the window drawing, packed left, 1248 wide')}<div class="scene" data-scene data-approved>${picture()}</div>
+    ${sub('The drawing\'s sound spanning the glass, traces as waveforms')}${glass(DRAWN, BASE)}
+    ${sub('Middle: six blocks a layer, three master effects')}${glass(MIDDLE, BASE)}
+    ${sub('Fullest: every slot of both layers and the master')}${glass(FULL, BASE)}
+    <h2>2 · A layer's own effects in its line</h2><p class="say">After the Amp, in the engine's order.</p>
+    ${sub('Way A · blocks with arrows, as the rest · middle')}${glass(MIDDLE, way({ fx: 'line' }))}
+    ${sub('Way A · fullest')}${glass(FULL, way({ fx: 'line' }))}
+    ${sub('Way B · one strip, no arrows between effects (master too) · middle')}${glass(MIDDLE, way({ fx: 'strip' }))}
+    ${sub('Way B · fullest')}${glass(FULL, way({ fx: 'strip' }))}
+    <h2>3 · A block too narrow for its name</h2><p class="say">Eight blocks a layer, four master effects.</p>
+    ${sub('Way A · the tag alone')}${glass(BUSY, way({ narrow: 'tag' }))}
+    ${sub('Way B · the name cut')}${glass(BUSY, way({ narrow: 'cut' }))}
+    ${sub('Way C · no trace: the name in the trace\'s place')}${glass(BUSY, way({ narrow: 'notrace' }))}
+    <h2>4 · One line long, the other short</h2><p class="say">Fizz Melody, Night Bus.</p>
+    ${sub('Way A · one block width for both layers')}${glass(FIZZ, way({ scale: 'shared' }))}
+    ${sub('Way B · each line fits itself')}${glass(FIZZ, way({ scale: 'own' }))}
+    <h2>5 · Sources, which sound together</h2><p class="say">Blocks in series have arrows.</p>
+    ${sub('Way A · side by side, + between · middle')}${glass(MIDDLE, way({ src: 'plus' }))}
+    ${sub('Way A · fullest')}${glass(FULL, way({ src: 'plus' }))}
+    ${sub('Way B · one block, a lane each · middle')}${glass(MIDDLE, way({ src: 'lanes' }))}
+    ${sub('Way B · fullest')}${glass(FULL, way({ src: 'lanes' }))}`;
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+await document.fonts.load('700 9px ArchivoSC'); await document.fonts.load('500 11px PlexMono'); await document.fonts.ready;
+render(false);
+window.__render = render;
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
