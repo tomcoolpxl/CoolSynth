@@ -3,7 +3,9 @@
 // loading notice, idle knobs, the sources' names, the menus' columns. Group "Interface". The processors and editors
 // live on the heap (MSVC Debug frames).
 
+#include <functional>
 #include <memory>
+#include <vector>
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -17,7 +19,9 @@
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Parts.h"
+#include "plugin/panel/Rack.h"
 #include "plugin/panel/SoundList.h"
+#include "ui/controls/Knob.h"
 #include "presets/FactoryPresets.h"
 
 namespace
@@ -28,6 +32,24 @@ namespace
             if (coolsynth::presets::getFactoryPreset(i).name == wanted)
                 return i;
         return -1;
+    }
+
+    /** The visible knobs of the board by their name (a card's, the Play strip's). */
+    std::vector<coolsynth::controls::Knob*> knobsNamed(juce::Component& top, const juce::String& name)
+    {
+        std::vector<coolsynth::controls::Knob*> found;
+        std::function<void(juce::Component&)> walk = [&](juce::Component& c)
+        {
+            if (! c.isVisible())
+                return; // a hidden section's knobs are not in view
+            if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(&c); k != nullptr && k->isVisible() && k->name == name)
+                found.push_back(k);
+            for (auto* child : c.getChildren())
+                walk(*child);
+        };
+        for (auto* child : top.getChildren())
+            walk(*child);
+        return found;
     }
 
     /** The list's rows as read_screen has them, without its title line. */
@@ -420,6 +442,97 @@ public:
             model.standInLoadingForTesting(std::nullopt);
             panel->frameNow();
             expect(! hint.says().startsWith("Loading"), hint.says());
+        }
+
+        beginTest("A knob that does nothing now is drawn pale, still turns, and says why (D404)");
+        {
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            board.setShowingForTesting(true);
+            synth->setCurrentProgram(presetNamed("Moog Bass")); // one layer: B empty
+            synth->setSoloLayer(-1);
+            if (auto* arp = synth->getValueTreeState().getParameter("arpEnabled"))
+                arp->setValueNotifyingHost(0.0f);
+            panel->frameNow();
+            expect(model.layerEmpty(1), "layer B empty");
+
+            // the model's reasons
+            expectEquals(model.idleReason("part.detune"), juce::String("layer B empty"));
+            expectEquals(model.idleReason("pB.voice.glide"), juce::String("layer empty"));
+            expectEquals(model.idleReason("arpRateDivision"), juce::String("arp off"));
+            expect(model.idleReason("arpEnabled").isEmpty(), "the arp's switch always acts");
+            expect(model.idleReason("pA.voice.glide").isEmpty(), "layer A plays");
+            synth->setSoloLayer(1);
+            expectEquals(model.idleReason("pA.voice.glide"), juce::String("solo"), "layer B alone: A's settings do nothing");
+            expectEquals(model.idleReason("part.spread"), juce::String("solo"));
+            synth->setSoloLayer(-1);
+
+            // the Play strip's Glide, on the empty layer B
+            auto* glide = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("glide"));
+            expect(glide != nullptr);
+            if (glide == nullptr)
+                return;
+            expect(! glide->idle(), "layer A's Glide acts");
+            model.openHomeFor(1); // a controller's knobs, and Glide, on layer B
+            panel->frameNow();
+            expect(glide->idle() && glide->idleReason() == "layer empty", glide->idleReason());
+            expect(glide->hint().endsWith(dot + "idle: layer empty"), glide->hint());
+            const float before = glide->value();
+            glide->setFromOutside(juce::jlimit(0.0f, 1.0f, before + 0.3f));
+            expect(std::abs(glide->value() - before) > 0.1f, "still turns");
+            model.openHomeFor(0);
+            panel->frameNow();
+            expect(! glide->idle() && ! glide->hint().contains("idle:"), glide->hint());
+
+            // the Notes card unfolded: the arp's settings pale while the arp is off
+            if (! view.lidOpen)
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            expect(panel->clickForMcp("card.A.NOTES.more").startsWith("Clicked"));
+            panel->frameNow();
+            const auto rates = knobsNamed(board, "Rate");
+            expect(! rates.empty(), "the unfolded Notes card shows Rate");
+            if (rates.empty())
+                return;
+            auto* rate = rates.front();
+            expect(rate->idle() && rate->idleReason() == "arp off", rate->idleReason());
+            expect(rate->hint().endsWith(dot + "idle: arp off"), rate->hint());
+            for (const char* acting : { "Chord", "Mode" })
+                for (auto* k : knobsNamed(board, acting))
+                    expect(! k->idle(), juce::String(acting) + " acts with the arp off");
+
+            // its picture in both themes, the arp off
+            const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+            auto* card = rate->getParentComponent();
+            for (int t = 0; t < 2; ++t)
+            {
+                board.setSkin(t, true);
+                panel->frameNow();
+                const auto area = board.getLocalArea(card, card->getLocalBounds()).expanded(14);
+                auto image = board.createComponentSnapshot(area, true, 2.0f);
+                const auto file = folder.getChildFile(juce::String("card-idle") + (t == 1 ? "-silver" : "") + ".png");
+                file.deleteFile();
+                juce::FileOutputStream out(file);
+                expect(juce::PNGImageFormat().writeImageToStream(image, out));
+            }
+            board.setSkin(0, true);
+
+            // the arp on: Rate acts again
+            if (auto* arp = synth->getValueTreeState().getParameter("arpEnabled"))
+                arp->setValueNotifyingHost(1.0f);
+            panel->frameNow();
+            expect(! rate->idle() && ! rate->hint().contains("idle:"), rate->hint());
+            // layer B alone: layer A's Notes card says solo
+            model.doLayerAction(6, 1); // Solo B, as the tab's menu does
+            panel->frameNow();
+            for (auto* k : knobsNamed(board, "Voices"))
+                expectEquals(k->idleReason(), juce::String("solo"));
+            synth->setSoloLayer(-1);
+            if (auto* arp = synth->getValueTreeState().getParameter("arpEnabled"))
+                arp->setValueNotifyingHost(0.0f);
+            board.rack().closeAll();
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            synth->setCurrentProgram(presetNamed("Supersaw"));
+            panel->frameNow();
         }
     }
 };

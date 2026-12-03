@@ -734,6 +734,7 @@ namespace coolsynth::panel
             {
                 knobs[k] = std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), knobSize, false);
                 smallKnobs[k] = std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), smallKnobSize, false);
+                knobs[k]->showsIdle = smallKnobs[k]->showsIdle = true; // D404
                 bars[k] = std::make_unique<RackBar>(rack);
                 choosers[k] = std::make_unique<RackChooser>(rack);
                 knobNames[k] = std::make_unique<RackSpot>();
@@ -1060,7 +1061,13 @@ namespace coolsynth::panel
             const auto o = getPosition().toFloat();
             for (std::size_t k = 0; k < 4; ++k)
                 if (smallKnobs[k]->isVisible())
+                {
+                    if (smallKnobs[k]->idle()) // D404: pale
+                        g.beginTransparencyLayer(Knob::idleOpacity);
                     kit::drawKnobStill(g, skin, smallKnobs[k]->getBounds().toFloat().getPosition() + o + smallKnobs[k]->centre(), smallKnobs[k]->look());
+                    if (smallKnobs[k]->idle())
+                        g.endTransparencyLayer();
+                }
         }
 
         /** A card's header (.ch): the compact arrow, the tag, the type's name, the lamp, "N more" or "Less". An effect's
@@ -1106,16 +1113,32 @@ namespace coolsynth::panel
         static void paintKnobStill(juce::Graphics& g, Rack& rack, const Knob& k, juce::Point<float> o)
         {
             const auto at = k.getBounds().toFloat() + o;
+            if (k.idle()) // D404: pale, as the unused macro knob; the knob draws its moving part pale too
+                g.beginTransparencyLayer(Knob::idleOpacity);
             kit::drawKnobStill(g, rack.skin(), at.getPosition() + k.centre(), k.look());
             g.setColour(rack.skin().colours.ink);
             g.setFont(Knob::nameFont());
             kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+            if (k.idle())
+                g.endTransparencyLayer();
         }
 
         void readValues()
         {
             if (rack.unfolded().source() == this)
-                return; // the unfolded card over it shows the same settings
+            {
+                // the unfolded card over it shows the same settings; its knobs only keep their values and their idle
+                // reasons (D404) for when it folds again
+                bool idleMoved = false;
+                for (std::size_t k = 0; k < 4; ++k)
+                {
+                    (void) knobs[k]->refresh();
+                    idleMoved = knobs[k]->takeIdleChange() || idleMoved;
+                }
+                if (idleMoved)
+                    row.remake();
+                return;
+            }
             for (std::size_t k = 0; k < 4; ++k)
             {
                 if (knobs[k]->isVisible())
@@ -1133,6 +1156,15 @@ namespace coolsynth::panel
             }
             if (screen->isVisible())
                 (void) screen->refresh();
+            // a knob that went idle or came back (D404): its still part, pale or not, is in the row's kept image
+            bool idleMoved = false;
+            for (std::size_t k = 0; k < 4; ++k)
+            {
+                idleMoved = knobs[k]->takeIdleChange() || idleMoved;
+                idleMoved = smallKnobs[k]->takeIdleChange() || idleMoved;
+            }
+            if (idleMoved)
+                row.remake();
         }
 
         /** The live pass: each knob's dot. Compact bars and a very narrow card's small knobs show none (GAP (WP08
@@ -1669,6 +1701,7 @@ namespace coolsynth::panel
         while (pool.size() < places.size())
         {
             pool.push_back(std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), knobSize, false));
+            pool.back()->showsIdle = true; // D404
             addChildComponent(*pool.back());
             auto spot = std::make_unique<RackSpot>();
             addChildComponent(*spot);
@@ -1760,6 +1793,7 @@ namespace coolsynth::panel
             header[3]->setHelpText(RackRow::Card::pinWords(shown, shownPinned));
             remake();
         }
+        readValues(); // a knob may have gone idle (D404: a layer soloed or emptied)
     }
 
     void Unfolded::readValues()
@@ -1776,6 +1810,11 @@ namespace coolsynth::panel
                 rack.repaints().ask(k);
         }
         (void) static_cast<RackScreen&>(*screen).refresh();
+        bool idleMoved = false; // D404: an idle knob's still part is pale, in the kept image
+        for (auto& k : pool)
+            idleMoved = k->takeIdleChange() || idleMoved;
+        if (idleMoved)
+            remake();
     }
 
     void Unfolded::paintStill(juce::Graphics& g)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -77,6 +78,16 @@ namespace coolsynth::controls
         /** The hint line's name and value, in place of "<name>: <value>" (WP06: a card's knob, with its place and what
             modulates it); without a setting the whole line (WP11: "Macro 6: not assigned"). */
         std::function<juce::String()> describe;
+        /** A knob on a card or the Play strip (D404): read with its value, the model's reason its setting does nothing
+            now (InterfaceModel::idleReason); while there is one it is drawn pale, as the unused macro knob, still
+            turnable, and its hint line ends " · idle: <reason>". Its section draws the still part pale as well. */
+        bool showsIdle = false;
+        [[nodiscard]] bool idle() const noexcept { return idleWhy.isNotEmpty(); }
+        [[nodiscard]] const juce::String& idleReason() const noexcept { return idleWhy; }
+        /** True once after the reason came, went or changed: its section makes its kept image (the still part) again. */
+        bool takeIdleChange() noexcept { return std::exchange(idleChanged, false); }
+        /** How pale: the unused macro knob's opacity (PlayStrip, the drawing's free knob). */
+        static constexpr float idleOpacity = 0.4f;
 
         void paint(juce::Graphics&) override;
         void mouseDown(const juce::MouseEvent&) override;
@@ -93,6 +104,8 @@ namespace coolsynth::controls
 
     private:
         void changed();
+        /** Reads the reason its setting does nothing now; true when it changed. */
+        bool readIdle();
         void openTyping();
         void closeTyping();
         void placeTyping();
@@ -104,7 +117,8 @@ namespace coolsynth::controls
         const bool macro;
         coolsynth::ui::Binding binding;
         std::optional<float> shownLive;
-        bool menuClick = false, dragging = false, bound = false;
+        bool menuClick = false, dragging = false, bound = false, idleChanged = false;
+        juce::String idleWhy;
         float lastY = 0.0f, dragValue = 0.0f, wheelSum = 0.0f;
         std::unique_ptr<juce::TextEditor> typingBox, retiredBox;
     };

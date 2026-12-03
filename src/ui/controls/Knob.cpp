@@ -99,15 +99,32 @@ namespace coolsynth::controls
         binding = {};
         binding.parameter = p;
         (void) binding.refresh();
+        (void) readIdle();
         if (p == nullptr)
             binding.text.clear();
         repaints.ask(*this);
     }
 
+    bool Knob::readIdle()
+    {
+        const auto why = showsIdle && binding.parameter != nullptr ? model.idleReason(binding.parameter->getParameterID()) : juce::String();
+        if (why == idleWhy)
+            return false;
+        idleWhy = why;
+        idleChanged = true;
+        return true;
+    }
+
     bool Knob::refresh()
     {
+        // another setting can make this one idle (the arp switched off, a layer emptied): read on every refresh
+        const bool idleMoved = readIdle();
         if (! binding.refresh())
-            return false;
+        {
+            if (idleMoved)
+                repaints.ask(*this);
+            return idleMoved;
+        }
         repaints.ask(*this);
         if (auto* handler = getAccessibilityHandler())
             handler->notifyAccessibilityEvent(juce::AccessibilityEvent::valueChanged);
@@ -152,6 +169,8 @@ namespace coolsynth::controls
                     + (overNumber && ! isSmall(size) ? "double-click: type a value" : "double-click: reset");
         if (onMenu)
             text << dot << "right-click: MIDI learn";
+        if (idle())
+            text << dot << "idle: " << idleWhy;
         return text;
     }
 
@@ -178,9 +197,14 @@ namespace coolsynth::controls
     {
         if (binding.parameter == nullptr)
             return; // a knob without a setting never moves: its section keeps all of it, faint (the drawing's "free")
+        // an idle knob pale, as the unused macro knob (D404); its section draws its still part pale too
+        if (idle())
+            g.beginTransparencyLayer(idleOpacity);
+        const auto endPale = [&] { if (idle()) g.endTransparencyLayer(); };
         if (isSmall(size))
         {
             coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), {}, {}); // the knob alone: no rings, no number
+            endPale();
             return;
         }
         coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
@@ -190,6 +214,7 @@ namespace coolsynth::controls
             g.setFont(numberFont());
             coolsynth::kit::shapedText(g, binding.text, numberArea(), juce::Justification::centred, false);
         }
+        endPale();
     }
 
     void Knob::mouseDown(const juce::MouseEvent& e)
