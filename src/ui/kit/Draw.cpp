@@ -114,6 +114,17 @@ namespace coolsynth::kit
         }
 
         bool isSmall(const KnobLook& k) { return k.size < 30.0f; }
+
+        std::vector<DrawnPart>* drawnList = nullptr;
+    }
+
+    void listDrawnParts(std::vector<DrawnPart>* list) { drawnList = list; }
+    bool listingDrawnParts() { return drawnList != nullptr; }
+
+    void noteDrawn(const juce::String& kind, juce::Rectangle<float> area, const juce::String& text)
+    {
+        if (drawnList != nullptr)
+            drawnList->push_back({ kind, area, text });
     }
 
     void drawPanel(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
@@ -186,6 +197,7 @@ namespace coolsynth::kit
         // .card (6 round) or .strip (8 round): a 1 px border in --line, the crisp shadows
         const auto& p = skin.colours;
         const float corner = strip ? 8.0f : 6.0f;
+        noteDrawn(strip ? "strip" : "plate", area);
         drawPlateShadow(g, skin, area, corner);
         g.setColour(strip ? p.strip : p.plate);
         g.fillRoundedRectangle(area, corner);
@@ -209,6 +221,7 @@ namespace coolsynth::kit
                  std::optional<juce::Colour> ink)
     {
         // .tag: 2 round, padding 3 by 5, the lettering 10 px on a line of 10
+        noteDrawn("tag", area, code);
         g.setColour(colour);
         g.fillRoundedRectangle(area, 2.0f);
         g.setColour(ink.value_or(skin.colours.onTag));
@@ -237,6 +250,7 @@ namespace coolsynth::kit
     void drawScreen(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
     {
         // .disp: 4 round, no border, the crisp glass edge
+        noteDrawn("screen", area);
         g.setColour(skin.colours.screen);
         g.fillRoundedRectangle(area, 4.0f);
         drawSetInEdge(g, skin, area, 4.0f);
@@ -348,6 +362,7 @@ namespace coolsynth::kit
         const auto& p = skin.colours;
         constexpr float corner = 3.0f;
         const auto inside = area.reduced(1.0f);
+        noteDrawn("bar", area);
         dropBelow(g, area, corner, 1.0f, white.withAlpha(p.glassLine));
         g.setColour(p.barGround);
         g.fillRoundedRectangle(area, corner);
@@ -376,6 +391,7 @@ namespace coolsynth::kit
         // .chip: 6 round, the strip's ground, its border in its source's colour while in use, else --line
         const auto& p = skin.colours;
         constexpr float corner = 6.0f;
+        noteDrawn("chip", area);
         drawPlateShadow(g, skin, area, corner);
         g.setColour(p.strip);
         g.fillRoundedRectangle(area, corner);
@@ -390,6 +406,7 @@ namespace coolsynth::kit
         // the shadows and takes its own gradient and edge
         const auto& p = skin.colours;
         constexpr float corner = 3.0f;
+        noteDrawn("cap", area);
         dropBelow(g, area, corner, 1.0f, p.capDrop);
         g.setGradientFill(juce::ColourGradient(hot ? p.hotTop : p.capTop, area.getX(), area.getY(), hot ? p.hotBottom : p.capBottom,
                                                area.getX(), area.getBottom(), false));
@@ -405,6 +422,7 @@ namespace coolsynth::kit
         // edge, 0 1px 0 white under it
         const auto& p = skin.colours;
         constexpr float corner = 3.0f;
+        noteDrawn("well", area);
         dropBelow(g, area, corner, 1.0f, white.withAlpha(p.glassLine));
         g.setColour(p.screen);
         g.fillRoundedRectangle(area, corner);

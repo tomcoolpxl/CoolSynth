@@ -33,18 +33,23 @@ namespace coolsynth::panel
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
-        // A row (.row): its label (.rowlab) 48 wide at 17, then its cards 8 apart from 73 to 1263
-        constexpr float rowLeft = 17.0f, labelWidth = 48.0f, firstX = 73.0f, rowRight = 1263.0f, gap = 8.0f;
-        // A card (.card): 292 wide, 114 high; compact (.card.cmp) 54. An empty slot (.slot) 113, lowered 54; a tile 44 wide.
-        constexpr float cardWidth = 292.0f, cardHeight = 114.0f, compactHeight = 54.0f, slotHeight = 113.0f, tileWidth = 44.0f;
-        // Inside a card: the header (.ch) 26 under its 1 px edge, the little screen (.disp) 68 by 70, 4 knobs of 44
-        constexpr float headerMiddle = 13.5f, arrowX = 9.0f, arrowWidth = 8.36f, tagX = 24.36f, tagY = 5.5f;
+        // A row (.row): its label (.rowlab) 46 wide at 17, then its cards 8 apart from 71 to 1263: four cards of 292 and
+        // three gaps of 8 fill it exactly, so every sound has the same four columns (D406; the drawing's 48 and 73 left
+        // the row 2 short and pushed the fourth card past the panel's right line)
+        constexpr float rowLeft = 17.0f, labelWidth = 46.0f, firstX = 71.0f, rowRight = 1263.0f, gap = 8.0f;
+        // A card (.card): 292 wide, 114 high; compact (.card.cmp) 54. An empty slot (.slot) as high as a card (D406: the
+        // drawing's 113 left it 1 short of the cards beside it), lowered 54; a tile 44 wide.
+        constexpr float cardWidth = 292.0f, cardHeight = 114.0f, compactHeight = 54.0f, slotHeight = 114.0f, tileWidth = 44.0f;
+        // Inside a card: the header (.ch) 26 under its 1 px edge, the little screen (.disp) 68 by 70, 4 knobs of 44. The
+        // tag on a whole pixel, 6 down in every head, whole, narrow and very narrow (D406).
+        constexpr float headerMiddle = 13.5f, arrowX = 9.0f, arrowWidth = 8.36f, tagX = 24.0f, tagY = 6.0f;
         const juce::Rectangle<float> screenArea { 9.0f, 35.0f, 68.0f, 70.0f };
         constexpr float knobX = 83.0f, knobStep = 52.0f, knobY = 36.08f, knobSize = 44.0f;
-        // Unfolded (.cardwrap): a line under the main four, then rows of 4 knobs 75.84 apart, indented to sit under them
-        constexpr float sepY = 113.0f, moreTop = 122.0f, moreRowStep = 75.84f, moreX = 82.67f, moreStep = 51.33f;
+        // Unfolded (.cardwrap): a line under the main four, then rows of 4 knobs 76 apart, on the main four's columns
+        // (D406: the drawing's 51.33 and 75.84 let them drift off the knobs above and between pixels)
+        constexpr float sepY = 113.0f, moreTop = 122.0f, moreRowStep = 76.0f, moreX = knobX, moreStep = knobStep;
         // Compact (.cmp): the title (.ttl) 84 wide, the bars (.bars) a grid of 2 by 2, 19 high, 4 apart
-        constexpr float barsX = 101.0f, barsY = 6.0f, barHeight = 19.0f, barGap = 4.0f;
+        constexpr float barsX = 101.0f, barsY = 6.0f, barHeight = 19.0f, barGap = 4.0f, compactBarsMiddle = barsY + barHeight * 0.5f;
         // An effect's card narrow or very narrow (coolsynth-etched-effects-row.html, measured at one CSS pixel on one
         // device pixel, build/wp06fx-measure/). Narrow: its knobs from 11 (.cb padded 8, a knob 2 inside its .kb), 52
         // apart, 14 more than its knobs; its head as a whole card's, the pin 13 after the lamp, then 7, 8 and the edge.
@@ -97,7 +102,7 @@ namespace coolsynth::panel
         }
 
         /** An empty slot's tag (.slot .tag): no ground, a 1 px edge in --line, its code in --dim; 18 high. */
-        float emptyTagWidth(const juce::String& code) { return kit::shapedWidth(kit::tagFont(), code) + 12.0f; }
+        float emptyTagWidth(const juce::String& code) { return std::ceil(kit::shapedWidth(kit::tagFont(), code) + 12.0f); } // whole pixels (D406)
         void emptyTag(juce::Graphics& g, const kit::Skin& skin, juce::Rectangle<float> area, const juce::String& code)
         {
             g.setColour(skin.colours.line);
@@ -107,7 +112,7 @@ namespace coolsynth::panel
             kit::shapedText(g, code, juce::Rectangle<float>(area.getX() + 6.0f, area.getY() + 4.0f, area.getWidth(), 10.0f), juce::Justification::centredLeft, false);
         }
 
-        float tagWidth(const juce::String& code) { return kit::shapedWidth(kit::tagFont(), code) + 10.0f; }
+        float tagWidth(const juce::String& code) { return std::ceil(kit::shapedWidth(kit::tagFont(), code) + 10.0f); } // whole pixels (D406)
 
         /** A setting's value as a number in its own units: a slot's value in its type's units, any other as JUCE has it. */
         float unitsOf(const juce::RangedAudioParameter& p)
@@ -299,8 +304,9 @@ namespace coolsynth::panel
         [[nodiscard]] float value() const noexcept { return shownValue < 0.0f ? 0.0f : shownValue; }
         [[nodiscard]] const juce::String& valueText() const noexcept { return shownText; }
 
-        /** The least room the drawing leaves between a bar's name and its value where they do not meet (Pitch, 1.95). */
-        static constexpr float nameGap = 1.95f;
+        /** What a value keeps clear of the fill (D406), and the least room the drawing leaves between a bar's name and its
+            value where they do not meet (Pitch, 1.95; wider, DETUNE and SAMPLE no longer fit their compact bars). */
+        static constexpr float valueClear = 4.0f, nameGap = 1.95f;
 
         /** The name as the bar letters it (the user's pick): whole, or, where it would meet the value, cut on a whole
             character where the value begins, ending in an ellipsis; the value is always whole. The hint line has the
@@ -341,11 +347,18 @@ namespace coolsynth::panel
         {
             const auto& p = rack.skin().colours;
             const auto area = getLocalBounds().toFloat();
-            kit::drawBar(g, rack.skin(), area, value(), ring);
-            letter(g, barFont(), p.ink, lettered(), 6.0f, area.getCentreY());
-            g.setColour(p.number);
-            g.setFont(Knob::numberFont());
-            kit::shapedText(g, shownText, juce::Rectangle<float>(0.0f, 0.0f, area.getWidth() - 6.0f, area.getHeight()), juce::Justification::centredRight, false);
+            // GAP (D406 question): the value kept off the fill, the plainest way: the fill stops 4 before the value's
+            // first letter at every value, the bar's ground and its ring whole (the drawing letters the value on the fill,
+            // as the tab row's bars D406 turned down; a fill past that point reads as reaching the value)
+            const float valueLeft = area.getWidth() - 6.0f - kit::shapedWidth(Knob::numberFont(), shownText);
+            kit::drawBar(g, rack.skin(), area, 0.0f, ring);
+            {
+                juce::Graphics::ScopedSaveState s(g);
+                g.reduceClipRegion(juce::Rectangle<float>(0.0f, 0.0f, std::max(0.0f, valueLeft - valueClear), area.getHeight()).toNearestInt());
+                kit::drawBar(g, rack.skin(), area, value(), ring);
+            }
+            letterCaps(g, barFont(), p.ink, lettered(), 6.0f, area.getCentreY());
+            letterCaps(g, Knob::numberFont(), p.number, shownText, 0.0f, area.getCentreY(), area.getWidth() - 6.0f, juce::Justification::centredRight);
         }
 
         void mouseDown(const juce::MouseEvent& e) override
@@ -980,16 +993,17 @@ namespace coolsynth::panel
             if (view.empty)
             {
                 dashedBox(g, skin, area, 6.0f);
+                kit::noteDrawn("slot", area);
                 if (tile)
                 {
-                    // .tile: the tag and "+" in a column, centred, 6 apart
-                    const float tw = emptyTagWidth(view.code), top = y + (area.getHeight() - 33.5f) * 0.5f;
-                    emptyTag(g, skin, { area.getCentreX() - tw * 0.5f, top, tw, 18.0f }, view.code);
+                    // .tile: the tag and "+" in a column, centred, 6 apart; the tag on whole pixels (D406)
+                    const float tw = emptyTagWidth(view.code), top = y + std::round((area.getHeight() - 33.5f) * 0.5f);
+                    emptyTag(g, skin, { std::round(area.getCentreX() - tw * 0.5f), top, tw, 18.0f }, view.code);
                     letter(g, type::silk(), p.dim, "+", area.getX(), top + 24.0f + 4.75f, area.getWidth(), juce::Justification::centred);
                 }
                 else
                 {
-                    const float tw = emptyTagWidth(view.code), ty = y + (area.getHeight() - 18.0f) * 0.5f;
+                    const float tw = emptyTagWidth(view.code), ty = y + std::round((area.getHeight() - 18.0f) * 0.5f);
                     emptyTag(g, skin, { x + 11.0f, ty, tw, 18.0f }, view.code);
                     letter(g, type::silk(), p.dim, ("+ " + addWords()).toUpperCase(), x + 11.0f + tw + 8.0f, ty + 9.0f);
                 }
@@ -1000,8 +1014,10 @@ namespace coolsynth::panel
             if (shownCompact)
             {
                 kit::drawPlate(g, skin, area, false);
-                triangle(g, p.dim, { x + arrowX + arrowWidth * 0.5f, y + 18.5f }, 10.0f, false);
-                kit::drawTag(g, skin, { x + 22.36f, y + 10.5f, tagWidth(view.code), 16.0f }, view.code, tag, ink);
+                // the arrow on the first row of bars' middle, the tag as near it as whole pixels allow (D406: the
+                // drawing's head sat 3 below the bars)
+                triangle(g, p.dim, { x + arrowX + arrowWidth * 0.5f, y + compactBarsMiddle }, 10.0f, false);
+                kit::drawTag(g, skin, { x + 22.0f, y + std::floor(compactBarsMiddle - 8.0f), tagWidth(view.code), 16.0f }, view.code, tag, ink);
                 juce::Graphics::ScopedSaveState s(g);
                 g.reduceClipRegion(whole({ x + 9.0f, y + 28.0f, 84.0f, 20.0f }));
                 letter(g, typeFont(), p.ink, view.typeName.toUpperCase(), x + 9.0f, y + 37.5f);
@@ -1457,20 +1473,15 @@ namespace coolsynth::panel
         float x = firstX;
         if (which < 2)
         {
-            int filled = 0;
-            for (auto& card : cards)
-                filled += card->view.empty ? 0 : 1;
-            const int empties = static_cast<int>(cards.size()) - filled;
-            const float room = rowRight - firstX - gap * static_cast<float>(cards.size() - 1);
-            const float share = empties > 0 ? (room - cardWidth * static_cast<float>(filled)) / static_cast<float>(empties) : 0.0f;
+            // one grid of four columns for every sound (D406): a card or an empty slot in each, 292 wide, 8 apart, so an
+            // empty slot takes the column lines of the cards above and below it
             for (auto& card : cards)
             {
                 const bool isCompact = ! card->view.empty && view.compactCards.count(card->view.owner + "." + card->view.code) > 0;
-                const float w = card->view.empty ? share : cardWidth;
                 const float h = card->view.empty ? (compact ? compactHeight : slotHeight) : (isCompact ? compactHeight : cardHeight);
-                changed = card->layOut({ x, top, w, h }, isCompact, compact, false) || changed;
+                changed = card->layOut({ x, top, cardWidth, h }, isCompact, compact, false) || changed;
                 card->setVisible(true);
-                x += w + gap;
+                x += cardWidth + gap;
             }
         }
         else
@@ -1491,7 +1502,7 @@ namespace coolsynth::panel
                 const float cw = card.view.empty ? tileWidth
                                  : size == effectsRow::Size::whole ? cardWidth
                                  : size == effectsRow::Size::narrow ? Rack::narrowWidth(card.view) : effectsRow::slimWidth;
-                // as the page's row: a whole or narrow card 114 high, a very narrow one and a tile 113
+                // every card, tile and very narrow card 114 high, so the row has one bottom line (D406; the page's 113)
                 const float h = card.view.empty || size == effectsRow::Size::slim ? slotHeight : cardHeight;
                 changed = card.layOut({ x, top, cw, h }, false, false, card.view.empty, size) || changed;
                 card.setVisible(true);
@@ -1825,6 +1836,7 @@ namespace coolsynth::panel
         const auto& p = skin.colours;
         const juce::Rectangle<float> plate { 0.0f, 0.0f, cardWidth, height };
         // .cardwrap > .card: the card's plate with the floating shadow in place of a plate's
+        kit::noteDrawn("plate", plate);
         kit::drawFloatShadow(g, skin, plate, 6.0f);
         g.setColour(p.plate);
         g.fillRoundedRectangle(plate, 6.0f);
@@ -1849,7 +1861,7 @@ namespace coolsynth::panel
     namespace
     {
         // .box at the drawing's (393, 439): 320 wide, 1 px edge, padding 10 by 12. Its parts in its own coordinates.
-        constexpr float boxPad = 13.0f, boxHeaderMiddle = 15.75f, boxValueY = 26.5f, boxRowsTop = 46.0f, boxRowHeight = 26.0f;
+        constexpr float boxPad = 13.0f, boxHeaderMiddle = 16.0f, boxValueY = 26.5f, boxRowsTop = 46.0f, boxRowHeight = 26.0f;
         // The drawing's box beside the knob of its setting (P2's Cutoff, whose .kb is at 454, 528.42). GAP (WP06 question):
         // where the box goes for another knob; here the same offset from it, kept inside the editor (the two-faces
         // mock-up puts it under the knob)
@@ -1915,8 +1927,12 @@ namespace coolsynth::panel
         {
             const auto& p = rack.skin().colours;
             const auto area = getLocalBounds().toFloat();
-            kit::drawBar(g, rack.skin(), area, 0.0f, std::nullopt);
-            const auto inside = area.reduced(1.0f);
+            // GAP (D406 question): the amount off the fill, right-aligned in its own room past the bar's track, 4 clear
+            // of it at every amount (the drawing letters it on the bar, where a large amount's fill runs under it)
+            const float room = std::ceil(kit::shapedWidth(Knob::numberFont(), "-100 %"));
+            const auto track = area.withTrimmedRight(room + 4.0f);
+            kit::drawBar(g, rack.skin(), track, 0.0f, std::nullopt);
+            const auto inside = track.reduced(1.0f);
             const float half = inside.getWidth() * 0.5f, middle = inside.getX() + half, a = juce::jlimit(-1.0f, 1.0f, shownAmount);
             if (std::abs(a) > 0.0f)
             {
@@ -1925,9 +1941,7 @@ namespace coolsynth::panel
                 g.setColour(p.barFill2);
                 g.fillRect(juce::Rectangle<float>(std::min(middle, middle + a * half), inside.getY(), std::abs(a) * half, inside.getHeight()));
             }
-            g.setColour(p.number);
-            g.setFont(Knob::numberFont());
-            kit::shapedText(g, shownText, juce::Rectangle<float>(0.0f, 0.0f, area.getWidth() - 6.0f, area.getHeight()), juce::Justification::centredRight, false);
+            letterCaps(g, Knob::numberFont(), p.number, shownText, area.getRight() - room, area.getCentreY(), room, juce::Justification::centredRight);
         }
 
         void mouseDown(const juce::MouseEvent& e) override
@@ -2226,6 +2240,7 @@ namespace coolsynth::panel
         const auto& skin = this->skin();
         const auto& p = skin.colours;
         const juce::Rectangle<float> plate { 0.0f, 0.0f, width, height };
+        kit::noteDrawn("plate", plate);
         kit::drawFloatShadow(g, skin, plate, 6.0f);
         g.setColour(p.plate);
         g.fillRoundedRectangle(plate, 6.0f);
@@ -2233,9 +2248,10 @@ namespace coolsynth::panel
         g.drawRoundedRectangle(plate.reduced(0.5f), 5.5f, 1.0f);
         const auto silk = type::silk();
         const auto name = shown.setting.name.toUpperCase();
-        letter(g, silk, p.ink, name, boxPad, boxHeaderMiddle);
-        letter(g, silk, p.dim, shown.where.toUpperCase(), boxPad + widthOf(silk, name) + 8.0f, boxHeaderMiddle);
-        letter(g, silk, p.dim, juce::String(juce::CharPointer_UTF8("\xc3\x97")), width - boxPad - widthOf(silk, juce::String(juce::CharPointer_UTF8("\xc3\x97"))), boxHeaderMiddle);
+        // the head's words on one middle line, the close mark centred on it by its own ink (D406)
+        letterCaps(g, silk, p.ink, name, boxPad, boxHeaderMiddle);
+        letterCaps(g, silk, p.dim, shown.where.toUpperCase(), boxPad + widthOf(silk, name) + 8.0f, boxHeaderMiddle);
+        letterByInk(g, silk, p.dim, juce::String(juce::CharPointer_UTF8("\xc3\x97")), width - boxPad - widthOf(silk, juce::String(juce::CharPointer_UTF8("\xc3\x97"))), boxHeaderMiddle);
         for (std::size_t i = 0; i < movers.size(); ++i)
         {
             const float y = boxRowsTop + boxRowHeight * static_cast<float>(i), middle = y + boxRowHeight * 0.5f;
@@ -2351,9 +2367,10 @@ namespace coolsynth::panel
         m.filtersHeight = viewState.rowCompact(l, 1) ? cardHeight - static_cast<float>(h::compactFilters) : cardHeight;
         m.effectsTop = m.filtersTop + m.filtersHeight + gap;
         m.effectsHeight = viewState.effectsFolded ? cardHeight - static_cast<float>(h::effectsFolded) : cardHeight;
-        // the window's "Lid open" and "Compact and folded": the strip 10 under the effects, two lines of chips (122,
-        // D386); the modulator row 8 under it, 110 high, or its line of 24
-        m.stripTop = m.effectsTop + m.effectsHeight + 10.0f;
+        // the window's "Lid open" and "Compact and folded": the strip 8 under the effects as the rows are 8 apart (D406;
+        // the drawing's 10), two lines of chips (122, D386), the chosen chip's outline in the gaps over and under it; the
+        // modulator row 8 under it, 110 high, or its line of 24
+        m.stripTop = m.effectsTop + m.effectsHeight + gap;
         m.modulatorTop = m.stripTop + static_cast<float>(h::sourceStrip) + gap;
         m.modulatorHeight = viewState.modulatorRowFolded ? 24.0f : 110.0f;
         return m;
@@ -2371,7 +2388,7 @@ namespace coolsynth::panel
         {
             auto& row = *rows[static_cast<std::size_t>(r)];
             const int y = top + juce::roundToInt(spans[static_cast<std::size_t>(r)].first);
-            row.setBounds(0, y, 1280, juce::roundToInt(spans[static_cast<std::size_t>(r)].second) + (r == 2 ? 10 : 8));
+            row.setBounds(0, y, 1280, juce::roundToInt(spans[static_cast<std::size_t>(r)].second) + 8);
             row.setVisible(shown);
             if (shown)
                 row.lookAgain(); // its layer, its cards, its places
@@ -2385,7 +2402,7 @@ namespace coolsynth::panel
         // the modulator row folded and a chip clicked: its settings in the effects row's place, the window as tall (D397)
         inEffects = inEffects && viewState.modulatorRowFolded && ! viewState.effectsFolded;
         rows[2]->setVisible(shown && ! inEffects);
-        modRowFx->setBounds(0, top + juce::roundToInt(m.effectsTop), 1280, 116);
+        modRowFx->setBounds(0, top + juce::roundToInt(m.effectsTop), 1280, static_cast<int>(ModulatorRow::effectsPlaceHeight) + 6);
         modRowFx->setVisible(shown && inEffects);
         if (shown)
         {
@@ -2974,7 +2991,7 @@ namespace coolsynth::panel
         for (const auto& s : v.settings.main)
             knobs += s.id.isNotEmpty() ? 1 : 0;
         const float head = tagWidth(v.code) + widthOf(typeFont(), v.typeName.toUpperCase()) + narrowHeadExtra;
-        return juce::jmax(head, knobStep * static_cast<float>(knobs) + narrowKnobsExtra);
+        return std::ceil(juce::jmax(head, knobStep * static_cast<float>(knobs) + narrowKnobsExtra)); // whole pixels (D406)
     }
 
     bool Rack::pinned(const CardView& v) const { return viewState.pinnedCards.count(v.owner + "." + v.code) > 0; }

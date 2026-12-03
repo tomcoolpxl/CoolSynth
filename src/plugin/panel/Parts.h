@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -40,6 +41,34 @@ namespace coolsynth::panel
         inline juce::Font glassTag() { return kit::cssFont(kit::Face::labelBold, 8.0f); }        // .gx-pt: system-ui in the drawing, the tags' face here (WP01)
     }
 
+    /** The height of a font's capitals: the ink of "H" above its baseline, kept per font. */
+    inline float capHeightOf(const juce::Font& font)
+    {
+        static std::map<juce::String, float> kept;
+        const auto key = juce::String::toHexString(static_cast<juce::pointer_sized_int>(reinterpret_cast<std::uintptr_t>(font.getTypefacePtr().get())))
+                         + "|" + juce::String(font.getHeight(), 4);
+        if (const auto found = kept.find(key); found != kept.end())
+            return found->second;
+        juce::GlyphArrangement glyphs;
+        glyphs.addLineOfText(font, "H", 0.0f, 0.0f);
+        juce::Path ink;
+        glyphs.createPath(ink);
+        const float h = -ink.getBounds().getY();
+        kept.emplace(key, h);
+        return h;
+    }
+
+    /** For the alignment test: a text's capitals as drawn, from `x`, `width` wide, their middle at `middle`. */
+    inline void noteText(const juce::Font& font, const juce::String& text, float x, float width, float middle, juce::Justification just)
+    {
+        if (! kit::listingDrawnParts())
+            return;
+        const float w = kit::shapedWidth(font, text);
+        const float left = just.testFlags(juce::Justification::right) ? x + width - w : just.testFlags(juce::Justification::horizontallyCentred) ? x + (width - w) * 0.5f : x;
+        const float cap = capHeightOf(font);
+        kit::noteDrawn("text", { left, middle - cap * 0.5f, w, cap }, text);
+    }
+
     /** Lettering with its middle at `centreY`, from `x`, left or right aligned or centred in `width`. */
     inline void letter(juce::Graphics& g, const juce::Font& font, juce::Colour colour, const juce::String& text, float x, float centreY,
                        float width = 2000.0f, juce::Justification just = juce::Justification::centredLeft)
@@ -47,6 +76,56 @@ namespace coolsynth::panel
         g.setFont(font);
         g.setColour(colour);
         kit::shapedText(g, text, juce::Rectangle<float>(x, centreY - 20.0f, width, 40.0f), just, false);
+        // the capitals' middle: the font's box centred, its baseline at its ascent from the box's top
+        if (kit::listingDrawnParts())
+            noteText(font, text, x, width, centreY - font.getHeight() * 0.5f + font.getAscent() - capHeightOf(font) * 0.5f, just);
+    }
+
+    /** Lettering with its capitals' middle at `centreY` (D406: a button's or a display's words on its middle line, not
+        the font's box with its descent). */
+    inline void letterCaps(juce::Graphics& g, const juce::Font& font, juce::Colour colour, const juce::String& text, float x, float centreY,
+                           float width = 2000.0f, juce::Justification just = juce::Justification::centredLeft)
+    {
+        g.setFont(font);
+        g.setColour(colour);
+        const float baseline = centreY + capHeightOf(font) * 0.5f;
+        const auto horizontal = juce::Justification(just.getOnlyHorizontalFlags() | juce::Justification::top);
+        kit::shapedText(g, text, juce::Rectangle<float>(x, baseline - font.getAscent(), width, font.getHeight()), horizontal, false);
+        noteText(font, text, x, width, centreY, just);
+    }
+
+    /** How far right of its origin a text's first ink lies (the first letter's side bearing), kept per font and letter. */
+    inline float inkLeftOf(const juce::Font& font, const juce::String& text)
+    {
+        if (text.isEmpty())
+            return 0.0f;
+        static std::map<juce::String, float> kept;
+        const auto first = text.substring(0, 1);
+        const auto key = first + "|" + juce::String::toHexString(static_cast<juce::pointer_sized_int>(reinterpret_cast<std::uintptr_t>(font.getTypefacePtr().get())))
+                         + "|" + juce::String(font.getHeight(), 4);
+        if (const auto found = kept.find(key); found != kept.end())
+            return found->second;
+        juce::GlyphArrangement glyphs;
+        glyphs.addLineOfText(font, first, 0.0f, 0.0f);
+        juce::Path ink;
+        glyphs.createPath(ink);
+        const float left = ink.isEmpty() ? 0.0f : ink.getBounds().getX();
+        kept.emplace(key, left);
+        return left;
+    }
+
+    /** A mark lettered with its own ink's middle at `centreY` (a close mark "×", whose ink is not a capital's). */
+    inline void letterByInk(juce::Graphics& g, const juce::Font& font, juce::Colour colour, const juce::String& text, float x, float centreY)
+    {
+        juce::GlyphArrangement glyphs;
+        glyphs.addLineOfText(font, text, 0.0f, 0.0f);
+        juce::Path ink;
+        glyphs.createPath(ink);
+        const float baseline = centreY - ink.getBounds().getCentreY();
+        g.setFont(font);
+        g.setColour(colour);
+        kit::shapedText(g, text, juce::Rectangle<float>(x, baseline - font.getAscent(), 2000.0f, font.getHeight()), juce::Justification::topLeft, false);
+        kit::noteDrawn("mark", ink.getBounds().translated(x, baseline), text);
     }
 
     /** Lettering whose baseline is at `baseline` (an SVG text's y). */
@@ -55,6 +134,8 @@ namespace coolsynth::panel
         g.setFont(font);
         g.setColour(colour);
         kit::shapedText(g, text, juce::Rectangle<float>(x, baseline - font.getAscent(), 2000.0f, font.getHeight()), juce::Justification::topLeft, false);
+        if (kit::listingDrawnParts())
+            noteText(font, text, x, 2000.0f, baseline - capHeightOf(font) * 0.5f, juce::Justification::left);
     }
 
     inline float widthOf(const juce::Font& font, const juce::String& text) { return kit::shapedWidth(font, text); }
@@ -163,7 +244,7 @@ namespace coolsynth::panel
             if (down || up)
                 words = words.dropLastCharacters(2);
             const float em = large ? 11.5f : 10.0f;
-            letter(g, font, skin.colours.capInk, words, x, area.getCentreY());
+            letterCaps(g, font, skin.colours.capInk, words, x, area.getCentreY()); // the capitals on the cap's middle (D406)
             const juce::Point<float> arrowAt { x + widthOf(font, words + " ") + 0.3f * em, area.getCentreY() };
             if (down) // "Open the lid ▾"
                 triangle(g, skin.colours.capInk, arrowAt, em, true);

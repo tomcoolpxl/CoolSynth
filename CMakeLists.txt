@@ -216,6 +216,7 @@ if(BUILD_TESTING)
             tests/PanelModelTests.cpp
             tests/LiveStateTests.cpp
             tests/PanelTests.cpp
+            tests/PanelAlignmentTests.cpp
             tests/PanelLidTests.cpp
             tests/PanelRackTests.cpp
             tests/PanelLiveTests.cpp

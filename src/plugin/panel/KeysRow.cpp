@@ -133,8 +133,10 @@ namespace coolsynth::panel
                {
                    // GAP (WP04 question): a notice (a control learned, a sound that replaced both layers) in the
                    // lettering's own colour, the rest in the drawing's dim
-                   letter(g, type::hint(), notice.isNotEmpty() || loading.isNotEmpty() ? skin().colours.ink : skin().colours.dim, fitted(text, type::hint(), room()), 0.0f, hintMiddle,
-                          room());
+                   // its first ink on the panel's left line, 17, as the logo's and the labels' (D406)
+                   const auto words = fitted(text, type::hint(), room());
+                   letter(g, type::hint(), notice.isNotEmpty() || loading.isNotEmpty() ? skin().colours.ink : skin().colours.dim, words,
+                          -inkLeftOf(type::hint(), words), hintMiddle, room());
                })
     {
         fold = std::make_unique<Fold>(*this);

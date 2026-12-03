@@ -1077,7 +1077,7 @@ public:
             shoot("open-a");
             // WP06: the rack. Layer A and B as they open; G1 unfolded; with it the box of P2's Cutoff, as the drawing's
             // "A card unfolded, a knob's box"; both rows compact and the effects row folded (with the modulator row and
-            // the keys folded too, as the drawing's "Compact and folded", 727 high)
+            // the keys folded too, as the drawing's "Compact and folded", 718 high (D406))
             shoot("layer-a");
             expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
             shoot("layer-b");
@@ -1096,14 +1096,14 @@ public:
                 view.modulatorRowFolded = true;
                 panel->board().toggleKeys();
                 shoot("compact");
-                expectEquals(panel->designHeight(), 727, "compact and folded: the drawing's 717 and the strip's two lines (WP08)");
+                expectEquals(panel->designHeight(), 718, "compact and folded: the drawing's 717, the strip's two lines (WP08), both compact rows 54 and the strip 8 under the effects (D406)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
                 panel->board().viewChanged();
-                expectEquals(panel->designHeight(), 1084, "open again");
+                expectEquals(panel->designHeight(), 1082, "open again");
             }
             {
                 // D381: the other 31 little screens at their types' starting settings, three sources, three filters and

@@ -28,9 +28,11 @@ namespace coolsynth::panel
         constexpr float plateWidth = 760.0f, edge = 1.0f, padTop = 16.0f, padSide = 20.0f, padBottom = 14.0f;
         constexpr float headHeight = 26.0f, headGap = 16.0f;
         constexpr float columnWidth[2] { 345.0f, 346.0f }, columnGap = 28.0f;
-        constexpr float capsDown = 15.5f, capHeight = 26.0f, capGap = 6.0f, saysDown = 47.5f, saysHeight = 14.95f;
-        constexpr float rowWithoutSays = 41.5f, rowWithSays = saysDown + 14.94f, rowGap = 16.0f;
-        constexpr float footGap = 16.0f, footLabelDown = 11.0f, footLine1 = 25.5f, footLine2 = 42.0f, footHeight = 53.5f, lineHeight = 11.5f;
+        // every row on whole pixels (D406; the page's 15.5, 47.5 and 41.5 put the caps' edges and the line over CPU
+        // between pixels)
+        constexpr float capsDown = 16.0f, capHeight = 26.0f, capGap = 6.0f, saysDown = 48.0f, saysHeight = 14.95f;
+        constexpr float rowWithoutSays = 42.0f, rowWithSays = saysDown + 15.0f, rowGap = 16.0f;
+        constexpr float footGap = 16.0f, footLabelDown = 11.0f, footLine1 = 26.0f, footLine2 = 42.0f, footHeight = 54.0f, lineHeight = 11.5f;
         constexpr float versionGap = 12.0f;
         constexpr float contentX = edge + padSide, contentTop = edge + padTop;
 
@@ -40,7 +42,8 @@ namespace coolsynth::panel
         float capWidth(const CapButton& b)
         {
             const float padding = b.square ? 8.0f : 11.0f;
-            return 2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::cap(), b.text().toUpperCase());
+            // whole pixels, so caps 6 apart stay 6 apart (D406)
+            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::cap(), b.text().toUpperCase()));
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
@@ -280,6 +283,7 @@ namespace coolsynth::panel
         {
             const auto& p = skin().colours;
             const juce::Rectangle<float> plate { 0.0f, 0.0f, plateWidth, height };
+            kit::noteDrawn("plate", plate);
             // the kit's plate, floating with the unfolded card's shadow
             kit::drawFloatShadow(g, skin(), plate, 6.0f);
             g.setColour(p.plate);

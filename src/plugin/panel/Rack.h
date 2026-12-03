@@ -54,8 +54,8 @@ namespace coolsynth::panel
             bool pinned = false;
         };
 
-        // The row (.fxrow): a label 48 wide, six places, the master's label, six places, 8 apart, in a room of 1246
-        inline constexpr float room = 1246.0f, labelWidth = 48.0f, gap = 8.0f, tileWidth = 44.0f;
+        // The row (.fxrow): a label 46 wide, six places, the master's label, six places, 8 apart, in a room of 1246
+        inline constexpr float room = 1246.0f, labelWidth = 46.0f, gap = 8.0f, tileWidth = 44.0f; // the rack's label column (D406)
         inline constexpr float wholeWidth = 292.0f, slimWidth = 58.0f;
 
         /** Every card starts at its start size; while the row is wider than `roomWidth`, the card touched longest ago

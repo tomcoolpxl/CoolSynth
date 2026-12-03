@@ -363,6 +363,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         - A source has the source strip's name everywhere on the panel (D405): the Matrix's rows and menus, the knob's box, the hint lines ("Global LFO 1", "Step Seq", "Rel Velocity", "Random"); the host keeps the engine's.
         - The Scaled by menu in the Source menu's four groups, "None" a row above them across the menu, a line under it (GAP: no drawing has a row above groups).
         - A menu's column holds 20 rows at most; a longer list, a Sample's 45 among them, stands in columns side by side (450 high in place of the window's height).
+      - D406's alignment review (`interface-packages/ALIGNMENT-REVIEW.md`) fixed, tested by "Panel: alignment" from the laid-out panel; not tried in the app or a host.
+        - The rack's label column is 46, so every row, the effects row and the source strip start on 71 and four cards of 292 end on 1263; the glass ends there too.
+        - Caps, wells, tabs, tags, chips and Preferences' rows on whole pixels; a cap's words on its middle; the top bar's texts on one middle, its gaps 8.
+        - The window 2 lower with the lid open (1082), the strip 8 under the effects; both rows compact 54 (718 compact and folded).
+        - Left: the glass's printing packed left (waits for the user), the effects row ending short of the right line (as it is).
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

@@ -11,9 +11,10 @@ namespace coolsynth::panel
 {
     namespace
     {
-        const juce::Rectangle<float> searchArea { 17.0f, 10.0f, 285.31f, 26.0f };
-        const juce::Rectangle<float> byRoomArea { 310.31f, 10.0f, 87.39f, 26.0f };
-        const juce::Rectangle<float> byKindArea { 405.7f, 10.0f, 81.3f, 26.0f };
+        // on whole pixels, 8 apart, By kind ending on 487 with the list (D406)
+        const juce::Rectangle<float> searchArea { 17.0f, 10.0f, 286.0f, 26.0f };
+        const juce::Rectangle<float> byRoomArea { 311.0f, 10.0f, 87.0f, 26.0f };
+        const juce::Rectangle<float> byKindArea { 406.0f, 10.0f, 81.0f, 26.0f };
         const juce::Rectangle<float> listArea { 17.0f, 42.0f, 470.0f, 142.0f };
         constexpr float rowHeight = 28.0f;
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));

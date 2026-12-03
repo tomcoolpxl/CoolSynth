@@ -203,7 +203,7 @@ public:
             expectEquals(panic->getHelpText(), juce::String(juce::CharPointer_UTF8("Panic: all sound off \xc2\xb7 click")));
             expectEquals(panic->text(), juce::String("Panic"));
             expect(panic->getParentComponent() == prefs->getParentComponent(), "on the Play strip");
-            expectEquals(prefs->getX() - panic->getRight(), 7, "the bar's gap of 8 before Prefs (whole pixels)");
+            expectEquals(prefs->getX() - panic->getRight(), 8, "the bar's gap of 8 before Prefs, on whole pixels (D406)");
             expectEquals(panic->getHeight(), prefs->getHeight());
             expectWithinAbsoluteError(static_cast<float>(panic->getWidth()),
                                       static_cast<float>(prefs->getWidth()) - coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "PREFS")

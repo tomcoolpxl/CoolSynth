@@ -308,9 +308,9 @@ public:
         auto& rack = board.rack();
         const int editorTop = rack.editorTop();
         const auto m = rack.measures();
-        expectWithinAbsoluteError(m.stripTop, 414.0f, 0.01f, "the strip 10 under the effects row (404)");
-        expectWithinAbsoluteError(m.modulatorTop, 544.0f, 0.01f, "the modulator row 8 under the strip's 122");
-        expectEquals(board.getHeight(), 1084, "the open lid");
+        expectWithinAbsoluteError(m.stripTop, 412.0f, 0.01f, "the strip 8 under the effects row (404), as the rows (D406)");
+        expectWithinAbsoluteError(m.modulatorTop, 542.0f, 0.01f, "the modulator row 8 under the strip's 122");
+        expectEquals(board.getHeight(), 1082, "the open lid");
         auto& strip = rack.strip();
         expectEquals(strip.chipCount(), 19, "nineteen chips");
         for (int i = 0; i < strip.chipCount(); ++i)
@@ -318,24 +318,24 @@ public:
             auto& chip = strip.chip(i);
             const auto inBoard = board.getLocalArea(&chip, chip.getLocalBounds());
             const int line = i < 10 ? 0 : 1, column = i - line * 10;
-            const float x = 73.0f + (coolsynth::panel::SourceStrip::chipWidth() + 6.0f) * static_cast<float>(column);
-            expectWithinAbsoluteError(static_cast<float>(inBoard.getX()), std::floor(x), 1.0f, "chip " + juce::String(i) + "'s place across");
-            expectWithinAbsoluteError(inBoard.getY(), editorTop + 414 + 64 * line, 1, "chip " + juce::String(i) + "'s line");
+            const float x = coolsynth::panel::SourceStrip::chipX(column); // on the rack's lines, whole widths (D406)
+            expectWithinAbsoluteError(static_cast<float>(inBoard.getX()), x, 0.5f, "chip " + juce::String(i) + "'s place across");
+            expectWithinAbsoluteError(inBoard.getY(), editorTop + 412 + 64 * line, 1, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             // its name fits on one line, 3 from each side (the page's own check)
             const auto name = coolsynth::panel::sources::all()[static_cast<std::size_t>(i)].name.toUpperCase();
             const float w = coolsynth::panel::widthOf(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f, 0.08f), name);
-            expect(w <= coolsynth::panel::SourceStrip::chipWidth() - 6.0f, name + " fits its chip: " + juce::String(w, 1));
+            expect(w <= coolsynth::panel::SourceStrip::chipWidth(column) - 6.0f, name + " fits its chip: " + juce::String(w, 1));
         }
-        expectWithinAbsoluteError(coolsynth::panel::SourceStrip::chipWidth(), 113.59f, 0.02f, "a chip as wide as the page's (the browser lays out in 64ths of a pixel)");
+        expectWithinAbsoluteError(coolsynth::panel::SourceStrip::chipX(9) + coolsynth::panel::SourceStrip::chipWidth(9), 1263.0f, 0.01f, "the chips from 71 to the right line, 1263 (D406)");
         // the row folded: its line of 24, the window 86 lower, and back
         auto& view = synth.getViewState();
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(view.modulatorRowFolded, "folded");
-        expectEquals(board.getHeight(), 1084 - 86, "folded, 86 lower");
+        expectEquals(board.getHeight(), 1082 - 86, "folded, 86 lower");
         expectEquals(rack.modulatorRow().getHeight(), 24 + 6);
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
-        expect(! view.modulatorRowFolded && board.getHeight() == 1084, "shown again");
+        expect(! view.modulatorRowFolded && board.getHeight() == 1082, "shown again");
     }
 
     void usedAndOff(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -508,7 +508,7 @@ public:
         if (const auto m = markOf("lfo1"))
         {
             const auto c = chipOf("lfo1");
-            const float x = static_cast<float>(c.getX()) + 1.0f + 4.0f + (coolsynth::panel::SourceStrip::chipWidth() - 2.0f - 8.0f) * 0.3f;
+            const float x = static_cast<float>(c.getX()) + 1.0f + 4.0f + (coolsynth::panel::SourceStrip::chipWidth(0) - 2.0f - 8.0f) * 0.3f;
             expectWithinAbsoluteError(static_cast<float>(m->getCentreX()), x, 1.5f, "LFO 1's mark at its phase");
             expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(c.getY()) + 1.0f + 20.0f - 14.0f * 0.951f, 1.5f, "on its wave");
         }
