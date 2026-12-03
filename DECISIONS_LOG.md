@@ -8791,3 +8791,18 @@ On Linux the user's MiniLab screen stopped following the app and showed "DAW"; k
 - Not a choice put to the user: a fault, fixed. Ableton reacts to the same report by refreshing its pages.
 - The odd sound in the same session (right speaker only, pitch up) was knob 5 turning the page to Amp, where the
   other knobs set pan, pitch and level: as designed. Reloading the sound resets them.
+
+## D410. Linux downloads: source, a ready archive, .deb, .rpm and the AUR; built for Ubuntu 22.04 and newer (2026-12-03)
+
+The user asked for Linux CI and release builds set up but not switched on: Linux joins the releases after the new
+interface (D408). Asked as two pick lists:
+
+- What a release offers for Linux, all picked: a full source archive (GitHub's own "Source code" zip leaves the
+  submodules out, JUCE and the engine, and cannot be built or removed), a ready .tar.gz of the app, VST3 and CLAP
+  with an install script (as u-he), a .deb (as Surge XT and Vital), an .rpm (the user: "yum or something similar")
+  and an AUR package for Arch and Manjaro (as surge-xt-bin; publishing it needs the user's AUR account).
+- The reach: Ubuntu 22.04 and newer (recommended): built in an Ubuntu 22.04 container on GitHub's 24.04 runner, so
+  the builds need glibc 2.35 (Debian 12, Mint 21, Fedora 36 and newer, Arch, Manjaro). GitHub is retiring its own
+  22.04 runner, hence the container. The other options: 24.04 and newer (glibc 2.39, the runner as it is); decide at
+  the first Linux release.
+- Off until then: `linux.yml` runs by hand only, the release's Linux job is `if: false`, as the Mac's (D376).
