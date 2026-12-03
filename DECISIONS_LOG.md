@@ -8759,3 +8759,18 @@ The user found the panel's buttons, orange and dark, too round and sculpted: dom
 - Looked up: Shopify's Polaris keeps a bevel and a drop shadow as separate layers and uses an inset shadow for
   pressed; guides on soft "neumorphic" buttons warn that states become hard to tell apart.
 - Not built.
+
+## D408. Linux: the user's computer, both compilers, the library in ~/.local/share (2026-12-03)
+
+The user moved to Linux (Manjaro). The investigation: `docs/design/LINUX.md`. Asked as four pick lists:
+
+- The compiler: Clang, and GCC fixed too (recommended was Clang only). The engine's drum headers name the rest state's
+  members after the circuits they snapshot, which GCC refuses; written `decltype(Owner::member)`, no sound change.
+  The other options: Clang only; GCC only.
+- Linux is the user's work computer; releases later, after the new interface, as the Mac (D376) (recommended). The
+  other options: a Linux CI job on every push as well; Linux in the releases from the next version.
+- The sample library: `~/.local/share/CoolSynth/Library` (`$XDG_DATA_HOME`), the XDG place for data, as Pianoteq
+  does (recommended). The other options: `~/Music/CoolSynth` as the Mac; `/opt/CoolSynth` for every user. The logs
+  go to `~/.local/state/CoolSynth/logs` (`$XDG_STATE_HOME`).
+- First fixes, all four picked: the MCP server ending the app when a client hangs up (SIGPIPE), the library and
+  log folders, the audio-thread watch on Linux, the helper threads and locked sample memory.
