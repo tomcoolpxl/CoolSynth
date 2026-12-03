@@ -73,10 +73,20 @@
   #win .browser .bf .now { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
   #win .browser .bf .kv { white-space: nowrap; }
   #win .browser > .menu { position: absolute; z-index: 60; }
+  /* one question at a time: the question large, each way's letter and words, the outline that marks what differs */
+  #win .qhead { font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .qnote { margin: 4px 0 6px; font: 400 12px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win .way { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 8px; }
+  #win .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way .wt { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.fact { margin: 6px 0 0; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win .qmark { position: absolute; z-index: 70; box-sizing: border-box; border: 1.5px solid #1fd2ff; border-radius: 4px; pointer-events: none; }
+  .lt #win .qmark { border-color: #0057ff; }
 </style>
 </head>
 <body>
 <div id="bar"><b>CoolSynth · the browser over the window</b>
+  <span class="gap"></span><span class="tab" data-q="1">1 Columns</span><span class="tab" data-q="2">2 Preview</span><span class="tab" data-q="3">3 Stars</span><span class="tab" data-q="4">4 Into A / B</span><span class="tab" data-q="5">5 Foot</span><span class="tab" data-q="0">All</span>
   <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
 <div id="note">The sound browser of coolsynth-etched-window.html (tab "Browser") with what the decisions add: the preview (D390, D392), stars in one file (D390), the row menu (D402), Into A / B (D404, D406), the Samples tab as the Sample and Grain cards' chooser (D235, D390). Not built, not approved.
   Its frame, tabs, search, columns, rows, lenses, stars, pills, caps and menus are the drawings' own; the buttons in the low bevel of D407. Real sound and instrument names from resources/presets and the instrument catalogue.</div>
@@ -143,7 +153,7 @@ function colsOf(o, s) {
   if (s.mine) c = c.filter(x => x !== 'room');
   return c;
 }
-const undoCaps = s => s.samples ? cap('Undo: back to Steinway Grand, Grand') : (s.undo ? cap(`Undo: back to ${s.undo} (edited)`) : '') + cap('Clear layer A');
+const undoCaps = s => (s.samples ? cap('Undo: back to Steinway Grand, Grand') : (s.undo ? cap(`Undo: back to ${s.undo} (edited)`) : '') + cap('Clear layer A')).replaceAll('<span class="cap2', '<span data-undo class="cap2');
 const into = () => `<span class="into" data-into>${silk('Into')}${cap('A', { lens: 1 })}${cap('B', { lens: 0 })}</span>`;
 function browser(o, s) {
   const cols = colsOf(o, s), grid = `grid-template-columns:${cols.map(c => CELL[c][1]).join(' ')}`;
@@ -157,19 +167,19 @@ function browser(o, s) {
   const table = s.empty
     ? `<div class="lst"><div class="bt head" style="${grid}">${cols.map(c => silk(CELL[c][0])).join('')}</div><div class="empty"><span class="big">No saved sounds yet</span>${silk('Save sounds with Prefs › Save sound…')}${cap('Show folder')}</div></div>`
     : `<div class="lst"><div class="bt head" style="${grid}">${cols.map(c => silk(CELL[c][0])).join('')}</div><div class="rows" data-rows data-scroll="${s.scroll || 0}">${rowsHtml}</div><span class="thumb" data-thumb></span></div>`;
-  const label = `<div class="lab">${silk(s.samples ? 'Samples' : 'Sounds')}${o.foot === 'C' ? silk('· ' + count) : ''}<span class="sp" style="flex:1"></span>${o.into === 'C' && !s.samples ? into() : ''}</div>`;
+  const label = `<div class="lab">${silk(s.samples ? 'Samples' : 'Sounds')}${o.foot === 'C' ? silk('· ' + count).replace('<span', '<span data-count') : ''}<span class="sp" style="flex:1"></span>${o.into === 'C' && !s.samples ? into() : ''}</div>`;
   const roomList = ['All rooms', ...ROOMS];
   const body = s.samples
     ? col2('Source', ['Instruments', 'Your files', 'Recent'], 'Instruments') + col2('Family', ['All families', ...FAMILIES], s.room)
     : (s.mine ? '' : col2('Room', roomList, s.room)) + col2('Kind', ['All kinds', ...KINDS], s.kind || 'All kinds') + col2('Made with', ['Anything', ...MADE], 'Anything');
   let foot = '';
   if (o.foot !== 'C') {
-    const left = silk(count);
+    const left = silk(count).replace('<span', '<span data-count');
     let mid = '';
     if (o.prev === 'B' || o.prev === 'C') { const p = s.playing ? s.list.find(r => r.key === s.playing) : null;
-      mid += (o.prev === 'B' ? cap(p ? '■ Stop' : '▶ Preview', { hot: !!p }) : '') + (p ? silk(`Preview: ${p.name} · ${p.kind || 'Keys'} phrase`, 1) : ''); }
-    if (o.foot === 'B' && lit) mid += `<span class="now">${silk(lit.name, 1)}${o.prev === 'B' || o.prev === 'C' ? '' : cap('▶ Preview')}${stars(lit.stars, 'A')}</span>`;
-    if (o.stars === 'B' && lit && o.foot !== 'B') mid += `<span class="now">${silk('Rating', 0)}${stars(lit.stars, 'A')}</span>`;
+      mid += ((o.prev === 'B' ? cap(p ? '■ Stop' : '▶ Preview', { hot: !!p }) : '') + (p ? silk(`Preview: ${p.name} · ${p.kind || 'Keys'} phrase`, 1) : '')).replace(/<span class="(cap2|silk)/g, '<span data-prev class="$1'); }
+    if (o.foot === 'B' && lit) mid += `<span class="now" data-now>${silk(lit.name, 1)}${o.prev === 'B' || o.prev === 'C' ? '' : cap('▶ Preview')}${stars(lit.stars, 'A')}</span>`;
+    if (o.stars === 'B' && lit && o.foot !== 'B') mid += `<span class="now" data-rate>${silk('Rating', 0)}${stars(lit.stars, 'A')}</span>`;
     foot = `<div class="bf">${left}${mid ? '<span style="width:16px;flex:none"></span>' + mid : ''}<span class="sp" style="flex:1"></span>${undo}${o.into === 'B' && !s.samples ? '<span style="width:16px;flex:none"></span>' + into() : ''}</div>`;
   }
   const rowMenu = s.menuOn ? menu('b', s.menuOn, mi('Load into layer A', { over: 1 }) + mi('Load into layer B') + sep + mi('Rename…') + mi('Delete…') + mi('Show in folder') + sep + mi('Back')) : '';
@@ -211,10 +221,46 @@ const SAMPLES = { samples: 1, room: 'Mallets and Bells', list: INSTRUMENTS.filte
 const EMPTY = { mine: 1, list: [], empty: 1 };
 const sub = t => `<h2 class="sub">${t}</h2>`;
 
+// ---- One question at a time (?q=1 to ?q=5): the question, then each way as a whole browser on the same room; what does
+// not differ dimmed to 55 %, what differs at full strength with an outline (not part of the design) ----
+// each way: [letter, words, options, the parts that differ (one outline per group of selectors), one fact]
+const QS = [
+  { q: 'A sound\'s row: which columns, in what order?', ways: [['A', 'as drawn', { cols: 'A' }, [['.wide > .lst']]], ['B', 'kind second, stars last', { cols: 'B' }, [['.wide > .lst']]], ['C', 'like the Play list', { cols: 'C' }, [['.wide > .lst']], 'the room shows only in a search']] },
+  { q: 'Preview: where is its button?', ways: [['A', 'in each row', { prev: 'A' }, [['.rows .bt > .play']]], ['B', 'one in the foot', { prev: 'B' }, [['.bf [data-prev]']], 'the rows lose their ▶'], ['C', 'both', { prev: 'C' }, [['.rows .bt > .play'], ['.bf [data-prev]']]]] },
+  { q: 'Stars: where do you set them?', ways: [['A', 'click in the row', { stars: 'A' }, [['.rows .bt > .st']]], ['B', 'in the foot', { stars: 'B' }, [['.bf [data-rate]']], 'for the loaded sound only'], ['C', 'set ones only, five on hover', { stars: 'C' }, [['.rows .bt > .st']], 'unrated rows show no stars']] },
+  { q: 'Into A / B: where does it sit?', ways: [['A', 'in the head', { into: 'A' }, [['.bh [data-into]']]], ['B', 'in the foot', { into: 'B' }, [['.bf [data-into]']]], ['C', 'above the list', { into: 'C' }, [['.lab [data-into]']], 'the lists start 16 lower']] },
+  { q: 'The foot: what does it hold?', ways: [['A', 'count, Undo, Clear', { foot: 'A' }, [['.bf']]], ['B', 'the loaded sound', { foot: 'B' }, [['.bf']]], ['C', 'no foot', { foot: 'C' }, [['.lab [data-count]'], ['.bh [data-undo]']], 'a long sound name won\'t fit the head']] },
+];
+const curQ = () => +(new URLSearchParams(location.search).get('q') || 0);
+function qview(n) {
+  const Q = QS[n - 1];
+  return `<div class="qhead" data-qline>${Q.q}</div><div class="qnote">The outline only marks what differs; the rest is dimmed.</div>`
+    + Q.ways.map(([L, label, o, , fact]) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${label}</span></div>${browser(way(o), ROOMSTATE)}${fact ? `<p class="fact">${fact}</p>` : ''}`).join('');
+}
+// dim what does not differ, outline each group of what does, inside its browser
+function focus(br, groups) {
+  const marked = new Set(); groups.forEach(g => g.forEach(sel => br.querySelectorAll(sel).forEach(e => marked.add(e))));
+  const walk = el => [...el.children].forEach(c => { if (marked.has(c)) return; if ([...marked].some(m => c.contains(m))) walk(c); else c.style.opacity = .55; });
+  walk(br);
+  const R = br.getBoundingClientRect();
+  groups.forEach(g => { let box = null;
+    g.forEach(sel => br.querySelectorAll(sel).forEach(e => { let r = e.getBoundingClientRect(); const clip = e.closest('.rows');
+      if (clip) { const c = clip.getBoundingClientRect(); r = { left: r.left, right: r.right, top: Math.max(r.top, c.top), bottom: Math.min(r.bottom, c.bottom) }; if (r.bottom <= r.top) return; }
+      box = box ? { left: Math.min(box.left, r.left), right: Math.max(box.right, r.right), top: Math.min(box.top, r.top), bottom: Math.max(box.bottom, r.bottom) } : { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }));
+    if (!box) return;
+    const l = Math.max(2, box.left - R.left - 4), t = Math.max(2, box.top - R.top - 4), rr = Math.min(R.width - 2, box.right - R.left + 4), b = Math.min(R.height - 2, box.bottom - R.top + 4);
+    br.insertAdjacentHTML('beforeend', `<span class="qmark" data-mark="${g.join(', ')}" style="left:${l}px;top:${t}px;width:${rr - l}px;height:${b - t}px"></span>`); });
+}
+
+let shownSilver = false;
 function render(silver) {
+  shownSilver = silver;
   theme.textContent = silver ? SILVER : DARK;
   document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
-  const win = document.getElementById('win');
+  const win = document.getElementById('win'), q = curQ();
+  document.getElementById('note').style.display = q ? 'none' : '';
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
+  if (q) { win.innerHTML = qview(q); shiftRows(win); settle(win); win.querySelectorAll('[data-browser]').forEach((br, i) => focus(br, QS[q - 1].ways[i][3])); return; }
   win.innerHTML = `<h2>1 · Five states</h2><p class="say">Moving the cursor loads the sound (D389); ▶ previews it and gives your sound back when you leave the row (D390).</p>
     ${sub('Sounds: Conservatory open, Steinway Grand loaded, a preview playing')}${browser(BASE, ROOMSTATE)}
     ${sub('A search across rooms')}${browser(BASE, SEARCH)}
@@ -243,9 +289,11 @@ function render(silver) {
     ${sub('Way C · no foot: the count on the label line, Undo and Clear layer A in the head')}${browser(way({ foot: 'C' }), ROOMSTATE)}`;
   shiftRows(win);
   settle(win);
-  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
 }
-document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => {
+  if (t.dataset.q === undefined) return render(t.dataset.t === 'silver');
+  const u = new URL(location.href); if (+t.dataset.q) u.searchParams.set('q', t.dataset.q); else u.searchParams.delete('q');
+  history.replaceState(null, '', u); render(shownSilver); }));
 await document.fonts.load('700 12px ArchivoSC'); await document.fonts.load('500 9px PlexMono'); await document.fonts.ready;
 render(false);
 window.__render = render;
