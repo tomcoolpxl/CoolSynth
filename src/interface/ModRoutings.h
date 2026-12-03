@@ -58,7 +58,8 @@ namespace coolsynth::ui
         void remove(const RoutingRow&);
         [[nodiscard]] juce::StringArray sourceNames() const;
         /** A source's name as a player reads it on a layer: a macro by the name its sound gives it ("Warmth"), the
-            rest as sourceNames() has them. */
+            rest as the source strip names its chips (D405: "Global LFO 1", "Step Seq", "Rel Velocity", "Random"),
+            else as sourceNames() (the host's names) has them. */
         [[nodiscard]] juce::String sourceName(int layer, int source) const;
 
     private:
