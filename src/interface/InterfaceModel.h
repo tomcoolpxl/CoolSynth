@@ -24,15 +24,6 @@ namespace coolsynth::ui
 
     /** The colour of a tint, as on the panel and the mock-up. */
     [[nodiscard]] juce::Colour tintColour(Tint tint) noexcept;
-    /** The colour to send the MiniLab 3's pad LEDs for a tint, so it lights as the screen shows it (D184). */
-    [[nodiscard]] juce::Colour miniLabColour(Tint tint) noexcept;
-
-    /** A pad's light: which colour, how bright (1 lit, 0.3 dim). */
-    struct PadLight
-    {
-        Tint tint = Tint::home;
-        float brightness = 1.0f;
-    };
 
     /** What makes a preset's sound, for the pills in the software sound browser (D169, docs/interface-v3.md 6):
         one label per engine its generator slots use, in slot order (part A, then part B where the preset plays
@@ -108,7 +99,6 @@ namespace coolsynth::ui
         juce::String value;
         float normalised = 0.0f;
         bool fader = false;
-        bool pad = false;  // a pad pressed: the MiniLab shows its pad pop-up (D186)
         int serial = 0;    // grows with every new pop-up
         int control = -1;  // knob 1-8 or fader 0-3 that raised it
     };
@@ -154,9 +144,6 @@ namespace coolsynth::ui
         static constexpr int countsPerListStep = 6;
         /** A click on knob 1-4 (the panel's knob or its card): loads the instrument it shows, if one is waiting. */
         void pressKnob(int knob);
-        /** The MiniLab 3's own pads 0-7, from its driver (and the MCP's panel tool), as before D404: Home (again: the
-            other layer), the sections, Stop. A plain controller's pads do nothing in CoolSynth (D404, ControllerInput). */
-        void pressMiniLabPad(int pad, bool shift);
         /** Faders 0-3; with pickup the value takes over only once it meets the stored one. */
         void moveFader(int fader, float value01, bool pickup);
 
@@ -291,26 +278,15 @@ namespace coolsynth::ui
         /** A word for the screen when a pick did more than its layer (D373): how many so far, and the last one. */
         [[nodiscard]] int noticeSerial() const noexcept { return notices; }
         [[nodiscard]] const juce::String& noticeText() const noexcept { return notice; }
-        /** True while the sound's sampled instrument is still being read in: Home glows, the screen says
-            "Loading..." and the keys wait (D154, D156). */
+        /** True while the sound's sampled instrument is still being read in: the screen says "Loading..." and the
+            keys wait (D154, D156). */
         [[nodiscard]] bool loadingInstrument() const;
-        /** The glow's brightness now, 0 to 1: a smooth pulse a little under once a second. */
-        [[nodiscard]] static float loadingGlow();
         /** True while knob 1-4 shows an instrument that is chosen but not loaded (D156). */
         [[nodiscard]] bool choicePending() const noexcept { return pendingChoice.has_value(); }
         [[nodiscard]] DeviceScreen deviceScreen() const;
-        [[nodiscard]] juce::Colour padColour(int pad, bool shift) const; // colour times brightness
-        [[nodiscard]] PadLight padLight(int pad, bool shift) const;       // for the MiniLab: its own colours
-        /** The pads, left to right (D184): Home, Sound, Shape, Motion, Stop, Play, Record, Effects. */
-        static constexpr int homePad = 0;
-        static constexpr int stopPad = 4; // every sound off, its tails too
-        /** Layer A or B for the sections to edit (D185, D189): Home pressed again while Home is open, or the screen's "Layer A". */
-        void togglePart();
+        /** A controller's pads, the MiniLab 3's included, do nothing in CoolSynth (D404, D406): no pad has a call here. */
         /** After a reset: Home, layer A, its first live page (D199). */
         void resetView();
-        [[nodiscard]] static int sectionOfPad(int pad) noexcept;   // -1 for Home and the recorder's pads
-        [[nodiscard]] static int padOfSection(int section) noexcept;
-        [[nodiscard]] juce::String padLabel(int pad, bool shift) const;
         [[nodiscard]] const Popup& popup() const noexcept { return lastPopup; }
         [[nodiscard]] juce::String playingPresetName() const;
         [[nodiscard]] juce::String faderName(int fader) const;
@@ -412,7 +388,6 @@ namespace coolsynth::ui
         void setNormalised(juce::RangedAudioParameter& parameter, float value);
         void raisePopup(const juce::String& name, const juce::String& value, float normalised, bool fader, int control);
         void openHome();
-        void openSection(int section);
         void openTypeList();
         void chooseType(int typeIndex);
         /** chooseType's work on any slot: the type and its defaults, one undo step. False when nothing changed. */

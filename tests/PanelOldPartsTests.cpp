@@ -137,12 +137,10 @@ public:
             expectEquals(synth->layerSound(0).name, aBefore, "layer A plays on");
             expect(board.soundList().says().contains("Clear layer B") || model.inCategory(), "the list is about layer B");
 
-            // a card of layer A clicked, as the rack does it, and a MiniLab's Home pad: the sounds still load into B
+            // a card of layer A clicked, as the rack does it: the sounds still load into B
             model.openSlot(0, 0, 0);
             expectEquals(model.part(), 0, "the controller's knobs on layer A's card");
             expectEquals(model.loadLayer(), 1, "a card's click does not move where sounds load");
-            model.togglePart();
-            expectEquals(model.loadLayer(), 1, "nor the MiniLab's Home pad");
             loadFromList("Glass Bell");
             expectEquals(synth->layerSound(1).name, juce::String("Glass Bell"), "into layer B again");
             expectEquals(synth->layerSound(0).name, aBefore);

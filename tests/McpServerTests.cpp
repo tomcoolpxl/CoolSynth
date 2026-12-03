@@ -128,6 +128,13 @@ public:
             expectEquals(again["macros"][6]["value"].toString(), juce::String("30 %"));
             expectEquals(again["macros"][0]["name"].toString(), synth->macroNames()[0]);
             expectEquals(again["layers"][0]["ownArp"].toString(), juce::String("Off"));
+
+            // the pads do nothing in CoolSynth, the MiniLab's too (D406): the panel tool says so and moves nothing
+            const auto revision = synth->getInterfaceModel().revision();
+            const auto pad = server.handleMessage(request(16, "tools/call",
+                json(R"({"name":"panel","arguments":{"control":"pad","number":2,"action":"press"}})")));
+            expect(static_cast<bool>(pad["result"]["isError"]) && firstText(pad).contains("do nothing"), firstText(pad));
+            expectEquals(synth->getInterfaceModel().revision(), revision, "the model untouched");
             expectEquals(again["layers"][1]["ownArp"].toString(), juce::String("On"));
             const auto macros = firstText(server.handleMessage(request(16, "tools/call", json(R"({"name":"list_parameters","arguments":{"prefix":"macro"}})"))));
             expectEquals(juce::StringArray::fromLines(macros).size(), 8, macros);

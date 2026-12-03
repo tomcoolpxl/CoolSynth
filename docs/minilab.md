@@ -1,7 +1,7 @@
 # The Arturia MiniLab 3 in a DAW
 
 The MiniLab sends its pads on MIDI channel 10 and its keys on channel 1. CoolSynth's installer adds a MiniLab script to
-Ableton Live, Bitwig Studio and FL Studio, so the pads drive CoolSynth's panel and don't also play notes in your DAW.
+Ableton Live, Bitwig Studio and FL Studio, so the pads don't play notes in your DAW (they do nothing in CoolSynth).
 
 ## Ableton Live
 

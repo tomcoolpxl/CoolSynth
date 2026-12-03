@@ -658,7 +658,7 @@ public:
             // A new panel is on Home with layer A (pressing Home there would switch to layer B, which is empty).
             expect(model.view() == InterfaceModel::View::home && model.part() == 0);
             expectEquals(coolsynth::plugin::openRemotePage(model, pages), model.livePage(), "Home's live page");
-            model.pressMiniLabPad(InterfaceModel::padOfSection(0), false); // Sound
+            model.openSlot(model.part(), 0, 0); // Sound, as a card's click puts it there
             const int open = coolsynth::plugin::openRemotePage(model, pages);
             expect(open >= 0, "a Sound page: " + InterfaceModel::sectionName(model.section()) + " / " + model.currentSlot().label + " / " + model.currentPage().name
                                   + ", view " + juce::String(static_cast<int>(model.view())));

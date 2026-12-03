@@ -426,16 +426,15 @@ namespace coolsynth::mcp
                           true });
 
         tools.push_back({ "panel",
-                          "Works CoolSynth as the MiniLab's pads and knobs do, on the model the MiniLab drives: press a pad (1-8 from "
-                          "the left: 1 Home, 2 Sound, 3 Shape, 4 Motion, 5 Stop, 8 Effects), turn a knob (1-8; 5 turns the pages) or "
-                          "the main knob by steps, or press a knob or the main knob. What it moves is heard, and a setting it turns "
-                          "shows on the panel's knobs; the pages and sections it moves to show on the MiniLab's own screen only (read "
+                          "Works CoolSynth as the MiniLab's knobs do, on the model the MiniLab drives: turn a knob (1-8; 5 turns the "
+                          "pages) or the main knob by steps, or press a knob or the main knob. The pads do nothing in CoolSynth (D406). "
+                          "What it moves is heard, and a setting it turns shows on the panel's knobs; the pages it moves to show on the "
+                          "MiniLab's own screen only (read "
                           "in read_screen's MINILAB DISPLAY line). The panel's sound list shows the rooms and sounds whatever they are on (D404).",
-                          objectSchema({ { "control", typeSchema("string", "'pad', 'knob', 'main' (the big knob under the screen)") },
-                                         { "number", typeSchema("integer", "The pad (1-8) or knob (1-8); not for 'main'") },
+                          objectSchema({ { "control", typeSchema("string", "'knob', 'main' (the big knob under the screen)") },
+                                         { "number", typeSchema("integer", "The knob (1-8); not for 'main'") },
                                          { "action", typeSchema("string", "'press' or 'turn'") },
-                                         { "steps", typeSchema("integer", "For 'turn': steps, negative turns left; 1 by default") },
-                                         { "shift", typeSchema("boolean", "A pad pressed with Shift held") } },
+                                         { "steps", typeSchema("integer", "For 'turn': steps, negative turns left; 1 by default") } },
                                        { "control", "action" }),
                           [&synth](const juce::var& args)
                           {
@@ -444,9 +443,9 @@ namespace coolsynth::mcp
                               const auto action = args["action"].toString();
                               const int number = static_cast<int>(args["number"]);
                               const int steps = args.hasProperty("steps") ? static_cast<int>(args["steps"]) : 1;
-                              if (control == "pad" && action == "press" && number >= 1 && number <= 8)
-                                  model.pressMiniLabPad(number - 1, static_cast<bool>(args["shift"]));
-                              else if (control == "knob" && action == "turn" && number == 5)
+                              if (control == "pad")
+                                  return textResult("The pads do nothing in CoolSynth (D406).", true);
+                              if (control == "knob" && action == "turn" && number == 5)
                                   model.turnPageKnob(steps);
                               else if (control == "knob" && action == "turn" && number >= 1 && number <= 8)
                                   model.turnKnob(number, steps, false);
