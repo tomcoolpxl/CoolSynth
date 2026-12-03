@@ -8825,3 +8825,38 @@ interface (D408). Asked as two pick lists:
   of D406 moving card by card along sources, filters and effects, and the four knobs follow; with the lid closed it
   scrolls the sound list (over doing nothing with the lid open, and over switching the tabs).
 - Not built.
+
+## D412. The live picture with more blocks; the browser (2026-12-04)
+
+Drawn by an agent on `docs/design/mockups/coolsynth-etched-live-picture.html` and
+`docs/design/mockups/coolsynth-etched-browser.html`, each open choice as a view of its own (`?q=1` and so on) with
+only its ways and the difference outlined. The first form of the pages, with every case at once and four questions
+together, the user could not read; the lead's fault.
+
+The live picture, the user's picks.
+- A layer's own effects join its line as blocks with arrows after the Amp, like every other block (over one strip
+  with no arrows between them).
+- A block too narrow for its name shows an abbreviation that fits, the user's own answer (over the tag alone, the
+  name cut with "…", and the name in the waveform's place). The rule drawn from it: the full name if it fits, else
+  the abbreviation, else the tag alone. The list of abbreviations is to be drawn and corrected.
+- One block width for both layers; a short line ends early (over each line stretching to fill itself).
+- A layer's sources, which sound together, stand side by side with a + between them (over one block with a lane for
+  each), and the user wants one more element that binds them together, "orange brackets or something". Options are
+  being drawn.
+- The glass's contents span the glass, the same margin left and right, the Out meter at the right end; the glass is
+  1246 wide (the alignment review, D406). The built glass draws an arrow between sources, as if in series: to fix.
+
+The browser, the user's picks.
+- A row's columns: Name, Kind, Room, Made with, Rating (over the drawing's Name, Room, Kind, Rating, Made with,
+  which the lead recommended, and over the closed lid's list with pills after the name).
+- The preview: a play button in each row, which becomes a lit stop while that sound plays, and the foot names what
+  is playing with a stop button (over the row's button alone, which the lead recommended, and over one button in
+  the foot).
+- Stars are set by a click on a star in the row (over the foot alone, and over stars shown only when set).
+- "Into A / B" sits in the head, after the search (over the foot, and over the line of column names).
+- The foot holds the loaded sound in full: its name, its stop button and its stars to set, with Undo and Clear
+  (over the count with the playing sound, Undo and Clear, which the lead recommended, and over the playing sound
+  alone). The stars are then set in the row and in the foot.
+- Looked up by the agent: Logic's patch browser rates by a click in its Ratings column; Serum 2's browser has play
+  and stop for a preview; Arturia's lists put Type after Name.
+- Not built: package 10.
