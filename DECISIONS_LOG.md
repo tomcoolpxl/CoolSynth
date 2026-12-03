@@ -8811,3 +8811,17 @@ interface (D408). Asked as two pick lists:
   no one-liner; the third option was to decide at the first Linux release. Built so a cut-off download runs nothing,
   checking the archive's SHA-256, as the user, and shown with a "download, read, then run" form beside it.
 - Off until then: `linux.yml` runs by hand only, the release's Linux job is `if: false`, as the Mac's (D376).
+
+## D411. The MIDI controller setup card; the browse knob with the lid open (2026-12-03)
+
+- The controller setup card is approved as drawn (`docs/design/mockups/coolsynth-etched-controller.html`): two
+  columns as Preferences has, the buttons' low bevel (D407), standard words. Left: Status, Controller presets (a
+  list of known controllers and Load), Guided setup (Start…). Right: MiniLab 3 driver On and Off, Single control,
+  Reset (Remove all mappings…, then Remove and Cancel). The guided setup has 16 steps and no pads (D404, D406):
+  Browse knob, Browse knob press, Page knob, Knob 1 to 4, Glide, Brightness, Space, Layer A, Layer B, Effects,
+  Volume, Shift, Back; each step shows its place, what to do, the current mapping and what was received, with
+  Back, Skip and Done. Every row of the old card is carried over (`src/plugin/PanelEditor.cpp`, ControllerCard).
+- The browse knob with the lid open, the user's pick: it steps through the cards of the layer in view, the outline
+  of D406 moving card by card along sources, filters and effects, and the four knobs follow; with the lid closed it
+  scrolls the sound list (over doing nothing with the lid open, and over switching the tabs).
+- Not built.
