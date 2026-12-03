@@ -75,7 +75,11 @@ namespace coolsynth::panel
         auto columns = shownSpec.columns;
         const bool grouped = std::any_of(columns.begin(), columns.end(), [](const Column& c) { return c.head.isNotEmpty(); });
         const float boardHeight = static_cast<float>(getHeight()), boardWidth = static_cast<float>(getWidth());
-        const float top = edge + pad + (shownSpec.head.isNotEmpty() ? headHeight + headGap : 0.0f) + (grouped ? pad + headHeight + headGap : 0.0f);
+        const float headSpace = shownSpec.head.isNotEmpty() ? headHeight + headGap : 0.0f;
+        float aboveHeight = 0.0f;
+        for (const auto& i : shownSpec.above)
+            aboveHeight += heightOf(i);
+        const float top = edge + pad + headSpace + aboveHeight + (grouped ? pad + headHeight + headGap : 0.0f);
         const float bottom = (grouped ? pad : 0.0f) + pad + edge;
         // a list too long for the window stands in columns side by side, as many rows each as fit (JUCE's menus did so)
         if (columns.size() == 1 && ! grouped)
@@ -126,6 +130,9 @@ namespace coolsynth::panel
             inner += w;
         if (shownSpec.head.isNotEmpty())
             inner = juce::jmax(inner, side + widthOf(type::silk(), shownSpec.head.toUpperCase()) + side);
+        for (const auto& i : shownSpec.above)
+            if (i.kind == Item::Kind::row)
+                inner = juce::jmax(inner, std::ceil(side + (shownSpec.choice || i.lens ? lensSize + lensGap : 0.0f) + widthOf(rowFont(), i.text) + side));
         if (inner + 2.0f * edge < minPlateWidth)
         {
             widths.back() += minPlateWidth - 2.0f * edge - inner;
@@ -135,12 +142,22 @@ namespace coolsynth::panel
         placed.clear();
         columnAreas.clear();
         headLines.clear();
+        // the rows above the groups, across the whole menu (widths: below, once the columns are known)
+        {
+            float y = edge + pad + headSpace;
+            for (const auto& i : shownSpec.above)
+            {
+                placed.push_back({ &i, 0, { edge, y, 0.0f, heightOf(i) } });
+                y += heightOf(i);
+            }
+            aboveBottom = shownSpec.above.empty() ? 0.0f : y;
+        }
         float x = edge, tallest = 0.0f;
         for (std::size_t c = 0; c < shownSpec.columns.size(); ++c)
         {
             const auto& column = shownSpec.columns[c];
             float y = top;
-            headLines.push_back(edge + pad + (shownSpec.head.isNotEmpty() ? headHeight + headGap : 0.0f) + pad);
+            headLines.push_back(edge + pad + headSpace + aboveHeight + pad);
             for (const auto& i : column.items)
             {
                 placed.push_back({ &i, static_cast<int>(c), { x, y, widths[c], heightOf(i) } });
@@ -152,6 +169,8 @@ namespace coolsynth::panel
         }
         if (! columnAreas.empty() && x < edge + inner)
             columnAreas.back().setWidth(columnAreas.back().getWidth() + edge + inner - x);
+        for (std::size_t n = 0; n < shownSpec.above.size(); ++n)
+            placed[n].area.setWidth(inner);
         const float plateHeight = tallest + bottom;
         headBottom = edge + pad + headHeight;
         for (auto& a : columnAreas)
@@ -187,6 +206,13 @@ namespace coolsynth::panel
             g.setColour(p.line);
             g.fillRect(edge, headBottom - 1.0f, area.getWidth() - 2.0f * edge, 1.0f);
         }
+        // the rows above the groups end with a line, as a head does. GAP (D404 question): the drawing has no row above
+        // groups; this is the plainest
+        if (aboveBottom > 0.0f)
+        {
+            g.setColour(p.line);
+            g.fillRect(edge, aboveBottom, area.getWidth() - 2.0f * edge, 1.0f);
+        }
         // the columns: a line at the left of each after the first, a head each where they have one
         for (std::size_t c = 0; c < columnAreas.size(); ++c)
         {
@@ -194,7 +220,7 @@ namespace coolsynth::panel
             if (c > 0)
             {
                 g.setColour(p.line);
-                const float from = shownSpec.head.isNotEmpty() ? headBottom : edge + pad;
+                const float from = aboveBottom > 0.0f ? aboveBottom : shownSpec.head.isNotEmpty() ? headBottom : edge + pad;
                 g.fillRect(col.getX(), from, 1.0f, area.getHeight() - edge - pad - from);
             }
             if (const auto& head = shownSpec.columns[c].head; head.isNotEmpty())

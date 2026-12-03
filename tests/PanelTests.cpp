@@ -1049,11 +1049,26 @@ public:
         expect(! menu.showing());
 
         expect(open("matrix.row.1.via"), "Scaled by");
-        expectEquals(menu.heads().joinIntoString(""), juce::String("Scaled by"));
-        expect(menu.rows().front().text == "Off" || menu.rows().size() > 20, "Off first");
+        // in the Source menu's four groups, "None" a row above them across the menu (D405)
+        expectEquals(menu.heads().joinIntoString(" | "), juce::String("Scaled by | Macros | Envelopes | LFOs and random | Playing"));
+        {
+            const auto rows = menu.rows();
+            expectEquals(rows.front().text, juce::String("None"), "None first");
+            expect(rows.front().area.getWidth() >= menu.plateArea().getWidth() - 3.0f, "across the whole menu");
+            std::array<int, 4> viaCounts {};
+            for (std::size_t n = 1; n < rows.size(); ++n)
+            {
+                ++viaCounts[static_cast<std::size_t>(juce::jlimit(0, 3, rows[n].column))];
+                expect(rows[n].area.getY() >= rows.front().area.getBottom(), rows[n].text + " under None");
+            }
+            expect(viaCounts == counts, "the same groups as the Source menu");
+        }
         inside(panel, "scaled by");
         shoot(panel, "via");
-        menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+        pickByMouse(menu, "Step Seq");
+        expect(! menu.showing() && panel.describeForMcp().contains("Step Seq"), "scaled by Step Seq");
+        expect(synth.undo(), "one undo step");
+        panel.frameNow();
 
         expect(open("matrix.row.1.curve"), "Curve");
         juce::StringArray texts;

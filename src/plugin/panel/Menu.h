@@ -43,6 +43,7 @@ namespace coolsynth::panel
             juce::String head;          // the menu's head line, empty for none (a column's own heads stand instead)
             bool choice = false;        // every row with a lens, the ticked one lit
             std::vector<Column> columns; // one, or a group each side by side
+            std::vector<Item> above;     // rows across the whole menu above its groups (D405: Scaled by's "None")
         };
 
         Menu(const kit::Skin&);
@@ -100,6 +101,7 @@ namespace coolsynth::panel
         std::vector<float> headLines;                     // each column's head's middle, in the plate
         juce::Rectangle<float> plate;                     // in the board
         float headBottom = 0.0f;
+        float aboveBottom = 0.0f;                         // where the rows above the groups end, in the plate; 0: none
         int lit = -1;
         bool downInside = false;
     };
