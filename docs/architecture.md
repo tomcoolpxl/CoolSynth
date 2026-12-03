@@ -226,8 +226,8 @@ renders. Work it cannot do in time, such as reading a file, is asked for and pic
 - **The audio helpers** (`src/synth/v3/AudioWorkers.h`, D164). When more than one sound unit is sounding, for
   example just after a preset change, the units render on helper threads inside the same block. There is one
   pool for the whole program, with at most the physical cores less two. The helpers register with Windows as
-  "Pro Audio" threads and sleep until a block wakes them. The output is the same, bit for bit, with or without
-  them.
+  "Pro Audio" threads (on Linux they are real-time threads at priority 20 where allowed, D408) and sleep until a
+  block wakes them. The output is the same, bit for bit, with or without them.
 - **The message thread** runs the editor, the interface model, the MiniLab driver, saving and loading sounds.
 - **The sample loader** (`SampleLibrary`, `src/synth/v3/SampleLibrary.h`): the audio thread asks for an
   instrument's recordings and gets them if they are in memory and nothing otherwise; the asking alone makes
@@ -373,6 +373,10 @@ the plain paths there for now (no SSE, the helper threads start only on Windows)
 and `library.path` live in `~/Library/Application Support/CoolSynth`, the logs in `~/Library/Logs/CoolSynth`, the
 library in `~/Music/CoolSynth/Library`. `installer/macos/package.py` signs the bundles ad hoc, zips them and builds the
 unsigned installer, one package per choice, installed for the current user only.
+
+On Linux (D408, `docs/design/LINUX.md`): x86_64, the `linux` preset (Clang, Ninja Multi-Config in `build`); GCC builds
+too. VST3, CLAP and the app; not released yet. The settings and `library.path` live in `~/.config/CoolSynth`, the
+logs in `~/.local/state/CoolSynth/logs`, the library in `~/.local/share/CoolSynth/Library`.
 
 GitHub Actions: `release.yml` builds, tests and publishes a release for Windows and the Mac when a version tag
 (`v*.*.*`) is pushed; `macos.yml` builds and tests the Mac on every push to `main`; `windows-manual-validation.yml`
