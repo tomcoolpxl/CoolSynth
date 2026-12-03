@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth etched panel, the browser</title>
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #note { padding: 10px 14px 0; max-width: 1280px; color: #a9a59c; }
+  #holder { padding: 14px; overflow-x: auto; }
+  /* The drawing's own rule (#win.frame, padding 0) is stronger than a plain #win, so the padding is set on #win.frame.
+     16 at the sides as the drawing's sections have, which leaves a row the same 1246 as in the window. */
+  #win.frame { width: 1280px; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win h2 { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--text); margin: 20px 0 2px; }
+  #win h2:first-child { margin-top: 0; }
+  #win p.say { margin: 0 0 8px; font-size: 12px; color: var(--dim); max-width: 1050px; }
+  #win p.fits { margin: 8px 0 0; }
+  #win p.fits.bad { color: #ff5a4a; font-weight: 700; }
+  /* ---- This page's own: the browser over the window (D389, D390, D392, D402, D404, D406) ---- */
+  /* the page is 1280 inside, so each window below is the drawing's 1280 */
+  #win.frame { width: 1314px; }
+  #win h2.sub { margin: 18px 0 6px; font-size: 10px; color: var(--dim); }
+  /* a window: the drawing's frame at the closed window's 614 (the lid open: 1074), the browser over all of it */
+  #win .bwin { display: block; position: relative; width: 1280px; height: 614px; padding: 0; gap: 0; }
+  #win .bwin.open { height: 1074px; }
+  /* the buttons in the look picked in D407 (low bevel) */
+  #win .cap2 { background: linear-gradient(color-mix(in srgb, var(--captop) 62%, var(--capbottom)), color-mix(in srgb, var(--captop) 38%, var(--capbottom))); box-shadow: inset 0 1px 0 var(--caplit), inset 0 -1px 0 rgba(0,0,0,.22), 0 1px 0 rgba(0,0,0,.55); border-radius: 2px; }
+  #win .cap2.hot { background: linear-gradient(#ee8c48, #de7632); }
+  /* menus, copied from coolsynth-etched-menus.html (look B, D402) */
+  #skin #win .menu { padding: 4px 0; min-width: 190px; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); overflow: hidden; }
+  #win .menu .mhd { display: flex; align-items: center; height: 24px; padding: 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  #win .menu .it { border-bottom: 0; cursor: default; }
+  #win .menu .it.over { background: var(--sel); }
+  #win .menu .it.dis { color: var(--dim); opacity: .55; }
+  #win .menu .it em { letter-spacing: .04em; }
+  #win .menu .msep { height: 1px; background: var(--line); margin: 4px 0; }
+  #win .menu.b .it { height: 22px; font-size: 11px; gap: 8px; }
+  #win .menu.b .mhd { height: 20px; }
+  /* this page's own parts of the browser */
+  #win .browser .lab { display: flex; align-items: center; height: 10px; margin-bottom: 6px; gap: 8px; }
+  #win .browser.labtall .lab { height: 26px; }
+  #win .browser .wide { display: flex; flex-direction: column; min-width: 0; }
+  #win .browser .wide > .lst { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+  #win .browser .rows { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  #win .browser .thumb { position: absolute; right: 3px; width: 4px; border-radius: 2px; background: var(--dash); }
+  /* a row's texts on one baseline with the name's (the shifts are measured once, see shiftRows) */
+  #win .browser .bt > em, #win .browser .bt > .st, #win .browser .bt .made { position: relative; }
+  #win .browser .bt > em { top: var(--sh-em, 0); }
+  #win .browser .bt > .st { top: var(--sh-st, 0); }
+  #win .browser .bt .made { top: var(--sh-eng, 0); display: flex; gap: 4px; overflow: hidden; }
+  #win .browser .bt .nmc { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  #win .browser .bt .nmc .made { margin-left: auto; flex: none; }
+  #win .browser .bt .play { height: 20px; padding: 0 6px; font-size: 8px; }
+  /* stars: the drawing's; on silver its orange stands under 3 to 1 on the plate, so the darker orange of silver's own set */
+  .lt #win .browser .bt .st, .lt #win .browser .bf .st { color: var(--gen-a); }
+  #win .browser .st .off { opacity: .25; color: var(--text); }
+  #win .browser .st .hollow { opacity: .55; color: var(--text); }
+  #win .browser .bf .st { font: 700 13px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 2px; color: var(--gen); }
+  #win .browser .into { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  /* "Into" on the caps' baseline: centred, the silk's sits 0.75 above theirs (measured) */
+  #win .browser .into > .silk, #win .browser .bh > .silk, #win .browser .bf > .silk, #win .browser .bf .now > .silk { position: relative; top: .75px; }
+  #win .browser .bf .now > .st { position: relative; top: -.5px; }
+  /* the search well's text on the caps' baseline: the drawing's well centres it 1.5 lower (measured), so 3 more at its foot */
+  #win .browser .bh > .well { padding-bottom: 3px; }
+  /* a pill in a row as tall as the drawing's (17): its line as high as its text's own box */
+  #win .browser .made .eng { line-height: 11px; }
+  #win .browser .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  #win .browser .empty .big { font: 700 13px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .06em; color: var(--text); }
+  #win .browser .bf .now { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  #win .browser .bf .kv { white-space: nowrap; }
+  #win .browser > .menu { position: absolute; z-index: 60; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · the browser over the window</b>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="note">The sound browser of coolsynth-etched-window.html (tab "Browser") with what the decisions add: the preview (D390, D392), stars in one file (D390), the row menu (D402), Into A / B (D404, D406), the Samples tab as the Sample and Grain cards' chooser (D235, D390). Not built, not approved.
+  Its frame, tabs, search, columns, rows, lenses, stars, pills, caps and menus are the drawings' own; the buttons in the low bevel of D407. Real sound and instrument names from resources/presets and the instrument catalogue.</div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc, bar };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+// ---- The drawing's own parts, copied from coolsynth-etched-window.html (cap, silk) ----
+const cap = (text, o = {}) => `<span class="cap2 ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}">${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+// ---- copied from coolsynth-etched-menus.html: a menu row, a rule, a menu ----
+const mi = (t, o = {}) => `<div class="it${o.over ? ' over' : ''}${o.dis ? ' dis' : ''}">${o.pick ? `<span class="lens ${o.on ? 'on' : ''}"></span>` : ''}${t}${o.r ? `<em>${o.r}</em>` : ''}</div>`;
+const sep = '<div class="msep"></div>';
+const menu = (look, head, rows, extra = '') => `<div class="plate menu ${look} ${extra}" data-menu>${head ? `<div class="mhd">${silk(head)}</div>` : ''}${rows}</div>`;
+
+// ---- This page's own ----
+// every factory sound: name, room, kind, its pills (InterfaceModel::enginePills), read from resources/presets
+const SOUNDS = [["Basic Saw","Workshop","Lead",["VA"]],["Basic Pulse","Workshop","Lead",["VA"]],["Basic Sine","Workshop","Lead",["VA"]],["Basic Arp","Workshop","Arp & Sequence",["VA"]],["Basic Noise","Workshop","Texture & FX",["Noise"]],["Basic FM","Workshop","Keys",["FM"]],["Basic Wavetable","Workshop","Pad",["WT"]],["Vinyl Choir","Bedroom","Pad",["VA"]],["Cassette Keys","Bedroom","Keys",["VA"]],["Blanket Pad","Bedroom","Pad",["VA"]],["Bedroom Bass","Bedroom","Bass",["VA"]],["Dusty Mallet","Bedroom","Pluck & Bell",["Physical"]],["Coin Pulse","Arcade","Lead",["Chip"]],["Boss Bass","Arcade","Bass",["Chip"]],["Power-Up","Arcade","Texture & FX",["Chip"]],["Static Hit","Arcade","Drums & Hits",["Noise"]],["SCC Lead","Arcade","Lead",["Chip"]],["Chip Chord","Arcade","Keys",["Chip"]],["Neon Brass","Outrun","Brass & Winds",["VA"]],["Gated Pad","Outrun","Pad",["VA"]],["Night Drive","Outrun","Arp & Sequence",["VA"]],["Laser Lead","Outrun","Lead",["VA"]],["Sunset Strings","Outrun","Strings",["VA"]],["Grid Keys","Outrun","Keys",["FM"]],["Solar Wind","Observatory","Texture & FX",["Noise"]],["Nebula Pad","Observatory","Pad",["WT"]],["Deep Field","Observatory","Pad",["A+B","VA"]],["Shimmer Drone","Observatory","Texture & FX",["VA"]],["Satellite Ping","Observatory","Pluck & Bell",["VA"]],["Granular Sky","Observatory","Pad",["Grain","Sample"]],["Live Shimmer","Observatory","Pad",["VA","Grain"]],["Frozen Pluck","Observatory","Pluck & Bell",["Physical","Grain"]],["Glass Bell","Greenhouse","Pluck & Bell",["FM"]],["Rain Chime","Greenhouse","Pluck & Bell",["VA"]],["Crystal Pluck","Greenhouse","Pluck & Bell",["VA"]],["Kalimba","Greenhouse","Pluck & Bell",["Physical"]],["Harp String","Greenhouse","Pluck & Bell",["Physical"]],["Marimba","Greenhouse","Pluck & Bell",["Physical"]],["Acid","Basement","Bass",["TB-303"]],["Rust Bass","Basement","Bass",["VA"]],["Metal Hit","Basement","Drums & Hits",["VA"]],["Furnace Drone","Basement","Texture & FX",["VA"]],["Concrete Pad","Basement","Pad",["VA"]],["Siren","Basement","Texture & FX",["Filter"]],["Juno Pad","Studio 1982","Pad",["A+B","VA"]],["Prophet Brass","Studio 1982","Brass & Winds",["VA"]],["OB Strings","Studio 1982","Strings",["VA"]],["Moog Bass","Studio 1982","Bass",["VA"]],["Clav Keys","Studio 1982","Keys",["VA"]],["Sync Lead","Studio 1982","Lead",["VA"]],["Ladder Chords","Studio 1982","Keys",["VA"]],["808 Kit","Studio 1982","Drums & Hits",["808"]],["Reese","Main Stage","Bass",["VA"]],["Supersaw","Main Stage","Lead",["A+B","VA"]],["Riser","Main Stage","Texture & FX",["VA"]],["Pluck Drop","Main Stage","Pluck & Bell",["VA"]],["Hyper Lead","Main Stage","Lead",["VA"]],["Neuro Growl","Main Stage","Bass",["WT","FM"]],["Future Chord","Main Stage","Keys",["WT"]],["Pure Sub","Engine Room","Bass",["VA"]],["808 Boom","Engine Room","Bass",["VA"]],["Wobble","Engine Room","Bass",["VA"]],["FM Knock","Engine Room","Bass",["FM"]],["Donk","Engine Room","Bass",["VA"]],["Fat Analog","Engine Room","Bass",["VA"]],["Succession 808","Engine Room","Drums & Hits",["Kick"]],["Euclid Pulse","Clock Tower","Arp & Sequence",["VA"]],["Ratchet Run","Clock Tower","Arp & Sequence",["VA"]],["Step Filter","Clock Tower","Arp & Sequence",["VA"]],["Random Walk","Clock Tower","Arp & Sequence",["VA"]],["Polyrhythm Pad","Clock Tower","Pad",["VA"]],["Chord Trigger","Clock Tower","Arp & Sequence",["VA"]],["Steinway Grand","Conservatory","Keys",["Sample"]],["Yamaha Upright","Conservatory","Keys",["Sample"]],["Old Upright","Conservatory","Keys",["Sample"]],["Flemish Harpsichord","Conservatory","Keys",["Sample"]],["Italian Harpsichord","Conservatory","Keys",["Sample"]],["FM Keys","Conservatory","Keys",["Sample"]],["Violins","Conservatory","Strings",["Sample"]],["Violas","Conservatory","Strings",["Sample"]],["Cellos","Conservatory","Strings",["Sample"]],["Double Bass","Conservatory","Strings",["Sample"]],["Solo Violin","Conservatory","Strings",["Sample"]],["Folk Harp","Conservatory","Pluck & Bell",["Sample"]],["Dan Tranh","Conservatory","Pluck & Bell",["Sample"]],["Kalimba","Conservatory","Pluck & Bell",["Sample"]],["Horn","Conservatory","Brass & Winds",["Sample"]],["Trumpet","Conservatory","Brass & Winds",["Sample"]],["Tuba","Conservatory","Brass & Winds",["Sample"]],["Trombone","Conservatory","Brass & Winds",["Sample"]],["Old Trombone","Conservatory","Brass & Winds",["Sample"]],["Flute","Conservatory","Brass & Winds",["Sample"]],["Clarinet","Conservatory","Brass & Winds",["Sample"]],["Bassoon","Conservatory","Brass & Winds",["Sample"]],["Saxello","Conservatory","Brass & Winds",["Sample"]],["Tenor Sax","Conservatory","Brass & Winds",["Sample"]],["Recorders","Conservatory","Brass & Winds",["Sample"]],["Ocarina","Conservatory","Brass & Winds",["Sample"]],["Harmonica","Conservatory","Brass & Winds",["Sample"]],["Didgeridoo","Conservatory","Brass & Winds",["Sample"]],["Pipe Organ","Conservatory","Keys",["Sample"]],["Renaissance Organ","Conservatory","Keys",["Sample"]],["Marimba","Conservatory","Pluck & Bell",["Sample"]],["Vibraphone","Conservatory","Pluck & Bell",["Sample"]],["Xylophone","Conservatory","Pluck & Bell",["Sample"]],["Balafon","Conservatory","Pluck & Bell",["Sample"]],["Glockenspiel","Conservatory","Pluck & Bell",["Sample"]],["Tubular Bells","Conservatory","Pluck & Bell",["Sample"]],["Tubular Glock","Conservatory","Pluck & Bell",["Sample"]],["Hand Chimes","Conservatory","Pluck & Bell",["Sample"]],["Wine Glasses","Conservatory","Pluck & Bell",["Sample"]],["Timpani","Conservatory","Drums & Hits",["Sample"]],["DX7 E.PIANO 1","Museum","Keys",["FM"]],["DX7 BASS 1","Museum","Bass",["FM"]],["Prophet-5 Sync II","Museum","Lead",["VA"]],["Prophet-5 Brass","Museum","Brass & Winds",["VA"]],["Minimoog Fat Bass","Museum","Bass",["VA"]],["TX81Z LatelyBass","Museum","Bass",["FM"]],["Contact Opening I","Museum","Pad",["VA"]],["Contact Opening II","Museum","Pad",["VA"]],["Minimoog Trilogy Lead","Museum","Lead",["VA"]],["Contact","Museum","Pad",["VA"]],["Washed Poly","Night Bus","Keys",["VA"]],["Tine Clav","Night Bus","Keys",["A+B","FM","VA"]],["Buzz Drop","Night Bus","Bass",["VA"]],["Square Grit","Night Bus","Bass",["VA"]],["Whisper Air","Night Bus","Texture & FX",["Noise"]],["Fizz Melody","Night Bus","Lead",["A+B","VA","Sample"]],["Pirate Radio","Night Bus","Keys",["VA"]],["Stutter Chords","Night Bus","Arp & Sequence",["VA"]],["Vocal Mask","Night Bus","Pad",["WT","Grain"]],["Spiral FM","Night Bus","Arp & Sequence",["FM"]],["Trance Glass","Night Bus","Lead",["VA","FM"]],["Bowed Haze","Night Bus","Strings",["Sample"]],["Stepped Lead","Night Bus","Lead",["VA"]],["Sea Pad","Night Bus","Pad",["A+B","VA"]],["Cut-Up Chords","Night Bus","Arp & Sequence",["VA"]],["Wheel Stutter","Night Bus","Texture & FX",["WT"]],["Glitch Pad","Night Bus","Pad",["VA"]]];
+// the instrument catalogue: instrument, style, family, sustains (external/coolsynth-engine/resources/instruments/catalogue.txt)
+const INSTRUMENTS = [["Steinway Grand","Grand","Keys","no"],["Yamaha Upright","Upright","Keys","no"],["Old Upright","Upright","Keys","no"],["Flemish Harpsichord","8'","Keys","no"],["Italian Harpsichord","8'","Keys","no"],["FM Keys","Piano","Keys","no"],["FM Keys","E-Piano","Keys","no"],["FM Keys","Clav","Keys","no"],["Violins","Sustain","Strings","yes"],["Violas","Sustain","Strings","yes"],["Violas","Pizzicato","Strings","no"],["Violas","Spiccato","Strings","no"],["Cellos","Sustain","Strings","yes"],["Cellos","Tremolo","Strings","yes"],["Cellos","Pizzicato","Strings","no"],["Double Bass","Vibrato","Strings","yes"],["Double Bass","Straight","Strings","yes"],["Double Bass","Pizzicato","Strings","no"],["Solo Violin","Sustain","Strings","yes"],["Solo Violin","Tremolo","Strings","yes"],["Solo Violin","Pizzicato","Strings","no"],["Solo Violin","Spiccato","Strings","no"],["Folk Harp","Plucked","Plucked","no"],["Dan Tranh","Normal","Plucked","no"],["Dan Tranh","Tremolo","Plucked","yes"],["Kalimba","Plucked","Plucked","no"],["Horn","Sustain","Brass","yes"],["Trumpet","Straight","Brass","yes"],["Trumpet","Vibrato","Brass","yes"],["Tuba","Sustain","Brass","yes"],["Trombone","Straight","Brass","yes"],["Trombone","Vibrato","Brass","yes"],["Old Trombone","Straight","Brass","yes"],["Old Trombone","Vibrato","Brass","yes"],["Flute","Sustain","Winds","yes"],["Clarinet","Sustain","Winds","yes"],["Bassoon","Sustain","Winds","yes"],["Saxello","Vibrato","Winds","yes"],["Tenor Sax","Straight","Winds","yes"],["Tenor Sax","Vibrato","Winds","yes"],["Recorders","Soprano","Winds","yes"],["Recorders","Alto","Winds","yes"],["Recorders","Tenor","Winds","yes"],["Recorders","Bass","Winds","yes"],["Ocarina","Small","Winds","yes"],["Ocarina","Large","Winds","yes"],["Ocarina","Large Vibrato","Winds","yes"],["Harmonica","Sustain","Winds","yes"],["Didgeridoo","Drone","Winds","yes"],["Didgeridoo","Phrases","Winds","no"],["Didgeridoo","Calls","Winds","no"],["Pipe Organ","Loud","Organs","yes"],["Pipe Organ","Quiet","Organs","yes"],["Pipe Organ","Pedal","Organs","yes"],["Renaissance Organ","8'","Organs","yes"],["Renaissance Organ","4'","Organs","yes"],["Renaissance Organ","Full","Organs","yes"],["Marimba","Mallets","Mallets and Bells","no"],["Vibraphone","Soft","Mallets and Bells","no"],["Vibraphone","Hard","Mallets and Bells","no"],["Vibraphone","Bowed","Mallets and Bells","yes"],["Xylophone","Medium","Mallets and Bells","no"],["Xylophone","Soft","Mallets and Bells","no"],["Balafon","Hard","Mallets and Bells","no"],["Balafon","Soft","Mallets and Bells","no"],["Glockenspiel","A","Mallets and Bells","no"],["Glockenspiel","B","Mallets and Bells","no"],["Tubular Bells","A","Mallets and Bells","no"],["Tubular Bells","B","Mallets and Bells","no"],["Tubular Glock","Mallets","Mallets and Bells","no"],["Hand Chimes","Mallets","Mallets and Bells","no"],["Wine Glasses","Slow","Mallets and Bells","yes"],["Wine Glasses","Fast","Mallets and Bells","yes"],["Timpani","A","Mallets and Bells","no"],["Timpani","B","Mallets and Bells","no"],["Timpani","C","Mallets and Bells","no"]];
+const ROOMS = ['Workshop', 'Bedroom', 'Arcade', 'Outrun', 'Observatory', 'Greenhouse', 'Basement', 'Studio 1982', 'Main Stage', 'Engine Room', 'Clock Tower', 'Conservatory', 'Museum', 'Night Bus'];
+const KINDS = ['Bass', 'Lead', 'Pad', 'Keys', 'Pluck & Bell', 'Strings', 'Brass & Winds', 'Drums & Hits', 'Arp & Sequence', 'Texture & FX'];
+// what the rows' pills say (InterfaceModel::enginePills); the drawing's list had Drums for what the pills call 808 and Kick
+const MADE = ['VA', 'FM', 'WT', 'Sample', 'Grain', 'Physical', 'Chip', 'TB-303', '808', 'Kick', 'Noise'];
+const FAMILIES = ['Keys', 'Strings', 'Brass', 'Winds', 'Mallets and Bells', 'Organs', 'Plucked'];
+// example ratings, as the one ratings file would hold them (D390)
+const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const rate = n => { const h = hash(n) % 9; return h > 5 ? 0 : h; };
+const row = ([name, room, kind, pills], mine) => ({ key: name, name, room, kind, pills, stars: rate(name), mine });
+const ALL = SOUNDS.map(s => row(s));
+// the player's own sounds: names as players save them; the last has the most pills a row can carry (A+B and three engines)
+const MINE = [['Acid Line 2', '', 'Bass', ['TB-303']], ['Big Room Stab', '', 'Lead', ['VA']], ['Glass Choir Layered', '', 'Pad', ['A+B', 'Sample', 'VA']], ['Night Drive Bass', '', 'Bass', ['VA']],
+  ['Pad for Track 7', '', 'Pad', ['WT', 'Grain']], ['Reese Wide', '', 'Bass', ['VA']], ['Sunday Keys', '', 'Keys', ['FM']], ['Wobble Test', '', '', ['VA', 'Noise']], ['Everything at Once', '', 'Texture & FX', ['A+B', 'Physical', 'Sample', 'TB-303']]].map(s => row(s, 1));
+
+const stars = (n, mode) => mode === 'C' ? `<span class="st">${'★'.repeat(n)}</span>` : mode === 'Chover' ? `<span class="st">${'★'.repeat(n)}<span class="hollow">${'☆'.repeat(5 - n)}</span></span>` : `<span class="st">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span>`;
+const pills = ps => `<span class="made">${ps.map(p => `<span class="eng">${p}</span>`).join('')}</span>`;
+const li = (xs, on) => `<div class="lst">${xs.map(x => `<div class="it ${x === on ? 'is' : ''}"><span class="lens ${x === on ? 'on' : ''}"></span>${x}</div>`).join('')}</div>`;
+const col2 = (label, xs, on) => `<div class="col2"><div class="lab">${silk(label)}</div>${li(xs, on)}</div>`;
+// the table's columns, three ways; each cell: [header, width, how it draws a row]
+const CELL = {
+  lens: ['', '14px', (r, s) => `<span class="lens ${r.key === s.cursor ? 'on' : ''}"></span>`],
+  play: ['', '26px', (r, s) => `<span class="cap2 sq play ${r.key === s.playing ? 'hot' : ''}">${r.key === s.playing ? '■' : '▶'}</span>`],
+  name: ['Name', '1fr', r => `<span>${r.name}</span>`],
+  namepills: ['Name', '1fr', (r, s) => `<span class="nmc"><span>${r.name}</span>${pills(s.spans ? [...r.pills, r.room || 'My sounds'] : r.pills)}</span>`],
+  room: ['Room', '110px', r => `<em>${r.room}</em>`], kind: ['Kind', '110px', r => `<em>${r.kind}</em>`],
+  style: ['Style', '110px', r => `<em>${r.style}</em>`], family: ['Family', '130px', r => `<em>${r.kind}</em>`],
+  rating: ['Rating', '80px', (r, s, o) => stars(r.stars, o.stars === 'C' ? (r.key === s.playing ? 'Chover' : 'C') : 'A')],
+  made: ['Made with', '120px', r => pills(r.pills)],
+};
+const COLS = { A: ['lens', 'play', 'name', 'room', 'kind', 'rating', 'made'], B: ['lens', 'play', 'name', 'kind', 'room', 'made', 'rating'], C: ['lens', 'play', 'namepills', 'kind', 'rating'] };
+function colsOf(o, s) {
+  let c = s.samples ? ['lens', 'play', 'name', 'style', 'family', 'rating'] : COLS[o.cols].slice();
+  if (o.prev === 'B') c = c.filter(x => x !== 'play');
+  if (s.mine) c = c.filter(x => x !== 'room');
+  return c;
+}
+const undoCaps = s => s.samples ? cap('Undo: back to Steinway Grand, Grand') : (s.undo ? cap(`Undo: back to ${s.undo} (edited)`) : '') + cap('Clear layer A');
+const into = () => `<span class="into" data-into>${silk('Into')}${cap('A', { lens: 1 })}${cap('B', { lens: 0 })}</span>`;
+function browser(o, s) {
+  const cols = colsOf(o, s), grid = `grid-template-columns:${cols.map(c => CELL[c][1]).join(' ')}`;
+  const lit = s.list.find(r => r.key === s.cursor);
+  const head = s.samples
+    ? `${cap('Samples', { hot: 1 })}${silk('For A · G1 Sample', 1)}<span class="well" style="width:360px;color:#7d7f84">Search samples</span><span class="sp" style="flex:1"></span>${cap('Close')}`
+    : `${cap('Sounds', { hot: !s.mine })}${cap('My sounds', { hot: !!s.mine })}${cap('Samples')}<span class="well" style="width:360px;${s.search ? '' : 'color:#7d7f84'}">${s.search || 'Search by name'}</span><span class="sp" style="flex:1"></span>${o.foot === 'C' ? undoCaps(s) + '<span style="width:8px;flex:none"></span>' : ''}${o.into === 'A' ? into() : ''}${cap('Close')}`;
+  const count = s.samples ? `${s.list.length} samples` : s.search ? `${s.list.length} of ${ALL.length} sounds` : `${s.list.length} sounds`;
+  const undo = undoCaps(s);
+  const rowsHtml = s.list.map(r => `<div class="bt ${r.key === s.cursor ? 'is' : ''}" style="${grid}" data-row="${r.key}">${cols.map(c => CELL[c][2](r, s, o)).join('')}</div>`).join('');
+  const table = s.empty
+    ? `<div class="lst"><div class="bt head" style="${grid}">${cols.map(c => silk(CELL[c][0])).join('')}</div><div class="empty"><span class="big">No saved sounds yet</span>${silk('Save sounds with Prefs › Save sound…')}${cap('Show folder')}</div></div>`
+    : `<div class="lst"><div class="bt head" style="${grid}">${cols.map(c => silk(CELL[c][0])).join('')}</div><div class="rows" data-rows data-scroll="${s.scroll || 0}">${rowsHtml}</div><span class="thumb" data-thumb></span></div>`;
+  const label = `<div class="lab">${silk(s.samples ? 'Samples' : 'Sounds')}${o.foot === 'C' ? silk('· ' + count) : ''}<span class="sp" style="flex:1"></span>${o.into === 'C' && !s.samples ? into() : ''}</div>`;
+  const roomList = ['All rooms', ...ROOMS];
+  const body = s.samples
+    ? col2('Source', ['Instruments', 'Your files', 'Recent'], 'Instruments') + col2('Family', ['All families', ...FAMILIES], s.room)
+    : (s.mine ? '' : col2('Room', roomList, s.room)) + col2('Kind', ['All kinds', ...KINDS], s.kind || 'All kinds') + col2('Made with', ['Anything', ...MADE], 'Anything');
+  let foot = '';
+  if (o.foot !== 'C') {
+    const left = silk(count);
+    let mid = '';
+    if (o.prev === 'B' || o.prev === 'C') { const p = s.playing ? s.list.find(r => r.key === s.playing) : null;
+      mid += (o.prev === 'B' ? cap(p ? '■ Stop' : '▶ Preview', { hot: !!p }) : '') + (p ? silk(`Preview: ${p.name} · ${p.kind || 'Keys'} phrase`, 1) : ''); }
+    if (o.foot === 'B' && lit) mid += `<span class="now">${silk(lit.name, 1)}${o.prev === 'B' || o.prev === 'C' ? '' : cap('▶ Preview')}${stars(lit.stars, 'A')}</span>`;
+    if (o.stars === 'B' && lit && o.foot !== 'B') mid += `<span class="now">${silk('Rating', 0)}${stars(lit.stars, 'A')}</span>`;
+    foot = `<div class="bf">${left}${mid ? '<span style="width:16px;flex:none"></span>' + mid : ''}<span class="sp" style="flex:1"></span>${undo}${o.into === 'B' && !s.samples ? '<span style="width:16px;flex:none"></span>' + into() : ''}</div>`;
+  }
+  const rowMenu = s.menuOn ? menu('b', s.menuOn, mi('Load into layer A', { over: 1 }) + mi('Load into layer B') + sep + mi('Rename…') + mi('Delete…') + mi('Show in folder') + sep + mi('Back')) : '';
+  return `<div class="frame bwin ${s.samples ? 'open' : ''}" data-bwin><div class="browser ${o.into === 'C' && !s.samples ? 'labtall' : ''}" data-browser data-menu-on="${s.menuOn || ''}"><div class="bh">${head}</div>
+    <div class="bb">${body}<div class="wide">${label}${table}</div></div>${foot}${rowMenu}</div></div>`;
+}
+// after a browser is in the page: the rows scrolled, the thumb, pills that do not fit folded into "+N", the menu at its row
+function settle(root) {
+  root.querySelectorAll('[data-rows]').forEach(rs => { const want = +rs.dataset.scroll; rs.scrollTop = want * 28;
+    const th = rs.parentElement.querySelector('[data-thumb]'), total = rs.scrollHeight, h = rs.clientHeight;
+    if (total <= h + 1) th.remove(); else { th.style.top = (rs.offsetTop + 4 + (h - 8) * rs.scrollTop / total) + 'px'; th.style.height = Math.max(20, (h - 8) * h / total) + 'px'; } });
+  root.querySelectorAll('.bt .made').forEach(m => { const ps = [...m.children]; let n = 0;
+    while (m.scrollWidth > m.clientWidth + .5 && ps.length > 1) { ps.pop().remove(); n++; let more = m.querySelector('.more1'); if (more) more.remove(); m.insertAdjacentHTML('beforeend', `<span class="eng more1">+${n}</span>`); if (m.scrollWidth > m.clientWidth + .5 && ps.length > 1) continue; } });
+  root.querySelectorAll('[data-browser]').forEach(b => { const on = b.dataset.menuOn; if (!on) return; const r = b.querySelector(`[data-row="${on}"]`), m = b.querySelector(':scope > .menu');
+    const br = b.getBoundingClientRect(), rr = r.getBoundingClientRect(), nm = r.children[2].getBoundingClientRect();
+    m.style.left = Math.round(nm.left - br.left + 60) + 'px'; m.style.top = Math.round(rr.top - br.top + 18) + 'px'; });
+}
+// a row's texts on the name's baseline: each column's shift measured once with a probe at the end of its text
+function shiftRows(win) {
+  const r = win.querySelector('.browser .rows .bt'); if (!r) return;
+  const base = el => { const p = document.createElement('span'); p.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(p); const y = p.getBoundingClientRect().top; p.remove(); return y; };
+  win.style.setProperty('--sh-em', '0px'); win.style.setProperty('--sh-st', '0px'); win.style.setProperty('--sh-eng', '0px');
+  const nameEl = r.querySelector(':scope > span:not(.lens):not(.cap2):not(.st):not(.made)'), y0 = base(nameEl);
+  const em = r.querySelector(':scope > em'), st = r.querySelector('.st'), eng = r.querySelector('.made .eng');
+  if (em) win.style.setProperty('--sh-em', (y0 - base(em)).toFixed(2) + 'px');
+  if (st) win.style.setProperty('--sh-st', (y0 - base(st)).toFixed(2) + 'px');
+  if (eng) win.style.setProperty('--sh-eng', (y0 - base(eng)).toFixed(2) + 'px');
+}
+
+// ---- The states ----
+const BASE = { cols: 'A', prev: 'A', stars: 'A', into: 'A', foot: 'A' };
+const way = o => Object.assign({}, BASE, o);
+const cons = ALL.filter(r => r.room === 'Conservatory');
+const ROOMSTATE = { room: 'Conservatory', list: cons, cursor: 'Steinway Grand', playing: cons[6].name, undo: 'Supersaw', scroll: 0 };
+const found = ALL.filter(r => /lead/i.test(r.name));
+const SEARCH = { room: 'All rooms', search: 'lead', spans: 1, list: found, cursor: found.reduce((a, r) => r.name.length > a.name.length ? r : a).name, undo: 'Supersaw' };
+const MINESTATE = { mine: 1, list: MINE, cursor: 'Reese Wide', menuOn: 'Night Drive Bass' };
+const SAMPLES = { samples: 1, room: 'Mallets and Bells', list: INSTRUMENTS.filter(i => i[2] === 'Mallets and Bells').map(([name, style, family]) => ({ key: name + ' · ' + style, name, style, kind: family, stars: rate(name + style), pills: [] })), cursor: 'Vibraphone · Soft', playing: 'Marimba · Mallets' };
+const EMPTY = { mine: 1, list: [], empty: 1 };
+const sub = t => `<h2 class="sub">${t}</h2>`;
+
+function render(silver) {
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win');
+  win.innerHTML = `<h2>1 · Five states</h2><p class="say">Moving the cursor loads the sound (D389); ▶ previews it and gives your sound back when you leave the row (D390).</p>
+    ${sub('Sounds: Conservatory open, Steinway Grand loaded, a preview playing')}${browser(BASE, ROOMSTATE)}
+    ${sub('A search across rooms')}${browser(BASE, SEARCH)}
+    ${sub('My sounds, the row menu open (D402)')}${browser(BASE, MINESTATE)}
+    ${sub('Samples, opened from layer A\'s Sample card: it picks the slot\'s sample; the window has the lid open (1074)')}${browser(BASE, SAMPLES)}
+    ${sub('My sounds, empty')}${browser(BASE, EMPTY)}
+    <h2>2 · The row's columns</h2><p class="say">The list is 712 wide beside the three filter columns.</p>
+    ${sub('Way A · as drawn: Name, Room, Kind, Rating, Made with')}${browser(way({ cols: 'A' }), ROOMSTATE)}
+    ${sub('Way B · Name, Kind, Room, Made with, Rating')}${browser(way({ cols: 'B' }), ROOMSTATE)}
+    ${sub('Way C · as the Play face\'s list: pills after the name, then Kind, Rating')}${browser(way({ cols: 'C' }), SEARCH)}
+    <h2>3 · The preview's control and state</h2><p class="say">A preview plays the sound's phrase for its kind, two bars (D392).</p>
+    ${sub('Way A · ▶ in each row; lit with ■ while it plays')}${browser(way({ prev: 'A' }), ROOMSTATE)}
+    ${sub('Way B · one Preview button in the foot, for the row under the cursor')}${browser(way({ prev: 'B' }), ROOMSTATE)}
+    ${sub('Way C · both: ▶ in each row, what plays in the foot')}${browser(way({ prev: 'C' }), ROOMSTATE)}
+    <h2>4 · Setting stars</h2><p class="say">One ratings file for factory and own sounds (D390).</p>
+    ${sub('Way A · click a star in the row')}${browser(way({ stars: 'A' }), ROOMSTATE)}
+    ${sub('Way B · in the foot, for the loaded row; the rows only show them')}${browser(way({ stars: 'B' }), ROOMSTATE)}
+    ${sub('Way C · rows show set stars only; the row under the mouse shows all five to click')}${browser(way({ stars: 'C' }), ROOMSTATE)}
+    <h2>5 · Where Into A / B sits</h2><p class="say">A one-layer sound loads into the layer tab last in view (D404); an A+B sound loads whole.</p>
+    ${sub('Way A · in the head, after the search')}${browser(way({ into: 'A' }), ROOMSTATE)}
+    ${sub('Way B · in the foot, where the drawing had Load into')}${browser(way({ into: 'B' }), ROOMSTATE)}
+    ${sub('Way C · on the list\'s label line')}${browser(way({ into: 'C' }), ROOMSTATE)}
+    <h2>6 · What the foot holds</h2><p class="say">Undo and Clear layer A are the Play face list's rows above the rooms.</p>
+    ${sub('Way A · the count; Undo and Clear layer A')}${browser(way({ foot: 'A' }), ROOMSTATE)}
+    ${sub('Way B · the loaded sound: its name, Preview, its stars; Undo and Clear layer A')}${browser(way({ foot: 'B' }), ROOMSTATE)}
+    ${sub('Way C · no foot: the count on the label line, Undo and Clear layer A in the head')}${browser(way({ foot: 'C' }), ROOMSTATE)}`;
+  shiftRows(win);
+  settle(win);
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+await document.fonts.load('700 12px ArchivoSC'); await document.fonts.load('500 9px PlexMono'); await document.fonts.ready;
+render(false);
+window.__render = render;
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
