@@ -14,6 +14,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Editor.h"
+#include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/SoundList.h"
@@ -395,6 +396,30 @@ public:
             synth->setCurrentProgram(presetNamed("Supersaw"));
             expect(panel->clickForMcp("lid").startsWith("Clicked"));
             panel->frameNow();
+        }
+
+        beginTest("A sampled instrument loading: the hint line says so until it is ready (D404)");
+        {
+            auto& hint = board.hintLine();
+            const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+            expect(model.loadingInstrumentName().isEmpty(), "nothing loading at first");
+            model.standInLoadingForTesting(juce::String("Grand Piano"));
+            panel->frameNow();
+            const auto says = hint.says();
+            expect(says == "Loading Grand Piano" + dots || says == "Loading Grand Piano...", says);
+            // it stands over the mouse's words while it loads
+            hint.setHover("Panic: all sound off");
+            expect(hint.says().startsWith("Loading Grand Piano"), hint.says());
+            panel->frameNow();
+            expect(hint.says().startsWith("Loading Grand Piano"), "still there a frame later");
+            // ready: gone, the mouse's words back
+            model.standInLoadingForTesting(juce::String());
+            panel->frameNow();
+            expectEquals(hint.says(), juce::String("Panic: all sound off"));
+            hint.setHover({});
+            model.standInLoadingForTesting(std::nullopt);
+            panel->frameNow();
+            expect(! hint.says().startsWith("Loading"), hint.says());
         }
     }
 };

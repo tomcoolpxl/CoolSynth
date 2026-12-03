@@ -160,6 +160,7 @@ Approved (D401) and built: the panel says these words. Places it does not cover 
 
 ## Notices
 
+- `Loading Grand Piano…` (D404), until the sampled instrument is ready
 - `Supersaw uses both layers: A and B replaced.`
   - Built: `Supersaw is an A+B sound: it replaced both layers.`
 - `Project from an older CoolSynth version: sound not loaded.`, and `newer`

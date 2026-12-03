@@ -222,6 +222,8 @@ namespace coolsynth::panel
             seenModelNotice = model.noticeSerial();
             setNotice(model.noticeText(), 6000);
         }
+        // a sampled instrument being read in: said until it is ready (D404)
+        hint->setLoading(model.loadingInstrumentName());
         // a project's state refused (D375: saves from before WP07 do not load), said once
         if (const auto refused = synth.takeStateNotice(); refused.isNotEmpty())
             setNotice(refused, 9000);

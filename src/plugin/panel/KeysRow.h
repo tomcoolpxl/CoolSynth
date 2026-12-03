@@ -28,6 +28,9 @@ namespace coolsynth::panel
         /** What the mouse is over (empty: the drawing's words for nothing), or a notice that stands for a while. */
         void setHover(const juce::String& text);
         void setNotice(const juce::String& text, int milliseconds);
+        /** A sampled instrument being read in (D404): "Loading <instrument>…" stands on the line until it is ready, after
+            a notice and over the mouse's words. Empty: none. */
+        void setLoading(const juce::String& instrument);
         [[nodiscard]] juce::String says() const;
         /** What it letters: says(), fitted to its room. */
         [[nodiscard]] juce::String lettered() const;
@@ -50,7 +53,7 @@ namespace coolsynth::panel
         UiMap& map;
         std::unique_ptr<Fold> fold;
         Readout line;
-        juce::String hover, notice;
+        juce::String hover, notice, loading;
         juce::uint32 noticeUntil = 0;
     };
 
