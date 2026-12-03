@@ -2,6 +2,7 @@
 // draw, and the window's size. Group "Panel".
 
 #include <algorithm>
+#include <map>
 #include <memory>
 #include <vector>
 
@@ -1106,6 +1107,16 @@ public:
                 lit += r.ticked ? 1 : 0;
             expectEquals(lit, 1, "the sample in use lit");
             expect(menu.rows().size() >= 2, "its samples");
+            // never more than 20 rows in a column (D405)
+            std::map<int, int> perColumn;
+            for (const auto& r : menu.rows())
+                ++perColumn[r.column];
+            for (const auto& [column, rows] : perColumn)
+                expect(rows <= coolsynth::panel::Menu::maxRowsInColumn, "column " + juce::String(column) + ": " + juce::String(rows) + " rows");
+            if (menu.rows().size() > 20)
+                expect(perColumn.size() >= 2, "a long list in columns side by side");
+            logMessage("a Sample's list: " + juce::String(static_cast<int>(menu.rows().size())) + " rows in " + juce::String(static_cast<int>(perColumn.size()))
+                       + " columns, the plate " + menu.plateArea().toString());
             inside(panel, "sample");
             shoot(panel, "sample");
             menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));

@@ -79,6 +79,8 @@ namespace coolsynth::panel
         [[nodiscard]] const Spec& spec() const noexcept { return shownSpec; }
 
         static constexpr float rowHeight = 22.0f;
+        /** A column never holds more rows (D405): a longer list stands in columns side by side (a Sample's list). */
+        static constexpr int maxRowsInColumn = 20;
 
     private:
         struct Placed

@@ -81,6 +81,31 @@ namespace coolsynth::panel
             aboveHeight += heightOf(i);
         const float top = edge + pad + headSpace + aboveHeight + (grouped ? pad + headHeight + headGap : 0.0f);
         const float bottom = (grouped ? pad : 0.0f) + pad + edge;
+        // never more than 20 rows in a column (D405): a longer one goes on in the next column beside it, under no head
+        {
+            std::vector<Column> limited;
+            for (const auto& c : columns)
+            {
+                Column current { c.head, {} };
+                int rows = 0;
+                for (const auto& i : c.items)
+                {
+                    if (i.kind == Item::Kind::row && rows == maxRowsInColumn)
+                    {
+                        limited.push_back(std::move(current));
+                        current = {};
+                        rows = 0;
+                    }
+                    if (i.kind == Item::Kind::separator && current.items.empty())
+                        continue; // no column starts with a separator
+                    current.items.push_back(i);
+                    rows += i.kind == Item::Kind::row ? 1 : 0;
+                }
+                if (! current.items.empty() || current.head.isNotEmpty())
+                    limited.push_back(std::move(current));
+            }
+            columns = std::move(limited);
+        }
         // a list too long for the window stands in columns side by side, as many rows each as fit (JUCE's menus did so)
         if (columns.size() == 1 && ! grouped)
         {
