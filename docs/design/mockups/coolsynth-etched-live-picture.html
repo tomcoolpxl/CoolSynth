@@ -44,6 +44,8 @@
   #win .shortlist .sn, #win .shortlist .sa { font: 400 13px/1.4 system-ui, "Segoe UI", sans-serif; color: var(--text); }
   #win .shortlist .sa { font-weight: 600; }
   #measure { position: absolute; left: -9999px; top: 0; width: 10px; height: 10px; }
+  /* the user asked for the marks of what differs to go: they hid the drawing */
+  #win .mark { display: none !important; }
 </style>
 </head>
 <body>
@@ -305,7 +307,7 @@ const QS = { 5: { q: 'Sources that play together: what binds them?', ways: [['A'
 const curQ = () => { const q = +(new URLSearchParams(location.search).get('q') || 0); return QS[q] ? q : 0; };
 const small = g => g.match(/<svg[\s\S]*?<\/svg>/)[0].replace(`width="${GX.Wd}" height="${GX.H}"`, `width="${GX.Wd / 2}" height="${GX.H / 2}"`);
 function qview(n) {
-  const Q = QS[n], head = `<div class="qhead" data-qline>${Q.q}</div><div class="qnote">The outline only marks what differs.</div>`, cut = g => g.replace(/<p class="num"[\s\S]*?<\/p>/, '');
+  const Q = QS[n], head = `<div class="qhead" data-qline>${Q.q}</div><div class="qnote"></div>`, cut = g => g.replace(/<p class="num"[\s\S]*?<\/p>/, '');
   if (n === 5) return head + Q.ways.map(([L, label, bind]) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${label}</span></div>`
     + cut(glass(Q4S, way({ bind, mark: 'bind' }))) + `<p class="fact">fullest, blocks ${r0((glass(FULL, BASE), glass.last.w))} wide:</p>` + cut(glass(FULL, way({ bind, mark: 'bind' })))
     + `<p class="fact">one source a layer: nothing to bind</p><div class="smallg" data-scene>${small(glass(ONE, way({ bind })))}</div>`).join('');
