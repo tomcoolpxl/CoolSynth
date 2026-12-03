@@ -4,6 +4,7 @@
 // live on the heap (MSVC Debug frames).
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <vector>
 
@@ -537,6 +538,45 @@ public:
             expect(panel->clickForMcp("lid").startsWith("Clicked"));
             synth->setCurrentProgram(presetNamed("Supersaw"));
             panel->frameNow();
+        }
+
+        beginTest("A menu's column holds 20 rows at most; a longer list stands in columns side by side (D405)");
+        {
+            using Item = coolsynth::panel::Menu::Item;
+            auto& menu = board.menu();
+            auto* near = board.map().find("prefs");
+            expect(near != nullptr);
+            if (near == nullptr)
+                return;
+            const auto counts = [&]
+            {
+                std::map<int, int> per;
+                for (const auto& r : menu.rows())
+                    ++per[r.column];
+                juce::StringArray out;
+                for (const auto& [c, n] : per)
+                    out.add(juce::String(n));
+                return out.joinIntoString(",");
+            };
+            coolsynth::panel::Menu::Spec plain;
+            plain.choice = true;
+            plain.columns.push_back({});
+            for (int i = 0; i < 45; ++i)
+                plain.columns.front().items.push_back({ Item::Kind::row, "Row " + juce::String(i + 1), {}, i + 1, true, i == 30 });
+            menu.show(plain, *near, [](int) {});
+            expectEquals(counts(), juce::String("20,20,5"), "45 rows: 20, 20 and 5");
+            expect(menu.plateArea().getBottom() <= static_cast<float>(board.getHeight()) && menu.plateArea().getX() >= 0.0f, "inside the board");
+            menu.close(0);
+            coolsynth::panel::Menu::Spec grouped;
+            grouped.columns = { { "First", {} }, { "Second", {} } };
+            for (int i = 0; i < 25; ++i)
+                grouped.columns[0].items.push_back({ Item::Kind::row, "A" + juce::String(i + 1), {}, i + 1 });
+            for (int i = 0; i < 3; ++i)
+                grouped.columns[1].items.push_back({ Item::Kind::row, "B" + juce::String(i + 1), {}, 100 + i });
+            menu.show(grouped, *near, [](int) {});
+            expectEquals(counts(), juce::String("20,5,3"), "a group of 25 goes on beside itself");
+            expectEquals(menu.heads().joinIntoString("|"), juce::String("First|Second"), "under no head of its own");
+            menu.close(0);
         }
 
         beginTest("A source has the source strip's name everywhere on the panel; the host keeps the engine's (D405)");
