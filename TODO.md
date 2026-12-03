@@ -98,6 +98,11 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     releasable again. No Mac builds or checks are part of the interface packages; the code stays portable.
     CI: `macos.yml` by hand only, `release.yml`'s Mac job off (commit 03c7328 shows what comes back). At the next
     release the README's ".pkg for a Mac" line must say what that release carries.
+J4. Linux, the user's computer since 2026-12-03. The findings, the build and the order: `docs/design/LINUX.md`.
+    Builds with Clang (`cmake --preset linux`) and passes every test but the audio-thread watch. Waiting on the
+    user's choices: the compiler, whether Linux joins the releases, the library folder, which fixes come first.
+    Bugs: the MCP server ends the app on a client that hangs up (SIGPIPE), the library would be `/opt/CoolSynth`,
+    the logs `~/Local/CoolSynth`.
 
 ## The user's ear and hands
 

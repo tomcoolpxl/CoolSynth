@@ -1,0 +1,120 @@
+# CoolSynth on Linux
+
+Investigated on 2026-12-03 on the user's Manjaro machine: x86_64, 16 threads, Clang 23, GCC 16, PipeWire 1.6.
+Read beside `MACOS.md`: most of what the Mac port changed (the folders, the audio-thread watch) has a Linux twin.
+
+## Where it stands
+
+The last commit (76aef53) builds on Linux with Clang, everything: the app, the VST3, the CLAP and both test programs.
+- One line needed changing: `tests/PanelModelTests.cpp` compared two `std::uint32_t` with `expectEquals`, and JUCE's
+  `String` has no `<<` for a plain `unsigned int` on Linux. Now compared as `int`.
+- The engine's tests pass, all 342 groups.
+- The main suite passes except the audio-thread watch (5 checks): it patches Windows' import tables, and the Mac's
+  through fishhook; Linux has neither yet.
+- The hosted VST3 test finds the Linux bundle, plays it and bounces it twice the same.
+- The panel snapshots draw as on Windows: the bundled typefaces carry over.
+- The main suite prints 163 JUCE debug assertions that fail no test: focus given to a hidden component (45), a
+  `FontOptions` with both a typeface and a name (45), editors and processors (32), a non-ASCII plain string literal
+  (15), parameters (18). Compare with a Windows run before chasing them.
+- At the end of the main suite JUCE reports a leaked `ThreadPool` with 14 threads.
+
+GCC 16 stops on one thing only.
+- 49 lines in nine engine drum headers (`Tr808*.h`, `Tr909BassDrum.h`) write `decltype(front)::Snapshot front`, a
+  member named after the member its type comes from. C++'s class scope rule forbids it, MSVC and Clang let it pass,
+  GCC refuses it ("changes meaning").
+- `decltype(Tr808BassDrum::front)::Snapshot front` compiles in GCC and Clang alike (checked on a small file).
+
+This computer is ready for audio work.
+- The user is in the `audio` group: real-time priority up to 95, memory locking unlimited
+  (`/etc/security/limits.d`).
+- PipeWire with its JACK and ALSA layers; JUCE's app talks to either.
+
+## How to build
+
+The packages, by their Manjaro names: `clang`, `cmake`, `ninja`, `alsa-lib`, `freetype2`, `fontconfig`, `libx11`,
+`libxrandr`, `libxinerama`, `libxcursor`, `libxext`, `libxcomposite`, `libxrender`, `glu`, `pipewire-jack`.
+- No `webkit2gtk` or `curl`: CoolSynth builds with `JUCE_WEB_BROWSER=0` and `JUCE_USE_CURL=0`.
+
+The `linux` preset (Clang, Ninja Multi-Config in `build`, tests on), so the Windows commands work too:
+- `cmake --preset linux`
+- `cmake --build --preset linux-debug`
+- `ctest --test-dir build -C Debug --output-on-failure`
+- The app: `build/CoolSynth_artefacts/Debug/Standalone/CoolSynth`; the plugins beside it in `VST3/` and `CLAP/`.
+- A full Debug build takes a few minutes on this machine.
+
+## What is wrong on Linux today
+
+Bugs, found by reading the code and JUCE's Linux sources:
+- `src/mcp/McpServer.cpp`: a client that hangs up before its answer is sent ends the app, or the DAW holding the
+  plugin. The Mac sets `SO_NOSIGPIPE`, which Linux lacks, and JUCE's socket writes send without `MSG_NOSIGNAL`.
+  The fix is to write with `MSG_NOSIGNAL` on Linux; a plugin must not change the whole process's SIGPIPE handling.
+- `SampleLibrary.cpp`: JUCE's common application data folder on Linux is `/opt`, so the library would be
+  `/opt/CoolSynth/Library`, which a normal user cannot write.
+- `FlightRecorder.cpp`: the logs would go to `~/Local/CoolSynth/logs` (the parent of `~/.config`, plus `Local`).
+  The XDG place for logs is `~/.local/state/CoolSynth`.
+- The per-computer settings (`controller.json`, `plugin.options`, `library.path`) land in `~/.config/CoolSynth`,
+  which is right as it is.
+
+Works, but slower or unchecked:
+- `AudioWorkers.cpp`: the helper threads start on Windows only, so every sound unit renders on the audio thread.
+  - On Linux JUCE's real-time threads use SCHED_RR and fail without a real-time limit (no fallback); rtkit gives
+    priority 20 at most. Waiting would use a futex instead of `WaitOnAddress`.
+  - The same helpers on the Mac hung a click test (TODO J2); find why first.
+- `SampleMemory.cpp`: on Linux the block is a plain `new[]`, never locked in RAM. `mmap` and `mlock` would do it,
+  best effort: the default lock limit is 8 MB outside the `audio` or `realtime` group.
+- `CpuLayout::detect` and the flight log's memory reading are Windows-only; Linux has `/sys/devices/system/cpu`
+  and `/proc/self/statm`.
+- `tests/AudioThreadAlarm.cpp` (in the engine): the watch on heap, locks, sleeps and files in the audio thread.
+  Ways on Linux: plthook (rebinds a program's imports on ELF as fishhook does on the Mac; the project is archived),
+  the linker's `--wrap` in the test program, or Clang's RealtimeSanitizer in a separate test build.
+- `Knob.cpp`: the mouse wheel takes the Mac's step; check how it feels.
+- The MiniLab: JUCE on Linux uses the ALSA sequencer, which lets several programs open the same port, so "busy"
+  never happens and the duplicate filter handles notes arriving twice. `ml::isDawPort` must be checked against the
+  real port names with the MiniLab plugged in (`aconnect -l`).
+- SSE paths: on, as on Windows. Floating point: plain x86-64 has no fused multiply-add, so no contraction happens
+  unless a `-march` with FMA is added; glibc's `sin` and `exp` can differ from Microsoft's in the last bit, yet the
+  exact-number tests passed here.
+
+Windows-only tools, each needing a Linux counterpart or none: `scripts/ci/*.ps1`, `tools/uia-check.ps1`,
+`tools/zrythm/move-window.ps1`, the Inno Setup installer, `Install-MiniLabScripts.ps1`, the release workflow. The
+Python tools (the listening pass, the engine map) and the MCP server have no Windows code.
+
+## Plugins, DAWs and a release
+
+- Folders for one user: `~/.vst3`, `~/.clap`, and `~/.lv2` if LV2 is added (JUCE builds it; Ardour hosts LV2 and
+  VST3 but no CLAP).
+- DAWs with VST3 and CLAP on Linux: Bitwig, Reaper, Qtractor. Ardour 9 and Renoise: VST3. FL Studio and Ableton have
+  no Linux version, and under Wine they cannot load a Linux plugin.
+- What others ship: Surge XT a .deb, an RPM, a zip, Flathub and Arch's own repositories; u-he an archive with an
+  install script; Vital a .deb or a zip. Built on Ubuntu 22.04 (glibc 2.35) so older systems load them.
+- Flatpak hosts cannot see plugins installed outside the sandbox, and an AppImage only suits the app.
+
+## The order, once the choices are made
+
+- Fix the three bugs above (SIGPIPE, the library folder, the logs folder).
+- The audio-thread watch on Linux, so the suite passes in full.
+- Play the app through PipeWire and the plugins in Bitwig or Reaper; play every room against Windows renders.
+- The helper threads, the locked sample memory, the CPU layout.
+- The MiniLab's port names.
+- A Linux job in CI, then a package, when Linux joins the releases.
+
+## Sources
+
+- JUCE's Linux packages: https://github.com/juce-framework/JUCE/blob/master/docs/Linux%20Dependencies.md
+- JUCE's real-time threads on Linux: https://raw.githubusercontent.com/juce-framework/JUCE/master/modules/juce_core/native/juce_SharedCode_posix.h
+- Real-time limits on Arch: https://wiki.archlinux.org/title/Realtime_process_management
+- rtkit's limits: https://raw.githubusercontent.com/heftig/rtkit/master/rtkit-daemon.c
+- The 8 MB lock limit: https://lwn.net/Articles/876288 and https://man7.org/linux/man-pages/man2/mlock.2.html
+- RealtimeSanitizer: https://clang.llvm.org/docs/RealtimeSanitizer.html; plthook: https://github.com/kubo/plthook
+- XDG folders: https://specifications.freedesktop.org/basedir/latest/
+- Plugin folders: https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical+Documentation/Locations+Format/Plugin+Locations.html
+  and https://raw.githubusercontent.com/free-audio/clap/main/include/clap/entry.h
+- Surge XT's downloads and release build: https://surge-synthesizer.github.io/downloads and
+  https://raw.githubusercontent.com/surge-synthesizer/surge/main/.github/workflows/build-release.yml
+- u-he on Linux: https://u-he.com/support/faq/compatibility/install-paths-linux/
+- CLAP in Linux DAWs: https://librearts.org/2024/11/clap-api-two-years-later/
+- yabridge (Windows plugins in Linux hosts, not the other way): https://github.com/robbert-vdh/yabridge
+- JUCE's Linux MIDI (ALSA sequencer only): https://raw.githubusercontent.com/juce-framework/JUCE/master/modules/juce_audio_devices/native/juce_Midi_linux.cpp
+- SIGPIPE and MSG_NOSIGNAL: https://man7.org/linux/man-pages/man2/send.2.html
+- Fused multiply-add defaults: https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html and
+  https://devblogs.microsoft.com/cppblog/the-fpcontract-flag-and-changes-to-fp-modes-in-vs2022/

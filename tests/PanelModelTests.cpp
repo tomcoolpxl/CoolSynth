@@ -380,7 +380,8 @@ public:
             std::thread other([resonance] { resonance->setValueNotifyingHost(0.8f); });
             other.join();
             expect(synth->parameterEpoch() != parameters, "the parameter epoch rose");
-            expectEquals(synth->structureEpoch(), structure);
+            // As int: JUCE's String has no << for a plain unsigned int on Linux (std::uint32_t there).
+            expectEquals(static_cast<int>(synth->structureEpoch()), static_cast<int>(structure));
         }
 
         beginTest("A slot's type change and a sound load raise the structure epoch");
