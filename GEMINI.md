@@ -15,7 +15,8 @@ the current state.
   port (AU, NEON, the helper threads, the audio-thread watch, the MiniLab) is in TODO J2.
 - Linux (TODO J4, `docs/design/LINUX.md`): the user works on Manjaro since 2026-12-03. `cmake --preset linux` (Clang,
   Ninja Multi-Config in `build`) and `cmake --build --preset linux-debug`; the Windows commands below work too. GCC
-  builds as well (D408).
+  builds as well (D408). `scripts/ci/BuildAndTestLinux.sh` is the CI build, `installer/linux/` the downloads; the
+  workflow runs by hand only and the release's Linux job is off (D410).
 - Version 0.3.0 was released on 2026-11-19 (D208, D209, D213): installer, VST3 and app zips on GitHub Releases;
   the recorded instruments as zips on the Hugging Face dataset `tomccargo/coolsynth-instruments`. Version 0.4.0
   followed on 2026-11-20 (J3, the CLAP, the stutter, D221 to D228), and 0.5.0 on 2026-11-21 (the Chip, Kick and
@@ -75,7 +76,7 @@ the current state.
   3 protocol as tested on the device.
 - `TODO.md`: open work only. `DECISIONS_LOG.md`: every decision, with the options and the reason.
 - `docs/releases/<tag>.md`: the release notes of each version.
-- `installer/`: the Inno Setup installer; `installer/macos/`: the Mac's. `scripts/ci/` and `.github/workflows/`:
+- `installer/`: the Inno Setup installer; `installer/macos/`: the Mac's; `installer/linux/`: Linux's. `scripts/ci/` and `.github/workflows/`:
   validation and release builds.
 - `tools/`: the preset normalizer, the renderer, the library packer, the audition and engine-map scripts.
 

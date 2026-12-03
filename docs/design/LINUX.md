@@ -35,7 +35,7 @@ This computer is ready for audio work.
 ## How to build
 
 The packages, by their Manjaro names: `clang`, `cmake`, `ninja`, `alsa-lib`, `freetype2`, `fontconfig`, `libx11`,
-`libxrandr`, `libxinerama`, `libxcursor`, `libxext`, `libxcomposite`, `libxrender`, `glu`, `pipewire-jack`.
+`libxrandr`, `libxinerama`, `libxcursor`, `libxi`, `libxext`, `libxcomposite`, `libxrender`, `glu`, `pipewire-jack`.
 - No `webkit2gtk` or `curl`: CoolSynth builds with `JUCE_WEB_BROWSER=0` and `JUCE_USE_CURL=0`.
 
 The `linux` preset (Clang, Ninja Multi-Config in `build`, tests on), so the Windows commands work too:
@@ -97,13 +97,46 @@ Python tools (the listening pass, the engine map) and the MCP server have no Win
   install script; Vital a .deb or a zip. Built on Ubuntu 22.04 (glibc 2.35) so older systems load them.
 - Flatpak hosts cannot see plugins installed outside the sandbox, and an AppImage only suits the app.
 
+## CI and the downloads (D410)
+
+Set up on 2026-12-03 and off until Linux joins the releases: `.github/workflows/linux.yml` runs by hand only, the
+release's `build-linux-assets` job is `if: false` (release.yml says what to add when it comes in).
+- Built in an Ubuntu 22.04 container on GitHub's 24.04 runner, so the builds need glibc 2.35 or newer (Ubuntu 22.04,
+  Debian 12, Mint 21, Fedora 36 and newer, Arch, Manjaro). GitHub is retiring its own 22.04 runner.
+- `scripts/ci/SetUpLinuxContainer.sh` readies the container: JUCE's packages, Clang 23 from apt.llvm.org (22.04's
+  libstdc++, GCC 12), CMake and Ninja from PyPI, nfpm, Xvfb; every version pinned.
+- `scripts/ci/BuildAndTestLinux.sh` builds, tests (under `xvfb-run` where there is no screen) and packages, as on a
+  Linux computer.
+- `installer/linux/package.sh` makes the downloads:
+  - `CoolSynth-linux-x64-<tag>.tar.gz`: the app, VST3 and CLAP with `install.sh`, which installs for one user
+    (`~/.local/bin/coolsynth`, `~/.vst3`, `~/.clap`, a menu entry) and takes them away with `--uninstall`.
+  - The `.deb` and the `.rpm` (nfpm, `installer/linux/nfpm.yaml`), for every user: `/usr/bin/coolsynth`,
+    `/usr/lib/vst3`, `/usr/lib/clap`.
+  - `install-linux.sh`, the one-line installer (`installer/linux/get.sh`): everything in one function called on its
+    last line, so a download cut short runs nothing; it checks the archive's SHA-256 and runs its `install.sh`, as
+    the user, never root. The release text shows it both ways:
+    `curl -fsSL https://github.com/tomcoolpxl/CoolSynth/releases/latest/download/install-linux.sh | sh`, and
+    download, read, then run.
+  - `PKGBUILD` for the AUR's `coolsynth-bin`, with the version and checksum filled in. Publishing needs the user's
+    AUR account: `makepkg --printsrcinfo > .SRCINFO`, then commit both to `aur@aur.archlinux.org/coolsynth-bin.git`.
+- `installer/linux/source-archive.sh` makes `CoolSynth-source-<tag>.tar.gz` with every submodule (JUCE, the CLAP
+  extensions, the engine), which GitHub's own "Source code" downloads leave out.
+- The recorded instruments stay a separate download, as on the other systems; no Linux downloader for them yet.
+- Tried on 2026-12-03 without GitHub, the job's steps in the same `ubuntu:22.04` container under Docker: built,
+  both suites passed under Xvfb (the main one in 9 minutes). The builds need at most glibc 2.35 and GLIBCXX 3.4.30.
+  The .deb installed on Ubuntu 22.04 and 24.04 and the .rpm on Fedora, the app and both plugins finding every
+  library; `makepkg` built the AUR package from the archive; the one-liner installed into a spare home folder and
+  refused a tampered archive; the source archive configured with no git. Found and fixed on the way: `libxi-dev`
+  (JUCE 9's XInput), a `| head` that ended the script under `pipefail`, `install.sh` calling itself, the source
+  archive's submodules outside its folder (`git submodule foreach` owns `$prefix`), the .deb without its licence.
+
 ## The order from here
 
 - Play the app through PipeWire and the plugins in Bitwig or Reaper; play every room against Windows renders.
 - The sampled instruments on Linux: download them into `~/.local/share/CoolSynth`, run the tests that need them.
 - The CPU layout and the flight log's memory reading.
-- The MiniLab's port names.
-- A Linux job in CI, then a package, when Linux joins the releases (after the new interface, D408).
+- When Linux joins the releases (after the new interface, D408): switch on the CI and the release job (D410), a
+  Linux section in the release text, and the AUR package published.
 
 ## Sources
 

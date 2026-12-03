@@ -8805,4 +8805,9 @@ interface (D408). Asked as two pick lists:
   the builds need glibc 2.35 (Debian 12, Mint 21, Fedora 36 and newer, Arch, Manjaro). GitHub is retiring its own
   22.04 runner, hence the container. The other options: 24.04 and newer (glibc 2.39, the runner as it is); decide at
   the first Linux release.
+- A one-line installer as well (`curl … | sh`), the user's pick after asking what is usual: developer tools still
+  install that way (rustup, Bun, Homebrew), security writers still object (an unread script, a download cut short);
+  music software mostly ships archives with an install script or packages (u-he, Surge XT, Bitwig). Recommended was
+  no one-liner; the third option was to decide at the first Linux release. Built so a cut-off download runs nothing,
+  checking the archive's SHA-256, as the user, and shown with a "download, read, then run" form beside it.
 - Off until then: `linux.yml` runs by hand only, the release's Linux job is `if: false`, as the Mac's (D376).
