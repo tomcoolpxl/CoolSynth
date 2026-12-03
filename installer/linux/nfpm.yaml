@@ -1,0 +1,75 @@
+# The .deb and the .rpm (D410), made by nfpm (https://nfpm.goreleaser.com) from the folder package.sh lays out,
+# with the paths below relative to it. For every user of the computer: the app in /usr/bin, the plugins in the
+# system-wide folders every Linux DAW scans (/usr/lib/vst3, /usr/lib/clap).
+name: coolsynth
+arch: amd64
+platform: linux
+version: ${COOLSYNTH_VERSION}
+release: 1
+section: sound
+priority: optional
+maintainer: tomcoolpxl <tomcoolpxl@users.noreply.github.com>
+vendor: CoolSynth
+homepage: https://github.com/tomcoolpxl/CoolSynth
+license: MIT
+description: |-
+  Software synthesizer: standalone app, VST3 and CLAP plugins.
+  The recorded instruments are a separate download from the CoolSynth instrument library.
+
+contents:
+  - src: ./CoolSynth
+    dst: /usr/bin/coolsynth
+    file_info:
+      mode: 0755
+  - src: ./CoolSynth.vst3/
+    dst: /usr/lib/vst3/CoolSynth.vst3
+    type: tree
+  - src: ./CoolSynth.clap
+    dst: /usr/lib/clap/CoolSynth.clap
+    file_info:
+      mode: 0755
+  - src: ./coolsynth.desktop
+    dst: /usr/share/applications/coolsynth.desktop
+  - src: ./coolsynth.png
+    dst: /usr/share/icons/hicolor/512x512/apps/coolsynth.png
+  # The licences where each system looks: rpm's %license folder; Debian's copyright file (nfpm's license type is
+  # rpm's only, the .deb left them out).
+  - src: ./LICENSE
+    dst: /usr/share/licenses/coolsynth/LICENSE
+    type: license
+    packager: rpm
+  - src: ./THIRD_PARTY_NOTICES.txt
+    dst: /usr/share/licenses/coolsynth/THIRD_PARTY_NOTICES.txt
+    type: license
+    packager: rpm
+  - src: ./LICENSE
+    dst: /usr/share/doc/coolsynth/copyright
+    packager: deb
+  - src: ./THIRD_PARTY_NOTICES.txt
+    dst: /usr/share/doc/coolsynth/THIRD_PARTY_NOTICES.txt
+    packager: deb
+
+# What the app loads: ALSA, FreeType and Fontconfig linked, the X11 libraries opened when it starts (JUCE).
+overrides:
+  deb:
+    depends:
+      - libasound2 | libasound2t64
+      - libfreetype6
+      - libfontconfig1
+      - libx11-6
+      - libxext6
+      - libxrandr2
+      - libxinerama1
+      - libxcursor1
+      - libxi6
+  rpm:
+    depends:
+      - alsa-lib
+      - freetype
+      - fontconfig
+      - libX11
+      - libXext
+      - libXrandr
+      - libXinerama
+      - libXcursor
+      - libXi

@@ -1,0 +1,30 @@
+# The AUR package coolsynth-bin (D410), from the release's ready archive. package.sh writes the version and the
+# checksum into the release's PKGBUILD; publishing it to the AUR needs the maintainer's AUR account:
+#   makepkg --printsrcinfo > .SRCINFO, then commit PKGBUILD and .SRCINFO to ssh://aur@aur.archlinux.org/coolsynth-bin.git
+pkgname=coolsynth-bin
+pkgver=@PKGVER@
+pkgrel=1
+pkgdesc="Software synthesizer: standalone app, VST3 and CLAP plugins"
+arch=('x86_64')
+url="https://github.com/tomcoolpxl/CoolSynth"
+license=('MIT')
+groups=('pro-audio' 'vst3-plugins' 'clap-plugins')
+depends=('alsa-lib' 'freetype2' 'fontconfig' 'libx11' 'libxext' 'libxrandr' 'libxinerama' 'libxcursor' 'libxi' 'gcc-libs' 'glibc')
+optdepends=('vst3-host: to use the VST3 plugin' 'clap-host: to use the CLAP plugin')
+provides=('coolsynth')
+conflicts=('coolsynth')
+options=('!strip' '!debug')
+source=("https://github.com/tomcoolpxl/CoolSynth/releases/download/@TAG@/CoolSynth-linux-x64-@TAG@.tar.gz")
+sha256sums=('@SHA256@')
+
+package() {
+    cd "CoolSynth-@TAG@"
+    install -Dm755 CoolSynth "$pkgdir/usr/bin/coolsynth"
+    install -d "$pkgdir/usr/lib/vst3"
+    cp -R CoolSynth.vst3 "$pkgdir/usr/lib/vst3/"
+    install -Dm755 CoolSynth.clap "$pkgdir/usr/lib/clap/CoolSynth.clap"
+    install -Dm644 coolsynth.desktop "$pkgdir/usr/share/applications/coolsynth.desktop"
+    install -Dm644 coolsynth.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/coolsynth.png"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 THIRD_PARTY_NOTICES.txt "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_NOTICES.txt"
+}

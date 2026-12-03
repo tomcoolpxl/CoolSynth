@@ -103,8 +103,55 @@ jobs:
           retention-days: 7
           path: build/ci/packages/**
 
+  # Linux (D410): an Ubuntu 22.04 container on the 24.04 runner, so the builds need glibc 2.35 or newer. It makes the
+  # ready archive, the .deb, the .rpm, install-linux.sh (the one-line installer), the AUR's PKGBUILD and the full
+  # source with its submodules. Off until Linux joins the releases after the new interface (D408): to bring it in,
+  # drop the `if`, add it to publish-release's `needs`, and its download and files there (marked "Linux").
+  build-linux-assets:
+    if: ${{ false }}
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    timeout-minutes: 120
+    steps:
+      - name: Install git
+        shell: bash
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
+
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Set up the container
+        shell: bash
+        run: ./scripts/ci/SetUpLinuxContainer.sh
+
+      - name: Build, test and package
+        shell: bash
+        run: ./scripts/ci/BuildAndTestLinux.sh Release --package "${{ github.ref_name }}"
+
+      - name: Upload diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: linux-release-${{ github.ref_name }}-diagnostics
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            build/ci/logs/**
+            build/ci/Testing/ctest-results.xml
+
+      - name: Upload package bundle
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: linux-release-${{ github.ref_name }}-packages
+          if-no-files-found: error
+          retention-days: 7
+          path: build/ci/packages/**
+
   publish-release:
-    needs: [build-release-assets] # build-macos-assets too, when the Mac comes back
+    needs: [build-release-assets] # build-macos-assets and build-linux-assets too, when they come in
     runs-on: windows-2022
     steps:
       # The release notes, written per version in docs/releases/<tag>.md, one line per paragraph and per bullet
@@ -120,6 +167,9 @@ jobs:
         with:
           name: windows-release-${{ github.ref_name }}-packages
           path: release-bundle
+
+      # Linux (D410), when build-linux-assets comes in: the same step with
+      # name: linux-release-${{ github.ref_name }}-packages, into the same release-bundle folder.
 
       - name: Name the release
         id: title
@@ -149,6 +199,9 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           overwrite_files: true
           fail_on_unmatched_files: true
+          # Linux (D410), when it comes in, adds: CoolSynth-linux-x64-<tag>.tar.gz, .deb and .rpm,
+          # CoolSynth-linux-x64-sha256-<tag>.txt, CoolSynth-source-<tag>.tar.gz, install-linux.sh and PKGBUILD; and
+          # the body gains a Linux section with the one-line installer (installer/linux/get.sh says how).
           files: |
             release-bundle/CoolSynth-Setup-${{ github.ref_name }}.exe
             release-bundle/CoolSynth-windows-x64-standalone-${{ github.ref_name }}.zip

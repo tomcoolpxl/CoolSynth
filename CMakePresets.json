@@ -95,6 +95,12 @@
         "lhs": "${hostSystemName}",
         "rhs": "Linux"
       }
+    },
+    {
+      "name": "linux-ci",
+      "displayName": "Linux CI",
+      "inherits": "linux",
+      "binaryDir": "${sourceDir}/build/ci"
     }
   ],
   "buildPresets": [

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=CoolSynth
+GenericName=Synthesizer
+Comment=Software synthesizer
+Exec=coolsynth
+Icon=coolsynth
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Music;
+Keywords=synth;synthesizer;music;midi;

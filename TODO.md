@@ -102,7 +102,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     `docs/design/LINUX.md`. Builds with Clang (`cmake --preset linux`) and GCC; both full suites pass. Done: the MCP
     server's SIGPIPE, the library in `~/.local/share/CoolSynth`, the logs in `~/.local/state/CoolSynth`, the
     audio-thread watch, the helper threads (SCHED_RR 20) and the locked sample memory. Releases wait for the new
-    interface. Left: play the app and the plugins (Bitwig, Reaper) and every room against Windows renders; the
+    interface; the CI and the downloads are set up and off (D410), switched on then, the AUR package published by
+    the user. Left: play the app and the plugins (Bitwig, Reaper) and every room against Windows renders; the
     instruments downloaded here and their tests; `CpuLayout::detect` and the flight log's memory reading
     (`/sys/devices/system/cpu`, `/proc/self/statm`); the wheel step; the 158 JUCE debug assertions and the leaked `ThreadPool` at the end of the main suite, against a Windows run.
 
