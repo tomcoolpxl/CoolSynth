@@ -38,6 +38,27 @@ namespace coolsynth::midi::minilab3
     inline juce::MidiMessage clearScreen()      { return sysex({ 0x04, 0x01, 0x60, 0x0A, 0x0A, 0x5F, 0x51, 0x00 }); }
     inline juce::MidiMessage disconnectOther()  { return sysex({ 0x02, 0x02, 0x40, 0x6A, 0x20 }); }
 
+    /** The MiniLab reports its program: `02 00 40 62 <program>` when the player switches it (Shift + pad 3), the DAW
+        program being 2, and `02 00 40 01 <program>` in answer to `01 00 40 01`, the DAW program being 1 (Ableton Live
+        12's MiniLab_3 script, midi.py and sysex.py). Back in the DAW program it shows "DAW" and takes no screen until
+        connected again (seen on the device on Linux, 2026-12-03, D409). */
+    enum class ProgramReport { none, daw, other };
+
+    inline ProgramReport programReport(const juce::MidiMessage& message)
+    {
+        if (! message.isSysEx() || message.getSysExDataSize() != 10)
+            return ProgramReport::none;
+        const auto* d = message.getSysExData();
+        if (d[0] != 0x00 || d[1] != 0x20 || d[2] != 0x6B || d[3] != 0x7F || d[4] != 0x42
+            || d[5] != 0x02 || d[6] != 0x00 || d[7] != 0x40)
+            return ProgramReport::none;
+        if (d[8] == 0x62)
+            return d[9] == 0x02 ? ProgramReport::daw : ProgramReport::other;
+        if (d[8] == 0x01)
+            return d[9] == 0x01 ? ProgramReport::daw : ProgramReport::other;
+        return ProgramReport::none;
+    }
+
     /** Text the screen can show: printable ASCII only ("·" becomes "-"), cut to maxChars. */
     inline std::vector<juce::uint8> screenText(const juce::String& text, int maxChars)
     {

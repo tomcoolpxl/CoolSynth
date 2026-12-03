@@ -8774,3 +8774,20 @@ The user moved to Linux (Manjaro). The investigation: `docs/design/LINUX.md`. As
   go to `~/.local/state/CoolSynth/logs` (`$XDG_STATE_HOME`).
 - First fixes, all four picked: the MCP server ending the app when a client hangs up (SIGPIPE), the library and
   log folders, the audio-thread watch on Linux, the helper threads and locked sample memory.
+
+## D409. The MiniLab connects again when it comes back to its DAW program (2026-12-03)
+
+On Linux the user's MiniLab screen stopped following the app and showed "DAW"; knobs and keys still worked.
+
+- Found without the user's hands: the app kept sending, the kernel's conversion from the app's MIDI 2.0 packets
+  delivered a screen message byte for byte, and the screen came back when a connect was sent by hand. So the
+  device had left its DAW program and come back (Shift + pad 3, its own program switch, likely hit while holding
+  Shift), and back there it takes no screen until connected again.
+- The device reports each switch, `02 00 40 62 01` leaving for the Arturia program and `62 02` back in the DAW
+  program (Ableton Live 12's MiniLab_3 script reads the same; seen on the device). The driver ignored every SysEx
+  it received. Now `ml::programReport` reads it, and back in the DAW program the driver connects again and sends
+  the screen and pads, again after 1 s and 3 s as after a plug-in. A connect only gets `63 00` back, so no loop.
+- Tested on the device: switched away and back twice, the app's screen came back each time by itself.
+- Not a choice put to the user: a fault, fixed. Ableton reacts to the same report by refreshing its pages.
+- The odd sound in the same session (right speaker only, pitch up) was knob 5 turning the page to Amp, where the
+  other knobs set pan, pitch and level: as designed. Reloading the sound resets them.

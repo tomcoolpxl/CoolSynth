@@ -72,8 +72,13 @@ Left, in `TODO.md` under J4:
   and `/proc/self/statm`.
 - `Knob.cpp`: the mouse wheel takes the Mac's step; check how it feels.
 - The MiniLab: JUCE on Linux uses the ALSA sequencer, which lets several programs open the same port, so "busy"
-  never happens and the duplicate filter handles notes arriving twice. `ml::isDawPort` must be checked against the
-  real port names with the MiniLab plugged in (`aconnect -l`).
+  never happens and the duplicate filter handles notes arriving twice. Checked with the MiniLab plugged in: its
+  ports are "Minilab3 MIDI", "DIN THRU", "MCU/HUI" and "ALV", and `ml::isDawPort` picks the first.
+- JUCE makes the app a MIDI 2.0 client of the sequencer, and the kernel turns its packets back into MIDI 1.0 for
+  the MiniLab: a screen message arrived byte for byte (checked with `aseqdump`, 2026-12-03).
+- The MiniLab's screen stuck on "DAW" after the player switched its program away and back (Shift + pad 3); the
+  driver now connects again when the device reports it (D409). Not Linux's doing: the driver ignored the report on
+  every system.
 - SSE paths: on, as on Windows. Floating point: plain x86-64 has no fused multiply-add, so no contraction happens
   unless a `-march` with FMA is added; glibc's `sin` and `exp` can differ from Microsoft's in the last bit, yet the
   exact-number tests passed here.
