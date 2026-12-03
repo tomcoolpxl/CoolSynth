@@ -5,24 +5,27 @@ Read beside `MACOS.md`: most of what the Mac port changed (the folders, the audi
 
 ## Where it stands
 
-The last commit (76aef53) builds on Linux with Clang, everything: the app, the VST3, the CLAP and both test programs.
-- One line needed changing: `tests/PanelModelTests.cpp` compared two `std::uint32_t` with `expectEquals`, and JUCE's
-  `String` has no `<<` for a plain `unsigned int` on Linux. Now compared as `int`.
-- The engine's tests pass, all 342 groups.
-- The main suite passes except the audio-thread watch (5 checks): it patches Windows' import tables, and the Mac's
-  through fishhook; Linux has neither yet.
+The user's choices are D408: Clang and GCC both, Linux as the work computer with releases later, the library in
+`~/.local/share/CoolSynth`, and four fixes first, all done on 2026-12-03.
+
+Everything builds with Clang 23 and with GCC 16: the app, the VST3, the CLAP and both test programs.
+- Both full suites pass with either compiler: the engine's 342 groups, the main 529, the audio-thread watch included.
 - The hosted VST3 test finds the Linux bundle, plays it and bounces it twice the same.
 - The panel snapshots draw as on Windows: the bundled typefaces carry over.
-- The main suite prints 163 JUCE debug assertions that fail no test: focus given to a hidden component (45), a
-  `FontOptions` with both a typeface and a name (45), editors and processors (32), a non-ASCII plain string literal
-  (15), parameters (18). Compare with a Windows run before chasing them.
+- No sampled instrument was on this computer: the tests that need the library skipped themselves.
+- The main suite prints 158 JUCE debug assertions that fail no test: focus given to a hidden component, a
+  `FontOptions` with both a typeface and a name, editors and processors, a non-ASCII plain string literal,
+  parameters. Compare with a Windows run before chasing them.
 - At the end of the main suite JUCE reports a leaked `ThreadPool` with 14 threads.
 
-GCC 16 stops on one thing only.
-- 49 lines in nine engine drum headers (`Tr808*.h`, `Tr909BassDrum.h`) write `decltype(front)::Snapshot front`, a
-  member named after the member its type comes from. C++'s class scope rule forbids it, MSVC and Clang let it pass,
-  GCC refuses it ("changes meaning").
-- `decltype(Tr808BassDrum::front)::Snapshot front` compiles in GCC and Clang alike (checked on a small file).
+What GCC needed:
+- The engine's drum headers wrote `decltype(front)::Snapshot front`, a member named after the member its type comes
+  from. C++'s class scope rule forbids it; MSVC and Clang let it pass, GCC refuses it. Now `decltype(Owner::front)`.
+- Since GCC 15 a replaced `operator new` is assumed to touch no global state, so the test programs' counting new
+  read back the count from before it. `coolsynth_counted_new` (the engine's `CoolSynthFlags.cmake`) gives them
+  `-fno-assume-sane-operators-new-delete`.
+- `tests/PanelModelTests.cpp` compared two `std::uint32_t` with `expectEquals`; JUCE's `String` has no `<<` for a
+  plain `unsigned int` on Linux. Now compared as `int`.
 
 This computer is ready for audio work.
 - The user is in the `audio` group: real-time priority up to 95, memory locking unlimited
@@ -42,31 +45,31 @@ The `linux` preset (Clang, Ninja Multi-Config in `build`, tests on), so the Wind
 - The app: `build/CoolSynth_artefacts/Debug/Standalone/CoolSynth`; the plugins beside it in `VST3/` and `CLAP/`.
 - A full Debug build takes a few minutes on this machine.
 
-## What is wrong on Linux today
+## What was wrong on Linux, and what is left
 
-Bugs, found by reading the code and JUCE's Linux sources:
-- `src/mcp/McpServer.cpp`: a client that hangs up before its answer is sent ends the app, or the DAW holding the
-  plugin. The Mac sets `SO_NOSIGPIPE`, which Linux lacks, and JUCE's socket writes send without `MSG_NOSIGNAL`.
-  The fix is to write with `MSG_NOSIGNAL` on Linux; a plugin must not change the whole process's SIGPIPE handling.
-- `SampleLibrary.cpp`: JUCE's common application data folder on Linux is `/opt`, so the library would be
-  `/opt/CoolSynth/Library`, which a normal user cannot write.
-- `FlightRecorder.cpp`: the logs would go to `~/Local/CoolSynth/logs` (the parent of `~/.config`, plus `Local`).
-  The XDG place for logs is `~/.local/state/CoolSynth`.
+Fixed on 2026-12-03 (D408):
+- `src/mcp/McpServer.cpp`: a client that hung up before its answer was sent ended the app, or the DAW holding the
+  plugin. Linux has no `SO_NOSIGPIPE` and JUCE's socket write sends without flags; `writeAll` now sends with
+  `MSG_NOSIGNAL` on Linux. A plugin must not change the whole process's SIGPIPE handling, so nothing else does.
+- `SampleLibrary.cpp`: JUCE's common application data folder on Linux is `/opt`; the library is now
+  `$XDG_DATA_HOME/CoolSynth/Library`, `~/.local/share/CoolSynth/Library` by default.
+- `FlightRecorder.cpp`: the logs went to `~/Local/CoolSynth/logs`; now `$XDG_STATE_HOME/CoolSynth/logs`,
+  `~/.local/state/CoolSynth/logs` by default.
+- `tests/AudioThreadAlarm.cpp` (in the engine): the watch rebinds the test program's own PLT and GOT slots by walking
+  its ELF dynamic section, as fishhook does on the Mac (plthook does the same; it is archived). It sees the heap,
+  pthread locks and waits, libstdc++'s `condition_variable::wait`, the sleeps and the file calls.
+- `AudioWorkers.cpp`: the three helpers run on Linux too, SCHED_RR at priority 20 where the user may (PipeWire's own
+  audio threads run at 20 here, rtkit's ceiling), an ordinary thread otherwise; they sleep on a futex as Windows'
+  sleep on an address. The suite ran with them on and did not hang as the Mac's did (TODO J2).
+- `SampleMemory.cpp`: the block is taken with `mmap` and locked with `mlock` 16 MB at a time, as `VirtualLock` on
+  Windows; past the user's lock limit (8 MB by default, unlimited in the `audio` group) the rest is touched only.
+  The free memory that sizes it is `MemAvailable` from `/proc/meminfo`.
 - The per-computer settings (`controller.json`, `plugin.options`, `library.path`) land in `~/.config/CoolSynth`,
-  which is right as it is.
+  and saved sounds in `~/Documents/CoolSynth/My Sounds`: right as they were.
 
-Works, but slower or unchecked:
-- `AudioWorkers.cpp`: the helper threads start on Windows only, so every sound unit renders on the audio thread.
-  - On Linux JUCE's real-time threads use SCHED_RR and fail without a real-time limit (no fallback); rtkit gives
-    priority 20 at most. Waiting would use a futex instead of `WaitOnAddress`.
-  - The same helpers on the Mac hung a click test (TODO J2); find why first.
-- `SampleMemory.cpp`: on Linux the block is a plain `new[]`, never locked in RAM. `mmap` and `mlock` would do it,
-  best effort: the default lock limit is 8 MB outside the `audio` or `realtime` group.
+Left, in `TODO.md` under J4:
 - `CpuLayout::detect` and the flight log's memory reading are Windows-only; Linux has `/sys/devices/system/cpu`
   and `/proc/self/statm`.
-- `tests/AudioThreadAlarm.cpp` (in the engine): the watch on heap, locks, sleeps and files in the audio thread.
-  Ways on Linux: plthook (rebinds a program's imports on ELF as fishhook does on the Mac; the project is archived),
-  the linker's `--wrap` in the test program, or Clang's RealtimeSanitizer in a separate test build.
 - `Knob.cpp`: the mouse wheel takes the Mac's step; check how it feels.
 - The MiniLab: JUCE on Linux uses the ALSA sequencer, which lets several programs open the same port, so "busy"
   never happens and the duplicate filter handles notes arriving twice. `ml::isDawPort` must be checked against the
@@ -89,14 +92,13 @@ Python tools (the listening pass, the engine map) and the MCP server have no Win
   install script; Vital a .deb or a zip. Built on Ubuntu 22.04 (glibc 2.35) so older systems load them.
 - Flatpak hosts cannot see plugins installed outside the sandbox, and an AppImage only suits the app.
 
-## The order, once the choices are made
+## The order from here
 
-- Fix the three bugs above (SIGPIPE, the library folder, the logs folder).
-- The audio-thread watch on Linux, so the suite passes in full.
 - Play the app through PipeWire and the plugins in Bitwig or Reaper; play every room against Windows renders.
-- The helper threads, the locked sample memory, the CPU layout.
+- The sampled instruments on Linux: download them into `~/.local/share/CoolSynth`, run the tests that need them.
+- The CPU layout and the flight log's memory reading.
 - The MiniLab's port names.
-- A Linux job in CI, then a package, when Linux joins the releases.
+- A Linux job in CI, then a package, when Linux joins the releases (after the new interface, D408).
 
 ## Sources
 
