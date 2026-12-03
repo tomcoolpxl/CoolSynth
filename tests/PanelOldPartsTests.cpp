@@ -17,7 +17,10 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Editor.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Matrix.h"
 #include "plugin/panel/Menu.h"
+#include "plugin/panel/Sources.h"
+#include "synth/v3/Modulation.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SoundList.h"
@@ -26,6 +29,7 @@
 
 namespace
 {
+    using coolsynth::panel::Matrix;
     int presetNamed(const juce::String& wanted)
     {
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
@@ -532,6 +536,54 @@ public:
             board.rack().closeAll();
             expect(panel->clickForMcp("lid").startsWith("Clicked"));
             synth->setCurrentProgram(presetNamed("Supersaw"));
+            panel->frameNow();
+        }
+
+        beginTest("A source has the source strip's name everywhere on the panel; the host keeps the engine's (D405)");
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            auto& routings = synth->getModRoutings();
+            // every chip's name is the name the Matrix, its menus and the hint lines use
+            for (const auto& s : coolsynth::panel::sources::all())
+                expectEquals(routings.sourceName(0, s.id), s.name, s.key);
+            expectEquals(routings.sourceName(0, static_cast<int>(sv3::ModSource::glfo1)), juce::String("Global LFO 1"));
+            expectEquals(routings.sourceName(1, static_cast<int>(sv3::ModSource::step)), juce::String("Step Seq"));
+            // the host's parameter names do not change
+            expect(routings.sourceNames().contains("GLFO 1") && routings.sourceNames().contains("Note Random")
+                       && routings.sourceNames().contains("Release Velocity") && routings.sourceNames().contains("Step"),
+                   "the engine's names for the host");
+
+            // the Matrix: a row's source, its Source menu and its Scaled by menu in the strip's names
+            if (! view.lidOpen)
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
+            auto& matrix = board.matrix();
+            matrix.lookAgain();
+            int line = -1;
+            for (std::size_t i = 0; i < matrix.lines().size() && line < 0; ++i)
+                if (! matrix.lines()[i].fixed)
+                    line = static_cast<int>(i);
+            expect(line >= 0, "Supersaw has a routing");
+            if (line >= 0)
+            {
+                const auto sourcesMenu = matrix.choicesFor(line, Matrix::Menu::source);
+                for (const char* name : { "Global LFO 1", "Global LFO 2", "Step Seq", "Rel Velocity", "Random" })
+                    expect(sourcesMenu.contains(name), juce::String("the Source menu has ") + name);
+                for (const char* engine : { "GLFO 1", "Step", "Release Velocity", "Note Random" })
+                    expect(! sourcesMenu.contains(engine), juce::String("not ") + engine);
+                expect(matrix.choicesFor(line, Matrix::Menu::via).contains("Step Seq"), "nor Scaled by's");
+                juce::String error;
+                expect(matrix.choose(line, Matrix::Menu::source, "Global LFO 1", error), error);
+                matrix.lookAgain();
+                expectEquals(matrix.lines()[static_cast<std::size_t>(line)].source, juce::String("Global LFO 1"), "the row reads it");
+                expect(matrix.says().contains("Global LFO 1") && ! matrix.says().contains("GLFO 1"), "read_screen too");
+                expect(matrix.choose(line, Matrix::Menu::source, "Note Random", error), "the engine's name still taken: " + error);
+                matrix.lookAgain();
+                expectEquals(matrix.lines()[static_cast<std::size_t>(line)].source, juce::String("Random"));
+                synth->undo();
+                synth->undo();
+            }
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
             panel->frameNow();
         }
     }

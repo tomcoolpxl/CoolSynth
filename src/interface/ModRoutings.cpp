@@ -189,6 +189,18 @@ namespace coolsynth::ui
             if (source == sourceIndex(sv3::macroSource(k)))
                 if (const auto& named = synth.macroNames()[static_cast<std::size_t>(k)]; named.isNotEmpty())
                     return named;
+        // The source strip's name (D405: one name for one thing), where it differs from the engine's; the host's
+        // parameter names keep the engine's
+        using S = sv3::ModSource;
+        switch (static_cast<S>(source))
+        {
+            case S::glfo1: return "Global LFO 1";
+            case S::glfo2: return "Global LFO 2";
+            case S::step: return "Step Seq";
+            case S::releaseVelocity: return "Rel Velocity";
+            case S::noteRandom: return "Random";
+            default: break;
+        }
         const auto& names = pv::modSourceNames();
         return juce::isPositiveAndBelow(source, names.size()) ? names[source] : juce::String();
     }
