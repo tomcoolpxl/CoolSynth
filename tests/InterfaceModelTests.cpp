@@ -984,6 +984,21 @@ public:
         expect(kindOf(juce::MidiMessage::noteOn(1, 43, 0.8f)) == Kind::other);   // a key
         expect(kindOf(juce::MidiMessage::controllerEvent(1, 1, 64)) == Kind::other); // mod wheel
         expect(kindOf(juce::MidiMessage::pitchWheel(1, 9000)) == Kind::other);
+        beginTest("The program report: back in the DAW program, another program, anything else");
+        auto report = [](std::initializer_list<juce::uint8> body)
+        {
+            std::vector<juce::uint8> data { 0x00, 0x20, 0x6B, 0x7F, 0x42 };
+            data.insert(data.end(), body.begin(), body.end());
+            return ml::programReport(juce::MidiMessage::createSysExMessage(data.data(), static_cast<int>(data.size())));
+        };
+        using Report = ml::ProgramReport;
+        expect(report({ 0x02, 0x00, 0x40, 0x62, 0x02 }) == Report::daw);   // switched to the DAW program
+        expect(report({ 0x02, 0x00, 0x40, 0x62, 0x01 }) == Report::other); // switched away
+        expect(report({ 0x02, 0x00, 0x40, 0x01, 0x01 }) == Report::daw);   // the answer to "which program"
+        expect(report({ 0x02, 0x00, 0x40, 0x63, 0x00 }) == Report::none);  // the answer to connect
+        expect(ml::programReport(ml::connect()) == Report::none);
+        expect(ml::programReport(juce::MidiMessage::controllerEvent(1, 86, 40)) == Report::none);
+
         expect(ml::isDawPort("Minilab3 MIDI"));
         expect(! ml::isDawPort("Minilab3 DIN THRU"));
         expect(! ml::isDawPort("Minilab3 ALV"));

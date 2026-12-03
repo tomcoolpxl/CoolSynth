@@ -217,7 +217,15 @@ namespace coolsynth::ui
         if (kind == ml::Control::Kind::other)
         {
             if (message.isSysEx())
+            {
+                // Only its program report matters: the timer connects again when it is back in the DAW program.
+                if (ml::programReport(message) != ml::ProgramReport::none)
+                {
+                    const juce::ScopedLock lock(queueLock);
+                    queue.push_back(message);
+                }
                 return;
+            }
             if (message.isNoteOn())
                 lastKeyNote.store(message.getNoteNumber(), std::memory_order_relaxed);
             if (inPlugin)
@@ -246,6 +254,22 @@ namespace coolsynth::ui
 
     void MiniLab3Driver::apply(const juce::MidiMessage& message)
     {
+        if (const auto program = ml::programReport(message); program != ml::ProgramReport::none)
+        {
+            // Switched to another program and back (Shift + pad 3): the device shows "DAW" and takes no screen until
+            // connected again (D409). Everything is sent again, and again after 1 s and 3 s as after a plug-in.
+            const bool daw = program == ml::ProgramReport::daw;
+            coolsynth::diag::record(coolsynth::diag::Event::miniLab, daw ? 1 : 0, 0, 0.0f, 0.0f,
+                                    daw ? "back in the DAW program, connected again" : "left the DAW program");
+            if (daw)
+            {
+                send(ml::connect());
+                lastKnobValue.fill(-1);
+                refreshDevice(true);
+                ticksSinceConnect = 0;
+            }
+            return;
+        }
         const auto control = ml::decode(message);
         using Kind = ml::Control::Kind;
         switch (control.kind)

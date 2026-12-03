@@ -104,8 +104,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     audio-thread watch, the helper threads (SCHED_RR 20) and the locked sample memory. Releases wait for the new
     interface. Left: play the app and the plugins (Bitwig, Reaper) and every room against Windows renders; the
     instruments downloaded here and their tests; `CpuLayout::detect` and the flight log's memory reading
-    (`/sys/devices/system/cpu`, `/proc/self/statm`); the MiniLab's ALSA port names against `ml::isDawPort`; the wheel
-    step; the 158 JUCE debug assertions and the leaked `ThreadPool` at the end of the main suite, against a Windows run.
+    (`/sys/devices/system/cpu`, `/proc/self/statm`); the wheel step; the 158 JUCE debug assertions and the leaked `ThreadPool` at the end of the main suite, against a Windows run.
 
 ## The user's ear and hands
 

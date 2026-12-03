@@ -16,6 +16,7 @@ Every message: `F0 00 20 6B 7F 42 <body> F7`.
 |---|---|---|
 | Ask the program | `01 00 40 01` | replies `02 00 40 01 01` |
 | Connect (DAW program) | `02 00 40 6A 21` | replies `02 00 40 63 00`; screen and pads take messages after it |
+| Its program, switched by the player (Shift + pad 3) | sent by the device: `02 00 40 62 <p>` | `62 01` leaving for the Arturia program, `62 02` back in the DAW program; back there it shows "DAW" and takes no screen until connected again, so the driver connects again (D409, on Linux, 2026-12-03) |
 | Pad colour, bank A pad n (0..7) | `02 02 16 <34+n> r g b`, 0..127 | pad lights and stays |
 | Full screen | `04 02 60 1F 07 01 <icon top> <icon bottom> 00 00 01 <top line> 00 02 <bottom line> 00` | stays until replaced |
 | Knob pop-up | `04 02 60 1F 03 02 <value 0..127> 00 00 01 <name> 00 02 <value text> 00` | name, value and a knob graphic |
