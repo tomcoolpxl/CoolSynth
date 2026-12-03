@@ -108,7 +108,7 @@ In the app, **Prefs > MCP server** lets Claude Code read and set the sound and p
 
 ## Arturia MiniLab 3
 
-CoolSynth takes over the MiniLab's screen, pads and knobs, in the app and in a DAW: the screen shows the sound and the knob you're turning, and the pads open the sections. With CoolSynth on several tracks, the window you opened last gets it. In a DAW it needs Windows 11 24H2 or later; on a Mac it hasn't been tried yet.
+CoolSynth takes over the MiniLab's screen and knobs, in the app and in a DAW: the screen shows the sound and the knob you're turning. Its pads do nothing in CoolSynth. With CoolSynth on several tracks, the window you opened last gets it. In a DAW it needs Windows 11 24H2 or later; on a Mac it hasn't been tried yet.
 
 The installer adds a MiniLab script to Ableton Live, Bitwig Studio and FL Studio, so the pads don't also play notes there. If your DAW already used another MiniLab setup, see [the MiniLab in a DAW](docs/minilab.md) for the one setting to change.
 

@@ -73,24 +73,6 @@ namespace coolsynth::ui
         }
     }
 
-    juce::Colour miniLabColour(Tint tint) noexcept
-    {
-        // What the MiniLab 3's pad LEDs need to show each colour, by the user's eye on the device (D184): its LEDs
-        // are bluer and pinker than a screen. Home is what Play was sent before (it lit teal); Play a plain green,
-        // Stop a white with its green full and less red and blue (white lit blue, a warm white pink), Sound a redder
-        // orange (orange lit light pink).
-        switch (tint)
-        {
-            case Tint::sound:  return juce::Colour(0xffff5000);
-            case Tint::home:   return juce::Colour(0xff4aff8e); // the teal Play was sent, at the LEDs' full brightness
-            case Tint::shape:  return juce::Colour(0xff1060ff); // a clear blue, apart from Home's teal and Motion's purple
-            case Tint::stop:   return juce::Colour(0xffd7ffbe); // white lit blue, a warm white pink: green full
-            case Tint::play:   return juce::Colour(0xff10ff00);
-            case Tint::partB:  return juce::Colour(0xffffc000); // Home while part B is on: yellow (D185)
-            default:           return tintColour(tint); // Motion, Effects and Record light as they should
-        }
-    }
-
     juce::Colour tintColour(Tint tint) noexcept
     {
         switch (tint)
@@ -362,12 +344,6 @@ namespace coolsynth::ui
         synth.getViewState().lastLayerTab = 0; // sounds load into layer A again (D404)
         currentLivePage = 0;
         openHome();
-        touched();
-    }
-
-    void InterfaceModel::togglePart()
-    {
-        currentPart = 1 - currentPart;
         touched();
     }
 
@@ -1101,7 +1077,6 @@ namespace coolsynth::ui
         lastPopup.value = value;
         lastPopup.normalised = normalised;
         lastPopup.fader = fader;
-        lastPopup.pad = false;
         lastPopup.control = control;
         ++lastPopup.serial;
     }
@@ -1382,22 +1357,6 @@ namespace coolsynth::ui
         browser.row = at == presets.end() ? 1 : static_cast<int>(at - presets.begin()) + 1;
     }
 
-    void InterfaceModel::openSection(int section)
-    {
-        cancelPendingChoice();
-        typeList.open = false;
-        if (currentView == View::section && currentSection == section)
-        {
-            // the lit pad pressed again: the next slot
-            const int count = static_cast<int>(slotsOf(section).size());
-            auto& cursor = slotCursor[static_cast<std::size_t>(section)];
-            cursor = (cursor + 1) % count;
-            return;
-        }
-        currentView = View::section;
-        currentSection = section;
-    }
-
     juce::StringArray InterfaceModel::typeNames() const
     {
         juce::StringArray names;
@@ -1624,52 +1583,6 @@ namespace coolsynth::ui
             page = clampInt(page + steps, 0, static_cast<int>(slot.pages.size()) - 1);
         }
         raisePopup("Page", currentPage().name, 0.0f, false, 5);
-        touched();
-    }
-
-    int InterfaceModel::sectionOfPad(int pad) noexcept
-    {
-        // The pads, left to right (D184): Home, Sound, Shape, Motion, the recorder's three, Effects.
-        if (pad >= 1 && pad <= 3)
-            return pad - 1;
-        return pad == 7 ? 3 : -1;
-    }
-
-    int InterfaceModel::padOfSection(int section) noexcept
-    {
-        return section >= 0 && section < 3 ? section + 1 : 7;
-    }
-
-    void InterfaceModel::pressMiniLabPad(int pad, bool shift)
-    {
-        // No Shift on the pads (D185): Shift + pads 1-3 are the MiniLab's own (program, pad bank). Home pressed again
-        // while Home is open switches the part, as a lit section pad pressed again moves to the next slot.
-        juce::ignoreUnused(shift);
-        if (const int section = sectionOfPad(pad); section >= 0)
-            openSection(section);
-        else if (pad == homePad)
-        {
-            if (currentView == View::home && ! typeList.open)
-                togglePart();
-            else
-                openHome();
-        }
-        else if (pad == stopPad)
-            synth.requestPanic(); // every sound ends at once, its tails too
-        // What the pad put you in, briefly on the MiniLab's screen (D186): the pad's name and the part you edit; the
-        // recorder's pads, that they come later.
-        if (pad >= 0 && pad < 8)
-        {
-            lastPopup.name = pad == homePad ? juce::String("Home") : padLabel(pad, false); // the part goes on line 2
-            lastPopup.value = pad == stopPad ? juce::String("All sound off")
-                              : (pad == 5 || pad == 6 ? juce::String("comes later") : "Layer " + juce::String(currentPart == 0 ? "A" : "B"));
-            lastPopup.normalised = 1.0f;
-            lastPopup.fader = false;
-            lastPopup.pad = true;
-            lastPopup.control = 100 + pad; // not a knob: the screen's knobs leave it alone
-            ++lastPopup.serial;
-        }
-        // pads 5-7 (4-6 from 0) are kept for the recorder
         touched();
     }
 
@@ -1978,13 +1891,6 @@ namespace coolsynth::ui
 
     bool InterfaceModel::loadingInstrument() const { return synth.isLoadingInstrument(); }
 
-    float InterfaceModel::loadingGlow()
-    {
-        constexpr double periodSeconds = 1.2;
-        const double t = static_cast<double>(juce::Time::getMillisecondCounter() % 1200000u) / 1000.0;
-        return static_cast<float>(0.5 - 0.5 * std::cos(juce::MathConstants<double>::twoPi * t / periodSeconds));
-    }
-
     juce::String InterfaceModel::hint() const
     {
         // The computer too small for the instruments, or one that does not fit: said, never a silent sound (D162).
@@ -2043,47 +1949,5 @@ namespace coolsynth::ui
         screen.line2 = slot.code + " " + (slot.empty ? juce::String("empty") : slot.typeName);
         screen.position = position(slotCursor[static_cast<std::size_t>(currentSection)], static_cast<int>(slots.size()));
         return screen;
-    }
-
-    juce::String InterfaceModel::padLabel(int pad, bool shift) const
-    {
-        juce::ignoreUnused(shift);
-        if (const int section = sectionOfPad(pad); section >= 0)
-            return sectionName(section);
-        switch (pad)
-        {
-            case 4: return "Stop";
-            case 5: return "Play";
-            case 6: return "Record";
-            default: return currentPart == 0 ? "Home: A" : "Home: B"; // the part it switches (D188)
-        }
-    }
-
-    PadLight InterfaceModel::padLight(int pad, bool shift) const
-    {
-        juce::ignoreUnused(shift);
-        if (const int section = sectionOfPad(pad); section >= 0)
-        {
-            const bool lit = currentView == View::section && currentSection == section;
-            return { sectionTint(section), lit ? 1.0f : 0.3f };
-        }
-        if (pad >= 4 && pad <= 6)
-        {
-            static constexpr std::array<Tint, 3> tints { Tint::stop, Tint::play, Tint::record };
-            // the user's choice on the device: clearly white, green and red, though the recorder comes later; Stop
-            // dimmed for now (D185)
-            return { tints[static_cast<std::size_t>(pad - 4)], pad == 4 ? 0.3f : 1.0f };
-        }
-        // Home in the part's colour (D185): teal for A, yellow for B.
-        const auto homeTint = currentPart == 0 ? Tint::home : Tint::partB;
-        if (loadingInstrument()) // Home glows until the instrument is ready (D154, D156)
-            return { homeTint, 0.1f + 0.9f * loadingGlow() };
-        return { homeTint, currentView == View::home ? 1.0f : 0.3f };
-    }
-
-    juce::Colour InterfaceModel::padColour(int pad, bool shift) const
-    {
-        const auto light = padLight(pad, shift);
-        return tintColour(light.tint).withMultipliedBrightness(light.brightness);
     }
 }

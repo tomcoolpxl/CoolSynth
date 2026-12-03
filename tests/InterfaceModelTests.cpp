@@ -22,6 +22,22 @@
 #include "synth/v3/Inserts.h"
 #include "synth/v3/UserLibrary.h"
 
+namespace
+{
+    /** A section of the model, on its slot, as a click on a card puts it there (D406: no pad does); the section already
+        open: its next slot. */
+    void toSection(coolsynth::ui::InterfaceModel& model, int section)
+    {
+        const int layer = model.part();
+        const int count = static_cast<int>(model.slotsOf(section).size());
+        const bool there = model.view() == coolsynth::ui::InterfaceModel::View::section && model.section() == section;
+        model.openSlot(layer, section, there ? (model.slotIndex(section) + 1) % count : model.slotIndex(section));
+    }
+
+    /** Home, on the layer a controller's knobs are on. */
+    void toHome(coolsynth::ui::InterfaceModel& model) { model.openHomeFor(model.part()); }
+}
+
 /*
     The V3 interface's logic (docs/interface-v3.md): navigation E, Home as browser and live page,
     the type list with its ‹ Back row, knobs, faders with pickup, the MiniLab's screen. The processor
@@ -41,7 +57,7 @@ public:
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
             expect(model->view() == InterfaceModel::View::home, "CoolSynth opens in Home (D186)");
-            model->pressMiniLabPad(InterfaceModel::padOfSection(0), false);
+            toSection(*model, 0);
             expect(model->view() == InterfaceModel::View::section);
             expectEquals(model->section(), 0);
             expectEquals(model->currentSlot().code, juce::String("G1"));
@@ -55,14 +71,14 @@ public:
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            model->pressMiniLabPad(InterfaceModel::padOfSection(0), false); // the Sound section (CoolSynth opens in Home, D186)
+            toSection(*model, 0); // the Sound section (CoolSynth opens in Home, D186)
             model->turnMain(1);
             expectEquals(model->currentSlot().code, juce::String("G2"));
             model->turnMain(10);
             expectEquals(model->currentSlot().code, juce::String("G3"));
-            model->pressMiniLabPad(coolsynth::ui::InterfaceModel::padOfSection(0), false);
+            toSection(*model, 0);
             expectEquals(model->currentSlot().code, juce::String("G1"));
-            model->pressMiniLabPad(coolsynth::ui::InterfaceModel::padOfSection(3), false);
+            toSection(*model, 3);
             expectEquals(model->section(), 3);
             expectEquals(model->currentSlot().code, juce::String("I1"));
             expectEquals(static_cast<int>(model->slotsOf(3).size()), 12); // six layer slots (D194) and F1-F6
@@ -97,7 +113,7 @@ public:
             set("pA.g1.type", 1.0f); // VA in G1 and G2
             set("pA.g2.type", 1.0f);
             set("pA.g3.type", 0.0f);
-            model->pressMiniLabPad(InterfaceModel::padOfSection(0), false); // the Sound section, on G1
+            toSection(*model, 0); // the Sound section, on G1
             expectEquals(model->currentSlot().code, juce::String("G1"));
             auto page = model->currentPage();
             expectEquals(page.name, juce::String("Shape"), "named after its first setting");
@@ -148,14 +164,12 @@ public:
                 }
                 if (part == 0)
                 {
-                    model->pressMiniLabPad(InterfaceModel::padOfSection(0), false);
-                    model->pressMiniLabPad(InterfaceModel::homePad, false); // opens Home
-                    model->pressMiniLabPad(InterfaceModel::homePad, false); // again: layer B
+                    model->openHomeFor(1); // layer B
                     expectEquals(model->part(), 1);
                 }
             }
             // Turned to on a controller: knob 1 is Times, reading as a percentage.
-            model->pressMiniLabPad(InterfaceModel::padOfSection(2), false);
+            toSection(*model, 2);
             expectEquals(model->currentSlot().code, juce::String("E1"));
             model->turnPageKnob(1);
             model->turnPageKnob(1);
@@ -245,8 +259,8 @@ public:
             expectEquals(model->list().title, juce::String("CATEGORIES"));
             // Home pressed ends a search too.
             model->setSearch("pad");
-            model->pressMiniLabPad(InterfaceModel::padOfSection(0), false);
-            model->pressMiniLabPad(InterfaceModel::homePad, false);
+            toSection(*model, 0);
+            toHome(*model);
             expect(model->searchText().isEmpty());
         }
 
@@ -254,7 +268,7 @@ public:
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            model->pressMiniLabPad(coolsynth::ui::InterfaceModel::padOfSection(1), false); // Shape: P1 is the ladder
+            toSection(*model, 1); // Shape: P1 is the ladder
             const auto id = model->currentPage().ids[0];
             auto* p = synth->getValueTreeState().getParameter(id);
             expect(p != nullptr);
@@ -270,7 +284,7 @@ public:
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            model->pressMiniLabPad(InterfaceModel::padOfSection(3), false); // Effects: I1
+            toSection(*model, 3); // Effects: I1
             auto* type = synth->getValueTreeState().getParameter("pA.i1.type");
             type->setValueNotifyingHost(type->getValueForText("Pitch"));
             const auto id = model->currentPage().ids[0];
@@ -302,7 +316,7 @@ public:
             {
                 auto synth = std::make_unique<SynthAudioProcessor>();
                 auto model = std::make_unique<InterfaceModel>(*synth);
-                model->pressMiniLabPad(InterfaceModel::padOfSection(0), false); // Sound: G1
+                toSection(*model, 0); // Sound: G1
                 // the card's four are the first page (D379): the Sample is knob 1 there
                 auto* type = synth->getValueTreeState().getParameter("pA.g1.type");
                 type->setValueNotifyingHost(type->getValueForText("Sample"));
@@ -342,7 +356,7 @@ public:
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            model->pressMiniLabPad(InterfaceModel::padOfSection(0), false); // the Sound section (CoolSynth opens in Home, D186)
+            toSection(*model, 0); // the Sound section (CoolSynth opens in Home, D186)
             // the card's four are the first page (D379): the Sample is knob 1 there
             auto* type = synth->getValueTreeState().getParameter("pA.g1.type");
             expect(type != nullptr);
@@ -363,9 +377,9 @@ public:
             expect(! model->typeListOpen()); // the press loaded; it did not open the type list
 
             model->turnKnob(1, 2, false);
-            model->pressMiniLabPad(coolsynth::ui::InterfaceModel::padOfSection(1), false); // leaving drops the choice
+            toSection(*model, 1); // leaving drops the choice
             expect(! model->choicePending());
-            model->pressMiniLabPad(coolsynth::ui::InterfaceModel::padOfSection(0), false);
+            toSection(*model, 0);
             model->turnKnob(1, 1, false);
             model->pressKnob(1); // a click on the knob loads too
             expect(! model->choicePending());
@@ -375,7 +389,7 @@ public:
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            model->pressMiniLabPad(InterfaceModel::padOfSection(0), false); // the Sound section (CoolSynth opens in Home, D186)
+            toSection(*model, 0); // the Sound section (CoolSynth opens in Home, D186)
             model->pressMain();
             expect(model->typeListOpen());
             auto list = model->list();
@@ -393,7 +407,7 @@ public:
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            model->pressMiniLabPad(InterfaceModel::padOfSection(0), false); // the Sound section (CoolSynth opens in Home, D186)
+            toSection(*model, 0); // the Sound section (CoolSynth opens in Home, D186)
             model->turnMain(2); // G3, empty by default
             expect(model->currentSlot().empty);
             expect(! model->knob(1).active);
@@ -455,24 +469,22 @@ public:
             expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpEnabled), "with its Own arp on, its own");
         }
 
-        beginTest("Home pressed again switches the part the sections edit, and lights in its colour (D185)");
+        beginTest("Home on a layer is the part the sections edit (D185; no pad switches it since D406)");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
             expectEquals(model->currentPage().ids[0], juce::String("macro1"), "Home's macros are the sound's (D380)");
-            model->pressMiniLabPad(InterfaceModel::padOfSection(0), false); // a section first: CoolSynth opens in Home (D186)
+            toSection(*model, 0); // a section first: CoolSynth opens in Home (D186)
             expect(model->currentPage().ids[0].startsWith("pA."), "the sections edit layer A");
-            model->pressMiniLabPad(InterfaceModel::homePad, false); // opens Home
+            toHome(*model); // opens Home
             expectEquals(model->part(), 0);
-            expect(model->padLight(InterfaceModel::homePad, false).tint == coolsynth::ui::Tint::home);
-            model->pressMiniLabPad(InterfaceModel::homePad, false); // again: part B
+            model->openHomeFor(1); // Home on part B
             expectEquals(model->part(), 1);
-            expect(model->padLight(InterfaceModel::homePad, false).tint == coolsynth::ui::Tint::partB, "yellow for B");
-            model->pressMiniLabPad(InterfaceModel::padOfSection(1), false);
+            toSection(*model, 1);
             expectEquals(model->currentPage().name, juce::String("empty"), "layer B starts empty: Shape has no slot in use (D190)");
-            model->pressMiniLabPad(InterfaceModel::padOfSection(2), false); // Motion: an empty layer still has its envelopes
+            toSection(*model, 2); // Motion: an empty layer still has its envelopes
             expect(model->currentPage().ids[0].startsWith("pB."), model->currentPage().ids[0]);
-            model->pressMiniLabPad(InterfaceModel::homePad, true); // from a section, Home opens Home: Shift does nothing on the pads
+            toHome(*model); // from a section, Home on the same part
             expectEquals(model->part(), 1);
         }
 
@@ -737,7 +749,7 @@ public:
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
             expect(! model->currentLayerEmpty(), "layer A plays");
-            model->togglePart();
+            model->openHomeFor(1);
             expect(model->currentLayerEmpty(), "layer B starts empty (D190)");
             // The macros are the sound's since D380, not the layer's (D192's "Layer B is empty" page is gone)
             expectEquals(model->currentPage().name, juce::String("Macros"));
@@ -904,30 +916,11 @@ public:
             expectEquals(model->octaveShift(), 0);
         }
 
-        beginTest("The pads: Home first, Sound, Shape, Motion, the recorder, Effects last (D184)");
-        {
-            auto synth = std::make_unique<SynthAudioProcessor>();
-            auto model = std::make_unique<InterfaceModel>(*synth);
-            const juce::StringArray expected { "Home: A", "Sound", "Shape", "Motion", "Stop", "Play", "Record", "Effects" };
-            for (int p = 0; p < 8; ++p)
-                expectEquals(model->padLabel(p, false), expected[p]);
-            expectEquals(model->padLabel(7, true), juce::String("Effects"), "no Shift on the pads: Shift + pads 1-3 are the MiniLab's own");
-            expectEquals(model->padLabel(0, true), juce::String("Home: A"));
-            model->pressMiniLabPad(7, false);
-            expectEquals(model->section(), 3, "the last pad opens Effects");
-            model->pressMiniLabPad(0, false);
-            expect(model->view() == InterfaceModel::View::home, "the first pad is Home");
-            // The MiniLab's LEDs get their own colours, set by eye on the device: Home a bright teal, Shape a clear blue.
-            expectEquals(coolsynth::ui::miniLabColour(coolsynth::ui::Tint::home).getBrightness(), 1.0f);
-            expect(coolsynth::ui::miniLabColour(coolsynth::ui::Tint::shape).getBlue() > coolsynth::ui::miniLabColour(coolsynth::ui::Tint::shape).getGreen() * 2);
-            expect(coolsynth::ui::miniLabColour(coolsynth::ui::Tint::record) == coolsynth::ui::tintColour(coolsynth::ui::Tint::record));
-        }
-
         beginTest("The MiniLab screen in a section: where small, the slot big, no counts");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            model->pressMiniLabPad(InterfaceModel::padOfSection(0), false); // the Sound section (CoolSynth opens in Home, D186)
+            toSection(*model, 0); // the Sound section (CoolSynth opens in Home, D186)
             const auto screen = model->deviceScreen();
             expect(screen.line1.startsWith("Sound - "));
             expectEquals(screen.line2, juce::String("G1 VA"));
@@ -1318,7 +1311,7 @@ public:
         beginTest("The sound list carries them, row for row; the categories have none");
         auto synth = std::make_unique<SynthAudioProcessor>();
         auto& model = synth->getInterfaceModel();
-        model.pressMiniLabPad(coolsynth::ui::InterfaceModel::homePad, false); // Home: the playing sound's category
+        toHome(model); // Home: the playing sound's category
         auto view = model.list();
         expectEquals(static_cast<int>(view.pills.size()), view.rows.size());
         expect(view.pills.front().isEmpty(), "the Back row has none");
@@ -1555,7 +1548,7 @@ public:
                 expectEquals(model.knob(knob).value, juce::String("0 %"));
                 model.turnKnob(knob, 5, false);
                 expectGreaterThan(state.getRawParameterValue(id)->load(), before);
-                model.pressMiniLabPad(coolsynth::ui::InterfaceModel::padOfSection(1), false); // another page: the same knob
+                toSection(model, 1); // another page: the same knob
                 expectEquals(model.knob(knob).name, juce::String(knob == 7 ? "Brightness" : "Space"));
             }
         }
@@ -1616,8 +1609,8 @@ public:
         beginTest("My Sounds is the first room in Home, its sounds load from there");
         auto& model = synth->getInterfaceModel();
         synth->setCurrentProgram(named("Basic Saw"));
-        model.pressMiniLabPad(coolsynth::ui::InterfaceModel::padOfSection(0), false);
-        model.pressMiniLabPad(coolsynth::ui::InterfaceModel::homePad, false); // Home from a section: refreshes the rooms
+        toSection(model, 0);
+        toHome(model); // Home from a section: refreshes the rooms
         expectEquals(model.categories().front().name, juce::String("My Sounds"));
         model.turnMain(-100);
         model.pressMain(); // back to the rooms
@@ -1654,13 +1647,13 @@ public:
         auto& model = synth->getInterfaceModel();
 
         beginTest("Back goes up one level from a sound list, a type list and a section");
-        model.pressMiniLabPad(coolsynth::ui::InterfaceModel::homePad, false); // Home, in the playing sound's room
+        toHome(model); // Home, in the playing sound's room
         expect(model.list().title != "CATEGORIES");
         model.back();
         expectEquals(model.list().title, juce::String("CATEGORIES"));
         model.back(); // already at the top: stays
         expectEquals(model.list().title, juce::String("CATEGORIES"));
-        model.pressMiniLabPad(coolsynth::ui::InterfaceModel::padOfSection(1), false); // Shape
+        toSection(model, 1); // Shape
         model.pressMain();        // its type list
         expect(model.typeListOpen());
         model.back();
@@ -1670,7 +1663,7 @@ public:
         expect(model.view() == coolsynth::ui::InterfaceModel::View::home, "a section goes Home");
 
         beginTest("The trail's items go where they name");
-        model.pressMiniLabPad(coolsynth::ui::InterfaceModel::homePad, false);
+        toHome(model);
         const auto room = model.list().title;
         model.clickTrail(0); // Categories
         expectEquals(model.list().title, juce::String("CATEGORIES"));
@@ -1680,13 +1673,13 @@ public:
         const int page = model.livePage();
         model.clickTrail(static_cast<int>(model.trail().size()) - 1); // the page item: the next page
         expectEquals(model.livePage(), (page + 1) % 5);
-        model.pressMiniLabPad(coolsynth::ui::InterfaceModel::padOfSection(2), false); // Motion
+        toSection(model, 2); // Motion
         model.clickTrail(0); // the sound's name: Home
         expect(model.view() == coolsynth::ui::InterfaceModel::View::home);
         juce::ignoreUnused(room);
 
         beginTest("A slot clicked again opens its type list");
-        model.pressMiniLabPad(coolsynth::ui::InterfaceModel::padOfSection(1), false); // Shape
+        toSection(model, 1); // Shape
         model.clickSlot(1);
         expect(! model.typeListOpen(), "the first click chooses the slot");
         model.clickSlot(1);
@@ -1694,7 +1687,7 @@ public:
         model.back();
 
         beginTest("A block of the layer screen's chain opens that layer's slot, and its types when clicked again (D226)");
-        model.pressMiniLabPad(coolsynth::ui::InterfaceModel::homePad, false); // from Home, on layer A
+        toHome(model); // from Home, on layer A
         const int layerBefore = model.part();
         model.openSlot(1 - layerBefore, 3, 2); // the other layer's I3
         expectEquals(model.part(), 1 - layerBefore, "the other layer");
@@ -1718,7 +1711,7 @@ public:
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
         auto* panel = dynamic_cast<PanelEditor*>(editor.get());
         expect(panel != nullptr);
-        model.pressMiniLabPad(coolsynth::ui::InterfaceModel::homePad, false);
+        toHome(model);
         model.back(); // the rooms: a list of thirteen
         panel->frameNow();
         // found through the map of names, never by position among children (WP04)
@@ -1832,7 +1825,7 @@ public:
             expect(playing > 1.0e-3f, "the key sounds: " + juce::String(playing));
 
             const float before = buffer.getSample(0, block - 1);
-            model->pressMiniLabPad(InterfaceModel::stopPad, false);
+            synth->requestPanic(); // Stop: the top bar's Panic since D404
             render({});
             const int fade = juce::roundToInt(48000.0 * 0.003);
             expect(std::abs(buffer.getSample(0, 0) - before) < 0.25f, "the sound goes on into the fade, no jump");
@@ -1841,7 +1834,6 @@ public:
             for (int i = 0; i < 40; ++i)
                 after = std::max(after, render({}));
             expectEquals(after, 0.0f, "no tail, though the key and the pedal are still down");
-            expect(model->popup().value == "All sound off", model->popup().value);
         }
 
         beginTest("Stop with a legato sound on both layers and the key still held: silence, pressure or not");
@@ -1876,7 +1868,7 @@ public:
                 playing = render(pressure);
             }
             expect(playing > 1.0e-3f, "both layers sound: " + juce::String(playing));
-            model->pressMiniLabPad(InterfaceModel::stopPad, false);
+            synth->requestPanic(); // Stop: the top bar's Panic since D404
             render({});
             float after = 0.0f;
             for (int i = 0; i < 60; ++i)
