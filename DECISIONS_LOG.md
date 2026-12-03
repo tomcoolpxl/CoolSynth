@@ -8860,3 +8860,25 @@ The browser, the user's picks.
 - Looked up by the agent: Logic's patch browser rates by a click in its Ratings column; Serum 2's browser has play
   and stop for a preview; Arturia's lists put Type after Name.
 - Not built: package 10.
+
+## D413. The live picture: what binds the sources, and the short names (2026-12-04)
+
+On `docs/design/mockups/coolsynth-etched-live-picture.html`, views `?q=5` and `?q=6`.
+
+- A layer's sources stand side by side with a + between them (D412) on a shared ground: a faint plate in the
+  sources' orange behind the group. The user's pick (over a bracket along the glass's edge, which the lead
+  recommended; a thin frame; and lines joining into one arrow). With one source nothing is drawn.
+- A block shows its full name if it fits, else its short name, else its tag alone. The short names, approved as
+  listed:
+  - Sources: VA, Noise, FM2, FM4, Modal, Chip, Kick and Grain whole; Wavetable WT; String Str; Sample Smp; TB-303
+    303; 808 Drums, 808 Metal and 808 Snare & Clap all 808.
+  - Filters and shapers: SVF, Comb and Drive whole; Ladder Ldr; Formant Form; Crusher Crush; Folder Fold.
+  - Amp whole.
+  - Effects: Drive, EQ, Pump, LoFi, Grain, Room and Pitch whole; Phaser Pha; Flanger Flng; Chorus Cho; Delay Dly;
+    Reverb Rev; Compressor Comp; Stutter Stut.
+  - From the panel's own pills (VA, WT, 808) and from what Korg's opsix, Roland, Yamaha and Elektron print (Cho,
+    Dly, Rev, Comp, Pha, Flng); Str, Smp, 303, Ldr, Form, Crush, Fold and Stut are the agent's own, found on no
+    panel (over "Verb" for Reverb, and over the user correcting single ones).
+- The outlines that marked what differs on the question views are gone: the user could not see the drawing for
+  them. A question view shows its ways and nothing over them.
+- Not built: package 10.
