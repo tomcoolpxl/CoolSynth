@@ -361,6 +361,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         - A sampled instrument loading: "Loading <instrument>…" on the hint line until it is ready, over the mouse's words.
         - A knob that does nothing now, on a card or the Play strip: pale as the unused macro knob, still turnable, its hint line ending " · idle: <reason>" (arp off, layer empty, solo, layer B empty, layer A empty), with `card-idle.png`. A layer action now raises the structure epoch, so Solo reaches the knobs at once.
         - A source has the source strip's name everywhere on the panel (D405): the Matrix's rows and menus, the knob's box, the hint lines ("Global LFO 1", "Step Seq", "Rel Velocity", "Random"); the host keeps the engine's.
+        - The Scaled by menu in the Source menu's four groups, "None" a row above them across the menu, a line under it (GAP: no drawing has a row above groups).
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

@@ -1159,6 +1159,8 @@ namespace coolsynth::panel
         const int layer = juce::isPositiveAndBelow(index, static_cast<int>(shown.size())) ? shown[static_cast<std::size_t>(index)].row.layer : 0;
         for (int i = menu == Menu::source ? 1 : 0; i < sv3::ModSources::count; ++i)
             names.add(routings.sourceName(layer, i));
+        if (menu == Menu::via)
+            names.set(0, "None"); // Scaled by's row above the groups (D405), as the row's hint says "none"
         return names;
     }
 
@@ -1293,10 +1295,15 @@ namespace coolsynth::panel
         Etched::Spec spec;
         spec.choice = true;
         const auto itemOf = [&](int i) { return Etched::Item { Etched::Item::Kind::row, names[i], {}, i + 1, true, i + first == current }; };
-        if (which == Menu::source)
+        if (which == Menu::source || which == Menu::via)
         {
             // in four groups side by side, as the page has them (D402); a source the page does not list (MPE's pressure
-            // and slide) stands under Playing
+            // and slide) stands under Playing. Scaled by in the same groups, "None" a row above them (D405)
+            if (which == Menu::via)
+            {
+                spec.head = "Scaled by";
+                spec.above.push_back(itemOf(0));
+            }
             spec.columns = { { "Macros", {} }, { "Envelopes", {} }, { "LFOs and random", {} }, { "Playing", {} } };
             using S = sv3::ModSource;
             const std::vector<std::vector<S>> groups {
@@ -1305,6 +1312,8 @@ namespace coolsynth::panel
                 { S::lfo1, S::lfo2, S::glfo1, S::glfo2, S::step, S::chaos, S::drift, S::noteRandom },
                 { S::velocity, S::releaseVelocity, S::key, S::aftertouch, S::wheel, S::bend, S::expression } };
             std::vector<bool> placedAlready(static_cast<std::size_t>(names.size()), false);
+            if (which == Menu::via)
+                placedAlready[0] = true; // None, above
             for (std::size_t g = 0; g < groups.size(); ++g)
                 for (const auto s : groups[g])
                     if (const int i = static_cast<int>(s) - first; juce::isPositiveAndBelow(i, names.size()))
@@ -1318,7 +1327,7 @@ namespace coolsynth::panel
         }
         else
         {
-            spec.head = which == Menu::via ? "Scaled by" : "Curve";
+            spec.head = "Curve";
             spec.columns.push_back({});
             for (int i = 0; i < names.size(); ++i)
                 spec.columns.front().items.push_back(itemOf(i));
