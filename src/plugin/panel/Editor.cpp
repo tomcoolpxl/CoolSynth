@@ -16,12 +16,11 @@ namespace coolsynth::panel
     {
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
-        // The tabs (.cap2, the chosen one .cap2.hot), 8 apart, and the other layer's box (.other) to the row's end
-        const std::array<juce::Rectangle<float>, 3> tabAreas { juce::Rectangle<float> { 17.0f, 10.0f, 68.77f, 26.0f },
-                                                               juce::Rectangle<float> { 93.77f, 10.0f, 68.73f, 26.0f },
-                                                               juce::Rectangle<float> { 170.5f, 10.0f, 64.84f, 26.0f } };
-        const juce::Rectangle<float> otherArea { 251.34f, 10.0f, 1011.66f, 26.0f };
+        // The tabs (.cap2, the chosen one .cap2.hot): their words and 12 each side (a 1 px edge and 11), on whole pixels and
+        // 8 apart (D406); the other layer's box (.other) 16 after them to the row's end, 1263
+        constexpr float rowTop = 10.0f, rowHeight = 26.0f, tabsX = 17.0f, tabGap = 8.0f, boxGap = 16.0f, rowEnd = 1263.0f;
         const char* const tabWords[] { "Layer A", "Layer B", "Matrix" };
+        float tabWidth(int i) { return std::ceil(widthOf(type::cap(), juce::String(tabWords[i]).toUpperCase()) + 24.0f); }
         const char* const tabNames[] { "tab.layerA", "tab.layerB", "tab.matrix" };
     }
 
@@ -50,8 +49,8 @@ namespace coolsynth::panel
         {
             const auto& skin = owner.skin();
             kit::drawCap(g, skin, getLocalBounds().toFloat(), chosen);
-            letter(g, type::cap(), chosen ? skin.colours.hotInk : skin.colours.capInk, juce::String(tabWords[index]).toUpperCase(), 12.0f,
-                   static_cast<float>(getHeight()) * 0.5f);
+            letterCaps(g, type::cap(), chosen ? skin.colours.hotInk : skin.colours.capInk, juce::String(tabWords[index]).toUpperCase(), 12.0f,
+                       static_cast<float>(getHeight()) * 0.5f);
         }
 
         void mouseDown(const juce::MouseEvent& e) override
@@ -119,21 +118,33 @@ namespace coolsynth::panel
         for (int i = 0; i < 3; ++i)
         {
             auto tab = std::make_unique<Tab>(*this, i);
-            tab->setBounds(tabAreas[static_cast<std::size_t>(i)].getSmallestIntegerContainer());
             addAndMakeVisible(*tab);
             auto& t = *tab;
             map.add(tabNames[i], t, [&t, i] { return juce::String("tab, ") + tabWords[i] + (t.chosen ? " (shown)" : ""); });
             tabs[static_cast<std::size_t>(i)] = std::move(tab);
         }
         other = std::make_unique<Other>(*this);
-        other->setBounds(otherArea.getSmallestIntegerContainer());
         addChildComponent(*other);
+        layOutRow();
         map.add("editor", *this);
         map.add("tab.other", *other, [this] { return "button, " + shownOther + " (a click shows that layer)"; });
         lookAgain();
     }
 
     Editor::~Editor() = default;
+
+    void Editor::layOutRow()
+    {
+        float x = tabsX;
+        for (int i = 0; i < 3; ++i)
+        {
+            const juce::Rectangle<float> area { x, rowTop, tabWidth(i), rowHeight };
+            tabs[static_cast<std::size_t>(i)]->setBounds(area.toNearestInt());
+            x = area.getRight() + tabGap;
+        }
+        otherArea = { x - tabGap + boxGap, rowTop, rowEnd - (x - tabGap + boxGap), rowHeight };
+        other->setBounds(otherArea.toNearestInt());
+    }
 
     juce::String Editor::otherNow() const
     {
@@ -253,10 +264,11 @@ namespace coolsynth::panel
             const auto font = type::silk();
             const float middle = otherArea.getCentreY(), x = otherArea.getX() + 11.0f;
             const auto name = lines[0].toUpperCase();
-            letter(g, font, p.ink, name, x, middle);
-            letter(g, font, p.dim, lines[1].toUpperCase(), x + widthOf(font, name) + 10.0f, middle);
+            kit::noteDrawn("box", otherArea);
+            letterCaps(g, font, p.ink, name, x, middle);
+            letterCaps(g, font, p.dim, lines[1].toUpperCase(), x + widthOf(font, name) + 10.0f, middle);
             const auto end = juce::String("click to edit").toUpperCase();
-            letter(g, font, p.dim, end, otherArea.getRight() - 11.0f - widthOf(font, end), middle);
+            letterCaps(g, font, p.dim, end, otherArea.getRight() - 11.0f - widthOf(font, end), middle);
         }
         paintRule(g, static_cast<float>(getHeight()) - 1.0f);
     }

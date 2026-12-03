@@ -32,8 +32,9 @@ namespace coolsynth::panel
         const juce::String times(juce::CharPointer_UTF8("\xc3\x97"));
 
         // The tools: List and Grid (.cap2 with a lens), the words at the row's right end
-        const juce::Rectangle<float> listButtonArea { 17.0f, 10.0f, 61.7f, 26.0f };
-        const juce::Rectangle<float> gridButtonArea { 86.7f, 10.0f, 64.91f, 26.0f };
+        // on whole pixels, 8 apart (D406)
+        const juce::Rectangle<float> listButtonArea { 17.0f, 10.0f, 62.0f, 26.0f };
+        const juce::Rectangle<float> gridButtonArea { 87.0f, 10.0f, 65.0f, 26.0f };
         constexpr float toolsMiddle = 23.0f, headsMiddle = 52.0f, rightEdge = 1263.0f;
         // The list: the column heads end at 62; under the last row 6, the section's padding 10 and its line
         constexpr int listTop = 62, listBottomGap = 17;
@@ -53,7 +54,7 @@ namespace coolsynth::panel
         juce::Font numberFont() { return kit::cssFont(kit::Face::mono, 10.0f); }          // .kv, .mh .no
 
         /** A tag as the Matrix draws it (.tag): its lettering's width and 5 each side, 16 high. */
-        float tagWidth(const juce::String& tag) { return widthOf(kit::tagFont(), tag) + 10.0f; }
+        float tagWidth(const juce::String& tag) { return std::ceil(widthOf(kit::tagFont(), tag) + 10.0f); } // whole pixels (D406)
 
         /** True when the component and every parent under the window are visible (the window's own flag is the host's
             or the desktop's business: an editor not on screen yet still lays out and asks for its paints). */
@@ -1428,16 +1429,17 @@ namespace coolsynth::panel
             if (y > static_cast<float>(area.getBottom()) || y + headHeight < static_cast<float>(area.getY()))
                 continue;
             const float middle = y + headHeight * 0.5f;
-            letter(g, numberFont(), p.source, "0" + juce::String(group + 1), static_cast<float>(rowX), middle);
+            // its number on the rows' lamp line, its name on their names' line (D406)
+            letter(g, numberFont(), p.source, "0" + juce::String(group + 1), static_cast<float>(rowX) + dotX, middle);
             const auto name = juce::String(groupNames[group]).toUpperCase();
             const auto count = (juce::String(groupCount(group)) + (group < 2 ? " of 24" : "")).toUpperCase();
-            float x = static_cast<float>(rowX) + 22.0f;
+            float x = static_cast<float>(rowX) + sourceX;
             letter(g, silk, p.ink, name, x, middle);
             x += widthOf(silk, name) + 10.0f;
             letter(g, silk, p.dim, count, x, middle);
             x += widthOf(silk, count) + 10.0f;
             g.setColour(p.line);
-            g.fillRect(x, y + 4.5f, rightEdge - x, 1.0f);
+            g.fillRect(std::round(x), y + 4.0f, rightEdge - std::round(x), 1.0f); // on a whole pixel (D406)
         }
         for (std::size_t n = 0; n < listed.size(); ++n)
         {
@@ -1474,8 +1476,9 @@ namespace coolsynth::panel
         g.fillPath(dashed);
         const float middle = box.getCentreY();
         const bool open = view.fixedRowsOpen[static_cast<std::size_t>(layer)];
-        triangle(g, p.dim, { box.getX() + 16.5f, middle }, 9.5f, open);
-        letter(g, type::silk(), p.dim, (juce::String(fixedCount(layer)) + " fixed").toUpperCase(), box.getX() + 23.0f, middle);
+        // the rack's fold lines' inset: the arrow and the words 11 in (D406)
+        triangle(g, p.dim, { box.getX() + 11.0f + 0.66f * 9.5f * 0.5f, middle }, 9.5f, open);
+        letter(g, type::silk(), p.dim, (juce::String(fixedCount(layer)) + " fixed").toUpperCase(), box.getX() + 11.0f + 0.66f * 9.5f, middle);
     }
 
     void Matrix::paintLine(juce::Graphics& g, int place, float y)
@@ -1590,10 +1593,10 @@ namespace coolsynth::panel
         {
             const float y = o.y + gy0 + static_cast<float>(i) * rh + rh * 0.5f;
             g.setColour(p.line);
-            g.drawLine(o.x + gx0 - 14.0f, y, o.x + gx0 + static_cast<float>(nt) * cw - cw * 0.5f + 12.0f, y, 1.0f);
+            g.drawLine(o.x + gx0 - 14.0f, y + 0.5f, o.x + gx0 + static_cast<float>(nt) * cw - cw * 0.5f + 12.0f, y + 0.5f, 1.0f); // on the pixels' middles (D406)
             g.setColour(sourceColour(shown[static_cast<std::size_t>(gridSourceLine[static_cast<std::size_t>(i)])].row.source));
-            g.fillEllipse(o.x + 14.0f - 5.0f, y - 5.0f, 10.0f, 10.0f);
-            letterOnBaseline(g, font, p.ink, gridSources[i].toUpperCase(), o.x + 28.0f, y + 3.5f);
+            g.fillEllipse(o.x + dotX, y - 4.5f, 9.0f, 9.0f); // on the list's lamp line, as large (D406)
+            letterOnBaseline(g, font, p.ink, gridSources[i].toUpperCase(), o.x + sourceX, y + 3.5f); // on the list's names line (D406)
         }
         // the targets: a line down, and over it, turned 52 degrees, its layer's letter, its tag and its name
         for (int j = 0; j < nt; ++j)
@@ -1601,7 +1604,7 @@ namespace coolsynth::panel
             const auto& l = shown[static_cast<std::size_t>(gridTargetLine[static_cast<std::size_t>(j)])];
             const float x = o.x + gx0 + static_cast<float>(j) * cw + cw * 0.5f;
             g.setColour(p.line);
-            g.drawLine(x, o.y + gy0 - 6.0f, x, o.y + gy0 + static_cast<float>(ns) * rh - rh * 0.5f + 12.0f, 1.0f);
+            g.drawLine(x + 0.5f, o.y + gy0 - 6.0f, x + 0.5f, o.y + gy0 + static_cast<float>(ns) * rh - rh * 0.5f + 12.0f, 1.0f);
             juce::Graphics::ScopedSaveState turned(g);
             g.addTransform(juce::AffineTransform::rotation(juce::degreesToRadians(-52.0f)).translated(x - 3.0f, o.y + gy0 - 14.0f));
             letterOnBaseline(g, font, p.dim, l.owner, 0.0f, 0.0f);
@@ -1622,8 +1625,8 @@ namespace coolsynth::panel
             {
                 const float y = o.y + gy0 + static_cast<float>(pin.source) * rh + rh * 0.5f, x = o.x + gx0 + static_cast<float>(pin.target) * cw + cw * 0.5f;
                 g.setColour(p.ink);
-                g.drawLine(o.x + gx0 - 14.0f, y, o.x + gx0 + static_cast<float>(nt) * cw - cw * 0.5f + 12.0f, y, 1.0f);
-                g.drawLine(x, o.y + gy0 - 6.0f, x, o.y + gy0 + static_cast<float>(ns) * rh - rh * 0.5f + 12.0f, 1.0f);
+                g.drawLine(o.x + gx0 - 14.0f, y + 0.5f, o.x + gx0 + static_cast<float>(nt) * cw - cw * 0.5f + 12.0f, y + 0.5f, 1.0f);
+                g.drawLine(x + 0.5f, o.y + gy0 - 6.0f, x + 0.5f, o.y + gy0 + static_cast<float>(ns) * rh - rh * 0.5f + 12.0f, 1.0f);
             }
         // a hole where no routing is
         for (int i = 0; i < ns; ++i)

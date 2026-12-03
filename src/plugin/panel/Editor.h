@@ -46,6 +46,9 @@ namespace coolsynth::panel
 
     private:
         [[nodiscard]] juce::String otherNow() const;
+        /** The tab row on whole pixels (D406): the tabs 8 apart from 17, the other layer's box 16 after them to 1263. */
+        void layOutRow();
+        juce::Rectangle<float> otherArea;
 
         coolsynth::ui::ViewState& view;
         coolsynth::ui::InterfaceModel& model;

@@ -28,8 +28,9 @@ namespace coolsynth::ui
         // the source strip, the modulator row) is 665 in place of the list's 195. An unfolded card grows over the
         // rows below it and changes nothing here. The drawing's editor is 655.3 with its strip 112.3 high; the strip
         // is two lines of chips, 122 (D386, WP08), so 9.7 more.
-        inline constexpr double sourceStrip = 122.0, drawnSourceStrip = 112.3;
-        inline constexpr double layerOpen = 1074.64 + sourceStrip - drawnSourceStrip;
+        // The strip stands 8 under the effects row as the rows stand 8 apart (D406), not the drawing's 10: 2 less.
+        inline constexpr double sourceStrip = 122.0, drawnSourceStrip = 112.3, stripGapTaken = 2.0;
+        inline constexpr double layerOpen = 1074.64 + sourceStrip - drawnSourceStrip - stripGapTaken;
         // Lid open on the Matrix, as a list and as a grid, with the drawing's 13 routings; a row of the list is 32.
         // A note of what the drawing measures only: the Matrix is as tall as the layer tab last in view (D377), and
         // nothing computes with these.
@@ -41,10 +42,11 @@ namespace coolsynth::ui
         inline constexpr double effectsFolded = 90.0;
         // Taken off, layer tabs only: the modulator row folded to its line (110 becomes 24).
         inline constexpr double modulatorRowFolded = 86.0;
-        // Taken off per rack row whose cards are all compact, layer tabs only. A row 114 high becomes 54, but the
-        // Sources row stays 60.75 high in the drawing, for its label. The effects row has no compact cards: its arrow
-        // steps a card down a size instead (WP06 effects row).
-        inline constexpr double compactSources = 53.25;
+        // Taken off per rack row whose cards are all compact, layer tabs only. A row 114 high becomes 54; the Sources
+        // row too (D406: the drawing kept it 60.75 for its label, which left 15 under it where every other row leaves
+        // 8; the upright "SOURCES" is 47 long and fits). The effects row has no compact cards: its arrow steps a card
+        // down a size instead (WP06 effects row).
+        inline constexpr double compactSources = 60.0;
         inline constexpr double compactFilters = 60.0;
     }
 

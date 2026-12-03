@@ -3,6 +3,7 @@
 #include "ui/kit/Skin.h"
 
 #include <optional>
+#include <vector>
 
 /*
     One drawing function per primitive of the etched panel (D375, WP01), exactly as docs/design/mockups/
@@ -52,4 +53,18 @@ namespace coolsynth::kit
     /** The lettering on a tag: the kit's bold face, Archivo SemiCondensed Bold, 10 design px as the style sheet sizes
         its letters (the user). A tag is that text's width plus 5 each side, and 16 high. */
     [[nodiscard]] juce::Font tagFont();
+
+    /** One part the kit drew, for the alignment test (D406): its kind ("plate", "strip", "cap", "well", "tag", "chip",
+        "screen", "bar", or a panel's own: "slot", "box", "text") and its area in the coordinates it was drawn in. */
+    struct DrawnPart
+    {
+        juce::String kind;
+        juce::Rectangle<float> area;
+        juce::String text; // a text's words
+    };
+    /** While a list is set, every part the kit draws is added to it (message thread; nullptr stops). */
+    void listDrawnParts(std::vector<DrawnPart>* list);
+    [[nodiscard]] bool listingDrawnParts();
+    /** A part the panel draws itself, added to the list if one is set. */
+    void noteDrawn(const juce::String& kind, juce::Rectangle<float> area, const juce::String& text = {});
 }

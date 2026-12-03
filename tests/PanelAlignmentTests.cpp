@@ -1,0 +1,478 @@
+// Alignment to shared lines (D406): the new panel's neighbours share their label line, their plates' tops and bottoms,
+// the line of their knob names and of their values; equal things have equal gaps; every plate, cap, tab, tag and chip
+// edge stands on a whole pixel at scale 1. Measured from the laid-out panel, not from pictures: every section's still
+// part and every control drawn once with the kit's list of drawn parts on (kit::listDrawnParts), and the knobs' own
+// areas. A difference of 1 or more fails. Group "Panel".
+
+#include <algorithm>
+#include <functional>
+#include <map>
+#include <memory>
+#include <vector>
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "interface/InterfaceModel.h"
+#include "interface/ViewState.h"
+#include "plugin/PanelEditor.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Board.h"
+#include "plugin/panel/Matrix.h"
+#include "plugin/panel/Parts.h"
+#include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/Prefs.h"
+#include "plugin/panel/Rack.h"
+#include "plugin/panel/Sources.h"
+#include "midi/ControllerSetup.h"
+#include "presets/FactoryPresets.h"
+#include "ui/controls/Knob.h"
+#include "ui/kit/Draw.h"
+
+#if JUCE_MSVC
+ #define ALIGN_TEST_APART __declspec(noinline)
+#else
+ #define ALIGN_TEST_APART
+#endif
+
+class PanelAlignmentTests final : public juce::UnitTest
+{
+public:
+    PanelAlignmentTests() : juce::UnitTest("Panel: alignment", "Interface") {}
+
+    using Knob = coolsynth::controls::Knob;
+    using Section = coolsynth::panel::Section;
+
+    /** One drawn part in the board's coordinates. */
+    struct Part
+    {
+        juce::String kind, text;
+        juce::Rectangle<float> area;
+    };
+
+    static int presetIndex(const juce::String& name)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == name)
+                return i;
+        return -1;
+    }
+
+    /** Every part drawn by every section in view and by every control on it, in the board's coordinates. */
+    ALIGN_TEST_APART std::vector<Part> partsOf(coolsynth::panel::Board& board, const juce::Component* under = nullptr)
+    {
+        std::vector<Part> out;
+        std::vector<coolsynth::kit::DrawnPart> list;
+        juce::Image image(juce::Image::ARGB, 1280, 1400, true, juce::SoftwareImageType());
+        std::function<void(juce::Component&)> visit = [&](juce::Component& c)
+        {
+            if (! c.isVisible())
+                return;
+            const auto at = board.getLocalPoint(&c, juce::Point<int>()).toFloat();
+            list.clear();
+            coolsynth::kit::listDrawnParts(&list);
+            {
+                juce::Graphics g(image);
+                if (auto* s = dynamic_cast<Section*>(&c))
+                    s->paintStill(g);
+                else
+                    c.paint(g);
+            }
+            coolsynth::kit::listDrawnParts(nullptr);
+            for (const auto& p : list)
+                out.push_back({ p.kind, p.text, p.area + at });
+            for (auto* child : c.getChildren())
+                visit(*child);
+        };
+        if (under != nullptr)
+            visit(*const_cast<juce::Component*>(under));
+        else
+            for (auto* child : board.getChildren())
+                visit(*child);
+        return out;
+    }
+
+    static std::vector<Part> ofKind(const std::vector<Part>& parts, std::initializer_list<const char*> kinds, std::function<bool(const Part&)> keep = nullptr)
+    {
+        std::vector<Part> out;
+        for (const auto& p : parts)
+            for (const auto* k : kinds)
+                if (p.kind == k && (keep == nullptr || keep(p)))
+                    out.push_back(p);
+        std::sort(out.begin(), out.end(), [](const Part& a, const Part& b) { return a.area.getX() < b.area.getX(); });
+        return out;
+    }
+
+    void same(float a, float b, const juce::String& what)
+    {
+        expect(std::abs(a - b) < 1.0f, what + ": " + juce::String(a, 2) + " and " + juce::String(b, 2));
+    }
+
+    static bool onWhole(float v) { return std::abs(v - std::round(v)) < 0.01f; }
+
+    /** Every plate, cap, tab, tag, chip, well, screen, bar, slot and box edge on a whole pixel. */
+    void wholePixels(const std::vector<Part>& parts, const juce::String& view)
+    {
+        int checked = 0;
+        for (const auto& p : ofKind(parts, { "plate", "strip", "cap", "tag", "chip", "well", "screen", "bar", "slot", "box", "glass" }))
+        {
+            if (p.area.getY() > 180.0f && p.area.getBottom() < 324.0f)
+                continue; // the Play strip's knobs and the lid's button: with the Play strip (D406), next
+
+            ++checked;
+            const auto& r = p.area;
+            expect(onWhole(r.getX()) && onWhole(r.getY()) && onWhole(r.getRight()) && onWhole(r.getBottom()),
+                   view + ": a " + p.kind + (p.text.isNotEmpty() ? " \"" + p.text + "\"" : juce::String()) + " between pixels: " + r.toString());
+        }
+        logMessage(view + ": " + juce::String(checked) + " edges' parts checked for whole pixels");
+    }
+
+    /** Equal gaps between neighbours in a line, left to right. */
+    void gaps(const std::vector<Part>& line, float gap, const juce::String& what)
+    {
+        for (std::size_t i = 1; i < line.size(); ++i)
+            same(line[i].area.getX() - line[i - 1].area.getRight(), gap, what + ", gap " + juce::String(static_cast<int>(i)));
+    }
+
+    /** The knobs of a section and their name and value lines, in the board's coordinates. */
+    void knobLines(coolsynth::panel::Board& board, juce::Component& within, const juce::String& what, bool smallToo = false)
+    {
+        std::vector<Knob*> knobs;
+        std::function<void(juce::Component&)> visit = [&](juce::Component& c)
+        {
+            if (! c.isVisible())
+                return;
+            if (auto* k = dynamic_cast<Knob*>(&c); k != nullptr && (smallToo || k->look().size >= 40.0f))
+                knobs.push_back(k);
+            for (auto* child : c.getChildren())
+                visit(*child);
+        };
+        visit(within);
+        if (knobs.size() < 2)
+            return;
+        const auto at = [&board](Knob& k, juce::Rectangle<float> r) { return r + board.getLocalPoint(&k, juce::Point<int>()).toFloat(); };
+        const auto name0 = at(*knobs[0], knobs[0]->nameArea()), value0 = at(*knobs[0], knobs[0]->numberArea());
+        for (auto* k : knobs)
+        {
+            same(at(*k, k->nameArea()).getCentreY(), name0.getCentreY(), what + ": " + k->name + "'s name line");
+            same(at(*k, k->numberArea()).getCentreY(), value0.getCentreY(), what + ": " + k->name + "'s value line");
+        }
+    }
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The panel opens");
+        coolsynth::midi::ControllerSetup::instance().useForTesting({});
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& view = synth->getViewState();
+        view.keysFolded = false;
+        view.effectsFolded = view.modulatorRowFolded = false;
+        view.compactCards.clear();
+        panel->board().viewChanged();
+        panel->frameNow();
+        closedLid(*panel, *synth);
+        openLid(*panel, *synth);
+        matrix(*panel);
+        prefs(*panel);
+    }
+
+    ALIGN_TEST_APART void closedLid(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("The lid closed: the top bar, the glass, the sound list");
+        auto& board = panel.board();
+        synth.getInterfaceModel().openHomeFor(0);
+        panel.frameNow();
+        const auto parts = partsOf(board);
+        wholePixels(parts, "lid closed");
+
+        // the top bar: one top and bottom for its caps and wells, one middle for every text, gaps of 8
+        const auto inBar = [](const Part& p) { return p.area.getBottom() < 47.0f; };
+        const auto bar = ofKind(parts, { "cap", "well" }, inBar);
+        expect(bar.size() >= 6, "the bar's caps and wells");
+        for (const auto& p : bar)
+        {
+            same(p.area.getY(), bar.front().area.getY(), "the top bar: a " + p.kind + "'s top");
+            same(p.area.getBottom(), bar.front().area.getBottom(), "the top bar: a " + p.kind + "'s bottom");
+        }
+        const float middle = bar.front().area.getCentreY();
+        // (a unit stands on its number's baseline: "BPM")
+        for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.area.getCentreY() < 47.0f && p.area.getCentreY() > 1.0f && p.text != "BPM"; }))
+            same(t.area.getCentreY(), middle, "the top bar: \"" + t.text + "\" on the bar's middle");
+        // previous, the name, next: 8 apart; the room line 8 after next; the CPU reading 8 before Panic; Panic 8 before Prefs
+        gaps({ bar[0], bar[1], bar[2] }, 8.0f, "the top bar's left");
+        const auto texts = ofKind(parts, { "text" }, inBar);
+        for (const auto& t : texts)
+        {
+            if (t.area.getX() > bar[2].area.getRight() && t.area.getX() < bar[2].area.getRight() + 20.0f)
+                same(t.area.getX() - bar[2].area.getRight(), 8.0f, "the room line 8 after next");
+            if (t.text.startsWith("CPU"))
+                same(bar[bar.size() - 2].area.getX() - t.area.getRight(), 8.0f, "the CPU reading 8 before Panic");
+        }
+        gaps({ bar[bar.size() - 2], bar.back() }, 8.0f, "Panic and Prefs");
+
+        // the right line: Prefs, the glass
+        same(bar.back().area.getRight(), 1263.0f, "Prefs on the right line");
+        const auto glass = ofKind(parts, { "glass" });
+        expect(glass.size() == 1);
+        if (! glass.empty())
+            same(glass.front().area.getRight(), 1263.0f, "the glass on the right line");
+
+        // the sound list's head: the search and its caps on one top and bottom, 8 apart, By kind ending with the list
+        const auto head = ofKind(parts, { "cap", "well" }, [](const Part& p) { return p.area.getY() > 324.0f && p.area.getY() < 340.0f && p.area.getX() < 500.0f; });
+        expect(head.size() >= 3, "the search and its caps");
+        for (const auto& p : head)
+        {
+            same(p.area.getY(), head.front().area.getY(), "the list's head: top");
+            same(p.area.getBottom(), head.front().area.getBottom(), "the list's head: bottom");
+        }
+        gaps(head, 8.0f, "the list's head");
+        const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getY() > 340.0f && p.area.getX() < 500.0f; });
+        if (! plates.empty() && ! head.empty())
+            same(head.back().area.getRight(), plates.front().area.getRight(), "By kind ends with the list");
+        for (const auto& t : ofKind(parts, { "text" }, [&head](const Part& p) { return ! head.empty() && p.area.getX() < 500.0f
+                                                                                     && p.area.getCentreY() > head.front().area.getY() && p.area.getCentreY() < head.front().area.getBottom(); }))
+            same(t.area.getCentreY(), head.front().area.getCentreY(), "the list's head: \"" + t.text + "\" on its middle");
+    }
+
+    /** A layer's rack: each row's cards on one top (and one bottom when whole), from 71, the Sources and Filters rows on
+        the four columns ending on 1263, the rows 8 apart, the head tags on one line, knob names and values on one line
+        a row; the strip 8 under the effects and 8 over the modulator row, its chips 6 apart from 71 to 1263. */
+    ALIGN_TEST_APART void rack(coolsynth::panel::Board& board, const juce::String& what, bool compact = false)
+    {
+        auto& rack = board.rack();
+        const auto parts = partsOf(board);
+        wholePixels(parts, what);
+        std::vector<std::vector<Part>> rows;
+        for (int r = 0; r < 3; ++r)
+        {
+            auto& row = rack.row(r);
+            if (! row.isVisible())
+            {
+                rows.push_back({});
+                continue;
+            }
+            const auto bounds = board.getLocalArea(&row, row.getLocalBounds()).toFloat();
+            const auto cards = ofKind(parts, { "plate", "slot" }, [&bounds](const Part& p) { return bounds.contains(p.area.getTopLeft()) && p.area.getHeight() >= 50.0f; });
+            rows.push_back(cards);
+            const auto name = what + ", row " + juce::String(r + 1);
+            expect(! cards.empty(), name + ": cards");
+            if (cards.empty())
+                continue;
+            same(cards.front().area.getX(), 71.0f, name + " starts on 71");
+            if (r < 2)
+                same(cards.back().area.getRight(), 1263.0f, name + " ends on 1263");
+            for (const auto& c : cards)
+            {
+                same(c.area.getY(), cards.front().area.getY(), name + ": a " + c.kind + "'s top");
+                if (! compact || r == 2)
+                    same(c.area.getBottom(), cards.front().area.getBottom(), name + ": a " + c.kind + "'s bottom");
+                // a card's head tag: 6 down in a whole card's head, 7 in a compact one's (on its bars' middle)
+                if (c.kind == "plate")
+                    for (const auto& t : ofKind(parts, { "tag" }, [&c](const Part& p) { return c.area.contains(p.area.getTopLeft()) && p.area.getY() < c.area.getY() + 12.0f; }))
+                        same(t.area.getY() - c.area.getY(), c.area.getHeight() < 60.0f ? 7.0f : 6.0f, name + ": " + t.text + "'s tag in its head");
+            }
+            if (r < 2)
+                gaps(cards, 8.0f, name);
+            knobLines(board, row, name);
+        }
+        // the Sources and Filters columns
+        if (rows[0].size() == 4 && rows[1].size() == 4)
+            for (std::size_t c = 0; c < 4; ++c)
+                same(rows[0][c].area.getX(), rows[1][c].area.getX(), what + ": column " + juce::String(static_cast<int>(c + 1)));
+        // the rows 8 apart
+        const auto bottomOf = [](const std::vector<Part>& cards)
+        {
+            float b = 0.0f;
+            for (const auto& c : cards)
+                b = std::max(b, c.area.getBottom());
+            return b;
+        };
+        for (std::size_t r = 1; r < rows.size(); ++r)
+            if (! rows[r - 1].empty() && ! rows[r].empty())
+                same(rows[r].front().area.getY() - bottomOf(rows[r - 1]), 8.0f, what + ": rows " + juce::String(static_cast<int>(r)) + " and " + juce::String(static_cast<int>(r + 1)) + " apart");
+        // the source strip
+        const auto chips = ofKind(parts, { "chip" });
+        expectEquals(static_cast<int>(chips.size()), 19, what + ": the strip's chips");
+        if (chips.size() == 19)
+        {
+            std::vector<Part> first, second;
+            for (const auto& c : chips)
+                (c.area.getY() < chips.front().area.getY() + 30.0f && c.area.getY() > chips.front().area.getY() - 30.0f ? first : second).push_back(c);
+            if (first.front().area.getY() > second.front().area.getY())
+                std::swap(first, second);
+            gaps(first, 6.0f, what + ": the chips' first line");
+            gaps(second, 6.0f, what + ": the chips' second line");
+            same(first.front().area.getX(), 71.0f, what + ": the chips start on 71");
+            same(first.back().area.getRight(), 1263.0f, what + ": the chips end on 1263");
+            const auto& effects = rack.row(2).isVisible() ? rows[2] : std::vector<Part> {};
+            if (! effects.empty())
+                same(first.front().area.getY() - bottomOf(effects), 8.0f, what + ": the strip 8 under the effects");
+            const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getX() == 17.0f && p.area.getWidth() == 1246.0f; });
+            for (const auto& p : plates)
+                if (p.area.getY() > second.front().area.getY())
+                    same(p.area.getY() - second.front().area.getBottom(), 8.0f, what + ": the modulator row 8 under the strip");
+                else
+                    same(first.front().area.getY() - p.area.getBottom(), 8.0f, what + ": the strip 8 under the modulator row in the effects' place");
+            for (const auto& p : plates)
+                same(p.area.getRight(), 1263.0f, what + ": the modulator row on the right line");
+        }
+    }
+
+    ALIGN_TEST_APART void openLid(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        auto& board = panel.board();
+        auto& view = synth.getViewState();
+        beginTest("The lid open: the tab row, the rack's rows, the strip, the modulator row");
+        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        panel.frameNow();
+        {
+            const auto parts = partsOf(board);
+            const auto tabs = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getY() > 324.0f && p.area.getY() < 340.0f; });
+            expectEquals(static_cast<int>(tabs.size()), 3, "the three tabs");
+            for (const auto& t : tabs)
+            {
+                same(t.area.getY(), tabs.front().area.getY(), "a tab's top");
+                same(t.area.getBottom(), tabs.front().area.getBottom(), "a tab's bottom");
+            }
+            gaps(tabs, 8.0f, "the tabs");
+            for (const auto& t : ofKind(parts, { "text" }, [&tabs](const Part& p) { return ! tabs.empty() && p.area.getCentreY() > tabs.front().area.getY() && p.area.getCentreY() < tabs.front().area.getBottom(); }))
+                same(t.area.getCentreY(), tabs.front().area.getCentreY(), "the tab row: \"" + t.text + "\" on its middle");
+            const auto box = ofKind(parts, { "box" });
+            expect(box.size() == 1, "the other layer's box");
+            if (! box.empty())
+                same(box.front().area.getRight(), 1263.0f, "the other layer's box on the right line");
+        }
+        rack(board, "layer A");
+        expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
+        panel.frameNow();
+        rack(board, "layer B");
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+
+        beginTest("An unfolded card: its further knobs on the four columns of the main ones; the knob's box");
+        expect(panel.clickForMcp("card.A.G1.more").startsWith("Clicked"));
+        panel.frameNow();
+        {
+            auto& unfolded = board.rack().unfolded();
+            std::vector<float> columns;
+            for (auto* c : unfolded.getChildren())
+                if (auto* k = dynamic_cast<Knob*>(c); k != nullptr && k->isVisible())
+                {
+                    const float x = static_cast<float>(k->getBounds().getCentreX());
+                    if (std::none_of(columns.begin(), columns.end(), [x](float at) { return std::abs(at - x) < 1.0f; }))
+                        columns.push_back(x);
+                }
+            expectEquals(static_cast<int>(columns.size()), 4, "four columns of knobs");
+            const auto parts = partsOf(board, &unfolded);
+            wholePixels(parts, "the unfolded card");
+        }
+        expect(panel.clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
+        panel.frameNow();
+        {
+            auto& box = board.rack().box();
+            const auto parts = partsOf(board, &box);
+            const auto plate = ofKind(parts, { "plate" });
+            const auto mark = ofKind(parts, { "mark" });
+            const auto head = ofKind(parts, { "text" }, [&plate](const Part& p) { return ! plate.empty() && p.area.getY() < plate.front().area.getY() + 26.0f; });
+            expect(! head.empty() && mark.size() == 1, "the box's head and its close mark");
+            for (const auto& t : head)
+                same(t.area.getCentreY(), head.front().area.getCentreY(), "the box's head: \"" + t.text + "\"");
+            if (! head.empty() && ! mark.empty())
+                same(mark.front().area.getCentreY(), head.front().area.getCentreY(), "the close mark on the head's middle");
+        }
+        expect(panel.clickForMcp("box.close").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.G1.more").startsWith("Clicked"));
+
+        beginTest("Both rows compact: one top, the head tags on the bars' middle, the rows 8 apart");
+        expect(panel.clickForMcp("rack.A.sources").startsWith("Clicked"));
+        expect(panel.clickForMcp("rack.A.filters").startsWith("Clicked"));
+        panel.frameNow();
+        rack(board, "compact", true);
+        expect(panel.clickForMcp("rack.A.filters").startsWith("Clicked"));
+        expect(panel.clickForMcp("rack.A.sources").startsWith("Clicked"));
+
+        beginTest("The modulator row in the effects' place: as high as the effects row");
+        expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
+        expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
+        panel.frameNow();
+        {
+            auto& inPlace = board.rack().modulatorRowInEffects();
+            expect(inPlace.isVisible());
+            const auto plate = inPlace.plateArea() + board.getLocalPoint(&inPlace, juce::Point<int>()).toFloat();
+            same(plate.getHeight(), 114.0f, "as high as the effects row");
+            const auto effectsTop = static_cast<float>(board.rack().row(1).getBottom());
+            same(plate.getY(), effectsTop, "in its place");
+            rack(board, "the modulator row in the effects' place");
+        }
+        expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
+        view.modulatorRowFolded = false;
+        board.viewChanged();
+        panel.frameNow();
+    }
+
+    ALIGN_TEST_APART void matrix(PanelEditor& panel)
+    {
+        auto& board = panel.board();
+        beginTest("The Matrix: its tools, its group heads on the rows' lines, the grid on whole pixels");
+        expect(panel.clickForMcp("tab.matrix").startsWith("Clicked"));
+        panel.frameNow();
+        if (board.matrix().showsGrid())
+            expect(panel.clickForMcp("matrix.list").startsWith("Clicked"));
+        panel.frameNow();
+        {
+            const auto parts = partsOf(board);
+            wholePixels(parts, "the Matrix as a list");
+            const auto tools = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getY() > 360.0f && p.area.getY() < 380.0f; });
+            expectEquals(static_cast<int>(tools.size()), 2, "List and Grid");
+            gaps(tools, 8.0f, "List and Grid");
+            for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text.startsWith("0") && p.text.length() == 2; }))
+                same(t.area.getX(), 27.0f, "a group's number " + t.text + " on the rows' lamp line");
+            for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text == "LAYER A" || p.text == "LAYER B"; }))
+                if (t.area.getY() > 400.0f)
+                    same(t.area.getX(), 44.0f, "a group's name on the rows' names line");
+        }
+        expect(panel.clickForMcp("matrix.grid").startsWith("Clicked"));
+        panel.frameNow();
+        wholePixels(partsOf(board), "the Matrix as a grid");
+        expect(panel.clickForMcp("matrix.list").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        panel.frameNow();
+    }
+
+    ALIGN_TEST_APART void prefs(PanelEditor& panel)
+    {
+        auto& board = panel.board();
+        beginTest("Preferences: every cap on whole pixels, caps in a row 6 apart");
+        panel.showPreferences();
+        panel.frameNow();
+        const auto parts = partsOf(board, &board.prefs());
+        wholePixels(parts, "Preferences");
+        std::map<int, std::vector<Part>> lines;
+        for (const auto& c : ofKind(parts, { "cap" }))
+            lines[juce::roundToInt(c.area.getY())].push_back(c);
+        int rows = 0;
+        for (auto& [y, caps] : lines)
+        {
+            std::vector<Part> left, right;
+            for (const auto& c : caps)
+                (c.area.getX() < board.prefs().plateArea().getCentreX() ? left : right).push_back(c);
+            for (auto* side : { &left, &right })
+                if (side->size() > 1)
+                {
+                    gaps(*side, 6.0f, "Preferences, the caps at " + juce::String(y));
+                    ++rows;
+                }
+        }
+        expect(rows >= 5, "rows of several caps: " + juce::String(rows));
+        board.prefs().hide();
+    }
+};
+
+static PanelAlignmentTests panelAlignmentTests;

@@ -849,12 +849,12 @@ public:
                 expectEquals(view.designHeight(), wanted, state);
                 expectEquals(board.getHeight(), view.designHeight(), state + ": the board");
             };
-            heightIs(1084, "open");
+            heightIs(1082, "open");
             expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
             expect(rack.unfolded().source() != nullptr && rack.unfolded().isVisible(), "unfolded");
             expect(valueOf(map, "card.A.G1.more").contains("Less"), valueOf(map, "card.A.G1.more"));
             expect(map.find("card.A.G1.knob.5") != nullptr, "its fifth knob, the first of the rest");
-            heightIs(1084, "unfolded: over the rows below");
+            heightIs(1082, "unfolded: over the rows below");
             expect(rack.unfolded().getBottom() > rack.row(1).getY(), "it lies over the filters");
             // a click elsewhere folds it, as the two-faces mock-up has it
             board.mouseDown(mouseOn(rack.row(2), { 600.0f, 50.0f }, juce::ModifierKeys::leftButtonModifier));
@@ -866,7 +866,7 @@ public:
             expect(map.find("card.A.G1.knob.5") == nullptr, "the rest's names went with it");
 
             expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
-            heightIs(1084, "G1 compact, the Amp card open: the row is not");
+            heightIs(1082, "G1 compact, the Amp card open: the row is not");
             expect(shownWithin(map.find("card.A.G1.bar.1"), &board) && ! shownWithin(map.find("card.A.G1.knob.1"), &board), "bars, not knobs");
             expect(panel->clickForMcp("card.A.AMP.compact").startsWith("Clicked"));
             heightIs(juce::roundToInt(coolsynth::ui::designHeights::layerOpen - coolsynth::ui::designHeights::compactSources), "the sources compact");
@@ -909,7 +909,7 @@ public:
             expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"), "the sources' label opens the row's cards");
-            heightIs(1084, "open again");
+            heightIs(1082, "open again");
             expect(view.compactCards.empty(), "nothing compact");
         }
 
@@ -1567,7 +1567,7 @@ public:
                 continue;
             const auto box = card->getLocalBounds();
             expectEquals(box.getWidth(), 58, type + ": 58 wide");
-            expectEquals(box.getHeight(), 113, type + ": 113 high");
+            expectEquals(box.getHeight(), 114, type + ": 114 high, as a whole card (D406)");
             // the name upright in the 80 under the top line, beside the knobs' column (12 to 24, the knobs from 28)
             const float nameLength = coolsynth::kit::shapedWidth(coolsynth::panel::type::silk(), type.toUpperCase());
             expect(nameLength <= 80.0f, type + ": its name " + juce::String(nameLength, 1) + " long, the body 80");

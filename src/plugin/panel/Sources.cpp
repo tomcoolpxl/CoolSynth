@@ -584,11 +584,10 @@ namespace coolsynth::panel
     void SourceStrip::place(float atTop)
     {
         top = atTop;
-        const float w = chipWidth();
         for (std::size_t i = 0; i < chips.size(); ++i)
         {
             const int line = i < 10 ? 0 : 1, column = static_cast<int>(i) - line * 10;
-            chips[i]->place({ firstX + (w + chipGap) * static_cast<float>(column), top + lineStep * static_cast<float>(line), w, chipHeight });
+            chips[i]->place({ chipX(column), top + lineStep * static_cast<float>(line), chipWidth(column), chipHeight });
         }
         remake();
     }
@@ -650,7 +649,7 @@ namespace coolsynth::panel
         const auto& p = skin.colours;
         paintPanel(g);
         // .rowlab: the strip's 122, its label "Drag onto a knob" read upward
-        verticalLabel(g, skin, "Drag onto a knob", { 17.0f, top, 48.0f, stripHeight });
+        verticalLabel(g, skin, "Drag onto a knob", { 17.0f, top, 46.0f, stripHeight });
         for (const auto& chip : chips)
         {
             kit::drawChip(g, skin, chip->area, familyColour(skin, chip->source.family), chip->used);
@@ -1256,7 +1255,8 @@ namespace coolsynth::panel
             return;
         }
         // .plate: 6 round, --card, a 1 px edge in --line, the crisp shadow
-        const juce::Rectangle<float> plate { 17.0f, top, 1246.0f, plateHeight };
+        const auto plate = plateArea();
+        kit::noteDrawn("plate", plate);
         kit::drawPlateShadow(g, skin, plate, 6.0f);
         g.setColour(p.plate);
         g.fillRoundedRectangle(plate, 6.0f);

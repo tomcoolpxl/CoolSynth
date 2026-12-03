@@ -23,38 +23,38 @@ namespace coolsynth::panel
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
-        // The top bar (.tb): y 1 to 47, its rule at 46; lettering centred at 23
-        constexpr float barMiddle = 23.0f;
-        const juce::Rectangle<float> previousArea { 150.97f, 10.5f, 22.25f, 26.0f };
-        const juce::Rectangle<float> nameArea { 181.22f, 10.5f, 230.0f, 26.0f };
-        const juce::Rectangle<float> nextArea { 419.22f, 10.5f, 22.25f, 26.0f };
-        const juce::Rectangle<float> drawnRoomArea { 449.47f, 10.5f, 540.0f, 26.0f };
-        // GAP (WP04 question): the drawing's Arp button (996.75, 10.5, 59.98, 26) is not in this package; its place stays empty
-        const juce::Rectangle<float> drawnTempoArea { 1064.73f, 10.5f, 85.0f, 26.0f };
-        const juce::Rectangle<float> drawnLoadArea { 1157.73f, 10.5f, 44.0f, 26.0f };
-        const juce::Rectangle<float> prefsArea { 1203.97f, 10.5f, 59.03f, 26.0f };
-        constexpr float barGap = 8.0f; // the top bar's gap between its parts (.tb)
+        // The top bar (.tb): y 1 to 47, its rule at 46. Every cap and well on whole pixels, 10 to 36 (the drawing's 10.5 to
+        // 36.5, which smeared each 1 px edge over two rows), and every text's capitals on their middle, 23 (D406).
+        constexpr float barTop = 10.0f, barHeight = 26.0f, barMiddle = barTop + barHeight * 0.5f, inBar = barMiddle - barTop;
+        const juce::Rectangle<float> previousArea { 151.0f, barTop, 22.0f, barHeight };
+        const juce::Rectangle<float> nameArea { 181.0f, barTop, 230.0f, barHeight };
+        const juce::Rectangle<float> nextArea { 419.0f, barTop, 22.0f, barHeight };
+        constexpr float roomX = 449.0f;
+        // GAP (WP04 question): the drawing's Arp button (60 wide, before the tempo) is not in this package; its place stays empty
+        constexpr float arpWidth = 60.0f, tempoWidth = 85.0f;
+        const juce::Rectangle<float> prefsArea { 1204.0f, barTop, 59.0f, barHeight };
+        constexpr float barGap = 8.0f; // the top bar's gap between its parts (.tb), between every two of them
 
         // Panic (D404): the kit's cap as Prefs is, the bar's gap before Prefs. As the drawing's flex row would place it,
         // the parts before it (the load, the tempo, the Arp button's empty place) move left, and the room line has as
-        // much less room. The load is as wide as "CPU 100%", its widest, so it never runs into Panic. Measured at first
-        // use, when the fonts are there.
+        // much less room. The load's room is as wide as "CPU 100%", its widest, and its reading stands at the room's
+        // right, so the gap before Panic stays 8 at every reading (D406). Measured at first use, when the fonts are there.
         float panicWidth()
         {
-            static const float w = prefsArea.getWidth() - widthOf(type::cap(), "PREFS") + widthOf(type::cap(), "PANIC");
+            static const float w = std::round(prefsArea.getWidth() - widthOf(type::cap(), "PREFS") + widthOf(type::cap(), "PANIC"));
             return w;
         }
-        juce::Rectangle<float> panicArea() { return { prefsArea.getX() - barGap - panicWidth(), prefsArea.getY(), panicWidth(), prefsArea.getHeight() }; }
+        juce::Rectangle<float> panicArea() { return { prefsArea.getX() - barGap - panicWidth(), barTop, panicWidth(), barHeight }; }
         juce::Rectangle<float> loadArea()
         {
-            static const float w = std::max(drawnLoadArea.getWidth(), std::ceil(widthOf(type::silk(), "CPU 100%")));
-            return { panicArea().getX() - barGap - w, drawnLoadArea.getY(), w, drawnLoadArea.getHeight() };
+            static const float w = std::max(44.0f, std::ceil(widthOf(type::silk(), "CPU 100%")));
+            return { panicArea().getX() - barGap - w, barTop, w, barHeight };
         }
-        float leftShift() { return drawnLoadArea.getX() - loadArea().getX(); }
-        juce::Rectangle<float> roomArea() { return drawnRoomArea.withWidth(drawnRoomArea.getWidth() - leftShift()); }
-        juce::Rectangle<float> tempoArea() { return drawnTempoArea.translated(-leftShift(), 0.0f); }
-        // The glass (.gx) in its section (y 47 to 180, its rule at 179)
-        const juce::Rectangle<float> glassArea { 17.0f, 57.0f, 1248.0f, 112.0f };
+        juce::Rectangle<float> tempoArea() { return { loadArea().getX() - barGap - tempoWidth, barTop, tempoWidth, barHeight }; }
+        juce::Rectangle<float> roomArea() { return { roomX, barTop, tempoArea().getX() - barGap - arpWidth - barGap - roomX, barHeight }; }
+        // The glass (.gx) in its section (y 47 to 180, its rule at 179): 1246 wide, ending on the panel's right line 1263
+        // with Prefs, the lid's button and the rows (D406)
+        const juce::Rectangle<float> glassArea { 17.0f, 57.0f, 1246.0f, 112.0f };
         // The knobs' section (y 180 to 324, its rule at 323): the drawing's 180 to 324.34
         constexpr float macrosWordMiddle = 194.0f, alwaysWordMiddle = 201.0f;
         const juce::Rectangle<float> macroStripArea { 17.0f, 209.5f, 644.0f, 103.84f };
@@ -146,22 +146,26 @@ namespace coolsynth::panel
                {
                    // .well.name: the name, then a small arrow (.well i, 6 after it)
                    const auto font = type::wellName();
-                   letter(g, font, skin().colours.wellName, text, 11.0f, barMiddle - 10.5f, 200.0f);
+                   letterCaps(g, font, skin().colours.wellName, text, 11.0f, inBar, 200.0f);
                    const float w = std::min(200.0f, widthOf(font, text));
-                   triangle(g, skin().colours.wellUnit, { 11.0f + w + 6.0f + 4.67f, barMiddle - 10.5f + 0.5f }, 10.0f, true);
+                   triangle(g, skin().colours.wellUnit, { 11.0f + w + 6.0f + 4.67f, inBar }, 10.0f, true);
                }),
           room(repaints(), [this] { return roomNow(); },
-               [this](juce::Graphics& g, const juce::String& text) { letter(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, barMiddle - 10.5f); }),
+               [this](juce::Graphics& g, const juce::String& text) { letterCaps(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, inBar); }),
           tempo(repaints(), [this] { return juce::String(synth.tempoBpm(), 1); },
                 [this](juce::Graphics& g, const juce::String& text)
                 {
-                    // .well: the number, then its unit 6 after it
+                    // .well: the number, then its unit 6 after it on the number's baseline (D406)
                     const auto font = type::wellNumber();
-                    letter(g, font, skin().colours.wellInk, text, 11.0f, barMiddle - 10.5f + 0.5f);
-                    letter(g, type::wellUnit(), skin().colours.wellUnit, "BPM", 11.0f + widthOf(font, text) + 6.0f, barMiddle - 10.5f);
+                    letterCaps(g, font, skin().colours.wellInk, text, 11.0f, inBar);
+                    letterOnBaseline(g, type::wellUnit(), skin().colours.wellUnit, "BPM", 11.0f + widthOf(font, text) + 6.0f, inBar + capHeightOf(font) * 0.5f);
                 }),
           load(repaints(), [this] { return "CPU " + juce::String(juce::roundToInt(synth.cpuLoad().percent[0])) + "%"; },
-               [this](juce::Graphics& g, const juce::String& text) { letter(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, barMiddle - 10.5f); })
+               [this](juce::Graphics& g, const juce::String& text)
+               {
+                   // at its room's right, so the gap before Panic is the bar's 8 (D406)
+                   letterCaps(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, inBar, static_cast<float>(load.getWidth()), juce::Justification::centredRight);
+               })
     {
         previous.square = next.square = true;
         // GAP (WP04 question): which sound the buttons step to; here the one before or after the playing sound in
@@ -470,8 +474,8 @@ namespace coolsynth::panel
         // the top bar: the logo, the buttons, the displays' glass
         {
             const auto font = type::logo();
-            letter(g, font, p.ink, "COOL", 17.0f, barMiddle);
-            letter(g, font, p.source, "SYNTH", 17.0f + widthOf(font, "COOL"), barMiddle);
+            letterCaps(g, font, p.ink, "COOL", 17.0f, barMiddle);
+            letterCaps(g, font, p.source, "SYNTH", 17.0f + widthOf(font, "COOL"), barMiddle);
         }
         previous.paintStill(g, previousArea);
         next.paintStill(g, nextArea);
@@ -528,6 +532,7 @@ namespace coolsynth::panel
         // a patch of screen under each trace and the meter, everything printed on it with its shadow, a sheen. The
         // crisp shadows give it the light line under it; its inset edge lies under the glass's own drawing.
         const auto& p = skin().colours;
+        kit::noteDrawn("glass", glass);
         g.setColour(juce::Colours::white.withAlpha(p.glassLine));
         g.fillRoundedRectangle(glass.translated(0.0f, 1.0f), 5.0f);
         g.setColour(p.glassGround);

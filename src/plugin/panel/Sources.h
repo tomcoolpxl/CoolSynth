@@ -122,9 +122,11 @@ namespace coolsynth::panel
 
         // The chips page's "Way B" (build/wp08-measure/): from 73, 113.59 wide, 6 apart, ten on the first line; the
         // second 64 below; a chip 58 high, its picture 40 inside its edge, its name 10 high 42 from its top.
-        static constexpr float firstX = 73.0f, chipGap = 6.0f, chipHeight = 58.0f, lineStep = 64.0f, stripHeight = 122.0f;
-        static constexpr float room = 1190.0f;
-        [[nodiscard]] static float chipWidth() { return (room - chipGap * 9.0f) / 10.0f; }
+        // On the rack's lines (D406): from 71 to 1263, whole widths, eight of 114 and the last two of 113, 6 apart.
+        static constexpr float firstX = 71.0f, chipGap = 6.0f, chipHeight = 58.0f, lineStep = 64.0f, stripHeight = 122.0f;
+        static constexpr float room = 1192.0f;
+        [[nodiscard]] static float chipWidth(int column) { return column < 8 ? 114.0f : 113.0f; }
+        [[nodiscard]] static float chipX(int column) { return firstX + (114.0f + chipGap) * static_cast<float>(std::min(column, 8)) + (113.0f + chipGap) * static_cast<float>(std::max(0, column - 8)); }
 
     private:
         friend class Chip;
@@ -161,7 +163,7 @@ namespace coolsynth::panel
         /** The name column's lines as lettered (its name, what it moves, the sentence) and the plate, in the section:
             for tests. */
         [[nodiscard]] juce::Rectangle<float> whoArea() const;
-        [[nodiscard]] juce::Rectangle<float> plateArea() const { return { 17.0f, top, 1246.0f, plateHeight }; }
+        [[nodiscard]] juce::Rectangle<float> plateArea() const { return { 17.0f, top, 1246.0f, inEffectsPlace ? effectsPlaceHeight : plateHeight }; }
         [[nodiscard]] int whoLines() const { return 1 + movesWords.size() + sayWords.size(); }
 
         class Picture;
@@ -172,7 +174,8 @@ namespace coolsynth::panel
         // content, the name column 118 wide, the picture 340 by 92 at 132, the knobs from 486, 52 apart, a knob's .kb 48;
         // the thin line between the drawn settings and the rest 1 wide with 4 each side, so the knobs after it are 13
         // further on; the step sequencer's bars 22 wide, 3 apart, in the picture's place.
-        static constexpr float plateHeight = 110.0f, foldHeight = 24.0f;
+        // in the effects row's place as high as that row, 114, so the window keeps its height and the strip its gap (D406)
+        static constexpr float plateHeight = 110.0f, effectsPlaceHeight = 114.0f, foldHeight = 24.0f;
         static constexpr float contentX = 28.0f, whoWidth = 118.0f, pictureX = 132.0f, pictureWidth = 340.0f, pictureHeight = 92.0f;
         static constexpr float knobsX = 486.0f, knobStep = 52.0f, sepShift = 13.0f;
 
