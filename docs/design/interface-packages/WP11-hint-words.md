@@ -11,6 +11,7 @@ Approved (D401) and built: the panel says these words. Places it does not cover 
 - The product's own nouns stay: sound, layer, room, kind, lid, Matrix, macro.
 - Mouse words: `click`, `drag`, `Shift: fine`, `double-click`, `right-click`, `wheel`, each followed by a colon and the result where it has one.
 - A knob's tail: `drag · Shift: fine · double-click: reset`, plus `right-click: MIDI learn` where the knob has it.
+- A knob that does nothing now ends its line with ` · idle: arp off` (or `layer empty`, `solo`, `layer B empty`, `layer A empty`; D404).
 - Percentages with a space: `-35 %`. A line too long ends in "…".
 
 ## Hint line and keys

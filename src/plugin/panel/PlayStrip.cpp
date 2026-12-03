@@ -205,6 +205,7 @@ namespace coolsynth::panel
         for (int i = 0; i < 8; ++i)
         {
             auto knob = std::make_unique<Knob>(skin(), model, repaints(), macroSize, true);
+            knob->showsIdle = true; // D404
             knob->band = skin().colours.macro[static_cast<std::size_t>(i)];
             knob->setBounds(whole(Knob::boxOf({ macroX + macroStep * static_cast<float>(i), macroY }, macroSize)));
             // 1 to 4 stand where the old panel's knobs 1 to 4 did; 5 to 8 have no such place, so their menu learns
@@ -225,6 +226,7 @@ namespace coolsynth::panel
         for (int j = 0; j < 4; ++j)
         {
             auto knob = std::make_unique<Knob>(skin(), model, repaints(), alwaysSize, false);
+            knob->showsIdle = true; // D404: Glide on an empty layer
             knob->name = alwaysNames[j];
             knob->bandFrom = j == 1 || j == 2 ? 0.5f : 0.0f; // Brightness and Space have a middle (the drawing's bi)
             knob->setBounds(whole(Knob::boxOf({ alwaysX + alwaysStep * static_cast<float>(j), alwaysY }, alwaysSize)));
@@ -436,9 +438,15 @@ namespace coolsynth::panel
 
     void PlayStrip::readValues()
     {
+        bool idleMoved = false;
         for (auto* k : knobs())
+        {
             if (k->refresh())
                 k->setHelpText(k->hint());
+            idleMoved = k->takeIdleChange() || idleMoved;
+        }
+        if (idleMoved)
+            remake(); // an idle knob's still part is pale (D404)
     }
 
     void PlayStrip::poll()
@@ -492,7 +500,14 @@ namespace coolsynth::panel
                 // centred under the knob, past its box when longer (CSS lets .kn run over: "Brightness")
                 kit::shapedText(g, k->name.toUpperCase(), (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
             };
-            if (k->hasSetting())
+            if (k->hasSetting() && k->idle())
+            {
+                // an idle knob (D404): its still part pale, as the free knob's; it draws its moving part pale itself
+                g.beginTransparencyLayer(Knob::idleOpacity);
+                stillPart();
+                g.endTransparencyLayer();
+            }
+            else if (k->hasSetting())
                 stillPart();
             else
             {

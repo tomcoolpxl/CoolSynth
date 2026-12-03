@@ -359,6 +359,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         - A plain controller's pads do nothing (no Home, section, layer or Panic); the guided setup asks for no pads; a ready setup's pad links still keep the pads' notes off the sound. The MiniLab 3's pads too (D406): its driver takes them and does nothing, their lights dark, no pad pop-up; the pad navigation and the sections' pad helpers left the model.
         - A right click on the Layer A or Layer B tab: its menu (Copy to layer B, Swap A and B, Double, Other layer: octave down and up, Solo with its lens, Clear). The tab carries no mark of Solo yet (GAP, waits for a drawing).
         - A sampled instrument loading: "Loading <instrument>…" on the hint line until it is ready, over the mouse's words.
+        - A knob that does nothing now, on a card or the Play strip: pale as the unused macro knob, still turnable, its hint line ending " · idle: <reason>" (arp off, layer empty, solo, layer B empty, layer A empty), with `card-idle.png`. A layer action now raises the structure epoch, so Solo reaches the knobs at once.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

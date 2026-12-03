@@ -731,7 +731,8 @@ public:
             auto model = std::make_unique<InterfaceModel>(*synth); // layer B empty
             model->turnPageKnob(InterfaceModel::layersPage);
             expect(model->knob(2).idle, "Detune does nothing beside an empty layer");
-            expectEquals(model->knob(3).why, juce::String("B empty"));
+            expectEquals(model->knob(3).why, juce::String("layer empty"), "B's transpose, on an empty layer B (D404's words)");
+            expectEquals(model->knob(2).why, juce::String("layer B empty"));
             const float before = synth->getValueTreeState().getParameter("part.detune")->getValue();
             model->turnKnob(2, 5, false);
             expect(synth->getValueTreeState().getParameter("part.detune")->getValue() > before, "but it still turns");

@@ -269,6 +269,10 @@ namespace coolsynth::ui
         [[nodiscard]] juce::StringArray livePageNames() const;
         [[nodiscard]] Tint pageTint() const noexcept;         // the colour of knobs 1-4
         [[nodiscard]] KnobView knob(int knob) const;          // 1-4 and 6-8
+        /** Why a setting does nothing now, or empty when it acts (D201, D404): "layer empty", "solo" (the other layer
+            plays alone), "layer B empty" or "layer A empty" (Balance, Detune, Spread), "arp off". Still turnable; the
+            panel draws it pale with the reason at the end of its hint line. */
+        [[nodiscard]] juce::String idleReason(const juce::String& parameterId) const;
         [[nodiscard]] ListView list() const;                  // Home or the type list; empty rows in a section
         [[nodiscard]] std::vector<TrailItem> trail() const;
         [[nodiscard]] juce::String mainTurnRole() const;

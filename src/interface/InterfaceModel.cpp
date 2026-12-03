@@ -629,6 +629,7 @@ namespace coolsynth::ui
             case 7: synth.emptyLayer(y); break;
             default: break;
         }
+        touched(); // the panel looks again: Solo makes the other layer's knobs idle (D404)
     }
 
     int InterfaceModel::soloLayer() const noexcept { return synth.soloLayer(); }
@@ -763,38 +764,9 @@ namespace coolsynth::ui
         view.normalised = p->getValue();
         view.active = true;
 
-        // A setting that does nothing at the moment shows dimmed, still turnable, with the reason (D201).
-        auto idle = [&view](const char* why)
-        {
-            view.idle = true;
-            view.why = why;
-        };
-        if (currentView == View::home && ! typeList.open && knobNumber <= 4)
-        {
-            const bool arpOn = [this]
-            {
-                // the arp the layer in view plays (D380)
-                namespace ids = coolsynth::parameters::ids;
-                auto* own = parameter(ids::ownArpOf(currentPart));
-                auto* on = parameter(ids::arpOfLayer(own != nullptr && own->getValue() >= 0.5f ? currentPart : ids::soundArp, ids::arpEnabled));
-                return on != nullptr && on->getValue() >= 0.5f;
-            }();
-            if (currentLivePage == layersPage)
-            {
-                const bool bothSound = synth.soloLayer() < 0 && ! layerEmpty(0) && ! layerEmpty(1);
-                if (knobNumber == 3 && layerEmpty(1 - currentPart))
-                    idle(currentPart == 0 ? "B empty" : "A empty");
-                else if (knobNumber != 3 && ! bothSound)
-                    idle(synth.soloLayer() >= 0 ? "solo" : "both layers");
-            }
-            else if ((currentLivePage == arpPage && knobNumber >= 2) || currentLivePage == groovePage)
-            {
-                if (! arpOn)
-                    idle("arp off");
-            }
-        }
-        if (knobNumber == 6 && layerEmpty(currentPart))
-            idle("layer empty");
+        // A setting that does nothing at the moment shows dimmed, still turnable, with the reason (D201, D404).
+        view.why = idleReason(p->getParameterID());
+        view.idle = view.why.isNotEmpty();
 
         int part = 0, slot = 0;
         const bool source = sampleSourceOf(p->getParameterID(), part, slot);
@@ -818,6 +790,39 @@ namespace coolsynth::ui
             view.normalised = 1.0f;
         }
         return view;
+    }
+
+    juce::String InterfaceModel::idleReason(const juce::String& id) const
+    {
+        namespace ids = coolsynth::parameters::ids;
+        // a layer's own setting: nothing while the layer is empty, or while the other layer plays alone
+        const int layer = id.startsWith("pA.") ? 0 : id.startsWith("pB.") ? 1 : -1;
+        if (layer >= 0)
+        {
+            if (layerEmpty(layer))
+                return "layer empty";
+            if (synth.soloLayer() == 1 - layer)
+                return "solo";
+        }
+        // what lies between the layers: nothing while one plays alone, or one is empty
+        if (id == pv::layerBalanceParameterId || id == pv::layerDetuneParameterId || id == pv::layerSpreadParameterId)
+        {
+            if (synth.soloLayer() >= 0)
+                return "solo";
+            if (layerEmpty(1))
+                return "layer B empty";
+            if (layerEmpty(0))
+                return "layer A empty";
+        }
+        // an arp's setting (the sound's, or a layer's own): nothing while that arp is off
+        const auto local = layer >= 0 ? id.substring(3) : id;
+        if (local.startsWith("arp") && local != juce::String(ids::arpEnabled).substring(3))
+        {
+            const int arp = layer >= 0 ? layer : ids::soundArp;
+            if (auto* on = parameter(ids::arpOfLayer(arp, ids::arpEnabled)); on != nullptr && on->getValue() < 0.5f)
+                return "arp off";
+        }
+        return {};
     }
 
     void InterfaceModel::setNormalised(juce::RangedAudioParameter& p, float value)
