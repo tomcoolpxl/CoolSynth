@@ -281,6 +281,12 @@ namespace coolsynth::ui
         /** True while the sound's sampled instrument is still being read in: the screen says "Loading..." and the
             keys wait (D154, D156). */
         [[nodiscard]] bool loadingInstrument() const;
+        /** The sampled instrument being read in, by the name its slot shows ("Grand Piano"), or empty while none is: the
+            hint line says "Loading <instrument>…" until it is ready (D404). */
+        [[nodiscard]] juce::String loadingInstrumentName() const;
+        /** Tests: stands in for the engine's loading state with that instrument's name (empty: nothing loading);
+            nullopt gives the engine's back. */
+        void standInLoadingForTesting(std::optional<juce::String> name) { loadingStandIn = std::move(name); }
         /** True while knob 1-4 shows an instrument that is chosen but not loaded (D156). */
         [[nodiscard]] bool choicePending() const noexcept { return pendingChoice.has_value(); }
         [[nodiscard]] DeviceScreen deviceScreen() const;
@@ -449,5 +455,6 @@ namespace coolsynth::ui
         int changeCount = 0;
         bool hardwareShift = false;
         std::optional<PendingChoice> pendingChoice;
+        std::optional<juce::String> loadingStandIn; // standInLoadingForTesting
     };
 }

@@ -1891,6 +1891,34 @@ namespace coolsynth::ui
 
     bool InterfaceModel::loadingInstrument() const { return synth.isLoadingInstrument(); }
 
+    juce::String InterfaceModel::loadingInstrumentName() const
+    {
+        if (loadingStandIn.has_value())
+            return *loadingStandIn;
+        if (! loadingInstrument())
+            return {};
+        // the first Sample slot of a layer that plays: its instrument, or the user's file by its name (D207)
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            if (layerEmpty(layer))
+                continue;
+            for (int slot = 1; slot <= pv::partGeneratorSlots; ++slot)
+            {
+                const auto id = juce::String(layer == 0 ? "pA" : "pB") + ".g" + juce::String(slot) + ".p1";
+                if (! loadsInstrument(id))
+                    continue;
+                if (const auto file = synth.getUserFile(layer, slot); file.isNotEmpty())
+                {
+                    const auto name = file.fromLastOccurrenceOf("/", false, false); // a path in the User folder, a kit's folder or a file
+                    return name.containsChar('.') ? name.upToLastOccurrenceOf(".", false, false) : name;
+                }
+                if (auto* p = parameter(id))
+                    return p->getCurrentValueAsText();
+            }
+        }
+        return synth.getPatchName(); // none found: the sound's name
+    }
+
     juce::String InterfaceModel::hint() const
     {
         // The computer too small for the instruments, or one that does not fit: said, never a silent sound (D162).

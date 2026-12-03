@@ -133,7 +133,7 @@ namespace coolsynth::panel
                {
                    // GAP (WP04 question): a notice (a control learned, a sound that replaced both layers) in the
                    // lettering's own colour, the rest in the drawing's dim
-                   letter(g, type::hint(), notice.isNotEmpty() ? skin().colours.ink : skin().colours.dim, fitted(text, type::hint(), room()), 0.0f, hintMiddle,
+                   letter(g, type::hint(), notice.isNotEmpty() || loading.isNotEmpty() ? skin().colours.ink : skin().colours.dim, fitted(text, type::hint(), room()), 0.0f, hintMiddle,
                           room());
                })
     {
@@ -177,10 +177,31 @@ namespace coolsynth::panel
         line.refresh();
     }
 
+    void HintLine::setLoading(const juce::String& instrument)
+    {
+        // called on every frame: nothing to do while nothing loads
+        if (instrument.isEmpty() && loading.isEmpty())
+            return;
+        // the ellipsis as fitted() writes it: U+2026 where the face has it, else three dots
+        static const juce::String dots = []
+        {
+            const auto font = type::hint();
+            return font.getTypefacePtr() != nullptr && font.getTypefacePtr()->getNominalGlyphForCodepoint(0x2026).has_value()
+                       ? juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6")) : juce::String("...");
+        }();
+        const auto now = instrument.isEmpty() ? juce::String() : "Loading " + instrument + dots;
+        if (now == loading)
+            return;
+        loading = now;
+        line.refresh();
+    }
+
     juce::String HintLine::says() const
     {
         if (notice.isNotEmpty())
             return notice;
+        if (loading.isNotEmpty())
+            return loading;
         return hover.isNotEmpty() ? hover : juce::String("Point at a control to see what it does.");
     }
 
