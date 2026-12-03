@@ -265,6 +265,7 @@ if(BUILD_TESTING)
             CoolSynthFactoryBank
             coolsynth_engine
             coolsynth_config_flags
+            coolsynth_counted_new # its operator new counts (D408)
             juce::juce_recommended_warning_flags
     )
 
