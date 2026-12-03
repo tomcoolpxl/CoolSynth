@@ -5,7 +5,7 @@ Interface choices are not taken overnight: their pick lists wait below.
 
 ## Waiting for you
 
-The MIDI controller setup card.
+The MIDI controller setup card. Answered on 2026-12-03 (D411): approved as drawn; the browse knob steps through the cards.
 - Drawn: `docs/design/mockups/coolsynth-etched-controller.html`, four views, both themes. Every row of today's card, standard words, the buttons' low bevel. The guided setup has 16 steps, no pads.
 - Question: is the card right as drawn?
   - As drawn (recommended): two columns like Preferences; left Status, Controller presets, Guided setup; right MiniLab 3 driver, Single control, Reset. Fits the closed window with the keys hidden (760 by 326 at its fullest, 110 clear).
