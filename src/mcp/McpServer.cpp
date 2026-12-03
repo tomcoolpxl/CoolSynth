@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <atomic>
 
-#if JUCE_MAC
+#if JUCE_MAC || JUCE_LINUX
  #include <sys/socket.h>
 #endif
 
@@ -19,7 +19,14 @@ namespace coolsynth::mcp
             int failures = 0;
             while (size > 0)
             {
-                const int sent = client.write(data, static_cast<int>(std::min<std::size_t>(size, 1 << 20)));
+                const auto part = std::min<std::size_t>(size, 1 << 20);
+               #if JUCE_LINUX
+                // Linux has no SO_NOSIGPIPE and JUCE's write sends without flags: a client gone away would raise SIGPIPE
+                // and end the app, or the DAW holding the plugin (D408). MSG_NOSIGNAL turns it into an error here.
+                const int sent = client.isConnected() ? static_cast<int>(::send(client.getRawSocketHandle(), data, part, MSG_NOSIGNAL)) : -1;
+               #else
+                const int sent = client.write(data, static_cast<int>(part));
+               #endif
                 if (sent > 0)
                 {
                     data += sent;
@@ -161,7 +168,7 @@ namespace coolsynth::mcp
     {
        #if JUCE_MAC
         // A client that leaves before its answer is sent must not end the app: a write to its socket raises SIGPIPE on
-        // macOS otherwise (Windows sends none).
+        // macOS otherwise (Windows sends none; Linux's writeAll sends with MSG_NOSIGNAL).
         const int noSignal = 1;
         setsockopt(client.getRawSocketHandle(), SOL_SOCKET, SO_NOSIGPIPE, &noSignal, sizeof(noSignal));
        #endif
