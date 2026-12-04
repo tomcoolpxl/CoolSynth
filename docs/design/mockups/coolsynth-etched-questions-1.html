@@ -60,6 +60,11 @@
   #win .tagB .cap2.hot .badge:not(.muted) { background: #ffffff; color: #1d0f05; }
   #win .x2 .row { zoom: 2; }
   #measure { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: nowrap; }
+  /* the compact cards are small: shown at twice their size so they can be judged */
+  #win .scene.q1a, #win .scene.q1b { zoom: 2; }
+  /* a try the user asked for: the bars' fill in a tint of the panel's orange */
+  #win .scene.q1a.tint .bar i { background: rgba(232,116,42,.30); }
+  #win .scene.q1a.tint.strong .bar i { background: rgba(232,116,42,.55); }
 </style>
 </head>
 <body>
@@ -132,7 +137,7 @@ const QS = {
 const curQ = () => { const q = +(new URLSearchParams(location.search).get('q') || 1); return QS[q] ? q : 1; };
 function qview(n) {
   const head = `<div class="qhead" data-qline>${QS[n]}</div>`;
-  if (n === 1) return head + way('A', 'bars') + scene(cardsRow(barsCard), 'q1a') + way('B', 'little screens') + scene(cardsRow(screensCard), 'q1b') + fact('Each little screen 11 high; the tab row\'s are 22.');
+  if (n === 1) return head + way('A', 'bars, as built') + scene(cardsRow(barsCard), 'q1a') + way('A2', 'bars, orange tint') + scene(cardsRow(barsCard), 'q1a tint') + way('A3', 'bars, stronger orange') + scene(cardsRow(barsCard), 'q1a tint strong') + way('B', 'little screens') + scene(cardsRow(screensCard), 'q1b') + fact('Each little screen 11 high; the tab row\'s are 22.');
   if (n === 2) {
     // the Pitch strip's handle three quarters of the way up from the middle
     const kr = hint => keysRow().replace('Pitch bend: 0', hint).replace('<b style="top:50%"></b>', '<b style="top:calc(12.5% + 2.25px)"></b>');
