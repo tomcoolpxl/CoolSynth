@@ -640,6 +640,18 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       names them; on layer B the Layers page starts on "Copy B to A" and runs at one press; "Empty layer" cannot be
       undone and the player has no undo; the strips do not follow a hardware wheel.
 
+43. Faults found by the factory bank's review (`docs/research/factory-bank-faults.md`, D424), none fixed:
+    - A host bounce does not wait for a library instrument that is missing or still short of memory: that layer
+      bounces silent. The app shows a memory warning and the instrument stays missing until a restart.
+    - The renderer prints "not installed" whatever the library's real reason is (here: too little sample memory
+      with several renders at once). Batch renders: cap `COOLSYNTH_SAMPLE_MEMORY_MB` or run fewer at once.
+    - Nothing blocks DC on the way out. FM4's own blocker skips sine carriers (DX7 E.PIANO 1), Chip noise in
+      Short mode sits at +0.33 (Static Hit), the ladder and hard sync leave small offsets. The fixes change
+      meters and, slightly, sounds the user reached by ear: to put to the user with renders.
+    - The library's Tuba, Wine Glasses, Marimba, Recorders and Balafon have one channel 0.85 to 1.8 ms behind the
+      other and lose 2 to 8 dB in mono: to line up when the library is packed, after the user has heard it.
+    - Rust Bass gets darker the harder it is played: the folder's brightness dips between 9 and 15 dB of drive.
+
 ## Standing notes
 
 - Adding a bank file used to make the link fail (LNK1236 on the embedded bank library) because of stale
