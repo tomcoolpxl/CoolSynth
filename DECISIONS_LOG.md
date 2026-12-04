@@ -8996,3 +8996,16 @@ dictated.
   dimmed or not; it should be a little lighter or stronger. Options are being drawn; it applies to Preferences,
   the controller card, the browser, the menus and the small boxes.
 - Not built: package 10.
+
+## D418. No ASIO (2026-12-04)
+
+- The licence research (`docs/research/asio-licensing.md`) found that Steinberg's own ASIO licence needs an
+  agreement signed in the user's own name and signed back by Steinberg before any public build, the SDK kept out of
+  the repository, and Steinberg's logo and trademark line in the app, its documentation and its web pages. The
+  GPLv3 option does not fit the JUCE Starter licence the app is shipped under.
+- The user's decision: no agreement with Steinberg, so no ASIO. This replaces D416's pick.
+- The app keeps Windows Audio's low-latency mode, then exclusive mode, then shared, at 128 samples (D416), which
+  reach about the same key-to-sound time as ASIO where the interface's Windows driver offers small buffers. Where a
+  driver does not, the app is slower than ASIO would be; to measure on a real device.
+- Found by the research and to add to the README with package 13: whoever builds and ships CoolSynth from source
+  needs their own JUCE licence.
