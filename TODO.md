@@ -370,7 +370,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         - Left: the glass's printing packed left (waits for the user), the effects row ending short of the right line (as it is).
       - The Play strip on D406's shared lines: Macros and Always share their label line, plate top and bottom, knob names and values; the lid's button centred on the plates (44 spare before it closed, 37 open).
         - Always has seven knobs: Glide, Brightness, Space, Layer A, Layer B, Effects, Volume; Volume runs on past 0 dB into the boost, 0 dB marked at four fifths; the three volumes learn faders 1 to 3.
-      - The tab row of D406, way 2: Balance, Detune and Spread as their name and a small well with a position line at its foot (from the middle for Balance), dragged left or right, , , ; Solo and Muted as tags on the tabs, with the picture .
+      - The tab row of D406, way 2: Balance, Detune and Spread as their name and a small well with a position line at its foot (from the middle for Balance), dragged left or right, `tab.balance`, `tab.detune`, `tab.spread`; Solo and Muted as tags on the tabs, with the picture `panel-tabs-solo.png`.
+      - Every cap in D407's low bevel (tabs, caps with a light, the pair by the name, Panic, Prefs, the lid's button, Preferences' and the boxes' buttons), both themes; laid beside the buttons page's look 1.
       - The top bar of D406: the room line ends with the layer mode ("Stack", "Velocity split 64"; one layer still "1 layer", a GAP), "12/32 voices" 8 before the CPU reading, the reading in the lettering's ink, yellow from 60 % and red from 90 % (darker on silver).
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.

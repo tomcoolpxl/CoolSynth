@@ -412,18 +412,22 @@ namespace coolsynth::kit
 
     void drawCap(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, bool hot)
     {
-        // .cap2: 3 round, its gradient under a 1 px edge, inset 0 1px 0 --caplit, 0 1px 0 rgba(0,0,0,.6); .hot keeps
-        // the shadows and takes its own gradient and edge
+        // The low bevel (D407, coolsynth-etched-buttons.html look 1, "1. Low bevel"): almost flat, the drawing's two
+        // tones mixed 62 to 38 and 38 to 62 (the lit one #ee8c48 to #de7632), 2 round, its 1 px edge, a hairline of
+        // light on top (inset 0 1px 0 --caplit), a hairline of shade at the foot (inset 0 -1px 0 rgba(0,0,0,.22)), the
+        // 1 px drop under it (0 1px 0 rgba(0,0,0,.55))
         const auto& p = skin.colours;
-        constexpr float corner = 3.0f;
+        constexpr float corner = 2.0f;
         noteDrawn("cap", area);
         dropBelow(g, area, corner, 1.0f, p.capDrop);
-        g.setGradientFill(juce::ColourGradient(hot ? p.hotTop : p.capTop, area.getX(), area.getY(), hot ? p.hotBottom : p.capBottom,
-                                               area.getX(), area.getBottom(), false));
+        const auto top = hot ? p.hotTop : p.capTop.interpolatedWith(p.capBottom, 0.38f);
+        const auto bottom = hot ? p.hotBottom : p.capTop.interpolatedWith(p.capBottom, 0.62f);
+        g.setGradientFill(juce::ColourGradient(top, area.getX(), area.getY(), bottom, area.getX(), area.getBottom(), false));
         g.fillRoundedRectangle(area, corner);
         g.setColour(hot ? p.hotEdge : p.capEdge);
         g.drawRoundedRectangle(area.reduced(0.5f), corner - 0.5f, 1.0f);
         insetTop(g, area.reduced(1.0f), corner - 1.0f, 1.0f, p.capLit);
+        insetTop(g, area.reduced(1.0f), corner - 1.0f, -1.0f, black.withAlpha(0.22f));
     }
 
     void drawWell(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
