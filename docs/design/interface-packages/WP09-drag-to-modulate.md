@@ -1,7 +1,7 @@
 # WP09, drag to modulate
 
 Not built. It follows WP06 (the rack, the knob's box) and WP08 (the source strip, the modulator row), both built.
-Decided in D375 and D389 (the drag, 25 %, amounts in the box and on the ring, two rings and a count), D401 (the word is "modulation"), D415 (what the lead's agent found to fix), D420 (the drag's look, the macro's grip, the LFO's ring, the count, the compact bar, the box after a drop), D421 (the edge of dialogs and boxes), D422 (band, ring, moving arc and dot), D425 (the behaviours settled by convention, from `WP09-WP10-by-convention.md`) and D427 (the five views of `coolsynth-etched-questions-6.html`).
+Decided in D375 and D389 (the drag, 25 %, amounts in the box and on the ring, two rings and a count), D401 (the word is "modulation"), D415 (what the lead's agent found to fix), D420 (the drag's look, the macro's grip, the LFO's ring, the count, the compact bar, the box after a drop), D421 (the edge of dialogs and boxes), D422 (band, ring, moving arc and dot), D425 (the behaviours settled by convention, from `WP09-WP10-by-convention.md`), D427 (the five views of `coolsynth-etched-questions-6.html`) and D429 (the hint lines, `WP11-hint-words-packages-9-10.md` with the first candidate of each pair, and the lead's calls on the behaviours they rest on).
 The measures are listed below; each point under "What to build" names its decision and its drawing.
 No engine change. The saved formats stay 20 and 19 (D423).
 Where something is not decided here or drawn there, build the plainest thing that works, mark it "GAP (WP09 question)" and list it in the report.
@@ -111,6 +111,7 @@ A drop (D389, D420, D425, the two-faces mock-up).
 - On a knob or bar that can take the source: a new modulation at +25 %, one undo step, and the knob's box opens on that knob.
 - On a knob the source already moves: no new row; the box opens (D425's paper, as Vital reuses the connection).
 - On a knob or bar that cannot take it, or on nothing: nothing is made, and the hint line says so.
+- Esc during a drag cancels it: nothing is made, nothing stays lit (D429, the lead's call).
 - A full layer is refused with the Matrix's notice for it.
 - Drops on compact bars work as on knobs.
 - The box after a drop opens beside its knob, so the knob and its new ring stay in view and the box stays inside the window (D420).
@@ -145,6 +146,7 @@ Rings (D389, D420, D425).
 - Further modulations show as a count by the knob's name: "+2", the number of those without a ring (D420, `questions-2.html?q=4` way A).
   - In the name's own lettering, in the dim lettering (`--dim`), 3 after the name, on the name's baseline.
   - Where a card has no room beside the name the count is left out; the box lists every modulation, as it does.
+  - A click on the count opens the knob's box, as a click on the name does (D429, the lead's call).
 - Every knob that takes a drop follows this.
 - A ring is dragged to set its modulation's amount (D389, D425): a press on a drawn ring's track takes that modulation, a press on the knob's body turns the knob; drag up and down, up toward +100 %, down through 0 to -100 %; Shift for fine; a double-click sets 0; one undo step a drag through `beginDrag` and `endDrag`, as the box's bar is.
   - Only a drawn ring is dragged: a modulation counted in "+N" and a fixed connection change in the box or the Matrix; a fixed connection's ring is not dragged, as its row in the box has no amount (D425).
@@ -178,20 +180,13 @@ Alignment to shared lines outranks a drawing's own pixels.
 
 ## The words
 
-From `WP11-hint-words.md`, as built.
-- Chip: `LFO 1 · click: edit · drag onto a knob: modulate`; unused: `Key · not used · drag onto a knob: modulate`.
-- Knob: `A · P2 Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %, Env 2 · drag · Shift: fine · double-click: reset`.
-- Knob's name: `A · P2 Ladder · Cutoff · click: modulation`.
-- Unused macro: `Macro 6: not assigned`.
-- The box: `Close · click`, `Show in Matrix · click`, `Reset Cutoff · click`, `Warmth → Cutoff: -35 % · drag · Shift: fine · double-click: 0`, `Remove modulation · click`, `No modulation. Drag an envelope, LFO or macro here.`, `Can't be modulated.`
-- Refused, as the Matrix's notices: `Layer A: all 24 mod slots in use.`, `Layer A: all effect mod slots in use.`, `Warmth can't modulate A · P2 Ladder · Cutoff.`, `A · Amp · Pitch can't be a destination here.`
+The builders' word list for this package's new parts is `docs/design/interface-packages/WP11-hint-words-packages-9-10.md`, section "Drag to modulate", approved with the first candidate of each pair (D429). A single line that reads wrong in the app is corrected on its own.
+- Its grammar, terms and the lines already built stay those of `WP11-hint-words.md` (D393, D400, D401, D403).
+- With D429: a drop target is a "highlighted" knob; a Free macro's name reads `Free · drag onto a knob: modulate`; a ring names its place, `LFO 1 → A · P2 Ladder · Cutoff: +25 % · drag · Shift: fine · double-click: 0`; the box's link reads `Show in the Matrix · click`, as the drawing prints it, replacing the built `Show in Matrix · click`.
+- The two-faces mock-up's lines are not used.
 
-Printed on the approved drawings, kept as approved (WP11, "Still open").
+Printed on the approved drawings, kept as printed.
 - `Drag onto a knob` (the strip's label), `Free`, `fixed`, `+2` (the count, D420), `Show in the matrix ›` and `Reset` (the box's foot).
-
-Not in the list, flagged.
-- The box's printed `Show in the matrix ›` and its hint `Show in Matrix · click` differ, against D403's rule that printed words and their hint match. As built in WP06; not this package's to change unless the lead says so.
-- The two-faces mock-up's lines are not approved (see "Not decided").
 
 ## Names for the MCP and the tests
 
@@ -211,14 +206,14 @@ Not in the list, flagged.
   - The Play strip's macro names with their grips, against `questions-2.html?q=2` way B.
   - The box just after a drop, beside its knob, with its edge, against `questions-2.html?q=7` way A and `questions-5.html` way C; a drop on the Amp's Level with the box at the knob's left, against `questions-6.html?q=5` way A.
   - A compact bar with two modulations.
-- Tests: a drag from a chip and from a macro's name onto a knob, a bar and nothing; the new row at +25 % and one undo step; a source already on the knob makes no row; a voice's source on an effect's knob makes no row; a full layer's notice; which targets light for an envelope, an LFO, a macro and Velocity, and that the Always knobs, Balance, Detune, Spread and the macros never do; a drop on the Amp's Level makes "A · Amp · Level"; the two largest rings by size, sign ignored, equal ones in the Matrix's order, a 0 % one left out of rings and count; the count; both ways for each source of D425's list and for a Unipolar curve and a both-ways Via; the arc from the set value to the summed value in use, none on a silent layer; the 18 knob draws ring, arc and dot; the box beside the knob, inside the window; a ring dragged changes its amount as one undo step, Shift fine, a double-click to 0, a fixed connection's ring not dragged; a press that does not move still chooses the chip; the copy's width holding "Global LFO 1"; every new name inside its section; "Panel: alignment" with the new lines.
+- Tests: a drag from a chip and from a macro's name onto a knob, a bar and nothing; the new row at +25 % and one undo step; a source already on the knob makes no row; a voice's source on an effect's knob makes no row; a full layer's notice; which targets light for an envelope, an LFO, a macro and Velocity, and that the Always knobs, Balance, Detune, Spread and the macros never do; a drop on the Amp's Level makes "A · Amp · Level"; the two largest rings by size, sign ignored, equal ones in the Matrix's order, a 0 % one left out of rings and count; the count; both ways for each source of D425's list and for a Unipolar curve and a both-ways Via; the arc from the set value to the summed value in use, none on a silent layer; the 18 knob draws ring, arc and dot; the box beside the knob, inside the window; a ring dragged changes its amount as one undo step, Shift fine, a double-click to 0, a fixed connection's ring not dragged; a press that does not move still chooses the chip; Esc during a drag makes nothing; a click on the count opens the box; the copy's width holding "Global LFO 1"; every new name inside its section; "Panel: alignment" with the new lines.
 - The frame time while a drag is on with every slot filled, with one ring dragged, and with every knob in view modulated and moving, against WP08's numbers.
 
 ## Not decided
 
 Only gaps the decisions and drawings leave; the lead settles each or asks the user, one question at a time with a view of its options (D414).
 
-- Hint words with none in the list: the line while dragging, a drop on nothing, a drop on a knob that cannot take the source, the line after a drop, a macro's name and its grip, a ring under the mouse and while dragged, the count. Nothing approved; the two-faces mock-up printed "Drop {source} on any ringed knob.", "Dropped on nothing. Drop it on a knob.", "{name} is set by hand only." and "{source} now moves {name}. Set how much in the box, or remove it." Blocks the hint lines only, no chunk.
+- A Free macro's knob: D429 starts an unused macro's line with the printed word, and the list gives the name's line `Free · …`; the knob's own built line `Macro 6: not assigned` is not said to change. Blocks nothing; the knob keeps its built line.
 - The box opened by a click on a knob's name: D420 places the box after a drop and D425 says a drop on a knob the source already moves opens it; neither says where a click on the name puts it, which today is the drawing's Cutoff place (`Rack.cpp` 1949). Does not block the drag; the click keeps its built place until settled.
 - A very narrow card's small knob with two modulations: D427 lights "the next free track outside", but no drawing gives the 18 knob a second track or its spacing (the kit's 3 is drawn for the 58 and 44 knobs only). Blocks a second ring and a lit ring on a small knob that already has one.
 - A generator's pitch in use: the record gives octave, semitone and fine summed as one value in semitones (`LiveSlot.pitch`), and the card has a knob for each; which knob draws its arc and dot is not said. Blocks only the pitch's arc and dot; the other live dots go ahead.

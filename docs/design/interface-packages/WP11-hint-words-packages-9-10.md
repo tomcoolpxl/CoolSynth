@@ -1,5 +1,7 @@
 # WP11, the hint words for packages 9 and 10: draft
 
+Approved (D429): built with the first candidate of each pair; a single line is corrected when it reads wrong in the app. This is the builders' word list for the new parts of packages 9 and 10. The lead's calls on "Not words: to decide first" are in D429, and where hints show while the browser is open in D430 (in the browser's foot).
+
 81 lines, new or changed.
 16 of them have two candidates; the first is the one I would take.
 The widest: `Arp · layer B · Ratchet Chance: 100 % · drag · Shift: fine · double-click: reset · right-click: MIDI learn · idle: arp off`, 595.5 px of the hint line's 1128.
