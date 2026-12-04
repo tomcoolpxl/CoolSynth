@@ -477,6 +477,10 @@ namespace coolsynth::presets
                             return pv3::genericParameterId(path, i + 1);
                     if (generator != 0 && generatorFixedKeys().contains(k))
                         return pv3::fixedParameterId(path, k.toRawUTF8());
+                    // Every slot's switch (WP10, D390): "on=off" keeps the slot's settings and switches it off; a
+                    // sound that does not name it is on.
+                    if (k == "on")
+                        return pv3::onParameterId(path);
                     // The user's own sound, a file's path inside the User folder (decision D137).
                     if (generator != 0 && k == "file")
                         return pv3::fixedParameterId(path, "file");

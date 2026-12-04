@@ -444,6 +444,13 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         them and the record is never freed. A `ScopedJuceInitialiser_GUI` in the test did not change it. Not found:
         what keeps the module loaded, since JUCE's host frees it with its last instance and nothing pins it. Harmless in
         a host that exits; a host that unloads and loads the plugin again would want it looked into.
+    - WP10, chunk 1, the engine change (D415, D416): built by an agent (2026-12-04), waits for the lead's check.
+      - Built: the glass's traces in the live record, each slot's switch (`pA.g1.on` .. `f6.on`, last in the host's
+        list), envelopes' progress and the global envelope's stage, the Amp's level and pan in use; the arp's key sync
+        and steps never before their key; the state at 20 and saved sounds at 19, with the sound's kind and a file's
+        levelling gain. Measured in `WP10-play-face.md`, "Found out, by the builder".
+      - CoolSynth 303 and CoolSynth 808 need a rebuild against the new engine (`LiveFrame`, `GeneratorSettings`,
+        `ProcessorSettings`, `InsertSettings` and `Arpeggiator::onNoteOn` changed); their pointers are not moved.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against

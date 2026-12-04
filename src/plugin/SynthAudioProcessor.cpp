@@ -77,10 +77,12 @@ namespace
     inline constexpr char processorStateRootTag[] = "COOLSYNTH_PROCESSOR_STATE";
     inline constexpr char processorStateVersionProperty[] = "formatVersion";
     // 17: the SVF's seven modes, Morph and Character (D233). 18: the sound's 8 macros and its own arp and chord, each
-    // layer's Own arp (D375, D380). 19: each envelope's Times (D382). A state must name every parameter, so a new one
-    // always raises the version; a state
-    // of another version is refused (D375: no migration since WP07).
-    inline constexpr int processorStateFormatVersion = 19;
+    // layer's Own arp (D375, D380). 19: each envelope's Times (D382). 20: each slot's switch, the sound's kind and a
+    // user file's levelling gain (WP10, D415). A state must name every parameter, so a new one always raises the
+    // version; a state of another version is refused (D375: no migration since WP07).
+    inline constexpr int processorStateFormatVersion = 20;
+    inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
+    inline constexpr char mySoundKindProperty[] = "kind";            // the same in a saved sound's file
     inline constexpr char processorStateMacrosProperty[] = "macros"; // the sound's 8 macro names, comma-separated
     inline constexpr char mySoundMacrosProperty[] = "macros";        // the same in a saved sound's file
     inline constexpr char processorStateProductProperty[] = "product";
@@ -368,10 +370,31 @@ void SynthAudioProcessor::setUserFile(int part, int slot, const juce::String& na
     auto files = parameters.state.getOrCreateChildWithName(pv3::userFilesTag, nullptr);
     // The last 47 characters: a long path keeps its file's name (D224).
     coolsynth::diag::record(coolsynth::diag::Event::userFile, part, slot, 0.0f, 0.0f, name.trim().getLastCharacters(47).toRawUTF8());
+    const auto before = files.getProperty(key).toString();
     if (name.trim().isEmpty())
         files.removeProperty(key, nullptr);
     else
         files.setProperty(key, name.trim().replaceCharacter('\\', '/'), nullptr);
+    if (files.getProperty(key).toString() != before)
+        files.removeProperty(key + "_gainDb", nullptr); // another file: its levelling is not known (D415)
+}
+
+void SynthAudioProcessor::setUserFileGain(int part, int slot, float decibels)
+{
+    namespace pv3 = coolsynth::parameters::v3;
+    const auto key = pv3::userFileKey(part == 0 ? pv3::Part::a : pv3::Part::b, juce::jlimit(1, pv3::partGeneratorSlots, slot));
+    auto files = parameters.state.getOrCreateChildWithName(pv3::userFilesTag, nullptr);
+    if (decibels == 0.0f)
+        files.removeProperty(key + "_gainDb", nullptr);
+    else
+        files.setProperty(key + "_gainDb", decibels, nullptr);
+}
+
+float SynthAudioProcessor::getUserFileGain(int part, int slot) const
+{
+    namespace pv3 = coolsynth::parameters::v3;
+    const auto key = pv3::userFileKey(part == 0 ? pv3::Part::a : pv3::Part::b, juce::jlimit(1, pv3::partGeneratorSlots, slot));
+    return static_cast<float>(parameters.state.getChildWithName(pv3::userFilesTag).getProperty(key + "_gainDb", 0.0));
 }
 
 juce::String SynthAudioProcessor::getUserFile(int part, int slot) const
@@ -1006,6 +1029,7 @@ void SynthAudioProcessor::setCurrentProgram(int index)
     layerSounds[0] = { index, {}, preset.name, combination };
     layerSounds[1] = combination ? LayerSound { index, {}, preset.name, true } : LayerSound {};
     soundMacroNames = preset.macroNames;
+    currentSoundKind = preset.kind; // D415
 }
 
 bool SynthAudioProcessor::isCombination(int program)
@@ -1618,6 +1642,7 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
                     layerSounds[static_cast<std::size_t>(layer)] = sound;
                 }
             soundMacroNames = splitNames(xml->getStringAttribute(processorStateMacrosProperty)); // the sound's 8 (D380)
+            currentSoundKind = xml->getStringAttribute(processorStateKindProperty);            // its kind (D415)
             undoHistory.clear();
             // Never "Init" (D198): the untouched default an older version saved gives way to the start sound.
             if (madeByHostOrApp() && isUntouchedDefault(getPatchName(), isPatchDirty()))
@@ -1644,6 +1669,7 @@ SynthAudioProcessor::SaveResult SynthAudioProcessor::saveMySound(const juce::Str
     auto patch = coolsynth::presets::createWrappedPatchXml(*stateXml, getParameterStateTypeName());
     patch->setAttribute("name", name);
     patch->setAttribute(mySoundMacrosProperty, joinNames(soundMacroNames)); // the sound's 8 (D380)
+    patch->setAttribute(mySoundKindProperty, currentSoundKind);           // its kind, empty when not known (D415)
     // The pills as the browser shows them, worked out by the same rules from the sound as it is now.
     const auto pills = coolsynth::ui::enginePillsOf([this](const juce::String& id, const juce::String& otherwise)
     {
@@ -1689,6 +1715,7 @@ bool SynthAudioProcessor::loadMySound(const juce::File& file)
 
     playingMySoundFile = file;
     soundMacroNames = splitNames(root != nullptr ? root->getStringAttribute(mySoundMacrosProperty) : juce::String()); // its 8 (D380)
+    currentSoundKind = root != nullptr ? root->getStringAttribute(mySoundKindProperty) : juce::String(); // D415
     const auto name = root != nullptr ? root->getStringAttribute("name", file.getFileNameWithoutExtension()) : file.getFileNameWithoutExtension();
     const bool both = layerHasSound(0) && layerHasSound(1);
     layerSounds[0] = { -1, file, name, both };
@@ -1771,6 +1798,7 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
         root->setAttribute(key + "Combination", sound.combination);
     }
     root->setAttribute(processorStateMacrosProperty, joinNames(soundMacroNames)); // the sound's 8 (D380)
+    root->setAttribute(processorStateKindProperty, currentSoundKind);            // its kind (D415)
 
     auto parameterState = const_cast<SynthAudioProcessor*> (this)->parameters.copyState();
     root->addChildElement(parameterState.createXml().release());

@@ -105,6 +105,14 @@ public:
         empty for the slot's own choice. part 0 or 1, slot 1 to 3. Message thread. */
     void setUserFile(int part, int slot, const juce::String& name);
     [[nodiscard]] juce::String getUserFile(int part, int slot) const;
+    /** The levelling gain of the slot's own file, in dB (TODO 27, D415): kept with the file in the state and a saved
+        sound, 0 when not known; a new file starts at 0. Nothing plays it yet. Message thread. */
+    void setUserFileGain(int part, int slot, float decibels);
+    [[nodiscard]] float getUserFileGain(int part, int slot) const;
+    /** The sound's kind (D415, the bank's ten, BankFile's soundKinds()): a factory sound's, or a saved sound's as its
+        file says; empty when not known. Saved in the state and in a saved sound. Message thread. */
+    [[nodiscard]] const juce::String& soundKind() const noexcept { return currentSoundKind; }
+    void setSoundKind(const juce::String& kind) { currentSoundKind = kind; }
     /** Empty when the slot's file is in memory (or it names none), "still loading", or why it could not be read. */
     [[nodiscard]] juce::String getUserFileStatus(int part, int slot) const;
     /** Waits until every user file the patch names is read; false when one is missing or unreadable. */
@@ -550,6 +558,7 @@ private:
     /** After a state is loaded: which sound it holds, by its My Sounds file or its name (D193). */
     void restorePlayingSound(const juce::String& name, const juce::String& mySoundPath);
     std::array<juce::String, coolsynth::synth::v3::macroCount> soundMacroNames {}; // the sound's 8 (D375, D380)
+    juce::String currentSoundKind; // the sound's kind (D415), empty when not known
     juce::String stateNotice; // a refused state, told once (takeStateNotice)
     std::array<coolsynth::midi::ControllerEvent, 256> controllerEventSlots {};
     juce::AbstractFifo controllerEvents { static_cast<int> (controllerEventSlots.size()) };

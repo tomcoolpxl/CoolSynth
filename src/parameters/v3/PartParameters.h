@@ -106,8 +106,11 @@ namespace coolsynth::parameters::v3
     /** A layer's three "Times" (D382), one per envelope: at the end of the host's list, after every other parameter,
         so none of them moves. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeEnvelopeTimesGroup(Part part);
-    /** The layer's global envelope's Times (D388), "pA.genv.times": after the six above, the last of the list. */
+    /** The layer's global envelope's Times (D388), "pA.genv.times": after the six above. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeGlobalEnvelopeTimesGroup(Part part);
+    /** Every slot's on and off switch (WP10, D390): layer A's G1 to G3, P1 to P3, I1 to I6, then layer B's, then F1 to
+        F6. The last of the list, so nothing before them moves. */
+    [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeSlotSwitchesGroup();
 
     /** A macro whose host name is the playing sound's name for it, "1 Bite" (D248), or "Macro 1" without one. The
         processor sets the name on the message thread and tells the host (JUCE's parameter-info notice, as D228). */
