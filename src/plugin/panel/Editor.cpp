@@ -2,6 +2,7 @@
 
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
+#include "parameters/v3/PartParameters.h"
 #include "plugin/panel/Menu.h"
 
 /*
@@ -20,7 +21,25 @@ namespace coolsynth::panel
         // 8 apart (D406); the other layer's box (.other) 16 after them to the row's end, 1263
         constexpr float rowTop = 10.0f, rowHeight = 26.0f, tabsX = 17.0f, tabGap = 8.0f, boxGap = 16.0f, rowEnd = 1263.0f;
         const char* const tabWords[] { "Layer A", "Layer B", "Matrix" };
-        float tabWidth(int i) { return std::ceil(widthOf(type::cap(), juce::String(tabWords[i]).toUpperCase()) + 24.0f); }
+        // Solo and Muted (D406): a small tag 7 after the tab's words, 12 high on its middle, its words 4 in each side
+        juce::Font tagWords() { return kit::cssFont(kit::Face::labelBold, 8.0f, 0.06f); }
+        constexpr float tagHeight = 12.0f, tagPad = 4.0f, tagAfter = 7.0f;
+        float tagWidth(const juce::String& tag) { return tag.isEmpty() ? 0.0f : std::ceil(widthOf(tagWords(), tag.toUpperCase()) + 2.0f * tagPad); }
+        float tabWidth(int i, const juce::String& tag)
+        {
+            return std::ceil(widthOf(type::cap(), juce::String(tabWords[i]).toUpperCase()) + 24.0f + (tag.isEmpty() ? 0.0f : tagAfter + tagWidth(tag)));
+        }
+        // Balance, Detune and Spread (D406, the additions page's "way 2"): 20 after the tabs (the row's 8 and 12), each
+        // its name, 6, a well 22 high on the row's middle, the next 14 on; a value in the well's face, a line 2 high at its
+        // foot in the sound's colour from where the setting starts to where it stands (from the middle for Balance)
+        constexpr float settingsAfter = 20.0f, settingGap = 14.0f, nameToWell = 6.0f, wellHeight = 22.0f, wellPad = 7.0f;
+        juce::Font settingValueFont() { return kit::cssFont(kit::Face::mono, 11.0f); }
+        /** A percentage with a space, as the panel writes them (WP11): "40 %", "B 20 %". */
+        juce::String spaced(const juce::String& text) { return text.endsWith("%") && ! text.endsWith(" %") ? text.dropLastCharacters(1) + " %" : text; }
+        const char* const settingWords[] { "Balance", "Detune", "Spread" };
+        const char* const settingIds[] { coolsynth::parameters::v3::layerBalanceParameterId, coolsynth::parameters::v3::layerDetuneParameterId,
+                                         coolsynth::parameters::v3::layerSpreadParameterId };
+        const char* const settingNames[] { "tab.balance", "tab.detune", "tab.spread" };
         const char* const tabNames[] { "tab.layerA", "tab.layerB", "tab.matrix" };
     }
 
@@ -49,9 +68,34 @@ namespace coolsynth::panel
         {
             const auto& skin = owner.skin();
             kit::drawCap(g, skin, getLocalBounds().toFloat(), chosen);
-            letterCaps(g, type::cap(), chosen ? skin.colours.hotInk : skin.colours.capInk, juce::String(tabWords[index]).toUpperCase(), 12.0f,
-                       static_cast<float>(getHeight()) * 0.5f);
+            const auto words = juce::String(tabWords[index]).toUpperCase();
+            const float middle = static_cast<float>(getHeight()) * 0.5f;
+            letterCaps(g, type::cap(), chosen ? skin.colours.hotInk : skin.colours.capInk, words, 12.0f, middle);
+            if (tag.isNotEmpty())
+            {
+                // Solo in the lettering's ink with the panel's colour on it; Muted dim in a faint ring (the page's .badge)
+                const juce::Rectangle<float> area { std::round(12.0f + widthOf(type::cap(), words) + tagAfter), std::round(middle - tagHeight * 0.5f),
+                                                    tagWidth(tag), tagHeight };
+                kit::noteDrawn("tag", area, tag);
+                const bool solo = tag == "Solo";
+                if (solo)
+                {
+                    g.setColour(skin.colours.ink);
+                    g.fillRoundedRectangle(area, 2.0f);
+                }
+                else
+                {
+                    // GAP (D406 question): the page shows Muted on an unchosen tab only; on the chosen (orange) tab its dim
+                    // words would not read, so there it takes the tab's own lettering, its ring that at half strength
+                    g.setColour(chosen ? skin.colours.hotInk.withAlpha(0.5f) : skin.colours.dash);
+                    g.drawRoundedRectangle(area.reduced(0.5f), 1.5f, 1.0f);
+                }
+                letterCaps(g, tagWords(), solo ? skin.colours.panel : chosen ? skin.colours.hotInk : skin.colours.dim, tag.toUpperCase(), area.getX() + tagPad,
+                           area.getCentreY());
+            }
         }
+
+        juce::String tag; // "Solo", "Muted" or none (D406)
 
         void mouseDown(const juce::MouseEvent& e) override
         {
@@ -76,6 +120,159 @@ namespace coolsynth::panel
     private:
         Editor& owner;
         const int index;
+    };
+
+    /** Balance, Detune or Spread (D406, way 2): its name, then its value in a small well with a line at the well's foot
+        showing where it stands. Dragged left or right as the Matrix's amounts are, the well's 180 for the whole travel,
+        Shift a quarter as fast, one undo step a drag; a double-click resets it; the wheel nudges. It paints all of
+        itself: it is small, and its value moves. */
+    class Editor::LayerSetting final : public juce::Component, public Settable
+    {
+    public:
+        LayerSetting(Editor& o, int i) : owner(o), index(i), parameter(o.state.getParameter(settingIds[i]))
+        {
+            setTitle(settingWords[i]);
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
+            if (parameter != nullptr) // as wide as its widest value over its travel, so the row never moves
+                for (int k = 0; k <= 20; ++k)
+                    valueWidth = std::max(valueWidth, std::ceil(widthOf(settingValueFont(), spaced(parameter->getText(static_cast<float>(k) / 20.0f, 64)))));
+        }
+
+        [[nodiscard]] float nameWidth() const { return std::ceil(widthOf(type::silk(), juce::String(settingWords[index]).toUpperCase())); }
+        [[nodiscard]] float wellWidth() const { return valueWidth + 2.0f * wellPad + 2.0f; }
+        [[nodiscard]] float fullWidth() const { return nameWidth() + nameToWell + wellWidth(); }
+        [[nodiscard]] juce::Rectangle<float> wellArea() const
+        {
+            return { nameWidth() + nameToWell, std::round((static_cast<float>(getHeight()) - wellHeight) * 0.5f), wellWidth(), wellHeight };
+        }
+        [[nodiscard]] const juce::String& valueText() const noexcept { return shownText; }
+        [[nodiscard]] float value() const noexcept { return shownValue < 0.0f ? 0.0f : shownValue; }
+
+        /** Reads its setting; repaints when it moved. */
+        bool refresh()
+        {
+            if (parameter == nullptr)
+                return false;
+            const float v = parameter->getValue();
+            if (v == shownValue)
+                return false;
+            shownValue = v;
+            shownText = spaced(parameter->getCurrentValueAsText());
+            // name and value, then the knob's tail (WP11)
+            setHelpText(juce::String(settingWords[index]) + ": " + shownText + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset");
+            owner.repaints().ask(*this);
+            return true;
+        }
+
+        bool setFromOutside(float travel, juce::String& said) override
+        {
+            if (parameter == nullptr)
+            {
+                said = "it has no setting";
+                return false;
+            }
+            owner.model.beginDrag(*parameter);
+            owner.model.dragTo(*parameter, juce::jlimit(0.0f, 1.0f, travel));
+            owner.model.endDrag(*parameter);
+            (void) refresh();
+            said = shownText;
+            return true;
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& p = owner.skin().colours;
+            const float middle = static_cast<float>(getHeight()) * 0.5f;
+            letterCaps(g, type::silk(), p.ink, juce::String(settingWords[index]).toUpperCase(), 0.0f, middle);
+            const auto well = wellArea();
+            kit::drawWell(g, owner.skin(), well);
+            {
+                // the line at its foot: from the middle for Balance, from its start for the others
+                const auto inside = well.reduced(1.0f);
+                const float n = value(), from = index == 0 ? std::min(0.5f, n) : 0.0f, length = index == 0 ? std::abs(n - 0.5f) : n;
+                juce::Graphics::ScopedSaveState s(g);
+                juce::Path round;
+                round.addRoundedRectangle(inside, 2.0f);
+                g.reduceClipRegion(round);
+                g.setColour(p.source);
+                g.fillRect(inside.getX() + inside.getWidth() * from, inside.getBottom() - 2.0f, inside.getWidth() * length, 2.0f);
+            }
+            letterCaps(g, settingValueFont(), p.wellInk, shownText, well.getX(), well.getCentreY(), well.getWidth(), juce::Justification::centred);
+        }
+
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            dragging = false;
+            lastX = e.position.x;
+            dragValue = value();
+        }
+
+        void mouseDrag(const juce::MouseEvent& e) override
+        {
+            if (parameter == nullptr || e.mods.isPopupMenu())
+                return;
+            const float dx = e.position.x - lastX;
+            lastX = e.position.x;
+            if (dx == 0.0f)
+                return;
+            if (! dragging)
+            {
+                owner.model.beginDrag(*parameter); // at the first movement: a click alone is no undo step
+                dragging = true;
+            }
+            dragValue = juce::jlimit(0.0f, 1.0f, dragValue + dx / (e.mods.isShiftDown() ? 720.0f : 180.0f));
+            owner.model.dragTo(*parameter, dragValue);
+            (void) refresh();
+        }
+
+        void mouseUp(const juce::MouseEvent&) override
+        {
+            if (dragging && parameter != nullptr)
+                owner.model.endDrag(*parameter);
+            dragging = false;
+        }
+
+        void mouseDoubleClick(const juce::MouseEvent&) override
+        {
+            if (parameter == nullptr)
+                return;
+            owner.model.resetToDefault(*parameter);
+            (void) refresh();
+        }
+
+        void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override
+        {
+            if (parameter == nullptr || wheel.deltaY == 0.0f)
+                return;
+            owner.model.nudge(*parameter, (wheel.deltaY > 0.0f ? 1.0f : -1.0f) / 50.0f);
+            (void) refresh();
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            struct Value final : juce::AccessibilityValueInterface
+            {
+                explicit Value(LayerSetting& s) : setting(s) {}
+                bool isReadOnly() const override { return setting.parameter == nullptr; }
+                double getCurrentValue() const override { return setting.value(); }
+                juce::String getCurrentValueAsString() const override { return setting.shownText; }
+                void setValue(double v) override { juce::String said; (void) setting.setFromOutside(static_cast<float>(v), said); }
+                void setValueAsString(const juce::String&) override {}
+                AccessibleValueRange getRange() const override { return { { 0.0, 1.0 }, 0.02 }; }
+                LayerSetting& setting;
+            };
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+                                                                juce::AccessibilityHandler::Interfaces { std::make_unique<Value>(*this) });
+        }
+
+    private:
+        Editor& owner;
+        const int index;
+        juce::RangedAudioParameter* parameter;
+        float valueWidth = 0.0f, shownValue = -1.0f, dragValue = 0.0f, lastX = 0.0f;
+        juce::String shownText;
+        bool dragging = false;
     };
 
     /** The other layer as a thin box (.other): its name, its blocks, "click to edit". Drawn into the section's kept
@@ -111,9 +308,9 @@ namespace coolsynth::panel
         Editor& owner;
     };
 
-    Editor::Editor(Context c, coolsynth::ui::ViewState& v, coolsynth::ui::InterfaceModel& m, UiMap& names, std::function<void(int)> show,
-                   std::function<void()> onChange)
-        : Section(std::move(c)), view(v), model(m), map(names), showTab(std::move(show)), changed(std::move(onChange))
+    Editor::Editor(Context c, coolsynth::ui::ViewState& v, coolsynth::ui::InterfaceModel& m, juce::AudioProcessorValueTreeState& s, UiMap& names,
+                   std::function<void(int)> show, std::function<void()> onChange)
+        : Section(std::move(c)), view(v), model(m), state(s), map(names), showTab(std::move(show)), changed(std::move(onChange))
     {
         for (int i = 0; i < 3; ++i)
         {
@@ -123,9 +320,18 @@ namespace coolsynth::panel
             map.add(tabNames[i], t, [&t, i] { return juce::String("tab, ") + tabWords[i] + (t.chosen ? " (shown)" : ""); });
             tabs[static_cast<std::size_t>(i)] = std::move(tab);
         }
+        for (int i = 0; i < 3; ++i)
+        {
+            auto setting = std::make_unique<LayerSetting>(*this, i);
+            addAndMakeVisible(*setting);
+            auto& sv = *setting;
+            map.add(settingNames[i], sv, [&sv, i] { return juce::String("setting, ") + settingWords[i] + " = " + sv.valueText() + " (drag, or click with a value)"; });
+            settings[static_cast<std::size_t>(i)] = std::move(setting);
+        }
         other = std::make_unique<Other>(*this);
         addChildComponent(*other);
         layOutRow();
+        readValues();
         map.add("editor", *this);
         map.add("tab.other", *other, [this] { return "button, " + shownOther + " (a click shows that layer)"; });
         lookAgain();
@@ -133,17 +339,40 @@ namespace coolsynth::panel
 
     Editor::~Editor() = default;
 
+    juce::String Editor::tagOf(int layer) const
+    {
+        const int solo = model.soloLayer();
+        return solo < 0 || layer > 1 ? juce::String() : solo == layer ? juce::String("Solo") : juce::String("Muted");
+    }
+
     void Editor::layOutRow()
     {
+        shownSolo = model.soloLayer();
         float x = tabsX;
         for (int i = 0; i < 3; ++i)
         {
-            const juce::Rectangle<float> area { x, rowTop, tabWidth(i), rowHeight };
-            tabs[static_cast<std::size_t>(i)]->setBounds(area.toNearestInt());
+            auto& tab = *tabs[static_cast<std::size_t>(i)];
+            tab.tag = tagOf(i);
+            const juce::Rectangle<float> area { x, rowTop, tabWidth(i, tab.tag), rowHeight };
+            tab.setBounds(area.toNearestInt());
+            repaints().ask(tab);
             x = area.getRight() + tabGap;
         }
-        otherArea = { x - tabGap + boxGap, rowTop, rowEnd - (x - tabGap + boxGap), rowHeight };
+        x += settingsAfter - tabGap;
+        for (auto& setting : settings)
+        {
+            setting->setBounds(juce::Rectangle<float>(x, rowTop, setting->fullWidth(), rowHeight).toNearestInt());
+            x += setting->fullWidth() + settingGap;
+        }
+        x -= settingGap;
+        otherArea = { x + boxGap, rowTop, rowEnd - (x + boxGap), rowHeight };
         other->setBounds(otherArea.toNearestInt());
+    }
+
+    void Editor::readValues()
+    {
+        for (auto& setting : settings)
+            (void) setting->refresh();
     }
 
     juce::String Editor::otherNow() const
@@ -167,8 +396,8 @@ namespace coolsynth::panel
     {
         layer = juce::jlimit(0, 1, layer);
         const juce::String name = layer == 0 ? "Layer A" : "Layer B", other = layer == 0 ? "B" : "A";
-        // the panel's menu look (D402); the words are D404's. GAP (D404 question): Solo's lens shows unlit while it is
-        // off, as a cap's lens does; and the tab carries no mark of Solo yet (it waits for a drawing)
+        // the panel's menu look (D402); the words are D404's. Solo's lens shows unlit while it is off, as a cap's lens does
+        // (settled as built); the tabs carry Solo and Muted as small tags (D406)
         using Item = Menu::Item;
         Menu::Spec spec;
         spec.head = name;
@@ -227,6 +456,12 @@ namespace coolsynth::panel
 
     void Editor::poll()
     {
+        if (model.soloLayer() != shownSolo)
+        {
+            // a tab's Solo or Muted came or went (D406): the tabs and what follows them move
+            layOutRow();
+            remake();
+        }
         if (view.tab == shownTab)
             return;
         const bool boxBefore = shownTab >= 0 && shownTab < 2;

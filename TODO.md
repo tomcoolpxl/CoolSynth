@@ -357,7 +357,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         - A single-layer sound loads into the layer whose tab was last in view, A at first and after a reset; a card's click and the MiniLab's Home pad no longer move it.
         - Panic, a cap left of Prefs (`play.panic`): every sound off at once, tails too; the load, the tempo and the Arp button's place move left to make room, the load as wide as "CPU 100%".
         - A plain controller's pads do nothing (no Home, section, layer or Panic); the guided setup asks for no pads; a ready setup's pad links still keep the pads' notes off the sound. The MiniLab 3's pads too (D406): its driver takes them and does nothing, their lights dark, no pad pop-up; the pad navigation and the sections' pad helpers left the model.
-        - A right click on the Layer A or Layer B tab: its menu (Copy to layer B, Swap A and B, Double, Other layer: octave down and up, Solo with its lens, Clear). The tab carries no mark of Solo yet (GAP, waits for a drawing).
+        - A right click on the Layer A or Layer B tab: its menu (Copy to layer B, Swap A and B, Double, Other layer: octave down and up, Solo with its lens, Clear). The tabs carry Solo and Muted as small tags (D406).
         - A sampled instrument loading: "Loading <instrument>…" on the hint line until it is ready, over the mouse's words.
         - A knob that does nothing now, on a card or the Play strip: pale as the unused macro knob, still turnable, its hint line ending " · idle: <reason>" (arp off, layer empty, solo, layer B empty, layer A empty), with `card-idle.png`. A layer action now raises the structure epoch, so Solo reaches the knobs at once.
         - A source has the source strip's name everywhere on the panel (D405): the Matrix's rows and menus, the knob's box, the hint lines ("Global LFO 1", "Step Seq", "Rel Velocity", "Random"); the host keeps the engine's.
@@ -370,6 +370,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         - Left: the glass's printing packed left (waits for the user), the effects row ending short of the right line (as it is).
       - The Play strip on D406's shared lines: Macros and Always share their label line, plate top and bottom, knob names and values; the lid's button centred on the plates (44 spare before it closed, 37 open).
         - Always has seven knobs: Glide, Brightness, Space, Layer A, Layer B, Effects, Volume; Volume runs on past 0 dB into the boost, 0 dB marked at four fifths; the three volumes learn faders 1 to 3.
+      - The tab row of D406, way 2: Balance, Detune and Spread as their name and a small well with a position line at its foot (from the middle for Balance), dragged left or right, , , ; Solo and Muted as tags on the tabs, with the picture .
       - The top bar of D406: the room line ends with the layer mode ("Stack", "Velocity split 64"; one layer still "1 layer", a GAP), "12/32 voices" 8 before the CPU reading, the reading in the lettering's ink, yellow from 60 % and red from 90 % (darker on silver).
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.

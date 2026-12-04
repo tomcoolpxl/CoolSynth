@@ -465,7 +465,7 @@ public:
             const auto tools = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getY() > 360.0f && p.area.getY() < 380.0f; });
             expectEquals(static_cast<int>(tools.size()), 2, "List and Grid");
             gaps(tools, 8.0f, "List and Grid");
-            for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text.startsWith("0") && p.text.length() == 2; }))
+            for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text.length() == 2 && p.text[0] == '0' && juce::CharacterFunctions::isDigit(p.text[1]); }))
                 same(t.area.getX(), 27.0f, "a group's number " + t.text + " on the rows' lamp line");
             for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text == "LAYER A" || p.text == "LAYER B"; }))
                 if (t.area.getY() > 400.0f)

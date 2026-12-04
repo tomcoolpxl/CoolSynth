@@ -254,6 +254,65 @@ public:
 
         alwaysKnobs(board, *synth);
 
+        beginTest("The tab row: Balance, Detune and Spread as wells with a position line, dragged; Solo and Muted as tags on the tabs (D406)");
+        {
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            panel->frameNow();
+            auto& map = board.map();
+            auto& editor = board.editor();
+            const std::array<std::pair<const char*, const char*>, 3> settings { std::pair { "tab.balance", coolsynth::parameters::v3::layerBalanceParameterId },
+                                                                                { "tab.detune", coolsynth::parameters::v3::layerDetuneParameterId },
+                                                                                { "tab.spread", coolsynth::parameters::v3::layerSpreadParameterId } };
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            for (const auto& [name, id] : settings)
+            {
+                auto* c = map.find(name);
+                auto* settable = dynamic_cast<coolsynth::panel::Settable*>(c);
+                auto* p = synth->getValueTreeState().getParameter(id);
+                expect(c != nullptr && settable != nullptr && p != nullptr, juce::String(name) + " in the map");
+                if (c == nullptr || settable == nullptr || p == nullptr)
+                    continue;
+                expectEquals(c->getHeight(), 26, juce::String(name) + ": the row's 26");
+                juce::String said;
+                expect(settable->setFromOutside(0.75f, said) && std::abs(p->getValue() - 0.75f) < 1.0e-4f, juce::String(name) + " set from outside: " + said);
+                panel->frameNow();
+                expect(c->getHelpText() == c->getTitle() + ": " + p->getCurrentValueAsText().replace("%", " %").replace("  %", " %") + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset",
+                       c->getHelpText());
+                expect(synth->undo(), "one undo step");
+                expect(std::abs(p->getValue() - p->getDefaultValue()) < 1.0e-4f, juce::String(name) + " back");
+            }
+            auto* layerA = map.find("tab.layerA");
+            auto* layerB = map.find("tab.layerB");
+            const int widthBefore = layerA != nullptr ? layerA->getWidth() : 0;
+            expect(editor.tagOf(0).isEmpty() && editor.tagOf(1).isEmpty(), "no tags while neither layer is soloed");
+            model.doLayerAction(6, 0); // Solo on layer A, as its tab's menu does
+            panel->frameNow();
+            expectEquals(editor.tagOf(0), juce::String("Solo"));
+            expectEquals(editor.tagOf(1), juce::String("Muted"));
+            for (int t = 0; t < 2; ++t) // a picture of the row, beside the test program
+            {
+                board.setSkin(t, true);
+                panel->frameNow();
+                auto image = board.createComponentSnapshot({ 0, 324, 1280, 46 }, true, 2.0f);
+                const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
+                                      .getChildFile(juce::String("panel-tabs-solo") + (t == 0 ? "" : "-silver") + ".png");
+                file.deleteFile();
+                juce::FileOutputStream out(file);
+                juce::PNGImageFormat().writeImageToStream(image, out);
+            }
+            board.setSkin(0, true);
+            if (layerA != nullptr && layerB != nullptr)
+            {
+                expect(layerA->getWidth() > widthBefore, "layer A's tab wider with its tag");
+                expectEquals(layerB->getX() - layerA->getRight(), 8, "the tabs still 8 apart");
+            }
+            model.doLayerAction(6, 0); // and off
+            panel->frameNow();
+            expect(editor.tagOf(0).isEmpty() && editor.tagOf(1).isEmpty(), "Solo off: no tags");
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            panel->frameNow();
+        }
+
         beginTest("The top bar: the layer mode ends the room line, the voices sounding of the most allowed, the CPU reading's colours (D406)");
         {
             panel->frameNow();
