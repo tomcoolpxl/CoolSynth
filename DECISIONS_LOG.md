@@ -8967,3 +8967,32 @@ The user asked that a key sound at once. An agent traced the path of a note from
 - Left as they are, as the audit advises: the 5 ms fade of a voice taken from a sounding note; Drive's 3.4
   samples not reported to a host.
 - To build: the test `LatencyTests` the audit specifies, with its limits.
+
+## D417. The Play face's ten views: the user's picks (2026-12-04)
+
+From `docs/design/mockups/coolsynth-etched-questions-3.html`, which the user went through view by view and
+dictated.
+
+- The browser is a dialog floating over the dimmed panel, as Preferences is; 14 sound rows in the closed window
+  (over the whole window, 15 rows, D412's first form; and over a dialog under the lit top bar and glass, 8 rows).
+  The user raised it: "shouldn't the browser be more of a dialog rather than a full screen".
+- The glass, an empty layer B: its line stays, empty, with its letter (over the line left out, and over one layer
+  centred).
+- The glass, a slot switched off: left out, the user's preference "unless there is a bad side effect". The lead's
+  answer: none that matters. The glass then shows what sounds; the slot's card stays under the lid with its lamp
+  unlit, where it is switched on again. The cost: the blocks change width when a lamp is clicked, and from the
+  closed lid nothing says a switched-off slot exists (over pale at 65 %, which the lead had recommended, and over
+  hollow).
+- The browser's My sounds tab: as drawn, with the filter columns (over no filter columns).
+- The browser opened from a Sample card: all three tabs stay in the head, the user's pick "more logical; let's try
+  it like that first" (over Samples alone, which the lead recommended). To revisit once tried.
+- The browser's foot: the loaded sound at the left, the actions at the right (over the sound at the right).
+- Rename: in a small box (over in the row, which the lead recommended).
+- Delete asks in a small box (over in the row, which the lead recommended, and over in the foot).
+- Save sound's kind: a Kind menu, kept from the sound it was made from (over a list of the ten kinds).
+- The Arp box on a layer's own arp: the head "Arp · layer A" (over "Arp" with "layer A" at the right; the user
+  weighed both).
+- The user's remark on dialogs and small boxes: their border is too subtle to tell them from the ground behind,
+  dimmed or not; it should be a little lighter or stronger. Options are being drawn; it applies to Preferences,
+  the controller card, the browser, the menus and the small boxes.
+- Not built: package 10.
