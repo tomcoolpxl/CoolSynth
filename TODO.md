@@ -689,7 +689,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       neither has the D421 box edge.
     - MSBuild left objects from before an engine header change in place (`PanelModelTests.obj` and some 150 others
       in the test programs and the plugin's shared code): "Routings" crashed on a processor of the old layout.
-      Deleting the older objects fixed it; why the tracking missed them is not known.
+      Deleting the older objects fixed it. It happened again after a build that failed with C1060 (out of heap):
+      the next build took that build's objects for current (`PanelTests.obj`, `Editor.obj`, `Screens.obj`), and
+      Preferences, the live tap and a heap check failed. After a failed build, delete the objects older than the
+      changed header.
 
 ## Standing notes
 
