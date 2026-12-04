@@ -113,7 +113,7 @@ mod = src=chaos dst=p1.cutoff amount=0.25
 voice = env2ToP1=0 drift=3
 i1 = Reverb size=0.85 damping=0.35 mix=0.45 predelay=40 lowcut=120 shimmer=0.6
 mix = level=-19
-master = 0.4
+master = 0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Glow, Grit, Swell, Waver
 macros = names=Glow,Grit,Swell,Waver
 mod = src=macro1 dst=p1.cutoff amount=0.15

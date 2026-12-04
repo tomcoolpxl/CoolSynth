@@ -162,7 +162,7 @@ play = mode=mono
 i1 = Delay time=330 feedback=0.3 mix=0.18
 i2 = Reverb size=0.4 damping=0.5 mix=0.1
 mix = level=-1.5
-master = -0.7
+master = -0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Edge, Zap, Sweep, Vibrato
 macros = names=Edge,Zap,Sweep,Vibrato
 mod = src=macro1 dst=g2.pitch amount=0.125
@@ -212,7 +212,7 @@ p1 = Off
 env1 = attack=0 decay=1 sustain=1 release=10 velocity=0
 voice = env2ToP1=0
 play = mode=kit
-master = 3.5
+master = 3
 macros = names=Tone,Tune,Decay,Accent macro1=0.5 macro2=0.5 macro3=0.5 macro4=0.5
 mod = src=macro1 dst=g1.bdTone amount=1
 mod = src=macro1 dst=g2.sdTone amount=1

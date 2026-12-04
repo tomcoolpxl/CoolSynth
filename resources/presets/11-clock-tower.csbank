@@ -14,7 +14,7 @@ arp = on rate=1/16 pattern=up octaves=1 gate=0.5 rhythm=euclidean pulses=5 steps
 i1 = Delay sync=on division=1/8. feedback=0.3 mix=0.15
 i2 = Reverb size=0.4 damping=0.5 mix=0.1
 mix = level=2.5
-master = -0.3
+master = -0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Bright, Nasal, Length, Sweep
 macros = names=Bright,Nasal,Length,Sweep
 mod = src=macro1 dst=p1.cutoff amount=0.12

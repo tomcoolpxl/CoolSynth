@@ -45,7 +45,7 @@ arp = on rate=1/16 pattern=random octaves=3 gate=0.6 chance=0.5
 i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.25
 i2 = Reverb size=0.7 damping=0.35 mix=0.3
 mix = level=-1.5
-master = 0
+master = -0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Glint, Shimmer, Ring, Warble
 macros = names=Glint,Shimmer,Ring,Warble
 mod = src=macro1 dst=g1.shape amount=0.3

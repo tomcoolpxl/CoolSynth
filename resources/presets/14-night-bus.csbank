@@ -287,7 +287,7 @@ i1 = Drive amount=0.25 mix=0.5
 i2 = Pitch pitch=-5 mix=0.3 sync=on division=1/8. feedback=0.45 window=40 character=0.2
 i3 = Reverb size=0.45 damping=0.5 mix=0.15
 mix = level=-6.5
-master = 0
+master = -0.5
 macros = names=Bright,Spiral,Decay,Space
 mod = src=macro1 dst=g1.index amount=0.2
 mod = src=macro3 dst=env1.time amount=0.4
