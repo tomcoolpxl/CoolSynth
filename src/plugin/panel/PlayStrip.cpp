@@ -22,6 +22,7 @@ namespace coolsynth::panel
         using coolsynth::controls::Knob;
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const juce::String editedWords(" (edited)"); // after an edited sound's name (D421)
 
         // The top bar (.tb): y 1 to 47, its rule at 46. Every cap and well on whole pixels, 10 to 36 (the drawing's 10.5 to
         // 36.5, which smeared each 1 px edge over two rows), and every text's capitals on their middle, 23 (D406).
@@ -156,13 +157,29 @@ namespace coolsynth::panel
           prefs(skin(), repaints(), "Prefs", false),
           panic(skin(), repaints(), "Panic", false),
           lid(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Open the lid \xe2\x96\xbe")), true, true),
-          name(repaints(), [this] { return synth.getPatchName(); },
+          name(repaints(), [this] { return nameShown(); },
                [this](juce::Graphics& g, const juce::String& text)
                {
-                   // .well.name: the name, then a small arrow (.well i, 6 after it)
+                   // .well.name: the name, then a small arrow (.well i, 6 after it). An edited sound's name ends in
+                   // "(edited)" in the name's own lettering (D421, way B of coolsynth-etched-questions-4.html?q=1): the
+                   // name is cut to its 200 as before, and the words stay whole after it.
                    const auto font = type::wellName();
-                   letterCaps(g, font, skin().colours.wellName, text, 11.0f, inBar, 200.0f);
-                   const float w = std::min(200.0f, widthOf(font, text));
+                   const bool edited = text.endsWith(editedWords);
+                   const auto plain = edited ? text.dropLastCharacters(editedWords.length()) : text;
+                   const float room = 200.0f - (edited ? widthOf(font, editedWords) : 0.0f);
+                   letterCaps(g, font, skin().colours.wellName, plain, 11.0f, inBar, room);
+                   float w = std::min(room, widthOf(font, plain));
+                   if (edited && widthOf(font, plain) > room)
+                   {
+                       juce::GlyphArrangement cut; // as JUCE cuts the name to its room: the words follow its last letter
+                       cut.addCurtailedLineOfText(font, plain, 0.0f, 0.0f, room, false);
+                       w = cut.getNumGlyphs() > 0 ? cut.getBoundingBox(0, -1, true).getRight() : 0.0f;
+                   }
+                   if (edited)
+                   {
+                       letterCaps(g, font, skin().colours.wellName, editedWords, 11.0f + w, inBar);
+                       w += widthOf(font, editedWords);
+                   }
                    triangle(g, skin().colours.wellUnit, { 11.0f + w + 6.0f + 4.67f, inBar }, 10.0f, true);
                }),
           room(repaints(), [this] { return roomNow(); },
@@ -207,7 +224,7 @@ namespace coolsynth::panel
         next.setHelpText("Next sound" + dot + "click");
         prefs.setHelpText("Preferences" + dot + "click");
         panic.setHelpText("Panic: all sound off" + dot + "click");
-        name.setHint([this] { return "Sound: " + synth.getPatchName(); });
+        name.setHint([this] { return "Sound: " + nameShown(); });
         room.setHint([] { return "Room" + dot + "kind" + dot + "layers"; });
         tempo.setHint([this] { return "Tempo: " + juce::String(synth.tempoBpm(), 1) + " BPM"; });
         voices.setHint([this] { return "Voices: " + juce::String(synth.voicesPlaying()) + "/" + juce::String(synth.voiceLimit()); });
@@ -428,11 +445,17 @@ namespace coolsynth::panel
         return t;
     }
 
+    juce::String PlayStrip::nameShown() const
+    {
+        // an edited sound: "Supersaw (edited)", the words of the sound list's Undo row (D421)
+        return synth.getPatchName() + (synth.isPatchDirty() ? editedWords : juce::String());
+    }
+
     juce::String PlayStrip::roomNow() const
     {
-        // GAP (WP04 question): the words for an edited or saved sound. The line ends with the layer mode (D406, the
-        // additions page's "Main Stage · Lead · Stack", "Velocity split 64"). A sound of one layer has no mode to show:
-        // its line ends after its kind, "Workshop · Lead" (D414)
+        // The line ends with the layer mode (D406, the additions page's "Main Stage · Lead · Stack", "Velocity split
+        // 64"). A sound of one layer has no mode to show: its line ends after its kind, "Workshop · Lead" (D414). An
+        // edited sound says so after its name, not here (D421).
         juce::StringArray parts;
         if (const int p = synth.playingFactoryProgram(); p >= 0 && p < coolsynth::presets::getFactoryPresetCount())
         {
