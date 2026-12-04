@@ -39,7 +39,24 @@ The kept ones go into the room "Atelier" (D421).
   - Kept: Melting Carillon.
   - Not named: Bent Bells, Ring Bells, Struck Pipes.
 
+## Page 3, heard on 2026-12-04
+
+- Acid Fold (Bass)
+  - Kept: SID Squelch.
+  - Not named: Acid Fold, Looping Squelch, FM Acid.
+- Thump Line (Bass)
+  - Not named, none kept: Thump Line, Drop Growl, Comb Kick Bass, FM Thump.
+- Pressure Reese (Bass)
+  - Kept: Pressure Reese, Table Reese.
+  - Open: Folded Reese. The user heard crackle in its phrase and asked for an investigation
+    (`docs/research/crackle-investigation.md`); to hear again once the cause is fixed.
+  - Not named: Chaos Reese.
+- Wooden Rubber (Bass)
+  - Kept: Slap String, Chip Bounce.
+  - Not named: Wooden Rubber, Rubber Ladder.
+- Glass Throat (Lead)
+  - Kept, all four: Glass Throat, Table Singer, Two Mouths, Folded Voice.
+
 ## Not heard yet
 
-- Page 3 (`briefs-3.html`): Acid Fold, Thump Line, Pressure Reese, Wooden Rubber (Bass), Glass Throat (Lead).
 - Pages 4 and 5: the ten briefs still being rendered.
