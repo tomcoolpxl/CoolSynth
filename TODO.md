@@ -687,6 +687,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Dialog shadows: the drawing's page uses 4 and 9 px, the app's float shadow 5 and 11; the app's was kept.
     - The unfolded card keeps the plate's edge (it is a card, not a box), and the typing box stays a set-in well;
       neither has the D421 box edge.
+    - MSBuild left objects from before an engine header change in place (`PanelModelTests.obj` and some 150 others
+      in the test programs and the plugin's shared code): "Routings" crashed on a processor of the old layout.
+      Deleting the older objects fixed it; why the tracking missed them is not known.
 
 ## Standing notes
 
