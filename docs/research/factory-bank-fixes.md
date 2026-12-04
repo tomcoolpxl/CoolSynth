@@ -1,7 +1,7 @@
 # Factory bank fixes: dead knobs and ten weak sounds
 
 Follows `docs/research/factory-bank-review.md`.
-Nothing here is in the repository's bank yet; the section "For the builder" says how it goes in, in one go.
+All of it went into the repository's bank on 2026-12-04 as the section "For the builder" says, the room files numbered 00 to 14 with Atelier 01, and the whole bank was levelled again by the tool on the engine with D426's fixes.
 Only drafted sounds are touched: none of the 60 protected sounds, neither reference sound.
 Nothing was listened to; every number is measured from the offline renderer.
 

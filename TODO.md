@@ -700,6 +700,35 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       re-attack fix. Given to the click-fix builder (`docs/design/interface-packages/ENGINE-CLICK-FIXES.md`).
     - The renders for D426's bank comparison came from a renderer with a few stale interface objects; its audio
       code was fresh. Not repeated.
+47. Found by the builder who landed the bank (2026-12-04, D428, D432), not done:
+    - Basic Sine at 14 ms: its four-note chord from silence keeps one tick (-79 dBFS above 3 kHz) up to a 40 ms
+      attack, clean from 50; its phrase and single notes are clean at 14.
+    - TX81Z LatelyBass: a click at 1.2576 s of its phrase, a key struck again while ringing, 7.6 ms after the
+      note-on, -43 dBFS above 3 kHz; any attack up to 20 ms keeps it. Probably the FM envelopes restarting (D432's
+      env2 and env3 fix is not built). For the click-fix builder.
+    - DX7 BASS 1 kept its 1 ms attack: it measures clean on today's engine.
+    - Table Singer's Bright darkens the sound either way (its resonance leaves the table's top as the cutoff
+      opens); left as it is.
+    - The click scan of the landed bank (one phrase per sound) flags 21 sounds, all already in the click papers:
+      the Atelier's Slap String, FM Scream, Dulcimer Rain and Mallet Clocks (SID Squelch is clean now), and Basic
+      Arp, Dusty Mallet, Rust Bass, Moog Bass, 808 Kit, Pure Sub, 808 Boom, Wobble, FM Knock, Donk, Succession
+      808, Euclid Pulse, Kalimba, TX81Z LatelyBass, Washed Poly, Tine Clav and Square Grit
+      (`build/bank-land/scan.json`).
+    - The app's tests fail on landed sounds in five groups (the full run of 2026-12-04, `build/bank-land/ctest.log`),
+      all the Atelier's but Bowed Haze; none was loosened, each waits for a decision:
+      - All macros full up, more than 4 dB louder (D177): SID Squelch +5.3, Vowel Whistle +7.9, Hollow Bloom +7.3.
+        Louder by choice, like Ladder Chords and 808 Kit, or the macros to tame.
+      - All macros turned full up at once while a chord rings clicks: Bowed Haze (1.56x), the Night Bus sound whose
+        macro 4 the repairs turned down (its i2 amount 0.4 to 0.25).
+      - A note's start with the Time macro full up is rougher than the sound's own: FM Scream 2.53x, Tine Weather
+        1.56x, Folded Wood 1.73x.
+      - Determinism, after a reset: Mallet Clocks (from sample 18, by 0.44) and Iron Choir (by 0.0004) differ, one
+        reset against two Mallet Clocks too. An engine state a reset does not clear: Mallet Clocks has the chaos
+        source and two layer arps, Iron Choir the NES noise and a sample-and-hold LFO. Not fixed (engine code).
+      - The rack's compact bars: Sympathetic Ghost's layer A bar 1 has an empty name that reaches the sample's name
+        "Steinway Grand".
+    - The same run ended with a memory-leak dump of six 24-byte blocks after the last panel group; not known
+      whether it is new.
 
 ## Standing notes
 

@@ -4,7 +4,7 @@
 <rect x="0" y="0" width="1600" height="1679" fill="#10151B"/>
 <text x="24" y="50" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" font-size="30" fill="#E8EDF2">CoolSynth V3</tspan><tspan font-weight="400" font-size="20" dx="14" fill="#B4C0CB">engine architecture</tspan></text>
 <text x="24" y="76" font-size="13" fill="#B4C0CB">Signal flow of one patch, left to right. Every slot takes any module of its kind; the choices are listed underneath.</text>
-<text x="1576" y="44" font-size="12.5" font-weight="600" text-anchor="end" fill="#E8EDF2">2 layers · 16 voices · 3 generator + 3 processor slots per voice · 24 modulation routings per layer · 138 factory presets</text>
+<text x="1576" y="44" font-size="12.5" font-weight="600" text-anchor="end" fill="#E8EDF2">2 layers · 16 voices · 3 generator + 3 processor slots per voice · 24 modulation routings per layer · 201 factory presets</text>
 <polyline points="1143.33,68 1167.38,68" fill="none" stroke="#B4C0CB" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
 <polygon points="1173.33,68 1166.33,71.22 1166.33,64.78" fill="#B4C0CB"/>
 <text x="1180.33" y="72" font-size="11.5" fill="#B4C0CB">notes</text>
@@ -471,5 +471,5 @@
 <text x="1212" y="1573" font-size="12" fill="#B4C0CB">Changing a slot’s type under a held note crossfades in 5 ms;</text>
 <text x="1212" y="1589" font-size="12" fill="#B4C0CB">nothing else in the patch moves. A slot switched off goes the</text>
 <text x="1212" y="1605" font-size="12" fill="#B4C0CB">same way: a source silent, a filter or effect passed by.</text>
-<text x="24" y="1655" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.8" fill="#E8EDF2">138 FACTORY PRESETS IN 14 ROOMS</tspan><tspan dx="12" fill="#B4C0CB">Workshop · Bedroom · Arcade · Outrun · Observatory · Greenhouse · Basement · Studio 1982 · Main Stage · Engine Room · Clock Tower · Conservatory · Museum · Night Bus</tspan></text>
+<text x="24" y="1655" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.8" fill="#E8EDF2">201 FACTORY PRESETS IN 15 ROOMS</tspan><tspan dx="12" fill="#B4C0CB">Workshop · Atelier · Bedroom · Arcade · Outrun · Observatory · Greenhouse · Basement · Studio 1982 · Main Stage · Engine Room · Clock Tower · Conservatory · Museum · Night Bus</tspan></text>
 </svg>

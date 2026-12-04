@@ -274,6 +274,8 @@ if(BUILD_TESTING)
     )
 
     add_test(NAME CoolSynthMidiLearnTests COMMAND CoolSynthMidiLearnTests)
+    # Its every-preset groups grow with the bank: 1948 s with 201 sounds on a loaded machine, over CTest's 1500.
+    set_tests_properties(CoolSynthMidiLearnTests PROPERTIES TIMEOUT 2400)
 endif()
 
 # Offline preset renderer (a preset playing given notes, to a WAV file). Not part of ALL:

@@ -843,7 +843,7 @@ public:
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
                 for (const auto& e : coolsynth::presets::getFactoryPreset(i).entries)
                     arps += e.parameterId == soundArp(ids::arpEnabled) && e.text == "on" ? 1 : 0;
-            expectEquals(arps, 9, "the nine sounds with an arp have the sound's");
+            expectEquals(arps, 12, "the twelve sounds with an arp have the sound's (three of them the Atelier's)");
         }
 
         beginTest("A one-layer sound loaded beside a kept layer brings its arp and chord as the layer's own");

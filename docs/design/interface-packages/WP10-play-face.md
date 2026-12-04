@@ -256,7 +256,7 @@ Chunk 8: the browser (no engine change).
 - The head: the tabs Sounds, My sounds, Samples, the search, then "Into" with A and B, then Close (the window drawing; D412 puts Into A / B after the search).
 - Filter columns as the window drawing has them: Room, Kind, Made with, each with its "All" row first.
 - The rows' columns: Name, Kind, Room, Made with, Rating (D412), with the lens and a play button before the name; rows 28 high, as the sound list's.
-- The Room column and filter list the bank's rooms as they are when built: 15 once the room "Atelier" is in the factory bank (D421); the browser page draws 14.
+- The Room column and filter list the bank's rooms as they are when built: 15 since the room "Atelier" came into the factory bank (D428); the browser page draws 14, so it needs a fifteenth row.
 - My sounds: the user's saved sounds as the browser page draws them, with the filter columns Kind and Made with, without the Room column and filter (D417, `questions-3.html?q=4` way A).
   - Empty: "No saved sounds yet", "Save sounds with Prefs › Save sound…" and a cap "Show folder", as the browser page's My sounds empty view prints it; D427 changed the row menu's entry only, and D429's line for the cap is `Show folder · click`.
 - The browser's row menu: the list's (chunk 6), with no "Back": the browser has no levels (D415; the browser page's "Back" goes).
@@ -354,7 +354,7 @@ Only gaps the decisions and drawings leave; the lead settles each or asks the us
 - Revert after a load into one layer while the other keeps its edits ("Reese + Glass Bell (edited)"): whether it gives back both layers as they were loaded, or only the edited one. Not said or drawn. Blocks Revert in that case only; the one-sound case goes ahead.
 - The rows' hint lines for the two paths above that are not drawn (the new list's "Not words" waits for them). Blocks those lines only.
 - Save sound's Kind menu: whether "No kind" stays a choice once a kind is picked. Not drawn. Blocks nothing; the menu without it works.
-- The room "Atelier" and its sounds (D421): they wait in `build/sound-study/takes_final.csbank`, which git does not keep, with more kept takes in `docs/research/sound-study/brief-picks.md`. No package or chunk adds the room. Blocks no chunk: the browser lists the rooms the bank has.
+- The room "Atelier" and its 62 sounds are in the factory bank since 2026-12-04, second after Workshop (D428). Blocks no chunk: the browser lists the rooms the bank has.
 - D421's edge on Preferences, the controller card and the menus already built: neither this package nor WP09 owns them. Blocks nothing here.
 
 ## Not in this package
