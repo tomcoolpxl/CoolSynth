@@ -14,6 +14,7 @@
 // --cc      controller moves, time in seconds, value 0..127: 0.7:1:127 pushes the modulation wheel up at 0.7 s, as a
 //           player brings in a vibrato
 // --list    print the built-in preset names and exit
+// --raw     write the float samples raw, interleaved, with no header, for a bit-for-bit comparison
 //
 // Used to put a preset next to a reference recording, and a change next to what it replaces. It renders offline, as a
 // DAW's bounce does: no sound gives way to the CPU load (D258); --background-load keeps a live device's rules.
@@ -369,7 +370,24 @@ int main(int argc, char* argv[])
 
     const juce::File outFile(juce::File::getCurrentWorkingDirectory().getChildFile(outPath));
     outFile.getParentDirectory().createDirectory();
-    if (! writeWav24(outFile, rendered))
+    // --raw: the float samples as they are, interleaved, no header: a before-and-after check compares them bit for bit,
+    // which 24 bits would round away.
+    if (args.contains("--raw"))
+    {
+        std::ofstream raw(outFile.getFullPathName().toStdString(), std::ios::binary);
+        for (int i = 0; i < rendered.getNumSamples() && raw; ++i)
+            for (int ch = 0; ch < rendered.getNumChannels(); ++ch)
+            {
+                const float v = rendered.getSample(ch, i);
+                raw.write(reinterpret_cast<const char*>(&v), sizeof(v));
+            }
+        if (! raw)
+        {
+            std::cerr << "cannot write " << outFile.getFullPathName() << "\n";
+            return 1;
+        }
+    }
+    else if (! writeWav24(outFile, rendered))
     {
         std::cerr << "cannot write " << outFile.getFullPathName() << "\n";
         return 1;
