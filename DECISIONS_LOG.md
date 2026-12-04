@@ -9009,3 +9009,13 @@ dictated.
   driver does not, the app is slower than ASIO would be; to measure on a real device.
 - Found by the research and to add to the README with package 13: whoever builds and ships CoolSynth from source
   needs their own JUCE licence.
+
+## D419. A permissive way to ASIO drivers: measure first (2026-12-04)
+
+- The user asked whether a permissively licensed way to ASIO exists. It does: cwASIO (MIT), an independent C and
+  C++ library that talks to the ASIO drivers installed on Windows without Steinberg's SDK, so with no agreement to
+  sign; PortAudio supports it. Also in Rust: azo, and maolan/asio (BSD-2). JUCE has no support for it, so the app
+  would need a device type of its own built on cwASIO. "ASIO" stays a trademark: the option would need careful
+  naming.
+- The user's pick: measure first. Once Windows' low-latency and exclusive modes (D416) are tried on the user's
+  interface, decide whether cwASIO is still needed (over building it now, and over leaving it).

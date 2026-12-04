@@ -31,7 +31,7 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The audit's numbers are read from the code (`docs/design/LATENCY.md`).
   - Again once `LatencyTests` measures them, and on a real audio device.
 - Linux: ALSA alone, JACK not built in. For the Linux session.
-- No ASIO (D418). On an interface whose Windows driver offers no small buffers the app is slower than ASIO would be: measure on a real device.
+- No ASIO SDK (D418). cwASIO (MIT) is the way to ASIO drivers if needed (D419): decide after trying the low-latency modes on the real interface. On an interface whose Windows driver offers no small buffers the app is slower than ASIO would be: measure on a real device.
 
 ## Looks picked from drawings
 
