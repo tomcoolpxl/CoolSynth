@@ -9,7 +9,9 @@ No engine, app, bank or sound was changed.
 
 The build: the renderer copy `build/sound-study/CoolSynthRender.exe` (MD5 b12a2964fb49abd3b2641be06683cebb, file time 2026-12-04 11:11), the engine as it was before today's fixes (the re-attack fix, the D426 DC blockers).
 - Faults those fixes target (the crackle paper's group A, a sounding voice restarted) are counted once below and not investigated again.
-- Every render is raw float, 48 kHz, blocks of 256, one at a time with `COOLSYNTH_SAMPLE_MEMORY_MB=2048`; the scripts and every render are in `build/click-sweep/` (not committed).
+- Every render is raw float, 48 kHz, blocks of 256 (other sizes and rates where said), one at a time with `COOLSYNTH_SAMPLE_MEMORY_MB=2048`; the scripts and every render are in `build/click-sweep/` (not committed).
+- About 1,330 matrix and confirming renders and 1,813 bank-pass renders.
+- Some sample renders wrote their whole file and then hung on exit; the harness ends such a process after 20 s with the file complete (`hangs.txt` lists them); four grand renders were refused as silent ("not installed") while another agent's renderer was loading samples, and were rendered again.
 
 Two measures, both on the mono sum.
 - The crackle detector (`build/crackle/detect.py`, copied unchanged): a step counts as a click when its loudest millisecond above 3 kHz stands 20 dB over the sound's own high band, has fallen 15 dB 2 to 8 ms later and reaches -90 dBFS; plus full-scale runs, dropouts (exact zeros cut out of sound) and bursts above 15 kHz.
@@ -39,7 +41,7 @@ What it cannot drive, so these go to the engine's own test program:
 
 ## The matrix as run
 
-Blocks covered so far, each as a plain sound and a worst honest case:
+Blocks covered, each as a plain sound and a worst honest case:
 - VA (saw, sine, pulse, and a 7-copy saw at 200 cents with sub).
 - Ladder (800 Hz; 500 Hz at full resonance, drive 24, FM 3) and SVF (800 Hz; 500 Hz at full resonance and drive 24; the SID 6581 character).
 - The amp envelope, through every voice situation below.
@@ -124,7 +126,7 @@ The expression pedal and key pressure are smoothed over 10 ms in each voice (`v3
 
 A Sample generator's voice struck again in its release plays at the old note's velocity: velocity 30 then 100 on the same key comes back about 20 dB under a fresh voice at 100 (the steinway grand -52 against -30 dBFS, the violins -71 against -52), and the old velocity's recording is picked too.
 - Confirmed: C4 at 30, then C4 at 127 inside its release: the grand peaks at -48.8 dBFS, the violins at -61.3; the 127 on a fresh voice (D4 first): -23.5 and -30.8.
-- Not a click, a level fault the sweep ran into: every note after the first in the sample generators' starts at the default 300 ms release.
+- Not a click, a level fault the sweep ran into: in the Sample generators' notes from silence at the default 300 ms release, each key's second and third note (struck while the first still releases) came out 20 dB low.
 - Cause: `v3/Voice.cpp` 172 to 175 strike the generators with the new velocity, but `SampleGenerator.h` 245 has only `strike()` without one, so `Module.h` 447 calls it and `noteVelocity` keeps the first note's (used at 542 to 543).
 - Reproduce: `g1 = Sample sample=steinway-grand style=grand loop=on level=0.9`, env1 release 300, C4 at velocity 30 for 0.3 s, C4 again at 0.6 s at 127.
 - Touches every factory sound and take with a Sample generator played with repeated keys in poly, any new key in mono, or legato notes over gaps (`v3/Part.cpp` 835 to 838 and 981 to 985 send all of these to `retrigger`); the velocity of the voice's first note stays until the voice is let go fully.
@@ -142,7 +144,7 @@ A Folder with Symmetry above 0, or a Drive processor on the Tube curve, puts its
 
 ### The reverb's shimmer runs away at large sizes
 
-At Size 1 with Shimmer 0.5 or more the plate's loop gain passes one: the tail grows to full scale and stays there.
+At Size 1 and Damping 0 with Shimmer 0.75 or more the plate's loop gain reaches one: the tail grows to full scale and stays there; at Shimmer 0.5 it all but holds.
 - Shimmer 1, size 1, damping 0, modulation 1, pre-delay 250 ms, mix 1, the tone at -17 dBFS: the output reaches 0 dBFS (the soft clip's ceiling) within 1.5 s and holds it for the 10 s rendered after the last key-up: 953 flagged full-scale runs.
 - Shimmer 0.5 at size 1, damping 0: -0.1 dBFS, still near -3 dBFS 8 s after the key-up.
 - Without shimmer at size 1: -3.2 dBFS peak and a normal decay; shimmer 1 at size 0.5: -4.0 dBFS and a normal decay.
@@ -199,6 +201,22 @@ Group B (a note from silence with the 2 ms default attack on a pure tone): -70 t
 A legato pitch change without glide on a sine (the audit's M3, Pure Sub's tick): a corner in the wave, -60 dBFS at a two-octave jump on a -27 dBFS sine (C4 to C6), -80 dBFS at a third.
 - The same jump on other blocks: FM2 -50, FM4 -65, the Folder -44, String with the click excitation -42 (its delay line changes length at once), Modal tine -72.
 
+## The bank pass
+
+Every factory sound (139), the 49 kept brief takes and the 24 study takes, each alone in its own bank text, through four phrases chosen to provoke (`build/click-sweep/bankpass.py`, results in `bank.jsonl`).
+- A mono-style line of ten notes from A2 to C4 with 50 ms overlaps and 50 ms gaps in turn; one key (A3) sixteen times at 1/16 with short gates and an accent every fourth; an 18-note chord from C2 to C6, wider than any sound's voices; A3 and E4 held 5.4 s while each named macro (moved to the pedal) sweeps 0 to 127 over 3 s and back over 2 s; and the wheel swept the same way for every sound with a wheel route.
+- 1,813 renders of 210 sounds; every flag sorted by what it follows.
+
+No new engine fault came out of the bank; what it found falls into the classes above.
+- Group A, by far the most: the same key struck again in its release, mono and legato notes over gaps (about 250 flags, -61 to -90 dBFS).
+- Note starts with attacks of 0.5 to 1 ms on bright sources, the sound's own attack: the arps (Basic Arp -25 dBFS on a -8 dBFS peak, Euclid Pulse -32, Ratchet Run -35, Night Drive -56), Donk -28 at every mono note, Hand Chimes, the 808 sounds, Tine Clav, Mallet Clocks, TX81Z LatelyBass, Clav Keys; a looping 0.5 ms envelope on cutoff (Looping Plectrum, -47).
+- Group B and summed starts: two-note and wider chords from silence on pure tones (Basic Sine, Pure Sub, Long Hall Tines, Quill Tines, Pulse Orchard, Grain Afterglow, -63 to -73); the 18-note chord on Basic Sine, -50 at its start.
+- The legato pitch step (M3): Bedroom Bass, Rust Bass, Slap String, FM Scream, FM Knock, Succession 808, -57 to -78.
+- By design: the LoFi crackle (Dusty Mallet, Washed Poly) and the square-LFO gates (Gated Pad, Riser's Chop).
+- The 18-note chord on the kept Folded Wood and on the study take Comb Fog reaches the output soft clip (0 dBFS, seven and four full-scale runs); a chord far past normal play.
+- Satellite Ping's flags are its own sines above 3 kHz (two octaves up, an arp over two more), not clicks.
+- No macro sweep or wheel sweep flagged inside a held note except where the macro brightens the arp's attacks or opens a gate; no sound reaches a confirmed engine fault through its macros, except Metal Hit's Macro 1 at its very top (the Drive Tone bypass point, too small to flag here).
+
 ## Clean
 
 - Voice stealing: the 5 ms steal fade leaves nothing of its own; the flags on the sine at a steal are the new note's attack (group B), 5 ms after the key.
@@ -226,6 +244,31 @@ A legato pitch change without glide on a sine (the audit's M3, Pure Sub's tick):
 - A Sample voice struck at velocity 30, then the same key at 127 inside its release: the second note's peak within 1 dB of a 127 on a fresh voice.
 - A 220 Hz sine from silence through Folder drive 6, Symmetry 0.5, and through Tube drive 24: the mean of the first 20 ms under 2 % of the note's peak.
 
+## Needs a test in the engine's own test program
+
+What the renderer cannot drive, each with the stimulus to build; the audit's number where it has one.
+- A slot switched off or to another type mid-note (C2): a 110 Hz saw through a Comb at feedback 0.8, P1 switched off at 1 s; the output against a 5 ms linear crossfade of an "on" and an "off" render, residual near zero.
+- A combine source switched off (C3): G1 VA saw ring-modulating G2 VA saw at amount 1, G1 off mid-note; no step at the switch sample.
+- Layer level, pan, effects share, solo and mute (C5): two layers of a 55 Hz saw, solo toggled at blocks of 1, 32, 64 and 512; the energy above 5 kHz around the switch against a 20 ms fade.
+- Stop (C6): a held 55 Hz saw stopped at blocks of 1, 32 and 512; the largest sample step in the fade no larger than the wave's own.
+- Quick preset changes (C7): four changes 100 ms apart, each with a held note; the largest sample step.
+- A layer emptied under its insert tails (C8): layer B a pad into a 2 s plate, its only generator set to Off after a key-up; the output at the block the voice ends.
+- Files arriving and leaving (C10): a user WAV whose last sample is 0.5 played one-shot to its end; the slot's file changed mid-note; a large user table loaded with a key held.
+- An insert switched on and off 5 ms apart, and a Stutter replaced by a Drive in its gap (C13).
+- The Pump under a host loop of three beats and a division change mid-beat (C14).
+- An envelope's sustain moved during its decay (C16): a 55 Hz sine, decay 1 s, sustain stepped from 0.2 to 0.8 at 0.3 s.
+- A transport jump under a song-locked LFO or step lane (C18): the host looping 15 beats, a dotted-quarter sine LFO on the level.
+- Macro and Brightness smoothing in short blocks (C19): a driven ladder, Brightness end to end, at blocks of 1 and 512.
+- The host's bypass mid-note (C20): a hosted-plugin test.
+- A single knob automated by the host (any setting the sweep moved through a route here, moved as a host parameter instead), at blocks of 1, 32 and 512; host blocks under 16 samples and uneven block lengths.
+- A moving pitch bend and pressure, channel and polyphonic, and MPE (L10 for the bend): a bend sent in 7-bit and 14-bit steps on a held sine; pressure stepped 0 to 127 on a route to the level.
+- Undo, redo and the layer actions under ringing notes (L11).
+- A tempo change while an arp, a synced delay and a synced LFO run.
+
 ## Left
 
-(filled as the sweep goes on)
+- The engine with today's fixes (the re-attack fix, the D426 DC blockers): every case here is cached by its bank text, so a renderer built from the new engine reruns the sweep by swapping `build/click-sweep/CoolSynthRender.exe` and clearing `renders/` and the result files.
+- Everything in "Needs a test in the engine's own test program".
+- Kit play mode on its own (only through the 808 sounds of the bank pass), two layers sounding together beyond the bank's own sounds, Sample instruments other than the violins and the steinway grand, user files, wavetables other than classic, digital and vocal.
+- The VA unison count, FM4 algorithm and Noise tone moved by an LFO were measured through the 800 Hz ladder only; on an open sound they may show (the audit's L4).
+- Effect jumps at a quarter of their range were clean; the size of jump where each starts to flag was not searched.
