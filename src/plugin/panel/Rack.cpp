@@ -352,15 +352,14 @@ namespace coolsynth::panel
         {
             const auto& p = rack.skin().colours;
             const auto area = getLocalBounds().toFloat();
-            // GAP (D406 question): the value kept off the fill, the plainest way: the fill stops 4 before the value's
-            // first letter at every value, the bar's ground and its ring whole (the drawing letters the value on the fill,
-            // as the tab row's bars D406 turned down; a fill past that point reads as reaching the value)
+            // The value kept off the fill (D414, as built): the fill stops 4 before the value's first letter at every
+            // value, the bar's ground and its ring whole. The fill in the panel's orange at 30 % (D414).
             const float valueLeft = area.getWidth() - 6.0f - kit::shapedWidth(Knob::numberFont(), shownText);
             kit::drawBar(g, rack.skin(), area, 0.0f, ring);
             {
                 juce::Graphics::ScopedSaveState s(g);
                 g.reduceClipRegion(juce::Rectangle<float>(0.0f, 0.0f, std::max(0.0f, valueLeft - valueClear), area.getHeight()).toNearestInt());
-                kit::drawBar(g, rack.skin(), area, value(), ring);
+                kit::drawBar(g, rack.skin(), area, value(), ring, p.barTint);
             }
             letterCaps(g, barFont(), p.ink, lettered(), 6.0f, area.getCentreY());
             letterCaps(g, Knob::numberFont(), p.number, shownText, 0.0f, area.getCentreY(), area.getWidth() - 6.0f, juce::Justification::centredRight);
@@ -2012,8 +2011,8 @@ namespace coolsynth::panel
         {
             const auto& p = rack.skin().colours;
             const auto area = getLocalBounds().toFloat();
-            // GAP (D406 question): the amount off the fill, right-aligned in its own room past the bar's track, 4 clear
-            // of it at every amount (the drawing letters it on the bar, where a large amount's fill runs under it)
+            // The amount off the fill (D414, as built): right-aligned in its own room past the bar's track, 4 clear of it
+            // at every amount (the drawing letters it on the bar, where a large amount's fill runs under it)
             const float room = std::ceil(kit::shapedWidth(Knob::numberFont(), "-100 %"));
             const auto track = area.withTrimmedRight(room + 4.0f);
             kit::drawBar(g, rack.skin(), track, 0.0f, std::nullopt);

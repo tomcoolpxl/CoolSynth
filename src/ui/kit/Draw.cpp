@@ -365,7 +365,8 @@ namespace coolsynth::kit
         g.strokePath(mark, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
-    void drawBar(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float value, std::optional<Ring> ring)
+    void drawBar(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float value, std::optional<Ring> ring,
+                 std::optional<juce::Colour> fill)
     {
         // .bar: 3 round, a 1 px border in --track (the same as --line), the crisp glass edge inside it; the fill and
         // the ring (3 high along the bottom) lie over that edge, as the mock-up's children over its box-shadow
@@ -385,7 +386,7 @@ namespace coolsynth::kit
         const float v = juce::jlimit(0.0f, 1.0f, value);
         if (v > 0.0f)
         {
-            g.setColour(p.barFill);
+            g.setColour(fill.value_or(p.barFill));
             g.fillRect(inside.withWidth(inside.getWidth() * v));
         }
         if (ring.has_value())

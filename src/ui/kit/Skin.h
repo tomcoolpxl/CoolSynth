@@ -54,6 +54,10 @@ namespace coolsynth::kit
         // The rack (D375, WP06): an amount's fill in a knob's box (--barfill2) and what the Amp and Notes cards' little
         // screens are drawn in (--scrink, the same in both themes).
         juce::Colour barFill2, screenInk;
+
+        // A compact card's bar fill (D414): the panel's orange at 30 % over the bar's ground, the same in both themes
+        // (coolsynth-etched-questions-1.html, view 1, way A2).
+        juce::Colour barTint;
     };
 
     struct Skin

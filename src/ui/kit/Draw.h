@@ -34,7 +34,9 @@ namespace coolsynth::kit
     /** A mark on a knob's ring at `at` of its turn, outside the tick marks (coolsynth-etched-additions.html section 2,
         Volume's 0 dB at four fifths): a line from 7.5 to 11.5 past the body, 2 wide, round, in the lettering's ink. */
     void drawKnobMark(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&, float at);
-    void drawBar(juce::Graphics&, const Skin&, juce::Rectangle<float>, float value, std::optional<Ring> ring);
+    /** `fill`: the fill's colour where it is not --barfill (a compact card's bar, D414). */
+    void drawBar(juce::Graphics&, const Skin&, juce::Rectangle<float>, float value, std::optional<Ring> ring,
+                 std::optional<juce::Colour> fill = {});
     void drawChip(juce::Graphics&, const Skin&, juce::Rectangle<float>, juce::Colour, bool inUse);
 
     void drawPlateShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // under a plate: 2 down, then 4 down, fainter

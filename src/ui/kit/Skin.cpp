@@ -43,6 +43,7 @@ namespace coolsynth::kit
             p.hotBottom = C(0xffde7632);
             p.hotEdge = C(0xff5a2607);
             p.hotInk = C(0xff1d0f05);
+            p.barTint = C(0x4de8742a);    // a compact card's bar fill, rgba(232,116,42,.30): 76.5 of 255 rounded as a browser does (D414)
         }
     }
 
