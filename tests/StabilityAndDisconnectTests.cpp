@@ -408,8 +408,10 @@ public:
 
             parameters.delay.enabled = false;
             parameters.reverb.enabled = false;
-            // The effects fade out over 10 ms instead of cutting (D165): two blocks of 256, then silence.
-            for (int block = 0; block < 2; ++block)
+            // The effects fade out over 10 ms instead of cutting (D165): two blocks of 256, then silence. The output's
+            // DC blocker (D426) lets its memory of the tail go over tens of milliseconds, so the block read is 200 ms
+            // on, where the delay's 300 ms echoes and the reverb's tail would still sound if kept.
+            for (int block = 0; block < 2 + 37; ++block)
             {
                 buffer.clear();
                 engine.render(buffer, std::span<const coolsynth::synth::EngineMidiEvent>(), parameters);
