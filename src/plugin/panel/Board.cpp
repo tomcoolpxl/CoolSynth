@@ -61,7 +61,17 @@ namespace coolsynth::panel
         cards->noteFilled();
         hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names,
-                                         [this](const juce::MidiMessage& m) { (void) synth.pushLiveMidi(m); });
+                                         [this](const juce::MidiMessage& m) { (void) synth.pushLiveMidi(m); },
+                                         [this]
+                                         {
+                                             // the bend range of the layer in view (D414): the tab's, or the layer tab last in view
+                                             const auto& view = synth.getViewState();
+                                             const auto part = (view.tab == 2 ? view.lastLayerTab : view.tab) == 1 ? coolsynth::parameters::v3::Part::b
+                                                                                                                  : coolsynth::parameters::v3::Part::a;
+                                             const auto* range = synth.getValueTreeState().getRawParameterValue(
+                                                 coolsynth::parameters::v3::playParameterId(part, "bendRange"));
+                                             return range != nullptr ? range->load() : 2.0f;
+                                         });
         for (auto* section : sections())
             addChildComponent(*section);
         preferences = std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)

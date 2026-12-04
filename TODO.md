@@ -380,6 +380,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The top bar of D406: the room line ends with the layer mode ("Stack", "Velocity split 64"; one layer still "1 layer", a GAP), "12/32 voices" 8 before the CPU reading, the reading in the lettering's ink, yellow from 60 % and red from 90 % (darker on silver).
       - D414's picks, built; not tried in the app or a host.
         - Compact cards' bars filled in the panel's orange at 30 % in both themes, the fill still 4 short of the value; picture `panel-compact-rows-both.png`.
+        - The Pitch strip's hint in semitones by the bend range of the layer in view: "Pitch bend: +1.5 st", "Pitch bend: 0" at rest.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

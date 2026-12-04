@@ -385,14 +385,26 @@ namespace coolsynth::panel
 
     void KeysRow::Strip::updateWords()
     {
-        // the name and the value, no mouse words (D406). GAP (D406 question): away from its rest the bend reads as MIDI's
-        // pitch bend value, -8192 to 8191; the page shows only its rest, "0"
-        setHelpText(pitch ? "Pitch bend: " + juce::String(bendValue() - 8192) : "Mod wheel: " + juce::String(juce::roundToInt(shown * 100.0f)) + " %");
+        // the name and the value, no mouse words (D406). The bend in semitones by the bend range of the layer in view, as
+        // the engine bends (the MIDI value from the middle over 8192, times the range), one decimal: "Pitch bend: +1.5 st",
+        // "-2.0 st"; "0" at rest (D414)
+        juce::String words;
+        if (pitch)
+        {
+            const float range = owner.bendRange ? owner.bendRange() : 2.0f;
+            const float semitones = static_cast<float>(bendValue() - 8192) / 8192.0f * range;
+            const auto tenths = juce::roundToInt(semitones * 10.0f);
+            words = "Pitch bend: " + (tenths == 0 ? juce::String("0") : (tenths > 0 ? "+" : "") + juce::String(static_cast<float>(tenths) / 10.0f, 1) + " st");
+        }
+        else
+            words = "Mod wheel: " + juce::String(juce::roundToInt(shown * 100.0f)) + " %";
+        if (words != getHelpText())
+            setHelpText(words);
     }
 
     KeysRow::KeysRow(Context c, juce::MidiKeyboardState& state, coolsynth::ui::InterfaceModel& m, UiMap& names,
-                     std::function<void(const juce::MidiMessage&)> send)
-        : Section(std::move(c)), model(m), map(names)
+                     std::function<void(const juce::MidiMessage&)> send, std::function<float()> range)
+        : Section(std::move(c)), model(m), map(names), bendRange(std::move(range))
     {
         auto flat = std::make_unique<FlatKeyboard>(state, skin());
         flat->setWantsKeyboardFocus(false);
@@ -468,6 +480,9 @@ namespace coolsynth::panel
             shownKeys = model.keyboardKeys();
             remake();
         }
+        // while bent, the hint follows the bend range and the layer in view (D414)
+        if (strips[0] != nullptr && strips[0]->value() != 0.0f)
+            strips[0]->updateWords();
     }
 
     void KeysRow::paintStill(juce::Graphics& g)

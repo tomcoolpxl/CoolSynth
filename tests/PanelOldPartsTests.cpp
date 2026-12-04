@@ -354,6 +354,31 @@ public:
                 expect(pitch->value() == 0.0f && pitch->bendValue() == 8192, "let go: back at rest");
                 expectEquals(pitch->getHelpText(), juce::String("Pitch bend: 0"));
                 juce::String said;
+                // in semitones by the bend range of the layer in view (D414)
+                {
+                    const auto& view = synth->getViewState();
+                    const auto part = (view.tab == 2 ? view.lastLayerTab : view.tab) == 1 ? coolsynth::parameters::v3::Part::b : coolsynth::parameters::v3::Part::a;
+                    auto* range = dynamic_cast<juce::RangedAudioParameter*>(synth->getValueTreeState().getParameter(coolsynth::parameters::v3::playParameterId(part, "bendRange")));
+                    expect(range != nullptr, "the layer in view's bend range");
+                    if (range != nullptr)
+                    {
+                        const float before = range->getValue();
+                        range->setValueNotifyingHost(range->convertTo0to1(2.0f));
+                        expect(pitch->setFromOutside(0.875f, said));
+                        expectEquals(pitch->getHelpText(), juce::String("Pitch bend: +1.5 st"), "three quarters up, Bend 2");
+                        expect(pitch->setFromOutside(0.0f, said));
+                        expectEquals(pitch->getHelpText(), juce::String("Pitch bend: -2.0 st"), "all the way down, Bend 2");
+                        range->setValueNotifyingHost(range->convertTo0to1(12.0f));
+                        expect(pitch->setFromOutside(0.875f, said));
+                        expectEquals(pitch->getHelpText(), juce::String("Pitch bend: +9.0 st"), "three quarters up, Bend 12");
+                        range->setValueNotifyingHost(range->convertTo0to1(2.0f));
+                        keysRow.poll();
+                        expectEquals(pitch->getHelpText(), juce::String("Pitch bend: +1.5 st"), "the range changed while bent: the hint follows");
+                        range->setValueNotifyingHost(before);
+                        expect(pitch->setFromOutside(0.5f, said));
+                        expectEquals(pitch->getHelpText(), juce::String("Pitch bend: 0"), "at rest");
+                    }
+                }
                 expect(mod->setFromOutside(0.35f, said));
                 expectEquals(mod->getHelpText(), juce::String("Mod wheel: 35 %"));
                 mod->mouseUp(mouse(*mod, at(*mod, 30.0f), true));
