@@ -157,6 +157,8 @@ The test: legato two octaves without glide on a sine; String legato an octave an
 
 ### LFO restarts
 
+Built: engine a949aa4 and its pointer commit here; C17 and C18 stepped and are fixed, L9 showed nothing and stays a guard; the test loops 4 beats, as 15 beats are 10 whole cycles of a dotted quarter.
+
 The fault (C17, certain): an LFO's delay and fade start again whenever a sounding voice restarts, with retrigger off too, so the LFO's whole contribution drops to 0 at once; with retrigger on its phase also jumps to the start phase.
 
 The place.
