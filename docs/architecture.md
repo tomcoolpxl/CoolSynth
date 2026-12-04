@@ -245,7 +245,8 @@ renders. Work it cannot do in time, such as reading a file, is asked for and pic
   instrument's recordings and gets them if they are in memory and nothing otherwise; the asking alone makes
   this low-priority background thread read them in, with a pool of decoders on all cores but two.
 - **The user library loader** (`UserLibrary`, `src/synth/v3/UserLibrary.h`) reads the player's own wavetables
-  and samples from the User folder of the library in the same way.
+  and samples from the User folder of the library in the same way. A file that arrives or leaves under a note
+  fades in or out over 5 ms, read meanwhile from memory that stays for seconds after (D430).
 - **The flight recorder** (`src/diagnostics/FlightRecorder.h`): every thread, the audio thread included, writes
   events into a lock-free ring buffer, and a background thread writes them to
   `%LOCALAPPDATA%\CoolSynth\logs` (one file per session, the last 20 kept).
