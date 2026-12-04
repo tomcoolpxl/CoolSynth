@@ -346,7 +346,7 @@ namespace coolsynth::panel
             const auto c = owner.sourceColour(routing.row.source);
             const juce::Point<float> at { middle, middle };
             const auto disc = [&at](float r) { return juce::Rectangle<float>(at.x - r, at.y - r, 2.0f * r, 2.0f * r); };
-            // GAP (WP05 question): a stale routing in the grid: here dimmed as the list's built-in rows
+            // a stale routing in the grid: drawn pale and still working, as the list's built-in rows (D404)
             if (routing.row.stale)
                 g.beginTransparencyLayer(0.62f);
             float outer = 8.0f;
@@ -782,7 +782,7 @@ namespace coolsynth::panel
     {
         // The list's content: a group's head, then its rows; on a layer, its connections the engine always makes
         // folded to one line (D378) under its own rows, open on theirs; 12 between groups. The fold line keeps the
-        // drawing's .fold margin of 8 above it. GAP (WP05 question): the rows of an open fold follow 4 under its line
+        // drawing's .fold margin of 8 above it. A fold acts as a head: its open rows follow 4 under its line (headGap)
         constexpr int foldHeight = 24, foldGap = 8, underFold = 4;
         listed.clear();
         lineY.clear();
@@ -1497,7 +1497,7 @@ namespace coolsynth::panel
                 break;
             ++inGroup;
         }
-        // .mr.fixed at 62 %. GAP (WP05 question): a stale row is not in the drawing; here dimmed the same way
+        // .mr.fixed at 62 %. A stale row the same way: pale and still working (D404)
         const bool dim = l.fixed || l.row.stale;
         if (dim)
             g.beginTransparencyLayer(0.62f);
@@ -1552,7 +1552,7 @@ namespace coolsynth::panel
             g.setColour(p.trace);
             g.strokePath(arrow, juce::PathStrokeType(1.4f));
         }
-        // GAP (WP05 question): a row with no destination has no target to print; its place stays empty
+        // a row with no destination (only a host or a file makes one) has no target to print; its place stays empty
         if (const auto& tag = l.row.targetTag; tag.isNotEmpty())
         {
             const float w = tagWidth(tag);

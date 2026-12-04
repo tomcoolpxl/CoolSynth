@@ -138,7 +138,7 @@ namespace
         const auto L = [layer](const char* layerAId) { return juce::String(arpOfLayer(layer, layerAId)); };
         const auto makeV2ParameterId = [](const juce::String& id) { return juce::ParameterID { id, parameterVersionHint }; };
         // "A Arp Rate", as "A Glide": a host's short label still tells the knobs apart (Bitwig showed "Layer A ...").
-        // The sound's are "Arp Rate". GAP (WP07 question): the words a host shows for the sound's arp.
+        // The sound's are "Arp Rate": the sound's own, as its macros, carry no letter (D380, D391).
         const bool sound = layer == soundArp;
         const juce::String layerName = sound ? "" : (layer == 0 ? "A " : "B ");
         const auto makeBoolParameter = [](const juce::String& id, int hint, const juce::String& name, bool on)
@@ -154,7 +154,7 @@ namespace
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>(sound ? "arp" : (layer == 0 ? "pA.arp" : "pB.arp"),
                                                                           sound ? juce::String("Arpeggiator")
                                                                                 : "Layer " + layerName + "Arpeggiator", " / ");
-        // GAP (WP07 question): the switch's words, "Own Arp", as the two-faces mock-up has it.
+        // The switch's words, "Own arp" (WP11, D401): "A Own Arp" in a host.
         if (! sound)
             group->addChild(makeBoolParameter(ownArpOf(layer), parameterVersionHint, layerName + "Own Arp", false));
         group->addChild(makeBoolParameter(L(arpEnabled), parameterVersionHint, layerName + "Arp", false));

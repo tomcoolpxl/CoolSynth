@@ -1745,7 +1745,7 @@ namespace coolsynth::ui
                 continue;
             const auto at = static_cast<int>(found - presets.begin()) + (direction > 0 ? 1 : -1);
             if (at < 0 || at >= static_cast<int>(presets.size()))
-                return; // at the room's end: GAP (WP04 question) whether it goes on into the next room
+                return; // at the room's end it stops, as Serum's arrows stay in a folder (D377)
             cancelPendingChoice();
             loadPreset(presets[static_cast<std::size_t>(at)]);
             if (browser.inCategory && browser.category == static_cast<int>(c))
