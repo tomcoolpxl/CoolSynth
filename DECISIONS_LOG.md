@@ -9049,3 +9049,31 @@ From `docs/design/mockups/coolsynth-etched-questions-2.html`, dictated by the us
   builder of the alignment batch reports it already put those names on the names' line; the drawing still has the
   old place. To check in the app.
 - Not built: package 9.
+
+## D421. New sounds from the study: fourteen kept, a room "Atelier"; two small looks (2026-12-04)
+
+- The sound-design study (`docs/research/sound-design-study.md`) measured two recordings the user supplied, cut
+  them into six parts and wrote four different CoolSynth takes on each, rendered at matched loudness on a
+  listening page (`build/sound-study/listen/`). The user listened and kept fourteen of the twenty-four:
+  - Quill Tines, Tin Lantern, Wire Hymn (dropped: Pulse Orchard).
+  - Glass Stops, Bells Over Reeds, Choir Bellows (dropped: Chapel Bar).
+  - Octave Wake, Tape Bloom (dropped: Long Hall Tines, Grain Afterglow).
+  - Velour Stack, Comb Fog, Folded Dusk (dropped: String Vapour).
+  - Step Halo, Drawbar Drift (dropped: Two Moons, Tide Choir).
+  - Worn Sunset (dropped: Ember Close, Prism Fall, Horn Dusk).
+  - The user: "They're great though." Five of the six takes marked closest by measurement were dropped: the ear
+    chose, the numbers only got the takes into the neighbourhood.
+- They go into a new room of the factory bank, "Atelier", for designed, moving sounds, these and the ones to come
+  from the study's 25 briefs; each keeps a kind of the ten (over "Laboratory", "Gallery", and over spreading them
+  over the existing rooms). The bank goes from 14 rooms to 15.
+- What the study counted in today's bank of 139: with the macros at rest 88 sounds have no modulation acting and
+  only 27 move their timbre; none uses aftertouch, Chaos, a looping envelope or macros 5 to 8; 6 use both layers.
+  The blocks are there and unused. No engine block was missing for the two recordings.
+- Two looks the user dictated from the question views, recorded here:
+  - Dialogs and boxes get a clearer edge with a hairline of light just inside the top (way C of
+    `coolsynth-etched-questions-5.html`): on Preferences, the controller card, the browser, the menus, the knob's
+    box and the small boxes (over the edge as it was, a lighter edge alone, and a deeper shade).
+  - An edited sound reads "(edited)" after its name in the top bar, "Supersaw (edited)" (way B of
+    `coolsynth-etched-questions-4.html?q=1`; over nothing, as built, and over an asterisk).
+- Not built: the fourteen are not in the bank yet (they are in `build/sound-study/takes_final.csbank`, which is
+  not kept by git: to copy into the repository when the room is made); the two looks.
