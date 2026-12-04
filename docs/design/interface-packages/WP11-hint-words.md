@@ -251,7 +251,7 @@ Places the first list missed, and printed words that must match their hint. Buil
   - Done: `Brightness: CC 74 ch 1`, and for an endless knob `Brightness: CC 21 ch 1 (relative)`
     - Built: `… (knob)` for a knob and for a fader alike
 - Kept as they are: the other layer's printed `CLICK TO EDIT` (the approved drawing's), the Preferences shadow as the kit's unfolded card.
-- Not reworded yet: the controller setup card. It is the old panel's card and gets its own drawing first.
+- The controller setup card has its own drawing's words (D411, coolsynth-etched-controller.html).
 
 ## Still open
 
