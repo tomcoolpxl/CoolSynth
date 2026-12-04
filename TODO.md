@@ -645,9 +645,17 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       bounces silent. The app shows a memory warning and the instrument stays missing until a restart.
     - The renderer prints "not installed" whatever the library's real reason is (here: too little sample memory
       with several renders at once). Batch renders: cap `COOLSYNTH_SAMPLE_MEMORY_MB` or run fewer at once.
-    - Nothing blocks DC on the way out. FM4's own blocker skips sine carriers (DX7 E.PIANO 1), Chip noise in
-      Short mode sits at +0.33 (Static Hit), the ladder and hard sync leave small offsets. The fixes change
-      meters and, slightly, sounds the user reached by ear: to put to the user with renders.
+    - Fixed (D426, 2026-12-04): FM4's blocker runs for every carrier, and the main output has a 5 Hz DC blocker
+      before its soft clip. Under 10 Hz: DX7 E.PIANO 1's held C4 23 % to 0.2 %, Ladder Chords 9.4 % to 0.03 %,
+      Prophet-5 Sync II 28.5 % to 0.16 %; the loudest 400 ms within 0.08 LU, 808 Boom's phrase 0.16 LU quieter
+      over its whole length. Left over:
+      - The 808's separated drums (D343) skip it, as they skip the clip: a separated drum keeps what the main
+        loses under 5 Hz.
+      - After it the levelling tool would lower Power-Up, Neon Brass and 808 Kit 0.5 dB each (their test chords
+        0.31 to 0.34 dB over -7.94 dBFS, peaks up 0.07 to 0.13 dB). Not applied: the brief named only the range
+        rule, which no sound breaks.
+      - The tool also asks Rain Chime -1, Spiral FM -0.5 and Sea Pad +0.5 dB for loudness, which D426 did not
+        move (their renders' loudness changed under 0.01 LU).
     - The library's Tuba, Wine Glasses, Marimba, Recorders and Balafon have one channel 0.85 to 1.8 ms behind the
       other and lose 2 to 8 dB in mono: to line up when the library is packed, after the user has heard it.
     - Rust Bass gets darker the harder it is played: the folder's brightness dips between 9 and 15 dB of drive.
