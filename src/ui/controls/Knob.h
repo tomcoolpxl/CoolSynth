@@ -56,6 +56,10 @@ namespace coolsynth::controls
         [[nodiscard]] coolsynth::kit::KnobLook look() const noexcept;
         [[nodiscard]] static juce::Font nameFont();
         [[nodiscard]] static juce::Font numberFont();
+        /** The typing box of D394 (look A of coolsynth-etched-states.html): the well, the number in the lettering's ink,
+            selected in the panel's orange at 50 %, the caret after it. Its text, place and keys are the caller's; the
+            Matrix's amounts type in it too. */
+        [[nodiscard]] static std::unique_ptr<juce::TextEditor> makeTypingBox(const coolsynth::kit::Skin& skin);
 
         /** What the hint line says while the mouse is on it, or on its number. */
         [[nodiscard]] juce::String hint(bool overNumber = false) const;

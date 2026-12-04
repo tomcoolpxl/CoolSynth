@@ -10,6 +10,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Menu.h"
 #include "synth/v3/Modulation.h"
+#include "ui/controls/Knob.h"
 
 /*
     Layout: coolsynth-etched-window.html, states "Matrix, list" and "Matrix, grid", width 1280, measured with one CSS
@@ -557,20 +558,17 @@ namespace coolsynth::panel
         if (typingBox != nullptr)
             return;
         retiredBox.reset();
-        // GAP (WP05 question): no drawing shows the typing box; as a knob's (WP04), the little screen's glass
-        const auto& p = owner.skin().colours;
-        typingBox = std::make_unique<juce::TextEditor>();
+        // The knob's typing box (D394): its well, the number selected in the panel's orange at 50 %, the caret after it;
+        // 15 high, as wide as the text needs as the knob's, its right edge at the bar's
+        typingBox = controls::Knob::makeTypingBox(owner.skin());
         auto& box = *typingBox;
-        box.setFont(numberFont());
-        box.setJustification(juce::Justification::centredRight);
-        box.setIndents(2, 0);
-        box.setBorder({});
-        box.setColour(juce::TextEditor::backgroundColourId, p.screen);
-        box.setColour(juce::TextEditor::textColourId, p.wellInk);
-        box.setColour(juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
-        box.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
-        box.setColour(juce::CaretComponent::caretColourId, p.wellInk);
+        const auto place = [this]
+        {
+            const float w = kit::shapedWidth(numberFont(), typingBox->getText()) + 6.0f + 2.0f + 2.0f;
+            typingBox->setBounds(juce::Rectangle<float>(static_cast<float>(getWidth()) - w, numberArea().getCentreY() - 7.5f, w, 15.0f).toNearestInt());
+        };
         box.setText(text(), false);
+        box.onTextChange = place;
         box.setSelectAllWhenFocused(true);
         box.onReturnKey = [this]
         {
@@ -580,7 +578,7 @@ namespace coolsynth::panel
         };
         box.onEscapeKey = [this] { closeTyping(); };
         box.onFocusLost = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<AmountBar>(this)] { if (safe != nullptr) safe->closeTyping(); }); };
-        box.setBounds(numberArea().expanded(2.0f, 1.0f).getSmallestIntegerContainer());
+        place();
         addAndMakeVisible(box);
         box.grabKeyboardFocus();
         owner.repaints().ask(*this);
