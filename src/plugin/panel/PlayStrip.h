@@ -17,7 +17,8 @@ namespace coolsynth::midi { enum class Place; }
     The Play strip (D375, WP04), always on the board: the top bar (the sound's name with the buttons before and after
     it, its room and kind, the tempo, the processor's load, Panic, Prefs), the live picture's glass with everything printed on
     it, the eight macro knobs and the smaller row (Glide, Brightness, Space, Layer A, Layer B, Effects, Volume; D406), and the lid's button. As the
-    whole-window drawing has it, state "Lid closed" (docs/design/mockups/coolsynth-etched-window.html).
+    whole-window drawing has it, state "Lid closed"; the voice count and the layer mode as coolsynth-etched-additions.html
+    section 1 adds them (docs/design/mockups/coolsynth-etched-window.html).
 */
 namespace coolsynth::panel
 {
@@ -54,6 +55,8 @@ namespace coolsynth::panel
         [[nodiscard]] bool meterClipLit() const;
 
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
+        /** The CPU reading's colour (D406): the lettering's ink, yellow from 60 %, red from 90 %, darker on silver. */
+        [[nodiscard]] static juce::Colour cpuColour(const kit::Palette&, int percent);
         [[nodiscard]] juce::String says() const;           // the top bar as text: name, room and kind, tempo, load
         [[nodiscard]] juce::String pictureSays() const;    // the glass as text: each layer's blocks, the master effects
 
@@ -77,6 +80,8 @@ namespace coolsynth::panel
         [[nodiscard]] Picture pictureNow() const;
         [[nodiscard]] juce::String roomNow() const;
         void bindKnobs();
+        /** The voice count 8 before the CPU reading's first letter (D406). */
+        void placeVoices();
         /** Volume's turn (D406): the master volume to its top at four fifths, then the boost to +12 dB, as the old
             Master fader and a controller's fader 4 run (D225, D228). */
         [[nodiscard]] coolsynth::controls::Knob::Travel volumeTravel();
@@ -90,7 +95,7 @@ namespace coolsynth::panel
         Actions actions;
 
         CapButton previous, next, prefs, panic, lid; // Panic (D404) left of Prefs
-        Readout name, room, tempo, load;
+        Readout name, room, tempo, voices, load;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 8> macros;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 7> always;
         Picture picture;

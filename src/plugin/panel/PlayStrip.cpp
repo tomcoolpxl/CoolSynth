@@ -50,7 +50,14 @@ namespace coolsynth::panel
             static const float w = std::max(44.0f, std::ceil(widthOf(type::silk(), "CPU 100%")));
             return { panicArea().getX() - barGap - w, barTop, w, barHeight };
         }
-        juce::Rectangle<float> tempoArea() { return { loadArea().getX() - barGap - tempoWidth, barTop, tempoWidth, barHeight }; }
+        // the voices sounding of the most allowed (D404, D406): its room as wide as "88/88 voices"; it stands 8 before the
+        // CPU reading, the room it does not need between it and the tempo
+        float voicesWidth()
+        {
+            static const float w = std::ceil(widthOf(type::silk(), "88/88 VOICES"));
+            return w;
+        }
+        juce::Rectangle<float> tempoArea() { return { loadArea().getX() - barGap - voicesWidth() - barGap - tempoWidth, barTop, tempoWidth, barHeight }; }
         juce::Rectangle<float> roomArea() { return { roomX, barTop, tempoArea().getX() - barGap - arpWidth - barGap - roomX, barHeight }; }
         // The glass (.gx) in its section (y 47 to 180, its rule at 179): 1246 wide, ending on the panel's right line 1263
         // with Prefs, the lid's button and the rows (D406)
@@ -168,11 +175,18 @@ namespace coolsynth::panel
                     letterCaps(g, font, skin().colours.wellInk, text, 11.0f, inBar);
                     letterOnBaseline(g, type::wellUnit(), skin().colours.wellUnit, "BPM", 11.0f + widthOf(font, text) + 6.0f, inBar + capHeightOf(font) * 0.5f);
                 }),
+          voices(repaints(), [this] { return juce::String(synth.voicesPlaying()) + "/" + juce::String(synth.voiceLimit()) + " voices"; },
+                 [this](juce::Graphics& g, const juce::String& text)
+                 {
+                     letterCaps(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, inBar, static_cast<float>(voices.getWidth()), juce::Justification::centredRight);
+                 }),
           load(repaints(), [this] { return "CPU " + juce::String(juce::roundToInt(synth.cpuLoad().percent[0])) + "%"; },
                [this](juce::Graphics& g, const juce::String& text)
                {
-                   // at its room's right, so the gap before Panic is the bar's 8 (D406)
-                   letterCaps(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, inBar, static_cast<float>(load.getWidth()), juce::Justification::centredRight);
+                   // at its room's right, so the gap before Panic is the bar's 8 (D406); in the lettering's ink, yellow from
+                   // 60 % and red from 90 %, the page's darker pair on silver (D406)
+                   const int percent = text.retainCharacters("0123456789").getIntValue();
+                   letterCaps(g, type::silk(), cpuColour(skin().colours, percent), text.toUpperCase(), 0.0f, inBar, static_cast<float>(load.getWidth()), juce::Justification::centredRight);
                })
     {
         previous.square = next.square = true;
@@ -196,13 +210,14 @@ namespace coolsynth::panel
         name.setHint([this] { return "Sound: " + synth.getPatchName(); });
         room.setHint([] { return "Room" + dot + "kind" + dot + "layers"; });
         tempo.setHint([this] { return "Tempo: " + juce::String(synth.tempoBpm(), 1) + " BPM"; });
+        voices.setHint([this] { return "Voices: " + juce::String(synth.voicesPlaying()) + "/" + juce::String(synth.voiceLimit()); });
         load.setHint([this] { return "CPU load: " + juce::String(juce::roundToInt(synth.cpuLoad().percent[0])) + " %" + dot + "click: Preferences"; });
         // a click on the load opens Preferences, as the old screen's did (D191, D399)
         load.setOnClick([this] { if (actions.showPrefs) actions.showPrefs(); });
 
         for (auto* b : { &previous, &next, &prefs, &panic, &lid })
             addAndMakeVisible(*b);
-        for (auto* r : { &name, &room, &tempo, &load })
+        for (auto* r : { &name, &room, &tempo, &voices, &load })
             addAndMakeVisible(*r);
         previous.setBounds(whole(previousArea));
         next.setBounds(whole(nextArea));
@@ -212,6 +227,7 @@ namespace coolsynth::panel
         room.setBounds(whole(roomArea()));
         tempo.setBounds(whole(tempoArea()));
         load.setBounds(whole(loadArea()));
+        placeVoices();
         panic.setBounds(whole(panicArea()));
 
         for (int i = 0; i < 8; ++i)
@@ -259,6 +275,7 @@ namespace coolsynth::panel
         map.add("sound.next", next, [] { return juce::String("button, the sound after"); });
         map.add("sound.room", room, [this] { return "display, " + room.text(); });
         map.add("tempo", tempo, [this] { return "display, " + tempo.text() + " BPM"; });
+        map.add("voices", voices, [this] { return "display, " + voices.text(); });
         map.add("load", load, [this] { return "display, " + load.text(); });
         map.add("prefs", prefs, [] { return juce::String("button, opens Preferences"); });
         map.add("play.panic", panic, [] { return juce::String("button, ends every sound at once, tails too"); });
@@ -413,8 +430,9 @@ namespace coolsynth::panel
 
     juce::String PlayStrip::roomNow() const
     {
-        // GAP (WP04 question): the words for an edited or saved sound and for the layers; the drawing shows
-        // "Main Stage · Lead · 2 layers" for a factory sound of two layers
+        // GAP (WP04 question): the words for an edited or saved sound. The line ends with the layer mode (D406, the
+        // additions page's "Main Stage · Lead · Stack", "Velocity split 64"). GAP (D406 question): a sound of one layer
+        // has no mode to show; it ends "1 layer" as before
         juce::StringArray parts;
         if (const int p = synth.playingFactoryProgram(); p >= 0 && p < coolsynth::presets::getFactoryPresetCount())
         {
@@ -426,7 +444,17 @@ namespace coolsynth::panel
         else if (synth.playingMySound() != juce::File())
             parts.add("My Sounds");
         const int layers = (model.layerEmpty(0) ? 0 : 1) + (model.layerEmpty(1) ? 0 : 1);
-        parts.add(juce::String(layers) + (layers == 1 ? " layer" : " layers"));
+        if (layers == 2)
+        {
+            auto mode = model.layerModeText(); // "STACK", "SPLIT", "VELOCITY 64"
+            if (mode.startsWith("VELOCITY"))
+                mode = "Velocity split" + mode.fromFirstOccurrenceOf("VELOCITY", false, false);
+            else
+                mode = mode.substring(0, 1) + mode.substring(1).toLowerCase();
+            parts.add(mode);
+        }
+        else
+            parts.add(juce::String(layers) + (layers == 1 ? " layer" : " layers"));
         return parts.joinIntoString(dot);
     }
 
@@ -452,9 +480,22 @@ namespace coolsynth::panel
         return now;
     }
 
+    juce::Colour PlayStrip::cpuColour(const kit::Palette& c, int percent)
+    {
+        return percent >= 90 ? (c.light ? juce::Colour(0xffc41e0eu) : c.lampOn)
+             : percent >= 60 ? (c.light ? juce::Colour(0xff8a5a00u) : c.filter) : c.ink;
+    }
+
+    void PlayStrip::placeVoices()
+    {
+        // 8 before the CPU reading's first letter, whatever its width (D406: the bar's gaps stay 8)
+        const float right = static_cast<float>(load.getRight()) - std::ceil(widthOf(type::silk(), load.text().toUpperCase())) - barGap;
+        voices.setBounds(whole({ right - voicesWidth(), barTop, voicesWidth(), barHeight }));
+    }
+
     juce::String PlayStrip::says() const
     {
-        return name.text() + dot + room.text() + dot + tempo.text() + " BPM" + dot + load.text();
+        return name.text() + dot + room.text() + dot + tempo.text() + " BPM" + dot + voices.text() + dot + load.text();
     }
 
     juce::String PlayStrip::pictureSays() const
@@ -512,7 +553,9 @@ namespace coolsynth::panel
         name.refresh();
         room.refresh();
         tempo.refresh();
-        load.refresh();
+        if (load.refresh())
+            placeVoices();
+        voices.refresh();
         if (synth.getViewState().lidOpen != lidShownOpen)
         {
             showLid(synth.getViewState().lidOpen); // its words and width are in the kept image
