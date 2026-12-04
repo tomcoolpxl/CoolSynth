@@ -748,6 +748,14 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - A glide set in the sound moves the pitch once a 32-sample sub-block at host blocks of 32 and over: a two-octave
       2 ms glide on a 110 Hz sine is -66.6 dBFS above 3 kHz there, -79.9 at a block of 1, where the chunk "Pitch
       moves" now slides at -79.9. Not in the paper; the same cut of the sub-block while it glides would fix it.
+    - Note-start DC as built leaves a 220 Hz sine's first four cycles at -2.9 % (Tube 24) and -3.5 % (Folder
+      Symmetry 0.5) of the peak, the 10 Hz blocker's own -1.7 % on the sine's first half-cycle included. Settling
+      the odd part's DC fast too would reach -1.0 and -1.9 %, but on a pulse or a saw the even and odd parts' DC
+      partly cancel: Reed Bark's start below 20 Hz rose from -35 to -30 dBFS that way, so it was left out.
+    - Seen while testing "Controller smoothing", for the paper's later chunks: at host blocks of 32 and over a pan
+      route steps once a voice sub-block (-60.9 dBFS above 3 kHz against -86.9 at a block of 1, "Values held per
+      sub-block"), an effect route once a 32-sample piece (-59.2 against -89.0, "Effect values without a ramp").
+    - The app's "Panel: the live parts" group, run alone, passed every test and then stayed idle without exiting.
 
 ## Standing notes
 
