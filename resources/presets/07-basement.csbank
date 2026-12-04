@@ -41,7 +41,7 @@ voice = env2ToP1=0
 play = mode=mono
 i1 = Drive amount=0.15 mix=0.5
 mix = level=-13
-master = 0.8
+master = 1
 # Macros (drafted 2026-11-15 for the user's review, D177): Fizz, Fold, Decay, Churn
 macros = names=Fizz,Fold,Decay,Churn
 mod = src=macro1 dst=p2.cutoff amount=0.15
@@ -66,7 +66,7 @@ mod = src=velocity dst=p2.cutoff amount=0.2
 voice = env2ToP1=0
 i1 = Reverb size=0.3 damping=0.4 mix=0.2
 mix = level=0.5
-master = 0.6
+master = 0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Sizzle, Crunch, Length, Shudder
 macros = names=Sizzle,Crunch,Length,Shudder
 mod = src=macro1 dst=p2.cutoff amount=0.12

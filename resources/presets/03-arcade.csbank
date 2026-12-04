@@ -56,7 +56,7 @@ env2 = attack=350 attackCurve=0 decay=1 sustain=1 release=30
 mod = src=env2 dst=pitch amount=0.25
 voice = env2ToP1=0
 mix = level=-6
-master = 2.6
+master = 2.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Thin, Buzz, Length, Warble
 macros = names=Thin,Buzz,Length,Warble
 mod = src=macro1 dst=g1.duty amount=-0.375
@@ -75,7 +75,7 @@ p1 = Off
 env1 = attack=0.5 decay=80 sustain=0 release=60 velocity=0.4
 voice = env2ToP1=0
 mix = level=-3.5
-master = 0
+master = 0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Muffle, Crunch, Decay, Vary
 macros = names=Muffle,Crunch,Decay,Vary
 mod = src=macro1 dst=g1.tone amount=-0.3

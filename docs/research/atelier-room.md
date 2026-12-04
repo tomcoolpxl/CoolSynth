@@ -94,6 +94,7 @@ Not at target, by the rule, and left so:
 - Ten are held under -20 LUFS by their peaks, as the rule means for sharp attacks: Bells Over Reeds -24.7, Cartridge Balafon -24.4, Slap String and Wire Hymn -24.2, Hollow Bloom -24.0 (range), Mallet Clocks -21.6, Comb Clav -21.4, Octave Wake -21.2, Tin Lantern -21.0, Tremolo Garden -20.9.
 
 These levels are a first pass, rendered by the renderer copy in `build/bank-review/`, built before D426's engine fixes; once those are built, the levelling tool sets the whole bank again.
+The tool did so as the bank landed (2026-12-04), on half-dB steps; the masters below are the first pass. Most moved 0.2 dB or less; three moved more because the tool plays a single note to a sound whose layer runs its own arp, where the first pass played a chord: Tremolo Garden -10 to -2.5 dB, Dulcimer Rain +0.5 to +3, Mallet Clocks +5 to +6 (the ceiling).
 
 ## Knob rules
 

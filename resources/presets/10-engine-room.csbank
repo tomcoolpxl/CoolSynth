@@ -10,7 +10,7 @@ voice = env2ToP1=0
 play = mode=legato
 i1 = Drive amount=0.6 mix=0.6
 mix = level=-8.5
-master = -9.4
+master = -9.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Edge, (none), Release, Vibrato
 macros = names=Edge,-,Release,Vibrato
 mod = src=macro1 dst=g1.shape amount=0.3
