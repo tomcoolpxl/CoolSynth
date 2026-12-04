@@ -25,6 +25,7 @@
 #include "plugin/panel/Sources.h"
 #include "synth/v3/Modulation.h"
 #include "plugin/panel/Parts.h"
+#include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SoundList.h"
 #include "ui/controls/Knob.h"
@@ -252,6 +253,27 @@ public:
         }
 
         alwaysKnobs(board, *synth);
+
+        beginTest("The top bar: the layer mode ends the room line, the voices sounding of the most allowed, the CPU reading's colours (D406)");
+        {
+            panel->frameNow();
+            auto& map = board.map();
+            auto* room = dynamic_cast<coolsynth::panel::Readout*>(map.find("sound.room"));
+            auto* voices = dynamic_cast<coolsynth::panel::Readout*>(map.find("voices"));
+            expect(room != nullptr && voices != nullptr, "sound.room and voices in the map");
+            if (room != nullptr && voices != nullptr)
+            {
+                const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+                expect(room->text().endsWith(dot + "Stack"), "Supersaw's two layers stacked: " + room->text());
+                expectEquals(voices->text(), juce::String(synth->voicesPlaying()) + "/" + juce::String(synth->voiceLimit()) + " voices");
+                expect(voices->getHelpText().startsWith("Voices: "), voices->getHelpText());
+            }
+            using coolsynth::panel::PlayStrip;
+            const auto g = coolsynth::kit::graphite(), s = coolsynth::kit::silver();
+            expect(PlayStrip::cpuColour(g, 59) == g.ink && PlayStrip::cpuColour(s, 59) == s.ink, "below 60 %: the lettering's ink");
+            expect(PlayStrip::cpuColour(g, 60) == g.filter && PlayStrip::cpuColour(s, 60) == juce::Colour(0xff8a5a00u), "from 60 %: yellow, darker on silver");
+            expect(PlayStrip::cpuColour(g, 90) == g.lampOn && PlayStrip::cpuColour(s, 90) == juce::Colour(0xffc41e0eu), "from 90 %: red, darker on silver");
+        }
 
         beginTest("Panic in the top bar left of Prefs ends every sound at once, tails too (D404)");
         {

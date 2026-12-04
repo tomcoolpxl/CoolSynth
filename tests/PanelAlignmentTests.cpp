@@ -210,7 +210,12 @@ public:
             if (t.area.getX() > bar[2].area.getRight() && t.area.getX() < bar[2].area.getRight() + 20.0f)
                 same(t.area.getX() - bar[2].area.getRight(), 8.0f, "the room line 8 after next");
             if (t.text.startsWith("CPU"))
+            {
                 same(bar[bar.size() - 2].area.getX() - t.area.getRight(), 8.0f, "the CPU reading 8 before Panic");
+                for (const auto& v : texts)
+                    if (v.text.endsWith("VOICES"))
+                        same(t.area.getX() - v.area.getRight(), 8.0f, "the voices 8 before the CPU reading");
+            }
         }
         gaps({ bar[bar.size() - 2], bar.back() }, 8.0f, "Panic and Prefs");
 
