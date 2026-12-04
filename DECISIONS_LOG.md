@@ -9500,3 +9500,15 @@ them and dictated.
 - Found by the build: after a compiler ran out of memory, the next build took stale objects for current and tests
   crashed (TODO 45). Renders for D426's comparison came from such a renderer; its audio code was fresh.
 - Not built: D431's five panel points, the bank changes and Atelier, the click fixes of D432 and D433.
+
+## D435. No listening pages for fixes; the user accepts them (2026-12-04)
+
+- The user, after D434's report announced a page of four sounds for after the click fixes: "I do not want any
+  /sound pages anymore after builds, etc. I just accept the fixes."
+- So: engine fixes and bank repairs go in on measurement. No page after a build, no two renders of a fix.
+  This takes back the page of D432 and D433 and the hearing-again of Slap String, Chip Bounce and Boss Bass.
+- Every render is still measured and scanned for clicks by the lead and the builders, and a fix that changes a
+  chosen sound much is named in the report, in words.
+- Folded Reese (D428, open "to hear again"): it was never named as kept, and the paper's rule is that a take not
+  named is not kept. It stays out of Atelier; the user can add it by saying so.
+- The lead's reading: this covers fixes and builds, not new sounds the user asks to choose from.

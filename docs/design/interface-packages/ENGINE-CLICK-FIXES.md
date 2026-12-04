@@ -677,3 +677,4 @@ These outrank the text above where they differ.
 - Room Size stays as it is.
 - The test "Processor silence and timing" reads silence after the 10 ms fade of All Sound Off.
 - The DC limit of the permanent test is 2 %.
+- No listening page (D435): the user accepts the fixes. The last chunk measures the batch's change over the bank and reports the largest ones in words; it makes no page and no renders for the user. Wherever this paper says the user hears sounds after the build, that is dropped.
