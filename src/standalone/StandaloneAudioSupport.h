@@ -8,6 +8,11 @@
 namespace coolsynth::standalone
 {
     inline constexpr char preferredWasapiSharedType[] = "Windows Audio";
+    // A first start, with no saved choice, tries these in turn and asks for 128 samples (docs/design/LATENCY.md): the
+    // shared mode runs at the device's own period whatever size is asked, about 10 ms.
+    inline constexpr char wasapiLowLatencyType[] = "Windows Audio (Low Latency Mode)";
+    inline constexpr char wasapiExclusiveType[] = "Windows Audio (Exclusive Mode)";
+    inline constexpr int preferredBufferSizeSamples = 128;
     inline constexpr char fallbackDirectSoundType[] = "DirectSound";
     inline constexpr char audioSetupPropertyKey[] = "audioSetup";
 
