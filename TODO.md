@@ -693,6 +693,13 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       the next build took that build's objects for current (`PanelTests.obj`, `Editor.obj`, `Screens.obj`), and
       Preferences, the live tap and a heap check failed. After a failed build, delete the objects older than the
       changed header.
+46. Left by the same builder at the end of its batch (2026-12-04, D434), not done:
+    - 808: the drums on their own outputs skip the main output's 5 Hz DC blocker (engine 7830345). For the 808
+      session to decide whether those outputs need one.
+    - Folded Reese, a key held 2 s and struck again while ringing: one click at 4.0 s, there before and after the
+      re-attack fix. Given to the click-fix builder (`docs/design/interface-packages/ENGINE-CLICK-FIXES.md`).
+    - The renders for D426's bank comparison came from a renderer with a few stale interface objects; its audio
+      code was fresh. Not repeated.
 
 ## Standing notes
 
