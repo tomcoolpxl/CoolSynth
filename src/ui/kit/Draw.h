@@ -42,7 +42,8 @@ namespace coolsynth::kit
     void drawFloatShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // an unfolded card, a knob's box: 5 down, then 11 down
 
     // The whole window's own parts (WP04), as coolsynth-etched-window.html draws them; the lettering is the caller's.
-    /** A button (.cap2): 3 round, a 1 px edge, light at its top edge, a hard line under it; 26 high, 40 big. `hot`:
+    /** A button (.cap2) in the low bevel (D407): 2 round, a 1 px edge, a hairline of light on top and of shade at its
+        foot, the 1 px drop under it; 26 high, 40 big. `hot`:
         the chosen tab (.cap2.hot, WP05), orange, its own edge. */
     void drawCap(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool hot = false);
     /** A display set into the panel (.well): the little screen's dark glass, 3 round, its edge and the crisp glass edge. */

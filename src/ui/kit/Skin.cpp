@@ -18,7 +18,7 @@ namespace coolsynth::kit
         /** The whole window's parts that are the same in both themes (coolsynth-etched-window.html). */
         void windowParts(Palette& p)
         {
-            p.capDrop = juce::Colours::black.withAlpha(0.6f); // .cap2: 0 1px 0 rgba(0,0,0,.6)
+            p.capDrop = juce::Colours::black.withAlpha(0.55f); // the low bevel's 0 1px 0 rgba(0,0,0,.55) (D407)
             p.wellEdge = C(0xff050506);   // .well border
             p.wellInk = C(0xffffb35c);    // .well
             p.wellName = C(0xfff1ebde);   // .well.name
@@ -39,8 +39,8 @@ namespace coolsynth::kit
             p.glassFilter = C(0xffe9bd4a);
             p.glassEffect = C(0xffe0603f);
             p.glassAmp = C(0xffe9e4d8);
-            p.hotTop = C(0xffffa25c);     // .cap2.hot
-            p.hotBottom = C(0xffc95a17);
+            p.hotTop = C(0xffee8c48);     // .cap2.hot in the low bevel (D407, coolsynth-etched-buttons.html look 1)
+            p.hotBottom = C(0xffde7632);
             p.hotEdge = C(0xff5a2607);
             p.hotInk = C(0xff1d0f05);
         }
