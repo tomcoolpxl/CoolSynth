@@ -722,9 +722,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         macro 4 the repairs turned down (its i2 amount 0.4 to 0.25).
       - A note's start with the Time macro full up is rougher than the sound's own: FM Scream 2.53x, Tine Weather
         1.56x, Folded Wood 1.73x.
-      - Determinism, after a reset: Mallet Clocks (from sample 18, by 0.44) and Iron Choir (by 0.0004) differ, one
-        reset against two Mallet Clocks too. An engine state a reset does not clear: Mallet Clocks has the chaos
-        source and two layer arps, Iron Choir the NES noise and a sample-and-hold LFO. Not fixed (engine code).
+      - Fixed (engine 97e74b2): determinism after a reset. Mallet Clocks went on with the kalimba's next take (the
+        layer's take count was never set back), Iron Choir's Chip noise kept the level it last put out.
       - The rack's compact bars: Sympathetic Ghost's layer A bar 1 has an empty name that reaches the sample's name
         "Steinway Grand".
     - The same run ended with a memory-leak dump of six 24-byte blocks after the last panel group; not known
