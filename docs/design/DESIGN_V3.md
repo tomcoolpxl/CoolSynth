@@ -325,6 +325,9 @@ hold, decay, sustain, release, each segment exactly its programmed time with the
 sets the peak, so a retrigger at a new velocity moves without a jump (largest step 0.0005 in the
 test); a retrigger shortens the attack by the distance already covered; key time tracking halves
 the times per octave above C4; loop, one-shot, and 5 ms sustain smoothing.
+Since 2026-12-04 the amplifier's envelope (env1) climbs back from a sounding level over a raised
+cosine, from zero slope, at least 2 ms or its attack if shorter: mono, legato, a key again in poly,
+arp ratchets and Kit strikes no longer tick (`docs/research/crackle-investigation.md`).
 
 ### 4.4 Note context
 

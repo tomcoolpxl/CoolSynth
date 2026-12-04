@@ -451,6 +451,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         levelling gain. Measured in `WP10-play-face.md`, "Found out, by the builder".
       - CoolSynth 303 and CoolSynth 808 need a rebuild against the new engine (`LiveFrame`, `GeneratorSettings`,
         `ProcessorSettings`, `InsertSettings` and `Arpeggiator::onNoteOn` changed); their pointers are not moved.
+    - The builder's round of 2026-12-04 (D421, D423, D426 and the re-attack): the reported latency is the heard one
+      (2 samples at every rate), the tap copies its traces only at their tick (21.7 us a block), the box edge on
+      dialogs and boxes, "(edited)" in the top bar, FM4's and the main output's DC blockers, Rust Bass's fold, env1's
+      smooth re-attack. CoolSynth 808 gets the output blocker and the re-attack with its next engine update; the 303
+      is untouched. Asides in item 45.
 32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
@@ -667,6 +672,21 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       have none.
     - Going back to the sound as loaded with one click: decided, a Revert button in the top bar (D430); to build
       with package 10.
+
+45. Found by the builder of D421, D423 and D426 (2026-12-04), not done:
+    - The live tap's traces cost about 19 us of a tap-on block's 21.7; under 2 us needs the capture redrawn, not
+      only the copy (`INTERFACE_ARCHITECTURE.md`).
+    - The "Interface kit" frame timing depends on the machine's load: 5.75 and 6.18 ms in two loaded runs of
+      five, 3.7 otherwise, against its 5 ms limit.
+    - Warning C4458 at `SampleGenerator.h:343` (`backwards` hides a member).
+    - CoolSynthRender with a sampled instrument sometimes writes its file and then does not exit, with several
+      renders at once; batch scripts have to stop it themselves.
+    - A Wavetable card playing a user's own table still draws the factory frame.
+    - `Matrix::sourceColour` is private, so the rack cannot share it.
+    - The SVF's character modes are not shown on the screens, and its LP draws the ladder's LP24 curve.
+    - Dialog shadows: the drawing's page uses 4 and 9 px, the app's float shadow 5 and 11; the app's was kept.
+    - The unfolded card keeps the plate's edge (it is a card, not a box), and the typing box stays a set-in well;
+      neither has the D421 box edge.
 
 ## Standing notes
 
