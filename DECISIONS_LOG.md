@@ -9077,3 +9077,17 @@ From `docs/design/mockups/coolsynth-etched-questions-2.html`, dictated by the us
     `coolsynth-etched-questions-4.html?q=1`; over nothing, as built, and over an asterisk).
 - Not built: the fourteen are not in the bank yet (they are in `build/sound-study/takes_final.csbank`, which is
   not kept by git: to copy into the repository when the room is made); the two looks.
+
+## D422. What a modulated knob shows: band, ring, moving arc and dot (2026-12-04)
+
+- After an explainer (`docs/design/mockups/coolsynth-etched-modulation-explained.html`) and a look at what other
+  synths show (`docs/research/modulation-display.md`: nearly all draw the range, about half also the moving value;
+  none has a switch for the movement), the user decided: a knob shows the band (where it is set), the ring (the
+  range a modulation sweeps, both ways for an LFO, D420), a moving arc from the setting to the value in use (as
+  Vital draws it), and the dot at that arc's tip. "A combination of band, ring, moving arc, and dot." Over band,
+  ring and dot (the lead's recommendation), band and ring, band and dot, and band with the moving arc alone.
+- This closes D420's open point. The user wants no further view of it: "I just decided."
+- Left to the builder's measure, not to another question: where the arc sits so the four marks stay apart, and
+  which part gives way on the 18 px knob if all four cannot be read there. The agent that drew the explainer is
+  drawing the combination as the builder's reference; the lead takes its best-reading form and logs it.
+- Not built: package 9.
