@@ -278,6 +278,8 @@ What it changes in renders: every Sample sound on a key struck again while it so
 
 The test: velocity 30, then the same key at 127 in its release; the finished one-shot struck again.
 
+Built: engine 6819fc1 and its pointer commit here; struck again at 127 after 30 comes at -18.1 dBFS as a fresh 127 (-24.1 before); the finished one-shot stepped (0.064 against the wave's own 0.0043) and now rises over 2 ms; 45 sounds change, the phrase's velocity-80 restrikes 2 to 6 dB softer, as the paper expected; of its list, Flemish and Italian Harpsichord, Granular Sky, Pipe Organ and Renaissance Organ render the same bytes, and Fizz Melody (a Sample slot of violins, not on the list) changes.
+
 ### Files arriving and leaving
 
 The faults (C10, certain).
