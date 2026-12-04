@@ -13,7 +13,8 @@ namespace coolsynth::ui { class InterfaceModel; struct ListView; }
     (browserList(), clickBrowserRow, setSearch): the rooms, a room's sounds, the kinds, what a search found, whatever a
     controller's knobs are on (D404). Each row is a
     component and in the map ("row.1" is the list's first row). Up and down, the wheel and a right click work it as
-    the old screen did. The drawing's Arp and Chord plates beside it are not in this package.
+    the old screen did. "Into A / B" beside By room and By kind shows and sets the layer a single-layer sound loads
+    into (D406). The drawing's Arp and Chord plates beside it are not in this package.
 */
 namespace coolsynth::panel
 {
@@ -55,7 +56,12 @@ namespace coolsynth::panel
         UiMap& map;
         std::function<void()> changed;
         std::unique_ptr<SearchField> search;
-        CapButton byRoom, byKind;
+        CapButton byRoom, byKind, intoA, intoB;
+        /** The head on whole pixels (D406): the search, By room and By kind 8 apart, "Into" 6 before A, A and B 8 apart,
+            B ending on 487 with the list. */
+        void layOutHead();
+        juce::Rectangle<float> searchArea, byRoomArea, byKindArea, intoAArea, intoBArea;
+        float intoX = 0.0f;
         std::vector<std::unique_ptr<Row>> rows;
         juce::String shownTitle;
         int shownCursor = -2, shownUsed = -2;

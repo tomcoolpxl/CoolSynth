@@ -374,6 +374,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - Every cap in D407's low bevel (tabs, caps with a light, the pair by the name, Panic, Prefs, the lid's button, Preferences' and the boxes' buttons), both themes; laid beside the buttons page's look 1.
       - The Pitch and Mod strips of D406 left of the keys, folding with them: the kit's well upright with a handle, Pitch springing back and sending pitch bend, Mod staying and sending the mod wheel; hints "Pitch bend: 0", "Mod wheel: 35 %"; MCP names keys.pitch and keys.mod. The keys are 1158 wide from 105.
       - The card a controller's knobs are on (D406, D411): outlined as the chosen chip is, with 1 to 4 on the settings knobs 1 to 4 have, while a controller is set up (a saved or found mapping, or the MiniLab); the browse knob steps it card by card through the layer in view with the lid open, and scrolls the sound list with it closed. Picture panel-knobs-card.png.
+      - Into A / B beside By room and By kind (D406): the layer a single-layer sound loads into, lit, a click sets it (list.intoA, list.intoB).
       - The top bar of D406: the room line ends with the layer mode ("Stack", "Velocity split 64"; one layer still "1 layer", a GAP), "12/32 voices" 8 before the CPU reading, the reading in the lettering's ink, yellow from 60 % and red from 90 % (darker on silver).
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.

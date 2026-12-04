@@ -243,6 +243,19 @@ public:
             expectEquals(synth->layerSound(0).name, juce::String("Moog Bass"), "into layer A");
             expectEquals(synth->layerSound(1).name, juce::String("Glass Bell"), "layer B plays on");
 
+            // Into A / B beside By room and By kind (D406): shows where it loads, and a click sets it
+            panel->frameNow();
+            expect(panel->describeForMcp().contains("list.intoA: button, a single-layer sound loads into layer A: lit"), "Into A lit");
+            expect(panel->clickForMcp("list.intoB").startsWith("Clicked"));
+            panel->frameNow();
+            expectEquals(model.loadLayer(), 1, "Into B: layer B");
+            expect(panel->describeForMcp().contains("list.intoB: button, a single-layer sound loads into layer B: lit"), "Into B lit");
+            expect(board.soundList().says().contains("Clear layer B") || model.inCategory(), "the list is about layer B");
+            loadFromList("Moog Bass");
+            expectEquals(synth->layerSound(1).name, juce::String("Moog Bass"), "into layer B");
+            expect(panel->clickForMcp("list.intoA").startsWith("Clicked"));
+            expectEquals(model.loadLayer(), 0, "Into A: layer A");
+
             // a reset: layer A again
             synth->getViewState().showTab(1);
             expectEquals(model.loadLayer(), 1);

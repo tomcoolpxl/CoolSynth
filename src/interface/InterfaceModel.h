@@ -229,6 +229,9 @@ namespace coolsynth::ui
             layer whose tab was last in view (ViewState::lastLayerTab), A at the start and after a reset. A click on a
             card, or a MiniLab's Home pad, moves part() and not this. */
         [[nodiscard]] int loadLayer() const noexcept;
+        /** The list's "Into A / B" (D406): that layer's tab becomes the one last in view, so a single-layer sound loads
+            there and the lid opens on it. */
+        void setLoadLayer(int layer);
         /** The layer the sections edit has every generator and processor slot Off: it is left out (D190). */
         [[nodiscard]] bool currentLayerEmpty() const;
         /** For the layer screen (D195): a layer is empty, what it plays, and the layer mode in words. */
