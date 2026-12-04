@@ -169,7 +169,8 @@ chord and arpeggiator settings, with it on its own (D380); the engine is given o
 3. **The play mode**: poly, mono, legato, unison (2 to 8 voices on one note, spread in pitch and across the
    stereo field) or kit (one voice holds a drum kit's generators, each note strikes its instrument there and
    note-offs are ignored; strikes that land while the voice's note waits to start wait with it, D252), with glide,
-   key priority (last, low or high) and voice spread.
+   key priority (last, low or high) and voice spread. Without glide a sounding voice still slides to a new pitch,
+   over 2 ms (D432, D433).
 4. **The voice allocator.** In poly mode a key that is still sounding takes its own voice again, so repeated
    notes never stack; otherwise the least recently used silent voice, then the quietest released voice, then
    the quietest voice held only by the pedal, then the oldest held voice.
