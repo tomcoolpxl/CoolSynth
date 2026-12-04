@@ -652,6 +652,13 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       other and lose 2 to 8 dB in mono: to line up when the library is packed, after the user has heard it.
     - Rust Bass gets darker the harder it is played: the folder's brightness dips between 9 and 15 dB of drive.
 
+44. Asked for by the user while answering the question views (D427), not now:
+    - Managing kinds: a way to set or change a sound's kind outside the Save box, and to deal with sounds that
+      have none.
+    - Going back to the sound as loaded with one click, now that "(edited)" stays after a load into one layer.
+      Today: load the sound again from the list (the list then offers "Undo: back to … (edited)"), a double-click
+      on a knob, or "Reset sound…" in Preferences, which loads the default sound. To draw and put to the user.
+
 ## Standing notes
 
 - Adding a bank file used to make the link fail (LNK1236 on the embedded bank library) because of stale
