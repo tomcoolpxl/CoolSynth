@@ -99,7 +99,9 @@ Per voice:
 2. The generators are summed into **three processor slots in series**, P1 to P3. Each holds any of 7
    processor types (Ladder, SVF, Comb, Formant, Folder, Crusher, Drive). Generator 3 can modulate the ladder's
    cutoff at audio rate. The SVF also morphs from low-pass to high-pass as the Oberheim SEM does, and takes the
-   C64 SID's 6581 and 8580 characters (`SvfProcessor.h`, D233).
+   C64 SID's 6581 and 8580 characters (`SvfProcessor.h`, D233). The Folder's Symmetry and the Drive's Tube curve
+   leave DC, which a 10 Hz blocker takes out; at a fresh note it settles on the curve's even part from 100 Hz
+   down over 50 ms, so the note starts without a thump (D430).
 3. **The amplifier**, with pan.
 
 A slot has a type and twelve generic values, named and ranged by its type's descriptor

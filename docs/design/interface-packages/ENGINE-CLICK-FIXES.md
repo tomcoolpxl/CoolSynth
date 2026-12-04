@@ -233,6 +233,8 @@ What it changes in renders: the first 20 to 50 ms of every fresh note, in these 
 
 The test: a 220 Hz sine from silence through Folder drive 6, Symmetry 0.5, and through Tube drive 24.
 
+Built: engine bfbe1af and its pointer commit here; the 50 Hz glide on the output left -6.4 % (Tube) and -7.7 % (Folder) and thinned a 55 Hz note's start, so the fast corner (100 Hz, held 10 ms, 40 ms down) follows only the curve's even part, the odd part's DC at 10 Hz as before; the test holds them within 2 % of a fold with no DC through the same blocker, whose own start is -1.7 % (TODO 48).
+
 ### Bypass points
 
 The fault (the sweep, L5): LoFi Bandwidth and the Drive processor's Tone switch their low-pass out at 0.999 and bring it back from the state it had when it stopped: -47 to -56 dBFS (LoFi) and -68 dBFS (Drive) above 3 kHz at each crossing.
