@@ -302,18 +302,38 @@ public:
             panel->frameNow();
             expectEquals(editor.tagOf(0), juce::String("Solo"));
             expectEquals(editor.tagOf(1), juce::String("Muted"));
-            for (int t = 0; t < 2; ++t) // a picture of the row, beside the test program
+            // the Solo tag's word on its ground, on a chosen and an unchosen tab, in both themes: WCAG's 4.5 for small text (D414)
+            for (const auto& [palette, theme] : { std::pair { coolsynth::kit::graphite(), "graphite" }, std::pair { coolsynth::kit::silver(), "silver" } })
+                for (const bool chosen : { true, false })
+                {
+                    using coolsynth::panel::Editor;
+                    const float ratio = coolsynth::kit::contrastRatio(Editor::soloWord(palette, chosen), Editor::soloGround(palette, chosen));
+                    logMessage(juce::String("Solo on ") + (chosen ? "the lit" : "an unlit") + " tab, " + theme + ": contrast " + juce::String(ratio, 2));
+                    expect(ratio >= 4.5f, juce::String("Solo's word on its tag, ") + theme + ": " + juce::String(ratio, 2));
+                }
+            expect(editor.soloGround(coolsynth::kit::graphite(), true) == juce::Colour(0xff1d0f05u)
+                       && editor.soloWord(coolsynth::kit::graphite(), true) == juce::Colour(0xfff1ebdeu), "the lit tab's Solo as the page's way A");
+            // pictures of the row, beside the test program: as it stands, and with Solo's tab the chosen one (D414)
+            const int tabBefore = view.tab;
+            for (const bool soloLit : { false, true })
             {
-                board.setSkin(t, true);
-                panel->frameNow();
-                auto image = board.createComponentSnapshot({ 0, 324, 1280, 46 }, true, 2.0f);
-                const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
-                                      .getChildFile(juce::String("panel-tabs-solo") + (t == 0 ? "" : "-silver") + ".png");
-                file.deleteFile();
-                juce::FileOutputStream out(file);
-                juce::PNGImageFormat().writeImageToStream(image, out);
+                if (soloLit)
+                    expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+                for (int t = 0; t < 2; ++t)
+                {
+                    board.setSkin(t, true);
+                    panel->frameNow();
+                    auto image = board.createComponentSnapshot({ 0, 324, 1280, 46 }, true, 2.0f);
+                    const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
+                                          .getChildFile(juce::String("panel-tabs-solo") + (soloLit ? "-lit" : "") + (t == 0 ? "" : "-silver") + ".png");
+                    file.deleteFile();
+                    juce::FileOutputStream out(file);
+                    juce::PNGImageFormat().writeImageToStream(image, out);
+                }
             }
             board.setSkin(0, true);
+            expect(panel->clickForMcp(tabBefore == 1 ? "tab.layerB" : tabBefore == 2 ? "tab.matrix" : "tab.layerA").startsWith("Clicked"));
+            panel->frameNow();
             if (layerA != nullptr && layerB != nullptr)
             {
                 expect(layerA->getWidth() > widthBefore, "layer A's tab wider with its tag");

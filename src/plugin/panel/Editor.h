@@ -54,6 +54,10 @@ namespace coolsynth::panel
         [[nodiscard]] LayerSetting& layerSetting(int i) { return *settings[static_cast<std::size_t>(i)]; }
         /** "Solo", "Muted" or nothing: the small tag a layer's tab carries now (D406). */
         [[nodiscard]] juce::String tagOf(int layer) const;
+        /** The Solo tag's ground and word: on an unchosen tab the lettering's ink with the panel's colour on it; on the
+            chosen (orange) tab dark with a light word (D414). */
+        [[nodiscard]] static juce::Colour soloGround(const kit::Palette& p, bool chosen) noexcept { return chosen ? p.hotInk : p.ink; }
+        [[nodiscard]] static juce::Colour soloWord(const kit::Palette& p, bool chosen) noexcept { return chosen ? p.wellName : p.panel; }
 
     private:
         [[nodiscard]] juce::String otherNow() const;
