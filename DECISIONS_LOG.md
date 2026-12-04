@@ -9160,3 +9160,50 @@ From `docs/design/mockups/coolsynth-etched-questions-2.html`, dictated by the us
   investigation, saying small crackles slip by unreported. Every rendered sound is scanned for clicks before the
   user hears it from now on (`docs/research/crackle-investigation.md`).
 - Not built: the repairs are made on a copy of the bank; a builder puts them in.
+
+## D425. Packages 9 and 10: behaviours settled by convention, by the lead (2026-12-04)
+
+Bringing the two packages' papers up to date left about two dozen open points. The looks and words go to the user
+as question views. The behaviours below have a common way among synths and hosts, or follow from the code and
+earlier decisions; an agent looked each up (`docs/design/interface-packages/WP09-WP10-by-convention.md`, with its
+sources) and the lead takes them so the user is not asked. Each can be overruled once seen in the app.
+
+- Package 9:
+  - A knob with more than two modulations rings the two largest amounts, sign ignored; equal ones keep the
+    Matrix's order, and the order holds while a ring is dragged. A negative amount's ring runs down from the set
+    value in the source's colour. The engine's fixed connections count. A modulation at 0 % gets no ring and is not
+    in the "+N" count (Vital, Surge XT and Massive X draw a negative amount the other way, not in another colour).
+  - A ring runs both ways when its source does (the LFOs, the global LFOs, Step Seq, Chaos, Drift, Key, Random,
+    Pitch Bend) and the row's curve is not Unipolar, or when its Via source runs both ways; one way for the
+    envelopes, Velocity, Rel Velocity, Aftertouch, Mod Wheel, Expression and the macros. As the code's `bothWays`
+    already has it; Surge XT's manual sorts its sources the same.
+  - The moving arc and the dot show one value: the sum in use of every modulation on that setting, for the newest
+    voice (Vital, Bitwig, Pigments).
+  - A setting with no value in use in the live record shows band and rings, no arc and no dot (Serum, Massive X and
+    Surge XT draw the range alone).
+  - A drop is taken by every control the Matrix can target for that source: card knobs and bars, unfolded knobs,
+    the LFOs' Rates, every effect knob, the very narrow card's small knob. Not the Always knobs, Balance, Detune,
+    Spread or the macros (Pigments lights only what can take it).
+  - An amount is changed on its ring as well as in the box and the Matrix, as D389 has it: press a ring, drag up
+    and down, Shift for fine, a double-click sets 0, one undo step a drag. The modulations in "+N" and the fixed
+    connections change in the box or the Matrix.
+- Package 10:
+  - "(edited)" follows any change to what the sound stores, macros included, from the panel, a controller or a
+    host; not the faders, Boost, the view, notes or wheels. Load, save, Reset and an undo back to the loaded state
+    clear it (Surge XT and Vital mark any change and clear on save or load). Two faults follow: today a fader
+    marks the sound, and choosing a user file does not.
+  - Delete moves the file to the Recycle Bin, after D417's box. If that fails the file stays and the hint line
+    says so; nothing is deleted for good (over deleting for good, as Surge XT and Vital do).
+  - Esc closes the topmost box. A click on the dimmed panel closes the browser, as Preferences does, and cancels
+    the Delete box; the Rename and Save boxes ignore it, they hold typed text. Enter takes the box's main action
+    (Microsoft's dialog guidelines; Preferences and the controller card already do the first two).
+  - The Save box's label is "Sound name", without a colon, as printed on the approved drawing.
+  - A user's sample is levelled when a slot takes it (D235): the gain is measured, stored and played with, the file
+    untouched. Playing it needs the engine to read the gain, so chunk 11 includes that engine change.
+- Corrected on the way: Env 1 and Pitch Bend have no knob to ring; only Env 2 and Velocity on a filter's Cutoff are
+  fixed connections that reach a knob.
+- Left for the user, with the question views:
+  - A drop on the Amp card's Level or Pan: whether it makes the modulation of the layer's loudness or pan that the
+    Matrix names after these knobs, or is refused.
+  - "(edited)" after a load into one layer while the other keeps its edits: cleared, as built, or kept.
+- Not built: packages 9 and 10.
