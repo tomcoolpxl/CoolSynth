@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth etched panel: what a modulated knob shows</title>
+<!-- An explainer of the three marks on a modulated knob (the band, the ring, the dot; D382, D387, D389, D420) and two
+     questions on how much of it a knob shows. The research is docs/research/modulation-display.md. The knob, the
+     cards, the very narrow card and the buttons are the approved drawings' own, loaded or copied verbatim as
+     coolsynth-etched-questions-2.html does; the moving dot is this page's own: an LFO's sine, 4 seconds a cycle. -->
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #holder { padding: 14px; overflow-x: auto; }
+  #win.frame { width: 800px; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; }
+  #win .scene .sec { border-bottom: 0; }
+  #win .qhead { font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 10px; }
+  #win .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way .wt { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.fact { margin: 6px 0 0; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  /* the buttons in the look picked in D407 (low bevel), copied from coolsynth-etched-controller.html */
+  #win .cap2 { background: linear-gradient(color-mix(in srgb, var(--captop) 62%, var(--capbottom)), color-mix(in srgb, var(--captop) 38%, var(--capbottom))); box-shadow: inset 0 1px 0 var(--caplit), inset 0 -1px 0 rgba(0,0,0,.22), 0 1px 0 rgba(0,0,0,.55); border-radius: 2px; }
+  /* ---- copied from coolsynth-etched-states.html: the very narrow card and its small knobs ---- */
+  #win .card.slim { width: 58px; height: 113px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; padding: 5px 0 6px; gap: 4px; cursor: pointer; }
+  .slim .top { display: flex; align-items: center; gap: 6px; padding: 0 4px; height: 16px; flex: none; }
+  .slim .body { flex: 1; display: flex; gap: 4px; align-items: stretch; justify-content: center; min-height: 0; }
+  .slim .vname { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 9.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--text); white-space: nowrap; display: flex; align-items: center; justify-content: center; width: 12px; }
+  .slim .mini { display: flex; flex-direction: column; gap: 2px; justify-content: center; }
+  .slim .mini svg { display: block; overflow: visible; }
+  #win .mini .ktick { stroke-width: .7; }
+  #win .mini .kbody { stroke-width: 1; }
+  #win .mini .kptr { stroke-width: 1.4; }
+  .pin { display: inline-flex; width: 13px; height: 13px; margin-left: 6px; cursor: pointer; opacity: .45; flex: none; }
+  .pin.on { opacity: 1; }
+  .pin svg { width: 13px; height: 13px; }
+  .slim .top .pin { margin: 0 0 0 auto; width: 11px; height: 11px; }
+  .slim .top .pin svg { width: 11px; height: 11px; }
+  #win .slim .top .lamp { flex: none; }
+
+  /* ---- This page's own ---- */
+  #win .piece { position: relative; overflow: hidden; }
+  #win .piece > .board { position: absolute; left: 0; top: 0; width: 1280px; }
+  /* the moving value drawn as an arc from the set value (way D): the live dot's own colour, the ring's width */
+  #win .klivearc { fill: none; stroke: var(--ptr); stroke-linecap: round; }
+  #skin.lt .klivearc { stroke: #16181b; }
+  /* q1: the knob at seven times, its labels and their lines */
+  #win .stage { position: relative; margin-top: 18px; }
+  #win .stage .card.big { position: absolute; left: 0; top: 0; width: 340px; height: 340px; box-sizing: border-box; }
+  #win .stage .card.big svg { position: absolute; left: 16px; top: 16px; overflow: visible; }
+  #win .lab { position: absolute; font: 500 17px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); white-space: nowrap; }
+  #win .leaders { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  #win .leaders line { stroke: var(--text); stroke-width: 1.25; }
+  #win .under { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+  #win .under .say { font: 400 15px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .cap2[data-pause] { cursor: pointer; user-select: none; min-width: 48px; justify-content: center; }
+  /* q2: the sizes */
+  #win .sizes { display: grid; grid-template-columns: 96px repeat(3, auto); justify-content: start; column-gap: 40px; row-gap: 22px; align-items: end; margin-top: 22px; }
+  #win .sizes .hd { font: 600 14px/1.2 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .sizes .rh { font: 600 14px/1.2 system-ui, "Segoe UI", sans-serif; color: var(--text); align-self: center; }
+  #win .patch { display: inline-flex; padding: 10px 12px; }
+  #win .patch.on-card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+  #win .patch.on-strip { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  /* q4: the very narrow card's ways, side by side */
+  #win .slimways { display: grid; grid-template-columns: repeat(3, 232px); column-gap: 28px; row-gap: 6px; margin-top: 4px; }
+  #win .slimways .way { margin: 18px 0 8px; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · modulation on a knob</b>
+  <span class="gap"></span><span class="tab" data-q="1">1 What a knob shows</span><span class="tab" data-q="2">2 The sizes</span><span class="tab" data-q="3">3 How much</span><span class="tab" data-q="4">4 A small knob</span>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+// ---- the loader, copied from coolsynth-etched-questions-2.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc, bar, chip, pt, clamp };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+// ---- The drawing's own parts, copied verbatim from coolsynth-etched-window.html (via questions-2) ----
+const kn = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} ${o.free ? 'data-free' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+function bands(root) {   // the value band the user picked (row "2, a thicker band still" of coolsynth-etched-arcs.html)
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); svg.insertBefore(p, first); };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55');
+    const from = 'bi' in h.dataset ? .5 : 0;
+    if (!('free' in h.dataset) && Math.abs(n - from) > .01) add(K.arc(c, rr, Math.min(from, n), Math.max(from, n)), `stroke:var(${h.dataset.band});stroke-width:3.4`);
+    if ('free' in h.dataset) svg.parentElement.style.opacity = .4;
+  });
+}
+const disp = (col, d, fill) => K.disp(col, d, fill).replace('viewBox="0 0 96 70"', 'viewBox="0 0 96 70" preserveAspectRatio="none"');
+const tag = (code, col) => `<span class="tag" style="background:var(${col})${col === '--text' ? ';color:var(--bg)' : col === '--scrink' ? ';color:#14110c' : ''}">${code}</span>`;
+const cap = (text, o = {}) => `<span class="cap2 ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}" ${o.attr || ''}>${text}</span>`;
+const silk = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const W = { hp: 'M2 62 C20 62 22 30 34 30 H94', lp: 'M2 30 H54 C62 30 62 20 67 20 C74 20 76 58 94 64' };
+const card = (code, col, name, more, body, extra = '') => { const c = `<div class="card"><div class="ch"><span class="arrow">▾</span>${tag(code, col)}<b class="ty">${name}</b><span class="lamp"></span><span class="more">${more}</span></div><div class="cb">${body}</div>${extra}</div>`; return extra ? `<div class="cardwrap">${c}</div>` : c; };
+const slot = (code, text, low) => `<div class="slot ${low ? 'low' : ''}"><span class="tag">${code}</span>${silk('+ ' + text)}</div>`;
+const rowlab = (t, open = true) => `<div class="rowlab"><span class="silk">${open ? '▾' : '▸'} ${t}</span></div>`;
+const C = { p1: () => card('P1', '--shp', 'SVF', '4 more', disp('--shp', W.hp, 1) + kn(44, .26, 'Cutoff', '120 Hz') + kn(44, .1, 'Resonance', '10%') + kn(44, .17, 'Mode', 'HP') + kn(44, 0, 'Drive', '0.0 dB')) };
+
+// ---- copied verbatim from coolsynth-etched-states.html: the pin, the small knob at 18, the very narrow card ----
+const pin = on => `<span class="pin ${on ? 'on' : ''}" title="${on ? 'Pinned: it keeps its size' : 'Pin: keep this card at its size'}"><svg viewBox="0 0 13 13"><path d="M4.2 1.5 H8.8 L8.2 5 L10.3 7.2 H2.7 L4.8 5 Z" fill="${on ? 'var(--gen)' : 'none'}" stroke="${on ? 'var(--gen)' : 'var(--text)'}" stroke-width="1" stroke-linejoin="round"/><path d="M6.5 7.2 V12" stroke="${on ? 'var(--gen)' : 'var(--text)'}" stroke-width="1.1" stroke-linecap="round"/></svg></span>`;
+const ang = n => (-135 + 270 * n) * Math.PI / 180, pt = (c, r, n) => [c + r * Math.sin(ang(n)), c - r * Math.cos(ang(n))];
+const arc2 = (c, r, a, b) => { const [x0, y0] = pt(c, r, a), [x1, y1] = pt(c, r, b); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+const mini = (n, title) => { const c = 9, r = 5; let g = `<title>${title}</title><path d="${arc2(c, r + 2, 0, 1)}" fill="none" style="stroke:var(--printdim);stroke-width:.8;opacity:.55"/>`;
+  if (n > .01) g += `<path d="${arc2(c, r + 2, 0, n)}" fill="none" style="stroke:var(--gen);stroke-width:2.2"/>`;
+  for (let i = 0; i <= 10; i++) { const [x0, y0] = pt(c, r + 1.9, i / 10), [x1, y1] = pt(c, r + 3.7, i / 10); g += `<line class="ktick" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`; }
+  const [px, py] = pt(c, r - 1, n), [qx, qy] = pt(c, r * .35, n);
+  g += `<circle class="kshadow" cx="${c}" cy="${c + 1}" r="${r + .3}"/><circle class="kbody" cx="${c}" cy="${c}" r="${r}"/><line class="kptr" x1="${qx.toFixed(2)}" y1="${qy.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}"/>`;
+  return `<svg width="18" height="18" viewBox="0 0 18 18">${g}</svg>`; };
+const TYPES = { Reverb: { knobs: [[.75, 'Size', '75%'], [.45, 'Damping', '45%'], [.24, 'Mix', '24%'], [0, 'Shimmer', '0%']] } };
+const slim = (code, t, pinned) => `<div class="card slim" data-size="slim" data-type="${t}" title="${t}"><div class="top">${tag(code, '--fx')}<span class="lamp"></span>${pin(pinned)}</div><div class="body"><span class="vname">${t}</span><span class="mini">${TYPES[t].knobs.map(([n, name]) => mini(n, name)).join('')}</span></div></div>`;
+
+// ---- copied from coolsynth-etched-questions-2.html: a way, a fact, a piece of the panel seen through a window ----
+const way = (L, label) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${label}</span></div>`;
+const fact = t => `<p class="fact">${t}</p>`;
+const scene = (html, crop) => `<div class="scene" data-scene><div class="piece" data-crop='${JSON.stringify(crop)}' style="zoom:${crop.z || 1}"><div class="board" data-board>${html}</div></div></div>`;
+function cropAll(win) {
+  win.querySelectorAll('.piece').forEach(p => { const c = JSON.parse(p.dataset.crop), b = p.querySelector('.board'), z = c.z || 1, br = b.getBoundingClientRect();
+    const at = sel => { const r = b.querySelector(sel).getBoundingClientRect(); return { l: (r.left - br.left) / z, r: (r.right - br.left) / z, t: (r.top - br.top) / z, b: (r.bottom - br.top) / z }; };
+    const top = at(c.from).t - (c.padT ?? 8), bottom = at(c.to || c.from).b + (c.padB ?? 8), left = c.x || 0;
+    b.style.top = -Math.round(top) + 'px'; b.style.left = -left + 'px';
+    p.style.width = c.w + 'px'; p.style.height = Math.round(bottom - top) + 'px'; });
+}
+const knobOf = (root, cardTag, name) => [...root.querySelectorAll('.card')].filter(c => c.querySelector('.tag')?.textContent === cardTag).flatMap(c => [...c.querySelectorAll('.kb')]).find(k => k.querySelector('.kn').textContent === name);
+
+// ---- This page's own ----
+// The example, the same everywhere: an LFO on Cutoff, set at 0.6, moving it 0.15 either way (D420: the ring both
+// ways); a macro (Vibrato at 30 %) on Resonance, set at 0.3, by +0.3 (its ring one way, its dot still at 0.39).
+// Vibrato, not Warmth: Warmth's silver blue (#2a84ff) is 2.8 on a silver card, Vibrato's (#c81ac0) 3.8.
+const LFO = { n: .6, amt: .15 }, MAC = { n: .3, amt: .3, at: .3 };
+const PERIOD = 4000;
+let clock = 0, last = performance.now(), running = true, frozen = null;
+const movers = [];   // every moving mark: { svg, c, R, n, amt, dot, arc }
+const lfoAt = (m, t) => K.clamp(m.n + m.amt * Math.sin(2 * Math.PI * t / PERIOD));
+function place(m, t) {
+  const v = m.amt === 0 ? m.v : lfoAt(m, t);
+  if (m.dot) { const [x, y] = pt(m.c, m.R, v); m.dot.setAttribute('cx', x.toFixed(3)); m.dot.setAttribute('cy', y.toFixed(3)); }
+  if (m.arc) m.arc.setAttribute('d', Math.abs(v - m.n) < 1e-4 ? `M${pt(m.c, m.R, m.n).map(x => x.toFixed(3)).join(' ')}h0` : arc2(m.c, m.R, Math.min(m.n, v), Math.max(m.n, v)));
+  m.v = v; return v;
+}
+function tick(now) {
+  if (running && frozen === null) clock += now - last;
+  last = now;
+  const t = frozen ?? clock;
+  movers.forEach(m => place(m, t));
+  if (window.__leaders) window.__leaders();
+  requestAnimationFrame(tick);
+}
+// What a knob shows, on a knob the drawing drew (its svg, c and ring radius R in its own units):
+// look 'all' band, ring and dot; 'ring' band and ring; 'dot' band and dot; 'arc' band and the moving arc; 'none' band.
+function marks(svg, { c, R, w, dotR }, mod, look) {
+  svg.querySelectorAll('[data-mod]').forEach(e => e.remove());
+  const own = svg.querySelector('.kring'); if (own) own.remove();
+  const ownDot = svg.querySelector('.klive'); if (ownDot) ownDot.remove();
+  const before = svg.querySelector('.kshadow');
+  const add = (tagName, attrs) => { const e = document.createElementNS(NS, tagName); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); e.setAttribute('data-mod', mod.col); return e; };
+  if (look === 'all' || look === 'ring' || look === 'arc') {   // the ring, as the kit draws it: 2.6 wide on a card's knob, round ends
+    const lo = mod.both ? mod.n - mod.amt : mod.n, hi = mod.n + mod.amt;
+    svg.insertBefore(add('path', { class: 'kring', style: `stroke:var(${mod.col});stroke-width:${w}`, d: arc2(c, R, K.clamp(lo), K.clamp(hi)) }), before);
+  }
+  const m = { svg, c, R, n: mod.n, amt: mod.both ? mod.amt : 0, v: mod.both ? mod.n : mod.n + mod.amt * mod.at };
+  if (look === 'all' || look === 'dot') { m.dot = add('circle', { class: 'klive', r: dotR }); svg.appendChild(m.dot); }
+  if (look === 'arc') { m.arc = add('path', { class: 'klivearc', style: `stroke-width:${w}` }); svg.insertBefore(m.arc, before); }
+  if (m.dot || m.arc) { movers.push(m); place(m, frozen ?? clock); }
+}
+// a card's knob (44) and the Play strip's (58): the kit's ring radius r + 7.5, 2.6 wide, the dot r 2.2 (coolsynth-styles.html)
+const geoK = s => ({ c: s / 2, R: s / 2 - 11 + 7.5, w: 2.6, dotR: 2.2 });
+// the very narrow card's small knob (18): its ring as questions-2 drew it (r + 5.5, 1.5 wide); the dot in the same
+// proportion to its ring as on a card's knob (2.2 to 2.6): r 1.3
+const geoMini = { c: 9, R: 10.5, w: 1.5, dotR: 1.3 };
+const LFOMOD = { col: '--lfo', n: LFO.n, amt: LFO.amt, both: 1 }, MACMOD = { col: '--m4', n: MAC.n, amt: MAC.amt, at: MAC.at };
+
+// the P2 Ladder card of the drawing with the example on it
+const p2 = () => card('P2', '--shp', 'Ladder', '4 more', disp('--shp', W.lp, 1) + kn(44, LFO.n, 'Cutoff', '1.3 kHz') + kn(44, MAC.n, 'Resonance', '30%') + kn(44, 0, 'Mode', 'LP24') + kn(44, 0, 'Drive', '0.0 dB'));
+const filters = () => `<div class="sec"><div class="row" data-filters>${rowlab('Filters')}${C.p1()}${p2()}${slot('P3', 'Add a filter or shaper')}</div></div>`;
+function onP2(board, look) {
+  marks(knobOf(board, 'P2', 'Cutoff').querySelector('svg'), geoK(44), LFOMOD, look);
+  marks(knobOf(board, 'P2', 'Resonance').querySelector('svg'), geoK(44), MACMOD, look);
+}
+// the very narrow Reverb card, Global LFO 1 on Damping (the second knob), the same example's numbers
+function onSlim(root, look) {
+  const svg = root.querySelectorAll('.slim[data-type="Reverb"] .mini svg')[1];
+  // Damping drawn at the example's value
+  svg.outerHTML = mini(LFO.n, 'Damping');
+  if (look !== 'none') marks(root.querySelectorAll('.slim[data-type="Reverb"] .mini svg')[1], geoMini, LFOMOD, look);
+}
+
+const QS = { 1: 'What a knob shows', 2: 'The same on the knobs you will see', 3: 'How much of this does a knob show?', 4: 'A small knob: what does it show?' };
+const WAYS = [['A', 'band, ring and dot', 'all'], ['B', 'band and ring', 'ring'], ['C', 'band and dot', 'dot'], ['D', 'band and moving arc', 'arc']];
+// one fact a way, from docs/research/modulation-display.md
+const FACTS = { A: 'As decided so far. Ultra and NI\'s Erosia draw the same.', B: 'Nothing on the knob moves, as in Serum and Zebra.', C: 'Pigments shows this until you point at the knob.', D: 'As Vital and FabFilter Twin draw it.' };
+
+function viewExplain(win) {
+  const S = 7, s = 44;   // the card's knob at seven times: 308 across
+  win.insertAdjacentHTML('beforeend', `<div class="stage" data-stage style="height:340px">
+      <div class="card big" data-bigcard><span data-band="--gen" data-n="${LFO.n}" style="display:contents">${K.knob(s, LFO.n, 'Cutoff', '1.3 kHz')}</span></div>
+      <span class="lab" data-lab="ring">how far the LFO moves it</span><span class="lab" data-lab="live">where it is right now</span><span class="lab" data-lab="set">where you set it</span>
+      <svg class="leaders" data-leaders width="768" height="340"></svg></div>
+    <div class="under">${cap('Pause', { attr: 'data-pause' })}<span class="say">While the sound plays, the dot travels along the ring.</span></div>`);
+  const bc = win.querySelector('[data-bigcard]'), kb = bc.querySelector('.kb'), svg = kb.querySelector('svg');
+  bands(bc);
+  marks(svg, geoK(s), LFOMOD, 'all');
+  // only the knob itself, at seven times: its own drawing through a viewBox
+  bc.appendChild(svg); kb.remove();
+  svg.setAttribute('viewBox', `0 0 ${s} ${s}`); svg.setAttribute('width', s * S); svg.setAttribute('height', s * S);
+  const g = geoK(s), stage = win.querySelector('[data-stage]'), led = win.querySelector('[data-leaders]');
+  // where each label's line ends, in the knob's own units: the band's end (on its middle line, rr = c - 11 + 2.7, at
+  // the set value); the ring's outer edge part way up its upper half (0.66), which the dot passes at speed, not at an
+  // end where it lingers; the dot's edge. Each line reaches its part without crossing another part's ring.
+  const rr = g.c - 11 + 2.7, RING_AT = .66;
+  const labs = { ring: [400, 34], live: [400, 130], set: [400, 226] };
+  Object.entries(labs).forEach(([k, [x, y]]) => { const l = stage.querySelector(`[data-lab="${k}"]`); l.style.left = x + 'px'; l.style.top = y + 'px'; });
+  const toStage = (x, y) => { const sr = stage.getBoundingClientRect(), vr = svg.getBoundingClientRect(); return [vr.left - sr.left + x * S, vr.top - sr.top + y * S]; };
+  const from = k => { const l = stage.querySelector(`[data-lab="${k}"]`), sr = stage.getBoundingClientRect(), r = l.getBoundingClientRect(); return [r.left - sr.left - 10, (r.top + r.bottom) / 2 - sr.top]; };
+  const line = (k, [x1, y1], [x2, y2]) => { let e = led.querySelector(`[data-line="${k}"]`); if (!e) { e = document.createElementNS(NS, 'line'); e.setAttribute('data-line', k); led.appendChild(e); }
+    e.setAttribute('x1', x1.toFixed(2)); e.setAttribute('y1', y1.toFixed(2)); e.setAttribute('x2', x2.toFixed(2)); e.setAttribute('y2', y2.toFixed(2)); };
+  const dot = movers[movers.length - 1];
+  window.__leaders = () => {
+    if (!svg.isConnected) return;
+    line('set', from('set'), toStage(...pt(g.c, rr, LFO.n)));
+    line('ring', from('ring'), toStage(...pt(g.c, g.R + g.w / 2, RING_AT)));
+    // to the dot's edge, on the side that faces the label
+    const [dx, dy] = toStage(+dot.dot.getAttribute('cx'), +dot.dot.getAttribute('cy')), [lx, ly] = from('live'), d = Math.hypot(lx - dx, ly - dy), rr2 = g.dotR * S;
+    line('live', [lx, ly], [dx + (lx - dx) / d * rr2, dy + (ly - dy) / d * rr2]);
+  };
+  window.__leaders();
+  const btn = win.querySelector('[data-pause]');
+  btn.addEventListener('click', () => { running = !running; btn.textContent = running ? 'Pause' : 'Play'; });
+}
+
+function viewSizes(win) {
+  const k44 = `<div class="patch on-card">${kn(44, LFO.n, 'Cutoff', '1.3 kHz')}</div>`;
+  const k58 = `<div class="patch on-strip">${kn(58, LFO.n, 'Warmth', '60%', { band: '--m1' })}</div>`;
+  const k18 = slim('F2', 'Reverb', false);
+  const cell = (h, z, k) => `<div data-cell="${k}" style="zoom:${z}">${h}</div>`;
+  win.insertAdjacentHTML('beforeend', `<div class="sizes"><span></span><span class="hd">Card knob</span><span class="hd">Macro knob</span><span class="hd">Small knob</span>
+    <span class="rh">Real size</span>${cell(k44, 1, 44)}${cell(k58, 1, 58)}${cell(k18, 1, 18)}
+    <span class="rh">Twice the size</span>${cell(k44, 2, 44)}${cell(k58, 2, 58)}${cell(k18, 2, 18)}</div>`);
+  bands(win);
+  win.querySelectorAll('[data-cell="44"] .kb svg').forEach(svg => marks(svg, geoK(44), LFOMOD, 'all'));
+  win.querySelectorAll('[data-cell="58"] .kb svg').forEach(svg => marks(svg, geoK(58), LFOMOD, 'all'));
+  win.querySelectorAll('[data-cell="18"]').forEach(c => onSlim(c, 'all'));
+}
+
+function viewHowMuch(win) {
+  const c = { from: '[data-filters]', x: 364, w: 308, z: 2 };
+  WAYS.forEach(([L, words, look]) => { win.insertAdjacentHTML('beforeend', way(L, words) + scene(filters(), c) + (FACTS[L] ? fact(FACTS[L]) : '')); });
+  bands(win);
+  [...win.querySelectorAll('.piece')].forEach((p, i) => onP2(p.querySelector('.board'), WAYS[i][2]));
+  cropAll(win);
+}
+
+function viewSmall(win) {
+  const ways = [...WAYS, ['E', 'nothing: only its box says it', 'none']];
+  const html = `<div class="sec"><div class="row" data-fx>${slim('F2', 'Reverb', false)}</div></div>`, c = { from: '[data-fx] .slim', w: 58, x: 16, padT: 0, padB: 0, z: 4 };
+  win.insertAdjacentHTML('beforeend', `<div class="slimways">${ways.map(([L, words]) => `<div data-slimway="${L}">${way(L, words)}<div class="piece" data-crop='${JSON.stringify(c)}' style="zoom:4"><div class="board" data-board>${html}</div></div></div>`).join('')}</div>`);
+  [...win.querySelectorAll('.piece')].forEach((p, i) => onSlim(p.querySelector('.board'), ways[i][2]));
+  cropAll(win);
+}
+
+const curQ = () => { const q = +(new URLSearchParams(location.search).get('q') || 1); return QS[q] ? q : 1; };
+let shownSilver = false;
+function render(silver) {
+  shownSilver = silver;
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win'), q = curQ();
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
+  movers.length = 0; window.__leaders = null; running = true;
+  win.innerHTML = `<div class="qhead" data-qline>${QS[q]}</div>`;
+  ({ 1: viewExplain, 2: viewSizes, 3: viewHowMuch, 4: viewSmall })[q](win);
+  const widest = Math.max(0, ...[...win.querySelectorAll('.piece')].map(p => p.getBoundingClientRect().width));
+  win.style.width = Math.max(800, Math.ceil(widest) + 32) + 'px';
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => {
+  if (t.dataset.q === undefined) return render(t.dataset.t === 'silver');
+  const u = new URL(location.href); u.searchParams.set('q', t.dataset.q);
+  history.replaceState(null, '', u); render(shownSilver); }));
+await document.fonts.load('700 9px ArchivoSC'); await document.fonts.load('500 11px PlexMono'); await document.fonts.ready;
+render(false);
+requestAnimationFrame(tick);
+// for the checks: hold every moving mark at a moment (ms into the LFO's 4 s cycle), or let it run again (null)
+window.__freeze = t => { frozen = t; movers.forEach(m => place(m, t ?? clock)); if (window.__leaders) window.__leaders(); };
+window.__render = render;
+window.__movers = movers;
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
