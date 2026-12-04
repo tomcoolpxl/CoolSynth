@@ -376,21 +376,21 @@ namespace coolsynth::midi
 
             // Akai MPK mini mk3, program 1: knobs CC 70-77; pads bank A notes 36-43 on channel 10.
             auto* mpk = add("akai.mpkmini3", "Akai MPK mini mk3", { "MPK mini 3" },
-                            "Works as the keyboard comes. It has no knob for browsing: use the mouse, or pick one with Set up step by step.");
+                            "Works as the keyboard comes. It has no browse knob: use the mouse, or pick one with Guided setup.");
             knobs(*mpk, { 70, 71, 72, 73, 74, 75, 76, 77 });
             padNotes(*mpk, 36, 10);
 
             // Novation Launchkey Mini MK3 and MK4, as they start: the knobs in Custom mode send CC 21-28.
             auto* lk3 = add("novation.launchkeymini3", "Novation Launchkey Mini MK3", { "Launchkey Mini MK3", "Launchkey Mini MIDI" },
-                            "Its knobs work as the keyboard comes. For its pads and a browsing knob, use Set up step by step.");
+                            "Its knobs work as the keyboard comes. For its pads and a browse knob, use Guided setup.");
             knobs(*lk3, { 21, 22, 23, 24, 25, 26, 27, 28 });
             auto* lk4 = add("novation.launchkeymini4", "Novation Launchkey Mini MK4", { "Launchkey Mini MK4" },
-                            "Its knobs work as the keyboard comes. For its pads and a browsing knob, use Set up step by step.");
+                            "Its knobs work as the keyboard comes. For its pads and a browse knob, use Guided setup.");
             knobs(*lk4, { 21, 22, 23, 24, 25, 26, 27, 28 });
 
             // Arturia KeyLab Essential mk3, program User 1: knobs and faders; pads bank A notes 36-43 on channel 10.
             auto* kle = add("arturia.keylabessential3", "Arturia KeyLab Essential mk3", { "KL Essential" },
-                            "On the keyboard, choose the User 1 program with the Prog button. For a browsing knob, use Set up step by step.");
+                            "On the keyboard, choose the User 1 program with the Prog button. For a browse knob, use Guided setup.");
             knobs(*kle, { 74, 71, 76, 77, 93, 18, 19, 16 });
             faders(*kle, { 73, 75, 79, 72 });
             padNotes(*kle, 36, 10);
@@ -419,7 +419,7 @@ namespace coolsynth::midi
 
             // Native Instruments Komplete Kontrol M32 and A series in MIDI mode (Shift + Plug-in): knobs CC 14-21.
             auto* nik = add("ni.kompletekontrol", "NI Komplete Kontrol M32 / A series", { "KOMPLETE KONTROL M32", "KOMPLETE KONTROL A" },
-                            "On the keyboard, press Shift + Plug-in for MIDI mode. For a browsing knob, use Set up step by step.");
+                            "On the keyboard, press Shift + Plug-in for MIDI mode. For a browse knob, use Guided setup.");
             knobs(*nik, { 14, 15, 16, 17, 18, 19, 20, 21 });
             return profiles;
         }
