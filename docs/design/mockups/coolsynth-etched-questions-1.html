@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth etched panel, four questions</title>
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #holder { padding: 14px; overflow-x: auto; }
+  /* The drawing's own rule (#win.frame, padding 0) is stronger than a plain #win, so the padding is set on #win.frame.
+     16 at the sides as the drawing's sections have, which leaves a row the same 1246 as in the window. */
+  #win.frame { width: 1280px; box-sizing: border-box; padding: 14px 16px 18px; }
+  /* a part in its section, as the window has it: the section's 16 at the sides and its rules */
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; }
+  #win .scene .sec { border-bottom: 0; }
+  #win .scene + .scene { border-top: 0; }
+  /* one question at a time: the question large, each way's letter and words, at most one line of fact */
+  #win .qhead { font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 10px; }
+  #win .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way .wt { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.fact { margin: 6px 0 0; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win p.fact.above { margin: 18px 0 6px; }
+  /* the buttons in the look picked in D407 (low bevel), copied from coolsynth-etched-controller.html */
+  #win .cap2 { background: linear-gradient(color-mix(in srgb, var(--captop) 62%, var(--capbottom)), color-mix(in srgb, var(--captop) 38%, var(--capbottom))); box-shadow: inset 0 1px 0 var(--caplit), inset 0 -1px 0 rgba(0,0,0,.22), 0 1px 0 rgba(0,0,0,.55); border-radius: 2px; }
+  #win .cap2.hot { background: linear-gradient(#ee8c48, #de7632); }
+  /* ---- copied from coolsynth-etched-additions.html ---- */
+  #win .tb .cpu.warn { color: var(--shp); }
+  #win .tb .cpu.high { color: var(--lamp); }
+  .lt #win .tb .cpu.warn { color: #8a5a00; }
+  .lt #win .tb .cpu.high { color: #c41e0e; }
+  #win .cap2 .badge { font: 700 8px/1 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; padding: 2px 4px; border-radius: 2px; background: var(--text); color: var(--bg); }
+  #win .cap2 .badge.muted { background: none; color: var(--dim); box-shadow: inset 0 0 0 1px var(--dash); }
+  #win .lset { display: flex; gap: 14px; margin-left: 12px; flex: none; align-items: center; }
+  #win .lset .lv { display: inline-flex; align-items: center; gap: 6px; }
+  #win .lset .well { height: 22px; padding: 0 7px; position: relative; overflow: hidden; font-size: 11px; }
+  #win .lset .well.pos::after { content: ''; position: absolute; bottom: 0; height: 2px; background: var(--gen); left: var(--from); width: var(--len); }
+  #win .keysrow { display: flex; gap: 8px; padding: 0 16px 12px; }
+  #win .keysrow .keys { margin: 0; flex: 1; }
+  #win .wheels { display: flex; gap: 6px; flex: none; }
+  #win .wheel { position: relative; width: 22px; height: 56px; box-sizing: border-box; border-radius: 3px; background: var(--screen); border: 1px solid #050506; box-shadow: inset 0 2px 4px rgba(0,0,0,.7); }
+  #win .wheel i { position: absolute; left: 3px; right: 3px; bottom: 3px; border-radius: 2px; background: var(--gen); opacity: .85; }
+  #win .wheel u { position: absolute; left: 3px; right: 3px; top: 50%; height: 1px; background: rgba(255,255,255,.28); }
+  #win .wheel b { position: absolute; left: 1px; right: 1px; height: 6px; margin-top: -3px; border-radius: 2px; background: var(--capink); box-shadow: 0 0 0 1px var(--capedge); }
+  #win .wlab { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 8px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; justify-content: center; width: 9px; }
+  /* ---- This page's own ---- */
+  /* q1, way B: a compact card with little screens. The card keeps its 292 by 54; its four settings one under the other,
+     each its name then a small well with the tab row's position line at its foot (D406). Rows 11 high, 1 apart. */
+  #win .card.cmp.scr { padding-top: 2px; padding-bottom: 3px; }
+  #win .scrs { flex: 1; align-self: stretch; display: grid; grid-template-columns: var(--namecol, 60px) 1fr; grid-auto-rows: 11px; row-gap: 1px; column-gap: 6px; align-items: center; align-content: center; }
+  #win .scrs .silk { line-height: 11px; }
+  #win .scrs .well { height: 11px; padding: 0 4px 2px; position: relative; overflow: hidden; font-size: 9px; line-height: 9px; min-width: 0; }
+  #win .scrs .well.pos::after { content: ''; position: absolute; bottom: 0; height: 2px; background: var(--gen); left: var(--from); width: var(--len); }
+  /* q4: the Solo tag on the lit tab, the two ways; the tab row's tabs at twice their size */
+  #win .tagA .cap2.hot .badge:not(.muted) { background: #1d0f05; color: #f1ebde; }
+  #win .tagB .cap2.hot .badge:not(.muted) { background: #ffffff; color: #1d0f05; }
+  #win .x2 .row { zoom: 2; }
+  #measure { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · four questions</b>
+  <span class="gap"></span><span class="tab" data-q="1">1 Compact cards</span><span class="tab" data-q="2">2 Pitch bend</span><span class="tab" data-q="3">3 One layer</span><span class="tab" data-q="4">4 Solo tag</span>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc, bar };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+
+// ---- The drawing's own parts, copied verbatim from coolsynth-etched-window.html (tag, cap, silk, the compact card) ----
+const tag = (code, col) => `<span class="tag" style="background:var(${col})${col === '--text' ? ';color:var(--bg)' : col === '--scrink' ? ';color:#14110c' : ''}">${code}</span>`;
+const cap = (text, o = {}) => `<span class="cap2 ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}">${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const cmp = (code, col, name, bars) => `<div class="card cmp"><div class="ttl"><span style="display:flex;align-items:center;gap:5px"><span class="arrow">▸</span>${tag(code, col)}</span><b class="ty">${name}</b></div><div class="bars">${bars}</div></div>`;
+const B = K.bar;
+
+// ---- The drawing's own parts, copied verbatim from coolsynth-etched-additions.html (the top bar, the tab row, the keys row) ----
+const silk2 = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const keys = () => { let h = ''; for (let i = 0; i < 35; i++) h += '<div class="w"></div>'; [0, 1, 3, 4, 5].forEach(b => { for (let o = 0; o < 5; o++) h += `<div class="k" style="left:calc(${(o * 7 + b + 1) * 100 / 35}% - 1.05%);width:1.9%"></div>`; }); return `<div class="keys">${h}</div>`; };
+const topBar = o => `<div class="tb" data-tb><span class="logo">COOL<b>SYNTH</b></span>${cap('‹', { sq: 1 })}<span class="well name">Supersaw<i>▾</i></span>${cap('›', { sq: 1 })}
+  ${silk2(o.room)}<span class="sp"></span>${cap('Arp', { lens: 0 })}<span class="well">120.0<i>BPM</i></span>${silk2(o.voices + ' voices')}<span class="silk cpu ${o.k || ''}">CPU ${o.cpu}%</span>${cap('Panic')}${cap('Prefs')}</div>`;
+const tab = (t, hot, badge) => `<span class="cap2 ${hot ? 'hot' : ''}">${t}${badge ? `<span class="badge ${badge === 'Muted' ? 'muted' : ''}">${badge}</span>` : ''}</span>`;
+const other = `<div class="other" data-other>${silk2('Layer B', 1)}${silk2('VA → Amp')}<span class="sp" style="flex:1"></span>${silk2('click to edit')}</div>`;
+const LSET = [['Balance', '60 : 40', .6, 1], ['Detune', '8 ct', .16, 0], ['Spread', '40 %', .4, 0]];
+const span = (n, bi) => bi ? [Math.min(.5, n), Math.abs(n - .5)] : [0, n];
+const lwells = pos => `<div class="lset" data-lctl>${LSET.map(([nm, v, n, bi]) => { const [f, l] = span(n, bi); return `<span class="lv">${silk2(nm, 1)}<span class="well${pos ? ' pos' : ''}" style="--from:${f * 100}%;--len:${l * 100}%">${v}</span></span>`; }).join('')}</div>`;
+const tabsRow = (ctl, o = {}) => `<div class="sec"><div class="row" style="align-items:center" data-tabs>${tab('Layer A', 1, o.a)}${tab('Layer B', 0, o.b)}${tab('Matrix', 0)}${ctl}${other}</div></div>`;
+const wheels = () => `<div class="wheels" data-wheels><span class="wlab">Pitch</span><div class="wheel"><u></u><b style="top:50%"></b></div><span class="wlab">Mod</span><div class="wheel"><i style="height:35%"></i><b style="top:calc(100% - 3px - 35%)"></b></div></div>`;
+const keysRow = () => `<div class="hintline">Pitch bend: 0<span class="sp" style="flex:1"></span>${silk2('▾ Hide the keys')}</div><div class="keysrow" data-keysrow>${wheels()}${keys()}</div>`;
+
+// ---- This page's own ----
+const way = (L, label) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${label}</span></div>`;
+const fact = t => `<p class="fact">${t}</p>`;
+const scene = (html, cls = '') => `<div class="scene ${cls}" data-scene>${html}</div>`;
+
+// q1. The window drawing's two compact cards (Cc.p2, Cc.g1), the values in the panel's own form ("5 %").
+// [name, value, position 0..1, from the middle, the routing's line under a bar]
+const P2 = [['Cutoff', '12.0 kHz', .926, 0, ['--m1', .576, .35]], ['Resonance', '5 %', .05, 0], ['Mode', 'LP24', 0, 0], ['Drive', '0.0 dB', 0, 0]];
+const G1 = [['Shape', 'Saw', .67, 0], ['Unison', '7', 1, 0], ['Detune', '50 ct', .25, 0, ['--m2', .25, .15]], ['Level', '85 %', .85, 0]];
+const barsCard = (code, col, name, set) => cmp(code, col, name, set.map(([n, v, x, , ring]) => B(n, v, x, ring)).join(''));
+// way B: the same card, the bars' place holding four little screens; the names as the card's knobs letter them
+const screensCard = (code, col, name, set) => cmp(code, col, name, '').replace('class="card cmp"', 'class="card cmp scr"').replace('<div class="bars"></div>',
+  `<div class="scrs">${set.map(([n, v, x, bi]) => { const [f, l] = span(x, bi); return `${silk2(n, 1)}<span class="well pos" style="--from:${f * 100}%;--len:${l * 100}%">${v}</span>`; }).join('')}</div>`);
+const cardsRow = mk => `<div class="sec"><div class="row">${mk('P2', '--shp', 'Ladder', P2)}${mk('G1', '--gen', 'VA', G1)}</div></div>`;
+// every name and value a compact card can letter (the engine's descriptors, MainKnobs.cpp, D383's short names; the
+// samples' names): the names' column is the widest name, every well the room left; checked by the page, not printed
+const NAMES = ['Accent', 'Algorithm', 'BD Decay', 'BD Level', 'Bend', 'Bits', 'CH Level', 'CP/MA Lvl', 'Chip', 'Curve', 'Cutoff', 'Damping', 'Decay', 'Detune', 'Drive', 'Duty', 'Env Mod', 'Feedback', 'Glide', 'Hardness', 'Index',
+  'Level', 'Loop', 'Material', 'Mix', 'Mode', 'Model', 'OH Decay', 'OH Level', 'Op 2 Lvl', 'Pan', 'Pick Pos', 'Pitch', 'Position', 'Punch', 'Rate', 'Ratio', 'Resonance', 'SD Level', 'SD Snappy', 'Sample', 'Shape', 'Size', 'Start',
+  'Symmetry', 'Table', 'Tone', 'Tune', 'Type', 'Unison', 'Velocity', 'Voices', 'Vowel', 'Wave'];
+const FULLNAMES = ['Pick Position', 'Op 2 Level', 'CP/MA Level'];
+const VALUES = ['12.00 kHz', '20.00 kHz', '48.00 kHz', '999.9 Hz', '1/16 dotted', '-60.0 dB', '-24.0 st', '-100 ct', '100 %', '10.00 s', 'One Into Three', 'Stack Plus One', 'Two Into One', 'Tri+Saw+Pulse', 'Buzz Triangle',
+  'Noise Short', 'Sine > Triangle 50 %', 'Triangle > Saw 50 %', 'Metal > Glass 50 %', 'Glass > Tine 50 %', 'Saw > Pulse 50 %', 'Italian Harpsichord', 'Flemish Harpsichord', 'Renaissance Organ', 'SID 6581', 'Legato'];
+const meas = document.getElementById('measure');
+const widthAs = (cls, t) => { meas.className = cls; meas.textContent = t; return meas.getBoundingClientRect().width; };
+
+const QS = {
+  1: 'Compact cards: bars, or little screens?',
+  2: 'Pitch bend while you bend: what does the hint line read?',
+  3: 'A one-layer sound: how does its line end?',
+  4: 'Solo on the lit tab: which tag?' };
+const curQ = () => { const q = +(new URLSearchParams(location.search).get('q') || 1); return QS[q] ? q : 1; };
+function qview(n) {
+  const head = `<div class="qhead" data-qline>${QS[n]}</div>`;
+  if (n === 1) return head + way('A', 'bars') + scene(cardsRow(barsCard), 'q1a') + way('B', 'little screens') + scene(cardsRow(screensCard), 'q1b') + fact('Each little screen 11 high; the tab row\'s are 22.');
+  if (n === 2) {
+    // the Pitch strip's handle three quarters of the way up from the middle
+    const kr = hint => keysRow().replace('Pitch bend: 0', hint).replace('<b style="top:50%"></b>', '<b style="top:calc(12.5% + 2.25px)"></b>');
+    return head + way('A', 'semitones') + scene(kr('Pitch bend: +1.5 st')) + fact('With Bend at 2 semitones.')
+      + way('B', 'per cent') + scene(kr('Pitch bend: +75 %')) + way('C', 'MIDI value') + scene(kr('Pitch bend: 6144')) + fact('From -8192 to 8191.');
+  }
+  if (n === 3) {
+    const one = room => topBar({ room, voices: '12/32', cpu: 7 }).replace('Supersaw<i>', 'Basic Saw<i>');
+    return head + `<p class="fact above" data-cmp>two layers, for comparison</p>` + scene(topBar({ room: 'Main Stage · Lead · Stack', voices: '12/32', cpu: 7 }))
+      + way('A', 'nothing') + scene(one('Workshop · Lead')) + way('B', '1 layer') + scene(one('Workshop · Lead · 1 layer'));
+  }
+  const x2 = `<div class="sec x2"><div class="row" style="align-items:center">${tab('Layer A', 1, 'Solo')}${tab('Layer B', 0, 'Muted')}${tab('Matrix', 0)}</div></div>`;
+  return head + way('A', 'dark tag') + scene(tabsRow(lwells(1), { a: 'Solo', b: 'Muted' }), 'tagA') + scene(x2, 'tagA')
+    + way('B', 'light tag') + scene(tabsRow(lwells(1), { a: 'Solo', b: 'Muted' }), 'tagB') + scene(x2, 'tagB');
+}
+// way A as built (Rack.cpp, the compact bar): the fill stops 4 before the value's first letter; a name that would come
+// nearer than 1.95 to the value is cut on a whole letter, ending in "…"
+function asBuilt(win) {
+  win.querySelectorAll('.q1a .bar').forEach(bar => { const R = bar.getBoundingClientRect(), i = bar.querySelector('i'), em = bar.querySelector('em'), nm = bar.querySelector('span');
+    const vl = em.getBoundingClientRect().left - R.left - 1, full = nm.textContent;
+    i.style.width = Math.max(0, Math.min(i.getBoundingClientRect().width, vl - 4)) + 'px';
+    const room = vl - 1.95 - 5;
+    if (nm.getBoundingClientRect().width > room) for (let k = full.length - 1; k > 0; k--) { nm.textContent = full.slice(0, k).trimEnd() + '…'; if (nm.getBoundingClientRect().width <= room) break; } });
+}
+// way B: the names' column as wide as the widest name; then each value against its well
+function fitScreens(win) {
+  const nameW = Math.ceil(Math.max(...NAMES.map(t => widthAs('silk ink', t))));
+  win.querySelectorAll('.scrs').forEach(s => s.style.setProperty('--namecol', nameW + 'px'));
+  const well = win.querySelector('.scrs .well'); if (!well) return;
+  const room = well.clientWidth - 8, valCls = 'well', out = { nameCol: nameW, wellWidth: +well.getBoundingClientRect().width.toFixed(2), room };
+  meas.style.font = getComputedStyle(well).font;
+  out.values = VALUES.map(v => { meas.className = ''; meas.textContent = v; const w = meas.getBoundingClientRect().width; return [v, +w.toFixed(1), w <= room]; });
+  meas.style.font = '';
+  out.names = NAMES.map(t => [t, +widthAs('silk ink', t).toFixed(1)]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  out.fullNames = FULLNAMES.map(t => [t, +widthAs('silk ink', t).toFixed(1), widthAs('silk ink', t) <= nameW]);
+  window.__q1fit = out;
+}
+let shownSilver = false;
+function render(silver) {
+  shownSilver = silver;
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win'), q = curQ();
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
+  win.innerHTML = qview(q);
+  if (q === 1) { asBuilt(win); fitScreens(win); }
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => {
+  if (t.dataset.q === undefined) return render(t.dataset.t === 'silver');
+  const u = new URL(location.href); u.searchParams.set('q', t.dataset.q);
+  history.replaceState(null, '', u); render(shownSilver); }));
+await document.fonts.load('700 9px ArchivoSC'); await document.fonts.load('500 11px PlexMono'); await document.fonts.ready;
+render(false);
+window.__render = render;
+window.__ready = true;
+})();
+</script>
+<div id="measure"></div>
+</body>
+</html>
