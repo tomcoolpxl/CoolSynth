@@ -91,6 +91,8 @@ Why this order, and what influences what:
 
 ### Envelope restarts
 
+Built: engine 566bc8e and its pointer commit here; any restart of a sounding voice, not only an envelope above 1e-6 (the trial's rule left env2 at 0 under the pedal 7 dB over a fresh start).
+
 The fault: a sounding voice restarted (mono and legato keys that do not overlap, the same key again in poly, arp steps and ratchets, Kit strikes) restarts env2 and env3 from where they are, over their own attack, so at attack 0 a filter or a level moves in one sample under a sounding wave (audit C1, the env2 and env3 half).
 
 The place.
