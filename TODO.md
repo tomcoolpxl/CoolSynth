@@ -718,10 +718,15 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       all the Atelier's but Bowed Haze; none was loosened, each waits for a decision:
       - Settled (D436): SID Squelch +5.3, Vowel Whistle +7.9 and Hollow Bloom +7.3 dB with all macros up are louder
         by choice; the test names them.
-      - All macros turned full up at once while a chord rings clicks: Bowed Haze (1.56x), the Night Bus sound whose
-        macro 4 the repairs turned down (its i2 amount 0.4 to 0.25).
-      - A note's start with the Time macro full up is rougher than the sound's own: FM Scream 2.53x, Tine Weather
-        1.56x, Folded Wood 1.73x.
+      - Tamed (the click-fix builder): all macros turned full up at once while a chord rings clicked in Bowed Haze
+        (1.56x), the Night Bus sound whose macro 4 the repairs turned down (its i2 amount 0.4 to 0.25). No engine
+        step: its own roughness 20 ms into the chord, made rougher by Under (macro 2, the octave-down shifter) and
+        Grit (macro 4, the drive) together. Grit now drives to 0.45 at full, not 0.5 (1.44x).
+      - Tamed the same way: a note's start with the Time macro full up was rougher than the sound's own in FM Scream
+        2.53x, Tine Weather 1.56x and Folded Wood 1.73x, each the sound's own (more FM index, a harder mallet, a
+        coarser crusher). Each takes a line on its macro 3 (FM Scream less env3 on the index, Tine Weather a softer
+        mallet, Folded Wood less crusher mix): 1.18x, 1.17x and 1.29x.
+      - All four render the same samples at rest, with and without effects.
       - Fixed (engine 97e74b2): determinism after a reset. Mallet Clocks went on with the kalimba's next take (the
         layer's take count was never set back), Iron Choir's Chip noise kept the level it last put out.
       - The rack's compact bars: Sympathetic Ghost's layer A bar 1 has an empty name that reaches the sample's name

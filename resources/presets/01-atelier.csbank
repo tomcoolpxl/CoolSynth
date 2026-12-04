@@ -310,6 +310,8 @@ macros = names=Zap,Tear,Ratio,Drive,Tone,Vibrato,Echo,Space
 mod = src=env3 dst=g1.index amount=0.4 via=macro1
 mod = src=macro2 dst=g1.feedback amount=0.4
 mod = src=macro3 dst=g1.ratio amount=0.1 curve=quantized
+# Ratio up also takes some of the third envelope's index off, so a note starts no rougher (TODO 47)
+mod = src=env3 dst=g1.index amount=-0.1 via=macro3
 mod = src=macro4 dst=p1.drive amount=0.4
 mod = src=macro5 dst=p2.cutoff amount=0.3
 mod = src=lfo1 dst=pitch amount=0.006 via=macro6
@@ -1480,6 +1482,8 @@ mod = src=macro1 dst=g2.level amount=0.4
 mod = src=macro1 dst=g2.index amount=0.15
 mod = src=macro2 dst=g1.hard amount=0.35
 mod = src=macro3 dst=g1.material amount=-0.33
+# Glassy up also softens the mallet, so a note starts no rougher (TODO 47)
+mod = src=macro3 dst=g1.hard amount=-0.15
 mod = src=macro4 dst=g1.decay amount=0.2
 mod = src=macro5 dst=p1.drive amount=0.4
 mod = src=glfo1 dst=pan amount=0.6 via=macro6
@@ -1584,6 +1588,8 @@ macros = names=Crack,Bits,Rate,Hardness,Decay,Symmetry,Echo,Room
 mod = src=macro1 dst=p1.drive amount=0.4
 mod = src=macro2 dst=p2.bits amount=-1
 mod = src=macro3 dst=p2.rate amount=-0.4
+# Rate down also mixes less of the crusher in, so a note starts no rougher (TODO 47)
+mod = src=macro3 dst=p2.mix amount=-0.2
 mod = src=macro4 dst=g1.hard amount=0.4
 mod = src=macro5 dst=g1.decay amount=0.3
 mod = src=macro6 dst=p1.sym amount=0.27

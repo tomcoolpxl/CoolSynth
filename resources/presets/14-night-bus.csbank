@@ -336,7 +336,8 @@ master = 0
 macros = names=-,Under,Swell,Grit
 mod = src=macro3 dst=env1.time amount=0.5
 fx = src=macro2 dst=i1.mix amount=0.4
-fx = src=macro4 dst=i2.amount amount=0.25
+# Grit drives to 0.45, not 0.5, so all macros up together on a ringing chord do not click (TODO 47)
+fx = src=macro4 dst=i2.amount amount=0.2
 
 [Stepped Lead]
 room = Night Bus
