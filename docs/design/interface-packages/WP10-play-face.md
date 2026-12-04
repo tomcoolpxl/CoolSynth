@@ -1,7 +1,7 @@
 # WP10, the Play face, with its engine change
 
 Chunk 1, the engine change, is built (D423); the rest is not. It follows WP06 (the rack), WP07 (the sound's arp, 8 macros) and WP08 (the live record, the source strip), all built; WP09 may come before or after it.
-Decided in D375, D389, D390, D392, D394, D395, D397, D402, D404, D412, D413, D415 (the points the lead settled), D417 (the user's picks of the Play face's ten views), D421 (the dialog edge, "(edited)", the room Atelier), D423 (chunk 1 built and measured), D425 (the behaviours settled by convention, from `WP09-WP10-by-convention.md`) and D427 (the seven views of `coolsynth-etched-questions-7.html`); the phrases and the Arp box's ten are in `WP10-proposals.md` (D392).
+Decided in D375, D389, D390, D392, D394, D395, D397, D402, D404, D412, D413, D415 (the points the lead settled), D417 (the user's picks of the Play face's ten views), D421 (the dialog edge, "(edited)", the room Atelier), D423 (chunk 1 built and measured), D425 (the behaviours settled by convention, from `WP09-WP10-by-convention.md`), D427 (the seven views of `coolsynth-etched-questions-7.html`), D429 (the hint lines, `WP11-hint-words-packages-9-10.md` with the first candidate of each pair, and the lead's calls on the behaviours they rest on) and D430 (the two views of `coolsynth-etched-questions-8.html`: hints in the browser's foot, a Revert button); the phrases and the Arp box's ten are in `WP10-proposals.md` (D392).
 The measures are listed below; each point under "What to build" names its decision and its drawing.
 Chunk 1 changed the shared engine and the saved formats once: the state is 20 and a saved sound 19 (D423). Chunk 11 brings one more, small engine change with no format change: the engine plays a user file's levelling gain (D425).
 Where something is not decided here or drawn there, build the plainest thing that works, mark it "GAP (WP10 question)" and list it in the report.
@@ -42,6 +42,9 @@ Judged by: playing without ever opening the lid; every factory sound renders bit
   - `?q=5` way A: the browser opened from a Sample card keeps the card's head and foot.
   - `?q=6` way A: "Show in folder".
   - `?q=7` way B: "(edited)" kept after a load into one layer.
+- `coolsynth-etched-questions-8.html`, the views of D430, with the way the user picked:
+  - `?q=1` way B: hints on a line of their own in the browser's foot, 13 sound rows in view.
+  - `?q=2` way B: a Revert button after the name's arrow in the top bar, shown only while the sound is edited.
 - `coolsynth-etched-questions-4.html?q=1`, way B: "Supersaw (edited)" in the top bar (D421).
 - `coolsynth-etched-questions-5.html`, way C: the edge of the browser, the menus and the small boxes (D421).
 - `coolsynth-etched-arp-box.html`, Way A: the Arp and Chord box, "10 more" open and folded, Learn's four states.
@@ -106,7 +109,7 @@ Before building a chunk, read the code and add what it found to "Found out, by t
 - How a file's loudness is measured on the form the slot plays (sample, grain or wavetable), so a wavetable's own scaling is not counted twice, and where in the slot the engine applies the gain.
 - What "Made with" can be filled from, for factory sounds and saved ones (the engine pills).
 - Which cards draw a lamp today: sources, filters, effects, and whether the Amp and Notes cards do.
-- How the browser dialog, 16 in from the window's edges, fits the window's heights: 614 with the lid closed (14 rows), 546 with the keys hidden, and the open lid's heights.
+- How the browser dialog, 16 in from the window's edges, fits the window's heights: 614 with the lid closed (13 sound rows with the hint line in its foot, D430), 546 with the keys hidden, and the open lid's heights.
 
 ## Found out, by the builder (chunk 1, 2026-12-04)
 
@@ -179,6 +182,7 @@ Chunk 2: the glass laid out as decided (no engine change).
 - The master effects on their own line between the layers after the joint, as the page lays them.
 - An empty layer B keeps its line, empty, with its letter (D417, `questions-3.html?q=2` way B).
 - A click on a block opens the lid on that block's card (D415, as the two-faces mock-up has it).
+- The Out reading's hint line follows the meter while the pointer rests on it, as the CPU reading's follows its own (D429, the lead's call).
 
 Chunk 3: the traces (reads chunk 1's record).
 - Each block's trace is its waveform as it plays, from its snapshot (D389, D415), on the patch the glass's reading A has under each trace, with the page's middle line, glow and stroke, in the block's family colour.
@@ -200,12 +204,15 @@ Chunk 6: the sound list and the top bar's name (no engine change).
 - The right-click menu on a row (D402, look B): the sound's name as its head, "Load into layer A", "Load into layer B", a rule, "Rename…", "Delete…", "Show in folder" (the last three on the user's own sounds only; "Show in folder", D427, `questions-7.html?q=6` way A), a rule, "Back", which goes up one level as the right click does today. Rows 22 high; a row that does not apply is dim.
   - For a sound of both layers "Load into layer A" and "Load into layer B" are dim: it loads whole (D415).
   - Opened at the click, just after the row's name; where the window has no room below, it opens upward from the click (`questions-7.html?q=6`).
+  - A right-click on a room's or kind's row in the closed lid's list still goes back one level, as built (D429, the lead's call).
+  - The menu puts nothing on the hint line, as menus do today (D429, the lead's call).
 - "Rename…" opens a small box (D417, `questions-3.html?q=7` way B): a well 26 high with the name in the screen's lettering (ArchivoSC, bold, 12), selected (the panel's orange at 50 %, the letters #f1ebde) and the caret after it, then the caps "Rename" and "Cancel"; padding 10 and 12, gaps 8.
   - In the browser it sits under its row, its left 13 before the name, 4 below the row (`questions-3.html?q=7`).
   - From the closed lid's list it sits centred over the list, the box's middle on the list's middle (D427, `questions-7.html?q=2` way B, over beside the row).
 - Rename to a name My Sounds already has (D427, `questions-7.html?q=3`, the user's own combination):
   - The line "Name already in use" shows under the field, in the box's second row across its width, 7 under the first (way A's place).
   - Rename then asks a second step in the same place: `Replace "Reese Wide"?` in the Delete box's lettering, with "Replace" and "Cancel" (way B). Way A's dimmed Rename is not taken: it would leave no way to the second step.
+  - Replace moves the sound it replaces to the Recycle Bin, as Delete does (D429: the Replace cap's approved line `Replace: old "Reese Wide" to Recycle Bin · click · Enter`, and Save sound's Replace "the replaced sound to the Recycle Bin").
 - "Delete…" asks in a small box (D417, `questions-3.html?q=8` way C): the sound's name as on that approved box (ArchivoSC, bold, 13, letter spacing 0.06 em, in the lettering's ink, 8 before the caps), then "Delete" and "Cancel" (D427).
   - In the browser it sits in the browser's middle; from the closed lid's list it sits centred over the list, as Rename's (D427, `questions-7.html?q=2` way B).
   - Delete moves the sound's file to the Recycle Bin (the Trash on the Mac) with `File::moveToTrash()`, and the list and My sounds refresh. If the move fails the file stays and the hint line says so; nothing is ever deleted for good, and there is no undo inside CoolSynth (D425).
@@ -215,6 +222,11 @@ Chunk 6: the sound list and the top bar's name (no engine change).
   - Cleared by a load, a save, Reset, and an undo back to the state the sound was loaded or saved in, as built; a preview gives the sound in work back with its mark as it was (D425).
   - Kept after a sound is loaded into one layer while the other keeps its edits: "Reese + Glass Bell (edited)" (D427, `questions-7.html?q=7` way B, over cleared, as built in `updatePatchName`).
   - To change in the code: the faders and the Boost stop setting the mark; a user file's choice sets it; a load into one layer keeps it while the other layer is edited.
+- Revert, back to the sound as loaded in one click (D430, `questions-8.html?q=2` way B, over a click on "(edited)" that asks first and over an entry in a right-click menu of the name):
+  - A cap "Revert" right after the name's "›" cap, 8 after it as the bar's gaps are; the bar's own cap: 26 high, padding 11 at each side, ArchivoSC bold 10, letter spacing 0.1 em, in capitals, the low bevel of D407.
+  - Shown only while the sound reads "(edited)"; otherwise the bar is as built, nothing moving into its place but the bar's flexible space.
+  - A click loads the sound again as it was loaded, as a load from the list does; it is taken back as a load is, by the list's "Undo: back to … (edited)" (D430, the lead's call). It asks nothing first.
+  - Check on the longest name, "Minimoog Trilogy Lead (edited)": the page prints the room the bar has left after it; measure it again on the built bar.
 
 Chunk 7: the Arp and Chord box (no engine change).
 - In the closed lid's body, between the sound list and the Chord plate, as the window drawing places it; the top bar's Arp cap in the place `PlayStrip.cpp` 33 leaves, switching the sound's arp on and off (the two-faces mock-up).
@@ -227,12 +239,18 @@ Chunk 7: the Arp and Chord box (no engine change).
 - While the layer's Own arp is on, the box edits that layer's arp and chord, its head reading "Arp · layer A" in place of "Arp" and "sets both layers" (D404, D417, the additions page and `questions-3.html?q=10` way A).
   - With the lid closed no tab is in view: "the layer's tab in view" is the tab last in view, as Into A / B reads it (D415).
   - The top bar's Arp cap switches the arp the box edits, that layer's own while the head reads "Arp · layer A" (D415).
+  - The Chord plate is then headed "Chord · layer A" in the same way (D429, the lead's call; no drawing shows it).
+- The box's knobs take a right-click MIDI learn, as the same settings do on the Arp card (D429, the lead's call).
 
 Chunk 8: the browser (no engine change).
 - A dialog floating over the dimmed panel, as Preferences is (D417, `questions-3.html?q=1` way B, over the whole window and over a dialog under the lit top bar and glass).
   - The panel behind dimmed with black at 50 %; the browser 16 in from the window's edges, at whatever height the window has; corners of 6; the edge above.
-  - 14 sound rows of 28 in the closed window (614 high).
   - It closes as "How they close" above says (D425).
+- The hint line moves into the browser while it is open (D430, `questions-8.html?q=1` way B, over the browser ending above the panel's hint line with 11 rows, and over no hints with 14 rows as D417 had it):
+  - A line of its own in the browser's foot, between the list and the foot's buttons, with the panel's hint line's look and height: 26 high, 16 in at the left, the hint lettering in the dim ink, a 1 px rule in the line colour above it; the foot under it keeps its 50 and loses its own top rule.
+  - It shows the hint of whatever the pointer is over in the browser, the lines of the new list's section "The browser".
+  - 13 sound rows of 28 in view in the closed window (614 high).
+- Ctrl+F while the browser is open goes to the browser's search (D429, the lead's call).
 - It opens from the sound's name.
 - A click or the arrow keys load a sound at once, as in the list (D389, D415); Enter or a double-click loads it and closes the browser (D415).
 - The head: the tabs Sounds, My sounds, Samples, the search, then "Into" with A and B, then Close (the window drawing; D412 puts Into A / B after the search).
@@ -240,13 +258,14 @@ Chunk 8: the browser (no engine change).
 - The rows' columns: Name, Kind, Room, Made with, Rating (D412), with the lens and a play button before the name; rows 28 high, as the sound list's.
 - The Room column and filter list the bank's rooms as they are when built: 15 once the room "Atelier" is in the factory bank (D421); the browser page draws 14.
 - My sounds: the user's saved sounds as the browser page draws them, with the filter columns Kind and Made with, without the Room column and filter (D417, `questions-3.html?q=4` way A).
-  - Empty: "No saved sounds yet", "Save sounds with Prefs › Save sound…" and a cap "Show folder", as the browser page's My sounds empty view prints it (D427 changed the row menu's entry only; see "Not decided").
+  - Empty: "No saved sounds yet", "Save sounds with Prefs › Save sound…" and a cap "Show folder", as the browser page's My sounds empty view prints it; D427 changed the row menu's entry only, and D429's line for the cap is `Show folder · click`.
 - The browser's row menu: the list's (chunk 6), with no "Back": the browser has no levels (D415; the browser page's "Back" goes).
 - Rename and Delete as in chunk 6, placed as `questions-3.html?q=7` and `?q=8` draw them.
 - Save sound gets a Kind menu (D417, `questions-3.html?q=9` way B, over a list of the ten kinds), so a saved sound has a kind for My sounds' Kind column and its preview phrase.
   - The Save sound box over the dimmed window, 400 wide, in its middle, as Preferences is drawn: its head "Save sound" and its ×; "Sound name" and its well; "Kind" and a menu 180 wide of the ten kinds; a rule, then "Save" and "Cancel" at the right.
   - The label is "Sound name", without a colon, as printed on the approved drawing (D425).
   - The menu starts on the kind of the sound it was made from; for a sound with no kind it reads "No kind" until one is picked (D427, `questions-7.html?q=4` way A, over starting on the first kind). The kind is stored in the saved sound's "kind" (chunk 1).
+  - Saving over a name My Sounds already has goes as Rename does (D429, the lead's call): "Name already in use" under the field, then the `Replace "…"?` step, the replaced sound to the Recycle Bin. This replaces the built `"<name>" already exists. Replace?`.
 
 Chunk 9: ratings (no engine change).
 - Stars set by a click on a star in the row and in the foot (D412).
@@ -273,24 +292,23 @@ Chunk 11: Samples, with the levelling gain's engine change.
 Alignment to shared lines outranks a drawing's own pixels. Each line below gets a measured check in "Panel: alignment" (`tests/PanelAlignmentTests.cpp`), from the laid-out parts.
 - The glass: its contents' left and right margins equal; the layer letters on their row's trace middle; on a row, every tag on one line, every name on one baseline, every + and arrow on the trace's middle line; "Out" on the tags' line; the shared ground the same distance before its first source and after its last; the meter's scale ending as far from the right edge as the letters start from the left; an empty layer B's letter on the same line as A's.
 - The Play face's body: the sound list, the Arp box and the Chord plate share their top and their bottom line folded; the Arp's and the Chord's heads share one middle; their knob names on one line and their values on one line; the second line's names and values on one line; the last plate ends on the panel's right line 1263. The page's widths (470, 551, 210) are measured, not copied; if they do not end on 1263, the line wins and the report says the widths used.
-- The top bar's Arp cap on the bar's middle and on whole pixels, 8 from its neighbours as the bar's gaps are; "(edited)" on the name's baseline in its well.
-- The browser: the head's caps, well and words on one middle; the filter columns' heads on one line and their rows on the table's row lines; in a row the lens, play button, name, kind, room, made with and stars on one middle; the column heads on their columns' left lines; the foot's parts on one middle; everything on whole pixels.
+- The top bar's Arp cap on the bar's middle and on whole pixels, 8 from its neighbours as the bar's gaps are; "(edited)" on the name's baseline in its well; Revert on the bar's middle, 8 after "›", its top and bottom on the other caps' lines.
+- The browser: the head's caps, well and words on one middle; the filter columns' heads on one line and their rows on the table's row lines; in a row the lens, play button, name, kind, room, made with and stars on one middle; the column heads on their columns' left lines; the foot's parts on one middle; the foot's hint line's words on the foot's left line, on its own middle; everything on whole pixels.
   - The dialog's left and right: the page sets them 16 in from the window's edges; the glass runs from 17 to 1263 (D414). Measure; where they miss the panel's lines, the line wins and the report says so.
 - The small boxes: the Rename box's well and caps on one middle, "Name already in use" on the well's left line; the Delete box's name and caps on one middle, and the Replace step's the same; the Save sound box's labels on their controls' left line.
 - The menu on a row: its rows as `Menu.cpp` lays them.
 
 ## The words
 
-From `WP11-hint-words.md`, as built.
-- The sound's name: `Sound: Supersaw`.
-- The list: `Search sounds · Ctrl+F`, `Show by room · click`, `Show by kind · click`, a sound's row `Supersaw · click: load`, a room's row `Main Stage · click: open`, `Back · click`, `Clear layer A · click`, `Undo: back to Supersaw (edited) · click`.
-- A knob's tail: `drag · Shift: fine · double-click: reset`; idle: ` · idle: arp off`.
-- Notices: `Loading Grand Piano…`, `Supersaw uses both layers: A and B replaced.`
-- Save sound: `"<name>" already exists. Replace?`, `Could not save "<name>" to <folder>.` The label is "Sound name" (D425), not WP11's `Sound name:`.
+The builders' word list for this package's new parts is `docs/design/interface-packages/WP11-hint-words-packages-9-10.md`, approved with the first candidate of each pair (D429): the top bar, the glass, a card's lamp, the Arp and Chord box, the browser, the small boxes and Save sound, the notices. A single line that reads wrong in the app is corrected on its own.
+- Its grammar, terms and the lines already built stay those of `WP11-hint-words.md` (D393, D400, D401, D403): the list's `Search sounds · Ctrl+F`, `Show by room · click`, a room's row `Main Stage · click: open`, `Back · click`, `Clear layer A · click`, `Undo: back to Supersaw (edited) · click`, the notices `Loading Grand Piano…`, `Supersaw uses both layers: A and B replaced.`, `Could not save "<name>" to <folder>.`
+- With D429: a lamp reads on and off, `A · G1 VA: on · click: off`, never "bypass"; the sound's name `Sound: Supersaw (edited) · click: browser`; the closed lid's sound row `Supersaw · click: load · right-click: menu`, replacing the built `Supersaw · click: load`; the D390 notice `Glass Bell's macros stay at default: Reese uses macros 5 to 8.`; Delete's failure `Could not move "<name>" to the Recycle Bin.` (the Trash on the Mac).
+- The browser's lines show in its foot (chunk 8, D430); the row menu's lines in the new list do not apply, since menus keep the hint line empty (D429).
+- Save sound's built `"<name>" already exists. Replace?` goes; the Rename box's words take its place (chunk 8, D429). The label is "Sound name" (D425); the hint line for the well is `Sound name: Big Room Stab`.
 
-Printed on the approved drawings, kept as approved (WP11, "Still open").
-- The top bar: `Supersaw (edited)`, `Reese + Glass Bell (edited)`.
-- The box: Arp, On, Off, Latch, sets both layers, Arp · layer A, 10 more, Less, New Patterns, Rate, Pattern, Octaves, Gate, Swing, Chance, Ratchet, Ratch Prob, Acc Every, Accent, Rhythm, Pulses, Steps, Rotation, Chord, Strum, Learn, Learned.
+Printed on the approved drawings, kept as printed.
+- The top bar: `Supersaw (edited)`, `Reese + Glass Bell (edited)`, Revert (D430).
+- The box: Arp, On, Off, Latch, sets both layers, Arp · layer A, Chord · layer A (D429), 10 more, Less, New Patterns, Rate, Pattern, Octaves, Gate, Swing, Chance, Ratchet, Ratch Prob, Acc Every, Accent, Rhythm, Pulses, Steps, Rotation, Chord, Strum, Learn, Learned.
 - The browser: Sounds, My sounds, Samples, Search by name, Into, A, B, Close, Room, Kind, Made with, Name, Rating, All rooms, All kinds, Anything, the rooms and kinds by their names.
   - My sounds empty: No saved sounds yet, Save sounds with Prefs › Save sound…, Show folder.
   - Samples and the browser from a card: For A · G1 Sample, Search samples, Source, Instruments, Your files, Recent, Family, All families, Style, Undo: back to Steinway Grand, Grand.
@@ -300,18 +318,17 @@ Printed on the approved drawings, kept as approved (WP11, "Still open").
 - The glass: A, B, Out, the blocks' names and short names.
 
 Not in the list, flagged.
-- "Undo: back to Steinway Grand, Grand" has no approved form in WP11, which has the sound list's `Undo: back to Supersaw (edited)` only; it is printed on two approved views (`questions-3.html?q=5`, `questions-7.html?q=5`).
-
-Places with no words yet: see "Not decided".
+- Revert's hint line: D430 came after the list, which has none for it. See "Not decided".
 
 ## Names for the MCP and the tests
 
 - The glass: `glass.A.G1`, `glass.A.amp`, `glass.A.I1`, `glass.master.F1` and so on for each block shown; `read_screen` says each block's name as shown (full, short or tag), and which slots are off and left out.
 - A lamp: `card.<layer>.<slot>.lamp`.
+- The top bar's Revert: `play.revert`.
 - The box: `play.arp` for the top bar's cap, `arp.on`, `arp.latch`, `arp.more`, `arp.newPatterns`, `arp.<setting>` for each knob, `chord.type`, `chord.strum`, `chord.learn`.
-- The browser: `browser`, `browser.close`, `browser.tab.sounds`, `browser.tab.mine`, `browser.tab.samples`, `browser.search`, `browser.intoA`, `browser.intoB`, `browser.room.<name>`, `browser.kind.<name>`, `browser.madeWith.<name>`, `browser.row.N` with `.play` and `.star.K`, `browser.foot.stop`, `browser.foot.star.K`, `browser.undo`, `browser.clear`.
+- The browser: `browser`, `browser.close`, `browser.tab.sounds`, `browser.tab.mine`, `browser.tab.samples`, `browser.search`, `browser.intoA`, `browser.intoB`, `browser.room.<name>`, `browser.kind.<name>`, `browser.madeWith.<name>`, `browser.row.N` with `.play` and `.star.K`, `browser.foot.stop`, `browser.foot.star.K`, `browser.undo`, `browser.clear`, `browser.hint` for the foot's hint line.
 - The row menu: `list.row.N.menu` and its rows by their words, as the other menus are named; the small boxes, the Replace step and Save sound's Kind menu by their words the same way.
-- `read_screen` says the browser's tab, filters, rows shown, the row playing and the loaded sound, and the top bar's name with "(edited)" when it is.
+- `read_screen` says the browser's tab, filters, rows shown, the row playing and the loaded sound, and the top bar's name with "(edited)" and Revert when it is, and the browser's hint line.
 
 ## Pictures and tests
 
@@ -319,10 +336,10 @@ Places with no words yet: see "Not decided".
   - The glass for the live picture page's drawing's sound, its middle case and its fullest case, with traces from a made-up record; with an empty layer B and with a slot off, against `questions-3.html?q=2` and `?q=3`; quiet and loud blocks each filling its patch, against `questions-7.html?q=1` way A.
   - A card with its lamp off, whole, narrow and very narrow.
   - The Arp box folded, open, on a layer's own arp with "On" lit, and Learn listening.
-  - The browser over the dimmed closed window on Sounds with a preview playing, against `questions-3.html?q=1` way B and `questions-5.html` way C; on My sounds with the row menu open; on My sounds empty; opened from a Sample card on Sounds and on Samples, against `questions-7.html?q=5` way A.
+  - The browser over the dimmed closed window on Sounds with a preview playing and the pointer on a row, its line in the foot and 13 rows in view, against `questions-3.html?q=1` way B, `questions-5.html` way C and `questions-8.html?q=1` way B; on My sounds with the row menu open; on My sounds empty; opened from a Sample card on Sounds and on Samples, against `questions-7.html?q=5` way A.
   - The Rename box, with "Name already in use" and its Replace step, against `questions-3.html?q=7` and `questions-7.html?q=3`; the Delete box, against `questions-3.html?q=8`; both from the closed lid's list, against `questions-7.html?q=2` way B; Save sound with its Kind menu and with "No kind", against `questions-3.html?q=9` and `questions-7.html?q=4` way A.
-  - The sound list's row menu, against `questions-7.html?q=6` way A; the top bar with "Supersaw (edited)" and "Reese + Glass Bell (edited)", against `questions-4.html?q=1` way B and `questions-7.html?q=7` way B.
-- Tests: the glass's block width, names, short names and tags for every type at the fullest case; no name outside its block; the shared ground only with two sources or more; an off slot left out; an empty layer B's line; a click on a block opens its card; every trace at its own peak; the cursor loads and plays nothing; D390's macros on a load into B, with layer A reading 5 to 8 and not; the row menu's rows and which are dim, a two-layer sound's two loads dim; Rename, a name in use and its Replace step; Delete to the Recycle Bin, and the file kept when the move fails; Esc, Enter and a click beside each box and the browser; the box's knobs bound to the sound's arp and, with Own arp on, the layer's, and the top bar's cap switching the same arp; "On" and "Off"; Learn's states; the envelope's mark at the middle of the sustain; a click and the arrow keys load in the browser, Enter and a double-click also close it; the ratings file written to and read back from `Documents\CoolSynth\ratings.json`, a renamed sound keeping its stars, a click on a sound's own star clearing it; a preview giving the sound in work back on leaving the row and on closing; a phrase's notes and times for each kind, the host's tempo and 120, Keys for a sound with no kind; a sample's play at C3; a Sample card's choice landing in its slot; a user file levelled and the file untouched; Save sound storing the kind it starts on, and "No kind"; "(edited)" set by a knob and a macro and not by a fader, the Boost or a note, set by a file's choice, cleared by a load, a save, Reset and an undo to the loaded state, kept after a load into one layer; every new name inside its section; "Panel: alignment" with the new lines.
+  - The sound list's row menu, against `questions-7.html?q=6` way A; the top bar with "Supersaw (edited)" and "Reese + Glass Bell (edited)", against `questions-4.html?q=1` way B and `questions-7.html?q=7` way B; with Revert after "Supersaw (edited)" and "Minimoog Trilogy Lead (edited)", against `questions-8.html?q=2` way B.
+- Tests: the glass's block width, names, short names and tags for every type at the fullest case; no name outside its block; the shared ground only with two sources or more; an off slot left out; an empty layer B's line; a click on a block opens its card; every trace at its own peak; the cursor loads and plays nothing; D390's macros on a load into B, with layer A reading 5 to 8 and not; the row menu's rows and which are dim, a two-layer sound's two loads dim; Rename, a name in use and its Replace step; Delete to the Recycle Bin, and the file kept when the move fails; Esc, Enter and a click beside each box and the browser; the box's knobs bound to the sound's arp and, with Own arp on, the layer's, and the top bar's cap switching the same arp; "On" and "Off"; Learn's states; the envelope's mark at the middle of the sustain; a click and the arrow keys load in the browser, Enter and a double-click also close it; the ratings file written to and read back from `Documents\CoolSynth\ratings.json`, a renamed sound keeping its stars, a click on a sound's own star clearing it; a preview giving the sound in work back on leaving the row and on closing; a phrase's notes and times for each kind, the host's tempo and 120, Keys for a sound with no kind; a sample's play at C3; a Sample card's choice landing in its slot; a user file levelled and the file untouched; Save sound storing the kind it starts on, and "No kind"; "(edited)" set by a knob and a macro and not by a fader, the Boost or a note, set by a file's choice, cleared by a load, a save, Reset and an undo to the loaded state, kept after a load into one layer; Revert shown only while edited, a click loading the sound as loaded and the list's Undo taking it back; the browser's foot line following the pointer, 13 rows in view; Ctrl+F reaching the browser's search; Save sound over a name in use going through the Replace step, the old file in the Recycle Bin; the Arp box's knobs taking MIDI learn; every new name inside its section; "Panel: alignment" with the new lines.
 - The frame times: the glass with the fullest sound playing, every trace moving, against the 3 ms a live pass; the browser opening; a preview started while a sound plays.
 - The whole suite once at the end, both programs; then the click detector on every preset (`COOLSYNTH_CLICK_ALL=1 COOLSYNTH_TEST_ONLY="Click detector"`), since this is a big feature.
 
@@ -333,9 +350,9 @@ Only gaps the decisions and drawings leave; the lead settles each or asks the us
 - The small words after a block's name on the glass ("VA · 7 saws", "SVF · high-pass" on `coolsynth-etched-live-picture.html`, "All"): printed, and what they say for each type, or the name alone. Blocks chunk 2's names only; the rest of chunk 2 goes ahead with the name alone.
 - What a pick on the Sounds or My sounds tab does when the browser was opened from a Sample card, and what a choice on the Samples tab does when it was opened from the sound's name. Not drawn; D427 leaves both "to settle when the browser is built". Blocks those two paths of chunks 8 and 11.
 - D390's macros on a load into B: chunk 1 made no engine change for it (D423). If the engine is needed, it is one more engine change, and CoolSynth 303 and 808 build against it again. Blocks chunk 6's macros until the builder finds out.
-- Hint lines with no approved words: the line when B's sound keeps its own macros (D390); the line when Delete's move to the Recycle Bin fails (D425); the box's place word before a setting ("Arp", "Arp · layer A", "Chord") and the lines for the on switch, Latch, New Patterns, "10 more", "Less" and Learn (the page's "Arp · Chance: 100 % · drag, Shift for fine · double-click: back to its start" is in the old grammar); the sound's name now that it opens the browser; the tabs, the filter rows, a row's play and stop, a star, the foot's stop and stars, Close, Into A / B in the browser; the small boxes' caps and the Replace step; Save sound's Kind; the lamp on and off; a glass block. Blocks the hint lines only, no chunk.
-- Replace in Rename's second step: whether the sound it replaces goes to the Recycle Bin, as Delete's does (D425), or is overwritten. Not said. Blocks the Replace step.
-- My sounds' empty view prints the cap "Show folder" (the browser page), while D427 made the row menu's entry "Show in folder". Whether the cap follows is not said. Blocks nothing; built as printed.
+- Revert's hint line: the list has none, as D430 came after it. Blocks that one line only.
+- Revert after a load into one layer while the other keeps its edits ("Reese + Glass Bell (edited)"): whether it gives back both layers as they were loaded, or only the edited one. Not said or drawn. Blocks Revert in that case only; the one-sound case goes ahead.
+- The rows' hint lines for the two paths above that are not drawn (the new list's "Not words" waits for them). Blocks those lines only.
 - Save sound's Kind menu: whether "No kind" stays a choice once a kind is picked. Not drawn. Blocks nothing; the menu without it works.
 - The room "Atelier" and its sounds (D421): they wait in `build/sound-study/takes_final.csbank`, which git does not keep, with more kept takes in `docs/research/sound-study/brief-picks.md`. No package or chunk adds the room. Blocks no chunk: the browser lists the rooms the bank has.
 - D421's edge on Preferences, the controller card and the menus already built: neither this package nor WP09 owns them. Blocks nothing here.
@@ -345,7 +362,7 @@ Only gaps the decisions and drawings leave; the lead settles each or asks the us
 - Dragging a source onto a knob (WP09), and the live dots for a slot's level, pan and pitch and the Amp's level and pan (WP09 draws them with its moving arc and dot).
 - Sorting by a column's head, favourites, recents beyond what the Samples view draws, CLAP preset discovery, My Sounds in the DAW's program list (TODO 24).
 - Copy, Paste, Swap with and the knob's menu of TODO 29 beyond the list row's.
-- Managing the kinds, and a way back to the sound as it was loaded in one click (TODO 44, D427).
+- Managing the kinds (TODO 44, D427); the way back to the sound as loaded is Revert, in chunk 6 (D430).
 - D426's five fixes in factory sounds and its new references; CoolSynth 303 and 808's rebuilds (their own sessions, D423).
 - D423's leftovers with no owner named: the delay the plugin reports to a host, one sample off at 44.1 kHz and at 96 kHz; `LatencyTests`' own rule for Grain; the kit's frame timing test failing in full runs (`REVISIT.md`).
 - The controllers' pages for the new box (WP11), screen readers (WP12), the papers and the release (WP13).
