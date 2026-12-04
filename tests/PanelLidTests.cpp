@@ -466,6 +466,15 @@ public:
             expect(bar != nullptr);
             const auto& r = matrix.lines()[static_cast<std::size_t>(line)].row;
             auto* amount = synth->getValueTreeState().getParameter(coolsynth::parameters::v3::matrixParameterId(coolsynth::parameters::v3::Part::a, r.index + 1, "amount"));
+            // The first change also turns the sound edited, and the top bar's name gains " (edited)" (D421): one more
+            // repaint, once. Measured from the second change on.
+            repaints.forget();
+            amount->setValueNotifyingHost(amount->convertTo0to1(0.55f));
+            frame();
+            bool nameRepainted = false;
+            for (auto* c : repaints.since())
+                nameRepainted = nameRepainted || map.nameOf(*c) == "sound.name";
+            expect(nameRepainted, "the first change: the name reads edited");
             repaints.forget();
             amount->setValueNotifyingHost(amount->convertTo0to1(0.6f)); // as a host's automation, a controller, the MCP
             expect(repaints.since().empty(), "nothing before the frame");
