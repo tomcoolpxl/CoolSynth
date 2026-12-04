@@ -9277,8 +9277,46 @@ them and dictated.
   - The dragged copy is 74 wide at least and grows to hold a longer name (Global LFO 1, Global LFO 2 and Rel
     Velocity do not fit 74): a name is never cut.
   - The Delete box prints the sound's name as on the approved box of `coolsynth-etched-questions-3.html` (D417).
+  - Replace, in Rename's second step, moves the sound it replaces to the Recycle Bin, as Delete does (D425):
+    nothing is removed for good.
+  - A compact bar's one strip shows its largest modulation, by the same rule as a knob's two rings (D425).
+  - "Show folder" stays on the empty My sounds view: it opens the folder; "Show in folder" in the row menu shows
+    a sound's file in it.
+  - `Sound name:` in the hint-words list gives way to "Sound name" (D425).
 - Words on these views with no earlier paper, now approved with them: "Name already in use", `Replace "…"?`,
   "Replace", "No kind", "Show in folder".
 - Still not drawn, to settle when the browser is built: what a pick on the Sounds tab does when the browser was
   opened from a card, and the Samples tab when it was opened from the sound's name.
 - Not built: packages 9 and 10.
+
+## D428. The ten weakest factory sounds, the macro repairs, and the takes kept from the 25 briefs (2026-12-04)
+
+- The ten weakest drafted sounds (D424), each heard as it is beside an improved one
+  (`build/bank-fixes/listen/ten.html`; what each improvement is: `docs/research/factory-bank-fixes.md`). The user:
+  - As they are: Static Hit, Moog Bass, Clav Keys.
+  - The improved one: Euclid Pulse (an octave up), Sunset Strings (vibrato fading in on held notes), Power-Up
+    (about three times longer), Pure Sub (a little drive), Sync Lead (the sync sweep keeps moving), Shimmer Drone
+    (Chaos drifts the cutoff), Metal Hit (velocity opens the filter).
+  - None dropped.
+  - Pure Sub and Power-Up come out louder improved (9.4 and 2.5 LU): to level again when they go in.
+- The macro repairs (D424): 28 macros in 24 drafted sounds repaired on a copy of the bank, each sound rendering
+  sample for sample as before with its macros at rest (0 values differ in 1.25 to 1.54 million a sound).
+  - Not repairable without changing the sound, left: Basic Wavetable's Grit, Granular Sky's Air, Random Walk's
+    Bright, Square Grit's Grit, Shimmer Drone's Waver, Buzz Drop's Glide (glide is no modulation destination),
+    Fizz Melody's Strings, Cut-Up Chords' Chance. Pure Sub's second knob has no name and routes nothing.
+  - The review had called nine macros dead that work (its test started the note before a stored macro had
+    settled); corrected in the review's paper. Nineteen more weak macros were found outside the review's list and
+    are listed in the fixes paper, untouched.
+- The 25 briefs of the sound-design study as four takes each, heard by the user on five pages of five briefs
+  (`docs/research/sound-study/brief-picks.md` has every name; the bank text is
+  `docs/research/sound-study/briefs-takes-2026-12-04.csbank`): 48 of the 100 kept. With D421's fourteen the room
+  Atelier gets 62 sounds.
+  - None of the four drum takes was kept: "I don't like any of the drum and hits."
+  - Growl Undertow is kept with the remark that its growl is too quiet: to raise, and to hear again.
+  - Folded Reese is open: the user heard crackle in it. Its cause is the engine's (a note restarting a voice that
+    is still releasing, `docs/research/crackle-investigation.md`); the fix is with the builder, and the take is
+    heard again after it. The same click is in twelve factory sounds and thirteen takes.
+- From this round on: a listening page holds only what the user must judge, one page for one job; pages of takes
+  come five briefs at a time and do not change once shown; every file is scanned for clicks first and ends in a
+  fade.
+- Not built: the repairs, the seven improved sounds and the 62 Atelier sounds are not in the bank.
