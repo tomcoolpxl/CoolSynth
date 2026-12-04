@@ -75,6 +75,31 @@ The kept ones go into the room "Atelier" (D421).
   - None kept. The user: "I don't like any of the drum and hits."
   - Dropped: 808 Ghost Machine, Tuned Ghosts, Bent Machine, Octave Ghosts.
 
-## Not heard yet
+## Page 5, heard on 2026-12-04
 
-- Page 5: the last five briefs, still being rendered.
+- Talking Chords (Arp & Sequence)
+  - Kept: Table Talk, SID Talk.
+  - Not named: Talking Chords, Chopped Speech.
+- Cello Undertow (Strings)
+  - Kept: Cello Undertow, Growl Undertow.
+  - The user on Growl Undertow: "It's a bit too silent, the growl, though, but okay." To raise the growl when it
+    goes into the bank, and let the user hear it again.
+  - Not named: Choir Undertow, Comb Undertow.
+- Brass Engine (Brass & Winds)
+  - Kept: Vowel Brass.
+  - Not named: Brass Engine, Trumpet to FM, Trombone Cartridge.
+- Ghost Piano (Keys)
+  - Kept: Sympathetic Ghost.
+  - Not named: Ghost Piano, Octave Echo Piano, Backward Ghost.
+- Balafon Circuit (Pluck & Bell)
+  - Kept: Cartridge Balafon, Folded Wood.
+  - Not named: Balafon Circuit, Bent Balafon.
+
+## The count
+
+- Kept from the 100 takes: 48 (13, 9, 9, 9 and 8 from pages 1 to 5).
+- Open: Folded Reese, until the click at a restarted note is fixed in the engine
+  (`docs/research/crackle-investigation.md`).
+- With the fourteen of the first round (D421) the room Atelier gets 62 sounds, 63 with Folded Reese.
+- Flagged by the click detector among the kept ones, to hear again after the engine fix: SID Squelch, Slap String,
+  FM Scream, Chip Bounce.
