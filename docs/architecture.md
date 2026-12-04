@@ -138,7 +138,8 @@ Per layer, shared by its voices:
 - **A 16-step sequencer** with a slide per step, 1 to 16 steps, locked to the tempo.
 - **Eight macros**, the sound's (D380: both layers are given the same 8, `macroCount` in `Part.h`; macros 5 to 8
   come after Chaos in `ModSource`, so every saved source number keeps its meaning), **chaos** (a slow random
-  walk), the mod wheel, pitch bend and the expression pedal (CC 11).
+  walk), the mod wheel, pitch bend and the expression pedal (CC 11). The macros, Brightness, the wheel, pressure
+  and the pedal move over 10 ms at any block size, in the voices and on the effects; bend is taken as it comes.
 
 **The matrix** (`src/synth/v3/ModMatrix.h`) has 24 routings per layer. Each routing has a source, a
 destination, an amount, a second source that scales it (via) and one of 6 curves; one curve snaps pitch to

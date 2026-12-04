@@ -189,6 +189,8 @@ The test: an LFO with delay and fade on the VCA, retrigger off and on, a mono re
 
 ### Controller smoothing
 
+Built: engine 24aa5aa and its pointer commit here; the bend showed nothing (7-bit as smooth as 14-bit) and stays raw, aftertouch and the pedal to the effects stepped and go through the part's one-pole with the wheel.
+
 The fault (the sweep, L10): the mod wheel reaches the voices and the effects as its raw 7-bit value, while the expression pedal and pressure are smoothed over 10 ms; the wheel on a level or a pan steps 127 times in a sweep and flags at a jump (-68 dBFS on level, -59 on pan, where the pedal gives -98 and -79).
 
 The place.
