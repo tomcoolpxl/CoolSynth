@@ -9380,3 +9380,26 @@ them and dictated.
     is edited (way B; over a click on "(edited)" that asks first, and over an entry in a right-click menu of the
     name). The lead's call: Revert is taken back as a load is, by the list's "Undo: back to … (edited)".
 - Not built.
+
+## D431. The builders' nine open points: the user's picks (2026-12-04)
+
+- The nine views of `docs/design/mockups/coolsynth-etched-questions-4.html`, listed in
+  `docs/design/interface-packages/OPEN-POINTS.md` under "Needs the user". The user went through them and dictated:
+  - 1, Edited: "(edited)" after the name, "we already said". Picked earlier and built (86eaa95).
+  - 2, Own arp: a lit lens before "Own arp" (way B; over the words "Own arp: on").
+  - 3, Cents: tenths, "8.4 ct", as built (way A; over whole cents). The user's words, dictated: "8/10 as built";
+    read by the lead as tenths.
+  - 4, Your keyboard: an orange line. The user: "a teal line as built. Or make it an orange line, perhaps. Yeah,
+    make it an orange line. I don't need to see it, just do it." Not one of the three drawn ways (teal as built,
+    the white keys' colour, keys outside dimmed). The lead's reading: the built line in its place, in the orange
+    of a held key. A held key and the key under the mouse are orange on the same keys; said to the user.
+  - 5, Notice: brighter than a hint, in the lettering's ink, as built (way A).
+  - 6, Curve: each curve's own shape on its row (way B; over Linear's line on every row and the name alone).
+    To test when built: "Exponential" and "Logarithmic" are about 70 wide and the row leaves 60.
+  - 7, Live value: "a dot as on a knob", on a compact bar at the value in use and on a small knob's ring (way B).
+  - 8, Numbers: a number on each bar of a compact card with the controller's knobs (way B). The names lose room
+    and Detune is cut, as the view showed.
+  - 9, Master: the source's name alone in the Master effects group, as built (way A; over the layer before it,
+    "A · Global LFO 1").
+- To build: 2, 4, 6, 7 and 8. Nothing to build for 1, 3, 5 and 9; their marks go from the code.
+- Not built.
