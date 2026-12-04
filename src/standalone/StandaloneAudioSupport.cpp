@@ -141,31 +141,39 @@ namespace coolsynth::standalone
         }
 
         const auto& availableTypes = deviceManager.getAvailableDeviceTypes();
-        bool hasWasapi = false;
-        bool hasDirectSound = false;
-
-        for (auto* type : availableTypes)
+        const auto has = [&](const char* name)
         {
-            if (type->getTypeName() == preferredWasapiSharedType)
-                hasWasapi = true;
-            else if (type->getTypeName() == fallbackDirectSoundType)
-                hasDirectSound = true;
-        }
+            for (auto* type : availableTypes)
+                if (type->getTypeName() == name)
+                    return true;
+            return false;
+        };
+        const bool hasDirectSound = has(fallbackDirectSoundType);
+        result.preferredBackendAvailable = has(wasapiLowLatencyType) || has(wasapiExclusiveType) || has(preferredWasapiSharedType);
 
-        result.preferredBackendAvailable = hasWasapi;
-
-        if (hasWasapi && result.initialBackendName != preferredWasapiSharedType)
+        // Windows Audio's low-latency mode, then its exclusive mode, then the shared one (LATENCY.md); a mode whose device
+        // does not open gives way to the next, without a dialog. Each asks for 128 samples; a device that refuses the
+        // size keeps its own.
+        for (const char* mode : { wasapiLowLatencyType, wasapiExclusiveType, preferredWasapiSharedType })
         {
-            deviceManager.setCurrentAudioDeviceType(preferredWasapiSharedType, false);
-            
+            if (! has(mode))
+                continue;
+            if (deviceManager.getCurrentAudioDeviceType() != mode || deviceManager.getCurrentAudioDevice() == nullptr)
+                deviceManager.setCurrentAudioDeviceType(mode, false);
+            if (deviceManager.getCurrentAudioDevice() == nullptr)
+                continue;
+            auto setup = deviceManager.getAudioDeviceSetup();
+            if (setup.bufferSize != preferredBufferSizeSamples)
+            {
+                const auto own = setup;
+                setup.bufferSize = preferredBufferSizeSamples;
+                if (deviceManager.setAudioDeviceSetup(setup, false).isNotEmpty() || deviceManager.getCurrentAudioDevice() == nullptr)
+                    (void) deviceManager.setAudioDeviceSetup(own, false);
+            }
             if (deviceManager.getCurrentAudioDevice() != nullptr)
             {
                 result.preferredBackendApplied = true;
-            }
-            else
-            {
-                // Restore if WASAPI failed to open a device
-                deviceManager.setCurrentAudioDeviceType(result.initialBackendName, false);
+                break;
             }
         }
 
