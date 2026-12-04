@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cmath>
+#include <complex>
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -28,6 +29,36 @@ namespace coolsynth::panel::screens
         float cornerOf(float cutoff)
         {
             return 34.0f + (cutoff - example::svfCutoff) * (67.0f - 34.0f) / (example::ladderCutoff - example::svfCutoff);
+        }
+
+        /** The cutoff's place on its knob at x: cornerOf turned round (16.5 to a decade). */
+        float placeAt(float x)
+        {
+            return example::svfCutoff + (x - 34.0f) * (example::ladderCutoff - example::svfCutoff) / (67.0f - 34.0f);
+        }
+
+        /** The modes the drawing has no picture of, from the filter's real response (D381): x as cornerOf has it, y the
+            level, its pass band at 30 as the drawn filters' and 0.45 a dB (at that scale the drawing's own SVF high-pass
+            at 120 Hz is the real one's within 4), from 4 to the foot at 64. `h` takes s at the cutoff 1. */
+        juce::Path response(float cutoff, const std::function<std::complex<float>(std::complex<float>)>& h)
+        {
+            constexpr float perDb = 0.45f;
+            const auto yAt = [&](float x)
+            {
+                const float w = std::pow(1000.0f, placeAt(x) - cutoff); // the knob's 20 Hz to 20 kHz, logarithmic
+                const float level = std::abs(h({ 0.0f, w }));
+                return juce::jlimit(4.0f, 64.0f, 30.0f - perDb * 20.0f * std::log10(std::max(level, 1.0e-6f)));
+            };
+            const float corner = cornerOf(cutoff);
+            juce::Path p;
+            p.startNewSubPath(2.0f, yAt(2.0f));
+            for (float x = 2.5f; x <= 94.0f; x += 0.5f)
+            {
+                if (corner > x - 0.5f && corner < x) // a notch's floor or a peak's top lies on the corner itself
+                    p.lineTo(corner, yAt(corner));
+                p.lineTo(x, yAt(x));
+            }
+            return p;
         }
     }
 
@@ -73,36 +104,48 @@ namespace coolsynth::panel::screens
         return p;
     }
 
-    juce::Path filter(const juce::String& mode, float cutoff, float resonance)
+    juce::Path filter(const juce::String& mode, float cutoff, float resonance, float morph, bool ladder)
     {
-        const float c = cornerOf(juce::jlimit(0.0f, 1.0f, cutoff));
+        const float place = juce::jlimit(0.0f, 1.0f, cutoff), r = juce::jlimit(0.0f, 1.0f, resonance);
+        const float c = cornerOf(place);
         juce::Path p;
-        // GAP (WP06 question): the drawing has a high-pass and a low-pass; band-pass and notch here as their plain
-        // curves, the morphs (LP>HP, LP+BP, BP+HP) by their first part, and the high-pass without a peak, as drawn
+        using Complex = std::complex<float>;
+        // The drawing has a high-pass and a low-pass; the other modes are their filter's real response (D381): the SVF's
+        // taps (its band-pass at a peak of 1, damping 1 / Q, Q 0.5 to 40) and the ladder's four stages in their loop.
+        const float k = ladder ? std::min(3.95f, r < 0.9f ? 4.0f * std::sqrt(r / 0.9f) : 4.0f + (r - 0.9f) * 10.0f) // below its own oscillation
+                               : 1.0f / (0.5f * std::pow(80.0f, r));
+        const auto svf = [k](Complex s, float low, float band, float high) { return (low + band * k * s + high * s * s) / (s * s + k * s + 1.0f); };
+        if (ladder && mode == "BP")
+            return response(place, [k](Complex s)
+            {
+                const Complex g = 1.0f / (1.0f + s);
+                return 2.0f * (g - g * g) / (1.0f + k * g * g * g * g) / (1.0f + 0.66f * k);
+            });
+        if (mode == "BP")
+            return response(place, [&](Complex s) { return svf(s, 0.0f, 1.0f, 0.0f); });
+        if (mode == "Notch")
+            return response(place, [&](Complex s) { return svf(s, 1.0f, 0.0f, 1.0f); });
+        if (mode == "LP>HP") // the SEM's knob: the low-pass into the high-pass, the notch at the middle
+        {
+            const float m = juce::jlimit(0.0f, 1.0f, morph);
+            return response(place, [&](Complex s) { return svf(s, 1.0f - m, 0.0f, m) / std::max(m, 1.0f - m); });
+        }
+        if (mode == "LP+BP")
+            return response(place, [&](Complex s) { return svf(s, 1.0f, 1.0f, 0.0f); });
+        if (mode == "BP+HP")
+            return response(place, [&](Complex s) { return svf(s, 0.0f, 1.0f, 1.0f); });
         if (mode.startsWith("HP"))
         {
+            // the drawing's high-pass, with a peak at its corner as the low-pass has: none at the drawing's resonance, 26
+            // high (near the glass's top) at 1, as the low-pass's
+            const float peak = 30.0f - 26.0f * juce::jmax(0.0f, (r - example::svfResonance) / (1.0f - example::svfResonance));
             const float start = c - 32.0f;
             p.startNewSubPath(juce::jmin(2.0f, start), 62.0f);
             if (start > 2.0f)
                 p.lineTo(start, 62.0f);
-            p.cubicTo(c - 14.0f, 62.0f, c - 12.0f, 30.0f, c, 30.0f);
-            p.lineTo(juce::jmax(94.0f, c), 30.0f);
-        }
-        else if (mode.startsWith("BP"))
-        {
-            p.startNewSubPath(juce::jmin(2.0f, c - 24.0f), 64.0f);
-            p.lineTo(c - 24.0f, 64.0f);
-            p.cubicTo(c - 12.0f, 64.0f, c - 8.0f, 30.0f, c, 30.0f);
-            p.cubicTo(c + 8.0f, 30.0f, c + 12.0f, 64.0f, c + 24.0f, 64.0f);
-            p.lineTo(juce::jmax(94.0f, c + 24.0f), 64.0f);
-        }
-        else if (mode == "Notch")
-        {
-            p.startNewSubPath(juce::jmin(2.0f, c - 16.0f), 30.0f);
-            p.lineTo(c - 16.0f, 30.0f);
-            p.cubicTo(c - 6.0f, 30.0f, c - 4.0f, 64.0f, c, 64.0f);
-            p.cubicTo(c + 4.0f, 64.0f, c + 6.0f, 30.0f, c + 16.0f, 30.0f);
-            p.lineTo(juce::jmax(94.0f, c + 16.0f), 30.0f);
+            p.cubicTo(c - 14.0f, 62.0f, c - 12.0f, peak, c, peak);
+            p.cubicTo(c + 5.0f, peak, c + 5.0f, 30.0f, c + 13.0f, 30.0f);
+            p.lineTo(juce::jmax(94.0f, c + 13.0f), 30.0f);
         }
         else
         {

@@ -23,8 +23,10 @@ namespace coolsynth::panel::screens
     [[nodiscard]] juce::Path wave(float shape, float pulseWidth);
 
     /** SVF and Ladder: the drawing's high-pass (HP at 120 Hz) and low-pass with its peak (LP24 at 12 kHz). `cutoff` is
-        the setting's place on its knob (0 to 1), which moves the corner; `resonance` 0 to 1 the low-pass's peak. */
-    [[nodiscard]] juce::Path filter(const juce::String& mode, float cutoff, float resonance);
+        the setting's place on its knob (0 to 1), which moves the corner; `resonance` 0 to 1 the peak. Band-pass, notch
+        and the SVF's sums and morph (`morph` 0 to 1, LP>HP) are their filter's real response (`ladder` for the
+        Ladder's band-pass), on the drawing's scale (D381). */
+    [[nodiscard]] juce::Path filter(const juce::String& mode, float cutoff, float resonance, float morph = 0.0f, bool ladder = false);
 
     /** Delay: the drawing's five taps, `timeMs` apart in the drawing's 16 per 375 ms, each echo's height the square root
         of its level (the feedback to its power): the drawing's halves at a feedback of 0.25. */

@@ -248,6 +248,34 @@ public:
             moved("the Ladder's Cutoff", sc::filter("LP24", sc::example::ladderCutoff, 0.05f), sc::filter("LP24", 0.5f, 0.05f));
             moved("the Ladder's Resonance", sc::filter("LP24", 0.7f, 0.05f), sc::filter("LP24", 0.7f, 0.8f));
             moved("a mode", sc::filter("LP", 0.5f, 0.1f), sc::filter("BP", 0.5f, 0.1f));
+            {
+                // D381: the modes the drawing has no picture of, from the real response; the high-pass's peak
+                const auto yAt = [](const juce::Path& path, float x)
+                {
+                    float best = 1.0e9f, y = 0.0f;
+                    for (juce::PathFlatteningIterator i(path); i.next();)
+                        if (const float d = std::abs(i.x1 - x); d < best)
+                            best = d, y = i.y1;
+                    return y;
+                };
+                const float corner = 34.0f + (0.5f - sc::example::svfCutoff) * 33.0f / (sc::example::ladderCutoff - sc::example::svfCutoff);
+                const auto bp = sc::filter("BP", 0.5f, 0.1f);
+                expectWithinAbsoluteError(yAt(bp, corner), 30.0f, 0.5f, "the band-pass's top at the corner, at the pass band's line");
+                expect(yAt(bp, corner - 30.0f) > 36.0f && yAt(bp, corner + 30.0f) > 36.0f, "and lower either side");
+                moved("the band-pass's Resonance", sc::filter("BP", 0.5f, 0.1f), sc::filter("BP", 0.5f, 0.8f));
+                const auto notch = sc::filter("Notch", 0.5f, 0.1f);
+                expectWithinAbsoluteError(yAt(notch, corner), 64.0f, 0.5f, "the notch down to the foot at the corner");
+                expectWithinAbsoluteError(yAt(notch, 4.0f), 30.0f, 1.0f, "and at the pass band away from it");
+                moved("LP>HP's Morph", sc::filter("LP>HP", 0.5f, 0.1f, 0.0f), sc::filter("LP>HP", 0.5f, 0.1f, 1.0f));
+                expectWithinAbsoluteError(yAt(sc::filter("LP>HP", 0.5f, 0.1f, 0.5f), corner), 64.0f, 0.5f, "the SEM's knob at the middle: the notch");
+                expect(yAt(sc::filter("LP>HP", 0.5f, 0.1f, 0.0f), 90.0f) > 50.0f && yAt(sc::filter("LP>HP", 0.5f, 0.1f, 0.0f), 4.0f) < 31.0f
+                       && yAt(sc::filter("LP>HP", 0.5f, 0.1f, 1.0f), 4.0f) > 50.0f, "a low-pass at 0, a high-pass at 1");
+                moved("LP+BP against LP>HP", sc::filter("LP+BP", 0.5f, 0.1f), sc::filter("LP>HP", 0.5f, 0.1f, 0.0f));
+                moved("BP+HP against LP>HP", sc::filter("BP+HP", 0.5f, 0.1f), sc::filter("LP>HP", 0.5f, 0.1f, 1.0f));
+                moved("the Ladder's band-pass is its own", sc::filter("BP", 0.5f, 0.5f, 0.0f, true), sc::filter("BP", 0.5f, 0.5f));
+                expect(yAt(sc::filter("HP", 0.5f, 0.6f), corner) < 30.0f - 10.0f, "the high-pass's peak with resonance: " + juce::String(yAt(sc::filter("HP", 0.5f, 0.6f), corner)));
+                moved("the high-pass's Resonance", sc::filter("HP", 0.5f, 0.1f), sc::filter("HP", 0.5f, 0.6f));
+            }
             same("the Delay's taps", sc::taps(sc::example::delayFeedback, sc::example::delayTimeMs), sc::drawn::delay);
             moved("the Delay's Time", sc::taps(0.25f, 375.0f), sc::taps(0.25f, 200.0f));
             moved("the Delay's Feedback", sc::taps(0.25f, 375.0f), sc::taps(0.7f, 375.0f));

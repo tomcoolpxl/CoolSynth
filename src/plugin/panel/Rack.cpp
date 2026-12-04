@@ -502,6 +502,8 @@ namespace coolsynth::panel
                 drawing = Drawing::filter;
                 ids = { idOf("Cutoff"), idOf("Resonance"), idOf("Mode") };
                 names = { "", "", "Mode" };
+                if (v.typeName == "SVF")
+                    ids.push_back(idOf("Morph")); // LP>HP's blend
             }
             else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Delay")
             {
@@ -597,7 +599,7 @@ namespace coolsynth::panel
             switch (drawing)
             {
                 case Drawing::wave: line = screens::wave(u(0), u(1)); break;
-                case Drawing::filter: line = screens::filter(texts[2], n(0), u(1)); fill = true; break;
+                case Drawing::filter: line = screens::filter(texts[2], n(0), u(1), u(3), type == "Ladder"); fill = true; break;
                 case Drawing::delay: line = screens::taps(u(0), u(1)); break;
                 case Drawing::reverb: line = screens::decay(n(0)); fill = true; break;
                 case Drawing::envelope:
