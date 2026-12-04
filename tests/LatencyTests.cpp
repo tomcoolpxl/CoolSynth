@@ -468,11 +468,34 @@ public:
             const long long aloneSent = 3 * 128 + 37;
             long long best = -1;
             double bestError = 1.0e30;
+            // The main output's DC blocker (D426) still holds a little of the first note, a difference falling by R a
+            // sample. The rig keeps magnitudes, so the difference shows as that decay with the wave's sign: its size is
+            // fitted and taken out, and the few samples where the wave is nearer zero than it (the magnitude folds
+            // there) are left out.
+            const double pole = 1.0 - 2.0 * juce::MathConstants<double>::pi * 5.0 / 48000.0;
+            std::vector<double> difference(512);
             for (long long shift = 0; shift <= 400; ++shift)
             {
+                double along = 0.0, norm = 0.0, decay = 1.0;
+                for (long long k = 0; k < 512; ++k, decay *= pole)
+                {
+                    const auto d = static_cast<double>(rig->out[static_cast<std::size_t>(sent + shift + k)]) - alone->out[static_cast<std::size_t>(aloneSent + k)];
+                    difference[static_cast<std::size_t>(k)] = d;
+                    along += std::abs(d) * decay;
+                    norm += decay * decay;
+                }
+                const double held = along / norm;
                 double error = 0.0;
-                for (long long k = 0; k < 512; ++k)
-                    error += std::abs(rig->out[static_cast<std::size_t>(sent + shift + k)] - alone->out[static_cast<std::size_t>(aloneSent + k)]);
+                int used = 0;
+                decay = 1.0;
+                for (long long k = 0; k < 512; ++k, decay *= pole)
+                    if (alone->out[static_cast<std::size_t>(aloneSent + k)] > 2.0 * held * decay)
+                    {
+                        error += std::abs(std::abs(difference[static_cast<std::size_t>(k)]) - held * decay);
+                        ++used;
+                    }
+                if (used < 480)
+                    error = 1.0e30; // too much left out: not this place
                 if (error < bestError)
                 {
                     bestError = error;

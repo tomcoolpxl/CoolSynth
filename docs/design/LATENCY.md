@@ -62,7 +62,8 @@ After the voice
 - The inserts and master slots add nothing to the dry path, but for Drive.
   - Drive shapes at 2x and sends the whole signal, dry too, through an upsampler and a decimator (`synth/GlobalFxRack.cpp:225-278`): 3.44 host samples, 0.072 ms at 48 kHz, 0.078 ms at 44.1 kHz, per Drive slot.
   - The compressor has no lookahead (`synth/Compressor.cpp:47`, `:107-110`); the reverb's pre-delay is 0 by default and on the wet path only (`Inserts.h:111`); the pitch shifter, delay, room and grain delay only their wet signal (`PitchInsert.h:452-494`, `RoomInsert.h:175-176`, `GrainInsert.h:171-172`).
-  - The soft clip is per sample, without memory (`EngineV3.cpp:549-556`); there is no limiter.
+  - The soft clip is per sample, without memory (`EngineV3.cpp:549-560`); there is no limiter.
+  - Before it the main output's 5 Hz one-pole DC blocker (D426, `OutputDcBlocker` in `EngineV3.h`): no delay, only a phase lead at the lowest notes (5.7 degrees at 50 Hz).
 - CoolSynth reports its latency once, at prepare: `setLatencySamples(synthEngine.getLatencySamples())` (`SynthAudioProcessor.cpp:481`), the generators' delay plus the decimator's group delay, to the nearest sample (`Part.cpp`, D423).
   - 2 samples at every rate: 2.22 at 44.1 and 48 kHz (1 for the generators, 1.22 for the decimator counted from its output's own instant, the later sample of each pair), 2 at 88.2 and 96 kHz.
   - Until D423 it reported 3 at 44.1 and 48 kHz: the decimator's impulse peak, not its group delay.
