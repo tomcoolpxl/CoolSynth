@@ -431,8 +431,8 @@ namespace coolsynth::panel
     juce::String PlayStrip::roomNow() const
     {
         // GAP (WP04 question): the words for an edited or saved sound. The line ends with the layer mode (D406, the
-        // additions page's "Main Stage · Lead · Stack", "Velocity split 64"). GAP (D406 question): a sound of one layer
-        // has no mode to show; it ends "1 layer" as before
+        // additions page's "Main Stage · Lead · Stack", "Velocity split 64"). A sound of one layer has no mode to show:
+        // its line ends after its kind, "Workshop · Lead" (D414)
         juce::StringArray parts;
         if (const int p = synth.playingFactoryProgram(); p >= 0 && p < coolsynth::presets::getFactoryPresetCount())
         {
@@ -453,8 +453,8 @@ namespace coolsynth::panel
                 mode = mode.substring(0, 1) + mode.substring(1).toLowerCase();
             parts.add(mode);
         }
-        else
-            parts.add(juce::String(layers) + (layers == 1 ? " layer" : " layers"));
+        else if (layers == 0)
+            parts.add("0 layers");
         return parts.joinIntoString(dot);
     }
 

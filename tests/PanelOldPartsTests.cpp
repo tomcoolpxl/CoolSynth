@@ -459,6 +459,14 @@ public:
             {
                 const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
                 expect(room->text().endsWith(dot + "Stack"), "Supersaw's two layers stacked: " + room->text());
+                // a sound of one layer: the line ends after its kind (D414)
+                synth->setCurrentProgram(presetNamed("Glass Bell"));
+                panel->frameNow();
+                const auto& bell = coolsynth::presets::getFactoryPreset(presetNamed("Glass Bell"));
+                expect(model.layerEmpty(1) && ! model.layerEmpty(0), "Glass Bell is one layer");
+                expectEquals(room->text(), bell.category + (bell.kind.isNotEmpty() ? dot + bell.kind : juce::String()), "one layer: no \"1 layer\"");
+                synth->setCurrentProgram(presetNamed("Supersaw"));
+                panel->frameNow();
                 expectEquals(voices->text(), juce::String(synth->voicesPlaying()) + "/" + juce::String(synth->voiceLimit()) + " voices");
                 expect(voices->getHelpText().startsWith("Voices: "), voices->getHelpText());
             }
