@@ -6,6 +6,11 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 
 ## Bass
 
+- Chip Bounce (Atelier)
+- Pressure Reese (Atelier)
+- SID Squelch (Atelier)
+- Slap String (Atelier)
+- Table Reese (Atelier)
 - Bedroom Bass (Bedroom)
 - Boss Bass (Arcade)
 - Acid (Basement)
@@ -30,6 +35,18 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 - Basic Saw (Workshop)
 - Basic Pulse (Workshop)
 - Basic Sine (Workshop)
+- Arcade Choir (Atelier)
+- Chip Choir Lead (Atelier)
+- Comb Whistle (Atelier)
+- FM Scream (Atelier)
+- Folded Voice (Atelier)
+- Game Boy Halo (Atelier)
+- Glass Throat (Atelier)
+- Pressure Sync (Atelier)
+- Table Singer (Atelier)
+- Two Mouths (Atelier)
+- Vowel Scream (Atelier)
+- Vowel Whistle (Atelier)
 - Coin Pulse (Arcade)
 - SCC Lead (Arcade)
 - Laser Lead (Outrun)
@@ -45,6 +62,18 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 ## Pad
 
 - Basic Wavetable (Workshop)
+- Bit Choir (Atelier)
+- Comb Fog (Atelier)
+- Drawbar Drift (Atelier)
+- Folded Dusk (Atelier)
+- Organ Tides (Atelier)
+- Paper Lungs (Atelier)
+- Step Halo (Atelier)
+- Three Currents (Atelier)
+- Throat Singers (Atelier)
+- Tide Engine (Atelier)
+- Velour Stack (Atelier)
+- Worn Sunset (Atelier)
 - Vinyl Choir (Bedroom)
 - Blanket Pad (Bedroom)
 - Gated Pad (Outrun)
@@ -65,6 +94,20 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 ## Keys
 
 - Basic FM (Workshop)
+- Bells Over Reeds (Atelier)
+- Choir Bellows (Atelier)
+- Comb Clav (Atelier)
+- Ember Clav (Atelier)
+- Glass Stops (Atelier)
+- Hammered Grand (Atelier)
+- Quill Tines (Atelier)
+- Reed Bark (Atelier)
+- Suitcase Circuit (Atelier)
+- Sympathetic Ghost (Atelier)
+- Taped Grand (Atelier)
+- Tin Lantern (Atelier)
+- Tine Weather (Atelier)
+- Wire Hymn (Atelier)
 - Cassette Keys (Bedroom)
 - Chip Chord (Arcade)
 - Grid Keys (Outrun)
@@ -86,6 +129,12 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 
 ## Pluck & Bell
 
+- Cartridge Balafon (Atelier)
+- Folded Wood (Atelier)
+- Hollow Bloom (Atelier)
+- Melting Carillon (Atelier)
+- Octave Wake (Atelier)
+- Tape Bloom (Atelier)
 - Dusty Mallet (Bedroom)
 - Satellite Ping (Observatory)
 - Frozen Pluck (Observatory)
@@ -111,6 +160,12 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 
 ## Strings
 
+- Cello Undertow (Atelier)
+- Dulcimer Rain (Atelier)
+- Growl Undertow (Atelier)
+- Looping Plectrum (Atelier)
+- Mandola Haze (Atelier)
+- Tremolo Garden (Atelier)
 - Sunset Strings (Outrun)
 - OB Strings (Studio 1982)
 - Violins (Conservatory)
@@ -122,6 +177,7 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 
 ## Brass & Winds
 
+- Vowel Brass (Atelier)
 - Neon Brass (Outrun)
 - Prophet Brass (Studio 1982)
 - Horn (Conservatory)
@@ -151,6 +207,9 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 ## Arp & Sequence
 
 - Basic Arp (Workshop)
+- Mallet Clocks (Atelier)
+- SID Talk (Atelier)
+- Table Talk (Atelier)
 - Night Drive (Outrun)
 - Euclid Pulse (Clock Tower)
 - Ratchet Run (Clock Tower)
@@ -164,6 +223,9 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 ## Texture & FX
 
 - Basic Noise (Workshop)
+- Bending Bowls (Atelier)
+- Iron Choir (Atelier)
+- Rolling Tines (Atelier)
 - Power-Up (Arcade)
 - Solar Wind (Observatory)
 - Shimmer Drone (Observatory)

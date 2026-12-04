@@ -181,7 +181,7 @@ c.text(24, 50, [R("CoolSynth V3", w=700, f="ink", s=30), R("engine architecture"
 c.text(24, 76, "Signal flow of one patch, left to right. Every slot takes any module of its kind; "
                "the choices are listed underneath.", size=13, fill="ink2")
 c.text(1576, 44, "2 layers · 16 voices · 3 generator + 3 processor slots per voice · "
-                 "24 modulation routings per layer · 138 factory presets",
+                 "24 modulation routings per layer · 201 factory presets",
        size=12.5, weight=600, fill="ink", anchor="end")
 
 legend = [("note", "notes"), ("audio", "audio"), ("mod", "modulation"), ("planned", "planned, not built yet")]
@@ -631,8 +631,8 @@ for cd in cards:
 
 # =============================================================== the rooms
 ROOM_Y = CARD_Y + card_h + 30
-c.text(24, ROOM_Y, [R("138 FACTORY PRESETS IN 14 ROOMS", w=700, f="ink", ls=0.8),
-                    R("Workshop · Bedroom · Arcade · Outrun · Observatory · Greenhouse · Basement · Studio 1982 · "
+c.text(24, ROOM_Y, [R("201 FACTORY PRESETS IN 15 ROOMS", w=700, f="ink", ls=0.8),
+                    R("Workshop · Atelier · Bedroom · Arcade · Outrun · Observatory · Greenhouse · Basement · Studio 1982 · "
                       "Main Stage · Engine Room · Clock Tower · Conservatory · Museum · Night Bus", f="ink2", dx=12)],
        size=11.5, maxw=1552)
 H = int(ROOM_Y + 24)
