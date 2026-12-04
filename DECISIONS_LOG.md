@@ -9090,4 +9090,12 @@ From `docs/design/mockups/coolsynth-etched-questions-2.html`, dictated by the us
 - Left to the builder's measure, not to another question: where the arc sits so the four marks stay apart, and
   which part gives way on the 18 px knob if all four cannot be read there. The agent that drew the explainer is
   drawing the combination as the builder's reference; the lead takes its best-reading form and logs it.
+- Drawn as the explainer's views `?q=5` (the large knob and the three sizes) and `?q=6` (a filter card and a very
+  narrow card), seen by the user and approved: "That's all good." These two views are the builder's reference.
+  - The arc lies on the ring's track, from the set value to the value in use, with the dot at its tip, both in the
+    dot's colour. The band then always means where the knob is set, also when the value swings below it.
+  - On the 58 and 44 knobs the arc is 0.6 of the ring's width, so the ring's edges stay visible along it.
+  - On the 18 knob the ring is 1.5 wide: the arc takes its full width, and nothing is left out.
+  - Measured on the page: every mark is at least 3 against its ground but the orange band on silver, 2.37, which is
+    the approved band colour and was not changed.
 - Not built: package 9.

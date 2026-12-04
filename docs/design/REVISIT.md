@@ -36,6 +36,8 @@ Add a line whenever something is settled for now; take it out when it has been l
 ## Looks picked from drawings
 
 - The buttons' low bevel (D407), the compact bars' orange fill (D414), the glass's shared ground behind sources (D413): picked from drawings; look again in the running app.
+- A modulated knob's four marks (D422): approved from the explainer; look again in the app with sound playing, the small knob most of all.
+- The orange band on Silver measures 2.37 against its ground where the other marks are 3.9 or more: the approved colour; look again in the app.
 - The words (`docs/design/interface-packages/WP11-hint-words.md`): the user corrects single lines whenever one reads wrong.
 
 ## Built but never tried on the real thing
