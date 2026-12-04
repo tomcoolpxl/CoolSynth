@@ -348,14 +348,10 @@ namespace coolsynth::controls
         return false;
     }
 
-    void Knob::openTyping()
+    std::unique_ptr<juce::TextEditor> Knob::makeTypingBox(const coolsynth::kit::Skin& skin)
     {
-        if (typingBox != nullptr || binding.parameter == nullptr)
-            return;
-        retiredBox.reset();
-        // The typing box (D394, look A of coolsynth-etched-states.html): the drawing's well, 15 high, 3 at each side of
-        // the text, as wide as the text needs; the number selected (#f1ebde on the panel's orange at 50 %), the caret
-        // after it. It lies over the neighbours' values, so it sits on the knob's section, not inside the knob.
+        // D394, look A of coolsynth-etched-states.html: the drawing's well; the number selected (#f1ebde on the panel's
+        // orange at 50 %), the caret after it
         struct Box final : juce::TextEditor
         {
             explicit Box(const coolsynth::kit::Skin& s) : skin(s) {}
@@ -366,8 +362,8 @@ namespace coolsynth::controls
             }
             const coolsynth::kit::Skin& skin;
         };
-        typingBox = std::make_unique<Box>(skin);
-        auto& box = *typingBox;
+        auto made = std::make_unique<Box>(skin);
+        auto& box = *made;
         const juce::Colour ink(0xfff1ebdeu);
         box.setFont(numberFont());
         box.setJustification(juce::Justification::centred);
@@ -380,6 +376,18 @@ namespace coolsynth::controls
         box.setColour(juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
         box.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
         box.setColour(juce::CaretComponent::caretColourId, ink);
+        return made;
+    }
+
+    void Knob::openTyping()
+    {
+        if (typingBox != nullptr || binding.parameter == nullptr)
+            return;
+        retiredBox.reset();
+        // The typing box (D394): 15 high, 3 at each side of the text, as wide as the text needs. It lies over the
+        // neighbours' values, so it sits on the knob's section, not inside the knob.
+        typingBox = makeTypingBox(skin);
+        auto& box = *typingBox;
         box.setText(binding.text, false);
         box.onTextChange = [this] { placeTyping(); };
         box.setSelectAllWhenFocused(true);

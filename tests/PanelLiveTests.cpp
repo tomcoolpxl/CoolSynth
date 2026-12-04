@@ -810,6 +810,39 @@ public:
             board.setSkin(0, true);
         }
         expect(panel.clickForMcp("matrix.list").startsWith("Clicked"));
+        // an amount typed: the knob's box (D394), 15 high, as wide as its text, its right edge at the bar's
+        panel.frameNow();
+        if (auto* bar = dynamic_cast<coolsynth::panel::Matrix::AmountBar*>(board.map().find("matrix.row.1.amount")))
+        {
+            expect(bar->keyPressed(juce::KeyPress(juce::KeyPress::returnKey)), "Enter opens the box");
+            auto* box = dynamic_cast<juce::TextEditor*>(bar->getChildComponent(0));
+            expect(bar->typing() && box != nullptr, "typing");
+            if (box != nullptr)
+            {
+                box->selectAll();
+                expectEquals(box->getHeight(), 15, "15 high");
+                const float text = coolsynth::panel::widthOf(Knob::numberFont(), box->getText());
+                expect(std::abs(static_cast<float>(box->getWidth()) - (text + 10.0f)) <= 1.0f, "as wide as its text needs: " + juce::String(box->getWidth()));
+                expectEquals(box->getRight(), bar->getWidth(), "its right edge at the bar's");
+                expect(box->findColour(juce::TextEditor::highlightColourId) == juce::Colour(232, 116, 42).withAlpha(0.5f), "selected in the panel's orange at 50 %");
+                for (int t = 0; t < 2; ++t)
+                {
+                    board.setSkin(t, true);
+                    auto& row = *bar->getParentComponent();
+                    auto image = row.createComponentSnapshot(row.getLocalBounds(), true, 2.0f);
+                    const auto file = folder.getChildFile(juce::String("panel-typing-matrix") + (t == 0 ? "" : "-silver") + ".png");
+                    file.deleteFile();
+                    juce::FileOutputStream out(file);
+                    juce::PNGImageFormat().writeImageToStream(image, out);
+                }
+                board.setSkin(0, true);
+                if (box->onEscapeKey)
+                    box->onEscapeKey();
+            }
+            expect(! bar->typing(), "Escape closes it");
+        }
+        else
+            expect(false, "the first row's amount");
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
     }
 
