@@ -101,5 +101,9 @@ The kept ones go into the room "Atelier" (D421).
 - Open: Folded Reese, until the click at a restarted note is fixed in the engine
   (`docs/research/crackle-investigation.md`).
 - With the fourteen of the first round (D421) the room Atelier gets 62 sounds, 63 with Folded Reese.
-- Flagged by the click detector among the kept ones, to hear again after the engine fix: SID Squelch, Slap String,
-  FM Scream, Chip Bounce.
+- Flagged by the click detector among the kept ones, to hear again after the engine fix: Slap String, FM Scream,
+  Chip Bounce.
+- SID Squelch had a tick of its own at note starts with the Cutoff macro up (its filter envelope shut within one
+  cycle of a low note). The user heard it as kept beside a fix and picked the fix:
+  `env2 = attack=0.5 decay=180 sustain=0 release=60 decayCurve=0.3`. Note starts last longer and are brighter.
+- Atelier is the bank's second room, after Workshop (D428).
