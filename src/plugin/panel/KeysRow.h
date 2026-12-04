@@ -62,8 +62,10 @@ namespace coolsynth::panel
     class KeysRow final : public Section
     {
     public:
-        /** send: a message the strips play, as a keyboard's bend and mod wheels would (the processor's live MIDI). */
-        KeysRow(Context, juce::MidiKeyboardState&, coolsynth::ui::InterfaceModel&, UiMap&, std::function<void(const juce::MidiMessage&)> send);
+        /** send: a message the strips play, as a keyboard's bend and mod wheels would (the processor's live MIDI).
+            bendRange: the bend range in semitones of the layer in view, which the Pitch strip's hint reads by (D414). */
+        KeysRow(Context, juce::MidiKeyboardState&, coolsynth::ui::InterfaceModel&, UiMap&, std::function<void(const juce::MidiMessage&)> send,
+                std::function<float()> bendRange);
         ~KeysRow() override;
 
         void paintStill(juce::Graphics&) override;
@@ -89,6 +91,8 @@ namespace coolsynth::panel
             [[nodiscard]] int bendValue() const noexcept;
             /** The MCP's click with a value, 0 to 1 of the travel: Pitch stays where it is set (no mouse to let go). */
             bool setFromOutside(float travel, juce::String& said) override;
+            /** Its hint again (the bend range or the layer in view may have changed while bent). */
+            void updateWords();
             void mouseDown(const juce::MouseEvent&) override;
             void mouseDrag(const juce::MouseEvent&) override;
             void mouseUp(const juce::MouseEvent&) override;
@@ -98,7 +102,6 @@ namespace coolsynth::panel
         private:
             [[nodiscard]] float handleCentre() const;
             void dragTo(float y);
-            void updateWords();
 
             KeysRow& owner;
             const bool pitch;
@@ -113,6 +116,7 @@ namespace coolsynth::panel
         coolsynth::ui::InterfaceModel& model;
         UiMap& map;
         std::unique_ptr<juce::MidiKeyboardComponent> keys;
+        std::function<float()> bendRange;
         std::array<std::unique_ptr<Strip>, 2> strips;
         int shownStart = -1, shownLow = -1, shownKeys = -1;
     };
