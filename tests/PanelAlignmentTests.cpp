@@ -115,8 +115,6 @@ public:
         int checked = 0;
         for (const auto& p : ofKind(parts, { "plate", "strip", "cap", "tag", "chip", "well", "screen", "bar", "slot", "box", "glass" }))
         {
-            if (p.area.getY() > 180.0f && p.area.getBottom() < 324.0f)
-                continue; // the Play strip's knobs and the lid's button: with the Play strip (D406), next
 
             ++checked;
             const auto& r = p.area;
@@ -223,6 +221,8 @@ public:
         if (! glass.empty())
             same(glass.front().area.getRight(), 1263.0f, "the glass on the right line");
 
+        playStrip(board, parts, "lid closed");
+
         // the sound list's head: the search and its caps on one top and bottom, 8 apart, By kind ending with the list
         const auto head = ofKind(parts, { "cap", "well" }, [](const Part& p) { return p.area.getY() > 324.0f && p.area.getY() < 340.0f && p.area.getX() < 500.0f; });
         expect(head.size() >= 3, "the search and its caps");
@@ -238,6 +238,34 @@ public:
         for (const auto& t : ofKind(parts, { "text" }, [&head](const Part& p) { return ! head.empty() && p.area.getX() < 500.0f
                                                                                      && p.area.getCentreY() > head.front().area.getY() && p.area.getCentreY() < head.front().area.getBottom(); }))
             same(t.area.getCentreY(), head.front().area.getCentreY(), "the list's head: \"" + t.text + "\" on its middle");
+    }
+
+    /** The Play strip (D406): Macros and Always on one label line, one plate top and bottom, one line for knob names and
+        one for values, the lid's button centred on the plates and 8 or more clear of Always. */
+    void playStrip(coolsynth::panel::Board& board, const std::vector<Part>& parts, const juce::String& what)
+    {
+        const auto plates = ofKind(parts, { "strip" }, [](const Part& p) { return p.area.getY() > 180.0f && p.area.getBottom() < 324.0f; });
+        expectEquals(static_cast<int>(plates.size()), 2, what + ": the Macros and Always plates");
+        if (plates.size() != 2)
+            return;
+        same(plates[0].area.getY(), plates[1].area.getY(), what + ": the plates' tops");
+        same(plates[0].area.getBottom(), plates[1].area.getBottom(), what + ": the plates' bottoms");
+        const auto labels = ofKind(parts, { "text" }, [](const Part& p) { return p.text == "MACROS" || p.text == "ALWAYS"; });
+        expectEquals(static_cast<int>(labels.size()), 2, what + ": the labels");
+        if (labels.size() == 2)
+            same(labels[0].area.getCentreY(), labels[1].area.getCentreY(), what + ": one label line");
+        knobLines(board, board.playStrip(), what + ", the Play strip");
+        const auto lid = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getHeight() > 30.0f && p.area.getY() > 180.0f && p.area.getBottom() < 324.0f; });
+        expectEquals(static_cast<int>(lid.size()), 1, what + ": the lid's button");
+        if (lid.size() == 1)
+        {
+            same(lid[0].area.getCentreY(), plates[0].area.getCentreY(), what + ": the lid's button centred on the plates");
+            same(lid[0].area.getRight(), 1263.0f, what + ": the lid's button on the right line");
+            const float spare = lid[0].area.getX() - plates[1].area.getRight();
+            expect(spare >= 8.0f, what + ": the strip fits, " + juce::String(spare, 1) + " spare between Always and the lid's button");
+            logMessage(what + ": " + juce::String(spare, 1) + " spare between Always (to " + juce::String(plates[1].area.getRight(), 1) + ") and the lid's button (from "
+                       + juce::String(lid[0].area.getX(), 1) + ")");
+        }
     }
 
     /** A layer's rack: each row's cards on one top (and one bottom when whole), from 71, the Sources and Filters rows on
@@ -350,6 +378,7 @@ public:
                 same(box.front().area.getRight(), 1263.0f, "the other layer's box on the right line");
         }
         rack(board, "layer A");
+        playStrip(board, partsOf(board, &board.playStrip()), "lid open");
         expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
         panel.frameNow();
         rack(board, "layer B");

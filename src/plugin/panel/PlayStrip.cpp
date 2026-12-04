@@ -55,15 +55,21 @@ namespace coolsynth::panel
         // The glass (.gx) in its section (y 47 to 180, its rule at 179): 1246 wide, ending on the panel's right line 1263
         // with Prefs, the lid's button and the rows (D406)
         const juce::Rectangle<float> glassArea { 17.0f, 57.0f, 1246.0f, 112.0f };
-        // The knobs' section (y 180 to 324, its rule at 323): the drawing's 180 to 324.34
-        constexpr float macrosWordMiddle = 194.0f, alwaysWordMiddle = 201.0f;
-        const juce::Rectangle<float> macroStripArea { 17.0f, 209.5f, 644.0f, 103.84f };
-        const juce::Rectangle<float> alwaysStripArea { 673.0f, 216.5f, 236.0f, 89.84f };
-        constexpr float macroX = 37.0f, macroStep = 78.0f, macroY = 220.5f, macroSize = 58.0f;
-        constexpr float alwaysX = 688.0f, alwaysStep = 54.0f, alwaysY = 227.5f, alwaysSize = 44.0f;
-        // The lid's button, right-aligned (.cap2.big): "Open the lid ▾" with the lid closed, "Close the lid ▴" open
-        const juce::Rectangle<float> lidClosedArea { 1115.45f, 231.67f, 147.55f, 40.0f };
-        const juce::Rectangle<float> lidOpenArea { 1108.91f, 231.67f, 154.09f, 40.0f };
+        // The knobs' section (y 180 to 324, its rule at 323), as coolsynth-etched-additions.html section 2 "Aligned" lays
+        // it out (D406): Macros and Always on the same lines, one label line, one plate top and bottom (on whole pixels,
+        // the page's 209.5 to 313.34), the knobs standing on one line so their names and values share theirs; Always
+        // with seven knobs, its plate 13 inside each side as the Macros plate is; the lid's button centred on the plates.
+        constexpr float wordMiddle = 194.0f, plateTop = 209.0f, plateHeight = 104.0f;
+        const juce::Rectangle<float> macroStripArea { 17.0f, plateTop, 644.0f, plateHeight };
+        const juce::Rectangle<float> alwaysStripArea { 673.0f, plateTop, 398.0f, plateHeight };
+        constexpr float macroX = 37.0f, macroStep = 78.0f, macroY = plateTop + 11.0f, macroSize = 58.0f;
+        constexpr float alwaysX = 688.0f, alwaysStep = 54.0f, alwaysSize = 44.0f, alwaysY = macroY + macroSize - alwaysSize;
+        constexpr int alwaysCount = 7;
+        // The lid's button, right-aligned on 1263 (.cap2.big), its middle on the plates': "Open the lid ▾" with the lid
+        // closed, "Close the lid ▴" open; whole widths of the page's 147.55 and 154.09
+        constexpr float lidHeight = 40.0f, lidTop = plateTop + (plateHeight - lidHeight) * 0.5f;
+        const juce::Rectangle<float> lidClosedArea { 1263.0f - 148.0f, lidTop, 148.0f, lidHeight };
+        const juce::Rectangle<float> lidOpenArea { 1263.0f - 155.0f, lidTop, 155.0f, lidHeight };
 
         // The glass's drawing (picture() in the drawing's script), in the glass's own coordinates
         constexpr float gw = 132.0f, gh = 26.0f, ya = 8.0f, yb = 60.0f, mid = 16.0f + gh / 2.0f, glassH = 112.0f;
@@ -79,6 +85,8 @@ namespace coolsynth::panel
         constexpr float meterFallDbPerSecond = 20.0f / 1.7f;
         // The scale (D397): the ten lower cells lit from these levels, finer near the top; the two red ones only while the
         // clip works.
+        // Volume's turn (D406): the master volume's travel, then the boost's above it, as InterfaceModel's fader 4
+        constexpr float boostShare = coolsynth::ui::InterfaceModel::masterBoostTravel, volumeTurn = 1.0f + boostShare, maxBoost = 12.0f;
         constexpr std::array<float, 10> meterCellDb { -60.0f, -48.0f, -36.0f, -24.0f, -18.0f, -12.0f, -9.0f, -6.0f, -3.0f, -1.0f };
     }
 
@@ -226,18 +234,23 @@ namespace coolsynth::panel
             addAndMakeVisible(*knob);
             macros[static_cast<std::size_t>(i)] = std::move(knob);
         }
-        static const char* const alwaysNames[] { "Glide", "Brightness", "Space", "Volume" };
-        for (int j = 0; j < 4; ++j)
+        // Always (D404, D406): Glide, Brightness, Space, then the three volumes a controller's faders 1 to 3 move and
+        // Volume, the Master fader with its boost above 0 dB
+        static const char* const alwaysNames[] { "Glide", "Brightness", "Space", "Layer A", "Layer B", "Effects", "Volume" };
+        // the old panel's places their MIDI learn takes: knobs 6 to 8, the faders 1 to 3 (10 to 12), the Master fader (9)
+        static constexpr int learnPlaces[] { 6, 7, 8, 10, 11, 12, 9 };
+        for (int j = 0; j < alwaysCount; ++j)
         {
             auto knob = std::make_unique<Knob>(skin(), model, repaints(), alwaysSize, false);
             knob->showsIdle = true; // D404: Glide on an empty layer
             knob->name = alwaysNames[j];
             knob->bandFrom = j == 1 || j == 2 ? 0.5f : 0.0f; // Brightness and Space have a middle (the drawing's bi)
             knob->setBounds(whole(Knob::boxOf({ alwaysX + alwaysStep * static_cast<float>(j), alwaysY }, alwaysSize)));
-            knob->onMenu = [this, j] { if (actions.learnMenu) actions.learnMenu(j == 3 ? 9 : 6 + j, *always[static_cast<std::size_t>(j)]); };
+            knob->onMenu = [this, j] { if (actions.learnMenu) actions.learnMenu(learnPlaces[j], *always[static_cast<std::size_t>(j)]); };
             addAndMakeVisible(*knob);
             always[static_cast<std::size_t>(j)] = std::move(knob);
         }
+        always[6]->travel = volumeTravel();
         bindKnobs();
 
         map.add("playStrip", *this);
@@ -254,8 +267,8 @@ namespace coolsynth::panel
             auto& k = *macros[static_cast<std::size_t>(i)];
             map.add("macro." + juce::String(i + 1), k, [&k] { return "knob, " + k.name + (k.hasSetting() ? " = " + k.valueText() : juce::String(" (no setting)")); });
         }
-        static const char* const alwaysIds[] { "glide", "brightness", "space", "volume" };
-        for (int j = 0; j < 4; ++j)
+        static const char* const alwaysIds[] { "glide", "brightness", "space", "volumeA", "volumeB", "volumeFx", "volume" };
+        for (int j = 0; j < alwaysCount; ++j)
         {
             auto& k = *always[static_cast<std::size_t>(j)];
             map.add(alwaysIds[j], k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
@@ -347,14 +360,55 @@ namespace coolsynth::panel
         always[0]->bind(state.getParameter(pv::voiceParameterId(part, "glide")));
         always[1]->bind(state.getParameter(coolsynth::parameters::ids::brightness));
         always[2]->bind(state.getParameter(coolsynth::parameters::ids::space));
-        always[3]->bind(state.getParameter(coolsynth::parameters::ids::volumeMaster));
-        for (int j = 0; j < 4; ++j)
+        always[3]->bind(state.getParameter(coolsynth::parameters::ids::volumeA));
+        always[4]->bind(state.getParameter(coolsynth::parameters::ids::volumeB));
+        always[5]->bind(state.getParameter(coolsynth::parameters::ids::volumeFx));
+        always[6]->bind(state.getParameter(coolsynth::parameters::ids::volumeMaster));
+        for (int j = 0; j < alwaysCount; ++j)
             always[static_cast<std::size_t>(j)]->band = skin().colours.valueBand;
         for (auto* k : knobs())
         {
             k->setTitle(k->name);
             k->setHelpText(k->hint());
         }
+    }
+
+    Knob::Travel PlayStrip::volumeTravel()
+    {
+        auto& state = synth.getValueTreeState();
+        auto* master = state.getParameter(coolsynth::parameters::ids::volumeMaster);
+        auto* boost = state.getParameter(coolsynth::parameters::ids::masterBoost);
+        Knob::Travel t;
+        if (master == nullptr || boost == nullptr)
+            return t;
+        const auto boostDb = [boost] { return boost->convertFrom0to1(boost->getValue()); };
+        t.position = [master, boostDb] { return (master->getValue() + boostShare * boostDb() / maxBoost) / volumeTurn; };
+        t.text = [master, boostDb]
+        {
+            const float db = boostDb();
+            return db > 0.0f ? "+" + juce::String(db, 1) + " dB" : master->getCurrentValueAsText();
+        };
+        t.moveTo = [this, master, boost](float at)
+        {
+            // below the top no boost; above it the master at its top (D225: what the knob shows is what plays)
+            const float travel = at * volumeTurn;
+            model.dragTo(*master, std::min(1.0f, travel));
+            model.dragTo(*boost, boost->convertTo0to1(travel > 1.0f ? maxBoost * (travel - 1.0f) / boostShare : 0.0f));
+        };
+        t.fromText = [master](const juce::String& typed) -> std::optional<float>
+        {
+            const auto number = typed.retainCharacters("+-.0123456789");
+            if (number.isEmpty())
+                return std::nullopt;
+            const float db = number.getFloatValue();
+            if (db > 0.0f)
+                return (1.0f + boostShare * std::min(maxBoost, db) / maxBoost) / volumeTurn;
+            return master->getValueForText(typed) / volumeTurn;
+        };
+        t.gesture = { master, boost };
+        t.resetTo = 1.0f / volumeTurn; // the top, 0 dB
+        t.mark = 1.0f / volumeTurn;    // 0 dB at four fifths of the turn, marked on the ring
+        return t;
     }
 
     juce::String PlayStrip::roomNow() const
@@ -489,8 +543,8 @@ namespace coolsynth::panel
         paintRule(g, 179.0f);
 
         // the knobs: the strips, each knob's still part and name, the lid's button
-        letter(g, type::silk(), p.dim, "MACROS", 17.0f, macrosWordMiddle);
-        letter(g, type::silk(), p.dim, "ALWAYS", 673.0f, alwaysWordMiddle);
+        letter(g, type::silk(), p.dim, "MACROS", 17.0f, wordMiddle);
+        letter(g, type::silk(), p.dim, "ALWAYS", 673.0f, wordMiddle);
         kit::drawPlate(g, skin(), macroStripArea, false, true);
         kit::drawPlate(g, skin(), alwaysStripArea, false, true);
         for (auto* k : knobs())
@@ -499,6 +553,8 @@ namespace coolsynth::panel
             const auto stillPart = [&]
             {
                 kit::drawKnobStill(g, skin(), at.getPosition() + k->centre(), k->look());
+                if (k->travel.has_value() && k->travel->mark >= 0.0f) // Volume's 0 dB (D406)
+                    kit::drawKnobMark(g, skin(), at.getPosition() + k->centre(), k->look(), k->travel->mark);
                 g.setColour(p.ink);
                 g.setFont(Knob::nameFont());
                 // centred under the knob, past its box when longer (CSS lets .kn run over: "Brightness")

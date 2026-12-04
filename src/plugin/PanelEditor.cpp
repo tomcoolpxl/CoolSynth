@@ -843,9 +843,12 @@ bool PanelEditor::cancelLearning()
 void PanelEditor::showLearnMenu(int knob, juce::Component& near)
 {
     // A right click on a knob: learn a control for its place, or for the setting it shows. The new panel's knobs stand
-    // where the old panel's were: the four macros knobs 1 to 4, Glide, Brightness and Space 6 to 8, Volume fader 4.
+    // where the old panel's were: the four macros knobs 1 to 4, Glide, Brightness and Space 6 to 8, Volume fader 4, and
+    // Layer A, Layer B and Effects faders 1 to 3 (10 to 12, D406).
     namespace cm = coolsynth::midi;
-    const auto place = knob == 9 ? cm::Place::fader4 : cm::knobPlace(knob);
+    const auto place = knob == 9 ? cm::Place::fader4
+                     : knob >= 10 && knob <= 12 ? static_cast<cm::Place>(static_cast<int>(cm::Place::fader1) + knob - 10)
+                                                : cm::knobPlace(knob);
     const auto& map = cm::ControllerSetup::instance().map();
     LearnMenu menu;
     const auto* link = map.linkOf(place);
