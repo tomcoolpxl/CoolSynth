@@ -313,6 +313,45 @@ public:
             panel->frameNow();
         }
 
+        beginTest("The Pitch and Mod strips left of the keys: Pitch springs back, Mod stays; their hint lines name and value only (D406)");
+        {
+            auto& map = board.map();
+            auto& keysRow = board.keysRow();
+            auto* pitch = dynamic_cast<coolsynth::panel::KeysRow::Strip*>(map.find("keys.pitch"));
+            auto* mod = dynamic_cast<coolsynth::panel::KeysRow::Strip*>(map.find("keys.mod"));
+            expect(pitch != nullptr && mod != nullptr, "keys.pitch and keys.mod in the map");
+            if (pitch != nullptr && mod != nullptr)
+            {
+                expect(pitch->getParentComponent() == &keysRow && pitch->getRight() < keysRow.keyboard().getX() && mod->getRight() < keysRow.keyboard().getX(),
+                       "left of the keys, in their row");
+                expectEquals(pitch->getHeight(), keysRow.keyboard().getHeight() + 6, "as high as the keys' ground");
+                expectEquals(pitch->getHelpText(), juce::String("Pitch bend: 0"));
+                const auto at = [](juce::Component& c, float y) { return juce::Point<float>(static_cast<float>(c.getWidth()) * 0.5f, y); };
+                const auto mouse = [](juce::Component& c, juce::Point<float> p, bool dragged)
+                {
+                    auto source = juce::Desktop::getInstance().getMainMouseSource();
+                    const auto now = juce::Time::getCurrentTime();
+                    return juce::MouseEvent(source, p, juce::ModifierKeys::leftButtonModifier, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, p, now, 1, dragged);
+                };
+                pitch->mouseDown(mouse(*pitch, at(*pitch, 5.0f), false));
+                pitch->mouseDrag(mouse(*pitch, at(*pitch, 4.0f), true));
+                expect(pitch->value() > 0.99f && pitch->bendValue() == 16383, "dragged to the top: the bend's top");
+                expect(! pitch->getHelpText().contains("drag") && pitch->getHelpText().startsWith("Pitch bend: "), pitch->getHelpText());
+                pitch->mouseUp(mouse(*pitch, at(*pitch, 4.0f), true));
+                expect(pitch->value() == 0.0f && pitch->bendValue() == 8192, "let go: back at rest");
+                expectEquals(pitch->getHelpText(), juce::String("Pitch bend: 0"));
+                juce::String said;
+                expect(mod->setFromOutside(0.35f, said));
+                expectEquals(mod->getHelpText(), juce::String("Mod wheel: 35 %"));
+                mod->mouseUp(mouse(*mod, at(*mod, 30.0f), true));
+                expectWithinAbsoluteError(mod->value(), 0.35f, 1.0e-4f, "Mod stays where it was left");
+                expect(mod->setFromOutside(0.0f, said));
+                board.toggleKeys();
+                expect(! pitch->isShowing() && ! keysRow.isVisible(), "folded away with the keys");
+                board.toggleKeys();
+            }
+        }
+
         beginTest("The top bar: the layer mode ends the room line, the voices sounding of the most allowed, the CPU reading's colours (D406)");
         {
             panel->frameNow();

@@ -14,8 +14,14 @@ namespace coolsynth::panel
     {
         constexpr float hintMiddle = 13.0f;
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        // The keys: their ground (17, 0, 1246, 56) in the row, 3 of it round the keys
-        const juce::Rectangle<float> groundArea { 17.0f, 0.0f, 1246.0f, 56.0f };
+        // The Pitch and Mod strips left of the keys (D406, coolsynth-etched-additions.html section 4): each its name upright
+        // (9 wide), 6, the kit's well upright (22 by 56), 6 apart; the keys 8 after them.
+        constexpr float stripLabelWidth = 9.0f, stripGap = 6.0f, stripWidth = 22.0f, stripHeight = 56.0f;
+        constexpr float pitchLabelX = 17.0f, pitchX = pitchLabelX + stripLabelWidth + stripGap, modLabelX = pitchX + stripWidth + stripGap,
+                        modX = modLabelX + stripLabelWidth + stripGap;
+        juce::Font stripFont() { return kit::cssFont(kit::Face::labelBold, 8.0f, 0.1f); } // .wlab, uppercase
+        // The keys: their ground in the row from 8 after the strips to 1263, 3 of it round the keys
+        const juce::Rectangle<float> groundArea { modX + stripWidth + 8.0f, 0.0f, 1263.0f - (modX + stripWidth + 8.0f), 56.0f };
         constexpr int firstKey = 36, shownKeySpan = 59; // C2 to B6: the drawing's 35 white keys (the old panel showed 36)
 
         /** The old panel's flat keys (D191), coloured as the drawing's: white keys light at the top, 2 apart on the
@@ -267,7 +273,125 @@ namespace coolsynth::panel
 
     void HintLine::paintStill(juce::Graphics& g) { paintPanel(g); }
 
-    KeysRow::KeysRow(Context c, juce::MidiKeyboardState& state, coolsynth::ui::InterfaceModel& m, UiMap& names)
+    KeysRow::Strip::Strip(KeysRow& o, bool isPitch, std::function<void(const juce::MidiMessage&)> sendIt)
+        : owner(o), pitch(isPitch), send(std::move(sendIt))
+    {
+        setTitle(pitch ? "Pitch" : "Mod");
+        setMouseClickGrabsKeyboardFocus(false);
+        setMouseCursor(juce::MouseCursor::UpDownResizeCursor);
+        updateWords();
+    }
+
+    void KeysRow::Strip::set(float v)
+    {
+        v = pitch ? juce::jlimit(-1.0f, 1.0f, v) : juce::jlimit(0.0f, 1.0f, v);
+        if (v != shown || ! sent)
+        {
+            shown = v;
+            sent = true;
+            if (send)
+                send(pitch ? juce::MidiMessage::pitchWheel(1, bendValue())
+                           : juce::MidiMessage::controllerEvent(1, 1, juce::roundToInt(shown * 127.0f)));
+            updateWords();
+            owner.repaints().ask(*this);
+        }
+    }
+
+    int KeysRow::Strip::bendValue() const noexcept { return juce::jlimit(0, 16383, 8192 + juce::roundToInt(shown * 8191.0f)); }
+
+    bool KeysRow::Strip::setFromOutside(float travel, juce::String& said)
+    {
+        set(pitch ? 2.0f * juce::jlimit(0.0f, 1.0f, travel) - 1.0f : travel);
+        said = getHelpText();
+        return true;
+    }
+
+    void KeysRow::Strip::mouseDown(const juce::MouseEvent& e)
+    {
+        if (! e.mods.isPopupMenu())
+            dragTo(e.position.y);
+    }
+
+    void KeysRow::Strip::mouseDrag(const juce::MouseEvent& e)
+    {
+        if (! e.mods.isPopupMenu())
+            dragTo(e.position.y);
+    }
+
+    void KeysRow::Strip::mouseUp(const juce::MouseEvent&)
+    {
+        if (pitch)
+            set(0.0f); // the bend springs back; the mod wheel stays where it was left
+    }
+
+    void KeysRow::Strip::paint(juce::Graphics& g)
+    {
+        const auto& skin = owner.skin();
+        const auto area = getLocalBounds().toFloat();
+        kit::drawWell(g, skin, area);
+        const auto inside = area.reduced(1.0f);
+        const float handle = handleCentre();
+        if (pitch)
+        {
+            // the rest's line across the middle (.wheel u)
+            g.setColour(juce::Colours::white.withAlpha(0.28f));
+            g.fillRect(inside.getX() + 3.0f, inside.getCentreY(), inside.getWidth() - 6.0f, 1.0f);
+        }
+        else if (shown > 0.0f)
+        {
+            // the mod wheel's fill from the foot (.wheel i), in the sound's colour at 85 %
+            g.setColour(skin.colours.source.withAlpha(0.85f));
+            g.fillRoundedRectangle(juce::Rectangle<float>(inside.getX() + 3.0f, handle, inside.getWidth() - 6.0f, inside.getBottom() - 3.0f - handle), 2.0f);
+        }
+        // the handle (.wheel b): 6 high, 1 in from each side, in the caps' lettering with their edge round it
+        const juce::Rectangle<float> grip { inside.getX() + 1.0f, handle - 3.0f, inside.getWidth() - 2.0f, 6.0f };
+        g.setColour(skin.colours.capEdge);
+        g.fillRoundedRectangle(grip.expanded(1.0f), 3.0f);
+        g.setColour(skin.colours.capInk);
+        g.fillRoundedRectangle(grip, 2.0f);
+    }
+
+    std::unique_ptr<juce::AccessibilityHandler> KeysRow::Strip::createAccessibilityHandler()
+    {
+        struct Value final : juce::AccessibilityValueInterface
+        {
+            explicit Value(Strip& s) : strip(s) {}
+            bool isReadOnly() const override { return false; }
+            double getCurrentValue() const override { return strip.value(); }
+            juce::String getCurrentValueAsString() const override { return strip.getHelpText(); }
+            void setValue(double v) override { strip.set(static_cast<float>(v)); }
+            void setValueAsString(const juce::String&) override {}
+            AccessibleValueRange getRange() const override { return { { strip.isPitch() ? -1.0 : 0.0, 1.0 }, 0.01 }; }
+            Strip& strip;
+        };
+        return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+                                                            juce::AccessibilityHandler::Interfaces { std::make_unique<Value>(*this) });
+    }
+
+    float KeysRow::Strip::handleCentre() const
+    {
+        // 3 in from the well's inside at either end of the travel
+        const auto inside = getLocalBounds().toFloat().reduced(1.0f);
+        const float up = pitch ? (shown + 1.0f) * 0.5f : shown;
+        return inside.getY() + 3.0f + (1.0f - up) * (inside.getHeight() - 6.0f);
+    }
+
+    void KeysRow::Strip::dragTo(float y)
+    {
+        const auto inside = getLocalBounds().toFloat().reduced(1.0f);
+        const float up = juce::jlimit(0.0f, 1.0f, (inside.getBottom() - 3.0f - y) / (inside.getHeight() - 6.0f));
+        set(pitch ? 2.0f * up - 1.0f : up);
+    }
+
+    void KeysRow::Strip::updateWords()
+    {
+        // the name and the value, no mouse words (D406). GAP (D406 question): away from its rest the bend reads as MIDI's
+        // pitch bend value, -8192 to 8191; the page shows only its rest, "0"
+        setHelpText(pitch ? "Pitch bend: " + juce::String(bendValue() - 8192) : "Mod wheel: " + juce::String(juce::roundToInt(shown * 100.0f)) + " %");
+    }
+
+    KeysRow::KeysRow(Context c, juce::MidiKeyboardState& state, coolsynth::ui::InterfaceModel& m, UiMap& names,
+                     std::function<void(const juce::MidiMessage&)> send)
         : Section(std::move(c)), model(m), map(names)
     {
         auto flat = std::make_unique<FlatKeyboard>(state, skin());
@@ -276,16 +400,29 @@ namespace coolsynth::panel
         flat->setScrollButtonsVisible(false);
         flat->setAvailableRange(firstKey, firstKey + shownKeySpan);
         // the keys inside their ground: 3 round them, less the 1 each white key keeps to its side
-        flat->setBounds(19, 3, 1242, 50);
-        flat->setKeyWidth(1242.0f / 35.0f);
+        const auto keysArea = groundArea.reduced(2.0f, 3.0f);
+        flat->setBounds(keysArea.toNearestInt());
+        flat->setKeyWidth(keysArea.getWidth() / 35.0f);
         flat->setBlackNoteLengthProportion(32.0f / 50.0f);
-        flat->setBlackNoteWidthProportion(1240.0f * 0.019f / (1242.0f / 35.0f));
+        flat->setBlackNoteWidthProportion((keysArea.getWidth() - 2.0f) * 0.019f / (keysArea.getWidth() / 35.0f));
         flat->setTitle("Keys");
         flat->setHelpText("Keys" + dot + "click: play");
         keys = std::move(flat);
         addAndMakeVisible(*keys);
         map.add("keysRow", *this);
         map.add("keyboard", *keys, [this] { return "keys, " + says(); });
+        for (int i = 0; i < 2; ++i)
+        {
+            auto strip = std::make_unique<Strip>(*this, i == 0, send);
+            strip->setBounds(juce::Rectangle<float>(i == 0 ? pitchX : modX, 0.0f, stripWidth, stripHeight).toNearestInt());
+            addAndMakeVisible(*strip);
+            auto& st = *strip;
+            map.add(i == 0 ? "keys.pitch" : "keys.mod", st, [&st, i]
+            {
+                return "strip, " + st.getHelpText() + (i == 0 ? " (springs back when let go; a value from outside stays)" : juce::String());
+            });
+            strips[static_cast<std::size_t>(i)] = std::move(strip);
+        }
         poll();
     }
 
@@ -336,6 +473,14 @@ namespace coolsynth::panel
     void KeysRow::paintStill(juce::Graphics& g)
     {
         paintPanel(g);
+        // the strips' names, read upward, centred down the strips (.wlab)
+        for (const auto& [x, words] : { std::pair { pitchLabelX, "PITCH" }, std::pair { modLabelX, "MOD" } })
+        {
+            const juce::Point<float> c { x + stripLabelWidth * 0.5f, stripHeight * 0.5f };
+            juce::Graphics::ScopedSaveState s(g);
+            g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, c.x, c.y));
+            letterCaps(g, stripFont(), skin().colours.dim, words, c.x - 100.0f, c.y, 200.0f, juce::Justification::centred);
+        }
         g.setColour(skin().colours.keysGround);
         g.fillRoundedRectangle(groundArea, 4.0f);
         // The line over the player's keyboard (D192, D218), as far as its notes tell.
