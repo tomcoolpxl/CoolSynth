@@ -12,6 +12,7 @@
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
+#include "synth/SynthParameters.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/Modulation.h"
 #include "synth/v3/Samples.h"
@@ -508,7 +509,7 @@ namespace coolsynth::panel
             else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Delay")
             {
                 drawing = Drawing::delay;
-                ids = { idOf("Feedback"), idOf("Time") };
+                ids = { idOf("Feedback"), idOf("Time"), idOf("Sync"), idOf("Division") }; // and the tempo, at the end
             }
             else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Reverb")
             {
@@ -562,6 +563,8 @@ namespace coolsynth::panel
                 static const juce::StringArray worded { "Mode", "Loop", "Curve", "Grid" };
                 textsNow.add(p != nullptr && i < static_cast<std::size_t>(names.size()) && worded.contains(names[static_cast<int>(i)]) ? p->getCurrentValueAsText() : juce::String());
             }
+            if (drawing == Drawing::delay) // a synced delay's taps follow the tempo the Play strip shows
+                now.insert(now.end(), 2, rack.processor().tempoBpm());
             // the outline from this reading: values still holds the last one (empty just after setUp)
             const bool outlineMoved = drawing == Drawing::type && readOutline(now);
             if (now == values && textsNow == texts && ! outlineMoved)
@@ -585,35 +588,44 @@ namespace coolsynth::panel
             return true;
         }
 
-        /** The picture as it is now (Drawing::type), for tests. */
-        [[nodiscard]] const screens::Picture& shown() const noexcept { return picture; }
+        /** The picture as it is now: a type's, or the line of one of the seven drawn screens (also for tests). */
+        [[nodiscard]] screens::Picture shown() const
+        {
+            if (drawing == Drawing::type || drawing == Drawing::none || values.empty())
+                return drawing == Drawing::type ? picture : screens::Picture {};
+            const auto n = [this](std::size_t i) { return 2 * i < values.size() ? values[2 * i] : 0.0f; };      // its knob's place
+            const auto u = [this](std::size_t i) { return 2 * i + 1 < values.size() ? values[2 * i + 1] : 0.0f; }; // its units
+            screens::Picture p;
+            p.drawn = true;
+            switch (drawing)
+            {
+                case Drawing::wave: p.line = screens::wave(u(0), u(1)); break;
+                case Drawing::filter: p.line = screens::filter(texts[2], n(0), u(1), u(3), type == "Ladder"); p.fill = true; break;
+                case Drawing::delay: // synced: its Division at the tempo, as the engine plays it (D381)
+                    p.line = screens::taps(u(0), u(2) >= 0.5f ? coolsynth::synth::delayDivisionMs(juce::roundToInt(u(3)), u(4)) : u(1));
+                    break;
+                case Drawing::reverb: p.line = screens::decay(n(0)); p.fill = true; break;
+                case Drawing::envelope:
+                {
+                    // in the screen's box from 4 to 92, its peak at 8 and its foot at 64, as the drawing's
+                    const screens::Envelope e { u(0) / 1000.0f, u(1) / 1000.0f, u(2) / 1000.0f, u(3) / 1000.0f, u(4), u(5) / 1000.0f, u(6), u(7), u(8) };
+                    p.line = screens::envelope(e, 4.0f, 92.0f, 8.0f, 64.0f);
+                    p.fill = true;
+                    break;
+                }
+                case Drawing::voices: p.line = screens::dashes(juce::roundToInt(u(0))); break;
+                case Drawing::type: case Drawing::none: break;
+            }
+            return p;
+        }
 
         void paint(juce::Graphics& g) override
         {
             if (drawing == Drawing::none || values.empty())
                 return;
-            const auto n = [this](std::size_t i) { return 2 * i < values.size() ? values[2 * i] : 0.0f; };      // its knob's place
-            const auto u = [this](std::size_t i) { return 2 * i + 1 < values.size() ? values[2 * i + 1] : 0.0f; }; // its units
-            juce::Path line;
-            bool fill = false;
-            switch (drawing)
-            {
-                case Drawing::wave: line = screens::wave(u(0), u(1)); break;
-                case Drawing::filter: line = screens::filter(texts[2], n(0), u(1), u(3), type == "Ladder"); fill = true; break;
-                case Drawing::delay: line = screens::taps(u(0), u(1)); break;
-                case Drawing::reverb: line = screens::decay(n(0)); fill = true; break;
-                case Drawing::envelope:
-                {
-                    // in the screen's box from 4 to 92, its peak at 8 and its foot at 64, as the drawing's
-                    const screens::Envelope e { u(0) / 1000.0f, u(1) / 1000.0f, u(2) / 1000.0f, u(3) / 1000.0f, u(4), u(5) / 1000.0f, u(6), u(7), u(8) };
-                    line = screens::envelope(e, 4.0f, 92.0f, 8.0f, 64.0f);
-                    fill = true;
-                    break;
-                }
-                case Drawing::voices: line = screens::dashes(juce::roundToInt(u(0))); break;
-                case Drawing::type: line = picture.line; fill = picture.fill; break;
-                case Drawing::none: return;
-            }
+            const auto now = shown();
+            const auto& line = now.line;
+            const bool fill = now.fill;
             // the drawing's box, 96 by 70, stretched to the glass (.disp: preserveAspectRatio none), its line 2 wide in
             // that box and its fill at 18 % (.fillp)
             juce::Graphics::ScopedSaveState s(g);

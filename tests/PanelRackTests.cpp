@@ -823,6 +823,33 @@ public:
                 const int drift = static_cast<int>(coolsynth::synth::v3::ModSource::drift), touch = static_cast<int>(coolsynth::synth::v3::ModSource::aftertouch);
                 expect(rack.sourceColour(drift) == rack.skin().colours.lfo, "Drift in the LFOs' colour");
                 expect(rack.sourceColour(touch) == rack.skin().colours.ink, "aftertouch in the lettering's");
+                {
+                    // a synced delay's taps: its Division at the tempo the Play strip shows (D381); F1 is Supersaw's Delay
+                    const auto prefix = model.slotsOf(3, 0)[6].typeId.upToLastOccurrenceOf(".", false, false);
+                    auto* sync = synth->getValueTreeState().getParameter(prefix + ".p4");
+                    auto* division = synth->getValueTreeState().getParameter(prefix + ".p5");
+                    expect(sync != nullptr && division != nullptr, "F1's Sync and Division");
+                    const auto secondTap = [](const juce::Path& p)
+                    {
+                        std::vector<float> xs;
+                        for (juce::PathFlatteningIterator i(p); i.next();)
+                            if (xs.empty() || std::abs(i.x1 - xs.back()) > 0.01f)
+                                xs.push_back(i.x1);
+                        return xs.size() > 1 ? xs[1] : -1.0f;
+                    };
+                    if (sync != nullptr && division != nullptr)
+                    {
+                        const float unsynced = secondTap(rack.screenOf(2, 6).line);
+                        sync->setValueNotifyingHost(1.0f);
+                        division->setValueNotifyingHost(8.0f / 13.0f); // 1/4
+                        const float quarterMs = coolsynth::synth::delayDivisionMs(8, synth->tempoBpm());
+                        expectWithinAbsoluteError(secondTap(rack.screenOf(2, 6).line), 10.0f + 16.0f * quarterMs / 375.0f, 0.01f,
+                                                  "synced: 1/4 at " + juce::String(synth->tempoBpm(), 1) + " BPM");
+                        expect(std::abs(secondTap(rack.screenOf(2, 6).line) - unsynced) > 1.0f, "not the time in ms");
+                        sync->setValueNotifyingHost(0.0f);
+                        expectWithinAbsoluteError(secondTap(rack.screenOf(2, 6).line), unsynced, 0.01f, "unsynced again: the time in ms");
+                    }
+                }
                 expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"), "its name opens its box");
                 expect(rack.box().isOpen());
                 expectEquals(static_cast<int>(rack.box().rows().size()), static_cast<int>(movers.size()), "a row each");

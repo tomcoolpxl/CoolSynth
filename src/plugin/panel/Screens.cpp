@@ -164,7 +164,7 @@ namespace coolsynth::panel::screens
 
     juce::Path taps(float feedback, float timeMs)
     {
-        // GAP (WP06 question): a synced delay's time (its Division) is not drawn; the time in ms is
+        // a synced delay's time is its Division at the tempo, as the engine plays it (the caller's, D381)
         const float spacing = 16.0f * juce::jmax(0.0f, timeMs) / example::delayTimeMs;
         const float fall = std::sqrt(juce::jlimit(0.0f, 1.0f, feedback));
         juce::Path p;
