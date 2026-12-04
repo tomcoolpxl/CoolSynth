@@ -9019,3 +9019,33 @@ dictated.
   naming.
 - The user's pick: measure first. Once Windows' low-latency and exclusive modes (D416) are tried on the user's
   interface, decide whether cwASIO is still needed (over building it now, and over leaving it).
+
+## D420. Drag to modulate: the seven views (2026-12-04)
+
+From `docs/design/mockups/coolsynth-etched-questions-2.html`, dictated by the user.
+
+- Dragging a source: a small copy of the chip follows the pointer and every knob it can reach gets a full ring in
+  its colour (the page's way A), with a dotted line from the chip's place to the pointer, the user's own addition
+  (over a dot with the other knobs dimmed, and over a solid line with rings and dimming).
+- A macro's name shows it can be dragged by a grip, six small dots before the name (over no mark, as built, and
+  over a dashed frame).
+- An LFO's ring runs both ways from the knob's value, from value less amount to value plus amount (over one way,
+  as built). The user first read the marks and asked whether they had them right: the orange band is where the
+  knob is set, the ring is the range a modulation sweeps, the dot is the value in use at this instant (they had
+  taken it for an ideal position). With that their pick is both ways.
+- Left to the lead by the user ("I have no clue … then I will let you choose"):
+  - More than two modulations on a knob: "+2" by the name, the number of those without a ring (over the total, and
+    over a dot). Where a card has no room beside a name the count is left out and the box lists them.
+  - A compact bar with modulation: one strip, as built; a second modulation shows only in the box (over two
+    strips, which crowd the value, and over a dot, which costs the name).
+  - After a drop the knob's box opens beside its knob, placed so the knob and its new ring stay in view and the box
+    stays inside the window: right of the knob, or left of it where there is no room (over under it, and over the
+    card). The user: it is a little dialog, so it gets the stronger edge and shadow that dialogs and boxes get.
+- Not decided: how a very narrow card's small knob shows modulation, and whether the three marks on a knob (band,
+  ring, dot) are too much. The user: "The dot is higher than the ring. I have no clue what this means … maybe we
+  should have a whole conversation about it … if people are used to it, or it will be too complex for the user,
+  or it needs to be an option." An explainer with what other synths do is being drawn first.
+- Seen by the user on the page: the name of an unused macro knob ("Free") sits lower than the other names. The
+  builder of the alignment batch reports it already put those names on the names' line; the drawing still has the
+  old place. To check in the app.
+- Not built: package 9.
