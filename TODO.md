@@ -716,8 +716,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       (`build/bank-land/scan.json`).
     - The app's tests fail on landed sounds in five groups (the full run of 2026-12-04, `build/bank-land/ctest.log`),
       all the Atelier's but Bowed Haze; none was loosened, each waits for a decision:
-      - All macros full up, more than 4 dB louder (D177): SID Squelch +5.3, Vowel Whistle +7.9, Hollow Bloom +7.3.
-        Louder by choice, like Ladder Chords and 808 Kit, or the macros to tame.
+      - Settled (D436): SID Squelch +5.3, Vowel Whistle +7.9 and Hollow Bloom +7.3 dB with all macros up are louder
+        by choice; the test names them.
       - All macros turned full up at once while a chord rings clicks: Bowed Haze (1.56x), the Night Bus sound whose
         macro 4 the repairs turned down (its i2 amount 0.4 to 0.25).
       - A note's start with the Time macro full up is rougher than the sound's own: FM Scream 2.53x, Tine Weather
