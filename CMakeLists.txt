@@ -184,6 +184,7 @@ if(BUILD_TESTING)
             tests/AudioScenarioTests.cpp
             tests/ClickDetectorTests.cpp
             tests/V3EarlierSoundTests.cpp
+            tests/LatencyTests.cpp
             tests/InterfaceModelTests.cpp
             tests/PatchStateTests.cpp
             tests/StabilityAndDisconnectTests.cpp
