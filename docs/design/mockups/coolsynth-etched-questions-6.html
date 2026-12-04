@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth etched panel, drag to modulate: four more questions</title>
+<!-- Package 9's open looks (WP09-drag-to-modulate.md, "Not decided"), one question a view. Every part is the approved
+     drawings' own, loaded or copied verbatim as coolsynth-etched-questions-2.html does, each block marked with where it
+     comes from; what is this page's own is marked "this page's own". The moving arc and dot of ?q=3 run as
+     coolsynth-etched-modulation-explained.html?q=5 runs them (an LFO's sine, 4 seconds a cycle), with Pause. -->
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #holder { padding: 14px; overflow-x: auto; }
+  /* ---- copied from coolsynth-etched-questions-2.html: the page, a scene, the question and its ways ---- */
+  #win.frame { width: 800px; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; }
+  #win .scene .sec { border-bottom: 0; }
+  #win .qhead { font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 10px; }
+  #win .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way .wt { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.fact { margin: 6px 0 0; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  /* the buttons in the look picked in D407 (low bevel), copied from coolsynth-etched-controller.html */
+  #win .cap2 { background: linear-gradient(color-mix(in srgb, var(--captop) 62%, var(--capbottom)), color-mix(in srgb, var(--captop) 38%, var(--capbottom))); box-shadow: inset 0 1px 0 var(--caplit), inset 0 -1px 0 rgba(0,0,0,.22), 0 1px 0 rgba(0,0,0,.55); border-radius: 2px; }
+  #win .cap2.hot { background: linear-gradient(#ee8c48, #de7632); }
+  /* ---- copied from coolsynth-etched-chips.html (via questions-2): the strip in two lines (D386, way B) ---- */
+  #win .strip2 .chips { flex: 1; min-width: 0; }
+  #win .strip2.two .chips { flex-wrap: wrap; }
+  #win .strip2.two .chip { flex: 0 0 calc((100% - 54px) / 10); }
+  #win .chip svg .mid { stroke: var(--printdim); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
+  #win .chip svg .lit { stroke: var(--text) !important; }
+  #win .chip svg .mark { fill: var(--text); stroke: var(--panel); stroke-width: 1; }
+  #win .chip.off svg .mark, #win .chip.off svg .mid { display: none; }
+  /* ---- copied from coolsynth-etched-additions.html (via questions-2): the Play strip on shared lines (D406) ---- */
+  #win .knobs.aligned { align-items: stretch; }
+  #win .knobs.aligned .col { justify-content: flex-start; }
+  #win .knobs.aligned .strip { flex: 1; align-items: flex-end; }
+  #win .knobs.aligned > .cap2 { align-self: center; position: relative; top: 10px; }
+  /* ---- copied from coolsynth-etched-effects-row.html (approved 2026-11-29): the very narrow card, its small knobs, the pin ---- */
+  #win .card.slim { width: 58px; height: 113px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; padding: 5px 0 6px; gap: 4px; cursor: pointer; }
+  .slim .top { display: flex; align-items: center; gap: 6px; padding: 0 4px; height: 16px; flex: none; }
+  .slim .body { flex: 1; display: flex; gap: 4px; align-items: stretch; justify-content: center; min-height: 0; }
+  .slim .vname { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 9.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--text); white-space: nowrap; display: flex; align-items: center; justify-content: center; width: 12px; }
+  .slim .mini { display: flex; flex-direction: column; gap: 2px; justify-content: center; }
+  .slim .mini svg { display: block; overflow: visible; }
+  #win .mini .ktick { stroke-width: .7; }
+  #win .mini .kbody { stroke-width: 1; }
+  #win .mini .kptr { stroke-width: 1.4; }
+  .pin { display: inline-flex; width: 13px; height: 13px; margin-left: 6px; cursor: pointer; opacity: .45; flex: none; }
+  .pin.on { opacity: 1; }
+  .pin svg { width: 13px; height: 13px; }
+  .slim .top .pin { margin: 0 0 0 auto; width: 11px; height: 11px; }
+  .slim .top .pin svg { width: 11px; height: 11px; }
+  #win .slim .top .lamp { flex: none; }
+  /* ---- copied from coolsynth-etched-questions-1.html (via questions-2): the compact bars' fill as picked (D414) ---- */
+  #win .cmpbars .bar i { background: rgba(232,116,42,.30); }
+  /* ---- copied from coolsynth-etched-questions-2.html: a piece of the panel; what follows the pointer (D420 way A);
+     the macro's grip (D420 way B) ---- */
+  #win .piece { position: relative; overflow: hidden; }
+  #win .piece > .board { position: absolute; left: 0; top: 0; width: 1280px; }
+  #win .follow { position: absolute; z-index: 40; pointer-events: none; }
+  #win .chip.ghost { width: 74px; height: 22px; box-shadow: var(--f); }
+  #win .chip.ghost span { bottom: 6px; }
+  #win .pointer { position: absolute; z-index: 45; width: 13px; height: 20px; pointer-events: none; overflow: visible; }
+  #win .lineover { position: absolute; left: 0; top: 0; z-index: 39; pointer-events: none; overflow: visible; }
+  #win .kn .nm { position: relative; }
+  #win .kn .grip { position: absolute; top: 50%; margin-top: -3.5px; left: -9px; width: 5px; height: 7px; overflow: visible; }
+  /* ---- copied from coolsynth-etched-modulation-explained.html (D422): the moving arc in the live dot's colour ---- */
+  #win .klivearc { fill: none; stroke: var(--ptr); stroke-linecap: round; }
+  #skin.lt .klivearc { stroke: #16181b; }
+  #win .cap2[data-pause] { cursor: pointer; user-select: none; min-width: 48px; justify-content: center; }
+
+  /* ---- This page's own ---- */
+  /* copied from coolsynth-etched-modulation-explained.html: the knob alone on a patch of card */
+  #win .patch { display: inline-flex; padding: 10px 12px; }
+  #win .patch.on-card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+  /* q3: the knob at real size and at twice, side by side in one scene */
+  #win .pair { display: flex; gap: 40px; align-items: flex-end; padding: 18px 16px; }
+  #win .under { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+  /* q4 way B: the macro's name alone, in the knob names' own lettering (.kn), in the macro's colour */
+  #win .follow.kn { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · drag to modulate, four more</b>
+  <span class="gap"></span><span class="tab" data-q="1">1 The line</span><span class="tab" data-q="2">2 What lights</span><span class="tab" data-q="3">3 Two rings moving</span><span class="tab" data-q="4">4 A macro's name</span>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+// ---- the loader, copied from coolsynth-etched-questions-2.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc, bar, chip, pt, clamp };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+// ---- The drawing's own parts, copied verbatim from coolsynth-etched-window.html (via questions-2) ----
+const kn = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} ${o.free ? 'data-free' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+function bands(root) {   // the value band the user picked (row "2, a thicker band still" of coolsynth-etched-arcs.html)
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); svg.insertBefore(p, first); };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55');
+    const from = 'bi' in h.dataset ? .5 : 0;
+    if (!('free' in h.dataset) && Math.abs(n - from) > .01) add(K.arc(c, rr, Math.min(from, n), Math.max(from, n)), `stroke:var(${h.dataset.band});stroke-width:3.4`);
+    if ('free' in h.dataset) svg.parentElement.style.opacity = .4;
+  });
+}
+const disp = (col, d, fill) => K.disp(col, d, fill).replace('viewBox="0 0 96 70"', 'viewBox="0 0 96 70" preserveAspectRatio="none"');
+const tag = (code, col) => `<span class="tag" style="background:var(${col})${col === '--text' ? ';color:var(--bg)' : col === '--scrink' ? ';color:#14110c' : ''}">${code}</span>`;
+// the cap as on questions-2, with modulation-explained's o.attr (the Pause button)
+const cap = (text, o = {}) => `<span class="cap2 ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}" ${o.attr || ''}>${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const W = { saw: 'M2 50 L24 18 L24 50 L46 18 L46 50 L68 18 L68 50 L90 18', sine: 'M2 35 C14 5 34 5 48 35 C62 65 82 65 94 35', hp: 'M2 62 C20 62 22 30 34 30 H94', lp: 'M2 30 H54 C62 30 62 20 67 20 C74 20 76 58 94 64',
+  env: 'M4 64 L16 8 L40 22 L70 22 L92 64', envb: 'M4 64 L14 8 L36 8 L70 8 L92 64', delay: 'M10 64 V14 M26 64 V40 M42 64 V52 M58 64 V58 M74 64 V61', verb: 'M2 12 C30 40 60 58 94 63' };
+const card = (code, col, name, more, body, extra = '') => { const c = `<div class="card"><div class="ch"><span class="arrow">▾</span>${tag(code, col)}<b class="ty">${name}</b><span class="lamp"></span><span class="more">${more}</span></div><div class="cb">${body}</div>${extra}</div>`; return extra ? `<div class="cardwrap">${c}</div>` : c; };
+const cmp = (code, col, name, bars) => `<div class="card cmp"><div class="ttl"><span style="display:flex;align-items:center;gap:5px"><span class="arrow">▸</span>${tag(code, col)}</span><b class="ty">${name}</b></div><div class="bars">${bars}</div></div>`;
+const slot = (code, text, low) => `<div class="slot ${low ? 'low' : ''}"><span class="tag">${code}</span>${silk('+ ' + text)}</div>`;
+const tile = code => `<div class="tile"><span class="tag">${code}</span>${silk('+')}</div>`;
+const rowlab = (t, open = true) => `<div class="rowlab"><span class="silk">${open ? '▾' : '▸'} ${t}</span></div>`;
+const tabs = which => `<div class="row" style="align-items:center">${cap('Layer A', { hot: which === 'A' })}${cap('Layer B', { hot: which === 'B' })}${cap('Matrix', { hot: which === 'M' })}
+  ${which === 'M' ? '' : `<div class="other">${silk('Layer B', 1)}${silk('VA → Amp')}<span class="sp" style="flex:1"></span>${silk('click to edit')}</div>`}</div>`;
+const C = {
+  g1: (x = '') => card('G1', '--gen', 'VA', x ? 'Less' : '8 more', disp('--gen', W.saw) + kn(44, .67, 'Shape', 'Saw') + kn(44, 1, 'Unison', '7') + kn(44, .25, 'Detune', '50 ct', { rings: [['--m2', .15]], live: .31 }) + kn(44, .85, 'Level', '85%'), x),
+  amp: () => card('AMP', '--text', 'Env 1', '', disp('--scrink',W.env, 1) + kn(44, .8, 'Level', '80%') + kn(44, .5, 'Pan', '0.00', { bi: 1 }) + kn(44, .5, 'Pitch', '+0.0 st', { bi: 1, rings: [['--lfo', .04]] }) + kn(44, .5, 'Velocity', '50%')),
+  p1: () => card('P1', '--shp', 'SVF', '4 more', disp('--shp', W.hp, 1) + kn(44, .26, 'Cutoff', '120 Hz') + kn(44, .1, 'Resonance', '10%') + kn(44, .17, 'Mode', 'HP') + kn(44, 0, 'Drive', '0.0 dB')),
+  p2: () => card('P2', '--shp', 'Ladder', '4 more', disp('--shp', W.lp, 1) + kn(44, .926, 'Cutoff', '12.0 kHz', { rings: [['--m1', -.35]], live: .78 }) + kn(44, .05, 'Resonance', '5%') + kn(44, 0, 'Mode', 'LP24') + kn(44, 0, 'Drive', '0.0 dB')),
+  notes: () => card('NOTES', '--text', 'Voices', '7 more', disp('--scrink','M14 18 h4 M36 18 h4 M58 18 h4 M80 18 h4 M14 36 h4 M36 36 h4 M58 36 h4 M80 36 h4') + kn(44, 0, 'Mode', 'Poly') + kn(44, .47, 'Voices', '8') + kn(44, 0, 'Glide', '0 ms') + kn(44, .083, 'Bend', '2')),
+  f1: () => card('F1', '--fx', 'Delay', '2 more', disp('--fx', W.delay) + kn(44, .86, 'Time', '375 ms') + kn(44, .29, 'Feedback', '0.25', { rings: [['--m3', .2]] }) + kn(44, .12, 'Mix', '12%') + kn(44, 0, 'Mode', 'Tape')),
+  f2: () => card('F2', '--fx', 'Reverb', '3 more', disp('--fx', W.verb, 1) + kn(44, .75, 'Size', '75%', { rings: [['--m3', .1]] }) + kn(44, .45, 'Damping', '45%', { rings: [['--m1', .2]] }) + kn(44, .24, 'Mix', '24%') + kn(44, 0, 'Shimmer', '0%')),
+};
+const B = K.bar, Cc = {
+  p1: () => cmp('P1', '--shp', 'SVF', B('Cutoff', '120 Hz', .26) + B('Resonance', '10%', .1) + B('Mode', 'HP', .17) + B('Drive', '0.0 dB', 0)),
+  p2: () => cmp('P2', '--shp', 'Ladder', B('Cutoff', '12.0 kHz', .926, ['--m1', .576, .35]) + B('Resonance', '5%', .05) + B('Mode', 'LP24', 0) + B('Drive', '0.0 dB', 0)),
+  notes: () => cmp('NOTES', '--text', 'Voices', B('Mode', 'Poly', 0) + B('Voices', '8', .47) + B('Glide', '0 ms', 0) + B('Bend', '2', .083)),
+};
+const effects = () => `<div class="row" style="margin-top:8px">${rowlab('Layer A effects')}${[1, 2, 3, 4, 5, 6].map(i => tile('I' + i)).join('')}${rowlab('Master effects')}${C.f1()}${C.f2()}${[3, 4, 5, 6].map(i => tile('F' + i)).join('')}</div>`;
+
+// ---- copied verbatim from coolsynth-etched-chips.html (via questions-2): what each chip draws, the sources, a chip ----
+const f2 = x => x.toFixed(2);
+const TOP = 6, FOOT = 36, MIDY = 20;
+const bend = (t, c) => c >= 0 ? Math.pow(t, 1 + 7 * c) : 1 - Math.pow(1 - t, 1 + 7 * -c);
+function envelope(w, e, at) {
+  const x0 = 4, x1 = w - 4, plateau = (x1 - x0) * .2, total = e.delay + e.attack + e.hold + e.decay + e.release, k = (x1 - x0 - plateau) / total;
+  const y = v => FOOT - v * (FOOT - TOP), pts = [], stageAt = {};
+  let x = x0; const N = 14;
+  const seg = (name, len, fn) => { const from = x; for (let i = 0; i <= N; i++) pts.push([from + len * i / N, y(fn(i / N))]); stageAt[name] = t => [from + len * t, y(fn(t))]; x = from + len; };
+  seg('delay', e.delay * k, () => 0);
+  seg('attack', e.attack * k, t => bend(t, e.attackCurve));
+  seg('hold', e.hold * k, () => 1);
+  seg('decay', e.decay * k, t => e.sustain + (1 - e.sustain) * (1 - bend(t, -e.decayCurve)));
+  seg('sustain', plateau, () => e.sustain);
+  seg('release', e.release * k, t => e.sustain * (1 - bend(t, -e.releaseCurve)));
+  const d = pts.map(([px, py], i) => `${i ? 'L' : 'M'}${f2(px)} ${f2(py)}`).join('');
+  const m = at ? stageAt[at[0]](at[1]) : null;
+  return `<path d="${d}"/>` + (m ? `<circle class="mark" cx="${f2(m[0])}" cy="${f2(m[1])}" r="3"/>` : '');
+}
+const WAVES = { sine: p => Math.sin(2 * Math.PI * p), triangle: p => p < .25 ? 4 * p : p < .75 ? 2 - 4 * p : 4 * p - 4, sawUp: p => 2 * p - 1, sawDown: p => 1 - 2 * p, square: p => p < .5 ? 1 : -1 };
+function lfo(w, shape, phase) {
+  const x0 = 4, x1 = w - 4, y = v => MIDY - v * 14, fn = WAVES[shape], pts = [];
+  if (shape === 'square') pts.push([x0, y(1)], [(x0 + x1) / 2, y(1)], [(x0 + x1) / 2, y(-1)], [x1, y(-1)]);
+  else for (let i = 0; i <= 48; i++) pts.push([x0 + (x1 - x0) * i / 48, y(fn(i / 48))]);
+  const d = pts.map(([px, py], i) => `${i ? 'L' : 'M'}${f2(px)} ${f2(py)}`).join('');
+  return `<path d="${d}"/><circle class="mark" cx="${f2(x0 + (x1 - x0) * phase)}" cy="${f2(y(fn(phase)))}" r="3"/>`;
+}
+function steps(w, values, playing) {
+  const x0 = 4, x1 = w - 4, each = (x1 - x0) / 16;
+  return `<path class="mid" d="M${x0} ${MIDY}H${x1}"/>` + values.map((v, i) => { const cx = x0 + each * (i + .5), h = Math.max(1, Math.abs(v) * 14);
+    return `<path class="${i === playing ? 'lit' : ''}" style="stroke-width:${f2(Math.max(1.4, each - 1.4))}" d="M${f2(cx)} ${MIDY}V${f2(v >= 0 ? MIDY - h : MIDY + h)}"/>`; }).join('');
+}
+function level(w, v, bothWays) {
+  const x0 = 10, x1 = w - 10, y = bothWays ? MIDY - v * 14 : 34 - v * 28;
+  return (bothWays ? `<path class="mid" d="M4 ${MIDY}H${w - 4}"/>` : '') + `<path d="M${x0} ${f2(y)}H${x1}"/>`;
+}
+const E1 = { delay: 0, attack: .005, hold: 0, decay: .3, sustain: .6, release: .4, attackCurve: -.3, decayCurve: -.6, releaseCurve: -.6 };
+const E2 = { delay: 0, attack: .8, hold: 0, decay: .5, sustain: .85, release: 1.2, attackCurve: -.3, decayCurve: -.6, releaseCurve: -.6 };
+const E0 = { delay: 0, attack: .005, hold: 0, decay: .2, sustain: 1, release: .2, attackCurve: -.3, decayCurve: -.6, releaseCurve: -.6 };
+const SEQ = [.8, .2, -.4, .6, 0, .9, -.7, .3, .5, -.2, .7, 0, -.9, .4, .1, -.5];
+const SOURCES = [
+  ['Env 1', 'Env 1', '--env', w => envelope(w, E1, ['decay', .35]), 1], ['Env 2', 'Env 2', '--env', w => envelope(w, E2, ['attack', .5]), 1], ['Env 3', 'Env 3', '--env', w => envelope(w, E0), 0],
+  ['Global Env', 'G Env', '--env', w => envelope(w, E0), 0],
+  ['LFO 1', 'LFO 1', '--lfo', w => lfo(w, 'sine', .3), 1], ['LFO 2', 'LFO 2', '--lfo', w => lfo(w, 'triangle', .7), 1],
+  ['Global LFO 1', 'G LFO 1', '--lfo', w => lfo(w, 'square', .2), 1], ['Global LFO 2', 'G LFO 2', '--lfo', w => lfo(w, 'sine', 0), 0],
+  ['Step Seq', 'Steps', '--lfo', w => steps(w, SEQ, 5), 1], ['Chaos', 'Chaos', '--lfo', w => level(w, .35, true), 1], ['Drift', 'Drift', '--lfo', w => level(w, -.15, true), 1],
+  ['Velocity', 'Vel', '--text', w => level(w, .8), 1], ['Rel Velocity', 'Rel Vel', '--text', w => level(w, 0), 0], ['Key', 'Key', '--text', w => level(w, .25, true), 1],
+  ['Random', 'Rand', '--text', w => level(w, .4), 0], ['Aftertouch', 'Touch', '--text', w => level(w, 0), 1], ['Mod Wheel', 'Wheel', '--text', w => level(w, .35), 1],
+  ['Pitch Bend', 'Bend', '--text', w => level(w, 0, true), 0], ['Expression', 'Expr', '--text', w => level(w, 1), 0]];
+const chip = ([full, short, col, draw, used], o = {}) => `<div class="chip ${used ? '' : 'off'} ${o.sel ? 'sel' : ''}" style="${used ? `border-color:var(${col})` : ''}" data-draw="${SOURCES.findIndex(s => s[0] === full)}" data-col="${col}" title="${full}"><svg></svg><span>${o.short ? short : full}</span></div>`;
+function fill(win) {   // draw each chip's picture at the width the chip really has
+  win.querySelectorAll('.chip[data-draw]').forEach(c => {
+    const w = Math.round(c.clientWidth), svg = c.querySelector('svg');
+    const src = SOURCES[+c.dataset.draw];
+    svg.setAttribute('viewBox', `0 0 ${w} 40`); svg.setAttribute('preserveAspectRatio', 'none');
+    svg.innerHTML = src[3](w);
+    svg.querySelectorAll('path:not(.mid):not(.lit)').forEach(p => p.style.stroke = `var(${src[2]})`);
+  });
+}
+const strip = () => `<div class="row strip2 two" data-row style="margin-top:10px">${rowlab('Drag onto a knob')}<div class="chips">${SOURCES.map((s, i) => chip(s, { sel: i === 0 })).join('')}</div></div>`;
+
+// ---- copied verbatim from coolsynth-etched-additions.html (via questions-2): the Play strip with seven Always knobs,
+//      aligned (D406). This page's own: open, the lid's button as coolsynth-etched-window.html draws it with the lid
+//      open; names, the macros' names as given (q4 names macro 4 Brilliance, the bank's longest macro name) ----
+const kn2 = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} ${o.free ? 'data-free' : ''} ${o.zero ? 'data-zero="' + o.zero + '"' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+const silk2 = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const strip7 = (aligned, open, names = ['Warmth', 'Thickness', 'Tail', 'Vibrato']) => `<div class="sec"><div class="knobs${aligned ? ' aligned' : ''}" data-knobs="${aligned ? 'aligned' : 'drawn'}"><div class="col">${silk2('Macros')}<div class="strip">${kn2(58, .42, names[0], '42%', { band: '--m1' })}${kn2(58, .2, names[1], '20%', { band: '--m2' })}${kn2(58, 0, names[2], '0%', { band: '--m3' })}${kn2(58, .3, names[3], '30%', { band: '--m4' })}
+    ${[5, 6, 7, 8].map(() => kn2(58, 0, 'Free', '', { free: 1 })).join('')}</div></div>
+  <div class="col" data-always>${silk2('Always')}<div class="strip">${kn2(44, 0, 'Glide', '0 ms')}${kn2(44, .5, 'Brightness', '0 %', { bi: 1 })}${kn2(44, .5, 'Space', '0 %', { bi: 1 })}${kn2(44, 1, 'Layer A', '0.0 dB')}${kn2(44, .75, 'Layer B', '-6.0 dB')}${kn2(44, 1, 'Effects', '0.0 dB')}${kn2(44, .8, 'Volume', '0.0 dB', { zero: .8 })}</div></div>
+  <span class="sp"></span>${cap(open ? 'Close the lid ▴' : 'Open the lid ▾', { big: 1, lens: open ? 1 : 0 })}</div></div>`;
+
+// ---- copied verbatim from coolsynth-etched-effects-row.html (approved 2026-11-29): the pin, the small knob at 18, the
+//      effect types, the three sizes of a card. This page's own: knobsOf takes the rings a knob has ----
+const pin = on => `<span class="pin ${on ? 'on' : ''}" title="${on ? 'Pinned: it keeps its size' : 'Pin: keep this card at its size'}"><svg viewBox="0 0 13 13"><path d="M4.2 1.5 H8.8 L8.2 5 L10.3 7.2 H2.7 L4.8 5 Z" fill="${on ? 'var(--gen)' : 'none'}" stroke="${on ? 'var(--gen)' : 'var(--text)'}" stroke-width="1" stroke-linejoin="round"/><path d="M6.5 7.2 V12" stroke="${on ? 'var(--gen)' : 'var(--text)'}" stroke-width="1.1" stroke-linecap="round"/></svg></span>`;
+const ang = n => (-135 + 270 * n) * Math.PI / 180, pt = (c, r, n) => [c + r * Math.sin(ang(n)), c - r * Math.cos(ang(n))];
+const arc2 = (c, r, a, b) => { const [x0, y0] = pt(c, r, a), [x1, y1] = pt(c, r, b); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+const mini = (n, title) => { const c = 9, r = 5; let g = `<title>${title}</title><path d="${arc2(c, r + 2, 0, 1)}" fill="none" style="stroke:var(--printdim);stroke-width:.8;opacity:.55"/>`;
+  if (n > .01) g += `<path d="${arc2(c, r + 2, 0, n)}" fill="none" style="stroke:var(--gen);stroke-width:2.2"/>`;
+  for (let i = 0; i <= 10; i++) { const [x0, y0] = pt(c, r + 1.9, i / 10), [x1, y1] = pt(c, r + 3.7, i / 10); g += `<line class="ktick" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`; }
+  const [px, py] = pt(c, r - 1, n), [qx, qy] = pt(c, r * .35, n);
+  g += `<circle class="kshadow" cx="${c}" cy="${c + 1}" r="${r + .3}"/><circle class="kbody" cx="${c}" cy="${c}" r="${r}"/><line class="kptr" x1="${qx.toFixed(2)}" y1="${qy.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}"/>`;
+  return `<svg width="18" height="18" viewBox="0 0 18 18">${g}</svg>`; };
+const S = { drive: 'M2 60 H24 L72 10 H94', chorus: 'M2 35 C14 9 34 9 48 35 C62 61 82 61 94 35 M2 40 C16 14 36 16 50 40 C63 61 82 59 94 30 M2 30 C12 8 32 4 46 30 C61 61 82 66 94 40',
+  delay: 'M10 64 V14 M26 64 V40 M42 64 V52 M58 64 V58 M74 64 V61', verb: 'M2 12 C30 40 60 58 94 63' };
+const TYPES = {
+  Drive: { more: '', scr: [S.drive, 0], knobs: [[.4, 'Amount', '40%'], [1, 'Mix', '100%']] },
+  Chorus: { more: '', scr: [S.chorus, 0], knobs: [[.3, 'Rate', '0.8 Hz'], [.5, 'Depth', '50%'], [.35, 'Mix', '35%']] },
+  Delay: { more: '2 more', scr: [S.delay, 0], knobs: [[.86, 'Time', '375 ms'], [.29, 'Feedback', '0.25'], [.12, 'Mix', '12%'], [0, 'Mode', 'Tape']] },
+  Reverb: { more: '3 more', scr: [S.verb, 1], knobs: [[.75, 'Size', '75%'], [.45, 'Damping', '45%'], [.24, 'Mix', '24%'], [0, 'Shimmer', '0%']] },
+};
+const knobsOf = (t, rings = {}) => TYPES[t].knobs.map(([n, name, val]) => kn(44, n, name, val, { rings: rings[name] })).join('');
+const head = (code, t, more, arrow, pinned) => `<div class="ch"><span class="arrow">${arrow}</span>${tag(code, '--fx')}<b class="ty">${t}</b><span class="lamp"></span>${pin(pinned)}<span class="more">${more}</span></div>`;
+const whole = (code, t, pinned, rings) => `<div class="card" data-size="whole" data-type="${t}">${head(code, t, TYPES[t].more, '▾', pinned)}<div class="cb">${disp('--fx', TYPES[t].scr[0], TYPES[t].scr[1])}${knobsOf(t, rings)}</div></div>`;
+const slim = (code, t, pinned) => `<div class="card slim" data-size="slim" data-type="${t}" title="${t}"><div class="top">${tag(code, '--fx')}<span class="lamp"></span>${pin(pinned)}</div><div class="body"><span class="vname">${t}</span><span class="mini">${TYPES[t].knobs.map(([n, name]) => mini(n, name)).join('')}</span></div></div>`;
+
+// ---- copied verbatim from coolsynth-etched-questions-2.html: a way, a piece of the panel, where a part is on its
+//      board, a knob by its card and name, an extra ring as the kit draws it, the pointer, the grip, the compact bar
+//      as built ----
+const way = (L, label) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${label}</span></div>`;
+const fact = t => `<p class="fact">${t}</p>`;
+const scene = (html, crop) => `<div class="scene" data-scene><div class="piece" data-crop='${JSON.stringify(crop)}' style="zoom:${crop.z || 1}"><div class="board" data-board>${html}</div></div></div>`;
+function cropAll(win) {
+  win.querySelectorAll('.piece').forEach(p => { const c = JSON.parse(p.dataset.crop), b = p.querySelector('.board'), z = c.z || 1, br = b.getBoundingClientRect();
+    const at = sel => { const r = b.querySelector(sel).getBoundingClientRect(); return { l: (r.left - br.left) / z, r: (r.right - br.left) / z, t: (r.top - br.top) / z, b: (r.bottom - br.top) / z }; };
+    const top = at(c.from).t - (c.padT ?? 8), bottom = at(c.to || c.from).b + (c.padB ?? 8), left = c.x || 0;
+    b.style.top = -Math.round(top) + 'px'; b.style.left = -left + 'px';
+    p.style.width = c.w + 'px'; p.style.height = Math.round(bottom - top) + 'px'; });
+}
+const onBoard = (el) => { const b = el.closest('.board'), z = parseFloat(el.closest('.piece').style.zoom) || 1, br = b.getBoundingClientRect(), r = el.getBoundingClientRect();
+  return { l: (r.left - br.left) / z, r: (r.right - br.left) / z, t: (r.top - br.top) / z, b: (r.bottom - br.top) / z, cx: (r.left + r.right) / 2 / z - br.left / z, cy: (r.top + r.bottom) / 2 / z - br.top / z }; };
+const knobOf = (root, cardTag, name) => [...root.querySelectorAll('.card')].filter(c => c.querySelector('.tag')?.textContent === cardTag).flatMap(c => [...c.querySelectorAll('.kb')]).find(k => k.querySelector('.kn').textContent === name);
+const addRing = (kb, col, from, to, nth) => { const svg = kb.querySelector('svg'), s = +svg.getAttribute('width'), c = s / 2, r = c - 11;
+  const p = document.createElementNS(NS, 'path'); p.setAttribute('class', 'kring'); p.setAttribute('style', `stroke:var(${col})`); p.setAttribute('d', K.arc(c, r + 7.5 + nth * 3, from, to)); svg.insertBefore(p, svg.querySelector('.kshadow')); return p; };
+const pointerSvg = (x, y) => `<svg class="pointer" data-pointer style="left:${x}px;top:${y}px" viewBox="0 0 13 20"><path d="M.5 .5 V16 L4.4 12.3 L7 18.6 L9.6 17.5 L7 11.4 H12.3 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>`;
+function macroNames(board, look) {
+  const strip = board.querySelector('.knobs .col .strip');
+  strip.querySelectorAll('.kn').forEach(kn => { kn.innerHTML = `<span class="nm">${kn.textContent}</span>`;
+    if (look === 'grip') kn.querySelector('.nm').insertAdjacentHTML('afterbegin', `<svg class="grip" viewBox="0 0 5 7">${[[1, 1], [4, 1], [1, 3.5], [4, 3.5], [1, 6], [4, 6]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".8" style="fill:var(--dim)"/>`).join('')}</svg>`);
+    if (look === 'frame') kn.classList.add('framed'); });
+}
+function asBuilt(board, z) {
+  board.querySelectorAll('.cmpbars .bar').forEach(bar => { const R = bar.getBoundingClientRect(), i = bar.querySelector('i'), em = bar.querySelector('em'), nm = bar.querySelector('span');
+    const vl = (em.getBoundingClientRect().left - R.left) / z - 1, full = nm.textContent;
+    i.style.width = Math.max(0, Math.min(i.getBoundingClientRect().width / z, vl - 4)) + 'px';
+    const room = vl - 1.95 - ((nm.getBoundingClientRect().left - R.left) / z - 1);
+    if (nm.getBoundingClientRect().width / z > room) for (let k = full.length - 1; k > 0; k--) { nm.textContent = full.slice(0, k).trimEnd() + '…'; if (nm.getBoundingClientRect().width / z <= room) break; } });
+}
+
+// ---- copied from coolsynth-etched-questions-2.html: the drag as picked (D420 way A), layer A under the lid with the
+//      strip in two lines; what Env 2 can reach in this sound. This page's own: o.line, the dotted line of q1 ----
+const editor = (o = {}) => `<div class="sec"><div class="row">${rowlab('Sources')}${C.g1()}${slot('G2', 'Add a source')}${slot('G3', 'Add a source')}${C.amp()}</div>
+  <div class="row" data-filters>${rowlab('Filters')}${C.p1()}${o.p2 || C.p2()}${slot('P3', 'Add a filter or shaper')}${C.notes()}</div><div data-effects>${effects()}</div>${o.strip === false ? '' : strip()}</div>`;
+const canTake = (tagText, name) => /^(G1|P1|P2|AMP)$/.test(tagText) && !/^(Mode|Unison)$/.test(name) || (tagText === 'NOTES' && name === 'Glide');
+function dragView(board, look) {
+  const kbs = [...board.querySelectorAll('.card .kb')];
+  kbs.forEach(kb => { const t = kb.closest('.card').querySelector('.tag').textContent, n = kb.querySelector('.kn').textContent, ok = canTake(t, n);
+    if (ok && look.rings) addRing(kb, '--env', 0, 1, kb.querySelectorAll('.kring').length);
+    if (!ok && look.dim) kb.style.opacity = .4; });
+  const ch = [...board.querySelectorAll('.chip')].find(c => c.title === 'Env 2'), cr = onBoard(ch), target = onBoard(knobOf(board, 'P2', 'Cutoff').querySelector('svg'));
+  const px = Math.round(cr.cx + .3 * (target.cx - cr.cx)), py = Math.round(cr.t + .55 * (target.cy - cr.t));
+  let h = '';
+  if (look.follow === 'chip') h += `<div class="follow chip ghost" style="left:${px + 12}px;top:${py + 14}px;border-color:var(--env)" data-follow><span>Env 2</span></div>`;
+  // this page's own: the dotted line from the chip's place (its top's middle, where way C's line started) to the
+  // pointer's tip; round dots of `dot` across, `gap` between them; in the source's colour or the lettering's ink
+  if (look.line) { const { dot, gap, ink } = look.line;
+    h += `<svg class="lineover" data-line width="1280" height="${Math.ceil(cr.b + 10)}"><path d="M${cr.cx.toFixed(2)} ${cr.t.toFixed(2)} L${px} ${py}" fill="none" style="stroke:var(${ink ? '--text' : '--env'})" stroke-width="${dot}" stroke-linecap="round" stroke-dasharray="0 ${dot + gap}"/></svg>`; }
+  board.insertAdjacentHTML('beforeend', h + pointerSvg(px, py));
+}
+
+// ---- This page's own ----
+// q2: Step Seq dragged (a source for the whole layer, so it reaches the effects too; Global LFO 1's name does not fit D420's 74 px copy) over the filters folded to
+// compact cards and the effects row as the approved row's rule lays three effects (effects-row page, "Three": Chorus
+// and Reverb whole, Delay very narrow; the row uses 1238 of 1246). Reverb's Damping already draws two rings.
+const fxRow = () => `<div class="row" data-effects style="margin-top:8px">${rowlab('Layer A effects')}${tile('I1')}${whole('I2', 'Chorus', false)}${[3, 4, 5, 6].map(i => tile('I' + i)).join('')}${rowlab('Master effects')}${slim('F1', 'Delay', false)}${whole('F2', 'Reverb', false, { Size: [['--m3', .1]], Damping: [['--m1', .2], ['--m2', .1]] })}${[3, 4, 5, 6].map(i => tile('F' + i)).join('')}</div>`;
+const lights = () => `<div class="sec"><div class="row cmpbars" data-filters>${rowlab('Filters', false)}${Cc.p1()}${Cc.p2()}${slot('P3', 'Add a filter or shaper', 1)}${Cc.notes()}</div>${fxRow()}${strip()}</div>`;
+// what Step Seq can reach here: every setting that can be moved but Mode, and only Glide on the Notes card
+const canTakeG = (tagText, name) => name !== 'Mode' && (tagText !== 'NOTES' || name === 'Glide');
+function lightView(board, look, z) {
+  asBuilt(board, z);
+  const col = '--lfo';
+  board.querySelectorAll('.card .kb').forEach(kb => { const t = kb.closest('.card').querySelector('.tag').textContent, n = kb.querySelector('.kn').textContent;
+    if (!canTakeG(t, n)) return; const has = kb.querySelectorAll('.kring').length;
+    if (has >= 2 && look === 'inplace') { kb.querySelectorAll('.kring').forEach(r => r.style.display = 'none'); addRing(kb, col, 0, 1, 0).setAttribute('data-lit', ''); }
+    else addRing(kb, col, 0, 1, has).setAttribute('data-lit', ''); });
+  board.querySelectorAll('.cmpbars .card').forEach(cd => { const t = cd.querySelector('.tag').textContent;
+    cd.querySelectorAll('.bar').forEach(bar => { if (!canTakeG(t, bar.querySelector('span').textContent.replace('…', ''))) return;
+      if (look === 'inplace') { bar.querySelectorAll('u').forEach(u => u.style.display = 'none'); bar.insertAdjacentHTML('beforeend', `<u data-lit style="background:var(${col});left:0;width:100%"></u>`); }
+      else { bar.style.borderColor = `var(${col})`; bar.setAttribute('data-lit', ''); } }); });
+  // the small knob: a full ring on its own track (D422: the body's radius plus 5.5, 1.5 wide)
+  board.querySelectorAll('.slim').forEach(sl => sl.querySelectorAll('.mini svg').forEach(svg => { if (svg.querySelector('title').textContent === 'Mode') return;
+    svg.insertAdjacentHTML('afterbegin', `<path data-lit d="${arc2(9, 10.5, 0, 1)}" fill="none" style="stroke:var(${col});stroke-width:1.5;stroke-linecap:round"/>`); }));
+  // the chip's copy and the pointer, over the strip, heading for Reverb's Damping (the dotted line is q1's question)
+  // the pointer at the top of the empty F3 tile, so the copy covers no lettering
+  const f3 = onBoard([...board.querySelectorAll('[data-effects] .tile')].find(t => t.textContent.includes('F3')));
+  const px = Math.round(f3.l + 10), py = Math.round(f3.t + 4);
+  board.insertAdjacentHTML('beforeend', `<div class="follow chip ghost" style="left:${px + 12}px;top:${py + 14}px;border-color:var(${col})" data-follow><span>Step Seq</span></div>` + pointerSvg(px, py));
+}
+
+// q3: two modulations on P2's Cutoff while the sound plays: Env 2 by +25 % (one way, the first ring, its amount the
+// larger) and LFO 1 by 15 % both ways (the second ring, 3 outside). The envelope rises, falls to its sustain and is
+// released once every 4 s; the LFO is modulation-explained's sine, 4 s a cycle. The value in use is the set value plus
+// both. A: one arc on the outer ring's track from the set value to the value in use, the dot at its tip. B: each ring
+// its own arc, from the set value to what that modulation adds now; one dot at the value in use, on the outer track.
+const TWO = { n: .45, env: .25, lfo: .15 }, PERIOD = 4000;
+const envAt = t => { const p = ((t % PERIOD) + PERIOD) % PERIOD; return p < 500 ? p / 500 : p < 1000 ? 1 - .5 * (p - 500) / 500 : p < 2600 ? .5 : p < 3300 ? .5 * (1 - (p - 2600) / 700) : 0; };
+const lfoAt = t => Math.sin(2 * Math.PI * t / PERIOD);
+let clock = 0, last = performance.now(), running = true, frozen = null;
+const movers = [];
+// the knob alone on a patch of card, at real size and at twice, as modulation-explained.html?q=5's sizes grid shows it
+const twoKnob = () => `<div class="patch on-card">${kn(44, TWO.n, 'Cutoff', '1.0 kHz')}</div>`;
+const twoPair = () => `<div class="pair">${[1, 2].map(z => `<div data-cell="${z}" style="zoom:${z}">${twoKnob()}</div>`).join('')}</div>`;
+const ARC = .6, R1 = 22 - 11 + 7.5, R2 = R1 + 3;
+function twoRings(kb, look) {
+  const svg = kb.querySelector('svg'), n = TWO.n;
+  addRing(kb, '--env', n, K.clamp(n + TWO.env), 0); addRing(kb, '--lfo', K.clamp(n - TWO.lfo), K.clamp(n + TWO.lfo), 1);
+  const before = svg.querySelector('.kshadow'), mk = (tagName, attrs) => { const e = document.createElementNS(NS, tagName); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); e.setAttribute('data-mod', ''); return e; };
+  const m = { look, arcs: [], dot: mk('circle', { class: 'klive', r: 2.2 }) };
+  (look === 'sum' ? [R2] : [R1, R2]).forEach(R => { const a = mk('path', { class: 'klivearc', style: `stroke-width:${(2.6 * ARC).toFixed(2)}` }); a.dataset.r = R; svg.insertBefore(a, before); m.arcs.push(a); });
+  svg.appendChild(m.dot); movers.push(m); place(m, frozen ?? clock);
+}
+const arcD = (R, a, b) => Math.abs(b - a) < 1e-4 ? `M${pt(22, R, a).map(x => x.toFixed(3)).join(' ')}h0` : arc2(22, R, Math.min(a, b), Math.max(a, b));
+function place(m, t) {
+  const n = TWO.n, e = TWO.env * envAt(t), l = TWO.lfo * lfoAt(t), v = K.clamp(n + e + l);
+  if (m.look === 'sum') m.arcs[0].setAttribute('d', arcD(R2, n, v));
+  else { m.arcs[0].setAttribute('d', arcD(R1, n, K.clamp(n + e))); m.arcs[1].setAttribute('d', arcD(R2, n, K.clamp(n + l))); }
+  const [x, y] = pt(22, R2, v); m.dot.setAttribute('cx', x.toFixed(3)); m.dot.setAttribute('cy', y.toFixed(3)); m.v = v;
+}
+function tick(now) { if (running && frozen === null) clock += now - last; last = now; const t = frozen ?? clock; movers.forEach(m => place(m, t)); requestAnimationFrame(tick); }
+
+// q4: a macro's name dragged from the Play strip with the lid open, layer A in view: what follows the pointer. Macro 4
+// is named Brilliance here, the longest macro name in the bank; every knob a macro can reach gets its full ring (D420).
+const lidOpen = () => strip7(1, 1, ['Warmth', 'Thickness', 'Tail', 'Brilliance']) + `<div class="sec" data-lid>${tabs('A')}<div class="row" data-sources style="margin-top:10px">${rowlab('Sources')}${C.g1()}${slot('G2', 'Add a source')}${slot('G3', 'Add a source')}${C.amp()}</div>
+  <div class="row" data-filters>${rowlab('Filters')}${C.p1()}${C.p2()}${slot('P3', 'Add a filter or shaper')}${C.notes()}</div></div>`;
+function macroDrag(board, look) {
+  macroNames(board, 'grip');
+  board.querySelectorAll('[data-lid] .card .kb').forEach(kb => { const t = kb.closest('.card').querySelector('.tag').textContent, n = kb.querySelector('.kn').textContent;
+    if (canTake(t, n)) addRing(kb, '--m4', 0, 1, kb.querySelectorAll('.kring').length).setAttribute('data-lit', ''); });
+  // the pointer at the top of the empty G2 slot, so what follows it covers no lettering
+  const g2 = onBoard([...board.querySelectorAll('[data-sources] .slot')].find(t => t.textContent.includes('G2')));
+  const px = Math.round(g2.l + 30), py = Math.round(g2.t + 6);
+  const follow = look === 'chip' ? `<div class="follow chip ghost" style="left:${px + 12}px;top:${py + 14}px;border-color:var(--m4)" data-follow><span>Brilliance</span></div>`
+    : `<span class="follow kn" style="left:${px + 12}px;top:${py + 14}px;color:var(--m4)" data-follow>Brilliance</span>`;
+  board.insertAdjacentHTML('beforeend', follow + pointerSvg(px, py));
+}
+
+const QS = {
+  1: 'Dragging a source: the dotted line to the pointer',
+  2: 'During a drag: what lights on a compact bar, a small knob, a knob with two rings?',
+  3: 'A knob with two modulations, playing: where do the moving arc and dot run?',
+  4: 'Dragging a macro\'s name: what follows the pointer?' };
+// each view: [letter, words, the piece's html, its crop, what is done to it after layout, a fact or none]
+const V = {
+  1: () => { const c = { from: '[data-filters]', to: '[data-row]', w: 664, padT: 6, padB: 10 };
+    return [['A', 'small dots, the source\'s colour', editor(), c, b => dragView(b, { follow: 'chip', rings: 1, line: { dot: 2, gap: 4 } }), 'Dots 2 across, 4 apart.'],
+      ['B', 'small dots, the lettering\'s ink', editor(), c, b => dragView(b, { follow: 'chip', rings: 1, line: { dot: 2, gap: 4, ink: 1 } }), 'Dots 2 across, 4 apart.'],
+      ['C', 'larger dots, the source\'s colour', editor(), c, b => dragView(b, { follow: 'chip', rings: 1, line: { dot: 3, gap: 6 } }), 'Dots 3 across, 6 apart.']]; },
+  2: () => { const c = { from: '[data-filters]', to: '[data-row]', w: 1280, padT: 8, padB: 10 };
+    return [['A', 'added outside', lights(), c, (b, z) => lightView(b, 'outside', z), 'A third ring outside the two; the bar\'s edge lit, its strip kept.'],
+      ['B', 'in place', lights(), c, (b, z) => lightView(b, 'inplace', z), 'The two rings and the bar\'s strip give way while dragging.']]; },
+  3: () => [['A', 'on the outer ring, the sum', twoPair(), null, b => b.querySelectorAll('.kb').forEach(kb => twoRings(kb, 'sum')), 'Real size, and twice the size.'],
+    ['B', 'each ring its own arc, one dot', twoPair(), null, b => b.querySelectorAll('.kb').forEach(kb => twoRings(kb, 'each')), 'Real size, and twice the size.']],
+  4: () => { const c = { from: '.knobs', to: '[data-sources]', w: 1280, padT: 10, padB: 10 };
+    return [['A', 'a chip, as a source\'s', lidOpen(), c, b => macroDrag(b, 'chip')], ['B', 'the name alone', lidOpen(), c, b => macroDrag(b, 'name')]]; },
+};
+const curQ = () => { const q = +(new URLSearchParams(location.search).get('q') || 1); return QS[q] ? q : 1; };
+let shownSilver = false;
+function render(silver) {
+  shownSilver = silver;
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win'), q = curQ(), ways = V[q]();
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
+  movers.length = 0; running = true;
+  // q3 at real size and at twice, side by side in one scene; the others one piece a way
+  const sceneOf = (html, crop) => q === 3 ? `<div class="scene" data-scene>${html}</div>` : scene(html, crop);
+  win.style.width = '';
+  win.innerHTML = `<div class="qhead" data-qline>${QS[q]}</div>` + (q === 3 ? `<div class="under">${cap('Pause', { attr: 'data-pause' })}</div>` : '')
+    + ways.map(([L, label, html, crop, , f]) => way(L, label) + sceneOf(html, crop) + (f ? fact(f) : '')).join('');
+  bands(win); fill(win);
+  [...win.querySelectorAll('[data-scene]')].forEach((sc, i) => { const fn = ways[i][4]; if (q === 3) fn(sc); else sc.querySelectorAll('.piece').forEach(p => fn && fn(p.querySelector('.board'), parseFloat(p.style.zoom) || 1)); });
+  cropAll(win);
+  const btn = win.querySelector('[data-pause]');
+  if (btn) btn.addEventListener('click', () => { running = !running; btn.textContent = running ? 'Pause' : 'Play'; });
+  const widest = Math.max(...[...win.querySelectorAll('[data-scene]')].map(s => [...s.querySelectorAll('.piece')].reduce((w, p) => w + p.getBoundingClientRect().width, 0)));
+  win.style.width = Math.max(800, Math.ceil(widest)) + 'px';
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => {
+  if (t.dataset.q === undefined) return render(t.dataset.t === 'silver');
+  const u = new URL(location.href); u.searchParams.set('q', t.dataset.q);
+  history.replaceState(null, '', u); render(shownSilver); }));
+await document.fonts.load('700 9px ArchivoSC'); await document.fonts.load('500 11px PlexMono'); await document.fonts.ready;
+render(false);
+requestAnimationFrame(tick);
+// for the checks: hold every moving mark at a moment (ms into the 4 s cycle), or let it run again (null)
+window.__freeze = t => { frozen = t; movers.forEach(m => place(m, t ?? clock)); };
+window.__movers = movers;
+window.__render = render;
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
