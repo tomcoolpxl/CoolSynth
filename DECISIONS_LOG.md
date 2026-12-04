@@ -9403,3 +9403,49 @@ them and dictated.
     "A · Global LFO 1").
 - To build: 2, 4, 6, 7 and 8. Nothing to build for 1, 3, 5 and 9; their marks go from the code.
 - Not built.
+
+## D432. The click review is measured; which fixes may change a sound (2026-12-04)
+
+- The review the user asked for (D430) is done in two halves.
+  - The code audit, `docs/research/engine-click-audit.md`: 45 places where the output can jump on its own, 21
+    certain, 13 likely, 11 to measure, and 21 permanent tests.
+  - The measured sweep, `docs/research/engine-click-sweep.md`: every generator, filter, shaper, effect and
+    modulation source through the situations where engines click, at four block sizes and three rates, and a pass
+    over 210 sounds. Measured on the engine from before the re-attack fix and the D426 blockers.
+- Engine faults the sweep measured, besides the restarted note:
+  - An effect reaching exactly 0 cuts instead of fading: Chorus Depth, Delay Mix, Drive Mix, Phaser Depth; LoFi
+    Bandwidth and the Drive processor's Tone switch their filter out at 0.999.
+  - All Sound Off cuts with no fade.
+  - The mod wheel is not smoothed, the pedal is.
+  - Unison play mode starts every voice at the same phase.
+  - A sampled key struck again keeps its first velocity (a level fault, 25 dB too quiet on the grand).
+  - The Folder and the Tube drive put a DC thump at every note start.
+  - The reverb's shimmer runs away at size 1, damping 0 and shimmer 0.75 or more; five sounds come near and decay.
+- By design or a sound's own settings, left alone: full-range jumps of effect settings, stepped sources at full
+  depth, stepped delay time, the soft clip, the stutter's edges, the shortest envelope.
+- No fault depends on the block size or the sample rate. The pass over the bank found no new engine fault.
+- What the renderer cannot drive (slot switches, layer level, pan, solo and mute, Stop, quick preset changes,
+  emptied layers, user files, the host's bypass, tiny blocks) is listed in the sweep with the test each needs.
+- The user on the fixes that change sounds: "I don't want all sounds to. I mean, come on. Give me like the four
+  worst ones, the ones where the difference is supposed to be the biggest." A trial built those fixes in a copy
+  and ranked every sound by how much each changes it (`docs/research/engine-click-trial.md`); the four at the top
+  went on one page (`build/click-trial/listen/four.html`). The user's picks:
+  - Short attacks and releases stay as the sound sets them ("As it is"; over a floor that rounds every attack
+    under about 5 ms and release under about 10 ms, heard on Static Hit, Slap String and Ratchet Run).
+    A tick at the start of a note with an attack near zero is then the sound's own. The four sounds found with it
+    (Basic FM, Basic Sine, DX7 BASS 1, TX81Z LatelyBass) get a longer attack in the sound itself.
+  - A sounding note struck again: the filter envelope and the third envelope climb back smoothly ("With the
+    fix"; heard on Comb Clav), only where the climb is steeper than a 2 ms ramp.
+- The lead's calls on what did not reach the page, each open to be overruled:
+  - The pitch of a legato note without glide moves over 2 ms instead of in one sample. Playing legato is not an
+    extreme setting, so its tick is the engine's (Pure Sub's legato ticks go). It changes most on Slap String
+    (-12.9 dB against the sound's loudest moment), Chip Bounce and Boss Bass; the user hears them again after the build.
+  - No slew on gains driven by stepped modulators: it changed no click measurement, and a stepped source at full
+    depth is a sound's own setting.
+  - The amp envelope's re-attack fix (engine f772e7c) is limited the same way, to climbs steeper than a 2 ms
+    ramp: as first built it reshaped the swell of pads on a repeated key (Tide Engine, Drawbar Drift). With the
+    builder.
+- After the fixes are built the user gets one page of at most four sounds, the ones the whole batch changes most,
+  with Folded Reese on it (D428).
+- Built so far: the re-attack fix (to be limited), the output's 5 Hz DC blocker, All Sound Off clearing it, FM4's
+  blocker. Everything else: not built.
