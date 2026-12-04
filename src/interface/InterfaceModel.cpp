@@ -338,6 +338,15 @@ namespace coolsynth::ui
 
     int InterfaceModel::loadLayer() const noexcept { return synth.getViewState().lastLayerTab == 1 ? 1 : 0; }
 
+    void InterfaceModel::setLoadLayer(int layer)
+    {
+        auto& view = synth.getViewState();
+        if (view.lastLayerTab == clampInt(layer, 0, 1) && view.tab == view.lastLayerTab)
+            return;
+        view.showTab(clampInt(layer, 0, 1));
+        touched();
+    }
+
     void InterfaceModel::resetView()
     {
         currentPart = 0;

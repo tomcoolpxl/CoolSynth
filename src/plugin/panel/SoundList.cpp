@@ -11,10 +11,9 @@ namespace coolsynth::panel
 {
     namespace
     {
-        // on whole pixels, 8 apart, By kind ending on 487 with the list (D406)
-        const juce::Rectangle<float> searchArea { 17.0f, 10.0f, 286.0f, 26.0f };
-        const juce::Rectangle<float> byRoomArea { 311.0f, 10.0f, 87.0f, 26.0f };
-        const juce::Rectangle<float> byKindArea { 406.0f, 10.0f, 81.0f, 26.0f };
+        constexpr float headTop = 10.0f, headHeight = 26.0f, headGap = 8.0f, intoGap = 6.0f, listRight = 487.0f;
+        /** A cap's width as the drawing's .cap2 with a lens: its 1 px edges, 11 each side, the lens 7 and 7 after it. */
+        float capWidth(const juce::String& text) { return std::ceil(2.0f + 22.0f + 14.0f + widthOf(type::cap(), text.toUpperCase())); }
         const juce::Rectangle<float> listArea { 17.0f, 42.0f, 470.0f, 142.0f };
         constexpr float rowHeight = 28.0f;
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
@@ -132,7 +131,8 @@ namespace coolsynth::panel
 
     SoundList::SoundList(Context c, coolsynth::ui::InterfaceModel& m, UiMap& names, std::function<void()> onChange)
         : Section(std::move(c)), model(m), map(names), changed(std::move(onChange)),
-          byRoom(skin(), repaints(), "By room", true), byKind(skin(), repaints(), "By kind", true)
+          byRoom(skin(), repaints(), "By room", true), byKind(skin(), repaints(), "By kind", true),
+          intoA(skin(), repaints(), "A", true), intoB(skin(), repaints(), "B", true)
     {
         search = std::make_unique<SearchField>(*this);
         auto& field = *search;
@@ -171,6 +171,7 @@ namespace coolsynth::panel
             if (changed)
                 changed();
         };
+        layOutHead();
         field.setBounds(searchArea.reduced(1.0f).getSmallestIntegerContainer());
         addAndMakeVisible(field);
 
@@ -184,11 +185,24 @@ namespace coolsynth::panel
         byKind.setBounds(byKindArea.getSmallestIntegerContainer());
         addAndMakeVisible(byRoom);
         addAndMakeVisible(byKind);
+        // Into A / B (D406): the layer a single-layer sound loads into, lit; a click sets it
+        intoA.lit = [this] { return model.loadLayer() == 0; };
+        intoB.lit = [this] { return model.loadLayer() == 1; };
+        intoA.onClick = [this] { model.setLoadLayer(0); if (changed) changed(); };
+        intoB.onClick = [this] { model.setLoadLayer(1); if (changed) changed(); };
+        intoA.setHelpText("Into layer A" + dot + "click");
+        intoB.setHelpText("Into layer B" + dot + "click");
+        intoA.setBounds(intoAArea.getSmallestIntegerContainer());
+        intoB.setBounds(intoBArea.getSmallestIntegerContainer());
+        addAndMakeVisible(intoA);
+        addAndMakeVisible(intoB);
 
         map.add("soundList", *this);
         map.add("search", field, [this] { return "text field, " + (search->isEmpty() ? juce::String("empty") : "\"" + search->getText() + "\""); });
         map.add("list.byRoom", byRoom, [this] { return juce::String("button, ") + (byRoom.isLit() ? "lit" : "unlit"); });
         map.add("list.byKind", byKind, [this] { return juce::String("button, ") + (byKind.isLit() ? "lit" : "unlit"); });
+        map.add("list.intoA", intoA, [this] { return juce::String("button, a single-layer sound loads into layer A: ") + (intoA.isLit() ? "lit" : "unlit"); });
+        map.add("list.intoB", intoB, [this] { return juce::String("button, a single-layer sound loads into layer B: ") + (intoB.isLit() ? "lit" : "unlit"); });
         lookAgain();
     }
 
@@ -199,6 +213,17 @@ namespace coolsynth::panel
     }
 
     juce::TextEditor& SoundList::searchField() noexcept { return *search; }
+
+    void SoundList::layOutHead()
+    {
+        // from the list's right edge leftward, every edge on a whole pixel (D406)
+        intoBArea = { listRight - capWidth("B"), headTop, capWidth("B"), headHeight };
+        intoAArea = { intoBArea.getX() - headGap - capWidth("A"), headTop, capWidth("A"), headHeight };
+        intoX = intoAArea.getX() - intoGap - widthOf(type::silk(), "INTO");
+        byKindArea = { std::floor(intoX - headGap) - capWidth("By kind"), headTop, capWidth("By kind"), headHeight };
+        byRoomArea = { byKindArea.getX() - headGap - capWidth("By room"), headTop, capWidth("By room"), headHeight };
+        searchArea = { 17.0f, headTop, byRoomArea.getX() - headGap - 17.0f, headHeight };
+    }
 
     void SoundList::chooseKinds(bool kinds)
     {
@@ -336,6 +361,8 @@ namespace coolsynth::panel
     {
         byRoom.refresh();
         byKind.refresh();
+        intoA.refresh();
+        intoB.refresh();
     }
 
     juce::String SoundList::says() const
@@ -386,6 +413,9 @@ namespace coolsynth::panel
         kit::drawWell(g, skin(), searchArea);
         byRoom.paintStill(g, byRoomArea);
         byKind.paintStill(g, byKindArea);
+        letterCaps(g, type::silk(), skin().colours.dim, "INTO", intoX, headTop + headHeight * 0.5f);
+        intoA.paintStill(g, intoAArea);
+        intoB.paintStill(g, intoBArea);
         kit::drawPlate(g, skin(), listArea, false);
         paintRule(g, static_cast<float>(height) - 1.0f);
     }
