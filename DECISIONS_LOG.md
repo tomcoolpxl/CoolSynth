@@ -9236,3 +9236,49 @@ sources) and the lead takes them so the user is not asked. Each can be overruled
 - Found on the way and parked (TODO 43): a host bounce does not wait for a library instrument that is missing or
   short of memory, and bounces that layer silent.
 - Not built.
+
+## D427. Packages 9 and 10: the twelve question views (2026-12-04)
+
+The looks and words the two packages' papers still had open, each drawn as its own view; the user went through
+them and dictated.
+
+- Drag to modulate, `docs/design/mockups/coolsynth-etched-questions-6.html`:
+  - The dotted line from the source's place to the pointer: small dots, 2 across and 4 apart, in the dragged
+    source's colour (way A; over the same in the lettering's colour, and over larger dots).
+  - What lights during a drag on the three special cases: a compact bar's whole edge lights and its strip stays;
+    a small knob and a knob that already has two rings get a lit ring on the next free track outside (way A,
+    "added outside"; over lighting in place).
+  - A knob with two rings, playing: the one moving arc and its dot run on the first ring's track, where a knob
+    with one ring draws them (way A). The user first said the outer ring's track, then: "No, make it A."
+  - A macro's name dragged: a chip follows the pointer, as a source's, with the macro's name in its colour (way A;
+    over the name alone, which also measured 2.80 on silver).
+  - A source dropped on the Amp card's Level or Pan: the knob takes the drop and shows the ring; it makes the
+    modulation of the layer's loudness or pan that the Matrix names after these knobs (way A; over refusing it).
+- The Play face, `docs/design/mockups/coolsynth-etched-questions-7.html`:
+  - The glass: every trace fills its patch whatever its level (way A; over a height that follows loudness).
+  - Rename and Delete started from the closed lid's sound list: the small box sits centred over the list (way B;
+    over beside the row).
+  - Rename to a name already in use: a second step, `Replace "Reese Wide"?` with Replace and Cancel (way B), and
+    the line "Name already in use" under the field as way A has it: the user's own combination.
+  - Save sound's Kind menu for a sound with no kind: it reads "No kind" until one is picked (way A; over starting
+    on the first kind).
+  - The browser opened from a Sample card: its own head and foot, "For A · G1 Sample" and the Undo line (way A;
+    over the head and foot of the browser opened from the sound's name).
+  - The row menu's entry: "Show in folder" (way A; over "Show folder").
+  - "(edited)" after a load into one layer while the other keeps its edits: kept, "Reese + Glass Bell (edited)"
+    (way B; over cleared, as built).
+- The user's two remarks, parked in `TODO.md` (44):
+  - Kinds need managing at some point (the user: "we need some kind management thing, but not now").
+  - With "(edited)" kept there should be a way to go back: "we need some reset button or something. I guess we
+    have some mechanism to undo." What exists: loading the sound again from the list drops the edits, and the
+    list then offers "Undo: back to … (edited)"; a double-click resets one knob; Preferences has "Reset sound…",
+    which loads the default sound. Nothing goes back to the sound as loaded with one click.
+- The lead's calls on what the drawing agent met:
+  - The dragged copy is 74 wide at least and grows to hold a longer name (Global LFO 1, Global LFO 2 and Rel
+    Velocity do not fit 74): a name is never cut.
+  - The Delete box prints the sound's name as on the approved box of `coolsynth-etched-questions-3.html` (D417).
+- Words on these views with no earlier paper, now approved with them: "Name already in use", `Replace "…"?`,
+  "Replace", "No kind", "Show in folder".
+- Still not drawn, to settle when the browser is built: what a pick on the Sounds tab does when the browser was
+  opened from a card, and the Samples tab when it was opened from the sound's name.
+- Not built: packages 9 and 10.
