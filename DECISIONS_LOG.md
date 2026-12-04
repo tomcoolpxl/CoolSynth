@@ -9107,8 +9107,8 @@ From `docs/design/mockups/coolsynth-etched-questions-2.html`, dictated by the us
   exclusive, then shared; a saved choice is never overridden).
 - The formats rose once, as planned: the state to 20, a saved sound to 19, with every slot's switch, the sound's
   kind and a user file's levelling gain. Older saves are refused, as before.
-- The live record is 6356 bytes (was 2076): a trace of 128 points and a peak for each source slot, the switches,
-  the envelopes' progress, each slot's level, pan and pitch in use.
+- The live record is 6356 bytes (was 2076): a trace of 128 points and a peak for each of the 32 blocks, the
+  envelopes' progress, each slot's level, pan and pitch in use. The switches are host parameters, not in the record.
 - Measured by `LatencyTests`, from a key to the first sample:
   - A host's note: 3 samples at 48 kHz, the same wherever in the block the key falls, at every block size.
   - The app's MIDI input, the MiniLab and the on-screen keys: the first block after the key arrives, plus 3 samples.
@@ -9134,5 +9134,7 @@ From `docs/design/mockups/coolsynth-etched-questions-2.html`, dictated by the us
     arp step that falls before the key in the same block waits for the key.
 - Failing in the last full run: the Grain case above, and the kit's timing test for a frame from a kept image,
   5.59 ms against 5 ms, for the second time in a full run (it passes alone; `REVISIT.md`).
-- Not done: the 303 and 808 synths rebuilt against the new engine (the 808's pointer must move to 01d3d5f); the
-  host's names for the switches ("A G1 On", "F3 On" as built) wait for package 10's question on host names.
+- The host's names for the switches stay as built, "A G1 On", "F3 On": after the names a slot's other settings
+  have in the host, as D391 did for the global envelope. Not a question.
+- Not done: the 303 and 808 synths rebuilt against the new engine. Each is its own session's work in its own
+  checkout (the 808's engine pointer moves to 01d3d5f there); this session does not move them.
