@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <functional>
 #include <memory>
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -11,8 +13,8 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
 
 /*
     The hint line and the keys (D375, WP04), the foot of the drawing: one line naming what is under the mouse and how
-    to work it, with the keys' fold arrow at its right; under it the existing flat keyboard and the line over the
-    player's own keys.
+    to work it, with the keys' fold arrow at its right; under it the Pitch and Mod strips left of the keys (D404, D406,
+    coolsynth-etched-additions.html section 4), the existing flat keyboard and the line over the player's own keys.
 */
 namespace coolsynth::panel
 {
@@ -60,7 +62,8 @@ namespace coolsynth::panel
     class KeysRow final : public Section
     {
     public:
-        KeysRow(Context, juce::MidiKeyboardState&, coolsynth::ui::InterfaceModel&, UiMap&);
+        /** send: a message the strips play, as a keyboard's bend and mod wheels would (the processor's live MIDI). */
+        KeysRow(Context, juce::MidiKeyboardState&, coolsynth::ui::InterfaceModel&, UiMap&, std::function<void(const juce::MidiMessage&)> send);
         ~KeysRow() override;
 
         void paintStill(juce::Graphics&) override;
@@ -73,10 +76,44 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Component& keyboard() noexcept;
         [[nodiscard]] juce::String says() const;
 
+        /** Pitch (-1 to 1, 0 at rest, springing back on release) or Mod (0 to 1, staying): a strip of the kit's well,
+            upright, with a handle; dragged up or down. It reaches the sound as a keyboard's bend and mod wheels do. */
+        class Strip final : public juce::Component, public Settable
+        {
+        public:
+            Strip(KeysRow&, bool isPitch, std::function<void(const juce::MidiMessage&)> send);
+            void set(float value);
+            [[nodiscard]] float value() const noexcept { return shown; }
+            [[nodiscard]] bool isPitch() const noexcept { return pitch; }
+            /** The bend as MIDI carries it, 0 to 16383, 8192 at rest. */
+            [[nodiscard]] int bendValue() const noexcept;
+            /** The MCP's click with a value, 0 to 1 of the travel: Pitch stays where it is set (no mouse to let go). */
+            bool setFromOutside(float travel, juce::String& said) override;
+            void mouseDown(const juce::MouseEvent&) override;
+            void mouseDrag(const juce::MouseEvent&) override;
+            void mouseUp(const juce::MouseEvent&) override;
+            void paint(juce::Graphics&) override;
+            std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
+        private:
+            [[nodiscard]] float handleCentre() const;
+            void dragTo(float y);
+            void updateWords();
+
+            KeysRow& owner;
+            const bool pitch;
+            std::function<void(const juce::MidiMessage&)> send;
+            float shown = 0.0f;
+            bool sent = false;
+        };
+        [[nodiscard]] Strip& pitchStrip() noexcept { return *strips[0]; }
+        [[nodiscard]] Strip& modStrip() noexcept { return *strips[1]; }
+
     private:
         coolsynth::ui::InterfaceModel& model;
         UiMap& map;
         std::unique_ptr<juce::MidiKeyboardComponent> keys;
+        std::array<std::unique_ptr<Strip>, 2> strips;
         int shownStart = -1, shownLow = -1, shownKeys = -1;
     };
 }

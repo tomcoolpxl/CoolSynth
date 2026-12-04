@@ -59,7 +59,8 @@ namespace coolsynth::panel
                                                        } });
         cards->noteFilled();
         hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
-        keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names);
+        keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names,
+                                         [this](const juce::MidiMessage& m) { (void) synth.pushLiveMidi(m); });
         for (auto* section : sections())
             addChildComponent(*section);
         preferences = std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
