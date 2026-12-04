@@ -80,7 +80,7 @@ What the engine has:
 
 Random parts (LFOs, arpeggios, chance) start again with the transport, so an exported bounce sounds exactly like what you heard.
 
-Every preset is levelled to the same loudness, with room to spare in a mix. For more, push the Master fader past its 0 dB mark, on the screen or with your controller's fader 4: up to 12 dB louder at the top.
+Every preset is levelled to the same loudness, with room to spare in a mix. For more, turn **Volume** past its 0 dB mark, on the screen or with your controller's fader 4: up to 12 dB louder at the top.
 
 ## Your own samples
 

@@ -3,6 +3,7 @@
 // loading notice, idle knobs, the sources' names, the menus' columns. Group "Interface". The processors and editors
 // live on the heap (MSVC Debug frames).
 
+#include <array>
 #include <functional>
 #include <map>
 #include <memory>
@@ -14,6 +15,7 @@
 #include "interface/ViewState.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Editor.h"
@@ -71,6 +73,63 @@ class PanelOldPartsTests final : public juce::UnitTest
 {
 public:
     PanelOldPartsTests() : juce::UnitTest("Panel: the old panel's parts", "Interface") {}
+
+    /** Always's seven knobs (D404, D406): the three volumes bound to theirs, Volume along the master and its boost. */
+    #if JUCE_MSVC
+    __declspec(noinline)
+    #endif
+    void alwaysKnobs(coolsynth::panel::Board& board, SynthAudioProcessor& synth)
+    {
+        using Knob = coolsynth::controls::Knob;
+        beginTest("Always has seven knobs; Volume runs on past 0 dB into the boost, 0 dB at four fifths, one undo step a drag (D406)");
+        auto& map = board.map();
+        auto& state = synth.getValueTreeState();
+        namespace ids = coolsynth::parameters::ids;
+        const std::array<std::pair<const char*, const char*>, 7> always { std::pair { "glide", "Glide" }, { "brightness", "Brightness" }, { "space", "Space" },
+                                                                          { "volumeA", "Layer A" }, { "volumeB", "Layer B" }, { "volumeFx", "Effects" },
+                                                                          { "volume", "Volume" } };
+        for (const auto& [name, words] : always)
+        {
+            auto* k = dynamic_cast<Knob*>(map.find(name));
+            expect(k != nullptr && k->name == words && k->hasSetting(), juce::String(name) + ": " + words);
+            if (k != nullptr)
+                expect(k->onMenu != nullptr && k->hint().contains("right-click: MIDI learn"), juce::String(name) + " has MIDI learn");
+        }
+        const auto boundTo = [&map](const char* name) { auto* k = dynamic_cast<Knob*>(map.find(name)); return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String(); };
+        expectEquals(boundTo("volumeA"), juce::String(ids::volumeA));
+        expectEquals(boundTo("volumeB"), juce::String(ids::volumeB));
+        expectEquals(boundTo("volumeFx"), juce::String(ids::volumeFx));
+        expectEquals(boundTo("volume"), juce::String(ids::volumeMaster));
+        auto* volume = dynamic_cast<Knob*>(map.find("volume"));
+        auto* master = state.getParameter(ids::volumeMaster);
+        auto* boost = state.getParameter(ids::masterBoost);
+        if (volume == nullptr || master == nullptr || boost == nullptr)
+            return;
+        expect(volume->travel.has_value() && std::abs(volume->travel->mark - 0.8f) < 1.0e-4f, "0 dB marked at four fifths");
+        volume->setFromOutside(0.8f);
+        expect(master->getValue() > 0.999f && boost->getValue() == 0.0f, "four fifths: the master at its top, no boost");
+        expectEquals(volume->valueText(), juce::String("0.0 dB"));
+        expectWithinAbsoluteError(volume->value(), 0.8f, 1.0e-4f);
+        volume->setFromOutside(0.9f);
+        expectWithinAbsoluteError(boost->convertFrom0to1(boost->getValue()), 6.0f, 0.06f, "half way into the boost: +6 dB");
+        expectEquals(volume->valueText(), juce::String("+6.0 dB"));
+        volume->setFromOutside(0.4f);
+        expect(boost->getValue() == 0.0f && std::abs(master->getValue() - 0.5f) < 1.0e-3f, "below the top: no boost, the master at half its travel");
+        // one undo step brings the master and the boost back together
+        volume->setFromOutside(1.0f);
+        expect(synth.undo(), "undone");
+        expect(boost->getValue() == 0.0f && std::abs(master->getValue() - 0.5f) < 1.0e-3f, "one undo step for both");
+        expect(volume->setTypedText("+3"), "a typed +3");
+        expectWithinAbsoluteError(boost->convertFrom0to1(boost->getValue()), 3.0f, 0.06f, "+3 dB of boost");
+        volume->setFromOutside(0.8f); // as the sound had it
+        // the three volumes' MIDI learn: faders 1 to 3, as Volume's is fader 4
+        if (auto* k = dynamic_cast<Knob*>(map.find("volumeA")); k != nullptr && k->onMenu)
+        {
+            k->onMenu();
+            expect(board.menu().showing() && board.menu().spec().head.startsWith("Layer A"), "Layer A's learn menu: " + board.menu().spec().head);
+            board.menu().close();
+        }
+    }
 
     void runTest() override
     {
@@ -191,6 +250,8 @@ public:
             synth->setCurrentProgram(presetNamed("Supersaw"));
             panel->frameNow();
         }
+
+        alwaysKnobs(board, *synth);
 
         beginTest("Panic in the top bar left of Prefs ends every sound at once, tails too (D404)");
         {

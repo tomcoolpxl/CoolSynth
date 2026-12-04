@@ -368,6 +368,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         - Caps, wells, tabs, tags, chips and Preferences' rows on whole pixels; a cap's words on its middle; the top bar's texts on one middle, its gaps 8.
         - The window 2 lower with the lid open (1082), the strip 8 under the effects; both rows compact 54 (718 compact and folded).
         - Left: the glass's printing packed left (waits for the user), the effects row ending short of the right line (as it is).
+      - The Play strip on D406's shared lines: Macros and Always share their label line, plate top and bottom, knob names and values; the lid's button centred on the plates (44 spare before it closed, 37 open).
+        - Always has seven knobs: Glide, Brightness, Space, Layer A, Layer B, Effects, Volume; Volume runs on past 0 dB into the boost, 0 dB marked at four fifths; the three volumes learn faders 1 to 3.
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
       - Works: the lid's button opens and closes the lid (1075 and 614, 1007 and 546 with the keys folded, the scale

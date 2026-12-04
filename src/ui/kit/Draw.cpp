@@ -355,6 +355,16 @@ namespace coolsynth::kit
         }
     }
 
+    void drawKnobMark(juce::Graphics& g, const Skin& skin, juce::Point<float> c, const KnobLook& k, float at)
+    {
+        const float r = bodyRadiusOf(k);
+        juce::Path mark;
+        mark.startNewSubPath(pointOf(c, r + 7.5f, at));
+        mark.lineTo(pointOf(c, r + 11.5f, at));
+        g.setColour(skin.colours.ink);
+        g.strokePath(mark, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+
     void drawBar(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float value, std::optional<Ring> ring)
     {
         // .bar: 3 round, a 1 px border in --track (the same as --line), the crisp glass edge inside it; the fill and

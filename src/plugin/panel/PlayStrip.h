@@ -16,7 +16,7 @@ namespace coolsynth::midi { enum class Place; }
 /*
     The Play strip (D375, WP04), always on the board: the top bar (the sound's name with the buttons before and after
     it, its room and kind, the tempo, the processor's load, Panic, Prefs), the live picture's glass with everything printed on
-    it, the eight macro knobs and the smaller row (Glide, Brightness, Space, Volume), and the lid's button. As the
+    it, the eight macro knobs and the smaller row (Glide, Brightness, Space, Layer A, Layer B, Effects, Volume; D406), and the lid's button. As the
     whole-window drawing has it, state "Lid closed" (docs/design/mockups/coolsynth-etched-window.html).
 */
 namespace coolsynth::panel
@@ -27,7 +27,7 @@ namespace coolsynth::panel
         struct Actions
         {
             std::function<void()> showPrefs;
-            std::function<void(int knob, juce::Component&)> learnMenu; // the old panel's knob 1 to 8, 9 the Master fader
+            std::function<void(int knob, juce::Component&)> learnMenu; // the old panel's knob 1 to 8, 9 the Master fader, 10 to 12 faders 1 to 3
             std::function<void()> changed;                             // a click changed the model: look again now
             std::function<void()> toggleLid;                           // the lid's button (WP05)
             // macros 5 to 8 (D380): no old panel's knob stands there, so their menu learns the setting itself
@@ -77,6 +77,9 @@ namespace coolsynth::panel
         [[nodiscard]] Picture pictureNow() const;
         [[nodiscard]] juce::String roomNow() const;
         void bindKnobs();
+        /** Volume's turn (D406): the master volume to its top at four fifths, then the boost to +12 dB, as the old
+            Master fader and a controller's fader 4 run (D225, D228). */
+        [[nodiscard]] coolsynth::controls::Knob::Travel volumeTravel();
         /** The lid's button as the lid is: "Open the lid ▾" unlit, or "Close the lid ▴" lit (WP05). */
         void showLid(bool open);
         [[nodiscard]] juce::Rectangle<float> lidArea() const;
@@ -89,7 +92,7 @@ namespace coolsynth::panel
         CapButton previous, next, prefs, panic, lid; // Panic (D404) left of Prefs
         Readout name, room, tempo, load;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 8> macros;
-        std::array<std::unique_ptr<coolsynth::controls::Knob>, 4> always;
+        std::array<std::unique_ptr<coolsynth::controls::Knob>, 7> always;
         Picture picture;
         std::array<juce::String, 8> shownNames;
         bool lidShownOpen = false;

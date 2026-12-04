@@ -98,7 +98,7 @@ namespace coolsynth::controls
         bound = true;
         binding = {};
         binding.parameter = p;
-        (void) binding.refresh();
+        (void) readValue();
         (void) readIdle();
         if (p == nullptr)
             binding.text.clear();
@@ -115,11 +115,53 @@ namespace coolsynth::controls
         return true;
     }
 
+    bool Knob::readValue()
+    {
+        if (! travel.has_value() || binding.parameter == nullptr)
+            return binding.refresh();
+        const float v = travel->position ? travel->position() : 0.0f;
+        auto text = travel->text ? travel->text() : juce::String();
+        if (v == binding.shown && text == binding.text)
+            return false;
+        binding.shown = v;
+        binding.text = std::move(text);
+        return true;
+    }
+
+    void Knob::beginGesture()
+    {
+        if (travel.has_value())
+            for (auto* p : travel->gesture)
+                model.beginDrag(*p);
+        else
+            model.beginDrag(*binding.parameter);
+    }
+
+    void Knob::endGesture()
+    {
+        if (travel.has_value())
+            for (auto it = travel->gesture.rbegin(); it != travel->gesture.rend(); ++it)
+                model.endDrag(**it);
+        else
+            model.endDrag(*binding.parameter);
+    }
+
+    void Knob::moveTo(float normalised)
+    {
+        if (travel.has_value())
+        {
+            if (travel->moveTo)
+                travel->moveTo(juce::jlimit(0.0f, 1.0f, normalised));
+        }
+        else
+            model.dragTo(*binding.parameter, onStop(juce::jlimit(0.0f, 1.0f, normalised), steps));
+    }
+
     bool Knob::refresh()
     {
         // another setting can make this one idle (the arp switched off, a layer emptied): read on every refresh
         const bool idleMoved = readIdle();
-        if (! binding.refresh())
+        if (! readValue())
         {
             if (idleMoved)
                 repaints.ask(*this);
@@ -137,9 +179,9 @@ namespace coolsynth::controls
     {
         if (binding.parameter == nullptr)
             return;
-        model.beginDrag(*binding.parameter);
-        model.dragTo(*binding.parameter, onStop(juce::jlimit(0.0f, 1.0f, normalised), steps));
-        model.endDrag(*binding.parameter);
+        beginGesture();
+        moveTo(normalised);
+        endGesture();
         changed();
     }
 
@@ -149,6 +191,13 @@ namespace coolsynth::controls
         const auto text = typed.trim();
         if (p == nullptr || text.isEmpty())
             return false;
+        if (travel.has_value())
+        {
+            const auto at = travel->fromText ? travel->fromText(text) : std::nullopt;
+            if (at.has_value())
+                setFromOutside(*at);
+            return at.has_value();
+        }
         // "50" on a setting shown in per cent is 50 %, as the player reads it (the package's check: a typed 50 sets
         // a percentage knob to half); the parameter's own reading takes a bare number in its own units
         auto wanted = text;
@@ -228,7 +277,7 @@ namespace coolsynth::controls
         }
         dragging = false;
         lastY = e.position.y;
-        dragValue = binding.parameter != nullptr ? binding.parameter->getValue() : 0.0f;
+        dragValue = binding.parameter == nullptr ? 0.0f : travel.has_value() ? value() : binding.parameter->getValue();
     }
 
     void Knob::mouseDrag(const juce::MouseEvent& e)
@@ -241,18 +290,18 @@ namespace coolsynth::controls
             return;
         if (! dragging)
         {
-            model.beginDrag(*binding.parameter); // opened at the first movement: a click alone is no undo step
+            beginGesture(); // opened at the first movement: a click alone is no undo step
             dragging = true;
         }
         dragValue = juce::jlimit(0.0f, 1.0f, dragValue + dy / (e.mods.isShiftDown() ? fineDragPixels : dragPixels));
-        model.dragTo(*binding.parameter, onStop(dragValue, steps));
+        moveTo(dragValue);
         changed();
     }
 
     void Knob::mouseUp(const juce::MouseEvent&)
     {
         if (dragging && binding.parameter != nullptr)
-            model.endDrag(*binding.parameter);
+            endGesture();
         dragging = false;
         menuClick = false;
     }
@@ -263,6 +312,8 @@ namespace coolsynth::controls
             return;
         if (numberArea().contains(e.position))
             openTyping();
+        else if (travel.has_value())
+            setFromOutside(travel->resetTo);
         else
         {
             model.resetToDefault(*binding.parameter);
@@ -276,7 +327,9 @@ namespace coolsynth::controls
             return;
         if (const int notches = wheelSteps(wheel, wheelSum); notches != 0)
         {
-            if (steps >= 2) // a choice: one stop a notch
+            if (travel.has_value())
+                setFromOutside(value() + static_cast<float>(notches) * wheelStep);
+            else if (steps >= 2) // a choice: one stop a notch
                 model.nudge(*binding.parameter, onStop(binding.parameter->getValue() + static_cast<float>(notches) / static_cast<float>(steps - 1), steps)
                                                     - binding.parameter->getValue());
             else

@@ -82,6 +82,21 @@ namespace coolsynth::controls
             now (InterfaceModel::idleReason); while there is one it is drawn pale, as the unused macro knob, still
             turnable, and its hint line ends " · idle: <reason>". Its section draws the still part pale as well. */
         bool showsIdle = false;
+
+        /** A knob whose turn is not one setting's travel (D406: Volume runs along the master volume and on through the
+            boost above it, 0 dB at four fifths, as the old Master fader did). Set before bind(); its setting stays the
+            bound one (the hint, the idle reason, MIDI learn). */
+        struct Travel
+        {
+            std::function<float()> position;                                    // where it stands, 0 to 1 of its turn
+            std::function<juce::String()> text;                                 // its number
+            std::function<void(float)> moveTo;                                  // inside the gesture below
+            std::function<std::optional<float>(const juce::String&)> fromText;  // a typed value's place, or none
+            std::vector<juce::RangedAudioParameter*> gesture;                   // opened together: one undo step
+            float resetTo = 0.0f;                                               // a double-click's place
+            float mark = -1.0f;                                                 // a mark on its ring, or none
+        };
+        std::optional<Travel> travel;
         [[nodiscard]] bool idle() const noexcept { return idleWhy.isNotEmpty(); }
         [[nodiscard]] const juce::String& idleReason() const noexcept { return idleWhy; }
         /** True once after the reason came, went or changed: its section makes its kept image (the still part) again. */
@@ -104,6 +119,13 @@ namespace coolsynth::controls
 
     private:
         void changed();
+        /** Reads its value: the setting's, or its travel's; true when it moved. */
+        bool readValue();
+        /** Opens and closes the gesture of a drag, a value from outside or a reset: the setting's, or its travel's. */
+        void beginGesture();
+        void endGesture();
+        /** Puts it at `normalised` of its turn inside an open gesture. */
+        void moveTo(float normalised);
         /** Reads the reason its setting does nothing now; true when it changed. */
         bool readIdle();
         void openTyping();

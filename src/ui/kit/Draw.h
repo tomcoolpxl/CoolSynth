@@ -31,6 +31,9 @@ namespace coolsynth::kit
     void drawKnobStill(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&);   // ticks, pale line, shadow, body
     void drawKnobMoving(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&,
                         juce::Span<const Ring> rings, std::optional<float> liveValue);                 // band, rings, pointer, dot
+    /** A mark on a knob's ring at `at` of its turn, outside the tick marks (coolsynth-etched-additions.html section 2,
+        Volume's 0 dB at four fifths): a line from 7.5 to 11.5 past the body, 2 wide, round, in the lettering's ink. */
+    void drawKnobMark(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&, float at);
     void drawBar(juce::Graphics&, const Skin&, juce::Rectangle<float>, float value, std::optional<Ring> ring);
     void drawChip(juce::Graphics&, const Skin&, juce::Rectangle<float>, juce::Colour, bool inUse);
 
