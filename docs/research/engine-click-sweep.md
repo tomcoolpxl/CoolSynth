@@ -52,7 +52,7 @@ Effect situations: the tone at three levels with its tail to silence; a saw's st
 
 ## Confirmed faults: the engine's own
 
-### An effect reaching zero cuts instead of fading (Chorus depth, Delay mix)
+### An effect reaching zero cuts instead of fading (Chorus Depth, Delay Mix, Drive Mix, Phaser Depth)
 
 Chorus Depth at 0 drops the wet sound in one sample and empties the line; coming back, the wet starts from an empty line.
 - Sizes on the tone at a -23 dBFS peak: the pedal swept slowly through the point where Depth reaches 0: -53.9 dBFS, 2 clicks; the pedal jumped to it: -52.3 to -62.7; a step lane or a sample-and-hold LFO taking it to 0: -42 to -44 dBFS, a click at every step that touches 0.
@@ -66,6 +66,17 @@ Delay Mix at exactly 0 clears the lines and stops; above 0 again it restarts fro
 - Cause: `GlobalFxRack.cpp` 336 to 348 (`processDelay`): `hasAudibleDelayTail` is false at mix 0, the delay is cleared and skipped (the audit's C12).
 - Reproduce: `i1 = Delay time=250 feedback=0.5 mix=0.4`, `fx = src=expression dst=i1.mix amount=-0.41`, a held A3, the pedal as above.
 - It touches any sound whose macro brings a delay in from mix 0; the factory bank and the kept takes have none whose routes reach 0 (`build/click-sweep/touch.py`).
+
+The Drive effect's Mix at 0 skips the effect, and the effect's dry path runs through the 2x oversampler too, so leaving or reaching 0 shifts the whole signal by the oversampler's delay and restarts its filters from stale state.
+- The pedal swept slowly through 0: -61.3 dBFS on a -23 dBFS tone; jumped: -32.8 dBFS, the loudest effect fault in the sweep.
+- Isolated: the same sweep stopping at 0.01: clean; the jump to 0.01: -79 dBFS (the amount's own step).
+- Cause: `GlobalFxRack.cpp` 234 to 236 skip the effect once the smoothed mix rests at 0; lines 264 to 275 send dry and wet through `driveUpsamplers` and `driveDecimators`, so the processed path is a few samples later than the skipped one.
+- Reproduce: `i1 = Drive amount=0.3 mix=1`, `fx = src=expression dst=i1.mix amount=-1`, a held A3, the pedal jumped 0, 127, 0.
+
+Phaser Depth at 0 resets the phaser and sets its wet to 0 at once, like the chorus.
+- Jumped to 0: -55.5 dBFS on the -23 dBFS tone; swept slowly through 0: clean (the wet is already near 0 there).
+- Cause: `Phaser.cpp` 51 to 58.
+- Flanger Depth, Compressor Mix, LoFi Mix and Grain Mix taken to 0 the same ways: clean.
 
 ### Play-mode unison starts every voice at the same phase
 
@@ -91,6 +102,16 @@ At Size 1 with Shimmer 0.5 or more the plate's loop gain passes one: the tail gr
 - Sounds whose settings come near (size 0.85 or more and shimmer 0.25 or more, routes included): factory Shimmer Drone (size 0.85 to 0.9, shimmer 0.6 to 0.75); kept takes Sympathetic Ghost (size 0.85, shimmer to 0.5); study takes Choir Bellows (size to 0.9, shimmer to 0.5), Octave Wake (size to 0.95, shimmer to 0.8), Velour Stack (size to 0.95, shimmer to 0.4). Rendered below under the bank pass.
 
 ## A sound's extreme settings and design
+
+Effect settings jumped across their whole range: the effect takes the new value at the next block, unsmoothed, and the jump shows.
+- On the -23 dBFS tone, pedal jumps 0 to 127: EQ High or Low 0 to 12 dB -44 dBFS; Drive Amount -38 to -47; Flanger Mix -60, Flanger Depth -66; Grain Mix -57, Grain Size -53; Pump Release -77.
+- The same jumps over a quarter of the range: clean for EQ, Drive Amount, Flanger Mix and Grain Size; slow sweeps of all of them: clean.
+- A full-range jump of a held tone's effect setting is a sound's extreme (a macro or pedal slammed); per-sample or per-block ramps (the chorus and delay mix already have them) would take most of it off.
+
+Stepped sources (the step lane without glide, a sample-and-hold LFO) at full depth on an effect setting: -33 to -63 dBFS steps, the step is the sound's, sharpened by the block edge where the new value lands.
+- The Pitch insert's delay stepped: -58 and -62 dBFS, a jump in the read head like the delay time.
+- The Pump at full depth: -69 dBFS at each beat's corner on a -7 dBFS tone, its shape by design.
+- LoFi at 4 bits: exact zeros where the tone rounds to 0, its dropouts by design.
 
 The stepped delay time: a step lane or sample-and-hold on Delay Time at full depth (1 to 1000 ms) gives a pitch swoop of the repeats up to about 25 times faster, -41 dBFS above 3 kHz for a few milliseconds on a -21 dBFS tone.
 - By design: the time follows an 80 ms one-pole slew, like a tape head (`GlobalDelay.h` 40); a sine LFO on the time at full depth only bends the pitch (clean); the step comes from the sound.
@@ -125,10 +146,11 @@ A legato pitch change without glide on a sine (the audit's M3, Pure Sub's tick):
 - Delay: the tone at three levels, feedback 0.85 at 1 s, 1 and 5 ms times, ping-pong, the master slot, its tail to silence; feedback swept, jumped and stepped; mix moved anywhere above 0.
 - Reverb: the tone at three levels and its tail to silence on an insert and the master; size, pre-delay and shimmer swept, jumped and stepped; mix swept and jumped (one -81 dBFS tick at a jump of 0.4 to 1).
 - Chorus: rate swept, jumped and stepped; depth anywhere above 0; the tone at full depth and rate 10 Hz.
+- Phaser, Flanger, Drive, LoFi, Compressor, EQ, Pump, Grain, Room and Pitch: the tone at three levels and the tail to silence; slow sweeps of every main setting; Room one -88 dBFS tick in all; Pitch's pitch, mix and fine moved any way.
 
 ## Stimuli for permanent tests
 
-- Chorus Depth, Phaser Depth, Compressor Mix and Delay Mix taken to exactly 0 and back by a route on a held 220 Hz sine: no millisecond above 3 kHz more than 20 dB over the same render with the value stopping at 0.01.
+- Chorus Depth, Phaser Depth, Drive Mix and Delay Mix taken to exactly 0 and back by a route on a held 220 Hz sine, slowly and in one block: no millisecond above 3 kHz more than 20 dB over the same render with the value stopping at 0.01.
 - Unison play mode at 8 voices and unison detune 0: the output must not equal eight times one voice; the first 10 ms no brighter than the next 100 ms.
 - Reverb at size 1, damping 0, shimmer 1, a tone for 3 s: the tail must decay (peak 10 s after the key-up at least 40 dB under the peak while held).
 
