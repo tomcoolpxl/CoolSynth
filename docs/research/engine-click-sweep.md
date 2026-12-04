@@ -1,0 +1,137 @@
+# Engine click sweep: every block through the situations that click
+
+The user's rule since the Folded Reese crackle: the engine must never click or crackle on its own; a click may only come from a sound's own extreme settings.
+This paper plays every block of the engine through the situations in which synth engines usually click, and lists what does.
+It measures; `engine-click-audit.md` reads the code, and its asks are measured here where the renderer can drive them.
+No engine, app, bank or sound was changed.
+
+## What was measured, and with what
+
+The build: the renderer copy `build/sound-study/CoolSynthRender.exe` (MD5 b12a2964fb49abd3b2641be06683cebb, file time 2026-12-04 11:11), the engine as it was before today's fixes (the re-attack fix, the D426 DC blockers).
+- Faults those fixes target (the crackle paper's group A, a sounding voice restarted) are counted once below and not investigated again.
+- Every render is raw float, 48 kHz, blocks of 256, one at a time with `COOLSYNTH_SAMPLE_MEMORY_MB=2048`; the scripts and every render are in `build/click-sweep/` (not committed).
+
+Two measures, both on the mono sum.
+- The crackle detector (`build/crackle/detect.py`, copied unchanged): a step counts as a click when its loudest millisecond above 3 kHz stands 20 dB over the sound's own high band, has fallen 15 dB 2 to 8 ms later and reaches -90 dBFS; plus full-scale runs, dropouts (exact zeros cut out of sound) and bursts above 15 kHz.
+- For pure tones, a stricter one: any millisecond whose high band (above 3 kHz) stands 15 dB over the median of its own surroundings (50 ms either side) and reaches -110 dBFS, with no tail test. A sine below 1 kHz has nothing up there, so any step shows.
+- Sizes below are the loudest millisecond above 3 kHz in dBFS, with the tone's own peak level beside it where it matters.
+- Each fault was labelled by what it follows: a note from silence, a new voice beside sounding ones, the same key struck again, a mono or legato restart, a pitch change under a held key, a steal, a key-up, a controller move, or nothing (inside a note).
+
+The plain sounds: one generator, Processor 1 off or the one block under test, no effects, env1 attack 0.5 ms and release 1 ms (the shortest) or the default 2 ms and 300 ms.
+- The tone for effects: a VA sine with a 100 ms attack and 300 ms release, so the source itself stays under -95 dBFS above 3 kHz; A3 held, E4 joining, A2 after, at three levels (peaks -37, -17 and -7 dBFS), then 6 s of tail to silence.
+
+## What the renderer can drive
+
+`tools/RenderPreset.cpp` and its flags, read for this sweep.
+- Notes with start, length and velocity, so overlaps, gaps, repeated keys, chords and more notes than voices; all in any mode the bank text sets (poly, mono, legato, unison, kit), with glide.
+- Controller changes at any time: CC 1 (wheel), CC 11 (expression pedal), CC 64 (sustain), CC 120, 121 and 123; each lands at the start of its block, not its sample.
+- A pitch bend held from the start (`--tune`), not moved.
+- Sample rate (`--rate`, 22.05 to 192 kHz) and block size (`--block`, 16 to 4096).
+- Tempo only through the bank text (`arp = off tempo=N`), fixed for the render; no transport, so no host loop or locate.
+- Macros only by rewriting a sound's `src=macroN` to `src=expression` and sweeping CC 11 (as the earlier agents did); a macro parameter itself cannot be automated.
+- Earlier sounds played before the one under test (`--history`), but no sound change while notes sound.
+
+What it cannot drive, so these go to the engine's own test program:
+- Host automation of a single parameter (a knob, a sustain or a mode moved mid-note), a slot switched on, off or to another type mid-note, a layer's level, pan, solo or mute moved.
+- A sound loaded while notes sound, four quick preset changes, Stop, the host's bypass.
+- Pressure (channel or poly), MPE, a moving pitch bend, a transport start, loop or locate, a tempo change mid-render.
+- Blocks under 16 samples and a host's uneven block lengths.
+
+## The matrix as run
+
+Blocks covered so far, each as a plain sound and a worst honest case:
+- VA (saw, sine, pulse, and a 7-copy saw at 200 cents with sub).
+- Ladder (800 Hz; 500 Hz at full resonance, drive 24, FM 3) and SVF (800 Hz; 500 Hz at full resonance and drive 24; the SID 6581 character).
+- The amp envelope, through every voice situation below.
+- Effects, each as an insert and the plain one on a master slot: Delay (250 ms; 1000 ms at feedback 0.85; 1 to 5 ms; ping-pong), Reverb (and its worst: size 1, damping 0, modulation 1, shimmer 1, pre-delay 250 ms), Chorus, Phaser, Flanger, Drive, LoFi, Compressor, EQ, Pump, Grain, Room, Pitch (heads and spectral).
+- The arp at 1/32 with gate 0.1 and at 1/16 with four ratchets, poly, mono and legato; the Stutter in ten settings at 90 and 174 BPM.
+
+Voice situations, for every voice block: notes from silence at C2, C4 and C6 at velocity 30, 100 and 127 with the shortest and the default envelope; the same key in its release and struck again while held; a ten-note line with 50 ms overlaps and with 50 ms gaps in poly, mono and legato; legato with an 80 ms glide and mono with glide over gaps; legato jumps of two octaves without glide; six-note chords on four voices and fast single notes after; three-note chords every 1/16 with short gates; unison of 2 and of 8 voices over gaps and repeated keys.
+
+Effect situations: the tone at three levels with its tail to silence; a saw's starts and tail; the main settings swept slowly on the expression pedal (each of the 128 values, 0 to 127 in 2.5 s and back in 1.8 s), jumped (0, 127, 0, 64, 127, 0, a second apart), stepped by the step sequencer without glide and by a sample-and-hold global LFO at 6 Hz, all at full depth up and down.
+
+## Confirmed faults: the engine's own
+
+### An effect reaching zero cuts instead of fading (Chorus depth, Delay mix)
+
+Chorus Depth at 0 drops the wet sound in one sample and empties the line; coming back, the wet starts from an empty line.
+- Sizes on the tone at a -23 dBFS peak: the pedal swept slowly through the point where Depth reaches 0: -53.9 dBFS, 2 clicks; the pedal jumped to it: -52.3 to -62.7; a step lane or a sample-and-hold LFO taking it to 0: -42 to -44 dBFS, a click at every step that touches 0.
+- Isolated: the same step lane with Depth kept above 0 (amount 0.4 on depth 0.5): clean; the pedal jumping Depth to 0.05 instead of 0: clean.
+- Cause: `GlobalFxRack.cpp` 283 to 291 (`processChorus`): at `depth <= 0` it resets the chorus and sets its mix to 0 at once (the audit's C12).
+- Reproduce: `i1 = Chorus rate=0.6 depth=0.5 mix=0.5`, `fx = src=expression dst=i1.depth amount=-1`, a held A3, CC 11 from 0 to 127 over 2.5 s.
+
+Delay Mix at exactly 0 clears the lines and stops; above 0 again it restarts from empty lines, so the first echo begins with a hard edge and every echo after it repeats the edge.
+- The pedal swept slowly down through 0: -70.4 dBFS on the first echo after Mix leaves 0, then the same click in each echo, 6 dB less each time at feedback 0.5; the pedal jumped: -53.9 to -61; a step lane touching 0: -50.5 dBFS, 23 clicks in 5 s.
+- Isolated: the same sweep stopping at mix 0.01: clean; a jump to 0.01: clean.
+- Cause: `GlobalFxRack.cpp` 336 to 348 (`processDelay`): `hasAudibleDelayTail` is false at mix 0, the delay is cleared and skipped (the audit's C12).
+- Reproduce: `i1 = Delay time=250 feedback=0.5 mix=0.4`, `fx = src=expression dst=i1.mix amount=-0.41`, a held A3, the pedal as above.
+- It touches any sound whose macro brings a delay in from mix 0; the factory bank and the kept takes have none whose routes reach 0 (`build/click-sweep/touch.py`).
+
+### Play-mode unison starts every voice at the same phase
+
+In Unison play mode all voices of a note start at one and the same "random" phase, so the stack's first edges coincide and the note starts with one hard edge eight voices strong.
+- With the unison detune at 0, eight voices are exactly eight times one voice (residual -140 dB against a single voice scaled), though Phase Rand is 1.
+- At 8 voices the first millisecond is 13 dB brighter than the held note: a saw -25.5 dBFS (flagged, 84 dB over the silence before, gone 29 dB within 8 ms), a pulse -24.5, a sine -56.6 against -75.6 for one voice; through the SVF -53.9 to -56.5.
+- Cause: `VaGenerator.h` 671 to 672: every VA starts its random numbers from the same constant (`randomStart`), and its `prepare` (line 74) ignores the slot seed that `Voice::prepare` hands each slot; so every voice draws the same phases for its first, second, third note.
+- The same holds for two layers playing one key with the same VA, and for a chord's notes on fresh voices (all start at one phase); not flagged there.
+- Reproduce: `g1 = VA shape=saw level=0.8`, `play = mode=unison unison=8`, key-ups between notes.
+- No factory sound and no kept take uses Unison play mode (they use the VA's own unison copies, which draw separate phases).
+
+## Confirmed faults: a sound's extreme settings, made worse by the engine
+
+### The reverb's shimmer runs away at large sizes
+
+At Size 1 with Shimmer 0.5 or more the plate's loop gain passes one: the tail grows to full scale and stays there.
+- Shimmer 1, size 1, damping 0, modulation 1, pre-delay 250 ms, mix 1, the tone at -17 dBFS: the output reaches 0 dBFS (the soft clip's ceiling) within 1.5 s and holds it for the 10 s rendered after the last key-up: 953 flagged full-scale runs.
+- Shimmer 0.5 at size 1, damping 0: -0.1 dBFS, still near -3 dBFS 8 s after the key-up.
+- Without shimmer at size 1: -3.2 dBFS peak and a normal decay; shimmer 1 at size 0.5: -4.0 dBFS and a normal decay.
+- Cause: `PlateReverb.h` 22 to 25 and 244 say the tank's own decay keeps the shimmer from running away; at sizes near 1 it does not; the shifter's soft limit (`shiftUp`) holds the feedback below infinity, not below unity.
+- A sound's extreme settings, but against the code's promise; a ceiling on shimmer times tank gain would keep it a long tail.
+- Reproduce: `i1 = Reverb size=1 damping=0 mix=1 shimmer=0.5`, the tone.
+- Sounds whose settings come near (size 0.85 or more and shimmer 0.25 or more, routes included): factory Shimmer Drone (size 0.85 to 0.9, shimmer 0.6 to 0.75); kept takes Sympathetic Ghost (size 0.85, shimmer to 0.5); study takes Choir Bellows (size to 0.9, shimmer to 0.5), Octave Wake (size to 0.95, shimmer to 0.8), Velour Stack (size to 0.95, shimmer to 0.4). Rendered below under the bank pass.
+
+## A sound's extreme settings and design
+
+The stepped delay time: a step lane or sample-and-hold on Delay Time at full depth (1 to 1000 ms) gives a pitch swoop of the repeats up to about 25 times faster, -41 dBFS above 3 kHz for a few milliseconds on a -21 dBFS tone.
+- By design: the time follows an 80 ms one-pole slew, like a tape head (`GlobalDelay.h` 40); a sine LFO on the time at full depth only bends the pitch (clean); the step comes from the sound.
+
+The reverb mix stepped between 0 and 1: 3 to 5 ms of exact silence each time it jumps from 0 to 1 (6 dropouts in 5 s).
+- The tank empties when the mix has faded to 0 (D170, `GlobalFxRack.cpp` 368 to 375), and a 100 % wet plate starting from empty is silent until its first reflections; the jump is the sound's.
+
+The output soft clip: a two-sine chord driven to -1 dBFS ticks at every beat peak, -72 dBFS above 3 kHz.
+- `EngineV3.h` 181 to 188: a tanh knee from 0.8, continuous in value and slope, not in curvature; reached only by sounds far above the bank's -20 LUFS.
+
+The Stutter's repeats: on a -23 dBFS tone each repeat edge leaves -70 to -79 dBFS above 3 kHz, 45 to 55 dB under the tone.
+- `StutterInsert.h` 174, 182, 250: linear 2 ms fades (shorter for repeats under 8 ms); a raised cosine would take some 15 dB off; by design.
+- Its dropouts (up to 98 ms of exact silence) are repeats of a slice caught before the note began: the effect repeating silence, by design.
+
+The shortest envelope: attack 0.5 ms and release 1 ms tick on a sine (-59 dBFS at C6) and on a dark ladder (-64 dBFS at key-up); the knob's bottom, a sound's extreme.
+
+## Already known, counted once
+
+The crackle paper's group A (a sounding voice restarted) shows wherever the matrix restarts one: the same key in its release in poly, mono and legato notes over gaps, unison over gaps, ratchets and short-gate arps in mono.
+- Through the 800 Hz ladder: -72 to -84 dBFS; at full resonance -64 to -77; SVF -64 to -75; sine -67 to -78; a bright saw hides it.
+
+Group B (a note from silence with the 2 ms default attack on a pure tone): -70 to -86 dBFS on the sine, by pitch and velocity.
+
+A legato pitch change without glide on a sine (the audit's M3, Pure Sub's tick): a corner in the wave, -60 dBFS at a two-octave jump on a -27 dBFS sine (C4 to C6), -80 dBFS at a third.
+
+## Clean
+
+- Voice stealing: the 5 ms steal fade leaves nothing of its own; the flags on the sine at a steal are the new note's attack (group B), 5 ms after the key.
+- Glide (legato and mono) and mono and legato lines with overlaps on the saw and the filters.
+- The ladder and the SVF from silence with the default envelope, plain and at full resonance.
+- Poly arps through the ladder; the 1/64 stutter.
+- Delay: the tone at three levels, feedback 0.85 at 1 s, 1 and 5 ms times, ping-pong, the master slot, its tail to silence; feedback swept, jumped and stepped; mix moved anywhere above 0.
+- Reverb: the tone at three levels and its tail to silence on an insert and the master; size, pre-delay and shimmer swept, jumped and stepped; mix swept and jumped (one -81 dBFS tick at a jump of 0.4 to 1).
+- Chorus: rate swept, jumped and stepped; depth anywhere above 0; the tone at full depth and rate 10 Hz.
+
+## Stimuli for permanent tests
+
+- Chorus Depth, Phaser Depth, Compressor Mix and Delay Mix taken to exactly 0 and back by a route on a held 220 Hz sine: no millisecond above 3 kHz more than 20 dB over the same render with the value stopping at 0.01.
+- Unison play mode at 8 voices and unison detune 0: the output must not equal eight times one voice; the first 10 ms no brighter than the next 100 ms.
+- Reverb at size 1, damping 0, shimmer 1, a tone for 3 s: the tail must decay (peak 10 s after the key-up at least 40 dB under the peak while held).
+
+## Left
+
+(filled as the sweep goes on)
