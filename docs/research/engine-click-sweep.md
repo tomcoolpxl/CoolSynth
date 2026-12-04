@@ -45,6 +45,10 @@ Blocks covered so far, each as a plain sound and a worst honest case:
 - The amp envelope, through every voice situation below.
 - Effects, each as an insert and the plain one on a master slot: Delay (250 ms; 1000 ms at feedback 0.85; 1 to 5 ms; ping-pong), Reverb (and its worst: size 1, damping 0, modulation 1, shimmer 1, pre-delay 250 ms), Chorus, Phaser, Flanger, Drive, LoFi, Compressor, EQ, Pump, Grain, Room, Pitch (heads and spectral).
 - The arp at 1/32 with gate 0.1 and at 1/16 with four ratchets, poly, mono and legato; the Stutter in ten settings at 90 and 174 BPM.
+- The other generators, each plain and worst: Noise (white through the ladder; band at full resonance), FM2 (index 1; index 10 with full feedback), FM4 (a stack; ratios 7, 3, 1 at full levels and feedback), Wavetable (classic; digital at the end with five copies), String (plain; the click excitation undamped), Modal (wood; a hard tine), Sample (violins, steinway grand), Grain (glass), Chip (NES pulse; SID saw through the ladder), TB-303.
+- The other processors: Crusher at 4 bits and 8 kHz, Folder (drive 6, Symmetry 0.5; drive 30, Symmetry 1 into a ladder), Drive (Tube at 24 dB; Hard at 36 dB), Formant at full resonance, Comb (feedback 0.98, positive on a saw, negative on a sine).
+- Modulation: every LFO shape at full depth on cutoff, level, pan and pitch; the global LFO's square and sample-and-hold; the step lane; per-note random, chaos, drift, velocity; env2, env3 and the global envelope at 0.5 to 1 ms attack; the pedal and the wheel swept and jumped; stepped sources on wavetable position and random on sample start; an LFO's delay and fade on a mono restart.
+- The audit's asks the renderer can drive: CC 120 and 123, Modal position, hardness and material under an LFO and a vibrato at the top of the range, String legato an octave and its pick and position under an LFO, the four combine modes' amount under a square LFO, list settings moved by an LFO (VA unison count and shape, pulse width, FM4 algorithm, Noise tone), LoFi bandwidth and Drive tone around their bypass points, the plate's modulation swept and jumped, a global LFO restarting under a flanger, 17 held bass notes (one steal), a kick struck again an octave apart, a quiet resonant ladder restarted.
 
 Voice situations, for every voice block: notes from silence at C2, C4 and C6 at velocity 30, 100 and 127 with the shortest and the default envelope; the same key in its release and struck again while held; a ten-note line with 50 ms overlaps and with 50 ms gaps in poly, mono and legato; legato with an 80 ms glide and mono with glide over gaps; legato jumps of two octaves without glide; six-note chords on four voices and fast single notes after; three-note chords every 1/16 with short gates; unison of 2 and of 8 voices over gaps and repeated keys.
 
@@ -112,6 +116,15 @@ A Sample generator's voice struck again in its release plays at the old note's v
 - Reproduce: `g1 = Sample sample=steinway-grand style=grand loop=on level=0.9`, env1 release 300, C4 at velocity 30 for 0.3 s, C4 again at 0.6 s at 127.
 - Touches every factory sound and take with a Sample generator played with repeated keys in poly, any new key in mono, or legato notes over gaps (`v3/Part.cpp` 835 to 838 and 981 to 985 send all of these to `retrigger`); the velocity of the voice's first note stays until the voice is let go fully.
 
+### The Folder and the Tube drive start every note with a DC thump
+
+A Folder with Symmetry above 0, or a Drive processor on the Tube curve, puts its DC into the first 20 ms of each note, because both reset their DC blocker with the voice.
+- A 220 Hz sine through Folder drive 6, Symmetry 0.5: the mean of the first 20 ms is 11 % of the note's peak (+0.0094 on 0.085), 1.6 % half a second later; Symmetry 0: 3.4 %; Drive 24 on Tube: -12 %; the plain sine: under 2 %.
+- A low thump, not a tick: above 3 kHz the starts measure -59 to -74 dBFS (the plain sine's group B, -70 to -86), so the crackle detector only half sees it.
+- Cause: the audit's C4 and M11, `v3/ShaperProcessors.h` 126 to 131 and 173 to 190, with `v3/Voice.cpp` 98 to 109 resetting the processors at each fresh note.
+- Reproduce: `g1 = VA shape=sine level=0.8`, `p1 = Folder drive=6 sym=0.5 mix=1`, env1 at the default, A2 for 1.2 s from silence.
+- Factory: Rust Bass (Folder, Symmetry 0.15), Neuro Growl and Buzz Drop (Tube); kept takes: Reed Bark, Folded Reese, Folded Voice, Growl Undertow, Folded Wood (Folder), Tine Weather, Taped Grand, Table Reese, Pressure Sync, FM Scream (Tube).
+
 ## Confirmed faults: a sound's extreme settings, made worse by the engine
 
 ### The reverb's shimmer runs away at large sizes
@@ -156,15 +169,20 @@ Stepped modulation sources at full depth on a voice: a saw-up, saw-down, square,
 - The step lane's Glide works only on the steps marked in `slides=`; without them glide 0.5 gives the same render as glide 0 (by design, `10-clock-tower.csbank` line 60 shows the use).
 
 The shortest envelope: attack 0.5 ms and release 1 ms tick on a sine (-59 dBFS at C6) and on a dark ladder (-64 dBFS at key-up); the knob's bottom, a sound's extreme.
+- The same release on brighter sources cuts louder at key-up: the Folder -41.5 dBFS, the Tube drive -40.5, FM2 -48, the worst wavetable (digital, five copies) -32, String -54, the steinway grand -59, the Modal tine -68, SID chip -67, Grain -71.
+
+Hot stacks: eight unison voices at the same phase (the play-mode fault above) through a resonant comb or a pluck reach the soft clip: Comb with negative polarity at feedback 0.98, -0.7 dBFS peak and -33 dBFS at a start; String with the click excitation, -0.5 dBFS and -50 dBFS bursts at key-up.
 
 ## Already known, counted once
 
 The crackle paper's group A (a sounding voice restarted) shows wherever the matrix restarts one: the same key in its release in poly, mono and legato notes over gaps, unison over gaps, ratchets and short-gate arps in mono.
 - Through the 800 Hz ladder: -72 to -84 dBFS; at full resonance -64 to -77; SVF -64 to -75; sine -67 to -78; a bright saw hides it.
+- In the other blocks: FM2 -68 to -87, FM4 -77 to -80, Grain -77 to -90, SID chip -74 to -88, the Folder on a sine -61 to -81, the Tube drive -63 to -74, a Modal wood bar struck again while it rings -62, eight-voice unison on it -51.
 
 Group B (a note from silence with the 2 ms default attack on a pure tone): -70 to -86 dBFS on the sine, by pitch and velocity.
 
 A legato pitch change without glide on a sine (the audit's M3, Pure Sub's tick): a corner in the wave, -60 dBFS at a two-octave jump on a -27 dBFS sine (C4 to C6), -80 dBFS at a third.
+- The same jump on other blocks: FM2 -50, FM4 -65, the Folder -44, String with the click excitation -42 (its delay line changes length at once), Modal tine -72.
 
 ## Clean
 
@@ -175,6 +193,9 @@ A legato pitch change without glide on a sine (the audit's M3, Pure Sub's tick):
 - Delay: the tone at three levels, feedback 0.85 at 1 s, 1 and 5 ms times, ping-pong, the master slot, its tail to silence; feedback swept, jumped and stepped; mix moved anywhere above 0.
 - Reverb: the tone at three levels and its tail to silence on an insert and the master; size, pre-delay and shimmer swept, jumped and stepped; mix swept and jumped (one -81 dBFS tick at a jump of 0.4 to 1).
 - Chorus: rate swept, jumped and stepped; depth anywhere above 0; the tone at full depth and rate 10 Hz.
+- The other generators outside group A, group B and the shortest envelope: Noise, FM2, FM4, Wavetable, String, Modal, Grain, Chip NES and SID, TB-303, through every voice situation; Crusher, the Folder at full drive into a ladder, Hard drive, Formant, Comb (positive) likewise.
+- Modal position, hardness and material moved by an LFO, a vibrato near the top; String legato an octave, pick and position moved; ring, AM, FM and sync amounts under a square LFO; VA unison count, shape and pulse width, FM4 algorithm and Noise tone moved by an LFO (all through the ladder); the plate's modulation; a global LFO restarting under a flanger; a mono restart under an LFO's delay or fade; 17 held 40 Hz notes with a steal (saw clean, sine only its attacks).
+- Wavetable position under a step lane and a sample-and-hold; random sample start; chaos, drift and smooth LFO shapes on every destination.
 - Phaser, Flanger, Drive, LoFi, Compressor, EQ, Pump, Grain, Room and Pitch: the tone at three levels and the tail to silence; slow sweeps of every main setting; Room one -88 dBFS tick in all; Pitch's pitch, mix and fine moved any way.
 
 ## Stimuli for permanent tests
