@@ -31,6 +31,7 @@ namespace coolsynth::panel
     class Rack;
     class Prefs;
     class Menu;
+    class ControllerCard;
 
     class Board final : public juce::Component, private juce::Timer
     {
@@ -91,6 +92,8 @@ namespace coolsynth::panel
         [[nodiscard]] Rack& rack() noexcept { return *cards; }
         /** Preferences (D399), over everything when shown. */
         [[nodiscard]] Prefs& prefs() noexcept { return *preferences; }
+        /** The MIDI controller setup card (D411), over everything but the menus when shown. */
+        [[nodiscard]] ControllerCard& controllerCard() noexcept { return *controllerSetup; }
         /** The menus (D402), over everything while one is open. */
         [[nodiscard]] Menu& menu() noexcept { return *menus; }
 
@@ -132,6 +135,7 @@ namespace coolsynth::panel
         std::unique_ptr<HintLine> hint;
         std::unique_ptr<KeysRow> keys;
         std::unique_ptr<Prefs> preferences; // over all the sections
+        std::unique_ptr<ControllerCard> controllerSetup; // over Preferences
         std::unique_ptr<Menu> menus;        // over Preferences too
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it
         juce::String hoverShown;

@@ -1,0 +1,750 @@
+#include "plugin/panel/Controller.h"
+
+#include <map>
+
+#include "interface/InterfaceModel.h"
+#include "midi/ControllerSetup.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Menu.h"
+
+/*
+    Layout: coolsynth-etched-controller.html at one CSS pixel on one device pixel, on whole pixels (D406). The plate 760
+    wide, its 1 px edge, 16 above and 20 at the sides inside it, 14 under the columns; the head 26 high, 16 above the
+    columns; two columns 345 and 346 wide, 28 apart with a 1 px line at the right one's left edge, as Preferences. A row:
+    its name, 16 under its top its caps (26 high, 6 apart) or none, 6 under them its words (11.5 px, lines of 15, at most
+    330 wide); rows 16 apart. A step: "Step 1 of 16" 48 under the head's top, its place (22 px) under it, what to do
+    (13 px, lines of 18.2, 560 wide), the current mapping and what was heard, a line, and Back, Skip, the steps' dots,
+    Done.
+*/
+namespace coolsynth::panel
+{
+    namespace
+    {
+        namespace cm = coolsynth::midi;
+
+        constexpr float plateWidth = 760.0f, edge = 1.0f, padTop = 16.0f, padSide = 20.0f, padBottom = 14.0f;
+        constexpr float headHeight = 26.0f, headGap = 16.0f, contentX = edge + padSide, contentTop = edge + padTop, contentWidth = 718.0f;
+        constexpr float columnWidth[2] { 345.0f, 346.0f }, columnGap = 28.0f;
+        constexpr float capsDown = 16.0f, capHeight = 26.0f, capGap = 6.0f, saysGap = 6.0f, saysLine = 15.0f, saysWidth = 330.0f, rowGap = 16.0f;
+        constexpr float labelMiddle = 4.75f;
+        // a step
+        constexpr float stepNumberMiddle = 70.0f, placeTop = 84.0f, placeHeight = 24.0f, howTop = 118.0f, howLine = 18.2f, howWidth = 560.0f;
+        constexpr float currentMiddle = 171.0f, heardTop = 181.0f, heardHeight = 16.0f, footLine = 215.0f, footCaps = 228.0f;
+        constexpr float dotSize = 5.0f, dotGap = 4.0f, dotsAfter = 8.0f;
+
+        juce::Font titleFont() { return kit::cssFont(kit::Face::labelBold, 14.0f, 0.08f); }  // .prefs .title
+        juce::Font saysFont() { return kit::cssFont(kit::Face::body, 11.5f); }              // .says: system-ui 500
+        juce::Font dropFont() { return kit::cssFont(kit::Face::mono, 11.0f); }              // .drop: the well's face at 11
+        juce::Font placeFont() { return kit::cssFont(kit::Face::labelBold, 22.0f, 0.06f); }  // .place
+        juce::Font howFont() { return kit::cssFont(kit::Face::body, 13.0f); }               // .how
+        juce::Font heardFont() { return kit::cssFont(kit::Face::body, 12.5f); }             // .heard: system-ui
+
+        juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
+
+        float capWidth(const CapButton& b)
+        {
+            const float padding = b.square ? 8.0f : 11.0f;
+            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::cap(), b.text().toUpperCase()));
+        }
+
+        /** Words broken into lines no wider than `width`, at spaces. */
+        juce::StringArray linesOf(const juce::Font& font, const juce::String& text, float width)
+        {
+            juce::StringArray lines;
+            juce::String line;
+            for (const auto& word : juce::StringArray::fromTokens(text, " ", ""))
+            {
+                const auto tried = line.isEmpty() ? word : line + " " + word;
+                if (line.isNotEmpty() && widthOf(font, tried) > width)
+                {
+                    lines.add(line);
+                    line = word;
+                }
+                else
+                    line = tried;
+            }
+            if (line.isNotEmpty())
+                lines.add(line);
+            return lines;
+        }
+
+        /** A control as WP11 writes it: "CC 74 ch 1". */
+        juce::String shortControl(const cm::ControlId& control) { return control.describe().replace(", channel ", " ch "); }
+
+        /** A step's place as the page names it. */
+        juce::String stepName(cm::Place place)
+        {
+            using cm::Place;
+            switch (place)
+            {
+                case Place::mainTurn:  return "Browse knob";
+                case Place::mainLeft:  return "Browse left";
+                case Place::mainRight: return "Browse right";
+                case Place::mainPress: return "Browse knob press";
+                case Place::knob5:     return "Page knob";
+                case Place::knob1:     return "Knob 1";
+                case Place::knob2:     return "Knob 2";
+                case Place::knob3:     return "Knob 3";
+                case Place::knob4:     return "Knob 4";
+                case Place::knob6:     return "Glide";
+                case Place::knob7:     return "Brightness";
+                case Place::knob8:     return "Space";
+                case Place::fader1:    return "Layer A";
+                case Place::fader2:    return "Layer B";
+                case Place::fader3:    return "Effects";
+                case Place::fader4:    return "Volume";
+                case Place::shift:     return "Shift";
+                case Place::back:      return "Back";
+                default:               return cm::placeName(place);
+            }
+        }
+
+        /** What a step asks, in the page's words. */
+        juce::String stepHow(cm::Place place)
+        {
+            using cm::Place;
+            switch (place)
+            {
+                case Place::mainTurn:
+                    return "Turn the knob for browsing sounds a little right, then left, and release. No spare knob? Press a button instead: it "
+                           "steps left, and the next step asks for the button that steps right.";
+                case Place::mainRight: return "Press the button that steps right.";
+                case Place::mainPress: return "Press the control that opens and loads: the browse knob's push, a button or a pad.";
+                case Place::knob5:     return "Turn the knob for changing pages a little right, then left, and release.";
+                case Place::shift:     return "Press the button to hold for fine adjustment.";
+                case Place::back:      return "Press the button for Back.";
+                default:               break;
+            }
+            if (place >= Place::fader1 && place <= Place::fader4)
+                return "Move the fader or knob for this volume up and down.";
+            return "Turn the knob a little right, then left, and release.";
+        }
+
+        /** A learn's progress in the page's words (ControllerSetup's own, read by their fixed starts). */
+        juce::String progressWords(const juce::String& progress)
+        {
+            if (progress.startsWith("Heard "))
+            {
+                const auto control = progress.fromFirstOccurrenceOf("Heard ", false, false).upToFirstOccurrenceOf(". ", false, false).replace(", channel ", " ch ");
+                if (progress.contains("Now the other way"))
+                    return control + " received. Turn the other way, then release.";
+                if (progress.contains("a little more"))
+                    return control + " received. Turn a bit more, right then left.";
+            }
+            return progress;
+        }
+    }
+
+    /** The list of known controllers (.well.drop): the chosen one's name, a click opens the menu of them. */
+    class ControllerDrop final : public juce::Component, public Clickable
+    {
+    public:
+        std::function<void()> onClick;
+        void click() override { if (onClick) onClick(); }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+    };
+
+    class ControllerCard::Plate final : public Section
+    {
+    public:
+        Plate(Context c, ControllerCard& o) : Section(std::move(c)), owner(o), synth(o.synth),
+              close(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xc3\x97")), false),
+              load(skin(), repaints(), "Load", false),
+              start(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Start\xe2\x80\xa6")), false),
+              driverOn(skin(), repaints(), "On", true),
+              driverOff(skin(), repaints(), "Off", true),
+              removeAll(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Remove all mappings\xe2\x80\xa6")), false),
+              removeYes(skin(), repaints(), "Remove", false),
+              removeNo(skin(), repaints(), "Cancel", false),
+              back(skin(), repaints(), "Back", false),
+              skip(skin(), repaints(), "Skip", false),
+              done(skin(), repaints(), "Done", false)
+        {
+            makeSeeThrough();
+            close.square = true;
+            close.onClick = [this] { owner.hide(); };
+            // the MiniLab's driver on or off (D211): off, the MiniLab is a controller like any other
+            driverOn.lit = [] { return cm::ControllerSetup::instance().miniLabDriverOn(); };
+            driverOff.lit = [] { return ! cm::ControllerSetup::instance().miniLabDriverOn(); };
+            driverOn.onClick = [this] { cm::ControllerSetup::instance().setMiniLabDriverOn(true); layOut(); };
+            driverOff.onClick = [this] { cm::ControllerSetup::instance().setMiniLabDriverOn(false); layOut(); };
+            load.onClick = [this]
+            {
+                if (const auto* p = chosenProfile())
+                    cm::ControllerSetup::instance().setMap(p->map);
+                layOut();
+            };
+            start.onClick = [this] { beginSteps(); };
+            // Reset asks first, in the card (D211)
+            removeAll.onClick = [this] { confirming = true; layOut(); };
+            removeNo.onClick = [this] { confirming = false; layOut(); };
+            removeYes.onClick = [this]
+            {
+                confirming = false;
+                cm::ControllerSetup::instance().setMap({});
+                layOut();
+            };
+            back.onClick = [this] { goToStep(step - 1); };
+            skip.onClick = [this] { goToStep(step + 1); };
+            done.onClick = [this] { endSteps(); };
+            drop.onClick = [this] { openList(); };
+            drop.setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            drop.setTitle("Controller presets");
+            drop.setHelpText("Controller presets: choose a controller");
+            for (auto* b : allCaps())
+                addChildComponent(*b);
+            addChildComponent(drop);
+        }
+
+        ~Plate() override { listenNoMore(); }
+
+        std::vector<CapButton*> allCaps() { return { &close, &load, &start, &driverOn, &driverOff, &removeAll, &removeYes, &removeNo, &back, &skip, &done }; }
+
+        /** A row: its name, its caps or the list, its lines of words, its column. */
+        struct Item
+        {
+            juce::String label;
+            std::vector<CapButton*> caps;
+            bool list = false;
+            juce::StringArray says;
+            int column = 0;
+            float top = 0.0f;
+        };
+
+        [[nodiscard]] static float columnX(int c) { return c == 0 ? contentX : contentX + columnWidth[0] + columnGap - 1.0f; }
+        [[nodiscard]] static float contentXOf(int c) { return c == 0 ? contentX : columnX(1) + 1.0f + columnGap; }
+        [[nodiscard]] static float contentWidthOf(int c) { return c == 0 ? columnWidth[0] : columnWidth[1] - columnGap - 1.0f; }
+
+        const cm::ReadyProfile* chosenProfile() const
+        {
+            const auto& all = cm::readyProfiles();
+            return chosen >= 0 && chosen < static_cast<int>(all.size()) ? &all[static_cast<std::size_t>(chosen)] : nullptr;
+        }
+
+        juce::String status() const
+        {
+            // the page's words: who is set up, then that it is shared, then the MiniLab
+            const auto& setup = cm::ControllerSetup::instance();
+            const auto& map = setup.map();
+            juce::String text;
+            const int controls = static_cast<int>(map.places.size() + map.settings.size());
+            switch (setup.origin())
+            {
+                case cm::ControllerSetup::Origin::found: text = map.name + " (detected)."; break;
+                case cm::ControllerSetup::Origin::saved: text = "Custom mapping: " + juce::String(controls) + (controls == 1 ? " control." : " controls."); break;
+                case cm::ControllerSetup::Origin::none:
+                default: text = "None. Keys play notes; knobs and faders are not mapped."; break;
+            }
+            text += " Shared by the app and the plugin, in every project.";
+            if (synth.getInterfaceModel().hardwareConnected())
+                text += " MiniLab 3: handled by its driver, no setup needed.";
+            return text;
+        }
+
+        std::vector<Item> items() const
+        {
+            const auto says = [](const juce::String& words, float width) { return linesOf(saysFont(), words, std::min(saysWidth, width)); };
+            std::vector<Item> all;
+            all.push_back({ "Status", {}, false, says(status(), contentWidthOf(0)), 0 });
+            const auto* p = chosenProfile();
+            all.push_back({ "Controller presets", { const_cast<CapButton*>(&load) }, true,
+                            says(p != nullptr ? p->note : juce::String("Pick your keyboard and click Load."), contentWidthOf(0)), 0 });
+            all.push_back({ "Guided setup", { const_cast<CapButton*>(&start) }, false,
+                            says("Maps the browse knob, the knobs, the faders, Shift and Back one by one. Skip what your keyboard lacks.", contentWidthOf(0)), 0 });
+            const bool on = cm::ControllerSetup::instance().miniLabDriverOn();
+            all.push_back({ "MiniLab 3 driver", { const_cast<CapButton*>(&driverOn), const_cast<CapButton*>(&driverOff) }, false,
+                            says(on ? "On: CoolSynth drives the MiniLab's screen and knobs." : "Off: the MiniLab 3 works like any other keyboard.", contentWidthOf(1)), 1 });
+            all.push_back({ "Single control", {}, false, says("Right-click a knob on the panel and choose MIDI learn.", contentWidthOf(1)), 1 });
+            if (confirming)
+                all.push_back({ "Reset", { const_cast<CapButton*>(&removeYes), const_cast<CapButton*>(&removeNo) }, false,
+                                says("Removes every mapping on this computer. Continue?", contentWidthOf(1)), 1 });
+            else
+                all.push_back({ "Reset", { const_cast<CapButton*>(&removeAll) }, false, {}, 1 });
+            return all;
+        }
+
+        /** Places everything for what shows; its height follows. */
+        void layOut()
+        {
+            for (auto* b : allCaps())
+                b->setVisible(false);
+            drop.setVisible(false);
+            capAreas.clear();
+            const auto place = [this](CapButton& b, juce::Rectangle<float> area)
+            {
+                b.setBounds(whole(area));
+                capAreas[&b] = area;
+                b.setVisible(true);
+                (void) b.refresh(); // its lens as it is now, before the first frame
+            };
+            const float closeWidth = capWidth(close);
+            place(close, { contentX + contentWidth - closeWidth, contentTop, closeWidth, headHeight });
+            if (stepping)
+            {
+                // Back and Skip from the left, Done at the right, under the line
+                float x = contentX;
+                for (auto* b : { &back, &skip })
+                {
+                    place(*b, { x, footCaps, capWidth(*b), capHeight });
+                    x += capWidth(*b) + 8.0f;
+                }
+                dotsX = x - 8.0f + dotsAfter;
+                place(done, { contentX + contentWidth - capWidth(done), footCaps, capWidth(done), capHeight });
+                height = footCaps + capHeight + 15.0f + edge;
+                remake();
+                return;
+            }
+            shown = items();
+            const float colsTop = contentTop + headHeight + headGap;
+            std::array<float, 2> y { colsTop, colsTop };
+            for (auto& item : shown)
+            {
+                auto& at = y[static_cast<std::size_t>(item.column)];
+                item.top = at;
+                float x = contentXOf(item.column), bottom = at + capsDown;
+                if (item.list)
+                {
+                    // the list takes the row's room before its Load
+                    const float listWidth = contentWidthOf(item.column) - capGap - capWidth(load);
+                    dropArea = { x, at + capsDown, listWidth, capHeight };
+                    drop.setBounds(whole(dropArea));
+                    drop.setVisible(true);
+                    x += listWidth + capGap;
+                }
+                for (auto* b : item.caps)
+                {
+                    place(*b, { x, at + capsDown, capWidth(*b), capHeight });
+                    x += capWidth(*b) + capGap;
+                }
+                if (item.list || ! item.caps.empty())
+                    bottom = at + capsDown + capHeight;
+                if (! item.says.isEmpty())
+                    bottom += saysGap + saysLine * static_cast<float>(item.says.size());
+                at = bottom + rowGap;
+            }
+            colsBottom = juce::jmax(y[0], y[1]) - rowGap;
+            height = colsBottom + padBottom + edge;
+            remake();
+        }
+
+        void paintStill(juce::Graphics& g) override
+        {
+            const auto& p = skin().colours;
+            const juce::Rectangle<float> plate { 0.0f, 0.0f, plateWidth, height };
+            kit::noteDrawn("plate", plate);
+            kit::drawFloatShadow(g, skin(), plate, 6.0f);
+            g.setColour(p.plate);
+            g.fillRoundedRectangle(plate, 6.0f);
+            g.setColour(p.plateEdge);
+            g.drawRoundedRectangle(plate.reduced(0.5f), 5.5f, 1.0f);
+            const float middle = contentTop + headHeight * 0.5f;
+            letterCaps(g, titleFont(), p.ink, stepping ? juce::String(juce::CharPointer_UTF8("MIDI CONTROLLER \xc2\xb7 GUIDED SETUP")) : juce::String("MIDI CONTROLLER"),
+                       contentX, middle);
+            close.paintStill(g, capAreas[&close]);
+            if (stepping)
+            {
+                paintStep(g);
+                return;
+            }
+            for (const auto& item : shown)
+            {
+                const float x = contentXOf(item.column);
+                letter(g, type::silk(), p.ink, item.label.toUpperCase(), x, item.top + labelMiddle);
+                if (item.list)
+                {
+                    // .well.drop: the chosen controller or "Choose a controller", ▾ at its right
+                    kit::drawWell(g, skin(), dropArea);
+                    const auto* chosenOne = chosenProfile();
+                    juce::Graphics::ScopedSaveState s(g);
+                    g.reduceClipRegion(whole(dropArea.reduced(1.0f)));
+                    letterCaps(g, dropFont(), p.wellInk, chosenOne != nullptr ? chosenOne->name : juce::String("Choose a controller"), dropArea.getX() + 10.0f,
+                               dropArea.getCentreY(), dropArea.getWidth() - 30.0f);
+                    triangle(g, p.wellUnit, { dropArea.getRight() - 10.0f - 2.0f, dropArea.getCentreY() }, 10.0f, true);
+                }
+                for (auto* b : item.caps)
+                    b->paintStill(g, capAreas[b]);
+                const bool hasControl = item.list || ! item.caps.empty();
+                const float saysTop = item.top + capsDown + (hasControl ? capHeight : 0.0f) + saysGap;
+                for (int i = 0; i < item.says.size(); ++i)
+                    letter(g, saysFont(), p.dim, item.says[i], x, saysTop + saysLine * (static_cast<float>(i) + 0.5f));
+            }
+            // the right column's line, as high as the columns
+            const float colsTop = contentTop + headHeight + headGap;
+            g.setColour(p.line);
+            g.fillRect(columnX(1), colsTop, 1.0f, colsBottom - colsTop);
+        }
+
+        void paintStep(juce::Graphics& g)
+        {
+            const auto& p = skin().colours;
+            const auto words = stepTexts();
+            letter(g, type::silk(), p.dim, words[0].toUpperCase(), contentX, stepNumberMiddle);
+            letterCaps(g, placeFont(), p.ink, words[1].toUpperCase(), contentX, placeTop + placeHeight * 0.5f);
+            const auto how = linesOf(howFont(), words[2], howWidth);
+            for (int i = 0; i < how.size(); ++i)
+                letter(g, howFont(), p.ink, how[i], contentX, howTop + howLine * (static_cast<float>(i) + 0.5f));
+            letter(g, type::silk(), p.dim, words[3].toUpperCase(), contentX, currentMiddle);
+            letter(g, heardFont(), heard.isNotEmpty() ? p.source : p.dim, words[4], contentX, heardTop + heardHeight * 0.5f);
+            g.setColour(p.line);
+            g.fillRect(contentX, footLine, contentWidth, 1.0f);
+            for (auto* b : { &back, &skip, &done })
+                b->paintStill(g, capAreas[b]);
+            // the steps as dots: done in the lettering's ink, this one in the sound's colour with its ring, the rest faint
+            for (int i = 0; i < static_cast<int>(steps.size()); ++i)
+            {
+                const juce::Rectangle<float> dot { dotsX + (dotSize + dotGap) * static_cast<float>(i), footCaps + (capHeight - dotSize) * 0.5f, dotSize, dotSize };
+                if (i == step)
+                {
+                    g.setColour(p.source.withAlpha(0.3f));
+                    g.fillEllipse(dot.expanded(2.0f));
+                }
+                g.setColour(i < step ? p.ink : i == step ? p.source : p.dash);
+                g.fillEllipse(dot);
+            }
+        }
+
+        juce::StringArray stepTexts() const
+        {
+            if (steps.empty())
+                return { {}, {}, {}, {}, {} };
+            const auto place = steps[static_cast<std::size_t>(step)];
+            const auto* link = cm::ControllerSetup::instance().map().linkOf(place);
+            return { "Step " + juce::String(step + 1) + " of " + juce::String(static_cast<int>(steps.size())), stepName(place), stepHow(place),
+                     "Current: " + (link != nullptr ? shortControl(link->control) : juce::String("not mapped")),
+                     heard.isNotEmpty() ? heard : juce::String(juce::CharPointer_UTF8("Waiting for input\xe2\x80\xa6")) };
+        }
+
+        void openList()
+        {
+            Menu::Spec spec;
+            spec.choice = true;
+            spec.columns.push_back({});
+            int id = 0;
+            for (const auto& profile : cm::readyProfiles())
+            {
+                ++id;
+                spec.columns.front().items.push_back({ Menu::Item::Kind::row, profile.name, {}, id, true, id - 1 == chosen });
+            }
+            juce::Component::SafePointer<Plate> self(this);
+            Menu::showFor(drop, std::move(spec), [self](int picked)
+            {
+                if (self == nullptr || picked == 0)
+                    return;
+                self->chosen = picked - 1;
+                self->layOut();
+            });
+        }
+
+        // ---- the guided setup (D211, its steps D404, D411) ----
+        void beginSteps()
+        {
+            using cm::Place;
+            steps = { Place::mainTurn, Place::mainPress, Place::knob5, Place::knob1, Place::knob2, Place::knob3, Place::knob4,
+                      Place::knob6, Place::knob7, Place::knob8, Place::fader1, Place::fader2, Place::fader3, Place::fader4,
+                      Place::shift, Place::back }; // no pads: they do nothing in CoolSynth (D404)
+            stepping = true;
+            confirming = false;
+            goToStep(0);
+        }
+
+        void endSteps()
+        {
+            listenNoMore();
+            stepping = false;
+            layOut();
+            owner.resized();
+        }
+
+        void goToStep(int next)
+        {
+            next = std::max(0, next);
+            if (next >= static_cast<int>(steps.size()))
+            {
+                endSteps();
+                return;
+            }
+            step = next;
+            heard = {};
+            advanceAt = 0;
+            back.setEnabled(step > 0);
+            layOut();
+            owner.resized();
+            listen();
+        }
+
+        void listen()
+        {
+            const auto place = steps[static_cast<std::size_t>(step)];
+            auto& setup = cm::ControllerSetup::instance();
+            juce::Component::SafePointer<Plate> self(this);
+            listening = true;
+            waitingForOther = false;
+            learnToken = setup.learn(&synth.getControllerInput(),
+                                     cm::isButtonPlace(place) ? cm::ControllerSetup::Expect::press : cm::ControllerSetup::Expect::turn,
+                                     [self, place](const cm::ControllerSetup::Heard& h)
+                                     {
+                                         if (self != nullptr)
+                                             self->heardControl(place, h);
+                                     },
+                                     [self](const juce::String& progress)
+                                     {
+                                         if (self != nullptr)
+                                         {
+                                             self->heard = progressWords(progress);
+                                             self->remake();
+                                         }
+                                     });
+        }
+
+        void listenNoMore()
+        {
+            if (listening)
+                cm::ControllerSetup::instance().stopLearning(learnToken);
+            listening = false;
+            waitingForOther = false;
+        }
+
+        void heardControl(cm::Place place, const cm::ControllerSetup::Heard& h)
+        {
+            listening = false;
+            auto& setup = cm::ControllerSetup::instance();
+            auto map = setup.map();
+            using cm::Place;
+            if (h.button && ! cm::isButtonPlace(place))
+            {
+                if (place != Place::mainTurn)
+                {
+                    heard = "That was a button, but this needs a knob. Turn a knob, or press Skip.";
+                    remake();
+                    listen();
+                    return;
+                }
+                // no knob for browsing: two buttons, left and right
+                map.forget(Place::mainTurn);
+                map.link(Place::mainLeft, h.control, cm::Encoding::absolute);
+                if (step + 1 >= static_cast<int>(steps.size()) || steps[static_cast<std::size_t>(step + 1)] != Place::mainRight)
+                    steps.insert(steps.begin() + step + 1, Place::mainRight);
+                place = Place::mainLeft;
+            }
+            else
+                map.link(place, h.control, h.encoding);
+            if (map.name.isEmpty() || setup.origin() == cm::ControllerSetup::Origin::none)
+                map.name = "Your controller";
+            setup.setMap(std::move(map));
+            heard = "Got it: " + shortControl(h.control) + ".";
+            advanceAt = juce::Time::getMillisecondCounter() + 900; // a moment to read it, then the next step
+            remake();
+        }
+
+        void tick()
+        {
+            // another CoolSynth window started learning meanwhile: this step waits until it is done, then listens again
+            auto& setup = cm::ControllerSetup::instance();
+            if (listening && ! setup.learningWith(learnToken))
+            {
+                listening = false;
+                waitingForOther = true;
+                heard = "Another CoolSynth window is learning: this step waits for it.";
+                remake();
+            }
+            if (waitingForOther && stepping && ! setup.isLearning())
+            {
+                waitingForOther = false;
+                heard = {};
+                listen();
+                remake();
+            }
+            if (advanceAt != 0 && static_cast<juce::int32>(juce::Time::getMillisecondCounter() - advanceAt) >= 0)
+            {
+                advanceAt = 0;
+                goToStep(step + 1);
+            }
+            for (auto* b : allCaps())
+                if (b->isVisible())
+                    (void) b->refresh();
+            // a controller plugged in or out, another program's save: the words again
+            if (! stepping && setup.revision() != shownSerial)
+            {
+                shownSerial = setup.revision();
+                layOut();
+                owner.resized();
+            }
+        }
+
+        ControllerCard& owner;
+        SynthAudioProcessor& synth;
+        CapButton close, load, start, driverOn, driverOff, removeAll, removeYes, removeNo, back, skip, done;
+        ControllerDrop drop;
+        std::map<const CapButton*, juce::Rectangle<float>> capAreas;
+        std::vector<Item> shown;
+        juce::Rectangle<float> dropArea;
+        float height = 300.0f, colsBottom = 0.0f, dotsX = 0.0f;
+        bool confirming = false, stepping = false, listening = false, waitingForOther = false;
+        int chosen = -1, learnToken = 0, step = 0;
+        std::vector<cm::Place> steps;
+        juce::String heard;
+        juce::uint32 advanceAt = 0;
+        int shownSerial = -1;
+    };
+
+    ControllerCard::ControllerCard(Section::Context context, SynthAudioProcessor& s, UiMap& names) : synth(s), map(names)
+    {
+        setVisible(false);
+        setMouseClickGrabsKeyboardFocus(false);
+        plate = std::make_unique<Plate>(std::move(context), *this);
+        addChildComponent(*plate);
+    }
+
+    ControllerCard::~ControllerCard()
+    {
+        map.remove(plate->close);
+    }
+
+    Section& ControllerCard::plateSection() noexcept { return *plate; }
+    bool ControllerCard::stepping() const noexcept { return plate->stepping; }
+
+    void ControllerCard::show()
+    {
+        plate->confirming = false;
+        plate->stepping = false;
+        const auto& setup = cm::ControllerSetup::instance();
+        plate->chosen = -1;
+        if (const auto* p = cm::readyProfile(setup.map().profileId))
+            for (std::size_t i = 0; i < cm::readyProfiles().size(); ++i)
+                if (cm::readyProfiles()[i].id == p->id)
+                    plate->chosen = static_cast<int>(i);
+        plate->shownSerial = setup.revision();
+        plate->layOut();
+        setVisible(true);
+        plate->setVisible(true);
+        resized();
+        toFront(false);
+        startTimerHz(10);
+        // its close button in the board's map while it shows (WP04); the rest of it learns from a controller and
+        // switches the MiniLab's driver, which a tool should not do
+        map.add("controller.close", plate->close, [] { return juce::String("button, closes the controller setup"); });
+        repaint();
+    }
+
+    void ControllerCard::hide()
+    {
+        plate->listenNoMore();
+        plate->stepping = false;
+        plate->confirming = false;
+        stopTimer();
+        setVisible(false);
+        plate->setVisible(false);
+        map.remove(plate->close);
+    }
+
+    void ControllerCard::startSteps() { plate->beginSteps(); }
+
+    void ControllerCard::endSteps() { plate->endSteps(); }
+
+    void ControllerCard::timerCallback() { plate->tick(); }
+
+    void ControllerCard::resized()
+    {
+        // centred in the board, on whole pixels; never drawn smaller (it fits the closed window, 546 with the keys hidden)
+        const float x = std::round((static_cast<float>(getWidth()) - plateWidth) * 0.5f);
+        const float y = std::round((static_cast<float>(getHeight()) - plate->height) * 0.5f);
+        plate->setBounds(whole({ x, y, plateWidth, plate->height + 12.0f }));
+    }
+
+    void ControllerCard::remake() { plate->remake(); }
+
+    void ControllerCard::paint(juce::Graphics& g) { g.fillAll(juce::Colours::black.withAlpha(0.5f)); } // the window behind, dimmed
+
+    void ControllerCard::mouseDown(const juce::MouseEvent& e)
+    {
+        // a click beside the card closes it (not while a step listens: a click is too easy then)
+        if (! plate->stepping && ! plateArea().contains(e.getEventRelativeTo(getParentComponent()).position))
+            hide();
+    }
+
+    juce::Rectangle<float> ControllerCard::plateArea() const
+    {
+        return juce::Rectangle<float>(plateWidth, plate->height).withPosition(plate->getPosition().toFloat()) + getPosition().toFloat();
+    }
+
+    juce::Rectangle<float> ControllerCard::columnArea(int c) const
+    {
+        const float colsTop = contentTop + headHeight + headGap;
+        return juce::Rectangle<float>(Plate::columnX(c), colsTop, columnWidth[c == 0 ? 0 : 1], plate->colsBottom - colsTop) + plateArea().getPosition();
+    }
+
+    std::vector<ControllerCard::Row> ControllerCard::rows() const
+    {
+        std::vector<Row> out;
+        if (plate->stepping)
+            return out;
+        const auto origin = plateArea().getPosition();
+        for (const auto& item : plate->shown)
+        {
+            Row r;
+            r.label = item.label;
+            r.column = item.column;
+            r.says = item.says;
+            const bool hasControl = item.list || ! item.caps.empty();
+            float right = Plate::contentXOf(item.column);
+            for (const auto& line : item.says)
+                right = std::max(right, Plate::contentXOf(item.column) + widthOf(saysFont(), line));
+            for (auto* b : item.caps)
+                right = std::max(right, plate->capAreas.at(b).getRight());
+            const float bottom = item.top + capsDown + (hasControl ? capHeight : 0.0f) + (item.says.isEmpty() ? 0.0f : saysGap + saysLine * static_cast<float>(item.says.size()));
+            r.area = juce::Rectangle<float>(Plate::contentXOf(item.column), item.top, right - Plate::contentXOf(item.column), bottom - item.top) + origin;
+            out.push_back(r);
+        }
+        return out;
+    }
+
+    juce::StringArray ControllerCard::stepWords() const
+    {
+        if (! plate->stepping)
+            return {};
+        auto words = plate->stepTexts();
+        juce::StringArray out { words[0], words[1] };
+        out.addArray(linesOf(howFont(), words[2], howWidth));
+        out.add(words[3]);
+        out.add(words[4]);
+        return out;
+    }
+
+    CapButton* ControllerCard::capCalled(const juce::String& text) const
+    {
+        for (auto* b : plate->allCaps())
+            if (b->isVisible() && b->text() == text)
+                return b;
+        return nullptr;
+    }
+
+    juce::String ControllerCard::chosenController() const
+    {
+        const auto* p = plate->chosenProfile();
+        return p != nullptr ? p->name : juce::String();
+    }
+
+    bool ControllerCard::chooseController(const juce::String& name)
+    {
+        const auto& all = cm::readyProfiles();
+        for (std::size_t i = 0; i < all.size(); ++i)
+            if (all[i].name == name)
+            {
+                plate->chosen = static_cast<int>(i);
+                plate->layOut();
+                resized();
+                return true;
+            }
+        return false;
+    }
+
+    void ControllerCard::hearForTesting(const juce::String& progress)
+    {
+        plate->heard = progressWords(progress);
+        plate->remake();
+    }
+}
