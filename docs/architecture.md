@@ -216,6 +216,7 @@ own sounds appear as one more room, My Sounds, first in the browser.
 - **The Conservatory** holds 40 recorded acoustic instruments in seven families, from free (CC0) sample
   libraries: 2,213 lossless recordings, every recorded pitch, dynamic layer and take, at full length, in stereo.
   They play through the Sample generator, so a piano or a cello section sits in a slot like any oscillator.
+  A key struck again while it sounds plays at its own velocity, its layer and its level (D430).
   The recordings are not in this repository; they are downloaded separately into
   `C:\ProgramData\CoolSynth\Library`.
 - **The Museum** holds classic synth sounds rebuilt from the instruments' own patch data (DX7 voice data,

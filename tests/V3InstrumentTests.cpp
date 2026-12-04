@@ -300,7 +300,7 @@ public:
             // The first block may or may not find it; either way the note it started on stays whole or silent, never half.
             const auto first = render(rig->generator, instrumentParams(flute, 0, 60), 4800);
             expect(library.loadNow(flute, 0) != nullptr);
-            rig->generator.strike();
+            rig->generator.strike(1.0f);
             const auto second = render(rig->generator, instrumentParams(flute, 0, 60), 4800);
             expectGreaterThan(rms(second.left, 480, 4800), 0.2);
             const bool wasThere = rms(first.left, 480, 4800) > 0.2;
