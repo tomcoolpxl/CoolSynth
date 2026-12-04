@@ -70,3 +70,7 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The browser opened from a Sample card keeps all three tabs (D417): the user said "let's try it like that first".
 - A switched-off slot is left out of the glass (D417): look again once the lamp works, whether the missing block is missed.
 - Rename and Delete in a small box (D417), and the stronger border of dialogs and boxes: look again in the app.
+
+## Found in passing, not fixed
+
+- In the built Matrix the curve names "Exponential" and "Logarithmic" are about 70 wide in a room of 60 before the remove button (measured by the open-points sweep, not seen in a picture).
