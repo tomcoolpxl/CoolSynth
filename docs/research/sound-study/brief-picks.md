@@ -57,6 +57,24 @@ The kept ones go into the room "Atelier" (D421).
 - Glass Throat (Lead)
   - Kept, all four: Glass Throat, Table Singer, Two Mouths, Folded Voice.
 
+## Page 4, heard on 2026-12-04
+
+- Chip Choir Lead (Lead)
+  - Kept: Chip Choir Lead, Arcade Choir, Game Boy Halo.
+  - Not named: Bit Choir Lead.
+- Pressure Sync (Lead)
+  - Kept: Pressure Sync, FM Scream, Vowel Scream.
+  - Not named: Folder Scream.
+- Steam Whistle (Lead)
+  - Kept: Comb Whistle, Vowel Whistle.
+  - Not named: Steam Whistle, Ocarina Steam.
+- Two Clocks (Arp & Sequence)
+  - Kept: Mallet Clocks.
+  - Not named: Two Clocks, Gate Clocks, Triplet Tremor.
+- 808 Ghost Machine (Drums & Hits)
+  - None kept. The user: "I don't like any of the drum and hits."
+  - Dropped: 808 Ghost Machine, Tuned Ghosts, Bent Machine, Octave Ghosts.
+
 ## Not heard yet
 
-- Pages 4 and 5: the ten briefs still being rendered.
+- Page 5: the last five briefs, still being rendered.
