@@ -655,9 +655,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
 44. Asked for by the user while answering the question views (D427), not now:
     - Managing kinds: a way to set or change a sound's kind outside the Save box, and to deal with sounds that
       have none.
-    - Going back to the sound as loaded with one click, now that "(edited)" stays after a load into one layer.
-      Today: load the sound again from the list (the list then offers "Undo: back to … (edited)"), a double-click
-      on a knob, or "Reset sound…" in Preferences, which loads the default sound. To draw and put to the user.
+    - Going back to the sound as loaded with one click: decided, a Revert button in the top bar (D430); to build
+      with package 10.
 
 ## Standing notes
 

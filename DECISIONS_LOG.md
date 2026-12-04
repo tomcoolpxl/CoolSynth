@@ -9349,3 +9349,34 @@ them and dictated.
 - Left for the user, being drawn (`coolsynth-etched-questions-8.html`): where hints show while the browser is
   open, since the browser covers the hint line; and a way to go back to the sound as loaded.
 - Not built.
+
+## D430. The engine never clicks on its own; hints in the browser; Revert (2026-12-04)
+
+- The crackle the user heard in a take (D428) was traced in two rounds (`docs/research/crackle-investigation.md`):
+  - An engine fault: a note that restarts a voice whose amp is still releasing climbs back with a sharp corner.
+    In twelve factory sounds and thirteen takes. The fix, a zero-slope re-attack for that case, is with the builder.
+  - A sound's own settings: SID Squelch's filter envelope shut within one cycle of a low note. The user heard the
+    take as kept beside a one-line fix and picked the fix.
+  - Not faults: a tine strike in the kalimba recording (Mallet Clocks), bright attacks (Ember Clav, Looping
+    Plectrum), a designed knock (Slap String).
+  - A fault of the listening pages, not the synth: files cut while still sounding. Every page file now ends in a
+    40 ms fade and the render scripts keep the tail.
+- The user's rule, from asking how real synths deal with this: the engine must never click or crackle on its own;
+  a click may come only from a sound's own extreme settings, where the sound's maker keeps or removes it.
+  Synths meet this the same way: an envelope restarts from its level and smoothly, a taken voice fades out over a
+  few milliseconds (ours: 5 ms), and what extreme settings do is left to the sound.
+- The user: "since I discovered this by accident, there must be more errors or bugs like this ... I want to start
+  a review of everything we have." Started: a code audit of every place a value that reaches the output can jump
+  (`docs/research/engine-click-audit.md`) and a measured sweep of every generator, filter, effect and modulation
+  source through the situations where engines click (`docs/research/engine-click-sweep.md`). Their findings become
+  fixes and a permanent test.
+- Waiting for the user, with two renders: the click at a note's start from silence with a very short attack
+  (Basic FM, Basic Sine, DX7 BASS 1, TX81Z LatelyBass); smoothing it changes every short attack.
+- Two looks from `docs/design/mockups/coolsynth-etched-questions-8.html`, the user's picks:
+  - While the browser is open, hints show on a line of their own in the browser's foot, between the list and the
+    foot's buttons; 13 sound rows in view (way B; over the browser ending above the panel's hint line, 11 rows,
+    and over no hints, 14 rows, as D417 had it).
+  - Back to the sound as loaded: a Revert button after the name's arrow in the top bar, shown only while the sound
+    is edited (way B; over a click on "(edited)" that asks first, and over an entry in a right-click menu of the
+    name). The lead's call: Revert is taken back as a load is, by the list's "Undo: back to … (edited)".
+- Not built.
