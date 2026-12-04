@@ -8907,3 +8907,39 @@ On `docs/design/mockups/coolsynth-etched-live-picture.html`, views `?q=5` and `?
 - The lead's fault, three times this night: questions asked without the thing on the user's screen, or with too
   much on it. From now on one question at a time, each with a view that shows only its options.
 - Not built: the picks and the two faults.
+
+## D415. Packages 9 and 10 written; the points the lead settled itself (2026-12-04)
+
+`docs/design/interface-packages/WP09-drag-to-modulate.md` and `WP10-play-face.md` are written by an agent from the
+decisions. Each ends in a list "Not decided": 9 points for package 9, 27 for package 10. Those that are a look or
+a layout wait for a drawing and the user's pick. The ones below follow from an earlier pick or are how such things
+are always done; the lead took them so the engine change can start. Each can be overruled.
+
+- A glass trace is the block's output as heard, every voice of that slot summed (over the newest voice alone, a
+  cleaner picture but not "the real sound of each block", D389).
+- A trace shows about two cycles of the lowest sounding note and starts at a rising zero crossing, so it stands
+  still, as an oscilloscope's trigger does (over a free-running window, which jitters).
+- A slot whose lamp is off: a source is silent; a filter, shaper or effect is bypassed, the sound passing through
+  unchanged (over silence, which would mute the whole layer behind a filter).
+- The saved format rises once, with the slot's on and off setting, and with two fields for later parts so it need
+  not rise again: a saved sound's kind, and the levelling gain of a user's own sample (TODO 27).
+- A click on a block of the glass opens the lid on that block's card, as the behaviour mock-up of 2026-11-28 has it.
+- An envelope's mark stands at the middle of the sustain while a note is held (the sustain has no length).
+- Moving the closed lid's list cursor loads the sound and plays nothing by itself (D389's own words); the kind's
+  phrase is the browser's play button.
+- For a two-layer sound, "Load into layer A" and "Load into layer B" are dimmed: it loads whole.
+- The arp's switch reads "On" with its lens lit when on, "Off" when off.
+- With the lid closed, "the tab in view" is the tab last in view, as "Into A / B" reads it.
+- While the Arp box edits a layer's own arp, the top bar's Arp cap switches that same arp.
+- In the browser a click or the arrow keys load a sound at once, as in the list (D389); Enter or a double-click
+  also closes the browser.
+- A click on the star a sound already has clears its rating.
+- The ratings file is `Documents\CoolSynth\ratings.json`, beside My Sounds (D390: "in the user's CoolSynth
+  folder"; over the settings folder).
+- The preview runs at the host's tempo when a host plays, 120 otherwise; a sound with no kind gets the Keys
+  phrase (the proposals of D392).
+- On the Samples tab the play button plays the sample once at C3.
+- The browser's row menu has no "Back": the browser has no levels (D402 put Back where it goes up one).
+- Found by the agent and to fix in package 9: no drag exists anywhere, though four strings tell the player to
+  drag; the model lets a modulation be added that the engine ignores (a voice source on an effect's knob), also
+  from the Matrix's grid today. In package 10: macros 5 to 8 are still shared between the layers (D390 not built).
