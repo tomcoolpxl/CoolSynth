@@ -61,6 +61,7 @@ Effect situations: the tone at three levels with its tail to silence; a saw's st
 Chorus Depth at 0 drops the wet sound in one sample and empties the line; coming back, the wet starts from an empty line.
 - Sizes on the tone at a -23 dBFS peak: the pedal swept slowly through the point where Depth reaches 0: -53.9 dBFS, 2 clicks; the pedal jumped to it: -52.3 to -62.7; a step lane or a sample-and-hold LFO taking it to 0: -42 to -44 dBFS, a click at every step that touches 0.
 - Isolated: the same step lane with Depth kept above 0 (amount 0.4 on depth 0.5): clean; the pedal jumping Depth to 0.05 instead of 0: clean.
+- The same at every block size from 32 to 2048 and at 44.1, 48 and 96 kHz: -50.6 to -53.4 dBFS, 21 clicks in 6 s.
 - Cause: `GlobalFxRack.cpp` 283 to 291 (`processChorus`): at `depth <= 0` it resets the chorus and sets its mix to 0 at once (the audit's C12).
 - Reproduce: `i1 = Chorus rate=0.6 depth=0.5 mix=0.5`, `fx = src=expression dst=i1.depth amount=-1`, a held A3, CC 11 from 0 to 127 over 2.5 s.
 
@@ -114,6 +115,7 @@ CC 120 mid-note cuts every voice and the effects in one sample.
 The expression pedal and key pressure are smoothed over 10 ms in each voice (`v3/Voice.cpp` 570 to 585); the wheel goes in as its raw 7-bit value (`v3/Part.cpp` 692, 646 for the effects).
 - The wheel on pan at full depth, a held -24 dBFS sine: swept slowly, 184 one-millisecond steps stand out on the strict measure (loudest -92.8 dBFS above 3 kHz); jumped 0 to 127, -59.2 dBFS; the pedal on the same route: no steps swept, -79.1 jumped.
 - The wheel pulling the level of a held -27 dBFS sine from full to silence: swept slowly, 148 steps (loudest -92.4 dBFS); jumped, -68.2 dBFS, flagged at every jump; the pedal on the same route: no steps swept, -97.8 jumped.
+- The wheel's slow sweep on level at blocks of 32 to 2048 and at 44.1 and 96 kHz: 204 to 226 steps, two flagged by the detector at -85 dBFS.
 - On cutoff (through the 800 Hz ladder on a saw) and on pitch at a vibrato's depth the steps stay hidden.
 - Reproduce: `g1 = VA shape=sine level=0.8`, `mod = src=wheel dst=pan amount=1`, a held A3, CC 1 from 0 to 127 over 2.5 s.
 - The kept takes route the wheel to pitch, a processor's tune, resonance, Modal material, wavetable position, an LFO's rate, an insert's depth and mix (88 routes in the two take banks; 4 in the factory bank, to LFO rate, a processor's drive and a stutter's hold).
@@ -147,7 +149,9 @@ At Size 1 with Shimmer 0.5 or more the plate's loop gain passes one: the tail gr
 - Cause: `PlateReverb.h` 22 to 25 and 244 say the tank's own decay keeps the shimmer from running away; at sizes near 1 it does not; the shifter's soft limit (`shiftUp`) holds the feedback below infinity, not below unity.
 - A sound's extreme settings, but against the code's promise; a ceiling on shimmer times tank gain would keep it a long tail.
 - Reproduce: `i1 = Reverb size=1 damping=0 mix=1 shimmer=0.5`, the tone.
-- Sounds whose settings come near (size 0.85 or more and shimmer 0.25 or more, routes included): factory Shimmer Drone (size 0.85 to 0.9, shimmer 0.6 to 0.75); kept takes Sympathetic Ghost (size 0.85, shimmer to 0.5); study takes Choir Bellows (size to 0.9, shimmer to 0.5), Octave Wake (size to 0.95, shimmer to 0.8), Velour Stack (size to 0.95, shimmer to 0.4). Rendered below under the bank pass.
+- Where it starts, from a grid at mix 0.5 (decay measured 2 to 10 s after the key-up): the tail holds or grows only at Size 1 with Damping 0 and Shimmer 0.75 or more; it lasts over a minute (T60) from Size 0.95 with Shimmer 0.5 (Damping 0) or 0.75 (Damping 0.5), and from Size 0.9 with Shimmer 1 at Damping 0.
+- Shimmer lengthens every tail: at Size 0.8 and Damping 0, T60 13 s at Shimmer 0.25, 23 s at 1.
+- Sounds whose settings come near (size 0.85 or more and shimmer 0.25 or more, routes included), held two notes for 4 s with every macro at 0 and at full: factory Shimmer Drone T60 19 s and 46 s; kept take Sympathetic Ghost 14 and 18 s; study takes Choir Bellows 10 and 21 s, Octave Wake 13 and 49 s, Velour Stack 12 and 34 s. None holds or grows; the longest are a sound's choice.
 
 ## A sound's extreme settings and design
 
@@ -207,6 +211,8 @@ A legato pitch change without glide on a sine (the audit's M3, Pure Sub's tick):
 - The other generators outside group A, group B and the shortest envelope: Noise, FM2, FM4, Wavetable, String, Modal, Grain, Chip NES and SID, TB-303, through every voice situation; Crusher, the Folder at full drive into a ladder, Hard drive, Formant, Comb (positive) likewise.
 - Modal position, hardness and material moved by an LFO, a vibrato near the top; String legato an octave, pick and position moved; ring, AM, FM and sync amounts under a square LFO; VA unison count, shape and pulse width, FM4 algorithm and Noise tone moved by an LFO (all through the ladder); the plate's modulation; a global LFO restarting under a flanger; a mono restart under an LFO's delay or fade; 17 held 40 Hz notes with a steal (saw clean, sine only its attacks).
 - Wavetable position under a step lane and a sample-and-hold; random sample start; chaos, drift and smooth LFO shapes on every destination.
+- Host block size and sample rate: twelve cases (an LFO on cutoff and on level, the wheel swept on level, sine starts, a restruck ladder, mono over gaps, the chorus depth stepped to 0, the tone through the delay, reverb, phaser and drive, the ratchet arp) at blocks of 32, 128, 512 and 2048 and at 44.1 and 96 kHz: the same flags at the same sizes within 3 dB in every one; no fault comes from the block or the rate.
+- Tempo-synced effects at 90 and 174 BPM: the synced delay (dotted 1/8; 1/16 ping-pong at feedback 0.7) and a synced global LFO (square 1/16, sine 1/8) on cutoff: clean; the Pump at 1/8 and at its worst (1/16, release 0.05): -77 to -89 dBFS at the beat corners, its shape.
 - Phaser, Flanger, Drive, LoFi, Compressor, EQ, Pump, Grain, Room and Pitch: the tone at three levels and the tail to silence; slow sweeps of every main setting; Room one -88 dBFS tick in all; Pitch's pitch, mix and fine moved any way.
 
 ## Stimuli for permanent tests
