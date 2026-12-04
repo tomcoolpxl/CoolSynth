@@ -216,12 +216,7 @@ namespace coolsynth::panel
         const auto& p = skin.colours;
         const juce::Rectangle<float> area = plate.withZeroOrigin();
         g.addTransform(juce::AffineTransform::translation(plate.getPosition()));
-        // the kit's plate, floating with the unfolded card's shadow
-        kit::drawFloatShadow(g, skin, area, 6.0f);
-        g.setColour(p.plate);
-        g.fillRoundedRectangle(area, 6.0f);
-        g.setColour(p.plateEdge);
-        g.drawRoundedRectangle(area.reduced(0.5f), 5.5f, 1.0f);
+        kit::drawFloatingBox(g, skin, area); // D421
         juce::Graphics::ScopedSaveState inside(g);
         g.reduceClipRegion(area.reduced(edge).toNearestInt());
         // the menu's head

@@ -97,6 +97,7 @@ namespace coolsynth::kit
         p.plateFar = 0.22f;
         p.floatNear = 0.45f;
         p.floatFar = 0.2f;
+        p.boxEdge = C(0xff6e675a);    // --edge2 (D421)
         p.glassLine = 0.13f;
         windowParts(p);
         p.capTop = C(0xff3d3e43);     // --captop
@@ -156,6 +157,7 @@ namespace coolsynth::kit
         p.plateFar = 0.1f;
         p.floatNear = 0.26f;
         p.floatFar = 0.11f;
+        p.boxEdge = C(0xff0e0f11);    // .lt --edge2 (D421)
         p.glassLine = 0.75f;
         windowParts(p);
         p.capTop = C(0xfffbfbfc);     // .lt --captop
