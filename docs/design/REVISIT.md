@@ -64,3 +64,9 @@ Add a line whenever something is settled for now; take it out when it has been l
 
 - The factory bank against the sound-design study (`docs/research/sound-design-study.md`).
 - The 303 and 808 synths: rebuild against the new engine after package 10's engine change.
+
+## Picks made to try first
+
+- The browser opened from a Sample card keeps all three tabs (D417): the user said "let's try it like that first".
+- A switched-off slot is left out of the glass (D417): look again once the lamp works, whether the missing block is missed.
+- Rename and Delete in a small box (D417), and the stronger border of dialogs and boxes: look again in the app.
