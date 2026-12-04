@@ -126,7 +126,8 @@ Per voice:
   ramp back over a raised cosine, env2's and env3's never in under 2 ms (D432); a sustain moved during the decay
   is followed from the decay's end.
 - **Two LFOs** with 8 shapes, sample-and-hold and a 16-step staircase among them, in hertz or 16 tempo
-  divisions, with delay and fade-in.
+  divisions, with delay and fade-in. A key struck again on a sounding voice starts the delay and fade-in again,
+  the LFO gliding there over 5 ms; one locked to the song glides the same way where a loop or locate jumps it (D433).
 - **Per note**: velocity, release velocity, key position, a random value, a slow drift, and key pressure (the
   keyboard's or the key's own).
 
