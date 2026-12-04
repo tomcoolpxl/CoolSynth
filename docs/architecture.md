@@ -101,7 +101,8 @@ Per voice:
    cutoff at audio rate. The SVF also morphs from low-pass to high-pass as the Oberheim SEM does, and takes the
    C64 SID's 6581 and 8580 characters (`SvfProcessor.h`, D233). The Folder's Symmetry and the Drive's Tube curve
    leave DC, which a 10 Hz blocker takes out; at a fresh note it settles on the curve's even part from 100 Hz
-   down over 50 ms, so the note starts without a thump (D430).
+   down over 50 ms, so the note starts without a thump (D430). A low-pass that is passed by at the top of its
+   knob (Drive Tone, LoFi Bandwidth, the Kick's Tone) fades out and in over 2 ms there.
 3. **The amplifier**, with pan.
 
 A slot has a type and twelve generic values, named and ranged by its type's descriptor
