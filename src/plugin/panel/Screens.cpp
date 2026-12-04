@@ -229,11 +229,11 @@ namespace coolsynth::panel::screens
 
     juce::Path dashes(int voices)
     {
-        // GAP (WP06 question): past 12 voices (three rows) the screen has no room; the first 12 are drawn
+        // The drawing's columns; four rows 14 apart from 14, so 16 voices fit (D381: a true picture of the default sound's 16)
         juce::Path p;
         for (int i = 0; i < juce::jlimit(0, mostDashes, voices); ++i)
         {
-            const float x = 14.0f + 22.0f * static_cast<float>(i % 4), y = 18.0f + 18.0f * static_cast<float>(i / 4);
+            const float x = 14.0f + 22.0f * static_cast<float>(i % 4), y = 14.0f + 14.0f * static_cast<float>(i / 4);
             p.startNewSubPath(x, y);
             p.lineTo(x + 4.0f, y);
         }
