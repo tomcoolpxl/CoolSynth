@@ -14,6 +14,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Controller.h"
 #include "plugin/panel/FrameClock.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Parts.h"
@@ -1131,3 +1132,179 @@ public:
 };
 
 static PanelMenusTests panelMenusTests;
+
+// The MIDI controller setup card in the etched look (D411): its rows in two columns as the page has them, nothing cut,
+// at full size in the closed window and with the keys hidden; every function of the old card (D211): the MiniLab
+// driver, a known controller loaded, Remove all with its asking step, the guided setup's 16 steps in the page's words.
+// Pictures beside the test program: controller-card, controller-card-longest, controller-step, controller-step-heard,
+// each also -silver.
+class PanelControllerTests final : public juce::UnitTest
+{
+public:
+    PanelControllerTests() : juce::UnitTest("Panel: controller setup", "Interface") {}
+
+    using Card = coolsynth::panel::ControllerCard;
+
+    HINT_TEST_APART void shoot(PanelEditor& panel, const juce::String& state)
+    {
+        panel.frameNow();
+        auto& board = panel.board();
+        auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+        const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
+                              .getChildFile("controller-" + state + (board.skin().colours.plate == coolsynth::kit::silver().plate ? "-silver" : "") + ".png");
+        file.deleteFile();
+        juce::FileOutputStream out(file);
+        juce::PNGImageFormat().writeImageToStream(image, out);
+        expect(image.isValid());
+    }
+
+    HINT_TEST_APART void checkLayout(PanelEditor& panel, const juce::String& view)
+    {
+        panel.frameNow();
+        auto& board = panel.board();
+        auto& card = board.controllerCard();
+        expect(card.showing(), view + ": shown");
+        juce::StringArray left, right;
+        for (const auto& row : card.rows())
+        {
+            (row.column == 0 ? left : right).add(row.label);
+            const auto column = card.columnArea(row.column);
+            expect(row.area.getX() >= column.getX() - 0.01f && row.area.getRight() <= column.getRight() + 0.01f
+                       && row.area.getY() >= column.getY() - 0.01f && row.area.getBottom() <= column.getBottom() + 0.5f,
+                   view + ": " + row.label + " " + row.area.toString() + " inside its column " + column.toString());
+            expect(row.says.size() <= 3, view + ": " + row.label + " in at most three lines: " + row.says.joinIntoString(" / "));
+        }
+        expectEquals(left.joinIntoString(", "), juce::String("Status, Controller presets, Guided setup"), view + ": the left column");
+        expectEquals(right.joinIntoString(", "), juce::String("MiniLab 3 driver, Single control, Reset"), view + ": the right column");
+        const auto plate = card.plateArea();
+        expect(board.getLocalBounds().toFloat().contains(plate.withHeight(plate.getHeight() + 11.0f)), view + ": the plate and its shadow inside the board");
+        expectEquals(card.plateSection().getWidth(), 760, view + ": at full size");
+        expect(card.getTransform().isIdentity() && card.plateSection().getTransform().isIdentity(), view + ": never drawn smaller");
+        logMessage(view + ": the plate " + juce::String(plate.getWidth(), 0) + " by " + juce::String(plate.getHeight(), 0) + " in a board " + juce::String(board.getHeight())
+                   + " high, " + juce::String(plate.getY(), 0) + " clear above");
+    }
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The controller setup opens over the panel");
+        auto& setup = coolsynth::midi::ControllerSetup::instance();
+        setup.useForTesting({}); // nothing written to this computer's setup
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& card = board.controllerCard();
+        panel->showControllerSetup();
+        expect(card.showing() && ! card.stepping());
+        expect(board.map().find("controller.close") != nullptr, "its close button named");
+
+        beginTest("Its rows in their columns, at full size, both themes, the longest words in the shortest window");
+        juce::String longest;
+        for (const auto& p : coolsynth::midi::readyProfiles())
+            if (coolsynth::panel::widthOf(coolsynth::panel::type::item(), p.name) > coolsynth::panel::widthOf(coolsynth::panel::type::item(), longest))
+                longest = p.name;
+        for (int theme = 0; theme < 2; ++theme)
+        {
+            board.setSkin(theme, true);
+            setup.useForTesting({});
+            panel->showControllerSetup();
+            checkLayout(*panel, "nothing mapped");
+            shoot(*panel, "card");
+            // the longest: a known controller chosen, Remove all asking, the keys hidden
+            expect(card.chooseController(longest), "chose " + longest);
+            if (auto* b = card.capCalled(juce::String(juce::CharPointer_UTF8("Remove all mappings\xe2\x80\xa6"))))
+                b->click();
+            board.toggleKeys();
+            checkLayout(*panel, "the longest, Remove asking, the keys hidden");
+            shoot(*panel, "card-longest");
+            board.toggleKeys();
+            card.hide();
+        }
+        board.setSkin(0, true);
+
+        beginTest("Each function of the old card: the MiniLab driver, a known controller loaded, Remove all asking first");
+        setup.useForTesting({});
+        panel->showControllerSetup();
+        if (auto* off = card.capCalled("Off"))
+            off->click();
+        expect(! setup.miniLabDriverOn(), "the MiniLab driver off");
+        if (auto* on = card.capCalled("On"))
+            on->click();
+        expect(setup.miniLabDriverOn(), "and on");
+        expect(card.chooseController(longest) && card.chosenController() == longest);
+        if (auto* load = card.capCalled("Load"))
+            load->click();
+        expect(! setup.map().empty(), "Load: the known controller's setup in use");
+        if (auto* remove = card.capCalled(juce::String(juce::CharPointer_UTF8("Remove all mappings\xe2\x80\xa6"))))
+            remove->click();
+        expect(card.capCalled("Remove") != nullptr && card.capCalled("Cancel") != nullptr, "Remove all asks first");
+        if (auto* cancel = card.capCalled("Cancel"))
+            cancel->click();
+        expect(! setup.map().empty(), "Cancel: nothing removed");
+        if (auto* remove = card.capCalled(juce::String(juce::CharPointer_UTF8("Remove all mappings\xe2\x80\xa6"))))
+            remove->click();
+        if (auto* yes = card.capCalled("Remove"))
+            yes->click();
+        expect(setup.map().empty(), "Remove: every mapping gone");
+
+        beginTest("The guided setup: 16 steps in the page's words, Back, Skip and Done; Escape ends it, then closes the card");
+        const juce::StringArray names { "Browse knob", "Browse knob press", "Page knob", "Knob 1", "Knob 2", "Knob 3", "Knob 4", "Glide", "Brightness",
+                                        "Space", "Layer A", "Layer B", "Effects", "Volume", "Shift", "Back" };
+        if (auto* start = card.capCalled(juce::String(juce::CharPointer_UTF8("Start\xe2\x80\xa6"))))
+            start->click();
+        expect(card.stepping(), "Start: the first step");
+        for (int i = 0; i < names.size(); ++i)
+        {
+            const auto words = card.stepWords();
+            expectEquals(words[0], "Step " + juce::String(i + 1) + " of 16");
+            expectEquals(words[1], names[i]);
+            expect(words.size() >= 5 && words.size() <= 6, names[i] + ": what to do in one or two lines: " + words.joinIntoString(" / "));
+            expectEquals(words[words.size() - 2], juce::String("Current: not mapped"));
+            expectEquals(words[words.size() - 1], juce::String(juce::CharPointer_UTF8("Waiting for input\xe2\x80\xa6")));
+            if (i == 0)
+                for (int theme = 0; theme < 2; ++theme)
+                {
+                    board.setSkin(theme, true);
+                    board.toggleKeys();
+                    shoot(*panel, "step");
+                    board.toggleKeys();
+                }
+            if (i == 8)
+            {
+                card.hearForTesting("Heard CC 74, channel 1. Now the other way, then let go.");
+                expectEquals(card.stepWords()[card.stepWords().size() - 1], juce::String("CC 74 ch 1 received. Turn the other way, then release."));
+                for (int theme = 0; theme < 2; ++theme)
+                {
+                    board.setSkin(theme, true);
+                    board.toggleKeys();
+                    shoot(*panel, "step-heard");
+                    board.toggleKeys();
+                }
+                board.setSkin(0, true);
+            }
+            if (i + 1 < names.size())
+                if (auto* skip = card.capCalled("Skip"))
+                    skip->click();
+        }
+        if (auto* back = card.capCalled("Back"))
+            back->click();
+        expectEquals(card.stepWords()[1], juce::String("Shift"), "Back: the step before");
+        expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && card.showing() && ! card.stepping(), "Escape: back to the card");
+        expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! card.showing(), "Escape again: closed");
+        expect(board.map().find("controller.close") == nullptr, "its name gone with it");
+        panel->showControllerSetup(true);
+        expect(card.stepping(), "opened on its first step");
+        if (auto* done = card.capCalled("Done"))
+            done->click();
+        expect(! card.stepping() && card.showing(), "Done: back to the card");
+        card.hide();
+        setup.stopAllLearning();
+        setup.useForTesting({});
+    }
+};
+
+static PanelControllerTests panelControllerTests;

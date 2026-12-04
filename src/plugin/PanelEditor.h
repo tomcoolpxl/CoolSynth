@@ -65,7 +65,6 @@ public:
     [[nodiscard]] int screenHeight() const;
 
 private:
-    struct Cards;
 
     void showLearnMenu(int knob, juce::Component& near);
     void showLearnSettingMenu(const juce::String& parameterId, const juce::String& settingLabel, juce::Component& near);
@@ -75,12 +74,10 @@ private:
     void everyFrame();
     void fitToDesign();
     void keepOnScreen();
-    void placeCards();
 
     SynthAudioProcessor& synth;
     coolsynth::ui::InterfaceModel& model;
     std::unique_ptr<coolsynth::panel::Board> panelBoard;
-    std::unique_ptr<Cards> cards;
     bool learningHere = false;   // a right click's Learn is listening (D211)
     int learnToken = 0;          // and which learning it is (review of D211)
     int shownHeight = 0;         // the design height the window was last fitted to

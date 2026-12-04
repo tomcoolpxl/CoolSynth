@@ -17,6 +17,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Controller.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
@@ -516,6 +517,15 @@ public:
         }
         expect(rows >= 5, "rows of several caps: " + juce::String(rows));
         board.prefs().hide();
+        beginTest("The controller setup card: every edge on a whole pixel");
+        panel.showControllerSetup();
+        panel.frameNow();
+        wholePixels(partsOf(board, &board.controllerCard()), "the controller setup");
+        panel.showControllerSetup(true);
+        panel.frameNow();
+        wholePixels(partsOf(board, &board.controllerCard()), "a step of the guided setup");
+        board.controllerCard().hide();
+        coolsynth::midi::ControllerSetup::instance().stopAllLearning();
     }
 };
 

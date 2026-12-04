@@ -1,5 +1,6 @@
 #include "plugin/panel/Board.h"
 
+#include "plugin/panel/Controller.h"
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -65,6 +66,8 @@ namespace coolsynth::panel
             addChildComponent(*section);
         preferences = std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
         addChildComponent(*preferences);
+        controllerSetup = std::make_unique<ControllerCard>(context, synth, names); // over Preferences (D411)
+        addChildComponent(*controllerSetup);
         menus = std::make_unique<Menu>(look); // over everything while open (D402)
         addChildComponent(*menus);
         play->setVisible(true);
@@ -83,6 +86,7 @@ namespace coolsynth::panel
         setWanted(false);
         removeMouseListener(this);
         menus = nullptr;
+        controllerSetup = nullptr;
         preferences = nullptr; // its names leave the map first
     }
 
@@ -146,6 +150,7 @@ namespace coolsynth::panel
         show(*routings, open && view.tab == 2);
         show(*keys, ! folded);
         preferences->setBounds(getLocalBounds());
+        controllerSetup->setBounds(getLocalBounds());
         menus->close(0); // a menu stands where it opened: the board laid out anew, it closes
         menus->setBounds(getLocalBounds());
     }
@@ -243,6 +248,7 @@ namespace coolsynth::panel
         for (auto* s : sections())
             s->remake();
         preferences->remake();
+        controllerSetup->remake();
     }
 
     void Board::scaleChanging() { startTimer(120); }
@@ -255,6 +261,8 @@ namespace coolsynth::panel
             ledger.ask(*s);
         if (preferences->isVisible())
             ledger.ask(preferences->plateSection());
+        if (controllerSetup->isVisible())
+            ledger.ask(controllerSetup->plateSection());
     }
 
     void Board::setNotice(const juce::String& text, int milliseconds) { hint->setNotice(text, milliseconds); }
