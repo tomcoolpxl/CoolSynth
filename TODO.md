@@ -376,6 +376,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The card a controller's knobs are on (D406, D411): outlined as the chosen chip is, with 1 to 4 on the settings knobs 1 to 4 have, while a controller is set up (a saved or found mapping, or the MiniLab); the browse knob steps it card by card through the layer in view with the lid open, and scrolls the sound list with it closed. Picture panel-knobs-card.png.
       - Into A / B beside By room and By kind (D406): the layer a single-layer sound loads into, lit, a click sets it (list.intoA, list.intoB).
       - The MIDI controller setup card of D411 in the panel's kit, in place of the old card: two columns as Preferences, every function of the old card, the guided setup's 16 steps in the page's words; tested by "Panel: controller setup", pictures controller-*.png.
+      - Settled as built (the last builder's questions): Clear on a tab's menu empties that tab's layer; the idle reasons stay as wide as built; Solo's lens in the menu shows unlit while off.
       - The top bar of D406: the room line ends with the layer mode ("Stack", "Velocity split 64"; one layer still "1 layer", a GAP), "12/32 voices" 8 before the CPU reading, the reading in the lettering's ink, yellow from 60 % and red from 90 % (darker on silver).
     - The panel's trace (`src/plugin/panel/Trace.h`): an empty `%APPDATA%\CoolSynth\panel-trace.txt` switches it
       on; it is off. The temporary trace in the CLAP wrapper is taken out again.
