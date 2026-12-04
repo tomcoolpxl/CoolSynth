@@ -9138,3 +9138,25 @@ From `docs/design/mockups/coolsynth-etched-questions-2.html`, dictated by the us
   have in the host, as D391 did for the global envelope. Not a question.
 - Not done: the 303 and 808 synths rebuilt against the new engine. Each is its own session's work in its own
   checkout (the 808's engine pointer moves to 01d3d5f there); this session does not move them.
+
+## D424. The factory bank's review: dead macros repaired, the ten weakest to the user (2026-12-04)
+
+- The review (`docs/research/factory-bank-review.md`) sorted the 139 sounds from the record: 60 reached by the
+  user's listening, 2 built to a reference, 77 drafted and never listened to. The seven Basic sounds are right as
+  starting points. Nothing was changed by the review.
+- Its page of all 139 sounds was too much to be of use to the user: "I'm not going to listen to all that." A
+  listening page holds only what the user must judge.
+- The user's pick, for the drafted sounds only:
+  - Macros that do nothing, almost nothing or too much are repaired, only where the sound with its macros at rest
+    stays sample for sample the same; those are not put to the user's ear.
+  - The ten weakest go on one short page, each as it is beside an improved one, to keep, take or drop.
+  - Over the ten alone with nothing repaired, over leaving the bank until the Atelier sounds are in, and over
+    repairing and improving everything without asking.
+- The 60 protected and the 2 reference sounds are not touched. The faults measured in protected sounds (Tuba in
+  mono, the offset below 10 Hz in DX7 E.PIANO 1, Trombone's peak, Balafon's level) are being traced to their
+  causes first (`docs/research/factory-bank-faults.md`); a fix that changes how one sounds is the user's.
+- Not decided: the missing init sounds (one for each generator type not covered, a two-layer one, a kit).
+- Also from this round of listening: the user heard crackle in a take ("Folded Reese") and asked for an
+  investigation, saying small crackles slip by unreported. Every rendered sound is scanned for clicks before the
+  user hears it from now on (`docs/research/crackle-investigation.md`).
+- Not built: the repairs are made on a copy of the bank; a builder puts them in.
