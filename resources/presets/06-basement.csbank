@@ -31,7 +31,7 @@ kind = Bass
 # a ladder takes the fizz off.
 g1 = VA shape=saw oct=-1 level=0.7
 g2 = VA shape=pulse pw=0.3 oct=-1 level=0.45
-p1 = Folder drive=6 sym=0.15 mix=1
+p1 = Folder drive=16 sym=0.15 mix=1
 p2 = Ladder cutoff=900 res=0.2 key=0.4 bass=0.7
 env1 = attack=1 decay=500 sustain=0.8 release=90
 env3 = attack=1 decay=350 sustain=0.2 release=150
@@ -41,7 +41,7 @@ voice = env2ToP1=0
 play = mode=mono
 i1 = Drive amount=0.15 mix=0.5
 mix = level=-13
-master = 0
+master = 1
 # Macros (drafted 2026-11-15 for the user's review, D177): Fizz, Fold, Decay, Churn
 macros = names=Fizz,Fold,Decay,Churn
 mod = src=macro1 dst=p2.cutoff amount=0.15

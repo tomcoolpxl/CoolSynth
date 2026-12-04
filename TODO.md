@@ -658,7 +658,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         move (their renders' loudness changed under 0.01 LU).
     - The library's Tuba, Wine Glasses, Marimba, Recorders and Balafon have one channel 0.85 to 1.8 ms behind the
       other and lose 2 to 8 dB in mono: to line up when the library is packed, after the user has heard it.
-    - Rust Bass gets darker the harder it is played: the folder's brightness dips between 9 and 15 dB of drive.
+    - Fixed (D426, 2026-12-04): Rust Bass got darker the harder it was played (the folder's brightness dips
+      between 9 and 15 dB of drive). Its fold starts at 16 now: 108, 109 and 148 Hz at velocity 30, 80 and 127,
+      was 67, 60 and 46.
 
 44. Asked for by the user while answering the question views (D427), not now:
     - Managing kinds: a way to set or change a sound's kind outside the Save box, and to deal with sounds that
