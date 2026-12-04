@@ -7,7 +7,10 @@
 <!-- An explainer of the three marks on a modulated knob (the band, the ring, the dot; D382, D387, D389, D420) and two
      questions on how much of it a knob shows. The research is docs/research/modulation-display.md. The knob, the
      cards, the very narrow card and the buttons are the approved drawings' own, loaded or copied verbatim as
-     coolsynth-etched-questions-2.html does; the moving dot is this page's own: an LFO's sine, 4 seconds a cycle. -->
+     coolsynth-etched-questions-2.html does; the moving dot is this page's own: an LFO's sine, 4 seconds a cycle.
+     ?q=5 and ?q=6 draw the user's pick after the explainer: band, ring, moving arc and dot. The arc lies on the ring's
+     own track, from the set value to the value in use, 0.6 of the ring's width (the ring's full width at 18), with the
+     dot at its tip, both in the live dot's colour. Checks: build/mockup-check/modexp_full.py, modexp_small.py. -->
 <style>
   html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
   #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
@@ -68,11 +71,14 @@
   /* q4: the very narrow card's ways, side by side */
   #win .slimways { display: grid; grid-template-columns: repeat(3, 232px); column-gap: 28px; row-gap: 6px; margin-top: 4px; }
   #win .slimways .way { margin: 18px 0 8px; }
+  /* q5 and q6 */
+  #win .stage + .under + .sizes { margin-top: 30px; }
+  #win .rowhead { font: 600 14px/1.2 system-ui, "Segoe UI", sans-serif; color: var(--text); margin: 22px 0 10px; }
 </style>
 </head>
 <body>
 <div id="bar"><b>CoolSynth · modulation on a knob</b>
-  <span class="gap"></span><span class="tab" data-q="1">1 What a knob shows</span><span class="tab" data-q="2">2 The sizes</span><span class="tab" data-q="3">3 How much</span><span class="tab" data-q="4">4 A small knob</span>
+  <span class="gap"></span><span class="tab" data-q="1">1 What a knob shows</span><span class="tab" data-q="2">2 The sizes</span><span class="tab" data-q="3">3 How much</span><span class="tab" data-q="4">4 A small knob</span><span class="tab" data-q="5">5 Band, ring, arc, dot</span><span class="tab" data-q="6">6 A card</span>
   <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
 <div id="main" style="display:none"></div>
 <div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
@@ -161,27 +167,33 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 // What a knob shows, on a knob the drawing drew (its svg, c and ring radius R in its own units):
-// look 'all' band, ring and dot; 'ring' band and ring; 'dot' band and dot; 'arc' band and the moving arc; 'none' band.
-function marks(svg, { c, R, w, dotR }, mod, look) {
+// look 'all' band, ring and dot; 'ring' band and ring; 'dot' band and dot; 'arc' band and the moving arc; 'none' band;
+// 'full' band, ring, moving arc and dot (the user's pick after the explainer): the arc on the ring's own track, from
+// the set value to the value in use, narrower than the ring (ARC of its width) so the ring's two edges stay in view
+// all along it, and the dot at its tip; arc and dot in the live dot's colour.
+const ARC = .6;
+function marks(svg, { c, R, w, dotR, arcFull }, mod, look) {
   svg.querySelectorAll('[data-mod]').forEach(e => e.remove());
   const own = svg.querySelector('.kring'); if (own) own.remove();
   const ownDot = svg.querySelector('.klive'); if (ownDot) ownDot.remove();
   const before = svg.querySelector('.kshadow');
   const add = (tagName, attrs) => { const e = document.createElementNS(NS, tagName); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); e.setAttribute('data-mod', mod.col); return e; };
-  if (look === 'all' || look === 'ring' || look === 'arc') {   // the ring, as the kit draws it: 2.6 wide on a card's knob, round ends
+  if (look === 'all' || look === 'ring' || look === 'arc' || look === 'full') {   // the ring, as the kit draws it: 2.6 wide on a card's knob, round ends
     const lo = mod.both ? mod.n - mod.amt : mod.n, hi = mod.n + mod.amt;
     svg.insertBefore(add('path', { class: 'kring', style: `stroke:var(${mod.col});stroke-width:${w}`, d: arc2(c, R, K.clamp(lo), K.clamp(hi)) }), before);
   }
   const m = { svg, c, R, n: mod.n, amt: mod.both ? mod.amt : 0, v: mod.both ? mod.n : mod.n + mod.amt * mod.at };
-  if (look === 'all' || look === 'dot') { m.dot = add('circle', { class: 'klive', r: dotR }); svg.appendChild(m.dot); }
-  if (look === 'arc') { m.arc = add('path', { class: 'klivearc', style: `stroke-width:${w}` }); svg.insertBefore(m.arc, before); }
+  if (look === 'arc' || look === 'full') { m.arc = add('path', { class: 'klivearc', style: `stroke-width:${look === 'full' ? +(arcFull ?? w * ARC).toFixed(2) : w}` }); svg.insertBefore(m.arc, before); }
+  if (look === 'all' || look === 'dot' || look === 'full') { m.dot = add('circle', { class: 'klive', r: dotR }); svg.appendChild(m.dot); }
   if (m.dot || m.arc) { movers.push(m); place(m, frozen ?? clock); }
 }
 // a card's knob (44) and the Play strip's (58): the kit's ring radius r + 7.5, 2.6 wide, the dot r 2.2 (coolsynth-styles.html)
 const geoK = s => ({ c: s / 2, R: s / 2 - 11 + 7.5, w: 2.6, dotR: 2.2 });
 // the very narrow card's small knob (18): its ring as questions-2 drew it (r + 5.5, 1.5 wide); the dot in the same
 // proportion to its ring as on a card's knob (2.2 to 2.6): r 1.3
-const geoMini = { c: 9, R: 10.5, w: 1.5, dotR: 1.3 };
+// With all four marks its arc is as wide as its ring: at 1.5 the ring's edges beside a narrower arc would be 0.3 px
+// and vanish, so the arc lights that part of the ring outright (seen at real size, both looks: modexp_small.py).
+const geoMini = { c: 9, R: 10.5, w: 1.5, dotR: 1.3, arcFull: 1.5 };
 const LFOMOD = { col: '--lfo', n: LFO.n, amt: LFO.amt, both: 1 }, MACMOD = { col: '--m4', n: MAC.n, amt: MAC.amt, at: MAC.at };
 
 // the P2 Ladder card of the drawing with the example on it
@@ -199,47 +211,85 @@ function onSlim(root, look) {
   if (look !== 'none') marks(root.querySelectorAll('.slim[data-type="Reverb"] .mini svg')[1], geoMini, LFOMOD, look);
 }
 
-const QS = { 1: 'What a knob shows', 2: 'The same on the knobs you will see', 3: 'How much of this does a knob show?', 4: 'A small knob: what does it show?' };
+const QS = { 1: 'What a knob shows', 2: 'The same on the knobs you will see', 3: 'How much of this does a knob show?', 4: 'A small knob: what does it show?', 5: 'Band, ring, moving arc and dot', 6: 'A card as it would look' };
 const WAYS = [['A', 'band, ring and dot', 'all'], ['B', 'band and ring', 'ring'], ['C', 'band and dot', 'dot'], ['D', 'band and moving arc', 'arc']];
 // one fact a way, from docs/research/modulation-display.md
 const FACTS = { A: 'As decided so far. Ultra and NI\'s Erosia draw the same.', B: 'Nothing on the knob moves, as in Serum and Zebra.', C: 'Pigments shows this until you point at the knob.', D: 'As Vital and FabFilter Twin draw it.' };
 
-function viewExplain(win) {
-  const S = 7, s = 44;   // the card's knob at seven times: 308 across
-  win.insertAdjacentHTML('beforeend', `<div class="stage" data-stage style="height:340px">
-      <div class="card big" data-bigcard><span data-band="--gen" data-n="${LFO.n}" style="display:contents">${K.knob(s, LFO.n, 'Cutoff', '1.3 kHz')}</span></div>
-      <span class="lab" data-lab="ring">how far the LFO moves it</span><span class="lab" data-lab="live">where it is right now</span><span class="lab" data-lab="set">where you set it</span>
-      <svg class="leaders" data-leaders width="768" height="340"></svg></div>
-    <div class="under">${cap('Pause', { attr: 'data-pause' })}<span class="say">While the sound plays, the dot travels along the ring.</span></div>`);
+// The card's knob at seven times (308 across), its parts labelled, the leaders following what moves (?q=1, ?q=5).
+// Where the labels go: the moving parts travel all along the ring, so a leader from a label beside the knob would
+// cross the ring whenever the dot is on its far side. Here the ring's, the arc's and the dot's labels sit one above
+// the other on the ray through the set value, outside the ring, nearest first: a leader from there reaches any point
+// of the ring from its outer side, the ring's goes straight in along the ray to where the ring is set, the arc's to
+// the arc's middle and the dot's to its edge, and the farther anchors' leaders pass outside the nearer ones'. The
+// band's label stays at the lower right, its leader coming in under the ring's end to the band's end.
+const RAY = { ring: 215, arc: 249, live: 283 }, TEXT_DX = 36, TOP = 100;
+const LABELS = { ring: 'how far the LFO moves it', arc: 'how far it has moved now', live: 'where it is right now', set: 'where you set it' };
+function bigKnob(win, look, keys, say) {
+  const S = 7, s = 44, g = geoK(s), H = TOP + 340;
+  win.insertAdjacentHTML('beforeend', `<div class="stage" data-stage style="height:${H}px">
+      <div class="card big" data-bigcard style="top:${TOP}px"><span data-band="--gen" data-n="${LFO.n}" style="display:contents">${K.knob(s, LFO.n, 'Cutoff', '1.3 kHz')}</span></div>
+      ${keys.map(k => `<span class="lab" data-lab="${k}">${LABELS[k]}</span>`).join('')}
+      <svg class="leaders" data-leaders width="768" height="${H}"></svg></div>
+    <div class="under">${cap('Pause', { attr: 'data-pause' })}<span class="say">${say}</span></div>`);
   const bc = win.querySelector('[data-bigcard]'), kb = bc.querySelector('.kb'), svg = kb.querySelector('svg');
   bands(bc);
-  marks(svg, geoK(s), LFOMOD, 'all');
+  marks(svg, g, LFOMOD, look);
   // only the knob itself, at seven times: its own drawing through a viewBox
   bc.appendChild(svg); kb.remove();
   svg.setAttribute('viewBox', `0 0 ${s} ${s}`); svg.setAttribute('width', s * S); svg.setAttribute('height', s * S);
-  const g = geoK(s), stage = win.querySelector('[data-stage]'), led = win.querySelector('[data-leaders]');
-  // where each label's line ends, in the knob's own units: the band's end (on its middle line, rr = c - 11 + 2.7, at
-  // the set value); the ring's outer edge part way up its upper half (0.66), which the dot passes at speed, not at an
-  // end where it lingers; the dot's edge. Each line reaches its part without crossing another part's ring.
-  const rr = g.c - 11 + 2.7, RING_AT = .66;
-  const labs = { ring: [400, 34], live: [400, 130], set: [400, 226] };
-  Object.entries(labs).forEach(([k, [x, y]]) => { const l = stage.querySelector(`[data-lab="${k}"]`); l.style.left = x + 'px'; l.style.top = y + 'px'; });
+  const stage = win.querySelector('[data-stage]'), led = win.querySelector('[data-leaders]'), mv = movers[movers.length - 1], rr = g.c - 11 + 2.7;
   const toStage = (x, y) => { const sr = stage.getBoundingClientRect(), vr = svg.getBoundingClientRect(); return [vr.left - sr.left + x * S, vr.top - sr.top + y * S]; };
-  const from = k => { const l = stage.querySelector(`[data-lab="${k}"]`), sr = stage.getBoundingClientRect(), r = l.getBoundingClientRect(); return [r.left - sr.left - 10, (r.top + r.bottom) / 2 - sr.top]; };
+  // each label's anchor: on the ray (D px from the knob's middle) or, for the band, left of its text at the lower right
+  const anchor = {};
+  keys.forEach(k => { const l = stage.querySelector(`[data-lab="${k}"]`), h = l.getBoundingClientRect().height;
+    const a = k === 'set' ? [390, TOP + 236] : toStage(...pt(g.c, RAY[k] / S, LFO.n));
+    anchor[k] = a; l.style.left = (k === 'set' ? a[0] + 10 : a[0] + TEXT_DX) + 'px'; l.style.top = (a[1] - h / 2) + 'px'; });
   const line = (k, [x1, y1], [x2, y2]) => { let e = led.querySelector(`[data-line="${k}"]`); if (!e) { e = document.createElementNS(NS, 'line'); e.setAttribute('data-line', k); led.appendChild(e); }
-    e.setAttribute('x1', x1.toFixed(2)); e.setAttribute('y1', y1.toFixed(2)); e.setAttribute('x2', x2.toFixed(2)); e.setAttribute('y2', y2.toFixed(2)); };
-  const dot = movers[movers.length - 1];
+    e.setAttribute('x1', x1.toFixed(2)); e.setAttribute('y1', y1.toFixed(2)); e.setAttribute('x2', x2.toFixed(2)); e.setAttribute('y2', y2.toFixed(2)); return e; };
+  // the ring's own edge: outside the arc where there is one (between the arc's edge and the ring's), else its outer half
+  const rimR = g.R + g.w * (look === 'full' ? ARC / 2 + (1 - ARC) / 4 : .25);
   window.__leaders = () => {
     if (!svg.isConnected) return;
-    line('set', from('set'), toStage(...pt(g.c, rr, LFO.n)));
-    line('ring', from('ring'), toStage(...pt(g.c, g.R + g.w / 2, RING_AT)));
-    // to the dot's edge, on the side that faces the label
-    const [dx, dy] = toStage(+dot.dot.getAttribute('cx'), +dot.dot.getAttribute('cy')), [lx, ly] = from('live'), d = Math.hypot(lx - dx, ly - dy), rr2 = g.dotR * S;
-    line('live', [lx, ly], [dx + (lx - dx) / d * rr2, dy + (ly - dy) / d * rr2]);
+    if (anchor.set) line('set', anchor.set, toStage(...pt(g.c, rr, LFO.n)));
+    if (anchor.ring) line('ring', anchor.ring, toStage(...pt(g.c, rimR, LFO.n)));
+    if (anchor.arc) {   // the arc's middle, on its middle line; no leader while the arc is shorter than the dot covers
+      const v = mv.v, short = Math.abs(v - LFO.n) * 1.5 * Math.PI * g.R < 2 * (g.dotR + .6);
+      line('arc', anchor.arc, toStage(...pt(g.c, g.R, (v + LFO.n) / 2))).style.opacity = short ? 0 : 1; }
+    if (anchor.live) { const [dx, dy] = toStage(+mv.dot.getAttribute('cx'), +mv.dot.getAttribute('cy')), [lx, ly] = anchor.live, d = Math.hypot(lx - dx, ly - dy), r2 = g.dotR * S;
+      line('live', [lx, ly], [dx + (lx - dx) / d * r2, dy + (ly - dy) / d * r2]); }
   };
   window.__leaders();
   const btn = win.querySelector('[data-pause]');
   btn.addEventListener('click', () => { running = !running; btn.textContent = running ? 'Pause' : 'Play'; });
+}
+const viewExplain = win => bigKnob(win, 'all', ['ring', 'live', 'set'], 'While the sound plays, the dot travels along the ring.');
+// ?q=5: band, ring, moving arc and dot, labelled, then the three sizes moving: the macro (58), a card's knob (44), the small knob (18)
+function viewFull(win) {
+  bigKnob(win, 'full', ['ring', 'arc', 'live', 'set'], 'While the sound plays, the arc and the dot travel along the ring.');
+  sizesGrid(win, 'full');
+}
+// ?q=6: the P2 Ladder card and, beside it, the very narrow Reverb card, as they would look, at real size and twice
+function viewCards(win) {
+  const html = `<div class="sec"><div class="row" data-pair>${p2()}${slim('F2', 'Reverb', false)}</div></div>`;
+  [1, 2].forEach(z => win.insertAdjacentHTML('beforeend', `<div class="rowhead">${z === 1 ? 'Real size' : 'Twice the size'}</div>` + scene(html, { from: '[data-pair]', x: 8, w: 374, padT: 10, padB: 10, z })));
+  bands(win);
+  win.querySelectorAll('.piece').forEach(p => { onP2(p.querySelector('.board'), 'full'); onSlim(p.querySelector('.board'), 'full'); });
+  cropAll(win);
+}
+function sizesGrid(win, look) {
+  const k44 = `<div class="patch on-card">${kn(44, LFO.n, 'Cutoff', '1.3 kHz')}</div>`;
+  const k58 = `<div class="patch on-strip">${kn(58, LFO.n, 'Warmth', '60%', { band: '--m1' })}</div>`;
+  const k18 = slim('F2', 'Reverb', false);
+  const cell = (h, z, k) => `<div data-cell="${k}" style="zoom:${z}">${h}</div>`;
+  win.insertAdjacentHTML('beforeend', `<div class="sizes" data-sizes><span></span><span class="hd">Macro knob</span><span class="hd">Card knob</span><span class="hd">Small knob</span>
+    <span class="rh">Real size</span>${cell(k58, 1, 58)}${cell(k44, 1, 44)}${cell(k18, 1, 18)}
+    <span class="rh">Twice the size</span>${cell(k58, 2, 58)}${cell(k44, 2, 44)}${cell(k18, 2, 18)}</div>`);
+  const grid = win.querySelector('[data-sizes]');
+  bands(grid);
+  grid.querySelectorAll('[data-cell="44"] .kb svg').forEach(svg => marks(svg, geoK(44), LFOMOD, look));
+  grid.querySelectorAll('[data-cell="58"] .kb svg').forEach(svg => marks(svg, geoK(58), LFOMOD, look));
+  grid.querySelectorAll('[data-cell="18"]').forEach(c => onSlim(c, look));
 }
 
 function viewSizes(win) {
@@ -282,7 +332,7 @@ function render(silver) {
   document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
   movers.length = 0; window.__leaders = null; running = true;
   win.innerHTML = `<div class="qhead" data-qline>${QS[q]}</div>`;
-  ({ 1: viewExplain, 2: viewSizes, 3: viewHowMuch, 4: viewSmall })[q](win);
+  ({ 1: viewExplain, 2: viewSizes, 3: viewHowMuch, 4: viewSmall, 5: viewFull, 6: viewCards })[q](win);
   const widest = Math.max(0, ...[...win.querySelectorAll('.piece')].map(p => p.getBoundingClientRect().width));
   win.style.width = Math.max(800, Math.ceil(widest) + 32) + 'px';
 }
