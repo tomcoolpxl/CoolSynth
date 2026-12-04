@@ -101,8 +101,59 @@ namespace
             return onset < 0 ? 1000000 : onset - sent;
         }
 
+        /** The first sample at or after `from` that is not silent at all, or -1. */
+        [[nodiscard]] long long soundFrom(long long from) const
+        {
+            for (auto i = static_cast<std::size_t>(std::max(0ll, from)); i < out.size(); ++i)
+                if (out[i] != 0.0f)
+                    return static_cast<long long>(i);
+            return -1;
+        }
+
         [[nodiscard]] juce::String ms(long long samples) const { return juce::String(1000.0 * static_cast<double>(samples) / rate, 3) + " ms"; }
     };
+
+    /** The delay a host hears from a key to the saw, in its samples, fractional (D423). At the host's own rate nothing
+        filters the path: the first sample that is not silent. Below 70 kHz the voices render at twice the rate, as a
+        host at that rate plays them, and the decimator shifts them: the shift that lines this rate's first 32 samples
+        up with that render's, fitted to a hundredth of a voice sample. The -80 dB onset falls on the attack's rise
+        and so moves with the rate. */
+    double heardDelay(double rate, int block)
+    {
+        const bool twice = rate < 70000.0;
+        const long long sent = 4ll * block - 1; // the key at the last sample of the fourth block
+        auto voices = std::make_unique<Rig>(twice ? 2.0 * rate : rate, block);
+        voices->delayOfNoteAt(block - 1);
+        const auto first = static_cast<double>(voices->soundFrom(sent) - sent);
+        if (! twice)
+            return first;
+        auto rig = std::make_unique<Rig>(rate, block);
+        rig->delayOfNoteAt(block - 1);
+        const auto voice = [&](double t) // the voices' output, t voice samples after the key
+        {
+            if (t < 0.0)
+                return 0.0;
+            const auto i = static_cast<std::size_t>(sent + static_cast<long long>(t));
+            const double f = t - std::floor(t);
+            return (1.0 - f) * voices->out[i] + f * voices->out[i + 1];
+        };
+        double shift = 0.0, least = 1.0e30;
+        for (int s = 0; s <= 800; ++s)
+        {
+            double error = 0.0;
+            for (int k = 0; k < 32; ++k)
+            {
+                const double d = rig->out[static_cast<std::size_t>(sent + k)] - voice(2.0 * k - 0.01 * s);
+                error += d * d;
+            }
+            if (error < least)
+            {
+                least = error;
+                shift = 0.01 * s;
+            }
+        }
+        return (first + shift) / 2.0;
+    }
 
     /** A host's play head at a tempo, playing or stopped, at a song position the test moves on. */
     struct Host final : juce::AudioPlayHead
@@ -156,12 +207,17 @@ public:
     void runTest() override
     {
         beginTest("the_hosts_path_is_sample_accurate_and_adds_only_the_reported_latency");
-        for (const double rate : { 44100.0, 48000.0, 96000.0 })
+        for (const double rate : { 44100.0, 48000.0, 88200.0, 96000.0 })
             for (const int block : { 64, 128, 256, 512 })
             {
                 auto rig = std::make_unique<Rig>(rate, block);
                 const int expected = rig->synth->getLatencySamples();
-                expectEquals(expected, rate < 70000.0 ? 3 : 2, "the reported latency at " + juce::String(rate));
+                if (block == 128)
+                {
+                    const double heard = heardDelay(rate, block);
+                    logMessage(juce::String(rate, 0) + " Hz: heard after " + juce::String(heard, 2) + " samples, reported " + juce::String(expected));
+                    expectEquals(expected, juce::roundToInt(heard), "the reported latency is the heard one to the nearest sample at " + juce::String(rate));
+                }
                 std::vector<long long> delays;
                 for (const int offset : { 0, 1, block / 2, block - 1 })
                     delays.push_back(rig->delayOfNoteAt(offset));
@@ -169,7 +225,7 @@ public:
                 juce::String text;
                 for (const auto d : delays)
                     text << d << " ";
-                logMessage(juce::String(rate, 0) + " Hz, " + juce::String(block) + " samples: delays at offsets 0, 1, n/2, n-1: " + text
+                logMessage(juce::String(rate, 0) + " Hz, " + juce::String(block) + " samples: -80 dB onsets at offsets 0, 1, n/2, n-1: " + text
                            + "(reported " + juce::String(expected) + ", " + rig->ms(*high) + ")");
                 expect(*high - *low <= 1, "sample-accurate: the same delay at every offset");
                 expect(*low >= 0 && *high <= expected + 1, "no more than the reported latency");
@@ -215,13 +271,21 @@ public:
                     if (rig->out[static_cast<std::size_t>(i)] >= 0.1f * peak && peak > 0.0f)
                         tenth = i - sent;
                 const bool shaped = type == sv3::generatorType::kick || type == sv3::generatorType::tb303 || kit
-                                    || type == sv3::generatorType::string || type == sv3::generatorType::modal || type == sv3::generatorType::grain;
+                                    || type == sv3::generatorType::string || type == sv3::generatorType::modal;
                 logMessage(juce::String(d.name) + ": first sound after " + juce::String(delay) + " samples, a tenth of its first 50 ms's peak after "
                            + juce::String(tenth) + " (" + rig->ms(tenth) + ")");
-                if (shaped)
+                // Its first sample that is not silent (D423): the -80 dB onset falls on the attack's rise, a sample
+                // either way of it.
+                const auto first = rig->soundFrom(sent) - sent;
+                logMessage("  its first sample that is not silent: " + juce::String(first));
+                if (type == sv3::generatorType::grain)
+                    // D423: the first grain starts on the key's sample and rises by its own window, which at the
+                    // default Size reaches a tenth of its level after about 10 ms.
+                    expect(first >= 0 && first <= expected + 1, "Grain: its first grain starts within the reported latency and a sample");
+                else if (shaped)
                     expect(tenth >= 0 && tenth < 3 * 48, juce::String(d.name) + ": a tenth of its peak in under 3 ms");
                 else
-                    expect(delay <= expected + 1, juce::String(d.name) + ": heard within the reported latency and a sample");
+                    expect(first >= 0 && first <= expected + 1, juce::String(d.name) + ": sounds within the reported latency and a sample");
             }
         }
 

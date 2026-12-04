@@ -63,9 +63,10 @@ After the voice
   - Drive shapes at 2x and sends the whole signal, dry too, through an upsampler and a decimator (`synth/GlobalFxRack.cpp:225-278`): 3.44 host samples, 0.072 ms at 48 kHz, 0.078 ms at 44.1 kHz, per Drive slot.
   - The compressor has no lookahead (`synth/Compressor.cpp:47`, `:107-110`); the reverb's pre-delay is 0 by default and on the wet path only (`Inserts.h:111`); the pitch shifter, delay, room and grain delay only their wet signal (`PitchInsert.h:452-494`, `RoomInsert.h:175-176`, `GrainInsert.h:171-172`).
   - The soft clip is per sample, without memory (`EngineV3.cpp:549-556`); there is no limiter.
-- CoolSynth reports its latency once, at prepare: `setLatencySamples(synthEngine.getLatencySamples())` (`SynthAudioProcessor.cpp:454-458`), the decimator's measured peak plus the generators' (`Part.cpp:47-64`, `Part.h:181`).
-  - 3 samples at 44.1 and 48 kHz (2 + 1), 2 at 88.2 and 96 kHz (0 + 2). Never 0.
-  - Right for the voices: the measured onset is about 2.7 samples, reported 3. It leaves out Drive's 3.44 per slot.
+- CoolSynth reports its latency once, at prepare: `setLatencySamples(synthEngine.getLatencySamples())` (`SynthAudioProcessor.cpp:481`), the generators' delay plus the decimator's group delay, to the nearest sample (`Part.cpp`, D423).
+  - 2 samples at every rate: 2.22 at 44.1 and 48 kHz (1 for the generators, 1.22 for the decimator counted from its output's own instant, the later sample of each pair), 2 at 88.2 and 96 kHz.
+  - Until D423 it reported 3 at 44.1 and 48 kHz: the decimator's impulse peak, not its group delay.
+  - `LatencyTests` measures it: 2.24 samples at 44.1 and 48 kHz, 2.00 at 88.2 and 96. The -80 dB onset falls on the attack's rise and reads 2 or 3 by the rate. It leaves out Drive's 3.44 per slot.
   - A host uses it to line the track up on playback; for a part played live it is simply added.
 
 Out of the computer
@@ -86,7 +87,7 @@ Key to sound on the development machine today, estimated
 
 ## What CoolSynth adds itself
 
-- Best case, a plain key: the one-block placement P plus 3 samples.
+- Best case, a plain key: the one-block placement P plus 2 samples (3 before D423).
   - 64 samples: 1.40 ms at 48 kHz, 1.52 ms at 44.1 kHz. 512 samples: 10.73 ms, 11.68 ms.
 - With a voice stolen: 5 ms more.
 - With Drive slots: 0.07 ms more per slot.
