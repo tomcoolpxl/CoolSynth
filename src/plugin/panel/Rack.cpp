@@ -2338,12 +2338,7 @@ namespace coolsynth::panel
         const auto& skin = this->skin();
         const auto& p = skin.colours;
         const juce::Rectangle<float> plate { 0.0f, 0.0f, width, height };
-        kit::noteDrawn("plate", plate);
-        kit::drawFloatShadow(g, skin, plate, 6.0f);
-        g.setColour(p.plate);
-        g.fillRoundedRectangle(plate, 6.0f);
-        g.setColour(p.plateEdge);
-        g.drawRoundedRectangle(plate.reduced(0.5f), 5.5f, 1.0f);
+        kit::drawFloatingBox(g, skin, plate); // D421
         const auto silk = type::silk();
         const auto name = shown.setting.name.toUpperCase();
         // the head's words on one middle line, the close mark centred on it by its own ink (D406)

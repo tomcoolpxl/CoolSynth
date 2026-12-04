@@ -335,12 +335,7 @@ namespace coolsynth::panel
         {
             const auto& p = skin().colours;
             const juce::Rectangle<float> plate { 0.0f, 0.0f, plateWidth, height };
-            kit::noteDrawn("plate", plate);
-            kit::drawFloatShadow(g, skin(), plate, 6.0f);
-            g.setColour(p.plate);
-            g.fillRoundedRectangle(plate, 6.0f);
-            g.setColour(p.plateEdge);
-            g.drawRoundedRectangle(plate.reduced(0.5f), 5.5f, 1.0f);
+            kit::drawFloatingBox(g, skin(), plate); // D421
             const float middle = contentTop + headHeight * 0.5f;
             letterCaps(g, titleFont(), p.ink, stepping ? juce::String(juce::CharPointer_UTF8("MIDI CONTROLLER \xc2\xb7 GUIDED SETUP")) : juce::String("MIDI CONTROLLER"),
                        contentX, middle);

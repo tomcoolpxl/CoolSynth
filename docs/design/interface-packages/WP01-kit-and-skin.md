@@ -128,6 +128,7 @@ Shadows are the "Crisp" ones of `coolsynth-etched-window.html` (the rules under 
 void drawPlateShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // under a plate: 2 down, then 4 down, fainter
 void drawSetInEdge(juce::Graphics&, const Skin&, juce::Rectangle<float> glass, float cornerRadius);      // a display: hard dark edge 2 deep at the top, a light line under it
 void drawFloatShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // an unfolded card, a knob's box: 5 down, then 11 down
+void drawFloatingBox(juce::Graphics&, const Skin&, juce::Rectangle<float> plate); // D421: a dialog or small box, its edge in --edge2 and a hairline of light inside its top
 ```
 
 - Graphite: a plate's top edge is white at 7 %, its shadows black at 55 % and 22 %; a floating plate's are black at 45 % and 20 %; the light line under a display is white at 13 %.

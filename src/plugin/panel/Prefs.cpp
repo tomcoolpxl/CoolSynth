@@ -283,13 +283,7 @@ namespace coolsynth::panel
         {
             const auto& p = skin().colours;
             const juce::Rectangle<float> plate { 0.0f, 0.0f, plateWidth, height };
-            kit::noteDrawn("plate", plate);
-            // the kit's plate, floating with the unfolded card's shadow
-            kit::drawFloatShadow(g, skin(), plate, 6.0f);
-            g.setColour(p.plate);
-            g.fillRoundedRectangle(plate, 6.0f);
-            g.setColour(p.plateEdge);
-            g.drawRoundedRectangle(plate.reduced(0.5f), 5.5f, 1.0f);
+            kit::drawFloatingBox(g, skin(), plate); // D421
             // the head
             const float middle = contentTop + headHeight * 0.5f;
             letter(g, titleFont(), p.ink, "PREFERENCES", contentX, middle);

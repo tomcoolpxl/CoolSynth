@@ -184,6 +184,20 @@ namespace coolsynth::kit
         dropBelow(g, plate, cornerRadius, 5.0f, black.withAlpha(skin.colours.floatNear));
     }
 
+    void drawFloatingBox(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate)
+    {
+        // .eC .rbox: border 1px var(--edge2); box-shadow inset 0 1px 0 var(--caplit) and the shadow of what floats
+        constexpr float corner = 6.0f;
+        const auto& p = skin.colours;
+        noteDrawn("plate", plate);
+        drawFloatShadow(g, skin, plate, corner);
+        g.setColour(p.plate);
+        g.fillRoundedRectangle(plate, corner);
+        g.setColour(p.boxEdge);
+        g.drawRoundedRectangle(plate.reduced(0.5f), corner - 0.5f, 1.0f);
+        insetTop(g, plate.reduced(1.0f), corner - 1.0f, 1.0f, p.capLit);
+    }
+
     void drawSetInEdge(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> glass, float cornerRadius)
     {
         // inset 0 2px 0 #000, inset 0 0 0 1px #000, 0 1px 0 white

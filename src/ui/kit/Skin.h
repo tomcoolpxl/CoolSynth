@@ -34,6 +34,7 @@ namespace coolsynth::kit
         float plateLit;                 // a plate's top edge, white
         float plateNear, plateFar;      // under a plate, black: 2 down, then 4 down
         float floatNear, floatFar;      // under what floats, black: 5 down, then 11 down
+        juce::Colour boxEdge;           // a dialog's or small box's edge (D421, --edge2 of coolsynth-etched-questions-5.html)
         float glassLine;                // the light line under a display, white
 
         // The whole window's own parts (D375, WP04): coolsynth-etched-window.html's rules for .cap2, .well, .lens,
