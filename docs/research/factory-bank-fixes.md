@@ -1,16 +1,75 @@
 # Factory bank fixes: dead knobs and ten weak sounds
 
 Follows `docs/research/factory-bank-review.md`.
-Nothing here is in the repository's bank yet; a builder applies the lines below by hand.
+Nothing here is in the repository's bank yet; the section "For the builder" says how it goes in, in one go.
 Only drafted sounds are touched: none of the 60 protected sounds, neither reference sound.
 Nothing was listened to; every number is measured from the offline renderer.
 
 The work and its tools are in `build/bank-fixes/`:
 
-- `orig/` is a copy of `resources/presets/*.csbank`; `bank/` is the same copy with every repair below applied.
+- `orig/` is a copy of `resources/presets/*.csbank`; `bank/` is the whole patched bank (next section).
 - `patches.py` holds the edits, `evalfix.py` proves and measures them, `evalfix.txt` and `evalfix2.txt` are its reports.
 - `drivecheck.py` measures the drive knobs and Power-Up's Warble; `crackcheck.py` runs the crackle detector.
 - `ten_improved.csbank` and `listen/ten.html` are the ten weak sounds (last section).
+- `assemble.py` writes `bank/`; `atelier/` builds the room Atelier (`docs/research/atelier-room.md`).
+
+## For the builder
+
+`build/bank-fixes/bank/` is the whole factory bank with everything settled in D424, D426 and D428, made from the repository's bank as it is now (no bank file has changed since `orig/` was copied).
+It holds:
+
+- the 28 macro repairs below (24 sounds);
+- the seven improved sounds the user took (D428): Euclid Pulse, Sunset Strings, Power-Up, Pure Sub, Sync Lead, Shimmer Drone, Metal Hit;
+  - Static Hit, Moog Bass and Clav Keys stay as they are, with their macro repairs;
+- Rust Bass with `p1 = Folder drive=16` (D426), the rest of its text as it is;
+- the room Atelier, 62 sounds, in the new file `01-atelier.csbank` (`docs/research/atelier-room.md`, which also lists the knobs and levels left for the user).
+
+The seven taken sounds and Rust Bass were levelled again by the bank's rule (D153; `assemble.json`), master gain from the old value to the new:
+
+- Pure Sub: 0 to -9.4 dB (it was 9.4 LU too loud with its drive).
+- Power-Up: +4.5 to +2.6 dB (its chord peak limits it).
+- Rust Bass: 0 to +0.8 dB (the fold at 16 is a little quieter).
+- Metal Hit: 0 to +0.6 dB (its chord peak limits it, so it ends near -24 LUFS).
+- Shimmer Drone: 0 to +0.4; Sunset Strings: 0 to +0.2; Euclid Pulse: 0 to -0.3; Sync Lead: 0 to -0.7.
+- The macro repairs change nothing at rest, so the other sounds keep their levels.
+
+What to copy:
+
+- Copy every file of `build/bank-fixes/bank/` over `resources/presets/`.
+  - Ten files change: `00-workshop`, `02-arcade`, `03-outrun`, `04-observatory`, `06-basement`, `07-studio-1982`, `08-main-stage`, `09-engine-room`, `10-clock-tower`, `13-night-bus`.
+  - Four are byte for byte the repository's: `01-bedroom`, `05-greenhouse`, `11-conservatory`, `12-museum`.
+  - One is new: `01-atelier.csbank`; each file keeps its own line ends.
+- The bank then has 15 rooms (was 14) and 201 sounds (was 139).
+
+The tests:
+
+- No test pins 14 rooms or 139 sounds, so there is no count in a test to change.
+  - `tests/V3BankTests.cpp` compares the program list with `getFactoryPresetCount()` and finds Moog Bass by name.
+  - `tests/InterfaceModelTests.cpp` takes its room by position (`categories()[3]`) without a fixed name or count.
+- Three tests in `tests/V3BankTests.cpp` play every factory sound (`every_factory_preset_sounds_and_stays_bounded`, `random_playing_across_presets_always_sounds_the_right_notes`, `cpu_load_per_preset`): they take the 62 new sounds too, and run about 45% longer.
+- Tests that load by index (`setCurrentProgram(0)` and `(3)`, `getFactoryPreset(0)`) stay inside Workshop, which keeps its place.
+
+Atelier is the second room, directly after Workshop (D428), and that moves what comes after it:
+
+- The loader sorts the file names (`src/presets/FactoryPresets.cpp`), so `01-atelier` lands between `00-workshop` and `01-bedroom`.
+  - Two files then share the number 01. It works, but a builder may prefer to renumber the rooms after it, 02 to 15.
+  - Renumbering touches five files that name a room file: `tools/audition/make_nightbus.py` (`13-night-bus`), `tools/audition/make_graindemo.py` (`05-greenhouse`), `tools/audition/make_livegrains.py` (`04-observatory`), `docs/design/interface-packages/WP07-eight-macros.md`, `docs/design/mockups/coolsynth-two-faces.html`; `resources/museum-candidates/museum.csbank` names one in a comment.
+- Program numbers of every sound after Workshop's seven move up by 62.
+  - A saved project finds its sound by name (`SynthAudioProcessor.cpp`, restoring state), so saved projects keep their sound.
+  - The start sound Reese is found by name (`startSoundName`, `SynthAudioProcessor.h`), so it stays the start sound.
+  - A DAW that stored a program number rather than the plug-in's state would land 62 sounds later; this is the plug-in's ordinary behaviour when a bank grows.
+  - My Sounds are numbered after the factory sounds at run time, so they move up by 62 too, by the same rule.
+- The browser's Rooms column lists rooms in file order: Atelier shows second without a code change.
+- The MCP's `list_presets` and `load_preset` (`src/mcp/CoolSynthTools.cpp`) number by index; any note, script or test prompt that loads a sound by number after Workshop must add 62. Loading by name is unchanged.
+- Docs that count rooms or sounds:
+  - `docs/design/interface-packages/WP10-play-face.md` already says 15 once Atelier is in, and that the browser page draws 14: the page needs its fifteenth row.
+  - `docs/design/SOUND_BANK_V3.md`, "Shipped so far": add the room and the counts.
+  - `docs/sound-kinds.md`: add the 62 under their kinds.
+
+Levels:
+
+- Every level here is a first pass, measured by a port of the levelling tool's rule (D153) on the engine as it is.
+- D426's engine fixes change some sounds' output; once they are built, run the levelling tool over the whole bank again and keep what it writes.
 
 ## How each repair was checked
 
@@ -270,10 +329,16 @@ Each improved sound is the repository's sound with the repairs above, plus one m
 - Clav Keys (Studio 1982, keys): key pressure opens the filter, the clavinet's wah; heard with pressure pressed into the held notes.
 - Metal Hit (Basement, drums and hits): velocity opens the second filter, so harder hits ring brighter; +0.31 octave on a hard hit.
 
-Before any of these goes into the bank, the levelling tool must set its level again:
+The user's picks (D428):
+
+- Taken improved, and in `bank/`: Euclid Pulse, Sunset Strings, Power-Up, Pure Sub, Sync Lead, Shimmer Drone, Metal Hit.
+- Kept as they are: Static Hit, Moog Bass, Clav Keys; their macro repairs above still go in.
+
+Levels:
 
 - Pure Sub improved renders 9.4 LU louder than as it is; Power-Up 2.5 LU louder; the rest within 0.5 LU.
 - The page hides this by levelling both players to -20 LUFS.
+- The seven taken were levelled again for `bank/` (section "For the builder").
 
 Click check of the twenty page renders:
 
@@ -282,7 +347,7 @@ Click check of the twenty page renders:
 - Euclid Pulse, both: bursts above 15 kHz at its attacks, as before.
 - The other fourteen are clean.
 
-The improved sounds' full text, as in `build/bank-fixes/ten_improved.csbank`:
+The improved sounds' full text, as in `build/bank-fixes/ten_improved.csbank`, before levelling; Static Hit, Moog Bass and Clav Keys improved are not used:
 
 ```
 # The ten weakest factory sounds of the bank review, each with one move (build/bank-fixes/improved.py).
