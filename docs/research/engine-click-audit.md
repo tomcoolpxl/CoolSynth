@@ -9,6 +9,7 @@ It is a code audit: nothing was built, rendered or changed. For each finding it 
 The engine submodule at its HEAD `6f9527e` (Live tap: the traces go into the record only at their 60-a-second tick), with CoolSynth at `291bd90` to `608a131`.
 - A builder has uncommitted edits in `EngineV3.cpp`, `EngineV3.h` and `Fm4Generator.h` (latency, the live record, the D426 DC blockers): those three were read as committed (`git show HEAD:...`), so their line numbers are HEAD's.
 - The D426 output DC blockers are not in HEAD; they were looked at in the working copy only (see the sound list).
+- After the reading the builder pushed `51faac6` (FM4's DC blocker on every carrier, D426); it touches only `Fm4Generator.h` and changes one line of L4 below; nothing else here moves.
 - Paths below are inside `external/coolsynth-engine/src/synth/` unless they start with `src/plugin` (CoolSynth's own).
 - Voices, envelopes, modulation, the note layer, the arp and the mix were read line by line for this paper; the generators, the processors and effects, and the path from the host to the engine were each read by a helper with the same brief and their line numbers spot-checked (the slot switch, the Folder, the combine link, the sample end, the chorus, the delay, the pump, Modal's normalisation, the unit cut, the layer gains and the Stop fade were re-read here).
 
@@ -310,7 +311,7 @@ Where: Ring, AM, FM and Sync switched on or off under a note change the output a
 
 Each is a choice the player made, but the step is the engine's.
 - VA Unison count (`VaGenerator.h` 610 to 642, phases 264 to 265 and 178 to 183): new copies enter at full gain with stale phases and the 1/sqrt(n) level changes at once, a step up to about 1.0.
-- FM4 Algorithm and Wave (`Fm4Generator.h` HEAD 182 to 194, 301 to 314): the routing and carriers change at once; the wave also toggles the DC subtraction and a DC blocker with stale state.
+- FM4 Algorithm and Wave (`Fm4Generator.h` HEAD 182 to 194, 301 to 314): the routing and carriers change at once; at `6f9527e` the wave also toggled a DC blocker that came back with stale state, which `51faac6` (D426, the blocker always on) has since removed; the average subtraction still switches with the wave.
 - Wavetable table and unison (`WavetableGenerator.h` 110, 134).
 - Noise Kind (stale brown and band filters), Chip output Chip or Clean (`ChipGenerator.h` 227 to 233, 773 to 793, a high-pass that vanishes and comes back stale), Kick Model (`KickGenerator.h` 237 to 272).
 - Fix: run the slot's own 5 ms type crossfade for a list change (two instances of the same type), or fade the changed part in.
