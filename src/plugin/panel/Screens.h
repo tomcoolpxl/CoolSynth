@@ -51,9 +51,10 @@ namespace coolsynth::panel::screens
         of the time, so the mark stands at the stage's start; it waits for package 10's engine change (D397). */
     [[nodiscard]] std::optional<juce::Point<float>> envelopeMark(const Envelope&, int stage, float level, float x0, float x1, float top, float foot);
 
-    /** Notes: a dash a voice, four in a row, rows 18 apart from y 18; at most the three rows that fit (12 voices). */
+    /** Notes: a dash a voice, four in a row 22 apart from x 14 (the drawing's), rows 14 apart from y 14; at most the four
+        rows that fit (16 voices, D381). */
     [[nodiscard]] juce::Path dashes(int voices);
-    inline constexpr int mostDashes = 12;
+    inline constexpr int mostDashes = 16;
 
     /** The line closed down to the screen's foot, for the screens the drawing fills (.fillp). */
     [[nodiscard]] juce::Path filled(const juce::Path& line);
@@ -102,7 +103,6 @@ namespace coolsynth::panel::screens
         inline constexpr const char* env = "M4 64 L16 8 L40 22 L70 22 L92 64";
         inline constexpr const char* delay = "M10 64 V14 M26 64 V40 M42 64 V52 M58 64 V58 M74 64 V61";
         inline constexpr const char* verb = "M2 12 C30 40 60 58 94 63";
-        inline constexpr const char* notes = "M14 18 h4 M36 18 h4 M58 18 h4 M80 18 h4 M14 36 h4 M36 36 h4 M58 36 h4 M80 36 h4";
     }
 
     /** The drawing's example settings, as its knobs show them. */

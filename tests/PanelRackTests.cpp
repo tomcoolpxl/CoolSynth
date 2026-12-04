@@ -270,9 +270,12 @@ public:
                 e2.decayCurve = 0.6f;
                 moved("the Amp's decay curve", sc::envelope(e1, 4.0f, 92.0f, 8.0f, 64.0f), sc::envelope(e2, 4.0f, 92.0f, 8.0f, 64.0f));
             }
-            same("the Notes' eight voices", sc::dashes(sc::example::voices), sc::drawn::notes);
+            // the drawing's columns, its rows 14 apart from 14 so that 16 voices fit (D381; the drawing has them 18 apart)
+            same("the Notes' eight voices", sc::dashes(sc::example::voices), "M14 14 h4 M36 14 h4 M58 14 h4 M80 14 h4 M14 28 h4 M36 28 h4 M58 28 h4 M80 28 h4");
             moved("the Notes' voices", sc::dashes(8), sc::dashes(4));
-            expectEquals(sc::dashes(16).getBounds().getBottom(), sc::dashes(sc::mostDashes).getBounds().getBottom(), "past 12 voices, the first 12");
+            expectEquals(sc::mostDashes, 16, "the default sound's 16 voices all drawn");
+            expectEquals(sc::dashes(16).getBounds().getBottom(), 56.0f, "the fourth row at 56");
+            expectEquals(sc::dashes(20).getBounds().getBottom(), sc::dashes(16).getBounds().getBottom(), "past 16 voices, the first 16");
         }
 
         beginTest("The other 31 little screens (D381): at the type's starting settings the approved page's picture within a pixel; "
