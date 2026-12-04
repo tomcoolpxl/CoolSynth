@@ -92,10 +92,19 @@ In Unison play mode all voices of a note start at one and the same "random" phas
 - Reproduce: `g1 = VA shape=saw level=0.8`, `play = mode=unison unison=8`, key-ups between notes.
 - No factory sound and no kept take uses Unison play mode (they use the VA's own unison copies, which draw separate phases).
 
+### LoFi Bandwidth and the Drive processor's Tone switch their filter out at the top
+
+Both run a low-pass that is switched off once the knob passes 0.999; moved across that point, the filter drops out in one sample and comes back from the state it had when it stopped.
+- LoFi Bandwidth moved by a 2 Hz sine around 0.95 (plus and minus 0.1) on a held -27 dBFS sine: -56.4 dBFS above 3 kHz at each crossing; around 0.99 (plus and minus 0.02): -47.1; around 0.85, never reaching the top: clean.
+- The Drive processor's Tone around 0.95 the same way: -67.6 dBFS at each crossing (strict measure 72 dB over its surroundings); around 0.8: clean.
+- Cause: the audit's L5, `LoFi.h` 141 (`filtering = bandwidth < 0.999f`) and `v3/ShaperProcessors.h` 276 (`toneOn = toneAmount < 0.999f`).
+- Reproduce: `i1 = LoFi wow=0 flutter=0 bandwidth=0.99`, `glfo1 = shape=sine sync=off rate=2 retrigger=off`, `fx = src=glfo1 dst=i1.bandwidth amount=0.02`, a held A3.
+- Factory: Metal Hit (`06-basement.csbank`, Drive Tone 0.8 with Macro 1 adding 0.2) reaches the top at the macro's end; no LoFi in the bank or the takes is routed up to 1.
+
 ### All Sound Off cuts at once
 
 CC 120 mid-note cuts every voice and the effects in one sample.
-- A low saw through the 800 Hz ladder and a reverb, at a -14 dBFS peak: -37.3 dBFS above 3 kHz at the cut; CC 123 (All Notes Off) at the same place releases the notes: clean.
+- A low saw through the 800 Hz ladder and a reverb, at a -14 dBFS peak: -37.3 dBFS above 3 kHz at the cut; a dry 110 Hz sine at -18 dBFS: -35.9 dBFS, 104 dB over the silence after it; CC 123 (All Notes Off) at the same place releases the notes: clean.
 - Cause: the audit's C7, `v3/Part.cpp` 781 to 794 and `v3/SoundUnit.cpp` 458 to 459; Stop fades, All Sound Off does not.
 - Reproduce: `g1 = VA shape=saw oct=-1 level=0.8`, `p1 = Ladder cutoff=800 res=0.1 key=0.5`, `i1 = Reverb size=0.6 mix=0.4`, `mix = level=-6`, A2 and E3 at velocity 110 from 0.1 s, CC 120 at 1.003 s.
 - Touches every sound when a host sends CC 120 (some may at Stop); no bank setting reaches it.
@@ -104,13 +113,15 @@ CC 120 mid-note cuts every voice and the effects in one sample.
 
 The expression pedal and key pressure are smoothed over 10 ms in each voice (`v3/Voice.cpp` 570 to 585); the wheel goes in as its raw 7-bit value (`v3/Part.cpp` 692, 646 for the effects).
 - The wheel on pan at full depth, a held -24 dBFS sine: swept slowly, 184 one-millisecond steps stand out on the strict measure (loudest -92.8 dBFS above 3 kHz); jumped 0 to 127, -59.2 dBFS; the pedal on the same route: no steps swept, -79.1 jumped.
-- On the level and on cutoff the slow sweep shows no steps here; on pitch the wheel's sweep shows 112 steps against none for the pedal.
+- The wheel pulling the level of a held -27 dBFS sine from full to silence: swept slowly, 148 steps (loudest -92.4 dBFS); jumped, -68.2 dBFS, flagged at every jump; the pedal on the same route: no steps swept, -97.8 jumped.
+- On cutoff (through the 800 Hz ladder on a saw) and on pitch at a vibrato's depth the steps stay hidden.
 - Reproduce: `g1 = VA shape=sine level=0.8`, `mod = src=wheel dst=pan amount=1`, a held A3, CC 1 from 0 to 127 over 2.5 s.
 - The kept takes route the wheel to pitch, a processor's tune, resonance, Modal material, wavetable position, an LFO's rate, an insert's depth and mix (88 routes in the two take banks; 4 in the factory bank, to LFO rate, a processor's drive and a stutter's hold).
 
 ### A sampled key struck again keeps its first velocity
 
 A Sample generator's voice struck again in its release plays at the old note's velocity: velocity 30 then 100 on the same key comes back about 20 dB under a fresh voice at 100 (the steinway grand -52 against -30 dBFS, the violins -71 against -52), and the old velocity's recording is picked too.
+- Confirmed: C4 at 30, then C4 at 127 inside its release: the grand peaks at -48.8 dBFS, the violins at -61.3; the 127 on a fresh voice (D4 first): -23.5 and -30.8.
 - Not a click, a level fault the sweep ran into: every note after the first in the sample generators' starts at the default 300 ms release.
 - Cause: `v3/Voice.cpp` 172 to 175 strike the generators with the new velocity, but `SampleGenerator.h` 245 has only `strike()` without one, so `Module.h` 447 calls it and `noteVelocity` keeps the first note's (used at 542 to 543).
 - Reproduce: `g1 = Sample sample=steinway-grand style=grand loop=on level=0.9`, env1 release 300, C4 at velocity 30 for 0.3 s, C4 again at 0.6 s at 127.
@@ -164,7 +175,7 @@ The Stutter's repeats: on a -23 dBFS tone each repeat edge leaves -70 to -79 dBF
 - Its dropouts (up to 98 ms of exact silence) are repeats of a slice caught before the note began: the effect repeating silence, by design.
 
 Stepped modulation sources at full depth on a voice: a saw-up, saw-down, square, sample-and-hold or steps LFO, the step lane, a sample-and-hold global LFO.
-- On the level of a -27 dBFS sine: -68 to -71 dBFS at each step; on pan (-24 dBFS): -59 to -61.
+- On the level of a -27 dBFS sine: -68 to -71 dBFS at each step; on pan (-24 dBFS): -59 to -61; on pitch at a depth of 0.05: -83 to -85 at each corner.
 - Each is the source's own corner, the sound's setting; sine, triangle and smooth-random shapes, chaos and drift at full depth: clean on cutoff, level, pan and pitch.
 - The step lane's Glide works only on the steps marked in `slides=`; without them glide 0.5 gives the same render as glide 0 (by design, `10-clock-tower.csbank` line 60 shows the use).
 
@@ -203,6 +214,11 @@ A legato pitch change without glide on a sine (the audit's M3, Pure Sub's tick):
 - Chorus Depth, Phaser Depth, Drive Mix and Delay Mix taken to exactly 0 and back by a route on a held 220 Hz sine, slowly and in one block: no millisecond above 3 kHz more than 20 dB over the same render with the value stopping at 0.01.
 - Unison play mode at 8 voices and unison detune 0: the output must not equal eight times one voice; the first 10 ms no brighter than the next 100 ms.
 - Reverb at size 1, damping 0, shimmer 1, a tone for 3 s: the tail must decay (peak 10 s after the key-up at least 40 dB under the peak while held).
+- LoFi Bandwidth and the Drive processor's Tone moved by a 2 Hz sine across 0.999 on a held 220 Hz sine: no step above 3 kHz more than 20 dB over the same render held at 0.98.
+- CC 120 mid-note on a held 110 Hz sine at -18 dBFS: the largest sample step at the cut no larger than the sine's own largest step.
+- The wheel jumped 0 to 127 on a route to the level of a held 220 Hz sine: no louder above 3 kHz than the expression pedal on the same route.
+- A Sample voice struck at velocity 30, then the same key at 127 inside its release: the second note's peak within 1 dB of a 127 on a fresh voice.
+- A 220 Hz sine from silence through Folder drive 6, Symmetry 0.5, and through Tube drive 24: the mean of the first 20 ms under 2 % of the note's peak.
 
 ## Left
 
