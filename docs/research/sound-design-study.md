@@ -13,6 +13,7 @@ The two recordings the user supplied were measured, and 24 takes were written an
 - [Today's bank measured](#todays-bank-measured)
 - [Two recordings measured](#two-recordings-measured)
 - [The sound briefs](#the-sound-briefs)
+- [The 25 briefs as takes](#the-25-briefs-as-takes)
 - [Engine gaps](#engine-gaps)
 - [Using recordings](#using-recordings)
 - [Sources](#sources)
@@ -1460,6 +1461,174 @@ Balafon Circuit: a wooden balafon morphing into a crushed modal bar.
 - Blocks: A Sample (balafon); B Modal wood into Crusher.
 - Macros: Morph, Bits, Rate, Hardness, Decay, Echo, Room, Width.
 - Playing: velocity on B's hardness; pressure on B's crusher rate; the wheel on B's material.
+
+## The 25 briefs as takes
+
+Each brief became four takes: the first as the brief is written, the other three reaching the same feel another way.
+Every take has eight macros with names, velocity on the timbre and something on the wheel.
+The bank text of all hundred is `build/sound-study/briefs_takes.csbank`, with a copy kept in `docs/research/sound-study/briefs-takes-2026-12-04.csbank`; each take names its brief in a `# brief:` line.
+Each was rendered three times, levelled to -20 LUFS: a phrase of two to four bars, the phrase with macro 1 swept, and the brief's main move (a second macro, the wheel, or the phrase soft against hard).
+The renderer has no pressure input, so where a brief leans on pressure the third render sweeps the same routings from the expression pedal; the takes keep `at` as the source.
+The listening pages are in `build/sound-study/listen/`: `briefs.html` holds them all by kind, and `briefs-1.html` to `briefs-5.html` hold five briefs each.
+
+What the user's earlier picks taught went into these: character and movement in the first two bars, no plain takes, and no take whose idea is only an effect tail.
+
+### Pads and textures
+
+- Lantern Choir
+  - Lantern Choir: vocal wavetable voices through a formant, each voice's own LFO moving its vowel.
+  - Paper Lungs: a choir of grains of the choir sample, a stepped lane with slides walking it.
+  - Throat Singers: detuned saws through two formants in series, the second vowel swinging.
+  - Bit Choir: a vocal wavetable on a step lane under a chip voice table an octave up.
+- Tide Engine
+  - Tide Engine: two layers on two clocks, an eight-bar synced LFO and a free 0.11 Hz one.
+  - Moon Wavetables: two wavetable layers, one swept on a four-bar clock, one wandering free.
+  - Organ Tides: four sines whose drawbars ride two global LFOs of 7.7 and 11 seconds.
+  - Three Currents: one layer, three clocks on detune, filter and width.
+- Rust Cathedral
+  - Rust Cathedral: brown noise and a low saw sung into pitch by a key-tracked comb that steps.
+  - Iron Choir: chip noise through two combs a fifth apart, a sample-and-hold stepping them.
+  - Foundry Drone: a ring-modulated square for a clangorous metal drone.
+  - Wind Organ Ruin: grains of recorded air blown through a stepping comb.
+- Bending Bowls
+  - Bending Bowls: glass bars struck by a random-walk arpeggio, Chaos moving the material.
+  - Tin Monastery: four-operator FM bells whose upper ratio bends per voice.
+  - Rolling Tines: tine bars through a ringing comb, struck in ratchets.
+  - Bowl and Voice: random-struck glass bowls over a held sine choir.
+
+### Strings
+
+- Tremolo Garden
+  - Tremolo Garden: a plucked string as a 1/32 chord tremolo with a live grain cloud over it.
+  - Mandola Haze: the recorded dan tranh in the same tremolo, with its own cloud.
+  - Looping Plectrum: no arpeggiator; a looping envelope re-plucks every voice, faster up the keys.
+  - Dulcimer Rain: hammered bars struck in random ratchets, with a bowed second layer.
+- Cello Undertow
+  - Cello Undertow: recorded cellos over a digital wavetable and a grain cloud that freezes; macro 1 morphs.
+  - Choir Undertow: the cellos over a five-saw choir in an 'o' formant an octave down.
+  - Comb Undertow: the cellos through a negative comb an octave down that grows while held.
+  - Growl Undertow: the cellos over a folded saw an octave down that pressure makes growl.
+
+### Keys
+
+- Tine Weather
+  - Tine Weather: a modal tine with an FM bark only hard notes open, a tube drive and a pressure tremolo.
+  - Suitcase Circuit: four-operator FM as two pairs, a 1:14 tine, ladder, drive and auto-pan.
+  - Reed Bark: a pulse and saw through a folder that velocity bites, with an amplitude tremolo.
+  - Two-Touch Keys: the recorded FM piano soft, a breaking-up modal tine hard.
+- Felt and Wire
+  - Felt and Wire: the recorded upright behind a low filter, a bright string and octave comb above velocity 96.
+  - Model Upright: one plucked string whose pick, damping and comb all follow touch.
+  - Hammered Grand: four-operator FM whose hammer and wire operators rise with velocity.
+  - Taped Grand: the recorded grand behind a felt filter velocity opens, on wandering tape.
+- Ember Clav
+  - Ember Clav: a pulse and saw through a band-pass ladder, a pressure wah and a key-up thump.
+  - Chip Clav: the NES's narrowest pulse through a resonant band-pass.
+  - Comb Clav: a plucked string with a short octave comb for the twang.
+  - FM Clavinet: a 3:1 FM twang whose band-pass a sixteen-step lane wahs.
+- Ghost Piano
+  - Ghost Piano: the recorded grand with a frozen grain cloud of itself an octave up.
+  - Octave Echo Piano: the grand into an octave-up pitch echo with feedback.
+  - Sympathetic Ghost: the grand into an octave comb that rings like undamped strings.
+  - Backward Ghost: the grand with itself reversed on a second layer.
+
+### Plucks and bells
+
+- Hollow Bloom
+  - Hollow Bloom: a plucked string into a negative comb a fifth up that pressure and a slow envelope open.
+  - Bloom Cloud: the pluck blooms into a grain cloud of itself and a fifth.
+  - Folded Fifth: an FM pluck and a triangle a fifth up, folded hollow.
+  - Hollow Vowel: a pluck opening into an 'o' to 'u' formant.
+- Bent Bells
+  - Bent Bells: two-pair FM bells whose ratio bends while they ring, a metal bar turning to glass above.
+  - Melting Carillon: a metal bar sliding toward glass, with a pitch echo climbing a fifth.
+  - Ring Bells: two ring-modulated sines 17.6 semitones apart, the upper one bending.
+  - Struck Pipes: a click into two inharmonic combs, the upper one sliding.
+- Balafon Circuit
+  - Balafon Circuit: the recorded balafon morphing into a crushed modal wood bar.
+  - Cartridge Balafon: the balafon doubled by an NES blip that hard notes bring forward.
+  - Folded Wood: a modal wood bar into a folder and crusher, cracking under hard notes.
+  - Bent Balafon: the balafon into a fifth comb and a crusher whose rate Chaos drags.
+
+### Basses
+
+- Acid Fold
+  - Acid Fold: the 303 into a folder whose drive and symmetry a sixteen-step lane sets.
+  - SID Squelch: a SID saw through the 6581 filter, the lane setting each step's envelope depth.
+  - Looping Squelch: a saw and sub whose filter envelope loops every 140 ms.
+  - FM Acid: two operators whose depth the lane sets per step, into a folder and a resonant ladder.
+- Thump Line
+  - Thump Line: a 909-style kick held as the note, with a filter-FM saw growl on a second layer.
+  - Drop Growl: a sine diving an octave in 40 ms under a folded saw.
+  - Comb Kick Bass: an 808 kick through a comb at the note's pitch, a drum that rings as a string.
+  - FM Thump: a 25 ms FM burst and pitch drop over a held body.
+- Pressure Reese
+  - Pressure Reese: unison saws in a ladder against a sharp saw through a moving notch, Chaos on the detune.
+  - Chaos Reese: two saws whose beating Chaos speeds and slows, under a slow phaser.
+  - Table Reese: the digital wavetable in five voices, its position crawling.
+  - Folded Reese: two pulses drifting apart through a folder whose symmetry moves.
+- Wooden Rubber
+  - Wooden Rubber: 1:1 FM bounced by a 120 ms envelope over a modal wood knock.
+  - Rubber Ladder: a square and sub with a five-semitone dive into a snapping ladder.
+  - Slap String: a plucked string damped short, with a pitch flick.
+  - Chip Bounce: the NES triangle with a pulse blip and a wood knock.
+
+### Leads
+
+- Glass Throat
+  - Glass Throat: 2:1 FM into a formant; pressure moves the vowel, a late vibrato on the wheel.
+  - Table Singer: the vocal wavetable sliding at each note's start, pressure scanning on.
+  - Two Mouths: a saw through two formants, one fixed, one moving.
+  - Folded Voice: a folded triangle lighting a fixed 'o' formant harder under pressure.
+- Chip Choir Lead
+  - Chip Choir Lead: a SID pulse with a vocal wavetable an octave up that pressure brings.
+  - Arcade Choir: the NES square with a five-saw formant choir behind it.
+  - Game Boy Halo: the Game Boy wave channel with a grain halo of itself.
+  - Bit Choir Lead: chip and vocal wavetables in one voice, pressure crossfading, all crushed.
+- Pressure Sync
+  - Pressure Sync: a hard-synced saw swept down twelve semitones by velocity, pushed up by pressure.
+  - FM Scream: 1:1 FM with feedback, a zap at every note and a tear under pressure.
+  - Folder Scream: a sine whose fold sweeps like a sync sweep.
+  - Vowel Scream: a driven saw whose formant shouts from 'u' to 'a' at every strike.
+- Steam Whistle
+  - Steam Whistle: key-tracked band noise and a quiet sine, Chaos on the resonance.
+  - Comb Whistle: white noise rung into pitch by a comb near the edge.
+  - Ocarina Steam: the recorded ocarina under a band of breath that comes and goes.
+  - Vowel Whistle: a sine and breath in an 'u' formant whose size Chaos moves.
+
+### Brass and winds
+
+- Brass Engine
+  - Brass Engine: the recorded horn soft, a saw brass with a blat hard.
+  - Trumpet to FM: the recorded trumpet soft, FM brass with a lip swell hard.
+  - Vowel Brass: one saw layer whose formant goes from 'o' soft to 'a' hard.
+  - Trombone Cartridge: the recorded trombone soft, a crushed chip brass table hard.
+
+### Sequences and drums
+
+- Two Clocks
+  - Two Clocks: wood on 5 of 8 sixteenths and an FM bell on 3 of 7 triplets, each layer its own arpeggiator.
+  - Gate Clocks: the held chord cut by a 7-step and a 5-step gate lane on two layers.
+  - Triplet Tremor: an arpeggiated string in sixteenths against a pad chopped in triplets.
+  - Mallet Clocks: the recorded marimba and kalimba on the two Euclidean clocks.
+- 808 Ghost Machine
+  - 808 Ghost Machine: the 808 circuits in Kit mode, two random Euclidean arpeggiators, a tom melody lane, a stutter.
+  - Tuned Ghosts: the kit through combs whose tuning a step lane moves, so hits ring a melody.
+  - Bent Machine: the kit through a folder and a crusher Chaos drags, with ratchets and rising rolls.
+  - Octave Ghosts: the kit with an octave-down pitch echo trailing every hit.
+- Talking Chords
+  - Talking Chords: a strummed minor-ninth chord of saws into a formant walked by a lane with slides.
+  - Table Talk: the vocal wavetable as the chord, its position walked by the lane.
+  - Chopped Speech: one lane gating the chord and jumping its vowel at once.
+  - SID Talk: a SID saw chord whose 6581 band-pass the lane walks.
+
+What could not be made as briefed:
+- Release velocity cannot be heard in a render, because the renderer lifts every key at velocity 0; Ember Clav keeps the key-up thump in its text and adds a key-down knock on a macro.
+- The arpeggiator's rate and chance are not modulation destinations, so no macro speeds the tremolo in Tremolo Garden and Mandola Haze.
+- Envelope times are read when a note starts, so Looping Plectrum's speed changes from the next note on.
+- Glide time is a setting, not a destination, so no macro moves Glass Throat's glide.
+- The brief had the wheel hold 808 Ghost Machine's stutter; a held stutter repeats whatever sixteenth it lands on, often a silent one, so the wheel raises the stutter's chance and roll instead.
+- The 303's cutoff knob spans only 314 to 2394 Hz, so Acid Fold's Cutoff macro moves less than a filter macro on the other generators.
 
 ## Engine gaps
 
