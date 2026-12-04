@@ -223,7 +223,7 @@ kind = Bass
 # Needed the operator waves on the FM4 generator (decision D117).
 g1 = FM4 algo=twoIntoOne ratio2=1 ratio3=2 ratio4=2 level2=0 level3=0 level4=0 fb=0 wave3=W5 oct=-2 level=0.8
 p1 = Off
-env1 = attack=1 decay=4700 sustain=0 release=294 decayCurve=-1 releaseCurve=-1 velocity=0 keyTime=0.25
+env1 = attack=2 decay=4700 sustain=0 release=294 decayCurve=-1 releaseCurve=-1 velocity=0 keyTime=0.25
 env2 = attack=1 decay=294 sustain=0 release=294 decayCurve=-1 releaseCurve=-1 keyTime=0.25
 env3 = attack=1 decay=511 sustain=0.0158 release=363 decayCurve=-1 releaseCurve=-1 keyTime=0.125
 mod = src=env1 dst=g1.level2 amount=0.1294 via=velocity curve=logarithmic

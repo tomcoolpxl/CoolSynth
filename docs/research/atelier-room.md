@@ -129,14 +129,15 @@ Almost nothing, left as they are:
 - 72 knobs the held note read as almost nothing do change their own phrase (difference -30 dB or more), so they work: mallet, hammer, knock and envelope knobs, velocity and step knobs. Their ranges are as the takes had them.
 - Five act only on a layer that pressure brings in, so they change nothing without pressure (the phrases play none): Arcade Choir Vowel and Width, Chip Choir Lead Octave, Game Boy Halo Scatter and Grain. They are by design; with pressure they work.
 - Subtle in the phrase (-30 to -45 dB) and still subtle at four times the range: Quill Tines Hammer, Worn Sunset Hiss, Chip Choir Lead Crush, Comb Fog Wander, Table Talk Nasal and Bright, Glass Stops Sparkle (wider it turns darker, so it was not widened).
-- Dead: SID Talk's Mode routes to the filter's Morph, which only acts in the filter's LP>HP mode; SID Talk's filter is band-pass. A fix needs a new route or a new filter mode, so it is the user's.
+- Dead: SID Talk's Mode routed to the filter's Morph, which only acts in the filter's LP>HP mode; SID Talk's filter is band-pass.
+  - Repaired as the bank landed, a proposal the user can change: the knob is Vibrato now, `mod = src=lfo1 dst=pitch amount=0.006 via=macro8` on the sound's own 4 Hz LFO; same at rest, at 1 the pitch swings 23.9 cents rms (7.6 at rest), level -0.2 dB.
 
-Against their names, measured; left as they are, each with its way out:
+Against their names, measured; reversed as the bank landed, each the same at rest sample for sample:
 
-- Pressure Reese Decay and Mallet Clocks Length shorten the note (env1 time amount -0.4; release x0.37, decay x0.23): reverse the amount's sign, or rename them.
-- Table Talk Width narrows it (spread amount -0.6, width -6.1 dB): reverse the sign, or rename.
-- Cartridge Balafon Bright darkens it (cutoff amount -0.3, -0.26 octave): reverse the sign, or rename.
-- Table Singer Bright opens the cutoff (+0.3) but measures 0.29 octave darker on a held note; worth an ear.
+- Pressure Reese Decay and Mallet Clocks Length shortened the note (env1 time amount -0.4); now +0.4: release x2.6 (was x0.36), decay x1.6 (was x0.51, Mallet Clocks +1.4 dB).
+- Table Talk Width narrowed it (spread amount -0.6); now +0.6: width +1.7 dB (was -5.1), as its spread rests at 0.8 of 1.
+- Cartridge Balafon Bright darkened it (cutoff amount -0.3); now +0.3: +0.18 octave (was -0.60).
+- Table Singer Bright opens the cutoff (+0.3) and measures 0.28 octave darker, left as it is: the filter's resonance sits in 4 to 8 kHz at rest and opening moves it above 8 kHz, where the vocal table has little (4 to 8 kHz -7 dB, above 8 kHz +13 dB); reversed it is darker still (-0.78 octave, -5.9 dB).
 
 The held note cannot show these, so they are only noted:
 
@@ -174,7 +175,7 @@ Each with one plain line, where it comes from, its knobs, and what changed from 
 - Pressure Reese: A Reese bass whose beating never repeats; pressure deepens it.
   - From the brief Pressure Reese; macros Phase, Width, Drive, Cutoff, Notch, Sub, Decay, Space.
   - Level: master -6.0 to -11.5 dB.
-  - Left: Decay shortens the note (release x0.37), against its name.
+  - Decay reversed (+0.4), so it lengthens the release.
 - SID Squelch: An acid bass on the SID chip's filter, each step opening by its own amount.
   - From the brief Acid Fold; macros Cutoff, Resonance, Envelope, Decay, Sub, Bite, Echo, Room.
   - Level: master +0.0 to +6.0 dB, at the ceiling.
@@ -237,7 +238,7 @@ Each with one plain line, where it comes from, its knobs, and what changed from 
 - Table Singer: A wavetable lead that says 'wah' on every note.
   - From the brief Glass Throat; macros Say, Vowel, Nasal, Bright, Chorus, Vibrato, Echo, Space.
   - Level: master +0.0 to +4.2 dB.
-  - Left: Bright measures 0.29 octave darker on a held note though it opens the cutoff.
+  - Left: Bright measures 0.28 octave darker on a held note though it opens the cutoff (its resonance moves above the table's top); reversed it is darker still.
 - Two Mouths: A saw lead through two vowels at once, the second one moving.
   - From the brief Glass Throat; macros Mouth, Vowel, Size, Resonance, Bright, Glide, Echo, Space.
   - Level: master +0.0 to +6.0 dB, at the ceiling.
@@ -369,7 +370,7 @@ Each with one plain line, where it comes from, its knobs, and what changed from 
   - Level: master +0.0 to +2.1 dB, held by the chord's peak.
   - Renamed: Blip_Depth to Blip.
   - Left: Chip, macro 1, the knob the take's page swept, changes the level +6.8 dB at 1.
-  - Left: Bright darkens it (-0.26 octave), against its name.
+  - Bright reversed (+0.3), so it brightens.
 - Folded Wood: A wooden bar that cracks into circuit noise when struck hard.
   - From the brief Balafon Circuit; macros Crack, Bits, Rate, Hardness, Decay, Symmetry, Echo, Room.
   - Level: master +0.0 to -6.2 dB.
@@ -436,20 +437,20 @@ Each with one plain line, where it comes from, its knobs, and what changed from 
   - Level: master -5.0 to +5.0 dB, held by the chord's peak.
   - Renamed: Bright_Lane to Steps.
   - Left: Steps, macro 1, the knob the take's page swept, reads as almost nothing on a held note, but changes its phrase (difference -25 dB).
-  - Left: Length shortens the note (decay x0.23), against its name.
+  - Length reversed (+0.4), so it lengthens the note.
   - Clicks: 4 faults (burst 4); group C.
 - SID Talk: A strummed SID chord whose filter talks.
-  - From the brief Talking Chords; macros Talk, Cutoff, Resonance, Grit, Pump, Echo, Space, Mode.
+  - From the brief Talking Chords; macros Talk, Cutoff, Resonance, Grit, Pump, Echo, Space, Vibrato.
   - Level: master +0.0 to +5.9 dB.
   - Left: Cutoff changes the level -16.7 dB at 1; narrowing it to 4 dB (x0.21) would keep less than a quarter of its range.
   - Resonance's range x0.29: at 1 it changed the level -12.1 dB, now -1.0.
-  - Left: Mode routes to the filter's Morph, which its band-pass filter ignores; it does nothing.
+  - Mode, which did nothing (the filter's Morph on a band-pass), is Vibrato now: the sound's LFO on the pitch, a proposal.
 - Table Talk: A strummed wavetable chord that changes vowel on the eighths.
   - From the brief Talking Chords; macros Speech, Vowel, Nasal, Bright, Pump, Echo, Space, Width.
   - Level: master +0.0 to +0.5 dB.
   - Left: Nasal is subtle (difference -34 dB against the phrase), also at four times its range.
   - Left: Bright is subtle (difference -34 dB against the phrase), also at four times its range.
-  - Left: Width narrows it (width -6.1 dB), against its name.
+  - Width reversed (+0.6), so it widens.
 
 ### Texture & FX
 
