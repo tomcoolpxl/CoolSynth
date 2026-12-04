@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
-<title>CoolSynth etched panel, the Play face: six more questions</title>
+<title>CoolSynth etched panel, the Play face: seven more questions</title>
 <!-- Package 10's open looks and words (WP10-play-face.md, "Not decided"), one question a view. Every part is copied
      verbatim from coolsynth-etched-questions-3.html (which copies the window, additions, live-picture, browser, states
      and controller drawings) and from coolsynth-etched-menus.html, each block marked with where it comes from; the
@@ -140,8 +140,8 @@
 </style>
 </head>
 <body>
-<div id="bar"><b>CoolSynth · the Play face, six more</b>
-  <span class="gap"></span><span class="tab" data-q="1">1 Trace height</span><span class="tab" data-q="2">2 Boxes over the list</span><span class="tab" data-q="3">3 Name in use</span><span class="tab" data-q="4">4 No kind</span><span class="tab" data-q="5">5 From a card</span><span class="tab" data-q="6">6 Show in folder</span>
+<div id="bar"><b>CoolSynth · the Play face, seven more</b>
+  <span class="gap"></span><span class="tab" data-q="1">1 Trace height</span><span class="tab" data-q="2">2 Boxes over the list</span><span class="tab" data-q="3">3 Name in use</span><span class="tab" data-q="4">4 No kind</span><span class="tab" data-q="5">5 From a card</span><span class="tab" data-q="6">6 Show in folder</span><span class="tab" data-q="7">7 Edited, then B</span>
   <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
 <div id="main" style="display:none"></div>
 <div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
@@ -477,36 +477,47 @@ function placeSmall(bw, how) {
   if (how === 'beside') { box.style.left = Math.round(L.right - B.left + 8) + 'px'; box.style.top = Math.round((R.top + R.bottom) / 2 - B.top - h / 2) + 'px'; }
   else { box.style.left = Math.round((L.left + L.right) / 2 - B.left - w / 2) + 'px'; box.style.top = Math.round((L.top + L.bottom) / 2 - B.top - h / 2) + 'px'; }
 }
-const pair = (how) => { const c = { from: '[data-body]', to: '[data-body]', padT: 8, padB: 8, w: 1280 };
+const pair = (how) => { const c = { from: '[data-body]', to: '[data-body]', padT: 8, padB: 2, x: 2, w: 1276 };
   return `<div class="scene" data-scene data-how="${how}"><div class="rowhead">Rename…</div>${piece1(listPane(renSmall(TARGET)), c)}<div class="rowhead">Delete…</div>${piece1(listPane(delSmall(TARGET)), c)}</div>`; };
 const piece1 = (html, crop) => `<div class="piece" data-crop='${JSON.stringify(crop)}' style="zoom:${crop.z || 1}"><div class="board" data-board>${html}</div></div>`;
 
-// q3: Night Drive Bass renamed, in the browser's box under its row, to "Reese Wide", a name My Sounds already has.
-// A: the well marked by a line under it, Rename unavailable (dimmed as a menu row that does not apply, D402).
-// B: a second step in the same place.
-const TAKEN = 'Reese Wide';
-const renTaken = () => `<div class="plate rbox taken" data-rbox data-at="Night Drive Bass"><span class="well"><span class="type a" style="border:0;box-shadow:none;background:none;padding:0">${TAKEN}<i class="caret"></i></span></span>${cap('Rename').replace('class="cap2', 'data-dis class="cap2')}${cap('Cancel')}<span class="warn" data-warn>${silk('Name already in use')}</span></div>`;
-const renReplace = () => `<div class="plate rbox" data-rbox data-at="Night Drive Bass"><span class="big">Replace "${TAKEN}"?</span>${cap('Replace')}${cap('Cancel')}</div>`;
+// q3: Big Room Stab renamed, in the browser's box under its row, to "Reese Wide", a name My Sounds already has (its row
+// stays in view under the box). A: the well marked by a line under it, Rename unavailable (dimmed as a menu row that
+// does not apply, D402). B: a second step in the same place.
+const TAKEN = 'Reese Wide', RENAMING = 'Big Room Stab';
+const renTaken = () => `<div class="plate rbox taken" data-rbox data-at="${RENAMING}"><span class="well"><span class="type a" style="border:0;box-shadow:none;background:none;padding:0">${TAKEN}<i class="caret"></i></span></span>${cap('Rename').replace('class="cap2', 'data-dis class="cap2')}${cap('Cancel')}<span class="warn" data-warn>${silk('Name already in use')}</span></div>`;
+const renReplace = () => `<div class="plate rbox" data-rbox data-at="${RENAMING}"><span class="big">Replace "${TAKEN}"?</span>${cap('Replace')}${cap('Cancel')}</div>`;
 const takenPiece = box => { const c = { from: '.bt.head', to: '[data-row="Wobble Test"]', padT: 30, padB: 0, w: 1280 };
   return piece(browser(pick({}), MINESTATE).replace(/(<div class="bf">[\s\S]*?<\/div>)(<\/div><\/div>)$/, `$1${box}$2`), c); };
 
 // q4: Save sound for Wobble Test, one of the user's sounds saved before sounds had a kind: the Kind menu's first state
 const saveFor = kindWord => saveBox('menu').replace('>Reese Wide<', '>Wobble Test<').replace('>Bass<i>▾</i>', `>${kindWord}<i>▾</i>`);
-const savePane = kindWord => piece(`<div class="frame bwin" data-bwin>${closedWindow()}<div class="dimmer all" style="top:0"></div>${saveFor(kindWord)}</div>`, { from: '[data-save]', to: '[data-save]', padT: 16, padB: 20, x: 424, w: 432 });
+// the box alone over the dimmed ground (the window behind left out, so no cut lettering shows round it)
+const savePane = kindWord => piece(`<div class="frame bwin" data-bwin><div class="dimmer all" style="top:0"></div>${saveFor(kindWord)}</div>`, { from: '[data-save]', to: '[data-save]', padT: 16, padB: 20, x: 424, w: 432 });
 
 // q5: the browser opened from G1's Sample card, all three tabs (D417), turned to Sounds, against the browser opened from
 // the sound's name (the drawing's, Into A and B, Undo and Clear layer A). A: the card's head and foot as the Samples tab
 // has them (questions-3.html?q=5 way B): "For A · G1 Sample", no Into, Undo back to the sample.
-const fromName = () => browser(pick({}), ALLSTATE).replace('data-bwin>', 'data-bwin>' + closedWindow());
+const behind = html => html.replace('data-bwin>', 'data-bwin>' + closedWindow());
+const fromName = () => behind(browser(pick({}), ALLSTATE));
 const fromCard = () => { const tabs = cap('Sounds', { hot: true }) + cap('My sounds', { hot: false }) + cap('Samples', { hot: false });
-  return fromName().replace(tabs, tabs + silk('For A · G1 Sample', 1)).replace(into(), '').replace(undoCaps(ALLSTATE), undoCaps({ samples: 1 })); };
+  return behind(browser(pick({}), ALLSTATE).replace(tabs, tabs + silk('For A · G1 Sample', 1)).replace(into(), '').replace(undoCaps(ALLSTATE), undoCaps({ samples: 1 }))); };
 const browserPiece = html => piece(html, { from: '[data-browser]', to: '[data-browser]', padT: 0, padB: 0, x: 16, w: 1248 });
 
 // q6: the row menu on Glass Choir Layered (both layers: its Load rows dim, D415), at the click on its row
 const rowMenu7 = word => menu('b', TARGET, mi('Load into layer A', { dis: 1 }) + mi('Load into layer B', { dis: 1 }) + sep + mi('Rename…') + mi('Delete…') + mi(word) + sep + mi('Back'));
-const menuPane = word => piece(`<div class="frame bwin" data-bwin>${mineWindow(LOADED)}${rowMenu7(word)}</div>`, { from: '[data-body]', to: '[data-menu]', padT: 8, padB: 16, w: 1280 });
-function placeMenu(bw) { const m = bw.querySelector('[data-menu]'), B = bw.getBoundingClientRect(), R = rowOf(bw, TARGET).getBoundingClientRect();
-  m.style.left = Math.round(R.left - B.left + 120) + 'px'; m.style.top = Math.round((R.top + R.bottom) / 2 - B.top) + 'px'; }
+// clicked at the row's middle just after its name; where the window has no room below, the menu opens upward from the
+// click, as a system's menus do
+const menuPane = word => piece(`<div class="frame bwin" data-bwin>${mineWindow(LOADED)}${rowMenu7(word)}</div>`, { from: '.knobs', to: '[data-body]', padT: 8, padB: 2, x: 2, w: 1276 });
+function placeMenu(bw) { const m = bw.querySelector('[data-menu]'), B = bw.getBoundingClientRect(), row = rowOf(bw, TARGET), R = row.getBoundingClientRect();
+  const rg = document.createRange(); rg.selectNodeContents(row.childNodes[1]); const nameEnd = rg.getBoundingClientRect().right;
+  const x = Math.round(nameEnd - B.left + 16), y = Math.round((R.top + R.bottom) / 2 - B.top), h = m.offsetHeight;
+  m.style.left = x + 'px'; m.style.top = (y + h <= bw.clientHeight - 8 ? y : y - h) + 'px'; }
+
+// q7: Reese loaded and edited, then Glass Bell loaded into layer B; layer A keeps its edits. The top bar as the code
+// names such a sound ("Reese + Glass Bell", updatePatchName) and its line from layer A's sound with the mode
+// ("Main Stage · Bass · Stack", PlayStrip::roomNow)
+const barNow = name => topBar({ room: 'Main Stage · Bass · Stack', voices: '12/32', cpu: 7 }).replace('Supersaw<i>', name + '<i>');
 
 const QS = {
   1: 'The glass: how high is each trace?',
@@ -514,7 +525,8 @@ const QS = {
   3: 'Rename to a name that is already in use',
   4: 'Save sound, for a sound with no kind: what does the Kind menu read?',
   5: 'The browser opened from a Sample card, on Sounds: its head and foot',
-  6: 'One action, two wordings: which one in the row menu?' };
+  6: 'One action, two wordings: which one in the row menu?',
+  7: 'Edited, then a sound loaded into layer B: does the top bar keep "(edited)"?' };
 // each view: [letter, words, html, after layout (gets the scene), fact]
 const V = {
   1: () => [['A', 'each fills its patch', glassScene(glass(heights('fill'), {})), null, 'The same sound both ways: a saw at 90 %, a sine sub at 18 %, a noise at 30 %.'],
@@ -527,6 +539,9 @@ const V = {
     ['B', 'as opened from the sound\'s name', browserPiece(fromName()), sc => asDialog(sc.querySelector('[data-bwin]'), 'all')]],
   6: () => [['A', 'Show in folder', menuPane('Show in folder'), sc => placeMenu(sc.querySelector('[data-bwin]'))],
     ['B', 'Show folder', menuPane('Show folder'), sc => placeMenu(sc.querySelector('[data-bwin]'))]],
+  7: () => { const c = { from: '[data-tb]', w: 668, padT: 2, padB: 2 };
+    return [['A', 'cleared, as built', piece(barNow('Reese + Glass Bell'), c), null, 'Reese edited in layer A, then Glass Bell loaded into layer B.'],
+      ['B', 'kept', piece(barNow('Reese + Glass Bell (edited)'), c)]]; },
 };
 const curQ = () => { const q = +(new URLSearchParams(location.search).get('q') || 1); return QS[q] ? q : 1; };
 let shownSilver = false;
