@@ -788,6 +788,10 @@ public:
                     expect(cutoff->rings[i].colour == rack.sourceColour(movers[i].source), "in its source's colour");
                     expectWithinAbsoluteError(cutoff->rings[i].to - cutoff->rings[i].from, juce::jlimit(0.0f, 1.0f, cutoff->value() + movers[i].amount) - cutoff->value(), 1.0e-5f);
                 }
+                // Drift takes the LFOs' colour, aftertouch the lettering's (D382; the Matrix's sourceColour is the same)
+                const int drift = static_cast<int>(coolsynth::synth::v3::ModSource::drift), touch = static_cast<int>(coolsynth::synth::v3::ModSource::aftertouch);
+                expect(rack.sourceColour(drift) == rack.skin().colours.lfo, "Drift in the LFOs' colour");
+                expect(rack.sourceColour(touch) == rack.skin().colours.ink, "aftertouch in the lettering's");
                 expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"), "its name opens its box");
                 expect(rack.box().isOpen());
                 expectEquals(static_cast<int>(rack.box().rows().size()), static_cast<int>(movers.size()), "a row each");

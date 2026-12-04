@@ -683,8 +683,8 @@ namespace coolsynth::panel
     juce::Colour Matrix::sourceColour(int source) const
     {
         // As the drawing's source chips colour them: the macros their own, envelopes --env, LFOs, the step sequencer
-        // and chaos --lfo, the rest --text. GAP (WP05 question): the sources the drawing has no chip for (drift,
-        // aftertouch, MPE, pitch bend, expression) take --text here
+        // and chaos --lfo, the rest --text. The sources the drawing has no chip for (D382): Drift the LFOs'; aftertouch,
+        // MPE, pitch bend and expression --text, with velocity, key and the wheel
         const auto& p = skin().colours;
         using S = sv3::ModSource;
         for (int k = 0; k < sv3::macroCount; ++k) // the sound's 8 macros, each its own (D380)
@@ -693,7 +693,7 @@ namespace coolsynth::panel
         switch (static_cast<S>(source))
         {
             case S::env1: case S::env2: case S::env3: case S::genv: return p.envelope;
-            case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: case S::step: case S::chaos: return p.lfo;
+            case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: case S::step: case S::chaos: case S::drift: return p.lfo;
             default: return p.ink;
         }
     }
