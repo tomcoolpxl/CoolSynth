@@ -28,7 +28,7 @@ SOUNDS = [
      "48:0:3.6,55:4:3.6,52:8:3.6,60:8:3.6", 14.0),
 ]
 
-text = open(os.path.join(presets, "04-observatory.csbank"), encoding="utf-8").read().replace("\r\n", "\n")
+text = open(os.path.join(presets, "05-observatory.csbank"), encoding="utf-8").read().replace("\r\n", "\n")
 clips = []
 with tempfile.TemporaryDirectory() as scratch:
     bank = os.path.join(scratch, "nograins.csbank")

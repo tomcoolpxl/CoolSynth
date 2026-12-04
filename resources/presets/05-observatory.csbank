@@ -51,7 +51,7 @@ mix = level=-8
 master = 0
 # Macros (drafted 2026-11-15 for the user's review, D177): Shine, Thickness, Swell, Drift
 macros = names=Shine,Thickness,Swell,Drift
-mod = src=macro1 dst=p1.cutoff amount=0.15
+mod = src=macro1 dst=p1.cutoff amount=0.3
 mod = src=macro2 dst=g1.detune amount=0.2
 mod = src=macro2 dst=g2.detune amount=0.2
 mod = src=macro3 dst=env1.time amount=0.25
@@ -89,11 +89,11 @@ master = -12.5
 macros = names=Light,Focus,Swell,Tide
 mod = src=macro1 dst=p1.cutoff amount=0.15
 mod = src=macro2 dst=p1.res amount=0.3
-mod = src=macro3 dst=env1.time amount=0.2
+mod = src=macro3 dst=env1.time amount=0.4
 mod = src=glfo1 dst=p1.cutoff amount=0.1 via=macro4
 b.mod = src=macro1 dst=p1.cutoff amount=0.15
 b.mod = src=macro2 dst=p1.res amount=0.3
-b.mod = src=macro3 dst=env1.time amount=0.2
+b.mod = src=macro3 dst=env1.time amount=0.4
 b.mod = src=glfo1 dst=p1.cutoff amount=0.1 via=macro4
 # Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
 fx = src=macro3 dst=f1.size amount=0.05
@@ -108,10 +108,12 @@ g1 = VA shape=saw level=0.5
 g2 = VA shape=sine rand=0 level=0.6
 p1 = SVF mode=lp cutoff=1800 res=0.1 key=0.3
 env1 = attack=1500 decay=2000 sustain=1 release=5000
+chaos = rate=0.5
+mod = src=chaos dst=p1.cutoff amount=0.25
 voice = env2ToP1=0 drift=3
 i1 = Reverb size=0.85 damping=0.35 mix=0.45 predelay=40 lowcut=120 shimmer=0.6
 mix = level=-19
-master = 0
+master = 0.4
 # Macros (drafted 2026-11-15 for the user's review, D177): Glow, Grit, Swell, Waver
 macros = names=Glow,Grit,Swell,Waver
 mod = src=macro1 dst=p1.cutoff amount=0.15
@@ -143,7 +145,7 @@ master = 0
 macros = names=Glint,Body,Ring,Warble
 mod = src=macro1 dst=g1.shape amount=0.4
 mod = src=macro2 dst=g1.sub amount=0.4
-mod = src=macro3 dst=env1.time amount=0.4
+mod = src=macro3 dst=env1.time amount=0.3
 mod = src=lfo1 dst=pitch amount=0.012 via=macro4
 mod = src=macro4 dst=lfo1.rate amount=0.4
 # Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)

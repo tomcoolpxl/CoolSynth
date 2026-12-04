@@ -114,8 +114,8 @@ master = 0
 # Macros (drafted 2026-11-15 for the user's review, D177): Open, Growl, Decay, Wobble
 macros = names=Open,Growl,Decay,Wobble
 mod = src=macro1 dst=p1.cutoff amount=0.15
-mod = src=macro2 dst=p1.drive amount=0.3
-mod = src=macro2 dst=p1.res amount=0.15
+mod = src=macro2 dst=p1.drive amount=0.6
+mod = src=macro2 dst=p1.res amount=0.3
 mod = src=macro3 dst=env1.time amount=0.3
 mod = src=macro3 dst=env2.time amount=0.3
 mod = src=lfo1 dst=p1.cutoff amount=0.06 via=macro4
@@ -155,12 +155,14 @@ p1 = Ladder cutoff=3600 res=0.2 key=0.5
 env1 = attack=3 decay=300 sustain=1 release=160
 env2 = attack=2 decay=700 sustain=0.25 release=200
 mod = src=env2 dst=g2.pitch amount=0.5
+lfo2 = shape=triangle rate=0.5 retrigger=off
+mod = src=lfo2 dst=g2.pitch amount=0.1
 voice = env2ToP1=0.22 glide=45
 play = mode=mono
 i1 = Delay time=330 feedback=0.3 mix=0.18
 i2 = Reverb size=0.4 damping=0.5 mix=0.1
 mix = level=-1.5
-master = 0
+master = -0.7
 # Macros (drafted 2026-11-15 for the user's review, D177): Edge, Zap, Sweep, Vibrato
 macros = names=Edge,Zap,Sweep,Vibrato
 mod = src=macro1 dst=g2.pitch amount=0.125

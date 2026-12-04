@@ -120,11 +120,13 @@ g1 = VA shape=saw unison=4 detune=12 spread=0.8 pan=-0.3 fine=-4 level=0.6
 g2 = VA shape=saw unison=4 detune=12 spread=0.8 pan=0.3 fine=4 level=0.6
 p1 = Ladder mode=lp12 cutoff=2800 res=0.08 key=0.5
 env1 = attack=700 decay=1500 sustain=1 release=1200 velocity=0.3
+lfo2 = shape=sine rate=5.5 fade=900 retrigger=on
+mod = src=lfo2 dst=pitch amount=0.003
 voice = env2ToP1=0 drift=4
 i1 = Phaser rate=0.3 depth=0.5
 i2 = Reverb size=0.8 damping=0.45 mix=0.3
 mix = level=-9.5
-master = 0
+master = 0.2
 # Macros (drafted 2026-11-15 for the user's review, D177): Bright, Ensemble, Swell, Vibrato
 macros = names=Bright,Ensemble,Swell,Vibrato
 mod = src=macro1 dst=p1.cutoff amount=0.1

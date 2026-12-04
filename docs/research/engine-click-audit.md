@@ -98,7 +98,7 @@ Where: `v3/Module.h` 316 to 325 (`link()` is the active module's only), `v3/OffM
 
 Where: `v3/ShaperProcessors.h` 126 to 131 (reset zeroes `previousU` and the DC blocker), 173 to 190, with `v3/Voice.cpp` 98 to 109 (every fresh note resets the processors) and 771 (the amp comes after the processors).
 - What jumps: at the first sample the fold of the bias (sin of pi/2 times Symmetry) leaves at once, the DC blocker having nothing to subtract; it decays with the 10 Hz blocker's 15.9 ms time constant, under an amp that opens in 0.5 to 2 ms.
-- Size: from silence, Symmetry 0.5 gives 0.71, 0.2 gives 0.31, Rust Bass's 0.15 (the only factory Folder, `06-basement.csbank` line 34) about 0.23; with the wave arriving the DC of the folded wave passes the same way. A low thump, not a tick: the crackle detector, which looks above 3 kHz, could not see it.
+- Size: from silence, Symmetry 0.5 gives 0.71, 0.2 gives 0.31, Rust Bass's 0.15 (the only factory Folder, `07-basement.csbank` line 34) about 0.23; with the wave arriving the DC of the folded wave passes the same way. A low thump, not a tick: the crackle detector, which looks above 3 kHz, could not see it.
 - When: every note from silence and every stolen voice's new note; retriggers keep the state.
 - Engine's own: Symmetry is not an extreme setting.
 - Fix: on priming set `previousU` to the bias and the blocker's input to `fold(bias)`, so the blocker starts settled.

@@ -5,7 +5,7 @@
 room = Clock Tower
 kind = Arp & Sequence
 # A short pulse pluck on a five-in-eight Euclidean rhythm at 1/16.
-g1 = VA shape=pulse pw=0.4 level=0.8
+g1 = VA shape=pulse pw=0.4 oct=1 level=0.8
 p1 = Ladder cutoff=1600 res=0.28 key=0.5
 env1 = attack=1 decay=200 sustain=0 release=150 velocity=0.4
 env2 = attack=1 decay=150 sustain=0 release=100
@@ -14,14 +14,14 @@ arp = on rate=1/16 pattern=up octaves=1 gate=0.5 rhythm=euclidean pulses=5 steps
 i1 = Delay sync=on division=1/8. feedback=0.3 mix=0.15
 i2 = Reverb size=0.4 damping=0.5 mix=0.1
 mix = level=2.5
-master = 0
+master = -0.3
 # Macros (drafted 2026-11-15 for the user's review, D177): Bright, Nasal, Length, Sweep
 macros = names=Bright,Nasal,Length,Sweep
 mod = src=macro1 dst=p1.cutoff amount=0.12
 mod = src=macro2 dst=g1.pw amount=-0.2
 mod = src=macro3 dst=env1.time amount=0.4
 mod = src=macro3 dst=env2.time amount=0.4
-mod = src=glfo1 dst=p1.cutoff amount=0.12 via=macro4
+mod = src=glfo1 dst=p1.cutoff amount=0.25 via=macro4
 # Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
 fx = src=macro3 dst=i1.feedback amount=0.2
 
@@ -151,6 +151,6 @@ mod = src=macro1 dst=p1.cutoff amount=0.1
 mod = src=macro2 dst=p1.res amount=0.15
 mod = src=macro3 dst=env1.time amount=0.4
 mod = src=macro3 dst=env2.time amount=0.4
-mod = src=glfo1 dst=p1.cutoff amount=0.1 via=macro4
+mod = src=glfo1 dst=p1.cutoff amount=0.25 via=macro4
 # Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
 fx = src=macro3 dst=i1.feedback amount=0.2

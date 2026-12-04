@@ -12,7 +12,7 @@ mix = level=-11
 master = 0
 # Macros (drafted 2026-11-15 for the user's review, D177): Warmth, Grit, Tail, Vibrato
 macros = names=Warmth,Grit,Tail,Vibrato
-mod = src=macro1 dst=p1.cutoff amount=-0.45
+mod = src=macro1 dst=p1.cutoff amount=-0.35
 mod = src=macro2 dst=p1.drive amount=0.6
 mod = src=macro3 dst=env1.time amount=0.75
 mod = src=lfo1 dst=pitch amount=0.006 via=macro4
@@ -66,8 +66,8 @@ master = 0
 macros = names=Bright,Squelch,Decay,Wobble
 mod = src=macro1 dst=p1.cutoff amount=0.15
 mod = src=macro2 dst=p1.res amount=0.4
-mod = src=macro3 dst=env1.time amount=0.5
-mod = src=macro3 dst=env2.time amount=0.5
+mod = src=macro3 dst=env1.time amount=0.3
+mod = src=macro3 dst=env2.time amount=0.3
 mod = src=glfo1 dst=p1.cutoff amount=0.1 via=macro4
 
 [Basic Noise]
@@ -81,7 +81,7 @@ mix = level=-7
 master = 0
 # Macros (drafted 2026-11-15 for the user's review, D177): Darken, Whistle, Tail, Surf
 macros = names=Darken,Whistle,Tail,Surf
-mod = src=macro1 dst=p1.cutoff amount=-0.45
+mod = src=macro1 dst=p1.cutoff amount=-0.1
 mod = src=macro2 dst=p1.cutoff amount=-0.2
 mod = src=macro2 dst=p1.res amount=0.6
 mod = src=macro2 dst=p1.bass amount=1

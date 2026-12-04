@@ -16,7 +16,7 @@ presets, render, audition = sys.argv[1:4]
 out_dir = os.path.join(audition, "graindemo")
 os.makedirs(out_dir, exist_ok=True)
 
-SOURCE_FILE, SOURCE_PRESET = "05-greenhouse.csbank", "Glass Bell"
+SOURCE_FILE, SOURCE_PRESET = "06-greenhouse.csbank", "Glass Bell"
 VARIANTS = [
     ("dry", "The preset as it is", None),
     ("cloud", "A cloud a quarter second behind the playing, half and half",
