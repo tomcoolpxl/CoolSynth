@@ -1134,6 +1134,34 @@ public:
                     }
                     shoot("screens-" + juce::String(picture + 1));
                 }
+                {
+                    // D381: the filter modes the drawing has no picture of, from their real response; P1 and P3 an SVF,
+                    // P2 the Ladder. Mode, resonance and (P1's LP>HP) morph per picture
+                    const auto set = [&](const juce::String& id, float plain)
+                    {
+                        if (auto* p = synth->getValueTreeState().getParameter(id))
+                            p->setValueNotifyingHost(p->convertTo0to1(plain));
+                    };
+                    model.setSlotType(0, 1, 0, typeIndex(1, 0, "SVF"));
+                    model.setSlotType(0, 1, 1, typeIndex(1, 1, "Ladder"));
+                    model.setSlotType(0, 1, 2, typeIndex(1, 2, "SVF"));
+                    struct Look { float mode1, res1, morph1, mode2, res2, mode3, res3; };
+                    const std::array<Look, 3> looks { { { 2.0f, 0.5f, 0.0f, 2.0f, 0.5f, 3.0f, 0.3f },     // BP, the Ladder's BP, Notch
+                                                        { 4.0f, 0.2f, 0.3f, 3.0f, 0.7f, 5.0f, 0.4f },     // LP>HP at 30 %, HP12, LP+BP
+                                                        { 1.0f, 0.8f, 0.0f, 0.0f, 0.05f, 6.0f, 0.6f } } }; // HP's peak, LP24, BP+HP
+                    for (std::size_t i = 0; i < looks.size(); ++i)
+                    {
+                        const auto& l = looks[i];
+                        set("pA.p1.p5", l.mode1 / 6.0f); // a choice's place: the SVF's 7 modes, the Ladder's 4
+                        set("pA.p1.p2", l.res1);
+                        set("pA.p1.p6", l.morph1);
+                        set("pA.p2.p5", l.mode2 / 3.0f);
+                        set("pA.p2.p2", l.res2);
+                        set("pA.p3.p5", l.mode3 / 6.0f);
+                        set("pA.p3.p2", l.res3);
+                        shoot("screens-filters-" + juce::String(static_cast<int>(i) + 1));
+                    }
+                }
                 synth->setRateAndBufferSizeDetails(0.0, 0);
                 drawnSound();
             }
