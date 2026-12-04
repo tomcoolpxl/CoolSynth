@@ -6,7 +6,10 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "synth/v3/Fm4Generator.h"
 #include "synth/v3/Samples.h"
+#include "synth/v3/ShaperProcessors.h"
+#include "synth/v3/Wavetables.h"
 
 namespace coolsynth::panel::screens
 {
@@ -506,6 +509,168 @@ namespace coolsynth::panel::screens
             return p;
         }
 
+        /** A line through n + 1 values from x 2 to 94, `y(i)` the i-th. */
+        template <class Y>
+        juce::Path across(int n, Y&& y)
+        {
+            juce::Path p;
+            for (int i = 0; i <= n; ++i)
+            {
+                const juce::Point<float> q { 2.0f + 92.0f * static_cast<float>(i) / static_cast<float>(n), y(i) };
+                if (i == 0)
+                    p.startNewSubPath(q);
+                else
+                    p.lineTo(q);
+            }
+            return p;
+        }
+
+        /** A wave's level -1 to 1 on the glass, as high as the FM2 page's (35, 26 either way). */
+        float waveY(double v) { return juce::jlimit(2.0f, 68.0f, 35.0f - 26.0f * static_cast<float>(v)); }
+
+        /** FM4: the first cycle of a note (C4 at 48 kHz, 184 samples) from its start, as the generator makes it: its
+            algorithm, ratios, levels, feedback and waves; the carriers summed and normalised, each one's average off. */
+        juce::Path fm4Cycle(const std::function<float(const char*)>& units)
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            using Fm4 = sv3::Fm4Generator;
+            constexpr double note = 261.6256, rate = 48000.0;
+            constexpr int steps = 184;
+            const auto route = Fm4::routing(juce::roundToInt(units("Algorithm")));
+            const std::array<const char*, 3> ratios { "Op 2 Ratio", "Op 3 Ratio", "Op 4 Ratio" }, levels { "Op 2 Level", "Op 3 Level", "Op 4 Level" };
+            const std::array<const char*, 4> waveNames { "Op 1 Wave", "Op 2 Wave", "Op 3 Wave", "Op 4 Wave" };
+            std::array<double, 4> hz {}, index {}, level {}, average {};
+            std::array<int, 4> waves {};
+            hz[0] = note;
+            level[0] = 1.0;
+            for (std::size_t i = 0; i < 4; ++i)
+            {
+                waves[i] = juce::jlimit(0, Fm4::waveCount - 1, juce::roundToInt(units(waveNames[i])));
+                average[i] = Fm4::waveAverage(waves[i]);
+            }
+            for (std::size_t i = 1; i < 4; ++i)
+                hz[i] = note * juce::jlimit(0.25, 16.0, static_cast<double>(units(ratios[i - 1])));
+            for (std::size_t i = 1; i < 4; ++i)
+            {
+                const double setting = juce::jlimit(0.0, 1.0, static_cast<double>(units(levels[i - 1])));
+                if (route.carrier[i])
+                    level[i] = setting;
+                double limit = sv3::FmGenerator::maxIndex;
+                bool modulates = false;
+                for (std::size_t to = 0; to < 4; ++to)
+                    if (route.modulatedBy[to][i])
+                    {
+                        modulates = true;
+                        limit = std::min(limit, sv3::FmGenerator::indexLimit(hz[to], hz[i] * (waves[i] == 0 ? 1.0 : 3.0), rate));
+                    }
+                if (modulates)
+                    index[i] = std::min(Fm4::levelRadians * setting, limit);
+            }
+            const double feedback = Fm4::maxFeedbackRadians * juce::jlimit(0.0, 1.0, static_cast<double>(units("Feedback")))
+                                    * juce::jlimit(0.0, 1.0, (0.45 * rate / hz[3] - 1.0) / 20.0);
+            double feedback1 = 0.0, feedback2 = 0.0, weight = 0.0;
+            for (std::size_t i = 0; i < 4; ++i)
+                weight += route.carrier[i] ? level[i] : 0.0;
+            std::vector<double> cycle;
+            for (int s = 0; s <= steps; ++s)
+            {
+                std::array<double, 4> out {};
+                for (int i = 3; i >= 0; --i)
+                {
+                    const auto ui = static_cast<std::size_t>(i);
+                    double phase = juce::MathConstants<double>::twoPi * hz[ui] / rate * static_cast<double>(s);
+                    for (std::size_t from = 0; from < 4; ++from)
+                        if (route.modulatedBy[ui][from])
+                            phase += index[from] * out[from];
+                    if (i == 3)
+                        phase += feedback * 0.5 * (feedback1 + feedback2);
+                    out[ui] = Fm4::operatorWave(waves[ui], phase);
+                }
+                feedback2 = feedback1;
+                feedback1 = out[3];
+                double sum = 0.0;
+                for (std::size_t i = 0; i < 4; ++i)
+                    if (route.carrier[i])
+                        sum += level[i] * (out[i] - average[i]);
+                cycle.push_back(sum / std::max(1.0, weight));
+            }
+            return across(steps, [&](int i) { return waveY(cycle[static_cast<std::size_t>(i)]); });
+        }
+
+        /** Wavetable: one cycle of the frame at its Position (two neighbours blended, as the generator reads them). */
+        juce::Path wavetableFrame(int table, float position)
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            const auto& bank = sv3::WavetableBank::instance();
+            const float at = juce::jlimit(0.0f, 1.0f, position) * static_cast<float>(sv3::WavetableBank::frames - 1);
+            const int a = std::max(0, std::min(sv3::WavetableBank::frames - 2, static_cast<int>(at)));
+            const float blend = at - static_cast<float>(a);
+            const float* first = bank.frame(table, a, 0);
+            const float* second = bank.frame(table, a + 1, 0);
+            constexpr int n = 184;
+            return across(n, [&](int i)
+            {
+                const int k = juce::jlimit(0, sv3::WavetableBank::tableSize - 1, i * sv3::WavetableBank::tableSize / n);
+                return waveY(first[k] + (second[k] - first[k]) * blend);
+            });
+        }
+
+        /** Folder: its transfer curve, the input -1 to 1 across the glass, out as the processor folds it (its Drive,
+            Symmetry and Mix; the blocker that takes the bias's offset off over time is left out). */
+        juce::Path folderCurve(float driveDb, float symmetry, float mix)
+        {
+            const double gain = std::pow(10.0, juce::jlimit(0.0, 30.0, static_cast<double>(driveDb)) / 20.0);
+            const double bias = juce::jlimit(-1.0, 1.0, static_cast<double>(symmetry)), wet = juce::jlimit(0.0, 1.0, static_cast<double>(mix));
+            constexpr int n = 184;
+            return across(n, [&](int i)
+            {
+                const double x = -1.0 + 2.0 * static_cast<double>(i) / n;
+                return waveY(x + (coolsynth::synth::v3::FolderProcessor::fold(gain * x + bias) - x) * wet);
+            });
+        }
+
+        /** EQ: its response from 20 Hz to 20 kHz across the glass (logarithmic), the four shelves as the effect makes them
+            at 48 kHz (RBJ's cookbook, slope 1): 150 Hz Low, the tilt's pair at 1 kHz, 6 kHz High. 0 dB at 35, 15 dB (the
+            most Low or High and the tilt reach) 25 above or below it. */
+        juce::Path eqResponse(float lowDb, float tiltDb, float highDb)
+        {
+            constexpr double rate = 48000.0;
+            struct Shelf { double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0; };
+            const auto shelf = [](bool high, double hz, double gainDb)
+            {
+                Shelf c;
+                if (std::abs(gainDb) < 1.0e-3)
+                    return c;
+                const double a = std::pow(10.0, gainDb / 40.0), w0 = juce::MathConstants<double>::twoPi * hz / rate;
+                const double cw = std::cos(w0), sq = 2.0 * std::sqrt(a) * std::sin(w0) / 2.0 * std::sqrt(2.0);
+                double b0, b1, b2, a0, a1, a2;
+                if (! high)
+                {
+                    b0 = a * ((a + 1) - (a - 1) * cw + sq); b1 = 2 * a * ((a - 1) - (a + 1) * cw); b2 = a * ((a + 1) - (a - 1) * cw - sq);
+                    a0 = (a + 1) + (a - 1) * cw + sq; a1 = -2 * ((a - 1) + (a + 1) * cw); a2 = (a + 1) + (a - 1) * cw - sq;
+                }
+                else
+                {
+                    b0 = a * ((a + 1) + (a - 1) * cw + sq); b1 = -2 * a * ((a - 1) + (a + 1) * cw); b2 = a * ((a + 1) + (a - 1) * cw - sq);
+                    a0 = (a + 1) - (a - 1) * cw + sq; a1 = 2 * ((a - 1) - (a + 1) * cw); a2 = (a + 1) - (a - 1) * cw - sq;
+                }
+                return Shelf { b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0 };
+            };
+            const double tilt = juce::jlimit(-6.0, 6.0, static_cast<double>(tiltDb));
+            const std::array<Shelf, 4> stages { shelf(false, 150.0, juce::jlimit(-12.0, 12.0, static_cast<double>(lowDb))), shelf(false, 1000.0, -0.5 * tilt),
+                                                shelf(true, 1000.0, 0.5 * tilt), shelf(true, 6000.0, juce::jlimit(-12.0, 12.0, static_cast<double>(highDb))) };
+            constexpr int n = 184;
+            return across(n, [&](int i)
+            {
+                const double hz = 20.0 * std::pow(1000.0, static_cast<double>(i) / n), w = juce::MathConstants<double>::twoPi * hz / rate;
+                const std::complex<double> z1 = std::polar(1.0, -w), z2 = z1 * z1;
+                double db = 0.0;
+                for (const auto& c : stages)
+                    db += 20.0 * std::log10(std::abs((c.b0 + c.b1 * z1 + c.b2 * z2) / (1.0 + c.a1 * z1 + c.a2 * z2)));
+                return juce::jlimit(2.0f, 68.0f, 35.0f - 25.0f / 15.0f * static_cast<float>(db));
+            });
+        }
+
         /** A mark on a recording: a short line at the top and the foot of the glass at a place 0 to 1 of it. */
         void mark(juce::Path& p, float place)
         {
@@ -689,8 +854,12 @@ namespace coolsynth::panel::screens
                     }
                 }
             }
+            else if (t == "FM4") // drawn from its settings, not the page's operators (D381)
+                out.line = fm4Cycle(units);
+            else if (t == "Wavetable") // the frame at its Position (D381)
+                out.line = wavetableFrame(juce::roundToInt(units("Table")), units("Position"));
             else
-                still(); // FM4, Wavetable: GAP (D381): no true picture
+                still();
         }
         else if (kind == 1)
         {
@@ -754,8 +923,10 @@ namespace coolsynth::panel::screens
             }
             else if (t == "Comb")
                 out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, about(q.y, 20.0f, ratio(units("Feedback"), 0.8f, 1.25f))); });
+            else if (t == "Folder") // its transfer curve (D381)
+                out.line = folderCurve(units("Drive"), units("Symmetry"), units("Mix"));
             else
-                still(); // Folder: GAP (D381): no true picture
+                still();
         }
         else
         {
@@ -879,8 +1050,10 @@ namespace coolsynth::panel::screens
                 }
                 out.line = p;
             }
+            else if (t == "EQ") // its response from Low, Tilt and High (D381)
+                out.line = eqResponse(units("Low"), units("Tilt"), units("High"));
             else
-                still(); // EQ: GAP (D381): no true picture
+                still();
         }
         return out;
     }

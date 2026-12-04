@@ -314,7 +314,8 @@ public:
             auto& state = synth->getValueTreeState();
             // the setting each picture is about, and a place on its knob far from its start
             struct About { int kind; const char* type; const char* setting; float place; };
-            const std::array<About, 27> about { {
+            const std::array<About, 31> about { {
+                { 0, "FM4", "Op 2 Level", 1.0f }, { 0, "Wavetable", "Position", 1.0f }, { 1, "Folder", "Drive", 1.0f }, { 2, "EQ", "Low", 1.0f },
                 { 0, "Noise", "Tone", 0.1f }, { 0, "FM2", "Index", 0.0f }, { 0, "String", "Pick Position", 0.9f }, { 0, "Modal", "Decay", 1.0f },
                 { 0, "Kick", "Decay", 0.0f }, { 0, "TB-303", "Resonance", 1.0f }, { 0, "Chip", "Duty", 0.2f }, { 0, "808 Drums", "BD Level", 0.2f },
                 { 0, "808 Metal", "CY Level", 0.2f }, { 0, "808 Snare & Clap", "SD Level", 0.2f }, { 1, "Crusher", "Bits", 0.0f },
@@ -364,7 +365,9 @@ public:
                     reading.text = [&](const juce::String& n) { auto* p = parameterOf(n); return p != nullptr ? p->getCurrentValueAsText() : juce::String(); };
                     const auto picture = sc::pictureOf(kind, type, reading);
                     const float d = apart(picture.line, juce::Drawable::parseSVGPath(page));
-                    expect(picture.drawn && d <= 1.0f, type + " at its start: " + juce::String(d, 2) + " pixels from the page's");
+                    // the four whose page was no true picture are drawn from their settings instead (D381)
+                    const bool own = juce::StringArray { "FM4", "Wavetable", "Folder", "EQ" }.contains(type);
+                    expect(picture.drawn && (own ? ! picture.still : d <= 1.0f), type + " at its start: " + juce::String(d, 2) + " pixels from the page's");
                     checked.add(type + " " + juce::String(d, 2));
                     if (picture.still)
                     {
@@ -387,8 +390,20 @@ public:
             }
             logMessage("at their starting settings, pixels from the page: " + checked.joinIntoString(", "));
             logMessage("no true picture (D381), the page's still: " + still.joinIntoString(", "));
-            expectEquals(still.joinIntoString(", "), juce::String("FM4, Wavetable, Sample, Grain, Folder, EQ"),
-                         "the ones without a true picture (Sample and Grain until their recording is there)");
+            expectEquals(still.joinIntoString(", "), juce::String("Sample, Grain"), "the page's still only for Sample and Grain until their recording is there");
+            {
+                // what each of the four draws: FM4's first cycle (a sine at its start, Op 2 at 20 %, so not a plain one),
+                // the frame of the table, the Folder's curve through the middle, the EQ flat at 0 dB
+                sc::Reading flat;
+                flat.units = [](const juce::String& n) { return n == "Drive" ? 6.0f : n == "Mix" ? 1.0f : 0.0f; };
+                const auto eq = sc::pictureOf(2, "EQ", flat).line.getBounds();
+                expect(std::abs(eq.getY() - 35.0f) < 0.01f && eq.getHeight() < 0.01f, "the EQ at 0 dB: flat at 35, " + eq.toString());
+                const auto fold = sc::pictureOf(1, "Folder", flat).line;
+                expect(std::abs(fold.getBounds().getCentreY() - 35.0f) < 0.5f, "the Folder's curve centred on 35 with no Symmetry: " + fold.getBounds().toString());
+                flat.units = [](const juce::String& n) { return n == "Low" ? 12.0f : 0.0f; };
+                const auto low = sc::pictureOf(2, "EQ", flat).line;
+                expect(low.getBounds().getY() < 15.5f && low.getBounds().getBottom() > 34.5f, "Low at +12 dB: 20 above at 20 Hz, down to 0 dB above: " + low.getBounds().toString());
+            }
 
             // Sample and Grain: the recording itself once the engine made it, with its marks
             // as a host does before it shows the window: the processor knows its rate (the engine made the samples then)
