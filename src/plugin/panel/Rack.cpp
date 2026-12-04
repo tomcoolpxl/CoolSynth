@@ -65,6 +65,11 @@ namespace coolsynth::panel
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
 
+        // Room over a row's cards for the outline of the card a controller's knobs are on (D406): the chosen chip's, 2
+        // wide and 1 outside the edge, so 3 over the card's top
+        constexpr float outlineRoom = 4.0f;
+        juce::Font knobNumberFont() { return kit::cssFont(kit::Face::labelBold, 8.0f); } // .kno
+
         /** A card's knob: the drawing's .kb (48 wide) about the same middle, 56 wide so that a number as long as
             "12.00 kHz" is not cut off (the drawing's lets it run over, as CSS does); 2 over each neighbour. */
         juce::Rectangle<float> cardKnobBox(juce::Point<float> knobTopLeft)
@@ -785,6 +790,63 @@ namespace coolsynth::panel
         juce::Rectangle<float> area; // in its row
         effectsRow::Size size = effectsRow::Size::whole; // an effect's card: whole, narrow or very narrow
         bool shownPinned = false;
+        // A controller's knobs on this card (D406): its outline, and the controller's knob 1 to 4 (0 none) each of its
+        // main knobs has
+        bool shownOnKnobs = false;
+        std::array<int, 4> shownNumbers {};
+
+        /** Reads whether a controller's knobs are on it and which; true when that changed. */
+        bool readKnobs()
+        {
+            auto& model = rack.model();
+            const auto at = model.knobsCard();
+            bool on = model.controllerSetUp() && ! view.empty && ! at.none() && at.layer == view.layer;
+            if (on)
+                on = view.kind == mainKnobs::Kind::amp ? at.amp
+                   : view.kind == mainKnobs::Kind::notes ? at.notes
+                   : at.section == view.section && at.slot == view.slot;
+            std::array<int, 4> numbers {};
+            if (on)
+                for (std::size_t k = 0; k < 4; ++k)
+                    if (auto* p = knobs[k]->parameter(); p != nullptr && knobs[k]->isVisible())
+                        for (int n = 1; n <= 4; ++n)
+                            if (model.knobParameter(n) == p)
+                                numbers[k] = n;
+            if (on == shownOnKnobs && numbers == shownNumbers)
+                return false;
+            shownOnKnobs = on;
+            shownNumbers = numbers;
+            return true;
+        }
+
+        /** The outline and the knobs' numbers (D406, the additions page's section 5): the chosen chip's outline, 2 wide
+            in the lettering's ink, 1 outside the edge; a small 1 to 4 at the top left of each knob's box, 11 high, in
+            the lettering's ink with the panel's colour on it. GAP (D406 question): a compact or very narrow card has
+            no knobs to number; it is outlined only. */
+        void paintKnobsMark(juce::Graphics& g) const
+        {
+            if (! shownOnKnobs)
+                return;
+            const auto& p = rack.skin().colours;
+            g.setColour(p.ink);
+            g.drawRoundedRectangle(area.expanded(2.0f), 8.0f, 2.0f);
+            kit::noteDrawn("outline", area.expanded(3.0f));
+            if (shownCompact || size == effectsRow::Size::slim)
+                return;
+            const auto o = getPosition().toFloat();
+            for (std::size_t k = 0; k < 4; ++k)
+                if (shownNumbers[k] > 0 && knobs[k]->isVisible())
+                {
+                    const auto box = knobs[k]->getBounds().toFloat() + o;
+                    const auto words = juce::String(shownNumbers[k]);
+                    const float w = std::max(11.0f, std::ceil(widthOf(knobNumberFont(), words) + 4.0f));
+                    const juce::Rectangle<float> badge { box.getCentreX() - 24.0f, box.getY(), w, 11.0f };
+                    kit::noteDrawn("tag", badge, words);
+                    g.setColour(p.ink);
+                    g.fillRoundedRectangle(badge, 2.0f);
+                    letterCaps(g, knobNumberFont(), p.panel, words, badge.getX(), badge.getCentreY(), badge.getWidth(), juce::Justification::centred);
+                }
+        }
 
         [[nodiscard]] bool effect() const noexcept { return row.which == 2 && ! view.empty; }
 
@@ -984,8 +1046,14 @@ namespace coolsynth::panel
             return moreStart - 12.0f - widthOf(moreFont(), ownArpWords(v).toUpperCase());
         }
 
-        /** Its still parts, into its row's image (in the row's coordinates). */
+        /** Its still parts, into its row's image (in the row's coordinates), and the mark of a controller's knobs. */
         void paintStill(juce::Graphics& g) const
+        {
+            paintCard(g);
+            paintKnobsMark(g);
+        }
+
+        void paintCard(juce::Graphics& g) const
         {
             const auto& skin = rack.skin();
             const auto& p = skin.colours;
@@ -1530,7 +1598,9 @@ namespace coolsynth::panel
         juce::StringArray layout { juce::String(rowTop, 3), juce::String(rowHeight, 3), shownLabel, shownCompact ? "c" : "o" };
         for (const auto& card : cards)
             layout.add(card->area.toString() + "/" + juce::String(static_cast<int>(card->size)) + (card->shownPinned ? "p" : "")
-                       + (card->tile ? "t" : "") + (card->shownCompact ? "c" : "") + (card->lowered ? "l" : "") + (card->isVisible() ? "" : "h"));
+                       + (card->tile ? "t" : "") + (card->shownCompact ? "c" : "") + (card->lowered ? "l" : "") + (card->isVisible() ? "" : "h")
+                       + (card->shownOnKnobs ? "k" + juce::String(card->shownNumbers[0]) + juce::String(card->shownNumbers[1]) + juce::String(card->shownNumbers[2])
+                                                   + juce::String(card->shownNumbers[3]) : juce::String()));
         showLayout(layout.joinIntoString(";"), layoutsKept);
     }
 
@@ -1539,13 +1609,15 @@ namespace coolsynth::panel
         bool changed = false;
         for (int i = 0; i < cardCount(); ++i)
             changed = cards[static_cast<std::size_t>(i)]->show(rack.viewOf(which, i)) || changed;
+        for (auto& card : cards)
+            changed = card->readKnobs() || changed; // a controller's knobs moved to another card (D406)
         const auto m = rack.measures();
         const auto& view = rack.view();
         const int layer = rack.layer();
         if (which == 2)
-            place(0.0f, m.effectsHeight, view.rowCompact(layer, 2), view.effectsFolded);
+            place(outlineRoom, m.effectsHeight, view.rowCompact(layer, 2), view.effectsFolded);
         else
-            place(0.0f, which == 0 ? m.sourcesHeight : m.filtersHeight, view.rowCompact(layer, which), false);
+            place(outlineRoom, which == 0 ? m.sourcesHeight : m.filtersHeight, view.rowCompact(layer, which), false);
         if (changed)
             remake();
         readValues();
@@ -1597,6 +1669,19 @@ namespace coolsynth::panel
         for (auto& card : cards)
             if (card->isVisible())
                 card->paintStill(g);
+    }
+
+    juce::String RackRow::outlinedCard() const
+    {
+        for (const auto& card : cards)
+            if (card->shownOnKnobs && card->isVisible())
+            {
+                juce::StringArray numbers;
+                for (const int n : card->shownNumbers)
+                    numbers.add(juce::String(n));
+                return card->view.owner + "." + card->view.code + " " + numbers.joinIntoString(" ");
+            }
+        return {};
     }
 
     juce::String RackRow::says() const
@@ -2388,7 +2473,8 @@ namespace coolsynth::panel
         {
             auto& row = *rows[static_cast<std::size_t>(r)];
             const int y = top + juce::roundToInt(spans[static_cast<std::size_t>(r)].first);
-            row.setBounds(0, y, 1280, juce::roundToInt(spans[static_cast<std::size_t>(r)].second) + 8);
+            // the room over its cards for a controller's outline (D406), the gap of 8 under them
+            row.setBounds(0, y - static_cast<int>(outlineRoom), 1280, juce::roundToInt(spans[static_cast<std::size_t>(r)].second) + 8 + static_cast<int>(outlineRoom));
             row.setVisible(shown);
             if (shown)
                 row.lookAgain(); // its layer, its cards, its places
@@ -2402,14 +2488,15 @@ namespace coolsynth::panel
         // the modulator row folded and a chip clicked: its settings in the effects row's place, the window as tall (D397)
         inEffects = inEffects && viewState.modulatorRowFolded && ! viewState.effectsFolded;
         rows[2]->setVisible(shown && ! inEffects);
-        modRowFx->setBounds(0, top + juce::roundToInt(m.effectsTop), 1280, static_cast<int>(ModulatorRow::effectsPlaceHeight) + 6);
+        modRowFx->setBounds(0, top + juce::roundToInt(m.effectsTop) - static_cast<int>(outlineRoom), 1280,
+                            static_cast<int>(ModulatorRow::effectsPlaceHeight) + 6 + static_cast<int>(outlineRoom));
         modRowFx->setVisible(shown && inEffects);
         if (shown)
         {
             sourceStrip->place(4.0f);
             modRow->place(0.0f, viewState.modulatorRowFolded);
             if (inEffects)
-                modRowFx->place(0.0f, false);
+                modRowFx->place(outlineRoom, false);
             sourceStrip->lookAgain();
         }
         if (! shown || ! was)
@@ -3036,7 +3123,7 @@ namespace coolsynth::panel
         for (int i = 0; i < effects.cardCount(); ++i)
             views.push_back(effects.card(i).view);
         if (effectSizes(views) != effects.shownSizes) // the cards as they are, placed again
-            effects.place(0.0f, measures().effectsHeight, false, viewState.effectsFolded);
+            effects.place(outlineRoom, measures().effectsHeight, false, viewState.effectsFolded);
         // an unfolded card that is no longer whole folds (only a whole card has "N more")
         if (auto* card = floating->source(); card != nullptr && card->effect() && card->size != effectsRow::Size::whole)
             fold();
