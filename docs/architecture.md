@@ -104,7 +104,8 @@ Per voice:
 
 A slot has a type and twelve generic values, named and ranged by its type's descriptor
 (`src/synth/v3/Module.h`). Changing a slot's type under a held note crossfades in 5 ms; nothing else in the
-patch moves.
+patch moves. Every slot, effects included, has a switch (`pA.g1.on` and so on, WP10): off, it plays as Off through
+that crossfade, so a source is silent and a filter or effect is passed by, its settings kept.
 
 Every voice is computed at twice the sample rate and brought down once per layer, so FM and hard sync fold
 back less. FM2 and FM4 also hold the index, note by note, where the first sideband that would fold back into
@@ -147,6 +148,7 @@ MPE, each note with its own bend, pressure and slide, is planned and not built.
 
 The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches the screen: once per block the playing sound's unit fills a record, per layer the newest sounding voice's sources, what each slot was given, its envelopes and LFOs, the inserts after the effect routes and the peak, and for the whole sound the master effects and its peak.
 - Since D382 the engine publishes it after its sum and soft clip, adding the main output's peak (earlier sounds' tails included) and whether the clip worked; the effects' values are those they are processed with, after Space.
+- Since WP10 it carries each block's waveform for the glass (`src/synth/v3/LiveTrace.h`): two cycles of the lowest note from a rising zero crossing, every voice of the slot summed, 128 points, taken 60 times a second; how far each envelope is through its stage, the global envelope's stage, and the Amp's level and pan in use. 6356 bytes, about 20 us of a 128-sample block with every slot filled.
 - It sits behind a sequence lock for one writer, so a window copies it without the audio ever waiting; `src/plugin/LiveState` owns it and counts the windows showing.
 - With no window showing nothing is filled or published, and the sound is bit for bit the same either way.
 
@@ -160,7 +162,8 @@ chord and arpeggiator settings, with it on its own (D380); the engine is given o
 2. **The arpeggiator** (`src/synth/Arpeggiator.h`): 11 patterns, Euclidean rhythms
    (`src/synth/EuclideanRhythm.h`), ratchets of 2 to 4, chance, accent, swing and latch. Under Latch every key
    press is a step of a line of up to 64, the same key again too; As Played plays the line as pressed, the other
-   patterns each of its notes once (D373).
+   patterns each of its notes once (D373). On its own clock the first key after silence starts the clock at its own
+   sample, and no step plays a key before it went down (D416); with a host playing the steps keep to its beat.
 3. **The play mode**: poly, mono, legato, unison (2 to 8 voices on one note, spread in pitch and across the
    stereo field) or kit (one voice holds a drum kit's generators, each note strikes its instrument there and
    note-offs are ignored; strikes that land while the voice's note waits to start wait with it, D252), with glide,
@@ -274,10 +277,11 @@ sources but no longer used.
 - **Parameters** are a JUCE `AudioProcessorValueTreeState`, laid out in `src/parameters`
   (`ParameterLayout`, and in `src/parameters/v3` the per-layer and per-slot parameters).
 - **The processor state**, which a host saves in its project, is XML with the root `COOLSYNTH_PROCESSOR_STATE`,
-  at format version 19. It holds the parameters, the sound's name and file, each layer's sound, the macros' 8
-  names and the player's files a slot uses. The controller setup is not in it: it is the computer's (D211).
-- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 18, with its 8
-  macro names. The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
+  at format version 20. It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8
+  names and the player's files a slot uses with their levelling gains. The controller setup is not in it: it is the
+  computer's (D211).
+- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 19, with its 8
+  macro names and its kind. The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
 - **The factory presets** are text bank files, `resources/presets/*.csbank`, one per room, read by
   `src/presets/BankFile` and compiled into the binary.
 - **Other formats** are refused, with no migration (D375, since WP07): a refused project's state leaves CoolSynth

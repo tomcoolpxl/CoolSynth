@@ -78,6 +78,34 @@ Before building, read the code and write a short "Found out, by the builder" sec
 - Which cards draw a lamp today: sources, filters, effects, and whether the Amp and Notes cards do.
 - The smallest window the browser must fit: 614 with the lid closed, 546 with the keys hidden, and the open lid's heights.
 
+## Found out, by the builder (chunk 1, 2026-12-04)
+
+Where each block's output is, and on which thread.
+- All on the thread that renders the unit: the audio thread, or a helper when an earlier sound rings (`AudioWorkers`).
+- A source's: `g.left`, `g.right` in `Voice::renderSubBlock`, per voice, before its level, sub-blocks of at most 32 voice samples at twice the host's rate.
+- A filter's or shaper's: the voice's mix, in place, after each `p.slot.process`.
+- The Amp's: the part's output after the voices' sum and the decimator (`Part::renderChunk`), at the host's rate.
+- A layer's inserts: `partBuffers` in `SoundUnit::render`, in effect-route steps of `effectRouteStep`; the master's: `work`, the same way.
+
+The snapshot, as built.
+- Two cycles of the lowest note sounding, from the latest rising zero crossing that leaves the span written, 128 points (a block is at most about 150 design pixels wide), each a signed byte of the trace's own peak (26 pixels high).
+  - Every voice of a slot summed as heard: after the slot's level and the voice's amplifier, the two sides' mean.
+  - The voices add into a bus per slot at the host's rate (only the voice samples that fall on one); a ring of 0.1 s per block, 8192 samples at 48 kHz, notes its rising zero crossings as it is written (`LiveTrace.h`).
+  - Taken 60 times a second, not every block; each record carries the latest. An empty slot's, and a layer's that did not play, are zero.
+- The record: 2076 bytes before, 6356 after (traces 32 x 132; envelopes' progress, the global envelope's stage and progress, the Amp's level and pan in use).
+- The time on the audio thread, every slot of both layers and the master filled, 8 voices, 48 kHz, 128 samples ("V3 live tap cost"): the record cost 0.97 us a block before, 20.4 us after (0.76 % of a core); a block with the tap off unchanged (618 and 617 us).
+  - Over the tap's 2 us of `INTERFACE_ARCHITECTURE.md`: the traces' rings and the voices' sums are most of it. Snapshots every block cost 50 us; at 60 a second, about 2 us a block.
+
+A slot's switch.
+- Off, a slot plays as the Off type through its own type crossfade: 5 ms in a voice (`Slot`), the raised-cosine 10 ms fade in an effect slot (`InsertSlot`). So a source is silent, a filter, shaper or effect passed by, with no click, and on again it starts fresh.
+- An effect's tail goes with it, as at a type change. With every slot on, nothing in the sound changes.
+
+The envelopes.
+- `Envelope::progress()`: delay and hold by their samples left, attack, decay and release by their segment, 0 in sustain.
+- The global envelope is a part's own `Envelope`, advanced once per voice sub-block in `Part::renderSpan`; its stage and progress go into the record whether or not a voice sounds.
+
+The rest of the list above belongs to the later chunks; their builders find it out.
+
 ## What to build, in chunks
 
 Each chunk is built, checked, committed and pushed before the next. Chunks 1, 3, 4 and 5 need the engine change; the others do not and may go in any order after chunk 2.

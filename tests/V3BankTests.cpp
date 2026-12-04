@@ -81,6 +81,56 @@ master = -6
             expect(preset.entries.front().parameterId == "pA.g1.type"); // the type comes before its parameters
         }
 
+        beginTest("a_slot_switched_off_in_a_bank_line_parses_loads_and_is_silent");
+        {
+            // Every slot takes on=off (WP10, D390); a sound that does not name it is on.
+            const auto parsed = parseBankFile(R"([Off Slots]
+room = Workshop
+g1 = VA shape=saw level=0.8 on=off
+p1 = Ladder cutoff=800 on=off
+i2 = Chorus mix=0.3 on=off
+f3 = Reverb size=0.6 on=off
+)", "test.csbank");
+            expect(parsed.errors.isEmpty(), parsed.errors.joinIntoString("\n"));
+            const auto& preset = parsed.presets.front();
+            expectEquals(entryText(preset, "pA.g1.on"), juce::String("off"));
+            expectEquals(entryText(preset, "pA.p1.on"), juce::String("off"));
+            expectEquals(entryText(preset, "pA.i2.on"), juce::String("off"));
+            expectEquals(entryText(preset, "f3.on"), juce::String("off"));
+            expectEquals(entryText(preset, "pA.g2.on"), juce::String("<missing>"));
+
+            auto processor = std::make_unique<SynthAudioProcessor>();
+            coolsynth::presets::applyFactoryPreset(processor->getValueTreeState(), preset);
+            auto& state = processor->getValueTreeState();
+            for (const auto* id : { "pA.g1.on", "pA.p1.on", "pA.i2.on", "f3.on" })
+                expectEquals(state.getParameter(id)->getCurrentValueAsText(), juce::String("Off"), id);
+            for (const auto* id : { "pA.g2.on", "pB.p1.on", "f1.on" })
+                expectEquals(state.getParameter(id)->getCurrentValueAsText(), juce::String("On"), id);
+            expectEquals(state.getParameter("pA.g1.type")->getCurrentValueAsText(), juce::String("VA"), "its settings kept");
+
+            // Its only source off: the sound is silent; on again, it plays.
+            processor->setPlayConfigDetails(0, 2, 48000.0, 256);
+            processor->prepareToPlay(48000.0, 256);
+            juce::AudioBuffer<float> buffer(2, 256);
+            const auto peakOver = [&](int blocks, bool key)
+            {
+                float peak = 0.0f;
+                for (int b = 0; b < blocks; ++b)
+                {
+                    juce::MidiBuffer midi;
+                    if (key && b == 0)
+                        midi.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);
+                    buffer.clear();
+                    processor->processBlock(buffer, midi);
+                    peak = std::max(peak, buffer.getMagnitude(0, 256));
+                }
+                return peak;
+            };
+            expect(peakOver(20, true) < 1.0e-6f, "a source switched off: silent");
+            state.getParameter("pA.g1.on")->setValueNotifyingHost(1.0f);
+            expect(peakOver(20, false) > 0.01f, "on again: it plays");
+        }
+
         beginTest("effect_routes_by_key_or_number_from_part_wide_sources_only");
         {
             const auto parsed = parseBankFile(R"([Routed]
@@ -238,14 +288,16 @@ genv = attack=4000 times=8
             expectEquals(times->getName(32), juce::String("Env 1 Times"));
             expectEquals(processor->getValueTreeState().getParameter("pA.genv.times")->getName(32), juce::String("GEnv Times"));
 
-            // Last in the host's list, so no parameter before them moved: the six of D382, then the global envelopes'.
+            // At the end of the host's list, so no parameter before them moved: the six of D382, then the global
+            // envelopes'; only the slots' 30 switches of WP10 come after them.
             const auto& all = processor->getParameters();
+            constexpr int switches = 30;
             juce::StringArray last;
-            for (int i = all.size() - 8; i < all.size(); ++i)
+            for (int i = all.size() - switches - 8; i < all.size() - switches; ++i)
                 if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[i]))
                     last.add(withId->paramID);
             expectEquals(last.joinIntoString(" "), juce::String("pA.env1.times pA.env2.times pA.env3.times pB.env1.times pB.env2.times pB.env3.times pA.genv.times pB.genv.times"));
-            logMessage(juce::String(all.size()) + " parameters; the eight Times from place " + juce::String(all.size() - 8));
+            logMessage(juce::String(all.size()) + " parameters; the eight Times from place " + juce::String(all.size() - switches - 8));
 
             const auto& settings = processor->engineSettingsForTesting();
             expectEquals(settings.parts[0].voice.envelopes[0].times, 2.0f, "the engine is given it");

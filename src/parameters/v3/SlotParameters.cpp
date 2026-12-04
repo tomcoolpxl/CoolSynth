@@ -338,6 +338,20 @@ namespace coolsynth::parameters::v3
         return group;
     }
 
+    juce::String onParameterId(const SlotPath& path)
+    {
+        return fixedParameterId(path, "on");
+    }
+
+    std::unique_ptr<juce::AudioParameterBool> makeSlotSwitch(const SlotPath& path)
+    {
+        // "A G1 On", "F3 On": as "A Glide", a host's short label still tells them apart. GAP (WP10 question): the
+        // words a host shows for a slot's switch.
+        const char* kind = path.kind == SlotKind::generator ? "G" : path.kind == SlotKind::processor ? "P" : path.kind == SlotKind::insert ? "I" : "F";
+        const juce::String layer = path.kind == SlotKind::master ? juce::String() : juce::String(path.part == Part::a ? "A " : "B ");
+        return std::make_unique<juce::AudioParameterBool>(makeId(onParameterId(path)), layer + kind + juce::String(path.index) + " On", true);
+    }
+
     int parameterCountForKind(SlotKind kind) noexcept
     {
         constexpr int common = 1 + genericParameterCount;
@@ -348,6 +362,7 @@ namespace coolsynth::parameters::v3
     {
         SlotParameterPointers pointers;
         pointers.type = state.getRawParameterValue(typeParameterId(path));
+        pointers.on = state.getRawParameterValue(onParameterId(path));
         for (int i = 0; i < genericParameterCount; ++i)
             pointers.p[static_cast<std::size_t>(i)] = state.getRawParameterValue(genericParameterId(path, i + 1));
 
@@ -394,6 +409,8 @@ namespace coolsynth::parameters::v3
                                                                    static_cast<int>(std::lround(pointers.combine->load()))));
         if (pointers.amount != nullptr)
             targets.amount = pointers.amount->load();
+        if (pointers.on != nullptr)
+            targets.on = pointers.on->load() >= 0.5f;
         return targets;
     }
 

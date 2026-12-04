@@ -113,7 +113,7 @@ public:
         for (const bool offline : { false, true })
         {
             beginTest(juce::String("every preset gives the same output twice") + (offline ? ", bouncing" : ""));
-            juce::StringArray freshDiffer, resetDiffer, resetsDiffer;
+            juce::StringArray freshDiffer, resetDiffer, resetsDiffer, tapDiffer;
             const auto only = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_PRESET_ONLY", {}); // one preset by name
             for (int preset = 0; preset < presets; ++preset)
             {
@@ -129,6 +129,11 @@ public:
                 second->reset();
                 const auto d = render(*second, preset);
                 const auto& name = coolsynth::presets::getFactoryPreset(preset).name;
+                // And with a window showing, the live tap filling its record and the glass's traces (WP10): the same.
+                auto watched = makeSynth(offline);
+                watched->getLiveState().windowShown();
+                if (! sameBits(a, render(*watched, preset)))
+                    tapDiffer.add(name);
                 // Known, set aside by the user for 0.7.0 (TODO): the Kick's 808 circuit after a reset differs from a
                 // fresh one from sample 18, by 0.0047. Its fresh renders are still checked.
                 const bool resetKnown = name == "Succession 808";
@@ -162,6 +167,8 @@ public:
             expect(freshDiffer.isEmpty(), "two fresh processors: " + freshDiffer.joinIntoString(", "));
             expect(resetDiffer.isEmpty(), "after a reset: " + resetDiffer.joinIntoString(", "));
             expect(resetsDiffer.isEmpty(), "one reset against two: " + resetsDiffer.joinIntoString(", "));
+            logMessage("with the live tap wanted differ: " + juce::String(tapDiffer.size()) + " " + tapDiffer.joinIntoString(", "));
+            expect(tapDiffer.isEmpty(), "with the live tap wanted: " + tapDiffer.joinIntoString(", "));
         }
     }
 };

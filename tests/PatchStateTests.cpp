@@ -72,10 +72,31 @@ public:
             constexpr int onePart = 3 * 21 + 3 * 13 + 3 * 14 + 4 * 9 + 24 * 5 + 13 + 36 + 1 + 7 + 9 + 8 + 9 + 6 * 13 + 8 * 5;
             constexpr int partParameterCount = 2 * onePart + 6; // mode, velocity split and fade; balance, detune, spread (D196)
             constexpr int masterSlotParameterCount = 6 * 13;
+            constexpr int slotSwitchCount = 2 * (3 + 3 + 6) + 6; // every slot's on and off (WP10), last in the list
             expectEquals(registeredIds.size(),
-                         static_cast<int>(coolsynth::parameters::allParameterIds.size()) + partParameterCount + masterSlotParameterCount);
+                         static_cast<int>(coolsynth::parameters::allParameterIds.size()) + partParameterCount + masterSlotParameterCount
+                             + slotSwitchCount);
             for (const auto* slotId : { "f1.type", "f1.p1", "f6.type", "f6.p12" })
                 expect(registeredIds.contains(slotId), juce::String("missing ") + slotId);
+            // The switches end the list, A's slots, B's, then the master's, so no parameter before them moved (WP10).
+            juce::StringArray switches;
+            for (const auto part : { "pA.", "pB." })
+            {
+                for (const auto* kind : { "g", "p" })
+                    for (int i = 1; i <= 3; ++i)
+                        switches.add(juce::String(part) + kind + juce::String(i) + ".on");
+                for (int i = 1; i <= 6; ++i)
+                    switches.add(juce::String(part) + "i" + juce::String(i) + ".on");
+            }
+            for (int i = 1; i <= 6; ++i)
+                switches.add("f" + juce::String(i) + ".on");
+            expectEquals(switches.size(), slotSwitchCount);
+            const int firstSwitch = registeredIds.size() - slotSwitchCount;
+            for (int i = 0; i < slotSwitchCount; ++i)
+                expectEquals(registeredIds[firstSwitch + i], switches[i]);
+            expectEquals(registeredIds[firstSwitch - 1], juce::String("pB.genv.times"), "after the last parameter there was before");
+            for (const auto& id : switches)
+                expectEquals(processor.getValueTreeState().getParameter(id)->getCurrentValueAsText(), juce::String("On"), id + " is on");
 
             for (const auto* expectedId : coolsynth::parameters::allParameterIds)
                 expect(registeredIds.contains(expectedId));
@@ -184,7 +205,7 @@ public:
             {
                 auto legacyPatchXml = coolsynth::presets::createWrappedPatchXml(*stateXml,
                                                                                 processor.getParameterStateTypeName());
-                legacyPatchXml->setAttribute("formatVersion", 7); // before the V3 contract; since WP07 only 17 loads (D375)
+                legacyPatchXml->setAttribute("formatVersion", 7); // before the V3 contract; since WP07 only this version loads (D375)
                 auto parsedLegacy = coolsynth::presets::parseWrappedPatchXml(*legacyPatchXml,
                                                                              processor.getParameterStateTypeName());
                 expect(!parsedLegacy.succeeded());
@@ -454,9 +475,9 @@ public:
 static PatchStateTests patchStateTests;
 
 /*
-    The saved format since WP08 (D375, D380, D382): a project's or the app's state of version 19 and a saved sound of
-    version 18 go round whole, every parameter named, with the sound's 8 macro names, both layers' Own arp and each
-    envelope's Times; anything older
+    The saved format since WP10 (D375, D380, D382, D415): a project's or the app's state of version 20 and a saved sound
+    of version 19 go round whole, every parameter named, with the sound's 8 macro names, both layers' Own arp, each
+    envelope's Times, each slot's switch, the sound's kind and a file's levelling gain; anything older
     (or newer) is refused and changes nothing, with no migration. The migrations of older versions (the fixed master
     effects, the old layer modes, one arp for both layers, the Sample slices, the Noise and SVF choices, the newer
     parameters at their defaults) are gone, and their tests with them. Heap processors: the test runner's stack frame
@@ -489,6 +510,11 @@ public:
             set(*source, "pA.env2.times", "200 %"); // Times (D382), as it reads (D388)
             set(*source, "pB.env3.times", "25 %");
             set(*source, "pA.genv.times", "400 %"); // the global envelope's (D388)
+            set(*source, "pA.p1.on", "Off");      // a slot switched off (WP10)
+            set(*source, "f2.on", "Off");
+            source->setSoundKind("Pad");          // its kind, and a file's levelling gain (D415)
+            source->setUserFile(1, 2, "Pads/Glass.wav");
+            source->setUserFileGain(1, 2, -4.5f);
             return source;
         };
         auto stateOf = [](SynthAudioProcessor& p, int version)
@@ -508,7 +534,7 @@ public:
             auto source = makeSource();
             const auto block = stateOf(*source, 0);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            expectEquals(root->getIntAttribute("formatVersion"), 19);
+            expectEquals(root->getIntAttribute("formatVersion"), 20);
             auto* parameters = root->getChildByName(source->getParameterStateTypeName());
             int named = 0;
             for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -529,13 +555,20 @@ public:
             expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env1.times")->load(), 1.0f, "an untouched Times at 1");
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.genv.times")->load(), 4.0f, "the global envelope's Times kept");
+            expectEquals(target->getValueTreeState().getParameter("pA.p1.on")->getCurrentValueAsText(), juce::String("Off"), "a slot off kept");
+            expectEquals(target->getValueTreeState().getParameter("f2.on")->getCurrentValueAsText(), juce::String("Off"));
+            expectEquals(target->getValueTreeState().getParameter("pA.g1.on")->getCurrentValueAsText(), juce::String("On"));
+            expectEquals(target->soundKind(), juce::String("Pad"), "the kind kept");
+            expectEquals(target->getUserFile(1, 2), juce::String("Pads/Glass.wav"));
+            expectEquals(target->getUserFileGain(1, 2), -4.5f, "the levelling gain kept");
+            expectEquals(target->getUserFileGain(0, 1), 0.0f, "none known: 0 dB");
             expect(target->takeStateNotice().isEmpty(), "nothing to say");
         }
 
-        beginTest("a_state_of_version_18_is_refused_and_changes_nothing");
+        beginTest("a_state_of_version_19_is_refused_and_changes_nothing");
         {
             auto source = makeSource();
-            for (const int version : { 18, 9, 20 })
+            for (const int version : { 19, 9, 21 })
             {
                 const auto old = stateOf(*source, version);
                 auto target = std::make_unique<SynthAudioProcessor>();
@@ -547,24 +580,25 @@ public:
                 expect(target->macroNames() == namesBefore && target->getPatchName() == nameBefore, "nor the names");
                 const auto said = target->takeStateNotice();
                 logMessage("version " + juce::String(version) + ": \"" + said + "\"");
-                expect(said.contains(version < 19 ? "older" : "newer"), said);
+                expect(said.contains(version < 20 ? "older" : "newer"), said);
                 expect(target->takeStateNotice().isEmpty(), "said once");
             }
         }
 
-        beginTest("a_saved_sound_of_this_version_goes_round_and_one_of_17_is_refused");
+        beginTest("a_saved_sound_of_this_version_goes_round_and_one_of_18_is_refused");
         {
             const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynthSavedFormat");
             folder.createDirectory();
             auto source = makeSource();
             auto stateXml = source->createParameterStateXml();
             auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            expectEquals(patchXml->getIntAttribute("formatVersion"), 18);
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 19);
             juce::StringArray names;
             for (const auto& n : source->macroNames())
                 names.add(n);
             patchXml->setAttribute("name", "Round");
             patchXml->setAttribute("macros", names.joinIntoString(","));
+            patchXml->setAttribute("kind", source->soundKind());
             const auto file = folder.getChildFile("round.cspatch");
             expect(coolsynth::presets::writePatchFile(file, *patchXml).succeeded());
 
@@ -576,13 +610,16 @@ public:
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env2.times")->load(), 2.0f, "the saved sound keeps Times");
             expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.genv.times")->load(), 4.0f);
+            expectEquals(target->getValueTreeState().getParameter("pA.p1.on")->getCurrentValueAsText(), juce::String("Off"), "the saved sound keeps a slot off");
+            expectEquals(target->soundKind(), juce::String("Pad"), "and its kind");
+            expectEquals(target->getUserFileGain(1, 2), -4.5f, "and the file's levelling gain");
 
-            patchXml->setAttribute("formatVersion", 17);
+            patchXml->setAttribute("formatVersion", 18);
             const auto old = folder.getChildFile("old.cspatch");
             expect(coolsynth::presets::writePatchFile(old, *patchXml).succeeded());
             const auto parsed = coolsynth::presets::readPatchFile(old, source->getParameterStateTypeName());
             expect(! parsed.succeeded() && parsed.error == coolsynth::presets::PatchStateError::unsupportedFormatVersion);
-            logMessage("a saved sound of 17: \"" + parsed.message + "\"");
+            logMessage("a saved sound of 18: \"" + parsed.message + "\"");
             expect(parsed.message.contains("older"), parsed.message);
             auto fresh = std::make_unique<SynthAudioProcessor>();
             const auto before = fresh->createParameterStateXml()->toString();

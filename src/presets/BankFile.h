@@ -23,7 +23,8 @@
 
     g1..g3, p1..p3, the part's insert slots i1..i3 and the master effect slots f1..f6 name the
     slot type first, then its parameters by descriptor key (generators also take level, pan, oct,
-    semi, fine, key, combine, amount). The master slots run in slot order (decision D135).
+    semi, fine, key, combine, amount; every slot takes on=off, its switch, WP10). The master slots run in slot order
+    (decision D135).
     env1..env3, voice and play take the part parameters by name. arp takes on or off first, then
     its settings. macros, arp and chord are the sound's (D380); a.arp, b.arp, a.chord and b.chord are
     a layer's own and switch its Own arp on. Values are written as the parameter shows them: units for numbers, names for

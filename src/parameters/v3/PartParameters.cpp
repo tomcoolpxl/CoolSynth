@@ -685,6 +685,23 @@ namespace coolsynth::parameters::v3
         return group;
     }
 
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeSlotSwitchesGroup()
+    {
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>("slotsOn", "Slots On", "|");
+        for (const auto part : { Part::a, Part::b })
+        {
+            for (int i = 1; i <= partGeneratorSlots; ++i)
+                group->addChild(makeSlotSwitch({ part, SlotKind::generator, i }));
+            for (int i = 1; i <= partProcessorSlots; ++i)
+                group->addChild(makeSlotSwitch({ part, SlotKind::processor, i }));
+            for (int i = 1; i <= partInsertSlots; ++i)
+                group->addChild(makeSlotSwitch({ part, SlotKind::insert, i }));
+        }
+        for (int i = 1; i <= masterEffectSlots; ++i)
+            group->addChild(makeSlotSwitch({ Part::a, SlotKind::master, i }));
+        return group;
+    }
+
     PartParameterPointers bindPartPointers(juce::AudioProcessorValueTreeState& state, Part part)
     {
         PartParameterPointers p;
@@ -813,6 +830,7 @@ namespace coolsynth::parameters::v3
             g.keyTrack = t.keyTrack;
             g.combine = t.combine;
             g.combineAmount = t.amount;
+            g.on = t.on;
         }
 
         for (std::size_t i = 0; i < settings.voice.processors.size(); ++i)
@@ -820,6 +838,7 @@ namespace coolsynth::parameters::v3
             const auto t = readSlotTargets(pointers.processors[i]);
             settings.voice.processors[i].type = t.typeIndex;
             settings.voice.processors[i].p = t.p;
+            settings.voice.processors[i].on = t.on;
         }
 
         for (std::size_t i = 0; i < settings.voice.envelopes.size(); ++i)
@@ -959,6 +978,7 @@ namespace coolsynth::parameters::v3
             const auto targets = readSlotTargets(pointers.inserts[i]);
             inserts[i].type = juce::jlimit(0, sv3::insertType::count - 1, targets.typeIndex);
             inserts[i].p = targets.p;
+            inserts[i].on = targets.on;
         }
     }
 
@@ -1013,6 +1033,7 @@ namespace coolsynth::parameters::v3
             const auto targets = readSlotTargets(pointers[i]);
             slots[i].type = juce::jlimit(0, sv3::insertType::count - 1, targets.typeIndex);
             slots[i].p = targets.p;
+            slots[i].on = targets.on;
         }
     }
 }

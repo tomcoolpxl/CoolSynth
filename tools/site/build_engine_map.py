@@ -618,7 +618,8 @@ cards = [
            "the audible band stays under −80 dB. Low and middle notes never reach the limit.")],
         [R("Measured: with index 10 asked for on a 2 kHz carrier, the largest alias below 20 kHz sits at "
            "−75 dB.")],
-        [R("Changing a slot’s type under a held note crossfades in 5 ms; nothing else in the patch moves.")],
+        [R("Changing a slot’s type under a held note crossfades in 5 ms; nothing else in the patch moves. "
+           "A slot switched off goes the same way: a source silent, a filter or effect passed by.")],
     ]),
 ]
 card_h = 0

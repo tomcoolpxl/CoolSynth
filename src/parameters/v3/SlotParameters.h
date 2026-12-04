@@ -115,7 +115,14 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* keyTrack = nullptr;
         std::atomic<float>* combine = nullptr;
         std::atomic<float>* amount = nullptr;
+        std::atomic<float>* on = nullptr; // the slot's switch (WP10, D390): "pA.g1.on", at the end of the host's list
     };
+
+    /** A slot's on and off switch (WP10, D390, D415), "pA.g1.on" .. "f6.on": on by default; off, a source is silent
+        and a filter, shaper or effect is passed by, its settings kept. Not in the slot's group: every switch is in one
+        group at the end of the host's list, so no parameter before them moves. */
+    [[nodiscard]] juce::String onParameterId(const SlotPath& path);
+    [[nodiscard]] std::unique_ptr<juce::AudioParameterBool> makeSlotSwitch(const SlotPath& path);
 
     [[nodiscard]] SlotParameterPointers bindSlotPointers(juce::AudioProcessorValueTreeState& state, const SlotPath& path);
 
@@ -130,6 +137,7 @@ namespace coolsynth::parameters::v3
         bool keyTrack = true;
         CombineMode combine = CombineMode::off;
         float amount = 0.5f;
+        bool on = true;
     };
 
     [[nodiscard]] SlotTargets readSlotTargets(const SlotParameterPointers& pointers) noexcept;

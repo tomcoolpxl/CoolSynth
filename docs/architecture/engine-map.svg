@@ -469,6 +469,7 @@
 <text x="1212" y="1535" font-size="12" fill="#B4C0CB">Measured: with index 10 asked for on a 2 kHz carrier, the largest</text>
 <text x="1212" y="1551" font-size="12" fill="#B4C0CB">alias below 20 kHz sits at −75 dB.</text>
 <text x="1212" y="1573" font-size="12" fill="#B4C0CB">Changing a slot’s type under a held note crossfades in 5 ms;</text>
-<text x="1212" y="1589" font-size="12" fill="#B4C0CB">nothing else in the patch moves.</text>
+<text x="1212" y="1589" font-size="12" fill="#B4C0CB">nothing else in the patch moves. A slot switched off goes the</text>
+<text x="1212" y="1605" font-size="12" fill="#B4C0CB">same way: a source silent, a filter or effect passed by.</text>
 <text x="24" y="1655" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.8" fill="#E8EDF2">138 FACTORY PRESETS IN 14 ROOMS</tspan><tspan dx="12" fill="#B4C0CB">Workshop · Bedroom · Arcade · Outrun · Observatory · Greenhouse · Basement · Studio 1982 · Main Stage · Engine Room · Clock Tower · Conservatory · Museum · Night Bus</tspan></text>
 </svg>
