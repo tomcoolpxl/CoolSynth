@@ -49,6 +49,18 @@ namespace coolsynth::panel
         constexpr int gridTop = 38, gridBottomGap = 11;
         constexpr float gx0 = 170.0f, gy0 = 158.0f, cw = 48.0f, rh = 40.0f;
 
+        // The mark that a list or the grid goes on past its window: the browser drawing's thumb (D412), 4 wide, 3 in from
+        // the edge, in --dash, round 2, at least 20 long, 4 clear of both ends. Along a window from start, length long,
+        // over content scrolled by scrolled: where the thumb starts and how long it is.
+        juce::Range<float> thumbAlong(float start, float length, float content, float scrolled)
+        {
+            const float track = length - 8.0f;
+            const float thumb = std::max(20.0f, track * length / content);
+            const float from = start + 4.0f + (track - thumb) * scrolled / (content - length);
+            return { from, from + thumb };
+        }
+        constexpr float thumbWidth = 4.0f, thumbInset = 3.0f, thumbRound = 2.0f;
+
         juce::Font pinsFont() { return kit::cssFont(kit::Face::labelBold, 9.5f, 0.08f); } // .pins text, uppercase
         juce::Font valueFont() { return kit::cssFont(kit::Face::mono, 9.0f); }            // .pins .val
         juce::Font numberFont() { return kit::cssFont(kit::Face::mono, 10.0f); }          // .kv, .mh .no
@@ -1450,15 +1462,12 @@ namespace coolsynth::panel
         for (int layer = 0; layer < 2; ++layer)
             if (const int at = foldY[static_cast<std::size_t>(layer)]; at >= 0)
                 paintFold(g, layer, top + static_cast<float>(at));
-        // GAP (WP05 question): no drawing shows a list that does not fit; here the plainest mark that there is more,
-        // a thin bar at the list's right edge in --dash, as long and as far down as the part in view
+        // a list that does not fit: the browser drawing's thumb at its right edge (D412)
         if (const int most = maxScroll(); most > 0)
         {
-            const float h = static_cast<float>(area.getHeight());
-            const float thumb = std::max(16.0f, h * h / static_cast<float>(contentHeight));
-            const float at = static_cast<float>(area.getY()) + (h - thumb) * static_cast<float>(scroll) / static_cast<float>(most);
+            const auto along = thumbAlong(static_cast<float>(area.getY()), static_cast<float>(area.getHeight()), static_cast<float>(contentHeight), static_cast<float>(scroll));
             g.setColour(p.dash);
-            g.fillRoundedRectangle(rightEdge - 6.0f, at, 3.0f, thumb, 1.5f);
+            g.fillRoundedRectangle(rightEdge - thumbInset - thumbWidth, along.getStart(), thumbWidth, along.getLength(), thumbRound);
         }
     }
 
@@ -1649,19 +1658,19 @@ namespace coolsynth::panel
             letter(g, silk, p.dim, text, x - static_cast<float>(gridScrollX), legend);
             x += widthOf(silk, text) + 16.0f;
         }
-        // GAP (WP05 question): as the list's, the plainest mark that the grid goes on further down or across
+        // the grid going on further down or across: the list's thumb (D412), across at the bottom edge the same way
         const float content = gy0 + rh * static_cast<float>(ns) + 8.0f + 2.0f + 9.5f + 8.0f, wide = gx0 + cw * static_cast<float>(nt) + 110.0f;
         const float h = static_cast<float>(area.getHeight()), w = static_cast<float>(area.getWidth());
         g.setColour(p.dash);
         if (content > h + 0.5f)
         {
-            const float thumb = std::max(16.0f, h * h / content);
-            g.fillRoundedRectangle(rightEdge - 6.0f, static_cast<float>(area.getY()) + (h - thumb) * static_cast<float>(gridScrollY) / (content - h), 3.0f, thumb, 1.5f);
+            const auto along = thumbAlong(static_cast<float>(area.getY()), h, content, static_cast<float>(gridScrollY));
+            g.fillRoundedRectangle(rightEdge - thumbInset - thumbWidth, along.getStart(), thumbWidth, along.getLength(), thumbRound);
         }
         if (wide > w + 0.5f)
         {
-            const float thumb = std::max(16.0f, w * w / wide);
-            g.fillRoundedRectangle(static_cast<float>(area.getX()) + (w - thumb) * static_cast<float>(gridScrollX) / (wide - w), static_cast<float>(area.getBottom()) - 4.0f, thumb, 3.0f, 1.5f);
+            const auto along = thumbAlong(static_cast<float>(area.getX()), w, wide, static_cast<float>(gridScrollX));
+            g.fillRoundedRectangle(along.getStart(), static_cast<float>(area.getBottom()) - thumbInset - thumbWidth, along.getLength(), thumbWidth, thumbRound);
         }
     }
 }
