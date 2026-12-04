@@ -30,6 +30,8 @@ Add a line whenever something is settled for now; take it out when it has been l
 
 - The audit's numbers are read from the code (`docs/design/LATENCY.md`).
   - Again once `LatencyTests` measures them, and on a real audio device.
+- Measured now (D423): 3 samples in a host, one block more in the app; on a real audio device still to do.
+- Grain rises slowly: a note's first grain takes 10.7 ms to a tenth of its level at the default Size (D423). To ask the user with two renders: as it is, or a faster first grain.
 - Linux: ALSA alone, JACK not built in. For the Linux session.
 - No ASIO SDK (D418). cwASIO (MIT) is the way to ASIO drivers if needed (D419): decide after trying the low-latency modes on the real interface. On an interface whose Windows driver offers no small buffers the app is slower than ASIO would be: measure on a real device.
 
@@ -50,7 +52,8 @@ Add a line whenever something is settled for now; take it out when it has been l
 
 ## Measured once, close to a limit
 
-- A kit timing test (a kept-image frame, limit 5 ms) failed once at 5.82 ms in a full run and passed alone.
+- A kit timing test (a kept-image frame, limit 5 ms) failed twice in full runs, at 5.82 and 5.59 ms, and passes alone.
+- Filling the live record costs 20.4 µs a block with every slot filled (D423): under 1 % of a core, over the 2 µs first written down.
 - Painting what moved with a note held and every slot filled: 4.2 ms against the 3 ms aimed at, in the test's software renderer only.
 - The "Hosted VST3" tests end with a leak dump: the plugin's own copy of JUCE's per-thread record. Cause not found.
 

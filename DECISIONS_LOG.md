@@ -9099,3 +9099,40 @@ From `docs/design/mockups/coolsynth-etched-questions-2.html`, dictated by the us
   - Measured on the page: every mark is at least 3 against its ground but the orange band on silver, 2.37, which is
     the approved band colour and was not changed.
 - Not built: package 9.
+
+## D423. Package 10's engine change and the latency tests: what was built and measured (2026-12-04)
+
+- Built and pushed by a builder: the engine at 01d3d5f, the app at 68e64d7 (slot switches, the formats), c1c0e71
+  (`LatencyTests`) and 760afa3 (the app's first start takes Windows Audio's low-latency mode at 128 samples, then
+  exclusive, then shared; a saved choice is never overridden).
+- The formats rose once, as planned: the state to 20, a saved sound to 19, with every slot's switch, the sound's
+  kind and a user file's levelling gain. Older saves are refused, as before.
+- The live record is 6356 bytes (was 2076): a trace of 128 points and a peak for each source slot, the switches,
+  the envelopes' progress, each slot's level, pan and pitch in use.
+- Measured by `LatencyTests`, from a key to the first sample:
+  - A host's note: 3 samples at 48 kHz, the same wherever in the block the key falls, at every block size.
+  - The app's MIDI input, the MiniLab and the on-screen keys: the first block after the key arrives, plus 3 samples.
+  - Every generator reaches a tenth of its level in 0.08 to 1.2 ms, but Grain: 10.7 ms.
+  - A note that takes a sounding voice: 5.08 ms, the 5 ms fade of the voice it takes (left as it is, D416).
+  - The arp's first step on its own clock: 3 samples after the key (D416). With a host's clock it waits for the beat.
+- Every factory sound renders bit for bit as before but Night Bus's Sea Pad, the one sound with an arp on layer B:
+  its arp steps now start at the key's own sample, 62 samples later in the reference render. The new render is
+  the right one.
+- The lead's calls on what the builder found, each open to be overruled:
+  - Grain's 10.7 ms is not a delay: the first grain starts on the key's sample and rises by its own window, which
+    at the default Size of 120 ms reaches a tenth of its level after 512 samples. The test gets Grain's own rule
+    (the first grain starts on the key's sample) and the 3 ms limit stays for every other generator. Whether a
+    note's first grain should start faster is a question of sound and is the user's: parked in `REVISIT.md`, to
+    ask with two renders to compare.
+  - The delay the plugin reports to a host is one sample off at 44.1 kHz (reports 3, plays 2) and at 96 kHz
+    (reports 2, plays 3): a fault, to fix.
+  - Filling the live record costs 20.4 µs a block with every slot filled, 0.76 % of a core at 48 kHz and 128: under
+    the 1 % limit, over the 2 µs written in `INTERFACE_ARCHITECTURE.md`. To bring down (copy a trace only at the
+    60 a second it is taken) and then write the measured number into the paper.
+  - Kept as built: a generator switched off also cuts its FM link; an effect switched off also cuts its tail; the
+    Amp level shown includes the Layers page and solo; a trace includes its slot's level; with a host playing, an
+    arp step that falls before the key in the same block waits for the key.
+- Failing in the last full run: the Grain case above, and the kit's timing test for a frame from a kept image,
+  5.59 ms against 5 ms, for the second time in a full run (it passes alone; `REVISIT.md`).
+- Not done: the 303 and 808 synths rebuilt against the new engine (the 808's pointer must move to 01d3d5f); the
+  host's names for the switches ("A G1 On", "F3 On" as built) wait for package 10's question on host names.
