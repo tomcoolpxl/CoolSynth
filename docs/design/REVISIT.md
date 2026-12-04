@@ -66,7 +66,8 @@ Add a line whenever something is settled for now; take it out when it has been l
 - Older saves (0.8.0 and before) are refused with no migration (D375).
 - Short attacks and releases have no floor (D432): a sound with an attack near zero ticks at each note start. Look again if the user hears ticks in a sound they did not make sharp on purpose.
 - Gains driven by stepped modulators are not slewed (D432). Look again if a gated or stepped sound crackles in play.
-- The 2 ms pitch move on legato without glide is the lead's call, with no source for the time (D432): hear Slap String, Chip Bounce and Boss Bass after the build.
+- The 2 ms pitch move on legato without glide is the lead's call, with no source for the time (D432). It changes Slap String, Chip Bounce and Boss Bass most; the user accepts fixes unheard (D435), so look again only if they remark on those sounds.
+- Folded Reese is not in Atelier (D435): never named as kept, and one click remains on a key struck again while ringing.
 - The click sweep ran on the engine from before the fixes, and could not drive slot switches, layer level and mute, Stop, preset changes or the host's bypass (`docs/research/engine-click-sweep.md`): run it again on the fixed engine, and cover the rest with tests in the engine.
 
 ## Sounds
