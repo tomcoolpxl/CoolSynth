@@ -745,6 +745,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - The rack's compact bars: Sympathetic Ghost's bar 1 has no room left for its name because the bar always
       letters the value whole (`Rack.cpp`, `lettered()`, the user's pick) and "Steinway Grand" is wider than the
       bar; a look or words choice (cut the value, a smaller face, a wider bar), left failing.
+    - A glide set in the sound moves the pitch once a 32-sample sub-block at host blocks of 32 and over: a two-octave
+      2 ms glide on a 110 Hz sine is -66.6 dBFS above 3 kHz there, -79.9 at a block of 1, where the chunk "Pitch
+      moves" now slides at -79.9. Not in the paper; the same cut of the sub-block while it glides would fix it.
 
 ## Standing notes
 

@@ -129,6 +129,8 @@ The test (see the permanent test for measures and limits): the restart cases wit
 
 ### Pitch moves
 
+Built: engine d103e0a and its pointer commit here; the sound's own glide still steps once a 32-sample sub-block at host blocks of 32 and over (TODO 48).
+
 The fault: a legato note without glide, and a mono restart without glide, move the pitch in one sub-block; the oscillators keep their phase, so a sine's slope turns a corner (M3; Pure Sub's tick; the sweep: -60 dBFS above 3 kHz at a two-octave jump on a -27 dBFS sine, FM2 -50, the Folder -44, String with its click excitation -42, Modal -72).
 
 The place.
