@@ -665,3 +665,15 @@ Only what D430 and D432 leave; the lead settles each or asks the user, one quest
 - A smaller DC-blocking coefficient at start-up for fast settling, then the larger once most DC is out: [Knowles, application note AN19, DC blocking filters](https://www.knowles.com/docs/default-source/default-document-library/dc-blocking-filter.pdf?sfvrsn=6). Asymmetric shaping puts out DC that varies with level: [KVR, DC in a waveshaper](https://www.kvraudio.com/forum/viewtopic.php?p=8671329), [VCV community, AC coupler](https://community.vcvrack.com/t/ac-coupler/7926).
 - A shimmer's loop dies out because its shifter moves energy out of the audio range; freeze sets the loop's gain to one: [Eventide forum, H9 Shimmer pitch decay](https://www.eventideaudio.com/?p=142189).
 - A soft bypass and a taken voice's fade of about 10 ms: [beamer-core, soft bypass](https://docs.rs/beamer-core/0.2.0/src/beamer_core/bypass.rs.html), [x42 xfade.lv2](https://github.com/x42/xfade.lv2), [Cycling '74, poly~ stealing without clicks](https://cycling74.com/forums/poly~-voice-stealing-without-clicks).
+
+## Settled after this paper was written (D433)
+
+These outrank the text above where they differ.
+- Unison phases: only Unison play mode changes (way B). No VA generator in another play mode takes a new seed; no bank sound's render changes.
+- LFO delay and fade-in at a restart: a test first. A fix only if the test shows a step, and then the delay restarts as now and only the drop is faded.
+- The 2 ms pitch move covers every pitch jump on a sounding voice without glide, mono restarts included.
+- The Kit voice: a test first; if it shows a step, fix it and count kit sounds in the batch's measure.
+- The user's own sample files are played as they are: no DC removal at load, no crossfade added to their loops.
+- Room Size stays as it is.
+- The test "Processor silence and timing" reads silence after the 10 ms fade of All Sound Off.
+- The DC limit of the permanent test is 2 %.

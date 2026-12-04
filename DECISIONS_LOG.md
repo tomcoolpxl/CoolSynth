@@ -9449,3 +9449,26 @@ them and dictated.
   with Folded Reese on it (D428).
 - Built so far: the re-attack fix (to be limited), the output's 5 Hz DC blocker, All Sound Off clearing it, FM4's
   blocker. Everything else: not built.
+
+## D433. The click fixes as a builder's paper; the lead's calls on its open points (2026-12-04)
+
+- `docs/design/interface-packages/ENGINE-CLICK-FIXES.md` turns the audit, the sweep, the trial and D432 into 23
+  chunks, each one build, its tests and one commit, with the permanent test "the engine never clicks on its own".
+- The amp envelope's re-attack is limited to climbs steeper than a 2 ms ramp (engine 05465dc), as D432 asked.
+- The paper named points D430 and D432 do not cover. The lead's calls, each open to be overruled:
+  - Unison phases: only Unison play mode changes, where the fault was measured. No bank sound changes (over
+    giving every VA generator its slot's seed, which changes 89 sounds' renders).
+  - LFO delay and fade-in at a restart: the sweep measured it clean where the audit computed a step. A test
+    first; a fix only if the test shows a step, and then the smaller one: the delay restarts as now and only the
+    drop is faded. The 19 delayed vibratos stay as they are unless the test fails.
+  - The 2 ms pitch move covers every pitch jump on a sounding voice without glide, mono restarts included, as
+    the trial measured it; D432 said "legato" too narrowly.
+  - The Kit voice: a test first. If it shows a step, the fix goes in and kit sounds count toward the user's page.
+  - The user's own sample files are played as they are: no DC removal at load, no crossfade added to their loops.
+  - Room Size stays as it is, by design.
+  - The test "Processor silence and timing" reads silence after the 10 ms fade of All Sound Off, not at it.
+- Where the audit and the sweep disagree the measurement counts: the flanger and the LFO delay are tested first;
+  the DC limit of the permanent test is 2 %, since a plain sine fails 1 %.
+- A sampled key struck again at its played velocity is a fault's fix, not a choice: up to 25 dB louder on the
+  grand on repeated keys, in 50 sounds. It is expected to lead the user's page after the build.
+- Not built.
