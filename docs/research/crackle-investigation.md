@@ -133,6 +133,7 @@ Files scanned and flagged:
 - Pure or dark tones with a 1 to 2 ms attack: the same fast-start curve on a sine has nothing above 3 kHz to hide it.
 - Basic Sine with a 10 ms attack: -88 dBFS.
 - The fix is the same zero-slope shape for every short amp attack, which changes every render, or longer attacks in those four sounds.
+- Done in the bank (D432, 2026-12-04), the shortest attack the detector passes on the phrase and single notes: Basic FM 2 to 7 ms, Basic Sine 2 to 14, TX81Z LatelyBass 1 to 2. DX7 BASS 1 is clean at its 1 ms on the engine with the re-attack fix (its flag was a key struck again), so it keeps it. Basic Sine's four-note chord from silence still ticks once (-79 dBFS above 3 kHz): 40 ms is still flagged, 50 is clean.
 
 ### C: arp, kit and drum notes
 

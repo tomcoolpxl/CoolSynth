@@ -39,7 +39,7 @@ room = Workshop
 kind = Lead
 g1 = VA shape=sine level=0.8
 p1 = Off
-env1 = attack=2 decay=300 sustain=1 release=150
+env1 = attack=14 decay=300 sustain=1 release=150
 voice = env2ToP1=0
 mix = level=-12.5
 master = 0
@@ -94,7 +94,7 @@ room = Workshop
 kind = Keys
 g1 = FM2 ratio=1 index=1 level=0.8
 p1 = Ladder cutoff=20000 res=0 key=0 bass=0
-env1 = attack=2 decay=300 sustain=1 release=150
+env1 = attack=7 decay=300 sustain=1 release=150
 voice = env2ToP1=0
 mix = level=-11.5
 master = 0

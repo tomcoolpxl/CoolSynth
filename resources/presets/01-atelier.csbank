@@ -74,8 +74,8 @@ mod = src=macro3 dst=p1.drive amount=0.4
 mod = src=macro4 dst=p1.cutoff amount=0.35
 b.mod = src=macro5 dst=p1.cutoff amount=0.35
 mod = src=macro6 dst=g3.level amount=0.45
-mod = src=macro7 dst=env1.time amount=-0.4
-b.mod = src=macro7 dst=env1.time amount=-0.4
+mod = src=macro7 dst=env1.time amount=0.4
+b.mod = src=macro7 dst=env1.time amount=0.4
 fx = src=macro8 dst=f2.mix amount=0.3
 
 [SID Squelch]
@@ -1553,7 +1553,7 @@ macros = names=Chip,Duty,Wood,Bright,Length,Blip,Echo,Room
 mod = src=macro1 dst=g2.level amount=0.5
 mod = src=macro2 dst=g2.duty amount=-0.35
 mod = src=macro3 dst=g1.level amount=-0.4
-mod = src=macro4 dst=p1.cutoff amount=-0.3
+mod = src=macro4 dst=p1.cutoff amount=0.3
 mod = src=macro5 dst=env1.time amount=0.5
 mod = src=macro6 dst=g2.depth amount=0.4
 fx = src=macro7 dst=i1.mix amount=0.3
@@ -1989,8 +1989,8 @@ b.mod = src=macro2 dst=g1.level amount=0.45
 mod = src=macro3 dst=g1.level amount=-0.4
 mod = src=macro4 dst=p1.cutoff amount=-0.3
 b.mod = src=macro4 dst=p1.cutoff amount=-0.3
-mod = src=macro5 dst=env1.time amount=-0.4
-b.mod = src=macro5 dst=env1.time amount=-0.4
+mod = src=macro5 dst=env1.time amount=0.4
+b.mod = src=macro5 dst=env1.time amount=0.4
 fx = src=at dst=f1.feedback amount=0.3
 fx = src=macro6 dst=f1.mix amount=0.3
 fx = src=macro7 dst=f2.mix amount=0.3
@@ -2021,7 +2021,7 @@ i2 = Delay sync=on division=1/8. mode=pingpong feedback=0.3 mix=0.14
 i3 = Reverb size=0.7 damping=0.4 mix=0.2 predelay=20 lowcut=200
 mix = level=-4
 master = 5.9
-macros = names=Talk,Cutoff,Resonance,Grit,Pump,Echo,Space,Mode
+macros = names=Talk,Cutoff,Resonance,Grit,Pump,Echo,Space,Vibrato
 mod = src=step dst=p1.cutoff amount=0.3 via=macro1
 mod = src=macro2 dst=p1.cutoff amount=0.3
 mod = src=macro3 dst=p1.res amount=0.087
@@ -2029,7 +2029,7 @@ mod = src=macro4 dst=p2.drive amount=0.4
 fx = src=macro5 dst=i1.depth amount=0.5
 fx = src=macro6 dst=i2.mix amount=0.3
 fx = src=macro7 dst=i3.mix amount=0.3
-mod = src=macro8 dst=p1.morph amount=0.6
+mod = src=lfo1 dst=pitch amount=0.006 via=macro8
 
 [Table Talk]
 room = Atelier
@@ -2063,7 +2063,7 @@ mod = src=macro4 dst=p1.cutoff amount=0.3
 fx = src=macro5 dst=i1.depth amount=0.5
 fx = src=macro6 dst=i2.mix amount=0.3
 fx = src=macro7 dst=i3.mix amount=0.3
-mod = src=macro8 dst=g1.spread amount=-0.6
+mod = src=macro8 dst=g1.spread amount=0.6
 
 [Bending Bowls]
 room = Atelier
