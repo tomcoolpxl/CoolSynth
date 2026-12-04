@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
-<title>CoolSynth etched panel, drag to modulate: four more questions</title>
+<title>CoolSynth etched panel, drag to modulate: five more questions</title>
 <!-- Package 9's open looks (WP09-drag-to-modulate.md, "Not decided"), one question a view. Every part is the approved
      drawings' own, loaded or copied verbatim as coolsynth-etched-questions-2.html does, each block marked with where it
      comes from; what is this page's own is marked "this page's own". The moving arc and dot of ?q=3 run as
@@ -83,11 +83,16 @@
   #win .under { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
   /* q4 way B: the macro's name alone, in the knob names' own lettering (.kn), in the macro's colour */
   #win .follow.kn { white-space: nowrap; }
+  /* q5: the knob's box with the dialogs' edge, as D420 and D421 give it (way C of coolsynth-etched-questions-5.html) */
+  .sk-etched { --edge2: #6e675a; }
+  .sk-etched.lt { --edge2: #0e0f11; }
+  #skin #win .box { border-color: var(--edge2); box-shadow: inset 0 1px 0 var(--caplit), 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
+  #win .scene > .rowhead { font: 600 14px/1.2 system-ui, "Segoe UI", sans-serif; color: var(--text); margin: 14px 16px 8px; }
 </style>
 </head>
 <body>
-<div id="bar"><b>CoolSynth · drag to modulate, four more</b>
-  <span class="gap"></span><span class="tab" data-q="1">1 The line</span><span class="tab" data-q="2">2 What lights</span><span class="tab" data-q="3">3 Two rings moving</span><span class="tab" data-q="4">4 A macro's name</span>
+<div id="bar"><b>CoolSynth · drag to modulate, five more</b>
+  <span class="gap"></span><span class="tab" data-q="1">1 The line</span><span class="tab" data-q="2">2 What lights</span><span class="tab" data-q="3">3 Two rings moving</span><span class="tab" data-q="4">4 A macro's name</span><span class="tab" data-q="5">5 The Amp's Level</span>
   <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
 <div id="main" style="display:none"></div>
 <div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
@@ -278,7 +283,9 @@ function asBuilt(board, z) {
 //      strip in two lines; what Env 2 can reach in this sound. This page's own: o.line, the dotted line of q1 ----
 const editor = (o = {}) => `<div class="sec"><div class="row">${rowlab('Sources')}${C.g1()}${slot('G2', 'Add a source')}${slot('G3', 'Add a source')}${C.amp()}</div>
   <div class="row" data-filters>${rowlab('Filters')}${C.p1()}${o.p2 || C.p2()}${slot('P3', 'Add a filter or shaper')}${C.notes()}</div><div data-effects>${effects()}</div>${o.strip === false ? '' : strip()}</div>`;
-const canTake = (tagText, name) => /^(G1|P1|P2|AMP)$/.test(tagText) && !/^(Mode|Unison)$/.test(name) || (tagText === 'NOTES' && name === 'Glide');
+// updated for D425 (the controls the Matrix can target): the Notes card's Glide no longer; the Amp card's Level and Pan
+// left out, as they are ?q=5's question, and its Pitch and Velocity take no drop
+const canTake = (tagText, name) => /^(G1|P1|P2)$/.test(tagText) && !/^(Mode|Unison)$/.test(name);
 function dragView(board, look) {
   const kbs = [...board.querySelectorAll('.card .kb')];
   kbs.forEach(kb => { const t = kb.closest('.card').querySelector('.tag').textContent, n = kb.querySelector('.kn').textContent, ok = canTake(t, n);
@@ -301,8 +308,8 @@ function dragView(board, look) {
 // and Reverb whole, Delay very narrow; the row uses 1238 of 1246). Reverb's Damping already draws two rings.
 const fxRow = () => `<div class="row" data-effects style="margin-top:8px">${rowlab('Layer A effects')}${tile('I1')}${whole('I2', 'Chorus', false)}${[3, 4, 5, 6].map(i => tile('I' + i)).join('')}${rowlab('Master effects')}${slim('F1', 'Delay', false)}${whole('F2', 'Reverb', false, { Size: [['--m3', .1]], Damping: [['--m1', .2], ['--m2', .1]] })}${[3, 4, 5, 6].map(i => tile('F' + i)).join('')}</div>`;
 const lights = () => `<div class="sec"><div class="row cmpbars" data-filters>${rowlab('Filters', false)}${Cc.p1()}${Cc.p2()}${slot('P3', 'Add a filter or shaper', 1)}${Cc.notes()}</div>${fxRow()}${strip()}</div>`;
-// what Step Seq can reach here: every setting that can be moved but Mode, and only Glide on the Notes card
-const canTakeG = (tagText, name) => name !== 'Mode' && (tagText !== 'NOTES' || name === 'Glide');
+// what Step Seq can reach here (D425): every setting that can be moved but Mode; nothing on the Notes card
+const canTakeG = (tagText, name) => name !== 'Mode' && tagText !== 'NOTES';
 function lightView(board, look, z) {
   asBuilt(board, z);
   const col = '--lfo';
@@ -327,8 +334,8 @@ function lightView(board, look, z) {
 // q3: two modulations on P2's Cutoff while the sound plays: Env 2 by +25 % (one way, the first ring, its amount the
 // larger) and LFO 1 by 15 % both ways (the second ring, 3 outside). The envelope rises, falls to its sustain and is
 // released once every 4 s; the LFO is modulation-explained's sine, 4 s a cycle. The value in use is the set value plus
-// both. A: one arc on the outer ring's track from the set value to the value in use, the dot at its tip. B: each ring
-// its own arc, from the set value to what that modulation adds now; one dot at the value in use, on the outer track.
+// both: one arc from the set value to the value in use, the dot at its tip (D425: the arc and dot show the sum).
+// A: on the first ring's track, where a knob with one ring draws them (D422). B: on the outer ring's track.
 const TWO = { n: .45, env: .25, lfo: .15 }, PERIOD = 4000;
 const envAt = t => { const p = ((t % PERIOD) + PERIOD) % PERIOD; return p < 500 ? p / 500 : p < 1000 ? 1 - .5 * (p - 500) / 500 : p < 2600 ? .5 : p < 3300 ? .5 * (1 - (p - 2600) / 700) : 0; };
 const lfoAt = t => Math.sin(2 * Math.PI * t / PERIOD);
@@ -343,15 +350,15 @@ function twoRings(kb, look) {
   addRing(kb, '--env', n, K.clamp(n + TWO.env), 0); addRing(kb, '--lfo', K.clamp(n - TWO.lfo), K.clamp(n + TWO.lfo), 1);
   const before = svg.querySelector('.kshadow'), mk = (tagName, attrs) => { const e = document.createElementNS(NS, tagName); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); e.setAttribute('data-mod', ''); return e; };
   const m = { look, arcs: [], dot: mk('circle', { class: 'klive', r: 2.2 }) };
-  (look === 'sum' ? [R2] : [R1, R2]).forEach(R => { const a = mk('path', { class: 'klivearc', style: `stroke-width:${(2.6 * ARC).toFixed(2)}` }); a.dataset.r = R; svg.insertBefore(a, before); m.arcs.push(a); });
+  const a = mk('path', { class: 'klivearc', style: `stroke-width:${(2.6 * ARC).toFixed(2)}` }); a.dataset.r = look === 'inner' ? R1 : R2; svg.insertBefore(a, before); m.arcs.push(a);
   svg.appendChild(m.dot); movers.push(m); place(m, frozen ?? clock);
 }
 const arcD = (R, a, b) => Math.abs(b - a) < 1e-4 ? `M${pt(22, R, a).map(x => x.toFixed(3)).join(' ')}h0` : arc2(22, R, Math.min(a, b), Math.max(a, b));
 function place(m, t) {
   const n = TWO.n, e = TWO.env * envAt(t), l = TWO.lfo * lfoAt(t), v = K.clamp(n + e + l);
-  if (m.look === 'sum') m.arcs[0].setAttribute('d', arcD(R2, n, v));
-  else { m.arcs[0].setAttribute('d', arcD(R1, n, K.clamp(n + e))); m.arcs[1].setAttribute('d', arcD(R2, n, K.clamp(n + l))); }
-  const [x, y] = pt(22, R2, v); m.dot.setAttribute('cx', x.toFixed(3)); m.dot.setAttribute('cy', y.toFixed(3)); m.v = v;
+  const R = m.look === 'inner' ? R1 : R2;
+  m.arcs[0].setAttribute('d', arcD(R, n, v));
+  const [x, y] = pt(22, R, v); m.dot.setAttribute('cx', x.toFixed(3)); m.dot.setAttribute('cy', y.toFixed(3)); m.v = v;
 }
 function tick(now) { if (running && frozen === null) clock += now - last; last = now; const t = frozen ?? clock; movers.forEach(m => place(m, t)); requestAnimationFrame(tick); }
 
@@ -371,11 +378,39 @@ function macroDrag(board, look) {
   board.insertAdjacentHTML('beforeend', follow + pointerSvg(px, py));
 }
 
+// q5: LFO 1 dragged from the strip to the Amp card's Level, the sources row in view. Every control LFO 1 can reach
+// lights (D420, D425): G1's Shape, Detune and Level. A: the Amp card's Level and Pan light too, and the drop makes the
+// modulation the Matrix names "A · Amp · Level" at +25 % (D389), both ways as an LFO's ring runs (D420); the knob's box
+// opens beside it, at its left where the window has no room at its right (D420), its words as questions-2.html?q=7's.
+// B: Level and Pan stay unlit.
+const ampRow = () => `<div class="sec" data-lid><div class="row" data-sources>${rowlab('Sources')}${C.g1()}${slot('G2', 'Add a source')}${slot('G3', 'Add a source')}${C.amp()}</div></div>`;
+const ampBox = (x, y) => `<div class="box" data-box style="left:${x}px;top:${y}px"><div style="display:flex;align-items:baseline;gap:8px">${silk('Level', 1)}${silk('A · Amp')}<span class="sp" style="flex:1"></span>${silk('×')}</div>
+  <div class="kv" style="margin:6px 0 8px">80%</div>
+  <div class="brow"><span class="dot" style="background:var(--lfo)"></span>${silk('LFO 1', 1)}<div class="bar"><i style="left:50%;width:12.5%;background:var(--barfill2)"></i><em>+25 %</em></div>${silk('×')}</div>
+  <div style="display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">${silk('Show in the matrix ›', 1)}${silk('Reset', 1)}</div></div>`;
+function ampDrop(board, takes, step) {
+  const col = '--lfo', amp = (t, n) => t === 'AMP' && /^(Level|Pan)$/.test(n);
+  if (step === 'drop') {
+    const kb = knobOf(board, 'AMP', 'Level'), n = .8; addRing(kb, col, K.clamp(n - .25), K.clamp(n + .25), 0).setAttribute('data-new', '');
+    const k = onBoard(kb), cd = onBoard(kb.closest('.card'));
+    board.insertAdjacentHTML('beforeend', ampBox(Math.round(k.l - 8 - 320), Math.round(cd.t)));
+    return;
+  }
+  board.querySelectorAll('.card .kb').forEach(kb => { const t = kb.closest('.card').querySelector('.tag').textContent, n = kb.querySelector('.kn').textContent;
+    if (canTake(t, n) || (takes && amp(t, n))) addRing(kb, col, 0, 1, kb.querySelectorAll('.kring').length).setAttribute('data-lit', ''); });
+  const sv = onBoard(knobOf(board, 'AMP', 'Level').querySelector('svg')), px = Math.round(sv.cx), py = Math.round(sv.cy - 4);
+  board.insertAdjacentHTML('beforeend', `<div class="follow chip ghost" style="left:${px + 12}px;top:${py + 14}px;border-color:var(${col})" data-follow><span>LFO 1</span></div>` + pointerSvg(px, py));
+}
+const ampScene = takes => { const c = { from: '[data-sources]', to: '[data-sources]', w: 1280, padT: 10, padB: 12 }, d = { from: '[data-sources]', to: '[data-box]', w: 1280, padT: 10, padB: 14 };
+  const one = (head, step, crop) => `<div class="rowhead">${head}</div><div class="piece" data-step="${step}" data-crop='${JSON.stringify(crop)}' style="zoom:1"><div class="board" data-board>${ampRow()}</div></div>`;
+  return `<div class="scene" data-scene>${one('While dragging', 'drag', c)}${takes ? one('After the drop', 'drop', d) : ''}</div>`; };
+
 const QS = {
   1: 'Dragging a source: the dotted line to the pointer',
   2: 'During a drag: what lights on a compact bar, a small knob, a knob with two rings?',
-  3: 'A knob with two modulations, playing: where do the moving arc and dot run?',
-  4: 'Dragging a macro\'s name: what follows the pointer?' };
+  3: 'A knob with two modulations, playing: on which track do the moving arc and dot run?',
+  4: 'Dragging a macro\'s name: what follows the pointer?',
+  5: 'A source dragged to the Amp card\'s Level: does it take the drop?' };
 // each view: [letter, words, the piece's html, its crop, what is done to it after layout, a fact or none]
 const V = {
   1: () => { const c = { from: '[data-filters]', to: '[data-row]', w: 664, padT: 6, padB: 10 };
@@ -385,10 +420,13 @@ const V = {
   2: () => { const c = { from: '[data-filters]', to: '[data-row]', w: 1280, padT: 8, padB: 10 };
     return [['A', 'added outside', lights(), c, (b, z) => lightView(b, 'outside', z), 'A third ring outside the two; the bar\'s edge lit, its strip kept.'],
       ['B', 'in place', lights(), c, (b, z) => lightView(b, 'inplace', z), 'The two rings and the bar\'s strip give way while dragging.']]; },
-  3: () => [['A', 'on the outer ring, the sum', twoPair(), null, b => b.querySelectorAll('.kb').forEach(kb => twoRings(kb, 'sum')), 'Real size, and twice the size.'],
-    ['B', 'each ring its own arc, one dot', twoPair(), null, b => b.querySelectorAll('.kb').forEach(kb => twoRings(kb, 'each')), 'Real size, and twice the size.']],
-  4: () => { const c = { from: '.knobs', to: '[data-sources]', w: 1280, padT: 10, padB: 10 };
+  3: () => [['A', 'on the first ring\'s track', twoPair(), null, b => b.querySelectorAll('.kb').forEach(kb => twoRings(kb, 'inner')), 'Real size, and twice the size. Where a knob with one ring draws them.'],
+    ['B', 'on the outer ring\'s track', twoPair(), null, b => b.querySelectorAll('.kb').forEach(kb => twoRings(kb, 'outer')), 'Real size, and twice the size.']],
+  // the macros, the tab row and G1 and G2 only, 668 wide: the Amp card's Level and Pan are ?q=5's question
+  4: () => { const c = { from: '.knobs', to: '[data-sources]', w: 668, padT: 10, padB: 10 };
     return [['A', 'a chip, as a source\'s', lidOpen(), c, b => macroDrag(b, 'chip')], ['B', 'the name alone', lidOpen(), c, b => macroDrag(b, 'name')]]; },
+  5: () => [['A', 'it takes the drop', ampScene(1), 'own', b => ampDrop(b, 1, b.closest('.piece').dataset.step), 'The ring moves the layer\'s loudness, which the Matrix names A · Amp · Level; the knob\'s own setting stays where it is.'],
+    ['B', 'it does not light', ampScene(0), 'own', b => ampDrop(b, 0, 'drag'), 'A drop on Level or Pan is refused.']],
 };
 const curQ = () => { const q = +(new URLSearchParams(location.search).get('q') || 1); return QS[q] ? q : 1; };
 let shownSilver = false;
@@ -400,7 +438,7 @@ function render(silver) {
   document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
   movers.length = 0; running = true;
   // q3 at real size and at twice, side by side in one scene; the others one piece a way
-  const sceneOf = (html, crop) => q === 3 ? `<div class="scene" data-scene>${html}</div>` : scene(html, crop);
+  const sceneOf = (html, crop) => q === 3 ? `<div class="scene" data-scene>${html}</div>` : crop === 'own' ? html : scene(html, crop);
   win.style.width = '';
   win.innerHTML = `<div class="qhead" data-qline>${QS[q]}</div>` + (q === 3 ? `<div class="under">${cap('Pause', { attr: 'data-pause' })}</div>` : '')
     + ways.map(([L, label, html, crop, , f]) => way(L, label) + sceneOf(html, crop) + (f ? fact(f) : '')).join('');
@@ -409,7 +447,7 @@ function render(silver) {
   cropAll(win);
   const btn = win.querySelector('[data-pause]');
   if (btn) btn.addEventListener('click', () => { running = !running; btn.textContent = running ? 'Pause' : 'Play'; });
-  const widest = Math.max(...[...win.querySelectorAll('[data-scene]')].map(s => [...s.querySelectorAll('.piece')].reduce((w, p) => w + p.getBoundingClientRect().width, 0)));
+  const widest = Math.max(...[...win.querySelectorAll('[data-scene]')].map(s => Math.max(0, ...[...s.querySelectorAll('.piece')].map(p => p.getBoundingClientRect().width))));
   win.style.width = Math.max(800, Math.ceil(widest)) + 'px';
 }
 document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => {
