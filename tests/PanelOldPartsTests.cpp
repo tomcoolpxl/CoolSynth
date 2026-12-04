@@ -352,6 +352,64 @@ public:
             }
         }
 
+        beginTest("The card a controller's knobs are on: outlined with 1 to 4 while a controller is set up; the browse knob steps it with the lid open, scrolls the list with it closed (D406, D411)");
+        {
+            auto& rack = board.rack();
+            const auto outlined = [&rack]
+            {
+                juce::String found;
+                for (int r = 0; r < 3; ++r)
+                    if (rack.row(r).isVisible() && rack.row(r).outlinedCard().isNotEmpty())
+                        found = rack.row(r).outlinedCard();
+                return found;
+            };
+            synth->setCurrentProgram(presetNamed("Supersaw"));
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            panel->frameNow();
+            expect(panel->clickForMcp("card.A.G1").startsWith("Clicked"), "a click puts the knobs on G1");
+            panel->frameNow();
+            expect(outlined().isEmpty(), "no controller set up: no outline (" + outlined() + ")");
+            model.setHardwareConnected(true); // a controller set up: the MiniLab
+            panel->frameNow();
+            expectEquals(outlined(), juce::String("A.G1 1 2 3 4"), "G1 outlined, its four knobs 1 to 4");
+            for (int t = 0; t < 2; ++t) // a picture of the rows, beside the test program
+            {
+                board.setSkin(t, true);
+                panel->frameNow();
+                auto image = board.createComponentSnapshot({ 0, 360, 1280, 260 }, true, 1.0f);
+                const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
+                                      .getChildFile(juce::String("panel-knobs-card") + (t == 0 ? "" : "-silver") + ".png");
+                file.deleteFile();
+                juce::FileOutputStream out(file);
+                juce::PNGImageFormat().writeImageToStream(image, out);
+            }
+            board.setSkin(0, true);
+            // the browse knob with the lid open: Supersaw's layer A has G1, the Amp, P1, P2, Notes, then F1 and F2
+            const juce::StringArray order { "A.AMP", "A.P1", "A.P2", "A.NOTES", "M.F1", "M.F2" };
+            for (const auto& next : order)
+            {
+                model.browseKnob(1);
+                panel->frameNow();
+                expect(outlined().startsWith(next + " "), "one step on: " + next + ", outlined " + outlined());
+            }
+            model.browseKnob(1);
+            panel->frameNow();
+            expect(outlined().startsWith("M.F2 "), "it stops at the last card: " + outlined());
+            model.browseKnob(-6);
+            panel->frameNow();
+            expect(outlined().startsWith("A.G1 "), "and back to the first: " + outlined());
+            // the lid closed: the list scrolls, the knobs stay where they are
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            panel->frameNow();
+            const int cursor = model.browserList().cursor;
+            model.browseKnob(1);
+            expectEquals(model.browserList().cursor, cursor + 1, "the lid closed: the sound list one row on");
+            model.browseKnob(-1);
+            model.setHardwareConnected(false);
+            panel->frameNow();
+        }
+
         beginTest("The top bar: the layer mode ends the room line, the voices sounding of the most allowed, the CPU reading's colours (D406)");
         {
             panel->frameNow();

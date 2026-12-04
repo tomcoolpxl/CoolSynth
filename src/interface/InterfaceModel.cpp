@@ -1549,6 +1549,80 @@ namespace coolsynth::ui
         touched();
     }
 
+    InterfaceModel::KnobsCard InterfaceModel::knobsCard() const
+    {
+        KnobsCard at;
+        if (currentView == View::section)
+        {
+            if (currentSection == 2)
+                return at; // Motion: no card of the rack
+            at.layer = currentPart;
+            at.section = currentSection;
+            at.slot = slotCursor[static_cast<std::size_t>(currentSection)];
+        }
+        else if (currentLivePage == ampPage || currentLivePage == voicePage)
+        {
+            at.layer = currentPart;
+            at.amp = currentLivePage == ampPage;
+            at.notes = ! at.amp;
+        }
+        return at;
+    }
+
+    bool InterfaceModel::controllerSetUp() const
+    {
+        return hardware || ! coolsynth::midi::ControllerSetup::instance().map().empty();
+    }
+
+    void InterfaceModel::browseKnob(int steps)
+    {
+        if (steps == 0)
+            return;
+        if (typeList.open)
+        {
+            turnMain(steps);
+            return;
+        }
+        const auto& view = synth.getViewState();
+        if (! view.lidOpen)
+        {
+            turnBrowser(steps);
+            return;
+        }
+        // the filled cards of the layer in view, in the rack's order
+        const int layer = (view.tab == 2 ? view.lastLayerTab : view.tab) == 1 ? 1 : 0;
+        std::vector<KnobsCard> cards;
+        const auto addSection = [&](int section)
+        {
+            const auto slots = slotsOf(section, layer);
+            for (std::size_t i = 0; i < slots.size(); ++i)
+                if (! slots[i].empty)
+                    cards.push_back({ layer, section, static_cast<int>(i), false, false });
+        };
+        addSection(0);
+        cards.push_back({ layer, -1, -1, true, false });
+        addSection(1);
+        cards.push_back({ layer, -1, -1, false, true });
+        addSection(3);
+        const auto now = knobsCard();
+        int index = -1;
+        for (std::size_t i = 0; i < cards.size(); ++i)
+            if (cards[i] == now)
+                index = static_cast<int>(i);
+        const int last = static_cast<int>(cards.size()) - 1;
+        const int next = index < 0 ? (steps > 0 ? 0 : last) : clampInt(index + steps, 0, last);
+        if (next == index)
+            return;
+        const auto& card = cards[static_cast<std::size_t>(next)];
+        if (card.amp || card.notes)
+        {
+            openHomeFor(layer);
+            clickPage(card.amp ? ampPage : voicePage);
+        }
+        else
+            openSlot(layer, card.section, card.slot);
+    }
+
     void InterfaceModel::pressBrowser()
     {
         pressBrowserRow();

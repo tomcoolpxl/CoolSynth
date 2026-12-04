@@ -82,8 +82,8 @@ namespace coolsynth::ui
                 return;
             switch (place)
             {
-                case Place::mainLeft:  model.turnMain(-1); break;
-                case Place::mainRight: model.turnMain(1); break;
+                case Place::mainLeft:  model.browseKnob(-1); break; // D411: the cards with the lid open, else the list
+                case Place::mainRight: model.browseKnob(1); break;
                 case Place::mainPress: model.pressMain(); break;
                 case Place::back:      model.back(); break;
                 default:               break; // a pad: nothing in CoolSynth (D404); its link only keeps its note off the sound
@@ -97,7 +97,7 @@ namespace coolsynth::ui
         {
             if (turns)
             {
-                model.turnMain(steps);
+                model.browseKnob(steps); // D411: the cards with the lid open, else the list
                 return;
             }
             // A knob with end stops browses by its movement: a step for every two counts (D211).
@@ -112,7 +112,7 @@ namespace coolsynth::ui
             const int moved = mainCounts / 2;
             mainCounts -= moved * 2;
             if (moved != 0)
-                model.turnMain(moved);
+                model.browseKnob(moved);
             return;
         }
         if (place >= Place::knob1 && place <= Place::knob8)

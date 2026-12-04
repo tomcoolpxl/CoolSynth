@@ -183,6 +183,23 @@ namespace coolsynth::ui
         [[nodiscard]] ListView browserList() const;
         void clickBrowserRow(int row);
         void turnBrowser(int steps);
+        /** A controller's browse knob (D411): with the lid open it steps the card a controller's knobs are on along the
+            filled cards of the layer in view (the sources, the Amp, the filters, Notes, the effects, the master
+            effects), and the knobs follow; with the lid closed it scrolls the sound list. A type list open on a
+            controller's screen takes it first. */
+        void browseKnob(int steps);
+        /** Where a controller's knobs are (D406): a slot (section 0 sources, 1 filters, 3 effects) or the Amp or Notes
+            card of a layer; none on the macros or another of Home's pages. */
+        struct KnobsCard
+        {
+            int layer = -1, section = -1, slot = -1;
+            bool amp = false, notes = false;
+            [[nodiscard]] bool none() const noexcept { return layer < 0; }
+            bool operator==(const KnobsCard&) const = default;
+        };
+        [[nodiscard]] KnobsCard knobsCard() const;
+        /** A controller is set up: its mapping has links, or the MiniLab is there (D406: the card's outline shows then). */
+        [[nodiscard]] bool controllerSetUp() const;
         void pressBrowser();
         void browserBack();
         /** A click on a slot of the section map: focuses it. */

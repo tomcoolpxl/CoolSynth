@@ -295,7 +295,7 @@ namespace coolsynth::ui
                 model.moveFaderFromController(control.index, static_cast<float>(control.value) / 127.0f);
                 break;
             case Kind::mainTurn:
-                model.turnMain(control.value);
+                model.browseKnob(control.value); // D411: the cards with the lid open, else the list
                 break;
             case Kind::mainPress:
                 if (control.value != 0)

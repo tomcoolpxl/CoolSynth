@@ -116,6 +116,9 @@ namespace coolsynth::panel
         /** The live pass (WP08): its cards' knobs' live dots. */
         void showLive(const coolsynth::synth::v3::LiveFrame&);
         [[nodiscard]] juce::String says() const;
+        /** The card a controller's knobs are on in this row, with the knob each main knob has (D406): "A.G1 1 2 3 4", or
+            empty. For tests and read_screen. */
+        [[nodiscard]] juce::String outlinedCard() const;
 
     private:
         friend class Rack;
