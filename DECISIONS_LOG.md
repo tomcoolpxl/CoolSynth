@@ -9311,6 +9311,9 @@ them and dictated.
   (`docs/research/sound-study/brief-picks.md` has every name; the bank text is
   `docs/research/sound-study/briefs-takes-2026-12-04.csbank`): 48 of the 100 kept. With D421's fourteen the room
   Atelier gets 62 sounds.
+  - Atelier is the second room of the bank, directly after Workshop with its Basic sounds, before every other
+    room. The user: "The atelier room is actually the best room we have ... the most important room ... But
+    obviously init has precedence." This replaces D421's place for it at the end.
   - None of the four drum takes was kept: "I don't like any of the drum and hits."
   - Growl Undertow is kept with the remark that its growl is too quiet: to raise, and to hear again.
   - Folded Reese is open: the user heard crackle in it. Its cause is the engine's (a note restarting a voice that
