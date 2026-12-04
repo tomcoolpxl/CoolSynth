@@ -306,6 +306,8 @@ What it changes in renders: the last 10 ms of factory one-shot zones that end ab
 
 The test: a user file ending at 0.5 played one-shot to its end; the slot's file changed mid-note; a large user table loaded with a key held; a Grain source changed mid-note.
 
+Built: engine 9a4e3c9 and its pointer commit here; the four faults stepped 8 to 25 times the sound's own and now stay within it (a table's arrival tested as the slot naming a loaded table over a missing one, which the generator sees the same way); of the tests first, all but the user's offset and loop stepped and are fixed (the grain form's ends fade 10 ms, frozen grains start no nearer than they read, the live recording rises 2 ms, a Source change fades the old out, loop points hold through their crossfade); in the bank 9 sounds change: 7 live clouds (Vocal Mask -24.5 dB the most), the one-shot end only Xylophone and Kalimba (-113, -140); 90 of 1324 factory one-shot zones end above -60 dBFS, the loudest -47.3.
+
 ### Modal
 
 The fault (C9, certain): Modal's ringing partials change level in one sample.
