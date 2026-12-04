@@ -73,25 +73,25 @@ namespace coolsynth::panel
             letterCaps(g, type::cap(), chosen ? skin.colours.hotInk : skin.colours.capInk, words, 12.0f, middle);
             if (tag.isNotEmpty())
             {
-                // Solo in the lettering's ink with the panel's colour on it; Muted dim in a faint ring (the page's .badge)
+                // Solo in the lettering's ink with the panel's colour on it, and on the chosen (orange) tab dark with a light
+                // word (D414: the questions page's way A, #1d0f05 and #f1ebde); Muted dim in a faint ring (the page's
+                // .badge), on the chosen tab in the tab's own lettering with its ring at half strength (as built, D414)
                 const juce::Rectangle<float> area { std::round(12.0f + widthOf(type::cap(), words) + tagAfter), std::round(middle - tagHeight * 0.5f),
                                                     tagWidth(tag), tagHeight };
                 kit::noteDrawn("tag", area, tag);
                 const bool solo = tag == "Solo";
                 if (solo)
                 {
-                    g.setColour(skin.colours.ink);
+                    g.setColour(soloGround(skin.colours, chosen));
                     g.fillRoundedRectangle(area, 2.0f);
                 }
                 else
                 {
-                    // GAP (D406 question): the page shows Muted on an unchosen tab only; on the chosen (orange) tab its dim
-                    // words would not read, so there it takes the tab's own lettering, its ring that at half strength
                     g.setColour(chosen ? skin.colours.hotInk.withAlpha(0.5f) : skin.colours.dash);
                     g.drawRoundedRectangle(area.reduced(0.5f), 1.5f, 1.0f);
                 }
-                letterCaps(g, tagWords(), solo ? skin.colours.panel : chosen ? skin.colours.hotInk : skin.colours.dim, tag.toUpperCase(), area.getX() + tagPad,
-                           area.getCentreY());
+                letterCaps(g, tagWords(), solo ? soloWord(skin.colours, chosen) : chosen ? skin.colours.hotInk : skin.colours.dim, tag.toUpperCase(),
+                           area.getX() + tagPad, area.getCentreY());
             }
         }
 
