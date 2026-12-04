@@ -54,6 +54,7 @@ Smallest right fix in the engine: a re-attack of a sounding amplifier starts wit
 - Without an engine change the take can be fixed in its bank text: env1 attack 10 ms takes about 14 dB off (-81.3 at 2.8 s), 20 ms about 20 dB; factory sounds stay bit for bit.
 - The fix was simulated, not built: no build was allowed during this work.
 - Built on 2026-12-04 for env1 on every restart path (mono, legato, a key again in poly, arp steps and ratchets, Kit strikes): in the engine's test the band above 3 kHz at a restart went from 18.5 dB over the held note's own to 0.3 under. Of the bank's 278 phrase and chord renders 73 changed, each from a key that restarts a sounding voice; 205 stayed bit for bit.
+- Limited the same day to climbs steeper than a straight 2 ms ramp over the climb (the click trial's rule, `engine-click-trial.md`): Tide Engine and Drawbar Drift with repeated keys render bit for bit as before the fix; Folded Reese's trial phrase stays clean (10 clicks before, none now).
 
 The same cause explains the other agent's Rust Bass lead (factory, mono, env1 attack 1 ms, release 90 ms, a note every 0.25 s): one click per note change, -58 to -79 dBFS above 3 kHz, 31 to 52 dB over the sound; without its Folder the same; legato with overlapping keys none; poly only on the repeated keys (0.25 s, 1.25 s); attack 10 ms about 17 dB less.
 
