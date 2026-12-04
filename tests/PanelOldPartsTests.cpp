@@ -243,6 +243,18 @@ public:
             expectEquals(synth->layerSound(0).name, juce::String("Moog Bass"), "into layer A");
             expectEquals(synth->layerSound(1).name, juce::String("Glass Bell"), "layer B plays on");
 
+            // the search field's empty text whole beside By room, By kind and Into A / B (D414): the list has one width
+            // (the window scales as a whole), and JUCE letters the text in the field less its left indent, cut with an
+            // ellipsis where it would not fit
+            {
+                auto& field = board.soundList().searchField();
+                expectEquals(field.getTextToShowWhenEmpty(), juce::String("Search sounds"));
+                const float words = juce::GlyphArrangement::getStringWidth(field.getFont(), field.getTextToShowWhenEmpty());
+                const float room = static_cast<float>(field.getWidth() - field.getLeftIndent());
+                logMessage("the search field's empty text: " + juce::String(words, 1) + " of " + juce::String(room, 1) + " (the old \"Search every sound\" "
+                           + juce::String(juce::GlyphArrangement::getStringWidth(field.getFont(), "Search every sound"), 1) + ")");
+                expect(words <= room, "\"Search sounds\" is never cut: " + juce::String(words, 1) + " of " + juce::String(room, 1));
+            }
             // Into A / B beside By room and By kind (D406): shows where it loads, and a click sets it
             panel->frameNow();
             expect(panel->describeForMcp().contains("list.intoA: button, a single-layer sound loads into layer A: lit"), "Into A lit");
