@@ -70,8 +70,8 @@ summed, take the Master fader and the Master Boost above it (0 to +12 dB, D225),
 blocker (D426) and one soft clipper to the output.
 
 Every random number, from the voices' drift to the effects' crackle, comes from a seed of its sound, layer,
-voice and slot, and a reset or the host's transport starting takes them all back to it: a song plays and
-bounces the same each time, bit for bit (D222); an arpeggiator's New Patterns switch keeps drawing new ones. Bouncing never lets a sound go for lack of time and waits for
+voice and slot, and a reset or the host's transport starting takes them all back to it, with the sampled takes'
+turn and the Chip noise's level (D436): a song plays and bounces the same each time, bit for bit (D222); an arpeggiator's New Patterns switch keeps drawing new ones. Bouncing never lets a sound go for lack of time and waits for
 the sampled instruments and the player's own sounds to load.
 
 ## Signal flow
