@@ -6,6 +6,12 @@ Each sound was rendered offline with a private copy of `CoolSynthRender` (48 kHz
 
 The listening page is `build/bank-review/listen/index.html`, served from the repository folder like the other pages.
 
+Corrected later (`docs/research/factory-bank-fixes.md`, `docs/research/factory-bank-faults.md`):
+
+- The macro test started its note before a stored macro had settled, so macros that set envelope times read as doing almost nothing. Measured again, these work and are not faults: Sunset Strings' Swell and Vibrato, Nebula Pad's Swell, Grid Keys' Decay and Autopan, Static Hit's Crunch, Deep Field's Tide, Metal Hit's Sizzle and Shudder, Pirate Radio's Drift.
+- The stutter macros, Acid's Decay and 808 Kit's Tune and Decay work; a held note could not show them.
+- Sea Pad and Nebula Pad are at the loudness target by the levelling tool; Trombone, Horn and Balafon are held under it by the tool's rule, on purpose.
+
 Terms used below:
 
 - At target: the levelling chord's loudest 400 ms within 1.5 LU of -20 LUFS (D153).
