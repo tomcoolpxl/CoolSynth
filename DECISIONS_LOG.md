@@ -8882,3 +8882,28 @@ On `docs/design/mockups/coolsynth-etched-live-picture.html`, views `?q=5` and `?
 - The outlines that marked what differs on the question views are gone: the user could not see the drawing for
   them. A question view shows its ways and nothing over them.
 - Not built: package 10.
+
+## D414. The alignment batch is built; five small picks (2026-12-04)
+
+- Built by the agent (b36f19c to 5aa30f0), the whole suite passing: 29 of the alignment review's 34 findings, with
+  a test "Panel: alignment" that measures the shared lines from the laid-out parts; the Play strip on shared lines
+  with seven Always knobs; the top bar's layer mode, voices and CPU colours; the tab row's Balance, Detune and
+  Spread as little screens, with Solo and Muted tags; every button in the low bevel; the Pitch and Mod strips; the
+  outlined card and the browse knob; "Into A / B"; the new controller setup card. The rows start on 71 and four
+  cards of 292 end on 1263. The open window is 1082 high (was 1084). Not tried in the app or a host.
+- Left as they are: the glass's contents packed left (package 10 redraws the glass, D412) and the effects row
+  ending short of the right line (how its three sizes work).
+- The user's picks, each from a view of `docs/design/mockups/coolsynth-etched-questions-1.html`:
+  - Compact cards keep their bars (over "little screens", one setting a line, which were cramped at 11 high, and
+    over those in a taller card), and the bars' fill is a light tint of the panel's orange, at 30 % (over a stronger
+    orange at 55 %, and over the grey as built). The fill stops 4 before the value, as built.
+  - The Pitch strip's hint reads semitones while bent, "Pitch bend: +1.5 st", by the layer's bend range (over per
+    cent, and over MIDI's value as built).
+  - A one-layer sound's line in the top bar ends after its kind, "Workshop · Lead" (over "· 1 layer", as built).
+  - The Solo tag on a lit tab is dark with a light word (over light with a dark word, as built, which does not
+    reach a contrast of 3 on the orange).
+- Faults the lead saw in the pictures, to fix: the search field's placeholder is cut ("Search every sou…") since
+  "Into A / B" took room beside it; a known controller's note still says "Set up step by step" and "browsing knob".
+- The lead's fault, three times this night: questions asked without the thing on the user's screen, or with too
+  much on it. From now on one question at a time, each with a view that shows only its options.
+- Not built: the picks and the two faults.
