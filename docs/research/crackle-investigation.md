@@ -52,13 +52,173 @@ Smallest right fix in the engine: a re-attack of a sounding amplifier starts wit
 - What it changes elsewhere: only renders where a key restarts a voice that still sounds, mono or legato notes that do not overlap and a repeated key in poly; every other render stays bit for bit. Those sounds lose the tick and keep their 2 ms re-attack.
 - It touches the user's 2026-11-21 piano fix (the 2 ms floor itself, in the comment there); the floor stays, only its shape changes.
 - Without an engine change the take can be fixed in its bank text: env1 attack 10 ms takes about 14 dB off (-81.3 at 2.8 s), 20 ms about 20 dB; factory sounds stay bit for bit.
+- The fix was simulated, not built: no build was allowed during this work.
 
 The same cause explains the other agent's Rust Bass lead (factory, mono, env1 attack 1 ms, release 90 ms, a note every 0.25 s): one click per note change, -58 to -79 dBFS above 3 kHz, 31 to 52 dB over the sound; without its Folder the same; legato with overlapping keys none; poly only on the repeated keys (0.25 s, 1.25 s); attack 10 ms about 17 dB less.
+
+## The detector
+
+`build/crackle/detect.py` reads WAV, raw float or decoded MP3 and reports four kinds of event; `sweep.py` runs it over lists of files in six workers.
+
+### What it flags
+
+Steps (clicks): the residual of a 16th-order linear predictor, fitted per 256-sample hop over a 1024-sample frame.
+- A sample is a candidate when the residual is over 12 times the residual's RMS on both sides (1 to 20 ms away) and over 3 times its maximum on both sides (1 to 65 ms away); candidates within 2 ms merge.
+- Each candidate is measured above 3 kHz: its loudest millisecond (hf), how far that stands over the sound's own high band around it (prominence), and how far the high band has fallen 2 to 8 ms later (tail).
+- It counts as a click when prominence is at least 20 dB, tail at least 15 dB and hf at least -90 dBFS.
+- The tail is what tells a click from a bright attack: a click is gone within milliseconds, a pluck or mallet keeps its high band for longer.
+- A step whose 5 ms before is below 1e-4 RMS is an onset from silence; others are a jump or a corner.
+
+Full-scale runs: 3 samples in a row at 0.999 or more.
+
+Dropouts: a run of exact zeros of 0.3 ms or more that starts abruptly from sound above 3e-3 RMS and lasts at most 0.1 s.
+
+Bursts: energy above 15 kHz, under 2 ms long, 20 dB over the frames around it and 10 dB over the loudest of them.
+- A burst counts only at -70 dBFS or louder and only when no click sits within 3 ms (that click already covers it).
+
+`label.py` places each event against the phrase's notes: start (0 to 10 ms after a note-on), end (at a note-off), mid (anything else).
+
+### How it was tuned
+
+Folded Reese must be flagged and clean takes must stay quiet.
+- Folded Reese: the page file gives clicks at 2.8 s (-70 dBFS, 34 dB over, tail 31 dB) and 4.2 s; the sweep and third players give 4.2 s (-76 dBFS, 28 dB over); the start at 0 s (-82) is below the thresholds in the levelled file and found only in the raw render.
+- Rust Bass: every note change in the phrase is flagged (-58 to -87 dBFS, 23 to 52 dB over).
+- The first version, with the residual test alone, flagged 219 of 324 files and thousands of bursts; the maximum-of-neighbours test, the burst's 10 dB over its loudest neighbour, the abrupt-only dropouts and the prominence, tail and level tests brought that down to the list below.
+- The 65 ms side window keeps low saw edges quiet (Acid and Wobble notes at 30 to 60 Hz have an edge every 17 to 33 ms; a shorter window read each edge as a click).
+
+### Marimba, Ladder Chords, the threshold
+
+The other agent's Marimba events sit on its mallet onsets: prominence 11 to 21 dB and a tail of 1 to 2 dB, so none passes; the high band stays up for tens of milliseconds, a sharp attack and not a fault.
+Ladder Chords' two events at the chord onset near -70 dBFS have a prominence of 5 to 10 dB: the chord's own attack, not a fault.
+The threshold should sit at prominence 20 dB, tail 15 dB and -90 dBFS above 3 kHz, together; any one of them alone flags plucks and mallets.
+
+### Misses and false positives
+
+False positives it still gives:
+- Low saw edges brightened by a filter sweep: Wobble's LFO opens its ladder and each edge reads as a click inside the note; with the LFO off they go.
+- Designed crackle: the LoFi insert's crackle in Dusty Mallet (0.45) and Washed Poly (0.15).
+- Kit, drum and arp notes: an 808 kit hit or a kick generator's click is a designed transient; they are kept in their own group below.
+- Bright attacks above 15 kHz in plucks and mallets, mostly near -60 to -70 dBFS.
+
+What it misses:
+- The very first note of a levelled 16-bit file: the 16-bit noise floor caps the prominence, so ticks below about -85 dBFS go unseen.
+- Bursts quieter than -70 dBFS (Gated Pad's gate edges sit there).
+- The end of a file: the detector does not treat the last sample as an event; that check was made apart, below.
+- Slow faults: zipper noise, aliasing and DC steps spread over more than a few milliseconds are not its kind.
+
+## The sweep
+
+Files scanned and flagged:
+- `build/sound-study/listen/briefs/*.wav`: 300 scanned (100 takes, each Phrase, Sweep and Third), 66 flagged; the temporary `-raw.wav` files were left out.
+- `build/sound-study/listen/*.wav`: 48 scanned (24 study takes, Phrase and Sweep), none flagged.
+- `build/bank-review/listen/audio/`: 417 MP3s (139 factory sounds, three each), 121 flagged; the 791 WAV renders they are made from (`build/bank-review/renders/*/phrase.wav`, `vel.wav`, `m1-sweep.wav` to `m4-sweep.wav`) were scanned too, 103 flagged.
+- No file the brief named was missing.
+- 169 WAV files flagged in all; by likely cause from each sound's bank text they fall into six groups.
+
+### A: a click at a note start in mono or legato play (the Folded Reese cause)
+
+70 files, 25 sounds; every one is a mono or legato sound with an amp attack of 4 ms or less.
+- Factory, 12: Bedroom Bass (7 clicks, worst -62 dBFS), Rust Bass (9, -58), Moog Bass (3, -31), Reese (5, -74), 808 Boom (8, -55), Donk (7, -29), Fat Analog (1, -59), FM Knock (8, -57), Pure Sub (8, -66), Wobble (8, -70), Buzz Drop (4, -66), Square Grit (9, -58); the figures are each phrase's, worst above 3 kHz.
+- Brief takes, 13: FM Acid (up to 21, -48), Looping Squelch (up to 11, -26), SID Squelch (up to 10, -26), Chaos Reese (1, -59), Folded Reese (2, -70), Rubber Ladder (up to 32, -38), Slap String (up to 43, -41), Wooden Rubber (up to 43, -44), FM Scream (up to 4, -56), Comb Kick Bass (up to 3, -68), Drop Growl (up to 8, -44), FM Thump (up to 16, -41), Thump Line (up to 3, -48).
+- The sweeps of Rust Bass, FM Knock, Pure Sub and Square Grit flag only the first note (one -68 to -86 dBFS tick at 0 s), so the macro sweeps are clean apart from that.
+- Confirmed by variants beside Folded Reese and Rust Bass: Donk in poly keeps only the repeated keys and an attack of 10 ms takes about 14 dB off; Moog Bass with overlapping keys has none.
+- The loudest ones (Donk, Moog Bass, Looping Squelch, SID Squelch, Wooden Rubber, Slap String) also carry a designed transient at each note: Donk's env2 on the cutoff, Wooden Rubber's modal knock, Slap String's pluck; how much of each is the re-attack and how much the design cannot be split without the fix built.
+- Chip Bounce and FM Thump's bursts at mono note starts (group E) belong here too.
+
+### B: a click at a note start from silence in poly play
+
+14 files, 4 sounds: Basic FM (worst -72 dBFS), Basic Sine (-73), DX7 BASS 1 (-73), TX81Z LatelyBass (-64).
+- Pure or dark tones with a 1 to 2 ms attack: the same fast-start curve on a sine has nothing above 3 kHz to hide it.
+- Basic Sine with a 10 ms attack: -88 dBFS.
+- The fix is the same zero-slope shape for every short amp attack, which changes every render, or longer attacks in those four sounds.
+
+### C: arp, kit and drum notes
+
+40 files, 14 sounds, mostly by design.
+- Basic Arp (worst -25 dBFS above 3 kHz) and Euclid Pulse (bursts to -39): saw edges at arp notes and bright arp attacks.
+- Night Drive and Ratchet Run: bursts at arp notes.
+- 808 Kit (10, -39) and the 808 ghost takes (808 Ghost Machine, Bent Machine, Octave Ghosts, Tuned Ghosts): kit hits.
+- Succession 808 (9, -60): poly gives the same clicks, so it is the Kick generator's own designed click.
+- Dulcimer Rain (13 bursts to -58 dB), Mallet Clocks (4 to -39), Two Clocks (12, -38), Bending Bowls (1 burst at 1.0 s): bright mallet and pluck attacks at arp notes.
+
+### D: a click inside a note or at its end
+
+33 files, 11 sounds.
+- Wobble (up to 10 inside a note, -30 dBFS): saw edges opened by the LFO on the ladder; with the LFO off they go, a detector false positive.
+- Dusty Mallet (-44) and Washed Poly (-48): the LoFi insert's crackle, by design.
+- Riser m4 sweep (29, -77): the square LFO gating the amplifier, ramped over one 32-sample sub-block, ticks at each gate edge at -77 to -88 dBFS.
+- Prophet-5 Sync II (-66 to -80, at key-up): its 4 ms release.
+- Moog Bass, Fat Analog and Pure Sub: one end tick near -89 dBFS in some sweeps.
+- FM Acid: one at -81 dBFS.
+- Looping Squelch (up to 15, -26) and SID Squelch (up to 4, -23) inside notes: not confirmed (see below).
+- Pure Sub with overlapping keys still clicks at 0.5 and 1.5 s: a legato pitch step on a sine without glide.
+
+### E: bursts above 15 kHz
+
+27 files, 13 sounds, mostly bright attacks.
+- Kalimba's burst at 0.027 s is in its sample.
+- Tine Clav: one per file inside notes near -60 dBFS.
+- Crystal Pluck and Ember Clav (sweep, -30 dB): a bright first attack.
+- Chip Bounce (up to 8) and FM Thump: at mono note starts, the group A cause.
+- Looping Plectrum (up to 2, -63 dB), Tine Weather (1, -69), Moog Bass, Donk, Washed Poly: one or two each near -63 to -69.
+
+### Not block edges
+
+The events fall on block and sub-block edges no more often than chance, in all the WAV sweeps.
+
+### Cut file ends and the MP3 joins
+
+The sweep showed a second, page-side fault: files that stop while the sound still plays.
+- A player that stops on a sample far from zero clicks; so does a join that cuts a tail and goes to silence.
+- The factory page's macros MP3 joins the four sweep renders with 0.6 s of silence; each render ends at 7.5 s with the tail still sounding. 102 of the macros MP3s' 174 faults sit at those joins, in 55 sounds: 01-blanket-pad, 01-vinyl-choir, 03-gated-pad, 03-grid-keys, 03-neon-brass, 03-night-drive, 03-sunset-strings, 04-deep-field, 04-frozen-pluck, 04-granular-sky, 04-live-shimmer, 04-nebula-pad, 04-satellite-ping, 04-shimmer-drone, 04-solar-wind, 05-rain-chime, 06-concrete-pad, 06-furnace-drone, 06-siren, 07-juno-pad, 07-ob-strings, 08-future-chord, 08-riser, 08-supersaw, 10-chord-trigger, 10-euclid-pulse, 10-polyrhythm-pad, 10-step-filter, 11-bassoon, 11-cellos, 11-didgeridoo, 11-double-bass, 11-hand-chimes, 11-horn, 11-old-trombone, 11-pipe-organ, 11-recorders, 11-renaissance-organ, 11-solo-violin, 11-tenor-sax, 11-trombone, 11-trumpet, 11-tubular-glock, 11-violas, 11-violins, 11-wine-glasses, 13-fizz-melody, 13-glitch-pad, 13-sea-pad, 13-spiral-fm, 13-stutter-chords, 13-vocal-mask, 13-washed-poly, 13-wheel-stutter, 13-whisper-air.
+- Files whose last millisecond is above -40 dBFS: briefs 45 of 100 phrases, 48 of 100 sweeps, 49 of 100 thirds (up to -20 dBFS); study 13 of 24 phrases and 13 of 24 sweeps; factory 8 phrases, 19 velocity files and 73 sweeps (28 sounds).
+- The brief phrases cut that way: Melting Carillon, Bending Bowls, Bowl and Voice, Tin Monastery, Brass Engine, Trombone Cartridge, Trumpet to FM, Vowel Brass, Cello Undertow, Choir Undertow, Comb Undertow, Growl Undertow, Arcade Choir, Gate Clocks, Mallet Clocks, Triplet Tremor, Two Clocks, Backward Ghost, Ghost Piano, Hollow Bloom, Bit Choir, Lantern Choir, Paper Lungs, Throat Singers, Foundry Drone, Iron Choir, Rust Cathedral, Wind Organ Ruin, Chopped Speech, SID Talk, Table Talk, Talking Chords, Two Mouths, Moon Wavetables, Organ Tides, Three Currents, Tide Engine, Dulcimer Rain, Looping Plectrum, Mandola Haze, Tremolo Garden, Comb Whistle, Ocarina Steam, Steam Whistle, Vowel Whistle.
+- The other MP3-only flags (53 sounds) are mostly these joins and codec effects around bright attacks.
+- These are not the engine: the renders are cut at the length the page scripts ask for.
+
+## Fixes, by how many sounds each one cleans
+
+A fade at every file end and before every join, in the page scripts: the most sounds.
+- 10 to 50 ms at the end of each render before it is written or joined (`build/sound-study/audio.py`'s `write_wav`, `build/bank-review/make_page.py`'s join), or renders long enough for the tail to die.
+- About 55 factory sounds' macros MP3s, 28 factory sounds' sweeps, about 50 brief takes and 13 study takes.
+- No sound changes; only the page files.
+
+A zero-slope (raised-cosine) re-attack of a sounding amplifier, in the engine: 25 sounds.
+- 12 factory sounds and 13 brief takes in group A, plus the start bursts of Chip Bounce and FM Thump.
+- Only renders with a retrigger of a sounding voice change; the rest stay bit for bit.
+- Without the engine change: env1 attack 10 to 20 ms in each sound's bank text, which changes those sounds' attack.
+
+A zero-slope shape for short amp attacks from silence: 4 sounds.
+- Basic FM, Basic Sine, DX7 BASS 1, TX81Z LatelyBass.
+- It changes every render with an attack under a few milliseconds, so it needs its own decision; longer attacks in those four sounds' bank text are the narrow alternative.
+
+Small bank fixes: 2 sounds.
+- Prophet-5 Sync II: a release longer than 4 ms.
+- Riser: a smoother gate on its square LFO (a sine-ish shape or a short smoothing on the VCA amount), or the engine ramping gate changes over more than 32 samples.
+
+## The user's kept takes
+
+From `docs/research/sound-study/brief-picks.md` pages 1 to 4 and D421 (the study takes).
+- Flagged for the group A cause: SID Squelch (3 to 10 clicks a file, worst -26 dBFS in the sweep), Slap String (22 to 43, worst -41), FM Scream (1 to 4, -56), Chip Bounce (5 to 8 bursts at mono note starts, -65 to -68 dB).
+- Flagged as arp or mallet attacks, likely by design: Dulcimer Rain (13 bursts a file, worst -58 dB), Mallet Clocks (4 bursts, -39 to -43), Bending Bowls (one burst at 1.0 s in the phrase, -67).
+- Flagged with one burst at a note start: Tine Weather (phrase and sweep, -69 to -70), Ember Clav (sweep only, -30, a bright first attack).
+- Flagged with a burst inside a note: Looping Plectrum (sweep and third, -63 to -69).
+- Folded Reese is still open in the picks.
+- All 14 study takes in D421 are clean.
+- Cut ends among the kept takes (last millisecond above -40 dBFS in one or more players): Paper Lungs, Throat Singers, Bit Choir, Tide Engine, Organ Tides, Three Currents, Tremolo Garden, Mandola Haze, Looping Plectrum, Dulcimer Rain, Iron Choir, Bending Bowls, Melting Carillon, Two Mouths, Chip Choir Lead, Arcade Choir, Game Boy Halo, Pressure Sync, Table Singer, Rolling Tines, Comb Whistle, Vowel Whistle, Mallet Clocks; study takes Glass Stops, Choir Bellows, Octave Wake, Velour Stack, Comb Fog, Folded Dusk, Step Halo, Drawbar Drift.
+
+## What is not settled
+
+- The engine fix was simulated on a held render, not built; a build and a full render compare are needed to confirm the bit-for-bit claim.
+- Looping Squelch's and SID Squelch's clicks inside notes: loud (-23 to -30 dBFS) and steep, but no variant was rendered; they may be the Drive on a resonant filter's squelch, or the slide.
+- Pure Sub's legato pitch step without glide: a click on a sine at a jump in frequency; whether a tiny glide or a phase-continuous jump is wanted is a design question.
+- How much of Donk's, Wooden Rubber's and Slap String's start click is designed knock and how much is the re-attack.
+- Gated Pad's gate edges sit below the -70 dBFS burst floor; not checked by ear.
+- Codec effects in the MP3s were not separated one by one from real clicks.
+- Ember Clav's -30 dB burst and Looping Plectrum's bursts were not explained by a variant.
 
 ## Sources
 
 - Retriggering from the current level and the click of a fast amplifier move, worst on low sounds: [Moog forum, Minitaur retrigger](https://forum.moogmusic.com/t/minitaur-make-attack-reset-on-every-key-press/13217), [KVR, Mini V3 envelopes](https://www.kvraudio.com/forum/viewtopic.php?p=8744690), [Logic Pro, mono envelope triggering](https://help.apple.com/logicpro/mac/10.4/en.lproj/lgsi05e6c72a.html).
 - Click detection by thresholding the residual of an autoregressive (linear) predictor: [Oudre, IPOL 2015](https://www.ipol.im/pub/art/2015/64/), [Özdoğru, AR click detectors compared](https://mmtg.fel.cvut.cz/wp-content/uploads/2022/07/NS_047_Ozdogru.pdf).
 - The Folder's first-order antiderivative anti-aliasing (Parker, Zavalishin, Le Bivic, DAFx 2016) and its use on wavefolders: [Esqueda et al., Lockhart and Serge wavefolders](https://acris.aalto.fi/ws/portalfiles/portal/16820117/esqueda_et_al_applsci_07_01328_v2_1.pdf), [Chowdhury, ADAA notebook](https://ccrma.stanford.edu/~jatin/Notebooks/adaa.html).
-
-The detector and the sweep follow in the next version of this paper.
