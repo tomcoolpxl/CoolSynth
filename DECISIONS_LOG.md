@@ -8943,3 +8943,27 @@ are always done; the lead took them so the engine change can start. Each can be 
 - Found by the agent and to fix in package 9: no drag exists anywhere, though four strings tell the player to
   drag; the model lets a modulation be added that the engine ignores (a voice source on an effect's knob), also
   from the Matrix's grid today. In package 10: macros 5 to 8 are still shared between the layers (D390 not built).
+
+## D416. Key to sound: the latency audit and three picks (2026-12-04)
+
+The user asked that a key sound at once. An agent traced the path of a note from the code
+(`docs/design/LATENCY.md`, read at c2071c6; estimates until measured).
+
+- What it found. CoolSynth itself adds one audio block (live MIDI is placed in the next block, on its exact sample,
+  with no jitter) and 3 samples for the oversampling filter, which is what it reports to a host; multi-core adds
+  nothing. The rest is the device: the app starts in Windows Audio's shared mode, where the chosen buffer size has
+  no effect and about 20 to 25 ms come on top, so a key takes an estimated 32 to 35 ms today against about 10 in a
+  low-latency mode at 128 samples. Players start to feel a lag at about 15 to 17 ms (Sound On Sound). On Linux the
+  app is built with ALSA alone and JUCE's ALSA defaults hold about 32 ms before PipeWire's own buffer: the likely
+  cause of the delay the user heard there. For the Linux session, later.
+- The arpeggiator on its own clock, the user's pick: when nothing is held or latched, the first key restarts the
+  clock, so the first note sounds at once; with a host playing it follows the host (over a Key sync switch, and
+  over leaving it, where the first note waits up to a step, 125 ms at 1/16 and 120).
+- The app's default device on Windows, taken by the lead as the plain improvement: prefer Windows Audio's
+  low-latency mode, then exclusive, then shared, and ask for 128 samples; a saved choice is never overridden.
+- ASIO, the user's pick: yes, under Steinberg's own licence (over waiting, which the lead recommended, and over
+  GPLv3). The user also asked how permissively licensed projects handle ASIO; an agent is reading the licence
+  texts and those projects first (`docs/research/asio-licensing.md`). Not enabled until that is read.
+- Left as they are, as the audit advises: the 5 ms fade of a voice taken from a sounding note; Drive's 3.4
+  samples not reported to a host.
+- To build: the test `LatencyTests` the audit specifies, with its limits.
