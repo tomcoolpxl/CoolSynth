@@ -38,6 +38,28 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The buttons' low bevel (D407), the compact bars' orange fill (D414), the glass's shared ground behind sources (D413): picked from drawings; look again in the running app.
 - The words (`docs/design/interface-packages/WP11-hint-words.md`): the user corrects single lines whenever one reads wrong.
 
+## Built but never tried on the real thing
+
+- A real MIDI controller: the new setup card, the guided setup's 16 steps, the browse knob stepping through cards, the outlined card. Built from tests only.
+- A real MiniLab 3: its pads now do nothing and its pad lights go dark (D406). Built from reading the driver only.
+- The Pitch and Mod strips, the on-screen keys' held colour and the key under the mouse: no test moves a real mouse.
+- The effects row changing sizes while a host automates two effects: measured in a test (12.9 ms a tab), not seen.
+- The Mac: postponed until this interface is finished (D376). Scattered repaints are expected to cost more there.
+
+## Measured once, close to a limit
+
+- A kit timing test (a kept-image frame, limit 5 ms) failed once at 5.82 ms in a full run and passed alone.
+- Painting what moved with a note held and every slot filled: 4.2 ms against the 3 ms aimed at, in the test's software renderer only.
+- The "Hosted VST3" tests end with a leak dump: the plugin's own copy of JUCE's per-thread record. Cause not found.
+
+## Left on purpose, to look at again
+
+- The effects row ends short of the right line (how its three sizes work).
+- A voice taken from a sounding note fades 5 ms before the new one starts; Drive's 3.4 samples are not reported to a host (D416).
+- Hold and Oct -/+ were dropped with the old panel (D404). The on-screen keys stay on C2 to B6.
+- A compact or very narrow card that has a controller's knobs is outlined but its settings are not numbered.
+- Older saves (0.8.0 and before) are refused with no migration (D375).
+
 ## Sounds
 
 - The factory bank against the sound-design study (`docs/research/sound-design-study.md`).
