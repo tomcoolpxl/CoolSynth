@@ -146,7 +146,7 @@ namespace coolsynth::panel
         field.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
         field.setColour(juce::TextEditor::textColourId, p.wellInk);
         field.setColour(juce::CaretComponent::caretColourId, p.wellInk);
-        field.setTextToShowWhenEmpty("Search every sound", p.wellHint);
+        field.setTextToShowWhenEmpty("Search sounds", p.wellHint); // the words list's wording; whole beside Into A / B (D414)
         field.setSelectAllWhenFocused(true);
         field.setTitle("Search every sound");
         field.setHelpText("Search sounds" + dot + "Ctrl+F");
