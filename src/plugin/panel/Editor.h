@@ -3,6 +3,8 @@
 #include <array>
 #include <memory>
 
+#include <juce_audio_processors/juce_audio_processors.h>
+
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/UiMap.h"
 
@@ -10,8 +12,10 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
 
 /*
     The lid's open face (D375, WP05): what stands in the sound list's place while the lid is open. Its top row holds
-    the three tabs, Layer A, Layer B and Matrix (a right click on a layer's tab: its menu of layer actions, D404), and on a
-    layer's tab the other layer as a thin box to click
+    the three tabs, Layer A, Layer B and Matrix (a right click on a layer's tab: its menu of layer actions, D404; Solo
+    or Muted as a small tag on a layer's tab, D406), the layers' Balance, Detune and Spread as little wells with a
+    position line (D406, coolsynth-etched-additions.html section 3 "way 2"), and on a layer's tab the other layer as a
+    thin box to click
     (coolsynth-etched-window.html, states "Lid open" and "Matrix, list"). Under the row: on a layer's tab the panel's
     ground, with the rack's rows (Rack.h, WP06) laid over it by the board; on the Matrix tab the Matrix section (Matrix.h), which the board lays over
     this one.
@@ -21,12 +25,14 @@ namespace coolsynth::panel
     class Editor final : public Section
     {
     public:
-        Editor(Context, coolsynth::ui::ViewState&, coolsynth::ui::InterfaceModel&, UiMap&, std::function<void(int tab)> showTab,
+        Editor(Context, coolsynth::ui::ViewState&, coolsynth::ui::InterfaceModel&, juce::AudioProcessorValueTreeState&, UiMap&,
+               std::function<void(int tab)> showTab,
                std::function<void()> changed);
         ~Editor() override;
 
         void paintStill(juce::Graphics&) override;
         void lookAgain() override;
+        void readValues() override;
         void poll() override;
 
         /** The tab row: the section's padding 10 and the row's 26. The Matrix lies under it. */
@@ -43,6 +49,11 @@ namespace coolsynth::panel
 
         class Tab;
         class Other;
+        class LayerSetting;
+        /** Balance, Detune and Spread (D404, D406 "way 2"): in the tab row on every tab. */
+        [[nodiscard]] LayerSetting& layerSetting(int i) { return *settings[static_cast<std::size_t>(i)]; }
+        /** "Solo", "Muted" or nothing: the small tag a layer's tab carries now (D406). */
+        [[nodiscard]] juce::String tagOf(int layer) const;
 
     private:
         [[nodiscard]] juce::String otherNow() const;
@@ -52,11 +63,14 @@ namespace coolsynth::panel
 
         coolsynth::ui::ViewState& view;
         coolsynth::ui::InterfaceModel& model;
+        juce::AudioProcessorValueTreeState& state;
         UiMap& map;
         std::function<void(int)> showTab;
         std::function<void()> changed;
         std::array<std::unique_ptr<Tab>, 3> tabs;
+        std::array<std::unique_ptr<LayerSetting>, 3> settings;
         std::unique_ptr<Other> other;
+        int shownSolo = -2;
         int shownTab = -1;
         juce::String shownOther;
     };
