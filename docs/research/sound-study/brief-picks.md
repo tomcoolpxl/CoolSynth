@@ -82,8 +82,8 @@ The kept ones go into the room "Atelier" (D421).
   - Not named: Talking Chords, Chopped Speech.
 - Cello Undertow (Strings)
   - Kept: Cello Undertow, Growl Undertow.
-  - The user on Growl Undertow: "It's a bit too silent, the growl, though, but okay." To raise the growl when it
-    goes into the bank, and let the user hear it again.
+  - The user on Growl Undertow: "It's a bit too silent, the growl, though, but okay." Heard again as heard beside
+    the growl 4 dB louder (`build/bank-fixes/listen/growl.html`): "Growl raised is good." It goes in raised.
   - Not named: Choir Undertow, Comb Undertow.
 - Brass Engine (Brass & Winds)
   - Kept: Vowel Brass.
