@@ -9323,3 +9323,29 @@ them and dictated.
   come five briefs at a time and do not change once shown; every file is scanned for clicks first and ends in a
   fade.
 - Not built: the repairs, the seven improved sounds and the 62 Atelier sounds are not in the bank.
+
+## D429. The hint lines of packages 9 and 10 (2026-12-04)
+
+- An agent drafted the hint lines the two packages add: 81 lines in the grammar of D393 and the terms of D400,
+  each measured in the hint line's own font (Archivo Medium 12 px, 1128 px of room; the widest is 595.5)
+  with the longest real value in its place (`docs/design/interface-packages/WP11-hint-words-packages-9-10.md`,
+  with its sources). Sixteen have two candidate wordings.
+- The user's pick: build with the first candidate of each; single lines are corrected when one reads wrong in the
+  app (over choosing among the sixteen pairs on a page, and over reading the whole list first).
+- With it: every lamp reads on and off ("A · G1 VA: on · click: off"), not "bypass"; a drop target is a
+  "highlighted" knob; the sound's name reads "click: browser"; "Show in the Matrix" follows the drawing's print;
+  the closed lid's sound row gains "right-click: menu".
+- The lead's calls on the behaviours the lines rest on, each open to be overruled:
+  - A click on the "+2" count opens the knob's box. Esc during a drag cancels it.
+  - The Arp box's knobs take a right-click MIDI learn as the same settings do on the Arp card.
+  - The Chord plate on a layer's own arp is headed "Chord · layer A", as the Arp box is (D417).
+  - The Out reading's line follows the meter while the pointer rests on it.
+  - A right-click on a room or kind row in the closed lid's list goes back one level, as built.
+  - Ctrl+F while the browser is open goes to the browser's search.
+  - Save sound over a name in use behaves as Rename does (D427): the line "Name already in use", then the
+    `Replace "…"?` step, the replaced sound to the Recycle Bin.
+  - An unused macro's line starts with the printed word, "Free" (D403).
+  - Menus keep showing nothing on the hint line, as built.
+- Left for the user, being drawn (`coolsynth-etched-questions-8.html`): where hints show while the browser is
+  open, since the browser covers the hint line; and a way to go back to the sound as loaded.
+- Not built.
