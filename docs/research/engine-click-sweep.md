@@ -88,6 +88,30 @@ In Unison play mode all voices of a note start at one and the same "random" phas
 - Reproduce: `g1 = VA shape=saw level=0.8`, `play = mode=unison unison=8`, key-ups between notes.
 - No factory sound and no kept take uses Unison play mode (they use the VA's own unison copies, which draw separate phases).
 
+### All Sound Off cuts at once
+
+CC 120 mid-note cuts every voice and the effects in one sample.
+- A low saw through the 800 Hz ladder and a reverb, at a -14 dBFS peak: -37.3 dBFS above 3 kHz at the cut; CC 123 (All Notes Off) at the same place releases the notes: clean.
+- Cause: the audit's C7, `v3/Part.cpp` 781 to 794 and `v3/SoundUnit.cpp` 458 to 459; Stop fades, All Sound Off does not.
+- Reproduce: `g1 = VA shape=saw oct=-1 level=0.8`, `p1 = Ladder cutoff=800 res=0.1 key=0.5`, `i1 = Reverb size=0.6 mix=0.4`, `mix = level=-6`, A2 and E3 at velocity 110 from 0.1 s, CC 120 at 1.003 s.
+- Touches every sound when a host sends CC 120 (some may at Stop); no bank setting reaches it.
+
+### The mod wheel reaches the voices unsmoothed
+
+The expression pedal and key pressure are smoothed over 10 ms in each voice (`v3/Voice.cpp` 570 to 585); the wheel goes in as its raw 7-bit value (`v3/Part.cpp` 692, 646 for the effects).
+- The wheel on pan at full depth, a held -24 dBFS sine: swept slowly, 184 one-millisecond steps stand out on the strict measure (loudest -92.8 dBFS above 3 kHz); jumped 0 to 127, -59.2 dBFS; the pedal on the same route: no steps swept, -79.1 jumped.
+- On the level and on cutoff the slow sweep shows no steps here; on pitch the wheel's sweep shows 112 steps against none for the pedal.
+- Reproduce: `g1 = VA shape=sine level=0.8`, `mod = src=wheel dst=pan amount=1`, a held A3, CC 1 from 0 to 127 over 2.5 s.
+- The kept takes route the wheel to pitch, a processor's tune, resonance, Modal material, wavetable position, an LFO's rate, an insert's depth and mix (88 routes in the two take banks; 4 in the factory bank, to LFO rate, a processor's drive and a stutter's hold).
+
+### A sampled key struck again keeps its first velocity
+
+A Sample generator's voice struck again in its release plays at the old note's velocity: velocity 30 then 100 on the same key comes back about 20 dB under a fresh voice at 100 (the steinway grand -52 against -30 dBFS, the violins -71 against -52), and the old velocity's recording is picked too.
+- Not a click, a level fault the sweep ran into: every note after the first in the sample generators' starts at the default 300 ms release.
+- Cause: `v3/Voice.cpp` 172 to 175 strike the generators with the new velocity, but `SampleGenerator.h` 245 has only `strike()` without one, so `Module.h` 447 calls it and `noteVelocity` keeps the first note's (used at 542 to 543).
+- Reproduce: `g1 = Sample sample=steinway-grand style=grand loop=on level=0.9`, env1 release 300, C4 at velocity 30 for 0.3 s, C4 again at 0.6 s at 127.
+- Touches every factory sound and take with a Sample generator played with repeated keys in poly, any new key in mono, or legato notes over gaps (`v3/Part.cpp` 835 to 838 and 981 to 985 send all of these to `retrigger`); the velocity of the voice's first note stays until the voice is let go fully.
+
 ## Confirmed faults: a sound's extreme settings, made worse by the engine
 
 ### The reverb's shimmer runs away at large sizes
@@ -125,6 +149,11 @@ The output soft clip: a two-sine chord driven to -1 dBFS ticks at every beat pea
 The Stutter's repeats: on a -23 dBFS tone each repeat edge leaves -70 to -79 dBFS above 3 kHz, 45 to 55 dB under the tone.
 - `StutterInsert.h` 174, 182, 250: linear 2 ms fades (shorter for repeats under 8 ms); a raised cosine would take some 15 dB off; by design.
 - Its dropouts (up to 98 ms of exact silence) are repeats of a slice caught before the note began: the effect repeating silence, by design.
+
+Stepped modulation sources at full depth on a voice: a saw-up, saw-down, square, sample-and-hold or steps LFO, the step lane, a sample-and-hold global LFO.
+- On the level of a -27 dBFS sine: -68 to -71 dBFS at each step; on pan (-24 dBFS): -59 to -61.
+- Each is the source's own corner, the sound's setting; sine, triangle and smooth-random shapes, chaos and drift at full depth: clean on cutoff, level, pan and pitch.
+- The step lane's Glide works only on the steps marked in `slides=`; without them glide 0.5 gives the same render as glide 0 (by design, `10-clock-tower.csbank` line 60 shows the use).
 
 The shortest envelope: attack 0.5 ms and release 1 ms tick on a sine (-59 dBFS at C6) and on a dark ladder (-64 dBFS at key-up); the knob's bottom, a sound's extreme.
 
