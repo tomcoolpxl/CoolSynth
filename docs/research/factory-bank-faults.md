@@ -138,7 +138,7 @@ What rule would level the held sounds rightly is a choice of what may bend.
 
 Velocity deepens the fold, as written (D43: "the fold deepening with ENV3 and velocity"), but a sine folder does not get brighter steadily as it is driven.
 
-- The route: `mod = src=velocity dst=p1.drive amount=0.15` in `06-basement.csbank`, up to 4.5 dB more drive at full velocity on top of 6 dB and env3's share (13.5 dB at its peak, 2.7 dB at its sustain).
+- The route: `mod = src=velocity dst=p1.drive amount=0.15` in `07-basement.csbank`, up to 4.5 dB more drive at full velocity on top of 6 dB and env3's share (13.5 dB at its peak, 2.7 dB at its sustain).
 - The folder is sin(π/2 × the input) (`ShaperProcessors.h:160`); when a saw's peak reaches twice full scale, its ramp folds into exactly one sine cycle and the saw's jump disappears: the wave turns almost into a sine.
 - Measured on a held C2 with the ladder off, brightness against fold drive: 90 Hz at 6 dB, 115 at 9, 113 at 12, 52 at 15, 98 at 18, 183 at 24.
 - The sound's held notes sit at about 10 to 13 dB once env3 has settled, on the way down into that valley, so velocity darkens them.

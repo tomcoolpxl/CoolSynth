@@ -51,20 +51,20 @@ kind = Texture & FX
 # The NES's square bleep that rises an octave in 120 ms and stops. Buzz brings in the duty sweep.
 g1 = Chip chip=nes wave=pulse duty=0.5 seq=dutysweep depth=0 level=0.75
 p1 = Off
-env1 = attack=1 decay=130 sustain=0 release=30
-env2 = attack=120 attackCurve=0 decay=1 sustain=1 release=30
+env1 = attack=1 decay=400 sustain=0 release=30
+env2 = attack=350 attackCurve=0 decay=1 sustain=1 release=30
 mod = src=env2 dst=pitch amount=0.25
 voice = env2ToP1=0
 mix = level=-6
-master = 4.5
+master = 2.6
 # Macros (drafted 2026-11-15 for the user's review, D177): Thin, Buzz, Length, Warble
 macros = names=Thin,Buzz,Length,Warble
 mod = src=macro1 dst=g1.duty amount=-0.375
-mod = src=macro2 dst=g1.depth amount=0.6
-mod = src=macro3 dst=env1.time amount=0.5
+mod = src=macro2 dst=g1.depth amount=1
+mod = src=macro3 dst=env1.time amount=0.3
 mod = src=macro3 dst=env2.time amount=0.5
-mod = src=lfo1 dst=pitch amount=0.01 via=macro4
-mod = src=macro4 dst=lfo1.rate amount=0.5
+mod = src=lfo1 dst=pitch amount=0.04 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.75
 
 [Static Hit]
 room = Arcade
@@ -78,10 +78,10 @@ mix = level=-3.5
 master = 0
 # Macros (drafted 2026-11-15 for the user's review, D177): Muffle, Crunch, Decay, Vary
 macros = names=Muffle,Crunch,Decay,Vary
-mod = src=macro1 dst=g1.tone amount=-0.5
+mod = src=macro1 dst=g1.tone amount=-0.3
 mod = src=macro2 dst=g1.clock amount=-0.125
-mod = src=macro3 dst=env1.time amount=0.35
-mod = src=random dst=g1.clock amount=0.04 via=macro4
+mod = src=macro3 dst=env1.time amount=0.3
+mod = src=random dst=g1.clock amount=0.1 via=macro4
 
 [SCC Lead]
 room = Arcade
@@ -104,6 +104,7 @@ master = 3
 macros = names=Smooth,Grit,Tail,Vibrato
 mod = src=macro1 dst=p1.bits amount=0.4
 mod = src=macro2 dst=p1.rate amount=-0.35
+mod = src=macro2 dst=p1.bits amount=-0.12
 mod = src=macro3 dst=env1.time amount=0.75
 mod = src=lfo1 dst=pitch amount=0.006 via=macro4
 

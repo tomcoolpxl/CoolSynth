@@ -15,7 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 RENDER = os.path.join(REPO, "build", "CoolSynthRender_artefacts", "Debug", "CoolSynthRender.exe")
-BANK = os.path.join(REPO, "resources", "presets", "13-night-bus.csbank")
+BANK = os.path.join(REPO, "resources", "presets", "14-night-bus.csbank")
 
 out = os.path.join(sys.argv[1], "nightbus")
 os.makedirs(out, exist_ok=True)

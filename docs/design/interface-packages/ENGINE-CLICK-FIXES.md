@@ -394,7 +394,7 @@ The test: Chorus Depth, Phaser Depth, Drive Mix, Delay Mix and Compressor Mix ta
 
 The fault (C14, certain): the Pump's gain is a pure function of the beat phase (`ModernFx.h` 62 to 85, no state), so a division change, a depth jump, a host loop or locate, or the free beat count restarting at a phrase start (`SoundUnit.cpp` 468 to 479, `freeBeats = 0` at 475 to 476; `Inserts.h` 645 to 649) steps it: 0.873 to 0.577 in the audit's example.
 - Fix: the gain keeps its last value and moves toward the designed gain by at most the designed curve's steepest step per sample (the 2 ms attack's depth over its samples, or the recovery's start, 2 times depth over release times the period, whichever is larger), a hair above it so the designed curve passes sample for sample.
-- Renders: bit for bit; Main Stage's Pump (`08-main-stage.csbank` 193) and Night Bus's (`13-night-bus.csbank` 175) render as before.
+- Renders: bit for bit; Main Stage's Pump (`09-main-stage.csbank` 193) and Night Bus's (`14-night-bus.csbank` 175) render as before.
 
 Tests first, the rest of the effects' values held per block (C15, L7, L8); each fixed where it shows.
 - The flanger's depth, feedback and mix (`ModernFx.h` 238 to 240, 252, 257). Fix: a per-sample one-pole of 20 ms, primed like LoFi's (`LoFi.h` 63, 131 to 136, 188 to 189), not the chorus's (`StereoChorus.h` 34 starts from 0).

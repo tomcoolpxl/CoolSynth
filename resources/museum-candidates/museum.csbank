@@ -1,5 +1,5 @@
 # The Museum's candidates: classic synth sounds rebuilt from their published settings
-# (decisions D88, D103, D104). A sound moves from here into resources/presets/12-museum.csbank,
+# (decisions D88, D103, D104). A sound moves from here into resources/presets/13-museum.csbank,
 # and so into the plugin, when the user admits it in a side-by-side on the audition page.
 # This folder is not built into the plugin.
 #

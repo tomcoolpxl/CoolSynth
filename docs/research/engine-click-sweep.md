@@ -102,7 +102,7 @@ Both run a low-pass that is switched off once the knob passes 0.999; moved acros
 - The Drive processor's Tone around 0.95 the same way: -67.6 dBFS at each crossing (strict measure 72 dB over its surroundings); around 0.8: clean.
 - Cause: the audit's L5, `LoFi.h` 141 (`filtering = bandwidth < 0.999f`) and `v3/ShaperProcessors.h` 276 (`toneOn = toneAmount < 0.999f`).
 - Reproduce: `i1 = LoFi wow=0 flutter=0 bandwidth=0.99`, `glfo1 = shape=sine sync=off rate=2 retrigger=off`, `fx = src=glfo1 dst=i1.bandwidth amount=0.02`, a held A3.
-- Factory: Metal Hit (`06-basement.csbank`, Drive Tone 0.8 with Macro 1 adding 0.2) reaches the top at the macro's end; no LoFi in the bank or the takes is routed up to 1.
+- Factory: Metal Hit (`07-basement.csbank`, Drive Tone 0.8 with Macro 1 adding 0.2) reaches the top at the macro's end; no LoFi in the bank or the takes is routed up to 1.
 
 ### All Sound Off cuts at once
 
@@ -183,7 +183,7 @@ The Stutter's repeats: on a -23 dBFS tone each repeat edge leaves -70 to -79 dBF
 Stepped modulation sources at full depth on a voice: a saw-up, saw-down, square, sample-and-hold or steps LFO, the step lane, a sample-and-hold global LFO.
 - On the level of a -27 dBFS sine: -68 to -71 dBFS at each step; on pan (-24 dBFS): -59 to -61; on pitch at a depth of 0.05: -83 to -85 at each corner.
 - Each is the source's own corner, the sound's setting; sine, triangle and smooth-random shapes, chaos and drift at full depth: clean on cutoff, level, pan and pitch.
-- The step lane's Glide works only on the steps marked in `slides=`; without them glide 0.5 gives the same render as glide 0 (by design, `10-clock-tower.csbank` line 60 shows the use).
+- The step lane's Glide works only on the steps marked in `slides=`; without them glide 0.5 gives the same render as glide 0 (by design, `11-clock-tower.csbank` line 60 shows the use).
 
 The shortest envelope: attack 0.5 ms and release 1 ms tick on a sine (-59 dBFS at C6) and on a dark ladder (-64 dBFS at key-up); the knob's bottom, a sound's extreme.
 - The same release on brighter sources cuts louder at key-up: the Folder -41.5 dBFS, the Tube drive -40.5, FM2 -48, the worst wavetable (digital, five copies) -32, String -54, the steinway grand -59, the Modal tine -68, SID chip -67, Grain -71.

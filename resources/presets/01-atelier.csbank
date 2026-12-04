@@ -1,0 +1,2165 @@
+# Atelier: the sounds kept from the sound-design study (D421, D428), fourteen from its first round and 48
+# from its 25 briefs (docs/research/atelier-room.md). Sorted by kind, then by name.
+
+[Chip Bounce]
+room = Atelier
+kind = Bass
+# The NES triangle for the body and a short pulse blip with its pluck sequence on top, over a wooden bar for the knock;
+# velocity brings the blip and the wood forward.
+g1 = Chip chip=nes wave=triangle level=0.8
+g2 = Chip chip=nes wave=pulse duty=0.25 seq=pluck depth=0.5 level=0.25
+g3 = Modal material=wood decay=0.3 hard=0.7 pos=0.2 damp=0.3 release=0.6 level=0.3
+p1 = SVF mode=lp cutoff=3000 res=0.1 key=0.4
+env1 = attack=0.5 decay=400 sustain=0.6 release=50 velocity=0.4
+env3 = attack=0.5 decay=60 sustain=0 release=30
+play = mode=mono
+voice = env2ToP1=0
+arp = off tempo=100
+mod = src=vel dst=g2.level amount=0.3
+mod = src=vel dst=g3.level amount=0.3
+mod = src=env3 dst=pitch amount=0.06 via=vel
+mod = src=at dst=g2.duty amount=0.3
+mod = src=wheel dst=g2.depth amount=0.5
+i1 = Compressor amount=0.35
+i2 = Delay sync=on division=1/16. mode=pingpong feedback=0.2 mix=0.08
+mix = level=-3
+master = -0.2
+macros = names=Blip,Knock,Bounce,Duty,Tone,Length,Squash,Echo
+mod = src=macro1 dst=g2.level amount=0.4
+mod = src=macro2 dst=g3.level amount=0.4
+mod = src=env3 dst=pitch amount=0.08 via=macro3
+mod = src=macro4 dst=g2.duty amount=0.35
+mod = src=macro5 dst=p1.cutoff amount=0.35
+mod = src=macro6 dst=env1.time amount=0.4
+fx = src=macro7 dst=i1.amount amount=0.5
+fx = src=macro8 dst=i2.mix amount=0.25
+
+[Pressure Reese]
+room = Atelier
+kind = Bass
+# Three detuned saws into a ladder on layer A, one saw 7 cents sharp into a notch on layer B whose
+# cutoff a free global LFO at 0.15 Hz moves; Chaos wanders B's detune, so the beating never repeats.
+parts = stack
+g1 = VA shape=saw unison=3 detune=12 spread=0.5 level=0.7
+g3 = VA shape=sine oct=-1 level=0
+p1 = Ladder mode=lp24 cutoff=700 res=0.2 key=0.5 bass=0.6 drive=2
+lfo1 = shape=triangle rate=0.3 retrigger=off
+play = mode=legato
+voice = env2ToP1=0.15 glide=60
+chaos = rate=0.2
+mod = src=vel dst=p1.cutoff amount=0.2
+mod = src=at dst=p1.drive amount=0.5
+mod = src=at dst=p1.cutoff amount=0.2
+mod = src=lfo1 dst=g1.detune amount=0.15
+mod = src=wheel dst=lfo1.rate amount=0.6
+b.g1 = VA shape=saw unison=2 detune=8 spread=0.6 level=0.7
+b.p1 = SVF mode=notch cutoff=500 res=0.4 key=0.3
+b.glfo1 = shape=sine sync=off rate=0.15 retrigger=off
+b.play = mode=legato
+b.voice = env2ToP1=0 glide=60
+b.mod = src=glfo1 dst=p1.cutoff amount=0.25
+b.mod = src=chaos dst=g1.detune amount=0.3
+b.mod = src=at dst=p1.res amount=0.5
+b.mix = level=-2 fine=7
+arp = off tempo=80
+f1 = Drive amount=0.2 mix=0.5
+f2 = Room size=0.4 damping=0.5 width=1 mix=0.1
+master = -11.5
+macros = names=Phase,Width,Drive,Cutoff,Notch,Sub,Decay,Space
+b.mod = src=glfo1 dst=p1.cutoff amount=0.5 via=macro1
+mod = src=lfo1 dst=g1.detune amount=0.3 via=macro1
+mod = src=macro2 dst=g1.spread amount=0.5
+b.mod = src=macro2 dst=g1.spread amount=0.4
+mod = src=macro3 dst=p1.drive amount=0.4
+mod = src=macro4 dst=p1.cutoff amount=0.35
+b.mod = src=macro5 dst=p1.cutoff amount=0.35
+mod = src=macro6 dst=g3.level amount=0.45
+mod = src=macro7 dst=env1.time amount=-0.4
+b.mod = src=macro7 dst=env1.time amount=-0.4
+fx = src=macro8 dst=f2.mix amount=0.3
+
+[SID Squelch]
+room = Atelier
+kind = Bass
+# The acid line from a SID sawtooth through the state-variable filter with the 6581's own character, resonant and
+# snapping; the step lane sets each step's envelope depth (via), so every note opens by a different amount.
+g1 = Chip chip=sid6581 wave=saw level=0.8
+g2 = Chip chip=sid6581 wave=pulse duty=0.3 oct=-1 level=0.3
+p1 = SVF mode=lp cutoff=450 res=0.7 char=sid6581 key=0.3
+p2 = Drive drive=6 curve=soft tone=0.5 mix=0.5
+env2 = attack=0.5 decay=180 sustain=0 release=60 decayCurve=0.3
+step = values=0.3,1,0.2,0.7,0.1,0.9,0.4,0.6,0.2,1,0.3,0.5,0.8,0.1,0.6,0.4 length=16 division=1/16 retrigger=off
+play = mode=legato
+voice = env2ToP1=0 glide=40
+arp = off tempo=125
+mod = src=env2 dst=p1.cutoff amount=0.2 via=step
+mod = src=env2 dst=p1.cutoff amount=0.15 via=vel
+mod = src=at dst=p1.res amount=0.25
+mod = src=at dst=p1.cutoff amount=0.2
+mod = src=wheel dst=g2.duty amount=0.4
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.3 mix=0.12
+i2 = Room size=0.35 damping=0.5 width=1 mix=0.1
+mix = level=-4
+master = 6
+macros = names=Cutoff,Resonance,Envelope,Decay,Sub,Bite,Echo,Room
+mod = src=macro1 dst=p1.cutoff amount=0.35
+mod = src=macro2 dst=p1.res amount=0.25
+mod = src=env2 dst=p1.cutoff amount=0.2 via=macro3
+mod = src=macro4 dst=env2.time amount=0.4
+mod = src=macro5 dst=g2.level amount=0.4
+mod = src=macro6 dst=p2.drive amount=0.4
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.25
+
+[Slap String]
+room = Atelier
+kind = Bass
+# A plucked-string model struck near the bridge and damped short, so it thumps like a slapped string; velocity moves the
+# pick and the strike point, and a short pitch flick gives the rubber.
+g1 = String excite=click decay=0.8 damp=0.55 pick=0.5 pos=0.12 release=0.9 level=0.9
+g2 = VA shape=sine oct=-1 level=0.2
+p1 = Drive drive=6 curve=soft tone=0.5 mix=0.5
+p2 = SVF mode=lp cutoff=2200 res=0.15 key=0.4
+env1 = attack=0.5 decay=600 sustain=0.4 release=60 velocity=0.5
+env3 = attack=0.5 decay=50 sustain=0 release=30
+play = mode=mono
+voice = env2ToP1=0
+arp = off tempo=100
+mod = src=vel dst=g1.pick amount=0.4
+mod = src=vel dst=g1.pos amount=-0.08
+mod = src=env3 dst=pitch amount=0.05 via=vel
+mod = src=at dst=g1.damp amount=-0.3
+mod = src=wheel dst=p2.res amount=0.4
+i1 = Compressor amount=0.4
+i2 = Room size=0.3 damping=0.5 width=0.8 mix=0.06
+mix = level=-3
+master = 1.7
+macros = names=Slap,Mute,Flick,Sub,Tone,Grit,Squash,Room
+mod = src=macro1 dst=g1.pick amount=0.4
+mod = src=macro2 dst=g1.damp amount=0.35
+mod = src=env3 dst=pitch amount=0.08 via=macro3
+mod = src=macro4 dst=g2.level amount=0.35
+mod = src=macro5 dst=p2.cutoff amount=0.35
+mod = src=macro6 dst=p1.drive amount=0.4
+fx = src=macro7 dst=i1.amount amount=0.5
+fx = src=macro8 dst=i2.mix amount=0.25
+
+[Table Reese]
+room = Atelier
+kind = Bass
+# The digital wavetable with five detuned voices, its position crawling on a free global LFO so the beating changes
+# timbre as well as speed; a low-to-high-pass morph that pressure moves carves a hole in the middle.
+g1 = Wavetable table=digital pos=0.3 unison=5 detune=14 spread=0.7 level=0.7
+p1 = SVF mode=lp>hp cutoff=700 res=0.3 morph=0.2 key=0.4
+p2 = Drive drive=6 curve=tube tone=0.5 mix=0.4
+glfo1 = shape=triangle sync=off rate=0.1 retrigger=off
+play = mode=legato
+voice = env2ToP1=0 glide=60
+arp = off tempo=80
+mod = src=glfo1 dst=g1.pos amount=0.2
+mod = src=vel dst=p1.cutoff amount=0.2
+mod = src=at dst=p1.morph amount=0.4
+mod = src=wheel dst=g1.detune amount=0.4
+i1 = Chorus rate=0.2 depth=0.3 mix=0.15
+i2 = Room size=0.4 damping=0.5 width=1 mix=0.1
+mix = level=-6
+master = 5.7
+macros = names=Crawl,Table,Cutoff,Hollow,Detune,Grit,Width,Space
+mod = src=glfo1 dst=g1.pos amount=0.3 via=macro1
+mod = src=macro2 dst=g1.pos amount=0.4
+mod = src=macro3 dst=p1.cutoff amount=0.35
+mod = src=macro4 dst=p1.morph amount=0.4
+mod = src=macro5 dst=g1.detune amount=0.4
+mod = src=macro6 dst=p2.drive amount=0.4
+mod = src=macro7 dst=g1.spread amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Arcade Choir]
+room = Atelier
+kind = Lead
+# The NES's square with its vibrato sequence, and on layer B a saw choir of five voices through an 'o' formant an octave
+# above, which pressure fades in: a cartridge lead with a church behind it.
+parts = stack
+g1 = Chip chip=nes wave=pulse duty=0.25 seq=vibrato depth=0.4 level=0.75
+p1 = SVF mode=lp cutoff=3000 res=0.2 key=0.4
+play = mode=legato
+voice = env2ToP1=0 glide=30
+lfo2 = shape=sine rate=5.5 delay=350 fade=500 retrigger=on
+mod = src=vel dst=p1.cutoff amount=0.25
+mod = src=lfo2 dst=pitch amount=0.005 via=wheel
+b.g1 = VA shape=saw unison=5 detune=14 spread=0.9 oct=1 level=0
+b.p1 = Formant vowel=3 size=1 res=0.55 mix=0.9
+b.env1 = attack=250 decay=500 sustain=0.9 release=600 velocity=0.2
+b.lfo2 = shape=sine rate=5.5 delay=350 fade=500 retrigger=on
+b.play = mode=legato
+b.voice = env2ToP1=0 glide=30
+b.mod = src=at dst=g1.level amount=0.7
+b.mod = src=lfo2 dst=pitch amount=0.005 via=wheel
+b.mix = level=0
+arp = off tempo=100
+f1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
+f2 = Reverb size=0.75 damping=0.4 mix=0.22 predelay=20 lowcut=200
+master = -0.5
+macros = names=Wobble,Duty,Choir,Vowel,Filter,Width,Echo,Space
+b.mod = src=macro3 dst=g1.level amount=0.595
+mod = src=macro2 dst=g1.duty amount=0.3
+mod = src=macro1 dst=g1.depth amount=0.5
+b.mod = src=macro4 dst=p1.vowel amount=-0.5
+mod = src=macro5 dst=p1.cutoff amount=0.35
+b.mod = src=macro6 dst=g1.spread amount=-0.6
+fx = src=macro7 dst=f1.mix amount=0.3
+fx = src=macro8 dst=f2.mix amount=0.3
+
+[Chip Choir Lead]
+room = Atelier
+kind = Lead
+# A SID 6581 pulse whose width an LFO swings at 5 Hz, through the filter with the 6581's own
+# character; on layer B the vocal wavetable an octave up, silent until pressure brings the choir.
+parts = stack
+g1 = Chip chip=sid6581 wave=pulse duty=0.4 level=0.75
+p1 = SVF mode=lp cutoff=2200 res=0.35 char=sid6581 key=0.4
+p2 = Crusher bits=16 rate=48000 mix=1
+lfo1 = shape=triangle rate=5 retrigger=off
+lfo2 = shape=sine rate=5.5 delay=350 fade=500 retrigger=on
+play = mode=legato
+voice = env2ToP1=0 glide=40
+mod = src=lfo1 dst=g1.duty amount=0.2
+mod = src=vel dst=p1.cutoff amount=0.25
+mod = src=lfo2 dst=pitch amount=0.005 via=wheel
+b.g1 = Wavetable table=vocal pos=0.5 unison=3 detune=12 spread=0.8 oct=1 level=0
+b.p1 = SVF mode=lp cutoff=4000 res=0.05 key=0.3
+b.env1 = attack=200 decay=500 sustain=0.9 release=500 velocity=0.2
+b.lfo2 = shape=sine rate=5.5 delay=350 fade=500 retrigger=on
+b.play = mode=legato
+b.voice = env2ToP1=0 glide=40
+b.mod = src=at dst=g1.level amount=0.7
+b.mod = src=lfo2 dst=pitch amount=0.005 via=wheel
+b.mix = level=0
+arp = off tempo=100
+f1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
+f2 = Reverb size=0.7 damping=0.4 mix=0.2 predelay=20 lowcut=200
+master = -0.6
+macros = names=Duty,Filter,Choir,Vibrato,Octave,Crush,Echo,Space
+mod = src=lfo1 dst=g1.duty amount=0.25 via=macro1
+mod = src=macro2 dst=p1.cutoff amount=0.35
+b.mod = src=macro3 dst=g1.level amount=0.7
+mod = src=lfo2 dst=pitch amount=0.006 via=macro4
+b.mod = src=lfo2 dst=pitch amount=0.006 via=macro4
+b.mod = src=macro5 dst=pitch amount=0.25 curve=quantized
+mod = src=macro6 dst=p2.bits amount=-0.6
+fx = src=macro7 dst=f1.mix amount=0.3
+fx = src=macro8 dst=f2.mix amount=0.3
+
+[Comb Whistle]
+room = Atelier
+kind = Lead
+# White noise into a comb at the note's pitch with feedback near the edge, which rings a pitch out of hiss; Chaos
+# moves the feedback, so the tone thins to air and comes back by itself.
+g1 = Noise type=white tone=0.7 width=0.3 level=0.7
+p1 = Comb tune=0 fb=0.93 damp=0.35 key=1 mix=1
+p2 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
+env1 = attack=25 decay=400 sustain=0.85 release=300 velocity=0.4
+lfo1 = shape=sine rate=5 delay=450 fade=600 retrigger=on
+chaos = rate=1.2
+play = mode=legato
+voice = env2ToP1=0 glide=80
+arp = off tempo=100
+mod = src=chaos dst=p1.fb amount=0.04
+mod = src=vel dst=p1.damp amount=-0.2
+mod = src=at dst=p1.fb amount=-0.08
+mod = src=at dst=g1.level amount=0.3
+mod = src=lfo1 dst=pitch amount=0.003
+mod = src=lfo1 dst=pitch amount=0.006 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
+i2 = Reverb size=0.75 damping=0.4 mix=0.22 predelay=20 lowcut=200
+mix = level=-4
+master = 2.6
+macros = names=Air,Ring,Damp,Octave,Vibrato,Dark,Echo,Space
+mod = src=macro1 dst=p1.fb amount=-0.15
+mod = src=macro2 dst=p1.fb amount=0.04
+mod = src=macro3 dst=p1.damp amount=0.4
+mod = src=macro4 dst=p1.tune amount=0.25 curve=quantized
+mod = src=lfo1 dst=pitch amount=0.006 via=macro5
+mod = src=macro6 dst=p2.cutoff amount=-0.124
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[FM Scream]
+room = Atelier
+kind = Lead
+# Two operators at 1:1 with feedback: a falling envelope on the FM depth gives the sync-like zap at the start, and
+# pressure raises depth and feedback together so the held note tears.
+g1 = FM2 ratio=1 index=0.25 feedback=0.2 carrier=1 level=0.7
+p1 = Drive drive=6 curve=tube tone=0.6 mix=0.5
+p2 = SVF mode=lp cutoff=6000 res=0.1 key=0.4
+env1 = attack=3 decay=400 sustain=0.85 release=200 velocity=0.4
+env3 = attack=0.5 decay=400 sustain=0 release=200
+lfo1 = shape=sine rate=5.5 delay=300 fade=400 retrigger=on
+play = mode=mono
+voice = env2ToP1=0 glide=50 drift=1
+arp = off tempo=110
+mod = src=env3 dst=g1.index amount=0.35 via=vel
+mod = src=at dst=g1.index amount=0.3
+mod = src=at dst=g1.feedback amount=0.3
+mod = src=lfo1 dst=pitch amount=0.006 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
+i2 = Reverb size=0.65 damping=0.45 mix=0.16 predelay=20 lowcut=200
+mix = level=-6
+master = 3.8
+macros = names=Zap,Tear,Ratio,Drive,Tone,Vibrato,Echo,Space
+mod = src=env3 dst=g1.index amount=0.4 via=macro1
+mod = src=macro2 dst=g1.feedback amount=0.4
+mod = src=macro3 dst=g1.ratio amount=0.1 curve=quantized
+mod = src=macro4 dst=p1.drive amount=0.4
+mod = src=macro5 dst=p2.cutoff amount=0.3
+mod = src=lfo1 dst=pitch amount=0.006 via=macro6
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.255
+
+[Folded Voice]
+room = Atelier
+kind = Lead
+# A triangle into a wavefolder that pressure drives, so harmonics grow under the finger and light up a fixed 'o'
+# formant after it: the vowel speaks louder the harder you press, not by moving.
+g1 = VA shape=triangle level=0.7
+g2 = VA shape=sine oct=1 level=0.1
+p1 = Folder drive=3 sym=0.1 mix=0.9
+p2 = Formant vowel=3 size=1 res=0.55 mix=0.7
+p3 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
+env1 = attack=8 decay=400 sustain=0.85 release=250 velocity=0.4
+env2 = attack=20 decay=500 sustain=0.3 release=200
+lfo1 = shape=sine rate=5.5 delay=400 fade=600 retrigger=on
+play = mode=legato
+voice = env2ToP1=0 glide=70 drift=1.5
+arp = off tempo=100
+mod = src=env2 dst=p1.drive amount=0.2 via=vel
+mod = src=at dst=p1.drive amount=0.4
+mod = src=lfo1 dst=pitch amount=0.003
+mod = src=lfo1 dst=pitch amount=0.006 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.18
+i2 = Reverb size=0.7 damping=0.4 mix=0.2 predelay=20 lowcut=200
+mix = level=-5
+master = 6
+macros = names=Symmetry,Fold,Vowel,Mouth,Overtone,Vibrato,Echo,Space
+mod = src=macro2 dst=p1.drive amount=0.21
+mod = src=macro1 dst=p1.sym amount=0.5
+mod = src=macro3 dst=p2.vowel amount=-0.6
+mod = src=macro4 dst=p2.size amount=-0.4
+mod = src=macro5 dst=g2.level amount=0.205
+mod = src=lfo1 dst=pitch amount=0.006 via=macro6
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Game Boy Halo]
+room = Atelier
+kind = Lead
+# The Game Boy's wave channel with its voice table, and around it a live grain cloud of itself an octave up that
+# pressure grows into a halo; velocity brightens the chip's band.
+g1 = Chip chip=gameboy wave=table table=voice level=0.75
+g2 = Grain combine=live pos=0.4 scan=0.5 size=180 density=35 spray=0.4 pitch=0.02 spread=1 oct=1 level=0
+p1 = SVF mode=lp cutoff=3500 res=0.15 key=0.4
+lfo2 = shape=sine rate=5.5 delay=350 fade=500 retrigger=on
+play = mode=legato
+voice = env2ToP1=0 glide=40
+arp = off tempo=100
+mod = src=at dst=g2.level amount=0.6
+mod = src=vel dst=p1.cutoff amount=0.25
+mod = src=lfo2 dst=pitch amount=0.005 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
+i2 = Reverb size=0.75 damping=0.4 mix=0.22 predelay=20 lowcut=200
+mix = level=-5
+master = 5.4
+macros = names=Bits,Scatter,Grain,Bright,Halo,Vibrato,Echo,Space
+mod = src=macro5 dst=g2.level amount=0.6
+mod = src=macro2 dst=g2.spray amount=0.4
+mod = src=macro3 dst=g2.size amount=0.4
+mod = src=macro4 dst=p1.cutoff amount=0.35
+p2 = Crusher bits=16 rate=48000 mix=1
+mod = src=macro1 dst=p2.bits amount=-0.85
+mod = src=macro1 dst=p2.rate amount=-0.45
+mod = src=lfo2 dst=pitch amount=0.006 via=macro6
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Glass Throat]
+room = Atelier
+kind = Lead
+# Two operators at 2:1 into a formant filter, gliding in legato; pressure moves the vowel, velocity
+# the FM depth, and a vibrato fades in 400 ms into each note, its depth on the wheel.
+g1 = FM2 ratio=2 index=0.3 feedback=0.1 carrier=1 level=0.7
+p1 = Formant vowel=0 size=1 res=0.6 mix=0.9
+p2 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
+env1 = attack=8 decay=400 sustain=0.85 release=250 velocity=0.4
+env3 = attack=0.5 decay=300 sustain=0.3 release=200
+lfo1 = shape=sine rate=5.5 delay=400 fade=600 retrigger=on
+play = mode=legato
+voice = env2ToP1=0 glide=70 drift=1.5
+arp = off tempo=100
+mod = src=at dst=p1.vowel amount=0.5
+mod = src=vel dst=g1.index amount=0.2
+mod = src=env3 dst=g1.index amount=0.15 via=vel
+mod = src=lfo1 dst=pitch amount=0.003
+mod = src=lfo1 dst=pitch amount=0.006 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.18
+i2 = Reverb size=0.7 damping=0.4 mix=0.2 predelay=20 lowcut=200
+i3 = Chorus rate=0.3 depth=0.3 mix=0
+mix = level=-5
+master = 6
+macros = names=Vowel,Mouth,Index,Feedback,Resonance,Echo,Space,Width
+mod = src=macro1 dst=p1.vowel amount=0.6
+mod = src=macro2 dst=p1.size amount=-0.4
+mod = src=macro3 dst=g1.index amount=0.199
+mod = src=macro4 dst=g1.feedback amount=0.4
+mod = src=macro5 dst=p1.res amount=0.35
+fx = src=macro6 dst=i1.mix amount=0.3
+fx = src=macro7 dst=i2.mix amount=0.3
+fx = src=macro8 dst=i3.mix amount=0.5
+
+[Pressure Sync]
+room = Atelier
+kind = Lead
+# A saw hard-synced to a second saw whose pitch the second envelope sweeps down twelve semitones,
+# scaled by velocity; pressure pushes the synced pitch up into a scream; a drive and a ping-pong delay after.
+g1 = VA shape=saw level=0.3
+g2 = VA shape=saw combine=sync semi=5 level=0.85
+g3 = VA shape=sine oct=-1 level=0
+p1 = Drive drive=8 curve=tube tone=0.6 mix=0.6
+p2 = SVF mode=lp cutoff=5000 res=0.1 key=0.4
+env1 = attack=3 decay=400 sustain=0.85 release=200 velocity=0.4
+env2 = attack=0.5 decay=500 sustain=0.1 release=200
+lfo1 = shape=sine rate=5.5 delay=300 fade=400 retrigger=on
+play = mode=mono
+voice = env2ToP1=0 glide=50 drift=1
+arp = off tempo=110
+mod = src=env2 dst=g2.pitch amount=0.25 via=vel
+mod = src=at dst=g2.pitch amount=0.2
+mod = src=lfo1 dst=pitch amount=0.006 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
+i2 = Reverb size=0.65 damping=0.45 mix=0.16 predelay=20 lowcut=200
+i3 = Chorus rate=0.4 depth=0.3 mix=0
+mix = level=-6
+master = 4.5
+macros = names=Sweep,Scream,Tone,Detune,Sub,Echo,Space,Width
+mod = src=env2 dst=g2.pitch amount=0.25 via=macro1
+mod = src=macro2 dst=p1.drive amount=0.4
+mod = src=macro3 dst=p2.cutoff amount=0.3
+mod = src=macro4 dst=g1.pitch amount=0.004
+mod = src=macro5 dst=g3.level amount=0.4
+fx = src=macro6 dst=i1.mix amount=0.3
+fx = src=macro7 dst=i2.mix amount=0.3
+fx = src=macro8 dst=i3.mix amount=0.5
+
+[Table Singer]
+room = Atelier
+kind = Lead
+# The vocal wavetable as the throat: a fast envelope slides its position at the start of every note so it says 'wah',
+# pressure scans it further, and a band of the state-variable filter keeps it nasal.
+g1 = Wavetable table=vocal pos=0.2 unison=2 detune=6 spread=0.4 level=0.75
+p1 = SVF mode=lp+bp cutoff=2200 res=0.35 key=0.5
+env1 = attack=8 decay=400 sustain=0.85 release=250 velocity=0.4
+env3 = attack=60 decay=350 sustain=0.2 release=200
+lfo1 = shape=sine rate=5.5 delay=400 fade=600 retrigger=on
+play = mode=legato
+voice = env2ToP1=0 glide=70 drift=1.5
+arp = off tempo=100
+mod = src=env3 dst=g1.pos amount=0.25 via=vel
+mod = src=at dst=g1.pos amount=0.45
+mod = src=vel dst=p1.cutoff amount=0.15
+mod = src=lfo1 dst=pitch amount=0.003
+mod = src=lfo1 dst=pitch amount=0.006 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.18
+i2 = Reverb size=0.7 damping=0.4 mix=0.2 predelay=20 lowcut=200
+mix = level=-5
+master = 4.2
+macros = names=Say,Vowel,Nasal,Bright,Chorus,Vibrato,Echo,Space
+mod = src=env3 dst=g1.pos amount=0.35 via=macro1
+mod = src=macro2 dst=g1.pos amount=0.5
+mod = src=macro3 dst=p1.res amount=0.35
+mod = src=macro4 dst=p1.cutoff amount=0.3
+mod = src=macro5 dst=g1.detune amount=0.4
+mod = src=lfo1 dst=pitch amount=0.006 via=macro6
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Two Mouths]
+room = Atelier
+kind = Lead
+# A saw through two formant filters in a row, one fixed on 'a' and one whose vowel pressure and the third envelope
+# move, so the second mouth shapes the first: richer and stranger than one vowel.
+g1 = VA shape=saw unison=2 detune=8 spread=0.4 level=0.6
+p1 = Formant vowel=0 size=1 res=0.5 mix=0.8
+p2 = Formant vowel=2 size=1.1 res=0.55 mix=0.7
+p3 = SVF mode=lp cutoff=5000 res=0.05 key=0.3
+env1 = attack=8 decay=400 sustain=0.85 release=250 velocity=0.4
+env3 = attack=250 decay=800 sustain=0.4 release=300
+lfo1 = shape=sine rate=5.5 delay=400 fade=600 retrigger=on
+play = mode=legato
+voice = env2ToP1=0 glide=70 drift=1.5
+arp = off tempo=100
+mod = src=env3 dst=p2.vowel amount=0.25
+mod = src=at dst=p2.vowel amount=0.5
+mod = src=vel dst=p1.res amount=0.25
+mod = src=lfo1 dst=pitch amount=0.003
+mod = src=lfo1 dst=pitch amount=0.006 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.18
+i2 = Reverb size=0.7 damping=0.4 mix=0.2 predelay=20 lowcut=200
+mix = level=6
+master = 6
+macros = names=Mouth,Vowel,Size,Resonance,Bright,Glide,Echo,Space
+mod = src=macro1 dst=p2.vowel amount=0.6
+mod = src=macro2 dst=p1.vowel amount=0.6
+mod = src=macro3 dst=p1.size amount=-0.4
+mod = src=macro3 dst=p2.size amount=-0.4
+mod = src=macro4 dst=p2.res amount=0.35
+mod = src=macro5 dst=p3.cutoff amount=0.3
+mod = src=env3 dst=p2.vowel amount=0.255 via=macro6
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Vowel Scream]
+room = Atelier
+kind = Lead
+# A driven saw through a formant filter whose vowel the second envelope sweeps from 'u' to 'a' at every strike and
+# pressure pushes on to 'i', so the lead screams words rather than sweeping a filter.
+g1 = VA shape=saw unison=2 detune=8 spread=0.3 level=0.6
+p1 = Drive drive=10 curve=hard tone=0.6 mix=0.6
+p2 = Formant vowel=4 size=1 res=0.6 mix=0.85
+p3 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
+env1 = attack=3 decay=400 sustain=0.85 release=200 velocity=0.4
+env2 = attack=0.5 decay=500 sustain=0 release=200
+lfo1 = shape=sine rate=5.5 delay=300 fade=400 retrigger=on
+play = mode=mono
+voice = env2ToP1=0 glide=50 drift=1
+arp = off tempo=110
+mod = src=env2 dst=p2.vowel amount=-0.5 via=vel
+mod = src=at dst=p2.vowel amount=-0.3
+mod = src=at dst=p1.drive amount=0.3
+mod = src=lfo1 dst=pitch amount=0.006 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
+i2 = Reverb size=0.65 damping=0.45 mix=0.16 predelay=20 lowcut=200
+mix = level=-5
+master = 6
+macros = names=Shout,Drive,Mouth,Resonance,Tone,Vibrato,Echo,Space
+mod = src=env2 dst=p2.vowel amount=-0.5 via=macro1
+mod = src=macro2 dst=p1.drive amount=0.196
+mod = src=macro3 dst=p2.size amount=-0.34
+mod = src=macro4 dst=p2.res amount=0.35
+mod = src=macro5 dst=p3.cutoff amount=0.3
+mod = src=lfo1 dst=pitch amount=0.006 via=macro6
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Vowel Whistle]
+room = Atelier
+kind = Lead
+# A sine and a breath of pink noise into an 'u' formant whose size Chaos keeps moving, so the whistle wanders between
+# vowels the way a mouth does; pressure adds breath and opens the mouth.
+g1 = VA shape=sine level=0.5
+g2 = Noise type=pink tone=0.8 width=0.4 level=0.25
+p1 = Formant vowel=4 size=1 res=0.75 mix=0.85
+p2 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
+env1 = attack=25 decay=400 sustain=0.85 release=300 velocity=0.4
+lfo1 = shape=sine rate=5 delay=450 fade=600 retrigger=on
+chaos = rate=1
+play = mode=legato
+voice = env2ToP1=0 glide=80
+arp = off tempo=100
+mod = src=chaos dst=p1.size amount=0.15
+mod = src=vel dst=g2.level amount=0.2
+mod = src=at dst=g2.level amount=0.3
+mod = src=at dst=p1.vowel amount=-0.3
+mod = src=lfo1 dst=pitch amount=0.003
+mod = src=lfo1 dst=pitch amount=0.006 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
+i2 = Reverb size=0.75 damping=0.4 mix=0.22 predelay=20 lowcut=200
+mix = level=-4
+master = -0.1
+macros = names=Breath,Vowel,Wander,Ring,Tone,Vibrato,Echo,Space
+mod = src=macro1 dst=g2.level amount=0.4
+mod = src=macro2 dst=p1.vowel amount=-0.6
+mod = src=chaos dst=p1.size amount=0.3 via=macro3
+mod = src=macro4 dst=p1.res amount=0.25
+mod = src=macro5 dst=g1.level amount=0.255
+mod = src=lfo1 dst=pitch amount=0.006 via=macro6
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Bit Choir]
+room = Atelier
+kind = Pad
+# Two layers: a vocal wavetable sweeping its table on an eight-step lane, and a chip voice table an octave up through a
+# formant filter whose vowel rides a global LFO: a choir half human, half eight-bit.
+parts = stack
+g1 = Wavetable table=vocal pos=0.3 unison=3 detune=12 spread=1 level=0.6
+p1 = SVF mode=bp cutoff=1200 res=0.2 key=0.5
+env1 = attack=600 decay=3000 sustain=1 release=3000 velocity=0.4
+step = values=0,0.4,0.8,0.5,1,0.6,0.2,0.7 slides=1,1,1,1,1,1,1,1 length=8 division=1/2 glide=1 retrigger=off
+voice = env2ToP1=0 drift=3
+mod = src=step dst=g1.pos amount=0.35
+mod = src=vel dst=p1.cutoff amount=0.15
+mod = src=wheel dst=g1.pos amount=0.4
+b.g1 = Chip chip=scc wave=table table=voice oct=1 level=0.4
+b.p1 = Formant vowel=2 size=1 res=0.5 mix=0.7
+b.p2 = SVF mode=lp cutoff=3000 res=0.05 key=0.3
+b.env1 = attack=1200 decay=3000 sustain=1 release=3000 velocity=0.6
+b.glfo2 = shape=sine sync=off rate=0.21 retrigger=off
+b.mod = src=glfo2 dst=p1.vowel amount=0.4
+b.mod = src=vel dst=g1.level amount=0.2
+b.mod = src=at dst=p1.size amount=-0.3
+b.voice = env2ToP1=0 drift=5
+b.mix = fine=6 level=-6
+arp = off tempo=90
+f1 = Chorus rate=0.35 depth=0.5 mix=0.3
+f2 = Reverb size=0.8 damping=0.45 mix=0.3 predelay=30 lowcut=150
+master = 3.4
+macros = names=Bits,Steps,Vowel,Bright,Mouth,Width,Swell,Space
+b.mod = src=macro1 dst=g1.level amount=0.4
+mod = src=step dst=g1.pos amount=0.3 via=macro2
+b.mod = src=macro3 dst=p1.vowel amount=0.5
+mod = src=macro4 dst=p1.cutoff amount=0.2
+b.mod = src=macro4 dst=p2.cutoff amount=0.2
+b.mod = src=macro5 dst=p1.size amount=-0.3
+mod = src=macro7 dst=env1.time amount=0.25
+b.mod = src=macro7 dst=env1.time amount=0.25
+fx = src=macro6 dst=f1.mix amount=0.4
+fx = src=macro8 dst=f2.mix amount=0.25
+
+[Comb Fog]
+room = Atelier
+kind = Pad
+# Pink noise sung into pitch by a key-tracked comb at high feedback, over a low saw; the comb's ring breathes on the
+# slow global LFO and its damping wanders on Chaos.
+g1 = Noise type=pink tone=0.8 level=0.6
+g2 = VA shape=saw oct=-1 unison=3 detune=14 spread=1 level=0.45
+p1 = Comb tune=0 fb=0.9 damp=0.3 key=1 mix=0.85
+p2 = SVF mode=lp cutoff=1500 res=0.1 key=0.4
+env1 = attack=1600 decay=3000 sustain=1 release=3200 velocity=0.2
+glfo1 = shape=sine sync=off rate=0.13 retrigger=off
+chaos = rate=0.2
+voice = env2ToP1=0 drift=2
+play = mode=poly voiceSpread=1
+arp = off tempo=80
+mod = src=glfo1 dst=p1.fb amount=0.06
+mod = src=chaos dst=p1.damp amount=0.15
+mod = src=vel dst=p2.cutoff amount=0.15
+mod = src=at dst=p1.fb amount=0.08
+mod = src=wheel dst=p1.tune amount=0.25 curve=quantized
+i1 = Chorus rate=0.4 depth=0.5 mix=0.3
+i2 = Reverb size=0.8 damping=0.45 mix=0.3 predelay=30 lowcut=150
+mix = level=-4
+master = -8.9
+macros = names=Ring,Air,Saw,Swell,Bright,Wander,Width,Space
+mod = src=macro1 dst=p1.fb amount=0.06
+mod = src=macro1 dst=p1.damp amount=-0.3
+mod = src=macro1 dst=p2.cutoff amount=0.15
+mod = src=macro2 dst=p1.mix amount=-0.4
+mod = src=macro3 dst=g2.level amount=0.3
+mod = src=macro4 dst=env1.time amount=0.3
+mod = src=macro5 dst=p2.cutoff amount=0.25
+mod = src=chaos dst=p1.damp amount=0.25 via=macro6
+fx = src=macro7 dst=i1.mix amount=0.4
+fx = src=macro8 dst=i2.mix amount=0.25
+fx = src=macro8 dst=i2.size amount=0.12
+
+[Drawbar Drift]
+room = Atelier
+kind = Pad
+# Four sines as an organ (2, 3 and 4 times the note, the top one a little sharp), each voice drifting on its own,
+# through a slow chorus and a big plate: a pad with no filter at all, its colour moved by the operator levels.
+g1 = FM4 algo=organ ratio2=2 ratio3=3 ratio4=4.01 level2=0.35 level3=0.18 level4=0.12 fb=0.1 level=0.8
+g2 = VA shape=saw unison=3 detune=18 spread=1 level=0.2
+p1 = SVF mode=lp cutoff=6000 res=0.05 key=0.4
+env1 = attack=1000 decay=3000 sustain=1 release=3200 velocity=0.3
+glfo1 = shape=sine sync=off rate=0.13 retrigger=off
+chaos = rate=0.3
+voice = env2ToP1=0 drift=6
+play = mode=poly voiceSpread=1
+arp = off tempo=80
+mod = src=glfo1 dst=g1.level4 amount=0.15
+mod = src=chaos dst=g1.level3 amount=0.12
+mod = src=vel dst=g1.level2 amount=0.15
+mod = src=at dst=g1.fb amount=0.3
+mod = src=wheel dst=g1.level4 amount=0.35
+i1 = Chorus rate=0.45 depth=0.6 mix=0.35
+i2 = Reverb size=0.8 damping=0.4 mix=0.3 predelay=30 lowcut=150
+mix = level=-7
+master = 1.1
+macros = names=Stops,Upper,Grit,Swell,Saw,Wander,Width,Space
+mod = src=macro1 dst=g1.level3 amount=0.3
+mod = src=macro2 dst=g1.level4 amount=0.3
+mod = src=macro3 dst=g1.fb amount=0.4
+mod = src=macro4 dst=env1.time amount=0.3
+mod = src=macro5 dst=g2.level amount=0.3
+mod = src=chaos dst=g1.level4 amount=0.2 via=macro6
+fx = src=macro7 dst=i1.mix amount=0.4
+fx = src=macro8 dst=i2.mix amount=0.25
+
+[Folded Dusk]
+room = Atelier
+kind = Pad
+# A plain FM tone folded by a wavefolder whose drive rises with a slow envelope, as a filter would open; a sixteen-step
+# lane with slides, one bar a step, walks the fold's symmetry; a slow phaser.
+g1 = FM2 ratio=1 index=0.6 carrier=1 level=0.6
+g2 = FM2 ratio=2 index=0.4 carrier=1 fine=9 level=0.4
+p1 = Folder drive=3 sym=0 mix=1
+p2 = SVF mode=lp cutoff=1100 res=0.1 key=0.4
+env1 = attack=1200 decay=3000 sustain=1 release=3200 velocity=0.2
+env2 = attack=2200 decay=4000 sustain=0.5 release=1000
+step = values=0,0.4,0.8,0.3,-0.2,-0.6,-0.1,0.5 slides=1,1,1,1,1,1,1,1 length=8 division=1/2 glide=1 retrigger=off
+voice = env2ToP1=0 drift=3
+play = mode=poly voiceSpread=1
+arp = off tempo=80
+mod = src=env2 dst=p1.drive amount=0.35
+mod = src=step dst=p1.sym amount=0.3
+mod = src=vel dst=p1.drive amount=0.1
+mod = src=at dst=p2.cutoff amount=0.15
+mod = src=wheel dst=g1.index amount=0.25
+i1 = Phaser rate=0.12 depth=0.6
+i2 = Chorus rate=0.4 depth=0.45 mix=0.3
+i3 = Reverb size=0.8 damping=0.45 mix=0.3 predelay=30 lowcut=150
+mix = level=-6
+master = -5.4
+macros = names=Fold,Walk,Index,Swell,Bright,Phase,Width,Space
+mod = src=macro1 dst=p1.drive amount=0.3
+mod = src=step dst=p1.sym amount=0.4 via=macro2
+mod = src=macro3 dst=g1.index amount=0.2
+mod = src=macro4 dst=env1.time amount=0.3
+mod = src=macro5 dst=p2.cutoff amount=0.2
+fx = src=macro6 dst=i1.depth amount=0.35
+fx = src=macro7 dst=i2.mix amount=0.4
+fx = src=macro8 dst=i3.mix amount=0.25
+
+[Organ Tides]
+room = Atelier
+kind = Pad
+# Four sines as an organ whose drawbars move on their own: two global LFOs of 7.7 and 11 seconds on the third and fourth
+# stops and an eight-step lane on the second, so the registration never repeats in the same order.
+g1 = FM4 algo=organ ratio2=2 ratio3=3 ratio4=4.02 level2=0.35 level3=0.2 level4=0.15 fb=0.08 level=0.8
+g2 = VA shape=triangle oct=-1 level=0.2
+p1 = SVF mode=lp cutoff=5000 res=0.05 key=0.3
+env1 = attack=700 decay=3000 sustain=1 release=2500 velocity=0.3
+glfo1 = shape=sine sync=off rate=0.13 retrigger=off
+glfo2 = shape=sine sync=off rate=0.09 phase=90 retrigger=off
+step = values=0,0.6,0.3,1,0.2,0.8,0.4,0.9 slides=1,0,1,0,1,0,1,0 length=8 division=1/2 glide=0.5 retrigger=off
+voice = env2ToP1=0 drift=5
+play = mode=poly voiceSpread=1
+arp = off tempo=80
+mod = src=glfo1 dst=g1.level3 amount=0.2
+mod = src=glfo2 dst=g1.level4 amount=0.2
+mod = src=step dst=g1.level2 amount=0.2
+mod = src=vel dst=g1.level4 amount=0.15
+mod = src=at dst=g1.fb amount=0.3
+mod = src=wheel dst=g1.ratio4 amount=0.08
+i1 = Phaser rate=0.2 depth=0.4
+i2 = Chorus rate=0.45 depth=0.6 mix=0.35
+i3 = Reverb size=0.75 damping=0.45 mix=0.28 predelay=20 lowcut=150
+mix = level=-7
+master = 1.9
+macros = names=Upper,Steps,Growl,Pedal,Phase,Swell,Width,Space
+mod = src=macro1 dst=g1.level3 amount=0.3
+mod = src=macro1 dst=g1.level4 amount=0.25
+mod = src=step dst=g1.level2 amount=0.3 via=macro2
+mod = src=macro3 dst=g1.fb amount=0.45
+mod = src=macro4 dst=g2.level amount=0.35
+mod = src=macro6 dst=env1.time amount=0.25
+fx = src=macro5 dst=i1.depth amount=0.4
+fx = src=macro7 dst=i2.mix amount=0.4
+fx = src=macro8 dst=i3.mix amount=0.25
+
+[Paper Lungs]
+room = Atelier
+kind = Pad
+# A choir made only of grains of the choir sample, a low octave under it and a sine sub; a sixteen-step lane with slides,
+# a half note a step, draws the vowel the formant filter speaks; each note starts at its own place in the sample.
+g1 = Grain sample=choir pos=0.3 scan=0.04 size=260 density=36 spray=0.35 pitch=0.05 spread=1 level=0.7
+g2 = Grain sample=choir pos=0.6 scan=0.02 size=320 density=14 spray=0.5 pitch=0.03 spread=0.8 oct=-1 level=0.3
+g3 = VA shape=sine oct=-1 rand=0 level=0.12
+p1 = Formant vowel=1 size=1 res=0.45 mix=0.55
+p2 = SVF mode=lp cutoff=2600 res=0.1 key=0.3
+env1 = attack=900 decay=3000 sustain=1 release=3200 velocity=0.4
+step = values=0,0.3,0.7,1,0.6,0.2,-0.2,-0.6,-0.3,0.1,0.5,0.9,0.4,0,-0.4,-0.1 slides=1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1 length=16 division=1/2 glide=1 retrigger=off
+voice = env2ToP1=0 drift=3
+arp = off tempo=90
+mod = src=step dst=p1.vowel amount=0.4
+mod = src=random dst=g1.pos amount=0.2
+mod = src=vel dst=p2.cutoff amount=0.15
+mod = src=vel dst=g1.density amount=0.2
+mod = src=at dst=g1.size amount=0.3
+mod = src=step dst=p1.vowel amount=0.3 via=wheel
+i1 = Chorus rate=0.25 depth=0.5 mix=0.3
+i2 = Reverb size=0.8 damping=0.4 mix=0.32 predelay=40 lowcut=150
+mix = level=-6
+master = 5.5
+macros = names=Vowel,Steps,Scatter,Choir,Sub,Bright,Swell,Space
+mod = src=macro1 dst=p1.vowel amount=0.5
+mod = src=step dst=p1.vowel amount=0.3 via=macro2
+mod = src=macro3 dst=g1.spray amount=0.4
+mod = src=macro4 dst=g2.level amount=0.35
+mod = src=macro5 dst=g3.level amount=0.3
+mod = src=macro6 dst=p2.cutoff amount=0.2
+mod = src=macro7 dst=env1.time amount=0.25
+fx = src=macro8 dst=i2.mix amount=0.25
+fx = src=macro8 dst=i2.size amount=0.15
+
+[Step Halo]
+room = Atelier
+kind = Pad
+# Detuned saws whose brightness steps on the beat: an eight-step lane with slides, a quarter note a step, locked to
+# the tempo, under a slow random wander; a stereo echo on the dotted quarter.
+g1 = VA shape=saw unison=5 detune=25 spread=1 level=0.7
+g2 = VA shape=pulse pw=0.3 oct=-1 level=0.3
+p1 = Ladder mode=lp24 cutoff=650 res=0.2 key=0.3 bass=0.6
+env1 = attack=900 decay=3000 sustain=1 release=3000 velocity=0.3
+step = values=0,0.6,0.2,0.9,0.1,0.5,-0.2,0.7 slides=1,0,1,0,1,0,1,0 length=8 division=1/4 glide=0.6 retrigger=off
+lfo2 = shape=smoothRandom rate=0.3 retrigger=off
+voice = env2ToP1=0 drift=3
+arp = off tempo=80
+mod = src=step dst=p1.cutoff amount=0.1
+mod = src=lfo2 dst=g2.pw amount=0.2
+mod = src=vel dst=p1.cutoff amount=0.1
+mod = src=at dst=p1.res amount=0.25
+mod = src=wheel dst=lfo2.rate amount=0.5
+i1 = Chorus rate=0.45 depth=0.5 mix=0.3
+i2 = Delay sync=on division=1/4. mode=pingpong feedback=0.35 mix=0.15
+i3 = Reverb size=0.8 damping=0.4 mix=0.3 predelay=30 lowcut=150
+mix = level=-8
+master = 1.3
+macros = names=Steps,Open,Pulse,Swell,Glide,Width,Echo,Space
+mod = src=step dst=p1.cutoff amount=0.15 via=macro1
+mod = src=macro2 dst=p1.cutoff amount=0.2
+mod = src=macro3 dst=g2.level amount=0.3
+mod = src=macro4 dst=env1.time amount=0.3
+mod = src=macro5 dst=p1.res amount=0.25
+fx = src=macro6 dst=i1.mix amount=0.4
+fx = src=macro7 dst=i2.mix amount=0.25
+fx = src=macro8 dst=i3.mix amount=0.25
+
+[Three Currents]
+room = Atelier
+kind = Pad
+# One layer, three clocks: each voice's own slow LFO widens its saws' detune, a synced two-bar global LFO moves the
+# filter for all of them, and a looping global envelope breathes the chorus; the clocks drift against each other.
+g1 = VA shape=saw unison=7 detune=18 spread=1 level=0.7
+g2 = VA shape=sine oct=-1 rand=0 level=0.3
+p1 = Ladder mode=lp24 cutoff=650 res=0.25 key=0.3 bass=0.8
+env1 = attack=1100 decay=3000 sustain=1 release=3000 velocity=0.3
+env2 = attack=1800 decay=3000 sustain=0.5 release=1500
+lfo1 = shape=sine rate=0.17 retrigger=off
+glfo1 = shape=triangle sync=on division="2 Bars" retrigger=off
+genv = attack=1500 decay=2500 sustain=0 release=1000 loop=on
+voice = env2ToP1=0 drift=4
+arp = off tempo=80
+mod = src=lfo1 dst=g1.detune amount=0.25
+mod = src=glfo1 dst=p1.cutoff amount=0.1
+mod = src=env2 dst=p1.cutoff amount=0.25 via=vel
+mod = src=at dst=p1.res amount=0.3
+mod = src=wheel dst=lfo1.rate amount=0.6
+i1 = Chorus rate=0.5 depth=0.4 mix=0.3
+i2 = Reverb size=0.8 damping=0.45 mix=0.3 predelay=30 lowcut=150
+mix = level=-8
+master = -0.3
+macros = names=Currents,Open,Detune,Sub,Squelch,Swell,Width,Space
+mod = src=lfo1 dst=g1.detune amount=0.3 via=macro1
+mod = src=glfo1 dst=p1.cutoff amount=0.12 via=macro1
+mod = src=macro2 dst=p1.cutoff amount=0.2
+mod = src=macro3 dst=g1.detune amount=0.25
+mod = src=macro4 dst=g2.level amount=0.3
+mod = src=macro5 dst=p1.res amount=0.35
+mod = src=macro6 dst=env1.time amount=0.25
+fx = src=genv dst=i1.depth amount=0.4
+fx = src=macro7 dst=i1.mix amount=0.4
+fx = src=macro8 dst=i2.mix amount=0.25
+
+[Throat Singers]
+room = Atelier
+kind = Pad
+# Detuned saws through two formant filters in series, each tuned to its own vowel: the second one's vowel swings on a
+# slow LFO per voice and Chaos pushes the first, so a whistling overtone rises and falls above every chord.
+g1 = VA shape=saw unison=5 detune=18 spread=1 level=0.7
+g2 = VA shape=saw oct=-1 level=0.25
+p1 = Formant vowel=0 size=1.1 res=0.55 mix=0.8
+p2 = Formant vowel=3 size=0.9 res=0.7 mix=0.6
+p3 = SVF mode=lp cutoff=3500 res=0.05 key=0.3
+env1 = attack=800 decay=3000 sustain=1 release=3000 velocity=0.4
+lfo1 = shape=triangle rate=0.12 phase=90 retrigger=on
+chaos = rate=0.2
+voice = env2ToP1=0 drift=3
+arp = off tempo=90
+mod = src=lfo1 dst=p2.vowel amount=0.5
+mod = src=chaos dst=p1.vowel amount=0.2
+mod = src=key dst=p1.size amount=-0.2
+mod = src=vel dst=p2.res amount=0.25
+mod = src=at dst=p2.res amount=0.4
+mod = src=at dst=p2.mix amount=0.3
+mod = src=wheel dst=lfo1.rate amount=0.6
+i1 = Chorus rate=0.3 depth=0.5 mix=0.3
+i2 = Reverb size=0.8 damping=0.5 mix=0.3 predelay=30 lowcut=150
+mix = level=-8
+master = 6
+macros = names=Overtone,Mouth,Vowel,Formant,Drift,Bright,Swell,Space
+mod = src=macro1 dst=p2.res amount=0.3
+mod = src=macro1 dst=p2.mix amount=0.3
+mod = src=macro2 dst=p1.size amount=-0.3
+mod = src=macro3 dst=p1.vowel amount=0.5
+mod = src=macro4 dst=p2.vowel amount=-0.5
+mod = src=chaos dst=p1.vowel amount=0.3 via=macro5
+mod = src=macro6 dst=p3.cutoff amount=0.2
+mod = src=macro7 dst=env1.time amount=0.25
+fx = src=macro8 dst=i2.mix amount=0.25
+
+[Tide Engine]
+room = Atelier
+kind = Pad
+# Saws on an eight-bar synced LFO in one layer; a pulse whose width rides a free 0.11 Hz LFO in
+# the other, its filter walking a seven-step contour from low-pass to high-pass; a looping global envelope on the phaser.
+parts = stack
+g1 = VA shape=saw unison=5 detune=22 spread=1 level=0.7
+p1 = Ladder mode=lp24 cutoff=700 res=0.2 key=0.3 bass=0.6
+p2 = Drive drive=3 curve=tube tone=0.6 mix=0
+env1 = attack=900 decay=3000 sustain=1 release=3000 velocity=0.3
+env2 = attack=1500 decay=3000 sustain=0.6 release=1500
+glfo1 = shape=sine sync=on division="8 Bars" retrigger=off
+voice = env2ToP1=0 drift=3
+mod = src=glfo1 dst=p1.cutoff amount=0.12
+mod = src=env2 dst=p1.cutoff amount=0.2 via=vel
+mod = src=env2 dst=p1.cutoff amount=0.06
+b.g1 = VA shape=pulse pw=0.3 level=0.55
+b.p1 = SVF mode=lp>hp cutoff=1100 res=0.2 key=0.4 morph=0.2
+b.env1 = attack=1300 decay=3000 sustain=1 release=3000 velocity=0.3
+b.glfo1 = shape=sine sync=off rate=0.11 retrigger=off
+b.step = values=0,0.5,1,0.3,0.8,0.1,0.6 slides=1,1,1,1,1,1,1 length=7 division=1/2 glide=1 retrigger=off
+b.mod = src=glfo1 dst=g1.pw amount=0.2
+b.mod = src=step dst=p1.morph amount=0.4
+b.mod = src=at dst=g1.pw amount=0.3
+b.mod = src=vel dst=p1.cutoff amount=0.12
+b.voice = env2ToP1=0 drift=4
+b.mix = fine=6 level=-4
+genv = attack=2bars decay=2bars sustain=0 release=1000 loop=on sync=on
+arp = off tempo=80
+f1 = Phaser rate=0.15 depth=0.3
+f2 = Chorus rate=0.4 depth=0.45 mix=0.25
+f3 = Reverb size=0.8 damping=0.45 mix=0.3 predelay=30 lowcut=150
+master = -9.2
+macros = names=Glow,Thickness,Drift,Tide,Grit,Swell,Width,Space
+mod = src=macro1 dst=p1.cutoff amount=0.2
+b.mod = src=macro1 dst=p1.cutoff amount=0.2
+mod = src=macro2 dst=g1.detune amount=0.25
+mod = src=random dst=pitch amount=0.004 via=macro3
+b.mod = src=step dst=p1.morph amount=0.3 via=macro4
+mod = src=macro5 dst=p2.mix amount=0.6
+mod = src=macro6 dst=env1.time amount=0.25
+b.mod = src=macro6 dst=env1.time amount=0.25
+fx = src=genv dst=f1.depth amount=0.4
+fx = src=at dst=f1.depth amount=0.3
+fx = src=wheel dst=f2.rate amount=0.4
+fx = src=macro7 dst=f2.mix amount=0.4
+fx = src=macro8 dst=f3.mix amount=0.25
+
+[Velour Stack]
+room = Atelier
+kind = Pad
+# Two layers: seven detuned saws, and a five-voice digital wavetable; a low-pass that opens over two seconds; the highs
+# breathe on a 7.7 s global LFO; a 3.5 Hz wobble of about ten cents; very wide.
+parts = stack
+g1 = VA shape=saw unison=7 detune=28 spread=1 level=0.7
+g2 = VA shape=saw oct=-1 unison=3 detune=12 spread=0.6 level=0.65
+g3 = VA shape=sine oct=-1 rand=0 level=0.45
+p1 = Ladder mode=lp24 cutoff=250 res=0.15 key=0.3 bass=1
+env1 = attack=3000 attackCurve=0.3 decay=3000 sustain=1 release=3200 velocity=0.3
+env2 = attack=2600 decay=4000 sustain=0.6 release=900
+glfo1 = shape=sine sync=off rate=0.13 retrigger=off
+lfo1 = shape=triangle rate=3.5 retrigger=off
+voice = env2ToP1=0 drift=3
+mod = src=env2 dst=p1.cutoff amount=0.25
+mod = src=env2 dst=p1.cutoff amount=0.1 via=vel
+mod = src=glfo1 dst=p1.cutoff amount=0.08
+mod = src=lfo1 dst=pitch amount=0.002
+mod = src=at dst=lfo1.rate amount=0.25
+b.g1 = Wavetable table=digital pos=0.3 unison=5 detune=20 spread=1 level=0.35
+b.p1 = SVF mode=lp cutoff=800 res=0.1 key=0.4
+b.env1 = attack=2400 decay=3000 sustain=1 release=3200 velocity=0.3
+b.glfo1 = shape=sine sync=off rate=0.13 phase=180 retrigger=off
+b.mod = src=glfo1 dst=g1.pos amount=0.15
+b.mod = src=wheel dst=g1.pos amount=0.4
+b.voice = env2ToP1=0 drift=4
+b.mix = fine=5 level=-6
+f1 = Chorus rate=0.45 depth=0.8 mix=0.45
+f2 = Delay sync=on division=1/4. mode=pingpong feedback=0.35 mix=0.1
+f3 = Reverb size=0.8 damping=0.4 mix=0.3 predelay=30 lowcut=150
+master = -7.5
+macros = names=Digital,Open,Breathe,Swell,Shimmer,Width,Wobble,Space
+b.mod = src=macro1 dst=g1.level amount=0.35
+b.mod = src=macro1 dst=g1.pos amount=0.3
+b.mod = src=macro1 dst=p1.cutoff amount=0.25
+mod = src=macro2 dst=p1.cutoff amount=0.2
+b.mod = src=macro2 dst=p1.cutoff amount=0.2
+mod = src=glfo1 dst=p1.cutoff amount=0.1 via=macro3
+mod = src=macro4 dst=env1.time amount=0.3
+mod = src=macro4 dst=env2.time amount=0.3
+b.mod = src=macro4 dst=env1.time amount=0.3
+mod = src=lfo1 dst=pitch amount=0.003 via=macro7
+fx = src=macro5 dst=f3.shimmer amount=0.4
+fx = src=macro6 dst=f1.mix amount=0.4
+fx = src=macro8 dst=f3.mix amount=0.25
+fx = src=macro8 dst=f3.size amount=0.15
+
+[Worn Sunset]
+room = Atelier
+kind = Pad
+# Saws through a ladder and a worn tape stage whose wow wanders on Chaos; the filter envelope closes on release; the
+# drive stage is pushed harder the brighter the filter stands.
+g1 = VA shape=saw unison=5 detune=22 spread=1 level=0.7
+g2 = VA shape=triangle oct=-1 level=0.3
+p1 = Ladder mode=lp24 cutoff=320 res=0.2 drive=4 key=0.3 bass=0.6
+p2 = Drive drive=8 curve=tube tone=0.6 mix=0.5
+env1 = attack=900 decay=3000 sustain=1 release=3000 velocity=0.3
+env2 = attack=1500 decay=3000 sustain=0.85 release=800
+chaos = rate=0.35
+voice = env2ToP1=0 drift=4
+arp = off tempo=80
+mod = src=env2 dst=p1.cutoff amount=0.3
+mod = src=env2 dst=p2.drive amount=0.15
+mod = src=vel dst=p1.cutoff amount=0.1
+mod = src=at dst=p2.drive amount=0.25
+mod = src=wheel dst=p1.res amount=0.35
+i1 = LoFi wow=0.2 flutter=0.1 hiss=0.03 bandwidth=0.75 mix=1
+i2 = Chorus rate=0.45 depth=0.4 mix=0.25
+i3 = Reverb size=0.75 damping=0.5 mix=0.28 predelay=20 lowcut=150
+mix = level=-8
+master = 1.1
+macros = names=Sun,Heat,Close,Swell,Wow,Width,Hiss,Space
+mod = src=macro1 dst=p1.cutoff amount=0.2
+mod = src=macro2 dst=p2.drive amount=0.3
+mod = src=macro3 dst=env2.time amount=0.5
+mod = src=macro4 dst=env1.time amount=0.3
+fx = src=macro5 dst=i1.wow amount=0.4
+fx = src=chaos dst=i1.wow amount=0.15
+fx = src=macro6 dst=i2.mix amount=0.4
+fx = src=macro7 dst=i1.hiss amount=0.15
+fx = src=macro8 dst=i3.mix amount=0.25
+
+[Bells Over Reeds]
+room = Atelier
+kind = Keys
+# Layer A strikes a bar near glass; layer B is a chip organ two octaves up whose level an eight-step lane sets for
+# every arpeggio step, panned apart from A.
+parts = stack
+g1 = Modal material=1.9 decay=2.6 hard=0.28 pos=0.25 damp=0.2 release=0.3 level=0.9
+p1 = Off
+env1 = attack=0.5 decay=16000 sustain=0 release=1800 velocity=0.5
+voice = env2ToP1=0 drift=1
+mix = pan=-0.3
+mod = src=vel dst=g1.hard amount=0.35
+mod = src=key dst=g1.decay amount=-0.3
+mod = src=at dst=g1.material amount=0.25
+b.g1 = Chip chip=scc wave=table table=organ oct=2 level=0.35
+b.p1 = SVF mode=lp cutoff=2600 res=0.05 key=0.5
+b.env1 = attack=8 decay=2000 sustain=0 release=1200 velocity=0.7
+b.step = values=1,0.3,0.6,0.1,0.9,0.2,0.7,0.4 length=8 division=1/8 retrigger=off
+b.mod = src=step dst=g1.level amount=0.25
+b.mod = src=lfo1 dst=pitch amount=0.004 via=wheel
+b.lfo1 = shape=sine rate=5.5 retrigger=on
+b.voice = env2ToP1=0 drift=3
+b.mix = pan=0.35 fine=-5 level=-6
+arp = off tempo=160
+f1 = Chorus rate=0.3 depth=0.4 mix=0.25
+f2 = Delay sync=on division=1/4. mode=pingpong feedback=0.3 mix=0.12
+f3 = Reverb size=0.65 damping=0.35 mix=0.25 predelay=20 lowcut=120
+master = -5.5
+macros = names=Reeds,Steps,Glass,Ring,Mallet,Width,Echo,Space
+b.mod = src=macro1 dst=g1.level amount=0.35
+b.mod = src=step dst=g1.level amount=0.3 via=macro2
+mod = src=macro3 dst=g1.material amount=0.35
+mod = src=macro4 dst=env1.time amount=0.4
+b.mod = src=macro4 dst=env1.time amount=0.4
+mod = src=macro5 dst=g1.hard amount=0.3
+fx = src=macro6 dst=f1.mix amount=0.4
+fx = src=macro7 dst=f2.mix amount=0.25
+fx = src=macro8 dst=f3.mix amount=0.25
+fx = src=macro8 dst=f3.size amount=0.2
+
+[Choir Bellows]
+room = Atelier
+kind = Keys
+# A struck tine with a vocal wavetable two octaves up that breathes in behind it, both through a formant filter whose
+# vowel drifts on Chaos: the organ partial becomes a small choir.
+g1 = Modal material=tine decay=2.4 hard=0.28 pos=0.2 damp=0.2 release=0.3 level=0.8
+g2 = Wavetable table=vocal pos=0.4 unison=2 detune=10 spread=1 oct=2 level=0
+p1 = Formant vowel=1.5 size=1 res=0.4 mix=0.5
+env1 = attack=0.5 decay=16000 sustain=0 release=1700 velocity=0.5
+env3 = attack=250 decay=1600 sustain=0 release=800
+chaos = rate=0.25
+voice = env2ToP1=0 drift=2
+arp = off tempo=160
+mod = src=env3 dst=g2.level amount=0.35
+mod = src=chaos dst=p1.vowel amount=0.25
+mod = src=vel dst=g1.hard amount=0.3
+mod = src=at dst=g2.pos amount=0.3
+mod = src=wheel dst=p1.vowel amount=0.4
+i1 = Chorus rate=0.3 depth=0.45 mix=0.3
+i2 = Reverb size=0.75 damping=0.35 mix=0.28 predelay=25 lowcut=150 shimmer=0.1
+mix = level=-6
+master = 5.1
+macros = names=Choir,Vowel,Mouth,Ring,Mallet,Width,Shimmer,Space
+mod = src=macro1 dst=g2.level amount=0.35
+mod = src=macro2 dst=p1.vowel amount=0.5
+mod = src=macro3 dst=p1.size amount=-0.25
+mod = src=macro4 dst=env1.time amount=0.4
+mod = src=macro5 dst=g1.hard amount=0.3
+fx = src=macro6 dst=i1.mix amount=0.4
+fx = src=macro7 dst=i2.shimmer amount=0.4
+fx = src=macro8 dst=i2.mix amount=0.25
+fx = src=macro8 dst=i2.size amount=0.15
+
+[Comb Clav]
+room = Atelier
+kind = Keys
+# A plucked string with a short comb an octave up for the clav's metallic twang, through a band-pass that a snappy
+# envelope flicks open; pressure moves the band as a wah, velocity brightens the pluck.
+g1 = String excite=click decay=0.8 damp=0.4 pick=0.85 pos=0.08 release=0.8 level=0.9
+p1 = Comb tune=12 fb=0.5 damp=0.2 key=1 mix=0.35
+p2 = SVF mode=bp cutoff=1400 res=0.35 key=0.5
+env1 = attack=0.5 decay=1200 sustain=0.3 release=40 velocity=0.5
+env2 = attack=0.5 decay=90 sustain=0 release=40
+voice = env2ToP1=0 drift=1
+arp = off tempo=100
+mod = src=env2 dst=p2.cutoff amount=0.2
+mod = src=vel dst=g1.pick amount=0.1
+mod = src=vel dst=p1.mix amount=0.2
+mod = src=at dst=p2.cutoff amount=0.3
+mod = src=wheel dst=p1.tune amount=0.25 curve=quantized
+i1 = Phaser rate=0.6 depth=0.3
+i2 = Room size=0.4 damping=0.45 width=1 mix=0.18
+mix = level=-2
+master = 4.2
+macros = names=Twang,Wah,Snap,Peak,Mute,Phase,Body,Room
+mod = src=macro1 dst=p1.mix amount=0.4
+mod = src=macro1 dst=p1.fb amount=0.2
+mod = src=macro2 dst=p2.cutoff amount=0.3
+mod = src=env2 dst=p2.cutoff amount=0.2 via=macro3
+mod = src=macro4 dst=p2.res amount=0.131
+mod = src=macro5 dst=g1.damp amount=0.4
+mod = src=macro7 dst=p2.cutoff amount=-0.128
+fx = src=macro6 dst=i1.depth amount=0.5
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Ember Clav]
+room = Atelier
+kind = Keys
+# A narrow pulse and a saw through a resonant band-pass ladder with a snappy filter envelope that
+# velocity deepens; pressure is a wah on the cutoff; a key-up thump from release velocity.
+g1 = VA shape=pulse pw=0.25 level=0.6
+g2 = VA shape=saw level=0.3
+g3 = Noise type=pink tone=0.4 level=0
+p1 = Ladder mode=bp cutoff=900 res=0.45 key=0.5 bass=0.4
+env1 = attack=0.5 decay=600 sustain=0.6 release=60 velocity=0.6
+env2 = attack=0.5 decay=120 sustain=0 release=60
+glfo1 = shape=triangle sync=on division=1/8 retrigger=on
+voice = env2ToP1=0 drift=1
+arp = off tempo=100
+mod = src=env2 dst=p1.cutoff amount=0.15
+mod = src=env2 dst=p1.cutoff amount=0.2 via=vel
+mod = src=key dst=env2.time amount=-0.2
+mod = src=releasevel dst=g3.level amount=0.5
+mod = src=at dst=p1.cutoff amount=0.3
+i1 = Phaser rate=0.5 depth=0.3
+i2 = Drive amount=0.2 mix=0.5
+i3 = Room size=0.4 damping=0.45 width=1 mix=0.18
+mix = level=-6
+master = -0.8
+macros = names=Snap,Body,Knock,Auto-Wah,Phase,Drive,Room,Width
+mod = src=env2 dst=p1.cutoff amount=0.2 via=macro1
+mod = src=macro2 dst=p1.res amount=-0.25
+mod = src=macro2 dst=g2.level amount=0.3
+mod = src=env2 dst=g3.level amount=0.4 via=macro3
+mod = src=glfo1 dst=p1.cutoff amount=0.15 via=macro4
+mod = src=random dst=pan amount=0.5 via=macro8
+fx = src=macro5 dst=i1.depth amount=0.5
+fx = src=wheel dst=i1.depth amount=0.5
+fx = src=macro6 dst=i2.amount amount=0.189
+fx = src=macro7 dst=i3.mix amount=0.3
+
+[Glass Stops]
+room = Atelier
+kind = Keys
+# Four operators as two pairs: 1 carries the note with 2 barking at 1.4, 3 sings two octaves up with 4 lightly on it.
+# A slow global LFO breathes the upper pair; each voice sits at its own place in the stereo field.
+g1 = FM4 algo=twoPairs ratio2=1.4 ratio3=4 ratio4=8 level2=0.02 level3=0.4 level4=0.01 fb=0 level=0.8
+p1 = SVF mode=lp cutoff=2300 res=0.05 key=0
+env1 = attack=1 decay=2600 sustain=0 release=1700 velocity=0.5
+env3 = attack=0.5 decay=400 sustain=0 release=250
+glfo1 = shape=triangle sync=off rate=0.33 retrigger=off
+voice = env2ToP1=0 drift=1
+play = mode=poly voiceSpread=0.8
+arp = off tempo=160
+mod = src=env3 dst=g1.level2 amount=0.08
+mod = src=vel dst=g1.level2 amount=0.12
+mod = src=glfo1 dst=g1.level3 amount=0.1
+mod = src=at dst=g1.level4 amount=0.15
+mod = src=wheel dst=g1.ratio4 amount=0.05
+i1 = Room size=0.5 damping=0.3 width=1 mix=0.3
+i2 = Reverb size=0.7 damping=0.3 mix=0.18 predelay=25 lowcut=150
+mix = level=-8
+master = 4.6
+macros = names=Stops,Bark,Sparkle,Ring,Breath,Spread,Room,Hall
+mod = src=macro1 dst=g1.level3 amount=0.3
+mod = src=macro2 dst=g1.level2 amount=0.15
+mod = src=macro3 dst=g1.level4 amount=0.12
+mod = src=macro4 dst=env1.time amount=0.5
+mod = src=glfo1 dst=g1.level3 amount=0.2 via=macro5
+mod = src=random dst=pan amount=0.4 via=macro6
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro7 dst=i1.size amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+fx = src=macro8 dst=i2.size amount=0.2
+
+[Hammered Grand]
+room = Atelier
+kind = Keys
+# A four-operator FM piano: velocity raises the hammer's modulator and an upper wire operator, so the tone goes from
+# felt to wire with touch; key scaling dims the top; a slow LFO per voice detunes the strings a few cents.
+g1 = FM4 algo=stackPlusOne ratio2=1 ratio3=1 ratio4=7 level2=0.1 level3=0.15 level4=0.02 fb=0.05 level=0.8
+p1 = Ladder mode=lp24 cutoff=3000 res=0.05 key=0.6 bass=0.6
+env1 = attack=0.5 decay=9000 sustain=0 release=500 velocity=0.6
+env3 = attack=0.5 decay=500 sustain=0.2 release=200
+lfo1 = shape=sine rate=0.4 retrigger=off
+voice = env2ToP1=0 drift=1.5
+arp = off tempo=90
+mod = src=env3 dst=g1.level2 amount=0.2 via=vel
+mod = src=vel dst=g1.level4 amount=0.12
+mod = src=vel dst=p1.cutoff amount=0.2
+mod = src=key dst=g1.level2 amount=-0.15
+mod = src=lfo1 dst=pitch amount=0.0015
+mod = src=at dst=g1.fb amount=0.3
+mod = src=wheel dst=lfo1.rate amount=0.5
+i1 = Chorus rate=0.4 depth=0.25 mix=0.15
+i2 = Room size=0.55 damping=0.4 width=1 mix=0.24
+mix = level=-6
+master = -2.3
+macros = names=Wire,Hammer,Felt,Detune,Ring,Grit,Width,Room
+mod = src=macro1 dst=g1.level4 amount=0.15
+mod = src=macro2 dst=g1.level2 amount=0.2
+mod = src=macro3 dst=p1.cutoff amount=-0.25
+mod = src=lfo1 dst=pitch amount=0.004 via=macro4
+mod = src=macro5 dst=env1.time amount=0.35
+mod = src=macro6 dst=g1.fb amount=0.4
+fx = src=macro7 dst=i1.mix amount=0.4
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Quill Tines]
+room = Atelier
+kind = Keys
+# Two-operator FM at 1.4 : 1, the measured sidebands at 0.4 and 2.4 times the note; the bark decays in about 0.4 s,
+# the note in about 2.4 s; a 30 ms puff of noise is the strike.
+g1 = FM2 ratio=1.4 index=0.35 carrier=1 feedback=0 level=0.8
+g2 = Noise type=white tone=0.4 level=0
+g3 = VA shape=sine oct=2 rand=0 level=0
+p1 = SVF mode=lp cutoff=2400 res=0.05 key=0.2
+env1 = attack=1 decay=3200 sustain=0 release=2600 decayCurve=-0.6 velocity=0.6
+env2 = attack=0.5 decay=30 sustain=0 release=30
+env3 = attack=0.5 decay=380 sustain=0 release=300 decayCurve=-0.4
+lfo1 = shape=sine rate=5.2 delay=200 fade=300 retrigger=on
+voice = env2ToP1=0 drift=1.5
+arp = off tempo=160
+mod = src=env3 dst=g1.index amount=0.12
+mod = src=env2 dst=g2.level amount=0.06
+mod = src=vel dst=g1.index amount=0.08
+mod = src=key dst=g1.index amount=-0.12
+mod = src=lfo1 dst=pitch amount=0.004 via=wheel
+mod = src=at dst=g1.feedback amount=0.4
+i1 = Chorus rate=0.4 depth=0.3 mix=0.18
+i2 = Delay sync=on division=1/4. mode=pingpong feedback=0.3 mix=0.14
+i3 = Reverb size=0.6 damping=0.4 mix=0.22 predelay=20 lowcut=120
+mix = level=-9
+master = 3.4
+macros = names=Bell,Hammer,Bark,Ring,Grit,Width,Echo,Space
+mod = src=macro1 dst=g1.ratio amount=0.18
+mod = src=macro1 dst=g3.level amount=0.35
+mod = src=env2 dst=g2.level amount=0.4 via=macro2
+mod = src=macro3 dst=g1.index amount=0.2
+mod = src=macro4 dst=env1.time amount=0.5
+mod = src=macro5 dst=g1.feedback amount=0.35
+fx = src=macro6 dst=i1.mix amount=0.4
+fx = src=macro6 dst=i1.depth amount=0.4
+fx = src=macro7 dst=i2.mix amount=0.25
+fx = src=macro7 dst=i2.feedback amount=0.3
+fx = src=macro8 dst=i3.mix amount=0.25
+fx = src=macro8 dst=i3.size amount=0.25
+
+[Reed Bark]
+room = Atelier
+kind = Keys
+# A reed piano from virtual analogue: a narrow pulse and a saw through a wavefolder that a snappy envelope and velocity
+# fold harder, then a low ladder; the amplitude swings on a synced global tremolo.
+g1 = VA shape=pulse pw=0.35 level=0.6
+g2 = VA shape=saw oct=1 level=0.15
+p1 = Folder drive=2 sym=0.1 mix=0.8
+p2 = Ladder mode=lp24 cutoff=1600 res=0.15 key=0.6 bass=0.6
+env1 = attack=1 decay=4000 sustain=0.2 release=300 velocity=0.6
+env3 = attack=0.5 decay=200 sustain=0.1 release=100
+glfo1 = shape=sine sync=on division=1/8T retrigger=off
+voice = env2ToP1=0 drift=2
+arp = off tempo=90
+mod = src=env3 dst=p1.drive amount=0.3 via=vel
+mod = src=vel dst=p2.cutoff amount=0.15
+mod = src=key dst=p2.cutoff amount=0.1
+mod = src=glfo1 dst=vca amount=-0.3 curve=unipolar
+mod = src=at dst=p1.sym amount=0.4
+mod = src=wheel dst=p1.drive amount=0.3
+i1 = Phaser rate=0.4 depth=0.25
+i2 = Room size=0.45 damping=0.45 width=1 mix=0.22
+mix = level=-5
+master = -4.3
+macros = names=Bark,Reed,Symmetry,Bright,Tremolo,Ring,Phase,Room
+mod = src=env3 dst=p1.drive amount=0.3 via=macro1
+mod = src=macro2 dst=g1.pw amount=-0.2
+mod = src=macro3 dst=p1.sym amount=0.4
+mod = src=macro4 dst=p2.cutoff amount=0.25
+mod = src=glfo1 dst=vca amount=-0.5 curve=unipolar via=macro5
+mod = src=macro6 dst=env1.time amount=0.3
+fx = src=macro7 dst=i1.depth amount=0.5
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Suitcase Circuit]
+room = Atelier
+kind = Keys
+# Four-operator FM as two pairs, the classic electric piano way: a body pair at 1:1 and a tine pair at 1:14 whose
+# strike only hard notes bring out; a ladder darkens it, a per-voice drive grits it, a global LFO swings it left and right.
+g1 = FM4 algo=twoPairs ratio2=1 ratio3=1 ratio4=14 level2=0.12 level3=0.5 level4=0.04 fb=0.1 level=0.8
+p1 = Ladder mode=lp24 cutoff=2800 res=0.1 key=0.5 bass=0.6
+p2 = Drive drive=4 curve=soft tone=0.6 mix=0.5
+env1 = attack=0.5 decay=7000 sustain=0 release=350 velocity=0.6
+env3 = attack=0.5 decay=250 sustain=0 release=100
+glfo1 = shape=triangle sync=on division=1/8 retrigger=off
+voice = env2ToP1=0 drift=1.5
+arp = off tempo=90
+mod = src=env3 dst=g1.level4 amount=0.2 via=vel
+mod = src=env3 dst=g1.level2 amount=0.15
+mod = src=vel dst=p1.cutoff amount=0.2
+mod = src=key dst=g1.level4 amount=-0.1
+mod = src=glfo1 dst=pan amount=0.3
+mod = src=at dst=p2.drive amount=0.4
+i1 = Chorus rate=0.5 depth=0.4 mix=0.2
+i2 = Room size=0.45 damping=0.4 width=1 mix=0.22
+mix = level=-6
+master = 0.1
+macros = names=Tine,Body,Bright,Grit,Ring,Pan,Chorus,Room
+mod = src=macro1 dst=g1.level4 amount=0.15
+mod = src=macro2 dst=g1.level2 amount=0.2
+mod = src=macro3 dst=p1.cutoff amount=0.25
+mod = src=macro4 dst=p2.drive amount=0.4
+mod = src=macro5 dst=env1.time amount=0.3
+mod = src=glfo1 dst=pan amount=0.5 via=macro6
+fx = src=macro7 dst=i1.mix amount=0.4
+fx = src=wheel dst=i1.depth amount=0.5
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Sympathetic Ghost]
+room = Atelier
+kind = Keys
+# The recorded grand into a comb an octave up with feedback near ringing, so undamped strings seem to sing back above
+# every chord; the third envelope lets them bloom after the strike, pressure lets them ring out.
+g1 = Sample sample=steinway-grand loop=on level=0.8
+p1 = Comb tune=12 fb=0.85 damp=0.3 key=1 mix=0.08
+p2 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
+env1 = attack=0.5 decay=16000 sustain=0 release=900 velocity=0
+env3 = attack=800 decay=2500 sustain=0.4 release=1000
+voice = env2ToP1=0
+arp = off tempo=80
+mod = src=env3 dst=p1.mix amount=0.3
+mod = src=at dst=p1.mix amount=0.4
+mod = src=at dst=p1.fb amount=0.08
+mod = src=wheel dst=p1.tune amount=0.15 curve=quantized
+i1 = Chorus rate=0.2 depth=0.3 mix=0.15
+i2 = Reverb size=0.85 damping=0.35 mix=0.25 predelay=25 lowcut=150 shimmer=0
+mix = level=-4
+master = 3.6
+macros = names=Ghost,Ring,Damp,Bloom,Dark,Shimmer,Release,Space
+mod = src=macro1 dst=p1.mix amount=0.45
+mod = src=macro2 dst=p1.fb amount=0.1
+mod = src=macro3 dst=p1.damp amount=0.4
+mod = src=macro4 dst=env3.time amount=0.4
+mod = src=macro5 dst=p2.cutoff amount=-0.3
+fx = src=macro6 dst=i2.shimmer amount=0.5
+mod = src=macro7 dst=env1.time amount=0.4
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Taped Grand]
+room = Atelier
+kind = Keys
+# The recorded grand behind a heavy felt filter that velocity opens wide, a per-voice drive that only hard notes reach,
+# and a worn tape stage whose wow and flutter wander on Chaos.
+g1 = Sample sample=steinway-grand style=grand loop=on level=0.8
+p1 = SVF mode=lp cutoff=900 res=0.1 key=0.4
+p2 = Drive drive=10 curve=tube tone=0.6 mix=0.3
+env1 = attack=0.5 decay=16000 sustain=0 release=600 velocity=0
+chaos = rate=0.5
+voice = env2ToP1=0
+arp = off tempo=90
+mod = src=vel dst=p1.cutoff amount=0.4
+mod = src=vel dst=p2.mix amount=0.3
+mod = src=at dst=p1.cutoff amount=0.15
+i1 = LoFi wow=0.2 flutter=0.12 hiss=0.04 bandwidth=0.75 mix=1
+i2 = Room size=0.5 damping=0.45 width=1 mix=0.22
+mix = level=-4
+master = 4.4
+macros = names=Felt,Heat,Wow,Hiss,Room,Release,Width,Age
+mod = src=macro1 dst=p1.cutoff amount=-0.4
+mod = src=macro2 dst=p2.mix amount=0.5
+fx = src=chaos dst=i1.wow amount=0.15
+fx = src=chaos dst=i1.wow amount=0.3 via=macro3
+fx = src=wheel dst=i1.flutter amount=0.4
+fx = src=macro4 dst=i1.hiss amount=0.2
+fx = src=macro5 dst=i2.mix amount=0.3
+mod = src=macro6 dst=env1.time amount=0.4
+fx = src=macro7 dst=i2.width amount=-0.6
+fx = src=macro8 dst=i1.bandwidth amount=-0.4
+
+[Tin Lantern]
+room = Atelier
+kind = Keys
+# A struck bar between metal and glass (material 1.85: a second partial near 2.36 times the note), each note struck at
+# its own place; pressure bends the bar's partials while it rings.
+g1 = Modal material=1.85 decay=2.4 hard=0.25 pos=0.22 damp=0.2 release=0.4 level=0.9
+g2 = Modal material=tine decay=0.6 hard=0.8 pos=0.1 damp=0.4 oct=1 level=0.06
+p1 = SVF mode=lp cutoff=3200 res=0.05 key=0.4
+env1 = attack=0.5 decay=16000 sustain=0 release=2600 velocity=0.5
+glfo1 = shape=sine sync=off rate=4.5 retrigger=off
+voice = env2ToP1=0 drift=1
+arp = off tempo=160
+mod = src=vel dst=g1.hard amount=0.35
+mod = src=vel dst=g2.level amount=0.2
+mod = src=key dst=g1.decay amount=-0.35
+mod = src=random dst=g1.pos amount=0.08
+mod = src=at dst=g1.material amount=0.3
+mod = src=glfo1 dst=vca amount=-0.5 curve=unipolar via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.12
+i2 = Room size=0.55 damping=0.35 width=1 mix=0.3
+mix = level=-6
+master = 2.2
+macros = names=Alloy,Mallet,Strike,Ring,Damp,Tremolo,Echo,Room
+mod = src=macro1 dst=g1.material amount=0.35
+mod = src=macro2 dst=g1.hard amount=0.3
+mod = src=macro2 dst=g2.level amount=0.2
+mod = src=macro3 dst=g1.pos amount=0.3
+mod = src=macro4 dst=g1.decay amount=0.2
+mod = src=macro4 dst=env1.time amount=0.3
+mod = src=macro5 dst=g1.damp amount=0.5
+mod = src=glfo1 dst=vca amount=-0.6 curve=unipolar via=macro6
+fx = src=macro7 dst=i1.mix amount=0.25
+fx = src=macro7 dst=i1.feedback amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+fx = src=macro8 dst=i2.size amount=0.3
+
+[Tine Weather]
+room = Atelier
+kind = Keys
+# A modal tine with an FM bark whose short envelope only hard notes open, through a tube drive per
+# voice so loud notes break up; each note struck at its own place; a stereo tremolo that pressure deepens.
+g1 = Modal material=tine decay=3 hard=0.35 pos=0.22 damp=0.2 release=0.5 level=0.8
+g2 = FM2 ratio=1 index=0.3 carrier=1 level=0.35
+p1 = Drive drive=6 curve=tube tone=0.6 mix=0.7
+p2 = SVF mode=lp cutoff=5000 res=0.05 key=0.3
+env1 = attack=0.5 decay=9000 sustain=0 release=400 velocity=0.6
+env3 = attack=0.5 decay=120 sustain=0 release=80
+glfo1 = shape=sine sync=on division=1/8T retrigger=off
+voice = env2ToP1=0 drift=1.5
+arp = off tempo=90
+mod = src=env3 dst=g2.index amount=0.25 via=vel
+mod = src=key dst=g2.index amount=-0.15
+mod = src=key dst=g1.decay amount=-0.3
+mod = src=random dst=g1.pos amount=0.08
+mod = src=glfo1 dst=pan amount=0.4 via=at
+mod = src=vel dst=g1.hard amount=0.3
+i1 = Phaser rate=0.3 depth=0.3
+i2 = Room size=0.5 damping=0.4 width=1 mix=0.25
+mix = level=-6
+master = -0.5
+macros = names=Bark,Mallet,Glassy,Ring,Breakup,Tremolo,Phase,Room
+mod = src=macro1 dst=g2.level amount=0.4
+mod = src=macro1 dst=g2.index amount=0.15
+mod = src=macro2 dst=g1.hard amount=0.35
+mod = src=macro3 dst=g1.material amount=-0.33
+mod = src=macro4 dst=g1.decay amount=0.2
+mod = src=macro5 dst=p1.drive amount=0.4
+mod = src=glfo1 dst=pan amount=0.6 via=macro6
+fx = src=macro7 dst=i1.depth amount=0.5
+fx = src=wheel dst=i1.depth amount=0.5
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Wire Hymn]
+room = Atelier
+kind = Keys
+# Two layers: a plucked string, and an FM bark on its own layer, a little sharp and set apart in stereo. A slow global
+# LFO at the phrase's own rate (0.33 Hz) breathes the bark in and out.
+parts = stack
+g1 = String excite=click decay=2.6 damp=0.4 pick=0.35 pos=0.3 release=0.5 level=0.9
+p1 = SVF mode=lp cutoff=2600 res=0.05 key=0.5
+env1 = attack=0.5 decay=16000 sustain=0 release=1600 velocity=0.5
+voice = env2ToP1=0 drift=1
+play = mode=poly voiceSpread=0.5
+mix = pan=-0.25
+mod = src=vel dst=g1.pick amount=0.3
+mod = src=at dst=p1.cutoff amount=0.15
+b.g1 = FM2 ratio=1.4 index=0.4 carrier=1 level=0.4
+b.p1 = Off
+b.env1 = attack=1 decay=1800 sustain=0 release=1200 velocity=0.8
+b.env3 = attack=0.5 decay=300 sustain=0 release=200
+b.glfo1 = shape=sine sync=off rate=0.33 retrigger=off
+b.mod = src=env3 dst=g1.index amount=0.12
+b.mod = src=glfo1 dst=g1.index amount=0.1
+b.mod = src=wheel dst=g1.pitch amount=0.003
+b.voice = env2ToP1=0 drift=2
+b.mix = pan=0.3 fine=6 level=-4
+arp = off tempo=160
+f1 = Chorus rate=0.3 depth=0.35 mix=0.2
+f2 = Delay sync=on division=1/4. mode=pingpong feedback=0.3 mix=0.12
+f3 = Reverb size=0.6 damping=0.4 mix=0.22 predelay=20 lowcut=120
+master = -7.3
+macros = names=Blend,Pick,Sideband,Decay,Drift,Width,Echo,Space
+mod = src=macro1 dst=g1.level amount=-0.4
+mod = src=macro2 dst=g1.pick amount=0.3
+mod = src=macro4 dst=env1.time amount=0.4
+mod = src=random dst=pitch amount=0.002 via=macro5
+b.mod = src=macro1 dst=g1.level amount=0.4
+b.mod = src=macro3 dst=g1.index amount=0.25
+b.mod = src=macro4 dst=env1.time amount=0.4
+b.mod = src=random dst=pitch amount=0.003 via=macro5
+fx = src=macro6 dst=f1.mix amount=0.4
+fx = src=macro7 dst=f2.mix amount=0.25
+fx = src=macro8 dst=f3.mix amount=0.25
+fx = src=macro8 dst=f3.size amount=0.25
+
+[Cartridge Balafon]
+room = Atelier
+kind = Pluck & Bell
+# The recorded balafon doubled by a game-console blip: the NES pulse with its pluck sequence, whose duty velocity
+# narrows and whose level velocity raises, so hard notes turn to eight-bit.
+g1 = Sample sample=balafon loop=off level=0.8
+g2 = Chip chip=nes wave=pulse duty=0.5 seq=pluck depth=0.5 level=0.1
+p1 = SVF mode=lp cutoff=7000 res=0.05 key=0.3
+env1 = attack=0.5 decay=1500 sustain=0 release=300 velocity=0
+voice = env2ToP1=0
+arp = off tempo=110
+mod = src=vel dst=g2.level amount=0.3
+mod = src=vel dst=g2.duty amount=-0.35
+mod = src=at dst=g2.depth amount=0.4
+mod = src=wheel dst=g2.pitch amount=0.25 curve=quantized
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.3 mix=0.12
+i2 = Room size=0.45 damping=0.45 width=1 mix=0.18
+mix = level=-4
+master = 2.1
+macros = names=Chip,Duty,Wood,Bright,Length,Blip,Echo,Room
+mod = src=macro1 dst=g2.level amount=0.5
+mod = src=macro2 dst=g2.duty amount=-0.35
+mod = src=macro3 dst=g1.level amount=-0.4
+mod = src=macro4 dst=p1.cutoff amount=-0.3
+mod = src=macro5 dst=env1.time amount=0.5
+mod = src=macro6 dst=g2.depth amount=0.4
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Folded Wood]
+room = Atelier
+kind = Pluck & Bell
+# No recording: a wooden modal bar into a wavefolder and a crusher; velocity hardens the mallet and pushes the folder,
+# so soft notes are warm wood and hard ones crack into circuit noise.
+g1 = Modal material=wood decay=1.2 hard=0.3 pos=0.25 damp=0.3 release=0.5 level=0.8
+p1 = Folder drive=2 sym=0.1 mix=0.7
+p2 = Crusher bits=12 rate=24000 mix=0.6
+p3 = SVF mode=lp cutoff=7000 res=0.05 key=0.3
+env1 = attack=0.5 decay=3000 sustain=0 release=500 velocity=0.4
+voice = env2ToP1=0
+arp = off tempo=110
+mod = src=vel dst=g1.hard amount=0.5
+mod = src=vel dst=p1.drive amount=0.35
+mod = src=at dst=p2.rate amount=-0.4
+mod = src=wheel dst=g1.material amount=0.3
+mod = src=random dst=g1.pos amount=0.1
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.3 mix=0.12
+i2 = Room size=0.45 damping=0.45 width=1 mix=0.18
+mix = level=-4
+master = -6.2
+macros = names=Crack,Bits,Rate,Hardness,Decay,Symmetry,Echo,Room
+mod = src=macro1 dst=p1.drive amount=0.4
+mod = src=macro2 dst=p2.bits amount=-1
+mod = src=macro3 dst=p2.rate amount=-0.4
+mod = src=macro4 dst=g1.hard amount=0.4
+mod = src=macro5 dst=g1.decay amount=0.3
+mod = src=macro6 dst=p1.sym amount=0.27
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.3
+
+[Hollow Bloom]
+room = Atelier
+kind = Pluck & Bell
+# A plucked string into a comb tuned a fifth up with negative feedback; the comb's mix and
+# feedback rise under pressure, and a slow third envelope lets hard notes bloom by themselves.
+g1 = String excite=click decay=2.5 damp=0.3 pick=0.8 pos=0.25 release=0.5 level=0.9
+p1 = Comb tune=7 fb=0.6 damp=0.3 key=1 polarity=negative mix=0.05
+p2 = SVF mode=lp cutoff=5500 res=0.05 key=0.3
+env1 = attack=0.5 decay=16000 sustain=0 release=1500 velocity=0.5
+env3 = attack=300 decay=1500 sustain=0.4 release=800
+lfo1 = shape=sine rate=5 delay=300 fade=400 retrigger=on
+voice = env2ToP1=0 drift=1.5
+arp = off tempo=90
+mod = src=at dst=p1.mix amount=0.7
+mod = src=at dst=p1.fb amount=0.25
+mod = src=env3 dst=p1.mix amount=0.45 via=vel
+mod = src=env3 dst=p1.fb amount=0.2 via=vel
+mod = src=vel dst=g1.pick amount=0.2
+mod = src=lfo1 dst=pitch amount=0.004 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.15
+i2 = Reverb size=0.7 damping=0.4 mix=0.25 predelay=20 lowcut=150
+mix = level=-4
+master = -3.9
+macros = names=Bloom,Interval,Hollow,Damp,Pick,Echo,Space,Length
+mod = src=macro1 dst=p1.mix amount=0.7
+mod = src=macro1 dst=p1.fb amount=0.2
+mod = src=macro2 dst=p1.tune amount=0.104
+mod = src=macro3 dst=p1.fb amount=0.3
+mod = src=macro4 dst=g1.damp amount=0.45
+mod = src=macro5 dst=g1.pick amount=0.3
+mod = src=macro8 dst=g1.decay amount=0.2
+fx = src=macro6 dst=i1.mix amount=0.25
+fx = src=macro7 dst=i2.mix amount=0.25
+
+[Melting Carillon]
+room = Atelier
+kind = Pluck & Bell
+# A struck metal bar whose material slides toward glass over three seconds, every partial gliding with it while it
+# rings; harder strikes start further toward metal; a pitch-shifted echo climbs a fifth each repeat.
+g1 = Modal material=metal decay=5 hard=0.45 pos=0.2 damp=0.15 release=0.3 level=0.85
+p1 = SVF mode=lp cutoff=8000 res=0.05 key=0.3
+env1 = attack=0.5 decay=14000 sustain=0 release=2500 velocity=0.5
+env3 = attack=3000 decay=3000 sustain=1 release=1000
+voice = env2ToP1=0 drift=1
+arp = off tempo=90
+mod = src=env3 dst=g1.material amount=0.3
+mod = src=vel dst=g1.hard amount=0.35
+mod = src=vel dst=g1.material amount=-0.1
+mod = src=random dst=g1.pos amount=0.1
+mod = src=at dst=g1.damp amount=-0.2
+mod = src=wheel dst=g1.material amount=0.3
+i1 = Pitch pitch=7 mix=0.2 delay=375 feedback=0.3 mode=heads
+i2 = Reverb size=0.8 damping=0.35 mix=0.3 predelay=20 lowcut=150
+mix = level=-5
+master = 1.4
+macros = names=Melt,Mallet,Position,Ring,Damp,Climb,Echo,Space
+mod = src=env3 dst=g1.material amount=0.3 via=macro1
+mod = src=macro2 dst=g1.hard amount=0.35
+mod = src=macro3 dst=g1.pos amount=0.25
+mod = src=macro4 dst=g1.decay amount=0.2
+mod = src=macro5 dst=g1.damp amount=0.4
+fx = src=macro6 dst=i1.feedback amount=0.4
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.25
+
+[Octave Wake]
+room = Atelier
+kind = Pluck & Bell
+# A glass-and-tine bar whose echoes climb an octave each time through the Pitch effect's feedback, into a shimmering plate.
+g1 = Modal material=2.2 decay=2.2 hard=0.3 pos=0.22 damp=0.25 release=0.3 level=0.9
+p1 = SVF mode=lp cutoff=8000 res=0.05 key=0.4
+env1 = attack=0.5 decay=16000 sustain=0 release=1600 velocity=0.5
+voice = env2ToP1=0 drift=1
+arp = off tempo=160
+mod = src=vel dst=g1.hard amount=0.35
+mod = src=key dst=g1.decay amount=-0.3
+mod = src=lfo1 dst=pitch amount=0.004 via=wheel
+lfo1 = shape=sine rate=5 retrigger=on
+i1 = Pitch pitch=12 mix=0.3 delay=375 feedback=0.35 mode=heads spread=8
+i2 = Reverb size=0.8 damping=0.3 mix=0.32 predelay=20 lowcut=150 shimmer=0.3
+mix = level=-6
+master = 4.3
+macros = names=Climb,Shimmer,Mallet,Ring,Alloy,Spread,Wet,Size
+fx = src=macro1 dst=i1.feedback amount=0.4
+fx = src=macro2 dst=i2.shimmer amount=0.5
+mod = src=macro3 dst=g1.hard amount=0.3
+mod = src=macro4 dst=env1.time amount=0.4
+mod = src=macro4 dst=g1.decay amount=0.15
+mod = src=macro5 dst=g1.material amount=0.25
+fx = src=macro6 dst=i1.spread amount=0.4
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.size amount=0.15
+fx = src=at dst=i1.mix amount=0.3
+
+[Tape Bloom]
+room = Atelier
+kind = Pluck & Bell
+# A plucked string into a tape echo whose speed wanders on Chaos, and a worn tape stage: the tail warbles and darkens.
+g1 = String excite=click decay=2.8 damp=0.35 pick=0.4 pos=0.25 release=0.5 level=0.9
+p1 = SVF mode=lp cutoff=5000 res=0.05 key=0.5
+env1 = attack=0.5 decay=16000 sustain=0 release=1800 velocity=0.5
+chaos = rate=0.4
+voice = env2ToP1=0 drift=2
+arp = off tempo=160
+mod = src=vel dst=g1.pick amount=0.3
+mod = src=lfo1 dst=pitch amount=0.004 via=wheel
+lfo1 = shape=sine rate=5 retrigger=on
+i1 = LoFi wow=0.25 flutter=0.15 hiss=0.05 bandwidth=0.7 mix=1
+i2 = Delay time=375 feedback=0.55 mix=0.25 mode=tape
+i3 = Reverb size=0.7 damping=0.5 mix=0.22 predelay=10 lowcut=120
+mix = level=-4
+master = 0
+macros = names=Wow,Echo,Pick,Ring,Hiss,Repeats,Space,Age
+fx = src=macro1 dst=i1.wow amount=0.4
+fx = src=macro2 dst=i2.mix amount=0.25
+mod = src=macro3 dst=g1.pick amount=0.3
+mod = src=macro4 dst=g1.decay amount=0.2
+fx = src=macro5 dst=i1.hiss amount=0.2
+fx = src=macro6 dst=i2.feedback amount=0.3
+fx = src=macro7 dst=i3.mix amount=0.25
+fx = src=macro8 dst=i1.bandwidth amount=-0.4
+fx = src=chaos dst=i2.time amount=0.02
+fx = src=at dst=i1.flutter amount=0.4
+
+[Cello Undertow]
+room = Atelier
+kind = Strings
+# Recorded cellos on layer A; on layer B a digital wavetable and a live grain cloud of it, whose scan
+# a slow third envelope closes so the grains freeze; macro 1 morphs from the cellos into the shadow, pressure raises it.
+parts = stack
+g1 = Sample sample=cellos loop=on level=0.8
+p1 = SVF mode=lp cutoff=5000 res=0.05 key=0.3
+env1 = attack=60 decay=500 sustain=1 release=700 velocity=0
+lfo1 = shape=sine rate=5 delay=300 fade=500 retrigger=on
+voice = env2ToP1=0
+mod = src=lfo1 dst=pitch amount=0.004 via=wheel
+b.g1 = Wavetable table=digital pos=0.3 unison=3 detune=10 spread=0.9 level=0.15
+b.g2 = Grain combine=live pos=0.4 scan=0.5 size=220 density=30 spray=0.3 pitch=0.02 spread=1 level=0.12
+b.p1 = Ladder mode=lp24 cutoff=1600 res=0.15 key=0.4
+b.env1 = attack=900 decay=500 sustain=1 release=1200 velocity=0.2
+b.env3 = attack=0.5 decay=3000 sustain=0 release=500
+b.voice = env2ToP1=0 drift=2
+b.mod = src=env3 dst=g2.scan amount=0.5
+b.mod = src=at dst=g1.level amount=0.4
+b.mod = src=at dst=g2.level amount=0.35
+b.mix = level=0
+arp = off tempo=80
+f1 = Chorus rate=0.2 depth=0.3 mix=0
+f2 = Reverb size=0.8 damping=0.4 mix=0.25 predelay=30 lowcut=150
+master = -3.3
+macros = names=Morph,Freeze,Scatter,Digital,Bow,Swell,Width,Space
+mod = src=macro1 dst=g1.level amount=-0.6
+b.mod = src=macro1 dst=g1.level amount=0.6
+b.mod = src=macro1 dst=g2.level amount=0.5
+b.mod = src=macro2 dst=g2.scan amount=-0.5
+b.mod = src=macro3 dst=g2.spray amount=0.5
+b.mod = src=macro4 dst=g1.pos amount=0.5
+mod = src=lfo1 dst=pitch amount=0.005 via=macro5
+b.mod = src=macro6 dst=env1.time amount=0.4
+fx = src=macro7 dst=f1.mix amount=0.404
+fx = src=macro8 dst=f2.mix amount=0.3
+
+[Dulcimer Rain]
+room = Atelier
+kind = Strings
+# Hammered metal bars struck by a random arpeggio at 1/16 with ratchets of three, two octaves wide, and a second layer of
+# plucked strings ringing the held chord under it: a hammered dulcimer in the rain.
+parts = stack
+g1 = Modal material=metal decay=2.5 hard=0.55 pos=0.15 damp=0.25 release=0.3 level=0.7
+p1 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
+env1 = attack=0.5 decay=10000 sustain=0 release=1500 velocity=0.6
+voice = env2ToP1=0 drift=2
+a.arp = on rate=1/16 pattern=random octaves=2 gate=0.4 chance=0.7 ratchet=x3 ratchetChance=0.25
+mod = src=vel dst=g1.hard amount=0.3
+mod = src=random dst=g1.pos amount=0.1
+mod = src=wheel dst=g1.material amount=0.3
+b.g1 = String excite=noise decay=5 damp=0.3 pick=0.5 pos=0.3 release=0.4 level=0.9
+b.p1 = SVF mode=lp cutoff=3500 res=0.05 key=0.3
+b.env1 = attack=0.5 decay=16000 sustain=0 release=2500 velocity=0.5
+b.arp = off
+b.mod = src=vel dst=g1.pick amount=0.3
+b.mod = src=at dst=g1.level amount=0.3
+b.voice = env2ToP1=0 drift=2
+b.mix = level=4
+arp = off tempo=100
+f1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.15
+f2 = Reverb size=0.75 damping=0.4 mix=0.28 predelay=20 lowcut=150
+master = 0.5
+macros = names=Strings,Hammer,Alloy,Ring,Damp,Echo,Bright,Space
+b.mod = src=macro1 dst=g1.level amount=0.4
+mod = src=macro2 dst=g1.hard amount=0.35
+mod = src=macro3 dst=g1.material amount=0.5
+mod = src=macro4 dst=g1.decay amount=0.2
+mod = src=macro5 dst=g1.damp amount=0.4
+mod = src=macro7 dst=p1.cutoff amount=0.2
+fx = src=macro6 dst=f1.mix amount=0.25
+fx = src=macro8 dst=f2.mix amount=0.25
+
+[Growl Undertow]
+room = Atelier
+kind = Strings
+# Recorded cellos over a synthetic bass an octave down, a saw through a wavefolder and a low ladder that swells in over
+# two seconds and growls as pressure folds it harder; the cellos stay on top, the undertow pulls underneath.
+parts = stack
+g1 = Sample sample=cellos loop=on level=0.8
+p1 = SVF mode=lp cutoff=5000 res=0.05 key=0.3
+env1 = attack=60 decay=500 sustain=1 release=700 velocity=0
+lfo1 = shape=sine rate=5 delay=300 fade=500 retrigger=on
+voice = env2ToP1=0
+mod = src=lfo1 dst=pitch amount=0.004 via=wheel
+b.g1 = VA shape=saw oct=-1 sub=0.3 level=0.35
+b.p1 = Folder drive=3 sym=0.1 mix=0.6
+b.p2 = Ladder mode=lp24 cutoff=450 res=0.25 key=0.4 bass=0.7
+b.env1 = attack=2000 decay=500 sustain=1 release=1200 velocity=0.2
+b.glfo1 = shape=sine sync=off rate=0.2 retrigger=off
+b.voice = env2ToP1=0 drift=2
+b.mod = src=at dst=p1.drive amount=0.4
+b.mod = src=at dst=g1.level amount=0.3
+b.mod = src=glfo1 dst=p2.cutoff amount=0.08
+b.mix = level=4
+arp = off tempo=80
+f1 = Chorus rate=0.2 depth=0.3 mix=0
+f2 = Reverb size=0.8 damping=0.4 mix=0.22 predelay=30 lowcut=100
+master = -12.3
+macros = names=Undertow,Growl,Cutoff,Breathe,Bow,Swell,Width,Space
+b.mod = src=macro1 dst=g1.level amount=0.5
+mod = src=macro1 dst=g1.level amount=-0.3
+b.mod = src=macro2 dst=p1.drive amount=0.34
+b.mod = src=macro3 dst=p2.cutoff amount=0.35
+b.mod = src=glfo1 dst=p2.cutoff amount=0.15 via=macro4
+mod = src=lfo1 dst=pitch amount=0.005 via=macro5
+b.mod = src=macro6 dst=env1.time amount=0.4
+fx = src=macro7 dst=f1.mix amount=0.301
+fx = src=macro8 dst=f2.mix amount=0.3
+
+[Looping Plectrum]
+room = Atelier
+kind = Strings
+# No arpeggiator: a looping filter envelope re-plucks every voice about thirteen times a second, faster up the keyboard,
+# each note at a speed of its own from the note random value, over detuned saws: a tremolo built from an envelope.
+g1 = VA shape=saw unison=2 detune=8 spread=0.6 level=0.7
+g2 = VA shape=pulse pw=0.2 oct=1 level=0.2
+p1 = Ladder mode=lp24 cutoff=500 res=0.3 key=0.5 bass=0.6
+env1 = attack=5 decay=3000 sustain=0.85 release=600 velocity=0.4
+env3 = attack=0.5 decay=70 sustain=0 release=20 loop=on keyTime=0.3
+voice = env2ToP1=0 drift=3
+arp = off tempo=100
+mod = src=env3 dst=p1.cutoff amount=0.3
+mod = src=random dst=env3.time amount=0.1
+mod = src=vel dst=p1.res amount=0.25
+mod = src=at dst=p1.cutoff amount=0.15
+mod = src=wheel dst=env3.time amount=-0.3
+i1 = Chorus rate=0.35 depth=0.4 mix=0.25
+i2 = Reverb size=0.7 damping=0.45 mix=0.25 predelay=20 lowcut=150
+mix = level=-8
+master = 2.8
+macros = names=Pluck,Speed,Wire,Body,Bite,Width,Swell,Space
+mod = src=macro1 dst=p1.cutoff amount=0.2
+mod = src=env3 dst=p1.cutoff amount=0.25 via=macro1
+mod = src=macro2 dst=env3.time amount=-0.4
+mod = src=macro3 dst=g2.level amount=0.35
+mod = src=macro4 dst=g1.detune amount=0.2
+mod = src=macro5 dst=p1.res amount=0.35
+mod = src=macro7 dst=env1.time amount=0.3
+fx = src=macro6 dst=i1.mix amount=0.4
+fx = src=macro8 dst=i2.mix amount=0.25
+
+[Mandola Haze]
+room = Atelier
+kind = Strings
+# The recorded dan tranh played as a chord tremolo at 1/32 by the arpeggiator, with a live grain cloud of the
+# recording an octave up; the cloud's place drifts on Chaos.
+g1 = Sample sample=dan-tranh style=normal loop=on level=0.8
+g2 = Grain combine=live pos=0.35 scan=0.6 size=260 density=26 spray=0.5 pitch=0.05 spread=1 oct=1 level=0.3
+p1 = SVF mode=lp cutoff=5500 res=0.05 key=0.3
+env1 = attack=0.5 decay=16000 sustain=0 release=900 velocity=0
+chaos = rate=0.3
+voice = env2ToP1=0
+arp = on rate=1/32 pattern=chord octaves=1 gate=0.3 chance=0.8 tempo=100
+mod = src=chaos dst=g2.pos amount=0.15
+mod = src=vel dst=p1.cutoff amount=0.15
+mod = src=at dst=g2.level amount=0.5
+mod = src=lfo1 dst=pitch amount=0.004 via=wheel
+lfo1 = shape=sine rate=5 retrigger=on
+i1 = Chorus rate=0.3 depth=0.35 mix=0.2
+i2 = Reverb size=0.75 damping=0.4 mix=0.28 predelay=20 lowcut=150
+mix = level=-4
+master = 6
+macros = names=Haze,Bright,Scatter,Octave,Release,Width,Shimmer,Space
+mod = src=macro1 dst=g2.level amount=0.45
+mod = src=macro1 dst=g2.spray amount=0.2
+mod = src=macro2 dst=p1.cutoff amount=0.2
+mod = src=macro3 dst=g2.spray amount=0.4
+mod = src=macro4 dst=g2.pitch amount=0.2
+mod = src=macro5 dst=env1.time amount=0.4
+fx = src=macro6 dst=i1.mix amount=0.4
+fx = src=macro7 dst=i2.shimmer amount=0.4
+fx = src=macro8 dst=i2.mix amount=0.25
+
+[Tremolo Garden]
+room = Atelier
+kind = Strings
+# A plucked string struck as a chord tremolo by the arpeggiator at 1/32 with chance, a live grain
+# cloud of it an octave up; a second layer plays the held chord once on glass bars.
+parts = stack
+g1 = String excite=click decay=3 damp=0.35 pick=0.7 pos=0.2 release=0.5 level=0.8
+g2 = Grain combine=live pos=0.3 scan=0.6 size=220 density=28 spray=0.5 pitch=0.04 spread=1 oct=1 level=0.35
+p1 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
+env1 = attack=0.5 decay=16000 sustain=0 release=1500 velocity=0.5
+lfo1 = shape=sine rate=0.2 retrigger=off
+voice = env2ToP1=0 drift=2
+a.arp = on rate=1/32 pattern=chord octaves=1 gate=0.3 chance=0.85 ratchet=x2 ratchetChance=0.15
+mod = src=lfo1 dst=g2.pos amount=0.15
+mod = src=vel dst=g1.pick amount=0.3
+mod = src=at dst=g2.level amount=0.5
+mod = src=wheel dst=g2.size amount=0.3
+b.g1 = Modal material=glass decay=3 hard=0.3 pos=0.25 level=0.5
+b.p1 = Off
+b.env1 = attack=0.5 decay=12000 sustain=0 release=2000 velocity=0.6
+b.arp = off
+b.mod = src=vel dst=g1.level amount=0.25
+b.voice = env2ToP1=0 drift=2
+b.mix = level=-6
+arp = off tempo=100
+f1 = Reverb size=0.75 damping=0.4 mix=0.28 predelay=20 lowcut=150
+master = -10
+macros = names=Pick,Cloud,Bars,Damp,Scatter,Body,Shimmer,Space
+mod = src=macro1 dst=g1.pick amount=0.3
+mod = src=macro1 dst=p1.cutoff amount=0.15
+mod = src=macro2 dst=g2.level amount=0.45
+b.mod = src=macro3 dst=g1.level amount=0.4
+mod = src=macro4 dst=g1.damp amount=0.45
+mod = src=macro5 dst=g2.spray amount=0.4
+mod = src=macro6 dst=g1.pos amount=0.25
+fx = src=macro7 dst=f1.shimmer amount=0.4
+fx = src=macro8 dst=f1.mix amount=0.25
+
+[Vowel Brass]
+room = Atelier
+kind = Brass & Winds
+# No recording and one layer: a saw and a breath of noise through a formant filter whose vowel velocity moves from a
+# mellow 'o' (soft, horn-like) to a bright 'a' (hard, trumpet-like), with a blat from the second envelope.
+g1 = VA shape=saw unison=3 detune=8 spread=0.6 level=0.6
+g2 = Noise type=pink tone=0.6 width=0.3 level=0.04
+p1 = Formant vowel=3 size=1 res=0.5 mix=0.85
+p2 = Ladder mode=lp24 cutoff=1400 res=0.1 key=0.5 bass=0.6
+env1 = attack=25 decay=400 sustain=0.85 release=300 velocity=0.4
+env2 = attack=40 decay=250 sustain=0.3 release=300
+lfo1 = shape=sine rate=5.2 delay=350 fade=500 retrigger=on
+voice = env2ToP1=0 drift=1.5
+arp = off tempo=96
+mod = src=vel dst=p1.vowel amount=-0.75
+mod = src=env2 dst=p2.cutoff amount=0.2 via=vel
+mod = src=at dst=p2.cutoff amount=0.15
+mod = src=lfo1 dst=pitch amount=0.004 via=wheel
+i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.3 mix=0.1
+i2 = Reverb size=0.75 damping=0.4 mix=0.22 predelay=25 lowcut=150
+mix = level=-3
+master = 1.6
+macros = names=Blat,Vowel,Breath,Bright,Mouth,Swell,Echo,Space
+mod = src=env2 dst=p2.cutoff amount=0.25 via=macro1
+mod = src=macro2 dst=p1.vowel amount=-0.5
+mod = src=macro3 dst=g2.level amount=0.2
+mod = src=macro4 dst=p2.cutoff amount=0.3
+mod = src=macro5 dst=p1.size amount=-0.3
+mod = src=macro6 dst=env1.time amount=0.4
+fx = src=macro7 dst=i1.mix amount=0.3
+fx = src=macro8 dst=i2.mix amount=0.226
+
+[Mallet Clocks]
+room = Atelier
+kind = Arp & Sequence
+# Two recorded mallet instruments on two clocks: the marimba on 5 of 8 sixteenths, the kalimba on 3 of 7 triplet
+# eighths; a step lane of 7 moves the marimba's brightness, Chaos the kalimba's place in the stereo.
+parts = stack
+g1 = Sample sample=marimba loop=off level=0.8
+p1 = SVF mode=lp cutoff=700 res=0.2 key=0.4
+env1 = attack=0.5 decay=3000 sustain=0 release=400 velocity=0
+step = values=0.2,1,0.5,0.8,0,0.6,0.3 length=7 division=1/16 retrigger=off
+a.arp = on rate=1/16 pattern=up octaves=2 gate=0.5 rhythm=euclidean pulses=5 steps=8
+mod = src=step dst=p1.cutoff amount=0.06
+mod = src=vel dst=p1.cutoff amount=0.15
+b.g1 = Sample sample=kalimba loop=off level=0.5
+b.p1 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
+b.env1 = attack=0.5 decay=3000 sustain=0 release=500 velocity=0
+b.arp = on rate=1/8T pattern=down octaves=2 gate=0.6 rhythm=euclidean pulses=3 steps=7
+b.mod = src=chaos dst=pan amount=0.6
+b.mod = src=wheel dst=pitch amount=0.25 curve=quantized
+chaos = rate=0.5
+arp = tempo=110
+f1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
+f2 = Reverb size=0.7 damping=0.4 mix=0.22 predelay=20 lowcut=200
+master = 5
+macros = names=Steps,Kalimba,Marimba,Dark,Length,Echo,Space,Width
+mod = src=step dst=p1.cutoff amount=0.35 via=macro1
+b.mod = src=macro2 dst=g1.level amount=0.45
+mod = src=macro3 dst=g1.level amount=-0.4
+mod = src=macro4 dst=p1.cutoff amount=-0.3
+b.mod = src=macro4 dst=p1.cutoff amount=-0.3
+mod = src=macro5 dst=env1.time amount=-0.4
+b.mod = src=macro5 dst=env1.time amount=-0.4
+fx = src=at dst=f1.feedback amount=0.3
+fx = src=macro6 dst=f1.mix amount=0.3
+fx = src=macro7 dst=f2.mix amount=0.3
+b.mod = src=chaos dst=pan amount=0.4 via=macro8
+
+[SID Talk]
+room = Atelier
+kind = Arp & Sequence
+# The SID 6581's sawtooth plays the strummed chord through its own filter in band-pass with high resonance, and the step
+# lane with slides walks the cutoff, the 'yoi-yoi' filter talk of the old chip; pressure opens the band.
+g1 = Chip chip=sid6581 wave=saw level=0.6
+p1 = SVF mode=bp cutoff=900 res=0.6 char=sid6581 key=0.3
+p2 = Drive drive=4 curve=soft tone=0.6 mix=0.4
+env1 = attack=2 decay=500 sustain=0.8 release=300 velocity=0.4
+lfo1 = shape=sine rate=4 retrigger=off
+chord = type=minor9 strum=20
+step = values=0,0.7,0.3,1,0.5,0.1,0.8,0.4 slides=1,0,1,0,1,1,0,1 length=8 division=1/8 retrigger=off
+voice = env2ToP1=0
+arp = off tempo=112
+mod = src=step dst=p1.cutoff amount=0.25
+mod = src=vel dst=p1.cutoff amount=0.15
+mod = src=at dst=p1.cutoff amount=0.2
+mod = src=at dst=p1.res amount=-0.2
+mod = src=lfo1 dst=pitch amount=0.002
+mod = src=wheel dst=lfo1.rate amount=0.5
+i1 = Pump depth=0.3 division=1/4 release=0.5
+i2 = Delay sync=on division=1/8. mode=pingpong feedback=0.3 mix=0.14
+i3 = Reverb size=0.7 damping=0.4 mix=0.2 predelay=20 lowcut=200
+mix = level=-4
+master = 5.9
+macros = names=Talk,Cutoff,Resonance,Grit,Pump,Echo,Space,Mode
+mod = src=step dst=p1.cutoff amount=0.3 via=macro1
+mod = src=macro2 dst=p1.cutoff amount=0.3
+mod = src=macro3 dst=p1.res amount=0.087
+mod = src=macro4 dst=p2.drive amount=0.4
+fx = src=macro5 dst=i1.depth amount=0.5
+fx = src=macro6 dst=i2.mix amount=0.3
+fx = src=macro7 dst=i3.mix amount=0.3
+mod = src=macro8 dst=p1.morph amount=0.6
+
+[Table Talk]
+room = Atelier
+kind = Arp & Sequence
+# The vocal wavetable plays the strummed chord, and the step lane with slides scans its position, so the chord's own
+# waveform changes vowel on the eighths; pressure narrows a band-pass around the voice.
+g1 = Wavetable table=vocal pos=0.3 unison=3 detune=10 spread=0.8 level=0.6
+p1 = SVF mode=lp+bp cutoff=2500 res=0.2 key=0.4
+env1 = attack=3 decay=500 sustain=0.8 release=300 velocity=0.4
+lfo1 = shape=sine rate=4 retrigger=off
+chord = type=minor9 strum=20
+step = values=0.1,0.6,0.3,0.9,0.5,0.2,0.8,0.4 slides=0,1,1,0,1,0,1,0 length=8 division=1/8 retrigger=off
+voice = env2ToP1=0 drift=1.5
+arp = off tempo=112
+mod = src=step dst=g1.pos amount=0.4
+mod = src=vel dst=p1.cutoff amount=0.25
+mod = src=at dst=p1.res amount=0.6
+mod = src=at dst=p1.cutoff amount=-0.15
+mod = src=lfo1 dst=pitch amount=0.002
+mod = src=wheel dst=lfo1.rate amount=0.5
+i1 = Pump depth=0.3 division=1/4 release=0.5
+i2 = Delay sync=on division=1/8. mode=pingpong feedback=0.3 mix=0.14
+i3 = Reverb size=0.7 damping=0.4 mix=0.2 predelay=20 lowcut=200
+mix = level=-5
+master = 0.5
+macros = names=Speech,Vowel,Nasal,Bright,Pump,Echo,Space,Width
+mod = src=step dst=g1.pos amount=0.4 via=macro1
+mod = src=macro2 dst=g1.pos amount=0.4
+mod = src=macro3 dst=p1.res amount=0.35
+mod = src=macro4 dst=p1.cutoff amount=0.3
+fx = src=macro5 dst=i1.depth amount=0.5
+fx = src=macro6 dst=i2.mix amount=0.3
+fx = src=macro7 dst=i3.mix amount=0.3
+mod = src=macro8 dst=g1.spread amount=-0.6
+
+[Bending Bowls]
+room = Atelier
+kind = Texture & FX
+# Glass bars struck by a random-walk arpeggio with chance; Chaos moves the material between glass
+# and tine so the ringing partials glide; a lane adds leaps of a fifth and an octave; live grains carry the ring on.
+g1 = Modal material=glass decay=6 hard=0.3 pos=0.25 damp=0.1 release=0.2 level=0.8
+g2 = Grain combine=live pos=0.4 scan=0.5 size=260 density=24 spray=0.5 pitch=0.04 spread=1 level=0.35
+p1 = SVF mode=lp cutoff=7000 res=0.05 key=0.3
+env1 = attack=0.5 decay=16000 sustain=0 release=4000 velocity=0.5
+chaos = rate=0.1
+step = values=0,0,0.583,0,1,0,0.583,0 length=8 division=1/8 retrigger=off
+voice = env2ToP1=0 drift=2
+arp = on rate=1/8 pattern=randomWalk octaves=2 gate=0.5 chance=0.5 tempo=90
+mod = src=chaos dst=g1.material amount=0.15
+mod = src=step dst=pitch amount=0.25 curve=quantized
+mod = src=vel dst=g1.hard amount=0.3
+mod = src=chaos dst=g1.material amount=0.3 via=at
+i1 = Delay sync=on division=1/4. mode=pingpong feedback=0.4 mix=0.18
+i2 = Grain size=300 density=20 position=800 spray=0.5 spread=1 mix=0
+i3 = Reverb size=0.85 damping=0.4 mix=0.32 predelay=20 lowcut=150
+mix = level=-4
+master = 4.1
+macros = names=Alloy,Mallet,Leap,Ring,Cloud,Echo,Freeze,Space
+mod = src=macro1 dst=g1.material amount=0.3
+mod = src=macro2 dst=g1.hard amount=0.35
+mod = src=step dst=pitch amount=0.25 curve=quantized via=macro3
+mod = src=macro4 dst=g1.decay amount=0.2
+mod = src=macro5 dst=g2.level amount=0.4
+fx = src=macro6 dst=i1.mix amount=0.25
+fx = src=macro7 dst=i2.mix amount=0.291
+fx = src=macro8 dst=i3.mix amount=0.25
+fx = src=wheel dst=i2.pitch amount=0.25
+fx = src=wheel dst=i2.mix amount=0.3
+
+[Iron Choir]
+room = Atelier
+kind = Texture & FX
+# Chip noise through two combs in series, a fifth apart, so each key sings a hollow chord; a sample-and-hold LFO steps
+# the second comb's tuning at random, rounded to whole steps, and a crusher eats at the top.
+g1 = Chip chip=nes wave=noise level=0.6
+g2 = Noise type=pink tone=0.5 level=0.2
+p1 = Comb tune=0 fb=0.9 damp=0.4 key=1 mix=0.8
+p2 = Comb tune=7 fb=0.85 damp=0.35 key=1 mix=0.6
+p3 = Crusher bits=10 rate=24000 mix=0.4
+env1 = attack=600 decay=3000 sustain=1 release=3000 velocity=0.3
+lfo1 = shape=s&h rate=1.1 retrigger=on
+voice = env2ToP1=0 drift=2
+arp = off tempo=90
+mod = src=lfo1 dst=p2.tune amount=0.15 curve=quantized
+mod = src=vel dst=p1.damp amount=-0.2
+mod = src=vel dst=p3.bits amount=-0.15
+mod = src=at dst=p2.fb amount=0.1
+mod = src=wheel dst=lfo1.rate amount=0.5
+i1 = Chorus rate=0.3 depth=0.5 mix=0.3
+i2 = Reverb size=0.85 damping=0.5 mix=0.32 predelay=40 lowcut=120
+mix = level=-8
+master = -2.7
+macros = names=Steps,Ring,Comb,Crush,Damp,Width,Swell,Space
+mod = src=lfo1 dst=p2.tune amount=0.2 curve=quantized via=macro1
+mod = src=macro1 dst=lfo1.rate amount=0.3
+mod = src=macro2 dst=p1.fb amount=0.08
+mod = src=macro3 dst=p2.mix amount=0.4
+mod = src=macro4 dst=p3.mix amount=0.5
+mod = src=macro5 dst=p1.damp amount=0.4
+mod = src=macro7 dst=env1.time amount=0.25
+fx = src=macro6 dst=i1.mix amount=0.4
+fx = src=macro8 dst=i2.mix amount=0.25
+
+[Rolling Tines]
+room = Atelier
+kind = Texture & FX
+# Tine bars through a ringing comb, struck in ratchets; the third envelope pushes the material up from tine toward glass
+# at every stroke, so each note's partials rise as it sounds.
+g1 = Modal material=tine decay=4 hard=0.45 pos=0.2 damp=0.15 release=0.3 level=0.8
+p1 = Comb tune=12 fb=0.6 damp=0.4 key=1 mix=0.35
+p2 = SVF mode=lp cutoff=6500 res=0.05 key=0.3
+env1 = attack=0.5 decay=12000 sustain=0 release=3000 velocity=0.5
+env3 = attack=1200 decay=3000 sustain=0.3 release=1000
+voice = env2ToP1=0 drift=2
+arp = on rate=1/8 pattern=upDown octaves=2 gate=0.5 chance=0.75 ratchet=x2 ratchetChance=0.3 tempo=90
+mod = src=env3 dst=g1.material amount=-0.25
+mod = src=vel dst=g1.hard amount=0.3
+mod = src=vel dst=p1.mix amount=0.15
+mod = src=at dst=p1.fb amount=0.2
+mod = src=wheel dst=p1.tune amount=0.25 curve=quantized
+i1 = Delay sync=on division=1/4. mode=pingpong feedback=0.35 mix=0.15
+i2 = Reverb size=0.8 damping=0.4 mix=0.3 predelay=20 lowcut=150
+mix = level=-5
+master = 6
+macros = names=Rise,Mallet,Comb,Ring,Alloy,Echo,Damp,Space
+mod = src=env3 dst=g1.material amount=-0.35 via=macro1
+mod = src=macro2 dst=g1.hard amount=0.35
+mod = src=macro3 dst=p1.mix amount=0.4
+mod = src=macro4 dst=g1.decay amount=0.2
+mod = src=macro5 dst=g1.material amount=-0.5
+mod = src=macro7 dst=g1.damp amount=0.4
+fx = src=macro6 dst=i1.mix amount=0.25
+fx = src=macro8 dst=i2.mix amount=0.25

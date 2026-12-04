@@ -145,7 +145,7 @@ mix = level=4
 master = 0
 macros = names=Breath,Vowel,Air,Wander
 mod = src=macro1 dst=g1.res amount=-0.3
-mod = src=macro1 dst=p2.cutoff amount=0.15
+mod = src=macro1 dst=p2.cutoff amount=0.12
 mod = src=macro2 dst=p1.vowel amount=0.5
 mod = src=macro4 dst=lfo1.rate amount=0.4
 fx = src=macro3 dst=i1.mix amount=0.4
@@ -178,7 +178,7 @@ f3 = Reverb size=0.5 damping=0.5 mix=0.16
 master = -3.5
 macros = names=Bright,Fizz,Glint,Strings
 mod = src=macro1 dst=p1.cutoff amount=0.15
-fx = src=macro2 dst=i1.amount amount=0.3
+fx = src=macro2 dst=i1.amount amount=0.2
 fx = src=macro2 dst=i2.mix amount=0.3
 fx = src=macro3 dst=i3.mix amount=0.35
 b.mod = src=macro4 dst=g1.level amount=0.5
@@ -209,7 +209,7 @@ fx = src=glfo1 dst=i1.fine amount=0.15 via=macro3
 fx = src=macro1 dst=i2.bandwidth amount=0.3
 fx = src=macro2 dst=i2.hiss amount=0.24
 fx = src=macro2 dst=i2.crackle amount=0.3
-fx = src=macro4 dst=i4.amount amount=0.4
+fx = src=macro4 dst=i4.amount amount=0.35
 
 [Stutter Chords]
 room = Night Bus
@@ -233,7 +233,7 @@ master = 2.5
 macros = names=Bright,Climb,Tail,Steady
 mod = src=macro1 dst=p1.cutoff amount=0.15
 mod = src=macro3 dst=env1.time amount=0.4
-mod = src=step dst=vca amount=0.5 curve=unipolar via=macro4
+mod = src=step dst=vca amount=0.4 curve=unipolar via=macro4
 fx = src=macro2 dst=i1.mix amount=0.3
 fx = src=macro2 dst=i1.feedback amount=0.3
 fx = src=macro3 dst=i3.size amount=0.2
@@ -260,7 +260,7 @@ mix = level=-10.5
 master = 0
 macros = names=Vowel,Grains,Under,Mush
 mod = src=macro1 dst=g1.pos amount=0.3
-mod = src=macro1 dst=p1.cutoff amount=0.15
+mod = src=macro1 dst=p1.cutoff amount=0.05
 mod = src=macro2 dst=g2.spray amount=0.3
 mod = src=macro2 dst=g2.density amount=-0.2
 fx = src=macro3 dst=i2.mix amount=0.4
@@ -317,7 +317,7 @@ mod = src=macro1 dst=p1.cutoff amount=0.12
 mod = src=macro2 dst=g2.level amount=0.3
 fx = src=macro3 dst=i2.mix amount=0.3
 fx = src=macro3 dst=i2.feedback amount=0.25
-fx = src=macro4 dst=i3.shimmer amount=0.4
+fx = src=macro4 dst=i3.shimmer amount=0.75
 
 [Bowed Haze]
 room = Night Bus
@@ -336,7 +336,7 @@ master = 0
 macros = names=-,Under,Swell,Grit
 mod = src=macro3 dst=env1.time amount=0.5
 fx = src=macro2 dst=i1.mix amount=0.4
-fx = src=macro4 dst=i2.amount amount=0.4
+fx = src=macro4 dst=i2.amount amount=0.25
 
 [Stepped Lead]
 room = Night Bus

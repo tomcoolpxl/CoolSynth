@@ -110,7 +110,7 @@ master = 0
 macros = names=Bright,Squelch,Length,Shimmer
 mod = src=macro1 dst=p1.cutoff amount=0.12
 mod = src=macro2 dst=p1.res amount=0.2
-mod = src=macro3 dst=env1.time amount=0.4
+mod = src=macro3 dst=env1.time amount=0.35
 mod = src=macro3 dst=env2.time amount=0.4
 mod = src=macro3 dst=env3.time amount=0.3
 mod = src=lfo1 dst=g2.pw amount=0.2 via=macro4
