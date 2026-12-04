@@ -398,7 +398,7 @@ function ampDrop(board, takes, step) {
   }
   board.querySelectorAll('.card .kb').forEach(kb => { const t = kb.closest('.card').querySelector('.tag').textContent, n = kb.querySelector('.kn').textContent;
     if (canTake(t, n) || (takes && amp(t, n))) addRing(kb, col, 0, 1, kb.querySelectorAll('.kring').length).setAttribute('data-lit', ''); });
-  const sv = onBoard(knobOf(board, 'AMP', 'Level').querySelector('svg')), px = Math.round(sv.cx), py = Math.round(sv.cy - 4);
+  const sv = onBoard(knobOf(board, 'AMP', 'Level').querySelector('svg')), px = Math.round(sv.cx - 10), py = Math.round(sv.t + 2);   // the tip on the knob's top left, so the copy clears the names and most of Pan
   board.insertAdjacentHTML('beforeend', `<div class="follow chip ghost" style="left:${px + 12}px;top:${py + 14}px;border-color:var(${col})" data-follow><span>LFO 1</span></div>` + pointerSvg(px, py));
 }
 const ampScene = takes => { const c = { from: '[data-sources]', to: '[data-sources]', w: 1280, padT: 10, padB: 12 }, d = { from: '[data-sources]', to: '[data-box]', w: 1280, padT: 10, padB: 14 };
