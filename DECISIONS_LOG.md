@@ -9512,3 +9512,31 @@ them and dictated.
 - Folded Reese (D428, open "to hear again"): it was never named as kept, and the paper's rule is that a take not
   named is not kept. It stays out of Atelier; the user can add it by saying so.
 - The lead's reading: this covers fixes and builds, not new sounds the user asks to choose from.
+
+## D436. The bank is in with the Atelier: 15 rooms, 201 sounds (2026-12-04)
+
+- Landed and pushed (14e1726, 09ea65f, 0e56b1e, 2588d38): the 28 macro repairs, the seven improved sounds, the
+  room Atelier as the second room with 62 sounds, room files numbered 00 to 14. Folded Reese is out (D435).
+  Saved projects and the start sound find sounds by name; two tests hold that. The user's copy
+  `build\try\CoolSynth.exe` has the bank.
+- D432's longer attacks, measured on today's engine: Basic FM 2 to 7 ms, Basic Sine 2 to 14 ms, TX81Z LatelyBass
+  1 to 2 ms; their note-start ticks are gone. DX7 BASS 1 stays at 1 ms, clean since the re-attack fix.
+- Four Atelier knobs now do what their names say, the sound unchanged at rest: Pressure Reese Decay, Mallet
+  Clocks Length, Table Talk Width, Cartridge Balafon Bright. SID Talk's dead Mode knob became Vibrato, the
+  sound's own LFO on pitch; a proposal the user can change. Table Singer's Bright is left: it darkens either way.
+- The whole bank levelled again by the tool: only master levels moved, 58 of 201, ten by more than 0.25 dB.
+  Of the 129 old sounds not changed on purpose, 124 render bit for bit as before and the other five differ by
+  their master only (largest residual -143.5 dBFS).
+- The click scan of all 201 flags 21 sounds, all known from the click papers; SID Squelch is clean.
+- The full app run fails 8 checks on landed sounds; the engine's tests pass. The lead's calls:
+  - SID Squelch, Vowel Whistle and Hollow Bloom get more than 4 dB louder with all macros up: louder by choice,
+    as Ladder Chords and 808 Kit are; macro 1 is the knob the user heard and stays (D428).
+  - Mallet Clocks and Iron Choir render differently after a reset: an engine fault, fixed first by the
+    click-fix builder.
+  - Bowed Haze clicking when all macros jump up, and a rough note start with Time full up in FM Scream, Tine
+    Weather and Folded Wood: the click-fix builder traces each; an engine cause is fixed in the engine, a sound's
+    own is tamed in a knob other than macro 1, the sound unchanged at rest.
+  - Sympathetic Ghost's compact bar with an empty name over the sample's name: a panel fault, fixed with it.
+- Three Atelier sounds have a layer with its own arp, so the arp test counts 12 sounds. The app's test run takes
+  about 2000 s and its limit is now 2400 s.
+- Not built: D431's panel points, the click fixes of D432 and D433.
