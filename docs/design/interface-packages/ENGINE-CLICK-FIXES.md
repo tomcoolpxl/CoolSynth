@@ -255,6 +255,8 @@ What it changes in renders: Metal Hit at Macro 1's very top (Drive Tone 0.8 plus
 
 The test: LoFi Bandwidth and Drive Tone moved by a 2 Hz sine across 0.999; Noise Tone from 0.9 to 1.0.
 
+Built: engine f0466de and its pointer commit here; the state following took the crossing from -42 to -71 dBFS (Drive) and -38 to -76 (LoFi), the 20 kHz low-pass against none was a step of its own, so the low-pass also fades over 2 ms at the point (-102 and -107, as held); the Kick's Tone (Modern, 909) stepped and takes the same; Noise Tone, LoFi Rate and the plate's Low Cut showed none.
+
 ### Sample restrikes
 
 The fault (the sweep): a Sample voice struck again while it sounds keeps its first note's velocity, for its level and for its velocity layer: velocity 30 then 127 on the same key comes back at -48.8 dBFS on the grand, where a fresh 127 is -23.5.
