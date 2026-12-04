@@ -106,8 +106,8 @@ namespace coolsynth::ui
             return t;
         }
 
-        /** GAP (WP03 question): what a row on a whole layer's pitch, loudness or pan, or on LFO 1's depth, reads.
-            The words are the mock-up's ("A · Amp · Level") until the user picks. */
+        /** A row on a whole layer's pitch, loudness or pan, or on LFO 1's depth: the Amp card's own knobs, in D393's
+            place grammar with the approved words ("A · Amp · Level", D401). */
         Target wholeLayerTarget(int layer, int destination)
         {
             const juce::String what = destination == md::pitch ? "Pitch" : destination == md::vca ? "Level" : "Pan";

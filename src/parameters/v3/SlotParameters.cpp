@@ -326,7 +326,7 @@ namespace coolsynth::parameters::v3
             group->addChild(std::make_unique<juce::AudioParameterChoice>(
                 makeId(fixedParameterId(path, "combine")), "Combine", combineModeNames, 0));
             // How deep the link with the slot before reaches (sync, ring, FM, AM or live), 0 to 1: a percent, whole, as the
-            // Level reads (WP06; it showed "0.5000000"). GAP (WP06 question): its words on a card
+            // Level reads (WP06; it showed "0.5000000"). "Amount", "50 %" on a card (WP06's pick, D379)
             group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
                 makeId(fixedParameterId(path, "amount")), "Combine Amount", juce::NormalisableRange<float>(0.0f, 1.0f), 0.5f,
                 juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
@@ -345,8 +345,7 @@ namespace coolsynth::parameters::v3
 
     std::unique_ptr<juce::AudioParameterBool> makeSlotSwitch(const SlotPath& path)
     {
-        // "A G1 On", "F3 On": as "A Glide", a host's short label still tells them apart. GAP (WP10 question): the
-        // words a host shows for a slot's switch.
+        // "A G1 On", "F3 On": as "A Glide", a host's short label still tells them apart (D391).
         const char* kind = path.kind == SlotKind::generator ? "G" : path.kind == SlotKind::processor ? "P" : path.kind == SlotKind::insert ? "I" : "F";
         const juce::String layer = path.kind == SlotKind::master ? juce::String() : juce::String(path.part == Part::a ? "A " : "B ");
         return std::make_unique<juce::AudioParameterBool>(makeId(onParameterId(path)), layer + kind + juce::String(path.index) + " On", true);

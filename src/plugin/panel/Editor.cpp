@@ -378,7 +378,7 @@ namespace coolsynth::panel
     juce::String Editor::otherNow() const
     {
         // The other layer and what makes its sound, as the two-faces mock-up writes it: its sources and filters in
-        // order, then the amp. GAP (WP05 question): an empty layer has no blocks; here it reads "empty"
+        // order, then the amp. An empty layer has no blocks: "Layer B: empty · click: edit" (WP11, D401)
         const int layer = view.tab == 1 ? 0 : 1;
         juce::StringArray blocks;
         if (! model.layerEmpty(layer))

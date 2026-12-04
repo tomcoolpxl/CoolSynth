@@ -108,7 +108,7 @@ namespace coolsynth::panel
 
         void paint(juce::Graphics& g) override
         {
-            // GAP (WP04 question): no hover look for it in the drawing
+            // No hover look: no approved drawing gives a lettered control one; the hint line and the hand are its hover
             const auto font = type::silk();
             const auto text = words().toUpperCase();
             const float w = static_cast<float>(getWidth()), textWidth = widthOf(font, text);

@@ -1658,7 +1658,7 @@ namespace coolsynth::panel
             letter(g, type::silk(), skin.colours.dim, text, 28.0f + arrowAdvance(9.5f), rowTop + 12.0f);
             return;
         }
-        // GAP (WP06 question): a compact effects row (54 high) is shorter than its label, which is cut off at its ends
+        // The effects row is never compact (ViewState::rowCompact), so its label always fits
         verticalLabel(g, skin, shownLabel, ! (shownCompact && which < 2), { rowLeft, rowTop, labelWidth, rowHeight });
         if (which == 2 && cards.size() > 6)
         {
@@ -2356,7 +2356,7 @@ namespace coolsynth::panel
         }
         if (movers.empty())
         {
-            // GAP (WP06 question): the etched drawing has no box without a routing; WP11's words
+            // The box without a routing: WP11's words (D401)
             const auto words = canBeMoved ? juce::String("No modulation. Drag an envelope, LFO or macro here.") : juce::String("Can't be modulated.");
             letter(g, kit::cssFont(kit::Face::labelBold, 9.5f, 0.0f), p.dim, words, boxPad, boxRowsTop + boxRowHeight * 0.5f, 294.0f);
         }
@@ -2789,7 +2789,7 @@ namespace coolsynth::panel
     void Rack::selectSlot(const CardView& v)
     {
         // The Amp and Notes cards are no slot: each opens Home's page that holds its four, on its layer (D379). The Amp:
-        // the Amp page. GAP (WP06 question): Notes, the plainest true place: the Voice page.
+        // the Amp page. Notes: the Voice page, which holds its four (D379).
         if (v.kind == mainKnobs::Kind::notes || v.kind == mainKnobs::Kind::amp)
         {
             using Model = coolsynth::ui::InterfaceModel;

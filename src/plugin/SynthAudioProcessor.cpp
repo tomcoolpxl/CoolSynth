@@ -1107,7 +1107,7 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
 
     // Whose arp the new sound plays (D380): its layer A's own when its switch is on, else the sound's. Beside a kept
     // layer the new sound's arp and chord become this layer's own, its switch on, so the kept layer plays as it did.
-    // GAP (WP07 question): whether a loaded sound's arp becomes its layer's own, as built here.
+    // A loaded sound's arp becomes its layer's own (D390).
     const bool newOwnArp = after[at(ids::ownArpA)] >= 0.5f;
     const bool arpBecomesOwn = ! takeGlobals && ! newOwnArp;
     const bool newArpOn = after[at(newOwnArp ? ids::arpEnabled : ids::arpOfLayer(ids::soundArp, ids::arpEnabled))] >= 0.5f;

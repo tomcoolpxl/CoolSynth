@@ -231,8 +231,7 @@ namespace coolsynth::panel
             g.setColour(p.line);
             g.fillRect(edge, headBottom - 1.0f, area.getWidth() - 2.0f * edge, 1.0f);
         }
-        // the rows above the groups end with a line, as a head does. GAP (D404 question): the drawing has no row above
-        // groups; this is the plainest
+        // the rows above the groups end with a line, as a head does: the menus page's 1 px rule between groups (D402)
         if (aboveBottom > 0.0f)
         {
             g.setColour(p.line);

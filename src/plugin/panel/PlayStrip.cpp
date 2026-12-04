@@ -87,8 +87,8 @@ namespace coolsynth::panel
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
 
         // The "Out" meter (WP08, D387): it rises at once and falls at a steady rate, with no held peak mark.
-        // GAP (WP08 question): the rate, 20 dB in 1.7 s, the figure broadcast peak meters are said to use (IEC 60268-10
-        // was not read)
+        // The rate: 20 dB in 1.7 s, the return time of the IEC 60268-10 Type I peak meter (20 dB in 1.7 +/- 0.3 s;
+        // Wikipedia, "Peak programme meter")
         constexpr float meterFallDbPerSecond = 20.0f / 1.7f;
         // The scale (D397): the ten lower cells lit from these levels, finer near the top; the two red ones only while the
         // clip works.
@@ -190,8 +190,8 @@ namespace coolsynth::panel
                })
     {
         previous.square = next.square = true;
-        // GAP (WP04 question): which sound the buttons step to; here the one before or after the playing sound in
-        // its room (or kind, or what a search found), loaded as a click on its row would
+        // The buttons step to the sound before or after the playing sound in its room (D377), loaded as a click on its
+        // row would
         previous.onClick = [this] { model.stepSound(-1); if (actions.changed) actions.changed(); };
         next.onClick = [this] { model.stepSound(1); if (actions.changed) actions.changed(); };
         prefs.onClick = [this] { if (actions.showPrefs) actions.showPrefs(); };
@@ -353,8 +353,8 @@ namespace coolsynth::panel
         auto& state = synth.getValueTreeState();
         // The sound's 8 macros (D375, D380), named as Home's two Macros pages name them: the sound's own names, else
         // the roles on 1 to 4. A macro with no name that no routing of either layer reads is the drawing's "Free" knob,
-        // faint, with no number. GAP (WP07 question): the name of a macro a routing reads but the sound does not name
-        // (5 to 8: its plain name, "Macro 5").
+        // faint, with no number. A macro a routing reads but the sound does not name has its plain name, "Macro 5"
+        // (D401).
         const std::array<coolsynth::ui::Page, 2> pages { model.livePageAt(coolsynth::ui::InterfaceModel::macrosPage),
                                                          model.livePageAt(coolsynth::ui::InterfaceModel::moreMacrosPage) };
         for (int i = 0; i < 8; ++i)

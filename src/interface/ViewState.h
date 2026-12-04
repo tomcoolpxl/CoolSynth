@@ -84,8 +84,8 @@ namespace coolsynth::ui
             return true;
         }
 
-        /** The cards of a layer's rack rows, by code. GAP (WP03): the Amp and Notes cards have no slot code in the
-            package; "AMP" and "NOTES" are the mock-up's slot labels. Empty slots are listed too. */
+        /** The cards of a layer's rack rows, by code. The Amp and Notes cards are no slot: "AMP" and "NOTES" are their
+            keys and the drawing's printed tags. Empty slots are listed too. */
         [[nodiscard]] static juce::StringArray rowCards(int layer, int row)
         {
             const juce::String l = layer == 1 ? "B." : "A.";

@@ -557,7 +557,7 @@ namespace coolsynth::parameters::v3
     std::unique_ptr<juce::AudioParameterFloat> makeMacroParameter(int oneBasedMacro)
     {
         // "1 Bite": the number stays, as in Surge XT's macros, so a host's lane is still known when the sound changes.
-        // The sound's, so no layer's letter (D380). GAP (WP07 question): the words a host shows for a macro.
+        // The sound's, so no layer's letter (D380); "1 Warmth" in a host (D390).
         return std::make_unique<MacroParameter>(makeId(macroParameterId(oneBasedMacro)),
                                                 "Macro " + juce::String(oneBasedMacro),
                                                 juce::String(oneBasedMacro) + " ");

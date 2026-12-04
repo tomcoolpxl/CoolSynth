@@ -108,8 +108,8 @@ namespace coolsynth::ui
     public:
         enum class View { home, section };
         static constexpr int sectionCount = 4;   // Sound, Shape, Motion, Effects
-        // Macros, Macros 5-8, Arp, Groove, Chord, Voice, Layers (D196). GAP (WP07 question): the second Macros page,
-        // for the sound's macros 5 to 8 (D380), the plainest place after the first.
+        // Macros, Macros 5-8, Arp, Groove, Chord, Voice, Layers (D196). The second Macros page, for the sound's macros
+        // 5 to 8 (D380), comes after the first (D385).
         // Then the Amp (WP06, D379): the layer's Amp card's four (level, pan, pitch, velocity), where a click on that
         // card puts a controller's knobs; last, so the pages before keep their places.
         static constexpr int livePageCount = 8;
