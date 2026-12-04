@@ -68,6 +68,11 @@ Add a line whenever something is settled for now; take it out when it has been l
 ## Sounds
 
 - The factory bank against the sound-design study (`docs/research/sound-design-study.md`).
+- The factory bank's review (`docs/research/factory-bank-review.md`): 77 of 139 sounds were drafted and never listened to. Nothing was changed. To put to the user after the brief takes:
+  - Four macros of the Basic sounds that do too much or too little; the inits that are missing.
+  - The ten weakest sounds: improve or drop. The ten that gain most from one move.
+  - Faults measured in sounds the user reached by ear, to confirm by ear first: Tuba in mono, the offset below 10 Hz in DX7 E.PIANO 1, Trombone's peak, Balafon's level.
+- The brief takes (`docs/research/sound-study/brief-picks.md`): the kept ones are not in the bank yet.
 - The 303 and 808 synths: rebuild against the new engine after package 10's engine change.
 
 ## Picks made to try first
