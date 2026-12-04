@@ -274,7 +274,11 @@ public:
             auto b = makeEngine();
             const auto throughB = render(*b, settings, 14400, blip());
             expectGreaterThan(rms(throughB, 0, 960), 0.01);
-            expectLessThan(rms(throughB, 4800 + 240, 4800 + 960), 1.0e-5, "part B has none");
+            // Measured against part B with no insert at all: the output's DC blocker (D426) lets its memory of the
+            // blip go over tens of milliseconds, in both alike.
+            auto plainB = makeEngine();
+            const auto withoutInsert = render(*plainB, onePart(1), 14400, blip());
+            expectLessThan(largestDifference(throughB, withoutInsert), 1.0e-5, "part B has none");
         }
 
         beginTest("a_slot_that_is_emptied_drops_its_tail");
@@ -288,7 +292,9 @@ public:
             render(*engine, settings, kBlock, {}); // the block in which the effect starts to go
             render(*engine, settings, 960, {});    // it fades out over 10 ms, without a click (D165)
             const auto after = render(*engine, settings, 48000, {});
-            expectLessThan(rms(after, 0, after.size()), 1.0e-9);
+            // From half a second on: the output's DC blocker (D426) lets its memory of the blip go over tens of
+            // milliseconds, where an echo kept on (200 ms apart, feedback 0.8) would still sound.
+            expectLessThan(rms(after, 24000, after.size()), 1.0e-9);
             expectEquals(engine->insertForTesting(0, 2).currentType(), static_cast<int>(insertType::off));
         }
 
