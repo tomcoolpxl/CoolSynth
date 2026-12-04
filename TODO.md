@@ -704,8 +704,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Basic Sine at 14 ms: its four-note chord from silence keeps one tick (-79 dBFS above 3 kHz) up to a 40 ms
       attack, clean from 50; its phrase and single notes are clean at 14.
     - TX81Z LatelyBass: a click at 1.2576 s of its phrase, a key struck again while ringing, 7.6 ms after the
-      note-on, -43 dBFS above 3 kHz; any attack up to 20 ms keeps it. Probably the FM envelopes restarting (D432's
-      env2 and env3 fix is not built). For the click-fix builder.
+      note-on, -43 dBFS above 3 kHz; any attack up to 20 ms keeps it. Traced (item 48): not the envelopes, the
+      sound's own operator 4 feedback edge.
     - DX7 BASS 1 kept its 1 ms attack: it measures clean on today's engine.
     - Table Singer's Bright darkens the sound either way (its resonance leaves the table's top as the cutoff
       opens); left as it is.
@@ -728,6 +728,18 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         "Steinway Grand".
     - The same run ended with a memory-leak dump of six 24-byte blocks after the last panel group; not known
       whether it is new.
+48. Found by the click-fix builder (2026-12-04, `docs/design/interface-packages/ENGINE-CLICK-FIXES.md`, D430,
+    D432, D433), not done:
+    - TX81Z LatelyBass's click 7.6 ms into a key struck again (1.2576 s of bank-land's phrase): operator 4's
+      strong feedback turns its sine saw-like, with an edge once a cycle, and env3 holds the feedback up just as
+      the edge comes. Struck 5 ms later the edge stays at 1.258 s; without the feedback routes there is
+      none. The sound's own, -42.5 dBFS above 3 kHz with chunk "Envelope restarts" built (-43.0 before): bank work.
+    - Folded Reese's click at 4.0 s (item 46) did not show on the batch's phrase, bank-land's Bass phrase, the
+      reese brief's phrase or a key held 2 or 3 s and struck again, at engine 05465dc or after chunk 1; the phrase
+      that found it is not on disk.
+    - The rack's compact bars: Sympathetic Ghost's bar 1 has no room left for its name because the bar always
+      letters the value whole (`Rack.cpp`, `lettered()`, the user's pick) and "Steinway Grand" is wider than the
+      bar; a look or words choice (cut the value, a smaller face, a wider bar), left failing.
 
 ## Standing notes
 

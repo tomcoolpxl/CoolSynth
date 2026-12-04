@@ -122,7 +122,9 @@ Per voice:
 
 - **Three envelopes** with delay, attack, hold, decay, sustain and release, a curve per stage, times that
   shorten up the keyboard, loop and one-shot; each has Times, a factor on all its times at once, under the
-  matrix's envelope-time routes (D382).
+  matrix's envelope-time routes (D382). A key that restarts a sounding voice brings a climb steeper than a 2 ms
+  ramp back over a raised cosine, env2's and env3's never in under 2 ms (D432); a sustain moved during the decay
+  is followed from the decay's end.
 - **Two LFOs** with 8 shapes, sample-and-hold and a 16-step staircase among them, in hertz or 16 tempo
   divisions, with delay and fade-in.
 - **Per note**: velocity, release velocity, key position, a random value, a slow drift, and key pressure (the
