@@ -79,6 +79,8 @@ namespace coolsynth::panel
         void paintPrint(juce::Graphics&, juce::Point<float> origin, bool shadow) const;
         [[nodiscard]] Picture pictureNow() const;
         [[nodiscard]] juce::String roomNow() const;
+        /** The sound's name, and " (edited)" after it while it is edited (D421). */
+        [[nodiscard]] juce::String nameShown() const;
         void bindKnobs();
         /** The voice count 8 before the CPU reading's first letter (D406). */
         void placeVoices();

@@ -1061,6 +1061,34 @@ public:
             panel->board().setSkin(t, true);
             model.openHomeFor(0);
             shoot("play"); // as it opens: the Play strip, the sound's room in the list
+            {
+                // D421: an edited sound in the top bar, "Supersaw (edited)", and the longest factory name, cut by the bar's
+                // rule with "(edited)" whole
+                const auto nameBefore = synth->getPatchName();
+                const bool dirtyBefore = synth->isPatchDirty();
+                const auto font = coolsynth::panel::type::wellName();
+                juce::String longest;
+                for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                    if (const auto& n = coolsynth::presets::getFactoryPreset(i).name; coolsynth::panel::widthOf(font, n) > coolsynth::panel::widthOf(font, longest))
+                        longest = n;
+                if (t == 0)
+                    logMessage("the longest factory name: " + longest + ", " + juce::String(coolsynth::panel::widthOf(font, longest), 1) + " wide, with "
+                               + "\" (edited)\" " + juce::String(coolsynth::panel::widthOf(font, longest + " (edited)"), 1) + " in a room of 200");
+                synth->setPatchIdentity(nameBefore, true);
+                shoot("play-edited");
+                if (auto* shown = map.find("sound.name"))
+                {
+                    expectEquals(shown->getTitle(), nameBefore + " (edited)", "the screen reader's name");
+                    expectEquals(shown->getHelpText(), "Sound: " + nameBefore + " (edited)", "its hint");
+                }
+                synth->setPatchIdentity(longest, true);
+                shoot("play-edited-longest");
+                synth->setPatchIdentity(nameBefore, false);
+                panel->frameNow();
+                if (auto* shown = map.find("sound.name"))
+                    expectEquals(shown->getTitle(), nameBefore, "not edited: the name alone");
+                synth->setPatchIdentity(nameBefore, dirtyBefore);
+            }
             model.back();
             shoot("list"); // the rooms
             panel->typeSearch("pad");
