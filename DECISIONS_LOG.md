@@ -9472,3 +9472,31 @@ them and dictated.
 - A sampled key struck again at its played velocity is a fault's fix, not a choice: up to 25 dB louder on the
   grand on repeated keys, in 50 sounds. It is expected to lead the user's page after the build.
 - Not built.
+
+## D434. D426's engine fixes and the re-attack fix are built and measured (2026-12-04)
+
+- Built, pushed, both full suites passing on the final build (564 app tests, 359 engine tests); the user's copy
+  `build\try\CoolSynth.exe` replaced.
+- FM4's DC blocker on every carrier (engine 51faac6): DX7 E.PIANO 1's energy below 10 Hz from 23.26 % to 0.23 %
+  on a held note. Only the five FM4 sounds' renders changed, by at most 0.06 LU.
+- The 5 Hz DC blocker on the main output, before the soft clip (engine 7830345): Ladder Chords below 10 Hz from
+  9.37 % to 0.03 %, Prophet-5 Sync II from 28.5 % to 0.16 %. No sound newly breaks the levelling rule (D153);
+  latency unchanged. All Sound Off clears the blocker at its sample (engine 3031e0e); three tests that read
+  silence now read past its memory.
+- Rust Bass, Folder drive 6 to 16, levelled again (c9c8fd5): it now gets brighter from soft to hard.
+- The re-attack fix (engine f772e7c, limited by 05465dc): a restarted note's band above 3 kHz from -58.1 to
+  -76.9 dBFS in mono and legato, the same for a key struck again in poly, -57.6 to -75.4 on arp ratchets, and the
+  Kit strike's first step from 2.6 to 0.036 times its mean step.
+  - The limit, the lead's reading confirmed: the raised cosine is used only where the climb's steepest slope
+    exceeds a straight 2 ms ramp over the same climb (the trial's rule). Against a ramp to the note's peak three
+    clicks came back in Folded Reese on soft repeated keys.
+  - A 400 ms attack struck again differs in 0 samples from the engine before the fix. Tide Engine and Drawbar
+    Drift render bit for bit as before; Folded Reese's phrase goes from 10 clicks to none.
+- The lead's calls on what the builder left:
+  - Power-Up, Neon Brass and 808 Kit 0.5 dB lower by the levelling rule, and 808 Boom's -0.16 LU: taken up when
+    the whole bank is levelled again as it lands with Atelier.
+  - One click in Folded Reese at a key struck again while ringing, untouched by the fix: to the click-fix builder.
+  - The 808's separately routed drums skip the output blocker: parked for the 808 session (TODO 46).
+- Found by the build: after a compiler ran out of memory, the next build took stale objects for current and tests
+  crashed (TODO 45). Renders for D426's comparison came from such a renderer; its audio code was fresh.
+- Not built: D431's five panel points, the bank changes and Atelier, the click fixes of D432 and D433.
