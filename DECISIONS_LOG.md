@@ -9207,3 +9207,32 @@ sources) and the lead takes them so the user is not asked. Each can be overruled
     Matrix names after these knobs, or is refused.
   - "(edited)" after a load into one layer while the other keeps its edits: cleared, as built, or kept.
 - Not built: packages 9 and 10.
+
+## D426. Five faults in factory sounds: all five fixes go in (2026-12-04)
+
+- The faults the bank's review measured were traced to their causes (`docs/research/factory-bank-faults.md`) and
+  put to the user on one short page, each sound as it is beside the fixed one at the same gain
+  (`build/bank-faults/listen/faults.html`). The user listened and picked: apply all five (over leaving all, over
+  all but the output filter, and over the recordings alone).
+- What goes in:
+  - FM4's own 5 Hz DC blocker runs for every carrier, sine ones too (DX7 E.PIANO 1; the four other FM4 sounds get
+    it as well).
+  - A 5 Hz DC blocker on the main output, before the soft clip (heard as Ladder Chords on the page). Every sound
+    passes through it: loudness moves by 0.1 LU or less, peaks by -0.7 to +1.9 dB (Square Grit +1.9, 808 Boom
+    +1.1). A 10 Hz one was measured and is too much for the basses.
+  - The library's recordings whose two channels are apart in time are lined up when the library is packed: Tuba
+    (1.5 to 1.8 ms, about 8 dB lost in mono today), Marimba, and with the same fault Wine Glasses, Recorders and
+    Balafon. A little narrower in stereo.
+  - Rust Bass: the fold starts above the dip (drive 6 to 16), so it gets brighter when played harder; levelled
+    again afterwards (it comes out about 3 LU louder before that).
+- On the page the fixes for DX7 E.PIANO 1 and Ladder Chords were imitated on the finished sound; the built ones act
+  inside the engine and may differ slightly at note starts and ends. To check by measurement once built.
+- Consequences taken with the pick: every factory sound's render changes by a hair, so anything compared against
+  an earlier render is made anew; the levelling rule (D153) is checked again for every sound; the library is
+  packed again; the 303 and 808 synths get the engine change with their next rebuild if the blocker sits in a
+  part they share.
+- Not a fault, left: Trombone, Horn, Balafon and others sit under the loudness target because the levelling rule
+  keeps a full chord from clipping.
+- Found on the way and parked (TODO 43): a host bounce does not wait for a library instrument that is missing or
+  short of memory, and bounces that layer silent.
+- Not built.
