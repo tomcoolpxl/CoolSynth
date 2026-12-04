@@ -174,7 +174,9 @@ No published budget for a plugin's interface was found; these are set from what 
 - One knob dragged: only its rectangle repaints, under 1 ms each time.
 - Supersaw playing with the lid open: under 3 ms of painting per live pass, so under a tenth of one processor core at 30 a second in the slowest renderer.
 - The whole window made anew (a theme change, the end of a resize): once, and not under 40 ms as first written here. WP01 measured 20.6 ms for one slice of about a sixth of the window, most of it the board's grain and JUCE shaping each word for the first time; so about 120 ms the first time and less after, since shaped words are kept. The budget is 150 ms, and a single section made anew (a card unfolding) 30 ms.
-- The tap: under 2 µs per block while a window is open, nothing otherwise.
+- The tap: nothing while no window is open. While one is, 21.7 µs per block measured (D423, "V3 live tap cost", the median of five runs of the optimised Debug build, 21.3 to 23.2): every slot of both layers and the master filled, 8 voices, 48 kHz and 128 samples, 0.81 % of a core.
+  - Of that about 19 µs is taking the 32 traces (the voices adding each slot's output into its trace, the rings, the snapshots 60 times a second) and 2 to 3 µs the rest of the record.
+  - The traces go into the record only 60 times a second; the tap keeps the latest for the records between. The 2 µs first written here holds without the traces.
 - Kept images: under 25 MB per open window at 200 %.
 
 A test measures the first four on every build of the interface's tests and fails when one is passed by half.
