@@ -282,8 +282,9 @@ public:
             juce::StringArray tooLoud;
             // Louder by the user's choice: Ladder Chords' Drive, the ladder's full 24 dB of grit at the level the
             // user approved, about 7 dB up (2026-11-21); the 808 Kit's four macros, each a knob's whole range from
-            // 12 o'clock, each within 4 dB alone and some 6 dB up all together (D260).
-            const juce::StringArray louderByChoice { "Ladder Chords", "808 Kit" };
+            // 12 o'clock, each within 4 dB alone and some 6 dB up all together (D260); three Atelier sounds whose macros
+            // all up add 5 to 8 dB, macro 1 the one the user heard (D436).
+            const juce::StringArray louderByChoice { "Ladder Chords", "808 Kit", "SID Squelch", "Vowel Whistle", "Hollow Bloom" };
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
             {
                 const auto play = [&](float macro, std::uint64_t* hash, int only = 0) // macro < 0: as the preset sets them
