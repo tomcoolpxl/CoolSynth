@@ -1,6 +1,11 @@
+#include <algorithm>
+#include <array>
+#include <atomic>
 #include <cmath>
 #include <map>
 #include <memory>
+#include <thread>
+#include <vector>
 
 #include <juce_core/juce_core.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -1884,9 +1889,12 @@ public:
             const float before = buffer.getSample(0, block - 1);
             synth->requestPanic(); // Stop: the top bar's Panic since D404
             render({});
-            const int fade = juce::roundToInt(48000.0 * 0.003);
+            // The engine's kill fade, 10 ms (the click fixes' "Kill fades": the app's own was 3 ms, a cut at a block of 1).
+            const int fade = juce::roundToInt(48000.0 * coolsynth::synth::v3::EngineV3::killFadeSeconds);
             expect(std::abs(buffer.getSample(0, 0) - before) < 0.25f, "the sound goes on into the fade, no jump");
-            expectEquals(buffer.getMagnitude(fade, block - fade), 0.0f, "silent from 3 ms on");
+            expect(buffer.getMagnitude(0, block) > 0.0f, "the fade sounds");
+            render({});
+            expectEquals(buffer.getMagnitude(fade - block, 2 * block - fade), 0.0f, "silent from 10 ms on");
             float after = 0.0f;
             for (int i = 0; i < 40; ++i)
                 after = std::max(after, render({}));
@@ -1928,12 +1936,16 @@ public:
             synth->requestPanic(); // Stop: the top bar's Panic since D404
             render({});
             float after = 0.0f;
+            // The engine's kill fade, 10 ms, runs on into the first block after Stop's (the click fixes' "Kill fades").
+            const int fade = juce::roundToInt(48000.0 * coolsynth::synth::v3::EngineV3::killFadeSeconds);
             for (int i = 0; i < 60; ++i)
             {
                 juce::MidiBuffer stillHeld;
                 stillHeld.addEvent(juce::MidiMessage::channelPressureChange(1, 60 + (i % 20)), 0);
                 stillHeld.addEvent(juce::MidiMessage::pitchWheel(1, 8192 + i), 10);
-                const float level = render(stillHeld);
+                render(stillHeld);
+                const int from = i == 0 ? std::max(0, fade - block) : 0;
+                const float level = buffer.getMagnitude(0, from, block - from);
                 if (level > after)
                     logMessage("block " + juce::String(i) + " after Stop: " + juce::String(level));
                 after = std::max(after, level);
@@ -1950,3 +1962,270 @@ public:
 };
 
 static StopAndLayerMenuTests stopAndLayerMenuTests;
+
+/*
+    The second run of the click fixes, bundle 3, through the processor ("App and host" and "Layer mix" in
+    docs/design/interface-packages/ENGINE-CLICK-FIXES.md): what the player and the host do while a sound rings.
+    The measure is the engine tests' own: the loudest millisecond above 3 kHz against the steady sound's.
+*/
+class AppAndHostClickTests final : public juce::UnitTest
+{
+public:
+    AppAndHostClickTests() : juce::UnitTest("App and host never click", "Interface") {}
+
+    void runTest() override
+    {
+        undoAndRedoWhileRinging();
+        layerActionsWhileRinging();
+        bothQueuesKeepEveryMessage();
+        hostBypassFades();
+    }
+
+private:
+    static constexpr double rate = 48000.0;
+    static constexpr int block = 256;
+    static constexpr double margin = 3.0;  // dB a move may be over the steady sound above 3 kHz
+    static constexpr double floorDb = -90.0;
+
+    static int presetIndex(const juce::String& name)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == name)
+                return i;
+        return -1;
+    }
+
+    /** A processor's left output, block by block, kept whole. */
+    struct Take
+    {
+        SynthAudioProcessor& synth;
+        std::vector<float> left;
+        juce::AudioBuffer<float> buffer { 2, block };
+
+        void run(double seconds, juce::MidiBuffer midi = {})
+        {
+            for (int b = 0, blocks = juce::roundToInt(seconds * rate / block); b < blocks; ++b)
+            {
+                buffer.clear();
+                synth.processBlock(buffer, midi);
+                midi.clear();
+                left.insert(left.end(), buffer.getReadPointer(0), buffer.getReadPointer(0) + block);
+            }
+        }
+        [[nodiscard]] std::size_t now() const noexcept { return left.size(); }
+    };
+
+    static juce::MidiBuffer chord(bool down)
+    {
+        juce::MidiBuffer midi;
+        for (const int note : { 48, 55, 60, 64 })
+            midi.addEvent(down ? juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(100)) : juce::MidiMessage::noteOff(1, note), 0);
+        return midi;
+    }
+
+    /** The band above 3 kHz: a fourth-order Butterworth high-pass (two RBJ biquads), as the engine's tests. */
+    static std::vector<double> highBand(const std::vector<float>& x)
+    {
+        struct Biquad
+        {
+            double b0, b1, b2, a1, a2, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+            double run(double v)
+            {
+                const double y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+                x2 = x1; x1 = v; y2 = y1; y1 = y;
+                return y;
+            }
+        };
+        const auto highPass = [](double q)
+        {
+            const double w = 2.0 * juce::MathConstants<double>::pi * 3000.0 / rate, alpha = std::sin(w) / (2.0 * q), a0 = 1.0 + alpha;
+            return Biquad { (1.0 + std::cos(w)) / 2.0 / a0, -(1.0 + std::cos(w)) / a0, (1.0 + std::cos(w)) / 2.0 / a0,
+                            -2.0 * std::cos(w) / a0, (1.0 - alpha) / a0 };
+        };
+        Biquad one = highPass(0.5412), two = highPass(1.3066);
+        std::vector<double> band(x.size());
+        for (std::size_t i = 0; i < x.size(); ++i)
+            band[i] = two.run(one.run(x[i]));
+        return band;
+    }
+
+    /** The loudest millisecond of a band in [from, to), dBFS. */
+    static double loudestMs(const std::vector<double>& band, std::size_t from, std::size_t to)
+    {
+        constexpr std::size_t ms = 48;
+        double loudest = 1.0e-30;
+        for (std::size_t s = from; s + ms <= std::min(to, band.size()); s += ms / 4)
+        {
+            double sum = 0.0;
+            for (std::size_t i = s; i < s + ms; ++i)
+                sum += band[i] * band[i];
+            loudest = std::max(loudest, sum / static_cast<double>(ms));
+        }
+        return 10.0 * std::log10(loudest);
+    }
+
+    static std::size_t samples(double seconds) { return static_cast<std::size_t>(std::lround(seconds * rate)); }
+
+    /** A move at `at`: the 150 ms from just before it against the steady half second before it and the one after its
+        settling, over by at most `margin` dB, or under the floor. */
+    void moveAgainstSteady(const juce::String& what, const std::vector<float>& x, std::size_t at)
+    {
+        const auto band = highBand(x);
+        const double moving = loudestMs(band, at - 48, at + samples(0.15));
+        const double steady = std::max(loudestMs(band, at - samples(0.5), at - 48), loudestMs(band, at + samples(0.3), at + samples(0.8)));
+        logMessage(what + ": above 3 kHz " + juce::String(moving, 1) + " dBFS, steady " + juce::String(steady, 1));
+        expectLessThan(moving < floorDb ? 0.0 : moving - std::max(steady, -140.0), margin, what);
+    }
+
+    /** L11: an undo or redo puts the sound back in place, on the notes ringing. A Load of Nebula Pad over Blanket Pad
+        on layer A, a chord held on Nebula Pad; Undo while it rings, then Redo. Both fill one layer: a sound of two
+        (Juno Pad, Supersaw) loads whole, as a new start with no undo step. */
+    void undoAndRedoWhileRinging()
+    {
+        beginTest("Undo and Redo of a Load while the sound rings move without a step");
+        const int blanket = presetIndex("Blanket Pad"), nebula = presetIndex("Nebula Pad");
+        expect(blanket >= 0 && nebula >= 0 && ! SynthAudioProcessor::isCombination(blanket) && ! SynthAudioProcessor::isCombination(nebula));
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->ignoreLoadForTesting(true);
+        synth->prepareToPlay(rate, block);
+        synth->loadSoundIntoLayer(blanket, 0);
+        synth->loadSoundIntoLayer(nebula, 0);
+        Take take { *synth };
+        take.run(1.5, chord(true));
+        const auto undoAt = take.now();
+        expect(synth->undo(), "the Load is undone");
+        take.run(1.5);
+        const auto redoAt = take.now();
+        expect(synth->redo(), "and done again");
+        take.run(1.0);
+        moveAgainstSteady("Undo", take.left, undoAt);
+        moveAgainstSteady("Redo", take.left, redoAt);
+    }
+
+    /** L11 and C5 through the app: each of the Layers page's actions on layer A while both layers ring (Blanket Pad on
+        A, Nebula Pad on B), Solo among them; Solo once more to hear both again. */
+    void layerActionsWhileRinging()
+    {
+        beginTest("Each layer action, Solo and its release while both layers ring move without a step");
+        const int blanket = presetIndex("Blanket Pad"), nebula = presetIndex("Nebula Pad");
+        expect(blanket >= 0 && nebula >= 0);
+        for (int action = 0; action < 8; ++action)
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->ignoreLoadForTesting(true);
+            synth->prepareToPlay(rate, block);
+            synth->loadSoundIntoLayer(blanket, 0);
+            synth->loadSoundIntoLayer(nebula, 1);
+            auto model = std::make_unique<coolsynth::ui::InterfaceModel>(*synth);
+            const auto name = model->layerActionNames(0)[action];
+            Take take { *synth };
+            take.run(1.5, chord(true));
+            const auto at = take.now();
+            model->doLayerAction(action, 0);
+            take.run(1.5);
+            moveAgainstSteady(name, take.left, at);
+            if (action == 6)
+            {
+                const auto again = take.now();
+                model->doLayerAction(action, 0); // Solo A off: both again
+                take.run(1.0);
+                moveAgainstSteady(name + " released", take.left, again);
+            }
+        }
+    }
+
+    /** L13: the MiniLab's MIDI thread and the panel's keys on the message thread both wrote the one live queue, which
+        takes one writer: two at once could lose a message or play one twice. Each now has its own. Two threads push
+        10,000 messages each, their order in note and velocity, while the audio side reads. */
+    void bothQueuesKeepEveryMessage()
+    {
+        beginTest("The MiniLab's and the panel's keys, pushed at once, arrive each once and in order");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        constexpr int count = 10000;
+        const auto message = [](int channel, int n)
+        {
+            return juce::MidiMessage::noteOn(channel, n / 100, static_cast<juce::uint8>(n % 100 + 1));
+        };
+        std::atomic<int> writersDone { 0 };
+        const auto writer = [&](int channel, bool panel)
+        {
+            for (int n = 0; n < count; ++n)
+                while (! (panel ? synth->pushPanelMidi(message(channel, n)) : synth->pushLiveMidi(message(channel, n))))
+                    std::this_thread::yield(); // full: the reader empties it
+            ++writersDone;
+        };
+        std::thread midiThread(writer, 1, false), messageThread(writer, 2, true);
+        std::array<int, 2> next { 0, 0 };
+        int wrong = 0;
+        const auto read = [&](const juce::MidiMessage& m)
+        {
+            const int c = m.getChannel() - 1;
+            if (c < 0 || c > 1 || m.getNoteNumber() * 100 + m.getVelocity() - 1 != next[static_cast<std::size_t>(c)])
+                ++wrong;
+            ++next[static_cast<std::size_t>(juce::jlimit(0, 1, c))];
+        };
+        while (writersDone.load() < 2)
+            synth->drainLiveMidiForTesting(read);
+        midiThread.join();
+        messageThread.join();
+        synth->drainLiveMidiForTesting(read);
+        expectEquals(next[0], count, "every MiniLab message once");
+        expectEquals(next[1], count, "every panel key once");
+        expectEquals(wrong, 0, "each in its thread's order");
+    }
+
+    /** C20: JUCE's own bypass cleared the output at once and dropped the keys, and the voices went on mid-wave when
+        it ended. A host bypasses a ringing Supersaw: the first bypassed block fades it over 10 ms, silent after, the keys
+        still heard; back from it, silence until a new key, which starts clean. */
+    void hostBypassFades()
+    {
+        beginTest("A host's bypass fades the sound out over 10 ms and comes back from silence");
+        const int supersaw = presetIndex("Supersaw");
+        expect(supersaw >= 0);
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->ignoreLoadForTesting(true);
+        synth->prepareToPlay(rate, block);
+        synth->loadSoundIntoLayer(supersaw, 0);
+        Take take { *synth };
+        take.run(1.0, chord(true));
+        const auto bypassAt = take.now();
+        const int fade = juce::roundToInt(rate * coolsynth::synth::v3::EngineV3::killFadeSeconds);
+        for (int b = 0; b < 20; ++b)
+        {
+            juce::MidiBuffer midi;
+            if (b == 5)
+                midi = chord(false); // the keys let go while bypassed: heard by the engine, not by the host
+            if (b == 6)
+                midi.addEvent(juce::MidiMessage::noteOn(1, 72, static_cast<juce::uint8>(100)), 0);
+            take.buffer.clear();
+            synth->processBlockBypassed(take.buffer, midi);
+            take.left.insert(take.left.end(), take.buffer.getReadPointer(0), take.buffer.getReadPointer(0) + block);
+        }
+        const auto band = highBand(take.left);
+        const double moving = loudestMs(band, bypassAt - 48, bypassAt + static_cast<std::size_t>(fade) + 48);
+        const double steady = loudestMs(band, bypassAt - samples(0.5), bypassAt - 48);
+        logMessage("the bypass's fade: above 3 kHz " + juce::String(moving, 1) + " dBFS, steady " + juce::String(steady, 1));
+        expectLessThan(moving - steady, margin, "the fade no brighter than the sound");
+        expect(std::abs(take.left[bypassAt]) > 1.0e-3f, "the first bypassed block goes on from the sound");
+        float after = 0.0f;
+        for (auto i = bypassAt + static_cast<std::size_t>(fade); i < take.now(); ++i)
+            after = std::max(after, std::abs(take.left[i]));
+        expectEquals(after, 0.0f, "silent from 10 ms on while bypassed, a key played in it too");
+        const auto backAt = take.now();
+        take.run(0.2);
+        float back = 0.0f;
+        for (auto i = backAt; i < take.now(); ++i)
+            back = std::max(back, std::abs(take.left[i]));
+        expectEquals(back, 0.0f, "back from the bypass: nothing resumes mid-wave");
+        const auto keyAt = take.now();
+        juce::MidiBuffer key;
+        key.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), 0);
+        take.run(0.5, key);
+        float sounding = 0.0f;
+        for (auto i = keyAt; i < take.now(); ++i)
+            sounding = std::max(sounding, std::abs(take.left[i]));
+        expect(sounding > 1.0e-3f, "a new key sounds again");
+    }
+};
+
+static AppAndHostClickTests appAndHostClickTests;

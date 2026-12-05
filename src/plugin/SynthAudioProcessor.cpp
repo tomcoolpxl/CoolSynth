@@ -563,14 +563,30 @@ void SynthAudioProcessor::showHeardKeys()
     });
 }
 
-bool SynthAudioProcessor::pushLiveMidi(const juce::MidiMessage& message) noexcept
+bool SynthAudioProcessor::pushLiveMidi(const juce::MidiMessage& message) noexcept { return liveMidi.push(message); }
+
+bool SynthAudioProcessor::pushPanelMidi(const juce::MidiMessage& message) noexcept { return panelMidi.push(message); }
+
+int SynthAudioProcessor::drainLiveMidiForTesting(const std::function<void(const juce::MidiMessage&)>& take)
+{
+    int count = 0;
+    for (auto* queue : { &liveMidi, &panelMidi })
+        queue->readAll([&](const LiveMessage& m)
+        {
+            take(juce::MidiMessage(m.bytes.data(), m.size, 0.0));
+            ++count;
+        });
+    return count;
+}
+
+bool SynthAudioProcessor::LiveQueue::push(const juce::MidiMessage& message) noexcept
 {
     const int size = message.getRawDataSize();
     if (size <= 0 || size > 3)
         return false; // notes, controllers, bend and pressure only
-    const auto scope = liveMidi.write(1);
-    LiveMessage* slot = scope.blockSize1 > 0 ? &liveMessages[static_cast<std::size_t>(scope.startIndex1)]
-                      : scope.blockSize2 > 0 ? &liveMessages[static_cast<std::size_t>(scope.startIndex2)] : nullptr;
+    const auto scope = fifo.write(1);
+    LiveMessage* slot = scope.blockSize1 > 0 ? &messages[static_cast<std::size_t>(scope.startIndex1)]
+                      : scope.blockSize2 > 0 ? &messages[static_cast<std::size_t>(scope.startIndex2)] : nullptr;
     if (slot == nullptr)
         return false;
     std::copy_n(message.getRawData(), size, slot->bytes.begin());
@@ -602,11 +618,23 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     } tripwires { *this, buffer, blockStartMs };
     buffer.clear();
 
-    // Stop (requestPanic): the keys of this block are dropped, the block fades out (after the render, below), and
-    // then every voice, the arps and the effects' tails end.
+    // Stop (requestPanic): the keys of this block are dropped, the engine's output fades out over its kill fade (10 ms,
+    // at every block size), and then every voice, the arps and the effects' tails end (the click fixes' "Kill fades",
+    // C6: the app's own 3 ms fade of the buffer was a cut at a block of 1).
     const bool stopping = panicRequested.exchange(false, std::memory_order_acq_rel);
     if (stopping)
+    {
         midiMessages.clear();
+        synthEngine.stopWithFade();
+    }
+    // Back from a host's bypass, whose output was silent: every sound ends, so none resumes mid-wave.
+    if (hostBypassed && ! inBypassedBlock)
+    {
+        hostBypassed = false;
+        synthEngine.panic();
+    }
+    if (std::exchange(bypassStopWanted, false))
+        synthEngine.stopWithFade();
 
     std::array<coolsynth::synth::EngineMidiEvent, coolsynth::synth::maxEngineEventsPerBlock> engineEvents {};
     int engineEventCount = 0;
@@ -725,18 +753,17 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     for (const auto metadata : midiMessages)
         take(metadata.getMessage(), metadata.samplePosition, false);
 
-    // The MiniLab's own messages, one block late, each at its distance from the block before (D159).
+    // The MiniLab's own messages and the panel's keys, one block late, each at its distance from the block before (D159).
     {
         const int blockLength = buffer.getNumSamples();
         const double rate = getSampleRate() > 0.0 ? getSampleRate() : 48000.0;
         const double windowStartMs = blockStartMs - 1000.0 * blockLength / rate;
-        const auto live = liveMidi.read(liveMidi.getNumReady());
-        live.forEach([&](int index)
-        {
-            const auto& m = liveMessages[static_cast<std::size_t>(index)];
-            const int offset = juce::jlimit(0, blockLength - 1, static_cast<int>(std::lround((m.milliseconds - windowStartMs) * rate / 1000.0)));
-            take(juce::MidiMessage(m.bytes.data(), m.size, 0.0), offset, false);
-        });
+        for (auto* queue : { &liveMidi, &panelMidi })
+            queue->readAll([&](const LiveMessage& m)
+            {
+                const int offset = juce::jlimit(0, blockLength - 1, static_cast<int>(std::lround((m.milliseconds - windowStartMs) * rate / 1000.0)));
+                take(juce::MidiMessage(m.bytes.data(), m.size, 0.0), offset, false);
+            });
     }
 
     if (eventsDropped > 0)
@@ -799,17 +826,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                        settings,
                        transportInfo);
     if (stopping)
-    {
-        // As MIDI's All Sound Off: at once, whatever the pedal or the release, the delay's and reverb's tails too. Over
-        // 3 ms to silence first: a sound cut in the middle of a wave clicks.
-        const int samples = buffer.getNumSamples();
-        const int fade = std::min(samples, std::max(1, juce::roundToInt(getSampleRate() * 0.003)));
-        buffer.applyGainRamp(0, fade, 1.0f, 0.0f);
-        if (samples > fade)
-            buffer.clear(fade, samples - fade);
-        synthEngine.panic();
-        keyboardDisplayCleared.store(true, std::memory_order_release);
-    }
+        keyboardDisplayCleared.store(true, std::memory_order_release); // the engine's fade ends every sound
     oldestSoundingGeneration.store(synthEngine.oldestSoundingGeneration(), std::memory_order_release);
 
     // A chord learned from the keys becomes parameter values on the message thread.
@@ -2203,6 +2220,24 @@ void SynthAudioProcessor::applyPendingLearnedChord()
         set(id("type"), static_cast<float>(sv3::chordType::learned));
         set(id("learn"), 0.0f);
     }
+}
+
+void SynthAudioProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+{
+    // JUCE's own cleared the output and dropped the keys: notes hung, and voices went on mid-wave when it ended.
+    if (! hostBypassed)
+    {
+        hostBypassed = true;
+        bypassFading = true;
+        bypassStopWanted = true;
+    }
+    const bool fading = bypassFading;
+    inBypassedBlock = true;
+    processBlock(buffer, midiMessages);
+    inBypassedBlock = false;
+    if (! fading)
+        buffer.clear(); // faded out: silent while bypassed, the keys still reaching the engine
+    bypassFading = synthEngine.killFading();
 }
 
 void SynthAudioProcessor::requestPanic() noexcept

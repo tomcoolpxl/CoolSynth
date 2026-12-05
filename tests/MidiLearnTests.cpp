@@ -71,7 +71,9 @@ public:
             expect(audio.has_value() && audio->outputDeviceName == "UMC ASIO Driver" && audio->bufferSizeSamples == 128);
         }
 
-        beginTest("plugin_process_block_treats_all_sound_off_as_immediate_engine_silence");
+        // All Sound Off fades the engine's whole output over its kill fade, 10 ms, then every sound has ended (the click
+        // fixes' "Kill fades", C7: it was silent at the event, a cut in one sample).
+        beginTest("plugin_process_block_treats_all_sound_off_as_engine_silence_after_its_fade");
         {
             SynthAudioProcessor processor;
             processor.prepareToPlay(48000.0, 128);
@@ -83,16 +85,27 @@ public:
 
             juce::MidiBuffer allSoundOff;
             allSoundOff.addEvent(juce::MidiMessage::allSoundOff(1), 0);
-            buffer.clear();
-            processor.processBlock(buffer, allSoundOff);
-
-            float maxAbs = 0.0f;
-            for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
+            const int fade = juce::roundToInt(48000.0 * coolsynth::synth::v3::EngineV3::killFadeSeconds);
+            float maxAbs = 0.0f, fading = 0.0f;
+            for (int block = 0; block < 8; ++block)
             {
-                for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
-                    maxAbs = juce::jmax(maxAbs, std::abs(buffer.getSample(channel, sample)));
+                buffer.clear();
+                juce::MidiBuffer midi;
+                if (block == 0)
+                    midi = allSoundOff;
+                processor.processBlock(buffer, midi);
+                for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
+                    for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
+                    {
+                        const float v = std::abs(buffer.getSample(channel, sample));
+                        if (block * 128 + sample >= fade)
+                            maxAbs = juce::jmax(maxAbs, v);
+                        else
+                            fading = juce::jmax(fading, v);
+                    }
             }
 
+            expect(fading > 0.0f, "the sound fades out");
             expectWithinAbsoluteError(maxAbs, 0.0f, 1.0e-6f);
         }
 

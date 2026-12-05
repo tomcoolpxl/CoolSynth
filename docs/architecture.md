@@ -123,7 +123,8 @@ its route (`BlockRamp.h`), and an effect taken to 0 fades out and comes back fro
 
 Per layer, after the voices: the six insert slots, then the mix. Each layer has a level, a balance and an
 effects share: that share passes through the master slots F1 to F6, and the rest joins after them, before the
-master gain.
+master gain. The mix's gains move over 20 ms, a layer left with no slot runs its inserts on until their tails are
+quiet, and Stop, All Sound Off, a host's bypass and a sound cut to make room fade over 10 ms.
 
 ## Modulation
 
