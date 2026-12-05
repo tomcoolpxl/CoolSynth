@@ -117,7 +117,9 @@ changed twice in its fade, or out of its own silent gap, still fades.
 Every voice is computed at twice the sample rate and brought down once per layer, so FM and hard sync fold
 back less. FM2 and FM4 also hold the index, note by note, where the first sideband that would fold back into
 the audible band stays under −80 dB. Modulation is computed in sub-blocks of at most 32 samples at the doubled
-rate, which is 3,000 times a second at 48 kHz, and values ramp between updates.
+rate, which is 3,000 times a second at 48 kHz, and values ramp between updates: a pan, a processor's value and
+the sound's own glide sample by sample across each sub-block, an insert's values across each 32-sample piece of
+its route (`BlockRamp.h`), and an effect taken to 0 fades out and comes back from there.
 
 Per layer, after the voices: the six insert slots, then the mix. Each layer has a level, a balance and an
 effects share: that share passes through the master slots F1 to F6, and the rest joins after them, before the
