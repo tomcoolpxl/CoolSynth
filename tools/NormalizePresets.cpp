@@ -10,8 +10,19 @@
 // Writes a CSV; with --apply it also writes each corrected master line back into the bank files in
 // resources/presets. --target <LUFS> tries another common loudness.
 
+#if defined(_WIN32)
+ #ifndef WIN32_LEAN_AND_MEAN
+  #define WIN32_LEAN_AND_MEAN
+ #endif
+ #ifndef NOMINMAX
+  #define NOMINMAX
+ #endif
+ #include <windows.h> // GlobalMemoryStatusEx: the commit free for the jobs
+#endif
+
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -41,7 +52,29 @@ namespace
     constexpr int    kBlockSize          = 256;
     constexpr double kRenderSeconds      = 4.0;
     double           kTargetLufs         = -20.0; // the one loudness: the test chord's loudest 400 ms (--target); D153
-    int              kThreads            = 0;     // --threads: 0 is all cores but two
+    int              kThreads            = 0;     // --threads: 0 is all cores but two, as the free memory allows
+
+    // Each job holds a prepared processor: about 0.7 GB of committed memory at its peak (every insert and master slot
+    // prepares every effect type; a Pitch slot alone holds 1.5 MB of FFT tables). At all cores but two, a machine
+    // with little commit free ran out: JUCE's FFT then wrote through a null table (its HeapBlock does not throw) and
+    // the tool crashed, and every other failed allocation was swallowed by the pool and printed as a silent preset
+    // (TODO 49). So the default takes as many jobs as the free commit holds, 2 GB kept back.
+    constexpr double kCommitPerJobGb = 0.8;
+
+    int defaultThreads()
+    {
+        int threads = std::max(1, juce::SystemStats::getNumCpus() - 2);
+       #if defined(_WIN32)
+        MEMORYSTATUSEX status {};
+        status.dwLength = sizeof(status);
+        if (GlobalMemoryStatusEx(&status) != 0)
+        {
+            const double freeGb = static_cast<double>(status.ullAvailPageFile) / (1024.0 * 1024.0 * 1024.0) - 2.0;
+            threads = std::clamp(static_cast<int>(freeGb / kCommitPerJobGb), 1, threads);
+        }
+       #endif
+        return threads;
+    }
     juce::String     kOnly;                   // --only: measure only the presets whose names contain this
 
     // The output's soft clipper bends from 0.8 (-1.9 dBFS). The test chord, four notes at velocity 100, peaks
@@ -592,14 +625,19 @@ int main(int argc, char* argv[])
         LoudnessResult loudness;
         double worstPeakDb = 0.0;
         int worstRoot = 0;
+        bool done = false; // measured to the end; a job that threw (out of memory) leaves it false
     };
     std::vector<Measured> measured(static_cast<std::size_t>(presetCount));
     {
-        juce::ThreadPool pool(juce::ThreadPoolOptions {}.withNumberOfThreads(kThreads > 0 ? kThreads : std::max(1, juce::SystemStats::getNumCpus() - 2)));
+        const int threads = kThreads > 0 ? kThreads : defaultThreads();
+        std::cout << "Measuring on " << threads << " threads.\n\n" << std::flush;
+        juce::ThreadPool pool(juce::ThreadPoolOptions {}.withNumberOfThreads(threads));
         for (int i = 0; i < presetCount; ++i)
             if (kOnly.isEmpty() || coolsynth::presets::getFactoryPreset(i).name.containsIgnoreCase(kOnly))
             pool.addJob([i, &measured]
             {
+              try
+              {
                 const auto& preset = coolsynth::presets::getFactoryPreset(i);
                 // Five takes: a preset that plays random notes (a random arp, chance, a random walk) measured up to 5 dB
                 // apart from one 4-second take to the next. The median loudness, the highest chord peak.
@@ -612,9 +650,28 @@ int main(int argc, char* argv[])
                 for (const auto& t : takes)
                     m.loudness.peakDb = std::max(m.loudness.peakDb, t.peakDb);
                 m.worstPeakDb = worstPeakOverRange(preset, m.worstRoot);
+                m.done = true;
+              }
+              catch (...)
+              {
+                  // out of memory or another failure: left not done, reported below
+              }
             });
         while (pool.getNumJobs() > 0)
             juce::Thread::sleep(20);
+    }
+
+    // A preset not measured to the end would be printed as silent and levelled to nonsense: nothing is printed or
+    // written then.
+    juce::StringArray notMeasured;
+    for (int i = 0; i < presetCount; ++i)
+        if ((kOnly.isEmpty() || coolsynth::presets::getFactoryPreset(i).name.containsIgnoreCase(kOnly)) && ! measured[static_cast<std::size_t>(i)].done)
+            notMeasured.add(coolsynth::presets::getFactoryPreset(i).name);
+    if (! notMeasured.isEmpty())
+    {
+        std::cout << notMeasured.size() << " presets could not be measured (out of memory? try fewer --threads): "
+                  << notMeasured.joinIntoString(", ") << "\nNothing written.\n";
+        return 1;
     }
 
     for (int i = 0; i < presetCount; ++i)

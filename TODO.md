@@ -748,13 +748,16 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - A glide set in the sound moves the pitch once a 32-sample sub-block at host blocks of 32 and over: a two-octave
       2 ms glide on a 110 Hz sine is -66.6 dBFS above 3 kHz there, -79.9 at a block of 1, where the chunk "Pitch
       moves" now slides at -79.9. Not in the paper; the same cut of the sub-block while it glides would fix it.
+      Done: the second run cut the sub-block while it glides; its cells now count from the glide's start (TODO 49).
     - Note-start DC as built leaves a 220 Hz sine's first four cycles at -2.9 % (Tube 24) and -3.5 % (Folder
       Symmetry 0.5) of the peak, the 10 Hz blocker's own -1.7 % on the sine's first half-cycle included. Settling
       the odd part's DC fast too would reach -1.0 and -1.9 %, but on a pulse or a saw the even and odd parts' DC
       partly cancel: Reed Bark's start below 20 Hz rose from -35 to -30 dBFS that way, so it was left out.
+      The Folder's start is reworked (TODO 49), the Tube's as built.
     - Seen while testing "Controller smoothing", for the paper's later chunks: at host blocks of 32 and over a pan
       route steps once a voice sub-block (-60.9 dBFS above 3 kHz against -86.9 at a block of 1, "Values held per
       sub-block"), an effect route once a 32-sample piece (-59.2 against -89.0, "Effect values without a ramp").
+      Done in the second run: the pan ramps per sample (engine a31238f), an effect's values across each piece.
     - The app's "Panel: the live parts" group, run alone, passed every test and then stayed idle without exiting.
     - Factory one-shot zones still ending loud, now faded over their last 10 ms: 90 of 1324 end above -60 dBFS, the
       loudest -47.3 (Old Upright 31, FM Keys 35, Tubular Bells 16, the Cellos' pizzicato 5, Tubular Glock 2, Hand
@@ -777,7 +780,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - FM4's wave change leaves the new wave's DC to its 5 Hz blocker (D426).
     - Ladder to SVF: a fresh SVF from rest, -96.9 dBFS, under the -90 floor.
     - The paper's shimmer test (40 dB in 10 s) cannot be met; the test asks a falling tail instead.
-    - BlockRamp chosen over the paper's 20 ms one-pole for the flanger and the effects' values.
+    - BlockRamp chosen over the paper's 20 ms one-pole for the flanger and the effects' values. Since TODO 49's
+      leftovers a value the host moves glides a fixed 20 ms first; the routes keep BlockRamp and their depth.
     - EQ High at a block of 64 passes on the -90 floor only (-90.9; -106.9 at a block of 1).
     - The Pitch insert at a block of 1 (-61.6) is worse than at 64 (-70.4).
     - BD Level moving re-analyses the 808 bass drum's circuit every 2 samples (cost).
@@ -785,6 +789,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - The Delay mode test measures above 3 kHz against the steady echoes, not the paper's largest step.
     - A gliding note's start moves more with the host's block now: Laser Lead at a block of 17 against 256, -32.5 dB
       in a 10 ms frame, before -58.5. A per-sample pitch ramp in every generator would keep the sub-block whole.
+      Done: the glide's cells count from its start and are powers of two; Laser Lead at a block of 16 -32.0 to
+      -71.0 dB, at 100 -40.7 to -59.4. At 17 its notes' starts stay at -32.2, as before the click fixes (item 50).
     - SampleGenerator.h C4458 (in TODO 45 already); CircuitWatch.h C4100 in the app test build.
     - Where the paper did not hold in Kill fades: the fade runs after the output DC blocker, which forgets on every
       silent sample (before it, the blocker's own tail went on past the fade, -81.0 dBFS above 3 kHz on a -18 dBFS
@@ -803,11 +809,16 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       6.6 times the body, below 20 Hz -70.8 to -52.7 dBFS (the detector misses it, -99 above 3 kHz); at Symmetry 0.5
       each fresh note's start is about 8 dB brighter above 3 kHz (-73.7 to -65.9). In the bank only Rust Bass gains
       two small flags (-84.8, -88.0). c4 is clean, c5f has it (build/click-sweep/run_extra.txt).
+      Done: the Folder's start is a weighted running mean over 20 ms; over the grid of drive and Symmetry the worst
+      pulse 5.39 to 1.66 times the body and the worst thump 53.4 to 13.5 %, with a trade at drive 18 to 24 (item 50).
     - The sweep again: an arp's first step now plays at the key instead of the next grid line (64 flags moved by 7 ms;
       the bank's arps moved 25 to 150 ms). Which chunk moved it, and whether it was meant, is not traced.
+      Done: no chunk moved it; D416 did (engine 080ef00, the key restarts the arp's clock when nothing is held),
+      before the click fixes, and the first sweep's renderer was older. Meant, so left as it is.
     - The sweep's dropout test can no longer fire: the output DC blocker leaves gaps just off zero (LoFi 4-bit at -64
       dBFS, the Stutter at -60 to -89), so its 1,984 to 0 dropouts is not a fix; detect.py would need a near-zero
-      rule.
+      rule. Done: a still run under -40 dBFS, alone within 50 ms; it finds a made 3 ms cut, exact or through the
+      blocker, and on the bank only Basic Pulse's two equal pulses cancelling, there since the reference.
     - FM2's legato jump (-50.4 dBFS) stays as before: the high note's sidebands ending, not a corner.
     - The bank-wide guard's host knob test found the effects' values block-bound: `BlockRamp` (bundle 2) moves a value
       across the host's block, so a knob the host jumps at a block of 1 steps in one sample. On a held sine, above 3
@@ -815,7 +826,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       -51.7 against -97.9, LoFi Mix -47.8 against -94.2, EQ High -48.7 against -88.5, LoFi Bits -34.1 against -39.3,
       and the Phaser, Reverb Mix, Pump, Drive and Pitch insert a little; uneven host blocks (FL Studio's kind) fall
       between. The test bounds these eighteen at their measured worst; a ramp of fixed length carried across blocks
-      would take them away, and it is the lead's to decide.
+      would take them away, and it is the lead's to decide. Done: a fixed 20 ms glide carried across blocks; Flanger
+      Depth -50.2 to -104.0, Room Mix -50.0 to -104.3, Grain Mix -51.7 to -102.5, LoFi Mix -47.8 to -102.6, EQ High
+      -48.7 to -97.0; the test bounds 3 settings now, the Drive's two and the Pitch insert's Mix (item 50).
     - The guard's low band (the paper's first 20 ms' mean under 2 % of the note's peak) is about 2 % for a plain 110
       Hz sine on its own; 54 factory sounds read 2 to 22 % at their first note (Static Hit 22.4, Bedroom Bass 19.9, FM
       Knock 19.0, Reed Bark 17.3), written into the test as their own.
@@ -826,6 +839,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       on four threads asks nothing (0 of 201); within its 0.5 dB rounding six range peaks are up to 0.2 dB over -2
       dBFS (Mallet Clocks and Dan Tranh -1.8) and six test chords up to 0.24 dB over -7.94 (Basic Arp, Tin Lantern,
       Wire Hymn, Octave Wake, Tremolo Garden, Static Hit at -7.7). CSV in `build/click-fixes/levels_b4/`.
+      Done: not a race but the commit running out, about 0.7 GB a job; the tool now takes as many jobs as the free
+      commit holds, says how many, and writes nothing if a preset could not be measured.
     - D439's short forms cover the blends of Modal Material and VA Shape and the four list values only; any other
       setting whose values blend two names (the factory recordings' list, Glass|Choir|Strings|Air|Harp, in
       `Samples.h`) or a long choice not in the list falls back to D438's end cut on a compact bar.

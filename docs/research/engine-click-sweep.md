@@ -345,6 +345,7 @@ Block size and rate: the twelve cases give the same flags at every block from 32
 The arp's first note now plays at the key, not on the next grid line.
 - 64 flags in the arp cases: the same sizes (-75.5 to -82 dBFS, a sine's start), moved from 0.1072 s (0.125 s at 180 BPM) to 0.1000 s.
 - The ratchet and long-gate arps in mono and legato went from 16 to 26 flags each to one, their start.
+- Not a click fix: D416 moved it (engine 080ef00, the key restarts the arp's clock when nothing is held), and the first sweep's renderer was built before it.
 
 The Folder at Symmetry 0.5 starts brighter at every fresh note.
 - Above 3 kHz at the start of each note from silence: -73.7 to -65.9 dBFS, about 8 dB more, in every Folder case (notes from silence, lines over gaps, chords -62.9 to -55.4, unison -73 to -61.0); with the shortest envelope up to -52.0.

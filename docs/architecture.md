@@ -101,8 +101,9 @@ Per voice:
    processor types (Ladder, SVF, Comb, Formant, Folder, Crusher, Drive). Generator 3 can modulate the ladder's
    cutoff at audio rate. The SVF also morphs from low-pass to high-pass as the Oberheim SEM does, and takes the
    C64 SID's 6581 and 8580 characters (`SvfProcessor.h`, D233). The Folder's Symmetry and the Drive's Tube curve
-   leave DC, which a 10 Hz blocker takes out; at a fresh note it settles on the curve's even part from 100 Hz
-   down over 50 ms, so the note starts without a thump (D430). A low-pass that is passed by at the top of its
+   leave DC, which a 10 Hz blocker takes out; at a fresh note the Tube's settles on the curve's even part from
+   100 Hz down over 50 ms, and the Folder's starts from a weighted mean of its even part over 20 ms, so the note
+   starts without a thump (D430, TODO 49). A low-pass that is passed by at the top of its
    knob (Drive Tone, LoFi Bandwidth, the Kick's Tone) fades out and in over 2 ms there.
 3. **The amplifier**, with pan.
 
@@ -118,8 +119,9 @@ Every voice is computed at twice the sample rate and brought down once per layer
 back less. FM2 and FM4 also hold the index, note by note, where the first sideband that would fold back into
 the audible band stays under −80 dB. Modulation is computed in sub-blocks of at most 32 samples at the doubled
 rate, which is 3,000 times a second at 48 kHz, and values ramp between updates: a pan, a processor's value and
-the sound's own glide sample by sample across each sub-block, an insert's values across each 32-sample piece of
-its route (`BlockRamp.h`), and an effect taken to 0 fades out and comes back from there.
+the sound's own glide sample by sample across each sub-block (its steps counted from the glide's start, not the
+host's block), an insert's values across each 32-sample piece of its route (`BlockRamp.h`), a value or Space the
+host moves over a fixed 20 ms carried across blocks, and an effect taken to 0 fades out and comes back from there.
 
 Per layer, after the voices: the six insert slots, then the mix. Each layer has a level, a balance and an
 effects share: that share passes through the master slots F1 to F6, and the rest joins after them, before the
