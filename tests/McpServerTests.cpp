@@ -1,9 +1,13 @@
 // The app's MCP server (D225): the protocol's handshake and tools as Claude Code uses them, on a real processor, and a
 // real request over a socket on this computer.
 
+#include <atomic>
+#include <chrono>
 #include <memory>
+#include <thread>
 #include <vector>
 
+#include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_core/juce_core.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -181,6 +185,61 @@ public:
             bigServer.stop();
         }
 
+        beginTest("play with a file writes what it played as a WAV, stereo 32-bit float at the device's rate, its loudest sample the level it reports (D443)");
+        {
+            (void) server.handleMessage(request(30, "tools/call", json(R"({"name":"load_preset","arguments":{"name":"Basic Saw"}})")));
+            // no audio device here: a thread plays the processor's blocks at the real rate, as a device would
+            std::atomic<bool> running { true };
+            std::thread device([&]
+            {
+                juce::AudioBuffer<float> block(2, 256);
+                juce::MidiBuffer midi;
+                const auto start = std::chrono::steady_clock::now();
+                for (long long blocks = 1; running.load(); ++blocks)
+                {
+                    block.clear();
+                    midi.clear();
+                    synth->processBlock(block, midi);
+                    std::this_thread::sleep_until(start + std::chrono::microseconds(blocks * 256 * 1000000LL / 48000));
+                }
+            });
+            const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-mcp-play.wav");
+            (void) file.deleteFile();
+            const auto reply = firstText(server.handleMessage(request(31, "tools/call",
+                json(R"({"name":"play","arguments":{"notes":[60],"seconds":0.4,"release":0.4,"file":")" + file.getFullPathName().replace("\\", "/") + R"("}})"))));
+            running = false;
+            device.join();
+            logMessage(reply);
+            expect(reply.contains("Written to "), reply);
+            const auto levelAfter = [&reply](const juce::String& words)
+            {
+                const auto rest = reply.fromFirstOccurrenceOf(words, false, false);
+                return rest.startsWith("silence") ? -200.0 : rest.getDoubleValue();
+            };
+            const double reported = std::max(levelAfter("loudest while held "), levelAfter("after letting go "));
+            juce::WavAudioFormat wav;
+            std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(file.createInputStream().release(), true));
+            expect(reader != nullptr, "the WAV reads back");
+            if (reader != nullptr)
+            {
+                expectEquals(static_cast<int>(reader->numChannels), 2, "stereo");
+                expectEquals(static_cast<int>(reader->bitsPerSample), 32, "32 bits");
+                expect(reader->usesFloatingPointData, "floating point");
+                expectEquals(reader->sampleRate, 48000.0, "the device's rate");
+                const double seconds = static_cast<double>(reader->lengthInSamples) / reader->sampleRate;
+                expect(seconds > 0.7 && seconds < 1.2, "from the first key to the end of the release: " + juce::String(seconds, 3) + " s");
+                juce::AudioBuffer<float> audio(2, static_cast<int>(reader->lengthInSamples));
+                (void) reader->read(&audio, 0, audio.getNumSamples(), 0, true, true);
+                const float peak = std::max(audio.getMagnitude(0, 0, audio.getNumSamples()), audio.getMagnitude(1, 0, audio.getNumSamples()));
+                const double peakDb = juce::Decibels::gainToDecibels(static_cast<double>(peak), -200.0);
+                logMessage("the WAV's loudest sample " + juce::String(peakDb, 2) + " dBFS, reported " + juce::String(reported, 1));
+                expect(peak > 0.01f, "a note in the file");
+                expectWithinAbsoluteError(peakDb, reported, 0.051, "the file's loudest sample is the level the tool reports");
+            }
+            reader.reset();
+            (void) file.deleteFile();
+        }
+
         beginTest("the panel read as text, clicked by name, and one part pictured (D227), through its map of names (WP04)");
         {
             const juce::ScopedJuceInitialiser_GUI gui;
@@ -308,6 +367,80 @@ public:
             expect(firstText(call(R"({"name":"load_preset","arguments":{"name":"Juno Pad"}})")).contains("Juno Pad"));
             expect(pictureOf("sound.name") != nameBefore, "the name's picture changed");
             expect(readScreen().contains("PLAY STRIP: Juno Pad"), "read_screen says the new sound's name");
+
+            // D443, WP10 chunks 2 to 5: the glass's blocks, a card's lamp and the Matrix's short curve words, read, clicked
+            // and pictured by their names
+            const auto lineOf = [](const juce::String& screen, const juce::String& start)
+            { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+            const auto isPicture = [&](const juce::String& area)
+            {
+                const auto shot = call(R"({"name":"screenshot","arguments":{"area":")" + area + R"(","zoom":1}})");
+                const bool image = shot["result"]["content"][0]["type"].toString() == "image";
+                expect(image, "a picture of " + area + ": " + shot["result"]["content"][0]["text"].toString());
+                return image;
+            };
+            expect(firstText(call(R"({"name":"load_preset","arguments":{"name":"Supersaw"}})")).contains("Supersaw"));
+            panel->frameNow();
+            if (synth->getViewState().lidOpen)
+                (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+            auto screenNow = readScreen();
+            for (const auto& e : panel->board().map().all())
+                if (e.name.startsWith("glass."))
+                {
+                    expect(lineOf(screenNow, "  " + e.name + ": ").contains(": block, "), e.name + " read as a block");
+                    (void) isPicture(e.name);
+                }
+            expect(screenNow.contains("  glass.A.G1: block, G1 ") && screenNow.contains("  glass.A.amp: block, Amp"), "layer A's first source and its Amp");
+            expect(lineOf(screenNow, "  the live picture: ").contains("off, left out: none"), lineOf(screenNow, "  the live picture: "));
+
+            // a filter's mode after its name (D442 view 2), set through the MCP: the block and the picture's line say it
+            (void) call(R"({"name":"set_slot_type","arguments":{"slot":"pA.p1","type":"SVF"}})");
+            juce::String modeId;
+            for (const auto& line : juce::StringArray::fromLines(firstText(call(R"({"name":"list_parameters","arguments":{"prefix":"pA.p1."}})"))))
+                if (line.contains(" | Mode | "))
+                    modeId = line.upToFirstOccurrenceOf(" | ", false, false).trim();
+            expect(modeId.isNotEmpty(), "the SVF's Mode");
+            expect(firstText(call(R"({"name":"set_values","arguments":{"values":{")" + modeId + R"(":"HP"}}})")).contains("HP"));
+            panel->frameNow();
+            screenNow = readScreen();
+            expect(lineOf(screenNow, "  glass.A.P1: ").contains("SVF") && lineOf(screenNow, "  glass.A.P1: ").contains("HP"), lineOf(screenNow, "  glass.A.P1: "));
+            expect(lineOf(screenNow, "  the live picture: ").contains("P1 SVF"), lineOf(screenNow, "  the live picture: "));
+            expect(lineOf(screenNow, "  the live picture: ").contains("HP"), "the mode on the picture's line");
+
+            // a block clicked opens the lid on its layer
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"glass.A.P1"}})")).startsWith("Clicked glass.A.P1"));
+            expect(synth->getViewState().lidOpen && synth->getViewState().tab == 0, "the lid open on layer A");
+
+            // the lamp: read, clicked off and pictured; the glass leaves the slot out; one undo puts it back
+            panel->frameNow();
+            screenNow = readScreen();
+            expect(lineOf(screenNow, "  card.A.G1.lamp: ").contains("lamp, on"), lineOf(screenNow, "  card.A.G1.lamp: "));
+            (void) isPicture("card.A.G1.lamp");
+            auto* g1On = synth->getValueTreeState().getParameter("pA.g1.on");
+            expect(g1On != nullptr, "G1's switch");
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"card.A.G1.lamp"}})")).startsWith("Clicked card.A.G1.lamp"));
+            if (g1On != nullptr)
+                expect(g1On->getValue() < 0.5f, "G1 switched off");
+            panel->frameNow();
+            screenNow = readScreen();
+            expect(lineOf(screenNow, "  card.A.G1.lamp: ").contains("lamp, off"), lineOf(screenNow, "  card.A.G1.lamp: "));
+            expect(! lineOf(screenNow, "  the live picture: ").contains("off, left out: none") && ! screenNow.contains("  glass.A.G1: "), "G1 left out of the glass");
+            expect(synth->undo(), "one undo");
+            if (g1On != nullptr)
+                expect(g1On->getValue() > 0.5f, "G1 on again");
+
+            // the Matrix's curve: "Exp" where "Exponential" does not fit (D442 view 1), read_screen saying what is printed
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"tab.matrix"}})")).startsWith("Clicked tab.matrix"));
+            panel->frameNow();
+            const auto curveSet = firstText(call(R"({"name":"click","arguments":{"name":"matrix.row.1.curve","choice":"Exponential"}})"));
+            expect(curveSet.startsWith("Clicked matrix.row.1.curve"), curveSet.substring(0, 160));
+            panel->frameNow();
+            screenNow = readScreen();
+            expect(lineOf(screenNow, "  matrix.row.1.curve: ").contains("curve, Exponential (shown Exp)"), lineOf(screenNow, "  matrix.row.1.curve: "));
+            (void) isPicture("matrix.row.1.curve");
+            while (synth->undo())
+                ;
+            (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
         }
     }
 };

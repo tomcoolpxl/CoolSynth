@@ -71,6 +71,7 @@ The knob's box, its other parts.
   - Or: `… · click: browse`, 423 px. The first names what opens, as `CPU load: 12 % · click: Preferences` does.
 - The Arp cap, and the Arp box's switch: `Arp: off · click: on`, 139 px with `Arp · layer B`
 - `Arp: on · click: off`, 139 px; on a layer's own arp `Arp · layer A: on · click: off`
+- Revert (D430, the lead's call in D442): `Revert: back to Supersaw as loaded · click`, 294 px with the widest name, 429 with two, `Revert: back to Reese + Glass Bell as loaded · click`
 
 ## The glass
 
@@ -179,7 +180,7 @@ The row menu, if menus put lines on the hint line (see the last section).
 - Out with a value: the line has to follow the meter while the mouse rests on it.
 - A right-click on a room's or kind's row in the closed lid's list: back one level as today, or nothing, now that sound rows open a menu.
 - Ctrl+F while the browser is open: whether it reaches the browser's search.
-- The row lines for a pick on Sounds from a Sample card, and on Samples from the sound's name, wait for those two paths (D427).
+- The row lines for a pick on Sounds from a Sample card, and on Samples from the sound's name: answered in D442, a row keeps its own tab's line in either browser (a sound's row above, a sample's row above).
 - Save sound over a name in use: the approved `"<name>" already exists. Replace?` against Rename's `Replace "<name>"?` (D427), and whether Save's Replace also moves the old sound to the Recycle Bin.
 - The Free macro: its knob's approved line reads `Macro 6: not assigned` while the knob prints "Free" (D403's rule); its name's line follows the user's pick above.
 

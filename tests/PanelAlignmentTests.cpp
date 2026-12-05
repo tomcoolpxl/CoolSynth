@@ -5,9 +5,11 @@
 // areas. A difference of 1 or more fails. Group "Panel".
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -176,6 +178,7 @@ public:
         panel->board().viewChanged();
         panel->frameNow();
         closedLid(*panel, *synth);
+        glassLines(*panel, *synth);
         openLid(*panel, *synth);
         matrix(*panel);
         prefs(*panel);
@@ -254,6 +257,173 @@ public:
         for (const auto& t : ofKind(parts, { "text" }, [&head](const Part& p) { return ! head.empty() && p.area.getX() < 500.0f
                                                                                      && p.area.getCentreY() > head.front().area.getY() && p.area.getCentreY() < head.front().area.getBottom(); }))
             same(t.area.getCentreY(), head.front().area.getCentreY(), "the list's head: \"" + t.text + "\" on its middle");
+    }
+
+    /** A layer's slots by type name, an empty name an empty slot: sources, filters and shapers, inserts; or the master
+        effects with layer -1. */
+    void setSlots(SynthAudioProcessor& synth, int layer, const juce::StringArray& sources, const juce::StringArray& shapers, const juce::StringArray& inserts)
+    {
+        auto& model = synth.getInterfaceModel();
+        const auto put = [&](int owner, int section, int slot, const juce::String& type)
+        {
+            const auto slots = model.slotsOf(section, owner);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(slots[static_cast<std::size_t>(slot)].typeId));
+            expect(choice != nullptr);
+            if (choice == nullptr)
+                return;
+            const int index = type.isEmpty() ? 0 : choice->choices.indexOf(type);
+            expect(index >= 0, "the type " + type);
+            model.setSlotType(owner, section, slot, std::max(0, index));
+        };
+        if (layer < 0)
+        {
+            for (int i = 0; i < 6; ++i)
+                put(0, 3, 6 + i, inserts[i]);
+            return;
+        }
+        for (int i = 0; i < 3; ++i)
+        {
+            put(layer, 0, i, sources[i]);
+            put(layer, 1, i, shapers[i]);
+        }
+        for (int i = 0; i < 6; ++i)
+            put(layer, 3, i, inserts[i]);
+    }
+
+    /** The glass's lines (D406, WP10 chunk 2), from its layout and its printed parts, each offset in the log: the same
+        margin left and right; the layer letters on their row's trace middle; on a row every tag on one line, the names on
+        one baseline, the + and the arrows on the trace's middle line; "Out" on the tags' line; the shared ground as far
+        before its first source as after its last; an empty layer B's letter on A's line. */
+    ALIGN_TEST_APART void glassLines(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        using PlayStrip = coolsynth::panel::PlayStrip;
+        using M = PlayStrip::Measures;
+        beginTest("The glass: its margins, its letters, its tags, names and marks on their lines, its ground");
+        auto& board = panel.board();
+        auto& strip = board.playStrip();
+        // the live picture page's middle case: two sources in A, every kind of gap, three master effects
+        setSlots(synth, 0, { "VA", "Noise", "" }, { "SVF", "Ladder", "" }, { "Chorus", "", "", "", "", "" });
+        setSlots(synth, 1, { "Wavetable", "", "" }, { "Formant", "", "" }, { "Drive", "Phaser", "Delay", "", "", "" });
+        setSlots(synth, -1, {}, {}, { "Compressor", "Delay", "Reverb", "", "", "" });
+        panel.frameNow();
+        const auto& laid = strip.glassShown();
+        const auto area = PlayStrip::glassBounds() + strip.getPosition().toFloat();
+        juce::StringArray offsets;
+        const auto note = [&offsets](const juce::String& what, float offset) { offsets.add(what + " " + juce::String(offset, 2)); };
+
+        // the margins: the letters 16 in, the meter's scale ending 16 from the right; the meter 42 after the last effect
+        const float right = M::width - (laid.meterX + M::scaleEnd);
+        same(right, M::letterX, "the glass: the right margin as the left");
+        note("right margin less left", right - M::letterX);
+        const PlayStrip::Laid* lastEffect = nullptr;
+        for (const auto& b : laid.blocks)
+            if (b.row == 2)
+                lastEffect = &b;
+        expect(lastEffect != nullptr, "the master effects");
+        if (lastEffect != nullptr)
+        {
+            same(lastEffect->x + lastEffect->w + M::toMeter, laid.meterX, "the glass: the contents span it, the meter 42 after the last effect");
+            note("meter less last effect's end and 42", laid.meterX - (lastEffect->x + lastEffect->w + M::toMeter));
+        }
+
+        // the printed parts, the print's own (its shadow lies 0.9 right and 1.5 down)
+        auto parts = partsOf(board, &strip);
+        // `head`: a block's top in the glass, for a text on that block's head alone (rows A and B have the same codes at
+        // the same places: B's G1 under A's G1)
+        const auto printed = [&](const juce::String& text, float left, float head = -1.0f)
+        {
+            for (const auto& p : ofKind(parts, { "text" }, [&](const Part& q) { return q.text == text; }))
+                if (std::abs(p.area.getX() - left) < 0.05f && area.contains(p.area.getCentre())
+                    && (head < 0.0f || (p.area.getCentreY() > area.getY() + head - 2.0f && p.area.getCentreY() < area.getY() + head + M::traceTop)))
+                    return std::optional<Part>(p);
+            return std::optional<Part>();
+        };
+        const auto letterA = printed("A", area.getX() + M::letterX), letterB = printed("B", area.getX() + M::letterX);
+        expect(letterA.has_value() && letterB.has_value(), "the letters A and B");
+        if (letterA.has_value() && letterB.has_value())
+        {
+            same(letterA->area.getX() - area.getX(), M::letterX, "the left margin");
+            same(letterA->area.getCentreY(), area.getY() + M::rowA + M::middle, "A on row A's trace middle");
+            same(letterB->area.getCentreY(), area.getY() + M::rowB + M::middle, "B on row B's trace middle");
+            note("A's middle less row A's trace middle", letterA->area.getCentreY() - (area.getY() + M::rowA + M::middle));
+            note("B's middle less row B's trace middle", letterB->area.getCentreY() - (area.getY() + M::rowB + M::middle));
+        }
+
+        // on each row: the tags on one line, the names on one baseline (a text's noted bottom is its baseline), the + and
+        // the arrows on the trace's middle line
+        std::array<float, 3> tagLine { -1.0f, -1.0f, -1.0f };
+        for (int row = 0; row < 3; ++row)
+        {
+            std::optional<float> tags, names;
+            for (const auto& b : laid.blocks)
+            {
+                if (b.row != row)
+                    continue;
+                const float traceMiddle = b.y + M::traceTop + M::traceHeight / 2.0f;
+                if (b.after != PlayStrip::Laid::After::none)
+                    same(b.y + M::middle, traceMiddle, "row " + juce::String(row) + ": the mark after " + b.block.code + " on the trace's middle");
+                if (b.block.code.isNotEmpty())
+                    if (const auto tag = printed(b.block.code, area.getX() + b.x + 3.5f, b.y))
+                    {
+                        if (! tags.has_value())
+                            tags = tag->area.getBottom();
+                        same(tag->area.getBottom(), *tags, "row " + juce::String(row) + ": " + b.block.code + "'s tag on the row's line");
+                    }
+                if (b.shown.isNotEmpty())
+                    if (const auto name = printed(b.shown, area.getX() + b.nameX, b.y))
+                    {
+                        if (! names.has_value())
+                            names = name->area.getBottom();
+                        same(name->area.getBottom(), *names, "row " + juce::String(row) + ": " + b.shown + " on the row's baseline");
+                    }
+            }
+            expect(tags.has_value(), "row " + juce::String(row) + ": its tags printed");
+            if (tags.has_value())
+                tagLine[static_cast<std::size_t>(row)] = *tags;
+            if (tags.has_value() && names.has_value())
+                note("row " + juce::String(row) + ": names' baseline less tags'", *names - *tags);
+        }
+        // "Out" on the tags' line of row A
+        if (const auto out = printed("OUT", area.getX() + laid.meterX); out.has_value() && tagLine[0] >= 0.0f)
+        {
+            same(out->area.getBottom(), tagLine[0], "Out on the tags' line");
+            note("Out's baseline less row A's tags'", out->area.getBottom() - tagLine[0]);
+        }
+        else
+            expect(false, "Out printed");
+
+        // the shared ground: 9 before A's first source and 9 after its last
+        expectEquals(static_cast<int>(laid.grounds.size()), 1, "A's two sources on a ground");
+        if (! laid.grounds.empty())
+        {
+            std::vector<PlayStrip::Laid> sources;
+            for (const auto& b : laid.blocks)
+                if (b.row == 0 && b.block.colour == 0)
+                    sources.push_back(b);
+            if (sources.size() >= 2)
+            {
+                const auto& g = laid.grounds.front();
+                const float before = sources.front().x - g.getX(), after = g.getRight() - (sources.back().x + sources.back().w);
+                same(before, after, "the ground as far before its first source as after its last");
+                note("the ground's before less its after", before - after);
+            }
+        }
+
+        // an empty layer B: its letter where A's is, on its own line's middle
+        synth.getInterfaceModel().clearLayer(1);
+        panel.frameNow();
+        parts = partsOf(board, &strip);
+        const auto emptyA = printed("A", area.getX() + M::letterX), emptyB = printed("B", area.getX() + M::letterX);
+        expect(emptyA.has_value() && emptyB.has_value(), "an empty layer B: both letters");
+        if (emptyA.has_value() && emptyB.has_value())
+        {
+            same(emptyB->area.getX(), emptyA->area.getX(), "an empty layer B's letter on A's line");
+            same(emptyB->area.getCentreY(), area.getY() + M::rowB + M::middle, "on its row's trace middle");
+            note("empty B's letter less A's, across", emptyB->area.getX() - emptyA->area.getX());
+        }
+        logMessage("the glass's offsets: " + offsets.joinIntoString("; "));
+        synth.setCurrentProgram(presetIndex("Supersaw"));
+        panel.frameNow();
     }
 
     /** The Play strip (D406): Macros and Always on one label line, one plate top and bottom, one line for knob names and

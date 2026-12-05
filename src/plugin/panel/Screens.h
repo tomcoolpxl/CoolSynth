@@ -49,9 +49,10 @@ namespace coolsynth::panel::screens
         its curve settings. */
     [[nodiscard]] juce::Path envelope(const Envelope&, float x0, float x1, float top, float foot);
     /** Where on that picture an envelope is now, from its stage (the engine's: 1 delay, 2 attack, 3 hold, 4 decay, 5
-        sustain, 6 release) and its level; none when idle. Within the delay, hold and sustain the record says nothing
-        of the time, so the mark stands at the stage's start; it waits for package 10's engine change (D397). */
-    [[nodiscard]] std::optional<juce::Point<float>> envelopeMark(const Envelope&, int stage, float level, float x0, float x1, float top, float foot);
+        sustain, 6 release), its level and its progress through the stage (0 to 1, the live record's); none when idle.
+        Attack, decay and release follow the level along their curves; delay and hold move with the progress; while a
+        note is held the mark stands at the middle of the sustain (package 10, D397). */
+    [[nodiscard]] std::optional<juce::Point<float>> envelopeMark(const Envelope&, int stage, float level, float progress, float x0, float x1, float top, float foot);
 
     /** Notes: a dash a voice, four in a row 22 apart from x 14 (the drawing's), rows 14 apart from y 14; at most the four
         rows that fit (16 voices, D381). */

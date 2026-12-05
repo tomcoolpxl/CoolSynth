@@ -23,6 +23,8 @@
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/SoundList.h"
+#include "plugin/panel/Sources.h"
+#include "ui/kit/Draw.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Modulation.h"
 
@@ -847,3 +849,93 @@ public:
 };
 
 static McpLidTests mcpLidTests;
+
+/*
+    D442: a Matrix row's curve word. "Exp" and "Log" where the whole word would come nearer the remove button than a bar's
+    name comes to its value (1.95); every other curve whole; no word reaches the button. By the rule and in the drawn
+    list. The processor and editor live on the heap (MSVC Debug frames).
+*/
+class PanelMatrixCurveWordTests final : public juce::UnitTest
+{
+public:
+    PanelMatrixCurveWordTests() : juce::UnitTest("Panel: the Matrix's curve words", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("D442: no curve's word reaches the remove button; Exp and Log where the whole word does not fit");
+        const juce::ScopedJuceInitialiser_GUI gui;
+        const auto& curves = coolsynth::parameters::v3::modCurveNames();
+        const float room = Matrix::curveGap({}); // from the word's start to the button
+        juce::StringArray wordsShown;
+        for (const auto& curve : curves)
+        {
+            const auto shown = Matrix::curveLettered(curve);
+            const float gap = Matrix::curveGap(shown), wholeGap = Matrix::curveGap(curve);
+            logMessage(curve + ": lettered " + shown.toUpperCase() + ", ends " + juce::String(room - gap, 1) + " into a room of " + juce::String(room, 1)
+                       + ", " + juce::String(gap, 2) + " before the remove button" + (shown == curve ? juce::String() : " (the whole word " + juce::String(wholeGap, 2) + ")"));
+            expect(gap >= 0.0f, curve + ": its word ends before the remove button, " + juce::String(gap, 2));
+            if (curve == "Exponential" || curve == "Logarithmic")
+            {
+                expect(wholeGap < Matrix::curveNear, curve + ": the whole word does not fit (" + juce::String(wholeGap, 2) + ")");
+                expectEquals(shown, juce::String(curve == "Exponential" ? "Exp" : "Log"), curve + ": the short word");
+            }
+            else
+                expectEquals(shown, curve, curve + ": whole");
+            wordsShown.add(shown.toUpperCase());
+        }
+
+        beginTest("D442: in the drawn list, six rows one per curve: every word clear of the remove button, Exp and Log printed");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& matrix = panel->board().matrix();
+        auto& map = panel->board().map();
+        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
+        expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
+        // six rows more on layer A, then every row listed a curve, the six in turn, from the last up (as D431's picture)
+        const auto& all = coolsynth::panel::sources::all();
+        const char* const targets[] { "pA.g1.p1", "pA.g1.p2", "pA.g1.p3", "pA.g1.p4", "pA.p1.p1", "pA.p1.p2" };
+        for (int i = 0; i < 6; ++i)
+            (void) synth->getModRoutings().add(0, all[static_cast<std::size_t>(i)].id, targets[i], 0.1f * static_cast<float>(i + 1));
+        panel->frameNow();
+        for (int n = matrix.rowsListed(); n >= 1; --n)
+            (void) panel->clickForMcp("matrix.row." + juce::String(n) + ".curve", std::nullopt, curves[(n - 1) % curves.size()]);
+        panel->frameNow();
+        auto* remove = map.find("matrix.row.1.remove");
+        expect(remove != nullptr, "the first row's remove button");
+        if (remove != nullptr)
+        {
+            const float buttonLeft = static_cast<float>(matrix.getLocalArea(remove, remove->getLocalBounds()).getX());
+            std::vector<coolsynth::kit::DrawnPart> drawn;
+            {
+                juce::Image image(juce::Image::ARGB, matrix.getWidth(), matrix.getHeight(), true, juce::SoftwareImageType());
+                juce::Graphics g(image);
+                coolsynth::kit::listDrawnParts(&drawn);
+                matrix.paintStill(g);
+                coolsynth::kit::listDrawnParts(nullptr);
+            }
+            juce::StringArray seen;
+            for (const auto& part : drawn)
+                if (part.kind == "text" && (wordsShown.contains(part.text) || part.text == "EXPONENTIAL" || part.text == "LOGARITHMIC"))
+                {
+                    seen.addIfNotAlreadyThere(part.text);
+                    expect(part.area.getRight() <= buttonLeft, part.text + " ends at " + juce::String(part.area.getRight(), 1) + ", the button at " + juce::String(buttonLeft));
+                }
+            logMessage("drawn: " + seen.joinIntoString(", ") + "; the remove button from " + juce::String(buttonLeft));
+            for (const auto& word : wordsShown)
+                expect(seen.contains(word), word + " drawn on a row");
+            expect(! seen.contains("EXPONENTIAL") && ! seen.contains("LOGARITHMIC"), "the whole words not drawn in the row");
+        }
+        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        while (synth->undo())
+            ;
+        editor.reset();
+    }
+};
+
+static PanelMatrixCurveWordTests panelMatrixCurveWordTests;

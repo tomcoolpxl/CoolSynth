@@ -255,7 +255,7 @@ namespace coolsynth::panel::screens
         return p;
     }
 
-    std::optional<juce::Point<float>> envelopeMark(const Envelope& e, int stage, float level, float x0, float x1, float top, float foot)
+    std::optional<juce::Point<float>> envelopeMark(const Envelope& e, int stage, float level, float progress, float x0, float x1, float top, float foot)
     {
         const auto s = stagesOf(e, x0, x1);
         const float sus = juce::jlimit(0.0f, 1.0f, e.sustain), v = juce::jlimit(0.0f, 1.0f, level);
@@ -263,11 +263,11 @@ namespace coolsynth::panel::screens
         const auto at = [&](int i, float t, float l) { return juce::Point<float>(s.x[i] + (s.x[i + 1] - s.x[i]) * juce::jlimit(0.0f, 1.0f, t), y(l)); };
         switch (stage)
         {
-            case 1: return at(0, 0.0f, 0.0f);
+            case 1: return at(0, progress, 0.0f);
             case 2: return at(1, unbend(v, e.attackCurve), v);
-            case 3: return at(2, 0.0f, 1.0f);
+            case 3: return at(2, progress, 1.0f);
             case 4: return at(3, sus < 1.0f ? unbend(1.0f - (v - sus) / (1.0f - sus), -e.decayCurve) : 0.0f, v);
-            case 5: return at(4, 0.0f, sus);
+            case 5: return at(4, 0.5f, sus);
             case 6: return at(5, sus > 0.0f ? unbend(1.0f - v / sus, -e.releaseCurve) : 1.0f, v);
             default: return std::nullopt;
         }

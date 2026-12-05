@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "diagnostics/FlightRecorder.h"
@@ -307,7 +308,9 @@ namespace coolsynth::mcp
                           "as if keys were held for a time, then let go, and tells the loudest output and the most voices meanwhile. "
                           "Controllers can move while the keys are held (the mod wheel is controller 1), and a trace gives the "
                           "loudest level of every 50 ms, to see when something starts or stops. Instead of notes, a sequence "
-                          "plays keys at their own times, overlapping or not (a legato line, an accented 303 line).",
+                          "plays keys at their own times, overlapping or not (a legato line, an accented 303 line). With a file "
+                          "(a full path), what it played is written there as a WAV: stereo, 32-bit float, at the audio device's "
+                          "rate, from the first key to the end of the release, for measuring or a click check.",
                           objectSchema({ { "notes", typeSchema("array", "MIDI note numbers, e.g. [48, 52, 55]") },
                                          { "velocity", typeSchema("integer", "1 to 127, 100 by default") },
                                          { "seconds", typeSchema("number", "How long the keys are held, 1 by default, at most 10") },
@@ -316,7 +319,9 @@ namespace coolsynth::mcp
                                                                               "at and length in seconds, velocity 100 by default; the last key up at most 20 s in") },
                                          { "controllers", typeSchema("array", "Moves while held: [{\"at\": 1.0, \"number\": 1, \"value\": 100}], "
                                                                                  "at in seconds from the keys going down, value 0 to 127") },
-                                         { "trace", typeSchema("boolean", "Also the loudest level of every 50 ms, in dBFS") } }),
+                                         { "trace", typeSchema("boolean", "Also the loudest level of every 50 ms, in dBFS") },
+                                         { "file", typeSchema("string", "Optional: a full path to write what it played to, as a WAV "
+                                                                        "(stereo, 32-bit float, the device's rate)") } }),
                           [&synth, runner, sendMidi](const juce::var& args)
                           {
                               // Every key as a press and a release in time; plain notes go down together and up at `seconds`.
@@ -369,6 +374,19 @@ namespace coolsynth::mcp
                               if (! moves.empty() && ! sendMidi)
                                   return textResult("No MIDI input to move controllers here.", true);
                               const bool trace = args.hasProperty("trace") && static_cast<bool>(args["trace"]);
+                              // D443: with a file, the output from the first key to the end of the release, as a WAV
+                              const auto path = args["file"].toString();
+                              if (path.isNotEmpty() && ! juce::File::isAbsolutePath(path))
+                                  return textResult("file must be a full path.", true);
+                              std::vector<float> takeLeft, takeRight;
+                              const double rate = synth.getSampleRate() > 0.0 ? synth.getSampleRate() : 48000.0;
+                              if (path.isNotEmpty())
+                              {
+                                  const auto most = static_cast<std::size_t>(rate * (held + after + 1.0));
+                                  takeLeft.reserve(most);
+                                  takeRight.reserve(most);
+                                  synth.armTake(true);
+                              }
                               juce::StringArray traceLines;
                               float loudHeld = 0.0f, loudAfter = 0.0f, window = 0.0f;
                               double nextWindow = 0.05;
@@ -410,18 +428,52 @@ namespace coolsynth::mcp
                                   }
                                   if (! keysUp && nextKey >= events.size())
                                       keysUp = true;
+                                  if (path.isNotEmpty())
+                                      (void) synth.drainTake(takeLeft, takeRight);
                                   if (keysUp && now >= held + after)
                                       break;
                                   juce::Thread::sleep(1);
                               }
-                              (void) synth.takeLoudest();
+                              juce::String saved;
+                              if (path.isNotEmpty())
+                              {
+                                  synth.armTake(false);
+                                  (void) synth.drainTake(takeLeft, takeRight);
+                                  // the last blocks since the last 50 ms window count as after letting go, as they are in the file
+                                  loudAfter = std::max(loudAfter, synth.takeLoudest());
+                                  const int dropped = synth.takeDropped();
+                                  const juce::File file(path);
+                                  (void) file.getParentDirectory().createDirectory();
+                                  (void) file.deleteFile();
+                                  auto opened = std::make_unique<juce::FileOutputStream>(file);
+                                  if (! opened->openedOk())
+                                      return textResult("Cannot write " + file.getFullPathName() + ".", true);
+                                  std::unique_ptr<juce::OutputStream> stream = std::move(opened);
+                                  juce::WavAudioFormat wav;
+                                  const auto options = juce::AudioFormatWriterOptions {}.withSampleRate(rate).withNumChannels(2).withBitsPerSample(32)
+                                                                                         .withSampleFormat(juce::AudioFormatWriterOptions::SampleFormat::floatingPoint);
+                                  auto writer = wav.createWriterFor(stream, options);
+                                  if (writer == nullptr)
+                                      return textResult("Cannot write a WAV to " + file.getFullPathName() + ".", true);
+                                  const float* channels[] { takeLeft.data(), takeRight.data() };
+                                  const bool written = writer->writeFromFloatArrays(channels, 2, static_cast<int>(takeLeft.size()));
+                                  writer.reset();
+                                  if (! written)
+                                      return textResult("Cannot write a WAV to " + file.getFullPathName() + ".", true);
+                                  saved = "\nWritten to " + file.getFullPathName() + ": " + juce::String(static_cast<double>(takeLeft.size()) / rate, 3) + " s, stereo, 32-bit float, "
+                                          + juce::String(juce::roundToInt(rate)) + " Hz"
+                                          + (takeLeft.empty() ? juce::String(" (no audio came: is the audio device running?)") : juce::String())
+                                          + (dropped > 0 ? ", " + juce::String(dropped) + " samples lost (the ring was full)" : juce::String()) + ".";
+                              }
+                              else
+                                  (void) synth.takeLoudest();
                               const int voices = synth.takeMostVoices();
                               juce::StringArray names;
                               for (const int n : notes)
                                   names.add(noteName(n) + " (" + juce::String(n) + ")");
                               return textResult("Played " + names.joinIntoString(", ") + " for " + juce::String(held, 2) + " s: loudest while held "
                                                 + db(loudHeld) + ", after letting go " + db(loudAfter) + ", at most " + juce::String(voices) + " voices."
-                                                + (trace ? "\nEvery 50 ms:\n" + traceLines.joinIntoString("\n") : juce::String()));
+                                                + (trace ? "\nEvery 50 ms:\n" + traceLines.joinIntoString("\n") : juce::String()) + saved);
                           },
                           true });
 
@@ -523,12 +575,14 @@ namespace coolsynth::mcp
 
         tools.push_back({ "read_screen",
                           "The panel as text, as it is now: its first line says whether the lid is open and which tab shows; the Play "
-                          "strip (the sound's name, room and kind, tempo, load; the live picture's blocks), the sound list with its "
+                          "strip (the sound's name, room and kind, tempo, load; the glass's blocks as printed, a filter's mode after its "
+                          "name, and the slots switched off and left out), the sound list with its "
                           "cursor and what plays (lid closed) or the tabs and, on a layer's tab, each card with its type and four values, on the Matrix, every routing under its group (lid open), "
                           "the hint line, the keys, and every name in the panel's map with what it is and its value (macro.1 to "
-                          "macro.8, glide, brightness, space, volume, sound.previous, sound.next, prefs, lid, search, list.byRoom, "
+                          "macro.8, glide, brightness, space, volume, sound.previous, sound.next, prefs, lid, the glass's blocks "
+                          "glass.A.G1, glass.A.amp, glass.B.P1, glass.master.F1 and so on, search, list.byRoom, "
                           "list.byKind, row.1 and on, keys.fold, tab.layerA, tab.layerB, tab.matrix, matrix.list, matrix.grid, "
-                          "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .more, .compact, .knob.N, .knob.N.name, .bar.N, an effect's .pin, rack.A.sources, .filters, .effects, box.* for a knob's box, the sections), then the MiniLab's display. "
+                          "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .more, .compact, .lamp, .knob.N, .knob.N.name, .bar.N, an effect's .pin, rack.A.sources, .filters, .effects, box.* for a knob's box, the sections), then the MiniLab's display. "
                           "Use it instead of a screenshot to see what the panel says.",
                           objectSchema({}),
                           [window](const juce::var&)
@@ -541,12 +595,13 @@ namespace coolsynth::mcp
 
         tools.push_back({ "click",
                           "Clicks a part of the panel by the name read_screen gives it, as the mouse does: a row of the sound list "
-                          "(loads a sound, opens a room), a button (the sound before or after, Prefs, By room, By kind, the keys' fold "
+                          "(loads a sound, opens a room), a block of the glass ('glass.A.P1' opens the lid on its card), "
+                          "a button (the sound before or after, Prefs, By room, By kind, the keys' fold "
                           "arrow, 'lid' opens or closes the lid), a tab ('tab.layerA', 'tab.layerB', 'tab.matrix'), or sets a knob to a "
                           "value as one drag (one undo step). On the Matrix: 'matrix.list' and 'matrix.grid' switch; 'matrix.row.N' "
                           "selects a routing and 'matrix.cell.<source>.<target>' its lens; 'matrix.row.N.amount' (or a lens's name) takes a value as a knob "
                           "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.source', '.via' and '.curve' take a choice by name; "
-                          "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' and '.bar.N' take a value, '.type' a type by its choice, '.more' unfolds it, '.compact' makes it compact (an effect's: one size narrower; a very narrow one opens whole by its own name), '.pin' holds an effect's card at its size, '.knob.N.name' opens its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources' and '.filters' make a row compact, 'rack.A.effects' folds the effects. "
+                          "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' and '.bar.N' take a value, '.type' a type by its choice, '.more' unfolds it, '.compact' makes it compact (an effect's: one size narrower; a very narrow one opens whole by its own name), '.pin' holds an effect's card at its size, '.lamp' switches the slot on or off (one undo step), '.knob.N.name' opens its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources' and '.filters' make a row compact, 'rack.A.effects' folds the effects. "
                           "layer.A and layer.B open Home on that layer; "
                           "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
                           "(the theme, the value marks, your keyboard...); 'escape' closes a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",

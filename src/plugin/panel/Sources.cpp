@@ -277,9 +277,10 @@ namespace coolsynth::panel
             {
                 case Kind::envelope:
                 {
-                    // where it is now from its stage and level; with no note sounding (idle) there is none
+                    // where it is now from its stage, level and progress (package 10, D397); with no note sounding (idle) there is none
                     const auto i = static_cast<std::size_t>(juce::jlimit(1, 3, s.index) - 1);
-                    if (const auto at = screens::envelopeMark(settings.envelope, live.envelopeStage[i], live.envelopeLevel[i], x0, x1, pictureTop, pictureFoot))
+                    if (const auto at = screens::envelopeMark(settings.envelope, live.envelopeStage[i], live.envelopeLevel[i], live.envelopeProgress[i],
+                                                              x0, x1, pictureTop, pictureFoot))
                     {
                         m.type = Mark::Type::dot;
                         m.at = *at;
@@ -287,8 +288,13 @@ namespace coolsynth::panel
                     return m;
                 }
                 case Kind::globalEnvelope:
-                    // the record has the global envelope's level and not its stage, so no place on its shape is known;
-                    // no mark: waits for package 10's engine change (D397)
+                    // the record's global envelope stage, level and progress, the same rule as a voice's (package 10, D397)
+                    if (const auto at = screens::envelopeMark(settings.envelope, live.globalEnvelopeStage, live.globalEnvelope, live.globalEnvelopeProgress,
+                                                              x0, x1, pictureTop, pictureFoot))
+                    {
+                        m.type = Mark::Type::dot;
+                        m.at = *at;
+                    }
                     return m;
                 case Kind::lfo:
                 case Kind::globalLfo:

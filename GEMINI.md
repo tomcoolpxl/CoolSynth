@@ -54,7 +54,10 @@ the current state.
   server and play it, a reference and its before-and-after tries; the user's answers go to `marks.json` there.
   `make_items.py` writes `items.json` from `special.json` and a card per bank preset (a follow-up round from its
   own file with `--no-bank`); `server.py --precheck` plays every card first. Only what needs ears and has a reference goes on it (DAW and display checks are Claude's).
-  `play` takes a `sequence` of timed, overlapping keys for lines with slides.
+  `play` takes a `sequence` of timed, overlapping keys for lines with slides, and a `file` (a full path) to write
+  what it played as a WAV, stereo 32-bit float at the device's rate, for measuring and the click detector (D443).
+  Every part a build adds gets its name for `read_screen`, `click` and `screenshot` in the same build, as its package
+  paper lists them (the glass's `glass.A.G1`, a card's `card.A.G1.lamp`), with a test in `McpServerTests` (D443).
 - Output is deterministic (D224): every random source restarts from its seed at a reset and when the host's
   transport starts, a bounce waits for sounds to load, and a voice cap by measured cost (`src/synth/v3/VoiceCost.h`)
   keeps a sound within half a block; `tests/DeterminismTests.cpp` holds every preset to it bit for bit.

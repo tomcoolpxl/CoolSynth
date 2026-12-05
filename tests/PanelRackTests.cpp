@@ -2220,3 +2220,184 @@ public:
 };
 
 static PanelEffectsRowTests panelEffectsRowTests;
+
+/*
+    A card's lamp is its slot's switch (WP10, chunk 4): lit while the slot plays, a click switches it off and on, one undo
+    step each; off, look B of coolsynth-etched-states.html: the lamp unlit and the card's name pale, on a whole, narrow,
+    very narrow, compact and unfolded card; its hint line in WP11's words; its name card.<layer>.<slot>.lamp. The
+    processor and editor live on the heap (MSVC Debug frames).
+*/
+class PanelLampTests final : public juce::UnitTest
+{
+public:
+    PanelLampTests() : juce::UnitTest("Panel: a card's lamp", "Interface") {}
+
+    /** How many pixels of `area` (in `c`'s own pixels) the board shows near `colour`: a lit lamp's middle is --lamp, a
+        name in --text is that ink; a pale name (--dim) has none, its edges blending toward the plate, never into the ink. */
+    static int pixelsLike(juce::Component& board, juce::Component& c, juce::Rectangle<int> area, juce::Colour colour)
+    {
+        const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+        const auto there = board.getLocalArea(&c, area).getIntersection(image.getBounds());
+        const auto apart = [](int a, int b) { return a > b ? a - b : b - a; };
+        int n = 0;
+        for (int y = there.getY(); y < there.getBottom(); ++y)
+            for (int x = there.getX(); x < there.getRight(); ++x)
+            {
+                const auto p = image.getPixelAt(x, y);
+                if (apart(p.getRed(), colour.getRed()) + apart(p.getGreen(), colour.getGreen()) + apart(p.getBlue(), colour.getBlue()) <= 40)
+                    ++n;
+            }
+        return n;
+    }
+
+    void runTest() override
+    {
+        beginTest("Which cards have a lamp to click: a filled slot's; not an empty slot, the Amp or the Notes card");
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNumber("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& rack = board.rack();
+        auto& map = board.map();
+        auto& view = synth->getViewState();
+        auto& state = synth->getValueTreeState();
+        const auto& colours = rack.skin().colours;
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        panel->frameNow();
+        for (const char* name : { "card.A.G1.lamp", "card.A.P2.lamp", "card.M.F1.lamp", "card.M.F2.lamp" })
+            expect(map.find(name) != nullptr && shownWithin(map.find(name), &board), juce::String(name) + " shown");
+        for (const char* name : { "card.A.AMP.lamp", "card.A.NOTES.lamp", "card.A.G2.lamp" })
+            expect(map.find(name) == nullptr, juce::String(name) + ": none (no switch, or an empty slot)");
+
+        // one card's lamp: on, a click off, its look, its words, undone; two clicks two undo steps
+        const auto lampOf = [&](const juce::String& card) { return map.find(card + ".lamp"); };
+        const auto lit = [&](const juce::String& card)
+        {
+            auto* spot = lampOf(card);
+            return spot != nullptr && pixelsLike(board, *spot, spot->getLocalBounds(), colours.lampOn) > 0;
+        };
+        const auto unlit = [&](const juce::String& card)
+        {
+            auto* spot = lampOf(card);
+            return spot != nullptr && pixelsLike(board, *spot, spot->getLocalBounds(), colours.lampOn) == 0
+                   && pixelsLike(board, *spot, spot->getLocalBounds(), colours.lampOff) > 0;
+        };
+        const auto nameInk = [&](const juce::String& card)
+        {
+            auto* type = map.find(card + ".type");
+            return type == nullptr ? -1 : pixelsLike(board, *type, type->getLocalBounds(), colours.ink);
+        };
+        const auto oneCard = [&](const juce::String& card, const juce::String& id, const juce::String& where, const juce::String& size)
+        {
+            auto* on = state.getParameter(id);
+            auto* spot = lampOf(card);
+            expect(on != nullptr && spot != nullptr, size + ": " + card + "'s lamp and " + id);
+            if (on == nullptr || spot == nullptr)
+                return;
+            expect(on->getValue() >= 0.5f, size + ": " + id + " on as the sound loads");
+            expect(lit(card), size + ": " + card + "'s lamp lit");
+            expect(nameInk(card) > 0 || size == "very narrow", size + ": its name in the lettering's ink");
+            expectEquals(spot->getHelpText(), where + ": on" + dot + "click: off", size + ": the hint line, on");
+            expect(valueOf(map, card + ".lamp").startsWith("lamp, on"), valueOf(map, card + ".lamp"));
+            expect(panel->clickForMcp(card + ".lamp").startsWith("Clicked"), size + ": " + card + ".lamp clicked");
+            panel->frameNow();
+            expect(on->getValue() < 0.5f, size + ": a click switches " + id + " off");
+            expect(unlit(card), size + ": the lamp unlit");
+            if (size != "very narrow")
+                expectEquals(nameInk(card), 0, size + ": the name pale (--dim), none of it in the lettering's ink");
+            expectEquals(lampOf(card)->getHelpText(), where + ": off" + dot + "click: on", size + ": the hint line, off");
+            expect(valueOf(map, card + ".lamp").startsWith("lamp, off"), valueOf(map, card + ".lamp"));
+            expect(valueOf(map, card).contains(", off)"), size + ": the card says it is off: " + valueOf(map, card));
+            expect(! lampOf(card)->getHelpText().containsIgnoreCase("bypass"), "never \"bypass\" (WP11)");
+            expect(synth->undo(), size + ": one undo step");
+            panel->frameNow();
+            expect(on->getValue() >= 0.5f, size + ": undone, on again");
+            expect(lit(card), size + ": lit again");
+            // two clicks, two steps
+            expect(panel->clickForMcp(card + ".lamp").startsWith("Clicked"));
+            panel->frameNow();
+            expect(panel->clickForMcp(card + ".lamp").startsWith("Clicked"));
+            panel->frameNow();
+            expect(on->getValue() >= 0.5f, size + ": a second click switches it on");
+            expect(synth->undo() && on->getValue() < 0.5f, size + ": one undo: off");
+            expect(synth->undo() && on->getValue() >= 0.5f, size + ": another: on");
+            panel->frameNow();
+        };
+
+        beginTest("A whole card's lamp: a source, a filter and a master effect");
+        oneCard("card.A.G1", "pA.g1.on", "A" + dot + "G1 VA", "whole");
+        oneCard("card.A.P2", "pA.p2.on", "A" + dot + "P2 Ladder", "whole");
+        oneCard("card.M.F1", "f1.on", "Master" + dot + "F1 Delay", "whole");
+
+        beginTest("A narrow and a very narrow effect card's lamp; the very narrow card's upright name pale");
+        view.cardSizes["M.F1"] = 1;
+        rack.row(2).lookAgain();
+        panel->frameNow();
+        expect(valueOf(map, "card.M.F1").contains("(narrow"), valueOf(map, "card.M.F1"));
+        oneCard("card.M.F1", "f1.on", "Master" + dot + "F1 Delay", "narrow");
+        view.cardSizes["M.F1"] = 2;
+        rack.row(2).lookAgain();
+        panel->frameNow();
+        expect(valueOf(map, "card.M.F1").contains("(very narrow"), valueOf(map, "card.M.F1"));
+        if (auto* card = map.find("card.M.F1"))
+        {
+            // the upright name (.vname) about x 18 in the body under the top line, clear of the small knobs from 28
+            const juce::Rectangle<int> vname { 12, 26, 12, 80 };
+            expect(pixelsLike(board, *card, vname, colours.ink) > 0, "very narrow: the name in the lettering's ink");
+            oneCard("card.M.F1", "f1.on", "Master" + dot + "F1 Delay", "very narrow");
+            if (auto* spot = map.find("card.M.F1.lamp"); spot != nullptr && map.find("card.M.F1.pin") != nullptr)
+                expect(! spot->getBounds().intersects(map.find("card.M.F1.pin")->getBounds()), "very narrow: the lamp's spot clear of the pin's");
+            expect(panel->clickForMcp("card.M.F1.lamp").startsWith("Clicked"));
+            panel->frameNow();
+            expectEquals(pixelsLike(board, *card, vname, colours.ink), 0, "very narrow, off: the name pale");
+            expect(synth->undo());
+            panel->frameNow();
+        }
+        else
+            expect(false, "card.M.F1");
+        view.cardSizes.clear();
+        rack.row(2).lookAgain();
+        panel->frameNow();
+
+        beginTest("A compact card has no lamp (the drawing's has none); its slot off, its name pale");
+        expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
+        panel->frameNow();
+        expect(valueOf(map, "card.A.G1").contains("(compact"), valueOf(map, "card.A.G1"));
+        expect(! shownWithin(map.find("card.A.G1.lamp"), &board), "compact: no lamp shown");
+        if (auto* on = state.getParameter("pA.g1.on"))
+        {
+            expect(nameInk("card.A.G1") > 0, "compact, on: the name in the lettering's ink");
+            on->setValueNotifyingHost(0.0f);
+            panel->frameNow();
+            expectEquals(nameInk("card.A.G1"), 0, "compact, off: the name pale");
+            on->setValueNotifyingHost(1.0f);
+            panel->frameNow();
+            expect(nameInk("card.A.G1") > 0, "compact, on again");
+        }
+        expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
+        panel->frameNow();
+
+        beginTest("The unfolded card's lamp: the same switch, look and words; its card's again when it folds");
+        expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+        panel->frameNow();
+        expect(lampOf("card.A.G1") != nullptr && lampOf("card.A.G1")->getParentComponent() == static_cast<juce::Component*>(&rack.unfolded()),
+               "unfolded: the name is the unfolded card's lamp");
+        oneCard("card.A.G1", "pA.g1.on", "A" + dot + "G1 VA", "unfolded");
+        expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked")); // "Less"
+        panel->frameNow();
+        expect(lampOf("card.A.G1") != nullptr && lampOf("card.A.G1")->getParentComponent() != static_cast<juce::Component*>(&rack.unfolded()),
+               "folded: the card's lamp again");
+        expect(lit("card.A.G1"), "folded: lit");
+
+        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        editor.reset();
+    }
+};
+
+static PanelLampTests panelLampTests;

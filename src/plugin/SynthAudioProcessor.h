@@ -143,6 +143,12 @@ public:
         from nothing again. Any thread. */
     [[nodiscard]] float takeLoudest() noexcept { return loudestSinceAsked.exchange(0.0f, std::memory_order_relaxed); }
     [[nodiscard]] int takeMostVoices() noexcept { return mostVoicesSinceAsked.exchange(0, std::memory_order_relaxed); }
+    /** For the MCP's play tool with a file (D443): the output from armTake(true) on, stereo, into a ring that
+        drainTake empties into `left` and `right` (appended) on the tool's thread. One take at a time; the ring is made by
+        the first armTake and kept. While armed, the play tool's loudest and voices are measured with no flight log too. */
+    void armTake(bool on);
+    int drainTake(std::vector<float>& left, std::vector<float>& right);
+    [[nodiscard]] int takeDropped() noexcept { return droppedFromTake.exchange(0, std::memory_order_relaxed); }
     /** What the playing sound may use after the voice cap (D222). */
     [[nodiscard]] int voiceLimit() const noexcept { return voiceLimitNow.load(std::memory_order_relaxed); }
     [[nodiscard]] float tempoBpm() const noexcept { return tempoNow.load(std::memory_order_relaxed); }
@@ -625,6 +631,18 @@ private:
     std::atomic<int> voiceLimitNow { 0 };   // D222: and what the cap allows
     std::atomic<float> loudestSinceAsked { 0.0f };  // D225, the MCP's play tool
     std::atomic<int> mostVoicesSinceAsked { 0 };
+    /** D443: the play tool's take, a ring of the output the audio thread fills while armed; 2.7 s at 192 kHz, drained
+        every millisecond. Made once by armTake on the tool's thread, never resized. */
+    struct OutputRing
+    {
+        static constexpr int frames = 1 << 19;
+        juce::AbstractFifo fifo { frames };
+        std::vector<float> left = std::vector<float>(static_cast<std::size_t>(frames)), right = std::vector<float>(static_cast<std::size_t>(frames));
+    };
+    std::unique_ptr<OutputRing> outputRing;
+    std::atomic<bool> takeArmed { false };
+    std::atomic<int> droppedFromTake { 0 };
+    void writeTake(const juce::AudioBuffer<float>& buffer, int n) noexcept;
     std::atomic<float> tempoNow { 120.0f }; // D195: the tempo followed
     double secondBusyMs = 0.0; // audio thread: this second's block time (D172)
     float secondWorstMs = 0.0f;

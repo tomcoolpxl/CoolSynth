@@ -99,6 +99,15 @@ namespace coolsynth::panel
             square is. */
         [[nodiscard]] juce::String squareHint(int source, int target) const;
 
+        /** A row's curve as it is lettered (D442): "Exp" and "Log" where the whole word would come nearer the remove
+            button than a bar's name comes to its value (curveNear, Rack.cpp's nameGap); every other curve, and these where
+            they fit, whole. The menu, the hint line and the host keep the whole names. */
+        [[nodiscard]] static juce::String curveLettered(const juce::String& curve);
+        /** How far a curve's lettered word (as curveLettered gives it) ends before the remove button, in design pixels;
+            below 0 it runs under it. For tests. */
+        [[nodiscard]] static float curveGap(const juce::String& lettered);
+        static constexpr float curveNear = 1.95f;
+
         /** What the hint line should say for a while (the board shows it). */
         std::function<void(const juce::String&)> onNotice;
 
