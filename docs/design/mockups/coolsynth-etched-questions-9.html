@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth etched panel: a compact bar's long value</title>
+<!-- One question for the user (TODO 48, D436, D437): a compact bar whose value is wider than its room. Made as
+     coolsynth-etched-questions-4.html: every part is the approved drawings' own, copied verbatim and marked with where
+     it comes from; only what differs between the ways is this page's own. -->
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #holder { padding: 14px; overflow-x: auto; }
+  /* ---- copied from coolsynth-etched-questions-4.html: the frame, a piece of the panel in its section, the question,
+     each way's letter and words, a line of fact ---- */
+  #win.frame { width: 800px; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; }
+  #win .scene .sec { border-bottom: 0; }
+  #win .qhead { font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 10px; }
+  #win .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way .wt { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.fact { margin: 6px 0 0; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  /* ---- copied from coolsynth-etched-questions-1.html (via questions-4): the compact bars' fill as picked (D414) ---- */
+  #win .cmpbars .bar i { background: rgba(232,116,42,.30); }
+  /* ---- copied from coolsynth-etched-questions-4.html: a piece of the panel, the window laid out at its 1280 ---- */
+  #win .piece { position: relative; overflow: hidden; }
+  #win .piece > .board { position: absolute; left: 0; top: 0; width: 1280px; }
+
+  /* ---- This page's own ---- */
+  /* a bar's name and value on one line, as the panel letters them: a value wider than the bar runs past its left edge
+     and is cut there (the drawings' CSS would wrap it onto a second line, out of sight) */
+  #win .bar span, #win .bar em { white-space: nowrap; }
+  /* the sound each piece is from, over it */
+  #win p.who { margin: 10px 0 6px; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win .way + p.who { margin-top: 0; }
+  /* way D: the bar with the long value across the card's first row, the other three sharing the second
+     (182 = 6 columns of 27 and 5 gaps of 4; a third is 58) */
+  #win .bars.across { grid-template-columns: repeat(6, 1fr); }
+  #win .bars.across .bar { grid-column: span 2; }
+  #win .bars.across .bar:first-child { grid-column: span 6; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · a compact bar's long value</b>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+// ---- copied verbatim from coolsynth-etched-questions-4.html: the drawings' styles, colours and parts ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc, bar, chip, pt, clamp };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+
+// ---- The drawing's own parts, copied verbatim from coolsynth-etched-window.html (via questions-4) ----
+const tag = (code, col) => `<span class="tag" style="background:var(${col})${col === '--text' ? ';color:var(--bg)' : col === '--scrink' ? ';color:#14110c' : ''}">${code}</span>`;
+const silk = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const cmp = (code, col, name, bars) => `<div class="card cmp"><div class="ttl"><span style="display:flex;align-items:center;gap:5px"><span class="arrow">▸</span>${tag(code, col)}</span><b class="ty">${name}</b></div><div class="bars">${bars}</div></div>`;
+const slot = (code, text, low) => `<div class="slot ${low ? 'low' : ''}"><span class="tag">${code}</span>${silk('+ ' + text)}</div>`;
+const rowlab = (t, open = true) => `<div class="rowlab"><span class="silk">${open ? '▾' : '▸'} ${t}</span></div>`;
+const B = K.bar;
+
+// ---- copied verbatim from coolsynth-etched-questions-4.html: a way's head, a fact, a piece, the crop ----
+const way = (L, label) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${label}</span></div>`;
+const fact = t => `<p class="fact">${t}</p>`;
+const scene = (html, crop) => `<div class="scene" data-scene><div class="piece" data-crop='${JSON.stringify(crop)}' style="zoom:${crop.z || 1}"><div class="board" data-board>${html}</div></div></div>`;
+function cropAll(win) {
+  win.querySelectorAll('.piece').forEach(p => { const c = JSON.parse(p.dataset.crop), b = p.querySelector('.board'), z = c.z || 1, br = b.getBoundingClientRect();
+    const at = sel => { const r = b.querySelector(sel).getBoundingClientRect(); return { l: (r.left - br.left) / z, r: (r.right - br.left) / z, t: (r.top - br.top) / z, b: (r.bottom - br.top) / z }; };
+    const top = at(c.from).t - (c.padT ?? 8), bottom = at(c.to || c.from).b + (c.padB ?? 8);
+    const left = c.xFrom ? Math.round(at(c.xFrom).l - (c.padL ?? 8)) : (c.x || 0);
+    const w = c.xTo ? Math.round(at(c.xTo).r + (c.padR ?? 8)) - left : c.w;
+    b.style.top = -Math.round(top) + 'px'; b.style.left = -left + 'px';
+    p.style.width = w + 'px'; p.style.height = Math.round(bottom - top) + 'px'; });
+}
+
+// ---- This page's own ----
+// Two sounds' Sample cards, as the factory bank sets them (resources/presets): the Sample's place in its list of 45
+// (the five samples, then the catalogue's instruments) is the fill; Loop On is the whole bar.
+const SOUNDS = {
+  ghost: ['Sympathetic Ghost', [['Sample', 'Steinway Grand', 5 / 44], ['Start', '0 %', 0], ['Loop', 'On', 1], ['Level', '80 %', .8]]],
+  harp: ['Italian Harpsichord, the longest factory value', [['Sample', 'Italian Harpsichord', 9 / 44], ['Start', '0 %', 0], ['Loop', 'On', 1], ['Level', '90 %', .9]]] };
+const row = s => `<div class="sec"><div class="row cmpbars" data-sources>${rowlab('Sources', false)}${cmp('G1', '--gen', 'Sample', SOUNDS[s][1].map(([n, v, f]) => B(n, v, f)).join(''))}${slot('G2', 'Add a source', 1)}</div></div>`;
+
+// A bar's lettering in the panel's units and arithmetic (Rack.cpp, RackBar): the name 6 in, the value 6 from the right,
+// 1.95 at least between them (nameGap), the fill stopping 4 before the value (valueClear). Widths from the faces' own
+// metrics (a canvas, as the panel's shapedWidth), not from the pane's pixels, so every zoom letters the same.
+const GAP = 1.95, CLEAR = 4, IN = 6, DOTS = '…';
+const ctx = document.createElement('canvas').getContext('2d');
+const nameWidth = t => { ctx.font = '700 10.5px ArchivoSC'; ctx.letterSpacing = '0.84px'; return ctx.measureText(t.toUpperCase()).width; };
+const valueWidth = (t, px) => { ctx.font = `500 ${px}px PlexMono`; ctx.letterSpacing = '0px'; return ctx.measureText(t).width; };
+// the value cut so that it fits `room`: at its end, or in its middle (its start and its end kept, the start the longer)
+function cutValue(full, room, px, where) {
+  if (valueWidth(full, px) <= room) return full;
+  for (let n = full.length - 1; n > 0; n--) {
+    const head = where === 'middle' ? Math.ceil(n / 2) : n, tail = n - head;
+    const t = full.slice(0, head).trimEnd() + DOTS + (tail ? full.slice(full.length - tail).trimStart() : '');
+    if (valueWidth(t, px) <= room) return t;
+  }
+  return valueWidth(DOTS, px) <= room ? DOTS : '';
+}
+// the name as built (lettered()): whole, or cut on a whole letter ending in "…", or "…" alone, or nothing
+function builtName(full, room) {
+  if (nameWidth(full) <= room) return full;
+  for (let k = full.length - 1; k > 0; k--) if (nameWidth(full.slice(0, k).trimEnd() + DOTS) <= room) return full.slice(0, k).trimEnd() + DOTS;
+  return nameWidth(DOTS) <= room ? DOTS : '';
+}
+// what each way does to the card's bars, after layout; the value lettered first, then the name, then the fill
+function lettering(board, way, z) {
+  const bars = board.querySelector('.card.cmp .bars');
+  if (way === 'across') bars.classList.add('across');
+  bars.querySelectorAll('.bar').forEach(bar => {
+    const em = bar.querySelector('em'), nm = bar.querySelector('span'), i = bar.querySelector('i');
+    const w = bar.offsetWidth, name = nm.textContent, fill = parseFloat(i.style.width) / 100 * (w - 2); // layout pixels, at any zoom
+    let value = em.textContent;
+    const px = 10, room = w - 2 * IN - GAP - nameWidth(name); // the value's room beside the whole name
+    if (way === 'end' || way === 'middle') value = cutValue(value, room, px, way); // the name whole; the value in what is left
+    // C: the name gives way as built; the value has the whole bar inside its 6s, and only past that is cut at its end
+    if (way === 'name') value = cutValue(value, w - 2 * IN, px, 'end');
+    em.textContent = value; em.style.fontSize = px + 'px';
+    const valueLeft = w - IN - valueWidth(value, px);
+    nm.textContent = builtName(name, valueLeft - GAP - IN);
+    // the fill (from the bar's inner edge, 1 in) stops 4 before the value's first letter
+    i.style.width = Math.max(0, Math.min(fill, valueLeft - CLEAR - 1)) + 'px';
+  });
+}
+
+const Q = 'A compact bar whose value does not fit: what gives way?';
+const crop = { from: '[data-sources]', x: 56, w: 330, padT: 10, padB: 10, z: 2 };
+const WAYS = [
+  ['', 'As built', 'built', 'The name is gone and the value runs under the bar\'s left edge. The hint line has both whole.'],
+  ['A', 'the value cut at its end', 'end', 'The name stays whole. As the hint line and a bar\'s name are cut now.'],
+  ['B', 'the value cut in the middle', 'middle', 'The name stays whole; the value keeps its start and its end, as Finder and the Octatrack shorten file names.'],
+  ['C', 'the name gives way', 'name', 'The value keeps up to 12 letters, or 11 and "…"; the card\'s type name beside the bars still says SAMPLE.'],
+  ['D', 'the bar across the row', 'across', 'Both fit whole. The other three share the second row and lose letters; a file name over 20 letters is still cut.']];
+
+let shownSilver = false;
+function render(silver) {
+  shownSilver = silver;
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win');
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+  win.innerHTML = `<div class="qhead" data-qline>${Q}</div>` + WAYS.map(([L, label, how, f]) =>
+    (L ? way(L, label) : `<div class="way" data-way="built"><span class="wt">${label}</span></div>`)
+    + ['ghost', 'harp'].map(s => `<p class="who">${SOUNDS[s][0]}</p>` + scene(row(s), Object.assign({ how }, crop))).join('') + fact(f)).join('');
+  win.querySelectorAll('.piece').forEach(p => lettering(p.querySelector('.board'), JSON.parse(p.dataset.crop).how, parseFloat(p.style.zoom) || 1));
+  cropAll(win);
+  const widest = Math.max(...[...win.querySelectorAll('.piece')].map(p => p.getBoundingClientRect().width));
+  win.style.width = Math.max(800, Math.ceil(widest) + 32) + 'px';
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+await document.fonts.load('700 9px ArchivoSC'); await document.fonts.load('500 11px PlexMono'); await document.fonts.ready;
+render(false);
+window.__render = render;
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
