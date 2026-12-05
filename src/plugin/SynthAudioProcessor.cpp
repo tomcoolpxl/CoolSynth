@@ -510,6 +510,8 @@ void SynthAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
     samplesSoFar = 0;
     hostWasPlaying = false;
     bounceGaveUp = false;
+    phraseMidi.ensureSize(2048); // a preview phrase's notes of a block, never grown on the audio thread
+    phrases.reset();
 }
 
 void SynthAudioProcessor::releaseResources()
@@ -651,6 +653,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     {
         midiMessages.clear();
         synthEngine.stopWithFade();
+        phrases.reset(); // Stop ends a preview's phrase too
     }
     // Back from a host's bypass, whose output was silent: every sound ends, so none resumes mid-wave.
     if (hostBypassed && ! inBypassedBlock)
@@ -791,6 +794,12 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
             });
     }
 
+    // The browser's preview phrase (WP10 chunk 10), as keys clicked on the screen are, at the last block's tempo
+    phraseMidi.clear();
+    phrases.render(phraseMidi, buffer.getNumSamples(), getSampleRate(), phraseTempo);
+    for (const auto metadata : phraseMidi)
+        take(metadata.getMessage(), metadata.samplePosition, true);
+
     if (eventsDropped > 0)
     {
         coolsynth::diag::record(coolsynth::diag::Event::eventsDropped, eventsDropped, engineEventCount);
@@ -838,6 +847,8 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     if (transportInfo.hostIsPlaying && ! hostWasPlaying)
         synthEngine.reseed();
     hostWasPlaying = transportInfo.hostIsPlaying;
+    // the preview's tempo from the next block on: the host's while it plays, 120 otherwise (D415)
+    phraseTempo = coolsynth::preview::previewTempo(transportInfo.hostIsPlaying && transportInfo.hostHasTempo, transportInfo.hostBpm);
 
     // The tempo the sound uses: the host's whenever it gives one, playing or stopped, as the arps and synced LFOs do
     // (docs/research/tempo.md found the row showing the internal tempo in a stopped DAW).
@@ -1553,6 +1564,38 @@ bool SynthAudioProcessor::restoreEditRecall()
     editRecallSound.clear();
     setStateInformation(state.getData(), static_cast<int>(state.getSize()));
     setEditedParts(editedParts() != 0u ? editedParts() : static_cast<unsigned>(editedGlobal)); // it is the edit again
+    return true;
+}
+
+void SynthAudioProcessor::keepSoundForPreview()
+{
+    if (previewState.getSize() > 0)
+        return; // previews in a row: the sound in work is kept already
+    // the state holds the name, "(edited)" per layer, each layer's sound, Revert's record of loads, the held macros
+    // and the kind (createProcessorStateXml); what it does not hold is kept beside it
+    getStateInformation(previewState);
+    previewRecall = editRecall;
+    previewRecallName = editRecallSound;
+    previewUndo = undoHistory;
+    previewKeptMacros = keptMacrosOnLoad;
+}
+
+bool SynthAudioProcessor::endPreview()
+{
+    phrases.stop();
+    if (previewState.getSize() == 0)
+        return false;
+    const auto state = previewState;
+    previewState.reset();
+    setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    undoHistory = previewUndo; // setStateInformation cleared the steps: the preview leaves none of its own
+    previewUndo = {};
+    lastJoinedStep = {};       // the next nudge starts a step of its own
+    editRecall = previewRecall;
+    editRecallSound = previewRecallName;
+    previewRecall.reset();
+    previewRecallName.clear();
+    keptMacrosOnLoad = previewKeptMacros;
     return true;
 }
 

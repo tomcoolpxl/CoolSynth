@@ -520,6 +520,7 @@ namespace coolsynth::mcp
                           objectSchema({ { "area", typeSchema("string", "Optional: a section ('playStrip', 'soundList', 'arpBox' (the Arp and Chord box, "
                                                                         "open too, floating over the hint line), 'editor', 'matrix', "
                                                                         "'hintLine', 'keysRow'; the lid open shows 'editor' and on its Matrix tab 'matrix'), "
+                                                                        "'browser' and 'saveSound' while open, "
                                                                         "any name read_screen lists ('macro.1', 'row.3', 'card.A.G1', 'prefs', a card's 'prefs.theme.silver'), or 'x,y,w,h' in the "
                                                                         "panel's design pixels (1280 wide, as high as read_screen's first line says); "
                                                                         "empty: the whole window") },
@@ -589,7 +590,13 @@ namespace coolsynth::mcp
                           "list.row.N.menu.Load into layer A and so on), the top bar's play.revert while the sound reads (edited) and "
                           "sound.name with (edited) and Revert, the small boxes rename, rename.field, rename.Rename, rename.Cancel, "
                           "rename.Name already in use, replace, replace.Replace, replace.Cancel, delete, delete.Delete, delete.Cancel "
-                          "while open, keys.fold, tab.layerA, tab.layerB, tab.matrix, matrix.list, matrix.grid, "
+                          "while open, the sound browser while open (sound.name opens it): browser, browser.close, browser.tab.sounds, "
+                          "browser.tab.mine, browser.tab.samples, browser.search, browser.intoA, browser.intoB, browser.room.<name>, "
+                          "browser.kind.<name>, browser.madeWith.<name>, browser.row.N (N the row in view from 1) with .play, .star.K and "
+                          ".menu (while open its rows browser.row.N.menu.<words>), browser.foot.stop, browser.foot.star.K, browser.undo, "
+                          "browser.clear, browser.hint, browser.showFolder (My sounds empty); Save sound while open (prefs.saveSound "
+                          "opens it): saveSound, saveSound.close, saveSound.name, saveSound.kind (its menu saveSound.kind.menu and its "
+                          "rows by their words), saveSound.save, saveSound.replace in its Replace step, saveSound.cancel; keys.fold, tab.layerA, tab.layerB, tab.matrix, matrix.list, matrix.grid, "
                           "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .more, .compact, .lamp, .knob.N, .knob.N.name, .bar.N, an effect's .pin, rack.A.sources, .filters, .effects, box.* for a knob's box, the sections), then the MiniLab's display. "
                           "Use it instead of a screenshot to see what the panel says.",
                           objectSchema({}),
@@ -619,6 +626,15 @@ namespace coolsynth::mcp
                           "'rename.Rename' renames (a name in use asks 'replace.Replace' or 'replace.Cancel' next, the old sound to the "
                           "Recycle Bin), 'rename.Cancel' closes it; the Delete box's 'delete.Delete' moves the sound to the Recycle Bin, "
                           "'delete.Cancel' closes it. 'play.revert' loads the edited sound again as it was loaded (the list's Undo row takes it back). "
+                          "The browser: 'sound.name' opens it; a tab, a filter row ('browser.room.Main Stage', 'browser.kind.Bass', "
+                          "'browser.madeWith.FM') or 'browser.row.N' loads or chooses as a click does (a sound into the Into layer, one "
+                          "undo step); 'browser.row.N.play' previews the row's sound with its kind's phrase (the sound in work comes back "
+                          "on the browser's closing, a load, a filter, a search, a tab or the Into layer changing),'browser.row.N.star.K' and 'browser.foot.star.K' rate (the "
+                          "stars a sound has clear it), 'browser.search' takes the text as its choice, 'browser.row.N.menu' opens the row "
+                          "menu, 'browser.undo' and 'browser.clear' as the foot's buttons, 'browser.close' or 'escape' closes it. Save "
+                          "sound: 'saveSound.name' takes the name as its choice, 'saveSound.kind' a kind by name, 'saveSound.save' saves "
+                          "(a name in use asks 'saveSound.replace' or 'saveSound.cancel' next, the old sound to the Recycle Bin), "
+                          "'saveSound.cancel' and 'saveSound.close' close it. "
                           "layer.A and layer.B open Home on that layer; "
                           "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
                           "(the theme, the value marks, your keyboard...); 'escape' closes a menu, a small box or a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",
@@ -626,7 +642,8 @@ namespace coolsynth::mcp
                                                                         "'volume', 'lid', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
                                          { "value", typeSchema("number", "For a knob, a card's bar or a routing's amount: 0 to 1 of its travel") },
                                          { "choice", typeSchema("string", "For matrix.row.N.source, .via or .curve, or a card's .type: the choice's name, e.g. 'Vibrato', 'Wavetable', "
-                                                                          "'Off', 'Exponential'; for a text field (rename.field, search): the text it takes") } },
+                                                                          "'Off', 'Exponential'; saveSound.kind: a kind, e.g. 'Bass'; for a text field (rename.field, search, "
+                                                                          "browser.search, saveSound.name): the text it takes") } },
                                        { "name" }),
                           [window](const juce::var& args)
                           {

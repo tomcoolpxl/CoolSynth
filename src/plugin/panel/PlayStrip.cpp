@@ -498,7 +498,9 @@ namespace coolsynth::panel
         next.setHelpText("Next sound" + dot + "click");
         prefs.setHelpText("Preferences" + dot + "click");
         panic.setHelpText("Panic: all sound off" + dot + "click");
-        name.setHint([this] { return "Sound: " + nameShown(); });
+        name.setHint([this] { return "Sound: " + nameShown() + dot + "click: browser"; }); // WP11's packages 9 and 10
+        // a click on the sound's name opens the sound browser (D427, WP10 chunk 8)
+        name.setOnClick([this] { if (actions.openBrowser) actions.openBrowser(); });
         room.setHint([] { return "Room" + dot + "kind" + dot + "layers"; });
         tempo.setHint([this] { return "Tempo: " + juce::String(synth.tempoBpm(), 1) + " BPM"; });
         voices.setHint([this] { return "Voices: " + juce::String(synth.voicesPlaying()) + "/" + juce::String(synth.voiceLimit()); });
@@ -586,7 +588,8 @@ namespace coolsynth::panel
         map.add("sound.name", name, [this]
         {
             // with "(edited)" and Revert when shown (D443, WP10 chunk 6)
-            return "display, " + name.text() + (revertShown ? juce::String(", Revert shown after it (play.revert)") : juce::String());
+            return "display, " + name.text() + (revertShown ? juce::String(", Revert shown after it (play.revert)") : juce::String())
+                   + ", a click opens the browser";
         });
         map.add("play.revert", revert, [this]
         {

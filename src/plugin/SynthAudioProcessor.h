@@ -15,6 +15,7 @@
 #include "plugin/RemoteControlPages.h"
 #include "plugin/LiveState.h"
 #include "plugin/ParameterUndoHistory.h"
+#include "plugin/PreviewPhrases.h"
 #include "plugin/ProcessorScopeFifo.h"
 #include "parameters/v3/PartParameters.h"
 #include "synth/SynthParameters.h"
@@ -295,6 +296,21 @@ public:
     /** Preferences' Reset (D199): the sound only. The start sound on layer A, layer B empty, the faders at the top,
         the Layers page and knobs 7-8 centred, solo off. The Preferences choices and MIDI learn stay. */
     void resetSound();
+
+    // ---- The browser's preview (WP10 chunk 10; D390, D412, D415), message thread ----------------------------
+    /** Before a preview's load: the sound in work kept, once while previews follow one another: its whole state (its
+        name, "(edited)" per layer, each layer's sound, Revert's record of loads, the held macros of D390, its kind),
+        the kept edit, the undo steps and whether the last load kept layer A's macros. */
+    void keepSoundForPreview();
+    /** The kept sound back as it was, with its undo steps and kept edit, and no undo step of its own; the phrase
+        stopped. False when none was kept. */
+    bool endPreview();
+    [[nodiscard]] bool previewKeeps() const noexcept { return previewState.getSize() > 0; }
+    /** The phrase of `kind` (plugin/PreviewPhrases.h) from its start on the sound as it is: at the host's tempo while
+        the host plays, 120 otherwise (D415). */
+    void playPhrase(const juce::String& kind) { phrases.play(coolsynth::preview::phraseIndexFor(kind)); }
+    void stopPhrase() noexcept { phrases.stop(); }
+    [[nodiscard]] bool phrasePlaying() const noexcept { return phrases.playing(); }
 
     /** The Layers page's actions (D196), each one undo step: the whole layer, its effects and arp included. */
     void copyLayer(int from, int to);
@@ -666,6 +682,14 @@ private:
     std::vector<unsigned char> parameterPart;          // by index: the part a change marks edited, 0 for none (the faders)
     juce::MemoryBlock editRecall;  // D225: the last edited sound the panel replaced
     juce::String editRecallSound;
+    // The browser's preview (WP10 chunk 10): the phrase player, and the sound in work kept while a preview plays
+    coolsynth::preview::PhrasePlayer phrases;
+    juce::MidiBuffer phraseMidi;                           // the audio thread's; its room made in prepareToPlay
+    double phraseTempo = coolsynth::preview::defaultTempo; // the last block's preview tempo, audio thread
+    juce::MemoryBlock previewState, previewRecall;
+    juce::String previewRecallName;
+    coolsynth::plugin::ParameterUndoHistory previewUndo;
+    bool previewKeptMacros = false;
     juce::String patchName { "Init" };
     mutable juce::CriticalSection patchIdentityLock;
     static juce::PropertiesFile& pluginOptions(); // the plugin's per-computer choices (D174)

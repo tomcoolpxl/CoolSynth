@@ -11,6 +11,7 @@
 #include "plugin/panel/MainKnobs.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
+#include "presets/Ratings.h"
 #include "synth/v3/SampleLibrary.h"
 #include "synth/v3/UserLibrary.h"
 
@@ -401,6 +402,9 @@ namespace coolsynth::ui
         refreshMySounds();
         // the cursor on the sound under its new name (the room is A to Z)
         const auto renamed = coolsynth::presets::MySounds::fileFor(newName);
+        // its stars go with it (D415); a sound it replaced takes its own away
+        (void) coolsynth::presets::Ratings::renamed(coolsynth::presets::Ratings::mineKey(file.getFileNameWithoutExtension()),
+                                                    coolsynth::presets::Ratings::mineKey(renamed.getFileNameWithoutExtension()));
         for (std::size_t k = 0; k < mySoundFiles.size(); ++k)
             if (mySoundFiles[k] == renamed && browser.inCategory && (inMine || search.isNotEmpty()))
             {

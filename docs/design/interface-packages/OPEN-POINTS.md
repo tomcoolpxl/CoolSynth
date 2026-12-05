@@ -212,6 +212,35 @@ Built nearest the drawing where it and the code disagree, or where it says nothi
 - Chunk 6, the list's rows keep their built names, `row.N`; the paper's `list.row.N` is used for the row menu, `list.row.N.menu`.
 - Chunk 6, Copy, Swap, Double and Octave still clear "(edited)" as before, and Revert's record of loads is made again from the layers they leave.
 
+## Left open by WP10's build, chunks 8 to 10
+
+The lead's answers, built as given.
+- Made with lists the code's engines, 12 rows with Filter (for Siren), after "Anything".
+- The MCP names are WP10's list; Save sound's are saveSound, saveSound.name, .kind, .save, .cancel, .close and .replace.
+- The preview ends when the pointer leaves its row.
+- With no host playing, a phrase plays at 120.
+- The Sounds tab's search covers the factory bank only; My sounds searches its own. The pictures of the browser opened from a Sample card are chunk 11's.
+
+Built nearest the drawing where it and the code disagree, or where it says nothing.
+- Room lists the bank's 15 rooms; the drawing has 14. At 614 its 16 rows (448) do not fit the list's 386 and it scrolls; at 546 Room and Made with scroll in 318.
+- The filter lists' rows start on the table's first row line (104 in the plate), so they lie on the table's row lines (D406); the page starts them 24 higher, at the table's head. Their labels stay at 63.
+- The filter columns scroll by whole rows with the table's thumb; the page only says they scroll.
+- Whole pixels: the head's caps at 13 (the page's 12.5), a row's play button at 4 (3.5).
+- ▶, ■ and ★ are drawn as shapes, sized from the drawing's fallback face as measured.
+- The browser's ground is --bg, through a ground argument to `drawFloatingBox`.
+- The foot always names the loaded sound; the drawing of an empty view shows none.
+- One search text serves both tabs, each searching its own list. The tab, the filters and the search are kept between openings.
+- A saved sound of both layers gets an "A+B" pill, as a factory combination does.
+- Escape in the search closes the browser.
+- Save sound's Replace step stands in the foot's place; its Cancel goes back to the name, and typing a new name leaves it too. The Kind menu opens where Menu places it; the drawing has it above.
+- Save sound opens over the panel: Preferences' Save sound button closes Preferences first, as it did for the old window.
+- The map's names keep their spaces (`browser.room.Main Stage`). `browser.showFolder` and `prefs.saveSound` are not in the paper's list; `browser.hint` and the dialog `browser` are read and pictured, not clicked.
+- Ratings: a write that fails is silent; a deleted sound's stars stay in the file; a sound saved over a name keeps that name's stars.
+- The phrases: the Strings' top line at velocity 100; note lengths where the page's notes overlap or are short were picked by the builder.
+- Rename from the browser opens under its row but is kept inside the board, so near the bottom it can cover its row.
+- A phrase's velocities go through the player's velocity curve, as the screen keys' do.
+- After a preview the undo steps come back as they were; the next nudge starts a step of its own.
+
 ## For the builder
 
 A brief for one agent, after the WP10 engine builder has committed chunk 1: it holds the build folder and edits the parameter files now.

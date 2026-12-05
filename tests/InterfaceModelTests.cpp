@@ -19,18 +19,22 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Browser.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/SaveSound.h"
 #include "plugin/panel/SmallBox.h"
 #include "plugin/panel/Sources.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "presets/BankFile.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
+#include "presets/Ratings.h"
 #include "synth/v3/Inserts.h"
 #include "synth/v3/UserLibrary.h"
 
@@ -1091,7 +1095,8 @@ public:
                 if (auto* shown = map.find("sound.name"))
                 {
                     expectEquals(shown->getTitle(), nameBefore + " (edited)", "the screen reader's name");
-                    expectEquals(shown->getHelpText(), "Sound: " + nameBefore + " (edited)", "its hint");
+                    expectEquals(shown->getHelpText(), "Sound: " + nameBefore + " (edited)" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 click: browser")),
+                                 "its hint (WP11: a click opens the browser)");
                 }
                 synth->setPatchIdentity(longest, true);
                 shoot("play-edited-longest");
@@ -1109,6 +1114,8 @@ public:
             arpStates(*synth, *panel, shoot);
             // WP10 chunk 6: the row menu, the Rename, Replace and Delete boxes, Revert, in their own block (listStates)
             listStates(*synth, *panel, shoot, t == 0);
+            // WP10 chunks 8 to 10: the browser and Save sound, in their own block (browserStates)
+            browserStates(*synth, *panel, shoot);
             drawnSound();
             model.openHomeFor(0);
             model.back();
@@ -1536,6 +1543,117 @@ public:
         synth.setCurrentProgram(indexOf("Supersaw"));
         panel.frameNow();
         expect(map.find("play.revert") != nullptr && ! map.find("play.revert")->isVisible(), "a sound as loaded: no Revert");
+    }
+
+    /** WP10 chunks 8 to 10: the browser over the dimmed panel on Sounds, opened from the sound's name (questions-8.html
+        ?q=1 way B, D427); My sounds empty; My sounds with the drawing's saved sounds and a row's menu open (D415); the
+        Rename box under its row with "Name already in use" (questions-3.html ?q=7); the Delete box in the browser's middle
+        (?q=8); Save sound with its Kind menu open, and on a sound with no kind, "No kind" (?q=9, D442). Called once a
+        theme: each picture with its -silver twin. Its saved sounds and ratings live in a folder of its own; the list reads
+        the real folder again after. */
+    void browserStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
+    {
+        using coolsynth::presets::MySounds;
+        using coolsynth::presets::Ratings;
+        using Tab = coolsynth::panel::Browser::Tab;
+        using Mode = coolsynth::panel::SmallBox::Mode;
+        auto& model = synth.getInterfaceModel();
+        auto& board = panel.board();
+        auto& browser = board.browser();
+        auto& save = board.saveSound();
+        auto& box = board.smallBox();
+        const auto indexOf = [](const juce::String& name)
+        {
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                if (coolsynth::presets::getFactoryPreset(i).name == name)
+                    return i;
+            return -1;
+        };
+        const auto clicked = [&](const juce::String& name, const juce::String& choice = {})
+        {
+            const auto answer = panel.clickForMcp(name, std::nullopt, choice);
+            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            panel.frameNow();
+        };
+        const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+        const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth snapshot browser");
+        (void) folder.deleteRecursively();
+        MySounds::setFolderForTesting(folder.getChildFile("My Sounds"));
+        Ratings::setFileForTesting(folder.getChildFile("ratings.json"));
+        if (synth.getViewState().lidOpen)
+            clicked("lid");
+        synth.setCurrentProgram(indexOf("Supersaw"));
+        model.openHomeFor(0);
+        model.setLoadLayer(0);
+        panel.frameNow();
+
+        // the browser on Sounds, the loaded sound's row in view
+        clicked("sound.name");
+        expect(browser.showing() && browser.tab() == Tab::sounds, "the browser on Sounds");
+        shoot("browser");
+
+        // My sounds with nothing saved: its three lines and Show folder
+        browser.chooseTab(Tab::mine);
+        panel.frameNow();
+        expect(browser.says().contains("No saved sounds yet"), browser.says().upToFirstOccurrenceOf("\n", false, false));
+        shoot("browser-mine-empty");
+
+        // the drawing's saved sounds, each of one layer; a row's menu open (no "Back" here, D415)
+        model.clearLayer(1);
+        for (const char* name : { "Acid Line 2", "Big Room Stab", "Night Drive Bass", "Reese Wide" })
+            expect(synth.saveMySound(name, false) == SynthAudioProcessor::SaveResult::saved, name);
+        browser.lookAgain(); // the folder read again
+        panel.frameNow();
+        const int slot = browser.namesShown().indexOf("Big Room Stab");
+        expect(slot >= 0, "Big Room Stab in My sounds: " + browser.namesShown().joinIntoString(", "));
+        const juce::String opener = "browser.row." + juce::String(slot + 1) + ".menu";
+        clicked(opener);
+        expect(board.menu().showing(), "the row menu open");
+        shoot("browser-mine-menu");
+
+        // Rename under its row, "Name already in use" (the drawing's "Big Room Stab" to "Reese Wide")
+        clicked(opener + ".Rename" + dots);
+        expect(box.showing() && box.mode() == Mode::rename, "the Rename box");
+        clicked("rename.field", "Reese Wide");
+        expectEquals(box.warning(), juce::String("Name already in use"));
+        shoot("browser-rename-in-use");
+        clicked("rename.Cancel");
+
+        // Delete in the browser's middle
+        clicked(opener);
+        clicked(opener + ".Delete" + dots);
+        expect(box.showing() && box.mode() == Mode::remove, "the Delete box");
+        shoot("browser-delete");
+        clicked("delete.Cancel");
+        expect(! box.showing() && MySounds::fileFor("Big Room Stab").existsAsFile(), "nothing deleted");
+        browser.chooseTab(Tab::sounds);
+        clicked("browser.close");
+        expect(! browser.showing());
+
+        // Save sound with its Kind menu open; then on a sound with no kind, "No kind" (D442)
+        synth.setCurrentProgram(indexOf("Supersaw"));
+        panel.frameNow();
+        save.show();
+        panel.frameNow();
+        clicked("saveSound.kind");
+        expect(board.menu().showing(), "the Kind menu open");
+        shoot("save-kind-menu");
+        board.menu().close();
+        save.hide();
+        const auto kind = synth.soundKind();
+        synth.setSoundKind({});
+        save.show();
+        panel.frameNow();
+        expectEquals(save.kindShown(), juce::String("No kind"));
+        shoot("save-no-kind");
+        save.hide();
+        synth.setSoundKind(kind);
+
+        MySounds::setFolderForTesting({});
+        Ratings::setFileForTesting({});
+        (void) folder.deleteRecursively();
+        panel.typeSearch("x"); // the real folder read again, as the panel opened with it
+        panel.typeSearch({});
     }
 
     /** WP10 chunk 7, the Arp and Chord box beside the list (coolsynth-etched-arp-box.html way A): folded, open with its nine

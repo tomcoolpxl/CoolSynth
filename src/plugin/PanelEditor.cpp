@@ -6,6 +6,8 @@
 #include "parameters/ParameterIDs.h"
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Browser.h"
+#include "plugin/panel/SaveSound.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Trace.h"
 #include "plugin/panel/Editor.h"
@@ -17,7 +19,6 @@
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SmallBox.h"
 #include "plugin/panel/SoundList.h"
-#include "presets/MySounds.h"
 #include "synth/v3/AudioWorkers.h"
 #include "ui/controls/Knob.h"
 
@@ -85,7 +86,7 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     addAndMakeVisible(*panelBoard);
     // Preferences (D399) is the board's; what it opens or changes beyond the board is the editor's
     auto& prefs = panelBoard->prefs();
-    prefs.actions.saveSound = [this] { askToSaveSound(synth, *panelBoard); };
+    prefs.actions.saveSound = [this] { panelBoard->saveSound().show(); }; // the panel's own box (D417, WP10 chunk 8)
     prefs.actions.controllerSetup = [this] { showControllerSetup(false); };
     prefs.actions.resetDone = [this]
     {
@@ -261,6 +262,16 @@ bool PanelEditor::closeCards()
         box.cancel();
         return true;
     }
+    if (auto& box = panelBoard->saveSound(); box.showing())
+    {
+        box.pressCancel(); // its Replace step back to the name first, as its Cancel (D429)
+        return true;
+    }
+    if (auto& browser = panelBoard->browser(); browser.showing())
+    {
+        browser.hide(); // the sound in work back from a preview (D425)
+        return true;
+    }
     if (auto& card = panelBoard->controllerCard(); card.showing())
     {
         if (card.stepping())
@@ -285,6 +296,18 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         if (key == juce::KeyPress::returnKey)
             box.takeMainAction();
         return true;
+    }
+    if (auto& box = panelBoard->saveSound(); box.showing()) // Save sound takes the keys: Enter saves (D425)
+    {
+        (void) box.keyPressed(key);
+        return true;
+    }
+    if (auto& browser = panelBoard->browser(); browser.showing()) // up and down, Enter, Ctrl+F (D415, D429)
+    {
+        if (browser.keyPressed(key))
+            return true;
+        if (key != juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0) && key != juce::KeyPress('y', juce::ModifierKeys::commandModifier, 0))
+            return false; // never the closed list's keys under it
     }
     if (key == juce::KeyPress('f', juce::ModifierKeys::commandModifier, 0)) // Ctrl+F: the search field (D373)
     {
@@ -503,8 +526,13 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         out.add("A card covers the panel: " + juce::String(prefsShown ? "Preferences" : "the controller setup")
                 + " (its names are prefs.* or controller.close below; click 'escape' closes it; the panel below is as follows).");
     if (prefsShown)
-        out.add("  Not clicked through here: Save sound, Audio and MIDI settings, Reset sound, MCP server On and Off "
+        out.add("  Not clicked through here: Audio and MIDI settings, Reset sound, MCP server On and Off "
                 "(they open windows or cut this connection).");
+    if (panelBoard->saveSound().showing())
+        out.add("SAVE SOUND (over the panel; its names are saveSound.*, click 'escape' cancels it): " + panelBoard->saveSound().says());
+    if (panelBoard->browser().showing())
+        out.add("BROWSER (over the panel; its names are browser.*, click 'escape' closes it; the panel below is as follows): "
+                + panelBoard->browser().says());
     out.add("PLAY STRIP: " + board.playStrip().says());
     out.add("  the live picture: " + board.playStrip().pictureSays());
     if (! view.lidOpen)
@@ -552,7 +580,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
             "box.row.N.amount take a value, a card's .type a type by name, and a card, its .compact, .more, .knob.N.name, a row's "
             "rack.A.sources, .filters, .effects and box.close, box.matrix, box.reset are clicked; with the lid closed the Arp and Chord "
             "box's arp.rate and the other arp.* knobs, chord.type and chord.strum take a value, and play.arp, arp.on, arp.latch, "
-            "arp.newPatterns, arp.more and chord.learn are clicked)");
+            "arp.newPatterns, arp.more and chord.learn are clicked; in the browser browser.search and in Save sound saveSound.name take "
+            "their text as a choice, saveSound.kind a kind by name, and the rest of browser.* and saveSound.* are clicked)");
     out.add("SECOND NAMES: layer.A, layer.B: Home on that layer, its rooms and sounds in the sound list; chain.A.<code>, "
             "chain.B.<code> (G1, P2, E1, L1, I3, F2): that slot of the sound for the MiniLab's knobs and the panel tool "
             "(nothing on this panel shows it yet)");
@@ -629,8 +658,8 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     }
     if (name == "escape") // the Escape key: closes a menu, a small box, a card, stops a learn, or goes back one level in the list
     {
-        const bool box = panelBoard->menu().showing() || panelBoard->smallBox().showing();
-        const bool card = panelBoard->prefs().showing() || panelBoard->controllerCard().showing();
+        const bool box = panelBoard->menu().showing() || panelBoard->smallBox().showing() || panelBoard->saveSound().showing();
+        const bool card = panelBoard->prefs().showing() || panelBoard->controllerCard().showing() || panelBoard->browser().showing();
         keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
         return clicked(box ? " (the menu or box closed)" : card ? " (the card closed)" : " (back one level)");
     }
@@ -722,7 +751,7 @@ juce::Image PanelEditor::pictureForMcp(const juce::String& name, float zoom, juc
     if (area.isEmpty())
     {
         error = "No part called '" + name + "' in view: a section (playStrip, soundList and arpBox with the lid closed, editor and matrix with it open, "
-                "hintLine, keysRow), any name read_screen lists, "
+                "hintLine, keysRow; browser and saveSound while open), any name read_screen lists, "
                 "or x,y,w,h in the " + juce::String(designWidth) + " x " + juce::String(designHeight()) + " panel.";
         return {};
     }
@@ -789,47 +818,16 @@ void PanelEditor::showOptions(SynthAudioProcessor& synth, juce::Component& targe
                        });
 }
 
-void PanelEditor::askToSaveSound(SynthAudioProcessor& synth, juce::Component& near)
+void PanelEditor::askToSaveSound(SynthAudioProcessor&, juce::Component& near)
 {
-    // A name for the sound as it is now (D180); the name it has is offered. Async: nothing waits on the window.
-    auto* window = new juce::AlertWindow("Save sound", "Sound name:", juce::MessageBoxIconType::NoIcon, &near);
-    window->addTextEditor("name", synth.getPatchName());
-    window->addButton("Save", 1, juce::KeyPress(juce::KeyPress::returnKey));
-    window->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
-    juce::Component::SafePointer<juce::Component> safeNear(&near);
-    window->enterModalState(true, juce::ModalCallbackFunction::create([&synth, window, safeNear](int result)
-    {
-        if (result != 1 || safeNear == nullptr)
-            return;
-        const auto name = window->getTextEditorContents("name");
-        const auto saved = [&synth, safeNear](SynthAudioProcessor::SaveResult r, const juce::String& what)
-        {
-            if (r == SynthAudioProcessor::SaveResult::failed && safeNear != nullptr)
-                juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Save sound",
-                                                       "Could not save \"" + what + "\" to " + coolsynth::presets::MySounds::folder().getFullPathName() + ".");
-            else if (r == SynthAudioProcessor::SaveResult::saved)
-                synth.getInterfaceModel().refreshMySounds();
-        };
-        const auto result1 = synth.saveMySound(name, false);
-        if (result1 != SynthAudioProcessor::SaveResult::exists)
-        {
-            saved(result1, name);
-            return;
-        }
-        // That name is taken: replace it, or not. Each button's result code is explicit (JUCE 9 deprecates the
-        // OK/Cancel shortcut that numbered them by position).
-        juce::AlertWindow::showAsync(juce::MessageBoxOptions {}
-                                         .withIconType(juce::MessageBoxIconType::QuestionIcon)
-                                         .withTitle("Save sound")
-                                         .withMessage("\"" + coolsynth::presets::MySounds::cleanName(name) + "\" already exists. Replace?")
-                                         .withButton(juce::MessageBoxButtonOptions("Replace", 1).withRole(juce::MessageBoxButtonRole::destroy))
-                                         .withButton(juce::MessageBoxButtonOptions("Cancel", 0).withRole(juce::MessageBoxButtonRole::cancel))
-                                         .withAssociatedComponent(safeNear.getComponent()),
-                                     [&synth, name, saved](int replace)
-                                     {
-                                         if (replace == 1)
-                                             saved(synth.saveMySound(name, true), name);
-                                     });
-    }), true);
+    // The panel's own Save sound box (D417, WP10 chunk 8): it replaces the old window and its "Replace?" window
+    auto* board = dynamic_cast<coolsynth::panel::Board*>(&near);
+    if (board == nullptr)
+        board = near.findParentComponentOfClass<coolsynth::panel::Board>();
+    if (board == nullptr)
+        if (auto* editor = dynamic_cast<PanelEditor*>(&near))
+            board = editor->panelBoard.get();
+    if (board != nullptr)
+        board->saveSound().show();
 }
 

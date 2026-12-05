@@ -44,8 +44,9 @@ namespace coolsynth::kit
     void drawFloatShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // an unfolded card, a knob's box: 5 down, then 11 down
     /** A dialog or a small box over the panel (Preferences, the controller card, a menu, a knob's box): the plate, 6
         round, floating with the float shadow, its 1 px edge in boxEdge and a hairline of light (capLit) just inside its
-        top, as the buttons have (D421: way C of coolsynth-etched-questions-5.html). Noted as a "plate". */
-    void drawFloatingBox(juce::Graphics&, const Skin&, juce::Rectangle<float> plate);
+        top, as the buttons have (D421: way C of coolsynth-etched-questions-5.html). Noted as a "plate". `ground`: its
+        fill where it is not --card (the sound browser's, --bg: coolsynth-etched-questions-8.html ?q=1 way B). */
+    void drawFloatingBox(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, std::optional<juce::Colour> ground = {});
 
     // The whole window's own parts (WP04), as coolsynth-etched-window.html draws them; the lettering is the caller's.
     /** A button (.cap2) in the low bevel (D407): 2 round, a 1 px edge, a hairline of light on top and of shade at its

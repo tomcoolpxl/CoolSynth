@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/UiMap.h"
@@ -35,6 +36,9 @@ namespace coolsynth::panel
         };
         /** Rename… for `name`, the box's middle on `over`'s (the list, in the board). */
         void showRename(const juce::String& name, juce::Rectangle<float> over, Rename actions);
+        /** Rename… for `name` with the box's top left at `topLeft` in the board (the browser: under its row,
+            coolsynth-etched-questions-3.html ?q=7), kept inside the board. */
+        void showRenameAt(const juce::String& name, juce::Point<float> topLeft, Rename actions);
         /** Delete… for `name`. */
         void showDelete(const juce::String& name, juce::Rectangle<float> over, std::function<void()> remove);
         /** Closes it with nothing done, as Cancel and Escape do. */
@@ -82,6 +86,7 @@ namespace coolsynth::panel
         Rename renameActions;
         std::function<void()> removeAction;
         juce::Rectangle<float> centreOn, plate, well, nameLine;
+        std::optional<juce::Point<float>> placedAt; // showRenameAt's top left, else centred on centreOn
         std::unique_ptr<Field> text;
         std::unique_ptr<CapButton> main, cancelCap;
         std::unique_ptr<Spot> plateSpot, warnSpot;

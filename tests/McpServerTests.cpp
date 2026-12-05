@@ -18,11 +18,23 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Browser.h"
 #include "plugin/panel/Menu.h"
+#include "plugin/panel/Prefs.h"
+#include "plugin/panel/SaveSound.h"
 #include "plugin/panel/SmallBox.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "presets/BankFile.h"
+#include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
+#include "presets/Ratings.h"
 #include "ui/controls/Knob.h"
+
+#if JUCE_MSVC
+ #define MCP_TEST_APART __declspec(noinline)
+#else
+ #define MCP_TEST_APART
+#endif
 
 namespace
 {
@@ -742,7 +754,444 @@ public:
                 (void) folder.deleteRecursively();
                 (void) bin.deleteRecursively();
             }
+
+            // D443, WP10 chunks 8 to 10: the browser and Save sound, in their own block (browserByMcp)
+            browserByMcp(*synth, *panel, panelServer);
         }
+    }
+
+private:
+    /** D443, WP10 chunks 8 to 10: the browser and Save sound through the MCP. Each browser.* and saveSound.* name read,
+        clicked and pictured, what a click changed undone; the picture of `browser` (and of `saveSound`) is the dialog's,
+        not the panel's behind it; Save sound to its end with a name and a kind. The saved sounds, the Bin and the ratings
+        are the test's own. "Show folder" is read and pictured, never clicked: it opens a window. */
+    MCP_TEST_APART void browserByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
+    {
+        using coolsynth::presets::MySounds;
+        using coolsynth::presets::Ratings;
+        using Tab = coolsynth::panel::Browser::Tab;
+        using Mode = coolsynth::panel::SmallBox::Mode;
+        auto& board = panel.board();
+        auto& map = board.map();
+        auto& browser = board.browser();
+        auto& save = board.saveSound();
+        auto& model = synth.getInterfaceModel();
+        auto& menu = board.menu();
+        auto& box = board.smallBox();
+        const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+
+        const auto tool =[&](const juce::String& toolName, juce::DynamicObject* arguments)
+        {
+            auto* params = new juce::DynamicObject();
+            params->setProperty("name", toolName);
+            params->setProperty("arguments", juce::var(arguments));
+            return server.handleMessage(request(22, "tools/call", juce::var(params)));
+        };
+        const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+        const auto clickAnswer = [&](const juce::String& name, const juce::String& choice)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", name);
+            if (choice.isNotEmpty())
+                arguments->setProperty("choice", choice);
+            const auto answer = firstText(tool("click", arguments));
+            panel.frameNow();
+            return answer;
+        };
+        const auto clickNamed = [&](const juce::String& name, const juce::String& choice = {})
+        {
+            const auto answer = clickAnswer(name, choice);
+            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            return answer;
+        };
+        const auto shot = [&](const juce::String& area)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("area", area);
+            arguments->setProperty("zoom", 1);
+            return tool("screenshot", arguments);
+        };
+        const auto isPicture = [&](const juce::String& area)
+        {
+            const auto answer = shot(area);
+            const bool image = answer["result"]["content"][0]["type"].toString() == "image";
+            expect(image, "a picture of " + area + ": " + answer["result"]["content"][0]["text"].toString());
+            return image;
+        };
+        const auto pictureData = [&](const juce::String& area) { return shot(area)["result"]["content"][0]["data"].toString(); };
+        const auto decoded = [](const juce::String& base64)
+        {
+            juce::MemoryOutputStream png;
+            if (! juce::Base64::convertFromBase64(png, base64))
+                return juce::Image();
+            return juce::ImageFileFormat::loadFrom(png.getData(), png.getDataSize());
+        };
+        // a part in view: it and every parent up to the board shown (a picture needs it)
+        const auto inView = [&board](juce::Component* c)
+        {
+            for (auto* at = c; at != nullptr && at != &board; at = at->getParentComponent())
+                if (! at->isVisible())
+                    return false;
+            return c != nullptr;
+        };
+        const auto areaOf = [&board](juce::Component* c)
+        {
+            const auto a = board.getLocalArea(c->getParentComponent(), c->getBounds()).getIntersection(board.getLocalBounds());
+            return juce::String(a.getX()) + "," + juce::String(a.getY()) + "," + juce::String(a.getWidth()) + "," + juce::String(a.getHeight());
+        };
+        // a dialog's picture is its own, not the panel's behind it: its pixels are the dialog's own drawing, and the same
+        // area pictured with it closed differs
+        const auto dialogPictured = [&](const juce::String& name, juce::Component& plate, const std::function<void()>& close)
+        {
+            auto* named = map.find(name);
+            expect(named != nullptr, name + " named");
+            if (named == nullptr)
+                return;
+            const auto area = areaOf(named);
+            const auto open = pictureData(name);
+            expectEquals(open, pictureData(area), name + ": the same picture by its numbers, " + area);
+            const auto image = decoded(open), own = plate.createComponentSnapshot(plate.getLocalBounds(), true, 1.0f);
+            expect(image.isValid() && own.isValid(), name + ": pictures");
+            if (image.isValid() && own.isValid())
+            {
+                const int w = juce::jmin(image.getWidth(), own.getWidth()), h = juce::jmin(image.getHeight(), own.getHeight()) - 12;
+                int alike = 0, tried = 0;
+                for (const auto at : { juce::Point<int>(w / 2, 20), juce::Point<int>(w / 2, h / 2), juce::Point<int>(w / 4, h / 3), juce::Point<int>(3 * w / 4, 2 * h / 3),
+                                       juce::Point<int>(w / 3, h - 20) })
+                {
+                    const auto a = image.getPixelAt(at.x, at.y), b = own.getPixelAt(at.x, at.y);
+                    ++tried;
+                    if (std::abs(a.getRed() - b.getRed()) <= 3 && std::abs(a.getGreen() - b.getGreen()) <= 3 && std::abs(a.getBlue() - b.getBlue()) <= 3)
+                        ++alike;
+                }
+                expectEquals(alike, tried, name + ": its picture's pixels are the dialog's own");
+            }
+            close();
+            expect(map.find(name) == nullptr, name + ": closed, its name gone");
+            const auto behind = pictureData(area);
+            expect(behind.isNotEmpty() && behind != open, name + ": the same area with it closed is the panel, another picture");
+            if (const auto under = decoded(behind); under.isValid() && image.isValid())
+                logMessage(name + ": the middle pixel " + image.getPixelAt(image.getWidth() / 2, image.getHeight() / 2).toDisplayString(false)
+                           + " open, " + under.getPixelAt(under.getWidth() / 2, under.getHeight() / 2).toDisplayString(false) + " closed");
+        };
+
+        const auto temp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+        const auto folder = temp.getChildFile("CoolSynth MCP browser test"), bin = temp.getChildFile("CoolSynth MCP browser Bin");
+        (void) folder.deleteRecursively();
+        (void) bin.deleteRecursively();
+        (void) bin.createDirectory();
+        MySounds::setFolderForTesting(folder.getChildFile("My Sounds"));
+        MySounds::setBinForTesting([bin](const juce::File& f) { return f.moveFileTo(bin.getChildFile(f.getFileName())); });
+        Ratings::setFileForTesting(folder.getChildFile("ratings.json"));
+        const auto loadSupersaw = [&]
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", "Supersaw");
+            expect(firstText(tool("load_preset", arguments)).contains("Supersaw"));
+            panel.frameNow();
+        };
+        loadSupersaw();
+        if (synth.getViewState().lidOpen)
+            (void) clickNamed("lid");
+        model.setLoadLayer(0);
+        panel.frameNow();
+
+        // the sound's name opens the browser (D427); its picture is the browser's
+        expect(lineOf(readScreen(), "  sound.name: ").contains("a click opens the browser"), lineOf(readScreen(), "  sound.name: "));
+        (void) clickNamed("sound.name");
+        expect(browser.showing(), "open");
+        dialogPictured("browser", browser.plateSection(), [&] { (void) clickNamed("browser.close"); });
+        expect(! browser.showing(), "Close closed it");
+        expect(! readScreen().contains("BROWSER ("), "and read_screen no longer has it");
+        (void) clickNamed("sound.name");
+
+        // every name read, and each part in view pictured (the table's rows past the second only read)
+        auto screen = readScreen();
+        expect(lineOf(screen, "BROWSER (").contains("browser, tab Sounds, Room: All rooms, Kind: All kinds, Made with: Anything"), lineOf(screen, "BROWSER ("));
+        for (const char* name : { "browser", "browser.close", "browser.tab.sounds", "browser.tab.mine", "browser.tab.samples", "browser.search", "browser.intoA",
+                                  "browser.intoB", "browser.room.All rooms", "browser.kind.All kinds", "browser.madeWith.Anything", "browser.row.1",
+                                  "browser.row.1.play", "browser.row.1.star.1", "browser.row.1.star.5", "browser.row.1.menu", "browser.foot.stop",
+                                  "browser.foot.star.1", "browser.foot.star.5", "browser.clear", "browser.hint" })
+            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+        expect(screen.contains("  browser.undo: ") == synth.hasEditRecall(), "Undo named exactly while an edit is kept");
+        expect(! screen.contains("  browser.showFolder: "), "Show folder only on an empty My sounds");
+        juce::StringArray names;
+        for (const auto& e : map.all())
+            if (e.name == "browser" || e.name.startsWith("browser."))
+            {
+                expect(screen.contains("  " + e.name + ": "), "read_screen lacks " + e.name);
+                const auto rest = e.name.fromFirstOccurrenceOf("browser.row.", false, false);
+                if (inView(e.component) && (! e.name.startsWith("browser.row.") || rest.getIntValue() <= 2))
+                    names.add(e.name);
+            }
+        for (const auto& n : names)
+            (void) isPicture(n);
+        logMessage(juce::String(names.size()) + " browser parts pictured");
+
+        // the tabs: My sounds (no Room column; empty: Show folder read and pictured, never clicked); Samples is chunk 11's
+        (void) clickNamed("browser.tab.mine");
+        screen = readScreen();
+        expect(lineOf(screen, "  browser.tab.mine: ").contains("(shown)"), lineOf(screen, "  browser.tab.mine: "));
+        expect(! screen.contains("  browser.room.All rooms: "), "no Room column on My sounds");
+        expect(lineOf(screen, "  browser.showFolder: ").contains("button, Show folder"), lineOf(screen, "  browser.showFolder: "));
+        expect(screen.contains("No saved sounds yet (Show folder)"));
+        (void) isPicture("browser.showFolder");
+        (void) isPicture("browser");
+        (void) clickNamed("browser.tab.sounds");
+        expect(browser.tab() == Tab::sounds && readScreen().contains("  browser.room.All rooms: "), "Sounds again, its Room column back");
+        (void) clickNamed("browser.tab.samples");
+        expect(browser.tab() == Tab::sounds, "Samples: chunk 11's, nothing changes yet");
+
+        // the search typed, and emptied again
+        (void) clickNamed("browser.search", "pad");
+        expect(lineOf(readScreen(), "  browser.search: ").contains("\"pad\""), lineOf(readScreen(), "  browser.search: "));
+        for (const auto& n : browser.namesShown())
+            expect(n.containsIgnoreCase("pad"), n);
+        browser.typeSearch({});
+        expect(lineOf(readScreen(), "  browser.search: ").contains("empty"));
+
+        // Into A and B
+        (void) clickNamed("browser.intoB");
+        screen = readScreen();
+        expect(model.loadLayer() == 1 && lineOf(screen, "  browser.intoB: ").endsWith(": lit"), lineOf(screen, "  browser.intoB: "));
+        expect(lineOf(screen, "  browser.clear: ").contains("Clear layer B"), lineOf(screen, "  browser.clear: "));
+        (void) clickNamed("browser.intoA");
+        expect(model.loadLayer() == 0 && lineOf(readScreen(), "  browser.intoA: ").endsWith(": lit"));
+
+        // a filter row of each column, and its "All" row back
+        const auto room = coolsynth::presets::getFactoryPreset(synth.playingFactoryProgram()).category;
+        for (const auto& [chosen, all] : { std::pair<juce::String, juce::String> { "browser.room." + room, "browser.room.All rooms" },
+                                           std::pair<juce::String, juce::String> { "browser.kind.Bass", "browser.kind.All kinds" },
+                                           std::pair<juce::String, juce::String> { "browser.madeWith.VA", "browser.madeWith.Anything" } })
+        {
+            (void) clickNamed(chosen);
+            expect(lineOf(readScreen(), "  " + chosen + ": ").contains("(chosen)"), lineOf(readScreen(), "  " + chosen + ": "));
+            expect(browser.listSize() < coolsynth::presets::getFactoryPresetCount(), chosen + " leaves fewer");
+            (void) isPicture(chosen);
+            (void) clickNamed(all);
+            expect(lineOf(readScreen(), "  " + all + ": ").contains("(chosen)"), all);
+            expectEquals(browser.listSize(), coolsynth::presets::getFactoryPresetCount(), all + ": every sound");
+        }
+
+        // a row of one layer besides the loaded sound: clicked, its play button, its stars, its menu
+        int slot = -1;
+        {
+            const auto shown = browser.namesShown();
+            for (int i = 0; i < juce::jmin(shown.size(), browser.rowsInView()) && slot < 0; ++i)
+                for (int p = 0; p < coolsynth::presets::getFactoryPresetCount(); ++p)
+                    if (coolsynth::presets::getFactoryPreset(p).name == shown[i] && ! SynthAudioProcessor::isCombination(p) && shown[i] != "Supersaw")
+                        slot = i;
+        }
+        expect(slot >= 0, "a row of one layer in view");
+        if (slot < 0)
+            slot = 0;
+        const auto other = browser.namesShown()[slot];
+        const auto row = "browser.row." + juce::String(slot + 1);
+        expect(lineOf(readScreen(), "  " + row + ": ").contains("row, " + other), lineOf(readScreen(), "  " + row + ": "));
+        (void) clickNamed(row);
+        expect(lineOf(readScreen(), "  " + row + ": ").contains("(the cursor, loaded)"), "a click loads it: " + lineOf(readScreen(), "  " + row + ": "));
+        expectEquals(synth.layerSound(0).name, other);
+        expect(synth.undo(), "one undo");
+        panel.frameNow();
+        expectEquals(synth.layerSound(0).name, juce::String("Supersaw"), "undone");
+
+        (void) clickNamed(row + ".play");
+        screen = readScreen();
+        expect(lineOf(screen, "  " + row + ": ").contains("(loaded for a preview)"), lineOf(screen, "  " + row + ": "));
+        expect(lineOf(screen, "  " + row + ".play: ").contains("stop (lit)"), lineOf(screen, "  " + row + ".play: "));
+        expect(lineOf(screen, "BROWSER (").isNotEmpty() && screen.contains("phrase playing: " + other), "the phrase said");
+        (void) isPicture(row + ".play");
+        (void) clickNamed(row + ".play");
+        expect(! synth.phrasePlaying(), "a click on the lit button stops it");
+        browser.pointTo(nullptr); // the pointer leaves the row: the preview ends
+        panel.frameNow();
+        expect(browser.previewSound() < 0 && ! synth.previewKeeps(), "the preview ended");
+        expectEquals(synth.layerSound(0).name, juce::String("Supersaw"), "the sound in work back");
+
+        (void) clickNamed(row + ".star.3");
+        expect(lineOf(readScreen(), "  " + row + ".star.3: ").contains("star 3, lit (Rating: 3 stars)"), lineOf(readScreen(), "  " + row + ".star.3: "));
+        (void) isPicture(row + ".star.3");
+        (void) clickNamed(row + ".star.3");
+        expect(lineOf(readScreen(), "  " + row + ".star.3: ").contains("star 3, unlit (Rating: none)"), "clicked again: cleared");
+
+        expect(lineOf(readScreen(), "  " + row + ".menu: ").contains("row menu of \"" + other + "\", closed"), lineOf(readScreen(), "  " + row + ".menu: "));
+        (void) clickNamed(row + ".menu");
+        expect(menu.showing(), "the row menu open");
+        screen = readScreen();
+        expect(lineOf(screen, "  " + row + ".menu: ").contains("menu, open, \"" + other + "\""), lineOf(screen, "  " + row + ".menu: "));
+        (void) isPicture(row + ".menu");
+        for (const auto& item : { juce::String("Load into layer A"), juce::String("Load into layer B"), "Rename" + dots, "Delete" + dots, juce::String("Show in folder") })
+        {
+            const auto line = lineOf(screen, "  " + row + ".menu." + item + ": ");
+            expect(line.contains("menu row, " + item), line);
+            expect(line.contains("dim") == (item.startsWith("Rename") || item.startsWith("Delete") || item.startsWith("Show")), "a factory sound: " + line);
+            (void) isPicture(row + ".menu." + item);
+        }
+        expect(! screen.contains("  " + row + ".menu.Back: "), "no Back in the browser (D415)");
+        (void) clickNamed(row + ".menu.Load into layer B");
+        expect(! menu.showing() && synth.layerSound(1).name == other, "Load into layer B: " + synth.layerSound(1).name);
+        expect(synth.undo(), "one undo");
+        panel.frameNow();
+
+        // the foot: its play button and its stars rate the loaded sound
+        (void) clickNamed("browser.foot.stop");
+        expect(lineOf(readScreen(), "  browser.foot.stop: ").contains("stop (lit): Preview: Supersaw"), lineOf(readScreen(), "  browser.foot.stop: "));
+        (void) isPicture("browser.foot.stop");
+        (void) clickNamed("browser.foot.stop");
+        expect(! synth.phrasePlaying(), "stopped");
+        (void) clickNamed("browser.foot.star.2");
+        expect(lineOf(readScreen(), "  browser.foot.star.2: ").contains("star 2, lit (Rating: 2 stars)"), lineOf(readScreen(), "  browser.foot.star.2: "));
+        (void) isPicture("browser.foot.star.2");
+        (void) clickNamed("browser.foot.star.2");
+        expect(lineOf(readScreen(), "  browser.foot.star.2: ").contains("(Rating: none)"), "cleared");
+
+        // the hint line follows the pointer and is only read
+        browser.pointTo(map.find(row));
+        expect(lineOf(readScreen(), "  browser.hint: ").contains("click: load"), lineOf(readScreen(), "  browser.hint: "));
+        (void) isPicture("browser.hint");
+        expect(clickAnswer("browser.hint", {}).startsWith("Not clicked: browser.hint can only be read"), "the hint line is read");
+        expect(clickAnswer("browser", {}).startsWith("Not clicked"), "the dialog itself is read and pictured");
+        browser.pointTo(nullptr);
+
+        // Clear layer A, taken back by loading the sound again; Undo after an edit and a load, taking the edit back
+        (void) clickNamed("browser.clear");
+        expect(synth.layerSound(0).name.isEmpty() && readScreen().contains("loaded into layer A: nothing"), "layer A cleared");
+        loadSupersaw();
+        auto* arguments = new juce::DynamicObject();
+        arguments->setProperty("name", "macro.1");
+        arguments->setProperty("value", 0.8);
+        (void) tool("click", arguments);
+        panel.frameNow();
+        expect(synth.isPatchDirty(), "edited");
+        (void) clickNamed(row);
+        screen = readScreen();
+        expect(lineOf(screen, "  browser.undo: ").contains("Undo: back to Supersaw (edited)"), lineOf(screen, "  browser.undo: "));
+        (void) isPicture("browser.undo");
+        (void) clickNamed("browser.undo");
+        expect(synth.getPatchName() == "Supersaw" && synth.isPatchDirty(), "the edit back");
+        expect(! readScreen().contains("  browser.undo: "), "nothing kept: Undo gone");
+
+        // My sounds with two saved sounds: the row menu's Rename under its row, the Replace step, Delete in the middle
+        model.clearLayer(1);
+        expect(synth.saveMySound("Mcp Browse One", false) == SynthAudioProcessor::SaveResult::saved);
+        expect(synth.saveMySound("Mcp Browse Two", false) == SynthAudioProcessor::SaveResult::saved);
+        (void) clickNamed("browser.close");
+        (void) clickNamed("sound.name"); // the folder read again as it opens
+        (void) clickNamed("browser.tab.mine");
+        expectEquals(browser.namesShown().joinIntoString("|"), juce::String("Mcp Browse One|Mcp Browse Two"));
+        const juce::String opener = "browser.row.1.menu";
+        (void) clickNamed(opener);
+        screen = readScreen();
+        for (const auto& item : { juce::String("Load into layer A"), juce::String("Load into layer B"), "Rename" + dots, "Delete" + dots, juce::String("Show in folder") })
+            expect(! lineOf(screen, "  " + opener + "." + item + ": ").contains("dim"), "a saved sound of one layer, every row applies: " + item);
+        (void) isPicture(opener + ".Show in folder"); // read and pictured, never clicked: it opens a window
+        (void) clickNamed(opener + ".Rename" + dots);
+        expect(box.showing() && box.mode() == Mode::rename, "the Rename box");
+        for (const char* name : { "rename", "rename.field", "rename.Rename", "rename.Cancel" })
+            (void) isPicture(name);
+        (void) clickNamed("rename.field", "Mcp Browse Two");
+        expect(lineOf(readScreen(), "  rename.Name already in use: ").contains("words, shown"), lineOf(readScreen(), "  rename.Name already in use: "));
+        (void) clickNamed("rename.Rename");
+        expect(box.mode() == Mode::replace, "the Replace step");
+        (void) clickNamed("replace.Cancel");
+        expect(! box.showing() && MySounds::fileFor("Mcp Browse One").existsAsFile(), "nothing renamed");
+        (void) clickNamed(opener);
+        (void) clickNamed(opener + ".Delete" + dots);
+        expect(box.showing() && box.mode() == Mode::remove, "the Delete box");
+        (void) isPicture("delete");
+        (void) clickNamed("delete.Cancel");
+        expect(MySounds::fileFor("Mcp Browse One").existsAsFile(), "nothing deleted");
+        (void) clickNamed("browser.tab.sounds");
+        expect(firstText(tool("click", [] { auto* a = new juce::DynamicObject(); a->setProperty("name", "escape"); return a; }())).startsWith("Clicked escape (the card closed)"),
+               "escape closes the browser");
+        panel.frameNow();
+        expect(! browser.showing());
+
+        // Save sound from Preferences: each name read, clicked and pictured; saved with a name and a kind; the Replace
+        // step; Close and escape save nothing
+        loadSupersaw();
+        (void) clickNamed("prefs");
+        expect(lineOf(readScreen(), "  prefs.saveSound: ").isNotEmpty(), "Preferences' Save sound named");
+        (void) clickNamed("prefs.saveSound");
+        expect(save.showing(), "open");
+        expect(! board.prefs().showing(), "Preferences closed as Save sound opened (Prefs.cpp)");
+        // Save sound opened again as the player does: Preferences, then its Save sound button
+        const auto openSaveSound = [&]
+        {
+            if (! board.prefs().showing())
+                (void) clickNamed("prefs");
+            (void) clickNamed("prefs.saveSound");
+        };
+        screen = readScreen();
+        const auto kind = synth.soundKind().isEmpty() ? juce::String("No kind") : synth.soundKind();
+        expect(lineOf(screen, "SAVE SOUND (").contains("Save sound box: Sound name \"Supersaw\", Kind " + kind + " (Save, Cancel)"), lineOf(screen, "SAVE SOUND ("));
+        for (const char* name : { "saveSound", "saveSound.close", "saveSound.name", "saveSound.kind", "saveSound.save", "saveSound.cancel" })
+        {
+            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+            (void) isPicture(name);
+        }
+        expect(! screen.contains("  saveSound.replace: "), "Replace only in its step");
+        expect(lineOf(screen, "  saveSound.kind: ").contains("menu, " + kind + " (choices: " + coolsynth::presets::soundKinds().joinIntoString(", ") + ")"),
+               lineOf(screen, "  saveSound.kind: "));
+        dialogPictured("saveSound", save.plateSection(), [&] { (void) clickNamed("saveSound.cancel"); });
+        expect(! save.showing(), "Cancel closed it, nothing saved");
+        openSaveSound();
+        (void) clickNamed("saveSound.kind");
+        expect(menu.showing(), "the Kind menu");
+        screen = readScreen();
+        for (const auto& k : coolsynth::presets::soundKinds())
+            expect(lineOf(screen, "  saveSound.kind.menu." + k + ": ").contains("menu row, " + k), "the Kind menu's row " + k);
+        (void) isPicture("saveSound.kind.menu");
+        (void) clickNamed("saveSound.kind.menu.Pad");
+        expect(! menu.showing() && save.kindShown() == "Pad", "Pad picked");
+        (void) clickNamed("saveSound.kind", "Lead");
+        expect(lineOf(readScreen(), "  saveSound.kind: ").contains("menu, Lead"), lineOf(readScreen(), "  saveSound.kind: "));
+        (void) clickNamed("saveSound.name", "Mcp Saved");
+        expect(lineOf(readScreen(), "  saveSound.name: ").contains("\"Mcp Saved\"") && ! lineOf(readScreen(), "  saveSound.name: ").contains("in use"));
+        (void) clickNamed("saveSound.save");
+        expect(! save.showing() && MySounds::fileFor("Mcp Saved").existsAsFile(), "saved, closed");
+        if (auto xml = juce::parseXML(MySounds::fileFor("Mcp Saved")))
+            expectEquals(xml->getStringAttribute("kind"), juce::String("Lead"), "with its kind");
+        expectEquals(synth.getPatchName(), juce::String("Mcp Saved"), "the saved sound plays");
+        expect(! readScreen().contains("  saveSound.name: "), "its names gone");
+
+        openSaveSound();
+        expect(lineOf(readScreen(), "  saveSound.name: ").contains("(Name already in use)"), lineOf(readScreen(), "  saveSound.name: "));
+        (void) clickNamed("saveSound.save");
+        screen = readScreen();
+        expect(save.askingToReplace() && screen.contains("  saveSound.replace: ") && ! screen.contains("  saveSound.save: "), "the Replace step, Replace in Save's place");
+        expect(lineOf(screen, "  saveSound: ").contains("asking: Replace \"Mcp Saved\"? (Replace, Cancel)"), lineOf(screen, "  saveSound: "));
+        (void) isPicture("saveSound.replace");
+        (void) clickNamed("saveSound.cancel");
+        screen = readScreen();
+        expect(save.showing() && ! save.askingToReplace() && screen.contains("  saveSound.save: ") && ! screen.contains("  saveSound.replace: "), "Cancel: back to the name");
+        (void) clickNamed("saveSound.save");
+        (void) clickNamed("saveSound.replace");
+        expect(! save.showing() && bin.getChildFile(MySounds::fileFor("Mcp Saved").getFileName()).existsAsFile() && MySounds::fileFor("Mcp Saved").existsAsFile(),
+               "Replace: the old one in the Bin, the new one saved");
+
+        openSaveSound();
+        (void) clickNamed("saveSound.name", "Mcp Not Saved");
+        (void) clickNamed("saveSound.close");
+        expect(! save.showing() && ! MySounds::fileFor("Mcp Not Saved").existsAsFile(), "the box's close saves nothing");
+        openSaveSound();
+        (void) clickNamed("saveSound.name", "Mcp Not Saved");
+        const auto escape = [&] { auto* a = new juce::DynamicObject(); a->setProperty("name", "escape"); return firstText(tool("click", a)); };
+        expect(escape().startsWith("Clicked escape (the menu or box closed)") && ! save.showing(), "escape cancels it");
+        expect(! MySounds::fileFor("Mcp Not Saved").existsAsFile(), "nothing saved");
+        expect(! board.prefs().showing(), "Preferences was closed by its Save sound button");
+        panel.frameNow();
+
+        loadSupersaw();
+        Ratings::setFileForTesting({});
+        MySounds::setBinForTesting({});
+        MySounds::setFolderForTesting({});
+        (void) folder.deleteRecursively();
+        (void) bin.deleteRecursively();
+        panel.typeSearch("x"); // the list reads the real folder again
+        panel.typeSearch({});
     }
 };
 
