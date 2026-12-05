@@ -9540,3 +9540,42 @@ them and dictated.
 - Three Atelier sounds have a layer with its own arp, so the arp test counts 12 sounds. The app's test run takes
   about 2000 s and its limit is now 2400 s.
 - Not built: D431's panel points, the click fixes of D432 and D433.
+
+## D437. The click fixes' first nine are built; the rest goes in bundles (2026-12-05)
+
+- Built and pushed, each with tests in `V3NoClickTests.cpp` (`docs/design/interface-packages/ENGINE-CLICK-FIXES.md`):
+  - Envelope restarts (engine 566bc8e): env2 and env3 climb back over at least 2 ms; largest step 0.458 to 0.0109.
+  - Pitch moves (d103e0a): a pitch jump on a sounding voice without glide slides over 2 ms.
+  - LFO restarts (a949aa4): a delay or fade-in restarted on a sounding voice and a song-locked LFO at a loop glide
+    over 5 ms; the VCA's step 0.334 to 0.0024.
+  - Controller smoothing (24aa5aa): the wheel over 10 ms, for the effects too; -42.6 to -90.7 dBFS above 3 kHz.
+  - Note-start DC (bfbe1af): a Folder with Symmetry 29.9 % to -3.5 % of the peak, a Tube drive -9.6 % to -2.9 %.
+  - Bypass points (f0466de): Drive Tone, LoFi Bandwidth and the kicks' Tone fade over 2 ms; -42.2 to -101.7 dBFS.
+  - Sample restrikes (6819fc1): a key struck again plays at its new velocity; a finished one-shot rises over 2 ms.
+  - Files arriving and leaving (9a4e3c9): one-shots fade at their end; a file, table or grain source going fades;
+    grains and loops no longer step. A loop end under an LFO -41.9 to -91.1 dBFS. The user's own files stay as
+    they are (D433).
+  - Modal (ae986ce): a ringing bar keeps its partials' levels when a value or the pitch moves.
+- The failing checks of D436: the reset fault was the engine's takes and the Chip noise (97e74b2); the three
+  louder sounds are on the list; Bowed Haze, FM Scream, Tine Weather and Folded Wood are tamed in a macro of their
+  own, the same at rest.
+- Final runs: the engine's 390 groups pass; the app's 564 groups fail one, Sympathetic Ghost's bar; the click
+  detector on every sound passes, the worst 1.48 times its own (Quill Tines). The levelling tool asks nothing new.
+  `build\try\CoolSynth.exe` has the nine fixes.
+- The lead's calls on what the builder left (TODO 48), each overrulable:
+  - Note-start DC stays as built. D433's 2 % is dropped: reaching it raised Reed Bark's start below 20 Hz from
+    -35 to -30 dBFS.
+  - Melting Carillon (0.63 dB up through its echo) and Rolling Tines (0.2 dB up) stay as they come out; the
+    levelling rule holds for both (D435).
+  - The app tests' stand-in instrument gets a start like a recording's, so the sampled instruments are judged
+    again under the Time macro. With the second run.
+  - A glide set in the sound moves once a 32-sample sub-block: fixed with "Values held per sub-block".
+  - Sympathetic Ghost's bar is a look, the user's: asked with a drawing.
+- The second run goes in bundles, on the user's word (2026-12-05: "You tend to rebuild a lot. This takes ages of
+  time. ... can you bundle some of those things?"). One build, one run of the touched tests, one measuring pass
+  and one commit a bundle; the full app run once at the end.
+  - Switching: slot switches, lists and modes, insert switching.
+  - Stepping values: values held per sub-block with the glide, effect values without a ramp, effects reaching
+    zero, the shimmer ceiling.
+  - Layers and stopping: layer mix, layer tails, kill fades, app and host, Unison phases.
+  - Closing: the stand-in, the bank-wide guard, the sweep again.
