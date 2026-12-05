@@ -205,7 +205,9 @@ public:
             // A mono file fills both channels.
             const auto* zone = style->pick(60.0f, 0.9f, 0);
             expectEquals(zone->at(100, 0), zone->at(100, 1));
-            expectWithinAbsoluteError(zone->at(42, 0), 0.5f * std::sin(2.0f * juce::MathConstants<float>::pi * 261.6256f * 42.0f / 44100.0f), 1.0e-3f);
+            // past the stand-in's 2 ms rise
+            const int past = coolsynth::testing::testRiseFrames + 42;
+            expectWithinAbsoluteError(zone->at(past, 0), 0.5f * std::sin(2.0f * juce::MathConstants<float>::pi * 261.6256f * static_cast<float>(past) / 44100.0f), 1.0e-3f);
 
             expect(SampleLibrary::readStyle(libraryFolder.getChildFile("no/such/style")) == nullptr);
         }

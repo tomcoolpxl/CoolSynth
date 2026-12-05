@@ -272,3 +272,169 @@ What the renderer cannot drive, each with the stimulus to build; the audit's num
 - Kit play mode on its own (only through the 808 sounds of the bank pass), two layers sounding together beyond the bank's own sounds, Sample instruments other than the violins and the steinway grand, user files, wavetables other than classic, digital and vocal.
 - The VA unison count, FM4 algorithm and Noise tone moved by an LFO were measured through the 800 Hz ladder only; on an open sound they may show (the audit's L4).
 - Effect jumps at a quarter of their range were clean; the size of jump where each starts to flag was not searched.
+
+## The sweep again on the fixed engine
+
+The whole sweep run again, case for case, after the click fixes (`ENGINE-CLICK-FIXES.md`, both runs, engine 7ee0817), to see what each fix took away and whether anything came in.
+- The renderer: `build/CoolSynthRender_artefacts/Debug/CoolSynthRender.exe`, MD5 8815a2f33485459ca954a49c23e7cf1e, file time 2026-12-05 07:22, copied to `build/click-sweep/CoolSynthRender.exe`; the first sweep's copy kept beside it as `CoolSynthRender_v0.exe`.
+- The file is older than the engine commit 7ee0817 (07:55), built from its working tree; its renders of the 202 batch sounds are the same to the bit as the last chunk's own (`build/click-fixes/r/b3`), so it is the engine of the last chunk.
+- The same scripts, cases, settings and sample memory (2048 MB) as the first run, one render at a time, hidden; the first run's results and renders are in `build/click-sweep/before/`.
+- 1,336 matrix and confirming cases in 30 minutes, 50 shimmer renders, 1,813 bank-pass renders in 53 minutes; no render failed, hung or crashed.
+- The bank pass ran a second time with the first sweep's renderer on today's bank text (`bank_v0text.jsonl`), because many sounds were relevelled or repaired after the first sweep and their renders would otherwise compare two texts.
+
+One measure no longer works the same: the output's DC blocker (since the first sweep) leaves a small offset where the output used to be exactly zero, so the detector's dropout test (exact zeros) finds none.
+- 1,984 dropouts before, none now; the gaps are still there, just off zero: the LoFi at 4 bits sits at -64 dBFS, the Stutter's silent repeats at -60 to -89, the reverb's empty tank after a mix jump at -98.
+- None of them is a fix; a dropout test against a level instead of exact zero would find them again.
+
+### The confirmed faults
+
+An effect reaching zero (Chorus Depth, Delay Mix, Drive Mix, Phaser Depth): gone, every case.
+- Chorus Depth swept through 0 (-53.9 dBFS before), jumped (-52.3), stepped by the lane (-44.4) and by a sample-and-hold (-42.0): no flag; above 3 kHz the tone stays at -105 to -111 dBFS through the point.
+- The chorus step at every block size and rate (-50.6 to -53.4, 21 clicks): no flag in any.
+- Delay Mix swept to 0 (-70.4) and jumped (-53.9): the first echo now under -109.9; stepped (-50.5, 23 clicks): no flag.
+- Drive Mix jumped (-32.8, the sweep's loudest effect fault): -90.9, the tone's own start; swept (-61.3): the same.
+- Phaser Depth jumped (-55.5): -108.7.
+
+LoFi Bandwidth and the Drive processor's Tone at the top: gone.
+- LoFi around 0.95: -56.4 to no flag (-109.4); around 0.99: -47.1 to no flag; Drive Tone around 0.95: -67.6 to no flag (-106.4).
+- The controls that never reach the top are unchanged.
+
+All Sound Off: fades now.
+- The saw through the ladder and the reverb: -37.3 to no flag (-98.3 at the cut); the dry sine: -35.9 to no flag, only its own start (-66.8) left.
+- CC 123: unchanged.
+
+The mod wheel: smoothed like the pedal.
+- On pan, swept: 184 strict steps (-92.8) to one, the note's start; jumped: -59.2 to -103.4, no flag.
+- On level, swept: 148 steps to none; jumped: -68.2 to -97.8, the pedal's own figure on the same route (-97.8).
+- The slow sweep on level at every block size and rate: 201 to 226 steps before, 2 now.
+
+A sampled key struck again: plays at its new velocity.
+- The grand at 30, then 127 in its release: -48.8 dBFS before, -23.5 now, the same as a fresh 127; the violins: -61.3 to -30.8, the same as fresh.
+
+Play-mode unison: the voices start at their own phases.
+- A saw at 8 voices: the first 10 ms was 3.8 to 8.4 dB brighter than the held note, now -2.3 to +2.3 dB.
+- The start flags are gone on the saw (-25.5), the pulse (-24.5) and through the SVF (-53.9, -56.5); the sine at 8 voices: -58.1 to -71.7, one voice is -75.6.
+
+The Folder and the Tube drive at a fresh note: the DC is down to what a fold without DC shows.
+- The mean of the first 20 ms against the note's body (50 to 300 ms): Folder drive 6, Symmetry 0.5 11.0 % to -4.1 %; Symmetry 0 -3.5 % to -5.4 %; Tube drive 24 -14 % to -5.3 %; the plain sine 5.6 % to 1.9 %.
+- On the matrix's start cases: Folder Symmetry 0.5 15.9 % to -0.9 %, the Tube -8.3 % to -0.6 %.
+- But see the Folder's starts under "What came in" below.
+
+The shimmer: held below the loop's runaway.
+- The confirming case (Size 1, Damping 0, Shimmer 1, mix 1): 953 full-scale runs to none; peak 0 to -1.0 dBFS, held -5.4, the tail falling 0.48 dB a second against the plain plate's 1.11 at Size 1 (before it held at 0 dBFS).
+- The grid at Size 1, Damping 0: Shimmer 0.5, 0.75 and 1 now give one and the same tail (held -8.2, 10 s after the key-up -10.8), where Shimmer 1 used to end at -1.0; at Damping 0.5 likewise for 0.75 and 1 (-6.9, -11.0); every other point of the grid within 0.1 dB of before, except Size 0.95, Damping 0, Shimmer 1 (held -3.4 to -5.7, +10 s -5.8 to -9.8).
+- The five sounds: Sympathetic Ghost, Choir Bellows, Octave Wake and Velour Stack within 0.2 dB; Shimmer Drone 0.5 to 0.9 dB louder at every point, its text relevelled since the first sweep (`05-observatory.csbank`, 0e56b1e).
+- A Size 1 tail with shimmer still lasts minutes: `shimmer.py` still prints "runs away" for it by its own rule (less than 20 dB down 10 s after the key-up), as it does for Shimmer 0.25 at Size 1; the plain plate at Size 1, falling 1.11 dB a second, would not pass that rule either.
+
+The legato pitch step (M3): gone where it was a corner.
+- The sine's two-octave jump (-59.9), the Folder (-43.9), String with the click excitation (-42.1), the Modal tine (-71.9), the Tube (-70.8): no flag.
+- FM2's -50.4 at the downward jump stays, the same before and after: above 3 kHz the band is equal on both sides of the jump (-50.1 and -49.9 dBFS), the high note's own sidebands ending, not a corner.
+
+Group A, the restarts (counted once in the first run): almost gone.
+- A sounding voice restarted in mono and legato over gaps: 322 flags to 4, the four on the Modal wood bar struck again while it rings (-47.8 at the worst, -51.2 before).
+- The same key struck again in its release: 201 to none; a pitch change under a held key: 38 to 3.
+- An LFO's delay on a mono restart (C17): the -81.2 flag is gone.
+
+Block size and rate: the twelve cases give the same flags at every block from 32 to 2048 and at 44.1 and 96 kHz, as before.
+
+### What came in
+
+199 flags with no flag within 5 ms in the first run; 90 of them louder than the same moment in the first run's render (over 1 dB).
+- Most are old flags moved or old moments now just over a threshold; the classes below.
+
+The arp's first note now plays at the key, not on the next grid line.
+- 64 flags in the arp cases: the same sizes (-75.5 to -82 dBFS, a sine's start), moved from 0.1072 s (0.125 s at 180 BPM) to 0.1000 s.
+- The ratchet and long-gate arps in mono and legato went from 16 to 26 flags each to one, their start.
+
+The Folder at Symmetry 0.5 starts brighter at every fresh note.
+- Above 3 kHz at the start of each note from silence: -73.7 to -65.9 dBFS, about 8 dB more, in every Folder case (notes from silence, lines over gaps, chords -62.9 to -55.4, unison -73 to -61.0); with the shortest envelope up to -52.0.
+- Still under the Folder's loudest start in the first run (-49.6, the legato jump) and its key-up at the shortest release (-41.5).
+- It comes from "Note-start DC": the chunk renderers give -73.7 up to the chunk before it (`build/click-fixes/c4`) and -65.9 from the chunk itself (`c5f`) on.
+
+The Folder at drive 30 and Symmetry 1 into the 600 Hz ladder (the matrix's worst Folder) now starts every note from silence with a low pulse.
+- A negative swing 1 to 4 ms in, 3.6 to 6.6 times the note's own peak after it (12 to 16 dB over): on the mono line over gaps 0.0227 against a body of 0.0053, the first 20 ms' mean -27 % of the body (+4 to +6 % before, no pulse).
+- The energy below 20 Hz in that render: -70.8 to -52.7 dBFS.
+- Above 3 kHz it stays at -99 dBFS, so the detector does not flag it; it is a thump, the kind the chunk set out to remove.
+- The same chunk renderers: 1.0 times the body up to `c4`, 4.3 times from `c5f`; the fast corner of the fresh-note blocker, which follows the curve's even part, overshoots on a fold this heavy.
+- In the bank: Rust Bass (Symmetry 0.15) gains two flags in the same chunk, at the first note (0.004 s) and at 2.50 s, -84.8 and -88.0 dBFS above 3 kHz; no other Folder or Tube sound gains a flag.
+
+Unison stacks starting from silence: the stack's voices now begin at their own phases, so its first milliseconds sum differently.
+- The ladder (plain and worst) and the worst Folder at 2 and 8 voices: -80.2 to -88.8 dBFS at the start, where the same moment measured -89.7 to -101.7; group B's level.
+
+Stepped sources on effect settings, by design in the first run: a few new flags, every case quieter at its loudest.
+- Drive amount and mix, EQ High, Flanger depth and mix, Grain mix, Phaser depth, the Pitch insert, the Pump's corners, a ping-pong delay time jumped (a -69.6 burst).
+- The loudest per case fell: EQ -40.7 to -73.0, Drive -35.9 to -59.6, Flanger -53.2 to -81.4, Phaser -44 to -87.8; the stepped Pitch insert went from 30 to 43 flags at -62.7 to -85, its loudest unchanged (-58.8).
+- A sample-and-hold draws other values from one render to the next, so its moments do not line up between the runs.
+
+Small ones, each within the classes of the first run.
+- The fast env2, env3 and global envelope on pan: the notes' own starts, at the level they had (-77.8 against -77.3), just over the detector's threshold.
+- The Modal tine and wood, String with the click excitation and the negative Comb: bursts and key-ups where the same moment was as loud or louder before, except the wood bar's overlap at 1.35 s on the mono line (-54.6 to -53.3).
+- 46 flags at an old flag's moment grew by more than 3 dB: the Folder starts above (most of them), the LoFi bits jumped (-38.9 to -33.6), the wood bar's overlap change (-61.5 to -58.4) and one sine unison start (-74.8 to -70.6).
+
+The two soft-clip tones the first run had in its effect list (`bare/tone+6`, `bare/tone+10`), rendered separately because today's list leaves them out.
+- At +6 dB: the same render, two -89 dBFS starts.
+- At +10 dB: the level is outside the mix's range (-60 to 6) and is refused, as it was in the first run (peak -7.0 both times); its starts (-81.5) no longer flag.
+
+### What is left, by kind
+
+1,478 flags in 247 cases (6,321 in 404 before); every one in a class of the first run.
+- Notes' own starts on pure tones and bright sources (group B): the sine -59 to -86 dBFS, the Folder -52 to -73, the Tube drive -54 to -68, FM2 -68, the wavetable -64; summed chord and unison starts -55 to -90.
+- The shortest envelope's key-up: the worst wavetable -32, the Tube -40.5, the Folder -41.5, FM2 -48, String -54, the grand -59, the SVF -60 to -65, the ladder -64 to -66, the SID chip -67, Grain -71, the TB-303 -79.
+- Stepped modulation sources at full depth on a voice: saw-up and step lanes on pitch and level -30.3, sample-and-hold LFOs -39 to -52.5, saw-down and steps on level -68, square and steps on pitch as bursts at -66; on pitch at a small depth -83 to -85.
+- The fast env2, env3 and global envelope (0.5 ms attack) on cutoff, pan and level: -33.4 to -43.5 at each new voice.
+- Stepped or jumped effect settings: the delay time stepped -41 (6 flags, 70 before), the short delay -38 to -42, LoFi bits -33.6 to -38.9, Pitch -58.8, Drive -68.6, EQ -73, Flanger -61.3, Pump -68.8 at its corners, Grain -41.2, Room -87.5.
+- The Stutter's repeat edges, -69 to -79, unchanged.
+- The Modal wood bar struck again while it rings (-47.8) and the Modal tine's key-ups (-57.9).
+- FM2's legato jump (-50.4), its sidebands.
+- The Pump at the beat corners under tempo, -77 to -87, unchanged.
+- The steal bass (17 held notes): its new voices and the steal, -81.6 and -86.4, unchanged.
+
+### The bank pass again
+
+Most bank texts changed after the first sweep (the factory bank landed, its macros were repaired and the whole bank was levelled again, 14e1726 to 0e56b1e): of 1,801 renders, 987 have other text than in the first run.
+- So the bank was rendered twice today on today's text: with the first sweep's renderer and with the fixed one; every difference below is the engine's.
+- Flags: the first run (its own text) 689 in 187 renders; the old engine on today's text 663 in 181; the fixed engine 479 in 161.
+- A sounding voice restarted in mono and legato: 175 to 44 flags; the same key struck again: 59 to 13 (bursts 4 to 15, all on Tine Clav and Mallet Clocks, below); a pitch change under a held key: 21 to 11.
+
+No new engine fault came out of the bank. The 187 flags with no old flag within 5 ms:
+- Arp steps moved, the arp now starting at the key: Dulcimer Rain (50), Mallet Clocks (35), Euclid Pulse (34), Night Drive (23), Basic Arp (13), Satellite Ping (2); the same flags at the same sizes, 25 to 150 ms earlier (Basic Arp's first note -26.7 at 0.131 s before, 0.106 s now); Euclid Pulse's flags also fall on other steps, at the sizes it had (-37 to -55).
+- Sampled notes struck again, now at their own velocity: Mallet Clocks' repeated key (peak -7.4 to -3.7 dBFS, the marimba's own attack, -43 to -47 at each note) and Tine Clav's (-41 to -43 at the same moments before and after).
+- Donk's repeated key: every note's own 0.5 ms attack measures -29 to -31 dBFS above 3 kHz on both engines; the detector now counts more of them (6 to 16).
+- Slap String's legato notes re-pluck its click excitation (the "Pitch moves" chunk gave String a tap ramp and its pick point): some moments louder, some quieter, -42.3 at the loudest against -47.7 (2.10 s on the line), -40.2 on the repeated key against -41.8; the sound's own attack, at -7 dBFS peaks.
+- The rest at the same level on both engines, just over the detector's threshold now: Grain Afterglow's chord starts (-86.6 and -87.1), Succession 808 (-61.2 both), Wobble's wheel (-38.4 and -37.3 at the same moment).
+
+What is left in the bank, every flag in a class of the first run.
+- Sounds' own fast attacks on bright sources: Basic Arp -26, Donk -28, Hand Chimes -33, Euclid Pulse -36, TX81Z LatelyBass -35, 808 Kit -40, Slap String -40, Mallet Clocks -43, Dulcimer Rain -44, Looping Plectrum -44, Tine Clav -51, Night Drive -56, Succession 808 and 808 Boom -59 to -65, Moog Bass -61, Clav Keys -61.
+- Group B and summed starts on pure tones: Long Hall Tines, Quill Tines, Pulse Orchard, Grain Afterglow, Glass Stops, Basic Sine, Pure Sub, -61 to -89.
+- By design: the LoFi crackle (Dusty Mallet -45, Washed Poly -56), the square-LFO gates (Riser -61, Gated Pad -69).
+- FM Scream's legato steps (-69 to -72), a few -76 to -88 starts and key-ups (Prophet-5 Sync II, Glass Throat, Glitch Pad, Bedroom Bass, Folded Reese, Rust Bass, DX7 BASS 1, Wire Hymn).
+- Two Mouths reaches the output's soft clip at the top of its Macro 2 (21 full-scale runs, 19 on the old engine with the same text); the first run's text did not (-2.7 dBFS); its levelling since, not the engine.
+
+### The batch measure, all fixes together
+
+The 202 sounds of `build/click-fixes`, each through its own phrase, rendered by the final engine against the reference the click fixes started from.
+- The reference: `build/click-fixes/r/ref`, made with `build/click-fixes/ref/CoolSynthRender.exe` (MD5 b34ed22a…, engine 05465dc, 2026-12-04 18:28), before the first chunk; the second run of fixes compared against its own start (`r/b0`, the same renders as the first run's end).
+- The final engine's renders are those of the last chunk (`r/b3`), so the measure is ref against b3 (`build/click-fixes/r/chain_ref_b3.txt` groups each sound under the chunk that moved it most).
+- The figure: the loudest 50 ms of the K-weighted third-octave difference against the sound's loudest 400 ms; about -20 dB is a 1 dB change of that moment, under -30 dB not expected to be heard.
+- 54 sounds the same to the bit, 148 changed: 54 over -20 dB, 86 over -30 dB; detector faults on the changed sounds 122 before, 124 after.
+
+The largest changes are the sampled instruments' repeated notes, now at their own velocity and layer (45 sounds, 42 over -20 dB).
+- Glockenspiel +1.0 dB at 2.52 s, Dan Tranh -1.1, Xylophone -2.7, Tubular Bells -3.5, Balafon -3.9, Marimba -4.3, Tenor Sax -4.6, Steinway Grand -5.5, Timpani -5.7, Taped Grand -5.9, Tubular Glock -6.2, Kalimba -6.4.
+
+Next, the envelope restarts (51 sounds, 10 over -20 dB): a sounding voice no longer drops to zero when struck again.
+- FM Knock -8.4 dB at 2.00 s, the largest change outside the samples; Frozen Pluck -13.9, Ember Clav -14.0, Comb Clav -14.2, Donk -14.4, Pluck Drop -16.8, 808 Boom -17.8, Basic Arp -18.3, Spiral FM -18.5, Looping Plectrum -19.5, Euclid Pulse -20.2.
+
+The other chunks moved less.
+- The pitch moves (13 sounds): Slap String -11.9, Boss Bass -18.9, Minimoog Fat Bass -23.8, Chip Bounce -24.2, Pure Sub -39.4.
+- The LFO restarts: Comb Whistle -22.1; values per sub-block (21 sounds): Laser Lead -23.9, Hyper Lead -25.7, SCC Lead -25.9; the files: Vocal Mask -24.5; the Modal: Rolling Tines -28.1, Melting Carillon -30.5; the note-start DC: Buzz Drop -29.8, the Folder sounds -38 to -40.
+
+Folded Reese: -32.0 dB at 2.50 s, almost all from the envelope restarts (-31.2; values per sub-block -50.8); no flag before or after.
+- Its committed text has Symmetry 0, so the note-start DC chunk leaves it alone.
+
+Detector flags that moved on a bank sound: Looping Plectrum 2 to 4, Rust Bass 2 to 4 (above), Euclid Pulse 11 to 12, Kalimba 3 to 4, Balafon 0 to 2; 808 Boom 10 to 7, Pure Sub 8 to 6, FM Knock 8 to 7.
+
+### Left after the rerun
+
+- The worst Folder's start pulse (above): the note-start DC fix's fast corner, worth a look before more Folder sounds use high Symmetry and drive.
+- The dropout test needs a level threshold now that the output is never exactly zero.
+- Everything in "Needs a test in the engine's own test program", as before.
