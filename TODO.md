@@ -772,6 +772,64 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       leaves six presets' full-velocity range peak up to 0.25 dB over -2 dBFS (Mallet Clocks -1.75) and nine test
       chords up to 0.24 dB over -7.94 (Wire Hymn -7.70). CSV in `build/click-fixes/levels/`.
 
+49. Found by the builder of the click fixes' second run (2026-12-05, `docs/design/interface-packages/ENGINE-CLICK-FIXES.md`,
+    D438, D439), not done:
+    - FM4's wave change leaves the new wave's DC to its 5 Hz blocker (D426).
+    - Ladder to SVF: a fresh SVF from rest, -96.9 dBFS, under the -90 floor.
+    - The paper's shimmer test (40 dB in 10 s) cannot be met; the test asks a falling tail instead.
+    - BlockRamp chosen over the paper's 20 ms one-pole for the flanger and the effects' values.
+    - EQ High at a block of 64 passes on the -90 floor only (-90.9; -106.9 at a block of 1).
+    - The Pitch insert at a block of 1 (-61.6) is worse than at 64 (-70.4).
+    - BD Level moving re-analyses the 808 bass drum's circuit every 2 samples (cost).
+    - SVF drive stepping from driven to undriven at 0 dB (already there).
+    - The Delay mode test measures above 3 kHz against the steady echoes, not the paper's largest step.
+    - A gliding note's start moves more with the host's block now: Laser Lead at a block of 17 against 256, -32.5 dB
+      in a 10 ms frame, before -58.5. A per-sample pitch ramp in every generator would keep the sub-block whole.
+    - SampleGenerator.h C4458 (in TODO 45 already); CircuitWatch.h C4100 in the app test build.
+    - Where the paper did not hold in Kill fades: the fade runs after the output DC blocker, which forgets on every
+      silent sample (before it, the blocker's own tail went on past the fade, -81.0 dBFS above 3 kHz on a -18 dBFS
+      sine); the cut unit fades by a raised cosine from its level, as the unit fade is linear (-86.1 against -104.6).
+    - Stop's and the host bypass's 10 ms fade crosses into the next host block at blocks under 480 samples; the Stop
+      legato test reads silence from the fade's end, not from the next block.
+    - Bundle 3's first build ran out of compiler heap and MSBuild's CL task died in the app tests' project, whose
+      dependency records then missed changed headers (a crash in ModRoutings::sourceName from stale objects); the WSL
+      machine held 17.6 GB of the commit. Objects older than the changed headers were deleted by hand (TODO 45).
+    - Layer mix moves pass the -90 floor narrowly: Solo's -100 dB on a 110 Hz sine reads -90.7 dBFS above 3 kHz at
+      every block size (a linear 20 ms ramp's corners).
+    - "Hosted VST3" run alone prints six 24-byte blocks leaked at exit (the plugin hosted in the test); the full app
+      run of 2026-12-05 02:53 ended with the same kind of dump. Not looked into.
+    - The sweep again found the Note-start DC chunk (D437, kept as built) giving a hard-driven Folder a low thump at
+      every fresh note: Folder drive 30, Symmetry 1, into a ladder opens with a negative pulse 1 to 4 ms in, 3.6 to
+      6.6 times the body, below 20 Hz -70.8 to -52.7 dBFS (the detector misses it, -99 above 3 kHz); at Symmetry 0.5
+      each fresh note's start is about 8 dB brighter above 3 kHz (-73.7 to -65.9). In the bank only Rust Bass gains
+      two small flags (-84.8, -88.0). c4 is clean, c5f has it (build/click-sweep/run_extra.txt).
+    - The sweep again: an arp's first step now plays at the key instead of the next grid line (64 flags moved by 7 ms;
+      the bank's arps moved 25 to 150 ms). Which chunk moved it, and whether it was meant, is not traced.
+    - The sweep's dropout test can no longer fire: the output DC blocker leaves gaps just off zero (LoFi 4-bit at -64
+      dBFS, the Stutter at -60 to -89), so its 1,984 to 0 dropouts is not a fix; detect.py would need a near-zero
+      rule.
+    - FM2's legato jump (-50.4 dBFS) stays as before: the high note's sidebands ending, not a corner.
+    - The bank-wide guard's host knob test found the effects' values block-bound: `BlockRamp` (bundle 2) moves a value
+      across the host's block, so a knob the host jumps at a block of 1 steps in one sample. On a held sine, above 3
+      kHz at a block of 1 against 256: Flanger Depth -50.2 dBFS against -92.7, Room Mix -50.0 against -96.5, Grain Mix
+      -51.7 against -97.9, LoFi Mix -47.8 against -94.2, EQ High -48.7 against -88.5, LoFi Bits -34.1 against -39.3,
+      and the Phaser, Reverb Mix, Pump, Drive and Pitch insert a little; uneven host blocks (FL Studio's kind) fall
+      between. The test bounds these eighteen at their measured worst; a ramp of fixed length carried across blocks
+      would take them away, and it is the lead's to decide.
+    - The guard's low band (the paper's first 20 ms' mean under 2 % of the note's peak) is about 2 % for a plain 110
+      Hz sine on its own; 54 factory sounds read 2 to 22 % at their first note (Static Hit 22.4, Bedroom Bass 19.9, FM
+      Knock 19.0, Reed Bark 17.3), written into the test as their own.
+    - The levelling tool (D153) crashes at its default thread count (all cores but two) on this engine, twice in a
+      row: an access fault in JUCE's FFT set-up inside the Pitch insert's spectral shifter (`PitchInsert::prepare`,
+      `SpectralShifter::prepare`), on a pool thread, at once; with `--threads 4` it runs through. At chunk c9 the
+      default ran. Likely memory per processor (each Pitch insert prepares its spectral shifters), not traced. The run
+      on four threads asks nothing (0 of 201); within its 0.5 dB rounding six range peaks are up to 0.2 dB over -2
+      dBFS (Mallet Clocks and Dan Tranh -1.8) and six test chords up to 0.24 dB over -7.94 (Basic Arp, Tin Lantern,
+      Wire Hymn, Octave Wake, Tremolo Garden, Static Hit at -7.7). CSV in `build/click-fixes/levels_b4/`.
+    - D439's short forms cover the blends of Modal Material and VA Shape and the four list values only; any other
+      setting whose values blend two names (the factory recordings' list, Glass|Choir|Strings|Air|Harp, in
+      `Samples.h`) or a long choice not in the list falls back to D438's end cut on a compact bar.
+
 ## Standing notes
 
 - Adding a bank file used to make the link fail (LNK1236 on the embedded bank library) because of stale
