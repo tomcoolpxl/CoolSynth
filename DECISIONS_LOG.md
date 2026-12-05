@@ -9654,3 +9654,53 @@ them and dictated.
   - The levelling tool crashes at its default thread count inside the Pitch insert's spectral setup: a race
     that a host loading several instances at once could meet.
   - The sweep's dropout test no longer fires since the output's DC blocker; its tool needs a near-zero rule.
+
+## D441. The click fixes' leftovers and D431's five panel points are built (2026-12-05)
+
+- Built and pushed in two bundles: engine 07cafa6, CoolSynth 70a8244 (engine), 3afa869 (panel), 883371b (closing).
+- D440's six leftovers:
+  - The arp's first step: not a fault. D416 decided it (engine 080ef00: the first key restarts the clock when
+    nothing is held), before the click fixes; only the first sweep's renderer was older. D440's "nobody decided
+    that" was the lead's mistake. Left as it is.
+  - Effect values the host moves glide over a fixed 20 ms carried across host blocks, as JUCE's SmoothedValue
+    does. 5.3, 10 and 20 ms were measured; 20 left the smallest gap between blocks. At a block of 1: Flanger
+    Depth -50.2 to -104.0 dBFS above 3 kHz, Room Mix -50.0 to -104.3, Grain Mix -51.7 to -102.5, LoFi Mix -47.8
+    to -102.6, EQ High -48.7 to -97.0. The guard bounds 3 of the 18 settings now: the Drive's Amount and Mix,
+    the Pitch insert's Mix.
+  - A gliding note: its pitch cells count from the glide's start and are powers of two. Laser Lead against a
+    block of 256: at 16 -32.0 to -71.0 dB, at 100 -40.7 to -59.4. At 17 it stays -32.2 (-30.5 before the click
+    fixes): a block that does not divide 32 still starts the cells again.
+  - The Folder's fresh-note start: over the grid of drive and Symmetry the worst thump 53.4 to 13.5 % of the
+    body, the worst pulse 5.39 to 1.66 times, pulses over 1.3 times 26 to 3. The trade: at drive 18 and 24 with
+    Symmetry at either end the thump rose from 4.4 and 9.6 % to 13.3 and 13.5 % while the pulse fell from 1.47
+    and 2.93 to 1.12 and 1.16. The Tube is unchanged.
+  - The levelling tool's crash was no race: each job takes about 0.7 GB and the memory ran out. It runs as many
+    jobs as memory holds (3 here) and writes nothing when a preset fails. No fault a host could meet.
+  - `detect.py` flags a near-silent stretch with no other still stretch within 50 ms. In the bank it flags only
+    Basic Pulse, there since the reference renders.
+- D431's points 2, 4, 6, 7 and 8, as answered: Own arp is a lens before its words; the keyboard's line is the
+  held key's orange; each Matrix curve has its own mark; compact bars and small knobs show the live dot; a
+  compact card with the controller's knobs numbers its bars 1 to 4, and D438 and D439 hold in the room left
+  ("DET…"). The marks of 1, 3, 5 and 9 are gone. The lead read the pictures `panel-knobs-card-compact`,
+  `panel-matrix-curves` and `panel-keyboard-line`.
+- Final runs: the engine's suite passes (231 s). The app's suite with the click detector on every sound no
+  longer fits its 2400 s: it stopped in "V3 bank files" with 426 of 573 tests started and none failed; the rest
+  ran group by group. "V3 performance fuzz" failed alone (it played Yamaha Upright before its instrument had
+  loaded, and passed in a full run only because an earlier group had loaded it); it waits now and passes. The
+  levelling check asks nothing, 0 of 201. `build\try\CoolSynth.exe` is replaced (16:59).
+- 35 of 202 bank renders changed against the last set, the largest Comb Whistle at -31.7 dB; no new flag.
+- The lead's calls, each overrulable:
+  - The Folder's trade stays as built: the corner is the sound's own extreme setting (D430), and no start found
+    did both. D437's line in REVISIT now reads 13.5 % at that corner.
+  - Laser Lead at a block of 17 is to fix: FL Studio sends uneven blocks, and a sound must not depend on them.
+    With the next engine work: cells that carry on across host blocks.
+  - Room Size's -55 to -66 dBFS when moved: to measure whether the detector flags a click or it is the new
+    room's own tail; a click is fixed by crossfading two rooms, as lists and modes do (D440).
+  - The bank-wide click guard runs on its own from now on, beside the app's full suite, so neither needs a
+    longer limit.
+  - Pump Release's ramp (-72 dBFS), the Drive Mix's new flag (-88.9), the levelling tool's memory and the
+    dropout rule's blind spot stay in TODO 50.
+- For the user, by pick list with a picture: "Exponential" and "Logarithmic" in a Matrix row run under the
+  remove button ("EXPONENTI", "LOGARITHM"), now seen in a picture.
+- What the panel build left open where the drawing says nothing is in `OPEN-POINTS.md` under "Left open by
+  D431's build": to look at in the app.
