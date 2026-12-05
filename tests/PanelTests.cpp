@@ -20,6 +20,7 @@
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
+#include "plugin/panel/Browser.h"
 #include "plugin/panel/Menu.h"
 #include "midi/ControllerSetup.h"
 #include "presets/FactoryPresets.h"
@@ -1101,26 +1102,20 @@ public:
         expect(chooser != nullptr, "a sample's list in a knob's place");
         if (chooser != nullptr)
         {
+            // since WP10 chunk 11 (D442) a click opens the browser on Samples as the card's, not the old list
             chooser->mouseUp(mouseAt(*chooser, chooser->getLocalBounds().getCentre().toFloat(), {}));
-            expect(menu.showing(), "a click opens its list");
-            int lit = 0;
-            for (const auto& r : menu.rows())
-                lit += r.ticked ? 1 : 0;
-            expectEquals(lit, 1, "the sample in use lit");
-            expect(menu.rows().size() >= 2, "its samples");
-            // never more than 20 rows in a column (D405)
-            std::map<int, int> perColumn;
-            for (const auto& r : menu.rows())
-                ++perColumn[r.column];
-            for (const auto& [column, rows] : perColumn)
-                expect(rows <= coolsynth::panel::Menu::maxRowsInColumn, "column " + juce::String(column) + ": " + juce::String(rows) + " rows");
-            if (menu.rows().size() > 20)
-                expect(perColumn.size() >= 2, "a long list in columns side by side");
-            logMessage("a Sample's list: " + juce::String(static_cast<int>(menu.rows().size())) + " rows in " + juce::String(static_cast<int>(perColumn.size()))
-                       + " columns, the plate " + menu.plateArea().toString());
-            inside(panel, "sample");
+            panel.frameNow();
+            auto& browser = board.browser();
+            expect(browser.showing(), "a click opens the browser");
+            expect(! menu.showing(), "not the old list");
+            expect(browser.tab() == coolsynth::panel::Browser::Tab::samples, "on Samples");
+            if (auto* forCard = board.map().find("browser.for"))
+                logMessage("a Sample's sample clicked: the browser " + browser.getBounds().toString() + ", " + forCard->getHelpText());
+            else
+                expect(false, "the head names the card (browser.for)");
             shoot(panel, "sample");
-            menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+            browser.hide();
+            panel.frameNow();
         }
         expect(synth.undo(), "the type back");
         (void) panel.clickForMcp("lid");
