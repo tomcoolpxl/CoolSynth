@@ -477,6 +477,10 @@ public:
         {
             const int presetIndex = candidates[static_cast<std::size_t>(random.nextInt(static_cast<int>(candidates.size())))];
             processor->setCurrentProgram(presetIndex);
+            // A sampled instrument loads in the background: wait for it, as someone auditioning would. Without the
+            // wait the test passed only after an earlier group had loaded the stand-in library (alone, Yamaha
+            // Upright's keys were silent).
+            processor->loadSampledInstrumentsNow();
             const auto& preset = coolsynth::presets::getFactoryPreset(presetIndex);
             const int mode = static_cast<int>(processor->getValueTreeState().getRawParameterValue("pA.play.mode")->load());
             const int priority = static_cast<int>(processor->getValueTreeState().getRawParameterValue("pA.play.priority")->load());
