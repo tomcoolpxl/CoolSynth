@@ -723,14 +723,14 @@ public:
         synth.mcpServerOn = [&mcpOn] { return mcpOn; };
         synth.mcpServerStatus = [] { return juce::String("Off"); };
         const auto actions = prefs.actions;
-        prefs.actions.saveSound = [&saved] { ++saved; }; // the real one opens a window
+        prefs.actions.saveSound = [&saved] { ++saved; }; // the real one opens the Save sound box (PanelBrowserTests)
         prefs.actions.controllerSetup = [&setups] { ++setups; };
         prefs.actions.resetDone = [&resets, real = actions.resetDone] { ++resets; if (real) real(); };
         prefs.actions.theme = [&themes, real = actions.theme](int t) { ++themes; if (real) real(t); };
 
         beginTest("Each control does what the old card's did");
         panel.showPreferences();
-        for (const char* name : { "prefs.close", "prefs.controller", "prefs.keyboard.off", "prefs.keyboard.61", "prefs.multicore.auto", "prefs.multicore.off",
+        for (const char* name : { "prefs.close", "prefs.controller", "prefs.saveSound", "prefs.keyboard.off", "prefs.keyboard.61", "prefs.multicore.auto", "prefs.multicore.off",
                                   "prefs.velocity.soft", "prefs.velocity.normal", "prefs.velocity.hard", "prefs.theme.graphite", "prefs.theme.silver",
                                   "prefs.valueArcs.on", "prefs.valueArcs.off" })
             expect(board.map().find(name) != nullptr, juce::String("named ") + name);

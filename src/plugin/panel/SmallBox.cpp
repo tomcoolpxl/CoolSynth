@@ -125,6 +125,7 @@ namespace coolsynth::panel
 
     void SmallBox::showRename(const juce::String& name, juce::Rectangle<float> over, Rename actions)
     {
+        placedAt.reset();
         soundName = name;
         renameActions = std::move(actions);
         removeAction = nullptr;
@@ -135,8 +136,17 @@ namespace coolsynth::panel
         text->setHighlightedRegion({ 0, text->getTotalNumChars() });
     }
 
+    void SmallBox::showRenameAt(const juce::String& name, juce::Point<float> topLeft, Rename actions)
+    {
+        showRename(name, {}, std::move(actions));
+        placedAt = topLeft; // under its row in the browser (questions-3.html ?q=7), its Replace step there too
+        layOut();
+        repaint();
+    }
+
     void SmallBox::showDelete(const juce::String& name, juce::Rectangle<float> over, std::function<void()> remove)
     {
+        placedAt.reset();
         soundName = name;
         removeAction = std::move(remove);
         renameActions = {};
@@ -201,8 +211,16 @@ namespace coolsynth::panel
         x += cancelWidth;
         w = std::ceil(juce::jmax(x, renaming && warnShown ? nameLine.getRight() : 0.0f) + padX + edge);
 
-        const auto middle = centreOn.getCentre();
-        plate = { std::round(middle.x - w * 0.5f), std::round(middle.y - h * 0.5f), w, h };
+        if (placedAt.has_value())
+        {
+            // its top left given (the browser's Rename, under its row), kept inside the board
+            plate = { placedAt->x, juce::jmin(placedAt->y, static_cast<float>(getHeight()) - 1.0f - h), w, h };
+        }
+        else
+        {
+            const auto middle = centreOn.getCentre();
+            plate = { std::round(middle.x - w * 0.5f), std::round(middle.y - h * 0.5f), w, h };
+        }
         const auto at = plate.getPosition();
         const auto whole = [](juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); };
         main->setBounds(whole(mainArea + at));

@@ -104,6 +104,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/presets/FactoryPresets.cpp
     src/presets/PatchState.cpp
     src/presets/MySounds.cpp
+    src/presets/Ratings.cpp
     src/midi/ControllerMap.cpp
     src/midi/ControllerSetup.cpp
     src/parameters/ParameterLayout.cpp
@@ -129,10 +130,13 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/Menu.cpp
     src/plugin/panel/ArpBox.cpp
     src/plugin/panel/SmallBox.cpp
+    src/plugin/panel/Browser.cpp
+    src/plugin/panel/SaveSound.cpp
     src/ui/controls/Knob.cpp
     ${COOLSYNTH_KIT_SOURCES}
     src/plugin/RemoteControlPages.cpp
     src/plugin/LiveState.cpp
+    src/plugin/PreviewPhrases.cpp
     src/plugin/SynthAudioProcessor.cpp
     src/standalone/CoolSynthStandaloneApp.cpp
     src/standalone/SettingsStore.cpp
@@ -228,6 +232,7 @@ if(BUILD_TESTING)
             tests/PanelOldPartsTests.cpp
             tests/PanelArpBoxTests.cpp
             tests/PanelSoundListTests.cpp
+            tests/PanelBrowserTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

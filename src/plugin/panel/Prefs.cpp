@@ -380,9 +380,11 @@ namespace coolsynth::panel
         resized();
         toFront(false);
         plate->poll();
-        // its controls in the board's map while it shows (WP04: the MCP reaches them). Save sound, Audio and MIDI,
-        // Reset and the MCP server's own On and Off are left out: they open windows or cut the MCP's own connection.
-        std::vector<std::pair<juce::String, CapButton*>> named { { "prefs.close", &plate->close }, { "prefs.controller", &plate->controller } };
+        // its controls in the board's map while it shows (WP04: the MCP reaches them). Audio and MIDI, Reset and the MCP
+        // server's own On and Off are left out: they open windows or cut the MCP's own connection. Save sound opens the
+        // panel's own box since WP10 chunk 8, so it is in.
+        std::vector<std::pair<juce::String, CapButton*>> named { { "prefs.close", &plate->close }, { "prefs.controller", &plate->controller },
+                                                                 { "prefs.saveSound", &plate->save } };
         const auto& sizes = coolsynth::midi::ControllerSetup::keyboardSizes;
         for (std::size_t i = 0; i < sizes.size(); ++i)
             named.push_back({ "prefs.keyboard." + (sizes[i] == 0 ? juce::String("off") : juce::String(sizes[i])), plate->keySize[i].get() });

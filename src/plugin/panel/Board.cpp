@@ -1,7 +1,10 @@
 #include "plugin/panel/Board.h"
 
 #include "plugin/panel/ArpBox.h"
+#include "plugin/panel/Browser.h"
 #include "plugin/panel/Controller.h"
+#include "plugin/panel/SaveSound.h"
+#include "presets/MySounds.h"
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -35,7 +38,8 @@ namespace coolsynth::panel
                                                                 changed, [this] { toggleLid(); },
                                                                 [this](const juce::String& id, const juce::String& label, juce::Component& near)
                                                                 { if (host.learnSettingMenu) host.learnSettingMenu(id, label, near); },
-                                                                [this](int layer, const juce::String& card) { openCard(layer, card); } });
+                                                                [this](int layer, const juce::String& card) { openCard(layer, card); },
+                                                                [this] { openBrowser(); } });
         list = std::make_unique<SoundList>(context, model, names, changed);
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); }, changed);
         routings = std::make_unique<Matrix>(context, synth, names, changed);
@@ -84,6 +88,35 @@ namespace coolsynth::panel
             addChildComponent(*section);
         preferences = std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
         addChildComponent(*preferences);
+        // the sound browser (WP10 chunks 8 to 10), over Preferences, under the small boxes it opens and the menus
+        sounds = std::make_unique<Browser>(context, synth, names);
+        sounds->actions.changed = changed;
+        sounds->actions.takeKeys = [this] { if (host.takeKeys) host.takeKeys(); };
+        sounds->actions.preview = [this](int sound, const juce::String& kind)
+        {
+            // the sound in work kept once, the row's sound loaded with no undo step left behind, its kind's phrase (D390)
+            synth.stopPhrase();
+            synth.keepSoundForPreview();
+            model.loadSoundInto(sound, model.loadLayer());
+            synth.playPhrase(kind);
+            catchUp();
+        };
+        sounds->actions.endPreview = [this] { if (synth.endPreview()) catchUp(); };
+        sounds->actions.playPhrase = [this](const juce::String& kind) { synth.playPhrase(kind); };
+        sounds->actions.stopPhrase = [this] { synth.stopPhrase(); };
+        sounds->actions.phrasePlaying = [this] { return synth.phrasePlaying(); };
+        sounds->actions.showFolder = []
+        {
+            const auto folder = coolsynth::presets::MySounds::folder();
+            (void) folder.createDirectory();
+            (void) folder.startAsProcess(); // the computer's file window on the folder
+        };
+        addChildComponent(*sounds);
+        saving = std::make_unique<SaveSound>(context, synth, names); // over the browser
+        saving->actions.notice = [this](const juce::String& text) { setNotice(text, 6000); };
+        saving->actions.changed = changed;
+        saving->actions.takeKeys = [this] { if (host.takeKeys) host.takeKeys(); };
+        addChildComponent(*saving);
         controllerSetup = std::make_unique<ControllerCard>(context, synth, names); // over Preferences (D411)
         addChildComponent(*controllerSetup);
         boxes = std::make_unique<SmallBox>(look, ledger, names); // Rename and Delete (WP10 chunk 6), under the menus
@@ -110,6 +143,8 @@ namespace coolsynth::panel
         menus = nullptr;
         boxes = nullptr;
         controllerSetup = nullptr;
+        saving = nullptr;
+        sounds = nullptr;
         preferences = nullptr; // its names leave the map first
     }
 
@@ -177,6 +212,8 @@ namespace coolsynth::panel
         show(*keys, ! folded);
         preferences->setBounds(getLocalBounds());
         controllerSetup->setBounds(getLocalBounds());
+        sounds->setBounds(getLocalBounds()); // 16 in from the window's edges, at whatever height it has (D417)
+        saving->setBounds(getLocalBounds());
         boxes->setBounds(getLocalBounds());
         boxes->placeAgain(); // a small box stays, centred over the list again (WP10 chunk 6)
         menus->close(0); // a menu stands where it opened: the board laid out anew, it closes
@@ -234,6 +271,7 @@ namespace coolsynth::panel
             for (auto* s : sections())
                 if (s->isVisible())
                     s->lookAgain();
+            sounds->lookAgain(); // the browser while it shows: the lists, the cursor, the foot
         }
         bool parametersMoved = false;
         if (const auto e = synth.parameterEpoch(); e != seenParameters)
@@ -250,6 +288,9 @@ namespace coolsynth::panel
             if (s->isVisible())
                 s->poll();
         preferences->poll();
+        sounds->poll();
+        if (saving->showing())
+            saving->poll();
         // the model's word: a sound of both layers just replaced both (D373)
         if (model.noticeSerial() != seenModelNotice)
         {
@@ -278,6 +319,8 @@ namespace coolsynth::panel
             s->remake();
         preferences->remake();
         controllerSetup->remake();
+        sounds->remake();
+        saving->remake();
     }
 
     void Board::scaleChanging() { startTimer(120); }
@@ -292,10 +335,30 @@ namespace coolsynth::panel
             ledger.ask(preferences->plateSection());
         if (controllerSetup->isVisible())
             ledger.ask(controllerSetup->plateSection());
+        if (sounds->showing())
+            ledger.ask(sounds->plateSection());
+        if (saving->showing())
+            ledger.ask(saving->plateSection());
     }
 
     void Board::setNotice(const juce::String& text, int milliseconds) { hint->setNotice(text, milliseconds); }
-    void Board::focusSearch() { list->focusSearch(); }
+    void Board::focusSearch()
+    {
+        if (sounds->showing())
+        {
+            sounds->focusSearch(); // Ctrl+F reaches the browser's search while it is open (D429)
+            return;
+        }
+        list->focusSearch();
+    }
+
+    void Board::openBrowser()
+    {
+        cards->closeAll();
+        menus->close(0);
+        sounds->show();
+        trace("the browser opened");
+    }
     void Board::typeSearch(const juce::String& text) { list->typeSearch(text); }
 
     void Board::toggleKeys()
@@ -387,6 +450,7 @@ namespace coolsynth::panel
         for (auto* at = clicked; at != nullptr; at = at->getParentComponent())
             if (dynamic_cast<const coolsynth::controls::Knob*>(at) != nullptr || dynamic_cast<const Matrix::AmountBar*>(at) != nullptr
                 || dynamic_cast<const Menu*>(at) != nullptr || dynamic_cast<const SmallBox*>(at) != nullptr // a small box keeps its keys
+                || dynamic_cast<const Browser*>(at) != nullptr || dynamic_cast<const SaveSound*>(at) != nullptr // and the browser and Save sound theirs
                 || dynamic_cast<const juce::TextEditor*>(at) != nullptr)
                 return true;
         return false;
@@ -402,7 +466,8 @@ namespace coolsynth::panel
         // on an open menu is the menu's
         bool onBox = false; // a click on a small box (WP10 chunk 6) is the box's too
         for (auto* at = e.eventComponent; at != nullptr && ! onBox; at = at->getParentComponent())
-            onBox = dynamic_cast<const SmallBox*>(at) != nullptr;
+            onBox = dynamic_cast<const SmallBox*>(at) != nullptr || dynamic_cast<const Browser*>(at) != nullptr
+                    || dynamic_cast<const SaveSound*>(at) != nullptr;
         if (dynamic_cast<const Menu*>(e.eventComponent) == nullptr && ! onBox)
             cards->clickedOn(e.eventComponent);
     }

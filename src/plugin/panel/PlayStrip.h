@@ -40,6 +40,7 @@ namespace coolsynth::panel
             // a click on a block of the glass (D415): the lid open on the layer's tab, the block's card unfolded. `card`
             // is the card's name after "card.": "A.G1", "B.AMP", "M.F2"; a master effect's layer is 0, layer A
             std::function<void(int layer, const juce::String& card)> openCard;
+            std::function<void()> openBrowser; // a click on the sound's name: the sound browser (D427, WP10 chunk 8)
         };
 
         PlayStrip(Context, SynthAudioProcessor&, coolsynth::ui::InterfaceModel&, UiMap&, Actions);

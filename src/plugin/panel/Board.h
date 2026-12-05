@@ -34,6 +34,8 @@ namespace coolsynth::panel
     class ControllerCard;
     class SmallBox;
     class ArpBox;
+    class Browser;
+    class SaveSound;
 
     class Board final : public juce::Component, private juce::Timer
     {
@@ -105,6 +107,13 @@ namespace coolsynth::panel
         [[nodiscard]] Menu& menu() noexcept { return *menus; }
         /** The row menu's small boxes, Rename and Delete (WP10 chunk 6), over everything but the menus while open. */
         [[nodiscard]] SmallBox& smallBox() noexcept { return *boxes; }
+        /** The sound browser (WP10 chunks 8 to 10), over Preferences, under the controller card, the small boxes and the
+            menus while open. */
+        [[nodiscard]] Browser& browser() noexcept { return *sounds; }
+        /** Save sound (WP10 chunk 8), over the browser. */
+        [[nodiscard]] SaveSound& saveSound() noexcept { return *saving; }
+        /** A click on the sound's name (D427): the browser opens, the unfolded card and an open menu closed. */
+        void openBrowser();
 
         /** A rack's row compact or folded, or a layer's filled slots changed (WP06): laid out again, and the window
             takes the new height through the same path as the lid's. */
@@ -145,6 +154,8 @@ namespace coolsynth::panel
         std::unique_ptr<KeysRow> keys;
         std::unique_ptr<ArpBox> arps;       // over the list's panel, and open over the hint line
         std::unique_ptr<Prefs> preferences; // over all the sections
+        std::unique_ptr<Browser> sounds;    // the sound browser, over Preferences
+        std::unique_ptr<SaveSound> saving;  // Save sound, over the browser
         std::unique_ptr<ControllerCard> controllerSetup; // over Preferences
         std::unique_ptr<SmallBox> boxes;    // Rename and Delete, over the card
         std::unique_ptr<Menu> menus;        // over Preferences too

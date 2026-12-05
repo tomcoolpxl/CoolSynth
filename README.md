@@ -83,7 +83,7 @@ Random parts (LFOs, arpeggios, chance) start again with the transport, so an exp
 
 Every preset is levelled to the same loudness, with room to spare in a mix. For more, turn **Volume** past its 0 dB mark, on the screen or with your controller's fader 4: up to 12 dB louder at the top.
 
-Right-click a sound in the list to load it into one layer, or to rename or delete one of your own (a deleted sound goes to the Recycle Bin). While a sound reads "(edited)", **Revert** in the top bar brings it back as it was loaded.
+Click the sound's name in the top bar to open the browser: filter by room, kind or what the sound is made with, search, hear a short phrase from a row's play button, give a sound stars, and save your own with **Save sound** (a name and a kind). Right-click a sound in the list to load it into one layer, or to rename or delete one of your own (a deleted sound goes to the Recycle Bin). While a sound reads "(edited)", **Revert** in the top bar brings it back as it was loaded.
 
 ## Your own samples
 

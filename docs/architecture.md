@@ -277,7 +277,10 @@ and read it back:
   new panel's board (`src/plugin/panel/`), which reads the model's sound list; the MiniLab drawing is gone.
   Since WP10 the closed lid has the sound list's row menu with its Rename and Delete boxes (`SmallBox.h`), the
   Arp and Chord box (`ArpBox.h`), and the top bar's Revert, which replays the loads the sound was made from;
-  "(edited)" is kept per layer, so a load into one layer keeps the other's.
+  "(edited)" is kept per layer, so a load into one layer keeps the other's. The sound's name opens the browser
+  (`Browser.h`) over the board, with Save sound (`SaveSound.h`); a row's preview loads the sound and plays its
+  kind's phrase (`PreviewPhrases.h`) on the audio thread, the sound in work kept and given back after; the stars
+  live in `ratings.json` beside My Sounds (`src/presets/Ratings.h`).
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and
