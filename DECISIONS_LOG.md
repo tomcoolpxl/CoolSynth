@@ -9599,3 +9599,21 @@ them and dictated.
 - On a bar with D431's number the same rule holds in the room the number leaves.
 - To build: `lettered()` and the bar's paint in `Rack.cpp`; the test then holds that a value stays inside its
   bar and a dropped name is allowed. With the second click-fix run, before its last full app run.
+
+## D439. Short forms on a compact bar for long list values and blends (2026-12-05)
+
+- The user, on D438's side effects: `Metal > Glass 85 % should become "Mtl > Glss" or "Mtl > Glass" "Tri+Saw+Pls"`.
+  A long list value or blend gets a short form on a compact bar; only a library instrument's name keeps
+  D438's cut at its end.
+- Drawn in `docs/design/mockups/coolsynth-etched-questions-9.html`, view 2. Longer than the bar's 12 letters,
+  instruments aside: Modal Material's blends, VA Shape's blends, Chip Wave's "Tri+Saw+Pulse" and "Buzz
+  Triangle", FM4's "Stack Plus One" and "One Into Three". Formant's blends and every other list fit.
+- The user picked, for a blend, "C: Mtl>Glss 85%": both words short, set close, the percentage kept.
+  - Materials: Wd, Mtl, Glss, Tn. Waves: Sin, Tri, Saw, Pls.
+  - "Wd>Mtl 50%", "Mtl>Glss 85%", "Glss>Tn 20%", "Sin>Tri 50%", "Tri>Saw 50%", "Saw>Pls 50%"; the widest is 12.
+  - Formant's blends fit and keep their spaced form, "A > E 50 %".
+- The user picked the other short forms as drawn: "Tri+Saw+Pls" (their own), "Buzz Tri", "Stack + One",
+  "One Into Thr".
+- A short form is used only on a compact bar and only where the full text does not fit; the menu, the open
+  card, the hint line and the host keep the full text.
+- To build with D438, by the second click-fix run's builder.
