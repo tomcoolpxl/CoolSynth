@@ -766,6 +766,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Melting Carillon and Rolling Tines slide their bar's material while it rings; since chunk "Modal" the ring keeps
       the strike's level instead of following the slide (Melting Carillon's loudest 400 ms 0.63 dB up through its
       echo, Rolling Tines 0.2 dB): the sounds' designers may want to hear them.
+    - The levelling tool after the batch (D153, not applied): no sound newly breaks the rule. It asks Sea Pad +0.5 dB
+      (unchanged by the batch, asked before it) and, in the whole-bank run only, Dulcimer Rain -0.5 (its random
+      arpeggio at -19.74 LUFS there; alone, three runs, -20.1 and no change). Within the tool's 0.5 dB rounding it
+      leaves six presets' full-velocity range peak up to 0.25 dB over -2 dBFS (Mallet Clocks -1.75) and nine test
+      chords up to 0.24 dB over -7.94 (Wire Hymn -7.70). CSV in `build/click-fixes/levels/`.
 
 ## Standing notes
 
