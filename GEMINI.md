@@ -106,6 +106,8 @@ the current state.
   config flags off CoolSynth targets.
 - At every release and after every big feature, run the click detector on every preset: `COOLSYNTH_CLICK_ALL=1
   COOLSYNTH_TEST_ONLY="Click detector"` (its Brightness and Space sweep otherwise samples every third preset; D261).
+  That run holds the bank-wide click guard too, which has a run of its own (D441): the app's full suite is
+  `COOLSYNTH_TEST_SKIP="bank-wide guard"` with no `COOLSYNTH_CLICK_ALL`, and the command above is the second run.
 - `CoolSynthRender` and `CoolSynthPresetNormalizer` are not in the `build-debug` preset: rebuild them by target
   after any change to a bank file or the engine.
 - Commit on `main` and push to `origin` after each verified chunk; no branches, no pull requests.

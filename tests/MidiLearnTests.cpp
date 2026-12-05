@@ -318,12 +318,15 @@ int main()
     // No test reads the real sampled-instrument library: a small stand-in is written and used instead.
     coolsynth::testing::installTestSampleLibrary();
     juce::UnitTestRunner runner;
-    // COOLSYNTH_TEST_ONLY=part of a test's name runs only the tests whose names contain it.
-    if (const auto only = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_TEST_ONLY", {}); only.isNotEmpty())
+    // COOLSYNTH_TEST_ONLY=part of a test's name runs only the tests whose names contain it; COOLSYNTH_TEST_SKIP=part of
+    // a name leaves those out (the full suite runs without the bank-wide guard, which has a run of its own: D441).
+    const auto only = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_TEST_ONLY", {});
+    const auto skip = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_TEST_SKIP", {});
+    if (only.isNotEmpty() || skip.isNotEmpty())
     {
         juce::Array<juce::UnitTest*> chosen;
         for (auto* test : juce::UnitTest::getAllTests())
-            if (test->getName().containsIgnoreCase(only))
+            if ((only.isEmpty() || test->getName().containsIgnoreCase(only)) && (skip.isEmpty() || ! test->getName().containsIgnoreCase(skip)))
                 chosen.add(test);
         runner.runTests(chosen);
     }

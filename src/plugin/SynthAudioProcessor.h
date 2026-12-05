@@ -526,6 +526,7 @@ private:
     static constexpr int userSoundSlots = coolsynth::synth::v3::partCount * coolsynth::parameters::v3::partGeneratorSlots;
     std::array<juce::String, userSoundSlots> userSoundNames;   // message thread
     std::array<std::atomic<int>, userSoundSlots> userSoundHandles; // read by the audio thread
+    std::array<std::atomic<float>, userSoundSlots> userSoundGains {}; // each file's levelling gain in dB, read by the audio thread
     void refreshUserSounds();
     void valueTreePropertyChanged(juce::ValueTree& tree, const juce::Identifier&) override;
     void valueTreeChildAdded(juce::ValueTree&, juce::ValueTree& child) override;
