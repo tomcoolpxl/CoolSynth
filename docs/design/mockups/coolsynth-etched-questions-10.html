@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth etched panel: six more questions</title>
+<!-- The Matrix row's curve name that does not fit (D441), and the open points of WP10-play-face.md's "Not decided" that
+     are the user's: the glass's small words, the browser's picks across its tabs, Revert after a load into one layer,
+     and "No kind" in Save sound's Kind menu. One question a view (?q=1 to ?q=6). The parts down to "Page 10's own" are
+     copied verbatim from coolsynth-etched-questions-8.html (which copies questions-3, -7, the window, additions,
+     browser, menus and states drawings), each block marked with where it comes from; the dialogs' edge is way C of
+     coolsynth-etched-questions-5.html (D421). What is this page's own is marked so. -->
+<style>
+  /* ---- copied verbatim from coolsynth-etched-questions-3.html (its own parts marked "page 3" or "This page's own" there) ---- */
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #holder { padding: 14px; overflow-x: auto; }
+  /* The drawing's own rule (#win.frame, padding 0) is stronger than a plain #win, so the padding is set on #win.frame.
+     The page is as wide as its widest picture, and never under 800. */
+  #win.frame { width: 800px; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; }
+  #win .scene .sec { border-bottom: 0; }
+  #win .qhead { font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 10px; }
+  #win .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way .wt { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.fact { margin: 6px 0 0; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  /* the buttons in the look picked in D407 (low bevel), copied from coolsynth-etched-controller.html */
+  #win .cap2 { background: linear-gradient(color-mix(in srgb, var(--captop) 62%, var(--capbottom)), color-mix(in srgb, var(--captop) 38%, var(--capbottom))); box-shadow: inset 0 1px 0 var(--caplit), inset 0 -1px 0 rgba(0,0,0,.22), 0 1px 0 rgba(0,0,0,.55); border-radius: 2px; }
+  #win .cap2.hot { background: linear-gradient(#ee8c48, #de7632); }
+  /* ---- copied from coolsynth-etched-additions.html: the top bar's status, a tag on a cap, the strip aligned, the strips by the keys, Into ---- */
+  #win .tb .cpu.warn { color: var(--shp); }
+  #win .tb .cpu.high { color: var(--lamp); }
+  .lt #win .tb .cpu.warn { color: #8a5a00; }
+  .lt #win .tb .cpu.high { color: #c41e0e; }
+  #win .knobs.aligned { align-items: stretch; }
+  #win .knobs.aligned .col { justify-content: flex-start; }
+  #win .knobs.aligned .strip { flex: 1; align-items: flex-end; }
+  #win .knobs.aligned > .cap2 { align-self: center; position: relative; top: 10px; }
+  #win .zero { stroke: var(--text); stroke-width: 2; stroke-linecap: round; }
+  #win .keysrow { display: flex; gap: 8px; padding: 0 16px 12px; }
+  #win .keysrow .keys { margin: 0; flex: 1; }
+  #win .wheels { display: flex; gap: 6px; flex: none; }
+  #win .wheel { position: relative; width: 22px; height: 56px; box-sizing: border-box; border-radius: 3px; background: var(--screen); border: 1px solid #050506; box-shadow: inset 0 2px 4px rgba(0,0,0,.7); }
+  #win .wheel i { position: absolute; left: 3px; right: 3px; bottom: 3px; border-radius: 2px; background: var(--gen); opacity: .85; }
+  #win .wheel u { position: absolute; left: 3px; right: 3px; top: 50%; height: 1px; background: rgba(255,255,255,.28); }
+  #win .wheel b { position: absolute; left: 1px; right: 1px; height: 6px; margin-top: -3px; border-radius: 2px; background: var(--capink); box-shadow: 0 0 0 1px var(--capedge); }
+  #win .wlab { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 8px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; justify-content: center; width: 9px; }
+  #win .into { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  /* ---- copied from coolsynth-etched-browser.html: the browser over the window (D412) ---- */
+  #win .bwin { display: block; position: relative; width: 1280px; height: 614px; padding: 0; gap: 0; }
+  #win .bwin.open { height: 1074px; }
+  #skin #win .menu { padding: 4px 0; min-width: 190px; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); overflow: hidden; }
+  #win .browser .lab { display: flex; align-items: center; height: 10px; margin-bottom: 6px; gap: 8px; }
+  #win .browser .wide { display: flex; flex-direction: column; min-width: 0; }
+  #win .browser .wide > .lst { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+  #win .browser .rows { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  #win .browser .thumb { position: absolute; right: 3px; width: 4px; border-radius: 2px; background: var(--dash); }
+  #win .browser .bt > em, #win .browser .bt > .st, #win .browser .bt .made { position: relative; }
+  #win .browser .bt > em { top: var(--sh-em, 0); }
+  #win .browser .bt > .st { top: var(--sh-st, 0); }
+  #win .browser .bt .made { top: var(--sh-eng, 0); display: flex; gap: 4px; overflow: hidden; }
+  #win .browser .bt .play { height: 20px; padding: 0 6px; font-size: 8px; }
+  .lt #win .browser .bt .st, .lt #win .browser .bf .st { color: var(--gen-a); }
+  #win .browser .st .off { opacity: .25; color: var(--text); }
+  #win .browser .bf .st { font: 700 13px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 2px; color: var(--gen); }
+  #win .browser .into > .silk, #win .browser .bh > .silk, #win .browser .bf > .silk, #win .browser .bf .now > .silk { position: relative; top: .75px; }
+  #win .browser .bf .now > .st { position: relative; top: -.5px; }
+  #win .browser .bh > .well { padding-bottom: 3px; }
+  #win .browser .made .eng { line-height: 11px; }
+  #win .browser .bf .now { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  /* ---- copied from coolsynth-etched-states.html: the typing box, look A (a well), as picked (D394) ---- */
+  #win .type { display: inline-flex; align-items: center; flex: none; height: 15px; padding: 0 3px; box-sizing: border-box; white-space: nowrap; background: var(--card); }
+  #win .type .sel { background: var(--sel); color: var(--text); }
+  #win .type .caret { width: 1px; height: 10px; background: var(--text); margin-left: 1px; flex: none; }
+  #win .type.a { background: var(--screen); border: 1px solid #050506; border-radius: 3px; box-shadow: inset 0 2px 4px rgba(0,0,0,.7); }
+  #win .type.a .sel { color: #f1ebde; background: rgba(232,116,42,.5); }
+  #win .type.a .caret { background: #f1ebde; }
+  /* ---- copied from coolsynth-etched-controller.html: a card over the dimmed window, as Preferences (D399) ---- */
+  #skin #win .prefs { position: relative; box-sizing: border-box; padding: 16px 20px 14px; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
+  #win .prefs .head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  #win .prefs .title { font: 700 14px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+  #win .prefs .item { display: flex; flex-direction: column; gap: 6px; }
+  #win .prefs .ctl { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  #win .prefs .drop { height: 26px; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; box-sizing: border-box; font-size: 11px; white-space: nowrap; }
+  #win .prefs .drop i { margin-left: auto; }
+  #win .prefs .stepfoot { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  /* ---- copied from coolsynth-etched-arp-box.html ---- */
+  #win .plate .ph .more { margin-left: 12px; cursor: pointer; }
+
+  /* ---- This page's own ---- */
+  #win .piece { position: relative; overflow: hidden; }
+  #win .piece > .board { position: absolute; left: 0; top: 0; width: 1280px; }
+  /* q1: what lies behind a browser that does not cover the window: Preferences' dimming (rgba 0 0 0 .5) */
+  #win .dimmer { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); z-index: 49; border-radius: 0 0 12px 12px; }
+  #win .dimmer.all { border-radius: 12px; }
+  /* q1: the browser as a plate: the approved browser's own ground, the plate's edge and corners, the unfolded card's shadow */
+  /* a browser shorter than the drawing's: its filter columns scroll inside the body as its rows do */
+  #win .browser .col2 { display: flex; flex-direction: column; min-height: 0; }
+  #win .browser .col2 > .lst { min-height: 0; overflow: hidden; flex: 0 1 auto; }
+  #win .browser.dlg { inset: auto; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); box-sizing: border-box; }
+  /* q7: the name typed in the row, in the typing box's well at the row's size */
+  #win .bt .type.a { height: 20px; padding: 0 5px; margin-left: -6px; justify-self: start; }
+  /* q7, q8: a small box over the list */
+  #win .rbox { position: absolute; z-index: 60; display: flex; align-items: center; gap: 8px; padding: 10px 12px; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
+  #win .rbox .well { height: 26px; font: 700 12px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .03em; color: var(--scrink); }
+  #win .rbox .big { font: 700 13px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .06em; color: var(--text); margin-right: 8px; }
+  #win .bt .delc { grid-column: span 2; display: flex; gap: 6px; justify-self: end; }
+  #win .bt .delc .cap2 { height: 20px; padding: 0 8px; font-size: 9px; }
+  /* q9: the Save sound box's kinds, the list's rows */
+  #win .prefs .kinds .it { cursor: default; }
+  #skin #win .prefs.save { position: absolute; z-index: 60; }
+  /* ---- copied from coolsynth-etched-questions-5.html, way C, as picked (D421): the dialogs' edge, a tone twice as far
+     from the dimmed ground and the buttons' hairline of light inside the top; WP10 gives it to every dialog, menu and
+     small box ---- */
+  .sk-etched { --edge2: #6e675a; }
+  .sk-etched.lt { --edge2: #0e0f11; }
+  #skin #win .browser.dlg, #skin #win .rbox, #skin #win .menu, #skin #win .prefs.save { border-color: var(--edge2); box-shadow: inset 0 1px 0 var(--caplit), 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
+  /* ---- copied from coolsynth-etched-menus.html: a menu's head, rows, dim rows, rules; look B (D402) ---- */
+  #win .menu .mhd { display: flex; align-items: center; height: 24px; padding: 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  #win .menu .it { border-bottom: 0; cursor: default; }
+  #win .menu .it.over { background: var(--sel); }
+  #win .menu .it.dis { color: var(--dim); opacity: .55; }
+  #win .menu .it em { letter-spacing: .04em; }
+  #win .menu .msep { height: 1px; background: var(--line); margin: 4px 0; }
+  #win .menu.b .it { height: 22px; font-size: 11px; gap: 8px; }
+  #win .menu.b .mhd { height: 20px; }
+  /* ---- copied from coolsynth-etched-questions-2.html: the pointer ---- */
+  #win .pointer { position: absolute; z-index: 45; width: 13px; height: 20px; pointer-events: none; overflow: visible; }
+
+  /* ---- copied from coolsynth-etched-questions-8.html's own: the pointer over the browser, which stands at 50 ---- */
+  #win .bwin > .pointer { z-index: 70; }
+  /* ---- copied from coolsynth-etched-questions-7.html's own: a menu over the window where it opens ---- */
+  #win .bwin > .menu { position: absolute; z-index: 60; }
+
+  /* ---- Page 10's own ---- */
+  /* the moment a picture shows, over it ("Before", "After the click") */
+  #win .when { margin: 12px 0 6px; font: 600 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win .way + .when { margin-top: 0; }
+  /* two crops of one browser, its head and its foot, one under the other */
+  #win .scene + .scene.foot { border-top: 0; margin-top: 6px; }
+  /* q1: the curve's mark keeps its 20 in the curve's column, as the panel's does (copied from questions-4's own) */
+  #win .mr .cell svg { flex: none; }
+  /* q1 way A: the Curve column 24 wider, taken from Moves (the window's .mr: 160 290 20 1fr 170 76 30, gap 12) */
+  #win .mr.wide { grid-template-columns: 160px 290px 20px 1fr 170px 100px 30px; }
+  /* q4 way C: a tab that does not apply, dim as a menu's row that does not apply (D402, .menu .it.dis) */
+  #win .cap2[data-dimtab] { opacity: .55; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · six more questions</b>
+  <span class="gap"></span><span class="tab" data-q="1">1 Curve name</span><span class="tab" data-q="2">2 Glass words</span><span class="tab" data-q="3">3 Sounds from a card</span><span class="tab" data-q="4">4 Samples from the name</span><span class="tab" data-q="5">5 Revert, two sounds</span><span class="tab" data-q="6">6 No kind</span>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<svg id="measure" width="10" height="10" style="position:absolute;left:-9999px;top:0"><text class="gx-pn" x="0" y="10"></text></svg>
+<script>
+(async () => {
+// ---- copied verbatim from coolsynth-etched-questions-3.html: the loader and every part down to the rows' baselines ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc, bar };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+// ---- The drawing's own parts, copied verbatim from coolsynth-etched-window.html ----
+const kn = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} ${o.free ? 'data-free' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+function bands(root) {
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); svg.insertBefore(p, first); };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55');
+    const from = 'bi' in h.dataset ? .5 : 0;
+    if (!('free' in h.dataset) && Math.abs(n - from) > .01) add(K.arc(c, rr, Math.min(from, n), Math.max(from, n)), `stroke:var(${h.dataset.band});stroke-width:3.4`);
+    if ('free' in h.dataset) svg.parentElement.style.opacity = .4;
+  });
+}
+const cap = (text, o = {}) => `<span class="cap2 ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}">${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const keys = () => { let h = ''; for (let i = 0; i < 35; i++) h += '<div class="w"></div>'; [0, 1, 3, 4, 5].forEach(b => { for (let o = 0; o < 5; o++) h += `<div class="k" style="left:calc(${(o * 7 + b + 1) * 100 / 35}% - 1.05%);width:1.9%"></div>`; }); return `<div class="keys">${h}</div>`; };
+const lrw = (n, kind, is) => `<div class="it ${is ? 'is' : ''}"><span class="lens ${is ? 'on' : ''}"></span>${n}<em>${kind}</em><span class="eng">VA</span></div>`;
+
+// ---- copied verbatim from coolsynth-etched-additions.html: the top bar, the strip, the list with Into, the keys row;
+//      the list's search reads "Search sounds" as built since D414 ----
+const silk2 = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const kn2 = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} ${o.free ? 'data-free' : ''} ${o.zero ? 'data-zero="' + o.zero + '"' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+const topBar = o => `<div class="tb" data-tb><span class="logo">COOL<b>SYNTH</b></span>${cap('‹', { sq: 1 })}<span class="well name">Supersaw<i>▾</i></span>${cap('›', { sq: 1 })}
+  ${silk2(o.room)}<span class="sp"></span>${cap('Arp', { lens: 0 })}<span class="well">120.0<i>BPM</i></span>${silk2(o.voices + ' voices')}<span class="silk cpu ${o.k || ''}">CPU ${o.cpu}%</span>${cap('Panic')}${cap('Prefs')}</div>`;
+const strip7 = aligned => `<div class="sec"><div class="knobs${aligned ? ' aligned' : ''}" data-knobs="${aligned ? 'aligned' : 'drawn'}"><div class="col">${silk2('Macros')}<div class="strip">${kn2(58, .42, 'Warmth', '42%', { band: '--m1' })}${kn2(58, .2, 'Thickness', '20%', { band: '--m2' })}${kn2(58, 0, 'Tail', '0%', { band: '--m3' })}${kn2(58, .3, 'Vibrato', '30%', { band: '--m4' })}
+    ${[5, 6, 7, 8].map(() => kn2(58, 0, 'Free', '', { free: 1 })).join('')}</div></div>
+  <div class="col" data-always>${silk2('Always')}<div class="strip">${kn2(44, 0, 'Glide', '0 ms')}${kn2(44, .5, 'Brightness', '0 %', { bi: 1 })}${kn2(44, .5, 'Space', '0 %', { bi: 1 })}${kn2(44, 1, 'Layer A', '0.0 dB')}${kn2(44, .75, 'Layer B', '-6.0 dB')}${kn2(44, 1, 'Effects', '0.0 dB')}${kn2(44, .8, 'Volume', '0.0 dB', { zero: .8 })}</div></div>
+  <span class="sp"></span>${cap('Open the lid ▾', { big: 1, lens: 0 })}</div></div>`;
+const wheels = () => `<div class="wheels" data-wheels><span class="wlab">Pitch</span><div class="wheel"><u></u><b style="top:50%"></b></div><span class="wlab">Mod</span><div class="wheel"><i style="height:35%"></i><b style="top:calc(100% - 3px - 35%)"></b></div></div>`;
+const keysRow = () => `<div class="hintline">Pitch bend: 0<span class="sp" style="flex:1"></span>${silk2('▾ Hide the keys')}</div><div class="keysrow" data-keysrow>${wheels()}${keys()}</div>`;
+const list = () => `<div class="col" style="gap:6px;width:470px" data-list><div class="row" style="align-items:center" data-search><span class="well" style="flex:1;color:#7d7f84;min-width:0">Search sounds</span>${cap('By room', { lens: 1 })}${cap('By kind', { lens: 0 })}<span class="into" data-into>${silk2('Into')}${cap('A', { lens: 1 })}${cap('B', { lens: 0 })}</span></div>
+    <div class="lst list"><div class="it back">‹ Rooms · Main Stage</div>${lrw('Reese', 'Bass')}${lrw('Supersaw', 'Lead', 1)}${lrw('Riser', 'Texture & FX')}${lrw('Pluck Drop', 'Pluck & Bell')}</div></div>`;
+// the Arp box's head, its knobs: the additions page's arpHead (section 7), the switch reading On when on (D415)
+const arpPlate = head => `<div class="plate" style="width:551px" data-arp><div class="ph">${head}</div>
+    <div class="row">${kn2(44, .6, 'Rate', '1/16')}${kn2(44, 0, 'Pattern', 'Up')}${kn2(44, 0, 'Octaves', '1')}${kn2(44, .5, 'Gate', '50%')}${kn2(44, 0, 'Swing', '0%')}</div></div>`;
+// ---- copied from coolsynth-etched-arp-box.html: the Chord with its Learn switch (D395) ----
+const chord = (learn, val) => `<div class="plate" style="width:210px" data-chord><div class="ph">${silk2('Chord', 1)}${learn === undefined ? '' : `<span class="sp" style="flex:1"></span>${cap('Learn', { lens: learn })}`}</div><div class="row">${kn(44, val === 'Learned' ? 1 : 0, 'Chord', val)}${kn(44, .5, 'Strum', '0 ms')}</div></div>`;
+const arpOff = () => arpPlate(`${silk2('Arp', 1)}${cap('Off', { lens: 0 })}${cap('Latch', { lens: 0 })}<span class="sp" style="flex:1"></span>${silk2('sets both layers')}<span class="more" style="margin-left:12px">10 more</span>`);
+const playBody = () => `<div class="sec" data-body><div class="row">${list()}${arpOff()}${chord(0, 'Off')}</div></div>`;
+
+// ---- copied verbatim from coolsynth-etched-live-picture.html: the glass with any number of blocks (its glass()), with
+//      this page's additions marked "page 3" ----
+const GX = { Wd: 1246, H: 112, gh: 26, x0: 44, ya: 8, yb: 60, gap: 28, strip: 12, toJoint: 26, toFx: 46, toMeter: 42, scaleEnd: 42, edge: 16 };
+GX.mid = 16 + GX.gh / 2;
+const COL = { gen: '#f0803a', shp: '#e9bd4a', fx: '#e0603f', amp: '#e9e4d8' }, INK = '#d9d3c4', AMBER = '#ffb35c', SCR = '#161c22';
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const fr = x => x - Math.floor(x), saw = p => 2 * fr(p) - 1, sq = (p, w = .5) => fr(p) < w ? 1 : -1, sn = p => Math.sin(2 * Math.PI * p);
+const N = 160, T = i => i / N;
+const arr = f => Array.from({ length: N + 1 }, (_, i) => f(T(i)));
+const lpA = (a, k) => { let y = a[0]; return a.map(x => (y += k * (x - y))); };
+const norm = (a, to = .85) => { const m = Math.max(...a.map(Math.abs)) || 1; return a.map(x => x / m * to); };
+const noise = (s, n = N + 1) => { const r = rng(s); return Array.from({ length: n }, () => r() * 2 - 1); };
+const grains = t => [.12, .36, .6, .84].reduce((s, c, i) => s + (Math.abs(t - c) < .1 ? .5 - .5 * Math.cos(Math.PI * (t - c + .1) / .1) : 0) * sn(14 * t + i * .3) * (1 - i * .12), 0);
+const WAVES = {
+  va7: () => norm(arr(t => [0, 1, 2, 3, 4, 5, 6].reduce((s, k) => s + saw(3 * t * (1 + (k - 3) * .011) + k * .37), 0))),
+  saw: () => norm(arr(t => saw(3 * t))), sine: () => arr(t => .85 * sn(1.5 * t)),
+  noise: () => norm(noise(7)), sample: () => norm(arr(t => (sn(2.5 * t) + .5 * sn(5 * t + .3) + .3 * sn(7.5 * t) + .18 * sn(12.5 * t)) * (1 - .4 * t))),
+  lp: () => norm(lpA(arr(t => saw(3 * t)), .18)), hp: () => { const a = arr(t => saw(3 * t)), l = lpA(a, .12); return norm(a.map((x, i) => x - l[i])); },
+  amp: () => norm(lpA(arr(t => saw(3 * t)), .25), .7),
+  delay: () => norm(arr(t => [0, .36, .72].reduce((s, d, i) => s + (t >= d ? Math.pow(.5, i) * sn(7 * (t - d)) * Math.exp(-9 * (t - d)) : 0), 0))),
+  reverb: () => { const n = lpA(noise(23), .3); return norm(arr(t => .7 * n[Math.round(t * N)] * (1 - .5 * t) + .35 * sn(3 * t))); },
+};
+const pathOf = a => a.map((y, i) => (i ? 'L' : 'M') + (2 + 92 * T(i)).toFixed(1) + ' ' + (35 - 27 * Math.max(-1.2, Math.min(1.2, y))).toFixed(1)).join('');
+const WAVE = Object.fromEntries(Object.entries(WAVES).map(([k, f]) => [k, pathOf(f())]));
+const OF = { VA: 'va7', Noise: 'noise', Sample: 'sample', SVF: 'hp', Ladder: 'lp', Amp: 'amp', Delay: 'delay', Reverb: 'reverb' };
+const SHORT = [['VA', 'VA', 'Sources'], ['Noise', 'Noise', 'Sources'], ['Sample', 'Smp', 'Sources'], ['SVF', 'SVF', 'Filters and shapers'], ['Ladder', 'Ldr', 'Filters and shapers'], ['Amp', 'Amp', 'Amp'], ['Delay', 'Dly', 'Effects'], ['Reverb', 'Rev', 'Effects']];
+const shortOf = (type, c) => (SHORT.find(([t, , g]) => t === type && (g === 'Effects') === (c === 'fx')) || [, type])[1];
+const blk = (code, type, o = {}) => { const c = !code ? 'amp' : code[0] === 'G' ? 'gen' : code[0] === 'P' ? 'shp' : 'fx';
+  return { code, c, name: o.name || type, abbr: o.name ? o.name : shortOf(type, c), d: o.d || WAVE[type === 'Grain' && c === 'fx' ? 'grainfx' : OF[type]], fill: o.fill }; };
+const line = s => s ? s.split(',').map(x => x.trim()).map(x => { const [code, ...t] = x.split(' '); return code === 'Amp' ? blk('', 'Amp') : blk(code, t.join(' ')); }) : [];
+const mtext = document.querySelector('#measure text');
+const wOf = s => { mtext.textContent = s; return mtext.getBBox().width; };
+let uid = 0;
+// page 3: o.emptyB 'out' (layer B's letter left out) or 'centre' (the one layer on the middle line, the master after it);
+// o.offLook 'pale' or 'hollow' for a block whose lamp is off (b.off)
+function glass(spec, o) {
+  const { H, gh, ya, yb, mid } = GX, id = 'lp' + (++uid), Wd = GX.Wd, gwMax = Infinity;
+  const mxAt = Wd - GX.edge - GX.scaleEnd;
+  const units = bl => { const us = []; bl.forEach(b => us.push({ b })); return us; };
+  const gapKind = (p, u) => p.b.c === 'gen' && u.b.c === 'gen' ? 'plus' : 'arrow';
+  const gaps = us => us.slice(1).map((u, i) => gapKind(us[i], u)), gsum = us => gaps(us).reduce((s, k) => s + GX.gap, 0);
+  const L = [units(spec.a), units(spec.b)], F = units(spec.f);
+  const fixed = GX.x0 + GX.toJoint + GX.toFx + GX.toMeter;
+  let w = gwMax;
+  L.forEach(us => { if (us.length) w = Math.min(w, (mxAt - fixed - gsum(us) - gsum(F)) / (us.length + F.length)); });
+  const E = GX.x0 + Math.max(...L.map(us => us.length ? us.length * w + gsum(us) : 0));
+  const ws = L.map(() => w);
+  const place = (us, x, y, gw) => { const g = gaps(us); us.forEach((u, i) => { u.x = x; u.y = y; u.w = gw; u.gapAfter = g[i]; x += gw + GX.gap; }); return us; };
+  const fy = (ya + yb) / 2, yA = o.emptyB === 'centre' ? fy : ya;   // page 3
+  place(L[0], GX.x0, yA, ws[0]); place(L[1], GX.x0, yb, ws[1]);
+  const ends = L.map(us => us.length ? us[us.length - 1].x + us[us.length - 1].w : null);
+  const jx = E + GX.toJoint, fx = jx + GX.toFx;
+  place(F, fx, fy, w);
+  const lastF = F[F.length - 1], mx = lastF.x + lastF.w + GX.toMeter;
+  const all = [...L[0], ...L[1], ...F];
+  all.forEach(u => { const bs = [u.b]; let tx = u.x;
+    u.tags = bs.filter(b => b.code).map(b => { const tw = b.code.length * 6 + 7, t = { x: tx, w: tw, code: b.code, c: b.c }; tx += tw + 3; return t; });
+    const tagsEnd = u.tags.length ? u.tags[u.tags.length - 1].x + u.tags[u.tags.length - 1].w + 6 : u.x;
+    const full = bs.map(b => b.name).join(' + '), need = wOf(full), room = u.x + u.w - tagsEnd;
+    u.nameX = tagsEnd; u.nameY = u.y + 8.5;
+    if (need <= room) u.shown = full;
+    else if (u.b.plain && wOf(u.b.plain) <= room) u.shown = u.b.plain;   // page 10: the name alone where its small words do not fit
+    else { const ab = bs.map(b => b.abbr).join(' + '); u.shown = wOf(ab) <= room ? ab : ''; } });
+  // the shared ground behind a layer's sources (D413, way C of ?q=5)
+  let ground = '';
+  L.forEach(us => { const gs = us.filter(u => u.b.c === 'gen'); if (gs.length < 2) return;
+    const x0 = gs[0].x, last = gs[gs.length - 1], x1 = last.x + last.w, y = gs[0].y, top = y === ya, y0 = top ? y - 2 : y - 1.5, y1 = top ? y + 49.5 : y + 50;
+    ground += `<rect x="${x0 - 9}" y="${y0}" width="${x1 - x0 + 18}" height="${y1 - y0}" rx="4" fill="${COL.gen}" opacity=".14"/>`; });
+  let screen = ground;
+  const patch = (a, b, y) => `<rect x="${a - 6}" y="${y + 12}" width="${b - a + 12}" height="${gh + 11}" rx="3" fill="${SCR}"/>`;
+  all.forEach(u => { screen += patch(u.x, u.x + u.w, u.y); });
+  screen += `<rect x="${mx - 5}" y="20" width="45" height="${H - 26}" rx="3" fill="${SCR}"/>`;
+  all.forEach(u => { const b = u.b, ly = u.y + 16, lh = gh;
+    if (b.off && o.offLook === 'hollow') return;                                   // page 3: hollow, no trace
+    const d = b.off ? 'M2 35 H94' : b.d;                                           // page 3: an off source is silent
+    screen += `<g ${b.off ? 'opacity=".65"' : ''}><line x1="${u.x}" y1="${ly + lh / 2}" x2="${u.x + u.w}" y2="${ly + lh / 2}" stroke="${COL[b.c]}" stroke-width="1" opacity=".22" stroke-dasharray="2 3"/><g transform="translate(${u.x} ${ly}) scale(${u.w / 96} ${lh / 70})">${b.fill && !b.off ? `<path d="${d} V70 H2 Z" fill="${COL[b.c]}" opacity=".15"/>` : ''}<path class="gx-gl" d="${d}" stroke="${COL[b.c]}"/><path class="gx-tr" d="${d}" stroke="${COL[b.c]}"/></g></g>`; });
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 12; i++) { const on = i < (c ? 7 : 8); screen += `<rect x="${mx + c * 20}" y="${H - 14 - i * 7}" width="15" height="5" rx="1" fill="${on ? (i > 9 ? '#ff5a45' : i > 7 ? '#ffb35c' : '#58e06a') : '#ffffff'}" opacity="${on ? 1 : .06}"/>`; }
+  let print = `<text class="gx-pl" x="16" y="${yA + mid + 4}" fill="${INK}">A</text>` + (o.emptyB === 'out' || o.emptyB === 'centre' ? '' : `<text class="gx-pl" x="16" y="${yb + mid + 4}" fill="${INK}">B</text>`) + `<text class="gx-pn" x="${mx}" y="${ya + 8.5}" fill="${INK}">Out</text>`;
+  all.forEach(u => { let t = ''; const off = u.b.off, hollow = off && o.offLook === 'hollow';
+    const n = Math.max(1, Math.round(u.w / 12)); for (let k = 0; k <= n; k++) t += `M${+(u.x + k * u.w / n).toFixed(2)} ${u.y + 16 + gh + 2} v${k % 3 ? 2.5 : 5}`; t += ` M${u.x} ${u.y + 16} v${gh} M${u.x + u.w} ${u.y + 16} v${gh}`;
+    // page 3: a hollow tag is its outline (a path: the printed shadow fills rects black), its code in the tag's colour
+    const tagOf = g => hollow ? `<path data-tag d="M${g.x + 2} ${u.y + .5} H${g.x + g.w - 2} A1.5 1.5 0 0 1 ${g.x + g.w - .5} ${u.y + 2} V${u.y + 9} A1.5 1.5 0 0 1 ${g.x + g.w - 2} ${u.y + 10.5} H${g.x + 2} A1.5 1.5 0 0 1 ${g.x + .5} ${u.y + 9} V${u.y + 2} A1.5 1.5 0 0 1 ${g.x + 2} ${u.y + .5} Z" fill="none" stroke="${COL[g.c]}" stroke-width="1"/><text class="gx-pt" x="${g.x + 3.5}" y="${u.y + 8.5}" style="fill:${COL[g.c]}">${g.code}</text>`
+      : `<rect x="${g.x}" y="${u.y}" width="${g.w}" height="11" rx="2" fill="${COL[g.c]}"/><text class="gx-pt" x="${g.x + 3.5}" y="${u.y + 8.5}">${g.code}</text>`;
+    print += (off && !hollow ? '<g opacity=".65">' : '') + u.tags.map(tagOf).join('')
+      + (u.shown ? `<text class="gx-pn" data-name x="${u.nameX}" y="${u.nameY}" fill="${INK}" data-x0="${u.x}" data-x1="${u.x + u.w}">${u.shown}</text>` : '') + `<path d="${t}" stroke="${INK}" stroke-width=".8" opacity=".55" fill="none"/>` + (off && !hollow ? '</g>' : ''); });
+  const arrow = (x, y) => `M${x} ${y} h18 m-5 -4 l5 4 l-5 4`, plus = (x, y) => `M${x - 4} ${y} h8 M${x} ${y - 4} v8`;
+  let d = '';
+  [L[0], L[1], F].forEach(us => us.forEach(u => { if (u.gapAfter === 'arrow') d += arrow(u.x + u.w + 6, u.y + mid) + ' '; if (u.gapAfter === 'plus') d += plus(u.x + u.w + 15, u.y + mid) + ' '; }));
+  if (ends[0] !== null && ends[1] !== null) d += `M${ends[0] + 7} ${ya + mid} H${jx} V${yb + mid} H${ends[1] + 7} `;
+  else if (o.emptyB === 'centre') d += `M${ends[0] + 7} ${fy + mid} H${jx} `;                  // page 3: one line
+  else if (ends[0] !== null) d += `M${ends[0] + 7} ${ya + mid} H${jx} V${fy + mid} `;          // page 3: layer A alone
+  d += arrow(jx, fy + mid) + ' ' + arrow(lastF.x + lastF.w + 6, fy + mid);
+  print += `<path fill="none" stroke="${AMBER}" stroke-width="1.2" d="${d}"/>`;
+  for (let i = 0; i < 12; i += 3) print += `<path d="M${mx + 38} ${H - 11.5 - i * 7} h4" stroke="${INK}" stroke-width=".8" opacity=".7" fill="none"/>`;
+  return `<div class="sec" data-glass-sec><svg class="gx" data-glass viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".075"/><stop offset=".5" stop-color="#fff" stop-opacity=".02"/><stop offset=".6" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <rect width="${Wd}" height="${H}" rx="5" fill="#07080a"/>${screen}<g class="gx-sh" transform="translate(.9 1.5)" opacity=".75">${print}</g>${print}<rect width="${Wd}" height="${H}" rx="5" fill="url(#${id})"/><path d="M5 .8 H${Wd - 5}" stroke="#fff" stroke-width="1" opacity=".1"/></svg></div>`;
+}
+// the window drawing's own sound (Supersaw), as the live picture page draws it
+const DRAWN = { a: [blk('G1', 'VA', { name: 'VA · 7 saws' }), blk('P1', 'SVF', { name: 'SVF · high-pass' }), blk('P2', 'Ladder'), blk('', 'Amp')], b: [blk('G1', 'VA', { name: 'VA · sine sub', d: WAVE.sine }), blk('', 'Amp')], f: line('F1 Delay, F2 Reverb') };
+
+// ---- copied verbatim from coolsynth-etched-browser.html: the sounds, the samples, the rows, the browser ----
+const SOUNDS = [["Basic Saw","Workshop","Lead",["VA"]],["Basic Pulse","Workshop","Lead",["VA"]],["Basic Sine","Workshop","Lead",["VA"]],["Basic Arp","Workshop","Arp & Sequence",["VA"]],["Basic Noise","Workshop","Texture & FX",["Noise"]],["Basic FM","Workshop","Keys",["FM"]],["Basic Wavetable","Workshop","Pad",["WT"]],["Vinyl Choir","Bedroom","Pad",["VA"]],["Cassette Keys","Bedroom","Keys",["VA"]],["Blanket Pad","Bedroom","Pad",["VA"]],["Bedroom Bass","Bedroom","Bass",["VA"]],["Dusty Mallet","Bedroom","Pluck & Bell",["Physical"]],["Coin Pulse","Arcade","Lead",["Chip"]],["Boss Bass","Arcade","Bass",["Chip"]],["Power-Up","Arcade","Texture & FX",["Chip"]],["Static Hit","Arcade","Drums & Hits",["Noise"]],["SCC Lead","Arcade","Lead",["Chip"]],["Chip Chord","Arcade","Keys",["Chip"]],["Neon Brass","Outrun","Brass & Winds",["VA"]],["Gated Pad","Outrun","Pad",["VA"]],["Night Drive","Outrun","Arp & Sequence",["VA"]],["Laser Lead","Outrun","Lead",["VA"]],["Sunset Strings","Outrun","Strings",["VA"]],["Grid Keys","Outrun","Keys",["FM"]],["Solar Wind","Observatory","Texture & FX",["Noise"]],["Nebula Pad","Observatory","Pad",["WT"]],["Deep Field","Observatory","Pad",["A+B","VA"]],["Shimmer Drone","Observatory","Texture & FX",["VA"]],["Satellite Ping","Observatory","Pluck & Bell",["VA"]],["Granular Sky","Observatory","Pad",["Grain","Sample"]],["Live Shimmer","Observatory","Pad",["VA","Grain"]],["Frozen Pluck","Observatory","Pluck & Bell",["Physical","Grain"]],["Glass Bell","Greenhouse","Pluck & Bell",["FM"]],["Rain Chime","Greenhouse","Pluck & Bell",["VA"]],["Crystal Pluck","Greenhouse","Pluck & Bell",["VA"]],["Kalimba","Greenhouse","Pluck & Bell",["Physical"]],["Harp String","Greenhouse","Pluck & Bell",["Physical"]],["Marimba","Greenhouse","Pluck & Bell",["Physical"]],["Acid","Basement","Bass",["TB-303"]],["Rust Bass","Basement","Bass",["VA"]],["Metal Hit","Basement","Drums & Hits",["VA"]],["Furnace Drone","Basement","Texture & FX",["VA"]],["Concrete Pad","Basement","Pad",["VA"]],["Siren","Basement","Texture & FX",["Filter"]],["Juno Pad","Studio 1982","Pad",["A+B","VA"]],["Prophet Brass","Studio 1982","Brass & Winds",["VA"]],["OB Strings","Studio 1982","Strings",["VA"]],["Moog Bass","Studio 1982","Bass",["VA"]],["Clav Keys","Studio 1982","Keys",["VA"]],["Sync Lead","Studio 1982","Lead",["VA"]],["Ladder Chords","Studio 1982","Keys",["VA"]],["808 Kit","Studio 1982","Drums & Hits",["808"]],["Reese","Main Stage","Bass",["VA"]],["Supersaw","Main Stage","Lead",["A+B","VA"]],["Riser","Main Stage","Texture & FX",["VA"]],["Pluck Drop","Main Stage","Pluck & Bell",["VA"]],["Hyper Lead","Main Stage","Lead",["VA"]],["Neuro Growl","Main Stage","Bass",["WT","FM"]],["Future Chord","Main Stage","Keys",["WT"]],["Pure Sub","Engine Room","Bass",["VA"]],["808 Boom","Engine Room","Bass",["VA"]],["Wobble","Engine Room","Bass",["VA"]],["FM Knock","Engine Room","Bass",["FM"]],["Donk","Engine Room","Bass",["VA"]],["Fat Analog","Engine Room","Bass",["VA"]],["Succession 808","Engine Room","Drums & Hits",["Kick"]],["Euclid Pulse","Clock Tower","Arp & Sequence",["VA"]],["Ratchet Run","Clock Tower","Arp & Sequence",["VA"]],["Step Filter","Clock Tower","Arp & Sequence",["VA"]],["Random Walk","Clock Tower","Arp & Sequence",["VA"]],["Polyrhythm Pad","Clock Tower","Pad",["VA"]],["Chord Trigger","Clock Tower","Arp & Sequence",["VA"]],["Steinway Grand","Conservatory","Keys",["Sample"]],["Yamaha Upright","Conservatory","Keys",["Sample"]],["Old Upright","Conservatory","Keys",["Sample"]],["Flemish Harpsichord","Conservatory","Keys",["Sample"]],["Italian Harpsichord","Conservatory","Keys",["Sample"]],["FM Keys","Conservatory","Keys",["Sample"]],["Violins","Conservatory","Strings",["Sample"]],["Violas","Conservatory","Strings",["Sample"]],["Cellos","Conservatory","Strings",["Sample"]],["Double Bass","Conservatory","Strings",["Sample"]],["Solo Violin","Conservatory","Strings",["Sample"]],["Folk Harp","Conservatory","Pluck & Bell",["Sample"]],["Dan Tranh","Conservatory","Pluck & Bell",["Sample"]],["Kalimba","Conservatory","Pluck & Bell",["Sample"]],["Horn","Conservatory","Brass & Winds",["Sample"]],["Trumpet","Conservatory","Brass & Winds",["Sample"]],["Tuba","Conservatory","Brass & Winds",["Sample"]],["Trombone","Conservatory","Brass & Winds",["Sample"]],["Old Trombone","Conservatory","Brass & Winds",["Sample"]],["Flute","Conservatory","Brass & Winds",["Sample"]],["Clarinet","Conservatory","Brass & Winds",["Sample"]],["Bassoon","Conservatory","Brass & Winds",["Sample"]],["Saxello","Conservatory","Brass & Winds",["Sample"]],["Tenor Sax","Conservatory","Brass & Winds",["Sample"]],["Recorders","Conservatory","Brass & Winds",["Sample"]],["Ocarina","Conservatory","Brass & Winds",["Sample"]],["Harmonica","Conservatory","Brass & Winds",["Sample"]],["Didgeridoo","Conservatory","Brass & Winds",["Sample"]],["Pipe Organ","Conservatory","Keys",["Sample"]],["Renaissance Organ","Conservatory","Keys",["Sample"]],["Marimba","Conservatory","Pluck & Bell",["Sample"]],["Vibraphone","Conservatory","Pluck & Bell",["Sample"]],["Xylophone","Conservatory","Pluck & Bell",["Sample"]],["Balafon","Conservatory","Pluck & Bell",["Sample"]],["Glockenspiel","Conservatory","Pluck & Bell",["Sample"]],["Tubular Bells","Conservatory","Pluck & Bell",["Sample"]],["Tubular Glock","Conservatory","Pluck & Bell",["Sample"]],["Hand Chimes","Conservatory","Pluck & Bell",["Sample"]],["Wine Glasses","Conservatory","Pluck & Bell",["Sample"]],["Timpani","Conservatory","Drums & Hits",["Sample"]],["DX7 E.PIANO 1","Museum","Keys",["FM"]],["DX7 BASS 1","Museum","Bass",["FM"]],["Prophet-5 Sync II","Museum","Lead",["VA"]],["Prophet-5 Brass","Museum","Brass & Winds",["VA"]],["Minimoog Fat Bass","Museum","Bass",["VA"]],["TX81Z LatelyBass","Museum","Bass",["FM"]],["Contact Opening I","Museum","Pad",["VA"]],["Contact Opening II","Museum","Pad",["VA"]],["Minimoog Trilogy Lead","Museum","Lead",["VA"]],["Contact","Museum","Pad",["VA"]],["Washed Poly","Night Bus","Keys",["VA"]],["Tine Clav","Night Bus","Keys",["A+B","FM","VA"]],["Buzz Drop","Night Bus","Bass",["VA"]],["Square Grit","Night Bus","Bass",["VA"]],["Whisper Air","Night Bus","Texture & FX",["Noise"]],["Fizz Melody","Night Bus","Lead",["A+B","VA","Sample"]],["Pirate Radio","Night Bus","Keys",["VA"]],["Stutter Chords","Night Bus","Arp & Sequence",["VA"]],["Vocal Mask","Night Bus","Pad",["WT","Grain"]],["Spiral FM","Night Bus","Arp & Sequence",["FM"]],["Trance Glass","Night Bus","Lead",["VA","FM"]],["Bowed Haze","Night Bus","Strings",["Sample"]],["Stepped Lead","Night Bus","Lead",["VA"]],["Sea Pad","Night Bus","Pad",["A+B","VA"]],["Cut-Up Chords","Night Bus","Arp & Sequence",["VA"]],["Wheel Stutter","Night Bus","Texture & FX",["WT"]],["Glitch Pad","Night Bus","Pad",["VA"]]];
+const INSTRUMENTS = [["Marimba","Mallets","Mallets and Bells","no"],["Vibraphone","Soft","Mallets and Bells","no"],["Vibraphone","Hard","Mallets and Bells","no"],["Vibraphone","Bowed","Mallets and Bells","yes"],["Xylophone","Medium","Mallets and Bells","no"],["Xylophone","Soft","Mallets and Bells","no"],["Balafon","Hard","Mallets and Bells","no"],["Balafon","Soft","Mallets and Bells","no"],["Glockenspiel","A","Mallets and Bells","no"],["Glockenspiel","B","Mallets and Bells","no"],["Tubular Bells","A","Mallets and Bells","no"],["Tubular Bells","B","Mallets and Bells","no"],["Tubular Glock","Mallets","Mallets and Bells","no"],["Hand Chimes","Mallets","Mallets and Bells","no"],["Wine Glasses","Slow","Mallets and Bells","yes"],["Wine Glasses","Fast","Mallets and Bells","yes"],["Timpani","A","Mallets and Bells","no"],["Timpani","B","Mallets and Bells","no"],["Timpani","C","Mallets and Bells","no"]];
+const ROOMS = ['Workshop', 'Bedroom', 'Arcade', 'Outrun', 'Observatory', 'Greenhouse', 'Basement', 'Studio 1982', 'Main Stage', 'Engine Room', 'Clock Tower', 'Conservatory', 'Museum', 'Night Bus'];
+const KINDS = ['Bass', 'Lead', 'Pad', 'Keys', 'Pluck & Bell', 'Strings', 'Brass & Winds', 'Drums & Hits', 'Arp & Sequence', 'Texture & FX'];
+const MADE = ['VA', 'FM', 'WT', 'Sample', 'Grain', 'Physical', 'Chip', 'TB-303', '808', 'Kick', 'Noise'];
+const FAMILIES = ['Keys', 'Strings', 'Brass', 'Winds', 'Mallets and Bells', 'Organs', 'Plucked'];
+const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const rate = n => { const h = hash(n) % 9; return h > 5 ? 0 : h; };
+const row = ([name, room, kind, pills], mine) => ({ key: name, name, room, kind, pills, stars: rate(name), mine });
+const ALL = SOUNDS.map(s => row(s));
+const MINE = [['Acid Line 2', '', 'Bass', ['TB-303']], ['Big Room Stab', '', 'Lead', ['VA']], ['Glass Choir Layered', '', 'Pad', ['A+B', 'Sample', 'VA']], ['Night Drive Bass', '', 'Bass', ['VA']],
+  ['Pad for Track 7', '', 'Pad', ['WT', 'Grain']], ['Reese Wide', '', 'Bass', ['VA']], ['Sunday Keys', '', 'Keys', ['FM']], ['Wobble Test', '', '', ['VA', 'Noise']], ['Everything at Once', '', 'Texture & FX', ['A+B', 'Physical', 'Sample', 'TB-303']]].map(s => row(s, 1));
+const stars = (n, mode) => `<span class="st">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span>`;
+const pills = ps => `<span class="made">${ps.map(p => `<span class="eng">${p}</span>`).join('')}</span>`;
+const li = (xs, on) => `<div class="lst">${xs.map(x => `<div class="it ${x === on ? 'is' : ''}"><span class="lens ${x === on ? 'on' : ''}"></span>${x}</div>`).join('')}</div>`;
+const col2 = (label, xs, on) => `<div class="col2"><div class="lab">${silk(label)}</div>${li(xs, on)}</div>`;
+const CELL = {
+  lens: ['', '14px', (r, s) => `<span class="lens ${r.key === s.cursor ? 'on' : ''}"></span>`],
+  play: ['', '26px', (r, s) => `<span class="cap2 sq play ${r.key === s.playing ? 'hot' : ''}">${r.key === s.playing ? '■' : '▶'}</span>`],
+  name: ['Name', '1fr', (r, s, o) => r.key === s.renaming && o.rename === 'row' ? `<span class="type a" data-typing><span class="sel">${r.name}</span><i class="caret"></i></span>` : `<span>${r.name}</span>`],   // page 3: q7
+  room: ['Room', '110px', r => `<em>${r.room}</em>`], kind: ['Kind', '110px', r => `<em>${r.kind}</em>`],
+  style: ['Style', '110px', r => `<em>${r.style}</em>`], family: ['Family', '130px', r => `<em>${r.kind}</em>`],
+  rating: ['Rating', '80px', r => stars(r.stars, 'A')],
+  made: ['Made with', '120px', r => pills(r.pills)],
+};
+// the user's picks (D412): columns way B; preview, stars, Into way A; the foot with the loaded sound
+const COLS = { B: ['lens', 'play', 'name', 'kind', 'room', 'made', 'rating'] };
+function colsOf(o, s) {
+  let c = s.samples ? ['lens', 'play', 'name', 'style', 'family', 'rating'] : COLS[o.cols].slice();
+  if (s.mine) c = c.filter(x => x !== 'room');
+  return c;
+}
+const undoCaps = s => (s.samples ? cap('Undo: back to Steinway Grand, Grand') : (s.undo ? cap(`Undo: back to ${s.undo} (edited)`) : '') + cap('Clear layer A')).replaceAll('<span class="cap2', '<span data-undo class="cap2');
+const into = () => `<span class="into" data-into>${silk('Into')}${cap('A', { lens: 1 })}${cap('B', { lens: 0 })}</span>`;
+// page 3: o.foot 'D' is the foot as picked (D412): the loaded sound's name, its stop button, its stars; Undo and Clear.
+// o.swap puts Undo and Clear first; o.nofilters leaves the filter columns out; o.allTabs keeps the three tabs on Samples;
+// o.del 'row', 'foot' or 'box' with s.deleting; o.rename 'row' or 'box' with s.renaming
+function browser(o, s) {
+  const cols = colsOf(o, s), grid = `grid-template-columns:${cols.map(c => CELL[c][1]).join(' ')}`;
+  const lit = s.list.find(r => r.key === s.cursor);
+  const tabs = s.samples && !o.allTabs ? cap('Samples', { hot: 1 }) : `${cap('Sounds', { hot: !s.mine && !s.samples })}${cap('My sounds', { hot: !!s.mine })}${cap('Samples', { hot: !!s.samples })}`;
+  const head = s.samples
+    ? `${tabs}${silk('For A · G1 Sample', 1)}<span class="well" style="width:360px;color:#7d7f84">Search samples</span><span class="sp" style="flex:1"></span>${cap('Close')}`
+    : `${tabs}<span class="well" style="width:360px;${s.search ? '' : 'color:#7d7f84'}">${s.search || 'Search by name'}</span><span class="sp" style="flex:1"></span>${into()}${cap('Close')}`;
+  const rowsHtml = s.list.map(r => { let cells = cols.map(c => CELL[c][2](r, s, o));
+    if (r.key === s.deleting && o.del === 'row') cells = cells.slice(0, -2).concat(`<span class="delc" data-del>${cap('Delete')}${cap('Cancel')}</span>`);   // page 3: q8
+    return `<div class="bt ${r.key === s.cursor ? 'is' : ''}" style="${grid}" data-row="${r.key}">${cells.join('')}</div>`; }).join('');
+  const table = `<div class="lst"><div class="bt head" style="${grid}">${cols.map(c => silk(CELL[c][0])).join('')}</div><div class="rows" data-rows data-scroll="${s.scroll || 0}">${rowsHtml}</div><span class="thumb" data-thumb></span></div>`;
+  const label = `<div class="lab">${silk(s.samples ? 'Samples' : 'Sounds')}</div>`;
+  const body = o.nofilters ? '' : s.samples
+    ? col2('Source', ['Instruments', 'Your files', 'Recent'], 'Instruments') + col2('Family', ['All families', ...FAMILIES], s.room)
+    : (s.mine ? '' : col2('Room', ['All rooms', ...ROOMS], s.room)) + col2('Kind', ['All kinds', ...KINDS], s.kind || 'All kinds') + col2('Made with', ['Anything', ...MADE], 'Anything');
+  const name = lit ? (s.samples ? `${lit.name}, ${lit.style}` : lit.name) : '';
+  const now = lit ? `<span class="now" data-now>${silk(name, 1)}${cap(s.playing === lit.key ? '■' : '▶', { sq: 1, hot: s.playing === lit.key })}${stars(lit.stars, 'A')}</span>` : '';
+  const sp = '<span class="sp" style="flex:1"></span>';
+  const dying = s.deleting && o.del === 'foot' ? `<span class="now" data-del>${silk(s.deleting, 1)}${cap('Delete')}${cap('Cancel')}</span>` : '';
+  const foot = `<div class="bf">${dying || (o.swap ? undoCaps(s) + sp + now : now + sp + undoCaps(s))}${dying ? sp + undoCaps(s) : ''}</div>`;
+  const delBox = s.deleting && o.del === 'box' ? `<div class="plate rbox" data-del style="left:50%;top:50%;transform:translate(-50%,-50%)"><span class="big">${s.deleting}</span>${cap('Delete')}${cap('Cancel')}</div>` : '';
+  const renBox = s.renaming && o.rename === 'box' ? `<div class="plate rbox" data-rbox data-at="${s.renaming}"><span class="well"><span class="type a" style="border:0;box-shadow:none;background:none;padding:0"><span class="sel">${s.renaming}</span><i class="caret"></i></span></span>${cap('Rename')}${cap('Cancel')}</div>` : '';
+  return `<div class="frame bwin ${s.samples ? 'open' : ''}" data-bwin>${o.behind || ''}<div class="browser" data-browser><div class="bh">${head}</div>
+    <div class="bb">${body}<div class="wide">${label}${table}</div></div>${foot}${delBox}${renBox}</div></div>`;
+}
+function settle(root) {
+  root.querySelectorAll('[data-rows]').forEach(rs => { const want = +rs.dataset.scroll; rs.scrollTop = want * 28;
+    const th = rs.parentElement.querySelector('[data-thumb]'), total = rs.scrollHeight, h = rs.clientHeight;
+    if (total <= h + 1) th.remove(); else { th.style.top = (rs.offsetTop + 4 + (h - 8) * rs.scrollTop / total) + 'px'; th.style.height = Math.max(20, (h - 8) * h / total) + 'px'; } });
+  root.querySelectorAll('.bt .made').forEach(m => { const ps = [...m.children]; let n = 0;
+    while (m.scrollWidth > m.clientWidth + .5 && ps.length > 1) { ps.pop().remove(); n++; let more = m.querySelector('.more1'); if (more) more.remove(); m.insertAdjacentHTML('beforeend', `<span class="eng more1">+${n}</span>`); if (m.scrollWidth > m.clientWidth + .5 && ps.length > 1) continue; } });
+}
+function shiftRows(win) {
+  const r = win.querySelector('.browser .rows .bt'); if (!r) return;
+  const base = el => { const p = document.createElement('span'); p.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(p); const y = p.getBoundingClientRect().top; p.remove(); return y; };
+  win.style.setProperty('--sh-em', '0px'); win.style.setProperty('--sh-st', '0px'); win.style.setProperty('--sh-eng', '0px');
+  const nameEl = r.querySelector(':scope > span:not(.lens):not(.cap2):not(.st):not(.made)'), y0 = base(nameEl);
+  const em = r.querySelector(':scope > em'), st = r.querySelector('.st'), eng = r.querySelector('.made .eng');
+  if (em) win.style.setProperty('--sh-em', (y0 - base(em)).toFixed(2) + 'px');
+  if (st) win.style.setProperty('--sh-st', (y0 - base(st)).toFixed(2) + 'px');
+  if (eng) win.style.setProperty('--sh-eng', (y0 - base(eng)).toFixed(2) + 'px');
+}
+
+// ---- copied verbatim from coolsynth-etched-questions-3.html's own part: a way, a fact, a piece, the closed window, the
+//      browser as a dialog, the browser's states, the Rename box's place, the Save sound box ----
+const way = (L, label) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${label}</span></div>`;
+const fact = t => `<p class="fact" data-fact>${t}</p>`;
+// a piece of a picture, as on page 2: laid out on a board 1280 wide and seen through a window from the top of `from`
+// less padT to the bottom of `to` plus padB, x to x + w; z: twice its size where it is small
+const piece = (html, crop) => `<div class="scene" data-scene><div class="piece" data-crop='${JSON.stringify(crop)}' style="zoom:${crop.z || 1}"><div class="board" data-board>${html}</div></div></div>`;
+function cropAll(win) {
+  win.querySelectorAll('.piece').forEach(p => { const c = JSON.parse(p.dataset.crop), b = p.querySelector('.board'), z = c.z || 1, br = b.getBoundingClientRect();
+    const at = sel => { const r = b.querySelector(sel).getBoundingClientRect(); return { t: (r.top - br.top) / z, b: (r.bottom - br.top) / z }; };
+    const top = at(c.from).t - (c.padT ?? 8), bottom = at(c.to || c.from).b + (c.padB ?? 8);
+    b.style.top = -Math.round(top) + 'px'; b.style.left = -(c.x || 0) + 'px';
+    p.style.width = c.w + 'px'; p.style.height = Math.round(bottom - top) + 'px'; });
+}
+const whole = html => `<div class="scene" data-scene style="border:0">${html}</div>`;
+const BASE = { cols: 'B', into: 'A', foot: 'D' };
+const pick = o => Object.assign({}, BASE, o);
+
+// q1: the closed window as it is with the lid closed, Supersaw loaded, the browser open on All rooms
+const closedWindow = () => topBar({ room: 'Main Stage · Lead · Stack', voices: '12/32', cpu: 7 }) + glass(DRAWN, {}) + strip7(1) + playBody() + keysRow();
+const supersawAt = ALL.findIndex(r => r.key === 'Supersaw');
+const ALLSTATE = { room: 'All rooms', list: ALL, cursor: 'Supersaw', playing: 'Supersaw', undo: 'Reese', scroll: supersawAt - 3 };
+// after layout: the browser as a plate over the dimmed panel (B), or under the top bar and the glass (C), 16 from the
+// panel's edges as its rows are; then the sound rows in view are counted from the page
+function asDialog(bw, how) {
+  const br = bw.querySelector('[data-browser]');
+  if (!how) return;
+  const R = bw.getBoundingClientRect(), g = bw.querySelector('[data-glass-sec]').getBoundingClientRect(), top = how === 'under' ? Math.round(g.bottom - R.top) : 0;
+  bw.insertAdjacentHTML('afterbegin', `<div class="dimmer ${top ? '' : 'all'}" style="top:${top}px"></div>`);
+  br.classList.add('dlg'); Object.assign(br.style, { left: '16px', right: '16px', top: top + 16 + 'px', bottom: '16px' });
+}
+const rowsInView = bw => { const rs = bw.querySelector('[data-rows]'); return Math.floor(rs.clientHeight / 28); };
+
+// q2, q3: the glass
+const ONEB = { a: line('G1 VA, G2 Noise, P1 Ladder, Amp, I1 Delay'), b: [], f: line('F1 Reverb') };
+const offSpec = out => ({ a: line(out ? 'G1 VA, P1 Ladder, Amp, I1 Delay' : 'G1 VA, G2 Noise, P1 Ladder, Amp, I1 Delay').map(b => (b.code === 'G2' ? Object.assign(b, { off: 1 }) : b)), b: line('G1 Sample, P1 SVF, Amp'), f: line('F1 Reverb') });
+const glassScene = g => `<div class="scene" data-scene>${g}</div>`;
+
+// q4 to q8: the browser's states
+const MINESTATE = { mine: 1, list: MINE, cursor: 'Reese Wide', playing: 'Reese Wide', undo: 'Supersaw' };
+const SAMPLES = { samples: 1, room: 'Mallets and Bells', list: INSTRUMENTS.map(([name, style, family]) => ({ key: name + ' · ' + style, name, style, kind: family, stars: rate(name + style), pills: [] })), cursor: 'Vibraphone · Soft', playing: 'Vibraphone · Soft' };
+const cons = ALL.filter(r => r.room === 'Conservatory');
+const ROOMSTATE = { room: 'Conservatory', list: cons, cursor: 'Steinway Grand', playing: 'Steinway Grand', undo: 'Supersaw', scroll: 0 };
+// q7: the rename box under its row
+function placeRename(root) { root.querySelectorAll('[data-rbox]').forEach(bx => { const br = bx.closest('[data-browser]'), r = br.querySelector(`[data-row="${bx.dataset.at}"]`), nm = r.children[2];
+  const B = br.getBoundingClientRect(), R = r.getBoundingClientRect(), n = nm.getBoundingClientRect();
+  bx.style.left = Math.round(n.left - B.left - 13) + 'px'; bx.style.top = Math.round(R.bottom - B.top + 4) + 'px'; }); }
+
+// q9: Save sound, a card over the dimmed window as Preferences is drawn
+const saveBox = how => `<div class="plate prefs save" data-save style="width:${how === 'list' ? 400 : 400}px"><div class="head"><span class="title">Save sound</span><span class="sp" style="flex:1"></span>${cap('×', { sq: 1 })}</div>
+  <div class="item">${silk('Sound name', 1)}<div class="ctl"><span class="well" style="flex:1;font-family:'ArchivoSC','Arial Narrow',system-ui,sans-serif;font-weight:700;font-size:12px;letter-spacing:.03em;color:var(--scrink)"><span class="sel" style="background:rgba(232,116,42,.5);color:#f1ebde">Reese Wide</span><i style="width:1px;height:12px;background:#f1ebde;margin-left:1px;display:inline-block"></i></span></div></div>
+  <div class="item" style="margin-top:16px">${silk('Kind', 1)}${how === 'list' ? `<div class="kinds">${li(KINDS, 'Bass')}</div>` : `<div class="ctl"><span class="well drop" style="width:180px">Bass<i>▾</i></span></div>`}</div>
+  <div class="stepfoot"><span class="sp" style="flex:1"></span>${cap('Save')}${cap('Cancel')}</div></div>`;
+function placeSave(root) { root.querySelectorAll('[data-save]').forEach(s => { const bw = s.closest('[data-bwin]');
+  s.style.left = Math.round((bw.clientWidth - s.offsetWidth) / 2) + 'px'; s.style.top = Math.round((bw.clientHeight - s.offsetHeight) / 2) + 'px'; }); }
+
+// ---- Page 8's own ----
+// the dialogs' edge as picked (D421, way C of coolsynth-etched-questions-5.html) is in the style sheet above, on the
+// browser as a dialog, the small boxes and the menus
+
+// ---- copied verbatim from coolsynth-etched-menus.html: a menu row, a rule, a menu (look B picked, D402) ----
+const mi = (t, o = {}) => `<div class="it${o.over ? ' over' : ''}${o.dis ? ' dis' : ''}">${o.pick ? `<span class="lens ${o.on ? 'on' : ''}"></span>` : ''}${t}${o.r ? `<em>${o.r}</em>` : ''}</div>`;
+const sep = '<div class="msep"></div>';
+const menu = (look, head, rows, extra = '') => `<div class="plate menu ${look} ${extra}" data-menu>${head ? `<div class="mhd">${silk2(head)}</div>` : ''}${rows}</div>`;
+// ---- copied verbatim from coolsynth-etched-questions-2.html: the pointer ----
+const pointerSvg = (x, y) => `<svg class="pointer" data-pointer style="left:${x}px;top:${y}px" viewBox="0 0 13 20"><path d="M.5 .5 V16 L4.4 12.3 L7 18.6 L9.6 17.5 L7 11.4 H12.3 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>`;
+
+
+// ---- Page 10's own ----
+
+// ---- copied verbatim from coolsynth-etched-questions-7.html's own part: Save sound for Wobble Test, one of the user's
+//      sounds saved before sounds had a kind ----
+const saveFor = kindWord => saveBox('menu').replace('>Reese Wide<', '>Wobble Test<').replace('>Bass<i>▾</i>', `>${kindWord}<i>▾</i>`);
+// ---- copied verbatim from coolsynth-etched-questions-8.html's own part: the closed window behind the browser ----
+const behind = html => html.replace('data-bwin>', 'data-bwin>' + closedWindow());
+
+// ---- copied verbatim from coolsynth-etched-questions-4.html: the Matrix's list (the window's "Lid open, Matrix"),
+//      kept in its own scope so its names stay its own ----
+const MX = (() => {
+  const tag = (code, col) => `<span class="tag" style="background:var(${col})${col === '--text' ? ';color:var(--bg)' : col === '--scrink' ? ';color:#14110c' : ''}">${code}</span>`;
+  const R = (c, s, a, L, tg, tc, t, via, viac) => ({ c, s, a, L, tg, tc, t, via, viac });
+  const pct = a => (Math.abs(a) < .05 ? (a * 100).toFixed(1) : Math.round(a * 100)) + '%';
+  const lens = c => `<span class="dot" style="background:var(${c})"></span>`;
+  const mrow = r => `<div class="mr ${r.a === null ? 'fixed' : ''}"><div class="cell">${r.a === null ? `<span class="ring" style="border-color:var(${r.c})"></span>` : lens(r.c)}${silk(r.s, 1)}</div>
+  <div class="cell">${r.a === null ? silk('always made by the engine') : `<div class="amt"><u></u><i style="left:${Math.min(50, 50 + r.a * 50)}%;width:${Math.abs(r.a) * 50}%;background:var(${r.c})"></i><b style="left:${50 + r.a * 50}%"></b></div><span class="kv" style="width:44px;text-align:right">${pct(r.a)}</span>`}</div>
+  <svg class="wire" width="20" height="10"><path d="M1 5 H18 M13 1 L18 5 L13 9"/></svg><div class="cell">${tag(r.tg, r.tc)}${silk(r.t, 1)}</div>
+  <div class="cell">${r.via ? lens(r.viac) + silk('× ' + r.via, 1) : ''}</div><div class="cell">${r.a === null ? '' : `<svg width="20" height="14"><path d="M2 12 L18 2" style="fill:none;stroke:var(--text);stroke-width:1.5"/></svg>` + silk('Linear')}</div>${r.a === null ? '<span></span>' : cap('×', { sq: 1 })}</div>`;
+  const mheads = () => `<div class="mr" style="background:none;height:20px;margin-top:6px">${silk('Source')}${silk('Amount')}<span></span>${silk('Moves')}${silk('Scaled by')}${silk('Curve')}<span></span></div>`;
+  const mhead = (no, name, n, of) => `<div class="mh"><span class="no">${no}</span>${silk(name, 1)}${silk(n + (of ? ' of ' + of : ''))}<span class="ln"></span></div>`;
+  return { R, mrow, mheads, mhead };
+})();
+
+// ---- copied verbatim from coolsynth-etched-live-picture.html: the waveforms, the types' traces and the short names
+//      (D413) that the glass copied above has only in part; added to its own tables ----
+const LPWAVES = {
+  va7: () => norm(arr(t => [0, 1, 2, 3, 4, 5, 6].reduce((s, k) => s + saw(3 * t * (1 + (k - 3) * .011) + k * .37), 0))),
+  saw: () => norm(arr(t => saw(3 * t))), sine: () => arr(t => .85 * sn(1.5 * t)),
+  noise: () => norm(noise(7)), fm: () => arr(t => .85 * Math.sin(2 * Math.PI * 3 * t + 2.2 * sn(6 * t))),
+  wt: () => norm(arr(t => sn(3 * t) + .45 * sn(9 * t + .2) + .3 * saw(6 * t))),
+  sample: () => norm(arr(t => (sn(2.5 * t) + .5 * sn(5 * t + .3) + .3 * sn(7.5 * t) + .18 * sn(12.5 * t)) * (1 - .4 * t))),
+  grain: () => norm(arr(grains)), string: () => norm(lpA(arr(t => saw(3 * t) + .15 * sn(21 * t)), .35)),
+  modal: () => norm(arr(t => (.55 * sn(4 * t) + .3 * sn(10.7 * t) + .2 * sn(17.3 * t)) * Math.exp(-1.2 * t))),
+  chip: () => arr(t => .8 * Math.round(2 * sq(3 * t, .25)) / 2), kick: () => arr(t => .9 * Math.sin(2 * Math.PI * (7 * t - 3 * t * t)) * Math.exp(-1.6 * t)),
+  sc808: () => { const n = noise(11); return norm(arr(t => (n[Math.round(t * N)] * .8 + .5 * sn(11 * t)) * Math.exp(-7 * fr(2 * t)))); },
+  lp: () => norm(lpA(arr(t => saw(3 * t)), .18)), hp: () => { const a = arr(t => saw(3 * t)), l = lpA(a, .12); return norm(a.map((x, i) => x - l[i])); },
+  formant: () => norm(arr(t => .7 * saw(3 * t) + .5 * sn(15 * t) * Math.exp(-6 * fr(3 * t)))), comb: () => norm(arr(t => saw(3 * t) + .55 * saw(3 * t - .08) + .3 * saw(3 * t - .16))),
+  crusher: () => arr(t => .85 * Math.round(4 * sn(3 * Math.floor(t * 36) / 36)) / 4), folder: () => norm(arr(t => Math.sin(3.2 * sn(3 * t)))),
+  drive: () => arr(t => .85 * Math.tanh(3.5 * sn(3 * t)) / Math.tanh(3.5)), amp: () => norm(lpA(arr(t => saw(3 * t)), .25), .7),
+  chorus: () => norm(lpA(arr(t => saw(3 * t) + saw(3 * t * 1.025 + .15)), .5)),
+  delay: () => norm(arr(t => [0, .36, .72].reduce((s, d, i) => s + (t >= d ? Math.pow(.5, i) * sn(7 * (t - d)) * Math.exp(-9 * (t - d)) : 0), 0))),
+  reverb: () => { const n = lpA(noise(23), .3); return norm(arr(t => .7 * n[Math.round(t * N)] * (1 - .5 * t) + .35 * sn(3 * t))); },
+  comp: () => norm(arr(t => Math.tanh(2.6 * sn(3 * t) * (.55 + .45 * sn(.8 * t))))), flanger: () => norm(arr(t => saw(3 * t) + saw(3 * t - .03 - .02 * sn(t)))),
+  phaser: () => norm(arr(t => sn(3 * t) + .55 * sn(9 * t + .6 * sn(t)))), eq: () => norm(arr(t => .7 * sn(3 * t) + .3 * sn(13 * t))),
+  pump: () => norm(arr(t => saw(3 * t) * Math.sqrt(fr(2 * t)))), stutter: () => norm(arr(t => fr(5 * t) < .55 ? saw(6 * t) : 0)),
+  pitch: () => norm(arr(t => saw(6 * t))), room: () => { const n = lpA(noise(31), .4); return norm(arr(t => .75 * sn(3 * t) + .25 * n[Math.round(t * N)])); },
+  lofi: () => { const n = noise(41); return arr(t => .8 * Math.round(4 * sn(3 * t + .06 * sn(1.3 * t))) / 4 + .06 * n[Math.round(t * N)]); },
+  grainfx: () => norm(arr(t => grains(fr(t + .05)))),
+};
+const LPOF = { VA: 'va7', Noise: 'noise', FM2: 'fm', FM4: 'fm', Wavetable: 'wt', String: 'string', Modal: 'modal', Sample: 'sample', Grain: 'grain', Chip: 'chip', Kick: 'kick', '808 Snare & Clap': 'sc808', 'TB-303': 'lp',
+  SVF: 'hp', Ladder: 'lp', Formant: 'formant', Comb: 'comb', Crusher: 'crusher', Folder: 'folder', Drive: 'drive', Amp: 'amp',
+  LoFi: 'lofi', Phaser: 'phaser', Flanger: 'flanger', Chorus: 'chorus', Delay: 'delay', Reverb: 'reverb', Compressor: 'comp', EQ: 'eq', Pump: 'pump', Room: 'room', Pitch: 'pitch', Stutter: 'stutter' };
+const LPSHORT = [
+  ['VA', 'VA', 'Sources'], ['Noise', 'Noise', 'Sources'], ['FM2', 'FM2', 'Sources'], ['FM4', 'FM4', 'Sources'], ['Wavetable', 'WT', 'Sources'], ['String', 'Str', 'Sources'], ['Modal', 'Modal', 'Sources'],
+  ['Sample', 'Smp', 'Sources'], ['Grain', 'Grain', 'Sources'], ['Chip', 'Chip', 'Sources'], ['Kick', 'Kick', 'Sources'], ['TB-303', '303', 'Sources'], ['808 Drums', '808', 'Sources'], ['808 Metal', '808', 'Sources'], ['808 Snare & Clap', '808', 'Sources'],
+  ['SVF', 'SVF', 'Filters and shapers'], ['Ladder', 'Ldr', 'Filters and shapers'], ['Formant', 'Form', 'Filters and shapers'], ['Comb', 'Comb', 'Filters and shapers'], ['Crusher', 'Crush', 'Filters and shapers'], ['Folder', 'Fold', 'Filters and shapers'], ['Drive', 'Drive', 'Filters and shapers'],
+  ['Amp', 'Amp', 'Amp'],
+  ['Drive', 'Drive', 'Effects'], ['LoFi', 'LoFi', 'Effects'], ['Phaser', 'Pha', 'Effects'], ['Flanger', 'Flng', 'Effects'], ['Chorus', 'Cho', 'Effects'], ['Delay', 'Dly', 'Effects'], ['Reverb', 'Rev', 'Effects'],
+  ['Compressor', 'Comp', 'Effects'], ['EQ', 'EQ', 'Effects'], ['Pump', 'Pump', 'Effects'], ['Grain', 'Grain', 'Effects'], ['Room', 'Room', 'Effects'], ['Pitch', 'Pitch', 'Effects'], ['Stutter', 'Stut', 'Effects']];
+Object.entries(LPWAVES).forEach(([k, f]) => { if (!(k in WAVE)) WAVE[k] = pathOf(f()); });
+Object.assign(OF, LPOF);
+SHORT.splice(0, SHORT.length, ...LPSHORT);
+
+// ---- copied verbatim from coolsynth-etched-questions-8.html's own part, made general: the pointer 12 after a row's
+//      name, its tip on the row's middle; on a tab, 60 % across it ----
+function pointAt(bw, key) {
+  const B = bw.getBoundingClientRect();
+  let x, y;
+  if (key.startsWith('tab:')) { const t = [...bw.querySelectorAll('.bh .cap2')].find(c => c.textContent === key.slice(4)), R = t.getBoundingClientRect();
+    x = R.left + R.width * .6 - B.left - bw.clientLeft; y = (R.top + R.bottom) / 2 - B.top - bw.clientTop; }
+  else { const r = bw.querySelector(`[data-row="${key}"]`), nm = r.children[2], R = r.getBoundingClientRect();
+    const rg = document.createRange(); rg.selectNodeContents(nm); const end = rg.getBoundingClientRect().right;
+    x = end - B.left - bw.clientLeft + 12; y = (R.top + R.bottom) / 2 - B.top - bw.clientTop; }
+  bw.insertAdjacentHTML('beforeend', pointerSvg(Math.round(x), Math.round(y)));
+}
+
+const when = t => `<div class="when">${t}</div>`;
+const cropOf = p => JSON.parse(p.dataset.crop);
+
+// ---------- q1: the Matrix row's curve name. Six rows of layer A, one for each curve, in the engine's order; one
+// moves the widest target ("G3 808 Snare & Clap · Snappy Decay", of every setting the Matrix can move), one is scaled
+// by the widest source (Rel Velocity). Each curve's mark is the built one (Matrix.cpp curveMark, D431): the drawing
+// has only Linear's and S-Curve's. ----------
+const CURVES = ['Linear', 'Unipolar', 'Exponential', 'Logarithmic', 'S-Curve', 'Quantized'];
+const MARK = { Linear: 'M2 12 L18 2', Unipolar: 'M2 7 L18 2', Exponential: 'M2 12 Q10 12 18 2', Logarithmic: 'M2 12 Q2 7 18 2', 'S-Curve': 'M2 12 C10 12 10 2 18 2', Quantized: 'M2 12 H6 V9.5 H10 V7 H14 V4.5 H18 V2' };
+// the short words printed by known synths (Hydrasynth, Elektron Digitone, Waldorf Iridium, Roland: Exp, Log)
+const SHORTC = { Exponential: 'Exp', Logarithmic: 'Log' };
+const ROWS1 = [[MX.R('--m1', 'Warmth', -.35, 'A', 'P1', '--shp', 'Ladder · Cutoff'), 'Linear'],
+  [MX.R('--lfo', 'LFO 1', .25, 'A', 'G1', '--gen', 'VA · Detune', 'Rel Velocity', '--text'), 'Unipolar'],
+  [MX.R('--env', 'Env 2', .6, 'A', 'P1', '--shp', 'Ladder · Resonance'), 'Exponential'],
+  [MX.R('--text', 'Mod Wheel', .4, 'A', 'LFO', '--text', 'LFO 1 · Rate'), 'Logarithmic'],
+  [MX.R('--m2', 'Thickness', .15, 'A', 'G2', '--gen', 'VA · Detune'), 'S-Curve'],
+  [MX.R('--lfo', 'Step Seq', .5, 'A', 'G3', '--gen', '808 Snare & Clap · Snappy Decay'), 'Quantized']];
+const matrix1 = how => { let h = `<div class="sec" data-m>${MX.mheads()}${MX.mhead('01', 'Layer A', 6, 24)}<div>${ROWS1.map(([r, cv]) => {
+    let x = MX.mrow(r).replace(silk('Linear'), silk(cv)).replace('M2 12 L18 2', MARK[cv]);
+    if (how === 'mark') x = x.replace(silk(cv), '');
+    return x.replace('<div class="mr ', `<div data-curve="${cv}" class="mr `); }).join('')}</div></div>`;
+  if (how === 'wide') h = h.replace(/class="mr(?=[ "])/g, 'class="mr wide');
+  return h; };
+// B: the short word where the whole one would come nearer the remove button than a bar's name comes to its value
+// (1.95, Rack.cpp nameGap)
+const NEAR = 1.95;
+const wordAndCap = (row, z) => { const w = row.querySelectorAll(':scope > .cell')[4].querySelector('.silk'), x = row.querySelector(':scope > .cap2');
+  return w && x ? { w, word: w.getBoundingClientRect().width / z, gap: (x.getBoundingClientRect().left - w.getBoundingClientRect().right) / z } : null; };
+function shortWords(sc) { const z = parseFloat(sc.querySelector('.piece').style.zoom) || 1;
+  sc.querySelectorAll('[data-curve]').forEach(r => { const m = wordAndCap(r, z); if (m && m.gap < NEAR && SHORTC[m.w.textContent]) m.w.textContent = SHORTC[m.w.textContent]; }); }
+// the same window on every way: from 12 before where way A's Scaled by column starts (the built one less 24) to 8
+// past the row's end, twice the size
+function cropMatrix(sc) { const p = sc.querySelector('.piece'), b = p.querySelector('.board'), z = parseFloat(p.style.zoom) || 1, br = b.getBoundingClientRect();
+  const row = b.querySelector('[data-curve]').getBoundingClientRect(), l = (row.left - br.left) / z, r = (row.right - br.left) / z;
+  p.dataset.crop = JSON.stringify(Object.assign(cropOf(p), { x: Math.round(l + 936 - 24 - 12), w: Math.round(r + 8 - (l + 936 - 24 - 12)) })); }
+// each word's end against the remove button: those that run under it, and the nearest of those that clear it
+function curveFacts(sc) { const z = parseFloat(sc.querySelector('.piece').style.zoom) || 1, ms = [];
+  sc.querySelectorAll('[data-curve]').forEach(r => { const m = wordAndCap(r, z); if (m) ms.push({ shown: m.w.textContent.toUpperCase(), gap: m.gap }); });
+  const over = ms.filter(m => m.gap < 0), clear = ms.filter(m => m.gap >= 0).sort((a, b) => a.gap - b.gap)[0], at = v => v.toFixed(1);
+  return (over.length ? over.map(m => `${m.shown} runs ${at(-m.gap)} under the remove button`).join(', ') : 'every word ends before the remove button')
+    + (clear ? `; the nearest that clears it, ${clear.shown}, ends ${at(clear.gap)} before it` : ''); }
+
+// ---------- q2: the small words after a block's name on the glass. The words: each type's main list setting, as its
+// card prints it (the engine's own names: SVF Mode "LP|HP|BP|Notch|...", Ladder Mode "LP24|LP12|BP|HP12", VA Shape,
+// Noise Type, Wavetable Table, FM4 Algorithm, Formant Vowel, Delay Mode "Tape|Ping-Pong", Pitch Mode, Stutter Mode, a
+// Sample's sample); a type with no such list shows its name alone. Shown only where name and words fit the block,
+// else the name as D412 and D413 decide (full, short, tag alone). ----------
+const FILTER_MODES = ['SVF', 'Ladder'];
+// "G1 VA: Saw, P1 SVF: HP, Amp" for a way: 'none' (the name alone), 'filters' (a filter's mode only), 'all'
+const wline = (s, how) => s.split(',').map(x => x.trim()).filter(Boolean).map(x => { const [head, words] = x.split(':').map(t => t.trim()), [code, ...t] = head.split(' '), type = t.join(' ');
+  if (code === 'Amp') return blk('', 'Amp');
+  const b = blk(code, type), show = how === 'all' ? words : how === 'filters' && FILTER_MODES.includes(type) ? words : '';
+  return show ? Object.assign(b, { name: `${type} · ${show}`, plain: type }) : b; });
+const spec2 = (s, how) => { const o = { a: wline(s.a, how), b: wline(s.b, how), f: wline(s.f, how) }; if (s.sineB) o.b[0].d = WAVE.sine; return o; };
+// the window drawing's sound (Supersaw): seven saws, the SVF high-passing them, the Ladder, the Amp; a sine sub in B;
+// a delay and a plate on the master. The live picture page's middle and fullest cases.
+const S2 = {
+  drawn: { a: 'G1 VA: Saw, P1 SVF: HP, P2 Ladder: LP24, Amp', b: 'G1 VA: Sine, Amp', f: 'F1 Delay: Tape, F2 Reverb', sineB: 1 },
+  middle: { a: 'G1 VA: Saw, G2 Noise: White, P1 SVF: LP, P2 Ladder: LP24, Amp, I1 Chorus', b: 'G1 Wavetable: Classic, P1 Formant: A, Amp, I1 Drive, I2 Phaser, I3 Delay: Tape', f: 'F1 Compressor, F2 Delay: Tape, F3 Reverb' },
+  full: { a: 'G1 Wavetable: Classic, G2 FM4: Two Pairs, G3 Noise: White, P1 Ladder: LP24, P2 Formant: A, P3 Folder, Amp, I1 Compressor, I2 Flanger, I3 Phaser, I4 Chorus, I5 Delay: Tape, I6 Reverb',
+    b: 'G1 Sample: Steinway Grand, G2 Grain: Steinway Grand, G3 808 Snare & Clap, P1 SVF: LP, P2 Comb, P3 Crusher, Amp, I1 Drive, I2 LoFi, I3 Stutter: Insert, I4 Pitch: Heads, I5 Room, I6 Compressor',
+    f: 'F1 EQ, F2 Compressor, F3 Flanger, F4 Stutter: Insert, F5 Delay: Tape, F6 Reverb' } };
+// the blocks that have words to show, and those whose words the glass printed
+const wordsOf = (s, how) => { const sp = spec2(s, how), all = [...sp.a, ...sp.b, ...sp.f], html = glass(sp, {});
+  // the glass prints its lettering twice, its shadow and itself: each name counted once
+  return { want: all.filter(b => b.plain).length, shown: (html.match(/data-name[^>]*>[^<]* · /g) || []).length / 2, n: all.length, html }; };
+const glassPic = (s, how) => `<div class="scene" data-scene>${wordsOf(s, how).html}</div>`;
+function glassFact(how) { if (how === 'none') return 'The name alone, as chunk 2 builds it; the card under the lid has the mode.';
+  const d = wordsOf(S2.drawn, how), m = wordsOf(S2.middle, how), f = wordsOf(S2.full, how);
+  return `Words shown on ${d.shown} of ${d.want} blocks that have them on the first sound, ${m.shown} of ${m.want} on the second, ${f.shown} of ${f.want} at the fullest.`; }
+
+// ---------- q3, q4: the browser's picks across its tabs. The browser over the closed window as a dialog (D417), with
+// the hint line in its foot (D430, questions-8.html?q=1 way B); two crops of each: the head with the first rows, and
+// the foot. Steinway Grand (Conservatory) is loaded: its layer A's G1 is a Sample card, the one the card's foot names
+// ("Undo: back to Steinway Grand, Grand"). ----------
+// the browser's foot with its hint line (the same replace as questions-8.html's openFoot), and a mark for after layout
+const withHint = (html, words) => html.replace('<div class="bf">', `<div class="hintline" data-bhint style="flex:none;border-top:1px solid var(--line)">${words}</div><div class="bf" style="border-top:0">`);
+const asShown = (html, point) => behind(html).replace('data-bwin>', `data-bwin data-dlg data-point="${point}">`).replace('frame bwin open', 'frame bwin');
+// the browser opened from G1's Sample card on Sounds or My sounds (questions-7.html?q=5 way A: its fromCard(), on any state)
+const cardOn = s => { const tabs = cap('Sounds', { hot: true }) + cap('My sounds', { hot: false }) + cap('Samples', { hot: false });
+  return browser(pick({}), s).replace(tabs, tabs + silk('For A · G1 Sample', 1)).replace(into(), '').replace(undoCaps(s), undoCaps({ samples: 1 })); };
+// the Samples tab opened from G1's card (questions-3.html?q=5 way B, D417: all three tabs)
+const cardSamples = s => browser(pick({ allTabs: 1 }), s);
+// the Samples tab opened from the sound's name: not drawn yet; the name's head (Into, no "For …") and the sound's foot
+const soundFoot = s => browser(pick({}), s).match(/<div class="bf">[\s\S]*?<\/div>/)[0];
+const nameSamples = (s, sound) => cardSamples(s).replace(silk('For A · G1 Sample', 1), '').replace(cap('Close'), into() + cap('Close')).replace(/<div class="bf">[\s\S]*?<\/div>/, soundFoot(sound));
+const CON = Object.assign({}, ROOMSTATE, { playing: '' });            // Conservatory, Steinway Grand loaded
+const HINTROW = n => `${n} · click: load · double-click: load and close · right-click: menu`;      // WP11 (D429), a sound's row
+const HINTSAMPLE = n => `${n} · click: choose · double-click: choose and close`;                     // WP11 (D429), a sample's row
+// the two crops of one browser: its head to a row, and its foot
+const browserPics = (html, toRow) => piece(html, { from: '[data-browser]', to: `[data-row="${toRow}"]`, padT: 0, padB: 6, x: 16, w: 1248 })
+  + piece(html, { from: '[data-bhint]', to: '[data-browser]', padT: 0, padB: 0, x: 16, w: 1248 }).replace('class="scene"', 'class="scene foot"');
+const headPic = (html, toRow) => piece(html, { from: '[data-browser]', to: `[data-row="${toRow}"]`, padT: 0, padB: 6, x: 16, w: 1248 });
+// the top bar with the lid closed, a one-layer sound (D414: "Conservatory · Keys")
+const barPic = name => piece(topBar({ room: 'Conservatory · Keys', voices: '0/32', cpu: 3 }).replace('Supersaw<i>', name + '<i>'), { from: '[data-tb]', w: 668, padT: 2, padB: 2 });
+
+// ---------- q5: Revert after a load into one layer. The top bar as questions-7.html?q=7 has it (barNow), with
+// questions-8.html?q=2 way B's Revert cap (barOf); under it each layer's sound and one setting it was edited in:
+// Reese's Ladder Cutoff (850 Hz as the bank has it) and Glass Bell's G1 FM2 Index (0.40 as the bank has it). ----------
+const barRev = (name, edited) => { let h = topBar({ room: 'Main Stage · Bass · Stack', voices: '12/32', cpu: 7 }).replace('Supersaw<i>', name + (edited ? ' (edited)' : '') + '<i>');
+  if (edited) h = h.replace(cap('›', { sq: 1 }), cap('›', { sq: 1 }) + cap('Revert').replace('<span class="cap2', '<span data-revert class="cap2'));
+  return h; };
+const CUT = { loaded: [.54, '850 Hz'], edited: [.69, '2.40 kHz'] }, IDX = { loaded: [.4, '0.40'], edited: [.7, '0.70'] };
+const layersNow = (a, b) => `<div class="sec"><div class="knobs" data-knobs><div class="col">${silk2('Layer A · Reese', 1)}<div class="strip">${kn2(44, CUT[a][0], 'Cutoff', CUT[a][1], { band: '--shp' })}</div></div><div class="col" style="margin-left:24px">${silk2('Layer B · Glass Bell', 1)}<div class="strip">${kn2(44, IDX[b][0], 'Index', IDX[b][1])}</div></div></div></div>`;
+const revPic = (edited, a, b) => piece(barRev('Reese + Glass Bell', edited) + layersNow(a, b), { from: '[data-tb]', to: '[data-knobs]', w: 668, padT: 2, padB: 10 });
+
+// ---------- q6: Save sound's Kind menu, open. The approved Save sound box (questions-3.html?q=9 way B, questions-7.html
+// ?q=4 way A) for Wobble Test; the menu as the etched choice menus are (look B, a lens on every row, D402) with its
+// head, opened as Menu.cpp opens one: its left on the control's left, its top on the control's bottom, or above the
+// control when it does not fit under it (4 from the window's edge, 11 for the shadow). ----------
+const kindMenu = (now, none) => menu('b', 'Kind', (none ? mi('No kind', { pick: 1, on: now === 'No kind' }) + sep : '') + KINDS.map(k => mi(k, { pick: 1, on: k === now })).join('')).replace('data-menu>', 'data-menu data-kindmenu>');
+const savePic = (word, none) => piece(`<div class="frame bwin" data-bwin data-kind><div class="dimmer all" style="top:0"></div>${saveFor(word)}${kindMenu(word, none)}</div>`, { from: '[data-save]', to: '[data-save]', padT: 16, padB: 20, x: 424, w: 432 });
+const MENU = { margin: 4, shadow: 11 };
+function placeKind(bw) { const m = bw.querySelector('[data-kindmenu]'), well = bw.querySelector('[data-save] .drop'), B = bw.getBoundingClientRect(), W = well.getBoundingClientRect();
+  const x = W.left - B.left - bw.clientLeft, top = W.top - B.top - bw.clientTop, bottom = W.bottom - B.top - bw.clientTop, h = m.offsetHeight, H = bw.clientHeight;
+  let y = bottom; if (y + h + MENU.shadow > H - MENU.margin) y = top - h - MENU.shadow;
+  y = Math.min(Math.max(MENU.margin, y), Math.max(MENU.margin, H - h - MENU.shadow - MENU.margin));
+  m.style.left = Math.round(x) + 'px'; m.style.top = Math.round(y) + 'px'; m.dataset.opens = y >= bottom ? 'under' : 'over';
+  // the crop: from the higher of the box and the menu to the lower
+  const p = bw.closest('.piece'), c = cropOf(p), S = bw.querySelector('[data-save]');
+  c.from = m.offsetTop < S.offsetTop ? '[data-kindmenu]' : '[data-save]'; c.to = m.offsetTop + h > S.offsetTop + S.offsetHeight ? '[data-kindmenu]' : '[data-save]';
+  p.dataset.crop = JSON.stringify(c); }
+
+const QS = {
+  1: 'A Matrix row\'s curve name that does not fit: what gives way?',
+  2: 'The glass: small words after a block\'s name?',
+  3: 'The browser opened from a Sample card: a click on a sound in Sounds or My sounds',
+  4: 'The browser opened from the sound\'s name: a click on a sample in Samples',
+  5: 'Revert after a sound was loaded into layer B while layer A kept its edits',
+  6: 'Save sound\'s Kind menu: does "No kind" stay a choice once a kind is picked?' };
+// each view: its html, what is done after layout (gets the window), and its facts once cropped
+const V = {
+  1: () => ({ html: [['', 'As built', 'built'], ['A', 'the Curve column 24 wider, taken from Moves', 'wide'], ['B', 'Exp and Log where the whole word does not fit', 'short'], ['C', 'the mark alone', 'mark']]
+      .map(([L, t, how]) => (L ? way(L, t) : `<div class="way" data-way="built"><span class="wt">${t}</span></div>`) + `<div data-how="${how}">${piece(matrix1(how), { from: '[data-m] .mr', to: '[data-m] .mr:last-child', padT: 6, padB: 8, z: 2 })}</div>` + fact('')).join(''),
+    after: win => win.querySelectorAll('[data-how]').forEach(d => { if (d.dataset.how === 'short') shortWords(d); cropMatrix(d); }),
+    facts: win => win.querySelectorAll('[data-how]').forEach(d => { const how = d.dataset.how, nearest = curveFacts(d), f = d.nextElementSibling;
+      if (how === 'built') f.textContent = `The word starts 60 before the remove button: ${nearest}.`;
+      if (how === 'wide') { const t = d.querySelector('[data-curve="Quantized"] > .cell:nth-of-type(3)'), z = 2, used = [...t.children].reduce((s, e) => s + e.getBoundingClientRect().width / z, 0) + 8;
+        f.textContent = `Scaled by and Curve, with their heads, move 24 left; Moves keeps ${Math.round(t.getBoundingClientRect().width / z)}, its widest target uses ${Math.round(used)}. Then ${nearest}.`; }
+      if (how === 'short') f.textContent = `As Hydrasynth, Elektron and Waldorf print them; the menu, the hint line and the host keep the whole word. Then ${nearest}.`;
+      if (how === 'mark') f.textContent = 'As Phase Plant and Bitwig show a routing\'s curve: a shape, no name. The name shows in the menu and on the hint line.'; }) }),
+  2: () => ({ html: [['A', 'a filter\'s mode only', 'filters'], ['B', 'the name alone', 'none'], ['C', 'every type\'s main list setting', 'all']]
+      .map(([L, t, how]) => way(L, t) + glassPic(S2.drawn, how) + `<div style="height:10px"></div>` + glassPic(S2.middle, how) + fact(glassFact(how))).join('') }),
+  3: () => { const before = withHint(cardOn(CON), ''), point = 'Yamaha Upright', to = 'Old Upright';
+    return { html: when('Before: opened from layer A\'s G1 Sample card, turned to Sounds; the pointer on Yamaha Upright; the row\'s hint line left empty, its words wait for this answer') + browserPics(asShown(before, point), to)
+      // Steinway Grand was not edited: its Undo without "(edited)"
+      + way('A', 'it loads, as from the sound\'s name') + when('After the click') + browserPics(asShown(withHint(browser(pick({}), Object.assign({}, CON, { cursor: point, undo: 'Steinway Grand' })), HINTROW(point)).replace('Steinway Grand (edited)', 'Steinway Grand'), point), to)
+      + fact('Into layer A, the card\'s layer. The browser becomes the sound\'s: Into, and the sound\'s Undo and Clear. As in Bitwig and Maschine, what is clicked decides what it replaces.')
+      + way('B', 'it loads, and the browser closes') + when('After the click') + barPic(point)
+      + fact('The card it was opened for went with the old sound. To try another sound, open the browser again from the name.')
+      + way('C', 'it plays only') + when('After the click') + browserPics(asShown(withHint(cardOn(Object.assign({}, CON, { playing: point })), ''), point), to)
+      + fact('The sound\'s preview plays; nothing loads, the card\'s head and foot stay. Sounds load from the browser opened from the name.') }; },
+  4: () => { const SAMP = Object.assign({}, SAMPLES, { cursor: '', playing: '' }), point = 'Vibraphone · Soft', to = 'Vibraphone · Hard';
+    return { html: when('Before: opened from the sound\'s name, Steinway Grand loaded, turned to Samples; the pointer on Vibraphone, Soft; the row\'s hint line left empty, its words wait for this answer') + browserPics(asShown(withHint(nameSamples(SAMP, CON), ''), point), to)
+      + way('A', 'it goes into the layer\'s Sample card') + when('After the click') + browserPics(asShown(withHint(cardSamples(Object.assign({}, SAMPLES, { playing: '' })), HINTSAMPLE('Vibraphone, Soft')), point), to)
+      + fact('Into the Into layer\'s first Sample or Grain card; the browser becomes that card\'s. A layer with neither gets a Sample source in its first empty slot, as Maschine adds its Sampler.')
+      + way('B', 'it plays only') + when('After the click') + browserPics(asShown(withHint(nameSamples(Object.assign({}, SAMP, { playing: point }), CON), ''), point), to)
+      + fact('The sample plays once at C3; the sound does not change. A sample is chosen from a Sample card.')
+      + way('C', 'Samples is dim here') + when('Opened from the sound\'s name') + headPic(asShown(withHint(browser(pick({}), CON).replace(cap('Samples', { hot: false }), cap('Samples', { hot: false }).replace('<span class="cap2', '<span data-dimtab class="cap2')), ''), 'tab:Samples'), 'Old Upright')
+      + fact('A click on it does nothing; samples are chosen from a Sample card, as synths with a separate sample browser do (Omnisphere, Phase Plant, Serum 2, Vital, Pigments).') }; },
+  5: () => ({ html: when('Before: Reese loaded and its Cutoff raised; Glass Bell loaded into layer B, then its Index raised') + revPic(true, 'edited', 'edited')
+      + way('A', 'both layers back as loaded') + when('After a click on Revert') + revPic(false, 'loaded', 'loaded')
+      + fact('Each layer back to its sound as loaded; "(edited)" and Revert go. One step, taken back by the list\'s Undo, as a load is.')
+      + way('B', 'the last load only') + when('After a click on Revert') + revPic(true, 'edited', 'loaded')
+      + fact('Glass Bell loaded into layer B again; Reese keeps its edits, so "(edited)" and Revert stay. With B not edited, the click changes nothing.')
+      + way('C', 'the kept layer only') + when('After a click on Revert') + revPic(true, 'loaded', 'edited')
+      + fact('Reese back as loaded; Glass Bell keeps its edits, so "(edited)" and Revert stay. With B not edited, it ends as A does.') }),
+  6: () => ({ html: way('A', 'no: "No kind" is only what the menu reads before a pick') + when('Before a pick, the menu open') + savePic('No kind', false) + when('After Bass is picked, the menu open again') + savePic('Bass', false)
+      + fact('"No kind" is the state of sounds saved before kinds; once a kind is picked, Cancel is the way back.')
+      + way('B', 'yes: "No kind" stays a row') + when('Before a pick, the menu open') + savePic('No kind', true) + when('After Bass is picked, the menu open again') + savePic('Bass', true)
+      + fact('Above the kinds and a rule, as Scaled by has "None" above its groups (D405).'),
+    after: win => win.querySelectorAll('[data-kind]').forEach(placeKind),
+    // where each way's menu opened, in the closed window 614 high (PanelEditor.cpp's height with the keys shown)
+    facts: win => win.querySelectorAll('[data-fact]').forEach(f => { let n = f.previousElementSibling; while (n && !n.querySelector('[data-kindmenu]')) n = n.previousElementSibling;
+      const m = n && n.querySelector('[data-kindmenu]'); if (!m) return;
+      f.textContent += ` The menu, ${m.offsetHeight} high, ${m.dataset.opens === 'over' ? 'does not fit under the well in the closed window, 614 high, so it opens above it, as Menu.cpp opens one' : 'opens under the well'}.`; }) }),
+};
+const curQ = () => { const q = +(new URLSearchParams(location.search).get('q') || 1); return QS[q] ? q : 1; };
+let shownSilver = false;
+// ---- copied from coolsynth-etched-questions-8.html's render; page 10's own: the browsers placed as dialogs and pointed
+//      at after their rows' scroll, the Save box's menu placed, the facts read from the cropped pictures ----
+function render(silver) {
+  shownSilver = silver;
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win'), q = curQ(), view = V[q]();
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
+  win.style.width = '';
+  win.innerHTML = `<div class="qhead" data-qline>${QS[q]}</div>` + view.html;
+  bands(win); shiftRows(win); settle(win);
+  win.querySelectorAll('[data-dlg]').forEach(bw => asDialog(bw, 'all'));
+  // a browser placed as a dialog is shorter: its rows scrolled again to keep the loaded sound in view
+  win.querySelectorAll('.browser.dlg [data-rows]').forEach(rs => { rs.scrollTop = +rs.dataset.scroll * 28; const th = rs.parentElement.querySelector('[data-thumb]');
+    if (th) { const total = rs.scrollHeight, h = rs.clientHeight; th.style.top = (rs.offsetTop + 4 + (h - 8) * rs.scrollTop / total) + 'px'; th.style.height = Math.max(20, (h - 8) * h / total) + 'px'; } });
+  win.querySelectorAll('[data-point]').forEach(bw => pointAt(bw, bw.dataset.point));
+  placeSave(win);
+  if (view.after) view.after(win);
+  cropAll(win);
+  if (view.facts) view.facts(win);
+  const widest = Math.max(...[...win.querySelectorAll('.piece, svg.gx')].map(p => p.getBoundingClientRect().width + (p.matches('svg.gx') ? 32 : 0)));
+  win.style.width = Math.max(800, Math.ceil(widest) + 32) + 'px';
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => {
+  if (t.dataset.q === undefined) return render(t.dataset.t === 'silver');
+  const u = new URL(location.href); u.searchParams.set('q', t.dataset.q);
+  history.replaceState(null, '', u); render(shownSilver); }));
+await document.fonts.load('700 12px ArchivoSC'); await document.fonts.load('500 9px PlexMono'); await document.fonts.ready;
+render(false);
+window.__render = render;
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
