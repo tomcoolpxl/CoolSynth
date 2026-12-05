@@ -9790,3 +9790,52 @@ them and dictated.
 - For the lead, after the fault in view 2: a page drawn by an agent is counted mark by mark against its captions
   and the pick list's words, in a tab the user does not see, before it is shown.
 - To build with package 9.
+
+## D445. Package 10 is built, chunks 2 to 11, with the engine's two leftovers (2026-12-06)
+
+- Built and pushed in five bundles (the user's bundling rule): engine c8344a3; CoolSynth 7ea3dd9 (bundle 0),
+  a4c9b26 (1), 6133f02 (2), 8890650 (3), 7325831 (4), 52a055a (closing). The run was cut off once when the session
+  ended, mid-build, and resumed; nothing was lost.
+- The engine's leftovers of D441:
+  - A voice's 32-sample cells and the part's frames (global LFOs, chaos, step, macros) carry on across host
+    blocks. Against blocks of 256, Laser Lead differs by -137.9 dB at 7 and -140.7 at 17 (-32.2 before); Pressure
+    Reese under -120 at every block.
+  - Room Size was a step: it crossfades two rooms over 20 ms now, -55.4 to -104.9 dBFS above 3 kHz.
+  - The bank against the renders before: 162 the same, 40 changed, none failed; the largest Hyper Lead, -28.9 dB.
+- Package 10:
+  - Chunks 2 to 5: the glass laid out with each block's trace and a filter's mode after its name (D442); a click
+    on a block opens its card; a card's lamp is its slot's switch; the envelope marks move with their progress.
+  - Chunks 6 and 7: the sound list's row menu, Rename and Delete in small boxes (Delete to the Recycle Bin);
+    "(edited)" per layer and Revert (D442); layer B's own macros on a load into B, with no engine change needed;
+    the Arp and Chord box and the top bar's Arp cap.
+  - Chunks 8 to 10: the browser over the window, Save sound in the panel with its Kind menu (D442), stars, the
+    preview phrases. Sixteen room rows scroll in the Room column at the closed window's height.
+  - Chunk 11: the Samples tab from a card or from the sound's name (D442); a user's file is levelled when a slot
+    takes it and the engine plays that gain; choosing a file is one undo step.
+  - D442's "Exp" and "Log" on a Matrix row.
+- The MCP server (D443), with each bundle and a test for each name in `McpServerTests`: the glass's blocks, the
+  lamps, `play.revert`, `play.arp` and the Arp and Chord box, the row menu and the small boxes run to their end,
+  the browser with its tabs, filters, rows, foot and hint line, Save sound saved through with a name and a kind,
+  the Samples tab. `play` takes a `file` and writes a WAV, its loudest sample within 0.051 dB of the level told.
+  - Not reached: "Show in folder" is read and pictured but not clicked (it opens a real window); the Sample
+    card's Style list answers by name only; Preferences' Audio and MIDI, Reset and the server's own switch, as
+    before.
+- Final runs: the engine's 416 groups pass (247 s). The app's 679 without the guard failed one test twice
+  ("Panel: menus", a Sample's sample, which still expected the list chunk 11 replaced with the browser); the test
+  is corrected and passes alone, and the full run was not repeated. The click guard alone on every sound passes
+  (1373 s). The levelling check asks 0.5 dB of 3 of 201 (Dulcimer Rain, Tremolo Garden, Sea Pad), nothing
+  applied. `build\try\CoolSynth.exe` is replaced (22:59; the closing commit changed a test only).
+- A panel frame: 2.36 ms, 1.58 of it the glass, with the test clipping as JUCE's window does (8.06 the old way).
+- The lead read the pictures `panel-browser`, `panel-arp-open`, `panel-glass-middle` and `panel-save-kind-menu`.
+- The lead's calls, each overrulable:
+  - A levelled user file plays 6 to 12 dB below a library instrument in the same slot: a file is brought to -20
+    LUFS on one note, while one loud note of Steinway leaves the slot at about -12, Trumpet -14, Cellos -8. The
+    bank's -20 is measured on a whole chord of the whole sound, not the same measure. A file's target becomes the
+    library instruments' own level: the median over the catalogue of one loud note's loudness in a slot, measured
+    by the next builder. D235 asked for a file "levelled", which means level with what it replaces.
+  - The levelling's switch is not a question: D235 picked "switchable". Its place and words are the user's.
+  - The three sounds the levelling check moves by 0.5 dB stay as they are (D153's rounding).
+- For the user, by pick list with a view each: where the levelling's switch sits and what it says; instruments
+  that are not installed, listed, hidden or marked; the Amp and Notes cards' lamps, which have no switch behind
+  them and stay lit.
+- Left: TODO 51. CoolSynth 303 and 808 rebuild against c8344a3 in their own sessions.
