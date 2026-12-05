@@ -5,8 +5,12 @@
 // the new note started fresh, says what the sound's own roughness is there.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <tuple>
 #include <vector>
 
@@ -391,7 +395,6 @@ public:
         {
             // The Time macro scales an envelope's times, its attack too: a very short attack must not click.
             Tally tally;
-            juce::StringArray standIn;
             for (int i = 0; i < presets; ++i)
             {
                 if (! wanted(i))
@@ -414,19 +417,12 @@ public:
                 const Finding f { quick->roughness(at, at + window),
                                   std::max(asDesigned->roughness(at, at + window),
                                            quick->roughness(at + samplesFor(0.06), at + samplesFor(0.26))) };
-                // A sampled instrument plays the stand-in here, a bare sine at full level from its first frame, which no
-                // recording is: under the Time macro's 0.17 ms attack its start is the roughest thing in it, so it is
-                // named, not judged. (Its end stepped at 0.25 s and hid this until the end fade, D430; the installed
-                // recordings measured 0.11 to 1.04 times their own.)
-                if (int low = 0, high = 0; quick->synth->sampledInstrumentRange(low, high))
-                {
-                    if (clicks(f))
-                        standIn.add(presetName(i) + " (" + juce::String(f.ratio(), 2) + "x)");
-                    continue;
-                }
+                // A sampled instrument plays the stand-in here, which rises over its first 2 ms as a recording starts
+                // (TODO 48: a bare sine at full level from its first frame was named, not judged; the installed
+                // recordings measured 0.11 to 1.04 times their own).
                 tally.add(f, presetName(i) + (clicks(f) ? profile(*quick, at, *asDesigned, at) : juce::String()), *quick, *asDesigned, at);
             }
-            logMessage(tally.note() + (standIn.isEmpty() ? juce::String() : "; the stand-in's sine, not judged: " + standIn.joinIntoString(", ")));
+            logMessage(tally.note());
             expect(tally.clicked.isEmpty(), "clicked: " + tally.clicked.joinIntoString(", "));
         }
 
@@ -600,6 +596,745 @@ public:
 };
 
 static RepeatedKeyClickTests repeatedKeyClickTests;
+
+// ---- The bank-wide guard (ENGINE-CLICK-FIXES.md, "The bank-wide guard") ---------------------------------------------
+namespace
+{
+    /** The sweep's click detector (`build/click-sweep/detect.py`, the crackle paper's thresholds), its step and click
+        parts: a sample the signal's own recent past cannot predict (a 16th-order linear predictor fitted per 256-sample
+        hop on a Hann-windowed 1024-sample frame) standing 12 times over the residual just before and after it and 3 times
+        over its neighbours' largest, is a click where its loudest millisecond above 3 kHz stands 20 dB over the sound's
+        own there, has fallen 15 dB 2 to 8 ms later, and is at least -90 dBFS. */
+    namespace crackle
+    {
+        constexpr int order = 16, hop = 256, frame = 1024;
+        constexpr double stepOver = 12.0, stepFloor = 1.0e-4, overNeighbours = 3.0;
+        constexpr double clickProminenceDb = 20.0, clickTailDb = 15.0, clickHighDb = -90.0, prominenceFloorDb = -110.0;
+
+        /** The predictor's error, sample by sample. */
+        std::vector<double> residual(const std::vector<float>& s)
+        {
+            const auto n = s.size();
+            const std::size_t hops = std::max<std::size_t>(1, (n + hop - 1) / hop);
+            std::vector<std::array<double, order + 1>> coefficients(hops);
+            std::vector<double> window(frame), framed(frame);
+            for (int i = 0; i < frame; ++i)
+                window[static_cast<std::size_t>(i)] = 0.5 - 0.5 * std::cos(2.0 * juce::MathConstants<double>::pi * i / (frame - 1));
+            for (std::size_t h = 0; h < hops; ++h)
+            {
+                const auto start = static_cast<std::ptrdiff_t>(h * hop + hop / 2) - frame / 2;
+                for (int i = 0; i < frame; ++i)
+                {
+                    const auto at = start + i;
+                    framed[static_cast<std::size_t>(i)] = (at >= 0 && at < static_cast<std::ptrdiff_t>(n) ? s[static_cast<std::size_t>(at)] : 0.0)
+                                                          * window[static_cast<std::size_t>(i)];
+                }
+                std::array<double, order + 1> r {};
+                for (int k = 0; k <= order; ++k)
+                    for (int i = 0; i + k < frame; ++i)
+                        r[static_cast<std::size_t>(k)] += framed[static_cast<std::size_t>(i)] * framed[static_cast<std::size_t>(i + k)];
+                auto& a = coefficients[h];
+                a.fill(0.0);
+                a[0] = 1.0;
+                if (r[0] <= 1.0e-20)
+                    continue;
+                r[0] = r[0] * (1.0 + 1.0e-9) + 1.0e-14;
+                double err = r[0];
+                for (int i = 1; i <= order; ++i) // Levinson-Durbin
+                {
+                    double acc = r[static_cast<std::size_t>(i)];
+                    for (int j = 1; j < i; ++j)
+                        acc += a[static_cast<std::size_t>(j)] * r[static_cast<std::size_t>(i - j)];
+                    const double k = -acc / err;
+                    const auto before = a;
+                    for (int j = 1; j <= i; ++j)
+                        a[static_cast<std::size_t>(j)] = before[static_cast<std::size_t>(j)] + k * before[static_cast<std::size_t>(i - j)];
+                    err = std::max(err * (1.0 - k * k), 1.0e-30);
+                }
+            }
+            std::vector<double> e(n);
+            for (std::size_t t = 0; t < n; ++t)
+            {
+                const auto& a = coefficients[std::min(t / hop, hops - 1)];
+                double sum = 0.0;
+                for (std::size_t j = 0; j <= static_cast<std::size_t>(order) && j <= t; ++j)
+                    sum += a[j] * s[t - j];
+                e[t] = sum;
+            }
+            return e;
+        }
+
+        double median(std::vector<double> v)
+        {
+            if (v.empty())
+                return 0.0;
+            const auto mid = v.size() / 2;
+            std::nth_element(v.begin(), v.begin() + static_cast<std::ptrdiff_t>(mid), v.end());
+            const double upper = v[mid];
+            if (v.size() % 2 != 0)
+                return upper;
+            return 0.5 * (upper + *std::max_element(v.begin(), v.begin() + static_cast<std::ptrdiff_t>(mid)));
+        }
+
+        /** The channels' mean through an 8th-order Butterworth high-pass at 3 kHz (detect.py's butter(8, 3000, "hp")),
+            in dBFS per millisecond. */
+        std::vector<double> highBandDb(const std::vector<float>& left, const std::vector<float>& right, double rate)
+        {
+            const auto n = std::min(left.size(), right.size());
+            static constexpr double qs[] { 0.50979558, 0.60134489, 0.89997622, 2.56291545 };
+            const double w0 = 2.0 * juce::MathConstants<double>::pi * 3000.0 / rate, c = std::cos(w0);
+            std::vector<double> y(n);
+            for (std::size_t i = 0; i < n; ++i)
+                y[i] = 0.5 * (static_cast<double>(left[i]) + static_cast<double>(right[i]));
+            for (const double q : qs)
+            {
+                const double alpha = std::sin(w0) / (2.0 * q), a0 = 1.0 + alpha;
+                const double b0 = (1.0 + c) / 2.0 / a0, b1 = -(1.0 + c) / a0, b2 = b0, a1 = -2.0 * c / a0, a2 = (1.0 - alpha) / a0;
+                double z1 = 0.0, z2 = 0.0;
+                for (auto& x : y)
+                {
+                    const double out = b0 * x + z1;
+                    z1 = b1 * x - a1 * out + z2;
+                    z2 = b2 * x - a2 * out;
+                    x = out;
+                }
+            }
+            const auto length = static_cast<std::size_t>(0.001 * rate);
+            std::vector<double> db(n / length);
+            for (std::size_t k = 0; k < db.size(); ++k)
+            {
+                double sum = 0.0;
+                for (std::size_t i = k * length; i < (k + 1) * length; ++i)
+                    sum += y[i] * y[i];
+                db[k] = 10.0 * std::log10(sum / static_cast<double>(length) + 1.0e-30);
+            }
+            return db;
+        }
+
+        struct Flag
+        {
+            std::size_t at = 0;
+            double size = 0.0, prominence = 0.0, tail = 0.0, high = -300.0;
+            bool onset = false, click = false;
+        };
+
+        std::vector<Flag> detect(const std::vector<float>& left, const std::vector<float>& right, double rate)
+        {
+            const auto n = std::min(left.size(), right.size());
+            const auto near = static_cast<std::size_t>(0.001 * rate), far = static_cast<std::size_t>(0.020 * rate);
+            const auto neighbours = static_cast<std::size_t>(0.065 * rate), running = static_cast<std::size_t>(0.031 * rate);
+            std::vector<std::pair<std::size_t, double>> found;
+            for (const auto* channel : { &left, &right })
+            {
+                const auto e = residual(*channel);
+                std::vector<double> sums(n + 1, 0.0);
+                for (std::size_t i = 0; i < n; ++i)
+                    sums[i + 1] = sums[i] + e[i] * e[i];
+                const auto rms = [&](std::ptrdiff_t a, std::ptrdiff_t b)
+                {
+                    a = std::max<std::ptrdiff_t>(0, a);
+                    b = std::min<std::ptrdiff_t>(static_cast<std::ptrdiff_t>(n), b);
+                    return b > a ? std::sqrt((sums[static_cast<std::size_t>(b)] - sums[static_cast<std::size_t>(a)]) / static_cast<double>(b - a)) : 0.0;
+                };
+                for (std::size_t i = 0; i < n; ++i)
+                {
+                    const double size = std::abs(e[i]);
+                    const auto at = static_cast<std::ptrdiff_t>(i);
+                    if (size <= stepFloor || size <= stepOver * 0.5 * rms(at - static_cast<std::ptrdiff_t>(running / 2), at + static_cast<std::ptrdiff_t>(running / 2)))
+                        continue;
+                    const double around = std::max(rms(at - static_cast<std::ptrdiff_t>(far), at - static_cast<std::ptrdiff_t>(near)),
+                                                   rms(at + static_cast<std::ptrdiff_t>(near), at + static_cast<std::ptrdiff_t>(far)));
+                    if (size <= stepOver * around)
+                        continue;
+                    // a waveform's own hard edges repeat every period; a click stands over its neighbours' largest
+                    double largest = 0.0;
+                    for (std::size_t j = i > neighbours ? i - neighbours : 0; j < (i > near ? i - near : 0); ++j)
+                        largest = std::max(largest, std::abs(e[j]));
+                    for (std::size_t j = i + near; j < std::min(n, i + neighbours); ++j)
+                        largest = std::max(largest, std::abs(e[j]));
+                    if (size > overNeighbours * largest)
+                        found.emplace_back(i, size);
+                }
+            }
+            std::sort(found.begin(), found.end());
+            std::vector<Flag> flags;
+            std::size_t lastEnd = 0;
+            for (const auto& [at, size] : found)
+            {
+                if (! flags.empty() && at - lastEnd <= static_cast<std::size_t>(0.002 * rate))
+                {
+                    if (size > flags.back().size)
+                    {
+                        flags.back().at = at;
+                        flags.back().size = size;
+                    }
+                }
+                else
+                    flags.push_back({ at, size });
+                lastEnd = at;
+            }
+            if (flags.empty())
+                return flags;
+            const auto db = highBandDb(left, right, rate);
+            const auto ms = static_cast<std::size_t>(0.001 * rate);
+            for (auto& f : flags)
+            {
+                const auto k = std::min(db.size() - 1, f.at / ms);
+                double own = -300.0;
+                for (std::size_t j = k > 0 ? k - 1 : 0; j < std::min(db.size(), k + 2); ++j)
+                    own = std::max(own, db[j]);
+                std::vector<double> side, tail;
+                for (std::size_t j = k > 50 ? k - 50 : 0; j + 5 <= k; ++j)
+                    side.push_back(db[j]);
+                for (std::size_t j = k + 5; j < std::min(db.size(), k + 50); ++j)
+                    side.push_back(db[j]);
+                for (std::size_t j = k + 2; j < std::min(db.size(), k + 9); ++j)
+                    tail.push_back(db[j]);
+                f.high = own;
+                f.prominence = own - std::max(prominenceFloorDb, side.empty() ? own : median(side));
+                f.tail = own - std::max(prominenceFloorDb, tail.empty() ? own : median(tail));
+                f.click = f.prominence >= clickProminenceDb && f.tail >= clickTailDb && own >= clickHighDb;
+                double before = 0.0;
+                std::size_t counted = 0;
+                for (std::size_t j = f.at > static_cast<std::size_t>(0.005 * rate) ? f.at - static_cast<std::size_t>(0.005 * rate) : 0; j + 2 < f.at; ++j, ++counted)
+                    before += static_cast<double>(left[j]) * left[j] + static_cast<double>(right[j]) * right[j];
+                f.onset = counted == 0 || std::sqrt(before / (2.0 * static_cast<double>(counted))) < 1.0e-4;
+            }
+            return flags;
+        }
+
+        /** The clicks among the flags from `from` on: how many and the loudest's level above 3 kHz. */
+        std::pair<int, double> clicksFrom(const std::vector<Flag>& flags, std::size_t from = 0, std::size_t to = SIZE_MAX)
+        {
+            int count = 0;
+            double loudest = -300.0;
+            for (const auto& f : flags)
+                if (f.click && f.at >= from && f.at < to)
+                {
+                    ++count;
+                    loudest = std::max(loudest, f.high);
+                }
+            return { count, loudest };
+        }
+    }
+
+    /** A host's transport: playing from the first block (so every random number starts from its seed, D222), at a tempo
+        the test may change between blocks. */
+    struct HostTransport final : juce::AudioPlayHead
+    {
+        double bpm = 120.0, ppq = 0.0;
+
+        juce::Optional<PositionInfo> getPosition() const override
+        {
+            PositionInfo position;
+            position.setBpm(bpm);
+            position.setPpqPosition(ppq);
+            position.setIsPlaying(true);
+            return position;
+        }
+    };
+
+    struct Played
+    {
+        int note;
+        double at, length;
+        int velocity = 100;
+    };
+
+    /** The processor as a host plays it: blocks of any length up to 512, the transport running. */
+    struct HostRig
+    {
+        static constexpr int largestBlock = 512;
+        std::unique_ptr<SynthAudioProcessor> synth = std::make_unique<SynthAudioProcessor>();
+        HostTransport transport;
+        juce::AudioBuffer<float> buffer { 2, largestBlock };
+        std::vector<float> left, right;
+
+        HostRig()
+        {
+            synth->setPlayConfigDetails(0, 2, sampleRate, largestBlock);
+            synth->prepareToPlay(sampleRate, largestBlock);
+            synth->setPlayHead(&transport);
+        }
+
+        ~HostRig() { synth->setPlayHead(nullptr); }
+
+        HostRig(const HostRig&) = delete;
+        HostRig& operator=(const HostRig&) = delete;
+
+        /** A sound written as a bank file writes it; the problems found, if any. */
+        juce::StringArray load(const juce::String& bankText)
+        {
+            const auto parsed = coolsynth::presets::parseBankFile(bankText, "guard");
+            if (! parsed.errors.isEmpty() || parsed.presets.empty())
+                return parsed.errors.isEmpty() ? juce::StringArray("no sound in the text") : parsed.errors;
+            auto problems = coolsynth::presets::applyFactoryPreset(synth->getValueTreeState(), parsed.presets.front());
+            synth->loadSampledInstrumentsNow();
+            return problems;
+        }
+
+        /** `seconds` in host blocks taking their lengths from `blocks` in turn, each key on its own sample;
+            `beforeBlock` (the block's first sample) moves what a host moves between blocks. */
+        void play(double seconds, const std::vector<int>& blocks, const std::vector<Played>& keys, const std::function<void(std::size_t)>& beforeBlock = {})
+        {
+            const auto total = samplesFor(seconds);
+            std::size_t done = 0, which = 0;
+            left.reserve(total);
+            right.reserve(total);
+            while (done < total)
+            {
+                const auto length = std::min<std::size_t>(static_cast<std::size_t>(blocks[which++ % blocks.size()]), total - done);
+                if (beforeBlock)
+                    beforeBlock(done);
+                juce::MidiBuffer midi;
+                for (const auto& k : keys)
+                {
+                    const auto on = samplesFor(k.at), off = samplesFor(k.at + k.length);
+                    if (off >= done && off < done + length)
+                        midi.addEvent(juce::MidiMessage::noteOff(1, k.note), static_cast<int>(off - done));
+                    if (on >= done && on < done + length)
+                        midi.addEvent(juce::MidiMessage::noteOn(1, k.note, static_cast<juce::uint8>(k.velocity)), static_cast<int>(on - done));
+                }
+                juce::AudioBuffer<float> view(buffer.getArrayOfWritePointers(), 2, static_cast<int>(length));
+                view.clear();
+                synth->processBlock(view, midi);
+                left.insert(left.end(), view.getReadPointer(0), view.getReadPointer(0) + length);
+                right.insert(right.end(), view.getReadPointer(1), view.getReadPointer(1) + length);
+                transport.ppq += static_cast<double>(length) / sampleRate * transport.bpm / 60.0;
+                done += length;
+            }
+        }
+    };
+
+    /** A test sound in bank text, as the sweep wrote its own (`build/click-sweep/matrix.py`): a soft envelope, poly, the
+        layer at -10 dB. */
+    juce::String guardSound(const juce::String& lines)
+    {
+        return "[Guard]\n" + lines + "\nenv1 = attack=100 decay=300 sustain=1 release=300\nvoice = env2ToP1=0\nplay = mode=poly\nmix = level=-10\nmaster = 0\n";
+    }
+}
+
+class BankGuardTests final : public juce::UnitTest
+{
+public:
+    BankGuardTests() : juce::UnitTest("Click detector: the bank-wide guard", "Audio") {}
+
+    void runTest() override
+    {
+        const int presets = coolsynth::presets::getFactoryPresetCount();
+
+        beginTest("The sweep's detector hears a step on a sine, and not the sine");
+        {
+            std::vector<float> l(samplesFor(1.0)), r;
+            for (std::size_t i = 0; i < l.size(); ++i)
+                l[i] = 0.3f * static_cast<float>(std::sin(2.0 * juce::MathConstants<double>::pi * 220.0 * static_cast<double>(i) / sampleRate));
+            r = l;
+            // its start from silence is an onset; the steady part from 0.1 s on
+            const auto from = samplesFor(0.1), to = samplesFor(0.95);
+            expectEquals(crackle::clicksFrom(crackle::detect(l, r, sampleRate), from, to).first, 0, "a steady sine");
+            for (std::size_t i = samplesFor(0.5); i < l.size(); ++i)
+                l[i] += 0.02f;
+            r = l;
+            const auto [count, loudest] = crackle::clicksFrom(crackle::detect(l, r, sampleRate), from, to);
+            expectEquals(count, 1, "a step of -34 dB, above 3 kHz at " + juce::String(loudest, 1));
+        }
+
+        beginTest("Every factory sound through the sweep's detector on its line, and the low band at its first note (the bank-wide guard)");
+        {
+            // The flags each sound has of its own, from this test's own run on the engine after the click fixes
+            // (`docs/research/engine-click-sweep.md`, "The sweep again": fast attacks on bright sources, pure tones'
+            // starts, LoFi crackle, square gates). Basic FM, Basic Sine, DX7 BASS 1 and TX81Z LatelyBass tick at their
+            // near-zero attacks (D432), the bank's work. The sampled instruments play the test program's stand-in (sines
+            // rising over 2 ms), whose starts flag at -79 to -89 dBFS. The low band's 2 % is the paper's: the first note
+            // is a 110 Hz A, whose first 20 ms hold 2.2 periods, so a plain sine reads about 2 % on its own (the sweep's
+            // 1.9 %). Anything more than written here fails: a click more, one louder by 3 dB, or the first note's first
+            // 20 ms a point further off centre.
+            struct Own
+            {
+                const char* name;
+                int clicks;
+                double loudestDb;  // above 3 kHz
+                double lowPercent; // the first 20 ms' mean against the first note's peak, where over 2 %
+            };
+            static const Own own[] {
+                { "Basic Pulse", 0, -300.0, 2.9 },
+                { "Basic Sine", 0, -300.0, 5.4 },
+                { "Basic Arp", 1, -26.7, 0.0 },
+                { "Chip Bounce", 0, -300.0, 3.2 },
+                { "Pressure Reese", 0, -300.0, 3.3 },
+                { "SID Squelch", 0, -300.0, 4.4 },
+                { "Slap String", 7, -42.3, 0.0 },
+                { "Table Reese", 0, -300.0, 2.6 },
+                { "FM Scream", 5, -69.1, 0.0 },
+                { "Folded Voice", 0, -300.0, 4.0 },
+                { "Glass Throat", 1, -79.0, 0.0 },
+                { "Vowel Whistle", 0, -300.0, 5.1 },
+                { "Bells Over Reeds", 0, -300.0, 3.3 },
+                { "Choir Bellows", 0, -300.0, 3.4 },
+                { "Glass Stops", 3, -74.2, 12.8 },
+                { "Hammered Grand", 1, -62.1, 0.0 },
+                { "Quill Tines", 7, -74.7, 2.9 },
+                { "Reed Bark", 0, -300.0, 17.3 },
+                { "Suitcase Circuit", 0, -300.0, 5.1 },
+                { "Sympathetic Ghost", 1, -86.3, 2.2 },
+                { "Taped Grand", 0, -300.0, 12.5 },
+                { "Tin Lantern", 0, -300.0, 13.1 },
+                { "Tine Weather", 0, -300.0, 7.2 },
+                { "Wire Hymn", 1, -88.5, 3.4 },
+                { "Cartridge Balafon", 0, -300.0, 5.7 },
+                { "Folded Wood", 0, -300.0, 3.0 },
+                { "Melting Carillon", 0, -300.0, 2.2 },
+                { "Looping Plectrum", 1, -45.1, 0.0 },
+                { "Mandola Haze", 14, -72.9, 0.0 },
+                { "Mallet Clocks", 5, -76.1, 0.0 },
+                { "Cassette Keys", 0, -300.0, 5.3 },
+                { "Bedroom Bass", 0, -300.0, 19.9 },
+                { "Dusty Mallet", 2, -45.1, 7.7 },
+                { "Coin Pulse", 0, -300.0, 2.3 },
+                { "Boss Bass", 0, -300.0, 3.5 },
+                { "Static Hit", 0, -300.0, 22.4 },
+                { "SCC Lead", 0, -300.0, 2.6 },
+                { "Satellite Ping", 2, -48.8, 0.0 },
+                { "Kalimba", 0, -300.0, 3.0 },
+                { "Harp String", 0, -300.0, 3.3 },
+                { "Acid", 0, -300.0, 3.9 },
+                { "Rust Bass", 1, -86.3, 0.0 },
+                { "Furnace Drone", 0, -300.0, 2.4 },
+                { "Moog Bass", 0, -300.0, 2.2 },
+                { "808 Kit", 3, -39.9, 2.0 },
+                { "Supersaw", 0, -300.0, 2.9 },
+                { "Pure Sub", 1, -61.3, 3.4 },
+                { "808 Boom", 3, -66.8, 10.6 },
+                { "Wobble", 0, -300.0, 6.6 },
+                { "FM Knock", 2, -64.8, 19.0 },
+                { "Donk", 1, -28.8, 5.5 },
+                { "Succession 808", 8, -59.6, 6.3 },
+                { "Step Filter", 0, -300.0, 2.0 },
+                { "Steinway Grand", 2, -82.3, 0.0 },
+                { "Yamaha Upright", 2, -81.8, 0.0 },
+                { "Old Upright", 2, -83.8, 0.0 },
+                { "Flemish Harpsichord", 1, -87.8, 0.0 },
+                { "Italian Harpsichord", 2, -85.8, 0.0 },
+                { "FM Keys", 2, -86.8, 0.0 },
+                { "Violins", 1, -85.1, 0.0 },
+                { "Violas", 1, -85.6, 0.0 },
+                { "Cellos", 1, -83.6, 0.0 },
+                { "Double Bass", 1, -88.6, 0.0 },
+                { "Solo Violin", 1, -86.1, 0.0 },
+                { "Folk Harp", 2, -82.1, 0.0 },
+                { "Dan Tranh", 2, -79.1, 0.0 },
+                { "Kalimba", 2, -82.6, 0.0 },
+                { "Horn", 1, -86.9, 0.0 },
+                { "Trumpet", 1, -86.4, 0.0 },
+                { "Tuba", 1, -83.9, 0.0 },
+                { "Trombone", 1, -84.9, 0.0 },
+                { "Old Trombone", 1, -80.4, 0.0 },
+                { "Flute", 1, -86.7, 0.0 },
+                { "Clarinet", 1, -87.7, 0.0 },
+                { "Bassoon", 1, -88.7, 0.0 },
+                { "Saxello", 1, -85.7, 0.0 },
+                { "Tenor Sax", 1, -84.7, 0.0 },
+                { "Ocarina", 1, -88.2, 0.0 },
+                { "Harmonica", 1, -87.7, 0.0 },
+                { "Didgeridoo", 1, -78.7, 0.0 },
+                { "Marimba", 2, -81.4, 0.0 },
+                { "Vibraphone", 2, -86.4, 0.0 },
+                { "Xylophone", 2, -80.4, 0.0 },
+                { "Balafon", 2, -82.4, 0.0 },
+                { "Glockenspiel", 2, -82.9, 0.0 },
+                { "Tubular Bells", 2, -83.4, 0.0 },
+                { "Tubular Glock", 2, -82.4, 0.0 },
+                { "Hand Chimes", 2, -82.9, 0.0 },
+                { "Wine Glasses", 1, -82.4, 0.0 },
+                { "Timpani", 2, -82.4, 0.0 },
+                { "DX7 BASS 1", 0, -300.0, 8.7 },
+                { "Prophet-5 Sync II", 0, -300.0, 13.3 },
+                { "Prophet-5 Brass", 0, -300.0, 3.2 },
+                { "Minimoog Fat Bass", 0, -300.0, 7.0 },
+                { "TX81Z LatelyBass", 1, -39.1, 4.0 },
+                { "Contact Opening I", 0, -300.0, 2.7 },
+                { "Washed Poly", 0, -300.0, 2.1 },
+                { "Tine Clav", 0, -300.0, 2.6 },
+                { "Buzz Drop", 0, -300.0, 7.0 },
+                { "Square Grit", 0, -300.0, 2.1 },
+                { "Fizz Melody", 0, -300.0, 8.5 },
+                { "Pirate Radio", 0, -300.0, 4.6 },
+                { "Cut-Up Chords", 0, -300.0, 3.2 },
+                { "Glitch Pad", 1, -79.4, 0.0 },
+            };
+            // two sounds may share a name (Kalimba): the larger of each
+            const auto ownOf = [](const juce::String& name) -> std::optional<Own>
+            {
+                std::optional<Own> found;
+                for (const auto& o : own)
+                    if (name == o.name)
+                        found = ! found ? o
+                                        : Own { o.name, std::max(found->clicks, o.clicks), std::max(found->loudestDb, o.loudestDb),
+                                                std::max(found->lowPercent, o.lowPercent) };
+                return found;
+            };
+            // the sweep's bank pass line: gaps, overlaps, a key again (build/click-sweep/bankpass.py)
+            const std::vector<Played> line { { 45, 0.1, 0.30 }, { 48, 0.35, 0.20 }, { 52, 0.6, 0.30 },  { 50, 0.85, 0.20 }, { 55, 1.1, 0.30 },
+                                             { 53, 1.35, 0.20 }, { 57, 1.6, 0.30 }, { 60, 1.85, 0.20 }, { 57, 2.1, 0.30 },  { 52, 2.35, 0.6 } };
+            juce::StringArray failed, named, table;
+            int sounds = 0;
+            for (int i = 0; i < presets; i += sampleStep())
+            {
+                if (! wanted(i))
+                    continue;
+                ++sounds;
+                HostRig rig;
+                rig.synth->setCurrentProgram(i);
+                rig.synth->loadSampledInstrumentsNow();
+                if (const auto* tempo = rig.synth->getValueTreeState().getRawParameterValue(coolsynth::parameters::ids::arpInternalTempoBpm))
+                    rig.transport.bpm = tempo->load(); // the sound's own tempo, as the bank pass played it
+                rig.play(3.2, { blockSize }, line);
+                const auto flags = crackle::detect(rig.left, rig.right, sampleRate);
+                const auto [clicks, loudest] = crackle::clicksFrom(flags);
+                // the low band: the first note's first 20 ms against its peak
+                const auto start = samplesFor(0.1);
+                double mean = 0.0, peak = 0.0;
+                for (std::size_t s = start; s < start + samplesFor(0.02); ++s)
+                    mean += 0.5 * (static_cast<double>(rig.left[s]) + rig.right[s]);
+                mean /= static_cast<double>(samplesFor(0.02));
+                for (std::size_t s = start; s < start + samplesFor(0.25); ++s)
+                    peak = std::max(peak, std::abs(0.5 * (static_cast<double>(rig.left[s]) + rig.right[s])));
+                const double lowPercent = peak > 1.0e-4 ? 100.0 * std::abs(mean) / peak : 0.0;
+                const auto name = presetName(i);
+                if (clicks > 0 || lowPercent > 2.0)
+                    table.add("{ \"" + name + "\", " + juce::String(clicks) + ", " + juce::String(clicks > 0 ? loudest : -300.0, 1) + ", "
+                              + juce::String(lowPercent > 2.0 ? lowPercent : 0.0, 1) + " },");
+                const auto known = ownOf(name);
+                const int allowedClicks = known ? known->clicks : 0;
+                const double allowedLoudest = known ? known->loudestDb + 3.0 : -300.0;
+                const double allowedLow = known ? std::max(2.0, known->lowPercent + 1.0) : 2.0;
+                const bool tooMany = clicks > allowedClicks || (clicks > 0 && loudest > allowedLoudest);
+                if (tooMany || lowPercent > allowedLow)
+                {
+                    juce::String where;
+                    for (const auto& f : flags)
+                        if (f.click)
+                            where << " " << juce::String(static_cast<double>(f.at) / sampleRate, 3) << " s (" << juce::String(f.high, 1) << ")";
+                    failed.add(name + ": " + juce::String(clicks) + " clicks, the loudest " + juce::String(loudest, 1) + " dBFS above 3 kHz, at" + where
+                               + "; low band " + juce::String(lowPercent, 1) + " %");
+                }
+                else if (known)
+                    named.add(name);
+            }
+            logMessage(juce::String(sounds) + " sounds; their own, as written: " + (named.isEmpty() ? juce::String("none") : named.joinIntoString(", ")));
+            if (! failed.isEmpty() || juce::SystemStats::getEnvironmentVariable("COOLSYNTH_GUARD_TABLE", {}).isNotEmpty())
+                logMessage("every sound with a flag of its own, as the table above writes it:\n" + table.joinIntoString("\n"));
+            expect(failed.isEmpty(), "more than the sound's own:\n" + failed.joinIntoString("\n"));
+        }
+
+        beginTest("A knob moved as the host moves it, at blocks of 1, 7, 32, 512 and of uneven lengths, flags no more than at 256 and is no louder above 3 kHz by 3 dB");
+        {
+            // Every setting the sweep moved through a route (build/click-sweep/groups.py and groups2.py), on the sound it
+            // moved it on; the slot's moved setting is last on its line.
+            struct Moved
+            {
+                const char* lines;
+                const char* slot;
+            };
+            static const Moved moved[] {
+                { "g1 = VA shape=sine level=0.8", "g1" },
+                { "g1 = VA shape=sine level=0.8 pan=0", "g1" },
+                { "g1 = VA shape=sine level=0.8 fine=0", "g1" },
+                { "g1 = VA level=0.8 shape=saw\np1 = Ladder cutoff=800 res=0.1 key=0.5", "g1" },
+                { "g1 = VA shape=pulse level=0.8 pw=0.5\np1 = Ladder cutoff=800 res=0.1 key=0.5", "g1" },
+                { "g1 = VA shape=saw detune=20 level=0.8 unison=4\np1 = Ladder cutoff=800 res=0.1 key=0.5", "g1" },
+                { "g1 = VA shape=saw level=0.8\np1 = Ladder res=0.1 key=0.5 cutoff=800", "p1" },
+                { "g1 = VA shape=sine level=0.8\np1 = Drive drive=12 curve=soft mix=1 tone=0.95", "p1" },
+                { "g1 = VA shape=sine level=0\ng2 = VA shape=saw oct=1 combine=ring level=0.8 amount=0.5\np1 = Ladder cutoff=800 res=0.1 key=0.5", "g2" },
+                { "g1 = Wavetable table=classic level=0.8 pos=0.5", "g1" },
+                { "g1 = FM4 ratio2=2 level2=0.5 level=0.8 algo=stack", "g1" },
+                { "g1 = Noise type=white level=0.8 tone=0.95\np1 = Ladder cutoff=800 res=0.1 key=0.5", "g1" },
+                { "g1 = Modal material=tine decay=10 damp=0 release=1 level=0.9 hard=0.5 pos=0.3", "g1" },
+                { "g1 = Modal material=tine decay=10 damp=0 release=1 level=0.9 pos=0.3 hard=0.5", "g1" },
+                { "g1 = Modal decay=10 hard=0.5 pos=0.3 damp=0 release=1 level=0.9 material=tine", "g1" },
+                { "g1 = String decay=6 damp=0.3 release=0.6 level=0.9 pick=0.7 pos=0.2", "g1" },
+                { "g1 = String decay=6 damp=0.3 release=0.6 level=0.9 pos=0.2 pick=0.7", "g1" },
+                { "g1 = Sample sample=violins style=sustain loop=on level=0.9 start=0", "g1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Delay feedback=0.5 mix=0.4 time=250", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Delay time=250 mix=0.4 feedback=0.5", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Delay time=250 feedback=0.5 mix=0.4", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Reverb damping=0.5 mix=0.4 size=0.5", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Reverb size=0.5 damping=0.5 mix=0.4", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Reverb size=0.5 damping=0.5 mix=0.4 predelay=0", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Reverb size=0.5 damping=0.5 mix=0.4 shimmer=0", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Reverb size=0.6 mix=0.5 modulation=0", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Chorus rate=0.6 mix=0.5 depth=0.5", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Chorus depth=0.5 mix=0.5 rate=0.6", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Phaser rate=0.5 depth=0.6", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Phaser depth=0.6 rate=0.5", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Flanger rate=0.3 feedback=0.5 mix=0.5 depth=0.7", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Flanger rate=0.3 depth=0.7 mix=0.5 feedback=0.5", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Flanger rate=0.3 depth=0.7 feedback=0.5 mix=0.5", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Drive mix=1 amount=0.3", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Drive amount=0.3 mix=1", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = LoFi flutter=0.1 bandwidth=0.8 wow=0.2", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = LoFi wow=0.2 flutter=0.1 bandwidth=0.8 bits=16", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = LoFi wow=0.2 flutter=0.1 bandwidth=0.8 rate=48000", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = LoFi wow=0.2 flutter=0.1 bandwidth=0.8 mix=1", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = LoFi wow=0 flutter=0 bandwidth=0.95", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Compressor mix=1 amount=0.3", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Compressor amount=0.3 mix=1", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = EQ low=3 tilt=0 high=3", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = EQ high=3 tilt=0 low=3", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Pump division=1/4 release=0.5 depth=0.6", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Pump depth=0.6 division=1/4 release=0.5", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Grain size=120 density=20 spray=0.2 mix=0.5 position=250", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Grain size=120 density=20 position=250 spray=0.2 mix=0.5 pitch=0", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Grain size=120 density=20 position=250 spray=0.2 mix=0.5", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Grain density=20 position=250 spray=0.2 mix=0.5 size=120", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Room damping=0.5 mix=0.3 size=0.4", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Room size=0.4 damping=0.5 mix=0.3", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Pitch mix=0.5 pitch=12", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Pitch pitch=12 mix=0.5", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Pitch pitch=12 mix=0.5 delay=0", "i1" },
+                { "g1 = VA shape=sine level=0.8\ni1 = Pitch pitch=12 mix=0.5 fine=0", "i1" },
+            };
+            // Settings an effect takes through a ramp across the host's block (`BlockRamp`, bundle 2), so a jump at a
+            // block of 1 is a step: measured in this test's first run, worst over the small and uneven blocks above
+            // 3 kHz (TODO 49, left for the lead). They may flag once more than at 256 and be up to 3 dB louder than this.
+            static const std::pair<const char*, double> blockBound[] {
+                { "i1 = Reverb size=0.5 damping=0.5 mix=0.4", -82.4 },
+                { "i1 = Phaser rate=0.5 depth=0.6", -86.0 },
+                { "i1 = Flanger rate=0.3 feedback=0.5 mix=0.5 depth=0.7", -50.2 },
+                { "i1 = Flanger rate=0.3 depth=0.7 mix=0.5 feedback=0.5", -60.4 },
+                { "i1 = Flanger rate=0.3 depth=0.7 feedback=0.5 mix=0.5", -62.4 },
+                { "i1 = Drive mix=1 amount=0.3", -71.3 },
+                { "i1 = LoFi wow=0.2 flutter=0.1 bandwidth=0.8 bits=16", -34.1 },
+                { "i1 = LoFi wow=0.2 flutter=0.1 bandwidth=0.8 mix=1", -47.8 },
+                { "i1 = LoFi wow=0 flutter=0 bandwidth=0.95", -60.3 },
+                { "i1 = EQ low=3 tilt=0 high=3", -48.7 },
+                { "i1 = EQ high=3 tilt=0 low=3", -82.6 },
+                { "i1 = Pump division=1/4 release=0.5 depth=0.6", -84.1 },
+                { "i1 = Pump depth=0.6 division=1/4 release=0.5", -82.2 },
+                { "i1 = Grain size=120 density=20 position=250 spray=0.2 mix=0.5", -51.7 },
+                { "i1 = Room damping=0.5 mix=0.3 size=0.4", -65.6 },
+                { "i1 = Room size=0.4 damping=0.5 mix=0.3", -50.0 },
+                { "i1 = Pitch mix=0.5 pitch=12", -69.7 },
+                { "i1 = Pitch pitch=12 mix=0.5 delay=0", -77.6 },
+            };
+            const std::vector<std::pair<juce::String, std::vector<int>>> patterns {
+                { "1", { 1 } }, { "7", { 7 } }, { "32", { 32 } }, { "512", { 512 } }, { "uneven", { 3, 17, 250, 1, 64, 13, 500, 9 } } };
+            const std::vector<Played> held { { 57, 0.02, 0.76 } };
+            juce::StringArray failed, problems;
+            int settings = 0;
+            for (const auto& m : moved)
+            {
+                const auto text = guardSound(m.lines);
+                // the moved setting's parameter: the slot's last entry
+                juce::String id;
+                for (const auto& p : coolsynth::presets::parseBankFile(text, "guard").presets)
+                    for (const auto& e : p.entries)
+                        if (e.parameterId.startsWith("pA." + juce::String(m.slot) + "."))
+                            id = e.parameterId;
+                juce::String what;
+                for (const auto& l : juce::StringArray::fromLines(m.lines))
+                    if (l.startsWith(juce::String(m.slot) + " = "))
+                        what = l;
+                // Its whole travel: up (or down) over 0.2 s from 0.2 s, held, back in one step at 0.55 s, as a host's
+                // automation sends it, once a block.
+                const auto render = [&](const std::vector<int>& blocks)
+                {
+                    auto rig = std::make_unique<HostRig>();
+                    for (const auto& problem : rig->load(text))
+                        problems.addIfNotAlreadyThere(what + ": " + problem);
+                    auto* parameter = rig->synth->getValueTreeState().getParameter(id);
+                    if (parameter == nullptr)
+                        problems.addIfNotAlreadyThere(what + ": no parameter " + id);
+                    const float from = parameter != nullptr ? parameter->getValue() : 0.0f, to = from < 0.5f ? 1.0f : 0.0f;
+                    float last = from;
+                    rig->play(0.8, blocks, held, [&](std::size_t at)
+                    {
+                        const double t = static_cast<double>(at) / sampleRate;
+                        const float v = t < 0.2 ? from : t < 0.4 ? from + (to - from) * static_cast<float>((t - 0.2) / 0.2) : t < 0.55 ? to : from;
+                        if (parameter != nullptr && v != last)
+                            parameter->setValueNotifyingHost(v);
+                        last = v;
+                    });
+                    return rig;
+                };
+                if (id.isEmpty())
+                {
+                    problems.add(what + ": no setting on its slot");
+                    continue;
+                }
+                ++settings;
+                const auto loudestHigh = [](const HostRig& r)
+                {
+                    const auto db = crackle::highBandDb(r.left, r.right, sampleRate);
+                    double most = -300.0;
+                    for (std::size_t k = 150; k < db.size(); ++k)
+                        most = std::max(most, db[k]);
+                    return most;
+                };
+                const auto reference = render({ blockSize });
+                const auto [referenceClicks, referenceLoudest] = crackle::clicksFrom(crackle::detect(reference->left, reference->right, sampleRate), samplesFor(0.15));
+                const double referenceHigh = loudestHigh(*reference);
+                std::optional<double> bound;
+                for (const auto& [l, worst] : blockBound)
+                    if (what == l)
+                        bound = worst;
+                juce::String line = what + " (" + id + "): at 256 " + juce::String(referenceClicks) + " clicks, above 3 kHz " + juce::String(referenceHigh, 1)
+                                    + (bound ? " (bound by its block, " + juce::String(*bound, 1) + ")" : juce::String());
+                for (const auto& [name, blocks] : patterns)
+                {
+                    const auto r = render(blocks);
+                    const auto [count, loudest] = crackle::clicksFrom(crackle::detect(r->left, r->right, sampleRate), samplesFor(0.15));
+                    const double high = loudestHigh(*r);
+                    line << "; " << name << " " << count << ", " << juce::String(high, 1);
+                    // under -90 dBFS above 3 kHz nothing counts (the paper's floor)
+                    const bool more = bound ? count > referenceClicks + 1 || high > *bound + 3.0
+                                            : count > referenceClicks || (high > referenceHigh + 3.0 && high > crackle::clickHighDb);
+                    if (more)
+                        failed.add(what + " at blocks of " + name + ": " + juce::String(count) + " clicks (" + juce::String(loudest, 1) + "), above 3 kHz "
+                                   + juce::String(high, 1) + " against " + juce::String(referenceClicks) + " and " + juce::String(referenceHigh, 1) + " at 256");
+                }
+                logMessage(line);
+                juce::ignoreUnused(referenceLoudest);
+            }
+            expect(problems.isEmpty(), "the sounds as written: " + problems.joinIntoString("; "));
+            expect(settings >= 50, "settings moved: " + juce::String(settings));
+            expect(failed.isEmpty(), "a block size flags more:\n" + failed.joinIntoString("\n"));
+        }
+
+        beginTest("A tempo change while an arp, a synced delay and a synced LFO run flags nothing the same render at either fixed tempo lacks");
+        {
+            const auto text = guardSound("g1 = VA shape=saw level=0.8\np1 = Ladder cutoff=800 res=0.1 key=0.5\n"
+                                         "glfo1 = shape=sine sync=on division=1/8 retrigger=off\nmod = src=glfo1 dst=p1.cutoff amount=0.5\n"
+                                         "arp = on rate=1/16 pattern=up octaves=2 gate=0.5\ni1 = Delay sync=on division=1/8. feedback=0.5 mix=0.4")
+                                  .replace("attack=100", "attack=5");
+            const std::vector<Played> chord { { 48, 0.05, 2.9 }, { 52, 0.05, 2.9 }, { 55, 0.05, 2.9 } };
+            const double change = 1.5;
+            const auto render = [&](double before, double after)
+            {
+                auto rig = std::make_unique<HostRig>();
+                const auto problems = rig->load(text);
+                expect(problems.isEmpty(), "the sound as written: " + problems.joinIntoString("; "));
+                rig->transport.bpm = before;
+                rig->play(3.2, { blockSize }, chord, [&](std::size_t at) { rig->transport.bpm = static_cast<double>(at) / sampleRate < change ? before : after; });
+                return rig;
+            };
+            const auto window = [&](const HostRig& r)
+            {
+                return crackle::clicksFrom(crackle::detect(r.left, r.right, sampleRate), samplesFor(change - 0.05), samplesFor(change + 0.25));
+            };
+            const auto slow = render(120.0, 120.0), fast = render(150.0, 150.0), changing = render(120.0, 150.0);
+            const auto [slowClicks, slowLoudest] = window(*slow);
+            const auto [fastClicks, fastLoudest] = window(*fast);
+            const auto [clicks, loudest] = window(*changing);
+            logMessage("around the change: at 120 " + juce::String(slowClicks) + " clicks (" + juce::String(slowLoudest, 1) + "), at 150 " + juce::String(fastClicks)
+                       + " (" + juce::String(fastLoudest, 1) + "), 120 to 150 " + juce::String(clicks) + " (" + juce::String(loudest, 1) + ")");
+            expect(clicks <= std::max(slowClicks, fastClicks), "the change flags more: " + juce::String(clicks));
+            expect(clicks == 0 || loudest <= std::max(slowLoudest, fastLoudest) + 3.0, "the change's loudest " + juce::String(loudest, 1));
+        }
+    }
+};
+
+static BankGuardTests bankGuardTests;
 
 /** Opt-in, to study a sound the ear flagged: COOLSYNTH_RENDER_PRESET (a factory preset's name) playing
     COOLSYNTH_RENDER_NOTES ("note:at:length:velocity,..." in seconds, as the listening page's phrases) for

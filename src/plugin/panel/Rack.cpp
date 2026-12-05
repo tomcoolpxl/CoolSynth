@@ -1,6 +1,7 @@
 #include "plugin/panel/Rack.h"
 
 #include <cmath>
+#include <map>
 #include <optional>
 
 #include "interface/InterfaceModel.h"
@@ -314,23 +315,71 @@ namespace coolsynth::panel
             value where they do not meet (Pitch, 1.95; wider, DETUNE and SAMPLE no longer fit their compact bars). */
         static constexpr float valueClear = 4.0f, nameGap = 1.95f;
 
-        /** The name as the bar letters it (the user's pick): whole, or, where it would meet the value, cut on a whole
-            character where the value begins, ending in an ellipsis; the value is always whole. The hint line has the
-            whole name. */
+        /** The ellipsis a cut ends in: U+2026 where the face has it, else three dots. */
+        static juce::String dotsOf(const juce::Font& font)
+        {
+            return font.getTypefacePtr() != nullptr && font.getTypefacePtr()->getNominalGlyphForCodepoint(0x2026).has_value()
+                       ? juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6")) : juce::String("...");
+        }
+
+        /** D439, the user's short forms: a long list value or a blend on a compact bar, used only where its full text
+            does not fit the bar on its own. A blend of materials or waves takes both words short, set close, with its
+            percentage ("Metal > Glass 85 %" as "Mtl>Glss 85%"); Formant's blends fit and keep their form. Anything else
+            has none. */
+        static juce::String shortForm(const juce::String& value)
+        {
+            static const std::map<juce::String, juce::String> lists { { "Tri+Saw+Pulse", "Tri+Saw+Pls" }, { "Buzz Triangle", "Buzz Tri" },
+                                                                      { "Stack Plus One", "Stack + One" }, { "One Into Three", "One Into Thr" } };
+            if (const auto found = lists.find(value); found != lists.end())
+                return found->second;
+            static const std::map<juce::String, juce::String> words { { "Wood", "Wd" },  { "Metal", "Mtl" }, { "Glass", "Glss" },
+                                                                      { "Tine", "Tn" },  { "Sine", "Sin" },  { "Triangle", "Tri" },
+                                                                      { "Saw", "Saw" }, { "Pulse", "Pls" } };
+            // "<word> > <word> <n> %"
+            if (! value.contains(" > ") || ! value.endsWith(" %"))
+                return {};
+            const auto from = value.upToFirstOccurrenceOf(" > ", false, false);
+            const auto rest = value.fromFirstOccurrenceOf(" > ", false, false).dropLastCharacters(2); // "<word> <n>"
+            const auto to = rest.upToLastOccurrenceOf(" ", false, false), amount = rest.fromLastOccurrenceOf(" ", false, false);
+            const auto a = words.find(from), b = words.find(to);
+            if (a == words.end() || b == words.end() || amount.isEmpty() || ! amount.containsOnly("0123456789"))
+                return {};
+            return a->second + ">" + b->second + " " + amount + "%";
+        }
+
+        /** The value as the bar letters it: whole where it fits the bar on its own, else its short form (D439), else
+            cut at its end with an ellipsis, the panel's own cut (D438: "Steinway Gr…"). The hint line, the menu, the
+            open card and the host keep the whole text. */
+        [[nodiscard]] juce::String valueLettered() const
+        {
+            const auto font = Knob::numberFont();
+            const float room = static_cast<float>(getWidth()) - 6.0f - 6.0f;
+            if (kit::shapedWidth(font, shownText) <= room)
+                return shownText;
+            if (const auto shortened = shortForm(shownText); shortened.isNotEmpty() && kit::shapedWidth(font, shortened) <= room)
+                return shortened;
+            const auto dots = dotsOf(font);
+            for (int n = shownText.length() - 1; n > 0; --n)
+                if (const auto cut = shownText.substring(0, n).trimEnd() + dots; kit::shapedWidth(font, cut) <= room)
+                    return cut;
+            return {};
+        }
+
+        /** The name as the bar letters it (the user's pick): whole, or, where it would meet the value as lettered, cut on
+            a whole character where the value begins, ending in an ellipsis; where not one letter of it fits, it gives
+            way and the value has the bar (D438, no ellipsis left standing alone). The hint line has the whole name. */
         [[nodiscard]] juce::String lettered() const
         {
             const auto font = barFont();
             const auto name = place.setting.name.toUpperCase();
-            const float room = static_cast<float>(getWidth()) - 6.0f - kit::shapedWidth(Knob::numberFont(), shownText) - nameGap - 6.0f;
+            const float room = static_cast<float>(getWidth()) - 6.0f - kit::shapedWidth(Knob::numberFont(), valueLettered()) - nameGap - 6.0f;
             if (widthOf(font, name) <= room)
                 return name;
-            // U+2026 where the lettering's face has it, else three dots
-            static const juce::String dots = font.getTypefacePtr() != nullptr && font.getTypefacePtr()->getNominalGlyphForCodepoint(0x2026).has_value()
-                                                 ? juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6")) : juce::String("...");
+            const auto dots = dotsOf(font);
             for (int n = name.length() - 1; n > 0; --n)
                 if (const auto cut = name.substring(0, n).trimEnd() + dots; widthOf(font, cut) <= room)
                     return cut;
-            return widthOf(font, dots) <= room ? dots : juce::String();
+            return {};
         }
 
         bool setFromOutside(float travel, juce::String& said) override
@@ -355,7 +404,8 @@ namespace coolsynth::panel
             const auto area = getLocalBounds().toFloat();
             // The value kept off the fill (D414, as built): the fill stops 4 before the value's first letter at every
             // value, the bar's ground and its ring whole. The fill in the panel's orange at 30 % (D414).
-            const float valueLeft = area.getWidth() - 6.0f - kit::shapedWidth(Knob::numberFont(), shownText);
+            const auto valueText = valueLettered();
+            const float valueLeft = area.getWidth() - 6.0f - kit::shapedWidth(Knob::numberFont(), valueText);
             kit::drawBar(g, rack.skin(), area, 0.0f, ring);
             {
                 juce::Graphics::ScopedSaveState s(g);
@@ -363,7 +413,7 @@ namespace coolsynth::panel
                 kit::drawBar(g, rack.skin(), area, value(), ring, p.barTint);
             }
             letterCaps(g, barFont(), p.ink, lettered(), 6.0f, area.getCentreY());
-            letterCaps(g, Knob::numberFont(), p.number, shownText, 0.0f, area.getCentreY(), area.getWidth() - 6.0f, juce::Justification::centredRight);
+            letterCaps(g, Knob::numberFont(), p.number, valueText, 0.0f, area.getCentreY(), area.getWidth() - 6.0f, juce::Justification::centredRight);
         }
 
         void mouseDown(const juce::MouseEvent& e) override
@@ -1393,9 +1443,10 @@ namespace coolsynth::panel
                 auto& br = *bars[k];
                 map.add(b, br, [&br]
                 {
-                    const auto shown = br.lettered();
+                    const auto shown = br.lettered(), shownValue = br.valueLettered();
                     return "bar, " + br.place.setting.name + " = " + br.valueText()
-                           + (shown == br.place.setting.name.toUpperCase() ? juce::String() : " (lettered \"" + shown + "\")");
+                           + (shown == br.place.setting.name.toUpperCase() ? juce::String() : " (lettered \"" + shown + "\")")
+                           + (shownValue == br.valueText() ? juce::String() : " (value lettered \"" + shownValue + "\")");
                 });
                 map.add(b + ".name", *barNames[k], [&br] { return "the name of " + br.place.setting.name + " (a click opens its box)"; });
             }

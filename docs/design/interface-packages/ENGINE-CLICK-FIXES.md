@@ -543,6 +543,8 @@ The permanent test's last parts, after every fix is in.
 - A single knob moved as a host parameter, for every setting the sweep moved through a route, at blocks of 1, 32 and 512; host blocks under 16 samples and of uneven lengths.
 - A tempo change while an arp, a synced delay and a synced LFO run.
 
+Built: in CoolSynth's tests, a group of its own ("Click detector: the bank-wide guard"), with the sweep's detector ported from `detect.py` (its step and click parts; the clip, dropout and burst parts are not in it), the processor played as a host plays it, its transport running so every random number starts from its seed. Three points of the paper did not hold. The bank is not clean: 60 of 201 sounds flag on the bank pass's line, as the sweep's rerun found (fast attacks on bright sources, pure tones' starts, LoFi crackle, and the test program's stand-in recordings at -79 to -89 dBFS), and 54 read over 2 % in the low band, where a plain 110 Hz sine reads about 2 % on its own; each sound's own count, loudest click and low band are written into the test from its first run, the four tick sounds among them, and a click more, one 3 dB louder or the low band a point further off fails. A knob the host moves is not block-free: the effects' values ramp across the host's block (`BlockRamp`, bundle 2), so at a block of 1 a jump is a step, Flanger Depth -50.2 dBFS above 3 kHz against -92.7 at 256, Room Mix -50.0 against -96.5, eighteen settings in all, bounded at their measured worst and left for a decision (TODO 49); the other 38 of 56 settings flag nothing more at blocks of 1, 7, 32, 512 and of uneven lengths, nor are they 3 dB louder above -90 dBFS. A tempo change from 120 to 150 under an arp, a synced delay and a synced LFO flags nothing, as neither fixed tempo does. The stand-in recordings rise over 2 ms (TODO 48), so the Time macro's check judges the sampled sounds too. No bank sound changes.
+
 ### The sweep again
 
 The last chunk: the sweep and the batch's measure on the fixed engine.
@@ -550,6 +552,8 @@ The last chunk: the sweep and the batch's measure on the fixed engine.
 - Each confirmed engine fault of the sweep is gone; no new flag that the old run lacks; every remaining flag sorted as the sweep sorted them (a sound's own, by design).
 - The batch's measure: every sound's phrase rendered with the final engine against the reference made before the first chunk (`measure.py`, `rank.py`). The user hears at most four (D432): Folded Reese and the three the whole batch changes most, on one page made as the trial's (`build/click-trial/tools/make_page.py`, `listen/four.html`), each as it was and as it is now.
 - Write the rerun into `engine-click-sweep.md` as its own section, and commit that.
+
+Built: the rerun is "The sweep again on the fixed engine" in `engine-click-sweep.md`, measured and written in words, with no listening page (D435). Every confirmed fault is gone but FM2's legato jump, the high note's own sidebands; nothing new came out of the bank; the batch changed 148 of 202 sounds against the reference, the sampled instruments' repeated notes most (Kalimba -6.4 dB at its loudest moment), Folded Reese -32.0. Two points of the paper no longer held: the dropout test cannot fire now that the output's DC blocker leaves gaps just off zero, and the arp's first step plays at the key, which moved 64 flags; the Folder's note-start pulse at high drive and Symmetry is a finding of its own (TODO 49).
 
 ## Fixes that change a sound the user chose
 
