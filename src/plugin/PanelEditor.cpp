@@ -4,6 +4,7 @@
 #include "interface/InterfaceModel.h"
 #include "midi/ControllerSetup.h"
 #include "parameters/ParameterIDs.h"
+#include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Trace.h"
@@ -14,6 +15,7 @@
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/SmallBox.h"
 #include "plugin/panel/SoundList.h"
 #include "presets/MySounds.h"
 #include "synth/v3/AudioWorkers.h"
@@ -245,9 +247,20 @@ void PanelEditor::typeSearch(const juce::String& text) { panelBoard->typeSearch(
 
 bool PanelEditor::closeCards()
 {
-    // Escape stops a Learn and closes Prefs or the controller card first (D197, D211)
+    // Escape stops a Learn and closes Prefs or the controller card first (D197, D211); the topmost box first: an open
+    // menu, then a small box (D425, WP10 chunk 6)
     if (cancelLearning())
         return true;
+    if (auto& menu = panelBoard->menu(); menu.showing())
+    {
+        menu.close(0);
+        return true;
+    }
+    if (auto& box = panelBoard->smallBox(); box.showing())
+    {
+        box.cancel();
+        return true;
+    }
     if (auto& card = panelBoard->controllerCard(); card.showing())
     {
         if (card.stepping())
@@ -267,6 +280,12 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     const int code = key.getKeyCode();
     if (key == juce::KeyPress::escapeKey && closeCards())
         return true;
+    if (auto& box = panelBoard->smallBox(); box.showing()) // an open small box takes the keys, Enter its main action (D425)
+    {
+        if (key == juce::KeyPress::returnKey)
+            box.takeMainAction();
+        return true;
+    }
     if (key == juce::KeyPress('f', juce::ModifierKeys::commandModifier, 0)) // Ctrl+F: the search field (D373)
     {
         panelBoard->focusSearch();
@@ -288,7 +307,8 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     // the row, Escape and Backspace go back one level (D181). The pad numbers are gone with the pads. With the lid
     // closed they work the list whatever a controller's knobs are on (D404).
     const bool list = ! synth.getViewState().lidOpen;
-    const auto turn = [&](int steps) { if (list) model.turnBrowser(steps); else model.turnMain(steps); };
+    // the list's cursor loads where it lands (D389, WP10 chunk 6)
+    const auto turn = [&](int steps) { if (list) model.cursorBrowser(steps); else model.turnMain(steps); };
     if (code == juce::KeyPress::upKey) turn(-1);
     else if (code == juce::KeyPress::downKey) turn(1);
     else if (code == juce::KeyPress::pageUpKey) turn(-5);
@@ -488,7 +508,10 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     out.add("PLAY STRIP: " + board.playStrip().says());
     out.add("  the live picture: " + board.playStrip().pictureSays());
     if (! view.lidOpen)
+    {
         out.add("SOUND LIST: " + board.soundList().says().trimStart());
+        out.add("ARP AND CHORD: " + board.arpBox().says()); // WP10 chunk 7, beside the list
+    }
     else
     {
         out.add("EDITOR (the lid open): the tab " + board.editor().says());
@@ -527,7 +550,9 @@ juce::String PanelEditor::describeForMcp(bool withNames)
             "middle, none, and a lens's matrix.cell.* name; matrix.row.N.source, .via and .curve take a choice by its name; a row, a lens, a "
             "tab, a fold (matrix.fixed.A), a button or keys.fold is clicked; on a layer's tab a card's .knob.N and .bar.N and the box's "
             "box.row.N.amount take a value, a card's .type a type by name, and a card, its .compact, .more, .knob.N.name, a row's "
-            "rack.A.sources, .filters, .effects and box.close, box.matrix, box.reset are clicked)");
+            "rack.A.sources, .filters, .effects and box.close, box.matrix, box.reset are clicked; with the lid closed the Arp and Chord "
+            "box's arp.rate and the other arp.* knobs, chord.type and chord.strum take a value, and play.arp, arp.on, arp.latch, "
+            "arp.newPatterns, arp.more and chord.learn are clicked)");
     out.add("SECOND NAMES: layer.A, layer.B: Home on that layer, its rooms and sounds in the sound list; chain.A.<code>, "
             "chain.B.<code> (G1, P2, E1, L1, I3, F2): that slot of the sound for the MiniLab's knobs and the panel tool "
             "(nothing on this panel shows it yet)");
@@ -602,11 +627,12 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         }
         return "Nothing called '" + name + "' to click; read_screen lists the names.";
     }
-    if (name == "escape") // the Escape key: closes a card, stops a learn, or goes back one level in the list
+    if (name == "escape") // the Escape key: closes a menu, a small box, a card, stops a learn, or goes back one level in the list
     {
+        const bool box = panelBoard->menu().showing() || panelBoard->smallBox().showing();
         const bool card = panelBoard->prefs().showing() || panelBoard->controllerCard().showing();
         keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
-        return clicked(card ? " (the card closed)" : " (back one level)");
+        return clicked(box ? " (the menu or box closed)" : card ? " (the card closed)" : " (back one level)");
     }
     auto* c = panelBoard->map().find(name);
     if (c == nullptr)
@@ -650,6 +676,14 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     if (auto* field = dynamic_cast<juce::TextEditor*>(c))
     {
         field->grabKeyboardFocus();
+        if (choice.isNotEmpty()) // typed into it, as the keys would (the Rename box's name, WP10 chunk 6)
+        {
+            // its change told at once, not by JUCE's posted message, so the answer and the next call see what it did
+            field->setText(choice, false);
+            if (field->onTextChange)
+                field->onTextChange();
+            return clicked(" (it reads \"" + field->getText() + "\" now)");
+        }
         return clicked(" (it has the keys now)");
     }
     if (auto* readout = dynamic_cast<coolsynth::panel::Readout*>(c); readout != nullptr && ! readout->clickable())
@@ -687,7 +721,7 @@ juce::Image PanelEditor::pictureForMcp(const juce::String& name, float zoom, juc
     area = area.getIntersection(board.getLocalBounds());
     if (area.isEmpty())
     {
-        error = "No part called '" + name + "' in view: a section (playStrip, soundList with the lid closed, editor and matrix with it open, "
+        error = "No part called '" + name + "' in view: a section (playStrip, soundList and arpBox with the lid closed, editor and matrix with it open, "
                 "hintLine, keysRow), any name read_screen lists, "
                 "or x,y,w,h in the " + juce::String(designWidth) + " x " + juce::String(designHeight()) + " panel.";
         return {};

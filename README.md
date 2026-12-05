@@ -71,6 +71,7 @@ What the engine has:
   - with Latch on and a key kept down, every key you press adds a step, the same key again too: a line of up to 64, played by the As Played pattern
   - chord memory
   - one arpeggiator and chord for the whole sound; a layer can have its own
+  - with the lid closed, the Arp and Chord box sits beside the sound list, and **Arp** in the top bar switches it
 - Effects
   - drive, lo-fi, phaser, flanger and chorus
   - tape and ping-pong delay
@@ -81,6 +82,8 @@ What the engine has:
 Random parts (LFOs, arpeggios, chance) start again with the transport, so an exported bounce sounds exactly like what you heard.
 
 Every preset is levelled to the same loudness, with room to spare in a mix. For more, turn **Volume** past its 0 dB mark, on the screen or with your controller's fader 4: up to 12 dB louder at the top.
+
+Right-click a sound in the list to load it into one layer, or to rename or delete one of your own (a deleted sound goes to the Recycle Bin). While a sound reads "(edited)", **Revert** in the top bar brings it back as it was loaded.
 
 ## Your own samples
 

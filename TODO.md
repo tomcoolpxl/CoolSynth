@@ -457,6 +457,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - WP10's run, bundle 1 (chunks 2 to 5 and D442's view 1 and 2): the glass (its layout, traces, a filter's mode
       after its name, a click opening the block's card), a card's lamp, the envelope marks with their progress, "Exp"
       and "Log" on a Matrix row; their MCP names (D443) and `play`'s WAV file. Open points in `OPEN-POINTS.md`.
+    - WP10's run, bundle 2 (chunks 6 and 7, D390, D442's Revert): the sound list's row menu, Rename and Delete boxes
+      (to the Recycle Bin), "(edited)" per layer and the top bar's Revert, B's own macros on a load into B, the Arp
+      and Chord box with the top bar's Arp; their MCP names (D443).
     - The builder's round of 2026-12-04 (D421, D423, D426 and the re-attack): the reported latency is the heard one
       (2 samples at every rate), the tap copies its traces only at their tick (21.7 us a block), the box edge on
       dialogs and boxes, "(edited)" in the top bar, FM4's and the main output's DC blockers, Rust Bass's fold, env1's

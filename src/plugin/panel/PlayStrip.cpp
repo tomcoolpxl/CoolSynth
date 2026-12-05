@@ -10,6 +10,7 @@
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Trace.h"
 #include "synth/v3/LiveTap.h"
 #include "presets/FactoryPresets.h"
@@ -37,13 +38,13 @@ namespace coolsynth::panel
         const juce::Rectangle<float> nameArea { 181.0f, barTop, 230.0f, barHeight };
         const juce::Rectangle<float> nextArea { 419.0f, barTop, 22.0f, barHeight };
         constexpr float roomX = 449.0f;
-        // GAP (WP04 question): the drawing's Arp button (60 wide, before the tempo) is not in this package; its place stays empty
+        // the drawing's Arp cap, 60 wide, 8 before the tempo (WP10 chunk 7): it switches the arp the Arp and Chord box edits
         constexpr float arpWidth = 60.0f, tempoWidth = 85.0f;
         const juce::Rectangle<float> prefsArea { 1204.0f, barTop, 59.0f, barHeight };
         constexpr float barGap = 8.0f; // the top bar's gap between its parts (.tb), between every two of them
 
         // Panic (D404): the kit's cap as Prefs is, the bar's gap before Prefs. As the drawing's flex row would place it,
-        // the parts before it (the load, the tempo, the Arp button's empty place) move left, and the room line has as
+        // the parts before it (the load, the tempo, the Arp cap) move left, and the room line has as
         // much less room. The load's room is as wide as "CPU 100%", its widest, and its reading stands at the room's
         // right, so the gap before Panic stays 8 at every reading (D406). Measured at first use, when the fonts are there.
         float panicWidth()
@@ -66,6 +67,14 @@ namespace coolsynth::panel
         }
         juce::Rectangle<float> tempoArea() { return { loadArea().getX() - barGap - voicesWidth() - barGap - tempoWidth, barTop, tempoWidth, barHeight }; }
         juce::Rectangle<float> roomArea() { return { roomX, barTop, tempoArea().getX() - barGap - arpWidth - barGap - roomX, barHeight }; }
+        juce::Rectangle<float> arpArea() { return { tempoArea().getX() - barGap - arpWidth, barTop, arpWidth, barHeight }; }
+        // Revert (WP10 chunk 6, D430): the bar's cap 8 after "›", .cap2's 1 px edges and 11 inside them; the room line
+        // after it then, the bar's gap on
+        juce::Rectangle<float> revertArea()
+        {
+            static const float w = std::ceil(2.0f + 22.0f + widthOf(type::cap(), "REVERT"));
+            return { nextArea.getRight() + barGap, barTop, w, barHeight };
+        }
         // The glass (.gx) in its section (y 47 to 180, its rule at 179): 1246 wide, ending on the panel's right line 1263
         // with Prefs, the lid's button and the rows (D406)
         const juce::Rectangle<float> glassArea { 17.0f, 57.0f, 1246.0f, 112.0f };
@@ -420,6 +429,8 @@ namespace coolsynth::panel
           prefs(skin(), repaints(), "Prefs", false),
           panic(skin(), repaints(), "Panic", false),
           lid(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Open the lid \xe2\x96\xbe")), true, true),
+          arp(skin(), repaints(), "Arp", true),
+          revert(skin(), repaints(), "Revert", false),
           name(repaints(), [this] { return nameShown(); },
                [this](juce::Graphics& g, const juce::String& text)
                {
@@ -494,8 +505,18 @@ namespace coolsynth::panel
         load.setHint([this] { return "CPU load: " + juce::String(juce::roundToInt(synth.cpuLoad().percent[0])) + " %" + dot + "click: Preferences"; });
         // a click on the load opens Preferences, as the old screen's did (D191, D399)
         load.setOnClick([this] { if (actions.showPrefs) actions.showPrefs(); });
+        // the Arp cap (WP10 chunk 7, D415): lit while the arp the Arp and Chord box edits plays (the sound's, or the
+        // layer's own while the box reads "Arp · layer A"); a click switches that arp, one undo step
+        arp.lit = [this] { return arpIsOn(synth, arpInView(synth)); };
+        arp.onClick = [this]
+        {
+            toggleArpInView(synth);
+            if (actions.changed)
+                actions.changed();
+        };
+        arp.setHelpText(arpSwitchWords(synth));
 
-        for (auto* b : { &previous, &next, &prefs, &panic, &lid })
+        for (auto* b : { &previous, &next, &prefs, &panic, &lid, &arp })
             addAndMakeVisible(*b);
         for (auto* r : { &name, &room, &tempo, &voices, &load })
             addAndMakeVisible(*r);
@@ -509,6 +530,17 @@ namespace coolsynth::panel
         load.setBounds(whole(loadArea()));
         placeVoices();
         panic.setBounds(whole(panicArea()));
+        arp.setBounds(whole(arpArea()));
+        // Revert (WP10 chunk 6, D430, questions-8.html?q=2 way B): 8 after the "›" cap, shown only while the sound reads
+        // "(edited)"; a click loads it again as it was loaded and asks nothing; the list's Undo takes it back
+        revert.onClick = [this]
+        {
+            model.revertSound();
+            if (actions.changed)
+                actions.changed();
+        };
+        revert.setBounds(whole(revertArea()));
+        addChildComponent(revert);
 
         for (int i = 0; i < 8; ++i)
         {
@@ -551,7 +583,16 @@ namespace coolsynth::panel
 
         map.add("playStrip", *this);
         map.add("sound.previous", previous, [] { return juce::String("button, the sound before"); });
-        map.add("sound.name", name, [this] { return "display, " + name.text(); });
+        map.add("sound.name", name, [this]
+        {
+            // with "(edited)" and Revert when shown (D443, WP10 chunk 6)
+            return "display, " + name.text() + (revertShown ? juce::String(", Revert shown after it (play.revert)") : juce::String());
+        });
+        map.add("play.revert", revert, [this]
+        {
+            return "button, the sound back to " + synth.getPatchName() + " as loaded, both layers, the faders as they are (the list's "
+                   "Undo takes it back)" + (revertShown ? juce::String() : juce::String(", shown only while the sound reads (edited)"));
+        });
         map.add("sound.next", next, [] { return juce::String("button, the sound after"); });
         map.add("sound.room", room, [this] { return "display, " + room.text(); });
         map.add("tempo", tempo, [this] { return "display, " + tempo.text() + " BPM"; });
@@ -559,6 +600,12 @@ namespace coolsynth::panel
         map.add("load", load, [this] { return "display, " + load.text(); });
         map.add("prefs", prefs, [] { return juce::String("button, opens Preferences"); });
         map.add("play.panic", panic, [] { return juce::String("button, ends every sound at once, tails too"); });
+        map.add("play.arp", arp, [this]
+        {
+            const int shown = arpInView(synth);
+            return "button, " + arpHeadOf(shown) + (arp.isLit() ? " on, lit (a click switches it off)" : " off, unlit (a click switches it on)")
+                   + (shown == coolsynth::parameters::ids::soundArp ? ", the sound's arp" : ", the layer's own arp");
+        });
         for (int i = 0; i < 8; ++i)
         {
             auto& k = *macros[static_cast<std::size_t>(i)];
@@ -1179,6 +1226,20 @@ namespace coolsynth::panel
             remake(); // an idle knob's still part is pale (D404)
     }
 
+    void PlayStrip::showRevert(bool shown)
+    {
+        if (shown == revertShown)
+            return;
+        revertShown = shown;
+        revert.setVisible(shown);
+        // the bar's flexible space gives Revert and its gap; nothing else moves (questions-8.html?q=2 way B)
+        auto line = roomArea();
+        if (shown)
+            line.setLeft(revertArea().getRight() + barGap);
+        room.setBounds(whole(line));
+        remake();
+    }
+
     void PlayStrip::poll()
     {
         name.refresh();
@@ -1193,6 +1254,15 @@ namespace coolsynth::panel
             remake();
         }
         lid.refresh();
+        // Revert while the sound reads "(edited)" (WP10 chunk 6, D430), its words with the sound's name (WP11)
+        showRevert(synth.isPatchDirty());
+        if (revertShown)
+            if (const auto words = "Revert: back to " + synth.getPatchName() + " as loaded" + dot + "click"; words != revert.getHelpText())
+                revert.setHelpText(words);
+        // the Arp cap's lens and words follow the arp in view (WP11)
+        arp.refresh();
+        if (const auto words = arpSwitchWords(synth); words != arp.getHelpText())
+            arp.setHelpText(words);
     }
 
     void PlayStrip::paintStill(juce::Graphics& g)
@@ -1209,6 +1279,9 @@ namespace coolsynth::panel
         next.paintStill(g, nextArea);
         prefs.paintStill(g, prefsArea);
         panic.paintStill(g, panicArea());
+        arp.paintStill(g, arpArea());
+        if (revertShown)
+            revert.paintStill(g, revertArea());
         kit::drawWell(g, skin(), nameArea);
         kit::drawWell(g, skin(), tempoArea());
         paintRule(g, 46.0f);

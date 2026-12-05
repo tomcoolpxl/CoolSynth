@@ -14,7 +14,7 @@ namespace coolsynth::ui { class InterfaceModel; struct ListView; }
     controller's knobs are on (D404). Each row is a
     component and in the map ("row.1" is the list's first row). Up and down, the wheel and a right click work it as
     the old screen did. "Into A / B" beside By room and By kind shows and sets the layer a single-layer sound loads
-    into (D406). The drawing's Arp and Chord plates beside it are not in this package.
+    into (D406). The Arp and Chord plates beside it are ArpBox (WP10 chunk 7).
 */
 namespace coolsynth::panel
 {
@@ -44,8 +44,17 @@ namespace coolsynth::panel
 
         class Row;
         class SearchField;
+        class MenuSpot;
+
+        /** A sound row's menu (WP10 chunk 6, D402 look B): opened by a right-click on the row, or the MCP's click on
+            "list.row.N.menu"; at the row's middle, 16 after its name's end (coolsynth-etched-questions-7.html?q=6). */
+        void openMenu(int row);
+        /** The list's plate in the board, the small boxes' middle (D427). */
+        [[nodiscard]] juce::Rectangle<float> listOnBoard() const;
 
     private:
+        /** Each sound row's "list.row.N.menu" in the map, again after the open menu took the name. */
+        void nameOpeners();
         void rebuildRows(const coolsynth::ui::ListView&);
         /** A row's words on the hint line (WP11): a sound loads, a room or kind opens, the rows above them by name. */
         [[nodiscard]] juce::String rowHint(const coolsynth::ui::ListView&, int row) const;

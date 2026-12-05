@@ -202,6 +202,32 @@ namespace coolsynth::ui
         [[nodiscard]] bool controllerSetUp() const;
         void pressBrowser();
         void browserBack();
+        /** The panel's list (D389, WP10 chunk 6): the cursor moved by the arrow keys or the wheel loads the sound it
+            lands on, so the lit row and the lamp are one row; above the rooms it only moves. It plays nothing. */
+        void cursorBrowser(int steps);
+        /** The sound a row of browserList() is (a factory sound's index, a saved sound's id from mySoundBase), or -1
+            for "‹ Back", a room, a kind and the rows above the rooms. */
+        [[nodiscard]] int browserRowSound(int row) const;
+        [[nodiscard]] juce::String soundNameOf(int sound) const { return soundName(sound); }
+        [[nodiscard]] static bool soundIsMine(int sound) noexcept { return sound >= mySoundBase; }
+        /** A saved sound's file, or none. */
+        [[nodiscard]] juce::File soundFile(int sound) const;
+        /** A sound of both layers, which loads whole (D194, D415): the row menu's two loads are dim for it. */
+        [[nodiscard]] bool soundFillsBothLayers(int sound) const;
+        /** The row menu's "Load into layer A / B": as a click on its row, into that layer. */
+        void loadSoundInto(int sound, int layer);
+        /** The row menu's Rename… (D427): `taken` when another saved sound has the name and replace is false; with
+            replace, that one goes to the Recycle Bin. The list follows. */
+        enum class FileResult { done, taken, failed };
+        FileResult renameSound(int sound, const juce::String& newName, bool replace);
+        /** Would `newName` take the name of another saved sound than `sound`'s (the Rename box's "Name already in use")? */
+        [[nodiscard]] bool nameTakenFor(int sound, const juce::String& newName) const;
+        /** The row menu's Delete… (D425): to the Recycle Bin; false and the hint line's notice when it could not. */
+        bool deleteSound(int sound);
+        /** The row menu's "Show in folder" (D427): the file shown in the computer's file window. */
+        void showSoundInFolder(int sound) const;
+        /** The top bar's Revert (D430, D442): the sound as loaded, its edit kept for the list's Undo row. */
+        void revertSound();
         /** A click on a slot of the section map: focuses it. */
         void clickSlot(int slot);
         /** A block of the layer screen's chain clicked (D226): that layer's section, on that slot; the slot already

@@ -172,6 +172,11 @@ namespace coolsynth::panel
         Actions actions;
 
         CapButton previous, next, prefs, panic, lid; // Panic (D404) left of Prefs
+        CapButton arp; // the arp the Arp and Chord box edits, on and off (WP10 chunk 7, D415)
+        CapButton revert; // the sound back as loaded, shown only while it reads "(edited)" (WP10 chunk 6, D430)
+        bool revertShown = false;
+        /** Revert shown or not: the room line after it moves, and the kept image is made again. */
+        void showRevert(bool shown);
         Readout name, room, tempo, voices, load;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 8> macros;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 7> always;

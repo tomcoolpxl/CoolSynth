@@ -17,11 +17,14 @@
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
 #include "plugin/PanelEditor.h"
+#include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
+#include "plugin/panel/Menu.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/SmallBox.h"
 #include "plugin/panel/Sources.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
@@ -1102,6 +1105,12 @@ public:
             glassStates(*synth, *panel, shoot);
             drawnSound();
             model.openHomeFor(0);
+            // WP10 chunk 7: the Arp and Chord box's states, in their own block (arpStates)
+            arpStates(*synth, *panel, shoot);
+            // WP10 chunk 6: the row menu, the Rename, Replace and Delete boxes, Revert, in their own block (listStates)
+            listStates(*synth, *panel, shoot, t == 0);
+            drawnSound();
+            model.openHomeFor(0);
             model.back();
             shoot("list"); // the rooms
             panel->typeSearch("pad");
@@ -1409,6 +1418,171 @@ public:
         shoot("kinds");
         expect(panel->clickForMcp("list.byRoom").startsWith("Clicked"));
         expect(! model.listedByKind());
+    }
+
+    /** WP10 chunk 6: a saved sound's row menu in My Sounds (questions-7.html?q=6 way A), the Rename box over the list with
+        the name selected, with "Name already in use" (the drawing's "Big Room Stab" to "Reese Wide"), the Replace step and
+        the Delete box (questions-3.html and -7.html); Revert after "Supersaw (edited)", after "Minimoog Trilogy Lead
+        (edited)" and after "Reese + Glass Bell (edited)", the room line's place logged. Called once a theme: each picture
+        with its -silver twin. Its saved sounds live in a folder of its own; the list reads the real folder again after. */
+    void listStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool log)
+    {
+        using coolsynth::presets::MySounds;
+        auto& model = synth.getInterfaceModel();
+        auto& board = panel.board();
+        auto& map = board.map();
+        const auto indexOf = [](const juce::String& name)
+        {
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                if (coolsynth::presets::getFactoryPreset(i).name == name)
+                    return i;
+            return -1;
+        };
+        const auto clicked = [&](const juce::String& name, const juce::String& choice = {})
+        {
+            const auto answer = panel.clickForMcp(name, std::nullopt, choice);
+            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            panel.frameNow();
+        };
+        const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+        const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth snapshot My Sounds");
+        (void) folder.deleteRecursively();
+        MySounds::setFolderForTesting(folder);
+        if (synth.getViewState().lidOpen)
+            clicked("lid");
+
+        // the drawing's saved sounds, each of one layer
+        synth.setCurrentProgram(indexOf("Supersaw"));
+        model.clearLayer(1);
+        for (const char* name : { "Acid Line 2", "Big Room Stab", "Night Drive Bass", "Reese Wide" })
+            expect(synth.saveMySound(name, false) == SynthAudioProcessor::SaveResult::saved, name);
+        panel.typeSearch("x"); // the list reads the folder again
+        panel.typeSearch({});
+        model.openHomeFor(0);
+        if (model.inCategory())
+            model.browserBack();
+        const int room = model.browserList().rows.indexOf("My Sounds");
+        expect(room >= 0, "My Sounds among the rooms: " + model.browserList().rows.joinIntoString(", "));
+        model.clickBrowserRow(room);
+        panel.frameNow();
+        const int row = model.browserList().rows.indexOf("Big Room Stab");
+        expect(row > 0, "Big Room Stab in My Sounds: " + model.browserList().rows.joinIntoString(", "));
+        const juce::String opener = "list.row." + juce::String(row + 1) + ".menu";
+        auto& box = board.smallBox();
+
+        clicked(opener);
+        expect(board.menu().showing(), "the row menu open");
+        shoot("list-menu");
+        clicked(opener + ".Rename" + dots);
+        expect(box.showing() && box.mode() == coolsynth::panel::SmallBox::Mode::rename, "the Rename box");
+        shoot("rename");
+        clicked("rename.field", "Reese Wide");
+        expectEquals(box.warning(), juce::String("Name already in use"));
+        shoot("rename-taken");
+        clicked("rename.Rename");
+        expect(box.mode() == coolsynth::panel::SmallBox::Mode::replace, "the Replace step");
+        shoot("replace");
+        clicked("replace.Cancel");
+        clicked(opener);
+        clicked(opener + ".Delete" + dots);
+        expect(box.showing() && box.mode() == coolsynth::panel::SmallBox::Mode::remove, "the Delete box");
+        shoot("delete");
+        clicked("delete.Cancel");
+        expect(! box.showing() && MySounds::fileFor("Big Room Stab").existsAsFile(), "nothing deleted");
+        MySounds::setFolderForTesting({});
+        (void) folder.deleteRecursively();
+        panel.typeSearch("x"); // the real folder read again, as the panel opened with it
+        panel.typeSearch({});
+
+        // Revert after the name: the room line moved 8 after it, its place logged
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+        const auto edited = [&](const juce::String& state, const juce::String& shown)
+        {
+            if (auto* p = synth.getValueTreeState().getParameter(coolsynth::parameters::v3::macroParameterId(1)))
+                p->setValueNotifyingHost(p->getValue() > 0.5f ? 0.2f : 0.8f);
+            shoot(state);
+            auto* revert = map.find("play.revert");
+            auto* roomLine = map.find("sound.room");
+            auto* name = map.find("sound.name");
+            expect(revert != nullptr && revert->isVisible(), state + ": Revert shown");
+            if (revert == nullptr || roomLine == nullptr || name == nullptr)
+                return;
+            expectEquals(name->getTitle(), shown, state + ": the name");
+            const int gap = roomLine->getX() - revert->getRight();
+            expect(std::abs(gap - 8) <= 1, state + ": the room line 8 after Revert, " + juce::String(gap));
+            if (log)
+                logMessage(state + ": \"" + name->getTitle() + "\", Revert at " + revert->getBounds().toString() + ", the room line at "
+                           + roomLine->getBounds().toString() + ", " + juce::String(gap) + " after it; "
+                           + lineOf(panel.describeForMcp(), "  sound.room: ").trim());
+        };
+        synth.setCurrentProgram(indexOf("Supersaw"));
+        edited("revert", "Supersaw (edited)");
+        const int trilogy = indexOf("Minimoog Trilogy Lead");
+        expect(trilogy >= 0, "Minimoog Trilogy Lead");
+        if (trilogy >= 0)
+        {
+            synth.setCurrentProgram(trilogy);
+            edited("revert-long", "Minimoog Trilogy Lead (edited)");
+        }
+        const int reese = indexOf("Reese"), bell = indexOf("Glass Bell");
+        expect(reese >= 0 && bell >= 0, "Reese and Glass Bell");
+        if (reese >= 0 && bell >= 0)
+        {
+            synth.setCurrentProgram(reese);
+            synth.loadSoundIntoLayer(bell, 1);
+            edited("revert-two-layers", "Reese + Glass Bell (edited)");
+        }
+        synth.setCurrentProgram(indexOf("Supersaw"));
+        panel.frameNow();
+        expect(map.find("play.revert") != nullptr && ! map.find("play.revert")->isVisible(), "a sound as loaded: no Revert");
+    }
+
+    /** WP10 chunk 7, the Arp and Chord box beside the list (coolsynth-etched-arp-box.html way A): folded, open with its nine
+        knobs and New Patterns, on layer A's own arp with "On" lit (questions-3.html?q=10 way A), and Learn listening.
+        Called once a theme: each picture with its -silver twin. What it sets it sets back. */
+    void arpStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
+    {
+        namespace ids = coolsynth::parameters::ids;
+        namespace pv = coolsynth::parameters::v3;
+        auto& state = synth.getValueTreeState();
+        const auto setTo = [&state](const juce::String& id, float value)
+        {
+            if (auto* p = state.getParameter(id))
+            {
+                p->beginChangeGesture();
+                p->setValueNotifyingHost(value);
+                p->endChangeGesture();
+            }
+        };
+        const auto valueOf = [&state](const juce::String& id) { auto* p = state.getParameter(id); return p != nullptr ? p->getValue() : 0.0f; };
+        const juce::String soundOn(ids::arpOfLayer(ids::soundArp, ids::arpEnabled));
+        const auto learnId = pv::soundChordParameterId("learn");
+        const float soundWas = valueOf(soundOn), ownWas = valueOf(ids::ownArpA), layerOnWas = valueOf(ids::arpEnabled), learnWas = valueOf(learnId);
+        const int layerWas = synth.getInterfaceModel().loadLayer();
+        synth.getInterfaceModel().setLoadLayer(0);
+        if (synth.getViewState().lidOpen)
+            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        auto& box = panel.board().arpBox();
+        if (box.isOpen())
+            expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
+        shoot("arp-folded");
+        expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
+        shoot("arp-open");
+        expect(box.isOpen(), "open");
+        expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
+        setTo(ids::ownArpA, 1.0f);
+        setTo(ids::arpEnabled, 1.0f);
+        shoot("arp-own-on");
+        expectEquals(box.arpShown(), 0, "layer A's own arp");
+        setTo(ids::arpEnabled, layerOnWas);
+        setTo(ids::ownArpA, ownWas);
+        setTo(learnId, 1.0f);
+        shoot("arp-learn");
+        setTo(learnId, learnWas);
+        setTo(soundOn, soundWas);
+        synth.getInterfaceModel().setLoadLayer(layerWas);
+        panel.frameNow();
     }
 
     /** WP10 chunks 2 and 3, the glass laid out with each block's trace from a made-up record: the live picture page's

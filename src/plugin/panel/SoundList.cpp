@@ -1,6 +1,9 @@
 #include "plugin/panel/SoundList.h"
 
 #include "interface/InterfaceModel.h"
+#include "plugin/panel/Board.h"
+#include "plugin/panel/Menu.h"
+#include "plugin/panel/SmallBox.h"
 
 /*
     Layout: coolsynth-etched-window.html, state "Lid closed": the list's section is the drawing's 324.34 to 519.34,
@@ -19,20 +22,41 @@ namespace coolsynth::panel
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
     }
 
+    /** A sound row's menu in the map, "list.row.N.menu" (D443): the MCP's click opens it as a right-click on the row
+        does. It takes no mouse: the row's own handling stays. */
+    class SoundList::MenuSpot final : public juce::Component, public Clickable
+    {
+    public:
+        MenuSpot(SoundList& o, int i) : owner(o), index(i)
+        {
+            setInterceptsMouseClicks(false, false);
+            setMouseClickGrabsKeyboardFocus(false);
+        }
+
+        void click() override { owner.openMenu(index); }
+
+        SoundList& owner;
+        const int index;
+        bool sound = false; // the row is a sound's: it has a menu
+    };
+
     /** One row of the list (.it): the cursor's row lit (.it.is), a lens for what plays or is in use, the name, and
         what makes the sound in small boxes at its right (.eng). */
     class SoundList::Row final : public juce::Component, public Clickable
     {
     public:
-        Row(SoundList& o, int i) : owner(o), index(i)
+        Row(SoundList& o, int i) : owner(o), index(i), menuSpot(o, i)
         {
             setMouseClickGrabsKeyboardFocus(false); // not to the search field: see Board::mouseDown
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            addAndMakeVisible(menuSpot);
         }
 
         juce::String text;
         juce::StringArray pills;
         bool back = false, cursor = false, used = false, lastShown = false;
+
+        void resized() override { menuSpot.setBounds(getLocalBounds()); }
 
         void click() override
         {
@@ -46,13 +70,33 @@ namespace coolsynth::panel
 
         void mouseDown(const juce::MouseEvent& e) override
         {
-            if (e.mods.isPopupMenu()) // a right click goes back one level, as on the old screen (D181)
+            if (e.mods.isPopupMenu())
             {
                 auto& list = owner; // this row may go with the list it leaves: nothing of it is touched after
+                const int row = index;
+                // a sound's row opens its menu (WP10 chunk 6, D402); a room's or kind's row, Back and the rows above the
+                // rooms go back one level, as on the old screen (D181, D429)
+                if (list.model.browserRowSound(row) >= 0)
+                {
+                    list.openMenu(row);
+                    return;
+                }
                 list.model.browserBack();
                 if (list.changed)
                     list.changed();
             }
+        }
+
+        /** Where the name's lettering ends, in the row (the menu opens 16 after it). */
+        [[nodiscard]] float nameEnd() const
+        {
+            const float w = static_cast<float>(getWidth());
+            const float x = 12.0f + (back ? 0.0f : 7.0f + 10.0f);
+            float right = w - 12.0f;
+            const auto engine = type::engine();
+            for (int i = pills.size() - 1; i >= 0; --i)
+                right -= widthOf(engine, pills[i]) + 10.0f + 10.0f;
+            return x + juce::jmax(0.0f, juce::jmin(widthOf(type::item(), text), right - x));
         }
 
         void mouseUp(const juce::MouseEvent& e) override
@@ -105,6 +149,7 @@ namespace coolsynth::panel
 
         SoundList& owner;
         const int index;
+        MenuSpot menuSpot; // "list.row.N.menu" for a sound's row (D443)
     };
 
     /** The search field (.well): a real text field, so a DAW leaves the typed letters to it (D373). Up and down move
@@ -118,7 +163,7 @@ namespace coolsynth::panel
         {
             if (key == juce::KeyPress::upKey || key == juce::KeyPress::downKey)
             {
-                owner.model.turnBrowser(key == juce::KeyPress::upKey ? -1 : 1);
+                owner.model.cursorBrowser(key == juce::KeyPress::upKey ? -1 : 1); // the cursor loads (D389)
                 if (owner.changed)
                     owner.changed();
                 return true;
@@ -209,7 +254,98 @@ namespace coolsynth::panel
     SoundList::~SoundList()
     {
         for (auto& r : rows)
+        {
             map.remove(*r);
+            map.remove(r->menuSpot);
+        }
+    }
+
+    juce::Rectangle<float> SoundList::listOnBoard() const { return listArea + getPosition().toFloat(); }
+
+    void SoundList::nameOpeners()
+    {
+        for (auto& row : rows)
+        {
+            auto& spot = row->menuSpot;
+            if (! spot.sound)
+                continue;
+            auto& r = *row;
+            map.add("list.row." + juce::String(r.index + 1) + ".menu", spot, [&r]
+            {
+                return "row menu of \"" + r.text + "\", closed (a click opens it, as a right-click on row." + juce::String(r.index + 1) + " does)";
+            });
+        }
+    }
+
+    void SoundList::openMenu(int index)
+    {
+        const int sound = model.browserRowSound(index);
+        auto* board = findParentComponentOfClass<Board>();
+        if (sound < 0 || board == nullptr || ! juce::isPositiveAndBelow(index, static_cast<int>(rows.size())))
+            return;
+        const auto& row = *rows[static_cast<std::size_t>(index)];
+        const bool mine = coolsynth::ui::InterfaceModel::soundIsMine(sound), both = model.soundFillsBothLayers(sound);
+        const auto name = model.soundNameOf(sound);
+        // look B (D402), questions-7.html?q=6 way A: the sound's name as head; a row that does not apply dim (D415, the
+        // lead's answer: Rename, Delete and Show in folder dim on a factory sound)
+        const auto item = [](const juce::String& text, int id, bool enabled)
+        {
+            Menu::Item i;
+            i.text = text;
+            i.id = id;
+            i.enabled = enabled;
+            return i;
+        };
+        Menu::Item rule;
+        rule.kind = Menu::Item::Kind::separator;
+        Menu::Spec spec;
+        spec.head = name;
+        spec.mapName = "list.row." + juce::String(index + 1) + ".menu";
+        Menu::Column column;
+        const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+        column.items = { item("Load into layer A", 1, ! both), item("Load into layer B", 2, ! both), rule,
+                         item("Rename" + dots, 3, mine), item("Delete" + dots, 4, mine), item("Show in folder", 5, mine), rule,
+                         item("Back", 6, true) };
+        spec.columns.push_back(std::move(column));
+        // at the click on the row, 16 after its name's end, the menu's top on the row's middle; upward where there is no
+        // room below (questions-7.html?q=6's placeMenu)
+        const auto at = board->getLocalPoint(&row, juce::Point<float>(row.nameEnd() + 16.0f, static_cast<float>(row.getHeight()) * 0.5f));
+        juce::Component::SafePointer<SoundList> self(this);
+        board->menu().showAt(std::move(spec), { std::round(at.x), std::round(at.y) }, [self, sound, name](int id)
+        {
+            if (self == nullptr)
+                return;
+            auto& list = *self;
+            list.nameOpeners(); // the open menu had the name
+            auto* b = list.findParentComponentOfClass<Board>();
+            switch (id)
+            {
+                case 1: list.model.loadSoundInto(sound, 0); break;
+                case 2: list.model.loadSoundInto(sound, 1); break;
+                case 3:
+                    if (b != nullptr)
+                    {
+                        auto& model = list.model;
+                        b->smallBox().showRename(name, list.listOnBoard(),
+                                                 { [&model, sound](const juce::String& n) { return model.nameTakenFor(sound, n); },
+                                                   [&model, sound](const juce::String& n, bool replace)
+                                                   { return model.renameSound(sound, n, replace) == coolsynth::ui::InterfaceModel::FileResult::done; } });
+                    }
+                    break;
+                case 4:
+                    if (b != nullptr)
+                    {
+                        auto& model = list.model;
+                        b->smallBox().showDelete(name, list.listOnBoard(), [&model, sound] { model.deleteSound(sound); });
+                    }
+                    break;
+                case 5: list.model.showSoundInFolder(sound); break;
+                case 6: list.model.browserBack(); break; // "Back": up one level, as the right-click did (D402)
+                default: return; // closed, nothing picked
+            }
+            if (list.changed)
+                list.changed();
+        });
     }
 
     juce::TextEditor& SoundList::searchField() noexcept { return *search; }
@@ -258,7 +394,7 @@ namespace coolsynth::panel
         if (list.firstRowIsBack && i == 0)
             return "Back" + dot + "click";
         if (model.inCategory())
-            return text + dot + "click: load";
+            return text + dot + "click: load" + dot + "right-click: menu"; // WP11 (D429), the row menu (WP10 chunk 6)
         if (text.startsWith("Undo: back to ") || text.startsWith("Clear layer ") || text.startsWith("Show by "))
             return text + dot + "click"; // the rows above the rooms: their words and their hint the same (D403)
         return text + dot + "click: open";
@@ -269,6 +405,7 @@ namespace coolsynth::panel
         for (auto& r : rows)
         {
             map.remove(*r);
+            map.remove(r->menuSpot);
             removeChildComponent(r.get());
         }
         rows.clear();
@@ -288,8 +425,10 @@ namespace coolsynth::panel
                 return "row, " + r.text + (r.pills.isEmpty() ? juce::String() : " [" + r.pills.joinIntoString(", ") + "]")
                        + (r.used ? " (playing or in use)" : "") + (r.cursor ? " (the cursor)" : "") + (r.isVisible() ? "" : " (scrolled out of view)");
             });
+            r.menuSpot.sound = model.browserRowSound(i) >= 0; // a sound's row has its menu (WP10 chunk 6)
             rows.push_back(std::move(row));
         }
+        nameOpeners();
     }
 
     void SoundList::placeRows()
@@ -392,14 +531,14 @@ namespace coolsynth::panel
         wheelSum -= static_cast<float>(steps);
         if (steps == 0)
             return;
-        model.turnBrowser(-steps);
+        model.cursorBrowser(-steps); // the cursor loads where it lands (D389)
         if (changed)
             changed();
     }
 
     void SoundList::mouseDown(const juce::MouseEvent& e)
     {
-        if (e.mods.isPopupMenu())
+        if (e.mods.isPopupMenu()) // the list's ground: back one level, as built (D429)
         {
             model.browserBack();
             if (changed)

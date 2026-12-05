@@ -1,5 +1,6 @@
 #include "plugin/panel/Board.h"
 
+#include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Controller.h"
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
@@ -11,6 +12,7 @@
 #include "plugin/panel/Prefs.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/SmallBox.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
 #include "plugin/panel/Trace.h"
@@ -73,12 +75,21 @@ namespace coolsynth::panel
                                                  coolsynth::parameters::v3::playParameterId(part, "bendRange"));
                                              return range != nullptr ? range->load() : 2.0f;
                                          });
+        // the Arp and Chord box (WP10 chunk 7): over the list's panel beside the list, open over the hint line
+        arps = std::make_unique<ArpBox>(context, synth, model, names,
+                                        ArpBox::Actions { [this](const juce::String& id, const juce::String& label, juce::Component& near)
+                                                          { if (host.learnSettingMenu) host.learnSettingMenu(id, label, near); },
+                                                          changed });
         for (auto* section : sections())
             addChildComponent(*section);
         preferences = std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
         addChildComponent(*preferences);
         controllerSetup = std::make_unique<ControllerCard>(context, synth, names); // over Preferences (D411)
         addChildComponent(*controllerSetup);
+        boxes = std::make_unique<SmallBox>(look, ledger, names); // Rename and Delete (WP10 chunk 6), under the menus
+        boxes->changed = changed;
+        boxes->takeKeys = [this] { if (host.takeKeys) host.takeKeys(); };
+        addChildComponent(*boxes);
         menus = std::make_unique<Menu>(look); // over everything while open (D402)
         addChildComponent(*menus);
         play->setVisible(true);
@@ -97,6 +108,7 @@ namespace coolsynth::panel
         setWanted(false);
         removeMouseListener(this);
         menus = nullptr;
+        boxes = nullptr;
         controllerSetup = nullptr;
         preferences = nullptr; // its names leave the map first
     }
@@ -111,6 +123,7 @@ namespace coolsynth::panel
             all.push_back(s);
         all.push_back(hint.get());
         all.push_back(keys.get());
+        all.push_back(arps.get()); // the Arp and Chord box over the hint line when open (D395)
         return all;
     }
 
@@ -157,11 +170,15 @@ namespace coolsynth::panel
                 s.lookAgain();
         };
         show(*list, ! open);
+        arps->setBounds(arps->boundsOnBoard()); // the plates' top 10 under the list's (D406)
+        show(*arps, ! open);
         show(*lidFace, open);
         show(*routings, open && view.tab == 2);
         show(*keys, ! folded);
         preferences->setBounds(getLocalBounds());
         controllerSetup->setBounds(getLocalBounds());
+        boxes->setBounds(getLocalBounds());
+        boxes->placeAgain(); // a small box stays, centred over the list again (WP10 chunk 6)
         menus->close(0); // a menu stands where it opened: the board laid out anew, it closes
         menus->setBounds(getLocalBounds());
     }
@@ -256,6 +273,7 @@ namespace coolsynth::panel
         look.valueMarks = valueMarks;
         ++look.revision;
         play->lookAgain(); // the knobs' bands take the theme's colours
+        arps->lookAgain();
         for (auto* s : sections())
             s->remake();
         preferences->remake();
@@ -368,7 +386,7 @@ namespace coolsynth::panel
         // are its children)
         for (auto* at = clicked; at != nullptr; at = at->getParentComponent())
             if (dynamic_cast<const coolsynth::controls::Knob*>(at) != nullptr || dynamic_cast<const Matrix::AmountBar*>(at) != nullptr
-                || dynamic_cast<const Menu*>(at) != nullptr
+                || dynamic_cast<const Menu*>(at) != nullptr || dynamic_cast<const SmallBox*>(at) != nullptr // a small box keeps its keys
                 || dynamic_cast<const juce::TextEditor*>(at) != nullptr)
                 return true;
         return false;
@@ -382,7 +400,10 @@ namespace coolsynth::panel
             host.takeKeys();
         // a click outside the knob's box closes it, outside the unfolded card folds it (the two-faces mock-up); a click
         // on an open menu is the menu's
-        if (dynamic_cast<const Menu*>(e.eventComponent) == nullptr)
+        bool onBox = false; // a click on a small box (WP10 chunk 6) is the box's too
+        for (auto* at = e.eventComponent; at != nullptr && ! onBox; at = at->getParentComponent())
+            onBox = dynamic_cast<const SmallBox*>(at) != nullptr;
+        if (dynamic_cast<const Menu*>(e.eventComponent) == nullptr && ! onBox)
             cards->clickedOn(e.eventComponent);
     }
 
