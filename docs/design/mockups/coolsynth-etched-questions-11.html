@@ -72,10 +72,18 @@
   #win .scene > .rowhead { font: 600 14px/1.2 system-ui, "Segoe UI", sans-serif; color: var(--text); margin: 14px 16px 8px; }
 
   /* ---- This page's own ---- */
-  /* q2: the very narrow card at real size and three times, playing and while a source is dragged, in one grid */
-  #win .grid2 { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; column-gap: 34px; row-gap: 8px; align-items: end; padding: 14px 16px 16px; }
-  #win .grid2 .hd { font: 600 13px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--dim); align-self: end; white-space: nowrap; }
+  /* q2: per way two rows, playing and while a source is dragged: the card at real size, at three times, and what is drawn */
+  #win .grid2 { display: grid; grid-template-columns: auto auto 1fr; column-gap: 28px; row-gap: 6px; align-items: center; padding: 10px 16px 14px; }
   #win .grid2 .cell .row { padding: 14px 16px; }
+  #win .grid2 .hd { font: 600 13px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--dim); white-space: nowrap; }
+  #win .grid2 .says { font: 400 13px/1.4 system-ui, "Segoe UI", sans-serif; color: var(--text); max-width: 420px; }
+  #win .grid2 .says b { font-weight: 600; }
+  #win .grid2 .says .m { display: block; margin-top: 6px; color: var(--dim); }
+  #win .way.nofit .wt { color: var(--dim); }
+  #win svg.legend2 { display: block; margin: 8px 16px 4px; overflow: visible; }
+  #win svg.legend2 text { font: 400 13px system-ui, "Segoe UI", sans-serif; fill: var(--text); }
+  #win svg.legend2 text.h { font-weight: 600; }
+  #win svg.legend2 line { stroke: var(--dim); stroke-width: 1; }
 </style>
 </head>
 <body>
@@ -292,7 +300,7 @@ function place1(board, which, how) {
   said.dy = Math.round(B.t - holder.t); said.h = Math.round(h);
   bx.dataset.said = JSON.stringify(said);
 }
-const scene1 = (which, how) => { const crop = which === 'Cutoff' ? { from: '[data-sources]', to: '[data-effects]', w: 1060, padT: 8, padB: 8 } : { from: '[data-effects]', to: '[data-ed]', w: 1060, padT: 8, padB: 8 };
+const scene1 = (which, how) => { const crop = which === 'Cutoff' ? { from: '[data-sources]', to: '[data-effects]', w: 1160, padT: 8, padB: 24 } : { from: '[data-effects]', to: '[data-ed]', w: 1160, padT: 8, padB: 8 };
   return `<div class="scene" data-scene><div class="rowhead">${which === 'Cutoff' ? 'A click on Cutoff\'s name, P2 Ladder' : 'A click on Times\' name, the modulator row, at the editor\'s foot'}</div><div class="piece" data-q1="${which}" data-how="${how}" data-crop='${JSON.stringify(crop)}' style="zoom:1"><div class="board" data-board>${editor1()}</div></div></div>`; };
 function facts1(win) {
   win.querySelectorAll('[data-q1fact]').forEach(f => {
@@ -306,65 +314,123 @@ function facts1(win) {
 // ---------- q2: the very narrow Reverb card (effects-row page), the fullest case: three of its four knobs with two
 // modulations each, the fourth with none. Size: Global LFO 1 by 15 % both ways and Tail +10 %; Damping: Warmth +20 % and
 // Thickness +10 %; Mix: Vibrato +15 % and Global LFO 2 by 10 % both ways; Shimmer: none. Largest first (D425). Playing:
-// the two LFOs move, the macros sit at half; the arc and dot on the first track (D422, D427). While dragging: Global
-// Env (it can reach an effect, EffectRoutes.h) lights every one of the four. The small knob's marks are D422's: ring
-// 1.5 wide at the body's radius plus 5.5 (10.5 from the middle), arc as wide, dot radius 1.3. A second track: 2 outside
-// (the 44 knob's rings stand 3 apart at 2.6 wide, 0.4 between; at 1.5 wide 2 apart leaves 0.5, and 2.5 or 3 apart
-// run into the knob below: measured under each way). ----------
+// the two LFOs move, the macros sit at half. While dragging: Global Env (it can reach an effect, EffectRoutes.h), every
+// knob of the card taking it (the worst case), no note playing. The built pitch: small knobs 18 across and 2 apart, 20
+// from one middle to the next (Rack.cpp 61 to 63, smallKnobArea). D422's small knob: the band at 7, 2.2 wide (mini());
+// the ring at 10.5 from the middle, 1.5 wide; the moving arc on the ring's track, as wide; the dot radius 1.3. The lit
+// ring: the ring's track drawn full length (questions-6.html?q=2 way A). A second track 2 outside the first. ----------
 const MODS2 = { Size: [{ col: '--lfo', amt: .15, both: 1, hz: .25 }, { col: '--m3', amt: .1 }], Damping: [{ col: '--m1', amt: .2 }, { col: '--m2', amt: .1 }],
   Mix: [{ col: '--m4', amt: .15 }, { col: '--lfo', amt: .1, both: 1, hz: .4 }], Shimmer: [] };
-const SM = { c: 9, R0: 10.5, step: 2, w: 1.5, dotR: 1.3, macroAt: .5, lit: '--env' };
+const SM = { c: 9, R0: 10.5, step: 2, w: 1.5, dotR: 1.3, bandR: 7, bandW: 2.2, macroAt: .5, lit: '--env' };
 const trackR = i => SM.R0 + SM.step * i;
+// The drawing: what each way puts on a small knob. Every mark carries data-mark (band, ring, arc, dot, lit, bandlit)
+// for the count and the measures.
 function smallMarks(svg, how, mode) {
   const name = svg.querySelector('title').textContent, n = TYPES.Reverb.knobs.find(k => k[1] === name)[0], mods = MODS2[name];
-  const before = svg.querySelector('.kshadow');
-  const rings = how === 'one' ? mods.slice(0, 1) : mods.slice(0, 2);
-  // while dragging: the lit ring's track. 'one': outside its one ring; 'two': the second track, in place of a second ring;
-  // 'out': the next free track outside, a third where two are drawn
-  let litAt = -1, hideSecond = false;
-  if (mode === 'drag') { litAt = how === 'two' ? Math.min(rings.length, 1) : rings.length; hideSecond = how === 'two' && rings.length === 2; }
-  rings.forEach((m, i) => { if (hideSecond && i === 1) return; const lo = m.both ? n - m.amt : n, hi = n + m.amt;
-    svg.insertBefore(mk('path', { class: 'kring', 'data-track': i, style: `stroke:var(${m.col});stroke-width:${SM.w}`, d: arc2(SM.c, trackR(i), K.clamp(lo), K.clamp(hi)) }), before); });
-  if (litAt >= 0) svg.insertBefore(mk('path', { class: 'kring', 'data-track': litAt, 'data-lit': '', style: `stroke:var(${SM.lit});stroke-width:${SM.w}`, d: arc2(SM.c, trackR(litAt), 0, 1) }), before);
-  if (mode !== 'play' || !mods.length) return;
+  svg.querySelectorAll('path').forEach(p => p.setAttribute('data-mark', 'band'));   // mini()'s own paths: the band's track and value
+  const before = svg.querySelector('.kshadow'), firstTick = svg.querySelector('.ktick');
+  const ring = (d, col, track, kind) => svg.insertBefore(mk('path', { class: 'kring', 'data-mark': kind, 'data-track': track, style: `stroke:var(${col});stroke-width:${SM.w}`, d }), before);
+  const drawn = how === 'two' ? mods.slice(0, 2) : mods.slice(0, 1);
+  if (!(mode === 'drag' && how === 'inplace')) drawn.forEach((m, i) => ring(arc2(SM.c, trackR(i), K.clamp(m.both ? n - m.amt : n), K.clamp(n + m.amt)), m.col, i, 'ring'));
+  if (mode === 'drag') {
+    if (how === 'inplace') ring(arc2(SM.c, trackR(0), 0, 1), SM.lit, 0, 'lit');
+    if (how === 'outside' || how === 'two') ring(arc2(SM.c, trackR(drawn.length), 0, 1), SM.lit, drawn.length, 'lit');
+    if (how === 'band') svg.insertBefore(mk('path', { 'data-mark': 'bandlit', fill: 'none', style: `stroke:var(${SM.lit});stroke-width:${SM.bandW}`, d: arc2(SM.c, SM.bandR, 0, 1) }), firstTick);
+    return;
+  }
+  if (!mods.length) return;
   // the value in use: every modulation summed, held in range (D425), on the first track
-  const a = mk('path', { class: 'klivearc', style: `stroke-width:${SM.w}` }), dot = mk('circle', { class: 'klive', r: SM.dotR });
+  const a = mk('path', { class: 'klivearc', 'data-mark': 'arc', style: `stroke-width:${SM.w}` }), dot = mk('circle', { class: 'klive', 'data-mark': 'dot', r: SM.dotR });
   svg.insertBefore(a, before); svg.appendChild(dot);
   const at = t => K.clamp(n + mods.reduce((s, m) => s + m.amt * (m.both ? Math.sin(2 * Math.PI * m.hz * t / 1000) : SM.macroAt), 0));
   movers.push({ place: t => { const v = at(t); a.setAttribute('d', arcD(SM.c, SM.R0, n, v)); const [x, y] = pt(SM.c, SM.R0, v); dot.setAttribute('cx', x.toFixed(3)); dot.setAttribute('cy', y.toFixed(3)); } });
 }
+// The words: what each picture shows, written down here apart from the drawing above; the captions are made from it and
+// __count2() counts the drawn marks against it, knob by knob.
+const EXPECT2 = {
+  inplace: { play: { mod: { ring: 1, arc: 1, dot: 1 }, none: {} }, drag: { mod: { lit: 1 }, none: { lit: 1 } } },
+  band:    { play: { mod: { ring: 1, arc: 1, dot: 1 }, none: {} }, drag: { mod: { ring: 1, bandlit: 1 }, none: { bandlit: 1 } } },
+  outline: { play: { mod: { ring: 1, arc: 1, dot: 1 }, none: {} }, drag: { mod: { ring: 1 }, none: {}, card: 1 } },
+  outside: { play: { mod: { ring: 1, arc: 1, dot: 1 }, none: {} }, drag: { mod: { ring: 1, lit: 1 }, none: { lit: 1 } } },
+  two:     { play: { mod: { ring: 2, arc: 1, dot: 1 }, none: {} }, drag: { mod: { ring: 2, lit: 1 }, none: { lit: 1 } } } };
+const WHERE2 = { inplace: 'the lit ring lies on the ring\'s own track; the ring is hidden until the drop', band: 'the band is lit in Global Env\'s colour over its whole travel', outline: 'the card\'s outline is lit in Global Env\'s colour', outside: 'the lit ring lies on the next track, 2 outside the ring', two: 'the lit ring lies on a third track, 2 outside the second ring' };
+const listWords = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const marksWords = o => listWords([o.bandlit ? 'the band lit' : 'the band', ...(o.ring ? [o.ring === 1 ? 'one ring' : 'two rings'] : []), ...(o.arc ? ['the moving arc'] : []), ...(o.dot ? ['the dot'] : []), ...(o.lit ? ['the lit ring'] : [])]);
+const says2 = (how, mode) => { const e = EXPECT2[how][mode];
+  return `<b>${mode === 'play' ? 'Playing' : 'Global Env dragged, no note playing'}.</b> Size, Damping and Mix: ${marksWords(e.mod)}. Shimmer: ${marksWords(e.none)}.${mode === 'drag' ? ` Here ${WHERE2[how]}.` : ''}<span class="m" data-m2></span>`; };
 const cell2 = (z, mode) => `<div class="cell" data-cell="${mode}" data-z="${z}" style="zoom:${z}"><div class="row">${slim('F2', 'Reverb', false)}</div></div>`;
-const grid2 = how => `<div class="scene" data-scene data-how2="${how}"><div class="grid2"><span class="hd">Real size, playing</span><span class="hd">Real size, Global Env dragged</span><span class="hd">Three times, playing</span><span class="hd">Three times, Global Env dragged</span>
-  ${cell2(1, 'play')}${cell2(1, 'drag')}${cell2(3, 'play')}${cell2(3, 'drag')}</div></div>`;
-// the clearances of the real-size picture while dragging, from the drawn marks themselves: each mark's track and ends,
-// sampled; the gap between two marks' edges (round ends counted); to the upright name's glyphs; to the card's inner edge
-function clear2(sc) {
-  const cell = sc.querySelector('[data-cell="drag"][data-z="1"]'), cardR = cell.querySelector('.slim').getBoundingClientRect();
-  const marks = []; cell.querySelectorAll('.mini svg').forEach(svg => { const r = svg.getBoundingClientRect(), cx = r.left + 9, cy = r.top + 9;
-    svg.querySelectorAll('[data-track]').forEach(p => { const L = p.getTotalLength(), pts = []; for (let i = 0; i <= 120; i++) { const q = p.getPointAtLength(L * i / 120); pts.push([r.left + q.x, r.top + q.y]); }
-      marks.push({ svg, pts, w: SM.w, track: +p.dataset.track }); }); });
-  let nb = Infinity, tracks = Infinity;
-  marks.forEach((a, i) => marks.forEach((b, j) => { if (j <= i) return;
-    let d = Infinity; a.pts.forEach(p => b.pts.forEach(q => { d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1])); }));
-    const gap = d - (a.w + b.w) / 2; if (a.svg !== b.svg) nb = Math.min(nb, gap); else tracks = Math.min(tracks, gap); }));
-  // the upright name: its glyphs' right edge (the text's own box, rotated)
-  const vn = cell.querySelector('.vname'), rg = document.createRange(); rg.selectNodeContents(vn); const g = rg.getBoundingClientRect();
-  let toName = Infinity, toEdge = Infinity;
-  marks.forEach(m => m.pts.forEach(([x, y]) => { if (y >= g.top && y <= g.bottom) toName = Math.min(toName, x - m.w / 2 - g.right);
-    toEdge = Math.min(toEdge, cardR.right - 1 - (x + m.w / 2), x - m.w / 2 - (cardR.left + 1)); }));
-  const outer = Math.max(...marks.map(m => m.track));
-  return { nb, tracks, toName, toEdge, outer };
+const grid2 = how => `<div class="scene" data-scene data-how2="${how}"><div class="grid2"><span class="hd">Real size</span><span class="hd">Three times</span><span class="hd">What is drawn</span>
+  ${['play', 'drag'].map(mode => `${cell2(1, mode)}${cell2(3, mode)}<div class="says" data-says="${mode}">${says2(how, mode)}</div>`).join('')}</div></div>`;
+// The legend: the small knob at eight times, every mark named once, by the names of D422's drawing and WP09
+function legend2() {
+  const S = 8, X = 10, P = (y0, v, R) => { const [x, y] = pt(SM.c, R, v); return [X + x * S, y0 + y * S]; };
+  const knob = (y0, n, marks, dot) => { let s = mini(n, ''); s = s.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '').replace('<circle class="kshadow"', marks + '<circle class="kshadow"');
+    return `<g class="mini"><svg x="${X}" y="${y0}" width="${18 * S}" height="${18 * S}" viewBox="0 0 18 18" overflow="visible">${s}${dot || ''}</svg></g>`; };
+  const label = (y0, [ax, ay], text) => { const lx = X + 18 * S + 46; return `<line x1="${lx - 6}" y1="${ay.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}"/><text x="${lx}" y="${(ay + 4.5).toFixed(1)}">${text}</text>`; };
+  const y1 = 40, y2 = 252, [dx, dy] = pt(SM.c, SM.R0, .8);
+  const play = knob(y1, .7, `<path class="kring" d="${arc2(SM.c, SM.R0, .7, .9)}" style="stroke:var(--m1);stroke-width:${SM.w}"/><path class="klivearc" d="${arc2(SM.c, SM.R0, .7, .8)}" style="stroke-width:${SM.w}"/>`, `<circle class="klive" cx="${dx.toFixed(3)}" cy="${dy.toFixed(3)}" r="${SM.dotR}"/>`);
+  const drag = knob(y2, .24, `<path class="kring" d="${arc2(SM.c, SM.R0, 0, 1)}" style="stroke:var(${SM.lit});stroke-width:${SM.w}"/>`);
+  return `<svg class="legend2" data-legend width="640" height="${y2 + 18 * S + 6}">
+    <text class="h" x="0" y="14">Playing: the small knob at eight times</text>${play}
+    ${label(y1, P(y1, .6, SM.bandR + SM.bandW / 2), 'band: the knob\'s set value')}
+    ${label(y1, P(y1, .75, SM.R0), 'moving arc: from the set value to the value in use')}
+    ${label(y1, P(y1, .8, SM.R0 + SM.dotR), 'dot: the value in use')}
+    ${label(y1, P(y1, .87, SM.R0 + SM.w / 2), 'ring: one modulation\'s range, in its source\'s colour')}
+    <text class="h" x="0" y="${y2 - 30}">While a source is dragged: the small knob at eight times</text>${drag}
+    ${label(y2, P(y2, .72, SM.R0 + SM.w / 2), 'lit ring: this knob takes the source being dragged')}</svg>`;
 }
-// the same measure for a track that is not drawn: where a ring at 2.5 and at 3 apart would end against the knob below
-function neighbourGap(step, tracksOut) {
-  const R = SM.R0 + step * tracksOut, pitch = 20;   // two small knobs 18 high and 2 apart (.slim .mini)
-  let d = Infinity; for (let i = 0; i <= 400; i++) for (let j = 0; j <= 400; j++) { const [x0, y0] = pt(9, R, i / 400), [x1, y1] = pt(9, R, j / 400); d = Math.min(d, Math.hypot(x0 - x1, y0 - (y1 + pitch))); }
-  return d - SM.w;
-}
+// The measures, at real size, from the drawn marks themselves: a path sampled along its length (its ends counted as
+// round), the dot as its centre and radius. Mark to mark between two knobs one above the other; to the upright name's
+// letters; to the card's inner edge. Playing: the closest moment over 8 s, the marks moving.
+function marksOf(svg) { const r = svg.getBoundingClientRect(), out = [];
+  svg.querySelectorAll('[data-mark]').forEach(e => {
+    if (e.tagName === 'circle') { out.push({ pts: [[r.left + +e.getAttribute('cx'), r.top + +e.getAttribute('cy')]], h: +e.getAttribute('r') }); return; }
+    const L = e.getTotalLength(), N = Math.max(2, Math.ceil(L * 3)), pts = []; for (let i = 0; i <= N; i++) { const q = e.getPointAtLength(L * i / N); pts.push([r.left + q.x, r.top + q.y]); }
+    out.push({ pts, h: parseFloat(getComputedStyle(e).strokeWidth) / 2 }); });
+  return out; }
+function measure2(cell) {
+  const card = cell.querySelector('.slim').getBoundingClientRect(), inner = { l: card.left + 1, r: card.right - 1, t: card.top + 1, b: card.bottom - 1 };
+  const rg = document.createRange(); rg.selectNodeContents(cell.querySelector('.vname')); const g = rg.getBoundingClientRect();
+  const svgs = [...cell.querySelectorAll('.mini svg')], names = svgs.map(s => s.querySelector('title').textContent), ms = svgs.map(marksOf);
+  const res = { pairs: names.slice(0, -1).map((n, i) => ({ a: n, b: names[i + 1], gap: Infinity })), name: Infinity, edge: Infinity };
+  ms.forEach((A, i) => { A.forEach(m => m.pts.forEach(([x, y]) => {
+      const ox = Math.max(g.left - x, 0, x - g.right), oy = Math.max(g.top - y, 0, y - g.bottom); res.name = Math.min(res.name, Math.hypot(ox, oy) - m.h);
+      res.edge = Math.min(res.edge, Math.min(x - inner.l, inner.r - x, y - inner.t, inner.b - y) - m.h); }));
+    if (i + 1 < ms.length) { let d = Infinity; A.forEach(a => ms[i + 1].forEach(b => a.pts.forEach(p => b.pts.forEach(q => { const v = Math.hypot(p[0] - q[0], p[1] - q[1]) - a.h - b.h; if (v < d) d = v; })))); res.pairs[i].gap = d; } });
+  return res; }
+function worst2(cell, mode) {
+  const ts = mode === 'play' ? Array.from({ length: 40 }, (_, i) => i * 200) : [0]; let w = null;
+  ts.forEach(t => { movers.forEach(m => m.place(t)); const r = measure2(cell);
+    if (!w) w = r; else { r.pairs.forEach((p, i) => { w.pairs[i].gap = Math.min(w.pairs[i].gap, p.gap); }); w.name = Math.min(w.name, r.name); w.edge = Math.min(w.edge, r.edge); } });
+  movers.forEach(m => m.place(frozen ?? clock)); return w; }
+const at2 = v => (Math.round(Math.abs(v) * 100) / 100).toFixed(2);
+const gapWords = v => v < 0 ? `overlapping by ${at2(v)}` : `clear by ${at2(v)}`;
+const minGap = w => Math.min(...w.pairs.map(p => p.gap));
+const fits2 = w => minGap(w) >= 1 && w.name >= 1 && w.edge >= 0;
 function facts2(win) {
-  win.querySelectorAll('[data-how2]').forEach(sc => { const m = clear2(sc), f = sc.nextElementSibling, at = v => (Math.round(v * 100) / 100).toFixed(2);
-    f.textContent += ` Measured at real size while dragging: the outermost mark ${at(trackR(m.outer))} from the knob's middle; ${isFinite(m.tracks) ? `between two tracks of one knob ${at(m.tracks)};` : ''} to the knob below's marks ${m.nb < 0 ? `${at(-m.nb)} of overlap` : at(m.nb)}; to the upright name's letters ${m.toName < 0 ? `${at(-m.toName)} of overlap` : at(m.toName)}; to the card's inner edge ${at(m.toEdge)}.`; });
+  const out = {};
+  win.querySelectorAll('[data-how2]').forEach(sc => { const how = sc.dataset.how2; out[how] = {};
+    ['play', 'drag'].forEach(mode => { const w = worst2(sc.querySelector(`[data-cell="${mode}"][data-z="1"]`), mode), min = minGap(w); out[how][mode] = w;
+      const verdict = min < 0 ? 'Here the marks of neighbouring knobs cross.' : min < 1 ? `Here the marks of neighbouring knobs come within ${at2(min)} px: at real size they read as one line.` : 'No mark of one knob comes within 1 px of the next knob\'s.';
+      sc.querySelector(`[data-says="${mode}"] [data-m2]`).textContent = `At real size${mode === 'play' ? ', the closest moment over 8 s' : ''}, mark to mark: ${w.pairs.map(p => `${p.a} to ${p.b} ${gapWords(p.gap)}`).join('; ')}. To the upright name ${gapWords(w.name)}; to the card's inner edge ${gapWords(w.edge)}. ${verdict}`; }); });
+  window.__m2 = out;
+  const d = out.outside.drag, e2 = out.two, eMin = Math.min(minGap(e2.play), minGap(e2.drag));
+  win.querySelector('[data-top2m]').textContent = ` Measured: with every knob lit, no way with a second ring or with the lit ring outside the ring fits. The lit rings of two knobs one above the other, 2 outside the ring, come within ${at2(minGap(d))} px (D). Two rings with the lit ring a third track out ${eMin < 0 ? `overlap the next knob's marks by ${at2(eMin)}` : `come within ${at2(eMin)} px of the next knob's marks`} (E); two rings alone clear in this example only because the second rings are short, and two second rings that reach the knobs' ends would come within ${at2(minGap(d))} px, as D's lit rings do. The ways that fit, A to C, show one ring and keep every mark on its track or inside it.`;
+  window.__fit2 = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, { play: fits2(v.play), drag: fits2(v.drag) }]));
 }
+// The check: per picture and per knob, the drawn marks counted against the words
+window.__count2 = () => { const rows = [], KEYS = ['band', 'ring', 'arc', 'dot', 'lit', 'bandlit'];
+  document.querySelectorAll('[data-how2]').forEach(sc => { const how = sc.dataset.how2;
+    sc.querySelectorAll('.cell').forEach(c => { const mode = c.dataset.cell, e = EXPECT2[how][mode];
+      c.querySelectorAll('.mini svg').forEach(svg => { const k = svg.querySelector('title').textContent, want = { band: 1, ...(MODS2[k].length ? e.mod : e.none) }, got = {};
+        svg.querySelectorAll('[data-mark]').forEach(m => { const kind = m.dataset.mark; if (getComputedStyle(m).display === 'none') return;
+          if (kind === 'arc' && m.getTotalLength() < .5) return;   // an arc shrunk to its round end is no arc to the eye
+          got[kind] = kind === 'band' ? 1 : (got[kind] || 0) + 1; });
+        const ok = KEYS.every(x => (got[x] || 0) === (want[x] || 0));
+        rows.push(`${how} ${mode} x${c.dataset.z} ${k}: drawn ${KEYS.filter(x => got[x]).map(x => got[x] + ' ' + x).join(', ')}; said ${KEYS.filter(x => want[x]).map(x => want[x] + ' ' + x).join(', ')}${ok ? '' : '  MISMATCH'}`); });
+      const card = c.querySelector('.slim').dataset.mark === 'outline' ? 1 : 0;
+      rows.push(`${how} ${mode} x${c.dataset.z} card outline lit: drawn ${card}; said ${e.card || 0}${card === (e.card || 0) ? '' : '  MISMATCH'}`); }); });
+  return rows; };
 
 // ---------- q3: a source's pitch in use. G1 VA unfolded (the window drawing's "A card unfolded"), its further knobs as
 // the code lists them (MainKnobs.cpp settingsOf: the type's own, then Pan, Octave, Fine, Semitone, Key Track; rows of
@@ -409,27 +475,34 @@ const QS = {
   3: 'A source\'s pitch moving: which knob draws the moving arc and dot?' };
 const V = {
   1: () => ({ html: [['A', 'beside the knob, as after a drop', 'beside', 'One place for the box however it opens: right of the knob, else left, its top on the card\'s top (D420).'],
-      ['B', 'under the knob, as a menu opens', 'under', 'Under what was clicked, as the panel\'s menus and Vital\'s modulation knobs open; over the knob where there is no room under it.'],
+      ['B', 'under the knob as a menu opens, over it where there is no room under it', 'under', 'Under what was clicked, as the panel\'s menus and Vital\'s modulation knobs open; over the knob where there is no room under it.'],
       ['C', 'where it opens today', 'built', 'The drawing\'s place for Cutoff, the same offset from any knob (Rack.cpp, a GAP of WP06).']]
       .map(([L, t, how, f]) => way(L, t) + scene1('Cutoff', how) + scene1('Times', how) + `<p class="fact" data-q1fact="${how}">${f}</p>`).join(''),
     after: win => win.querySelectorAll('.piece[data-q1]').forEach(p => place1(p.querySelector('.board'), p.dataset.q1, p.dataset.how)),
     facts: facts1 }),
-  2: () => ({ html: [['A', 'one ring, the largest; lit outside it while dragging', 'one', 'As a compact bar shows its largest modulation only (D420, D425); the second is in the box. The lit ring keeps D427\'s next track outside on every small knob.'],
-      ['B', 'two rings, 2 apart; lit on the second track while dragging', 'two', 'Both modulations on the knob. While dragging, the lit ring takes the second track and the second ring gives way until the drop.'],
-      ['C', 'two rings, 2 apart; lit on a third track while dragging', 'out', 'Both modulations on the knob, and D427\'s next track outside also on a knob with two.']]
-      .map(([L, t, how, f]) => way(L, t) + grid2(how) + fact(f)).join('')
-      + `<p class="fact" data-wider>A second track wider apart: </p>`,
-    after: win => win.querySelectorAll('[data-how2]').forEach(sc => sc.querySelectorAll('.cell').forEach(c => c.querySelectorAll('.mini svg').forEach(svg => smallMarks(svg, sc.dataset.how2, c.dataset.cell)))),
-    facts: win => { facts2(win); const w = win.querySelector('[data-wider]'), at = v => (Math.round(v * 100) / 100).toFixed(2);
-      w.textContent += `2.5 apart, the second rings of two knobs one above the other ${neighbourGap(2.5, 1) < 0 ? 'overlap by ' + at(-neighbourGap(2.5, 1)) : 'clear by ' + at(neighbourGap(2.5, 1))}; 3 apart, as the 44 knob's, ${neighbourGap(3, 1) < 0 ? 'they overlap by ' + at(-neighbourGap(3, 1)) : 'they clear by ' + at(neighbourGap(3, 1))}. At 2 apart they clear by ${at(neighbourGap(2, 1))}.`; } }),
-  3: () => ({ html: `<div class="under">${cap('Pause', { attr: 'data-pause' })}</div>` + [['A', 'Semitone', 'Semitone', 'Its scale is semitones, the modulation\'s own unit, as Serum\'s CRS and Omnisphere\'s Coarse carry pitch modulation.'],
-      ['B', 'Fine', 'Fine', 'Its scale is 100 cents end to end: a vibrato swings wide, a drop of more than half a semitone holds it at its end.'],
-      ['C', 'none of them', '', 'The pitch knobs show their settings only; the pitch in use is not drawn.']]
+  2: () => ({ html: `<p class="fact" data-top2>Built: the small knobs are 18 across and 2 apart, 20 from one knob's middle to the next (Rack.cpp 61 to 63, smallKnobArea). D422's drawing of the small knob: the band at 7 from the middle, 2.2 wide; the ring at 10.5, 1.5 wide; the moving arc on the ring's track, as wide; the dot radius 1.3. The lit ring is the ring's track drawn full length (questions-6 ?q=2 way A). Here every knob of the card takes the dragged source, the worst case. A way fits when, at real size, every mark of a knob stays 1 px or more from the next knob's marks and from the upright name, and inside the card.<span data-top2m></span></p>`
+      + legend2() + fact('The moving arc lies on the ring\'s track, as wide as the ring, over it. The moving arc and the dot are white on graphite, near-black on silver. In A to D the ring is the largest modulation\'s, as a compact bar shows one strip (D420, D425); the other is in the box. The moving arc and the dot show the sum of both, so the moving arc can run past the ring.')
+      + [['A', 'inplace', 1, 'one ring, the moving arc and the dot; while dragging, the lit ring in the ring\'s place', 'Recommended. Fits. On a knob with no modulation this is the approved lit ring; on a knob with a ring, the ring gives way to the lit ring until the drop, so while you drag you do not see what already moves it. It departs from D427 (the next free track outside) on the small knob only. Vital lights a target on the knob itself.'],
+      ['B', 'band', 1, 'one ring, the moving arc and the dot; while dragging, the ring and the band lit', 'Fits. The ring stays in view while you drag; the band is lit over its whole travel, so the knob\'s set value is hidden until the drop. No approved drawing lights a band: it is a new mark.'],
+      ['C', 'outline', 1, 'one ring, the moving arc and the dot; while dragging, the ring and the card\'s outline lit', 'Fits. The knobs do not change; the outline says the card takes the source, not which of its knobs, so a card with a knob that cannot take it would need a further mark.'],
+      ['D', 'outside', 0, 'does not fit: one ring, the moving arc and the dot; while dragging, the ring and the lit ring outside it', 'Does not fit. D427 as on the larger knobs: the lit ring on the next track, 2 outside the ring.'],
+      ['E', 'two', 0, 'does not fit: two rings, the moving arc and the dot; while dragging, the two rings and the lit ring outside them', 'Does not fit. Both modulations on the knob, the second ring 2 outside the first, the lit ring a third track out (D427). Playing, it clears here only because the second rings are short: second rings reaching the knobs\' ends sit where D\'s lit rings sit.']]
+      .map(([L, how, fits, t, f]) => way(L, t).replace('class="way"', `class="way${fits ? '' : ' nofit'}"`) + grid2(how) + fact(f)).join(''),
+    after: win => win.querySelectorAll('[data-how2]').forEach(sc => sc.querySelectorAll('.cell').forEach(c => {
+      c.querySelectorAll('.mini svg').forEach(svg => smallMarks(svg, sc.dataset.how2, c.dataset.cell));
+      if (sc.dataset.how2 === 'outline' && c.dataset.cell === 'drag') { const s = c.querySelector('.slim'); s.dataset.mark = 'outline'; s.style.borderColor = `var(${SM.lit})`; } })),
+    facts: facts2 }),
+  3: () => ({ html: fact('In every picture only one knob carries marks: the one the title names, with the moving arc and the dot, no ring (no knob takes a drop for pitch). The rings and dots the window drawing has on other knobs are left out here. The moving arc and the dot show only while the pitch in use is more than 1 px of travel from the knob\'s setting.') + `<div class="under">${cap('Pause', { attr: 'data-pause' })}</div>` + [['A', 'Semitone: the moving arc and the dot on Semitone', 'Semitone', 'Its scale is semitones, the modulation\'s own unit, as Serum\'s CRS and Omnisphere\'s Coarse carry pitch modulation.'],
+      ['B', 'Fine: the moving arc and the dot on Fine', 'Fine', 'Its scale is 100 cents end to end: a vibrato swings wide, a drop of more than half a semitone holds it at its end.'],
+      ['C', 'none of them: no moving arc or dot on any knob', '', 'The pitch knobs show their settings only; the pitch in use is not drawn.']]
       .map(([L, t, name, f]) => way(L, t) + scene3(name) + `<p class="fact" data-pfact="${name}">${f}</p>`).join(''),
     after: win => win.querySelectorAll('[data-pitch]').forEach(sc => { const name = sc.dataset.pitch;
       // the twice-size window: the further knobs' last two rows, from the first knob's left to the fourth's right
       sc.querySelectorAll('.piece').forEach(p => { const c = JSON.parse(p.dataset.crop); if (!c.z) return; const ks = [...p.querySelectorAll('[data-prow] .kb')], l = onBoard(ks[0]).l, r = onBoard(ks[3]).r;
         p.dataset.crop = JSON.stringify(Object.assign(c, { x: Math.round(l - 8), w: Math.round(r - l + 16) })); });
+      // the window drawing's rings and dots on other knobs (Detune, P2 Cutoff, Env 1's Pitch) are left out: only the
+      // pitch knob's marks are drawn, so the picture shows what the title says and nothing else
+      sc.querySelectorAll('[data-lid] .kring, [data-lid] .klive').forEach(e => e.remove());
       if (!name) return;
       sc.querySelectorAll('[data-lid] .kb').forEach(kb => { if (kb.querySelector('.kn').textContent === name) pitchArc(kb); }); }),
     facts: win => win.querySelectorAll('[data-pfact]').forEach(f => { const name = f.dataset.pfact; if (!name) return; const o = pitchFacts(name);
