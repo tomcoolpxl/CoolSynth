@@ -9579,3 +9579,23 @@ them and dictated.
     zero, the shimmer ceiling.
   - Layers and stopping: layer mix, layer tails, kill fades, app and host, Unison phases.
   - Closing: the stand-in, the bank-wide guard, the sweep again.
+
+## D438. A compact bar whose value does not fit: the name gives way (2026-12-05)
+
+- The fault: a compact bar letters its value whole and gives the name what is left. In 27 factory sounds the
+  name has no room, and in 14 of them the value runs past the bar's edge ("Italian Harpsichord" by 37,
+  "Steinway Grand" by 7). The app's test fails on Sympathetic Ghost for it (D436, D437).
+- Drawn in `docs/design/mockups/coolsynth-etched-questions-9.html`: the value cut at its end, the value cut in
+  the middle, the name gives way, the bar across the row. A smaller face was drawn first and taken off: at the
+  panel's smallest lettering the name still has no room.
+- The user first said "D bar across the row", then "no, C": the name gives way.
+  - The name is dropped where it has no room, and the value takes the bar.
+  - A value wider than the bar is cut at its end with "…", the panel's own cut: "Steinway Gr…", "Italian Har…".
+    A value keeps 12 letters, or 11 and "…".
+  - Of the 27 bars, 13 show their value whole without a name and 14 are cut. The card's type name beside the
+    bars and the hint line still say what the bar is.
+- The lead's call, overrulable: a name is cut as built while a letter of it fits; a name of which no letter
+  fits is dropped whole, with no "…" standing alone (Vibraphone, Pipe Organ, Didgeridoo, the Formant blends).
+- On a bar with D431's number the same rule holds in the room the number leaves.
+- To build: `lettered()` and the bar's paint in `Rack.cpp`; the test then holds that a value stays inside its
+  bar and a dropped name is allowed. With the second click-fix run, before its last full app run.
