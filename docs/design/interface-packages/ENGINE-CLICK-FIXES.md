@@ -345,6 +345,8 @@ What it changes in renders: none of the bank (a switch or a type change comes on
 
 The test: every generator and processor type switched off, on and to another type on a held note; G1 switched off while G2 ring-, AM-, FM- or sync-combines from it; the combine mode switched mid-note.
 
+Built: engine 5ef9dfc and its pointer commit here; a slot switched off now gives exactly the slot's crossfade of the two steady sounds (the residual was -16 to -79 dBFS in 19 types, now none); a type change, 11 to 34 dB over the crossfade above 3 kHz before, is within 1 dB of it, Ladder to SVF aside (a fresh SVF from rest, -96.9 dBFS, under the crackle paper's -90 floor); G1 cut under a ring or AM link (-18.5 and -24.5 dBFS) is exact; a combine mode switched (41.7 dB over) fades its amount out and in over 5 ms; the amount ramps per sample in every generator (the line under a 20 Hz LFO -70.6 dBFS, now -114.0), from where it is when the mode has just changed; the slot's crossfade is now a raised cosine, the inserts' (D171): the linear one's corner let a fresh filter's start through; a change to Modal strikes its bar and is measured against that strike; no bank sound changes.
+
 ### Lists and modes
 
 Tests first (L4, L5's mode switches): each on an open sound, since the sweep measured them only through an 800 Hz ladder.
@@ -359,6 +361,8 @@ Tests first (L4, L5's mode switches): each on an open sound, since the sweep mea
 The fix where one steps: the slot's own 5 ms type crossfade run for the change, between two instances of the same type, the old settings fading out and the new in (it needs "Slot switches"' per-instance values).
 
 What it changes in renders: only where one of these moves under a note; the builder checks the bank for a route to any of them and lists it.
+
+Built: in the same commits; VA and Wavetable unison, FM4's waves, Ladder mode, SVF mode and character and the Drive's curve stepped (9 to 45 dB over the crossfade above 3 kHz) and now crossfade, FM4 and SVF going on from the old instance's state (`continueFrom`); the Kick's model fades the ringing kick out, the new model from the next strike; Comb polarity glides through 0 in the comb over 5 ms, as a crossfade into a flipped loop still stepped; FM4's algorithm, Wavetable's table, Noise's kind and Chip's output showed no step and change at once; FM4's wave leaves the new wave's DC to its 5 Hz blocker (D426), 17 dB under the sound below 150 Hz, as at a note start (D437); none of them takes a route, so no bank sound changes.
 
 ### Values held per sub-block
 
@@ -434,6 +438,8 @@ The smallest fix: `heldSettings` follows the sounding instance every block while
 What it changes in renders: none of the bank.
 
 The test: an insert switched on and off 5 ms apart; a Stutter in its gap replaced by a Drive.
+
+Built: in the same commits; the gated Stutter replaced in its gap stepped 0.0707 against the Drive's own 0.0095 and now steps 0.0095; a type changed again while it comes in goes out with its own settings (Drive, Phaser and Chorus switched on and off 5 ms apart: no step over the steady sounds'); no bank sound changes.
 
 ### Shimmer ceiling
 
