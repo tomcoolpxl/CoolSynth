@@ -219,8 +219,11 @@ public:
             dryParameters.filter.keyTracking = coolsynth::testing::FilterKeyTrackingMode::off;
             dryParameters.masterGainLinear = 0.5f;
 
+            // The Drive is left out: at a mix of 0 it keeps running, dry and wet through its 2x filters, whose delay
+            // depends on the frequency, so reaching or leaving 0 does not step (the click fixes' "Effects reaching
+            // zero", C12). Its dry path keeps the level instead (below).
             auto fxParameters = dryParameters;
-            fxParameters.drive.enabled = true;
+            fxParameters.drive.enabled = false;
             fxParameters.drive.amount = 1.0f;
             fxParameters.drive.mix = 0.0f;
             fxParameters.phaser.enabled = true;
@@ -254,6 +257,35 @@ public:
             bypassedFxEngine.render(fxBuffer, noteOn, fxParameters);
 
             expectWithinAbsoluteError(computeAbsoluteDifferenceSum(dryBuffer, fxBuffer), 0.0f, 1.0e-6f);
+
+            // The Drive on at a mix of 0: the dry sound through its 2x filters, at the dry sound's level.
+            coolsynth::testing::TestEngine dryAgain, driveAtZero;
+            dryAgain.prepare(48000.0, 256, 2);
+            driveAtZero.prepare(48000.0, 256, 2);
+            auto driveParameters = dryParameters;
+            driveParameters.drive.enabled = true;
+            driveParameters.drive.amount = 1.0f;
+            driveParameters.drive.mix = 0.0f;
+            double dryEnergy = 0.0, driveEnergy = 0.0;
+            for (int block = 0; block < 8; ++block)
+            {
+                dryBuffer.clear();
+                fxBuffer.clear();
+                const auto events = block == 0 ? std::span<const coolsynth::synth::EngineMidiEvent>(noteOn)
+                                               : std::span<const coolsynth::synth::EngineMidiEvent>();
+                dryAgain.render(dryBuffer, events, dryParameters);
+                driveAtZero.render(fxBuffer, events, driveParameters);
+                expectBufferFiniteAndBounded(*this, fxBuffer, 20.0f);
+                for (int channel = 0; block > 0 && channel < 2; ++channel)
+                    for (int sample = 0; sample < 256; ++sample)
+                    {
+                        dryEnergy += juce::square(static_cast<double>(dryBuffer.getSample(channel, sample)));
+                        driveEnergy += juce::square(static_cast<double>(fxBuffer.getSample(channel, sample)));
+                    }
+            }
+            const double levelDb = 10.0 * std::log10(std::max(driveEnergy, 1.0e-30) / std::max(dryEnergy, 1.0e-30));
+            logMessage("the Drive at a mix of 0 against the dry sound: " + juce::String(levelDb, 3) + " dB");
+            expectLessThan(std::abs(levelDb), 0.1, "the Drive at a mix of 0 keeps the dry sound's level");
         }
 
         beginTest("v2_fx_rack_extreme_settings_remain_finite_and_bounded");
