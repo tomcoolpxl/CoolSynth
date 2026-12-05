@@ -367,14 +367,16 @@ public:
             expectWithinAbsoluteError(halfLeft.first / unity.first, 1.0, 0.001);
             expectWithinAbsoluteError(halfLeft.second / unity.second, 0.5, 0.005);
 
-            // A level change moves across the block instead of stepping.
+            // A level change moves over 20 ms instead of stepping (the click fixes' "Layer mix", C5: it moved across
+            // one block before), still on its way after a block, there after 20 ms.
             auto engine = makeEngine();
             auto settings = onlyLayer(0);
             render(*engine, settings, 9600, { on(69, 0.5f) });
             settings.mix[0].levelDb = -60.0f;
-            const auto fading = render(*engine, settings, kBlock);
-            expectGreaterThan(rms(fading.left, 0, 64), 4.0 * rms(fading.left, 192, 256));
-            expectGreaterThan(rms(fading.left, 192, 256), 0.0);
+            const auto fading = render(*engine, settings, 1200);
+            expectGreaterThan(rms(fading.left, 0, 64), 4.0 * rms(fading.left, 1000, 1100));
+            expectGreaterThan(rms(fading.left, 192, 256), 2.0 * rms(fading.left, 1000, 1100));
+            expectGreaterThan(rms(fading.left, 1000, 1100), 0.0);
         }
 
         beginTest("the_effects_share_keeps_a_part_out_of_the_master_effects");
