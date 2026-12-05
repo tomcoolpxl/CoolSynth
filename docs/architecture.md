@@ -110,6 +110,9 @@ A slot has a type and twelve generic values, named and ranged by its type's desc
 (`src/synth/v3/Module.h`). Changing a slot's type under a held note crossfades in 5 ms; nothing else in the
 patch moves. Every slot, effects included, has a switch (`pA.g1.on` and so on, WP10): off, it plays as Off through
 that crossfade, so a source is silent and a filter or effect is passed by, its settings kept.
+The type fading out keeps its own values, a combine input fades with it, a list or mode moved under a note
+(unison, a filter's mode, a curve) takes the same crossfade, a combine mode fades over 5 ms, and an insert
+changed twice in its fade, or out of its own silent gap, still fades.
 
 Every voice is computed at twice the sample rate and brought down once per layer, so FM and hard sync fold
 back less. FM2 and FM4 also hold the index, note by note, where the first sideband that would fold back into
