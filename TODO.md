@@ -884,6 +884,29 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       Xylophone -1.9) and five test chords at -7.7 against -7.94 (Basic Arp, Tin Lantern, Wire Hymn, Octave Wake,
       Static Hit). CSV in `build/click-fixes/levels_b6/`.
 
+51. Left by WP10's run, chunks 2 to 11 (2026-12-05, D441, D442, D443; engine c8344a3, app 7ea3dd9 to 7325831), not
+    done:
+    - Picks for the user, in `OPEN-POINTS.md`: a levelled user file plays 6 to 12 dB below a library instrument in
+      the same slot (keep -20 LUFS or a higher target for files); a switch for the levelling; instruments not
+      installed listed or not; the Amp and Notes cards' lamps, which have no switch behind them and stay lit.
+    - A load whose values all equal the current ones but whose sound name differs leaves no undo step
+      (`ParameterUndoHistory::commitEdit` keeps a step only when a value or, since chunk 11, a file changed), so an
+      undo does not bring the old name back. Older than WP10.
+    - The list's rows keep their built names `row.N` where WP10 names them `list.row.N`; the row menu is
+      `list.row.N.menu` as the paper says.
+    - "Show in folder" (`list.row.N.menu.Show in folder`, `browser.showFolder`) is read and pictured by the tests but
+      never clicked, as it opens a real window.
+    - The Sample card's Style list still answers by name; only its Sample list opens the browser.
+    - WP10's "Left from chunk 1" (the record's cost) was done in the 2026-12-04 round: 21.7 us a block, in
+      `INTERFACE_ARCHITECTURE.md`'s budget; under 2 us needs the capture redrawn.
+    - New compiler warnings in tests only: C4458 `name` hides a class member in PanelArpBoxTests, PanelSoundListTests and
+      PanelBrowserTests, C4456 in McpServerTests; `mine` hides a member in `Browser.cpp`.
+    - CoolSynth 303 and 808 need a rebuild against engine c8344a3 (`Voice`, `Part`, `GeneratorSettings` changed); their
+      pointers are not moved.
+    - The levelling check at the run's end (D153, nothing applied) asks 0.5 dB of 3 of 201, all within its rounding:
+      Dulcimer Rain 3.0 to 2.5, Tremolo Garden -2.5 to -2.0, Sea Pad 2.5 to 3.0 (the part's frames now carry on across
+      host blocks). CSV in `build/wp10/levels/`.
+
 ## Standing notes
 
 - Adding a bank file used to make the link fail (LNK1236 on the embedded bank library) because of stale
