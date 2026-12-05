@@ -18,8 +18,9 @@
   #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
   #bar .gap { width: 14px; }
   #holder { padding: 14px; overflow-x: auto; }
-  #win.frame { width: 800px; box-sizing: border-box; padding: 14px 16px 18px; }
-  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; }
+  /* page 12: as wide as the window, never wider; a picture wider than its frame scrolls inside the frame */
+  #win.frame { width: auto; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; overflow-x: auto; overflow-y: hidden; }
   #win .scene .sec { border-bottom: 0; }
   #win .qhead { font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
   #win .way { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 10px; }
@@ -90,6 +91,12 @@
   #win .legend { margin: 12px 0 4px; display: flex; flex-direction: column; gap: 6px; }
   #win .legend .lg { display: flex; align-items: center; gap: 10px; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--text); }
   #win .legend .lg > .sw { flex: none; width: 112px; display: flex; align-items: center; justify-content: center; }
+  #win .legend .lg > span:last-child { flex: 1; min-width: 0; }
+  #win p.lead { margin: 6px 0 0; font: 400 15px/1.35 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.wline { margin: 4px 0 0; font: 400 14px/1.35 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.wline[data-wline="drawn"] { color: var(--dim); }
+  #win .bghead { margin: 30px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); font: 600 16px/1.2 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.fact { overflow-wrap: anywhere; }
   #win .legend .lg .lamp { flex: none; }
   #win p.fact.rec { color: var(--text); }
   #win p.fact.src { font-size: 12px; }
@@ -173,8 +180,8 @@ function cropAll(win) {
     const at = sel => { const r = b.querySelector(sel).getBoundingClientRect(); return { t: (r.top - br.top) / z, b: (r.bottom - br.top) / z }; };
     const top = at(c.from).t - (c.padT ?? 8), bottom = at(c.to || c.from).b + (c.padB ?? 8);
     b.style.top = -Math.round(top) + 'px'; b.style.left = -(c.x || 0) + 'px';
-    // page 12: the height floored from the rounded top, so a crop never shows a sliver of the part under its last one
-    p.style.width = c.w + 'px'; p.style.height = Math.floor(bottom - Math.round(top) + .01) + 'px'; });
+    // page 12: the height from the rounded top; a sliver under 1 px of the next part is not counted as drawn
+    p.style.width = c.w + 'px'; p.style.height = Math.round(bottom - Math.round(top)) + 'px'; });
 }
 const withHint = (html, words) => html.replace('<div class="bf">', `<div class="hintline" data-bhint style="flex:none;border-top:1px solid var(--line)">${words}</div><div class="bf" style="border-top:0">`);
 const mi = (t, o = {}) => `<div class="it${o.over ? ' over' : ''}${o.dis ? ' dis' : ''}">${o.pick ? `<span class="lens ${o.on ? 'on' : ''}"></span>` : ''}${t}${o.r ? `<em>${o.r}</em>` : ''}</div>`;
@@ -242,13 +249,12 @@ const FOOTCROP = { from: '[data-bhint]', to: '[data-browser]', padT: 0, padB: 0,
 const CHECKS = {};
 const pic = (id, html, crop, checks) => { CHECKS[id] = checks; return piece(html, crop, id); };
 const said = id => CHECKS[id].map(c => typeof c[2] === 'function' ? c[2](c[1]) : c[2]).filter(Boolean).join('; ');
-// written in once the view's pictures are made (a caption stands before its picture in the page)
-const caption = (id, lead) => `<div class="when" data-caption="${id}"><b>${lead}</b> <span data-said></span></div>`;
+// written in once the view's pictures are made: each picture's full list, in the view's Background
 const fillCaptions = win => win.querySelectorAll('[data-caption]').forEach(c => { c.querySelector('[data-said]').textContent = `Drawn: ${said(c.dataset.caption)}.`; });
 function effOpacity(el, stop) { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; }
 function shown(el, piece) { const r = el.getBoundingClientRect(), p = piece.getBoundingClientRect();
   if (r.width === 0 && r.height === 0) return false;
-  if (r.right <= p.left || r.left >= p.right || r.bottom <= p.top || r.top >= p.bottom) return false;
+  if (Math.min(r.right, p.right) - Math.max(r.left, p.left) < 1 || Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top) < 1) return false;
   for (let e = el; e && e !== piece; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; }
   return true; }
 // a part the crop cuts: shown, but not wholly inside the picture
@@ -409,86 +415,88 @@ const browserLegend = () => [lg(cap('▶', { sq: 1 }), '▶: plays the sample on
 const lg = (sw, words) => `<div class="lg"><span class="sw">${sw}</span><span>${words}</span></div>`;
 const legend = items => `<div class="legend" data-legend>${items.join('')}</div>`;
 
+// ---------- a view's shape (the coordinator's, 2026-12-06): the question; two plain lines, what is built and what is
+// asked; the legend; the ways, each its title, a line of what is drawn and a line of its consequence and side effect,
+// the recommended first; then everything else under Background ----------
+const lead2 = (now, asked) => `<p class="lead">${now}</p><p class="lead">${asked}</p>`;
+const wayBlock = (L, title, drawn, then) => way(L, title) + `<p class="wline" data-wline="drawn">${drawn}</p><p class="wline" data-wline="then">${then}</p>`;
+// a picture's short label; data-wide: a browser picture, which says so when it is wider than the window
+const label = (t, wide) => `<div class="when"${wide ? ' data-wide' : ''}><b>${t}</b><span data-widesay></span></div>`;
+// the long list of what a picture holds, in Background, made from the list the count checks
+const drawnLine = (id, lead) => `<p class="fact" data-caption="${id}"><b>${lead}</b> <span data-said></span></p>`;
+const BG = '<h3 class="bghead">Background</h3>';
+const SRCLINE = t => fact('Sources: ' + t, 'src');
+
 const QS = {
   1: 'Your own sample\'s levelling: where is the switch, and what does it say?',
-  2: 'An instrument that is not installed: how does the Samples tab show it?',
-  3: 'The Amp and Notes cards\' lamps: what do they do?' };
-const SRCLINE = t => fact('Sources: ' + t, 'src');
+  2: 'An instrument that is not installed: how does the sample list show it?',
+  3: 'The Amp and Notes cards\' lamps: what should they do?' };
 const V = {
-  1: () => ({ html: fact('D235 decided that your own samples are levelled by default, by a stored gain, and that this can be switched off. D445 built the levelling always on, with no switch, and left where the switch sits and what it says to you. The levelling measures the file\'s loudest 400 ms (BS.1770) and sets a gain within ±48 dB toward one level, -20 LUFS as built (D445 moves it to the library\'s middle level); the file itself is never changed (UserFileLevel.h). The gain is kept per slot, with the sound, not as a host parameter.')
-      + fact('Where a file of yours shows today: the Sample or Grain card\'s Sample chooser; the browser opened from that card, on Samples, source Your files, with the chosen file in the foot (name, ▶, stars) and the card\'s Undo at the right; Recent. A sample\'s row has no menu (Browser.cpp). Found while reading the code: the built chooser shows the Sample setting\'s own text (Rack.cpp, RackChooser::refresh, getCurrentValueAsText), not your file\'s name; here it is drawn with the file\'s name. Not seen in the app.')
-      + fact('The word: Normalize, as Ableton\'s Sampler (Normalize Volume) and Simpler (Normalize Volumes), Kontakt, Phase Plant, Falcon and Groove Agent name it. None keeps a lasting switch: each runs Normalize once, and the gain lands in the sample\'s own Gain or Volume control on the sampler\'s panel (Simpler, Pigments, Bitwig Sampler, Groove Agent). The example: Vox Chop, a file in your Vocals folder, in layer A\'s G1 Sample card, chosen after Glass, levelled by ' + GAIN + ' dB (an example figure).')
-      + legend([lg(chooser('Sample', 'Vox Chop').replace('class="kb"', 'class="kb" style="transform:scale(.9)"'), 'Chooser: the Sample setting, the chosen sample\'s name in the knob\'s place and the setting\'s name under it, as built (Rack.cpp, RackChooser; no approved drawing has one).'),
-        lg(`<span style="display:contents">${kn(44, 1, 'Normalize', 'On')}</span>`, 'Normalize as a card setting: a stepped setting drawn as a knob, Off or On, as Loop and Reverse are.'),
-        lg('<span class="lens on"></span>&nbsp;&nbsp;<span class="lens"></span>', 'Lens: lit when on, unlit when off (on a button and on a menu row, D402).'),
-        lg(`<span class="well">${GAIN}<i>dB</i></span>`, 'Well: a value shown, as the tempo is in the top bar.'),
-        lg('<span class="lamp"></span>', 'Lamp: lit, the slot plays (D390).'),
-        lg(`<span class="plate menu b" style="position:static;min-width:0;padding:2px 0"><span class="it" style="height:18px;font-size:10px;gap:6px"><span class="lens on"></span>Normalize</span></span>`, 'Row menu: a right-click menu in look B (D402), headed by the row\'s name.'),
-        ...browserLegend(),
+  1: () => ({ html: lead2('Now: a sample file of your own is always levelled to a common loudness, and nothing turns that off.', 'Asked: where the switch goes and what it says. Samplers call it Normalize.')
+      + legend([lg(`<span style="display:contents">${kn(44, 1, 'Normalize', 'On')}</span>`, 'Normalize on the card: a setting drawn as a knob, Off or On, like Loop and Reverse.'),
+        lg('<span class="lens on"></span>&nbsp;&nbsp;<span class="lens"></span>', 'Lit and unlit: the small light on a button or a menu row, lit when on.'),
+        lg(`<span class="well">${GAIN}<i>dB</i></span>`, 'The gain: how much the file is raised or lowered to level it.'),
+        lg(`<span class="plate menu b" style="position:static;min-width:0;padding:2px 0"><span class="it" style="height:18px;font-size:10px;gap:6px"><span class="lens on"></span>Normalize</span></span>`, 'Right-click menu: a menu that opens on a row, headed by the row\'s name.'),
         lg(legendPointer(), 'Pointer: the mouse.')])
-      + way('A', 'Normalize under the Sample card\'s fold, Off or On')
-      + fact('Recommended. The switch is the slot\'s and is saved with the sound, so it sits with the slot\'s settings; the fold already holds settings that act only on your file (Slices, Count, Sensitivity, First Key) and Off/On settings drawn as knobs (Loop, Reverse).', 'rec')
-      + caption('q1-A-On', 'Normalize on.') + q1Card('On') + caption('q1-A-Off', 'Normalize off.') + q1Card('Off')
-      + fact('It is: the 15th setting under the fold, after Key Track; folded, the head reads 15 more instead of 14 more. The Grain card gets the same.')
-      + fact('Then: a host can automate it and it is saved with the sound. The gain is not shown on the card; the hint line could say it.')
-      + fact('Side effect: a new parameter, so both save formats rise and older saves stop loading (D375). It does nothing while the card plays a made sample or an instrument.')
-      + fact('', 'm" data-m="q1A')
-      + way('B', 'Normalize in the browser\'s foot, with the gain beside it')
-      + caption('q1-B-list', 'The browser opened from the card, on Your files, Vox Chop chosen.') + q1Head()
-      + caption('q1-B-On', 'Its foot, Normalize on.') + q1Foot(true) + caption('q1-B-Off', 'Its foot, Normalize off.') + q1Foot(false)
-      + fact('It is: a button with a lens and a well with the gain, at the foot\'s right before Undo, where the actions are (D417); shown when the browser is opened from a Sample or Grain card and a file of yours is chosen.')
-      + fact('Then: the gain is in view while you pick a file. It is kept beside the gain in the sound, not as a host parameter.')
-      + fact('Side effect: reached only with the browser open; a host cannot automate it.')
-      + fact('', 'm" data-m="q1B')
-      + way('C', 'Normalize in a menu on your file\'s row')
-      + caption('q1-C-On', 'A right-click on Vox Chop, Normalize on.') + q1Menu(true) + caption('q1-C-Off', 'The same, Normalize off.') + q1Menu(false)
-      + fact('It is: a right-click menu on a Your files row, with one row: Normalize, its lens and the gain. A sample\'s row has no menu today; this one is new.')
-      + fact('Then: the gain shows in the menu. It is kept as in B.')
-      + fact('Side effect: a menu for one setting, found only by a right-click. The switch is the slot\'s, so on any row but the chosen one it would have to be dim.')
-      + fact('', 'm" data-m="q1C')
+      + wayBlock('A', 'Normalize on the Sample card, under the fold', 'Drawn: the Sample card unfolded with your file Vox Chop, twice: Normalize On, then Off, the last of its 15 settings under the fold.', 'Recommended: the switch belongs to the slot and is saved with the sound, beside Loop and Reverse, and a host can automate it. Side effect: sounds saved before it stop loading, and the gain is not shown.')
+      + label('Normalize on.') + q1Card('On') + label('Normalize off.') + q1Card('Off')
+      + wayBlock('B', 'Normalize in the browser\'s foot, with the gain', 'Drawn: the browser opened from the card on your files, then its foot twice: Normalize lit with the gain +7.5 dB, then unlit with 0.0 dB.', 'You see the gain while you pick a file. Side effect: it is there only while the browser is open, and a host cannot automate it.')
+      + label('The browser opened from the card, Vox Chop chosen.', 1) + q1Head() + label('Its foot, Normalize on.', 1) + q1Foot(true) + label('Its foot, Normalize off.', 1) + q1Foot(false)
+      + wayBlock('C', 'Normalize in a menu on your file\'s row', 'Drawn: the browser with the pointer on Vox Chop and its right-click menu, twice: the one row Normalize lit with +7.5 dB, then unlit.', 'The gain shows in the menu. Side effect: a menu for one setting, found only by a right-click, and dim on every row but the chosen one.')
+      + label('Normalize on.', 1) + q1Menu(true) + label('Normalize off.', 1) + q1Menu(false)
+      + BG
+      + fact('D235 decided that your own samples are levelled by default, by a stored gain, and that this can be switched off. D445 built the levelling always on, with no switch, and left where the switch sits and what it says to you. The levelling measures the file\'s loudest 400 ms (BS.1770) and sets a gain within ±48 dB toward one level, -20 LUFS as built (D445 moves it to the library\'s middle level); the file itself is never changed (UserFileLevel.h). The gain is kept per slot, with the sound, not as a host parameter.')
+      + fact('Where a file of yours shows today: the Sample or Grain card\'s Sample chooser; the browser opened from that card, on Samples, source Your files, with the chosen file in the foot (name, ▶, stars) and the card\'s Undo at the right; Recent. A sample\'s row has no menu (Browser.cpp).')
+      + fact('Found while reading the code: the built chooser shows the Sample setting\'s own text (Rack.cpp, RackChooser::refresh, getCurrentValueAsText), not your file\'s name; here it is drawn with the file\'s name. Not seen in the app.')
+      + fact('The word: Normalize, as Ableton\'s Sampler (Normalize Volume) and Simpler (Normalize Volumes), Kontakt, Phase Plant, Falcon and Groove Agent name it. None keeps a lasting switch: each runs Normalize once, and the gain lands in the sample\'s own Gain or Volume control on the sampler\'s panel (Simpler, Pigments, Bitwig Sampler, Groove Agent). The example: Vox Chop, a file in your Vocals folder, in layer A\'s G1 Sample card, chosen after Glass, levelled by ' + GAIN + ' dB (an example figure).')
+      + fact('A in full: the 15th setting under the fold, after Key Track; folded, the head reads 15 more instead of 14 more; the Grain card gets the same. A new parameter raises both save formats, and only the current one loads (D375). It does nothing while the card plays a made sample or an instrument. The fold already holds settings that act only on your file (Slices, Count, Sensitivity, First Key).')
+      + fact('B in full: a button with a lens and a well with the gain, at the foot\'s right before Undo, where the actions are (D417); shown when the browser is opened from a Sample or Grain card and a file of yours is chosen. Kept beside the gain in the sound, not as a host parameter.')
+      + fact('C in full: a right-click menu on a Your files row, with one row; a sample\'s row has no menu today, so this one is new. Kept as in B. The switch is the slot\'s, so on any row but the chosen one it would have to be dim.')
+      + fact('', 'm" data-m="q1A') + fact('', 'm" data-m="q1B') + fact('', 'm" data-m="q1C')
+      + drawnLine('q1-A-On', 'A, Normalize on.') + drawnLine('q1-A-Off', 'A, Normalize off.') + drawnLine('q1-B-list', 'B, the browser.') + drawnLine('q1-B-On', 'B, the foot, on.') + drawnLine('q1-B-Off', 'B, the foot, off.') + drawnLine('q1-C-On', 'C, on.') + drawnLine('q1-C-Off', 'C, off.')
       + SRCLINE('Ableton Live 12 manual, Live Instrument Reference, Sampler and Simpler (ableton.com/en/manual/live-instrument-reference/); Apple, Quick Sampler modes (support.apple.com/en-gb/102041); Kontakt 6.3 manual, Sample Editor, Transform (docs.native-instruments.com/pdf-guides/kontakt/KONTAKT_6.3_Manual_07_07_2020_ENGLISH.pdf); Kilohearts, Samples (kilohearts.com/docs/samples); Arturia Pigments 7.0.1 manual (dl.arturia.net/products/pigments/manual/pigments_Manual_7_0_1_EN.pdf); Bitwig user guide, Sampler (bitwig.com/userguide/latest/synth); Steinberg Groove Agent, Normalizing samples (steinberg.help/groove_agent/v5/en/halion/topics/beat_agent/samples_normalizing_t.html); UVI Falcon manual (manual.uvi.net/falcon/en/interface/).'),
     after: placeMenus, facts: facts1 }),
-  2: () => { const ways = [['A', 'hide', 'hidden: an instrument that is not installed is not listed'], ['B', 'as', 'listed as now'], ['C', 'dim', 'dimmed'], ['D', 'tag', 'a tag, Not installed, after the name'], ['E', 'size', 'dimmed, with the family\'s download size']];
-    const n = new Set(CATALOGUE.map(c => c[0])).size;
-    const WORDS = {
-      A: ['Recommended. Most plugin browsers list only what is installed and leave the rest to a separate manager (Kontakt and Komplete Kontrol with Native Access, the Spitfire app); those that list more can download it in place (Ableton\'s Available Packs, Logic), and the app cannot.', 'It is: Keys\' 8 rows are not in the list and Keys is not in Family; the list goes from the made samples to Strings.', 'Click: there is no row to click. A saved sound that names an instrument that is not installed still chooses it, and its slot plays nothing, as now.', `Side effect: nothing in the app says more instruments exist; with the installer's compact type, which installs none, the Instruments list holds the ${MADE.length} made samples only.`],
-      B: ['', 'It is: every instrument of the catalogue listed alike, installed or not (SampleChoices.cpp).', 'Click: it chooses it; the hint line may say Loading the instrument for a moment; then the slot plays nothing and nothing on screen says why (the flight log alone gets styleMissing). Its ▶ plays nothing.', 'Side effect: none to build; the player meets silence with no reason given.'],
-      C: ['', 'It is: Keys\' rows and Keys in Family drawn at .55, as a menu row that does not apply (D402).', 'Click: it chooses nothing; the hint line says it is not installed and that the installer adds the Keys family. Its ▶ plays nothing.', 'Side effect: the rows show what exists; dim alone does not say why until the pointer is on a row.'],
-      D: ['', 'It is: each of Keys\' rows with the tag Not installed after its name, in the Made with pill\'s look of the sound list.', 'Click: as C.', 'Side effect: says why on every row without a hover; 8 more pills in a list of words.'],
-      E: ['', `It is: as C, and Keys in Family gets its download size, ${MB(MISSING)}, as the row's small words.`, 'Click: as C, the hint line adding the size.', 'Side effect: says what installing costs; the app needs the installer\'s sizes added to it, one a family; a style\'s own size is not known.'] };
-    return { html: fact(`The catalogue has ${CATALOGUE.length} styles of ${n} instruments in ${FAMILIES.length} families. The app can tell which are installed (SampleLibrary::installed: the style's folder has manifest.txt or a .cspack), but the Samples tab lists every one (SampleChoices.cpp, D445's leftover). The installer, not the app, downloads them, one family a download: ${FAMILIES.map(f => `${f} ${MB(f)}`).join(', ')} (installer/Instruments.iss, the zips' sizes). The app knows no sizes.`)
-        + fact(`The example: ${MISSING} not installed, every other family installed. The browser opened from layer A's G1 Sample card, which plays Glass, on Samples, Instruments, All families; the pointer on Steinway Grand, the first ${MISSING} row (in A, on Violins). In every way the list's first ${SHOWN} rows are drawn.`)
-        + legend([lg('<span class="it nidim" style="height:auto;padding:0;border:0;background:none">Steinway Grand</span>', 'Dimmed: drawn at .55, as a menu\'s row that does not apply (D402).'),
-          lg('<span class="eng">Not installed</span>', 'Tag: the Made with pill\'s look (.eng).'),
-          lg(`<span class="it" style="height:auto;padding:0;border:0;background:none;width:100px">Keys<em>${MB(MISSING)}</em></span>`, 'Size: the family\'s download, in the row\'s small words.'),
-          ...browserLegend(),
+  2: () => { const n = new Set(CATALOGUE.map(c => c[0])).size;
+    const WAYS = [
+      ['A', 'hide', 'hidden', `Drawn: the list's first ${SHOWN} rows with Keys left out (5 made samples, then 11 Strings rows), Keys gone from Family, and the foot.`, 'Recommended: most plugin browsers list only what is installed, and CoolSynth cannot download from inside the app. Side effect: nothing tells the player more instruments exist.'],
+      ['B', 'as', 'listed as now', `Drawn: the list's first ${SHOWN} rows, the 8 Keys rows looking like the rest, and the foot.`, 'Nothing to build. Side effect: a click on a Keys row gives silence and no reason.'],
+      ['C', 'dim', 'dimmed', `Drawn: the list's first ${SHOWN} rows with the 8 Keys rows and Keys in Family dimmed, and the hint line saying the row is not installed.`, 'A click chooses nothing and the hint line says why. Side effect: dim alone does not say why until you point at a row.'],
+      ['D', 'tag', 'a tag, Not installed', `Drawn: the list's first ${SHOWN} rows, each of the 8 Keys rows tagged Not installed, and the hint line as in C.`, 'Every row says why without pointing. Side effect: 8 more tags in a list of words.'],
+      ['E', 'size', 'dimmed, with the download size', `Drawn: as C, with Keys in Family showing ${MB(MISSING)}, and the size in the hint line.`, 'It says what installing costs. Side effect: the app must be given the installer\'s download sizes.']];
+    const pics = {};
+    return { html: lead2('Now: the sample list shows every instrument, installed or not, and choosing a missing one gives silence with no message.', 'Asked: how to show one that is not installed. The example: the Keys family is not installed.')
+        + legend([lg('<span class="it nidim" style="height:auto;padding:0;border:0;background:none">Steinway Grand</span>', 'Dimmed: drawn faint, as a menu row that does not apply.'),
+          lg('<span class="eng">Not installed</span>', 'Tag: a small framed word after the name.'),
+          lg(`<span class="it" style="height:auto;padding:0;border:0;background:none;width:100px">Keys<em>${MB(MISSING)}</em></span>`, 'Download size: what the installer downloads for the family.'),
+          lg('<span class="silk">Family</span>', 'Family: the column of families beside the list.'),
+          lg('<span class="hintline" style="padding:0;height:auto">Steinway Grand, Grand · …</span>', 'Hint line: the line over the browser\'s foot; it says what the row under the pointer does.'),
           lg(legendPointer(), 'Pointer: the mouse.')])
-        + ways.map(([L, ni, t]) => { const p = q2Pics(L, ni), w = WORDS[L];
-          return way(L, t) + (w[0] ? fact(w[0], 'rec') : '') + caption(`q2-${L}-list`, 'The head and the list.') + p.head + caption(`q2-${L}-foot`, 'The foot.') + p.foot
-            + w.slice(1).map(x => fact(x)).join('') + (L === 'D' ? fact('', 'm" data-m="q2D') : L === 'E' ? fact('', 'm" data-m="q2E') : ''); }).join('')
+        + WAYS.map(([L, ni, t, d, th]) => { const p = q2Pics(L, ni);
+          return wayBlock(L, t, d, th) + label('The list.', 1) + p.head + label('The foot.', 1) + p.foot; }).join('')
+        + BG
+        + fact(`The catalogue has ${CATALOGUE.length} styles of ${n} instruments in ${FAMILIES.length} families. The app can tell which are installed (SampleLibrary::installed: the style's folder has manifest.txt or a .cspack), but the Samples tab lists every one (SampleChoices.cpp, D445's leftover). The installer, not the app, downloads them, one family a download: ${FAMILIES.map(f => `${f} ${MB(f)}`).join(', ')} (installer/Instruments.iss, the zips' sizes). The app knows no sizes.`)
+        + fact('Today a click on an instrument that is not installed chooses it; the hint line may say Loading the instrument for a moment; then the slot plays nothing and nothing on screen says why (the flight log alone gets styleMissing). Its ▶ plays nothing.')
+        + fact(`The example: ${MISSING} not installed, every other family installed. The browser opened from layer A's G1 Sample card, which plays Glass, on Samples, Instruments, All families; the pointer on Steinway Grand, the first ${MISSING} row (in A, on Violins).`)
+        + fact(`A in full: a saved sound that names an instrument that is not installed still chooses it, and its slot plays nothing, as now. With the installer's compact type, which installs no instruments, the Instruments list holds the ${MADE.length} made samples only. C to E: dim is .55, as a menu row that does not apply (D402); the tag has the Made with pill's look; the size is the family's zip (a style's own size is not known).`)
+        + fact('', 'm" data-m="q2D') + fact('', 'm" data-m="q2E')
+        + WAYS.map(([L]) => drawnLine(`q2-${L}-list`, `${L}, the list.`) + drawnLine(`q2-${L}-foot`, `${L}, the foot.`)).join('')
         + SRCLINE('Kontakt Player manual, Browser and presets (docs.native-instruments.com/online-guides/kontakt-player-manual/en/browser-and-presets); Komplete Kontrol manual, Browser (docs.native-instruments.com/online-guides/komplete-kontrol-manual/en/browser); Native Instruments, Using Native Access (support.native-instruments.com/support/solutions/articles/69000879254-using-native-access); Spitfire Audio, How do I download a library (support.spitfireaudio.com/en/articles/11816198-how-do-i-download-a-library); Ableton Live 12 manual, Working with the Browser (ableton.com/en/live-manual/12/working-with-the-browser/); Logic Pro 10.4 help (help.apple.com/logicpro/mac/10.4/en.lproj/lgcpf77e757d.html); Arturia forum, missing Augmented presets (forum.arturia.com/t/missing-augmented-instrument-presets/8796), not confirmed.'),
       facts: facts2 }; },
-  3: () => ({ html: fact('Every card of the approved window drawing has a lamp after its type name, the Amp and Notes cards too: its one card() draws one on every card (coolsynth-etched-window.html). D390 gives a lamp its meaning: lit, the slot plays; a click silences it and keeps its settings. D415: a filter, shaper or effect whose lamp is off is bypassed, a source is silent. The Amp and Notes cards have no such setting: the build draws their lamps always lit, with no click and no hint (Rack.cpp, lampIdOf), and leaves the pick to you (OPEN-POINTS.md, chunks 2 to 5). A compact card has no lamp.')
-      + fact('In the synths looked at, an amp or voice section has no on/off: Ableton\'s Operator, Drift and Wavetable, Serum 2\'s main output, Phase Plant, Bitwig\'s Polymer. A layer or part has one: Omnisphere\'s layer on/off and part mute, Kontakt\'s instrument mute, the Jupiter-X\'s Part On. The panel already has a layer mute: the layer tab\'s menu has Solo, and the other layer\'s tab then reads Muted (D406); Solo sets the other layer\'s level to -100 dB (D196, SynthAudioProcessor.cpp). It is an app setting, not saved with the sound; Reset clears it.')
-      + legend([lg('<span class="lamp"></span>', 'Lamp lit: the slot plays (D390).'), lg('<span class="card off b" style="width:auto;border:0;background:none;box-shadow:none;display:inline-flex"><span class="lamp"></span></span>', 'Lamp unlit, with the card\'s type name pale: the slot is off (D394, look B).'),
-        lg('<span class="lens"></span>', 'Own arp\'s lens, unlit: the layer plays the shared arp (D431).'),
-        lg('<span class="more" style="margin:0">7 more</span>', '7 more: unfolds the card\'s further settings.'),
-        lg('<span class="silk">▾ Sources</span>', 'Row label: the row\'s name, upright at its left.')])
-      + way('A', 'no lamp on the Amp and Notes cards')
-      + fact('Recommended. Neither card has a switch, no synth looked at gives an amp or voice section an on/off, and the compact card already draws none.', 'rec')
-      + caption('q3-A', 'Layer A.') + q3Pic('q3-A', { lamp: 'none' }, { lamp: 'none' })
-      + fact('It is: the two heads without the lamp.') + fact('Then: nothing changes in the sound; every lamp left on the panel is a switch.') + fact('Side effect: it departs from the approved window drawing, which puts a lamp on every card.')
-      + fact('', 'm" data-m="q3-A')
-      + way('B', 'kept as now: both lamps lit, no click, no hint')
-      + caption('q3-B', 'Layer A, as built.') + q3Pic('q3-B', {}, {})
-      + fact('It is: the build as it stands.') + fact('Then: nothing changes in the sound; a click on either lamp does nothing.') + fact('Side effect: two lamps that look like switches and are not.')
-      + fact('', 'm" data-m="q3-B')
-      + way('C', 'the Amp lamp is the layer\'s mute; no lamp on the Notes card')
-      + caption('q3-C-on', 'Layer A playing.') + q3Pic('q3-C-on', {}, { lamp: 'none' }) + caption('q3-C-off', 'Layer A muted.') + q3Pic('q3-C-off', { off: 1 }, { lamp: 'none' })
-      + fact('It is: the Amp lamp shows the layer\'s Muted and switches it: unlit when the layer is muted, as its tab\'s Muted tag; a click solos the other layer, a click again lets both play.')
-      + fact('Then: the player hears the layer go silent (its level at -100 dB), its settings kept; it is not saved with the sound, and Reset clears it.')
-      + fact('Side effect: only one layer can be off at a time, so turning off layer B\'s Amp lamp while A is off swaps them. A mute of each layer\'s own (both off at once, or saved with the sound) needs an app change, not an engine change. The Notes card has no on/off in the engine or the panel, so its lamp goes.')
-      + fact('', 'm" data-m="q3-C-off')
+  3: () => ({ html: lead2('Now: the Amp and Notes cards each show a lit lamp, but nothing is behind it, and a click does nothing.', 'Asked: remove the two lamps, keep them, or give one a real job.')
+      + legend([lg('<span class="lamp"></span>', 'Lamp lit: on the other cards, the part plays.'),
+        lg('<span class="card off b" style="width:auto;border:0;background:none;box-shadow:none;display:inline-flex"><span class="lamp"></span></span>', 'Lamp unlit, the card\'s name pale: the part is off.')])
+      + wayBlock('A', 'no lamp on the Amp and Notes cards', 'Drawn: layer A\'s Amp and Notes cards, neither with a lamp.', 'Recommended: neither card has anything to switch, and no synth looked at puts an on/off on its amp or voice section. Side effect: it differs from the approved window drawing, which has a lamp on every card.')
+      + label('Layer A.') + q3Pic('q3-A', { lamp: 'none' }, { lamp: 'none' })
+      + wayBlock('B', 'kept as now: lit, doing nothing', 'Drawn: the two cards as built, both lamps lit.', 'Nothing changes. Side effect: two lamps that look like switches and are not.')
+      + label('Layer A, as built.') + q3Pic('q3-B', {}, {})
+      + wayBlock('C', 'the Amp lamp mutes the layer; no lamp on Notes', 'Drawn: the two cards twice: layer A playing, its Amp lamp lit; layer A muted, its Amp lamp unlit and its name pale. Notes has no lamp.', 'The lamp silences the whole layer, as Solo on the other layer does today. Side effect: only one layer can be off at a time, and it is not saved with the sound.')
+      + label('Layer A playing.') + q3Pic('q3-C-on', {}, { lamp: 'none' }) + label('Layer A muted.') + q3Pic('q3-C-off', { off: 1 }, { lamp: 'none' })
+      + BG
+      + fact('Every card of the approved window drawing has a lamp after its type name, the Amp and Notes cards too: its one card() draws one on every card (coolsynth-etched-window.html). D390 gives a lamp its meaning: lit, the slot plays; a click silences it and keeps its settings. D415: a filter, shaper or effect whose lamp is off is bypassed, a source is silent. The Amp and Notes cards have no such setting: the build draws their lamps always lit, with no click and no hint (Rack.cpp, lampIdOf), and leaves the pick to you (OPEN-POINTS.md, chunks 2 to 5). A compact card has no lamp. Lamp unlit is D394\'s look B.')
+      + fact('In the synths looked at, an amp or voice section has no on/off: Ableton\'s Operator, Drift and Wavetable, Serum 2\'s main output, Phase Plant, Bitwig\'s Polymer. A layer or part has one: Omnisphere\'s layer on/off and part mute, Kontakt\'s instrument mute, the Jupiter-X\'s Part On.')
+      + fact('C in full: the panel already has a layer mute: the layer tab\'s menu has Solo, and the other layer\'s tab then reads Muted (D406); Solo sets the other layer\'s level to -100 dB (D196, SynthAudioProcessor.cpp). It is an app setting, not saved with the sound; Reset clears it. The lamp is unlit when the layer is muted; a click solos the other layer, a click again lets both play; turning off layer B\'s Amp lamp while A is off swaps them. A mute of each layer\'s own (both off at once, or saved with the sound) needs an app change, not an engine change. The Notes card has no on/off in the engine or the panel, so its lamp goes.')
+      + fact('', 'm" data-m="q3-A') + fact('', 'm" data-m="q3-B') + fact('', 'm" data-m="q3-C-off')
+      + drawnLine('q3-A', 'A.') + drawnLine('q3-B', 'B.') + drawnLine('q3-C-on', 'C, playing.') + drawnLine('q3-C-off', 'C, muted.')
       + SRCLINE('Ableton Live 12 manual, Live Instrument Reference (ableton.com/en/live-manual/12/live-instrument-reference/); Xfer Serum 2 manual, the main output volume (xferrecords.com/web-manual/serum-2/controlling-the-main-output-volume); Kilohearts, Phase Plant (kilohearts.com/docs/phase_plant); Bitwig user guide, Polymer (bitwig.com/userguide/latest/synth); Spectrasonics Omnisphere 2.5 manual, selecting, linking and soloing layers (support.spectrasonics.net/manual/Omnisphere2/25/en/topic/selecting-linking-and-soloing-layers); Kontakt Player manual, Classic view (docs.native-instruments.com/online-guides/kontakt-player-manual/en/classic-view); Roland, the ultimate guide to the Jupiter-X and Xm (articles.roland.com/ultimate-guide-jupiter-x-xm/).'),
     facts: facts3 }),
 };
@@ -502,7 +510,6 @@ function render(silver) {
   Object.keys(CHECKS).forEach(k => delete CHECKS[k]);
   const view = V[q]();
   document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
-  win.style.width = '';
   win.innerHTML = `<div class="qhead" data-qline>${QS[q]}</div>` + view.html;
   fillCaptions(win);
   bands(win); shiftRows(win); settle(win);
@@ -514,9 +521,19 @@ function render(silver) {
   if (view.after) view.after(win);
   cropAll(win);
   if (view.facts) view.facts(win);
-  const widest = Math.max(...[...win.querySelectorAll('.piece')].map(p => p.getBoundingClientRect().width));
-  win.style.width = Math.max(800, Math.ceil(widest)) + 'px';
+  sayWide(win);
 }
+// the page is as wide as the window; a picture wider than its frame scrolls inside it, and its label says so
+function sayWide(win) { win.querySelectorAll('[data-wide]').forEach(l => { const sc = l.nextElementSibling, p = sc.querySelector('.piece');
+  l.querySelector('[data-widesay]').textContent = p.offsetWidth > sc.clientWidth ? ` Wider than the window: the browser is built ${p.offsetWidth} px wide, so this picture scrolls sideways.` : ''; }); }
+let resizing = 0;
+addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => sayWide(document.getElementById('win')), 100); });
+// the width check: every element's right edge, cut by the frames that clip it, against the window's width
+window.__widthCheck = () => { const W = document.documentElement.clientWidth; let worst = 0, who = '';
+  document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
+    let right = r.right; for (let a = e.parentElement; a; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowX !== 'visible') right = Math.min(right, a.getBoundingClientRect().right); }
+    if (right > worst) { worst = right; who = e.tagName + '.' + e.className; } });
+  return { window: W, widestRight: Math.round(worst * 100) / 100, element: who, sideScroll: document.documentElement.scrollWidth > W, ok: worst <= W + .5 && document.documentElement.scrollWidth <= W }; };
 document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => {
   if (t.dataset.q === undefined) return render(t.dataset.t === 'silver');
   const u = new URL(location.href); u.searchParams.set('q', t.dataset.q);
