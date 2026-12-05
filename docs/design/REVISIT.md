@@ -67,6 +67,8 @@ Add a line whenever something is settled for now; take it out when it has been l
 - Short attacks and releases have no floor (D432): a sound with an attack near zero ticks at each note start. Look again if the user hears ticks in a sound they did not make sharp on purpose.
 - Gains driven by stepped modulators are not slewed (D432). Look again if a gated or stepped sound crackles in play.
 - The 2 ms pitch move on legato without glide is the lead's call, with no source for the time (D432). It changes Slap String, Chip Bounce and Boss Bass most; the user accepts fixes unheard (D435), so look again only if they remark on those sounds.
+- A fresh note through a Folder with Symmetry or a Tube drive still starts 3 % off centre (D437); 2 % was dropped for Reed Bark's sake. Look again if a folded or driven bass thumps at note starts.
+- Melting Carillon and Rolling Tines ring a little louder since the Modal fix (0.63 and 0.2 dB, D437). Look again if the user remarks on them.
 - Folded Reese is not in Atelier (D435): never named as kept, and one click remains on a key struck again while ringing.
 - The click sweep ran on the engine from before the fixes, and could not drive slot switches, layer level and mute, Stop, preset changes or the host's bypass (`docs/research/engine-click-sweep.md`): run it again on the fixed engine, and cover the rest with tests in the engine.
 
