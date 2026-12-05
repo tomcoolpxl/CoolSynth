@@ -170,12 +170,24 @@ public:
             clock.bpm = 128.0;
             clock.playing = true;
             clock.ppq = 17.3;
-            const float va = a->advance(kStep, s, clock);
-            const float vb = b->advance(kStep, s, clock);
+            a->advance(kStep, s, clock);
+            b->advance(kStep, s, clock);
             const double expectedPhase = std::fmod(17.3 / 0.5 + 0.25, 1.0);
             expectWithinAbsoluteError(a->phaseForTesting(), expectedPhase, 1.0e-9);
+            // The transport starting is a jump of the phase, so the value glides there over 5 ms (D433): read it after,
+            // the song position running on meanwhile.
+            const double beatsPerStep = kStep / kVoiceRate * clock.bpm / 60.0;
+            float va = 0.0f, vb = 0.0f;
+            for (int step = 1; step <= 16; ++step)
+            {
+                clock.ppq = 17.3 + step * beatsPerStep;
+                va = a->advance(kStep, s, clock);
+                vb = b->advance(kStep, s, clock);
+            }
+            const double phaseAfter = std::fmod(clock.ppq / 0.5 + 0.25, 1.0);
+            expectWithinAbsoluteError(a->phaseForTesting(), phaseAfter, 1.0e-9);
             expectWithinAbsoluteError(va, vb, 1.0e-6f);
-            expectWithinAbsoluteError(va, static_cast<float>(2.0 * expectedPhase - 1.0), 1.0e-5f);
+            expectWithinAbsoluteError(va, static_cast<float>(2.0 * phaseAfter - 1.0), 1.0e-5f);
 
             // With retrigger on the note owns the phase, even while the host plays.
             s.retrigger = true;
@@ -280,7 +292,8 @@ public:
             settings.voice.wheelToLfo1 = 1.0f;
             renderPart(*part, settings, 256);
             expectWithinAbsoluteError(part->voiceForTesting(v).sourcesForTesting().get(ModSource::lfo1), 0.0f, 1.0e-6f);
-            renderPart(*part, settings, 256, { event(Type::modWheel, 0, 0.5f) });
+            // The wheel reaches the voices through a 10 ms one-pole (D432): read it 200 ms on.
+            renderPart(*part, settings, 9600, { event(Type::modWheel, 0, 0.5f) });
             expectWithinAbsoluteError(part->voiceForTesting(v).sourcesForTesting().get(ModSource::lfo1), 0.5f, 1.0e-6f);
         }
 
