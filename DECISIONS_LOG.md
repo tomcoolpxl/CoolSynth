@@ -9755,3 +9755,38 @@ them and dictated.
   already takes a `file`. A file on this computer and not MCP's own audio block (base64 in the answer, the
   2025-06-18 schema at modelcontextprotocol.io), which the lead's tools cannot measure.
 - To build with package 10, by its builder; package 9 and every later brief name the MCP's part.
+
+## D444. Three picks for package 9: the box from a name, the small knob, the pitch in use (2026-12-05)
+
+- Drawn in `docs/design/mockups/coolsynth-etched-questions-11.html`, views 1 to 3, each put to the user alone with
+  its view in the Browser pane. Sources are in the page's notes.
+- View 1, where a click on a knob's name opens its box. The user picked C ("1c"): where it opens today, the
+  drawing's place for Cutoff at the same offset from any knob (`Rack.cpp`).
+  - Over A, the lead's recommendation (beside the knob as after a drop, D420), and B (under the knob).
+  - Known with the pick: the box lies over the knob it was opened from. A box opened by a drop keeps D420's place.
+- View 2, a very narrow card's small knob. The first drawing was wrong and the user said so: its words counted
+  one mark fewer than each picture showed (the white moving arc was drawn and never named), and the lit rings of
+  neighbouring knobs came within 0.24 px while the page called that clear. The answer given on it does not count.
+  - Redrawn with every mark named on an enlarged knob (band, ring, moving arc, dot, lit ring), each caption
+    counting what is drawn, and the clearances measured mark to mark with every knob of the card lit.
+  - Measured: the small knobs are 18 across and 20 from middle to middle (`Rack.cpp`). With every knob lit, a
+    second ring or a lit ring outside the ring does not fit: lit rings 2 outside come within 0.24 px, a third
+    track overlaps the next knob's marks by 1.37 and the upright name by 0.50.
+  - The user picked C: playing, a modulated small knob shows its band, one ring (its largest modulation), the
+    moving arc and the dot; while a source is dragged the knobs do not change and the card's outline is lit in
+    the source's colour.
+  - Over A, the lead's recommendation (the lit ring in the ring's place), and B (the band lit).
+  - A second modulation on a small knob shows in the box and the Matrix only. The small knob departs from D427's
+    "next free track outside"; the 58 and 44 knobs keep it.
+  - Known with the pick: the outline says the card takes the source, not which of its knobs. A very narrow card
+    with a knob that cannot take the dragged source is not drawn; the builder reports that case and decides
+    nothing.
+- View 3, a source's pitch in use. The user picked A: the Semitone knob draws the moving arc and the dot, no
+  ring. A vibrato moves the dot about 1 px; beyond 12 semitones the dot stops at the knob's end.
+- A Free macro's knob hint line, the lead's call in WP11's pattern, overrulable as every line of WP11 is:
+  `Free · Macro 6: not assigned` (153 wide), which starts with the printed word as D429 and D403 ask.
+- The small knob's live dot, built on its band at 7 from the middle (D431's build), moves to the ring's radius,
+  10.5, with the moving arc: D422's approved drawing holds.
+- For the lead, after the fault in view 2: a page drawn by an agent is counted mark by mark against its captions
+  and the pick list's words, in a tab the user does not see, before it is shown.
+- To build with package 9.
