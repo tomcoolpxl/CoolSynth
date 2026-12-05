@@ -3,8 +3,12 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
+#include <optional>
+#include <tuple>
 
 #include "interface/InterfaceModel.h"
+#include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/KeysRow.h"
@@ -53,6 +57,7 @@ namespace coolsynth::panel
         // a row
         constexpr float rowPad = 12.0f, cellGap = 10.0f, lensWidth = 14.0f, playWidth = 26.0f;
         constexpr float kindWidth = 110.0f, roomWidth = 110.0f, madeWidth = 120.0f, ratingWidth = 80.0f;
+        constexpr float styleWidth = 110.0f, familyWidth = 130.0f; // the Samples tab's (questions-10.html's CELL)
         constexpr float playCapTop = 4.0f, playCapHeight = 20.0f, rowMiddle = 13.5f, pillTop = 5.0f, pillHeight = 17.0f, pillGap = 4.0f;
         // the glyphs, in em of their font size
         constexpr float playInkLeft = 0.065f, playInkWidth = 0.745f, playInkHeight = 0.835f, playAdvance = 0.861f;
@@ -63,7 +68,9 @@ namespace coolsynth::panel
         // the empty My sounds (the browser page's .empty: the big line, the silk line, the cap, 10 apart)
         constexpr float emptyBig = 13.0f, emptySilk = 9.5f, emptyGap = 10.0f;
 
-        constexpr int kinds = 1, rooms = 0, made = 2; // the filter columns
+        constexpr int kinds = 1, rooms = 0, made = 2, sources = 3, families = 4; // the filter columns; the last two the Samples tab's
+        constexpr int filterColumns = 5;
+        constexpr int sampleBase = 1 << 28; // a sample's id on the Samples tab: past any sound's (InterfaceModel's mySoundBase is 1000000)
 
         juce::Font bigFont() { return kit::cssFont(kit::Face::labelBold, 13.0f, 0.06f); } // .empty .big
 
@@ -109,16 +116,23 @@ namespace coolsynth::panel
             g.fillPath(p);
         }
 
-        /** A sound as the browser lists it. */
+        /** A sound as the browser lists it, or a sample on the Samples tab (WP10 chunk 11). */
         struct Sound
         {
-            int id = -1; // as InterfaceModel's: a factory sound's index, a saved one's from mySoundBase
+            int id = -1; // as InterfaceModel's: a factory sound's index, a saved one's from mySoundBase; a sample's from sampleBase
             juce::String name, room, kind;
             juce::StringArray pills;
             juce::File file; // a saved sound's
+            bool sample = false;
+            coolsynth::samples::Choice choice; // a sample's: its Name, Style and Family columns, its key
 
             [[nodiscard]] bool mine() const { return file != juce::File(); }
-            [[nodiscard]] juce::String ratingKey() const { return mine() ? Ratings::mineKey(name) : Ratings::factoryKey(room, name); }
+            [[nodiscard]] juce::String ratingKey() const
+            {
+                return sample ? choice.key() : mine() ? Ratings::mineKey(name) : Ratings::factoryKey(room, name);
+            }
+            /** As its hint line names it: "Supersaw", "Vibraphone, Soft". */
+            [[nodiscard]] juce::String title() const { return sample ? choice.title() : name; }
         };
 
         /** The factory's sounds in bank order, made once. */
@@ -162,10 +176,12 @@ namespace coolsynth::panel
             return names;
         }
 
-        /** A row's columns, from its left (.bt's grid): Room only on Sounds. */
+        /** A row's columns, from its left (.bt's grid): Room only on Sounds; Style and Family, not Kind and Made with, on
+            Samples. -1: not shown. */
         struct Columns
         {
             float lens = 0.0f, play = 0.0f, name = 0.0f, nameWidth = 0.0f, kind = 0.0f, room = -1.0f, made = 0.0f, rating = 0.0f;
+            float style = -1.0f, family = -1.0f;
         };
 
         Columns columnsFor(float width, bool withRoom)
@@ -184,6 +200,21 @@ namespace coolsynth::panel
             else
                 c.kind = c.made - cellGap - kindWidth;
             c.nameWidth = c.kind - cellGap - c.name;
+            return c;
+        }
+
+        /** The Samples tab's (questions-10.html: lens 14, play 26, Name the rest, Style 110, Family 130, Rating 80). */
+        Columns sampleColumnsFor(float width)
+        {
+            Columns c;
+            c.lens = rowPad;
+            c.play = c.lens + lensWidth + cellGap;
+            c.name = c.play + playWidth + cellGap;
+            c.rating = width - rowPad - ratingWidth;
+            c.family = c.rating - cellGap - familyWidth;
+            c.style = c.family - cellGap - styleWidth;
+            c.kind = c.made = -1.0f;
+            c.nameWidth = c.style - cellGap - c.name;
             return c;
         }
 
@@ -306,7 +337,8 @@ namespace coolsynth::panel
         FilterColumn(Plate& p, int which, const juce::String& all, const juce::StringArray& values) : plate(p), index(which)
         {
             setMouseClickGrabsKeyboardFocus(false);
-            rows.push_back(std::make_unique<FilterRow>(*this, all, juce::String()));
+            if (all.isNotEmpty()) // Source has no "All" row (questions-10.html)
+                rows.push_back(std::make_unique<FilterRow>(*this, all, juce::String()));
             for (const auto& v : values)
                 rows.push_back(std::make_unique<FilterRow>(*this, v, v));
             rows.back()->last = true;
@@ -375,7 +407,7 @@ namespace coolsynth::panel
         void paintOverChildren(juce::Graphics&) override;
 
         Plate& plate;
-        const int index; // rooms, kinds or made
+        const int index; // rooms, kinds, made, sources or families
         std::vector<std::unique_ptr<FilterRow>> rows;
         int first = 0;
         float wheelSum = 0.0f;
@@ -466,9 +498,10 @@ namespace coolsynth::panel
         Plate& plate;
         Spot nameSpot, stop;
         std::array<std::unique_ptr<Spot>, Ratings::maxStars> stars;
-        juce::String name;   // the loaded sound's, empty: none
+        juce::String name;   // the loaded sound's, or on Samples from a card the slot's sample's; empty: none
+        juce::String key;    // its rating's key; empty: no stars to give
         int sound = -1, rating = 0;
-        bool lit = false;
+        bool lit = false, sampleShown = false;
         float capX = 0.0f, capW = 0.0f, starsX = 0.0f;
     };
 
@@ -493,7 +526,7 @@ namespace coolsynth::panel
               tabSounds(skin(), repaints(), "Sounds", false), tabMine(skin(), repaints(), "My sounds", false),
               tabSamples(skin(), repaints(), "Samples", false), intoA(skin(), repaints(), "A", true), intoB(skin(), repaints(), "B", true),
               close(skin(), repaints(), "Close", false), undo(skin(), repaints(), "Undo", false), clear(skin(), repaints(), "Clear layer A", false),
-              showFolder(skin(), repaints(), "Show folder", false),
+              showFolder(skin(), repaints(), "Show folder", false), forSpot(true),
               hintLine(repaints(), [this] { return hint; }, [this](juce::Graphics& g, const juce::String& t)
               {
                   // the panel's hint line's look (D430): the hint lettering in the dim ink, on its own middle
@@ -524,7 +557,7 @@ namespace coolsynth::panel
 
             tabSounds.onClick = [this] { chooseTab(Tab::sounds); };
             tabMine.onClick = [this] { chooseTab(Tab::mine); };
-            // tabSamples: the Samples tab is chunk 11's; its cap is in the head as the page draws it
+            tabSamples.onClick = [this] { chooseTab(Tab::samples); };
             tabSounds.setHelpText("Sounds" + dot + "click");
             tabMine.setHelpText("My sounds" + dot + "click");
             tabSamples.setHelpText("Samples" + dot + "click");
@@ -539,7 +572,15 @@ namespace coolsynth::panel
             undo.onClick = [this]
             {
                 endPreview();
-                synth.restoreEditRecall(); // the edit back, as the list's Undo row (D225)
+                if (forCard.has_value())
+                {
+                    // opened from a card: the slot's sample as it was when the browser became the card's (D442)
+                    const auto target = coolsynth::samples::targetOfCard(synth, *forCard);
+                    if (target.has_value() && cardBefore.has_value())
+                        (void) coolsynth::samples::apply(synth, *target, *cardBefore, false);
+                }
+                else
+                    synth.restoreEditRecall(); // the edit back, as the list's Undo row (D225)
                 changed();
             };
             clear.onClick = [this]
@@ -554,11 +595,19 @@ namespace coolsynth::panel
             filters[rooms] = std::make_unique<FilterColumn>(*this, rooms, "All rooms", factoryRooms());
             filters[kinds] = std::make_unique<FilterColumn>(*this, kinds, "All kinds", coolsynth::presets::soundKinds());
             filters[made] = std::make_unique<FilterColumn>(*this, made, "Anything", madeWithNames());
+            // the Samples tab's (questions-10.html): Source without an "All" row, Instruments chosen; Family's seven
+            filters[sources] = std::make_unique<FilterColumn>(*this, sources, juce::String(), coolsynth::samples::sources);
+            filters[families] = std::make_unique<FilterColumn>(*this, families, "All families", coolsynth::samples::familyOrder);
+            filter[sources] = coolsynth::samples::sources[0];
+            filters[sources]->choose(filter[sources]);
             table = std::make_unique<Table>(*this);
             foot = std::make_unique<Foot>(*this);
+            // opened from a card (D442): "For A · G1 Sample" after the tabs, in the silk lettering, only read
+            forSpot.setMouseCursor(juce::MouseCursor::NormalCursor);
 
             for (auto* b : { &tabSounds, &tabMine, &tabSamples, &intoA, &intoB, &close })
                 addAndMakeVisible(*b);
+            addChildComponent(forSpot);
             addAndMakeVisible(field);
             for (auto& f : filters)
                 addChildComponent(*f);
@@ -600,12 +649,113 @@ namespace coolsynth::panel
             return true;
         }
 
-        [[nodiscard]] const std::vector<Sound>& source() const { return tab == Tab::mine ? mine : factorySounds(); }
+        [[nodiscard]] const std::vector<Sound>& source() const
+        {
+            return tab == Tab::samples ? sampleRows : tab == Tab::mine ? mine : factorySounds();
+        }
+
+        // ---- The Samples tab (WP10 chunk 11; D390, D442) ----
+
+        /** A sample's id from its key: the same for as long as the browser lives, whatever the list's order. */
+        [[nodiscard]] int sampleId(const juce::String& key) const
+        {
+            const auto found = sampleIds.find(key);
+            if (found != sampleIds.end())
+                return found->second;
+            const int id = sampleBase + static_cast<int>(sampleIds.size());
+            sampleIds.emplace(key, id);
+            return id;
+        }
+
+        /** The layer the foot and the cursor follow: the card's while the browser is a card's, else the Into layer. */
+        [[nodiscard]] int shownLayer() const { return forCard.has_value() ? forCard->layer : model.loadLayer(); }
+
+        /** Where a click on a sample goes: the card's slot from a card, else the Into layer's first Sample or Grain
+            card, else its first empty slot (D442); none, and the click changes nothing. */
+        [[nodiscard]] std::optional<coolsynth::samples::Target> sampleTarget() const
+        {
+            return forCard.has_value() ? coolsynth::samples::targetOfCard(synth, *forCard) : coolsynth::samples::targetFor(synth, model.loadLayer());
+        }
+
+        /** The card whose samples the tab lists: the card's, or the one a click would fill, else a Sample card's. */
+        [[nodiscard]] coolsynth::samples::Card listedCard() const
+        {
+            if (const auto target = sampleTarget())
+                return target->card;
+            return coolsynth::samples::Card::sample;
+        }
+
+        /** What the card's slot plays now, while the browser is a card's. */
+        [[nodiscard]] std::optional<coolsynth::samples::Choice> cardPlays() const
+        {
+            return forCard.has_value() ? coolsynth::samples::playing(synth, *forCard) : std::nullopt;
+        }
+
+        /** "A · G1 Sample": the card the browser is for. */
+        [[nodiscard]] juce::String cardName() const
+        {
+            if (! forCard.has_value())
+                return {};
+            const auto card = coolsynth::samples::cardOf(synth, *forCard);
+            return juce::String(forCard->layer == 1 ? "B" : "A") + dot + "G" + juce::String(forCard->slot) + " "
+                   + (card == coolsynth::samples::Card::grain ? "Grain" : "Sample");
+        }
+
+        /** The Samples tab's rows read again: Source's list for the card, every row its id. */
+        void readSamples()
+        {
+            namespace s = coolsynth::samples;
+            const auto card = listedCard();
+            std::vector<s::Choice> choices;
+            if (filter[sources] == s::sources[1])
+                choices = s::userFiles(card);
+            else if (filter[sources] == s::sources[2])
+                choices = s::recentFor(card);
+            else
+                for (auto& c : s::choicesFor(card))
+                    if (c.source == s::sources[0])
+                        choices.push_back(std::move(c));
+            sampleRows.clear();
+            sampleRows.reserve(choices.size());
+            for (auto& c : choices)
+            {
+                Sound row;
+                row.sample = true;
+                row.id = sampleId(c.key());
+                row.name = c.name;
+                row.choice = std::move(c);
+                sampleRows.push_back(std::move(row));
+            }
+        }
+
+        /** The browser becomes the card's (D442): "For A · G1 Sample" in the head, no Into, its own Undo in the foot,
+            back to what the slot played then (none when it was empty). */
+        void becomeCards(coolsynth::samples::SlotRef slot)
+        {
+            forCard = slot;
+            cardBefore = coolsynth::samples::isEmptySlot(synth, slot) ? std::nullopt : coolsynth::samples::playing(synth, slot);
+            lastCardKey = "?";
+        }
+
+        /** The browser is the sound's again (Into, Undo, Clear). */
+        void leaveCard()
+        {
+            forCard.reset();
+            cardBefore.reset();
+            lastCardKey.clear();
+        }
 
         [[nodiscard]] const Sound* soundById(int id) const
         {
             if (id < 0)
                 return nullptr;
+            if (id >= sampleBase)
+            {
+                for (const auto& s : sampleRows)
+                    if (s.id == id)
+                        return &s;
+                return nullptr;
+            }
             if (Model::soundIsMine(id))
             {
                 for (const auto& s : mine)
@@ -617,10 +767,22 @@ namespace coolsynth::panel
             return id < static_cast<int>(all.size()) ? &all[static_cast<std::size_t>(id)] : nullptr;
         }
 
-        /** The sound the Into layer plays (InterfaceModel's id), -1 for none or one the bank does not have. */
+        /** The sound the Into layer plays (InterfaceModel's id), -1 for none or one the bank does not have. On Samples,
+            the sample the card's slot plays, from a card; none from the sound's name. */
         [[nodiscard]] int loadedSound() const
         {
-            const auto& s = synth.layerSound(model.loadLayer());
+            if (tab == Tab::samples)
+            {
+                const auto plays = cardPlays();
+                return plays.has_value() ? sampleId(plays->key()) : -1;
+            }
+            return soundLoaded();
+        }
+
+        /** The sound the shown layer plays, on any tab (the foot's). */
+        [[nodiscard]] int soundLoaded() const
+        {
+            const auto& s = synth.layerSound(shownLayer());
             if (s.mySound != juce::File())
             {
                 for (const auto& m : mine)
@@ -633,6 +795,12 @@ namespace coolsynth::panel
 
         [[nodiscard]] bool passes(const Sound& s) const
         {
+            if (s.sample)
+            {
+                if (filter[families].isNotEmpty() && s.choice.family != filter[families])
+                    return false;
+                return searchText.isEmpty() || s.choice.title().containsIgnoreCase(searchText);
+            }
             if (tab == Tab::sounds && filter[rooms].isNotEmpty() && s.room != filter[rooms])
                 return false;
             if (filter[kinds].isNotEmpty() && s.kind != filter[kinds])
@@ -647,6 +815,8 @@ namespace coolsynth::panel
         void relist()
         {
             listed.clear();
+            if (tab == Tab::samples)
+                readSamples(); // the player's files and Recent may have changed
             for (const auto& s : source())
                 if (passes(s))
                     listed.push_back(&s);
@@ -703,12 +873,48 @@ namespace coolsynth::panel
             owner.lookAgain();
         }
 
-        /** A click on a row, the arrow keys: the sound into the Into layer, as in the list (D389, D415). */
+        /** A click on a row, the arrow keys: the sound into the Into layer, as in the list (D389, D415). From a card, a
+            sound goes into the card's layer and the browser is the sound's again (D442). A sample: chooseSample. */
         void load(int id)
         {
+            if (id >= sampleBase)
+            {
+                chooseSample(id);
+                return;
+            }
             endPreview(); // the sound in work back first, so the load keeps it for Undo as any load does (D225)
+            if (forCard.has_value())
+            {
+                model.setLoadLayer(forCard->layer);
+                leaveCard();
+                layOut();
+            }
             model.loadSoundInto(id, model.loadLayer());
             changed();
+            namePartsIfShown(); // Into, Undo and Clear named again
+        }
+
+        /** A sample's row clicked (D390, D442): into the card's slot, one undo step; from the sound's name, into the Into
+            layer's first Sample or Grain card, else its first empty slot made a Sample, and the browser becomes that
+            card's; with neither, nothing changes. */
+        void chooseSample(int id)
+        {
+            const auto* row = soundById(id);
+            if (row == nullptr)
+                return;
+            const auto choice = row->choice; // the rows are read again on the change
+            endPreview();
+            const auto target = sampleTarget();
+            if (! target.has_value())
+                return;
+            if (! forCard.has_value())
+            {
+                becomeCards(target->slot);
+                layOut();
+            }
+            (void) coolsynth::samples::apply(synth, *target, choice);
+            changed();
+            namePartsIfShown();
         }
 
         void pressEnter()
@@ -735,6 +941,11 @@ namespace coolsynth::panel
             layer plays already, the phrase alone; while it plays, a stop. */
         void playRow(const Sound& s)
         {
+            if (s.sample)
+            {
+                playSample(s.id, s.choice);
+                return;
+            }
             if (playing == s.id)
             {
                 if (owner.actions.stopPhrase)
@@ -755,25 +966,60 @@ namespace coolsynth::panel
             owner.lookAgain();
         }
 
-        /** The foot's button: the loaded sound's phrase, or a stop while it plays. */
-        void playLoaded()
+        /** A sample's play button (D390, D442; WP10 chunk 11): the sample put in the slot a click would fill, for a
+            preview with no undo step left behind, and C3 played for a second through the slot as it sounds in the layer;
+            on the sample the slot plays already, the note alone; while it sounds, a stop. With no slot to fill, nothing. */
+        void playSample(int id, coolsynth::samples::Choice choice)
         {
-            const int id = loadedSound();
-            if (playing >= 0 && playing == id)
+            if (playing == id)
             {
                 if (owner.actions.stopPhrase)
                     owner.actions.stopPhrase();
                 return;
             }
-            if (owner.actions.playPhrase)
+            const auto target = sampleTarget();
+            if (! target.has_value())
+                return;
+            if (id == previewing || (previewing < 0 && id == loadedSound()))
+            {
+                if (owner.actions.playSampleNote)
+                    owner.actions.playSampleNote();
+            }
+            else if (owner.actions.previewSample)
+            {
+                owner.actions.previewSample(*target, choice); // the processor keeps the sound in work once and puts this one in
+                previewing = id;
+            }
+            phraseOf = id;
+            owner.lookAgain();
+        }
+
+        /** The foot's button: the loaded sound's phrase, or a stop while it plays; on Samples from a card, the slot's
+            sample's note. */
+        void playLoaded()
+        {
+            const int id = foot->sound;
+            if (playing != -1 && playing == id)
+            {
+                if (owner.actions.stopPhrase)
+                    owner.actions.stopPhrase();
+                return;
+            }
+            if (foot->sampleShown)
+            {
+                if (owner.actions.playSampleNote)
+                    owner.actions.playSampleNote();
+            }
+            else if (owner.actions.playPhrase)
                 owner.actions.playPhrase(synth.soundKind());
             phraseOf = id;
         }
 
-        /** A click on star `k` (1 to 5) of a sound: those stars, or none on the stars it has (D412, D415). */
-        void rate(const Sound& s, int k)
+        /** A click on star `k` (1 to 5) of a sound or a sample: those stars, or none on the stars it has (D412, D415). */
+        void rate(const juce::String& key, int k)
         {
-            const auto key = s.ratingKey();
+            if (key.isEmpty())
+                return;
             (void) Ratings::setStars(key, Ratings::afterClick(Ratings::stars(key), k));
             table->place();
             foot->update();
@@ -799,6 +1045,8 @@ namespace coolsynth::panel
 
         void chooseFilter(int column, const juce::String& value)
         {
+            if (column == sources && ! coolsynth::samples::sources.contains(value))
+                return; // Source has no "All" row
             endPreview();
             filter[column] = value;
             filters[static_cast<std::size_t>(column)]->choose(value);
@@ -809,23 +1057,34 @@ namespace coolsynth::panel
 
         void chooseTab(Tab t)
         {
-            if (t == Tab::samples || t == tab)
-                return; // Samples: chunk 11
+            if (t == tab)
+                return;
             endPreview();
             tab = t;
             table->first = 0;
+            showSearchWords();
             layOut();
             relist();
             keepInView(cursorRow());
+            foot->update();
             namePartsIfShown();
+        }
+
+        /** The search's grey words and hint: "Search samples" on Samples (WP11). */
+        void showSearchWords()
+        {
+            const juce::String words = tab == Tab::samples ? "Search samples" : "Search by name";
+            search->setTextToShowWhenEmpty(words, skin().colours.wellHint);
+            search->setTitle(words);
+            search->setHelpText(words + dot + "Ctrl+F");
         }
 
         /** The list's row menu (chunk 6) on a row, without "Back" (D415): opened 16 after the name's end, on the row's
             middle, as the list's. */
         void openMenu(TableRow& row)
         {
-            if (row.sound == nullptr)
-                return;
+            if (row.sound == nullptr || row.sound->sample)
+                return; // no menu on a sample's row (questions-10.html)
             auto* board = findParentComponentOfClass<Board>();
             if (board == nullptr)
                 return;
@@ -894,13 +1153,31 @@ namespace coolsynth::panel
 
         [[nodiscard]] std::vector<int> shownColumns() const
         {
+            if (tab == Tab::samples)
+                return { sources, families };
             return tab == Tab::sounds ? std::vector<int> { rooms, kinds, made } : std::vector<int> { kinds, made };
+        }
+
+        [[nodiscard]] Columns columnsOf(float width) const
+        {
+            return tab == Tab::samples ? sampleColumnsFor(width) : columnsFor(width, tab == Tab::sounds);
+        }
+
+        /** The For label's words as drawn (the silk lettering is upper case). */
+        [[nodiscard]] juce::String forWords() const { return ("For " + cardName()).toUpperCase(); }
+
+        /** Its hint (WP11): "For A · G1 Sample: Steinway Grand, Grand". */
+        void updateForHint()
+        {
+            const auto plays = cardPlays();
+            forSpot.setHelpText(forCard.has_value() ? "For " + cardName() + ": " + (plays.has_value() ? plays->title() : juce::String()) : juce::String());
         }
 
         void layOut()
         {
             const float w = static_cast<float>(getWidth()), h = height;
-            // the head: the tabs, the search, then at the right "Into" A B and Close
+            // the head: the tabs, the search, then at the right "Into" A B and Close; from a card, "For A · G1 Sample"
+            // after the tabs and no Into (questions-10.html's cardSamples and cardOn)
             float x = edge + padX;
             for (auto* b : { &tabSounds, &tabMine, &tabSamples })
             {
@@ -908,6 +1185,17 @@ namespace coolsynth::panel
                 capAreas[b] = { x, headCapTop, cw, capHeight };
                 x += cw + gap;
             }
+            forArea = {};
+            if (forCard.has_value())
+            {
+                forArea = { x, headCapTop, std::ceil(widthOf(type::silk(), forWords())), capHeight };
+                x = forArea.getRight() + gap;
+            }
+            forSpot.setBounds(whole(forArea));
+            forSpot.setVisible(forCard.has_value());
+            updateForHint();
+            intoA.setVisible(! forCard.has_value());
+            intoB.setVisible(! forCard.has_value());
             wellArea = { x, headCapTop, wellWidth, capHeight };
             const float closeWidth = capWidth(close.text(), false);
             capAreas[&close] = { w - edge - padX - closeWidth, headCapTop, closeWidth, capHeight };
@@ -965,24 +1253,51 @@ namespace coolsynth::panel
             remake();
         }
 
-        /** Undo and Clear at the foot's right, Clear last (D417); Undo only while an edit is kept (D225). */
+        /** What Undo says now: the kept edit's (D225), or from a card the slot's sample before (D442); empty: hidden. */
+        [[nodiscard]] juce::String undoWords() const
+        {
+            if (forCard.has_value())
+            {
+                // hidden when the slot was empty; shown from the opening on, as questions-7.html?q=5 draws it (a click
+                // while the slot plays that sample again does nothing)
+                if (! cardBefore.has_value())
+                    return {};
+                return "Undo: back to " + cardBefore->title();
+            }
+            return synth.hasEditRecall() ? "Undo: back to " + synth.editRecallName() + " (edited)" : juce::String();
+        }
+
+        /** Clear's words; empty from a card, which has none (questions-10.html). */
+        [[nodiscard]] juce::String clearWords() const
+        {
+            return forCard.has_value() ? juce::String() : "Clear layer " + juce::String(model.loadLayer() == 1 ? "B" : "A");
+        }
+
+        /** Undo and Clear at the foot's right, Clear last (D417); Undo only while an edit is kept (D225). From a card,
+            only its Undo, at the right. */
         void layOutFoot()
         {
             const float w = static_cast<float>(getWidth());
             const float top = height - edge - footHeight + footCapTop;
-            undoShown = synth.hasEditRecall();
-            undo.setText("Undo: back to " + synth.editRecallName() + " (edited)");
-            clear.setText("Clear layer " + juce::String(model.loadLayer() == 1 ? "B" : "A"));
+            const auto undoNow = undoWords(), clearNow = clearWords();
+            undoShown = undoNow.isNotEmpty();
+            clearShown = clearNow.isNotEmpty();
+            if (undoShown)
+                undo.setText(undoNow);
+            if (clearShown)
+                clear.setText(clearNow);
             undo.setHelpText(undo.text() + dot + "click");
             clear.setHelpText(clear.text() + dot + "click");
             const float clearWidth = capWidth(clear.text(), false), undoWidth = capWidth(undo.text(), false);
             capAreas[&clear] = { w - edge - padX - clearWidth, top, clearWidth, capHeight };
-            capAreas[&undo] = { capAreas[&clear].getX() - gap - undoWidth, top, undoWidth, capHeight };
+            const float undoRight = clearShown ? capAreas[&clear].getX() - gap : w - edge - padX;
+            capAreas[&undo] = { undoRight - undoWidth, top, undoWidth, capHeight };
             clear.setBounds(whole(capAreas[&clear]));
             undo.setBounds(whole(capAreas[&undo]));
             undo.setVisible(undoShown);
-            shownUndo = undoShown ? undo.text() : juce::String();
-            shownClear = clear.text();
+            clear.setVisible(clearShown);
+            shownUndo = undoNow;
+            shownClear = clearNow;
         }
 
         // ---- Painting ----
@@ -997,7 +1312,7 @@ namespace coolsynth::panel
             const float headMiddle = headCapTop + capHeight * 0.5f;
             for (auto* b : { &tabSounds, &tabMine, &tabSamples })
             {
-                const bool hot = (b == &tabSounds && tab == Tab::sounds) || (b == &tabMine && tab == Tab::mine);
+                const bool hot = (b == &tabSounds && tab == Tab::sounds) || (b == &tabMine && tab == Tab::mine) || (b == &tabSamples && tab == Tab::samples);
                 const auto area = capAreas[b];
                 if (hot) // .cap2.hot: the chosen tab, orange
                 {
@@ -1007,32 +1322,44 @@ namespace coolsynth::panel
                 else
                     b->paintStill(g, area);
             }
+            if (forCard.has_value()) // silk(…, 1): the silk lettering in the ink, on the caps' middle
+                letterCaps(g, type::silk(), p.ink, forWords(), forArea.getX(), headMiddle);
             kit::drawWell(g, skin(), wellArea);
-            letterCaps(g, type::silk(), p.dim, "INTO", intoX, headMiddle);
-            for (auto* b : { &intoA, &intoB, &close })
-                b->paintStill(g, capAreas[b]);
+            if (! forCard.has_value())
+            {
+                letterCaps(g, type::silk(), p.dim, "INTO", intoX, headMiddle);
+                for (auto* b : { &intoA, &intoB })
+                    b->paintStill(g, capAreas[b]);
+            }
+            close.paintStill(g, capAreas[&close]);
             g.setColour(p.line);
             g.fillRect(edge, edge + headHeight - 1.0f, w - 2.0f * edge, 1.0f); // .bh's rule
 
             // the filter columns: their labels and lists
-            static const juce::StringArray labels { "ROOM", "KIND", "MADE WITH" };
+            static const juce::StringArray labels { "ROOM", "KIND", "MADE WITH", "SOURCE", "FAMILY" };
             for (const auto& f : filterAreas)
             {
                 letterCaps(g, type::silk(), p.dim, labels[f.column], f.labelX, labelMiddle);
                 kit::drawPlate(g, skin(), f.area, false);
             }
             // the table: its label, its list, its head row
-            letterCaps(g, type::silk(), p.dim, "SOUNDS", tableArea.getX(), labelMiddle);
+            letterCaps(g, type::silk(), p.dim, tab == Tab::samples ? "SAMPLES" : "SOUNDS", tableArea.getX(), labelMiddle);
             kit::drawPlate(g, skin(), tableArea, false);
             const float rowWidth = tableArea.getWidth() - 2.0f * edge, left = tableArea.getX() + edge;
             const float headTop = tableArea.getY() + edge;
-            const auto c = columnsFor(rowWidth, tab == Tab::sounds);
+            const auto c = columnsOf(rowWidth);
             const float headMiddleRow = headTop + (tableHeadHeight - 1.0f) * 0.5f;
             letterCaps(g, type::silk(), p.dim, "NAME", left + c.name, headMiddleRow);
-            letterCaps(g, type::silk(), p.dim, "KIND", left + c.kind, headMiddleRow);
+            if (c.kind >= 0.0f)
+                letterCaps(g, type::silk(), p.dim, "KIND", left + c.kind, headMiddleRow);
             if (c.room >= 0.0f)
                 letterCaps(g, type::silk(), p.dim, "ROOM", left + c.room, headMiddleRow);
-            letterCaps(g, type::silk(), p.dim, "MADE WITH", left + c.made, headMiddleRow);
+            if (c.made >= 0.0f)
+                letterCaps(g, type::silk(), p.dim, "MADE WITH", left + c.made, headMiddleRow);
+            if (c.style >= 0.0f)
+                letterCaps(g, type::silk(), p.dim, "STYLE", left + c.style, headMiddleRow);
+            if (c.family >= 0.0f)
+                letterCaps(g, type::silk(), p.dim, "FAMILY", left + c.family, headMiddleRow);
             letterCaps(g, type::silk(), p.dim, "RATING", left + c.rating, headMiddleRow);
             g.setColour(p.line);
             g.fillRect(left, headTop + tableHeadHeight - 1.0f, rowWidth, 1.0f);
@@ -1050,7 +1377,8 @@ namespace coolsynth::panel
             g.fillRect(edge, hintTop, w - 2.0f * edge, 1.0f);
             if (undoShown)
                 undo.paintStill(g, capAreas[&undo]);
-            clear.paintStill(g, capAreas[&clear]);
+            if (clearShown)
+                clear.paintStill(g, capAreas[&clear]);
         }
 
         // ---- On a frame ----
@@ -1059,6 +1387,23 @@ namespace coolsynth::panel
         {
             intoA.refresh();
             intoB.refresh();
+            if (forCard.has_value())
+            {
+                // the card's slot changed from outside (an undo, the card's own list): the cursor, the foot and its Undo
+                // follow; a slot that is no longer a Sample or Grain card leaves the browser the sound's
+                if (! coolsynth::samples::cardOf(synth, *forCard).has_value())
+                {
+                    leaveCard();
+                    layOut();
+                    owner.lookAgain();
+                    namePartsIfShown();
+                }
+                else if (const auto plays = cardPlays(); (plays.has_value() ? plays->key() : juce::String()) != lastCardKey)
+                {
+                    lastCardKey = plays.has_value() ? plays->key() : juce::String();
+                    owner.lookAgain();
+                }
+            }
             const int now = owner.actions.phrasePlaying && owner.actions.phrasePlaying() ? phraseOf : -1;
             if (now != playing)
             {
@@ -1099,11 +1444,21 @@ namespace coolsynth::panel
             add("browser.close", close, [] { return juce::String("button, closes the browser"); });
             add("browser.tab.sounds", tabSounds, [this] { return juce::String("tab, Sounds") + (tab == Tab::sounds ? " (shown)" : ""); });
             add("browser.tab.mine", tabMine, [this] { return juce::String("tab, My sounds") + (tab == Tab::mine ? " (shown)" : ""); });
-            add("browser.tab.samples", tabSamples, [] { return juce::String("tab, Samples (WP10 chunk 11: not yet)"); });
+            add("browser.tab.samples", tabSamples, [this] { return juce::String("tab, Samples") + (tab == Tab::samples ? " (shown)" : ""); });
             add("browser.search", *search, [this] { return "text field, " + (search->isEmpty() ? juce::String("empty") : "\"" + search->getText() + "\""); });
-            add("browser.intoA", intoA, [this] { return juce::String("button, a single-layer sound loads into layer A: ") + (intoA.isLit() ? "lit" : "unlit"); });
-            add("browser.intoB", intoB, [this] { return juce::String("button, a single-layer sound loads into layer B: ") + (intoB.isLit() ? "lit" : "unlit"); });
-            static const juce::StringArray prefixes { "browser.room.", "browser.kind.", "browser.madeWith." };
+            if (forCard.has_value())
+                add("browser.for", forSpot, [this]
+                {
+                    const auto plays = cardPlays();
+                    return "label, For " + cardName() + ": " + (plays.has_value() ? plays->title() : juce::String("nothing"))
+                           + " (opened from the card; a click on a row of Sounds or My sounds loads into its layer)";
+                });
+            else
+            {
+                add("browser.intoA", intoA, [this] { return juce::String("button, a single-layer sound loads into layer A: ") + (intoA.isLit() ? "lit" : "unlit"); });
+                add("browser.intoB", intoB, [this] { return juce::String("button, a single-layer sound loads into layer B: ") + (intoB.isLit() ? "lit" : "unlit"); });
+            }
+            static const juce::StringArray prefixes { "browser.room.", "browser.kind.", "browser.madeWith.", "browser.source.", "browser.family." };
             for (int c : shownColumns())
                 for (auto& r : filters[static_cast<std::size_t>(c)]->rows)
                 {
@@ -1118,11 +1473,12 @@ namespace coolsynth::panel
                 auto* row = r.get();
                 const auto base = "browser.row." + juce::String(row->slot + 1);
                 add(base, *row, [row] { return row->describe(); });
-                add(base + ".play", row->play, [this, row]
+                add(base + ".play", row->play, [row]
                 {
                     if (row->sound == nullptr)
                         return juce::String("no row");
-                    return "button, " + juce::String(row->lit ? "stop (lit): " : "play: ") + "Preview: " + row->sound->name;
+                    return "button, " + juce::String(row->lit ? "stop (lit): " : "play: ") + "Preview: " + row->sound->title()
+                           + (row->sound->sample ? " (C3 for a second through the slot)" : "");
                 });
                 for (int k = 0; k < Ratings::maxStars; ++k)
                     add(base + ".star." + juce::String(k + 1), *row->starSpots[static_cast<std::size_t>(k)], [row, k]
@@ -1132,13 +1488,16 @@ namespace coolsynth::panel
                     });
                 add(base + ".menu", row->menuSpot, [row]
                 {
-                    return row->sound == nullptr ? juce::String("no row")
-                                                 : "row menu of \"" + row->sound->name + "\", closed (a click opens it, as a right-click on the row does)";
+                    if (row->sound == nullptr)
+                        return juce::String("no row");
+                    if (row->sound->sample)
+                        return juce::String("no menu on a sample's row");
+                    return "row menu of \"" + row->sound->name + "\", closed (a click opens it, as a right-click on the row does)";
                 });
             }
             add("browser.foot.stop", foot->stop, [this]
             {
-                return foot->name.isEmpty() ? juce::String("no sound loaded")
+                return foot->name.isEmpty() ? juce::String(foot->sampleShown ? "no sample in the slot" : "no sound loaded")
                                             : "button, " + juce::String(foot->lit ? "stop (lit): " : "play: ") + "Preview: " + foot->name;
             });
             for (int k = 0; k < Ratings::maxStars; ++k)
@@ -1148,7 +1507,8 @@ namespace coolsynth::panel
                 });
             if (undoShown)
                 add("browser.undo", undo, [this] { return "button, " + undo.text(); });
-            add("browser.clear", clear, [this] { return "button, " + clear.text(); });
+            if (clearShown)
+                add("browser.clear", clear, [this] { return "button, " + clear.text(); });
             add("browser.hint", hintLine, [this] { return "hint line, " + (hint.isEmpty() ? juce::String("empty") : "\"" + hint + "\""); });
             if (emptyShown)
                 add("browser.showFolder", showFolder, [] { return juce::String("button, Show folder"); });
@@ -1166,16 +1526,22 @@ namespace coolsynth::panel
         Model& model;
         UiMap& map;
         CapButton tabSounds, tabMine, tabSamples, intoA, intoB, close, undo, clear, showFolder;
+        Spot forSpot; // "For A · G1 Sample", from a card: only read
         std::unique_ptr<SearchField> search;
-        std::array<std::unique_ptr<FilterColumn>, 3> filters;
+        std::array<std::unique_ptr<FilterColumn>, filterColumns> filters;
         std::unique_ptr<Table> table;
         std::unique_ptr<Foot> foot;
         Readout hintLine;
 
         Tab tab = Tab::sounds;
-        std::array<juce::String, 3> filter; // the chosen rows' words; empty: the "All" row
+        std::array<juce::String, filterColumns> filter; // the chosen rows' words; empty: the "All" row (Source has none)
         juce::String searchText;
         std::vector<Sound> mine;
+        std::vector<Sound> sampleRows;                   // the Samples tab's, read again with the list
+        mutable std::map<juce::String, int> sampleIds;   // a sample's key to its id
+        std::optional<coolsynth::samples::SlotRef> forCard;   // opened from a card, or become one's (D442)
+        std::optional<coolsynth::samples::Choice> cardBefore; // what the card's slot played then; none: it was empty
+        juce::String lastCardKey;                             // what the card's slot played at the last poll
         juce::Array<juce::File> mineFiles { juce::File("?") }; // never a real list: the first read reads
         std::vector<const Sound*> listed;
         int previewing = -1; // the sound a preview loaded
@@ -1193,9 +1559,9 @@ namespace coolsynth::panel
         };
         std::vector<FilterArea> filterAreas;
         std::map<const CapButton*, juce::Rectangle<float>> capAreas;
-        juce::Rectangle<float> wellArea, tableArea;
+        juce::Rectangle<float> wellArea, tableArea, forArea;
         float height = 580.0f, intoX = 0.0f, hintTop = 0.0f, labelMiddle = 0.0f, emptyTop = 0.0f;
-        bool undoShown = false, emptyShown = false;
+        bool undoShown = false, clearShown = true, emptyShown = false;
         juce::String shownUndo, shownClear;
     };
 
@@ -1258,7 +1624,7 @@ namespace coolsynth::panel
         cursor = s->id == plate.loadedSound();
         lit = s->id == plate.playing;
         last = listIndex == static_cast<int>(plate.listed.size()) - 1;
-        setTitle(s->name);
+        setTitle(s->title());
         updateWords();
         resized();
         repaint();
@@ -1268,9 +1634,12 @@ namespace coolsynth::panel
     {
         if (sound == nullptr)
             return;
-        const auto& n = sound->name;
-        // a sound's row keeps its own tab's line in either browser (D442)
-        setHelpText(n + dot + "click: load" + dot + "double-click: load and close" + dot + "right-click: menu");
+        const auto n = sound->title();
+        // a row keeps its own tab's line in either browser (D442): a sound's, a sample's (WP11)
+        if (sound->sample)
+            setHelpText(n + dot + "click: choose" + dot + "double-click: choose and close");
+        else
+            setHelpText(n + dot + "click: load" + dot + "double-click: load and close" + dot + "right-click: menu");
         play.setHelpText("Preview: " + n + dot + (lit ? "click: stop" : "click: play"));
         for (int k = 0; k < Ratings::maxStars; ++k)
             starSpots[static_cast<std::size_t>(k)]->setHelpText(n + dot + "Rating: " + starWords(rating) + dot + "click: "
@@ -1278,9 +1647,13 @@ namespace coolsynth::panel
         const auto* s = sound;
         auto& p = plate;
         play.onClick = [&p, s] { p.playRow(*s); };
+        const auto key = s->ratingKey();
         for (int k = 0; k < Ratings::maxStars; ++k)
-            starSpots[static_cast<std::size_t>(k)]->onClick = [&p, s, k] { p.rate(*s, k + 1); };
-        menuSpot.onClick = [this] { plate.openMenu(*this); };
+            starSpots[static_cast<std::size_t>(k)]->onClick = [&p, key, k] { p.rate(key, k + 1); };
+        if (s->sample)
+            menuSpot.onClick = nullptr; // no menu on a sample's row
+        else
+            menuSpot.onClick = [this] { plate.openMenu(*this); };
     }
 
     void Browser::TableRow::click()
@@ -1314,7 +1687,7 @@ namespace coolsynth::panel
 
     void Browser::TableRow::resized()
     {
-        const auto c = columnsFor(static_cast<float>(getWidth()), plate.tab == Tab::sounds);
+        const auto c = plate.columnsOf(static_cast<float>(getWidth()));
         menuSpot.setBounds(getLocalBounds());
         play.setBounds(whole({ c.play, playCapTop, playWidth, playCapHeight }));
         const float pitch = starAdvance * rowStarEm + rowStarSpacing;
@@ -1327,7 +1700,7 @@ namespace coolsynth::panel
 
     float Browser::TableRow::nameEnd() const
     {
-        const auto c = columnsFor(static_cast<float>(getWidth()), plate.tab == Tab::sounds);
+        const auto c = plate.columnsOf(static_cast<float>(getWidth()));
         return c.name + (sound == nullptr ? 0.0f : juce::jmin(widthOf(type::item(), sound->name), c.nameWidth));
     }
 
@@ -1335,6 +1708,19 @@ namespace coolsynth::panel
     {
         if (sound == nullptr)
             return "no row";
+        if (sound->sample)
+        {
+            const auto& choice = sound->choice;
+            juce::String s = "row, " + choice.title() + ", " + (choice.family.isEmpty() ? juce::String("no family") : choice.family) + ", "
+                             + choice.source + ", Rating: " + starWords(rating);
+            if (cursor)
+                s << " (the cursor, the card's slot plays it)";
+            if (sound->id == plate.previewing)
+                s << " (in the slot for a preview)";
+            if (lit)
+                s << " (its note playing)";
+            return s;
+        }
         juce::String s = "row, " + sound->name + ", " + (sound->kind.isEmpty() ? juce::String("no kind") : sound->kind);
         if (! sound->mine())
             s << ", " << sound->room;
@@ -1355,7 +1741,7 @@ namespace coolsynth::panel
         const auto& skin = plate.skin();
         const auto& p = skin.colours;
         const float w = static_cast<float>(getWidth());
-        const auto c = columnsFor(w, plate.tab == Tab::sounds);
+        const auto c = plate.columnsOf(w);
         if (cursor) // .bt.is
         {
             g.setColour(p.selection);
@@ -1376,14 +1762,28 @@ namespace coolsynth::panel
             g.reduceClipRegion(whole({ c.name, 0.0f, c.nameWidth, rowHeight }));
             letterCaps(g, type::item(), p.ink, sound->name, c.name, rowMiddle);
         }
-        letterCaps(g, type::itemKind(), p.dim, sound->kind.toUpperCase(), c.kind, rowMiddle);
-        if (c.room >= 0.0f)
-            letterCaps(g, type::itemKind(), p.dim, sound->room.toUpperCase(), c.room, rowMiddle);
-        for (const auto& [text, box] : placePills(sound->pills, c.made))
+        if (sound->sample)
         {
-            g.setColour(p.dash);
-            g.drawRoundedRectangle(box.reduced(0.5f), 1.5f, 1.0f);
-            letterCaps(g, type::engine(), p.dim, text, box.getX() + edge + 4.0f, box.getCentreY());
+            // Style and Family as Kind and Room are drawn (<em>), each clipped to its column
+            for (const auto& [text, x, width] : { std::tuple<juce::String, float, float> { sound->choice.styleName, c.style, styleWidth },
+                                                  std::tuple<juce::String, float, float> { sound->choice.family, c.family, familyWidth } })
+            {
+                juce::Graphics::ScopedSaveState keep(g);
+                g.reduceClipRegion(whole({ x, 0.0f, width, rowHeight }));
+                letterCaps(g, type::itemKind(), p.dim, text.toUpperCase(), x, rowMiddle);
+            }
+        }
+        else
+        {
+            letterCaps(g, type::itemKind(), p.dim, sound->kind.toUpperCase(), c.kind, rowMiddle);
+            if (c.room >= 0.0f)
+                letterCaps(g, type::itemKind(), p.dim, sound->room.toUpperCase(), c.room, rowMiddle);
+            for (const auto& [text, box] : placePills(sound->pills, c.made))
+            {
+                g.setColour(p.dash);
+                g.drawRoundedRectangle(box.reduced(0.5f), 1.5f, 1.0f);
+                letterCaps(g, type::engine(), p.dim, text, box.getX() + edge + 4.0f, box.getCentreY());
+            }
         }
         const float pitch = starAdvance * rowStarEm + rowStarSpacing;
         for (int k = 0; k < Ratings::maxStars; ++k)
@@ -1455,17 +1855,36 @@ namespace coolsynth::panel
 
     void Browser::Foot::update()
     {
-        const int id = plate.loadedSound();
-        const auto* s = plate.soundById(id);
-        const auto newName = plate.synth.layerSound(plate.model.loadLayer()).name;
-        const int newRating = s != nullptr ? Ratings::stars(s->ratingKey()) : 0;
-        const bool newLit = plate.playing >= 0 && plate.playing == id;
-        if (newName == name && id == sound && newRating == rating && newLit == lit)
+        // on Samples from a card, the slot's sample (questions-10.html's cardSamples); else the loaded sound
+        const bool sampleNow = plate.tab == Tab::samples && plate.forCard.has_value();
+        int id = -1;
+        juce::String newName, newKey;
+        if (sampleNow)
+        {
+            if (const auto plays = plate.cardPlays())
+            {
+                id = plate.sampleId(plays->key());
+                newName = plays->title();
+                newKey = plays->key();
+            }
+        }
+        else
+        {
+            id = plate.soundLoaded();
+            newName = plate.synth.layerSound(plate.shownLayer()).name;
+            if (const auto* s = plate.soundById(id))
+                newKey = s->ratingKey();
+        }
+        const int newRating = newKey.isNotEmpty() ? Ratings::stars(newKey) : 0;
+        const bool newLit = plate.playing != -1 && plate.playing == id;
+        if (newName == name && id == sound && newKey == key && newRating == rating && newLit == lit && sampleNow == sampleShown)
             return;
         name = newName;
         sound = id;
+        key = newKey;
         rating = newRating;
         lit = newLit;
+        sampleShown = sampleNow;
         const float middle = footHeight * 0.5f, x = edge + padX;
         const float nameWidth = name.isEmpty() ? 0.0f : widthOf(type::silk(), name.toUpperCase());
         capX = std::ceil(x + nameWidth + gap);
@@ -1480,23 +1899,20 @@ namespace coolsynth::panel
         for (int k = 0; k < Ratings::maxStars; ++k)
         {
             auto& spot = *stars[static_cast<std::size_t>(k)];
-            spot.setVisible(shown && s != nullptr);
+            spot.setVisible(shown && key.isNotEmpty());
             spot.setBounds(whole({ starsX + pitch * static_cast<float>(k), middle - 10.0f, pitch, 20.0f }));
         }
-        // the words: as the top bar's name (D412: the foot holds the loaded sound in full)
-        const auto shownName = plate.synth.getPatchName() + (plate.synth.isPatchDirty() ? " (edited)" : "");
-        nameSpot.setHelpText("Sound: " + shownName);
+        if (sampleShown) // as a card's approved list setting (WP11)
+            nameSpot.setHelpText(plate.cardName() + dot + "Sample: " + name);
+        else // as the top bar's name (D412: the foot holds the loaded sound in full)
+            nameSpot.setHelpText("Sound: " + plate.synth.getPatchName() + (plate.synth.isPatchDirty() ? " (edited)" : ""));
         stop.setHelpText("Preview: " + name + dot + (lit ? "click: stop" : "click: play"));
         stop.onClick = [this] { plate.playLoaded(); };
         for (int k = 0; k < Ratings::maxStars; ++k)
         {
             stars[static_cast<std::size_t>(k)]->setHelpText(name + dot + "Rating: " + starWords(rating) + dot + "click: "
                                                             + (k + 1 == rating ? juce::String("clear") : starWords(k + 1)));
-            stars[static_cast<std::size_t>(k)]->onClick = [this, k]
-            {
-                if (const auto* loaded = plate.soundById(sound))
-                    plate.rate(*loaded, k + 1);
-            };
+            stars[static_cast<std::size_t>(k)]->onClick = [this, k] { plate.rate(key, k + 1); };
         }
         repaint();
     }
@@ -1512,7 +1928,7 @@ namespace coolsynth::panel
         const juce::Rectangle<float> cap { capX, footCapTop, capW, capHeight };
         kit::drawCap(g, skin, cap, lit);
         drawPlayGlyph(g, lit ? p.hotInk : p.capInk, cap.getX() + edge + footPlayPad, cap.getCentreY(), footPlayEm, lit);
-        if (plate.soundById(sound) == nullptr)
+        if (key.isEmpty())
             return; // a sound the bank and My Sounds do not have: no stars to give
         const float pitch = starAdvance * footStarEm + footStarSpacing;
         for (int k = 0; k < Ratings::maxStars; ++k)
@@ -1551,6 +1967,26 @@ namespace coolsynth::panel
 
     void Browser::show()
     {
+        // from the sound's name (D427): the sound's browser, on the tab it had
+        plate->leaveCard();
+        open();
+    }
+
+    void Browser::showForCard(int layer, int slot)
+    {
+        // from a Sample or Grain card's sample (D442): the card's browser, on Samples
+        plate->becomeCards({ juce::jlimit(0, 1, layer), juce::jlimit(1, coolsynth::parameters::v3::partGeneratorSlots, slot) });
+        if (plate->tab != Tab::samples)
+        {
+            plate->tab = Tab::samples;
+            plate->table->first = 0;
+        }
+        open();
+    }
+
+    void Browser::open()
+    {
+        plate->showSearchWords();
         plate->readMine();
         setVisible(true);
         plate->setVisible(true);
@@ -1609,14 +2045,15 @@ namespace coolsynth::panel
     {
         if (! isVisible())
             return;
-        if (plate->readMine())
-            plate->relist();
+        if (plate->readMine() || plate->tab == Tab::samples)
+            plate->relist(); // on Samples: the player's files and Recent may have changed
         else
             plate->table->place(); // the cursor, a rating, a lit play button
         plate->foot->update();
-        // Undo and Clear follow the kept edit and the Into layer
-        const auto undoNow = synth.hasEditRecall() ? "Undo: back to " + synth.editRecallName() + " (edited)" : juce::String();
-        const auto clearNow = "Clear layer " + juce::String(model.loadLayer() == 1 ? "B" : "A");
+        plate->updateForHint();
+        // Undo and Clear follow the kept edit and the Into layer; from a card, its Undo the slot's sample
+        const auto undoNow = plate->undoWords();
+        const auto clearNow = plate->clearWords();
         if (undoNow != plate->shownUndo || clearNow != plate->shownClear)
         {
             plate->layOutFoot();
@@ -1678,7 +2115,7 @@ namespace coolsynth::panel
 
     void Browser::chooseFilter(int column, const juce::String& value)
     {
-        if (juce::isPositiveAndBelow(column, 3))
+        if (juce::isPositiveAndBelow(column, filterColumns))
             plate->chooseFilter(column, value);
     }
 
@@ -1728,36 +2165,76 @@ namespace coolsynth::panel
         return juce::Rectangle<float>(static_cast<float>(plate->getWidth()), plate->height).withPosition(plate->getPosition().toFloat()) + getPosition().toFloat();
     }
 
+    std::vector<std::pair<juce::String, float>> Browser::headColumns() const
+    {
+        const auto& p = *plate;
+        // as paintStill letters them: the row's grid from the table's inner left
+        const float rowWidth = p.tableArea.getWidth() - 2.0f * edge, left = plateArea().getX() + p.tableArea.getX() + edge;
+        const auto c = p.columnsOf(rowWidth);
+        std::vector<std::pair<juce::String, float>> out;
+        for (const auto& [word, x] : { std::pair<const char*, float> { "NAME", c.name }, { "KIND", c.kind }, { "ROOM", c.room }, { "MADE WITH", c.made },
+                                       { "STYLE", c.style }, { "FAMILY", c.family }, { "RATING", c.rating } })
+            if (x >= 0.0f)
+                out.emplace_back(word, left + x);
+        std::sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a.second < b.second; });
+        return out;
+    }
+
     juce::String Browser::says() const
     {
         const auto& p = *plate;
         juce::StringArray out;
-        const juce::String tabName = p.tab == Tab::mine ? "My sounds" : "Sounds";
+        const bool samples = p.tab == Tab::samples;
+        const juce::String tabName = samples ? "Samples" : p.tab == Tab::mine ? "My sounds" : "Sounds";
         juce::String head = "browser, tab " + tabName;
+        if (p.forCard.has_value())
+        {
+            const auto plays = p.cardPlays();
+            head << ", For " << p.cardName() << ": " << (plays.has_value() ? plays->title() : juce::String("nothing"));
+        }
         if (p.searchText.isNotEmpty())
             head << ", searched for \"" << p.searchText << "\"";
-        if (p.tab == Tab::sounds)
-            head << ", Room: " << (p.filter[rooms].isEmpty() ? juce::String("All rooms") : p.filter[rooms]);
-        head << ", Kind: " << (p.filter[kinds].isEmpty() ? juce::String("All kinds") : p.filter[kinds]);
-        head << ", Made with: " << (p.filter[made].isEmpty() ? juce::String("Anything") : p.filter[made]);
+        if (samples)
+        {
+            head << ", Source: " << p.filter[sources];
+            head << ", Family: " << (p.filter[families].isEmpty() ? juce::String("All families") : p.filter[families]);
+            if (! p.forCard.has_value())
+            {
+                const auto target = p.sampleTarget();
+                head << (target.has_value() ? ", a click goes into " + target->slot.code() + (target->becomesSample ? " (empty: made a Sample)" : "")
+                                            : juce::String(", no Sample or Grain card and no empty slot in the layer: a click changes nothing"));
+            }
+        }
+        else
+        {
+            if (p.tab == Tab::sounds)
+                head << ", Room: " << (p.filter[rooms].isEmpty() ? juce::String("All rooms") : p.filter[rooms]);
+            head << ", Kind: " << (p.filter[kinds].isEmpty() ? juce::String("All kinds") : p.filter[kinds]);
+            head << ", Made with: " << (p.filter[made].isEmpty() ? juce::String("Anything") : p.filter[made]);
+        }
         out.add(head);
         if (p.emptyShown)
             out.add("  No saved sounds yet (Show folder)");
         else
         {
             const int shown = rowsInView();
-            out.add("  " + juce::String(listSize()) + " sounds; rows " + juce::String(p.table->first + 1) + " to "
+            out.add("  " + juce::String(listSize()) + (samples ? " samples" : " sounds") + "; rows " + juce::String(p.table->first + 1) + " to "
                     + juce::String(p.table->first + shown) + " in view:");
             for (const auto& r : p.table->rows)
                 if (r->sound != nullptr)
                     out.add("  " + juce::String(r->cursor ? "> " : "  ") + r->describe().fromFirstOccurrenceOf("row, ", false, false));
         }
-        const auto* loaded = p.soundById(p.loadedSound());
-        out.add("  loaded into layer " + juce::String(model.loadLayer() == 1 ? "B" : "A") + ": "
-                + (p.foot->name.isEmpty() ? juce::String("nothing") : p.foot->name)
-                + (loaded != nullptr ? ", Rating: " + starWords(p.foot->rating) : juce::String())
-                + (p.previewing >= 0 ? " (loaded for a preview; the sound in work comes back when the pointer leaves its row)" : ""));
-        out.add("  phrase playing: " + (p.playing >= 0 && p.soundById(p.playing) != nullptr ? p.soundById(p.playing)->name : juce::String("none")));
+        if (p.foot->sampleShown)
+            out.add("  in " + p.cardName() + ": " + (p.foot->name.isEmpty() ? juce::String("nothing") : p.foot->name)
+                    + (p.foot->key.isNotEmpty() ? ", Rating: " + starWords(p.foot->rating) : juce::String())
+                    + (p.previewing >= 0 ? " (in the slot for a preview; what it played comes back when the pointer leaves its row)" : ""));
+        else
+            out.add("  loaded into layer " + juce::String(p.shownLayer() == 1 ? "B" : "A") + ": "
+                    + (p.foot->name.isEmpty() ? juce::String("nothing") : p.foot->name)
+                    + (p.foot->key.isNotEmpty() ? ", Rating: " + starWords(p.foot->rating) : juce::String())
+                    + (p.previewing >= 0 ? " (loaded for a preview; the sound in work comes back when the pointer leaves its row)" : ""));
+        const auto* phrase = p.playing != -1 ? p.soundById(p.playing) : nullptr;
+        out.add("  phrase playing: " + (phrase != nullptr ? phrase->title() : p.playing != -1 && p.playing == p.foot->sound ? p.foot->name : juce::String("none")));
         const bool edited = synth.isPatchDirty();
         out.add("  top bar: " + synth.getPatchName() + (edited ? " (edited), Revert shown" : ""));
         out.add("  hint line: " + (p.hint.isEmpty() ? juce::String("empty") : p.hint));

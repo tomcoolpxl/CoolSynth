@@ -1548,7 +1548,8 @@ public:
     /** WP10 chunks 8 to 10: the browser over the dimmed panel on Sounds, opened from the sound's name (questions-8.html
         ?q=1 way B, D427); My sounds empty; My sounds with the drawing's saved sounds and a row's menu open (D415); the
         Rename box under its row with "Name already in use" (questions-3.html ?q=7); the Delete box in the browser's middle
-        (?q=8); Save sound with its Kind menu open, and on a sound with no kind, "No kind" (?q=9, D442). Called once a
+        (?q=8); chunk 11's browser opened from a Sample card, on Samples and on Sounds (D442 view 3); Save sound with its
+        Kind menu open, and on a sound with no kind, "No kind" (?q=9, D442). Called once a
         theme: each picture with its -silver twin. Its saved sounds and ratings live in a folder of its own; the list reads
         the real folder again after. */
     void browserStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
@@ -1629,6 +1630,34 @@ public:
         browser.chooseTab(Tab::sounds);
         clicked("browser.close");
         expect(! browser.showing());
+
+        // WP10 chunk 11 (D442 view 3): the browser opened from A G1 made a Sample card, the lid open on layer A; on
+        // Samples, "For A · G1 Sample" after the tabs; on Sounds the same, no Into
+        {
+            namespace pv3 = coolsynth::parameters::v3;
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            synth.setCurrentProgram(indexOf("Supersaw"));
+            if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(
+                    synth.getValueTreeState().getParameter(pv3::typeParameterId({ pv3::Part::a, pv3::SlotKind::generator, 1 }))))
+                type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Sample"))));
+            if (! synth.getViewState().lidOpen)
+                clicked("lid");
+            clicked("tab.layerA");
+            browser.showForCard(0, 1);
+            panel.frameNow();
+            const auto head = browser.says().upToFirstOccurrenceOf("\n", false, false);
+            expect(browser.showing() && browser.tab() == Tab::samples && head.contains("tab Samples, For A" + dot + "G1 Sample: "), head);
+            shoot("browser-card-samples");
+            browser.chooseTab(Tab::sounds);
+            panel.frameNow();
+            expect(browser.says().upToFirstOccurrenceOf("\n", false, false).contains("tab Sounds, For A" + dot + "G1 Sample: "),
+                   browser.says().upToFirstOccurrenceOf("\n", false, false));
+            shoot("browser-card-sounds");
+            clicked("browser.close");
+            clicked("lid");
+            synth.setCurrentProgram(indexOf("Supersaw"));
+            panel.frameNow();
+        }
 
         // Save sound with its Kind menu open; then on a sound with no kind, "No kind" (D442)
         synth.setCurrentProgram(indexOf("Supersaw"));

@@ -9,6 +9,7 @@
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
+#include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Screens.h"
@@ -940,6 +941,22 @@ namespace coolsynth::panel
         [[nodiscard]] const juce::String& valueText() const noexcept { return shown; }
         [[nodiscard]] juce::StringArray choices() const override { return rack.chooserChoices(place); }
         bool choose(const juce::String& choice, juce::String& said) override { return rack.chooseSetting(place, choice, said); }
+        /** What read_screen says of it. */
+        [[nodiscard]] juce::String says() const
+        {
+            const bool browser = coolsynth::samples::slotOfSampleSetting(rack.processor(), place.setting.id).has_value();
+            return "a file's list, " + place.setting.name + " = " + shown + " (a choice by name"
+                   + (browser ? juce::String("; a click opens the browser on Samples for the card)") : juce::String(")"));
+        }
+
+        bool clickWithoutChoice() override
+        {
+            // a Sample or Grain card's sample opens the browser (D442); any other list is listed by name
+            if (! coolsynth::samples::slotOfSampleSetting(rack.processor(), place.setting.id).has_value())
+                return false;
+            rack.showChooser(place, *this);
+            return true;
+        }
 
         void paint(juce::Graphics& g) override
         {
@@ -1684,7 +1701,7 @@ namespace coolsynth::panel
                 if (view.settings.main[k].chooser)
                 {
                     auto& ch = *choosers[k];
-                    map.add(n, ch, [&ch] { return "a file's list, " + ch.place.setting.name + " = " + ch.valueText() + " (a choice by name)"; });
+                    map.add(n, ch, [&ch] { return ch.says(); });
                 }
                 else if (size == effectsRow::Size::slim)
                 {
@@ -2171,7 +2188,7 @@ namespace coolsynth::panel
             spot.setHelpText(place.where + dot + place.setting.name + dot + "click: modulation");
             const auto n = base + ".knob." + juce::String(static_cast<int>(i) + 1);
             if (picked)
-                rack.map().add(n, picker, [&picker] { return "a file's list, " + picker.place.setting.name + " = " + picker.valueText() + " (a choice by name)"; });
+                rack.map().add(n, picker, [&picker] { return picker.says(); });
             else
                 rack.map().add(n, k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
             rack.map().add(n + ".name", spot, [&k] { return "the name of " + k.name + " (a click opens its box)"; });
@@ -3362,6 +3379,13 @@ namespace coolsynth::panel
         auto* p = parameter(place.setting.id);
         if (p == nullptr)
             return;
+        // a Sample or Grain card's sample: the browser on Samples as that card's (D442, WP10 chunk 11)
+        if (actions.openSamples)
+            if (const auto slot = coolsynth::samples::slotOfSampleSetting(synth, place.setting.id))
+            {
+                actions.openSamples(slot->layer, slot->slot);
+                return;
+            }
         // GAP (WP06 question): a file's list on a card; here the etched menu (D402), every choice the setting has
         const auto names = chooserChoices(place);
         const auto current = p->getCurrentValueAsText();

@@ -137,6 +137,8 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/RemoteControlPages.cpp
     src/plugin/LiveState.cpp
     src/plugin/PreviewPhrases.cpp
+    src/plugin/SampleChoices.cpp
+    src/plugin/UserFileLevel.cpp
     src/plugin/SynthAudioProcessor.cpp
     src/standalone/CoolSynthStandaloneApp.cpp
     src/standalone/SettingsStore.cpp
@@ -233,6 +235,7 @@ if(BUILD_TESTING)
             tests/PanelArpBoxTests.cpp
             tests/PanelSoundListTests.cpp
             tests/PanelBrowserTests.cpp
+            tests/PanelSamplesTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

@@ -463,6 +463,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - WP10's run, bundle 3 (chunks 8 to 10, D442's view 6 and the rows' hint lines): the browser from the sound's name (filters,
       search, Into, the row menu, Undo and Clear), Save sound in the panel with its Kind menu, stars, the preview
       phrases; their MCP names (D443).
+    - WP10's run, bundle 4 (chunk 11, D442's views 3 and 4): the browser's Samples tab, from a Sample or Grain card or
+      from the sound's name, a user's file levelled when a slot takes it (-20 LUFS, D153's measure), a file's choice
+      one undo step; their MCP names (D443).
     - The builder's round of 2026-12-04 (D421, D423, D426 and the re-attack): the reported latency is the heard one
       (2 samples at every rate), the tap copies its traces only at their tick (21.7 us a block), the box edge on
       dialogs and boxes, "(edited)" in the top bar, FM4's and the main output's DC blockers, Rust Bass's fold, env1's

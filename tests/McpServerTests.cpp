@@ -17,6 +17,7 @@
 #include "mcp/McpServer.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
+#include "plugin/SampleChoices.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Browser.h"
 #include "plugin/panel/Menu.h"
@@ -28,6 +29,7 @@
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "presets/Ratings.h"
+#include "synth/v3/UserLibrary.h"
 #include "ui/controls/Knob.h"
 
 #if JUCE_MSVC
@@ -757,6 +759,8 @@ public:
 
             // D443, WP10 chunks 8 to 10: the browser and Save sound, in their own block (browserByMcp)
             browserByMcp(*synth, *panel, panelServer);
+            // WP10 chunk 11: the Samples tab and the browser opened from a card (samplesByMcp)
+            samplesByMcp(*synth, *panel, panelServer);
         }
     }
 
@@ -942,7 +946,9 @@ private:
         (void) clickNamed("browser.tab.sounds");
         expect(browser.tab() == Tab::sounds && readScreen().contains("  browser.room.All rooms: "), "Sounds again, its Room column back");
         (void) clickNamed("browser.tab.samples");
-        expect(browser.tab() == Tab::sounds, "Samples: chunk 11's, nothing changes yet");
+        expect(browser.tab() == Tab::samples && lineOf(readScreen(), "  browser.tab.samples: ").contains("(shown)"), "Samples shown (chunk 11)");
+        (void) clickNamed("browser.tab.sounds");
+        expect(browser.tab() == Tab::sounds, "Sounds again");
 
         // the search typed, and emptied again
         (void) clickNamed("browser.search", "pad");
@@ -1192,6 +1198,265 @@ private:
         (void) bin.deleteRecursively();
         panel.typeSearch("x"); // the list reads the real folder again
         panel.typeSearch({});
+    }
+
+    /** D443, WP10 chunk 11 (D390, D442): the Samples tab through the MCP. A Sample card's knob 1 clicked with no choice
+        opens the browser on Samples as the card's; each new name read, clicked and pictured (browser.tab.samples,
+        browser.for, browser.source.<name>, browser.family.<name>, a sample's row, its play button, the foot, the card's
+        Undo); a choice undone; a player's file chosen and its levelling gain read back through the slot; from a card a
+        sound loads into the card's layer; from the sound's name a sample goes into the layer's Sample card. The User
+        folder and the ratings and recent files are the test's own; no instrument of the library is chosen. */
+    MCP_TEST_APART void samplesByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
+    {
+        using Tab = coolsynth::panel::Browser::Tab;
+        namespace samples = coolsynth::samples;
+        auto& board = panel.board();
+        auto& map = board.map();
+        auto& browser = board.browser();
+        auto& model = synth.getInterfaceModel();
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+
+        const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)
+        {
+            auto* params = new juce::DynamicObject();
+            params->setProperty("name", toolName);
+            params->setProperty("arguments", juce::var(arguments));
+            return server.handleMessage(request(23, "tools/call", juce::var(params)));
+        };
+        const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+        const auto clickNamed = [&](const juce::String& name, const juce::String& choice = {})
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", name);
+            if (choice.isNotEmpty())
+                arguments->setProperty("choice", choice);
+            const auto answer = firstText(tool("click", arguments));
+            panel.frameNow();
+            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            return answer;
+        };
+        const auto isPicture = [&](const juce::String& area)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("area", area);
+            arguments->setProperty("zoom", 1);
+            const auto answer = tool("screenshot", arguments);
+            const bool image = answer["result"]["content"][0]["type"].toString() == "image";
+            expect(image, "a picture of " + area + ": " + answer["result"]["content"][0]["text"].toString());
+            return image;
+        };
+        const auto loadSupersaw = [&]
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", "Supersaw");
+            expect(firstText(tool("load_preset", arguments)).contains("Supersaw"));
+            panel.frameNow();
+        };
+        const auto plays = [&synth] { return samples::playing(synth, { 0, 1 }); };
+
+        // the test's own User folder: one mono file, a 997 Hz sine at 0.4, 12 dB over -20 LUFS
+        const auto temp = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth MCP samples test");
+        (void) temp.deleteRecursively();
+        const auto user = temp.getChildFile("User");
+        (void) user.createDirectory();
+        {
+            juce::AudioBuffer<float> loud(1, 48000);
+            for (int i = 0; i < loud.getNumSamples(); ++i)
+                loud.setSample(0, i, static_cast<float>(0.4 * std::sin(2.0 * juce::MathConstants<double>::pi * 997.0 * i / 48000.0)));
+            juce::WavAudioFormat wav;
+            std::unique_ptr<juce::OutputStream> stream = std::make_unique<juce::FileOutputStream>(user.getChildFile("Mcp Loud.wav"));
+            if (auto writer = wav.createWriterFor(stream, juce::AudioFormatWriterOptions {}.withSampleRate(48000.0).withNumChannels(1).withBitsPerSample(24)))
+                (void) writer->writeFromAudioSampleBuffer(loud, 0, loud.getNumSamples());
+        }
+        coolsynth::synth::v3::UserLibrary::instance().setFolder(user);
+        coolsynth::presets::Ratings::setFileForTesting(temp.getChildFile("ratings.json"));
+
+        // A G1 made a Sample card, its knob 1 read and clicked with no choice: the browser on Samples, the card's
+        loadSupersaw();
+        if (! synth.getViewState().lidOpen)
+            (void) clickNamed("lid");
+        (void) clickNamed("tab.layerA");
+        (void) clickNamed("card.A.G1.type", "Sample");
+        expect(lineOf(readScreen(), "  card.A.G1.knob.1: ").contains("a click opens the browser on Samples for the card"),
+               lineOf(readScreen(), "  card.A.G1.knob.1: "));
+        (void) isPicture("card.A.G1.knob.1");
+        expect(clickNamed("card.A.G1.knob.1").contains("the browser opened on Samples"), "its answer says so");
+        expect(browser.showing() && browser.tab() == Tab::samples, "the card's knob 1 opens the browser on Samples (D442)");
+        const auto before = plays();
+        expect(before.has_value(), "the new Sample card plays a sample");
+        if (! before.has_value())
+            return;
+        const auto forA = "For A" + dot + "G1 Sample";
+        auto screen = readScreen();
+        expect(lineOf(screen, "BROWSER (").contains("browser, tab Samples, " + forA + ": " + before->title()), lineOf(screen, "BROWSER ("));
+        expect(lineOf(screen, "  browser.for: ").contains("label, " + forA + ": " + before->title()), lineOf(screen, "  browser.for: "));
+        if (auto* label = map.find("browser.for"))
+            expectEquals(label->getHelpText(), forA + ": " + before->title(), "WP11's words");
+        expect(lineOf(screen, "  browser.tab.samples: ").contains("(shown)"), lineOf(screen, "  browser.tab.samples: "));
+        expect(lineOf(screen, "  browser.source.Instruments: ").contains("(chosen)"), "Instruments chosen at first");
+        for (const char* name : { "browser.for", "browser.tab.samples", "browser.source.Instruments", "browser.source.Your files", "browser.source.Recent",
+                                  "browser.family.All families", "browser.family.Keys", "browser.family.Mallets and Bells", "browser.row.1",
+                                  "browser.row.1.play", "browser.row.1.star.1", "browser.foot.stop", "browser.foot.star.1", "browser.hint" })
+        {
+            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+            (void) isPicture(name);
+        }
+        for (const char* name : { "browser.intoA", "browser.intoB", "browser.clear", "browser.room.All rooms", "browser.kind.All kinds", "browser.source.All" })
+            expect(! screen.contains("  " + juce::String(name) + ": "), juce::String("from a card, no ") + name);
+        expect(lineOf(screen, "  browser.row.1.menu: ").contains("no menu on a sample's row"), lineOf(screen, "  browser.row.1.menu: "));
+        // the card's Undo shown from the opening on, as questions-7.html?q=5 draws it
+        expect(lineOf(screen, "  browser.undo: ").contains("Undo: back to " + before->title()), lineOf(screen, "  browser.undo: "));
+
+        // a family, and all of them again
+        (void) clickNamed("browser.family.Keys");
+        screen = readScreen();
+        expect(lineOf(screen, "  browser.family.Keys: ").contains("(chosen)"), lineOf(screen, "  browser.family.Keys: "));
+        expect(browser.listSize() > 0, "the library's keys listed");
+        for (int i = 1; i <= browser.rowsInView(); ++i)
+            expect(lineOf(screen, "  browser.row." + juce::String(i) + ": ").contains(", Keys, Instruments"), lineOf(screen, "  browser.row." + juce::String(i) + ": "));
+        (void) clickNamed("browser.family.All families");
+        expect(lineOf(readScreen(), "  browser.family.All families: ").contains("(chosen)"));
+
+        // a made sample chosen: into the card's slot, one undo step; the card's Undo back to what it played
+        browser.scrollTo(0); // the five made samples lead the list
+        panel.frameNow();
+        const auto shown = browser.namesShown();
+        int pick = -1;
+        for (int i = 0; i < juce::jmin(5, shown.size()) && pick < 0; ++i)
+            if (shown[i] != before->name)
+                pick = i;
+        expect(pick >= 0, "a made sample besides " + before->name + ": " + shown.joinIntoString(", "));
+        if (pick < 0)
+            return;
+        const auto row = "browser.row." + juce::String(pick + 1);
+        const auto other = shown[pick];
+        expect(lineOf(readScreen(), "  " + row + ": ").contains("row, " + other + ", no family, Instruments"), lineOf(readScreen(), "  " + row + ": "));
+        if (auto* r = map.find(row))
+            expectEquals(r->getHelpText(), other + dot + "click: choose" + dot + "double-click: choose and close", "WP11's words");
+        (void) clickNamed(row);
+        expect(plays().has_value() && plays()->name == other, "the slot plays " + other);
+        expectEquals(synth.getUndoLabel(), juce::String("Sample A G1"), "one undo step");
+        screen = readScreen();
+        expect(lineOf(screen, "  " + row + ": ").contains("(the cursor, the card's slot plays it)"), lineOf(screen, "  " + row + ": "));
+        expect(lineOf(screen, "  browser.undo: ").contains("Undo: back to " + before->title()), lineOf(screen, "  browser.undo: "));
+        (void) isPicture("browser.undo");
+        expect(synth.undo(), "undone");
+        panel.frameNow();
+        expect(plays().has_value() && plays()->name == before->name, "the slot's sample back");
+        expect(lineOf(readScreen(), "  browser.undo: ").contains("Undo: back to " + before->title()), "as it was: the card's Undo still shown");
+        (void) clickNamed(row);
+        (void) clickNamed("browser.undo");
+        expect(plays().has_value() && plays()->name == before->name, "the card's Undo: back to " + before->name);
+
+        // a sample's play button: in the slot for a preview, C3 for a second; given back when the pointer leaves
+        (void) clickNamed(row + ".play");
+        screen = readScreen();
+        expect(lineOf(screen, "  " + row + ": ").contains("(in the slot for a preview)"), lineOf(screen, "  " + row + ": "));
+        expect(lineOf(screen, "  " + row + ".play: ").contains("stop (lit): Preview: " + other), lineOf(screen, "  " + row + ".play: "));
+        expect(synth.phrasePlaying() && synth.previewKeeps(), "its note sounds, the sound in work kept");
+        expect(plays().has_value() && plays()->name == other, "the sample in the slot for the preview");
+        (void) isPicture(row + ".play");
+        (void) clickNamed(row + ".play");
+        expect(! synth.phrasePlaying(), "a click on the lit button stops it");
+        browser.pointTo(nullptr);
+        panel.frameNow();
+        expect(browser.previewSound() < 0 && ! synth.previewKeeps(), "the preview ended");
+        expect(plays().has_value() && plays()->name == before->name, "the slot's sample back");
+
+        // the foot: the slot's sample, its play button and its stars
+        screen = readScreen();
+        expect(lineOf(screen, "  browser.foot.stop: ").contains("play: Preview: " + before->title()), lineOf(screen, "  browser.foot.stop: "));
+        (void) clickNamed("browser.foot.stop");
+        expect(synth.phrasePlaying(), "the slot's sample plays its note");
+        (void) clickNamed("browser.foot.stop");
+        expect(! synth.phrasePlaying(), "stopped");
+        (void) clickNamed("browser.foot.star.3");
+        expect(lineOf(readScreen(), "  browser.foot.star.3: ").contains("star 3, lit (Rating: 3 stars)"), lineOf(readScreen(), "  browser.foot.star.3: "));
+        expectEquals(coolsynth::presets::Ratings::stars(before->key()), 3, "rated by its key");
+        (void) clickNamed("browser.foot.star.3");
+        expect(lineOf(readScreen(), "  browser.foot.star.3: ").contains("(Rating: none)"), "cleared");
+
+        // Your files: the player's file chosen, levelled, its gain read back through the slot; Recent has it first
+        (void) clickNamed("browser.source.Your files");
+        expect(lineOf(readScreen(), "  browser.source.Your files: ").contains("(chosen)"));
+        expectEquals(browser.namesShown().joinIntoString("|"), juce::String("Mcp Loud"));
+        expect(lineOf(readScreen(), "  browser.row.1: ").contains("row, Mcp Loud, no family, Your files"), lineOf(readScreen(), "  browser.row.1: "));
+        (void) clickNamed("browser.row.1");
+        expectEquals(synth.getUserFile(0, 1), juce::String("Mcp Loud.wav"), "the file in the slot");
+        expectEquals(synth.getUndoLabel(), juce::String("Sample A G1"), "one undo step");
+        synth.levelUserFilesNow(); // the background's measure, here and now
+        const float gain = synth.getUserFileGain(0, 1);
+        logMessage("Mcp Loud.wav in A G1: levelled by " + juce::String(gain, 2) + " dB");
+        expectWithinAbsoluteError(gain, -12.04f, 0.1f, "levelled: its loudest 400 ms to -20 LUFS");
+        (void) clickNamed("browser.source.Recent");
+        expect(browser.namesShown().size() > 0 && browser.namesShown()[0] == "Mcp Loud", "newest first in Recent: " + browser.namesShown().joinIntoString(", "));
+        (void) isPicture("browser.source.Recent");
+        expect(synth.undo(), "undone");
+        panel.frameNow();
+        expect(synth.getUserFile(0, 1).isEmpty() && synth.getUserFileGain(0, 1) == 0.0f, "no file, no gain");
+        (void) clickNamed("browser.source.Instruments");
+
+        // from a card, a sound of Sounds loads into the card's layer, and the browser is the sound's again (D442)
+        (void) clickNamed("browser.tab.sounds");
+        screen = readScreen();
+        expect(screen.contains("  browser.for: ") && ! screen.contains("  browser.intoA: "), "still the card's on Sounds");
+        model.setLoadLayer(1); // the Into layer elsewhere: the card's layer wins
+        panel.frameNow();
+        int soundRow = -1;
+        juce::String sound;
+        {
+            const auto names = browser.namesShown();
+            for (int i = 0; i < juce::jmin(names.size(), browser.rowsInView()) && soundRow < 0; ++i)
+                for (int p = 0; p < coolsynth::presets::getFactoryPresetCount(); ++p)
+                    if (coolsynth::presets::getFactoryPreset(p).name == names[i] && ! SynthAudioProcessor::isCombination(p) && names[i] != "Supersaw")
+                    {
+                        soundRow = i;
+                        sound = names[i];
+                        break;
+                    }
+        }
+        expect(soundRow >= 0, "a sound of one layer in view");
+        if (soundRow >= 0)
+        {
+            (void) clickNamed("browser.row." + juce::String(soundRow + 1));
+            expectEquals(synth.layerSound(0).name, sound, "into the card's layer A");
+            expectEquals(model.loadLayer(), 0, "the Into layer is the card's now");
+            screen = readScreen();
+            expect(! screen.contains("  browser.for: ") && screen.contains("  browser.intoA: ") && screen.contains("  browser.clear: "),
+                   "the sound's browser again: Into and Clear");
+            expect(synth.undo(), "undone");
+            panel.frameNow();
+            expect(samples::cardOf(synth, { 0, 1 }) == samples::Card::sample, "A G1 a Sample card again");
+        }
+
+        // from the sound's name, on Samples: a click goes into the layer's first Sample card and the browser becomes its
+        (void) clickNamed("browser.close");
+        model.setLoadLayer(0);
+        if (synth.getViewState().lidOpen)
+            (void) clickNamed("lid");
+        (void) clickNamed("sound.name");
+        (void) clickNamed("browser.tab.samples");
+        browser.scrollTo(0);
+        panel.frameNow();
+        screen = readScreen();
+        expect(! screen.contains("  browser.for: ") && screen.contains("  browser.intoA: "), "the sound's browser on Samples");
+        expect(lineOf(screen, "BROWSER (").contains("a click goes into A G1"), lineOf(screen, "BROWSER ("));
+        (void) clickNamed(row);
+        screen = readScreen();
+        expect(plays().has_value() && plays()->name == other, "into A G1");
+        expect(lineOf(screen, "  browser.for: ").contains(forA), "the browser became the card's: " + lineOf(screen, "  browser.for: "));
+        expect(! screen.contains("  browser.intoA: "), "no Into from a card");
+        expect(synth.undo(), "undone");
+        panel.frameNow();
+        (void) clickNamed("browser.tab.sounds");
+        (void) clickNamed("browser.close");
+
+        loadSupersaw();
+        coolsynth::synth::v3::UserLibrary::instance().setFolder(juce::File());
+        coolsynth::presets::Ratings::setFileForTesting({});
+        (void) temp.deleteRecursively();
     }
 };
 

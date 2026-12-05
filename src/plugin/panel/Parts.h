@@ -185,6 +185,9 @@ namespace coolsynth::panel
         virtual ~Choosable() = default;
         [[nodiscard]] virtual juce::StringArray choices() const = 0;
         virtual bool choose(const juce::String& choice, juce::String& said) = 0;
+        /** The MCP's click with no choice: true when it did what the mouse's click does (a Sample or Grain card's sample
+            opens the browser as that card's, D442); false, nothing done, and the choices are listed. */
+        virtual bool clickWithoutChoice() { return false; }
     };
 
     /** A button of the drawing (.cap2): its body and lettering are in its section's kept image; it paints only its lens. */

@@ -260,6 +260,9 @@ renders. Work it cannot do in time, such as reading a file, is asked for and pic
   and samples from the User folder of the library in the same way. A file that arrives or leaves under a note
   fades in or out over 5 ms, read meanwhile from memory that stays for seconds after (D430). A slot plays its
   file at the file's levelling gain (`userGainDb`, D235, D425), the file itself unchanged.
+- The file leveller (`Leveller`, `src/plugin/UserFileLevel.h`): a file a Sample or Grain slot takes is
+  measured on a background thread (BS.1770, its loudest 400 ms to -20 LUFS) and the gain set on the message
+  thread, unless the slot has moved on meanwhile (WP10 chunk 11).
 - **The flight recorder** (`src/diagnostics/FlightRecorder.h`): every thread, the audio thread included, writes
   events into a lock-free ring buffer, and a background thread writes them to
   `%LOCALAPPDATA%\CoolSynth\logs` (one file per session, the last 20 kept).

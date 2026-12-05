@@ -19,6 +19,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Browser.h"
 #include "plugin/panel/Editor.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Matrix.h"
@@ -647,7 +648,14 @@ public:
                 expect(dynamic_cast<Knob*>(sample) == nullptr && dynamic_cast<coolsynth::panel::Choosable*>(sample) != nullptr, "the Sample: a list, not a knob");
                 if (auto* list = dynamic_cast<coolsynth::panel::Choosable*>(sample))
                     expect(list->choices().size() > 1, "its choices: " + juce::String(list->choices().size()));
-                expect(panel->clickForMcp("card.A.G2.knob.1").startsWith("Not set"), "by name, it lists its choices");
+                // a click with no choice does what the mouse's does (D442, WP10 chunk 11): the browser on Samples, the card's
+                auto& browser = panel->board().browser();
+                const auto opened = panel->clickForMcp("card.A.G2.knob.1");
+                expect(opened.startsWith("Clicked") && browser.showing() && browser.tab() == coolsynth::panel::Browser::Tab::samples,
+                       "by name, it opens the browser for its card: " + opened.substring(0, 120));
+                expect(browser.says().contains("For A " + juce::String(juce::CharPointer_UTF8("\xc2\xb7")) + " G2 Sample"), browser.says().upToFirstOccurrenceOf("\n", false, false));
+                browser.hide();
+                panel->frameNow();
                 expect(synth->undo(), "the type undone");
                 panel->frameNow();
             }
