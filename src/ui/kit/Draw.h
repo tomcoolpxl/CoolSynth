@@ -13,8 +13,8 @@
 */
 namespace coolsynth::kit
 {
-    /** size 58 on the Play strip, 44 on a card, 18 on a very narrow effect card (its own small measures, no rings or
-        live dot; WP06 effects row). bandFrom: where the value band starts; a setting with a middle
+    /** size 58 on the Play strip, 44 on a card, 18 on a very narrow effect card (its own small measures, no rings, a
+        smaller live dot (D431); WP06 effects row). bandFrom: where the value band starts; a setting with a middle
         (Brightness, Space, a pan) starts it there, 0.5 (the window drawing's data-bi, WP04). */
     struct KnobLook { float size; float value; juce::Colour band; bool macro; float bandFrom = 0.0f; };
     struct Ring { juce::Colour colour; float from; float to; };                             // one modulation ring, in 0 to 1

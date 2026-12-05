@@ -316,8 +316,8 @@ namespace coolsynth::parameters::v3
             group->addChild(std::make_unique<juce::AudioParameterInt>(
                 makeId(fixedParameterId(path, "semi")), "Semitone", semitoneMin, semitoneMax, 0));
             // Fine in cents, with one decimal: a fine drag (800 pixels for the 100 cents) moves it 0.125 ct a pixel,
-            // which a whole number would not show; the layer's Fine reads the same way. GAP (WP06 question): the
-            // drawing's unfolded VA card has "0 ct"
+            // which a whole number would not show; the layer's Fine reads the same way. D431: tenths, "8.4 ct", over
+            // the drawing's whole cents
             group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
                 makeId(fixedParameterId(path, "fine")), "Fine", juce::NormalisableRange<float>(fineCentsMin, fineCentsMax), 0.0f,
                 juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return centsText(v); })));

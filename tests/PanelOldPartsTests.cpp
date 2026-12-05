@@ -454,6 +454,23 @@ public:
                 juce::FileOutputStream out(file);
                 juce::PNGImageFormat().writeImageToStream(image, out);
             }
+            // D431: G1 compact, outlined still, its bars numbered 1 to 4
+            view.compactCards.insert("A.G1");
+            board.viewChanged();
+            for (int t = 0; t < 2; ++t)
+            {
+                board.setSkin(t, true);
+                panel->frameNow();
+                expectEquals(outlined(), juce::String("A.G1 1 2 3 4"), "G1 compact: outlined, its bars 1 to 4");
+                auto image = board.createComponentSnapshot({ 0, 360, 1280, 260 }, true, 1.0f);
+                const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
+                                      .getChildFile(juce::String("panel-knobs-card-compact") + (t == 0 ? "" : "-silver") + ".png");
+                file.deleteFile();
+                juce::FileOutputStream out(file);
+                juce::PNGImageFormat().writeImageToStream(image, out);
+            }
+            view.compactCards.erase("A.G1");
+            board.viewChanged();
             board.setSkin(0, true);
             // the browse knob with the lid open: Supersaw's layer A has G1, the Amp, P1, P2, Notes, then F1 and F2
             const juce::StringArray order { "A.AMP", "A.P1", "A.P2", "A.NOTES", "M.F1", "M.F2" };

@@ -225,10 +225,11 @@ namespace coolsynth::controls
 
     bool Knob::setLive(std::optional<float> live)
     {
-        // the dot runs on the rings' radius (drawKnobMoving): a pixel of travel is 1 / (radius * 1.5 pi) of the range
-        const float travel = (size * 0.5f - 11.0f + 7.5f) * juce::MathConstants<float>::pi * 1.5f;
+        // the dot runs on the rings' radius (drawKnobMoving), a small knob's on its band's, 7 (D431): a pixel of travel
+        // is 1 / (radius * 1.5 pi) of the range
+        const float travel = (isSmall(size) ? 7.0f : size * 0.5f - 11.0f + 7.5f) * juce::MathConstants<float>::pi * 1.5f;
         std::optional<float> now;
-        if (live.has_value() && ! isSmall(size) && binding.parameter != nullptr)
+        if (live.has_value() && binding.parameter != nullptr)
         {
             const float v = juce::jlimit(0.0f, 1.0f, *live);
             if (std::abs(v - value()) * travel > 1.0f)
@@ -252,7 +253,7 @@ namespace coolsynth::controls
         const auto endPale = [&] { if (idle()) g.endTransparencyLayer(); };
         if (isSmall(size))
         {
-            coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), {}, {}); // the knob alone: no rings, no number
+            coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), {}, shownLive); // no rings, no number; its live dot (D431)
             endPale();
             return;
         }

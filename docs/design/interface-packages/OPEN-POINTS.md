@@ -120,6 +120,7 @@ Nothing a player would see; the plain answer.
 A real choice of look, name or behaviour that nothing settles. Ordered by how much of the panel each touches; 7, 8 and 9 touch rare states and could wait, 5 could too.
 All nine are answered (D431, 2026-12-04): 1 B, 2 B, 3 A, 4 an orange line (the built line in the orange of a held key), 5 A, 6 B, 7 B, 8 B, 9 A.
 To build: 2, 4, 6, 7 and 8; the marks of 1, 3, 5 and 9 go.
+Built: 2, 4, 6, 7 and 8; the marks of 3, 5 and 9 are lines naming D431, 1 had none left. What the build left open is under "Left open by D431's build".
 - `src/plugin/panel/PlayStrip.cpp:433`: whether the top bar shows that the sound was edited. `?q=1`
   - A, nothing, as built. B, "Supersaw (edited)" in the name's well, the words of the list's Undo row. C, "Supersaw*", as Guitar Rig and Kurzweil mark an edit (NI's and Kurzweil's forums; the mark clears on saving).
   - Recommended: B.
@@ -152,6 +153,19 @@ To build: 2, 4, 6, 7 and 8; the marks of 1, 3, 5 and 9 go.
   - Each layer has its own Global LFO, Global Env, Step Seq and Chaos, and either layer's can move a master effect (`EffectRoutes.h`, `isPartWideSource`); "Global LFO 1" alone does not say whose.
   - A, the source's name alone, as built. B, the layer before it, "A · Global LFO 1", in D393's place grammar.
   - Recommended: B, on those sources only; a macro, the wheel or bend is the sound's and needs no letter.
+
+## Left open by D431's build
+
+Built nearest the drawing where it and the code disagree, or where it says nothing.
+- Your keyboard's line: the orange of a held key at 85 %, the built line's strength; D431 named the colour only.
+- The live dot on a compact bar: in the knob's live ink, "as on a knob".
+  - The view draws it in `--ptr`: the same in graphite; in silver the view's is white, the built one near black as a knob's.
+- The curve marks of Unipolar, Exponential, Logarithmic and Quantized: not in the drawing, which has Linear and S-Curve.
+  - Built as a line from the middle up, a curve bending up, a curve bending over, and four steps.
+  - Like the drawing's S-Curve they show the bend from bottom left to top right, not the engine's two-sided form.
+- The number on a compact bar: under the bar's fill, as the drawing lays it; the fill's tint lies over the badge where it reaches.
+- A very narrow card with the controller's knobs: outlined only; no drawing numbers its small knobs.
+- The curve's name past its room ("Exponential", "Logarithmic"): unchanged by the marks; still in `REVISIT.md`.
 
 ## For the builder
 
