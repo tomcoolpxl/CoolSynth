@@ -137,8 +137,8 @@ namespace coolsynth::panel
           line(repaints(), [this] { return says(); },
                [this](juce::Graphics& g, const juce::String& text)
                {
-                   // GAP (WP04 question): a notice (a control learned, a sound that replaced both layers) in the
-                   // lettering's own colour, the rest in the drawing's dim
+                   // D431: a notice (a control learned, a sound that replaced both layers) in the lettering's own
+                   // colour, the rest in the drawing's dim
                    // its first ink on the panel's left line, 17, as the logo's and the labels' (D406)
                    const auto words = fitted(text, type::hint(), room());
                    letter(g, type::hint(), notice.isNotEmpty() || loading.isNotEmpty() ? skin().colours.ink : skin().colours.dim, words,
@@ -499,8 +499,8 @@ namespace coolsynth::panel
         g.setColour(skin().colours.keysGround);
         g.fillRoundedRectangle(groundArea, 4.0f);
         // The line over the player's keyboard (D192, D218), as far as its notes tell.
-        // GAP (WP04 question): no drawing shows it; the old panel's teal line, 3 high, here in the ground's top edge
-        // over the keys, without the words "Your keyboard" (there is no room for them under the hint line)
+        // D431: the line as built, 3 high in the ground's top edge over the keys, in the orange of a held key; without
+        // the words "Your keyboard" (there is no room for them under the hint line)
         const int low = model.keyboardLowKey(), high = low + model.keyboardKeySpan();
         if (model.keyboardKeys() > 0 && high >= shownStart && low <= shownStart + shownKeySpan)
         {
@@ -508,7 +508,7 @@ namespace coolsynth::panel
             const auto first = k.getRectangleForKey(juce::jmax(low, shownStart));
             const auto last = k.getRectangleForKey(juce::jmin(high, shownStart + shownKeySpan));
             const float x0 = static_cast<float>(k.getX()) + first.getX(), x1 = static_cast<float>(k.getX()) + last.getRight();
-            g.setColour(coolsynth::ui::tintColour(coolsynth::ui::Tint::home).withAlpha(0.85f));
+            g.setColour(skin().colours.source.withAlpha(0.85f));
             g.fillRoundedRectangle(juce::Rectangle<float>(x0 + 1.0f, 0.0f, x1 - x0 - 2.0f, 3.0f), 1.5f);
         }
     }

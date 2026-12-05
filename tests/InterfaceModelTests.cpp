@@ -12,13 +12,16 @@
 
 #include "BuildInfo.h"
 #include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
 #include "interface/ViewState.h"
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Matrix.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/Sources.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -1112,6 +1115,10 @@ public:
             // "A card unfolded, a knob's box"; both rows compact and the effects row folded (with the modulator row and
             // the keys folded too, as the drawing's "Compact and folded", 718 high (D406))
             shoot("layer-a");
+            // D431: the Notes card's Own arp on, its lens lit; off again
+            expect(panel->clickForMcp("card.A.NOTES.ownArp").startsWith("Clicked"));
+            shoot("own-arp-on");
+            expect(panel->clickForMcp("card.A.NOTES.ownArp").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
             shoot("layer-b");
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
@@ -1257,6 +1264,22 @@ public:
             expect(panel->clickForMcp("matrix.grid").startsWith("Clicked"));
             shoot("matrix-grid");
             expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
+            {
+                // D431: each curve its own mark. Six rows more on layer A; every row listed takes a curve, the six in
+                // turn, from the last row up so the first is in view
+                const auto& all = coolsynth::panel::sources::all();
+                const char* const targets[] { "pA.g1.p1", "pA.g1.p2", "pA.g1.p3", "pA.g1.p4", "pA.p1.p1", "pA.p1.p2" };
+                for (int i = 0; i < 6; ++i)
+                    (void) synth->getModRoutings().add(0, all[static_cast<std::size_t>(i)].id, targets[i], 0.1f * static_cast<float>(i + 1));
+                panel->frameNow();
+                const auto& curves = coolsynth::parameters::v3::modCurveNames();
+                int curved = 0;
+                for (int n = panel->board().matrix().rowsListed(); n >= 1; --n)
+                    curved += panel->clickForMcp("matrix.row." + juce::String(n) + ".curve", std::nullopt, curves[(n - 1) % curves.size()]).startsWith("Clicked") ? 1 : 0;
+                expect(curved >= curves.size(), "every curve on a row: " + juce::String(curved) + " rows");
+                shoot("matrix-curves");
+                drawnSound();
+            }
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
             expect(panel->clickForMcp("lid").startsWith("Clicked"));
             expect(! synth->getViewState().lidOpen, "closed again");
@@ -1287,6 +1310,11 @@ public:
         setup.setKeyboardKeys(49);
         model.keyPlayed(90);
         shoot("keyboard-line");
+        theme = "-silver"; // D431: the line in the panel's orange, in silver too
+        panel->board().setSkin(1, true);
+        shoot("keyboard-line");
+        theme = {};
+        panel->board().setSkin(0, true);
         expect(map.find("keyboard") != nullptr);
         expect(panel->describeForMcp().contains("the line over your keyboard's 49 keys"), "the keys say where the line is");
         setup.useForTesting({});

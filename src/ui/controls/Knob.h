@@ -39,7 +39,7 @@ namespace coolsynth::controls
         /** Reads its parameter (a frame, after the parameter epoch moved); repaints when the value changed. */
         bool refresh();
         /** The live dot (WP08, D382): the value the engine really uses, 0 to 1 of its travel, or none. Shown only where it
-            differs from the knob's own by more than a pixel of travel (the user's pick, D387); a small knob shows none.
+            differs from the knob's own by more than a pixel of travel (the user's pick, D387); a small knob's too (D431).
             True, with a repaint, when the dot came, went or moved by half a pixel or more. */
         bool setLive(std::optional<float> live);
         [[nodiscard]] std::optional<float> liveShown() const noexcept { return shownLive; }

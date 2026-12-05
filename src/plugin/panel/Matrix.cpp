@@ -69,6 +69,30 @@ namespace coolsynth::panel
         /** A tag as the Matrix draws it (.tag): its lettering's width and 5 each side, 16 high. */
         float tagWidth(const juce::String& tag) { return std::ceil(widthOf(kit::tagFont(), tag) + 10.0f); } // whole pixels (D406)
 
+        /** A curve's mark in its 20 by 14 (D431, way B of coolsynth-etched-questions-4.html?q=6: each curve its own
+            shape), in the order of the engine's curves. Linear and S-Curve are the drawing's; the other four are not
+            drawn there. */
+        juce::Path curveMark(int curve)
+        {
+            juce::Path p;
+            p.startNewSubPath(2.0f, curve == 1 ? 7.0f : 12.0f);
+            switch (curve)
+            {
+                case 2: p.quadraticTo(10.0f, 12.0f, 18.0f, 2.0f); break;          // Exponential: M2 12 Q10 12 18 2
+                case 3: p.quadraticTo(2.0f, 7.0f, 18.0f, 2.0f); break;            // Logarithmic: M2 12 Q2 7 18 2
+                case 4: p.cubicTo(10.0f, 12.0f, 10.0f, 2.0f, 18.0f, 2.0f); break; // S-Curve: M2 12 C10 12 10 2 18 2
+                case 5:                                                            // Quantized: M2 12 H6 V9.5 H10 V7 H14 V4.5 H18 V2
+                    for (float step = 1.0f; step <= 4.0f; step += 1.0f)
+                    {
+                        p.lineTo(2.0f + 4.0f * step, 14.5f - 2.5f * step);
+                        p.lineTo(2.0f + 4.0f * step, 12.0f - 2.5f * step);
+                    }
+                    break;
+                default: p.lineTo(18.0f, 2.0f); break;                             // Linear: M2 12 L18 2; Unipolar: M2 7 L18 2
+            }
+            return p;
+        }
+
         /** True when the component and every parent under the window are visible (the window's own flag is the host's
             or the desktop's business: an editor not on screen yet still lays out and asks for its paints). */
         bool visibleWithin(const juce::Component& c)
@@ -746,8 +770,8 @@ namespace coolsynth::panel
             l.via = r.via > 0 ? routings.sourceName(r.layer, r.via) : juce::String();
             l.curve = curves[juce::jlimit(0, curves.size() - 1, r.curve)];
             l.fixed = r.kind == Kind::builtIn;
-            // GAP (WP05 question): which layer an effect route belongs to is not printed; its grid letter is "M" on a
-            // master effect, as the drawing's, and the layer's on an insert
+            // D431: which layer an effect route belongs to is not printed, the source's name alone; its grid letter is
+            // "M" on a master effect, as the drawing's, and the layer's on an insert
             l.owner = r.targetTag.startsWith("F") ? "M" : (r.layer == 1 ? "B" : "A");
             out.push_back(std::move(l));
         }
@@ -1575,9 +1599,10 @@ namespace coolsynth::panel
         }
         if (! l.fixed)
         {
-            // GAP (WP05 question): the drawing shows Linear's mark only; every curve shows it here
+            // D431: each curve its own mark, 1.5 wide in the ink
             g.setColour(p.ink);
-            g.drawLine(x + curveX + 2.0f, y + 9.0f + 12.0f, x + curveX + 18.0f, y + 9.0f + 2.0f, 1.5f);
+            g.strokePath(curveMark(juce::jlimit(0, pv::modCurveNames().size() - 1, l.row.curve)), juce::PathStrokeType(1.5f),
+                         juce::AffineTransform::translation(x + curveX, y + 9.0f));
             letter(g, silk, p.dim, l.curve.toUpperCase(), x + curveWordX, middle);
             if (juce::isPositiveAndBelow(place, static_cast<int>(rowPool.size())))
                 rowPool[static_cast<std::size_t>(place)]->remove.paintStill(g, { x + removeX, y + 3.0f, 30.0f, 26.0f });

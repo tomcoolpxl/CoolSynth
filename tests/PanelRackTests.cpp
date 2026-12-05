@@ -1100,22 +1100,23 @@ public:
             return w;
         };
         // D438 for one bar: its value inside the bar, whole where it fits the bar on its own, else shorter; its name clear
-        // of the value as lettered, whole where it fits, else cut with an ellipsis or given way; the hint line has both whole
-        const auto checkBar = [&](const juce::String& sound, const juce::String& where, const juce::Component& bar, const BarWords& w)
+        // of the value as lettered, whole where it fits, else cut with an ellipsis or given way; the hint line has both whole.
+        // A numbered bar (D431) holds the same in the room its number leaves: the name at 19, not 6
+        const auto checkBar = [&](const juce::String& sound, const juce::String& where, const juce::Component& bar, const BarWords& w, float nameLeft = 6.0f)
         {
             const float width = static_cast<float>(bar.getWidth());
             const float valueStarts = width - 6.0f - coolsynth::kit::shapedWidth(Knob::numberFont(), w.valueLettered);
-            expect(valueStarts >= 6.0f - 0.01f, sound + ": " + where + " \"" + w.valueLettered + "\" runs out of its bar (" + juce::String(width, 1) + " wide)");
-            if (6.0f + coolsynth::kit::shapedWidth(Knob::numberFont(), w.value) + 6.0f <= width)
+            expect(valueStarts >= nameLeft - 0.01f, sound + ": " + where + " \"" + w.valueLettered + "\" runs out of its bar (" + juce::String(width, 1) + " wide)");
+            if (nameLeft + coolsynth::kit::shapedWidth(Knob::numberFont(), w.value) + 6.0f <= width)
                 expectEquals(w.valueLettered, w.value, sound + ": " + where + "'s value fits and is whole");
             else
                 expect(w.valueLettered != w.value && w.valueLettered.isNotEmpty(), sound + ": " + where + "'s value " + w.value + " shortened: " + w.valueLettered);
             if (w.lettered.isNotEmpty())
             {
-                const float nameEnds = 6.0f + coolsynth::kit::shapedWidth(nameFont, w.lettered);
+                const float nameEnds = nameLeft + coolsynth::kit::shapedWidth(nameFont, w.lettered);
                 expect(nameEnds + gap <= valueStarts + 0.01f, sound + ": " + where + " \"" + w.lettered + "\" reaches \"" + w.valueLettered + "\"");
             }
-            if (6.0f + coolsynth::kit::shapedWidth(nameFont, w.name.toUpperCase()) + gap <= valueStarts)
+            if (nameLeft + coolsynth::kit::shapedWidth(nameFont, w.name.toUpperCase()) + gap <= valueStarts)
                 expectEquals(w.lettered, w.name.toUpperCase(), sound + ": " + where + " fits and is whole");
             else
                 expect(w.lettered.isEmpty() || w.lettered.endsWith(ellipsis) || w.lettered.endsWith("..."),
@@ -1176,6 +1177,47 @@ public:
                             juce::PNGImageFormat().writeImageToStream(image, out);
                         }
             }
+            // The same with a controller set up (D431): each compact card in turn takes the controller's knobs and numbers
+            // its bars; D438 holds in the room the number leaves
+            model.setHardwareConnected(true);
+            for (const auto& sound : { juce::String("Supersaw"), juce::String("Reese"), coolsynth::presets::getFactoryPreset(sampleSound).name })
+            {
+                synth->setCurrentProgram(presetNumber(sound));
+                panel->frameNow();
+                compactLayerA();
+                juce::StringArray cards; // "A.G1": the compact cards with bars in view
+                for (const auto& e : map.all())
+                    if (e.name.startsWith("card.") && e.name.contains(".bar.") && ! e.name.endsWith(".name") && shownWithin(e.component, &board))
+                        cards.addIfNotAlreadyThere(e.name.fromFirstOccurrenceOf("card.", false, false).upToFirstOccurrenceOf(".bar.", false, false));
+                int numbered = 0;
+                for (const auto& card : cards)
+                {
+                    expect(panel->clickForMcp("card." + card).startsWith("Clicked"), "the knobs on " + card);
+                    panel->frameNow();
+                    juce::StringArray numbers; // the outlined card's numbers, its bars' in order
+                    for (int r = 0; r < 3; ++r)
+                        if (const auto outlined = board.rack().row(r).outlinedCard(); board.rack().row(r).isVisible() && outlined.startsWith(card + " "))
+                            numbers = juce::StringArray::fromTokens(outlined.fromFirstOccurrenceOf(" ", false, false), " ", "");
+                    expect(numbers.size() == 4, sound + ": " + card + " outlined with its numbers");
+                    for (const auto& e : map.all())
+                    {
+                        if (! e.name.startsWith("card." + card + ".bar.") || e.name.endsWith(".name") || ! shownWithin(e.component, &board))
+                            continue;
+                        const int k = e.name.fromLastOccurrenceOf(".", false, false).getIntValue();
+                        const int n = k >= 1 && k <= numbers.size() ? numbers[k - 1].getIntValue() : 0;
+                        const auto w = barWords(e.valueText ? e.valueText() : juce::String());
+                        checkBar(sound, e.name + (n > 0 ? " numbered " + juce::String(n) : juce::String()), *e.component, w, n > 0 ? 19.0f : 6.0f);
+                        numbered += n > 0 ? 1 : 0;
+                        if (n > 0 && (w.lettered != w.name.toUpperCase() || w.valueLettered != w.value))
+                            logMessage(sound + ", numbered: " + w.name + " = " + w.value + " as " + (w.lettered.isEmpty() ? juce::String("(no name)") : w.lettered) + " " + w.valueLettered);
+                        // the view's own case: Supersaw's Detune is cut on a numbered bar (D431)
+                        if (sound == "Supersaw" && card == "A.G1" && w.name == "Detune" && n > 0)
+                            expect(w.lettered.endsWith(ellipsis) || w.lettered.endsWith("..."), "Supersaw's Detune on a numbered bar is cut: \"" + w.lettered + "\"");
+                    }
+                }
+                expect(numbered >= 8, sound + ": numbered bars " + juce::String(numbered));
+            }
+            model.setHardwareConnected(false);
             view.compactCards.clear();
             board.viewChanged();
             synth->setCurrentProgram(presetNumber("Supersaw"));
@@ -1194,19 +1236,25 @@ public:
                             return { e.component, w };
                 return { nullptr, {} };
             };
-            // The value lettered: the short form where the full text does not fit the bar on its own, else the full text
+            // The value lettered: the short form where the full text does not fit the bar on its own, else the full text.
+            // On a numbered bar (D431, the name at 19) in the room the number leaves; a short form too wide for it is cut
             int shortened = 0;
-            const auto expectShort = [&](const juce::String& sound, const juce::String& code, const juce::String& setting, const juce::String& full, const juce::String& shortForm)
+            const auto expectShort = [&](const juce::String& sound, const juce::String& code, const juce::String& setting, const juce::String& full, const juce::String& shortForm,
+                                         float nameLeft = 6.0f)
             {
                 const auto [bar, w] = barOf(code, setting);
                 expect(bar != nullptr, sound + ": a compact bar for " + code + "'s " + setting);
                 if (bar == nullptr)
                     return;
                 expectEquals(w.value, full, sound + ": " + code + "'s " + setting);
-                checkBar(sound, code + " " + setting, *bar, w);
-                const bool fits = 6.0f + coolsynth::kit::shapedWidth(Knob::numberFont(), full) + 6.0f <= static_cast<float>(bar->getWidth());
-                expectEquals(w.valueLettered, fits ? full : shortForm, sound + ": " + full + (fits ? " fits its bar" : " as its short form"));
-                expect(6.0f + coolsynth::kit::shapedWidth(Knob::numberFont(), w.valueLettered) + 6.0f <= static_cast<float>(bar->getWidth()) + 0.01f,
+                checkBar(sound, code + " " + setting, *bar, w, nameLeft);
+                const bool fits = nameLeft + coolsynth::kit::shapedWidth(Knob::numberFont(), full) + 6.0f <= static_cast<float>(bar->getWidth());
+                const bool shortFits = nameLeft + coolsynth::kit::shapedWidth(Knob::numberFont(), shortForm) + 6.0f <= static_cast<float>(bar->getWidth());
+                if (fits || shortFits)
+                    expectEquals(w.valueLettered, fits ? full : shortForm, sound + ": " + full + (fits ? " fits its bar" : " as its short form"));
+                else
+                    expect(w.valueLettered.endsWith(ellipsis) || w.valueLettered.endsWith("..."), sound + ": " + full + " cut, its short form too wide: " + w.valueLettered);
+                expect(nameLeft + coolsynth::kit::shapedWidth(Knob::numberFont(), w.valueLettered) + 6.0f <= static_cast<float>(bar->getWidth()) + 0.01f,
                        sound + ": " + w.valueLettered + " inside its bar");
                 shortened += fits ? 0 : 1;
                 logMessage(sound + ": " + full + " on a bar " + juce::String(bar->getWidth()) + " wide, as \"" + w.valueLettered + "\", name \"" + w.lettered + "\"");
@@ -1270,6 +1318,19 @@ public:
                 panel->frameNow();
                 compactLayerA();
                 expectShort(juce::String("Supersaw, ") + c.type, "G1", c.setting, c.full, c.shortForm);
+                // D431: the same bar numbered, a controller's knobs on G1
+                model.setHardwareConnected(true);
+                expect(panel->clickForMcp("card.A.G1").startsWith("Clicked"), "the knobs on G1");
+                panel->frameNow();
+                if (const auto [bar, w] = barOf("G1", c.setting); bar != nullptr)
+                {
+                    const int k = map.nameOf(*bar).fromLastOccurrenceOf(".", false, false).getIntValue();
+                    const auto numbers = juce::StringArray::fromTokens(board.rack().row(0).outlinedCard().fromFirstOccurrenceOf("A.G1 ", false, false), " ", "");
+                    expect(k >= 1 && k <= numbers.size() && numbers[k - 1].getIntValue() > 0, juce::String(c.type) + "'s " + c.setting + " numbered: " + board.rack().row(0).outlinedCard());
+                }
+                expectShort(juce::String("Supersaw, ") + c.type + ", numbered", "G1", c.setting, c.full, c.shortForm, 19.0f);
+                model.setHardwareConnected(false);
+                panel->frameNow();
                 view.compactCards.clear();
             }
             expect(shortened > 0, "at least one short form shown");

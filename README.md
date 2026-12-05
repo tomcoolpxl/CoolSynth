@@ -92,7 +92,7 @@ A sample can be sliced across the keys, in equal pieces or at its hits, on the s
 
 Any MIDI keyboard plays CoolSynth. Its bend wheel bends each layer by that layer's **Bend range**, on Home's Voice page: 2 semitones unless the sound sets another, up to 24. Without wheels, drag the **Pitch** and **Mod** strips on the screen with the mouse: Pitch springs back when you let go, Mod stays.
 
-Set your keyboard's size in **Prefs > Keyboard size** to see its keys marked on the screen's.
+Set your keyboard's size in **Prefs > Keyboard size** to see its keys marked on the screen's by an orange line.
 
 In a DAW, the simplest way to put your controller's knobs on CoolSynth is the DAW's own mapping (MIDI Map in Live, Link to controller in FL Studio, Quick Controls in Cubase, learn in Bitwig or Reaper). CoolSynth lists its eight macros, Glide, Brightness, Space and the master volume first, and the macros carry the sound's own names, such as "1 Bite".
 

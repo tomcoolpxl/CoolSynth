@@ -314,7 +314,7 @@ namespace coolsynth::kit
     {
         const auto& p = skin.colours;
         const float value = juce::jlimit(0.0f, 1.0f, k.value);
-        if (isSmall(k)) // no rings and no live dot on a small knob (the page's mini())
+        if (isSmall(k)) // no rings on a small knob (the page's mini()); its live dot on its band (D431)
         {
             if (skin.valueMarks && std::abs(value - k.bandFrom) > 0.01f)
             {
@@ -332,6 +332,11 @@ namespace coolsynth::kit
             pointer.lineTo(pointOf(c, smallBody - 1.0f, value));
             g.setColour(p.pointer);
             g.strokePath(pointer, juce::PathStrokeType(1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            if (liveValue.has_value()) // D431, way B of coolsynth-etched-questions-4.html?q=7: r 1.6 at 7, as a knob's (.klive)
+            {
+                g.setColour(p.live);
+                g.fillEllipse(disc(pointOf(c, smallBandRadius, juce::jlimit(0.0f, 1.0f, *liveValue)), 1.6f));
+            }
             return;
         }
         const float r = bodyRadiusOf(k);

@@ -91,5 +91,5 @@ Add a line whenever something is settled for now; take it out when it has been l
 
 ## Found in passing, not fixed
 
-- In the built Matrix the curve names "Exponential" and "Logarithmic" are about 70 wide in a room of 60 before the remove button (measured by the open-points sweep, not seen in a picture).
+- In the built Matrix the curve names "Exponential" and "Logarithmic" are about 70 wide in a room of 60 before the remove button (measured by the open-points sweep). Seen in a picture since D431's build (`panel-matrix-curves.png`): the button covers their ends, "EXPONENTI", "LOGARITHM"; "QUANTIZED" just meets it. Look again when the Matrix row is next drawn.
 - An unused macro knob's name ("Free") looked lower than the other names on a drawing; the builder says the panel has it on the names' line: check in the app.

@@ -3,6 +3,7 @@
 // the heap (MSVC Debug frames).
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <vector>
 
@@ -162,7 +163,7 @@ public:
         beginTest("The marks from a made-up record: where each kind's is, none for a source not used");
         marks(*synth, *panel);
 
-        beginTest("The live dot from a made-up record: a filter under Brightness, a Mix under Space, none where they agree");
+        beginTest("The live dot from a made-up record: a filter under Brightness, a Mix under Space, none where they agree; on a compact bar and a small knob too (D431)");
         liveDots(*synth, *panel);
 
         beginTest("The meter's cells from a made-up record: up at once, down at its rate, red only with the clip's flag");
@@ -575,6 +576,68 @@ public:
         f.master[0][2] = mix->value() + 0.005f;
         board.showLive(f, 20.2);
         expect(! mix->liveShown().has_value(), "half a pixel apart: no dot");
+
+        // D431: a compact bar and a very narrow card's small knob show the dot as a knob does. P1 compact, F1 very narrow
+        auto& view = synth.getViewState();
+        view.compactCards.insert("A.P1");
+        view.cardSizes["M.F1"] = 2;
+        board.viewChanged();
+        board.rack().row(2).lookAgain();
+        panel.frameNow();
+        auto* bar = map.find("card.A.P1.bar.1"); // the Cutoff's bar
+        auto* small = dynamic_cast<Knob*>(map.find("card.M.F1.knob.3")); // Delay's Mix, small
+        expect(bar != nullptr && shownWithin(bar, &board), "P1's Cutoff as a compact bar");
+        expect(small != nullptr && shownWithin(small, &board) && small->getWidth() == 18, "F1's Mix as a small knob");
+        if (bar == nullptr || small == nullptr)
+            return;
+        // the bar's dot: 4.4 across at its place along the inside (0.8, or 0.2 where the Cutoff is past the middle), its
+        // foot on the inside's foot, in the live ink; read off its picture
+        const float at = cutoff->value() < 0.5f ? 0.8f : 0.2f;
+        const auto liveInk = board.rack().skin().colours.live;
+        const auto dotPixel = [bar](float along)
+        {
+            const auto image = bar->createComponentSnapshot(bar->getLocalBounds(), true, 1.0f);
+            const float x = 1.0f + (static_cast<float>(bar->getWidth()) - 2.0f) * along;
+            return image.getPixelAt(static_cast<int>(std::floor(x)), bar->getHeight() - 4);
+        };
+        const auto inkLike = [](juce::Colour a, juce::Colour b)
+        {
+            return std::abs(a.getRed() - b.getRed()) <= 8 && std::abs(a.getGreen() - b.getGreen()) <= 8 && std::abs(a.getBlue() - b.getBlue()) <= 8;
+        };
+        f = madeUpRecord();
+        f.layers[0].slots[3].value[0] = sv3::descriptorToUnits(d, at);
+        f.master[0][2] = juce::jlimit(0.0f, 1.0f, small->value() + 0.3f);
+        board.showLive(f, 20.3);
+        expect(inkLike(dotPixel(at), liveInk), "a dot on the Cutoff's bar at " + juce::String(at) + ": " + dotPixel(at).toDisplayString(true));
+        expect(small->liveShown().has_value(), "a dot on the small Mix");
+        if (small->liveShown())
+            expectWithinAbsoluteError(*small->liveShown(), juce::jlimit(0.0f, 1.0f, small->value() + 0.3f), 0.001f, "where Space puts it");
+        // a picture of both, beside the test program, both themes
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        for (int t = 0; t < 2; ++t)
+        {
+            board.setSkin(t, true);
+            panel.frameNow();
+            board.showLive(f, 20.4 + 0.1 * t);
+            auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+            const auto file = folder.getChildFile(juce::String("panel-live-compact") + (t == 0 ? "" : "-silver") + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+        }
+        board.setSkin(0, true);
+        panel.frameNow();
+        // no note: no dot on the bar; the small Mix where its knob is: none
+        f.layers[0].voices = 0;
+        f.master[0][2] = small->value();
+        board.showLive(f, 20.7);
+        expect(! inkLike(dotPixel(at), liveInk), "no note: no dot on the Cutoff's bar");
+        expect(! small->liveShown().has_value(), "the small Mix where its knob is: no dot");
+        view.compactCards.erase("A.P1");
+        view.cardSizes.erase("M.F1");
+        board.viewChanged();
+        board.rack().row(2).lookAgain();
+        panel.frameNow();
     }
 
     void meter(SynthAudioProcessor&, PanelEditor& panel)

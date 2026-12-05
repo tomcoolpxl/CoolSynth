@@ -310,10 +310,48 @@ namespace coolsynth::panel
 
         [[nodiscard]] float value() const noexcept { return shownValue < 0.0f ? 0.0f : shownValue; }
         [[nodiscard]] const juce::String& valueText() const noexcept { return shownText; }
+        [[nodiscard]] juce::RangedAudioParameter* parameterOf() const noexcept { return parameter; }
 
         /** What a value keeps clear of the fill (D406), and the least room the drawing leaves between a bar's name and its
             value where they do not meet (Pitch, 1.95; wider, DETUNE and SAMPLE no longer fit their compact bars). */
         static constexpr float valueClear = 4.0f, nameGap = 1.95f;
+
+        /** The controller's knob 1 to 4 this bar is on, 0 none (D431, way B of coolsynth-etched-questions-4.html?q=8:
+            a compact card with the controller's knobs numbers its bars, as a knob carries its number). */
+        int number = 0;
+        void setNumber(int n)
+        {
+            if (n == number)
+                return;
+            number = n;
+            if (inView(*this))
+                rack.repaints().ask(*this);
+        }
+        /** Where the name starts: 6 in, or 19 after the number (the drawing's .bar span at 5, at 18 beside a .kno). */
+        [[nodiscard]] float nameLeft() const noexcept { return number > 0 ? 19.0f : 6.0f; }
+        /** The number's badge (.kno at 2, 2 in the bar's box): 11 high, as wide as its digit and 2 each side, 11 at least. */
+        [[nodiscard]] juce::Rectangle<float> badge() const
+        {
+            return { 3.0f, 3.0f, std::max(11.0f, std::ceil(widthOf(knobNumberFont(), juce::String(number)) + 4.0f)), 11.0f };
+        }
+
+        /** The live dot (D431, way B of coolsynth-etched-questions-4.html?q=7: a dot as on a knob), the value the engine
+            really uses, 0 to 1, or none; shown, as a knob's, only where it differs from the bar's own by more than a
+            pixel of its travel. True, with a repaint, when it came, went or moved by half a pixel or more. */
+        bool showLive(std::optional<float> live)
+        {
+            const float travel = juce::jmax(1.0f, static_cast<float>(getWidth()) - 2.0f);
+            std::optional<float> now;
+            if (live.has_value() && parameter != nullptr)
+                if (const float v = juce::jlimit(0.0f, 1.0f, *live); std::abs(v - value()) * travel > 1.0f)
+                    now = v;
+            if (now.has_value() == shownLive.has_value() && (! now.has_value() || std::abs(*now - *shownLive) * travel < 0.5f))
+                return false;
+            shownLive = now;
+            if (inView(*this))
+                rack.repaints().ask(*this);
+            return true;
+        }
 
         /** The ellipsis a cut ends in: U+2026 where the face has it, else three dots. */
         static juce::String dotsOf(const juce::Font& font)
@@ -349,11 +387,11 @@ namespace coolsynth::panel
 
         /** The value as the bar letters it: whole where it fits the bar on its own, else its short form (D439), else
             cut at its end with an ellipsis, the panel's own cut (D438: "Steinway Gr…"). The hint line, the menu, the
-            open card and the host keep the whole text. */
+            open card and the host keep the whole text. A numbered bar's room starts after its number (D431, D438). */
         [[nodiscard]] juce::String valueLettered() const
         {
             const auto font = Knob::numberFont();
-            const float room = static_cast<float>(getWidth()) - 6.0f - 6.0f;
+            const float room = static_cast<float>(getWidth()) - 6.0f - nameLeft();
             if (kit::shapedWidth(font, shownText) <= room)
                 return shownText;
             if (const auto shortened = shortForm(shownText); shortened.isNotEmpty() && kit::shapedWidth(font, shortened) <= room)
@@ -372,7 +410,7 @@ namespace coolsynth::panel
         {
             const auto font = barFont();
             const auto name = place.setting.name.toUpperCase();
-            const float room = static_cast<float>(getWidth()) - 6.0f - kit::shapedWidth(Knob::numberFont(), valueLettered()) - nameGap - 6.0f;
+            const float room = static_cast<float>(getWidth()) - nameLeft() - kit::shapedWidth(Knob::numberFont(), valueLettered()) - nameGap - 6.0f;
             if (widthOf(font, name) <= room)
                 return name;
             const auto dots = dotsOf(font);
@@ -406,14 +444,44 @@ namespace coolsynth::panel
             // value, the bar's ground and its ring whole. The fill in the panel's orange at 30 % (D414).
             const auto valueText = valueLettered();
             const float valueLeft = area.getWidth() - 6.0f - kit::shapedWidth(Knob::numberFont(), valueText);
+            const auto fillClip = juce::Rectangle<float>(0.0f, 0.0f, std::max(0.0f, valueLeft - valueClear), area.getHeight()).toNearestInt();
             kit::drawBar(g, rack.skin(), area, 0.0f, ring);
             {
                 juce::Graphics::ScopedSaveState s(g);
-                g.reduceClipRegion(juce::Rectangle<float>(0.0f, 0.0f, std::max(0.0f, valueLeft - valueClear), area.getHeight()).toNearestInt());
+                g.reduceClipRegion(fillClip);
                 kit::drawBar(g, rack.skin(), area, value(), ring, p.barTint);
             }
-            letterCaps(g, barFont(), p.ink, lettered(), 6.0f, area.getCentreY());
+            if (number > 0)
+            {
+                // the number as a knob's (paintKnobsMark): filled in the lettering's ink, its digit in the panel's colour.
+                // The drawing lays the bar's fill over it (.bar i after .kno): the fill's tint again where it covers it
+                const auto words = juce::String(number);
+                const auto b = badge();
+                kit::noteDrawn("tag", b, words);
+                g.setColour(p.ink);
+                g.fillRoundedRectangle(b, 2.0f);
+                letterCaps(g, knobNumberFont(), p.panel, words, b.getX(), b.getCentreY(), b.getWidth(), juce::Justification::centred);
+                juce::Graphics::ScopedSaveState s(g);
+                g.reduceClipRegion(fillClip);
+                const auto inside = area.reduced(1.0f);
+                g.setColour(p.barTint);
+                g.fillRect(inside.withWidth(inside.getWidth() * juce::jlimit(0.0f, 1.0f, value())).getIntersection(b));
+            }
+            letterCaps(g, barFont(), p.ink, lettered(), nameLeft(), area.getCentreY());
             letterCaps(g, Knob::numberFont(), p.number, valueText, 0.0f, area.getCentreY(), area.getWidth() - 6.0f, juce::Justification::centredRight);
+            if (shownLive.has_value())
+            {
+                // the live dot (D431), as a knob's in the live ink: 4.4 across at its place along the inside, its foot on
+                // the inside's foot, inside the bar's round corners (the drawing's .ldot at left v of the box, bottom 0)
+                const auto inside = area.reduced(1.0f);
+                const float cx = inside.getX() + inside.getWidth() * *shownLive;
+                juce::Graphics::ScopedSaveState s(g);
+                juce::Path round;
+                round.addRoundedRectangle(inside, 2.0f);
+                g.reduceClipRegion(round);
+                g.setColour(p.live);
+                g.fillEllipse(cx - 2.2f, inside.getBottom() - 4.4f, 4.4f, 4.4f);
+            }
         }
 
         void mouseDown(const juce::MouseEvent& e) override
@@ -500,6 +568,7 @@ namespace coolsynth::panel
         float shownValue = -1.0f, lastX = 0.0f, dragAt = 0.0f;
         juce::String shownText;
         std::optional<kit::Ring> ring;
+        std::optional<float> shownLive;
         bool dragging = false;
     };
 
@@ -868,13 +937,16 @@ namespace coolsynth::panel
                 on = view.kind == mainKnobs::Kind::amp ? at.amp
                    : view.kind == mainKnobs::Kind::notes ? at.notes
                    : at.section == view.section && at.slot == view.slot;
+            // a hidden knob too: a compact card's bars carry its knobs' numbers (D431)
             std::array<int, 4> numbers {};
             if (on)
                 for (std::size_t k = 0; k < 4; ++k)
-                    if (auto* p = knobs[k]->parameter(); p != nullptr && knobs[k]->isVisible())
+                    if (auto* p = knobs[k]->parameter(); p != nullptr)
                         for (int n = 1; n <= 4; ++n)
                             if (model.knobParameter(n) == p)
                                 numbers[k] = n;
+            for (std::size_t k = 0; k < 4; ++k)
+                bars[k]->setNumber(numbers[k]);
             if (on == shownOnKnobs && numbers == shownNumbers)
                 return false;
             shownOnKnobs = on;
@@ -884,8 +956,8 @@ namespace coolsynth::panel
 
         /** The outline and the knobs' numbers (D406, the additions page's section 5): the chosen chip's outline, 2 wide
             in the lettering's ink, 1 outside the edge; a small 1 to 4 at the top left of each knob's box, 11 high, in
-            the lettering's ink with the panel's colour on it. GAP (D406 question): a compact or very narrow card has
-            no knobs to number; it is outlined only. */
+            the lettering's ink with the panel's colour on it. D431: a compact card's bars carry their numbers
+            themselves (RackBar); a very narrow card is outlined only. */
         void paintKnobsMark(juce::Graphics& g) const
         {
             if (! shownOnKnobs)
@@ -995,7 +1067,8 @@ namespace coolsynth::panel
                                                             barWidth, barHeight) + o;
                 bars[k]->setBounds(whole(barArea));
                 bars[k]->setVisible(folded && has);
-                barNames[k]->setBounds(whole(juce::Rectangle<float>(barArea.getX() + 1.0f, barArea.getY() + 1.0f,
+                // the name's click spot: 5 before it (after a number, D431) and 5 after it
+                barNames[k]->setBounds(whole(juce::Rectangle<float>(barArea.getX() + bars[k]->nameLeft() - 5.0f, barArea.getY() + 1.0f,
                                                                     juce::jmin(barArea.getWidth() * 0.5f, widthOf(barFont(), view.settings.main[k].name.toUpperCase()) + 10.0f), barHeight - 2.0f)));
                 barNames[k]->setVisible(folded && has);
                 // a very narrow card's small knobs, one under the other (.slim .mini)
@@ -1014,9 +1087,9 @@ namespace coolsynth::panel
                 more->setBounds(whole(juce::Rectangle<float>(w - 9.0f - mw - 3.0f, 4.0f, mw + 6.0f, 19.0f) + o));
                 if (view.ownArp >= 0)
                 {
-                    const float ow = widthOf(moreFont(), ownArpWords(view).toUpperCase());
-                    const float ox = ownArpX(view, area.withPosition(0.0f, 0.0f), view.settings.rest.empty() ? juce::String() : words);
-                    own->setBounds(whole(juce::Rectangle<float>(ox - 3.0f, 4.0f, ow + 6.0f, 19.0f) + o));
+                    // its lens and its words, 3 more each side
+                    const float ox = ownArpX(area.withPosition(0.0f, 0.0f), view.settings.rest.empty() ? juce::String() : words);
+                    own->setBounds(whole(juce::Rectangle<float>(ox - 3.0f, 4.0f, ownArpWidth() + 6.0f, 19.0f) + o));
                 }
                 pin->setBounds(whole(pinArea(view, area.withPosition(0.0f, 0.0f)) + o));
             }
@@ -1100,13 +1173,19 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String moreWords() const { return juce::String(static_cast<int>(view.settings.rest.size())) + " more"; }
 
         /** The Notes card's switch (D380), as the two-faces mock-up words it in the card's header, before "N more".
-            GAP (WP07 question): its place and words, and how "on" looks (here only its words differ). */
+            D431, way B of coolsynth-etched-questions-4.html?q=2: a lens before the words "Own arp", lit when on. Its
+            state in words, for read_screen. */
         [[nodiscard]] static juce::String ownArpWords(const CardView& v) { return v.ownArp == 1 ? "Own arp: on" : "Own arp: off"; }
-        /** Where its words start in a card of `area` (its row's coordinates), 12 before "N more" (or the right edge). */
-        [[nodiscard]] static float ownArpX(const CardView& v, juce::Rectangle<float> area, const juce::String& moreText)
+        /** The words lettered after its lens. */
+        [[nodiscard]] static juce::String ownArpLabel() { return "Own arp"; }
+        /** Its lens (7 across) and its words, 7 after it (the drawing's gap): their width. */
+        [[nodiscard]] static float ownArpWidth() { return 14.0f + widthOf(moreFont(), ownArpLabel().toUpperCase()); }
+        /** Where its lens starts in a card of `area` (its row's coordinates), its words ending 12 before "N more" (or the
+            right edge). */
+        [[nodiscard]] static float ownArpX(juce::Rectangle<float> area, const juce::String& moreText)
         {
             const float moreStart = moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), moreText.toUpperCase()) : area.getRight() - 9.0f;
-            return moreStart - 12.0f - widthOf(moreFont(), ownArpWords(v).toUpperCase());
+            return moreStart - 12.0f - ownArpWidth();
         }
 
         /** Its still parts, into its row's image (in the row's coordinates), and the mark of a controller's knobs. */
@@ -1235,10 +1314,11 @@ namespace coolsynth::panel
             const auto words = (less ? juce::String("Less") : moreText).toUpperCase();
             float moreX = less || moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), words) : area.getRight() - 9.0f;
             const float wordsX = moreX;
-            if (view.ownArp >= 0 && ! less) // the Notes card's Own arp switch (D380), before "N more"
+            if (view.ownArp >= 0 && ! less) // the Notes card's Own arp switch (D380), before "N more": its lens, lit when on (D431)
             {
-                moreX = ownArpX(view, area, moreText);
-                letter(g, moreFont(), p.dim, ownArpWords(view).toUpperCase(), moreX, y + headerMiddle);
+                moreX = ownArpX(area, moreText);
+                kit::drawLens(g, skin, { moreX + 3.5f, y + headerMiddle }, view.ownArp == 1);
+                letter(g, moreFont(), p.dim, ownArpLabel().toUpperCase(), moreX + 14.0f, y + headerMiddle);
             }
             {
                 // the name, cut off before "N more" on a narrowed card
@@ -1314,15 +1394,19 @@ namespace coolsynth::panel
                 row.remake();
         }
 
-        /** The live pass: each knob's dot. Compact bars and a very narrow card's small knobs show none (GAP (WP08
-            question): the drawing shows none there). */
+        /** The live pass: each knob's dot, and a compact bar's and a very narrow card's small knob's as on a knob (D431). */
         void showLive(const sv3::LiveFrame& frame)
         {
             if (rack.unfolded().source() == this)
                 return;
-            for (auto& k : knobs)
-                if (k->isVisible() && k->parameter() != nullptr)
-                    (void) k->setLive(liveValueOf(*k->parameter(), frame));
+            for (std::size_t k = 0; k < 4; ++k)
+            {
+                for (auto* knob : { knobs[k].get(), smallKnobs[k].get() })
+                    if (knob->isVisible() && knob->parameter() != nullptr)
+                        (void) knob->setLive(liveValueOf(*knob->parameter(), frame));
+                if (auto& compactBar = *bars[k]; compactBar.isVisible() && compactBar.parameterOf() != nullptr)
+                    (void) compactBar.showLive(liveValueOf(*compactBar.parameterOf(), frame));
+            }
         }
 
         /** A click on the card, as the mouse's: the model on its slot; an empty slot opens the list of types. */
