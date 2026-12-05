@@ -80,7 +80,8 @@ Per voice:
 
 1. **Three generator slots**, G1 to G3. Each holds any of 15 generator types (VA, Noise, FM2, FM4, Wavetable,
    String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap). A generator can sync,
-   ring-modulate, frequency-modulate or amplitude-modulate the next one. Chip (`ChipGenerator.h`, D231) plays the NES, Game Boy, SID, AY, YM and SCC
+   ring-modulate, frequency-modulate or amplitude-modulate the next one. Modal (`ModalGenerator.h`) sets a bar's
+   partial levels at the strike, so moving its values never re-levels what rings (D430). Chip (`ChipGenerator.h`, D231) plays the NES, Game Boy, SID, AY, YM and SCC
    with their frame tables (`docs/design/CHIP_GENERATOR.md`); Kick (`KickGenerator.h`, D232) is a tuned kick drum:
    the TR-808 and the TR-909 as their circuits in wave digital filters (`Tr808BassDrum.h` and `Tr909BassDrum.h` on
    `CircuitWdf.h`, D236, D238, D251), and a modern one. The circuits start each note at rest, so a voice of them opens
