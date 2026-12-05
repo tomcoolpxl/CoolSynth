@@ -32,7 +32,8 @@ namespace coolsynth::panel
                                                                 [this](int knob, juce::Component& near) { if (host.learnMenu) host.learnMenu(knob, near); },
                                                                 changed, [this] { toggleLid(); },
                                                                 [this](const juce::String& id, const juce::String& label, juce::Component& near)
-                                                                { if (host.learnSettingMenu) host.learnSettingMenu(id, label, near); } });
+                                                                { if (host.learnSettingMenu) host.learnSettingMenu(id, label, near); },
+                                                                [this](int layer, const juce::String& card) { openCard(layer, card); } });
         list = std::make_unique<SoundList>(context, model, names, changed);
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); }, changed);
         routings = std::make_unique<Matrix>(context, synth, names, changed);
@@ -319,6 +320,28 @@ namespace coolsynth::panel
         lidFace->poll();
         if (designHeight() != before && host.heightChanged) // never as built (D377); kept should a layer's own height differ
             host.heightChanged();
+    }
+
+    void Board::openCard(int layer, const juce::String& card)
+    {
+        // A block of the glass clicked (D415, as coolsynth-etched-two-faces.html has it): the lid open on the layer's
+        // tab, the block's card unfolded by its "N more", as a click on it unfolds it. A card that shows no "N more"
+        // (compact, narrow, or with no settings beyond its four) is shown, not unfolded.
+        auto& view = synth.getViewState();
+        cards->closeAll(); // an unfolded card folds first: its "Less" has the same name
+        if (view.tab != layer)
+            showTab(layer);
+        if (! view.lidOpen)
+            toggleLid();
+        catchUp();
+        auto* more = names.find("card." + card + ".more");
+        bool shown = more != nullptr;
+        for (auto* at = more; at != nullptr && at != this; at = at->getParentComponent())
+            shown = shown && at->isVisible();
+        if (shown)
+            if (auto* spot = dynamic_cast<Clickable*>(more))
+                spot->click();
+        trace("the glass opened card " + card + (shown ? ", unfolded" : ", its tab shown"));
     }
 
     void Board::hoverOver(juce::Component* c)

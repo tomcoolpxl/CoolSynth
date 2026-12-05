@@ -918,7 +918,9 @@ namespace coolsynth::panel
             map.add(base + ".curve", row.curve, [line, where]
             {
                 const auto* at = line();
-                return "curve, " + (at != nullptr ? at->curve : juce::String()) + " (click with a choice: "
+                const auto curve = at != nullptr ? at->curve : juce::String();
+                const auto lettered = curveLettered(curve); // D442: "Exp", "Log" where the whole word does not fit
+                return "curve, " + curve + (lettered != curve ? " (shown " + lettered + ")" : juce::String()) + " (click with a choice: "
                        + pv::modCurveNames().joinIntoString(", ") + ")" + where();
             });
         }
@@ -1156,6 +1158,24 @@ namespace coolsynth::panel
         for (auto& cell : cellPool)
             cell->update();
         remake(); // the list's lit row, the grid's two lines of the chosen lens (D396), are in its kept image
+    }
+
+    float Matrix::curveGap(const juce::String& lettered)
+    {
+        // the word from its column (.cv's word) to the remove button (.cap2), as the row letters it, in capitals
+        return removeX - curveWordX - widthOf(type::silk(), lettered.toUpperCase());
+    }
+
+    juce::String Matrix::curveLettered(const juce::String& curve)
+    {
+        // D442, way B of coolsynth-etched-questions-10.html?q=1: the short word known synths print (Hydrasynth, Digitone,
+        // Iridium), only where the whole one would not keep a bar's name-to-value gap before the button; nothing moves
+        juce::String shortWord;
+        if (curve == "Exponential")
+            shortWord = "Exp";
+        else if (curve == "Logarithmic")
+            shortWord = "Log";
+        return shortWord.isNotEmpty() && curveGap(curve) < curveNear ? shortWord : curve;
     }
 
     void Matrix::removeLine(int index)
@@ -1603,7 +1623,7 @@ namespace coolsynth::panel
             g.setColour(p.ink);
             g.strokePath(curveMark(juce::jlimit(0, pv::modCurveNames().size() - 1, l.row.curve)), juce::PathStrokeType(1.5f),
                          juce::AffineTransform::translation(x + curveX, y + 9.0f));
-            letter(g, silk, p.dim, l.curve.toUpperCase(), x + curveWordX, middle);
+            letter(g, silk, p.dim, curveLettered(l.curve).toUpperCase(), x + curveWordX, middle); // D442: "Exp", "Log" where the whole word does not fit
             if (juce::isPositiveAndBelow(place, static_cast<int>(rowPool.size())))
                 rowPool[static_cast<std::size_t>(place)]->remove.paintStill(g, { x + removeX, y + 3.0f, 30.0f, 26.0f });
         }

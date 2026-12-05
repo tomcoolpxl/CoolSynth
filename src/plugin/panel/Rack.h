@@ -22,8 +22,8 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
     "A card unfolded, a knob's box" and "Compact and folded"). Three rows, each a section with one kept image: the
     sources (G1 to G3 and the Amp card), the filters and shapers (P1 to P3 and the Notes card), the effects (the
     layer's I1 to I6 and the master's F1 to F6), which folds to one line; an effect's card is whole, narrow or very
-    narrow, as the row's rule gives room (WP06 effects row). A card has its tag, its type's name, a lamp,
-    "N more", a little screen and its 4 main knobs (MainKnobs.h); compact, a grid of 4 bars. "N more" unfolds it over
+    narrow, as the row's rule gives room (WP06 effects row). A card has its tag, its type's name, a lamp (lit
+    while its slot plays, a click switches the slot, WP10), "N more", a little screen and its 4 main knobs (MainKnobs.h); compact, a grid of 4 bars. "N more" unfolds it over
     the rows below as a section of its own; a knob's name opens its box (what moves it). Under the effects, the source
     strip and the modulator row (WP08, Sources.h).
 
@@ -167,9 +167,13 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<coolsynth::controls::Knob>> pool;
         std::vector<std::unique_ptr<juce::Component>> names, pickers; // a knob's name, a file's list in its place
         std::unique_ptr<juce::Component> screen;
-        std::array<std::unique_ptr<juce::Component>, 4> header; // the arrow, the type, "Less", an effect's pin (D391)
+        std::array<std::unique_ptr<juce::Component>, 5> header; // the arrow, the type, "Less", an effect's pin (D391), the lamp (WP10)
         int used = 0;
         bool hasPin = false, shownPinned = false;
+        juce::RangedAudioParameter* lampParameter = nullptr; // the slot's switch (WP10); none for the Amp and Notes cards
+        bool lampOff = false;
+        /** Reads the slot's switch; true when it changed. */
+        bool readLamp();
     };
 
     /** A knob's box (state "A card unfolded, a knob's box"): the setting's name and slot, its value, a row per routing
@@ -268,6 +272,11 @@ namespace coolsynth::panel
         void toggleCompact(const CardView&);
         /** The Notes card's Own arp switch (D380), one undo step. */
         void toggleOwnArp(const CardView&);
+        /** A card's slot switch, its lamp's (WP10): "pA.g1.on" … "pB.i6.on", "f1.on" … "f6.on"; none for an empty slot,
+            the Amp and the Notes cards. */
+        [[nodiscard]] juce::RangedAudioParameter* lampOf(const CardView&) const;
+        /** A lamp's click: the slot off when it plays, on when it is off; one undo step. */
+        void toggleLamp(const CardView&);
         void toggleRowCompact(int row);
         void toggleEffects();
 
@@ -317,6 +326,9 @@ namespace coolsynth::panel
         [[nodiscard]] CardView viewOf(int row, int place) const;
         /** A card's little screen as it is now (the other 31's picture, D381), after it read its settings again; for tests. */
         [[nodiscard]] screens::Picture screenOf(int row, int place);
+        /** Where a card's little screen shows its mark now (the Amp card's envelope, WP10), in the card's own pixels;
+            none when it shows none. For tests. */
+        [[nodiscard]] std::optional<juce::Point<float>> screenMarkOf(int row, int place);
         [[nodiscard]] int editorTop() const noexcept { return top; }
         [[nodiscard]] int editorBottom() const noexcept { return bottom; }
         void setEditorBottom(int y) noexcept { bottom = y; }

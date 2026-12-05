@@ -18,12 +18,17 @@ namespace coolsynth::controls
         /** Repaints the component and counts it. */
         void ask(juce::Component& component)
         {
-            ++count;
-            if (recent.size() < 256)
-                recent.push_back(&component);
-            if (onAsked)
-                onAsked();
+            note(component, component.getLocalBounds());
             component.repaint();
+        }
+
+        /** Repaints one area of the component (its own coordinates) and counts it: many parts that move together asked
+            as one rectangle (WP10: the glass's traces, 17 small rectangles painted 50 times slower than the one around
+            them, as the software renderer clips a kept image to each). */
+        void askArea(juce::Component& component, juce::Rectangle<int> area)
+        {
+            note(component, area);
+            component.repaint(area);
         }
 
         /** A section painted: the window is on screen. */
@@ -33,15 +38,34 @@ namespace coolsynth::controls
                 onArrived();
         }
 
-        /** Every repaint asked for so far, and the components that asked since `forget`. */
+        /** Every repaint asked for so far, and the components that asked since `forget`, with the area each asked for in
+            its own coordinates. */
         [[nodiscard]] int asked() const noexcept { return count; }
         [[nodiscard]] const std::vector<juce::Component*>& since() const noexcept { return recent; }
-        void forget() { recent.clear(); }
+        [[nodiscard]] const std::vector<juce::Rectangle<int>>& areasSince() const noexcept { return recentAreas; }
+        void forget()
+        {
+            recent.clear();
+            recentAreas.clear();
+        }
 
         std::function<void()> onAsked, onArrived;
 
     private:
+        void note(juce::Component& component, juce::Rectangle<int> area)
+        {
+            ++count;
+            if (recent.size() < 256)
+            {
+                recent.push_back(&component);
+                recentAreas.push_back(area);
+            }
+            if (onAsked)
+                onAsked();
+        }
+
         int count = 0;
         std::vector<juce::Component*> recent;
+        std::vector<juce::Rectangle<int>> recentAreas;
     };
 }

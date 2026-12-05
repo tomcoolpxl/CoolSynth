@@ -1,5 +1,11 @@
 #include "plugin/panel/PlayStrip.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+
 #include "interface/InterfaceModel.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
@@ -79,13 +85,132 @@ namespace coolsynth::panel
         const juce::Rectangle<float> lidClosedArea { 1263.0f - 148.0f, lidTop, 148.0f, lidHeight };
         const juce::Rectangle<float> lidOpenArea { 1263.0f - 155.0f, lidTop, 155.0f, lidHeight };
 
-        // The glass's drawing (picture() in the drawing's script), in the glass's own coordinates
-        constexpr float gw = 132.0f, gh = 26.0f, ya = 8.0f, yb = 60.0f, mid = 16.0f + gh / 2.0f, glassH = 112.0f;
-        constexpr std::array<float, 4> columnX { 44.0f, 204.0f, 364.0f, 524.0f };
-        constexpr float jx = 524.0f + gw + 26.0f, fx = jx + 46.0f, fy = (ya + yb) / 2.0f, mx = fx + 320.0f + 14.0f;
-        constexpr int maxColumns = 4, maxEffects = 2;
+        // The glass's drawing (glass() of coolsynth-etched-live-picture.html, its BASE ways), in the glass's own
+        // coordinates: a trace gh high under its tag and name, the rows of layers A and B, the master effects' line
+        // between them; the meter where the contents span the glass (WP10 chunk 2)
+        using GM = PlayStrip::Measures;
+        constexpr float gh = GM::traceHeight, ya = GM::rowA, yb = GM::rowB, fy = GM::effectsRow, mid = GM::middle, glassH = GM::height;
+        constexpr float mx = GM::meterX;
+        // with no master effect (the drawing always has one): the meter as far after the joint's arrow as after the last
+        // effect's, 18 after its tip
+        constexpr float jointToMeter = 18.0f + 18.0f;
+        // a trace in the drawing's 96 by 70 (pathOf): x from 2 to 94, its middle at 35, a swing of 1 is 27 (D427 way A:
+        // every trace's own peak at 0.85)
+        constexpr float traceUnitsWide = 96.0f, traceUnitsHigh = 70.0f, traceSwing = 27.0f, ownPeak = 0.85f;
+        constexpr int glassBlocks = 2 * coolsynth::synth::v3::liveLayerTraces + 6; // 13 a layer, 6 master effects
+
+        /* A trace's line as it is drawn (.gx-gl and .gx-tr: 7 and 1.7 wide, round joins, butt ends): the region a disc
+           of half the width covers as it runs along the line, cut square at the line's two ends. Found column by column,
+           a quarter of a pixel across: the line's highest and lowest point in each column, widened by the disc. It is the
+           picture of JUCE's stroke with curved joins to a quarter of a pixel, without that stroke's outline: a busy trace
+           squeezed into a narrow block (noise at the fullest case, 128 points in 28 pixels) ran back and forth hundreds
+           of times across each row of it, and JUCE's fill sorts each row's crossings, its cost growing with their square
+           (the first frame times of WP10 chunk 3: 198 ms a live pass with every slot filled, 6.0 on Supersaw). This
+           outline crosses a row a few times. */
+        constexpr float traceColumn = 0.25f;
+
+        struct TraceColumns
+        {
+            float x0 = 0.0f, x1 = 0.0f;
+            std::vector<float> lo, hi; // each column's highest point (the smallest y) and its lowest
+            std::vector<float> tops, feet; // the outline's, at each column's edge (kept, not made again each frame)
+        };
+
+        /** The line through the points, column by column: where it runs in each, its corners and its ends included. */
+        void columnsOf(TraceColumns& c, const float* xs, const float* ys, int n)
+        {
+            c.x0 = xs[0];
+            c.x1 = xs[n - 1];
+            const int count = std::max(1, static_cast<int>(std::ceil((c.x1 - c.x0) / traceColumn)));
+            c.lo.assign(static_cast<std::size_t>(count), std::numeric_limits<float>::max());
+            c.hi.assign(static_cast<std::size_t>(count), std::numeric_limits<float>::lowest());
+            const auto take = [&c, count](int k, float y)
+            {
+                const auto at = static_cast<std::size_t>(juce::jlimit(0, count - 1, k));
+                c.lo[at] = std::min(c.lo[at], y);
+                c.hi[at] = std::max(c.hi[at], y);
+            };
+            take(0, ys[0]);
+            for (int i = 0; i + 1 < n; ++i)
+            {
+                const float a = xs[i], b = xs[i + 1], ay = ys[i], by = ys[i + 1];
+                const auto yAt = [&](float x) { return b > a ? ay + (by - ay) * (x - a) / (b - a) : by; };
+                const int k0 = static_cast<int>(std::floor((a - c.x0) / traceColumn)), k1 = static_cast<int>(std::floor((b - c.x0) / traceColumn));
+                for (int k = k0; k <= k1; ++k)
+                {
+                    const float from = std::max(a, c.x0 + traceColumn * static_cast<float>(k)), to = std::min(b, c.x0 + traceColumn * static_cast<float>(k + 1));
+                    if (to < from)
+                        continue;
+                    take(k, yAt(from));
+                    take(k, yAt(to));
+                }
+            }
+        }
+
+        /** The columns widened by a disc of `radius`, as one closed outline: along the tops left to right, back along the
+            feet; a run of equal heights (a flat line) one edge. */
+        void outlineOf(juce::Path& out, TraceColumns& c, float radius)
+        {
+            out.clear();
+            const int count = static_cast<int>(c.lo.size());
+            const int reach = static_cast<int>(std::ceil(radius / traceColumn)) + 1;
+            const auto xAt = [&c](int k) { return std::min(c.x0 + traceColumn * static_cast<float>(k), c.x1); };
+            c.tops.resize(static_cast<std::size_t>(count + 1));
+            c.feet.resize(static_cast<std::size_t>(count + 1));
+            for (int k = 0; k <= count; ++k)
+            {
+                const float x = xAt(k);
+                float top = std::numeric_limits<float>::max(), foot = std::numeric_limits<float>::lowest();
+                for (int j = std::max(0, k - reach); j < std::min(count, k + reach); ++j)
+                {
+                    const float from = c.x0 + traceColumn * static_cast<float>(j), to = std::min(c.x0 + traceColumn * static_cast<float>(j + 1), c.x1);
+                    const float d = x < from ? from - x : x > to ? x - to : 0.0f;
+                    if (d >= radius)
+                        continue;
+                    const float h = std::sqrt(radius * radius - d * d);
+                    top = std::min(top, c.lo[static_cast<std::size_t>(j)] - h);
+                    foot = std::max(foot, c.hi[static_cast<std::size_t>(j)] + h);
+                }
+                c.tops[static_cast<std::size_t>(k)] = top;
+                c.feet[static_cast<std::size_t>(k)] = foot;
+            }
+            const auto& t = c.tops;
+            const auto& f = c.feet;
+            const auto at = [](int k) { return static_cast<std::size_t>(k); };
+            out.startNewSubPath(xAt(0), t[0]);
+            for (int k = 1; k <= count; ++k)
+                if (k == count || t[at(k)] != t[at(k - 1)] || t[at(k)] != t[at(k + 1)])
+                    out.lineTo(xAt(k), t[at(k)]);
+            for (int k = count; k >= 0; --k)
+                if (k == count || k == 0 || f[at(k)] != f[at(k - 1)] || f[at(k)] != f[at(k + 1)])
+                    out.lineTo(xAt(k), f[at(k)]);
+            out.closeSubPath();
+        }
+
+        /** A filter's Mode (D442 view 2): the SVF's and the Ladder's list setting, found in the slot's descriptor by its
+            id; null for every other type. `prefix` is the slot's, "pA.p1". */
+        juce::RangedAudioParameter* modeSettingOf(juce::AudioProcessorValueTreeState& state, const juce::String& prefix, const juce::String& type)
+        {
+            if (type != "SVF" && type != "Ladder") // the drawing's FILTER_MODES (coolsynth-etched-questions-10.html, q2)
+                return nullptr;
+            for (int n = 1; n <= pv::genericParameterCount; ++n)
+                if (auto* p = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter(prefix + ".p" + juce::String(n))))
+                {
+                    const auto& d = p->currentDescriptor();
+                    const auto& one = d.params[static_cast<std::size_t>(n - 1)];
+                    if (n <= d.usedParams && one.options != nullptr && std::strcmp(one.id, "mode") == 0)
+                        return p;
+                }
+            return nullptr;
+        }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
+
+        /** A block's family colour on the glass (the drawing's COL: gen, shp, fx, amp). */
+        juce::Colour familyColour(const kit::Palette& p, int family)
+        {
+            return family == 0 ? p.glassSource : family == 1 ? p.glassFilter : family == 2 ? p.glassEffect : p.glassAmp;
+        }
 
         // The "Out" meter (WP08, D387): it rises at once and falls at a steady rate, with no held peak mark.
         // The rate: 20 dB in 1.7 s, the return time of the IEC 60268-10 Type I peak meter (20 dB in 1.7 +/- 0.3 s;
@@ -103,7 +228,12 @@ namespace coolsynth::panel
     class PlayStrip::Meter final : public juce::Component
     {
     public:
-        explicit Meter(PlayStrip& s) : strip(s) { setInterceptsMouseClicks(false, false); }
+        explicit Meter(PlayStrip& s) : strip(s)
+        {
+            // the mouse finds it, for its line on the hint line (WP11), which follows the meter (D429)
+            setMouseClickGrabsKeyboardFocus(false);
+            showHint();
+        }
 
         std::array<float, 2> shownDb { -100.0f, -100.0f };
         std::array<int, 2> lit {};
@@ -124,6 +254,7 @@ namespace coolsynth::panel
                     if (shownDb[c] >= meterCellDb[static_cast<std::size_t>(i)])
                         cells[c] = i + 1;
             }
+            showHint();
             if (cells == lit && clipped == clipLit)
                 return;
             lit = cells;
@@ -146,8 +277,140 @@ namespace coolsynth::panel
         }
 
     private:
+        /** WP11's words: the louder side as the meter shows it, "Out: -6.0 dB peak". GAP (WP10 question): silence has
+            no words of its own; it reads the meter's floor, "-100.0". */
+        void showHint()
+        {
+            const auto words = "Out: " + juce::String(std::max(shownDb[0], shownDb[1]), 1) + " dB peak";
+            if (words != getHelpText())
+                setHelpText(words);
+        }
+
         PlayStrip& strip;
         double lastAt = -1.0;
+    };
+
+    /** A block on the glass (WP10 chunks 2 and 3): its live trace, over the glass's kept image (its patch, its middle
+        line and what is printed are there), its click and its hint. Its box holds the block's head, trace and scale. */
+    class PlayStrip::BlockView final : public juce::Component, public Clickable
+    {
+    public:
+        explicit BlockView(PlayStrip& s) : strip(s)
+        {
+            setMouseClickGrabsKeyboardFocus(false); // the board gives the keys to the editor (Board::mouseDown)
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+
+        Laid laid;
+
+        /** Takes its block's place; its trace is flat until the next record. */
+        void place(const Laid& b)
+        {
+            laid = b;
+            const auto at = whole({ glassArea.getX() + b.x - 6.0f, glassArea.getY() + b.y - 1.0f, b.w + 12.0f, 51.0f });
+            setBounds(at);
+            box = { glassArea.getX() + b.x - static_cast<float>(at.getX()), glassArea.getY() + b.y + GM::traceTop - static_cast<float>(at.getY()), b.w, gh };
+            drawn.clear();
+            showTrace({});
+        }
+
+        /** The block's waveform from the record, its own peak at 0.85 (D427 way A), mapped as the drawing's pathOf maps
+            its 96 by 70 onto the trace; repainted only when a point moved by half a pixel or more. All zero (an empty or
+            silent slot): the flat line on the middle. True when it moved: the strip repaints the moved blocks as one
+            rectangle (showLive). */
+        bool showTrace(const coolsynth::synth::v3::LiveTrace& t)
+        {
+            int largest = 0;
+            for (const auto point : t.points)
+                largest = std::max(largest, std::abs(static_cast<int>(point)));
+            constexpr int n = coolsynth::synth::v3::liveTracePoints;
+            const float unit = box.getHeight() / traceUnitsHigh;
+            std::array<float, n> ys {};
+            for (std::size_t i = 0; i < ys.size(); ++i)
+            {
+                const float v = largest > 0 ? ownPeak * static_cast<float>(t.points[i]) / static_cast<float>(largest) : 0.0f;
+                ys[i] = box.getY() + (traceUnitsHigh * 0.5f - traceSwing * juce::jlimit(-1.2f, 1.2f, v)) * unit;
+            }
+            if (drawn.size() == ys.size())
+            {
+                float moved = 0.0f;
+                for (std::size_t i = 0; i < ys.size(); ++i)
+                    moved = std::max(moved, std::abs(ys[i] - drawn[i]));
+                if (moved < 0.5f)
+                    return false;
+            }
+            drawn.assign(ys.begin(), ys.end());
+            std::array<float, n> xs {};
+            for (std::size_t i = 0; i < xs.size(); ++i)
+                xs[i] = box.getX() + (2.0f + 92.0f * static_cast<float>(i) / static_cast<float>(n - 1)) * box.getWidth() / traceUnitsWide;
+            // .gx-gl and .gx-tr: 7 and 1.7 wide on the screen whatever the block's width (non-scaling), round joins,
+            // each as the outline of the region it covers (columnsOf, outlineOf)
+            columnsOf(columns, xs.data(), ys.data(), n);
+            outlineOf(glow, columns, 3.5f);
+            outlineOf(stroke, columns, 0.85f);
+            ++strip.traceRepaintCount;
+            return true;
+        }
+
+        /** Its largest swing from the middle line as last drawn, over the swing of 1. */
+        [[nodiscard]] float peakDrawn() const
+        {
+            const float unit = box.getHeight() / traceUnitsHigh, middle = box.getY() + traceUnitsHigh * 0.5f * unit;
+            float largest = 0.0f;
+            for (const auto y : drawn)
+                largest = std::max(largest, std::abs(y - middle));
+            return largest / (traceSwing * unit);
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto colour = familyColour(strip.skin().colours, laid.block.colour);
+            g.setColour(colour.withAlpha(0.17f));
+            g.fillPath(glow);
+            g.setColour(colour);
+            g.fillPath(stroke);
+        }
+
+        /** As the mouse clicks it: the lid opens on its card (D415). */
+        void click() override { strip.openCardOf(laid); }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+
+        /** For its name's value in read_screen. */
+        [[nodiscard]] juce::String says() const
+        {
+            const auto what = laid.block.code.isEmpty() ? juce::String("Amp") : laid.block.code + " " + laid.block.name;
+            auto shown = laid.form == 0 ? (laid.withMode ? "its name and mode " + laid.shown + " shown" : juce::String("its name shown"))
+                       : laid.form == 1 ? "its short name " + laid.shown + " shown"
+                       : laid.block.code.isEmpty() ? juce::String("no name shown") : juce::String("its tag alone");
+            if (laid.block.mode.isNotEmpty() && ! laid.withMode)
+                shown << ", its mode " << laid.block.mode << " left out";
+            return "block, " + what + ", " + shown + " (a click opens the lid on its card)";
+        }
+
+    private:
+        PlayStrip& strip;
+        juce::Rectangle<float> box;   // the trace's box in this component
+        std::vector<float> drawn;     // the points' heights as last drawn
+        juce::Path glow, stroke;      // outlined once per change, filled in paint
+        TraceColumns columns;         // the line column by column, kept for the next change
+    };
+
+    /** A layer's letter on the glass: its words on the hint line (WP11), nothing drawn (the letter is printed). */
+    class PlayStrip::LetterSpot final : public juce::Component
+    {
+    public:
+        LetterSpot() { setMouseClickGrabsKeyboardFocus(false); }
     };
 
     PlayStrip::PlayStrip(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
@@ -312,25 +575,84 @@ namespace coolsynth::panel
             return juce::String("button, ") + (lid.isLit() ? "the lid open, lit (a click closes it)" : "the lid closed, unlit (a click opens it)");
         });
 
-        picture = pictureNow();
         poll();
 
-        // the "Out" meter's lit cells over the glass's unlit ones (WP08)
+        // the "Out" meter's lit cells over the glass's unlit ones (WP08); its box from its patch's left to its scale's
+        // end, from "Out" to its patch's foot, so the mouse finds it over its word and its cells (WP11)
         meter = std::make_unique<Meter>(*this);
         addAndMakeVisible(*meter);
-        meter->setBounds(whole({ glassArea.getX() + mx, glassArea.getY() + glassH - 14.0f - 7.0f * 11.0f, 35.0f, 82.0f }));
+        meter->setBounds(whole({ glassArea.getX() + mx - 5.0f, glassArea.getY() + ya - 1.0f, 47.0f, glassH - 6.0f - (ya - 1.0f) }));
         map.add("meter.out", *meter, [this] { return meterSays(); });
+
+        // the glass's blocks (WP10 chunk 2): a view for each block it can show, hidden until a picture shows it
+        for (int i = 0; i < glassBlocks; ++i)
+        {
+            blockViews.push_back(std::make_unique<BlockView>(*this));
+            addChildComponent(*blockViews.back());
+        }
+        for (std::size_t r = 0; r < letters.size(); ++r)
+        {
+            letters[r] = std::make_unique<LetterSpot>();
+            addAndMakeVisible(*letters[r]);
+            letters[r]->setBounds(whole({ glassArea.getX() + GM::letterX - 4.0f, glassArea.getY() + (r == 0 ? ya : yb) + mid - 8.0f, 16.0f, 16.0f }));
+        }
+        // the slots' switches (WP10, D390): a slot switched off is left out of the glass (D417)
+        const auto addSwitch = [this](pv::SlotPath path) { switches.push_back(synth.getValueTreeState().getRawParameterValue(pv::onParameterId(path))); };
+        for (const auto part : { pv::Part::a, pv::Part::b })
+        {
+            for (int i = 1; i <= pv::partGeneratorSlots; ++i)
+                addSwitch({ part, pv::SlotKind::generator, i });
+            for (int i = 1; i <= pv::partProcessorSlots; ++i)
+                addSwitch({ part, pv::SlotKind::processor, i });
+            for (int i = 1; i <= pv::partInsertSlots; ++i)
+                addSwitch({ part, pv::SlotKind::insert, i });
+        }
+        for (int i = 1; i <= pv::masterEffectSlots; ++i)
+            addSwitch({ pv::Part::a, pv::SlotKind::master, i });
+        shownSwitches = switchesNow();
+        showPicture(pictureNow());
     }
 
     PlayStrip::~PlayStrip()
     {
         if (meter != nullptr)
             map.remove(*meter);
+        for (auto& v : blockViews)
+            map.remove(*v);
     }
+
+    juce::Rectangle<float> PlayStrip::glassBounds() { return glassArea; }
 
     void PlayStrip::showLive(const coolsynth::synth::v3::LiveFrame& frame, double secondsNow)
     {
         meter->show(frame.outputPeakLeft, frame.outputPeakRight, frame.outputClipped != 0, secondsNow);
+        // each block's trace (WP10 chunk 3): a layer's from its layer's traces, a master effect's from the master's; the
+        // blocks that moved repainted as one rectangle around them (Repaints::askArea)
+        juce::Rectangle<int> moved;
+        for (std::size_t i = 0; i < laid.blocks.size() && i < blockViews.size(); ++i)
+        {
+            const auto& b = laid.blocks[i];
+            if (b.block.wave < 0)
+                continue;
+            const auto wave = static_cast<std::size_t>(b.block.wave);
+            bool now = false;
+            if (b.row < 2 && wave < frame.layers[static_cast<std::size_t>(b.row)].traces.size())
+                now = blockViews[i]->showTrace(frame.layers[static_cast<std::size_t>(b.row)].traces[wave]);
+            else if (b.row == 2 && wave < frame.masterTraces.size())
+                now = blockViews[i]->showTrace(frame.masterTraces[wave]);
+            if (now)
+                moved = moved.isEmpty() ? blockViews[i]->getBounds() : moved.getUnion(blockViews[i]->getBounds());
+        }
+        if (! moved.isEmpty())
+            repaints().askArea(*this, moved);
+    }
+
+    std::vector<float> PlayStrip::tracePeaks() const
+    {
+        std::vector<float> peaks;
+        for (std::size_t i = 0; i < laid.blocks.size() && i < blockViews.size(); ++i)
+            peaks.push_back(blockViews[i]->peakDrawn());
+        return peaks;
     }
 
     std::array<int, 2> PlayStrip::meterCells() const { return meter->lit; }
@@ -483,24 +805,274 @@ namespace coolsynth::panel
 
     PlayStrip::Picture PlayStrip::pictureNow() const
     {
+        // Every block that sounds, in order (D412): a layer's sources, its filters and shapers, the Amp, its own effects
+        // I1 to I6; then the master effects F1 to F6. A filled slot switched off is left out (D417); the others keep
+        // their codes. Each block's trace is its slot's in the record (LiveTap.h).
+        namespace sv3 = coolsynth::synth::v3;
         Picture now;
+        const auto plays = [this](const auto& slot)
+        {
+            const auto* on = synth.getValueTreeState().getRawParameterValue(slot.typeId.upToLastOccurrenceOf(".", false, false) + ".on");
+            return on == nullptr || on->load() >= 0.5f;
+        };
         for (int layer = 0; layer < 2; ++layer)
         {
             if (model.layerEmpty(layer))
                 continue;
+            const juce::String letter = layer == 0 ? "A" : "B";
             auto& row = now.layers[static_cast<std::size_t>(layer)];
             for (int section = 0; section < 2; ++section)
-                for (const auto& slot : model.slotsOf(section, layer))
-                    if (! slot.empty)
-                        row.push_back({ slot.code, slot.typeName, section });
-            // GAP (WP04 question): the layer's inserts (I1 to I6) are not printed: the drawing's sound has none
-            row.push_back({ {}, "Amp", 3 });
+            {
+                const auto slots = model.slotsOf(section, layer);
+                for (std::size_t i = 0; i < slots.size(); ++i)
+                {
+                    const auto& slot = slots[i];
+                    if (slot.empty)
+                        continue;
+                    if (! plays(slot))
+                        now.off.add(letter + " " + slot.code + " " + slot.typeName);
+                    else
+                    {
+                        row.push_back({ slot.code, slot.typeName, section, section * 3 + static_cast<int>(i) });
+                        // a filter's mode after its name (D442 view 2): its Mode as the card prints it
+                        if (auto* mode = modeSettingOf(synth.getValueTreeState(), slot.typeId.upToLastOccurrenceOf(".", false, false), slot.typeName))
+                            row.back().mode = mode->getCurrentValueAsText();
+                    }
+                }
+            }
+            row.push_back({ {}, "Amp", 3, sv3::liveTraceAmp });
+            const auto inserts = model.slotsOf(3, layer);
+            for (std::size_t i = 0; i < inserts.size() && i < static_cast<std::size_t>(pv::partInsertSlots); ++i) // I1 to I6
+            {
+                const auto& slot = inserts[i];
+                if (slot.empty)
+                    continue;
+                if (! plays(slot))
+                    now.off.add(letter + " " + slot.code + " " + slot.typeName);
+                else
+                    row.push_back({ slot.code, slot.typeName, 2, sv3::liveTraceInsert(static_cast<int>(i)) });
+            }
         }
         const auto effects = model.slotsOf(3, 0);
-        for (std::size_t i = 6; i < effects.size(); ++i) // F1 to F6, the chain at the end
-            if (! effects[i].empty)
-                now.effects.push_back({ effects[i].code, effects[i].typeName, 2 });
+        for (std::size_t i = static_cast<std::size_t>(pv::partInsertSlots); i < effects.size(); ++i) // F1 to F6, the chain at the end
+        {
+            const auto& slot = effects[i];
+            if (slot.empty)
+                continue;
+            if (! plays(slot))
+                now.off.add("Master " + slot.code + " " + slot.typeName);
+            else
+                now.effects.push_back({ slot.code, slot.typeName, 2, static_cast<int>(i) - pv::partInsertSlots });
+        }
         return now;
+    }
+
+    std::uint64_t PlayStrip::switchesNow() const
+    {
+        std::uint64_t on = 0;
+        for (std::size_t i = 0; i < switches.size() && i < 64; ++i)
+            if (switches[i] == nullptr || switches[i]->load() >= 0.5f)
+                on |= std::uint64_t { 1 } << i;
+        return on;
+    }
+
+    PlayStrip::Glass PlayStrip::layOut(const Picture& drawn)
+    {
+        // glass() of coolsynth-etched-live-picture.html with its BASE ways (D412, D413): the contents span the glass,
+        // the layer letters 16 in from the left and the meter's scale ending 16 from the right; one block width w shared
+        // out over the longer layer's blocks and the master's, every gap 28 (an arrow's or a +'s); the joint 26 after
+        // the longer line, the master effects 46 after the joint on their own line between the rows, the meter 42 after
+        // the last effect.
+        using M = Measures;
+        Glass out;
+        const auto gaps = [](std::size_t n) { return n > 1 ? M::gap * static_cast<float>(n - 1) : 0.0f; };
+        const auto& effects = drawn.effects;
+        const float nf = static_cast<float>(effects.size());
+        const float fixed = M::firstX + M::toJoint + (effects.empty() ? jointToMeter : M::toEffects + M::toMeter);
+        float w = -1.0f;
+        for (const auto& line : drawn.layers)
+            if (! line.empty())
+            {
+                const float shared = (M::meterX - fixed - gaps(line.size()) - gaps(effects.size())) / (static_cast<float>(line.size()) + nf);
+                w = w < 0.0f ? shared : std::min(w, shared);
+            }
+        if (w < 0.0f && ! effects.empty()) // GAP (WP10 question): no layer sounds; the master effects share the room alone
+            w = (M::meterX - fixed - gaps(effects.size())) / nf;
+        w = std::max(0.0f, w);
+        out.w = w;
+
+        float longest = 0.0f;
+        for (std::size_t r = 0; r < 2; ++r)
+        {
+            const auto& line = drawn.layers[r];
+            if (line.empty())
+                continue;
+            const float length = static_cast<float>(line.size()) * w + gaps(line.size());
+            out.ends[r] = M::firstX + length;
+            longest = std::max(longest, length);
+        }
+        out.jointX = M::firstX + longest + M::toJoint;
+        const auto place = [&](const std::vector<Block>& line, int row, float x, float y)
+        {
+            for (std::size_t i = 0; i < line.size(); ++i)
+            {
+                Laid b;
+                b.block = line[i];
+                b.row = row;
+                b.x = x;
+                b.y = y;
+                b.w = w;
+                // sources side by side with a + between them, no arrow (D413); every other gap an arrow
+                if (i + 1 < line.size())
+                    b.after = line[i].colour == 0 && line[i + 1].colour == 0 ? Laid::After::plus : Laid::After::arrow;
+                out.blocks.push_back(b);
+                x += w + M::gap;
+            }
+        };
+        place(drawn.layers[0], 0, M::firstX, M::rowA);
+        place(drawn.layers[1], 1, M::firstX, M::rowB);
+        place(effects, 2, out.jointX + M::toEffects, M::effectsRow);
+        // where the rule puts it whenever a block sounds: the last effect's end and 42, or the joint's arrow and 18
+        out.meterX = M::meterX;
+
+        // each block's head: its tag, then its full name with a filter's mode after it if that fits ("SVF · HP", D442
+        // view 2), else its full name, else its short name, else the tag alone (D412, D413); the Amp has no tag, its
+        // name at its left
+        const auto font = type::glassName();
+        for (auto& b : out.blocks)
+        {
+            b.tagWidth = b.block.code.isEmpty() ? 0.0f : static_cast<float>(b.block.code.length()) * 6.0f + 7.0f;
+            b.nameX = b.block.code.isEmpty() ? b.x : b.x + b.tagWidth + 6.0f;
+            const float room = b.x + b.w - b.nameX;
+            const auto full = b.block.name.toUpperCase(), brief = shortNameOf(b.block.name).toUpperCase();
+            const auto withMode = b.block.mode.isEmpty() ? juce::String() : (b.block.name + dot + b.block.mode).toUpperCase();
+            b.withMode = false;
+            if (withMode.isNotEmpty() && widthOf(font, withMode) <= room)
+            {
+                b.form = 0;
+                b.withMode = true;
+                b.shown = withMode;
+            }
+            else if (widthOf(font, full) <= room)
+            {
+                b.form = 0;
+                b.shown = full;
+            }
+            else if (widthOf(font, brief) <= room)
+            {
+                b.form = 1;
+                b.shown = brief;
+            }
+            else
+            {
+                b.form = 2;
+                b.shown = {};
+            }
+        }
+
+        // the shared ground of a layer's two or more sources (D413, ?q=5 way C): from the first source 9 before to the
+        // last 9 after; row A's from 2 above its tags, row B's from 1.5 above, both to the scale's foot
+        for (int r = 0; r < 2; ++r)
+        {
+            const Laid* first = nullptr;
+            const Laid* last = nullptr;
+            int count = 0;
+            for (const auto& b : out.blocks)
+                if (b.row == r && b.block.colour == 0)
+                {
+                    if (first == nullptr)
+                        first = &b;
+                    last = &b;
+                    ++count;
+                }
+            if (count < 2)
+                continue;
+            const float y0 = first->y - (r == 0 ? 2.0f : 1.5f), y1 = first->y + (r == 0 ? 49.5f : 50.0f);
+            out.grounds.push_back({ first->x - 9.0f, y0, last->x + last->w - first->x + 18.0f, y1 - y0 });
+        }
+        return out;
+    }
+
+    juce::String PlayStrip::shortNameOf(const juce::String& type)
+    {
+        // The approved list (WP10 chunk 2, D412, D413; coolsynth-etched-live-picture.html's SHORT, ?q=6), in this one
+        // place: every type not in it stays whole
+        static const std::pair<const char*, const char*> list[] {
+            { "Wavetable", "WT" }, { "String", "Str" }, { "Sample", "Smp" }, { "TB-303", "303" },
+            { "808 Drums", "808" }, { "808 Metal", "808" }, { "808 Snare & Clap", "808" },
+            { "Ladder", "Ldr" }, { "Formant", "Form" }, { "Crusher", "Crush" }, { "Folder", "Fold" },
+            { "Phaser", "Pha" }, { "Flanger", "Flng" }, { "Chorus", "Cho" }, { "Delay", "Dly" }, { "Reverb", "Rev" },
+            { "Compressor", "Comp" }, { "Stutter", "Stut" }
+        };
+        for (const auto& [name, brief] : list)
+            if (type == name)
+                return brief;
+        return type;
+    }
+
+    void PlayStrip::showPicture(Picture now)
+    {
+        picture = std::move(now);
+        laid = layOut(picture);
+        for (std::size_t i = 0; i < blockViews.size(); ++i)
+        {
+            auto& v = *blockViews[i];
+            map.remove(v);
+            if (i >= laid.blocks.size())
+            {
+                v.setVisible(false);
+                continue;
+            }
+            const auto& b = laid.blocks[i];
+            v.place(b);
+            // WP11: "A · G1 Sample · click: edit", the whole name also where the block prints its short name or its
+            // tag alone; "A · Amp · click: edit"; "Master · F2 Reverb · click: edit"
+            const auto what = b.block.code.isEmpty() ? juce::String("Amp") : b.block.code + " " + b.block.name;
+            const juce::String owner = b.row == 0 ? "A" : b.row == 1 ? "B" : "Master";
+            v.setTitle(owner + " " + what);
+            v.setHelpText(owner + dot + what + dot + "click: edit");
+            v.setVisible(true);
+            // glass.A.G1, glass.A.amp, glass.A.I1, glass.master.F1 (WP10)
+            const auto name = "glass." + (b.row == 2 ? juce::String("master") : owner) + "." + (b.block.code.isEmpty() ? juce::String("amp") : b.block.code);
+            map.add(name, v, [&v] { return v.says(); });
+        }
+        showLetterHints();
+        watchModes();
+        remake();
+    }
+
+    void PlayStrip::watchModes()
+    {
+        modesShown.clear();
+        auto& state = synth.getValueTreeState();
+        for (std::size_t r = 0; r < picture.layers.size(); ++r)
+            for (const auto& b : picture.layers[r])
+                if (b.mode.isNotEmpty())
+                    if (auto* p = modeSettingOf(state, (r == 0 ? "pA." : "pB.") + b.code.toLowerCase(), b.name))
+                        modesShown.emplace_back(p, p->getValue());
+    }
+
+    void PlayStrip::showLetterHints()
+    {
+        // WP11: "Layer A: Reese", the layer's sound; "Layer B: empty"
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            auto& spot = *letters[static_cast<std::size_t>(layer)];
+            const auto words = "Layer " + juce::String(layer == 0 ? "A" : "B") + ": " + (model.layerEmpty(layer) ? juce::String("empty") : model.layerSoundName(layer));
+            if (words != spot.getHelpText())
+                spot.setHelpText(words);
+        }
+    }
+
+    void PlayStrip::openCardOf(const Laid& b)
+    {
+        // as coolsynth-etched-two-faces.html: the lid open on the block's layer, its card unfolded; a master effect's on
+        // layer A, as the mock-up's
+        const juce::String owner = b.row == 0 ? "A" : b.row == 1 ? "B" : "M";
+        const auto card = owner + "." + (b.block.code.isEmpty() ? juce::String("AMP") : b.block.code);
+        trace("the glass's block " + card + " clicked");
+        if (actions.openCard)
+            actions.openCard(b.row == 1 ? 1 : 0, card);
     }
 
     juce::Colour PlayStrip::cpuColour(const kit::Palette& c, int percent)
@@ -523,19 +1095,39 @@ namespace coolsynth::panel
 
     juce::String PlayStrip::pictureSays() const
     {
+        // "A: G1 VA + G2 Noise → P1 SVF → Amp → I1 Chorus; B: empty; the master: F1 Delay → Out", each block with what
+        // it shows where that is not its whole name; then the slots switched off and left out
         const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
-        juce::StringArray lines;
-        for (int layer = 0; layer < 2; ++layer)
+        const auto line = [&](int row)
         {
-            juce::StringArray blocks;
-            for (const auto& b : picture.layers[static_cast<std::size_t>(layer)])
-                blocks.add((b.code.isNotEmpty() ? b.code + " " : juce::String()) + b.name);
-            lines.add(juce::String(layer == 0 ? "A" : "B") + ": " + (blocks.isEmpty() ? juce::String("empty") : blocks.joinIntoString(arrow)));
+            juce::String s;
+            for (const auto& b : laid.blocks)
+            {
+                if (b.row != row)
+                    continue;
+                s << (b.block.code.isNotEmpty() ? b.block.code + " " : juce::String()) << b.block.name;
+                if (b.withMode)
+                    s << dot << b.block.mode; // "P1 SVF · HP", as printed (D442 view 2)
+                else if (b.block.mode.isNotEmpty())
+                    s << " (its mode " << b.block.mode << " left out)";
+                if (b.form == 1)
+                    s << " (shown " << b.shown << ")";
+                else if (b.form == 2)
+                    s << (b.block.code.isEmpty() ? " (no name shown)" : " (its tag alone)");
+                s << (b.after == Laid::After::plus ? juce::String(" + ") : b.after == Laid::After::arrow ? arrow : juce::String());
+            }
+            return s;
+        };
+        juce::StringArray lines;
+        for (int row = 0; row < 2; ++row)
+        {
+            const auto blocks = line(row);
+            lines.add(juce::String(row == 0 ? "A: " : "B: ") + (blocks.isEmpty() ? juce::String("empty") : blocks));
         }
-        juce::StringArray effects;
-        for (const auto& b : picture.effects)
-            effects.add(b.code + " " + b.name);
-        lines.add("the end: " + (effects.isEmpty() ? juce::String("no effects") : effects.joinIntoString(arrow)) + arrow + "Out");
+        const auto effects = line(2);
+        lines.add("the master: " + (effects.isEmpty() ? juce::String("no effects") : effects) + arrow + "Out");
+        lines.add("off, left out: " + (picture.off.isEmpty() ? juce::String("none") : picture.off.joinIntoString(", ")));
+        lines.add("block width " + juce::String(laid.w, 1));
         return lines.joinIntoString("; ");
     }
 
@@ -548,9 +1140,14 @@ namespace coolsynth::panel
         std::array<juce::String, 8> names;
         for (int i = 0; i < 8; ++i)
             names[static_cast<std::size_t>(i)] = macros[static_cast<std::size_t>(i)]->name + (macros[static_cast<std::size_t>(i)]->hasSetting() ? "" : "\x01");
-        if (now != picture || names != shownNames)
+        showLetterHints(); // another sound in a layer
+        if (now != picture)
         {
-            picture = std::move(now);
+            shownNames = names;
+            showPicture(std::move(now));
+        }
+        else if (names != shownNames)
+        {
             shownNames = names;
             remake();
         }
@@ -560,6 +1157,17 @@ namespace coolsynth::panel
 
     void PlayStrip::readValues()
     {
+        // a slot switched on or off (WP10, D417): the glass leaves it out or shows it again
+        // and a filter's mode changed (D442 view 2): its words after the name follow it
+        const bool modeMoved = std::any_of(modesShown.begin(), modesShown.end(), [](const auto& m) { return m.first->getValue() != m.second; });
+        if (const auto on = switchesNow(); on != shownSwitches || modeMoved)
+        {
+            shownSwitches = on;
+            if (auto now = pictureNow(); now != picture)
+                showPicture(std::move(now));
+            else
+                watchModes();
+        }
         bool idleMoved = false;
         for (auto* k : knobs())
         {
@@ -665,20 +1273,26 @@ namespace coolsynth::panel
         round.addRoundedRectangle(glass, 5.0f);
         g.reduceClipRegion(round);
         const auto o = glass.getPosition();
-        // under the glass: the patches of screen, left unlit in this package (the live pass comes with WP08)
+        // under the glass (the drawing's screen layer): the sources' shared ground (D413), a patch of screen under each
+        // block's trace and under the meter, the meter's unlit cells (white at 6 %), each trace's dashed middle line in
+        // its family's colour at 22 %; the traces themselves move, over this image (BlockView), as the lit cells do
+        g.setColour(p.glassSource.withAlpha(0.14f));
+        for (const auto& r : laid.grounds)
+            g.fillRoundedRectangle(r.translated(o.x, o.y), 4.0f);
         g.setColour(p.glassScreen);
-        const auto patch = [&](float x, float y) { g.fillRoundedRectangle(o.x + x - 6.0f, o.y + y + 12.0f, gw + 12.0f, gh + 11.0f, 3.0f); };
-        for (int layer = 0; layer < 2; ++layer)
-            for (std::size_t i = 0; i < picture.layers[static_cast<std::size_t>(layer)].size() && i < maxColumns; ++i)
-                patch(columnX[i], layer == 0 ? ya : yb);
-        for (std::size_t i = 0; i < picture.effects.size() && i < maxEffects; ++i)
-            patch(fx + 160.0f * static_cast<float>(i), fy);
-        g.fillRoundedRectangle(o.x + mx - 5.0f, o.y + 20.0f, 45.0f, glassH - 26.0f, 3.0f);
-        // GAP (WP04 question): the meter's cells drawn unlit (the drawing's unlit cells, white at 6 %), its traces none
+        for (const auto& b : laid.blocks)
+            g.fillRoundedRectangle(o.x + b.x - 6.0f, o.y + b.y + 12.0f, b.w + 12.0f, gh + 11.0f, 3.0f);
+        g.fillRoundedRectangle(o.x + laid.meterX - 5.0f, o.y + 20.0f, 45.0f, glassH - 26.0f, 3.0f);
         g.setColour(juce::Colours::white.withAlpha(0.06f));
         for (int c = 0; c < 2; ++c)
             for (int i = 0; i < 12; ++i)
-                g.fillRoundedRectangle(o.x + mx + 20.0f * static_cast<float>(c), o.y + glassH - 14.0f - 7.0f * static_cast<float>(i), 15.0f, 5.0f, 1.0f);
+                g.fillRoundedRectangle(o.x + laid.meterX + 20.0f * static_cast<float>(c), o.y + glassH - 14.0f - 7.0f * static_cast<float>(i), 15.0f, 5.0f, 1.0f);
+        const float dashes[] { 2.0f, 3.0f };
+        for (const auto& b : laid.blocks)
+        {
+            g.setColour(familyColour(p, b.block.colour).withAlpha(0.22f));
+            g.drawDashedLine(juce::Line<float>(o.x + b.x, o.y + b.y + mid, o.x + b.x + b.w, o.y + b.y + mid), dashes, 2, 1.0f);
+        }
 
         // printed: its shadow (black, 0.9 right and 1.5 down, at 75 %), then itself
         g.beginTransparencyLayer(0.75f);
@@ -705,52 +1319,48 @@ namespace coolsynth::panel
 
     void PlayStrip::paintPrint(juce::Graphics& g, juce::Point<float> o, bool shadow) const
     {
+        // What glass() prints, from the layout (laid): the layer letters (both always, D417 way B), "Out" over the meter;
+        // each block's tag and name over its trace and its scale under it; the amber arrows, the +'s between sources,
+        // the joint; the meter's scale. The tags are not noted as the kit's "tag": they lie where the layout puts them,
+        // between whole pixels.
         const auto& p = skin().colours;
         const auto ink = shadow ? juce::Colours::black : p.glassInk;
         const auto amber = shadow ? juce::Colours::black : p.glassAmber;
-        const std::array<juce::Colour, 4> tagColours { p.glassSource, p.glassFilter, p.glassEffect, p.glassAmp };
-        // the layer letters, and "Out" over the meter
-        letterOnBaseline(g, type::glassLetter(), ink, "A", o.x + 16.0f, o.y + ya + mid + 4.0f);
-        letterOnBaseline(g, type::glassLetter(), ink, "B", o.x + 16.0f, o.y + yb + mid + 4.0f);
-        letterOnBaseline(g, type::glassName(), ink, "OUT", o.x + mx, o.y + ya + 8.5f);
+        letterOnBaseline(g, type::glassLetter(), ink, "A", o.x + GM::letterX, o.y + ya + mid + 4.0f);
+        letterOnBaseline(g, type::glassLetter(), ink, "B", o.x + GM::letterX, o.y + yb + mid + 4.0f);
+        letterOnBaseline(g, type::glassName(), ink, "OUT", o.x + laid.meterX, o.y + ya + 8.5f);
 
         juce::Path lines; // the scale under each block and its two ends, 0.8 wide at 55 %
-        const auto block = [&](const Block& b, float x, float y)
+        for (const auto& b : laid.blocks)
         {
-            const float tw = b.code.isNotEmpty() ? static_cast<float>(b.code.length()) * 6.0f + 7.0f : 0.0f;
-            for (int k = 0; k <= 11; ++k)
+            const float top = b.y + GM::traceTop, foot = top + gh + 2.0f;
+            const int n = std::max(1, juce::roundToInt(b.w / 12.0f));
+            for (int k = 0; k <= n; ++k)
             {
-                lines.startNewSubPath(o.x + x + 12.0f * static_cast<float>(k), o.y + y + 16.0f + gh + 2.0f);
-                lines.lineTo(o.x + x + 12.0f * static_cast<float>(k), o.y + y + 16.0f + gh + 2.0f + (k % 3 != 0 ? 2.5f : 5.0f));
+                const float x = b.x + static_cast<float>(k) * b.w / static_cast<float>(n);
+                lines.startNewSubPath(o.x + x, o.y + foot);
+                lines.lineTo(o.x + x, o.y + foot + (k % 3 != 0 ? 2.5f : 5.0f));
             }
-            lines.startNewSubPath(o.x + x, o.y + y + 16.0f);
-            lines.lineTo(o.x + x, o.y + y + 16.0f + gh);
-            lines.startNewSubPath(o.x + x + gw, o.y + y + 16.0f);
-            lines.lineTo(o.x + x + gw, o.y + y + 16.0f + gh);
-            if (b.code.isNotEmpty())
+            lines.startNewSubPath(o.x + b.x, o.y + top);
+            lines.lineTo(o.x + b.x, o.y + top + gh);
+            lines.startNewSubPath(o.x + b.x + b.w, o.y + top);
+            lines.lineTo(o.x + b.x + b.w, o.y + top + gh);
+            if (b.block.code.isNotEmpty())
             {
-                g.setColour(shadow ? juce::Colours::black : tagColours[static_cast<std::size_t>(b.colour)]);
-                g.fillRoundedRectangle(o.x + x, o.y + y, tw, 11.0f, 2.0f);
-                letterOnBaseline(g, type::glassTag(), shadow ? juce::Colours::black : p.glassTagInk, b.code, o.x + x + 3.5f, o.y + y + 8.5f);
+                g.setColour(shadow ? juce::Colours::black : familyColour(p, b.block.colour));
+                g.fillRoundedRectangle(o.x + b.x, o.y + b.y, b.tagWidth, 11.0f, 2.0f);
+                letterOnBaseline(g, type::glassTag(), shadow ? juce::Colours::black : p.glassTagInk, b.block.code, o.x + b.x + 3.5f, o.y + b.y + 8.5f);
             }
-            letterOnBaseline(g, type::glassName(), ink, b.name.toUpperCase(), o.x + x + (tw > 0.0f ? tw + 6.0f : 0.0f), o.y + y + 8.5f);
-        };
-        // GAP (WP04 question): a layer of more than four blocks, or more than two master effects: the drawing has
-        // room for four and two; the rest are not printed
-        for (int layer = 0; layer < 2; ++layer)
-        {
-            const auto& row = picture.layers[static_cast<std::size_t>(layer)];
-            for (std::size_t i = 0; i < row.size() && i < maxColumns; ++i)
-                block(row[i], columnX[i], layer == 0 ? ya : yb);
+            if (b.shown.isNotEmpty())
+                letterOnBaseline(g, type::glassName(), ink, b.shown, o.x + b.nameX, o.y + b.y + 8.5f);
         }
-        for (std::size_t i = 0; i < picture.effects.size() && i < maxEffects; ++i)
-            block(picture.effects[i], fx + 160.0f * static_cast<float>(i), fy);
         g.setColour(ink.withAlpha(0.55f));
         g.strokePath(lines, juce::PathStrokeType(0.8f));
 
-        // the amber arrows: from block to block, both layers to the joint, the joint to the effects, on to "Out"
+        // the amber lines: an arrow from block to block, a + between sources, both layers to the joint, the joint to the
+        // master effects, the last effect on to "Out"
         juce::Path arrows;
-        const auto arrow = [&](float x, float y)
+        const auto arrow = [&](float x, float y) // M x y h18 m-5 -4 l5 4 l-5 4
         {
             arrows.startNewSubPath(o.x + x, o.y + y);
             arrows.lineTo(o.x + x + 18.0f, o.y + y);
@@ -758,32 +1368,48 @@ namespace coolsynth::panel
             arrows.lineTo(o.x + x + 18.0f, o.y + y);
             arrows.lineTo(o.x + x + 13.0f, o.y + y + 4.0f);
         };
-        std::array<int, 2> shown {};
-        for (int layer = 0; layer < 2; ++layer)
+        const auto plus = [&](float x, float y) // M x-4 y h8 M x y-4 v8
         {
-            const int n = static_cast<int>(std::min<std::size_t>(picture.layers[static_cast<std::size_t>(layer)].size(), maxColumns));
-            shown[static_cast<std::size_t>(layer)] = n;
-            for (int i = 0; i + 1 < n; ++i)
-                arrow(columnX[static_cast<std::size_t>(i)] + gw + 6.0f, (layer == 0 ? ya : yb) + mid);
-        }
-        const float joint = (ya + yb) / 2.0f + mid;
-        if (shown[0] > 0)
+            arrows.startNewSubPath(o.x + x - 4.0f, o.y + y);
+            arrows.lineTo(o.x + x + 4.0f, o.y + y);
+            arrows.startNewSubPath(o.x + x, o.y + y - 4.0f);
+            arrows.lineTo(o.x + x, o.y + y + 4.0f);
+        };
+        const Laid* lastEffect = nullptr;
+        for (const auto& b : laid.blocks)
         {
-            arrows.startNewSubPath(o.x + columnX[static_cast<std::size_t>(shown[0] - 1)] + gw + 7.0f, o.y + ya + mid);
-            arrows.lineTo(o.x + jx, o.y + ya + mid);
-            arrows.lineTo(o.x + jx, o.y + (shown[1] > 0 ? yb + mid : joint));
-            if (shown[1] > 0)
-                arrows.lineTo(o.x + columnX[static_cast<std::size_t>(shown[1] - 1)] + gw + 7.0f, o.y + yb + mid);
+            if (b.after == Laid::After::arrow)
+                arrow(b.x + b.w + 6.0f, b.y + mid);
+            else if (b.after == Laid::After::plus)
+                plus(b.x + b.w + 15.0f, b.y + mid);
+            if (b.row == 2)
+                lastEffect = &b;
         }
-        else if (shown[1] > 0)
+        const float jx = laid.jointX, lineA = ya + mid, lineB = yb + mid, lineF = fy + mid;
+        const bool hasA = laid.ends[0] >= 0.0f, hasB = laid.ends[1] >= 0.0f;
+        if (hasA && hasB)
         {
-            arrows.startNewSubPath(o.x + columnX[static_cast<std::size_t>(shown[1] - 1)] + gw + 7.0f, o.y + yb + mid);
-            arrows.lineTo(o.x + jx, o.y + yb + mid);
-            arrows.lineTo(o.x + jx, o.y + joint);
+            arrows.startNewSubPath(o.x + laid.ends[0] + 7.0f, o.y + lineA);
+            arrows.lineTo(o.x + jx, o.y + lineA);
+            arrows.lineTo(o.x + jx, o.y + lineB);
+            arrows.lineTo(o.x + laid.ends[1] + 7.0f, o.y + lineB);
         }
-        arrow(jx, joint);
-        for (std::size_t i = 0; i < picture.effects.size() && i < maxEffects; ++i)
-            arrow(fx + 160.0f * static_cast<float>(i) + gw + 6.0f, fy + mid);
+        else if (hasA) // a lone layer A joins down to the effects' line (questions-3.html, D417 way B)
+        {
+            arrows.startNewSubPath(o.x + laid.ends[0] + 7.0f, o.y + lineA);
+            arrows.lineTo(o.x + jx, o.y + lineA);
+            arrows.lineTo(o.x + jx, o.y + lineF);
+        }
+        else if (hasB) // GAP (WP10 question): a lone layer B, as a lone A, up to the effects' line
+        {
+            arrows.startNewSubPath(o.x + laid.ends[1] + 7.0f, o.y + lineB);
+            arrows.lineTo(o.x + jx, o.y + lineB);
+            arrows.lineTo(o.x + jx, o.y + lineF);
+        }
+        if (hasA || hasB)
+            arrow(jx, lineF);
+        if (lastEffect != nullptr)
+            arrow(lastEffect->x + lastEffect->w + 6.0f, lineF);
         g.setColour(amber);
         g.strokePath(arrows, juce::PathStrokeType(1.2f));
 
@@ -791,8 +1417,8 @@ namespace coolsynth::panel
         juce::Path scale;
         for (int i = 0; i < 12; i += 3)
         {
-            scale.startNewSubPath(o.x + mx + 38.0f, o.y + glassH - 11.5f - 7.0f * static_cast<float>(i));
-            scale.lineTo(o.x + mx + 42.0f, o.y + glassH - 11.5f - 7.0f * static_cast<float>(i));
+            scale.startNewSubPath(o.x + laid.meterX + 38.0f, o.y + glassH - 11.5f - 7.0f * static_cast<float>(i));
+            scale.lineTo(o.x + laid.meterX + 42.0f, o.y + glassH - 11.5f - 7.0f * static_cast<float>(i));
         }
         g.setColour(ink.withAlpha(0.7f));
         g.strokePath(scale, juce::PathStrokeType(0.8f));

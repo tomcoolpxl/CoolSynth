@@ -454,6 +454,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - WP10's run (2026-12-05, D441, D442), bundle 0: the engine's leftovers (cells and the part's frames across host
       blocks, Room Size's two rooms) and chunk 11's engine part (a user file's levelling gain, read from the saved
       sound's gains). CoolSynth 303 and 808 need a rebuild again (`Voice`, `Part`, `GeneratorSettings` changed).
+    - WP10's run, bundle 1 (chunks 2 to 5 and D442's view 1 and 2): the glass (its layout, traces, a filter's mode
+      after its name, a click opening the block's card), a card's lamp, the envelope marks with their progress, "Exp"
+      and "Log" on a Matrix row; their MCP names (D443) and `play`'s WAV file. Open points in `OPEN-POINTS.md`.
     - The builder's round of 2026-12-04 (D421, D423, D426 and the re-attack): the reported latency is the heard one
       (2 samples at every rate), the tap copies its traces only at their tick (21.7 us a block), the box edge on
       dialogs and boxes, "(edited)" in the top bar, FM4's and the main output's DC blockers, Rust Bass's fold, env1's

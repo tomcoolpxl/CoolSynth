@@ -916,7 +916,11 @@ void SynthAudioProcessor::checkBlockTripwires(juce::AudioBuffer<float>& buffer, 
         secondSamples = 0;
     }
 
-    if (! diag::FlightRecorder::instance().running())
+    // The MCP's play tool reads the output too (D225): its loudest sample and most voices, and with a file what it
+    // played (D443); with neither it nor the flight log, nothing more to do here
+    const bool flightLog = diag::FlightRecorder::instance().running();
+    const bool taking = takeArmed.load(std::memory_order_acquire);
+    if (! flightLog && ! taking)
         return;
 
     // broken values make clicks: count and silence them
@@ -935,6 +939,14 @@ void SynthAudioProcessor::checkBlockTripwires(juce::AudioBuffer<float>& buffer, 
             peak = std::max(peak, std::abs(data[i]));
         }
     }
+    if (taking && buffer.getNumChannels() > 0)
+        writeTake(buffer, n);
+    if (peak > loudestSinceAsked.load(std::memory_order_relaxed))
+        loudestSinceAsked.store(peak, std::memory_order_relaxed);
+    if (const int voices = synthEngine.activeVoiceCount(); voices > mostVoicesSinceAsked.load(std::memory_order_relaxed))
+        mostVoicesSinceAsked.store(voices, std::memory_order_relaxed);
+    if (! flightLog)
+        return;
     if (nonFinite > 0)
         diag::record(diag::Event::nonFinite, nonFinite);
 
@@ -951,10 +963,6 @@ void SynthAudioProcessor::checkBlockTripwires(juce::AudioBuffer<float>& buffer, 
     tripwireWorstMs = std::max(tripwireWorstMs, took);
     tripwirePeak = std::max(tripwirePeak, peak);
     voicesNow.store(synthEngine.activeVoiceCount(), std::memory_order_relaxed);
-    if (peak > loudestSinceAsked.load(std::memory_order_relaxed))
-        loudestSinceAsked.store(peak, std::memory_order_relaxed);
-    if (const int voices = synthEngine.activeVoiceCount(); voices > mostVoicesSinceAsked.load(std::memory_order_relaxed))
-        mostVoicesSinceAsked.store(voices, std::memory_order_relaxed);
     voiceLimitNow.store(synthEngine.voiceLimit(), std::memory_order_relaxed);
     tripwireVoices = std::max(tripwireVoices, synthEngine.activeVoiceCount());
     tripwireClipped += synthEngine.consumeClippedSamples();
@@ -970,6 +978,56 @@ void SynthAudioProcessor::checkBlockTripwires(juce::AudioBuffer<float>& buffer, 
         tripwireClipped = 0;
         tripwireSamples = 0;
     }
+}
+
+void SynthAudioProcessor::writeTake(const juce::AudioBuffer<float>& buffer, int n) noexcept
+{
+    // audio thread, while armed: outputRing was made before takeArmed was set and is never freed or resized while kept
+    auto& ring = *outputRing;
+    const float* left = buffer.getReadPointer(0);
+    const float* right = buffer.getReadPointer(buffer.getNumChannels() > 1 ? 1 : 0);
+    const auto scope = ring.fifo.write(n);
+    const auto copy = [&](int start, int size, int from)
+    {
+        if (size > 0)
+        {
+            std::copy_n(left + from, size, ring.left.data() + start);
+            std::copy_n(right + from, size, ring.right.data() + start);
+        }
+    };
+    copy(scope.startIndex1, scope.blockSize1, 0);
+    copy(scope.startIndex2, scope.blockSize2, scope.blockSize1);
+    if (const int lost = n - scope.blockSize1 - scope.blockSize2; lost > 0)
+        droppedFromTake.fetch_add(lost, std::memory_order_relaxed);
+}
+
+void SynthAudioProcessor::armTake(bool on)
+{
+    if (on)
+    {
+        if (outputRing == nullptr)
+            outputRing = std::make_unique<OutputRing>();
+        outputRing->fifo.reset(); // not armed now, so the audio thread is not writing
+        droppedFromTake.store(0, std::memory_order_relaxed);
+    }
+    takeArmed.store(on, std::memory_order_release);
+}
+
+int SynthAudioProcessor::drainTake(std::vector<float>& left, std::vector<float>& right)
+{
+    if (outputRing == nullptr)
+        return 0;
+    auto& ring = *outputRing;
+    const int ready = ring.fifo.getNumReady();
+    const auto scope = ring.fifo.read(ready);
+    const auto append = [&](int start, int size)
+    {
+        left.insert(left.end(), ring.left.begin() + start, ring.left.begin() + start + size);
+        right.insert(right.end(), ring.right.begin() + start, ring.right.begin() + start + size);
+    };
+    append(scope.startIndex1, scope.blockSize1);
+    append(scope.startIndex2, scope.blockSize2);
+    return scope.blockSize1 + scope.blockSize2;
 }
 
 int SynthAudioProcessor::getNumPrograms()

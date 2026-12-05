@@ -165,7 +165,27 @@ Built nearest the drawing where it and the code disagree, or where it says nothi
   - Like the drawing's S-Curve they show the bend from bottom left to top right, not the engine's two-sided form.
 - The number on a compact bar: under the bar's fill, as the drawing lays it; the fill's tint lies over the badge where it reaches.
 - A very narrow card with the controller's knobs: outlined only; no drawing numbers its small knobs.
-- The curve's name past its room ("Exponential", "Logarithmic"): unchanged by the marks; still in `REVISIT.md`.
+- The curve's name past its room ("Exponential", "Logarithmic"): answered in D442, "Exp" and "Log" where the whole word does not fit; built with WP10 chunks 2 to 5.
+
+## Left open by WP10's build, chunks 2 to 5 (the glass, its traces, the lamp, the envelope marks)
+
+Built nearest the drawing where it and the code disagree, or where it says nothing.
+- A trace's height: 0.85 of the block's, scaled by 27/35 from the drawing's taller block.
+- The traces move over the glass's kept image, its print and sheen included, so those stay one still picture; the drawing (`coolsynth-etched-glass.html`) lays the print and the sheen over the traces.
+- Silence on the meter's hint (`PlayStrip.cpp:280`): "Out: -100.0 dB peak", the meter's floor, not a word for silence.
+- The hint and click areas: a block's whole rectangle; the drawing gives no size.
+- A master effect's block opens the lid on tab A; the drawing does not say which tab.
+- The Amp's block unfolds the Amp's card; the drawing shows only the slots' cards opening.
+- A card with no "N more" line shows only its tab when the block opens it.
+- An empty layer A reads "Layer A: empty" on the hint line; WP11 words only layer B's.
+- The layouts the drawing does not show, by the drawn ones' rule: `PlayStrip.cpp:899`, no layer sounds and the master effects share the room alone; `PlayStrip.cpp:1403`, a lone layer B laid out as a lone A, up to the effects' line.
+- The + after the last block sits 15 past its end.
+- The Amp screen's envelope mark in the ink of the other screens' marks; the drawing marks only the envelope screens.
+- The lamp's spot sizes: the drawing gives one; the lit and unlit spots are sized from it.
+- The undo step of a lamp click reads "A G1 On" and "A G1 Off".
+- The MCP server's texts for the lamp and the glass: not in WP11; built from the hint line's words.
+- A compact card has no lamp, only its name drawn pale when the slot is off.
+- The Amp and Notes cards draw a lamp with no switch behind it, so they stay lit. Needs a pick: no lamp on them, or a lamp that does something.
 
 ## For the builder
 

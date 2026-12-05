@@ -20,6 +20,7 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
+#include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/Sources.h"
 #include "parameters/ParameterIDs.h"
@@ -1097,6 +1098,10 @@ public:
                     expectEquals(shown->getTitle(), nameBefore, "not edited: the name alone");
                 synth->setPatchIdentity(nameBefore, dirtyBefore);
             }
+            // WP10 chunks 2 and 3: the glass's states, in their own block (glassStates)
+            glassStates(*synth, *panel, shoot);
+            drawnSound();
+            model.openHomeFor(0);
             model.back();
             shoot("list"); // the rooms
             panel->typeSearch("pad");
@@ -1255,6 +1260,64 @@ public:
                 view.pinnedCards.clear();
                 view.cardSizes.clear();
             }
+            {
+                // WP10: a card's lamp off, look B of coolsynth-etched-states.html (the lamp unlit, the name pale): G1, P2
+                // and F1 whole; F1 narrow and very narrow; G1 compact (no lamp there, the name pale) and unfolded.
+                // Then the envelope marks from a made-up record: Env 1 chosen, held at the middle of its sustain and
+                // mid-attack (its chip, the modulator row's picture, the Amp card's screen); the Global Env chosen, held.
+                auto& view = synth->getViewState();
+                auto& board = panel->board();
+                auto& rack = board.rack();
+                const auto switchSlot = [&](const char* id, bool on)
+                {
+                    if (auto* p = synth->getValueTreeState().getParameter(id))
+                        p->setValueNotifyingHost(on ? 1.0f : 0.0f);
+                };
+                for (const char* id : { "pA.g1.on", "pA.p2.on", "f1.on" })
+                    switchSlot(id, false);
+                shoot("lamp-off");
+                view.cardSizes["M.F1"] = 1;
+                rack.row(2).lookAgain();
+                shoot("lamp-off-narrow");
+                view.cardSizes["M.F1"] = 2;
+                rack.row(2).lookAgain();
+                shoot("lamp-off-very-narrow");
+                view.cardSizes.clear();
+                rack.row(2).lookAgain();
+                expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
+                shoot("lamp-off-compact");
+                expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
+                expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+                shoot("lamp-off-unfolded");
+                expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+                for (const char* id : { "pA.g1.on", "pA.p2.on", "f1.on" })
+                    switchSlot(id, true);
+                panel->frameNow();
+
+                if (const auto* genv = coolsynth::panel::sources::find("genv"))
+                    (void) synth->getModRoutings().add(0, genv->id, "pA.g1.p1", 0.1f); // used, so its chip has a mark
+                expect(panel->clickForMcp("source.env1").startsWith("Clicked"));
+                coolsynth::synth::v3::LiveFrame f {};
+                f.layers[0].voices = 1;
+                f.layers[0].envelopeStage = { 5, 0, 0 }; // Env 1 held on its sustain
+                f.layers[0].envelopeLevel = { 0.5f, 0.0f, 0.0f };
+                f.layers[0].globalEnvelopeStage = 5;     // and the global envelope
+                f.layers[0].globalEnvelope = 1.0f;
+                board.showLive(f, 100.0 + t);
+                shoot("envelope-mark-sustain");
+                f.layers[0].envelopeStage = { 2, 0, 0 }; // Env 1 halfway up its attack
+                f.layers[0].envelopeLevel = { 0.5f, 0.0f, 0.0f };
+                board.showLive(f, 100.5 + t);
+                shoot("envelope-mark-attack");
+                expect(panel->clickForMcp("source.genv").startsWith("Clicked"));
+                f.layers[0].envelopeStage = { 5, 0, 0 };
+                board.showLive(f, 101.0 + t);
+                shoot("envelope-mark-global");
+                board.showLive(coolsynth::synth::v3::LiveFrame {}, 101.5 + t); // no note: the marks go
+                expect(panel->clickForMcp("source.env1").startsWith("Clicked"));
+                drawnSound();
+                panel->frameNow();
+            }
             expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
             expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
             shoot("matrix-list"); // the connections the engine always makes folded, as at the start (D378)
@@ -1346,6 +1409,147 @@ public:
         shoot("kinds");
         expect(panel->clickForMcp("list.byRoom").startsWith("Clicked"));
         expect(! model.listedByKind());
+    }
+
+    /** WP10 chunks 2 and 3, the glass laid out with each block's trace from a made-up record: the live picture page's
+        drawn sound (DRAWN), its middle case (MIDDLE) and its fullest (FULL); an empty layer B and a slot switched off
+        (questions-3.html's ONEB and its G2 off); quiet and loud blocks each filling their patch (questions-7.html?q=1's
+        sound). Called once a theme: each picture with its -silver twin. */
+    void glassStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        auto& model = synth.getInterfaceModel();
+        auto& state = synth.getValueTreeState();
+        const auto put = [&](int layer, int section, int slot, const juce::String& type)
+        {
+            const auto slots = model.slotsOf(section, layer);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
+            expect(choice != nullptr);
+            if (choice == nullptr)
+                return;
+            const int index = type.isEmpty() ? 0 : choice->choices.indexOf(type);
+            expect(index >= 0, "the type " + type);
+            model.setSlotType(layer, section, slot, std::max(0, index));
+        };
+        // a layer's sources, filters and shapers and inserts by type, an empty name an empty slot; the master's six
+        const auto layer = [&](int which, const juce::StringArray& sources, const juce::StringArray& shapers, const juce::StringArray& inserts)
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                put(which, 0, i, sources[i]);
+                put(which, 1, i, shapers[i]);
+            }
+            for (int i = 0; i < 6; ++i)
+                put(which, 3, i, inserts[i]);
+        };
+        const auto master = [&](const juce::StringArray& effects)
+        {
+            for (int i = 0; i < 6; ++i)
+                put(0, 3, 6 + i, effects[i]);
+        };
+        // a made-up waveform, two cycles from a rising zero: a saw, a sine, a soft square or a noise; `swing` of 127
+        const auto wave = [](int shape, int swing)
+        {
+            sv3::LiveTrace t;
+            t.peak = static_cast<float>(swing) / 127.0f;
+            juce::Random noise(17);
+            for (int i = 0; i < sv3::liveTracePoints; ++i)
+            {
+                const float x = 2.0f * static_cast<float>(i) / static_cast<float>(sv3::liveTracePoints);
+                const float phase = x - std::floor(x);
+                const float v = shape == 0 ? (phase < 0.5f ? 2.0f * phase : 2.0f * phase - 2.0f)
+                              : shape == 1 ? std::sin(juce::MathConstants<float>::twoPi * x)
+                              : shape == 2 ? std::tanh(3.0f * std::sin(juce::MathConstants<float>::twoPi * x)) / std::tanh(3.0f)
+                                           : noise.nextFloat() * 2.0f - 1.0f;
+                t.points[static_cast<std::size_t>(i)] = static_cast<std::int8_t>(juce::roundToInt(static_cast<float>(swing) * juce::jlimit(-1.0f, 1.0f, v)));
+            }
+            return t;
+        };
+        // every trace of the record filled, by its slot's place; `swings` gives the swing of some, the rest 127
+        const auto record = [&](const std::map<int, int>& layerASwings = {})
+        {
+            sv3::LiveFrame f {};
+            f.outputPeakLeft = 0.63f;  // -4 dB: eight cells, as the drawing's
+            f.outputPeakRight = 0.45f; // -7 dB: seven
+            for (std::size_t l = 0; l < 2; ++l)
+                for (std::size_t i = 0; i < f.layers[l].traces.size(); ++i)
+                {
+                    const auto found = l == 0 ? layerASwings.find(static_cast<int>(i)) : layerASwings.end();
+                    f.layers[l].traces[i] = wave(static_cast<int>(i + l) % 4, found != layerASwings.end() ? found->second : 127);
+                }
+            for (std::size_t i = 0; i < f.masterTraces.size(); ++i)
+                f.masterTraces[i] = wave(static_cast<int>(i + 1) % 4, 127);
+            return f;
+        };
+        double now = 100.0;
+        const auto shootLive = [&](const juce::String& name, const sv3::LiveFrame& f)
+        {
+            panel.frameNow();
+            now += 0.04;
+            panel.board().showLive(f, now);
+            shoot(name);
+        };
+
+        // a filter's Mode by its list item's name, as the card's list has it (the setting its descriptor names "mode")
+        const auto mode = [&](const juce::String& slot, const juce::String& item)
+        {
+            namespace pv = coolsynth::parameters::v3;
+            for (int n = 1; n <= pv::genericParameterCount; ++n)
+                if (auto* p = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter(slot + ".p" + juce::String(n))))
+                {
+                    const auto& d = p->currentDescriptor();
+                    const auto& one = d.params[static_cast<std::size_t>(n - 1)];
+                    if (n <= d.usedParams && one.options != nullptr && juce::String(one.id) == "mode")
+                    {
+                        p->setValueNotifyingHost(p->getValueForText(item));
+                        expectEquals(p->getCurrentValueAsText(), item, slot + "'s Mode");
+                        return;
+                    }
+                }
+            expect(false, slot + ": no Mode");
+        };
+
+        // the drawn sound, its filters' modes after their names (D442 view 2): P1 SVF in HP, P2 Ladder in LP24
+        layer(0, { "VA", "", "" }, { "SVF", "Ladder", "" }, { "", "", "", "", "", "" });
+        layer(1, { "VA", "", "" }, { "", "", "" }, { "", "", "", "", "", "" });
+        master({ "Delay", "Reverb", "", "", "", "" });
+        mode("pA.p1", "HP");
+        mode("pA.p2", "LP24");
+        shootLive("glass-drawn", record());
+        // the middle case
+        layer(0, { "VA", "Noise", "" }, { "SVF", "Ladder", "" }, { "Chorus", "", "", "", "", "" });
+        layer(1, { "Wavetable", "", "" }, { "Formant", "", "" }, { "Drive", "Phaser", "Delay", "", "", "" });
+        master({ "Compressor", "Delay", "Reverb", "", "", "" });
+        shootLive("glass-middle", record());
+        // the fullest case
+        layer(0, { "Wavetable", "FM4", "Noise" }, { "Ladder", "Formant", "Folder" }, { "Compressor", "Flanger", "Phaser", "Chorus", "Delay", "Reverb" });
+        layer(1, { "Sample", "Grain", "808 Snare & Clap" }, { "SVF", "Comb", "Crusher" }, { "Drive", "LoFi", "Stutter", "Pitch", "Room", "Compressor" });
+        master({ "EQ", "Compressor", "Flanger", "Stutter", "Delay", "Reverb" });
+        shootLive("glass-fullest", record());
+        logMessage("the fullest case: " + panel.board().playStrip().pictureSays());
+        // an empty layer B: A's line joins down to the master effect, B's letter on its empty line
+        layer(0, { "VA", "Noise", "" }, { "Ladder", "", "" }, { "Delay", "", "", "", "", "" });
+        master({ "Reverb", "", "", "", "", "" });
+        model.clearLayer(1);
+        shootLive("glass-empty-b", record());
+        // a slot switched off: G2 left out, the codes kept
+        layer(1, { "Sample", "", "" }, { "SVF", "", "" }, { "", "", "", "", "", "" });
+        auto* g2 = state.getParameter("pA.g2.on");
+        expect(g2 != nullptr, "G2's switch");
+        if (g2 != nullptr)
+            g2->setValueNotifyingHost(0.0f);
+        shootLive("glass-slot-off", record());
+        expect(panel.board().playStrip().pictureShown().off.contains("A G2 Noise"), panel.board().playStrip().pictureSays());
+        if (g2 != nullptr)
+            g2->setValueNotifyingHost(1.0f);
+        // quiet and loud blocks side by side, each at its own peak: a saw at 0.9, a sine sub at 0.18, a noise at 0.3, the
+        // Ladder, the Amp at 0.6 (questions-7.html?q=1's levels, as swings of 127)
+        layer(0, { "VA", "VA", "Noise" }, { "Ladder", "", "" }, { "", "", "", "", "", "" });
+        model.clearLayer(1);
+        master({ "Reverb", "", "", "", "", "" });
+        shootLive("glass-quiet-loud", record({ { 0, 114 }, { 1, 23 }, { 2, 38 }, { 3, 100 }, { sv3::liveTraceAmp, 76 } }));
+        for (const auto p : panel.board().playStrip().tracePeaks())
+            expectWithinAbsoluteError(p, 0.85f, 0.01f, "quiet or loud, each trace at its own peak");
     }
 };
 

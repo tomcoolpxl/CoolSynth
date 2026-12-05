@@ -1,7 +1,7 @@
 # WP10, the Play face, with its engine change
 
 Chunk 1, the engine change, is built (D423); the rest is not. It follows WP06 (the rack), WP07 (the sound's arp, 8 macros) and WP08 (the live record, the source strip), all built; WP09 may come before or after it.
-Decided in D375, D389, D390, D392, D394, D395, D397, D402, D404, D412, D413, D415 (the points the lead settled), D417 (the user's picks of the Play face's ten views), D421 (the dialog edge, "(edited)", the room Atelier), D423 (chunk 1 built and measured), D425 (the behaviours settled by convention, from `WP09-WP10-by-convention.md`), D427 (the seven views of `coolsynth-etched-questions-7.html`), D429 (the hint lines, `WP11-hint-words-packages-9-10.md` with the first candidate of each pair, and the lead's calls on the behaviours they rest on) and D430 (the two views of `coolsynth-etched-questions-8.html`: hints in the browser's foot, a Revert button); the phrases and the Arp box's ten are in `WP10-proposals.md` (D392).
+Decided in D375, D389, D390, D392, D394, D395, D397, D402, D404, D412, D413, D415 (the points the lead settled), D417 (the user's picks of the Play face's ten views), D421 (the dialog edge, "(edited)", the room Atelier), D423 (chunk 1 built and measured), D425 (the behaviours settled by convention, from `WP09-WP10-by-convention.md`), D427 (the seven views of `coolsynth-etched-questions-7.html`), D429 (the hint lines, `WP11-hint-words-packages-9-10.md` with the first candidate of each pair, and the lead's calls on the behaviours they rest on) D430 (the two views of `coolsynth-etched-questions-8.html`: hints in the browser's foot, a Revert button) and D442 (the user's picks in `coolsynth-etched-questions-10.html`: a filter's mode on the glass, the browser's cross-tab picks, Revert over both layers, Save sound's Kind menu; Revert's hint line); the phrases and the Arp box's ten are in `WP10-proposals.md` (D392).
 The measures are listed below; each point under "What to build" names its decision and its drawing.
 Chunk 1 changed the shared engine and the saved formats once: the state is 20 and a saved sound 19 (D423). Chunk 11 brings one more, small engine change with no format change: the engine plays a user file's levelling gain (D425).
 Where something is not decided here or drawn there, build the plainest thing that works, mark it "GAP (WP10 question)" and list it in the report.
@@ -178,7 +178,8 @@ Chunk 2: the glass laid out as decided (no engine change).
 - A switched-off slot is left out (D417, `questions-3.html?q=3` way C): the glass shows what sounds, and the other blocks take the width again; its card stays under the lid with its lamp unlit.
 - One block width for both layers and the master effects; a short line ends early (D412). The page's rule: the width shared out over the longer layer's blocks and the master's, every gap 28.
 - A layer's sources side by side with a + between them, no arrow; on a shared ground, a faint plate in the sources' orange behind the group (from the first source 9 before to the last 9 after, at 14 %); with one source, nothing (D413).
-- A block shows its full name if it fits, else its short name, else its tag alone (D412, D413), from the approved list: Wavetable WT, String Str, Sample Smp, TB-303 303, 808 Drums, 808 Metal and 808 Snare & Clap 808, Ladder Ldr, Formant Form, Crusher Crush, Folder Fold, Phaser Pha, Flanger Flng, Chorus Cho, Delay Dly, Reverb Rev, Compressor Comp, Stutter Stut; every other type whole. The list lives in one place in the code.
+- A filter's block shows its mode after its name, "SVF · HP", "Ladder · LP24", in the engine's own mode words; every other block its name alone (D442, `questions-10.html?q=2` way A, over the first drawing's "VA · 7 saws").
+- A block shows its full name with its mode if it fits, else its full name, else its short name, else its tag alone (D412, D413, D442), from the approved list: Wavetable WT, String Str, Sample Smp, TB-303 303, 808 Drums, 808 Metal and 808 Snare & Clap 808, Ladder Ldr, Formant Form, Crusher Crush, Folder Fold, Phaser Pha, Flanger Flng, Chorus Cho, Delay Dly, Reverb Rev, Compressor Comp, Stutter Stut; every other type whole. The list lives in one place in the code.
 - The master effects on their own line between the layers after the joint, as the page lays them.
 - An empty layer B keeps its line, empty, with its letter (D417, `questions-3.html?q=2` way B).
 - A click on a block opens the lid on that block's card (D415, as the two-faces mock-up has it).
@@ -227,6 +228,8 @@ Chunk 6: the sound list and the top bar's name (no engine change).
   - Shown only while the sound reads "(edited)"; otherwise the bar is as built, nothing moving into its place but the bar's flexible space.
   - A click loads the sound again as it was loaded, as a load from the list does; it is taken back as a load is, by the list's "Undo: back to … (edited)" (D430, the lead's call). It asks nothing first.
   - Check on the longest name, "Minimoog Trilogy Lead (edited)": the page prints the room the bar has left after it; measure it again on the built bar.
+  - After a load into one layer while the other kept its edits ("Reese + Glass Bell (edited)"), Revert gives back both layers as they were loaded; "(edited)" and Revert go; one step, taken back by the list's Undo (D442, `questions-10.html?q=5` way A).
+  - Its hint line: `Revert: back to Supersaw as loaded · click` (D442, the lead's call, in WP11's list).
 
 Chunk 7: the Arp and Chord box (no engine change).
 - In the closed lid's body, between the sound list and the Chord plate, as the window drawing places it; the top bar's Arp cap in the place `PlayStrip.cpp` 33 leaves, switching the sound's arp on and off (the two-faces mock-up).
@@ -265,6 +268,9 @@ Chunk 8: the browser (no engine change).
   - The Save sound box over the dimmed window, 400 wide, in its middle, as Preferences is drawn: its head "Save sound" and its ×; "Sound name" and its well; "Kind" and a menu 180 wide of the ten kinds; a rule, then "Save" and "Cancel" at the right.
   - The label is "Sound name", without a colon, as printed on the approved drawing (D425).
   - The menu starts on the kind of the sound it was made from; for a sound with no kind it reads "No kind" until one is picked (D427, `questions-7.html?q=4` way A, over starting on the first kind). The kind is stored in the saved sound's "kind" (chunk 1).
+  - "No kind" is only what the well reads before a pick; the menu holds the ten kinds (D442, `questions-10.html?q=6` way A).
+- The browser opened from a Sample card, a click on Sounds or My sounds: it loads into the card's layer as from the sound's name, and the browser stays open and becomes the sound's (Into, Undo, Clear layer) (D442, `questions-10.html?q=3` way A).
+- A row keeps its own tab's hint line in either browser: a sound's row `… · click: load · double-click: load and close · right-click: menu`, a sample's `… · click: choose · double-click: choose and close` (D442, the lead's call).
   - Saving over a name My Sounds already has goes as Rename does (D429, the lead's call): "Name already in use" under the field, then the `Replace "…"?` step, the replaced sound to the Recycle Bin. This replaces the built `"<name>" already exists. Replace?`.
 
 Chunk 9: ratings (no engine change).
@@ -284,6 +290,7 @@ Chunk 11: Samples, with the levelling gain's engine change.
 - Opened from a card it keeps the card's head and foot on every tab: "For A · G1 Sample" after the tabs, no Into, and the foot's Undo back to the sample, "Undo: back to Steinway Grand, Grand" (D427, `questions-7.html?q=5` way A, over the head and foot of the browser opened from the sound's name).
 - As the browser page draws Samples: "Search samples" after the head's words, then Close; the filter columns Source (Instruments, Your files, Recent) and Family ("All families", then the families); the table Name, Style, Family, Rating.
 - The play button plays the sample once at C3 (D415).
+- The browser opened from the sound's name, a click on Samples: the sample goes into the layer's first Sample or Grain card and the browser becomes that card's ("For A · G1 Sample"); a layer with neither gets a Sample source in its first empty slot (D442, `questions-10.html?q=4` way A). What is clicked decides what it replaces.
 - A user's file is levelled when a slot takes it (D235, D425): its loudness measured on the form the slot plays, the gain stored in the slot's `gainDb` and played with, on by default; the audio file is never changed.
   - Playing it needs the engine to read the gain: a small engine change, no format change, committed in the submodule first; CoolSynth 303 and 808 then build against it in their own sessions.
 
@@ -317,8 +324,8 @@ Printed on the approved drawings, kept as printed.
 - Save sound: Save sound, Sound name, Kind, No kind (D427), Save, Cancel.
 - The glass: A, B, Out, the blocks' names and short names.
 
-Not in the list, flagged.
-- Revert's hint line: D430 came after the list, which has none for it. See "Not decided".
+Added to the list since.
+- Revert's hint line, `Revert: back to Supersaw as loaded · click` (D442, the lead's call).
 
 ## Names for the MCP and the tests
 
@@ -347,13 +354,8 @@ Not in the list, flagged.
 
 Only gaps the decisions and drawings leave; the lead settles each or asks the user, one question at a time with a view of its options (D414).
 
-- The small words after a block's name on the glass ("VA · 7 saws", "SVF · high-pass" on `coolsynth-etched-live-picture.html`, "All"): printed, and what they say for each type, or the name alone. Blocks chunk 2's names only; the rest of chunk 2 goes ahead with the name alone.
-- What a pick on the Sounds or My sounds tab does when the browser was opened from a Sample card, and what a choice on the Samples tab does when it was opened from the sound's name. Not drawn; D427 leaves both "to settle when the browser is built". Blocks those two paths of chunks 8 and 11.
-- D390's macros on a load into B: chunk 1 made no engine change for it (D423). If the engine is needed, it is one more engine change, and CoolSynth 303 and 808 build against it again. Blocks chunk 6's macros until the builder finds out.
-- Revert's hint line: the list has none, as D430 came after it. Blocks that one line only.
-- Revert after a load into one layer while the other keeps its edits ("Reese + Glass Bell (edited)"): whether it gives back both layers as they were loaded, or only the edited one. Not said or drawn. Blocks Revert in that case only; the one-sound case goes ahead.
-- The rows' hint lines for the two paths above that are not drawn (the new list's "Not words" waits for them). Blocks those lines only.
-- Save sound's Kind menu: whether "No kind" stays a choice once a kind is picked. Not drawn. Blocks nothing; the menu without it works.
+- Answered in D442 and moved into their chunks: the glass's words after a filter's name (chunk 2), Revert after a load into one layer and its hint line (chunk 6), Save sound's Kind menu and a pick on Sounds or My sounds from a Sample card (chunk 8), a choice on Samples from the sound's name (chunk 11), and the rows' hint lines of those two paths (chunk 8).
+- D390's macros on a load into B: found by the builder (2026-12-05) to need no engine change: `PartSettings` holds each part's eight macros, and the app fills both parts alike today.
 - The room "Atelier" and its 62 sounds are in the factory bank since 2026-12-04, second after Workshop (D428). Blocks no chunk: the browser lists the rooms the bank has.
 - D421's edge on Preferences, the controller card and the menus already built: neither this package nor WP09 owns them. Blocks nothing here.
 

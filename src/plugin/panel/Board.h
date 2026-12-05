@@ -82,6 +82,9 @@ namespace coolsynth::panel
         /** A tab (0 layer A, 1 layer B, 2 Matrix): every tab is as tall as the layer tab last in view, so no tab asks
             for a new window size (D377). */
         void showTab(int tab);
+        /** A block of the glass clicked (D415): the lid open on the layer's tab (0 A, 1 B), the card unfolded; `card` is
+            its name after "card.", "A.G1", "B.AMP", "M.F2". */
+        void openCard(int layer, const juce::String& card);
 
         [[nodiscard]] PlayStrip& playStrip() noexcept { return *play; }
         [[nodiscard]] SoundList& soundList() noexcept { return *list; }
