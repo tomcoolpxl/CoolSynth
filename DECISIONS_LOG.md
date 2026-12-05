@@ -9643,7 +9643,8 @@ them and dictated.
   sidebands.
 - Found by the run and not right yet; the lead's call is to fix each, by the next builder (TODO 49):
   - An arp's first step now plays at the key and not at the next grid line; the bank's arps moved 25 to 150 ms.
-    Nobody decided that. To trace and put back.
+    Nobody decided that. To trace and put back. Traced: D416 decided it (engine 080ef00, the key restarts the
+    clock when nothing is held), before the click fixes; only the first sweep's renderer predated it. Left as is.
   - The effects' values ramp across one host block, so 18 effect settings step at small blocks (Flanger Depth
     -50.2 dBFS above 3 kHz at a block of 1 against -92.7 at 256). A ramp of fixed length carried across blocks.
   - A gliding note's start depends on the host's block since the glide cuts the sub-block (Laser Lead -32.5 dB

@@ -948,7 +948,9 @@ public:
             // rising over 2 ms), whose starts flag at -79 to -89 dBFS. The low band's 2 % is the paper's: the first note
             // is a 110 Hz A, whose first 20 ms hold 2.2 periods, so a plain sine reads about 2 % on its own (the sweep's
             // 1.9 %). Anything more than written here fails: a click more, one louder by 3 dB, or the first note's first
-            // 20 ms a point further off centre.
+            // 20 ms a point further off centre. The Folder's fresh-note start reworked (TODO 49) moved the four sounds
+            // with a Folder at Symmetry off 0: Folded Wood 3.0 to 4.4 %, Folded Voice 4.0 to 4.1, Reed Bark 17.3 to
+            // 15.5, Rust Bass's one click -86.3 to -85.8 dBFS.
             struct Own
             {
                 const char* name;
@@ -966,7 +968,7 @@ public:
                 { "Slap String", 7, -42.3, 0.0 },
                 { "Table Reese", 0, -300.0, 2.6 },
                 { "FM Scream", 5, -69.1, 0.0 },
-                { "Folded Voice", 0, -300.0, 4.0 },
+                { "Folded Voice", 0, -300.0, 4.1 },
                 { "Glass Throat", 1, -79.0, 0.0 },
                 { "Vowel Whistle", 0, -300.0, 5.1 },
                 { "Bells Over Reeds", 0, -300.0, 3.3 },
@@ -974,7 +976,7 @@ public:
                 { "Glass Stops", 3, -74.2, 12.8 },
                 { "Hammered Grand", 1, -62.1, 0.0 },
                 { "Quill Tines", 7, -74.7, 2.9 },
-                { "Reed Bark", 0, -300.0, 17.3 },
+                { "Reed Bark", 0, -300.0, 15.5 },
                 { "Suitcase Circuit", 0, -300.0, 5.1 },
                 { "Sympathetic Ghost", 1, -86.3, 2.2 },
                 { "Taped Grand", 0, -300.0, 12.5 },
@@ -982,7 +984,7 @@ public:
                 { "Tine Weather", 0, -300.0, 7.2 },
                 { "Wire Hymn", 1, -88.5, 3.4 },
                 { "Cartridge Balafon", 0, -300.0, 5.7 },
-                { "Folded Wood", 0, -300.0, 3.0 },
+                { "Folded Wood", 0, -300.0, 4.4 },
                 { "Melting Carillon", 0, -300.0, 2.2 },
                 { "Looping Plectrum", 1, -45.1, 0.0 },
                 { "Mandola Haze", 14, -72.9, 0.0 },
@@ -998,7 +1000,7 @@ public:
                 { "Kalimba", 0, -300.0, 3.0 },
                 { "Harp String", 0, -300.0, 3.3 },
                 { "Acid", 0, -300.0, 3.9 },
-                { "Rust Bass", 1, -86.3, 0.0 },
+                { "Rust Bass", 1, -85.8, 0.0 },
                 { "Furnace Drone", 0, -300.0, 2.4 },
                 { "Moog Bass", 0, -300.0, 2.2 },
                 { "808 Kit", 3, -39.9, 2.0 },
@@ -1194,28 +1196,17 @@ public:
                 { "g1 = VA shape=sine level=0.8\ni1 = Pitch pitch=12 mix=0.5 delay=0", "i1" },
                 { "g1 = VA shape=sine level=0.8\ni1 = Pitch pitch=12 mix=0.5 fine=0", "i1" },
             };
-            // Settings an effect takes through a ramp across the host's block (`BlockRamp`, bundle 2), so a jump at a
-            // block of 1 is a step: measured in this test's first run, worst over the small and uneven blocks above
-            // 3 kHz (TODO 49, left for the lead). They may flag once more than at 256 and be up to 3 dB louder than this.
+            // TODO 49's 18 settings bound by the host's block now glide over a fixed 20 ms, carried across blocks, and
+            // 16 meet the plain rule (Flanger Depth at a block of 1 -50.2 dBFS above 3 kHz before, -104.0 now). Three
+            // keep one flag at some blocks that 256 lacks, measured in the glide's first run: the rack Drive's Amount
+            // (its own sound -73.0 at every block, a flag at -85.5 at blocks of 1, 7 and uneven) and Mix (not among
+            // the 18, a new flag at -88.9 at 1 and 7), and the Pitch insert's Mix, whose spectral shifter meets the step at another point of its frame
+            // (-76.9 at 1, -78.1 at 512, -88.7 at 256, a flag at each). They may flag once more than at 256 and be up
+            // to 3 dB louder than this (TODO 50).
             static const std::pair<const char*, double> blockBound[] {
-                { "i1 = Reverb size=0.5 damping=0.5 mix=0.4", -82.4 },
-                { "i1 = Phaser rate=0.5 depth=0.6", -86.0 },
-                { "i1 = Flanger rate=0.3 feedback=0.5 mix=0.5 depth=0.7", -50.2 },
-                { "i1 = Flanger rate=0.3 depth=0.7 mix=0.5 feedback=0.5", -60.4 },
-                { "i1 = Flanger rate=0.3 depth=0.7 feedback=0.5 mix=0.5", -62.4 },
-                { "i1 = Drive mix=1 amount=0.3", -71.3 },
-                { "i1 = LoFi wow=0.2 flutter=0.1 bandwidth=0.8 bits=16", -34.1 },
-                { "i1 = LoFi wow=0.2 flutter=0.1 bandwidth=0.8 mix=1", -47.8 },
-                { "i1 = LoFi wow=0 flutter=0 bandwidth=0.95", -60.3 },
-                { "i1 = EQ low=3 tilt=0 high=3", -48.7 },
-                { "i1 = EQ high=3 tilt=0 low=3", -82.6 },
-                { "i1 = Pump division=1/4 release=0.5 depth=0.6", -84.1 },
-                { "i1 = Pump depth=0.6 division=1/4 release=0.5", -82.2 },
-                { "i1 = Grain size=120 density=20 position=250 spray=0.2 mix=0.5", -51.7 },
-                { "i1 = Room damping=0.5 mix=0.3 size=0.4", -65.6 },
-                { "i1 = Room size=0.4 damping=0.5 mix=0.3", -50.0 },
-                { "i1 = Pitch mix=0.5 pitch=12", -69.7 },
-                { "i1 = Pitch pitch=12 mix=0.5 delay=0", -77.6 },
+                { "i1 = Drive mix=1 amount=0.3", -73.0 },
+                { "i1 = Drive amount=0.3 mix=1", -88.9 },
+                { "i1 = Pitch mix=0.5 pitch=12", -76.9 },
             };
             const std::vector<std::pair<juce::String, std::vector<int>>> patterns {
                 { "1", { 1 } }, { "7", { 7 } }, { "32", { 32 } }, { "512", { 512 } }, { "uneven", { 3, 17, 250, 1, 64, 13, 500, 9 } } };
