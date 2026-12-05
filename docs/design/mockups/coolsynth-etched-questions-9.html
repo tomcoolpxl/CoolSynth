@@ -42,10 +42,18 @@
   #win .bars.across { grid-template-columns: repeat(6, 1fr); }
   #win .bars.across .bar { grid-column: span 2; }
   #win .bars.across .bar:first-child { grid-column: span 6; }
+  /* view 2: a grid, the full text on the left, then one column for each way; each cell one bar of its card, cropped */
+  #win .bl { display: grid; grid-template-columns: 150px repeat(var(--cols), auto); column-gap: 16px; row-gap: 8px; align-items: center; justify-content: start; margin-top: 12px; }
+  #win .bl .lab { font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .bl .grp { grid-column: 1 / -1; margin-top: 8px; font: 600 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win .bl .way { margin: 0; }
+  #win .bl p.fact { margin: 0; max-width: 202px; }
+  #win .bl .piece { border: 1px solid var(--line); }
 </style>
 </head>
 <body>
 <div id="bar"><b>CoolSynth · a compact bar's long value</b>
+  <span class="gap"></span><span class="tab" data-q="1">1 Long value</span><span class="tab" data-q="2">2 Blend's short form</span>
   <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
 <div id="main" style="display:none"></div>
 <div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
@@ -126,9 +134,11 @@ function lettering(board, way, z) {
     if (way === 'end' || way === 'middle') value = cutValue(value, room, px, way); // the name whole; the value in what is left
     // C: the name gives way as built; the value has the whole bar inside its 6s, and only past that is cut at its end
     if (way === 'name') value = cutValue(value, w - 2 * IN, px, 'end');
+    // view 2, C as picked: the value whole inside the bar, cut at its end past it; the name whole where it fits, else none
+    if (way === 'short') value = cutValue(value, w - 2 * IN, px, 'end');
     em.textContent = value; em.style.fontSize = px + 'px';
     const valueLeft = w - IN - valueWidth(value, px);
-    nm.textContent = builtName(name, valueLeft - GAP - IN);
+    nm.textContent = way === 'short' ? (nameWidth(name) <= valueLeft - GAP - IN ? name : '') : builtName(name, valueLeft - GAP - IN);
     // the fill (from the bar's inner edge, 1 in) stops 4 before the value's first letter
     i.style.width = Math.max(0, Math.min(fill, valueLeft - CLEAR - 1)) + 'px';
   });
@@ -143,13 +153,56 @@ const WAYS = [
   ['C', 'the name gives way', 'name', 'The value keeps up to 12 letters, or 11 and "…"; the card\'s type name beside the bars still says SAMPLE.'],
   ['D', 'the bar across the row', 'across', 'Both fit whole. The other three share the second row and lose letters; a file name over 20 letters is still cut.']];
 
+// ---- View 2: a blend's short form, on the bar as C builds it ----
+// A card's four bars as the engine letters them; `k` is the bar shown (0 to 3). The fill is the setting's place.
+const card2 = (code, col, type, bars, row) => `<div class="sec"><div class="row cmpbars" data-sources>${rowlab(row, false)}${cmp(code, col, type, bars.map(([n, v, f]) => B(n, v, f)).join(''))}</div></div>`;
+const MODAL = v => ['G1', '--gen', 'Modal', [['Material', v[0], v[1]], ['Decay', '1.00', .2], ['Hardness', '40 %', .4], ['Level', '80 %', .8]], 'Sources'];
+const VA = v => ['G1', '--gen', 'VA', [['Shape', v[0], v[1]], ['Unison', '1', 0], ['Detune', '20 ct', .3], ['Level', '80 %', .8]], 'Sources'];
+const CHIP = v => ['G1', '--gen', 'Chip', [['Chip', 'NES', 0], ['Wave', v[0], v[1]], ['Duty', '50 %', .5], ['Level', '80 %', .8]], 'Sources'];
+const FM4 = v => ['G1', '--gen', 'FM4', [['Algorithm', v[0], v[1]], ['Op 2 Level', '50 %', .5], ['Feedback', '0 %', 0], ['Level', '80 %', .8]], 'Sources'];
+const FORMANT = v => ['P1', '--shp', 'Formant', [['Vowel', v[0], v[1]], ['Size', '1.00', .33], ['Resonance', '50 %', .5], ['Mix', '100 %', 1]], 'Filters'];
+// the blends as the engine writes them (formatDescriptorValue), at the factory's values where a sound has one
+const BLENDS = [
+  ['Modal · Material', MODAL, [['Wood > Metal 50 %', .5 / 3, ['Wd > Mtl', 'Wd > Metal', 'Wd>Mtl 50%']],
+    ['Metal > Glass 85 %', 1.85 / 3, ['Mtl > Glss', 'Mtl > Glass', 'Mtl>Glss 85%']],
+    ['Glass > Tine 20 %', 2.2 / 3, ['Glss > Tn', 'Glss > Tine', 'Glss>Tn 20%']]]],
+  ['VA · Shape', VA, [['Sine > Triangle 50 %', .5 / 3, ['Sin > Tri', 'Sin > Tri', 'Sin>Tri 50%']],
+    ['Triangle > Saw 50 %', 1.5 / 3, ['Tri > Saw', 'Tri > Saw', 'Tri>Saw 50%']],
+    ['Saw > Pulse 50 %', 2.5 / 3, ['Saw > Pls', 'Saw > Pulse', 'Saw>Pls 50%']]]]];
+const FORMS = [['A', 'both words short', 'The percentage is gone; the fill still shows the place.'],
+  ['B', 'the first word short', 'A second word that does not fit is short too: "Sin > Tri".'],
+  ['C', 'both short, close-set, with the percentage', 'Every blend fits: 12 letters at most.']];
+// not blends: one short form each (no choice); Formant's blends fit whole
+const OTHERS = [['Chip · Wave', CHIP, 1, [['Tri+Saw+Pulse', 8 / 11, 'Tri+Saw+Pls'], ['Buzz Triangle', 1, 'Buzz Tri']]],
+  ['FM4 · Algorithm', FM4, 0, [['Stack Plus One', 2 / 5, 'Stack + One'], ['One Into Three', 4 / 5, 'One Into Thr']]],
+  ['Formant · Vowel', FORMANT, 0, [['A > E 50 %', .5 / 4, 'A > E 50 %']]]];
+const cell = (make, k, text, f) => { const [code, col, type, bars, row] = make([text, f]), sel = `.card.cmp .bar:nth-child(${k + 1})`;
+  return `<div class="piece" data-crop='${JSON.stringify({ from: sel, xFrom: sel, padL: 3, w: 95, padT: 3, padB: 3, z: 2, how: 'short' })}' style="zoom:2"><div class="board" data-board>${card2(code, col, type, bars, row)}</div></div>`; };
+function render2(win) {
+  const head = `<div class="qhead" data-qline>A blend's short form: which one?</div>
+    <p class="fact">On the bar as C builds it: the value alone where it leaves the name no room.</p>`;
+  const opts = `<div class="bl" style="--cols:3"><span></span>${FORMS.map(([L, t]) => way(L, t)).join('')}<span></span>${FORMS.map(f => fact(f[2])).join('')}
+    ${BLENDS.map(([g, make, rows]) => `<div class="grp">${g}</div>` + rows.map(([full, f, forms]) => `<div class="lab">${full}</div>` + forms.map(t => cell(make, 0, t, f)).join('')).join('')).join('')}</div>`;
+  const others = `<div class="way" style="margin-top:28px"><span class="wt">The other short forms</span></div><p class="fact">One each, the same under A, B and C.</p>
+    <div class="bl" style="--cols:1">${OTHERS.map(([g, make, k, rows]) => `<div class="grp">${g}</div>` + rows.map(([full, f, t]) => `<div class="lab">${full}</div>` + cell(make, k, t, f)).join('')).join('')}</div>`;
+  win.innerHTML = head + opts + others;
+}
+
+const curQ = () => (new URLSearchParams(location.search).get('q') === '2' ? 2 : 1);
 let shownSilver = false;
 function render(silver) {
   shownSilver = silver;
   theme.textContent = silver ? SILVER : DARK;
   document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
-  const win = document.getElementById('win');
-  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark')));
+  const win = document.getElementById('win'), q = curQ();
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
+  if (q === 2) {
+    render2(win);
+    win.querySelectorAll('.piece').forEach(p => lettering(p.querySelector('.board'), 'short', 2));
+    cropAll(win);
+    win.style.width = Math.max(800, Math.ceil(Math.max(...[...win.querySelectorAll('.bl')].map(g => g.scrollWidth))) + 32) + 'px';
+    return;
+  }
   win.innerHTML = `<div class="qhead" data-qline>${Q}</div>` + WAYS.map(([L, label, how, f]) =>
     (L ? way(L, label) : `<div class="way" data-way="built"><span class="wt">${label}</span></div>`)
     + ['ghost', 'harp'].map(s => `<p class="who">${SOUNDS[s][0]}</p>` + scene(row(s), Object.assign({ how }, crop))).join('') + fact(f)).join('');
@@ -158,7 +211,10 @@ function render(silver) {
   const widest = Math.max(...[...win.querySelectorAll('.piece')].map(p => p.getBoundingClientRect().width));
   win.style.width = Math.max(800, Math.ceil(widest) + 32) + 'px';
 }
-document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => render(t.dataset.t === 'silver')));
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => {
+  if (t.dataset.q === undefined) return render(t.dataset.t === 'silver');
+  const u = new URL(location.href); u.searchParams.set('q', t.dataset.q);
+  history.replaceState(null, '', u); render(shownSilver); }));
 await document.fonts.load('700 9px ArchivoSC'); await document.fonts.load('500 11px PlexMono'); await document.fonts.ready;
 render(false);
 window.__render = render;
