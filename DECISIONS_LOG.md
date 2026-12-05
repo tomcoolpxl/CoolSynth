@@ -9617,3 +9617,39 @@ them and dictated.
 - A short form is used only on a compact bar and only where the full text does not fit; the menu, the open
   card, the hint line and the host keep the full text.
 - To build with D438, by the second click-fix run's builder.
+
+## D440. The click fixes' second run is built, in four bundles; what it left (2026-12-05)
+
+- Built and pushed (`docs/design/interface-packages/ENGINE-CLICK-FIXES.md`, tests in `V3NoClickTests.cpp`):
+  - Switching (engine 5ef9dfc): a slot switched off, on or to another type gives the crossfade of the two steady
+    sounds, a raised cosine; lists and modes crossfade between two instances; an insert change skips its fade
+    only when input and output were quiet.
+  - Values that step (a31238f): pan and 20 more values ramp per sample; a glide set in the sound cuts the
+    sub-block; effects taken to 0 fade out and rest; the effects' values ramp; the shimmer's tail falls 0.60 dB
+    a second where it grew.
+  - Layers and stopping (7ee0817): Solo -35.7 to -90.7 dBFS above 3 kHz, a level move -38.2 to -93.2; Stop is a
+    10 ms fade where it cut in one sample; All Sound Off -40.9 to -109.9; a plate rings on after its layer goes
+    Off; a Unison stack's largest step 2.256 times its level to 0.799. All 202 bank sounds the same to the bit.
+  - Closing (2981f41): the app tests' stand-in recordings rise over 2 ms and the sampled sounds are judged
+    again; the bank-wide guard; the sweep again; the compact bars of D438 and D439.
+- Final runs: the engine's 413 groups pass. The app's 573 tests failed one, "V3 parts", a test the layer mix's
+  20 ms move had to change; it is changed and passes alone, and the full run was not repeated. The click
+  detector on every sound passes. The levelling tool asks nothing. `build\try\CoolSynth.exe` is replaced.
+- The bank-wide guard holds each sound's own figures (its count of flags, its loudest, its low band) from a
+  first run, not one limit for all: 60 of 201 sounds flag on their own fast attacks, pure tones' starts and
+  LoFi. One flag more, one 3 dB louder or a low band a point further off fails. The 2 % low-band limit is
+  dropped for good: a plain 110 Hz sine reads 2 % by itself.
+- The sweep on the fixed engine: every confirmed fault is gone but FM2's legato jump, the high note's own
+  sidebands.
+- Found by the run and not right yet; the lead's call is to fix each, by the next builder (TODO 49):
+  - An arp's first step now plays at the key and not at the next grid line; the bank's arps moved 25 to 150 ms.
+    Nobody decided that. To trace and put back.
+  - The effects' values ramp across one host block, so 18 effect settings step at small blocks (Flanger Depth
+    -50.2 dBFS above 3 kHz at a block of 1 against -92.7 at 256). A ramp of fixed length carried across blocks.
+  - A gliding note's start depends on the host's block since the glide cuts the sub-block (Laser Lead -32.5 dB
+    between blocks of 17 and 256, -58.5 before).
+  - The note-start DC fix (D437) gives a hard-driven Folder a pulse 3.6 to 6.6 times the body 1 to 4 ms into a
+    fresh note. D437's "stays as built" is withdrawn for that case.
+  - The levelling tool crashes at its default thread count inside the Pitch insert's spectral setup: a race
+    that a host loading several instances at once could meet.
+  - The sweep's dropout test no longer fires since the output's DC blocker; its tool needs a near-zero rule.
