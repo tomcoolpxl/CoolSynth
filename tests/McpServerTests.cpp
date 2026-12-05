@@ -18,7 +18,11 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Menu.h"
+#include "plugin/panel/SmallBox.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "presets/MySounds.h"
+#include "ui/controls/Knob.h"
 
 namespace
 {
@@ -441,6 +445,303 @@ public:
             while (synth->undo())
                 ;
             (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+
+            // D443, WP10 chunk 7: the top bar's Arp cap and the Arp and Chord box, each name read, clicked and pictured, what
+            // a click changed undone; the box pictured open, floating over the hint line, whole
+            {
+                panel->frameNow();
+                if (synth->getViewState().lidOpen)
+                    (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+                screenNow = readScreen();
+                expect(screenNow.contains("ARP AND CHORD: Arp"), lineOf(screenNow, "ARP AND CHORD: "));
+                expect(lineOf(screenNow, "  arpBox: ").contains("folded"), lineOf(screenNow, "  arpBox: "));
+                for (const char* switchName : { "play.arp", "arp.on", "arp.latch", "arp.newPatterns", "chord.learn" })
+                {
+                    const juce::String name(switchName);
+                    const auto before = lineOf(readScreen(), "  " + name + ": ");
+                    expect(before.contains(name == "play.arp" ? ": button, " : ": switch, "), before);
+                    if (name != "arp.newPatterns") // shown with "10 more" open, pictured below
+                        (void) isPicture(name);
+                    const auto clicked = firstText(call(R"({"name":"click","arguments":{"name":")" + name + R"("}})"));
+                    expect(clicked.startsWith("Clicked " + name), clicked.substring(0, 120));
+                    panel->frameNow();
+                    expect(lineOf(readScreen(), "  " + name + ": ") != before, name + " reads its new state: " + before);
+                    expect(synth->undo(), name + ": one undo");
+                    panel->frameNow();
+                    expectEquals(lineOf(readScreen(), "  " + name + ": "), before, name + " undone");
+                }
+                for (const char* knobName : { "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.chance", "arp.ratchet",
+                                              "arp.ratchetChance", "arp.accentEvery", "arp.accent", "arp.rhythm", "arp.pulses", "arp.steps",
+                                              "arp.rotation", "chord.type", "chord.strum" })
+                {
+                    const juce::String name(knobName);
+                    expect(lineOf(readScreen(), "  " + name + ": ").contains(": knob, "), lineOf(readScreen(), "  " + name + ": "));
+                    auto* k = dynamic_cast<coolsynth::controls::Knob*>(panel->board().map().find(name));
+                    expect(k != nullptr && k->parameter() != nullptr, name + " is a knob with a setting");
+                    if (k == nullptr || k->parameter() == nullptr)
+                        continue;
+                    auto* p = k->parameter();
+                    const float was = p->getValue();
+                    const double to = was > 0.5f ? 0.0 : 1.0;
+                    const auto set = firstText(call(R"({"name":"click","arguments":{"name":")" + name + R"(","value":)" + juce::String(to, 1) + "}}"));
+                    expect(set.startsWith("Clicked " + name), set.substring(0, 120));
+                    expectWithinAbsoluteError(p->getValue(), static_cast<float>(to), 1.0e-4f, name + " set as one drag");
+                    panel->frameNow();
+                    expect(lineOf(readScreen(), "  " + name + ": ").contains("= " + p->getCurrentValueAsText()), lineOf(readScreen(), "  " + name + ": "));
+                    expect(synth->undo(), name + ": one undo");
+                    expectWithinAbsoluteError(p->getValue(), was, 1.0e-4f, name + " back");
+                    panel->frameNow();
+                }
+                for (const char* name : { "arpBox", "arp.more", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "chord.type", "chord.strum" })
+                    (void) isPicture(name);
+                const auto pictureText = [&](const juce::String& area)
+                { return call(R"({"name":"screenshot","arguments":{"area":")" + area + R"(","zoom":1}})")["result"]["content"][1]["text"].toString(); };
+                expect(pictureText("arpBox").contains("768 x 124"), "folded: the plates and their shadow, " + pictureText("arpBox"));
+
+                // "10 more" unfolds the box one line downward; its picture holds the whole floating box
+                expect(lineOf(readScreen(), "  arp.more: ").contains("10 more"), lineOf(readScreen(), "  arp.more: "));
+                expect(firstText(call(R"({"name":"click","arguments":{"name":"arp.more"}})")).startsWith("Clicked arp.more"));
+                panel->frameNow();
+                screenNow = readScreen();
+                expect(lineOf(screenNow, "  arp.more: ").contains("Less"), lineOf(screenNow, "  arp.more: "));
+                expect(lineOf(screenNow, "  arpBox: ").contains("open"), lineOf(screenNow, "  arpBox: "));
+                expect(lineOf(screenNow, "ARP AND CHORD: ").contains("Ratchet Chance"), lineOf(screenNow, "ARP AND CHORD: "));
+                expect(pictureText("arpBox").contains("768 x 209"), "open: the 198 of the plate and its float shadow, " + pictureText("arpBox"));
+                for (const char* name : { "arp.newPatterns", "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent",
+                                          "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation" })
+                    (void) isPicture(name);
+                expect(firstText(call(R"({"name":"click","arguments":{"name":"arp.more"}})")).startsWith("Clicked arp.more"));
+                panel->frameNow();
+                expect(lineOf(readScreen(), "  arpBox: ").contains("folded"), "\"Less\" folded it");
+            }
+
+            // D443, WP10 chunk 6: the sound list's row menu (the panel's own Menu, not a JUCE PopupMenu) and its rows, the
+            // Rename box with "Name already in use", its Replace step, the Delete box, the top bar's Revert; each name read,
+            // clicked and pictured, what a click changed undone. Two saved sounds in a folder of the test's, and a folder of
+            // the test's for the Recycle Bin. "Show in folder" is read and pictured, never clicked: it opens a window
+            {
+                using coolsynth::presets::MySounds;
+                using Mode = coolsynth::panel::SmallBox::Mode;
+                const auto temp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+                const auto folder = temp.getChildFile("CoolSynth MCP My Sounds test"), bin = temp.getChildFile("CoolSynth MCP Bin test");
+                (void) folder.deleteRecursively();
+                (void) bin.deleteRecursively();
+                (void) bin.createDirectory();
+                MySounds::setFolderForTesting(folder);
+                bool binWorks = true;
+                MySounds::setBinForTesting([bin, &binWorks](const juce::File& f) { return binWorks && f.moveFileTo(bin.getChildFile(f.getFileName())); });
+                const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6")), dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+                // a click by name, with a choice typed into a text field; the answer checked and the panel caught up
+                const auto clickNamed = [&](const juce::String& name, const juce::String& choice = {})
+                {
+                    auto* arguments = new juce::DynamicObject();
+                    arguments->setProperty("name", name);
+                    if (choice.isNotEmpty())
+                        arguments->setProperty("choice", choice);
+                    auto* params = new juce::DynamicObject();
+                    params->setProperty("name", "click");
+                    params->setProperty("arguments", juce::var(arguments));
+                    const auto answer = firstText(panelServer.handleMessage(request(21, "tools/call", juce::var(params))));
+                    expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+                    panel->frameNow();
+                    return answer;
+                };
+                const auto rowOf = [&](const juce::String& sound)
+                {
+                    const auto rows = model.browserList().rows;
+                    const int at = rows.indexOf(sound);
+                    expect(at > 0, sound + " in the list: " + rows.joinIntoString(", "));
+                    return "list.row." + juce::String(at + 1) + ".menu";
+                };
+                const auto soundOf = [&](const juce::String& sound) { return model.browserRowSound(model.browserList().rows.indexOf(sound)); };
+                const auto inBin = [&](const juce::String& sound) { return bin.getChildFile(MySounds::fileFor(sound).getFileName()); };
+                const auto searchAgain = [&]
+                {
+                    panel->typeSearch({});
+                    panel->typeSearch("Mcp"); // the list reads the folder again
+                    panel->frameNow();
+                };
+                auto& box = panel->board().smallBox();
+                auto& menu = panel->board().menu();
+
+                expect(firstText(call(R"({"name":"load_preset","arguments":{"name":"Supersaw"}})")).contains("Supersaw"));
+                model.clearLayer(1); // a sound of one layer: the menu's two loads apply to it
+                expect(synth->saveMySound("Mcp Lead", false) == SynthAudioProcessor::SaveResult::saved, "a saved sound");
+                // the other one not the same values: a load that changes no value leaves no undo step
+                // (ParameterUndoHistory keeps only a change)
+                if (auto* p = synth->getValueTreeState().getParameter("pA.g1.p1"))
+                    p->setValueNotifyingHost(p->getValue() > 0.5f ? 0.15f : 0.85f);
+                expect(synth->saveMySound("Mcp Bass", false) == SynthAudioProcessor::SaveResult::saved, "and another");
+                panel->frameNow();
+                if (synth->getViewState().lidOpen)
+                    (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+                (void) clickNamed("search", "Mcp"); // typed into the list's search field: the two found
+
+                // the row's menu opener: read, pictured, clicked; the menu open under the same name, each row named
+                auto opener = rowOf("Mcp Lead");
+                screenNow = readScreen();
+                expect(lineOf(screenNow, "  " + opener + ": ").contains("row menu of \"Mcp Lead\", closed"), lineOf(screenNow, "  " + opener + ": "));
+                (void) isPicture(opener);
+                (void) clickNamed(opener);
+                expect(menu.showing(), "the row menu open");
+                screenNow = readScreen();
+                expect(lineOf(screenNow, "  " + opener + ": ").contains("menu, open, \"Mcp Lead\""), lineOf(screenNow, "  " + opener + ": "));
+                (void) isPicture(opener);
+                for (const auto& row : { juce::String("Load into layer A"), juce::String("Load into layer B"), "Rename" + dots, "Delete" + dots,
+                                         juce::String("Show in folder"), juce::String("Back") })
+                {
+                    const auto line = lineOf(screenNow, "  " + opener + "." + row + ": ");
+                    expect(line.contains("menu row, " + row) && ! line.contains("dim"), "a saved sound of one layer, every row applies: " + line);
+                    (void) isPicture(opener + "." + row);
+                }
+                expect(firstText(call(R"({"name":"click","arguments":{"name":"escape"}})")).startsWith("Clicked escape (the menu or box closed)"));
+                panel->frameNow();
+                expect(! menu.showing(), "escape closed it");
+                expect(lineOf(readScreen(), "  " + opener + ": ").contains("closed"), "the row's opener named again");
+                expect(! readScreen().contains("  " + opener + ".Back: "), "the rows' names gone");
+
+                // "Load into layer A" and "Load into layer B": the sound into that layer, one undo step each
+                for (const auto& load : { juce::String("Load into layer A"), juce::String("Load into layer B") })
+                {
+                    opener = rowOf("Mcp Lead");
+                    (void) clickNamed(opener);
+                    (void) clickNamed(opener + "." + load);
+                    expect(! menu.showing(), "a row picked closes the menu");
+                    expect(synth->layerSound(load.endsWith("A") ? 0 : 1).name == "Mcp Lead", load + ": " + synth->getPatchName());
+                    expect(synth->undo(), load + ": one undo");
+                    panel->frameNow();
+                }
+
+                // Rename…, a name in use: "Name already in use", Rename asks Replace first; Cancel renames nothing
+                opener = rowOf("Mcp Lead");
+                (void) clickNamed(opener);
+                (void) clickNamed(opener + ".Rename" + dots);
+                expect(box.showing() && box.mode() == Mode::rename, "the Rename box");
+                screenNow = readScreen();
+                expect(lineOf(screenNow, "  rename: ").contains("small box, Rename \"Mcp Lead\""), lineOf(screenNow, "  rename: "));
+                expect(lineOf(screenNow, "  rename.field: ").contains("\"Mcp Lead\""), lineOf(screenNow, "  rename.field: "));
+                expect(lineOf(screenNow, "  rename.Name already in use: ").contains("not shown"), "its own name is not in use");
+                for (const char* name : { "rename", "rename.field", "rename.Rename", "rename.Cancel" })
+                    (void) isPicture(name);
+                (void) clickNamed("rename.field", "Mcp Bass");
+                screenNow = readScreen();
+                expect(lineOf(screenNow, "  rename.Name already in use: ").contains("words, shown"), lineOf(screenNow, "  rename.Name already in use: "));
+                expectEquals(box.warning(), juce::String("Name already in use"));
+                (void) isPicture("rename.Name already in use");
+                (void) clickNamed("rename.Rename");
+                expect(box.showing() && box.mode() == Mode::replace, "the Replace step in the same place");
+                screenNow = readScreen();
+                expect(lineOf(screenNow, "  replace: ").contains("Replace \"Mcp Bass\"?"), lineOf(screenNow, "  replace: "));
+                expect(! screenNow.contains("  rename: "), "the Rename box's names gone");
+                for (const char* name : { "replace", "replace.Replace", "replace.Cancel" })
+                    (void) isPicture(name);
+                (void) clickNamed("replace.Cancel");
+                expect(! box.showing(), "Cancel closed it");
+                expect(MySounds::fileFor("Mcp Lead").existsAsFile() && MySounds::fileFor("Mcp Bass").existsAsFile(), "nothing renamed");
+                expect(! readScreen().contains("  replace: "), "its names gone");
+
+                // Rename… to a new name: renamed; and back, as the box would
+                opener = rowOf("Mcp Lead");
+                (void) clickNamed(opener);
+                (void) clickNamed(opener + ".Rename" + dots);
+                (void) clickNamed("rename.Cancel");
+                expect(! box.showing(), "the Rename box's Cancel");
+                (void) clickNamed(opener);
+                (void) clickNamed(opener + ".Rename" + dots);
+                expect(firstText(call(R"({"name":"click","arguments":{"name":"escape"}})")).startsWith("Clicked escape (the menu or box closed)"));
+                panel->frameNow();
+                expect(! box.showing(), "escape closed the Rename box");
+                (void) clickNamed(opener);
+                (void) clickNamed(opener + ".Rename" + dots);
+                (void) clickNamed("rename.field", "Mcp Lead Two");
+                (void) clickNamed("rename.Rename");
+                expect(! box.showing(), "renamed, closed");
+                expect(MySounds::fileFor("Mcp Lead Two").existsAsFile() && ! MySounds::fileFor("Mcp Lead").existsAsFile(), "the file renamed");
+                expect(model.browserList().rows.contains("Mcp Lead Two"), "the list follows");
+                expect(model.renameSound(soundOf("Mcp Lead Two"), "Mcp Lead", false) == coolsynth::ui::InterfaceModel::FileResult::done, "renamed back");
+                panel->frameNow();
+
+                // Replace: the old one to the Bin, the renamed one under its name; undone by hand
+                opener = rowOf("Mcp Lead");
+                (void) clickNamed(opener);
+                (void) clickNamed(opener + ".Rename" + dots);
+                (void) clickNamed("rename.field", "Mcp Bass");
+                (void) clickNamed("rename.Rename");
+                (void) clickNamed("replace.Replace");
+                expect(! box.showing(), "replaced, closed");
+                expect(inBin("Mcp Bass").existsAsFile(), "the old Mcp Bass in the Bin");
+                expect(MySounds::fileFor("Mcp Bass").existsAsFile() && ! MySounds::fileFor("Mcp Lead").existsAsFile(), "Mcp Lead under its name");
+                expect(model.renameSound(soundOf("Mcp Bass"), "Mcp Lead", false) == coolsynth::ui::InterfaceModel::FileResult::done, "renamed back");
+                expect(inBin("Mcp Bass").moveFileTo(MySounds::fileFor("Mcp Bass")), "out of the Bin");
+                searchAgain();
+
+                // Delete…: Cancel keeps it; a Bin that fails keeps it with the hint line's notice; Delete moves it to the Bin
+                opener = rowOf("Mcp Lead");
+                (void) clickNamed(opener);
+                (void) clickNamed(opener + ".Delete" + dots);
+                expect(box.showing() && box.mode() == Mode::remove, "the Delete box");
+                screenNow = readScreen();
+                expect(lineOf(screenNow, "  delete: ").contains("small box, Delete \"Mcp Lead\""), lineOf(screenNow, "  delete: "));
+                for (const char* name : { "delete", "delete.Delete", "delete.Cancel" })
+                    (void) isPicture(name);
+                (void) clickNamed("delete.Cancel");
+                expect(! box.showing() && MySounds::fileFor("Mcp Lead").existsAsFile(), "Cancel deletes nothing");
+                binWorks = false;
+                (void) clickNamed(opener);
+                (void) clickNamed(opener + ".Delete" + dots);
+                (void) clickNamed("delete.Delete");
+                expect(! box.showing() && MySounds::fileFor("Mcp Lead").existsAsFile(), "the Bin failed: the file stays");
+                expect(model.noticeText().startsWith("Could not move \"Mcp Lead\" to the "), model.noticeText());
+                binWorks = true;
+                opener = rowOf("Mcp Lead");
+                (void) clickNamed(opener);
+                (void) clickNamed(opener + ".Delete" + dots);
+                (void) clickNamed("delete.Delete");
+                expect(! MySounds::fileFor("Mcp Lead").existsAsFile() && inBin("Mcp Lead").existsAsFile(), "moved to the Bin");
+                expect(! model.browserList().rows.contains("Mcp Lead"), "the list follows");
+                expect(inBin("Mcp Lead").moveFileTo(MySounds::fileFor("Mcp Lead")), "out of the Bin");
+                searchAgain();
+
+                // Back: up one level, as the right-click did; here it ends the search
+                opener = rowOf("Mcp Lead");
+                (void) clickNamed(opener);
+                (void) clickNamed(opener + ".Back");
+                expect(model.searchText().isEmpty() && ! menu.showing(), "back from what the search found");
+                panel->typeSearch({});
+
+                // Revert: hidden on a sound as loaded; an edit shows it after the name; a click loads it as loaded; the list's
+                // Undo row takes it back
+                expect(firstText(call(R"({"name":"load_preset","arguments":{"name":"Supersaw"}})")).contains("Supersaw"));
+                panel->frameNow();
+                expect(! synth->isPatchDirty(), "as loaded");
+                expect(lineOf(readScreen(), "  play.revert: ").contains("shown only while"), lineOf(readScreen(), "  play.revert: "));
+                const float loadedAt = macro->getValue();
+                (void) call(R"({"name":"click","arguments":{"name":"macro.1","value":0.8}})");
+                panel->frameNow();
+                const float editedAt = macro->getValue();
+                expect(synth->isPatchDirty(), "edited");
+                screenNow = readScreen();
+                expect(lineOf(screenNow, "  sound.name: ").contains("(edited), Revert shown after it"), lineOf(screenNow, "  sound.name: "));
+                expect(! lineOf(screenNow, "  play.revert: ").contains("shown only while"), lineOf(screenNow, "  play.revert: "));
+                if (auto* revert = panel->board().map().find("play.revert"))
+                    expectEquals(revert->getHelpText(), "Revert: back to Supersaw as loaded" + dot + "click", "WP11's hint");
+                (void) isPicture("play.revert");
+                (void) isPicture("sound.name");
+                (void) clickNamed("play.revert");
+                expect(! synth->isPatchDirty(), "back as loaded");
+                expectWithinAbsoluteError(macro->getValue(), loadedAt, 1.0e-4f, "the macro as loaded");
+                expect(lineOf(readScreen(), "  play.revert: ").contains("shown only while"), "hidden again");
+                expect(synth->hasEditRecall() && synth->editRecallName() == "Supersaw", "the list's Undo row: " + synth->editRecallName());
+                expect(synth->restoreEditRecall(), "the list's Undo row taken");
+                expectWithinAbsoluteError(macro->getValue(), editedAt, 1.0e-4f, "the edit back");
+                expect(synth->isPatchDirty(), "edited again");
+                expect(firstText(call(R"({"name":"load_preset","arguments":{"name":"Supersaw"}})")).contains("Supersaw"));
+
+                MySounds::setBinForTesting({});
+                MySounds::setFolderForTesting({});
+                (void) folder.deleteRecursively();
+                (void) bin.deleteRecursively();
+            }
         }
     }
 };

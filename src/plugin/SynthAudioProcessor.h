@@ -201,6 +201,15 @@ public:
     void setPatchIdentity(juce::String name, bool dirty);
     juce::String getPatchName() const;
     bool isPatchDirty() const noexcept { return patchDirty.load(std::memory_order_relaxed); }
+    /** What is edited since the sound was loaded or saved (D425, WP10 chunk 6): layer A's settings, layer B's, the rest
+        (the macros, the master, the sound's arp and chord, the layers' balance). The faders and the Boost never mark
+        it. "(edited)" shows while any part is; a load into one layer clears that layer's part only (D427). */
+    enum EditedPart : unsigned { editedA = 1u, editedB = 2u, editedGlobal = 4u };
+    [[nodiscard]] unsigned editedParts() const noexcept { return editedMarks.load(std::memory_order_relaxed); }
+    /** Revert (D430, D442): the sound loaded again as it was loaded, each layer as loaded, the faders as they are; the
+        edit kept for the list's "Undo: back to … (edited)" first, and one undo step. False when the sound is not edited
+        or a file it was loaded from is gone. Message thread. */
+    bool revertToLoaded();
 
     APVTS& getValueTreeState() noexcept { return parameters; }
     const APVTS& getValueTreeState() const noexcept { return parameters; }
@@ -236,6 +245,19 @@ public:
     bool loadMySound(const juce::File& file);
     /** The saved sound playing, or no file when a factory sound plays. */
     [[nodiscard]] juce::File playingMySound() const { return layerSounds[0].mySound; }
+    /** Renames a saved sound (WP10 chunk 6): `exists` when another sound has the name and replace is false; with
+        replace, that sound goes to the Recycle Bin first (D427, D429). The layers playing it follow the new name. */
+    SaveResult renameMySound(const juce::File& file, const juce::String& name, bool replace);
+    /** Moves a saved sound's file to the Recycle Bin (D425); false when it could not, the file kept. A layer playing it
+        plays on, no longer from a file. */
+    bool deleteMySound(const juce::File& file);
+    /** A saved sound that fills both layers, or layer B alone: it loads whole, wherever it is picked (D194, D415). */
+    [[nodiscard]] bool mySoundLoadsWhole(const juce::File& file);
+    /** True when the last load into layer B kept knobs 5 to 8 layer A's, layer B playing its own macros at their
+        starting values (D390). */
+    [[nodiscard]] bool lastLoadKeptMacros() const noexcept { return keptMacrosOnLoad; }
+    /** A layer's macro held at a value of its own (D390), or NaN where the layer follows the knob. Any thread. */
+    [[nodiscard]] float heldMacro(int layer, int macro) const noexcept;
 
     /** What a layer plays since D194: a factory program, a saved sound, or nothing, and its name. The macros' names
         are the sound's (macroNames). */
@@ -585,7 +607,32 @@ private:
     bool loadIntoLayer(int layer, const std::function<bool()>& applyWhole, LayerSound sound,
                        const std::array<juce::String, coolsynth::synth::v3::macroCount>& names);
     [[nodiscard]] bool layerHasSound(int layer) const;
-    void updatePatchName();
+    /** The sound's name from its layers' (one, or both joined), with the edited parts `marks` (D425). */
+    void updatePatchName(unsigned marks = 0u);
+    void setEditedParts(unsigned marks) noexcept;
+    // What was loaded (D430, D442), for Revert: a whole load (layer -1) or a load beside an empty layer (fresh) first,
+    // then each later load into a layer or clear of one, in order. Kept in the state and the undo steps.
+    struct LoadStep
+    {
+        int layer = -1;      // -1: the whole sound
+        int program = -1;    // a factory sound, or
+        juce::File file;     // a saved one
+        bool clear = false;  // the layer cleared
+        bool fresh = false;  // loaded beside an empty layer: the sound's global settings came too
+    };
+    std::vector<LoadStep> loadedSteps;
+    bool replayingLoads = false; // Revert's own loads: they note nothing and make no undo step of their own
+    void noteLoad(const LoadStep& step);
+    [[nodiscard]] std::vector<LoadStep> stepsFromLayers() const;
+    [[nodiscard]] juce::String loadedStepsText() const;
+    void readLoadedSteps(const juce::String& text);
+    // D390: a layer's macros held at its sound's own starting values while knobs 5 to 8 stay layer A's (NaN: the knob)
+    std::array<std::array<std::atomic<float>, coolsynth::synth::v3::macroCount>, 2> heldMacros;
+    bool keptMacrosOnLoad = false;
+    void clearHeldMacros(int layer) noexcept;
+    void copyHeldMacros(int from, int to) noexcept;
+    [[nodiscard]] juce::String heldMacrosText(int layer) const;
+    void readHeldMacros(int layer, const juce::String& text) noexcept;
     /** After a state is loaded: which sound it holds, by its My Sounds file or its name (D193). */
     void restorePlayingSound(const juce::String& name, const juce::String& mySoundPath);
     std::array<juce::String, coolsynth::synth::v3::macroCount> soundMacroNames {}; // the sound's 8 (D375, D380)
@@ -615,7 +662,9 @@ private:
     bool lastGestureMadeStep = false;
     std::atomic<bool> applyingPatch { false };
     std::atomic<bool> patchDirty { false };
-    juce::MemoryBlock editRecall;   // D225: the last edited sound the panel replaced
+    std::atomic<unsigned> editedMarks { 0u };          // D425: editedA, editedB, editedGlobal
+    std::vector<unsigned char> parameterPart;          // by index: the part a change marks edited, 0 for none (the faders)
+    juce::MemoryBlock editRecall;  // D225: the last edited sound the panel replaced
     juce::String editRecallSound;
     juce::String patchName { "Init" };
     mutable juce::CriticalSection patchIdentityLock;

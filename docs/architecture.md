@@ -275,6 +275,9 @@ and read it back:
 
 - **The on-screen panel**, `PanelEditor` (`src/plugin/PanelEditor.h`): since D375's WP04 a thin editor round the
   new panel's board (`src/plugin/panel/`), which reads the model's sound list; the MiniLab drawing is gone.
+  Since WP10 the closed lid has the sound list's row menu with its Rename and Delete boxes (`SmallBox.h`), the
+  Arp and Chord box (`ArpBox.h`), and the top bar's Revert, which replays the loads the sound was made from;
+  "(edited)" is kept per layer, so a load into one layer keeps the other's.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and

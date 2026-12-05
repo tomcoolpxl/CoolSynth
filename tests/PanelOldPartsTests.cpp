@@ -189,13 +189,18 @@ public:
                 panel->frameNow();
                 expect(model.inCategory() && listRows(board.soundList()).joinIntoString("\n").contains("Supersaw"));
             }
-            // the computer's keys work the list too, with the lid closed
+            // the computer's keys work the list too, with the lid closed; the cursor loads the sound it lands on (D389)
             const auto before = model.browserList().cursor;
             expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::downKey)));
             expectEquals(model.browserList().cursor, before + 1, "down moves the list's cursor");
             expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::upKey)));
             expectEquals(model.browserList().cursor, before);
             expect(model.view() == coolsynth::ui::InterfaceModel::View::section);
+            // up landed on Supersaw again and loaded it: a sound of both layers says so on the hint line (D373), for its
+            // six seconds; let them pass, so the hint line's later tests start from no notice, as before D389
+            panel->frameNow();
+            expect(board.hintLine().says().contains("uses both layers"), board.hintLine().says());
+            board.setNotice({}, 0);
         }
 
         beginTest("A single-layer sound loads into the layer whose tab was last in view; a card's click does not change it (D404)");

@@ -11,6 +11,12 @@ namespace coolsynth::presets
             static juce::File folder;
             return folder;
         }
+
+        std::function<bool(const juce::File&)>& testBin()
+        {
+            static std::function<bool(const juce::File&)> bin;
+            return bin;
+        }
     }
 
     juce::File MySounds::folder()
@@ -43,5 +49,31 @@ namespace coolsynth::presets
     juce::File MySounds::fileFor(const juce::String& name)
     {
         return folder().getChildFile(cleanName(name) + defaultPatchExtension);
+    }
+
+    bool MySounds::rename(const juce::File& from, const juce::File& to, const juce::String& name)
+    {
+        auto root = juce::parseXML(from);
+        if (root == nullptr)
+            return false;
+        // the name inside it first, in place, then the file's name: the sound is never in two files or none
+        root->setAttribute("name", name);
+        if (! writePatchFile(from, *root).succeeded())
+            return false;
+        return from.moveFileTo(to);
+    }
+
+    bool MySounds::moveToBin(const juce::File& file)
+    {
+        if (! file.existsAsFile())
+            return false;
+        if (testBin())
+            return testBin()(file);
+        return file.moveToTrash();
+    }
+
+    void MySounds::setBinForTesting(std::function<bool(const juce::File&)> bin)
+    {
+        testBin() = std::move(bin);
     }
 }

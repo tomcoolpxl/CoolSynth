@@ -32,6 +32,8 @@ namespace coolsynth::panel
     class Prefs;
     class Menu;
     class ControllerCard;
+    class SmallBox;
+    class ArpBox;
 
     class Board final : public juce::Component, private juce::Timer
     {
@@ -93,12 +95,16 @@ namespace coolsynth::panel
         [[nodiscard]] HintLine& hintLine() noexcept { return *hint; }
         [[nodiscard]] KeysRow& keysRow() noexcept { return *keys; }
         [[nodiscard]] Rack& rack() noexcept { return *cards; }
+        /** The Arp and Chord box beside the sound list (WP10 chunk 7), shown with the lid closed. */
+        [[nodiscard]] ArpBox& arpBox() noexcept { return *arps; }
         /** Preferences (D399), over everything when shown. */
         [[nodiscard]] Prefs& prefs() noexcept { return *preferences; }
         /** The MIDI controller setup card (D411), over everything but the menus when shown. */
         [[nodiscard]] ControllerCard& controllerCard() noexcept { return *controllerSetup; }
         /** The menus (D402), over everything while one is open. */
         [[nodiscard]] Menu& menu() noexcept { return *menus; }
+        /** The row menu's small boxes, Rename and Delete (WP10 chunk 6), over everything but the menus while open. */
+        [[nodiscard]] SmallBox& smallBox() noexcept { return *boxes; }
 
         /** A rack's row compact or folded, or a layer's filled slots changed (WP06): laid out again, and the window
             takes the new height through the same path as the lid's. */
@@ -137,8 +143,10 @@ namespace coolsynth::panel
         std::unique_ptr<Rack> cards;       // a layer tab's rack (WP06), its rows laid over the editor under its tabs
         std::unique_ptr<HintLine> hint;
         std::unique_ptr<KeysRow> keys;
+        std::unique_ptr<ArpBox> arps;       // over the list's panel, and open over the hint line
         std::unique_ptr<Prefs> preferences; // over all the sections
         std::unique_ptr<ControllerCard> controllerSetup; // over Preferences
+        std::unique_ptr<SmallBox> boxes;    // Rename and Delete, over the card
         std::unique_ptr<Menu> menus;        // over Preferences too
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it
         juce::String hoverShown;

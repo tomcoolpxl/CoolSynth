@@ -1,9 +1,12 @@
 #pragma once
 
 #include <functional>
+#include <memory>
+#include <optional>
 #include <vector>
 
 #include "plugin/panel/Parts.h"
+#include "plugin/panel/UiMap.h"
 
 /*
     The panel's menus in the etched look (D402, look B of docs/design/mockups/coolsynth-etched-menus.html, measured at
@@ -44,6 +47,9 @@ namespace coolsynth::panel
             bool choice = false;        // every row with a lens, the ticked one lit
             std::vector<Column> columns; // one, or a group each side by side
             std::vector<Item> above;     // rows across the whole menu above its groups (D405: Scaled by's "None")
+            // its name in the board's map while it is open (D443, WP10 chunk 6), and each row's as "<name>.<its words>",
+            // so the MCP reads, clicks and pictures it; empty: none
+            juce::String mapName;
         };
 
         Menu(const kit::Skin&);
@@ -54,6 +60,9 @@ namespace coolsynth::panel
         void show(Spec spec, juce::Component& near, std::function<void(int)> picked);
         /** Opens it on the board `near` lies on. */
         static void showFor(juce::Component& near, Spec spec, std::function<void(int)> picked);
+        /** Opens a menu at a point of the board (WP10 chunk 6, the sound list's row menu): its top left there, or, where
+            the board has no room under it, its bottom left there, upward (coolsynth-etched-questions-7.html?q=6). */
+        void showAt(Spec spec, juce::Point<float> at, std::function<void(int)> picked);
         void close(int id = 0);
         [[nodiscard]] bool showing() const noexcept { return isVisible(); }
 
@@ -90,6 +99,11 @@ namespace coolsynth::panel
             juce::Rectangle<float> area; // in the plate
         };
         void layOut(juce::Rectangle<float> near);
+        /** show() and showAt()'s shared work, with the place worked out by layOut. */
+        void open(Spec spec, std::function<void(int)> picked, const std::function<void()>& place);
+        /** The names in the board's map while open (Spec::mapName): the plate's and each row's; taken out on close. */
+        void nameParts();
+        void unnameParts();
         int rowAt(juce::Point<float> inBoard) const;
         void light(int index);
         void moveLight(int step, bool acrossColumns);
@@ -106,5 +120,11 @@ namespace coolsynth::panel
         float aboveBottom = 0.0f;                         // where the rows above the groups end, in the plate; 0: none
         int lit = -1;
         bool downInside = false;
+        std::optional<juce::Point<float>> openedAt; // showAt's point, else none
+        // the map's parts (made as needed, kept, never deleted while open): the plate, and a spot on each row
+        class Spot;
+        std::unique_ptr<Spot> plateSpot;
+        std::vector<std::unique_ptr<Spot>> rowSpots;
+        UiMap* namedIn = nullptr;
     };
 }

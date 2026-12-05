@@ -18,6 +18,7 @@
 #include "interface/ViewState.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Matrix.h"
@@ -178,6 +179,7 @@ public:
         panel->board().viewChanged();
         panel->frameNow();
         closedLid(*panel, *synth);
+        arpBoxLines(*panel);
         glassLines(*panel, *synth);
         openLid(*panel, *synth);
         matrix(*panel);
@@ -257,6 +259,100 @@ public:
         for (const auto& t : ofKind(parts, { "text" }, [&head](const Part& p) { return ! head.empty() && p.area.getX() < 500.0f
                                                                                      && p.area.getCentreY() > head.front().area.getY() && p.area.getCentreY() < head.front().area.getBottom(); }))
             same(t.area.getCentreY(), head.front().area.getCentreY(), "the list's head: \"" + t.text + "\" on its middle");
+    }
+
+    /** The Play face's body (WP10 chunk 7, D406): the sound list, the Arp plate and the Chord plate share their top; the
+        two plates their bottom folded; the Arp's and the Chord's heads one middle; their knob names one line and their
+        values one line, the nine's too when open; the Chord plate ends on 1263; the top bar's Arp cap 8 from the room
+        line's place and from the tempo. The list's bottom and the widths go to the log. */
+    ALIGN_TEST_APART void arpBoxLines(PanelEditor& panel)
+    {
+        beginTest("The Arp and Chord box: one top with the list, one bottom folded, the heads on one middle, knob lines, the right line; the Arp cap");
+        auto& board = panel.board();
+        auto& box = board.arpBox();
+        panel.frameNow();
+        expect(box.isVisible() && ! box.isOpen(), "the box shown, folded");
+        const auto inBox = [&box](const Part& p) { return box.getBounds().toFloat().contains(p.area.getCentre()); };
+        const auto heads = [&box, &inBox](const Part& p) { return inBox(p) && p.area.getBottom() < static_cast<float>(box.getY()) + 40.0f; };
+        const auto check = [&](const juce::String& state)
+        {
+            const auto parts = partsOf(board);
+            wholePixels(parts, state);
+            const auto plates = ofKind(parts, { "plate" }, inBox);
+            expectEquals(static_cast<int>(plates.size()), 2, state + ": the Arp and Chord plates");
+            if (plates.size() == 2)
+            {
+                same(plates[0].area.getY(), plates[1].area.getY(), state + ": the plates' tops");
+                if (! box.isOpen())
+                    same(plates[0].area.getBottom(), plates[1].area.getBottom(), state + ": the plates' bottoms");
+                same(plates[1].area.getRight(), 1263.0f, state + ": the Chord plate on the panel's right line");
+                same(plates[1].area.getX() - plates[0].area.getRight(), 8.0f, state + ": the plates 8 apart");
+                // the list's top is its search well's; the list's plate 8 before the Arp plate
+                const auto wells = ofKind(parts, { "well" }, [](const Part& p) { return p.area.getY() > 324.0f && p.area.getY() < 340.0f && p.area.getX() < 495.0f; });
+                if (! wells.empty())
+                    same(wells.front().area.getY(), plates[0].area.getY(), state + ": the list's top and the box's");
+                const auto list = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getY() > 340.0f && p.area.getRight() <= 495.0f; });
+                if (! list.empty())
+                {
+                    same(plates[0].area.getX() - list.front().area.getRight(), 8.0f, state + ": the Arp plate 8 after the list");
+                    logMessage(state + ": widths " + juce::String(list.front().area.getWidth(), 1) + ", " + juce::String(plates[0].area.getWidth(), 1) + " and "
+                               + juce::String(plates[1].area.getWidth(), 1) + "; the list's bottom " + juce::String(list.front().area.getBottom(), 1)
+                               + ", the plates' " + juce::String(plates[0].area.getBottom(), 1) + " and " + juce::String(plates[1].area.getBottom(), 1));
+                }
+            }
+            // the heads: every cap and word of both on one middle
+            const auto caps = ofKind(parts, { "cap" }, heads);
+            expect(caps.size() >= 3, state + ": the switch, Latch and Learn");
+            if (caps.empty())
+                return;
+            const float middle = caps.front().area.getCentreY();
+            for (const auto& c : caps)
+            {
+                same(c.area.getCentreY(), middle, state + ": a cap of the heads on their middle");
+                same(c.area.getHeight(), 26.0f, state + ": a head's cap 26 high");
+            }
+            for (const auto& t : ofKind(parts, { "text" }, heads))
+                same(t.area.getCentreY(), middle, state + ": \"" + t.text + "\" on the heads' middle");
+            // the knobs' lines: the first five and the Chord's two; the nine apart, on their own
+            std::vector<Knob*> first, further;
+            for (auto* k : box.knobs())
+                if (k->isVisible())
+                    (k->getY() > 100 ? further : first).push_back(k);
+            const auto lines = [&](const std::vector<Knob*>& row, const juce::String& what)
+            {
+                if (row.size() < 2)
+                    return;
+                const auto at = [&board](Knob& k, juce::Rectangle<float> r) { return r + board.getLocalPoint(&k, juce::Point<int>()).toFloat(); };
+                for (auto* k : row)
+                {
+                    same(at(*k, k->nameArea()).getCentreY(), at(*row.front(), row.front()->nameArea()).getCentreY(), what + ": " + k->name + "'s name line");
+                    same(at(*k, k->numberArea()).getCentreY(), at(*row.front(), row.front()->numberArea()).getCentreY(), what + ": " + k->name + "'s value line");
+                }
+            };
+            lines(first, state + ", the first line and the Chord's");
+            expectEquals(static_cast<int>(first.size()), 7, state + ": the first five and Chord, Strum");
+            lines(further, state + ", the nine");
+            expectEquals(static_cast<int>(further.size()), box.isOpen() ? 9 : 0, state + ": the nine");
+        };
+        check("the Arp box folded");
+        expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
+        panel.frameNow();
+        check("the Arp box open");
+        expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
+        panel.frameNow();
+
+        // the top bar's Arp cap: 8 after the room line's place, 8 before the tempo (D406)
+        auto* cap = board.map().find("play.arp");
+        auto* room = board.map().find("sound.room");
+        auto* tempo = board.map().find("tempo");
+        expect(cap != nullptr && room != nullptr && tempo != nullptr);
+        if (cap != nullptr && room != nullptr && tempo != nullptr)
+        {
+            same(static_cast<float>(cap->getX() - room->getRight()), 8.0f, "the Arp cap 8 after the room line's place");
+            same(static_cast<float>(tempo->getX() - cap->getRight()), 8.0f, "the Arp cap 8 before the tempo");
+            same(static_cast<float>(cap->getBounds().getCentreY()), 23.0f, "the Arp cap on the bar's middle");
+            expectEquals(cap->getWidth(), 60, "the drawing's 60");
+        }
     }
 
     /** A layer's slots by type name, an empty name an empty slot: sources, filters and shapers, inserts; or the master

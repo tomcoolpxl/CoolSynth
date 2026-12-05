@@ -24,6 +24,30 @@ namespace coolsynth::panel
         float heightOf(const Menu::Item& item) { return item.kind == Menu::Item::Kind::separator ? separatorHeight : Menu::rowHeight; }
     }
 
+    /** The menu's plate (index -1) or one of its rows in the board's map (D443): read, clicked and pictured by the MCP.
+        It takes no mouse: the menu's own handling stays as it is. */
+    class Menu::Spot final : public juce::Component, public Clickable
+    {
+    public:
+        Spot(Menu& m, int i) : owner(m), index(i)
+        {
+            setInterceptsMouseClicks(false, false);
+            setMouseClickGrabsKeyboardFocus(false);
+        }
+
+        void click() override
+        {
+            // as a click on the row picks it; a dim row and the plate do nothing
+            if (index < 0 || ! juce::isPositiveAndBelow(index, static_cast<int>(owner.placed.size())))
+                return;
+            if (const auto* item = owner.placed[static_cast<std::size_t>(index)].item; item != nullptr && item->kind == Item::Kind::row && item->enabled)
+                owner.close(item->id);
+        }
+
+        Menu& owner;
+        int index;
+    };
+
     Menu::Menu(const kit::Skin& s) : skin(s)
     {
         setVisible(false);
@@ -31,7 +55,10 @@ namespace coolsynth::panel
         setMouseClickGrabsKeyboardFocus(false);
     }
 
-    Menu::~Menu() = default;
+    Menu::~Menu()
+    {
+        unnameParts();
+    }
 
     void Menu::showFor(juce::Component& near, Spec spec, std::function<void(int)> picked)
     {
@@ -40,6 +67,24 @@ namespace coolsynth::panel
     }
 
     void Menu::show(Spec spec, juce::Component& near, std::function<void(int)> picked)
+    {
+        open(std::move(spec), std::move(picked), [this, &near]
+        {
+            openedAt.reset();
+            layOut(getParentComponent()->getLocalArea(&near, near.getLocalBounds()).toFloat());
+        });
+    }
+
+    void Menu::showAt(Spec spec, juce::Point<float> at, std::function<void(int)> picked)
+    {
+        open(std::move(spec), std::move(picked), [this, at]
+        {
+            openedAt = at;
+            layOut({ at.x, at.y, 0.0f, 0.0f });
+        });
+    }
+
+    void Menu::open(Spec spec, std::function<void(int)> picked, const std::function<void()>& place)
     {
         if (isVisible())
             close(0);
@@ -51,11 +96,76 @@ namespace coolsynth::panel
         lit = -1;
         downInside = false;
         setBounds(parent->getLocalBounds());
-        layOut(parent->getLocalArea(&near, near.getLocalBounds()).toFloat());
+        place();
         setVisible(true);
         toFront(false);
         grabKeyboardFocus();
+        nameParts();
         repaint();
+    }
+
+    void Menu::nameParts()
+    {
+        if (shownSpec.mapName.isEmpty())
+            return;
+        auto* board = dynamic_cast<Board*>(getParentComponent());
+        if (board == nullptr)
+            return;
+        namedIn = &board->map();
+        if (plateSpot == nullptr)
+        {
+            plateSpot = std::make_unique<Spot>(*this, -1);
+            addChildComponent(*plateSpot);
+        }
+        plateSpot->setBounds(plate.getSmallestIntegerContainer());
+        plateSpot->setVisible(true);
+        namedIn->add(shownSpec.mapName, *plateSpot, [this]
+        {
+            juce::StringArray words;
+            for (const auto& r : rows())
+                words.add(r.text + (r.enabled ? juce::String() : juce::String(" (dim)")));
+            return "menu, open" + (shownSpec.head.isNotEmpty() ? ", \"" + shownSpec.head + "\"" : juce::String()) + ": " + words.joinIntoString(", ")
+                   + " (click " + shownSpec.mapName + ".<row> picks a row; escape closes it)";
+        });
+        std::size_t n = 0;
+        for (std::size_t i = 0; i < placed.size(); ++i)
+        {
+            const auto& at = placed[i];
+            if (at.item->kind != Item::Kind::row)
+                continue;
+            if (rowSpots.size() <= n)
+            {
+                rowSpots.push_back(std::make_unique<Spot>(*this, 0));
+                addChildComponent(*rowSpots.back());
+            }
+            auto& spot = *rowSpots[n++];
+            spot.index = static_cast<int>(i);
+            spot.setBounds((at.area + plate.getPosition()).getSmallestIntegerContainer());
+            spot.setVisible(true);
+            const auto text = at.item->text;
+            const bool enabled = at.item->enabled;
+            namedIn->add(shownSpec.mapName + "." + text, spot, [text, enabled]
+            {
+                return "menu row, " + text + (enabled ? juce::String() : juce::String(" (dim: does not apply)"));
+            });
+        }
+    }
+
+    void Menu::unnameParts()
+    {
+        if (namedIn == nullptr)
+            return;
+        if (plateSpot != nullptr)
+        {
+            namedIn->remove(*plateSpot);
+            plateSpot->setVisible(false);
+        }
+        for (auto& spot : rowSpots)
+        {
+            namedIn->remove(*spot);
+            spot->setVisible(false);
+        }
+        namedIn = nullptr;
     }
 
     void Menu::close(int id)
@@ -63,6 +173,7 @@ namespace coolsynth::panel
         if (! isVisible())
             return;
         setVisible(false);
+        unnameParts();
         auto callback = std::move(onPicked);
         onPicked = nullptr;
         placed.clear();
@@ -205,6 +316,17 @@ namespace coolsynth::panel
         const float w = inner + 2.0f * edge;
         float px = juce::jlimit(margin, juce::jmax(margin, boardWidth - w - margin), near.getX());
         float py = near.getBottom();
+        if (openedAt.has_value())
+        {
+            // at a point (the row menu, coolsynth-etched-questions-7.html?q=6's placeMenu): its top there, or its bottom
+            // there where the window has no room 8 above its foot
+            py = near.getY();
+            if (py + plateHeight > boardHeight - 8.0f)
+                py = near.getY() - plateHeight;
+            py = juce::jlimit(margin, juce::jmax(margin, boardHeight - plateHeight - margin), py);
+            plate = { std::round(px), std::round(py), w, plateHeight };
+            return;
+        }
         if (py + plateHeight + shadowDepth > boardHeight - margin)
             py = near.getY() - plateHeight - shadowDepth;
         py = juce::jlimit(margin, juce::jmax(margin, boardHeight - plateHeight - shadowDepth - margin), py);

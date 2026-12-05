@@ -187,6 +187,31 @@ Built nearest the drawing where it and the code disagree, or where it says nothi
 - A compact card has no lamp, only its name drawn pale when the slot is off.
 - The Amp and Notes cards draw a lamp with no switch behind it, so they stay lit. Needs a pick: no lamp on them, or a lamp that does something.
 
+## Left open by WP10's build, chunks 6 and 7
+
+Built nearest the drawing where it and the code disagree, or where it says nothing.
+- Chunk 7, the bottom line (D406): the list, the Arp box and the Chord plate should share their bottom folded, but the list's plate ends at 508 and the two plates at 454.
+  - Built: all three share the top, 334, and the two plates share their bottom; the list keeps its own.
+  - Ending the plates on 508 makes them 174 high, against the paper's 119 folded and 197 open, and the open box would reach the keys.
+- Chunk 7, whole pixels: the plates 120 high folded and the Arp plate 198 open, the nine knobs from 121, for the page's 119.84, 197.69 and 120.85.
+- Chunk 7, the open plate's shadow: the kit's floating shadow, 5 and 11 down, as the built unfolded card has it; the page draws 4 and 9.
+- Chunk 7, the heads' words: their capitals on the head's middle (D406); the page centres each word's line box.
+- Chunk 7, MIDI learn (D429): the Arp card's knobs have none to copy (`Rack.cpp`, `bindKnob`), so the box's knobs open the setting's learn menu, as macros 5 to 8 do.
+  - Its head reads the knob's place and whole name: "Arp · Rate: not mapped", "Chord: not mapped".
+- Chunk 7, "10 more": only "Less" folds the box; a click beside it does not, and it stays open while the lid is opened and closed. The paper says nothing of either.
+- Chunk 7, Chord and Strum stay bright while the arp is off; the paper makes only the arp's knobs pale.
+- Chunk 7, Strum reads "0.0 ms", its setting's own text; WP11's line has "0 ms".
+- Chunk 7, the MCP server's texts for the box and the Arp cap: not in WP11; built from the hint line's words.
+- Chunk 6, the Delete box's gap between the sound's name and its caps: 16, as the drawing draws it (`coolsynth-etched-questions-3.html?q=8`, the name's 8 of margin and the caps' 8); the Rename box's parts stand 8 apart.
+- Chunk 6, the Rename box's well grows with the name typed; the drawing shows one name. "Name already in use" is a 9.5 high line, so the box is 65 high with it, rounded up from 64.5.
+- Chunk 6, the row menu opens 16 after the name's end with its top on the row's middle, upward where the board has no room under it (8 kept free), kept 4 inside the board as the other menus.
+- Chunk 6, a rename that fails for another reason than a name in use (a locked file): nothing is shown; WP11 has no words for it.
+- Chunk 6, Revert when a file the sound came from is gone: it does nothing, the sound stays edited; the paper does not say.
+- Chunk 6, D390 applies to a load into layer B only; the Matrix and the rings show B's held macros as its macros 1 to 4.
+- Chunk 6, the MCP server's texts for the row menu, the boxes and Revert: not in WP11; built from the hint line's words.
+- Chunk 6, the list's rows keep their built names, `row.N`; the paper's `list.row.N` is used for the row menu, `list.row.N.menu`.
+- Chunk 6, Copy, Swap, Double and Octave still clear "(edited)" as before, and Revert's record of loads is made again from the layers they leave.
+
 ## For the builder
 
 A brief for one agent, after the WP10 engine builder has committed chunk 1: it holds the build folder and edits the parameter files now.

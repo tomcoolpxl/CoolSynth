@@ -317,21 +317,142 @@ namespace coolsynth::ui
 
     void InterfaceModel::loadPreset(int preset)
     {
+        loadSoundInto(preset, loadLayer()); // into the layer whose tab was last in view (D404); a combination whole (D194)
+    }
+
+    void InterfaceModel::loadSoundInto(int preset, int layer)
+    {
+        layer = clampInt(layer, 0, 1);
         synth.keepEditForRecall(); // an edited sound stays reachable, first in the list of rooms (D225)
+        bool loaded = false;
         if (preset >= mySoundBase)
         {
             const auto k = static_cast<std::size_t>(preset - mySoundBase);
             if (k < mySoundFiles.size())
-                synth.loadMySoundIntoLayer(mySoundFiles[k], loadLayer());
+                loaded = synth.loadMySoundIntoLayer(mySoundFiles[k], layer);
         }
-        else
-            synth.loadSoundIntoLayer(preset, loadLayer()); // into the layer whose tab was last in view (D404); a combination whole (D194)
+        else if (preset >= 0 && preset < coolsynth::presets::getFactoryPresetCount())
+        {
+            synth.loadSoundIntoLayer(preset, layer);
+            loaded = true;
+        }
         // A sound of both layers took the other layer's place too: the screen says so (D373).
         if (const auto& a = synth.layerSound(0); a.combination && a.combinedWith(synth.layerSound(1)))
         {
             notice = a.name + " uses both layers: A and B replaced.";
             ++notices;
         }
+        // Knobs 5 to 8 stayed layer A's, layer B plays its own macros where it starts (D390, WP11's words)
+        else if (loaded && layer == 1 && synth.lastLoadKeptMacros())
+        {
+            notice = synth.layerSound(1).name + "'s macros stay at default: " + synth.layerSound(0).name + " uses macros 5 to 8.";
+            ++notices;
+        }
+        touched();
+    }
+
+    int InterfaceModel::browserRowSound(int row) const
+    {
+        if (! browser.inCategory || row <= 0 || ! juce::isPositiveAndBelow(browser.category, static_cast<int>(bank.size())))
+            return -1;
+        const auto& presets = bank[static_cast<std::size_t>(browser.category)].presets;
+        return row - 1 < static_cast<int>(presets.size()) ? presets[static_cast<std::size_t>(row - 1)] : -1;
+    }
+
+    juce::File InterfaceModel::soundFile(int sound) const
+    {
+        if (sound < mySoundBase)
+            return {};
+        const auto k = static_cast<std::size_t>(sound - mySoundBase);
+        return k < mySoundFiles.size() ? mySoundFiles[k] : juce::File();
+    }
+
+    bool InterfaceModel::soundFillsBothLayers(int sound) const
+    {
+        if (sound >= mySoundBase)
+        {
+            const auto file = soundFile(sound);
+            return file != juce::File() && synth.mySoundLoadsWhole(file);
+        }
+        return SynthAudioProcessor::isCombination(sound);
+    }
+
+    bool InterfaceModel::nameTakenFor(int sound, const juce::String& newName) const
+    {
+        const auto clean = coolsynth::presets::MySounds::cleanName(newName);
+        if (clean.isEmpty())
+            return false;
+        const auto target = coolsynth::presets::MySounds::fileFor(clean);
+        return target.existsAsFile() && ! target.getFullPathName().equalsIgnoreCase(soundFile(sound).getFullPathName());
+    }
+
+    InterfaceModel::FileResult InterfaceModel::renameSound(int sound, const juce::String& newName, bool replace)
+    {
+        const auto file = soundFile(sound);
+        if (file == juce::File())
+            return FileResult::failed;
+        const bool inMine = browser.inCategory && search.isEmpty() && juce::isPositiveAndBelow(browser.category, static_cast<int>(bank.size()))
+                            && bank[static_cast<std::size_t>(browser.category)].name == "My Sounds";
+        const auto result = synth.renameMySound(file, newName, replace);
+        if (result == SynthAudioProcessor::SaveResult::exists)
+            return FileResult::taken;
+        if (result != SynthAudioProcessor::SaveResult::saved)
+            return FileResult::failed;
+        refreshMySounds();
+        // the cursor on the sound under its new name (the room is A to Z)
+        const auto renamed = coolsynth::presets::MySounds::fileFor(newName);
+        for (std::size_t k = 0; k < mySoundFiles.size(); ++k)
+            if (mySoundFiles[k] == renamed && browser.inCategory && (inMine || search.isNotEmpty()))
+            {
+                const auto& presets = bank[static_cast<std::size_t>(browser.category)].presets;
+                if (const auto at = std::find(presets.begin(), presets.end(), mySoundBase + static_cast<int>(k)); at != presets.end())
+                    browser.row = static_cast<int>(at - presets.begin()) + 1;
+            }
+        touched();
+        return FileResult::done;
+    }
+
+    bool InterfaceModel::deleteSound(int sound)
+    {
+        const auto file = soundFile(sound);
+        if (file == juce::File())
+            return false;
+        const bool inMine = browser.inCategory && search.isEmpty() && juce::isPositiveAndBelow(browser.category, static_cast<int>(bank.size()))
+                            && bank[static_cast<std::size_t>(browser.category)].name == "My Sounds";
+        if (! synth.deleteMySound(file))
+        {
+            // the file stays; the hint line says so (D425, WP11)
+           #if JUCE_MAC
+            notice = "Could not move \"" + soundName(sound) + "\" to the Trash.";
+           #else
+            notice = "Could not move \"" + soundName(sound) + "\" to the Recycle Bin.";
+           #endif
+            ++notices;
+            touched();
+            return false;
+        }
+        refreshMySounds();
+        if (inMine && mySoundFiles.empty())
+        {
+            browser.inCategory = false; // the room went with its last sound
+            browser.category = 0;
+        }
+        else if (browser.inCategory && juce::isPositiveAndBelow(browser.category, static_cast<int>(bank.size())))
+            browser.row = clampInt(browser.row, 0, static_cast<int>(bank[static_cast<std::size_t>(browser.category)].presets.size()));
+        touched();
+        return true;
+    }
+
+    void InterfaceModel::showSoundInFolder(int sound) const
+    {
+        if (const auto file = soundFile(sound); file.existsAsFile())
+            file.revealToUser();
+    }
+
+    void InterfaceModel::revertSound()
+    {
+        synth.revertToLoaded();
+        touched();
     }
 
     // ---- Hold and the octave, for the screen's keys when no MiniLab is connected (D184) -----------------------
@@ -830,6 +951,11 @@ namespace coolsynth::ui
             const int arp = layer >= 0 ? layer : ids::soundArp;
             if (auto* on = parameter(ids::arpOfLayer(arp, ids::arpEnabled)); on != nullptr && on->getValue() < 0.5f)
                 return "arp off";
+            // the Euclidean numbers: nothing while that arp's Rhythm is Straight (WP10 chunk 7, WP11 "idle: rhythm straight")
+            const auto euclidean = [&local](const char* layerAId) { return local == juce::String(layerAId).substring(3); };
+            if (euclidean(ids::arpEuclideanPulses) || euclidean(ids::arpEuclideanSteps) || euclidean(ids::arpEuclideanRotation))
+                if (auto* rhythm = parameter(ids::arpOfLayer(arp, ids::arpRhythm)); rhythm != nullptr && rhythm->getValue() < 0.5f)
+                    return "rhythm straight";
         }
         return {};
     }
@@ -1555,6 +1681,17 @@ namespace coolsynth::ui
         if (steps == 0)
             return;
         moveBrowser(steps);
+        touched();
+    }
+
+    void InterfaceModel::cursorBrowser(int steps)
+    {
+        if (steps == 0)
+            return;
+        moveBrowser(steps);
+        // on a sound, it loads at once (D389): the lit row is the lamp's; "‹ Back", the rooms and the rows above them only move
+        if (const int sound = browserRowSound(browser.row); browser.inCategory && sound >= 0 && sound != playingPreset())
+            loadPreset(sound);
         touched();
     }
 

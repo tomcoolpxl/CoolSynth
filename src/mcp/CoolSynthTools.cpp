@@ -517,7 +517,8 @@ namespace coolsynth::mcp
                           "A picture of CoolSynth's window as the player sees it now, in its theme, or of one part of the panel, enlarged: "
                           "for checking the drawing itself (text cut off, overlaps, colours). Anything set a moment before is in it. "
                           "read_screen gives what it shows as text.",
-                          objectSchema({ { "area", typeSchema("string", "Optional: a section ('playStrip', 'soundList', 'editor', 'matrix', "
+                          objectSchema({ { "area", typeSchema("string", "Optional: a section ('playStrip', 'soundList', 'arpBox' (the Arp and Chord box, "
+                                                                        "open too, floating over the hint line), 'editor', 'matrix', "
                                                                         "'hintLine', 'keysRow'; the lid open shows 'editor' and on its Matrix tab 'matrix'), "
                                                                         "any name read_screen lists ('macro.1', 'row.3', 'card.A.G1', 'prefs', a card's 'prefs.theme.silver'), or 'x,y,w,h' in the "
                                                                         "panel's design pixels (1280 wide, as high as read_screen's first line says); "
@@ -577,11 +578,18 @@ namespace coolsynth::mcp
                           "The panel as text, as it is now: its first line says whether the lid is open and which tab shows; the Play "
                           "strip (the sound's name, room and kind, tempo, load; the glass's blocks as printed, a filter's mode after its "
                           "name, and the slots switched off and left out), the sound list with its "
-                          "cursor and what plays (lid closed) or the tabs and, on a layer's tab, each card with its type and four values, on the Matrix, every routing under its group (lid open), "
+                          "cursor and what plays and the Arp and Chord box beside it (lid closed) or the tabs and, on a layer's tab, each card with its type and four values, on the Matrix, every routing under its group (lid open), "
                           "the hint line, the keys, and every name in the panel's map with what it is and its value (macro.1 to "
-                          "macro.8, glide, brightness, space, volume, sound.previous, sound.next, prefs, lid, the glass's blocks "
+                          "macro.8, glide, brightness, space, volume, sound.previous, sound.next, prefs, lid, play.arp, the Arp and Chord "
+                          "box arpBox with arp.on, arp.latch, arp.newPatterns, arp.more, the knobs arp.rate, arp.pattern, arp.octaves, "
+                          "arp.gate, arp.swing, arp.chance, arp.ratchet, arp.ratchetChance, arp.accentEvery, arp.accent, arp.rhythm, "
+                          "arp.pulses, arp.steps, arp.rotation, chord.type, chord.strum and chord.learn, the glass's blocks "
                           "glass.A.G1, glass.A.amp, glass.B.P1, glass.master.F1 and so on, search, list.byRoom, "
-                          "list.byKind, row.1 and on, keys.fold, tab.layerA, tab.layerB, tab.matrix, matrix.list, matrix.grid, "
+                          "list.byKind, row.1 and on, a sound row's menu list.row.N.menu (while open its rows by their words, "
+                          "list.row.N.menu.Load into layer A and so on), the top bar's play.revert while the sound reads (edited) and "
+                          "sound.name with (edited) and Revert, the small boxes rename, rename.field, rename.Rename, rename.Cancel, "
+                          "rename.Name already in use, replace, replace.Replace, replace.Cancel, delete, delete.Delete, delete.Cancel "
+                          "while open, keys.fold, tab.layerA, tab.layerB, tab.matrix, matrix.list, matrix.grid, "
                           "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .more, .compact, .lamp, .knob.N, .knob.N.name, .bar.N, an effect's .pin, rack.A.sources, .filters, .effects, box.* for a knob's box, the sections), then the MiniLab's display. "
                           "Use it instead of a screenshot to see what the panel says.",
                           objectSchema({}),
@@ -597,19 +605,28 @@ namespace coolsynth::mcp
                           "Clicks a part of the panel by the name read_screen gives it, as the mouse does: a row of the sound list "
                           "(loads a sound, opens a room), a block of the glass ('glass.A.P1' opens the lid on its card), "
                           "a button (the sound before or after, Prefs, By room, By kind, the keys' fold "
-                          "arrow, 'lid' opens or closes the lid), a tab ('tab.layerA', 'tab.layerB', 'tab.matrix'), or sets a knob to a "
-                          "value as one drag (one undo step). On the Matrix: 'matrix.list' and 'matrix.grid' switch; 'matrix.row.N' "
+                          "arrow, 'lid' opens or closes the lid, 'play.arp' and 'arp.on' switch the arp the Arp and Chord box edits, "
+                          "'arp.latch', 'arp.newPatterns' and 'chord.learn' switch theirs, 'arp.more' unfolds or folds the box; each "
+                          "one undo step but arp.more), a tab ('tab.layerA', 'tab.layerB', 'tab.matrix'), or sets a knob to a "
+                          "value as one drag (one undo step; the box's arp.rate and the other arp.* knobs, chord.type, chord.strum too). On the Matrix: 'matrix.list' and 'matrix.grid' switch; 'matrix.row.N' "
                           "selects a routing and 'matrix.cell.<source>.<target>' its lens; 'matrix.row.N.amount' (or a lens's name) takes a value as a knob "
                           "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.source', '.via' and '.curve' take a choice by name; "
                           "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' and '.bar.N' take a value, '.type' a type by its choice, '.more' unfolds it, '.compact' makes it compact (an effect's: one size narrower; a very narrow one opens whole by its own name), '.pin' holds an effect's card at its size, '.lamp' switches the slot on or off (one undo step), '.knob.N.name' opens its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources' and '.filters' make a row compact, 'rack.A.effects' folds the effects. "
+                          "The sound list: 'list.row.N.menu' opens a sound row's menu as a right-click does, then "
+                          "'list.row.N.menu.Load into layer A', '.Load into layer B', '.Rename' and '.Delete' (each with the menu's one-character "
+                          "ellipsis U+2026 after it, as read_screen lists them), '.Show in folder' and '.Back' pick "
+                          "its rows (a dim row does nothing); in the Rename box 'rename.field' takes the new name as its choice, "
+                          "'rename.Rename' renames (a name in use asks 'replace.Replace' or 'replace.Cancel' next, the old sound to the "
+                          "Recycle Bin), 'rename.Cancel' closes it; the Delete box's 'delete.Delete' moves the sound to the Recycle Bin, "
+                          "'delete.Cancel' closes it. 'play.revert' loads the edited sound again as it was loaded (the list's Undo row takes it back). "
                           "layer.A and layer.B open Home on that layer; "
                           "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
-                          "(the theme, the value marks, your keyboard...); 'escape' closes a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",
+                          "(the theme, the value marks, your keyboard...); 'escape' closes a menu, a small box or a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",
                           objectSchema({ { "name", typeSchema("string", "e.g. 'row.3', 'sound.next', 'list.byKind', 'keys.fold', 'macro.1', "
                                                                         "'volume', 'lid', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
                                          { "value", typeSchema("number", "For a knob, a card's bar or a routing's amount: 0 to 1 of its travel") },
                                          { "choice", typeSchema("string", "For matrix.row.N.source, .via or .curve, or a card's .type: the choice's name, e.g. 'Vibrato', 'Wavetable', "
-                                                                          "'Off', 'Exponential'") } },
+                                                                          "'Off', 'Exponential'; for a text field (rename.field, search): the text it takes") } },
                                        { "name" }),
                           [window](const juce::var& args)
                           {

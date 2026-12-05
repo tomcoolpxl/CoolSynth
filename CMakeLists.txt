@@ -127,6 +127,8 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/Prefs.cpp
     src/plugin/panel/Controller.cpp
     src/plugin/panel/Menu.cpp
+    src/plugin/panel/ArpBox.cpp
+    src/plugin/panel/SmallBox.cpp
     src/ui/controls/Knob.cpp
     ${COOLSYNTH_KIT_SOURCES}
     src/plugin/RemoteControlPages.cpp
@@ -224,6 +226,8 @@ if(BUILD_TESTING)
             tests/PanelRackTests.cpp
             tests/PanelLiveTests.cpp
             tests/PanelOldPartsTests.cpp
+            tests/PanelArpBoxTests.cpp
+            tests/PanelSoundListTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests
