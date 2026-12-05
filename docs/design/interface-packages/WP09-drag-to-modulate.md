@@ -65,6 +65,8 @@ Missing.
 - `ModRoutings` cannot say which settings a source can reach. `add` checks neither the source nor an existing row: a voice's source (Env 1, LFO 1) put on an effect's setting makes an effect route the engine ignores (`EffectRoutes.h` 47 to 57, 77; `isPartWideSource` is used only by `BankFile.cpp` 561), and the same source on the same setting twice makes two rows. D415 records it, also from the Matrix's grid.
 - Words that promise a drag ship already: the chip's hint "drag onto a knob: modulate" (`Sources.cpp` 504), the strip's label "Drag onto a knob" (652), "Not used. Drag onto a knob." (1034), the Matrix's "New modulation: drag a source onto a knob" (1403), and its MCP text "(in a later version)" (1356).
 - "routing" is still in the MCP's texts (`Matrix.cpp` 853 and 877, `Rack.cpp` 2269) and in the undo names (`ModRoutings.cpp` 402, 452 to 482).
+- The small knob's live dot is built on its band, at 7 from the middle (D431's build, `Knob.cpp` 228), while D422's approved drawing has the small knob's ring, arc and dot at 10.5. The drawing holds: this package moves the dot to the ring's radius with the arc (found by the drawing agent of `coolsynth-etched-questions-11.html`, 2026-12-05).
+- Three points of "Not decided" are drawn for the user in `docs/design/mockups/coolsynth-etched-questions-11.html`, views 1 to 3, with a proposal for the Free macro's line; not answered yet.
 
 ## Found out first, by whoever builds it
 
