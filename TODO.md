@@ -906,6 +906,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - The levelling check at the run's end (D153, nothing applied) asks 0.5 dB of 3 of 201, all within its rounding:
       Dulcimer Rain 3.0 to 2.5, Tremolo Garden -2.5 to -2.0, Sea Pad 2.5 to 3.0 (the part's frames now carry on across
       host blocks). CSV in `build/wp10/levels/`.
+    - Read from the code by the drawing agent of `coolsynth-etched-questions-12.html` (2026-12-06), not seen in the
+      app: with a file of the player's own chosen, the Sample card's chooser shows the Sample setting's own text and
+      not the file's name (`Rack.cpp`, `RackChooser::refresh` reads `getCurrentValueAsText`). To check through the
+      MCP server and fix.
 
 ## Standing notes
 
