@@ -321,6 +321,8 @@ What it changes in renders: static notes by rounding only (about 1e-7, the audit
 
 The test: Modal Tine on a high note with an LFO on Position; a bend up two octaves near the top.
 
+Built: engine ae986ce and its pointer commit here; the claims held at engine HEAD (the lines now 201, 253 to 264 and 270 to 276); tested as a step rather than an LFO, the worst case: Position 0.3 to 0.45 on a ringing C6 re-levelled it -1.10 dB, a partial leaving the band 0.87 dB, both 0.00 after; in the bank 15 sounds change, the 14 above and Chip Bounce (its bar bends with a pitch envelope); not by rounding only: Rolling Tines and Melting Carillon slide their material while the bar rings and now keep the strike's level instead of following the slide, Rolling Tines 0.2 dB louder over its phrase, Melting Carillon's loudest 400 ms 0.12 dB louder dry and 0.63 through its echo.
+
 ### Slot switches
 
 The fault (C2, certain): during a slot's 5 ms type crossfade, the module fading out is given the new type's values.

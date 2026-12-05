@@ -756,6 +756,16 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       route steps once a voice sub-block (-60.9 dBFS above 3 kHz against -86.9 at a block of 1, "Values held per
       sub-block"), an effect route once a 32-sample piece (-59.2 against -89.0, "Effect values without a ramp").
     - The app's "Panel: the live parts" group, run alone, passed every test and then stayed idle without exiting.
+    - Factory one-shot zones still ending loud, now faded over their last 10 ms: 90 of 1324 end above -60 dBFS, the
+      loudest -47.3 (Old Upright 31, FM Keys 35, Tubular Bells 16, the Cellos' pizzicato 5, Tubular Glock 2, Hand
+      Chimes 1); of 890 looped zones, which reach their end only with Loop off, 39. To trim when the library is packed.
+    - The app suite's stand-in instrument is a bare sine at full level from its first frame; under the Time macro's
+      0.17 ms attack its start measured 6.7 times its own once the end fade took away the step at its end that had
+      hidden it. Named, not judged, in that one check; the installed recordings measured 0.11 to 1.04 times
+      (`build/click-fixes/tools/attack_start.py`). A stand-in that starts as a recording does would let it be judged.
+    - Melting Carillon and Rolling Tines slide their bar's material while it rings; since chunk "Modal" the ring keeps
+      the strike's level instead of following the slide (Melting Carillon's loudest 400 ms 0.63 dB up through its
+      echo, Rolling Tines 0.2 dB): the sounds' designers may want to hear them.
 
 ## Standing notes
 
