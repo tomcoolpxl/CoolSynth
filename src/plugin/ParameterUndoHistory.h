@@ -36,15 +36,17 @@ namespace coolsynth::plugin
 
         // Closes the edit opened by beginEdit(). The snapshot is kept only when the
         // values actually changed, so a click without a drag leaves no undo step.
+        // `otherChange`: something kept beside the values changed (a slot's own file,
+        // WP10 chunk 11), so the step is kept with the values the same.
         // True when it was kept.
-        bool commitEdit(const std::vector<float>& valuesAfterEdit)
+        bool commitEdit(const std::vector<float>& valuesAfterEdit, bool otherChange = false)
         {
             if (! editPending)
                 return false;
 
             editPending = false;
 
-            if (pendingEdit.normalisedValues == valuesAfterEdit)
+            if (! otherChange && pendingEdit.normalisedValues == valuesAfterEdit)
                 return false;
 
             undoStack.push_back(std::move(pendingEdit));

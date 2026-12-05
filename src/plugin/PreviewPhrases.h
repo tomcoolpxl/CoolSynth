@@ -48,6 +48,9 @@ namespace coolsynth::preview
         // ---- Message thread ----
         /** The phrase `index` from its start, in the next block; one sounding is stopped first. */
         void play(int index) noexcept;
+        /** One note, velocity 100, held `seconds` then released, whatever the tempo (a sample's preview on the
+            Samples tab, WP10 chunk 11: C3, MIDI 48, for a second); one sounding is stopped first. */
+        void playNote(int note, double seconds) noexcept;
         /** Silence: the notes sounding end in the next block. */
         void stop() noexcept;
         /** True from play() until the phrase's last note has ended or stop() is called. Any thread. */
@@ -62,8 +65,12 @@ namespace coolsynth::preview
     private:
         void allOff(juce::MidiBuffer& midi, int sample) noexcept;
 
+        static constexpr int noteAsked = 1000; // `wanted` for playNote's one note
         std::atomic<std::uint32_t> asked { 0 };
-        std::atomic<int> wanted { -1 };   // the phrase asked for, -1 silence
+        std::atomic<int> wanted { -1 };   // the phrase asked for, -1 silence, noteAsked one note
+        std::atomic<int> noteNumber { 48 };
+        std::atomic<double> noteSeconds { 1.0 };
+        PhraseNote single;       // the audio thread's: playNote's note
         std::atomic<bool> sounding { false };
         // the audio thread's own
         std::uint32_t seen = 0;

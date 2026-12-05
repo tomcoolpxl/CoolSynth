@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 
+#include "plugin/SampleChoices.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/UiMap.h"
 
@@ -30,11 +31,23 @@ namespace coolsynth::ui { class InterfaceModel; }
     its row and Delete's in the browser's middle (questions-3.html ?q=7 and ?q=8).
 
     Esc closes it (Board and the editor send the keys while it shows); a click on the dimmed panel closes it too, the
-    sound in work given back from a preview (D425). The Samples tab and the browser opened from a Sample card are chunk
-    11's. Its parts are in the board's map while it shows (D443): browser, browser.close, browser.tab.sounds,
-    browser.tab.mine, browser.tab.samples, browser.search, browser.intoA, browser.intoB, browser.room.<name>,
-    browser.kind.<name>, browser.madeWith.<name>, browser.row.N with .play, .star.K and .menu (N the row in view from
-    1), browser.foot.stop, browser.foot.star.K, browser.undo, browser.clear, browser.hint, browser.showFolder.
+    sound in work given back from a preview (D425).
+
+    The Samples tab (WP10 chunk 11; D390, D442; questions-10.html): the columns Source (Instruments, Your files, Recent;
+    no "All" row) and Family, the table Name, Style, Family, Rating. Opened from a Sample or Grain card's sample (its
+    knob 1), the browser is that card's: "For A · G1 Sample" after the tabs, no Into; a click on a sample puts it in
+    the slot, one undo step; the foot holds the slot's sample, its play button (C3 for a second) and its stars, and at
+    the right only "Undo: back to …", what the slot played when the browser became the card's (hidden when it was
+    empty). Opened from the sound's name, a click on a sample goes into the Into layer's first Sample or Grain card,
+    else its first empty slot made a Sample, and the browser becomes that card's; with neither, nothing changes. From a
+    card, a click on a row of Sounds or My sounds loads into the card's layer and the browser is the sound's again. A
+    sample's play button puts it in the slot for a preview, as a sound's does. A sample's row has no menu.
+
+    Its parts are in the board's map while it shows (D443): browser, browser.close, browser.tab.sounds,
+    browser.tab.mine, browser.tab.samples, browser.search, browser.intoA, browser.intoB (not from a card), browser.for
+    (from a card), browser.room.<name>, browser.kind.<name>, browser.madeWith.<name>, browser.source.<name>,
+    browser.family.<name>, browser.row.N with .play, .star.K and .menu (N the row in view from 1), browser.foot.stop,
+    browser.foot.star.K, browser.undo, browser.clear (not from a card), browser.hint, browser.showFolder.
     Message thread.
 */
 namespace coolsynth::panel
@@ -59,6 +72,11 @@ namespace coolsynth::panel
             std::function<void()> stopPhrase;
             std::function<bool()> phrasePlaying;
             std::function<void()> showFolder; // My sounds empty: the My Sounds folder in the computer's file window
+            // The Samples tab's preview (chunk 11): `previewSample` keeps the sound in work as `preview` does, puts the
+            // sample in the target's slot with no undo step of its own and plays C3 for a second; `playSampleNote`
+            // plays that note on the sound as it is.
+            std::function<void(const coolsynth::samples::Target&, const coolsynth::samples::Choice&)> previewSample;
+            std::function<void()> playSampleNote;
         };
 
         Browser(Section::Context, SynthAudioProcessor&, UiMap&);
@@ -66,8 +84,11 @@ namespace coolsynth::panel
 
         Actions actions;
 
-        /** Opens on the tab and filters it had, the loaded sound's row in view. */
+        /** Opens on the tab and filters it had, the loaded sound's row in view: the sound's browser (from its name). */
         void show();
+        /** Opens on Samples as the browser of the Sample or Grain card in `layer` (0 A, 1 B), `slot` (1 to 3), the
+            slot's sample in view (D442). */
+        void showForCard(int layer, int slot);
         /** Closes it: a preview's sound in work back, the phrase stopped. */
         void hide();
         [[nodiscard]] bool showing() const noexcept { return isVisible(); }
@@ -92,7 +113,8 @@ namespace coolsynth::panel
         [[nodiscard]] Tab tab() const noexcept;
         void chooseTab(Tab);
         void typeSearch(const juce::String&);
-        /** A filter row clicked: column 0 Room, 1 Kind, 2 Made with; an empty value is the "All" row. */
+        /** A filter row clicked: column 0 Room, 1 Kind, 2 Made with, 3 Source, 4 Family; an empty value is the "All"
+            row (Source has none). */
         void chooseFilter(int column, const juce::String& value);
         /** The foot's hint line as it reads now. */
         [[nodiscard]] juce::String hintText() const;
@@ -111,6 +133,10 @@ namespace coolsynth::panel
         /** The sound a preview loaded (its id, as InterfaceModel's), -1 for none. */
         [[nodiscard]] int previewSound() const noexcept;
         [[nodiscard]] juce::Rectangle<float> plateArea() const; // in the board
+        /** The table head's lettered columns as painted, left to right, each word with its left in the board: NAME, then
+            KIND, ROOM and MADE WITH on Sounds (no ROOM on My sounds), STYLE and FAMILY on Samples, then RATING. For the
+            alignment checks: a row's cells start where their heads do. */
+        [[nodiscard]] std::vector<std::pair<juce::String, float>> headColumns() const;
         /** What read_screen says of it. */
         [[nodiscard]] juce::String says() const;
 
@@ -127,6 +153,8 @@ namespace coolsynth::panel
         class HoverWatch;
 
     private:
+        void open();
+
         SynthAudioProcessor& synth;
         coolsynth::ui::InterfaceModel& model;
         UiMap& map;

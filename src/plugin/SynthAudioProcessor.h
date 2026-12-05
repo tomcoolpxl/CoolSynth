@@ -17,6 +17,7 @@
 #include "plugin/ParameterUndoHistory.h"
 #include "plugin/PreviewPhrases.h"
 #include "plugin/ProcessorScopeFifo.h"
+#include "plugin/UserFileLevel.h"
 #include "parameters/v3/PartParameters.h"
 #include "synth/SynthParameters.h"
 #include "synth/v3/EngineV3.h"
@@ -110,9 +111,15 @@ public:
     void setUserFile(int part, int slot, const juce::String& name);
     [[nodiscard]] juce::String getUserFile(int part, int slot) const;
     /** The levelling gain of the slot's own file, in dB (TODO 27, D415): kept with the file in the state and a saved
-        sound, 0 when not known; a new file starts at 0. Nothing plays it yet. Message thread. */
+        sound, 0 when not known; a new file starts at 0 and is measured in the background when a Sample or Grain slot
+        takes it from the panel (WP10 chunk 11, UserFileLevel.h). Message thread. */
     void setUserFileGain(int part, int slot, float decibels);
     [[nodiscard]] float getUserFileGain(int part, int slot) const;
+    /** Offline use (tools, tests): every file still being measured measured here and now, its gain set. */
+    void levelUserFilesNow();
+    /** A slot whose file plays another way now (its type turned from Sample to Grain or back) is measured again. The
+        processor's 100 Hz timer calls it; tests call it as the timer would. Message thread. */
+    void followUserFileForms();
     /** The sound's kind (D415, the bank's ten, BankFile's soundKinds()): a factory sound's, or a saved sound's as its
         file says; empty when not known. Saved in the state and in a saved sound. Message thread. */
     [[nodiscard]] const juce::String& soundKind() const noexcept { return currentSoundKind; }
@@ -311,6 +318,9 @@ public:
     void playPhrase(const juce::String& kind) { phrases.play(coolsynth::preview::phraseIndexFor(kind)); }
     void stopPhrase() noexcept { phrases.stop(); }
     [[nodiscard]] bool phrasePlaying() const noexcept { return phrases.playing(); }
+    /** A sample's preview on the Samples tab (WP10 chunk 11): C3 for a second, then its release, through the slot as
+        it sounds in the layer. */
+    void playSampleNote() { phrases.playNote(48, 1.0); }
 
     /** The Layers page's actions (D196), each one undo step: the whole layer, its effects and arp included. */
     void copyLayer(int from, int to);
@@ -428,6 +438,7 @@ private:
                 owner.startMiniLabDriver();
             owner.followRemoteControls(); // CLAP: the pages follow the panel (D216)
             owner.followMacroNames();     // the macros' host names follow the sounds (D248)
+            owner.followUserFileForms();  // a slot's file levelled again when its slot changes between Sample and Grain
             // A slot's type changed: its generic parameters have new names, which the host is told (D228; the VST3
             // wrapper sends the titles again, the CLAP's asks the host to rescan them).
             if (owner.parameterNamesChanged.exchange(false, std::memory_order_acq_rel))
@@ -572,6 +583,15 @@ private:
     std::array<std::atomic<int>, userSoundSlots> userSoundHandles; // read by the audio thread
     std::array<std::atomic<float>, userSoundSlots> userSoundGains {}; // each file's levelling gain in dB, read by the audio thread
     void refreshUserSounds();
+    // A user file's levelling (WP10 chunk 11, UserFileLevel.h): measured when a slot takes it, and again when its slot
+    // turns from Sample to Grain or back; the gain lands only while the slot still plays that file in that form.
+    void levelUserFile(int part, int slot);
+    void noteLevelledForms();
+    [[nodiscard]] int userFileForm(int part, int slot); // 0 none (no file, or another type), 1 Sample, 2 Grain
+    [[nodiscard]] juce::String userFilesText() const;   // the USER_FILES child, for the undo steps
+    void restoreUserFiles(const juce::String& text);
+    std::array<int, userSoundSlots> levelledForm {};    // message thread: each slot's form when last looked at
+    std::array<juce::String, userSoundSlots> levelPending, levelPendingKept; // a file still being measured; and when a preview began
     void valueTreePropertyChanged(juce::ValueTree& tree, const juce::Identifier&) override;
     void valueTreeChildAdded(juce::ValueTree&, juce::ValueTree& child) override;
     void valueTreeChildRemoved(juce::ValueTree&, juce::ValueTree& child, int) override;
@@ -738,6 +758,8 @@ private:
     std::unique_ptr<coolsynth::ui::ControllerInput> controllerInput; // after it: it plays on the model (D211)
     std::unique_ptr<coolsynth::ui::MiniLab3Driver> miniLab;          // a plugin's own (D211); last, gone first
     bool miniLabStarted = false;
+    // The user files' levelling (WP10 chunk 11), made at its first file; last, so its thread stops first
+    std::unique_ptr<coolsynth::samples::Leveller> leveller;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SynthAudioProcessor)
 };

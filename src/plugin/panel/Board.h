@@ -114,6 +114,9 @@ namespace coolsynth::panel
         [[nodiscard]] SaveSound& saveSound() noexcept { return *saving; }
         /** A click on the sound's name (D427): the browser opens, the unfolded card and an open menu closed. */
         void openBrowser();
+        /** A Sample or Grain card's sample clicked (D442, WP10 chunk 11): the browser opens on Samples as that card's;
+            `layer` 0 A or 1 B, `slot` 1 to 3. */
+        void openSamples(int layer, int slot);
 
         /** A rack's row compact or folded, or a layer's filled slots changed (WP06): laid out again, and the window
             takes the new height through the same path as the lid's. */

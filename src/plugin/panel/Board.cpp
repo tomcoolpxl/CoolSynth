@@ -64,7 +64,8 @@ namespace coolsynth::panel
                                                                    return;
                                                                }
                                                            }
-                                                       } });
+                                                       },
+                                                       [this](int layer, int slot) { openSamples(layer, slot); } });
         cards->noteFilled();
         hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names,
@@ -105,6 +106,17 @@ namespace coolsynth::panel
         sounds->actions.playPhrase = [this](const juce::String& kind) { synth.playPhrase(kind); };
         sounds->actions.stopPhrase = [this] { synth.stopPhrase(); };
         sounds->actions.phrasePlaying = [this] { return synth.phrasePlaying(); };
+        // the Samples tab's preview (WP10 chunk 11): the sound in work kept once, the sample put in the slot with no undo
+        // step left behind (the preview's own is dropped with the rest when the sound comes back), C3 for a second
+        sounds->actions.previewSample = [this](const coolsynth::samples::Target& target, const coolsynth::samples::Choice& choice)
+        {
+            synth.stopPhrase();
+            synth.keepSoundForPreview();
+            (void) coolsynth::samples::apply(synth, target, choice, false);
+            synth.playSampleNote();
+            catchUp();
+        };
+        sounds->actions.playSampleNote = [this] { synth.playSampleNote(); };
         sounds->actions.showFolder = []
         {
             const auto folder = coolsynth::presets::MySounds::folder();
@@ -358,6 +370,14 @@ namespace coolsynth::panel
         menus->close(0);
         sounds->show();
         trace("the browser opened");
+    }
+
+    void Board::openSamples(int layer, int slot)
+    {
+        // the card stays unfolded under the browser, where the player came from (no decision says; OPEN-POINTS.md)
+        menus->close(0);
+        sounds->showForCard(layer, slot);
+        trace("the browser opened from a card");
     }
     void Board::typeSearch(const juce::String& text) { list->typeSearch(text); }
 

@@ -173,6 +173,15 @@ namespace coolsynth::preview
         asked.fetch_add(1, std::memory_order_release);
     }
 
+    void PhrasePlayer::playNote(int note, double seconds) noexcept
+    {
+        noteNumber.store(std::clamp(note, 0, 127), std::memory_order_relaxed);
+        noteSeconds.store(std::max(0.01, seconds), std::memory_order_relaxed);
+        wanted.store(noteAsked, std::memory_order_relaxed);
+        sounding.store(true, std::memory_order_release);
+        asked.fetch_add(1, std::memory_order_release);
+    }
+
     void PhrasePlayer::stop() noexcept
     {
         wanted.store(-1, std::memory_order_relaxed);
@@ -208,11 +217,17 @@ namespace coolsynth::preview
             allOff(midi, 0);
             current = wanted.load(std::memory_order_relaxed);
             position = 0.0;
+            if (current == noteAsked) // one note (a sample's preview): its beats are seconds
+                single = { noteNumber.load(std::memory_order_relaxed), 100, 0.0, noteSeconds.load(std::memory_order_relaxed) };
         }
+        if (current == noteAsked)
+            bpm = 60.0;
         if (current < 0 || numSamples <= 0 || sampleRate <= 0.0 || bpm <= 0.0)
             return;
 
-        const auto& notes = phrase(current);
+        const auto* list = current == noteAsked ? nullptr : &phrase(current);
+        const auto* first = list != nullptr ? list->data() : &single;
+        const std::size_t noteCount = list != nullptr ? list->size() : 1u;
         const double beatsPerSample = bpm / 60.0 / sampleRate;
         const double blockEnd = position + static_cast<double>(numSamples) * beatsPerSample;
         const auto sampleOf = [&](double beat)
@@ -230,8 +245,9 @@ namespace coolsynth::preview
         };
         std::array<Event, 128> events {};
         std::size_t count = 0;
-        for (const auto& n : notes)
+        for (std::size_t k = 0; k < noteCount; ++k)
         {
+            const auto& n = first[k];
             if (count + 2 > events.size())
                 break;
             if (n.start >= position && n.start < blockEnd)
@@ -261,7 +277,7 @@ namespace coolsynth::preview
             }
         }
         position = blockEnd;
-        if (position >= lastEnd(notes))
+        if (position >= (list != nullptr ? lastEnd(*list) : single.end))
         {
             // the phrase is over; the sound's tail rings on its own
             allOff(midi, numSamples - 1);

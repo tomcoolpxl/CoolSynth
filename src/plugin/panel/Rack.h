@@ -227,6 +227,9 @@ namespace coolsynth::panel
             std::function<void()> changed;      // the model changed: look again now
             /** "Show in the matrix": the Matrix tab, that routing selected (none: the tab only). */
             std::function<void(const std::optional<coolsynth::ui::RoutingRow>&)> showRouting;
+            /** A Sample or Grain card's sample (its knob 1) clicked: the browser on Samples as that card's (D442, WP10
+                chunk 11); layer 0 A or 1 B, slot 1 to 3. */
+            std::function<void(int layer, int slot)> openSamples;
         };
 
         Rack(Section::Context, SynthAudioProcessor&, UiMap&, Actions);

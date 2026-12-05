@@ -241,6 +241,26 @@ Built nearest the drawing where it and the code disagree, or where it says nothi
 - A phrase's velocities go through the player's velocity curve, as the screen keys' do.
 - After a preview the undo steps come back as they were; the next nudge starts a step of its own.
 
+## Left open by WP10's build, chunk 11
+
+The Samples tab and a player's file levelled (D390, D441, D442). Needs a pick where marked; the rest was built nearest the drawing.
+- A levelled file plays about 6 to 12 dB below a library instrument in the same slot. Needs a pick: keep -20 LUFS, or a higher target for files.
+  - One loud note leaves the slot at about -12 LUFS (Steinway), -14 (Trumpet) and -8 (Cellos); a file is brought to -20.
+  - The library's raw files would get -8.08 dB (Steinway 059), -2.32 (Trumpet 005) and -8.13 (Cellos 008) if measured the same way.
+  - Bank sounds are levelled to -20 on a whole chord, not one note, so the two are not the same measure.
+- Levelling is always on; no switch. Needs a pick if the player should be able to turn it off.
+- A saved sound or a state loaded keeps the gains it came with; a file with no stored gain is not measured when it loads, only when a slot takes it.
+- A Wavetable slot's file is not levelled; only Sample and Grain are.
+- A Grain card lists no kits; a Sample card does. Kits have no Style or Family, and their cells stay empty.
+- A preview can start before its file is loaded or measured, so the first preview of a new file may be quiet or silent; keys are ignored while a file loads.
+- The list shows every instrument of the catalogue, installed or not. Needs a pick: hide those not installed, or mark them.
+- Knob 1 of a Sample or Grain card (its Sample list) clicked with no choice opens the browser on Samples for the card, by mouse and through the MCP server. Its other lists still answer with their choices; Style does not open the browser.
+- The unfolded card stays open under the browser; the drawing does not say.
+- During a preview, the foot and the card's Undo name the previewed sample, as the Sounds tab's foot names the previewed sound.
+- Opened from a card, a click on Sounds or My sounds loads into the card's layer, makes it the Into layer, and the browser becomes the sound's again (Into, Undo, Clear).
+- Opened from the sound's name, a click on Samples goes into the layer's first Sample or Grain card, or its first empty slot made a Sample card, and the browser becomes that card's.
+- The MCP server's texts for the Samples tab, `browser.for`, `browser.source.<name>` and `browser.family.<name>`: not in WP11; built from the hint line's words.
+
 ## For the builder
 
 A brief for one agent, after the WP10 engine builder has committed chunk 1: it holds the build folder and edits the parameter files now.

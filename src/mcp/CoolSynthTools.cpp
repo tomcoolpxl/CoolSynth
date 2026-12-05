@@ -289,7 +289,9 @@ namespace coolsynth::mcp
 
         tools.push_back({ "set_file",
                           "Puts one of the player's files or kits (a name from list_files, without ' (a kit)') into a layer's "
-                          "generator slot, which should be of type Sample (or Wavetable or Grain for a file); an empty file lets go.",
+                          "generator slot, which should be of type Sample (or Wavetable or Grain for a file); an empty file lets go. "
+                          "In a Sample or Grain slot it is levelled as the browser's choice is (its loudest 400 ms to -20 LUFS, as that "
+                          "slot plays it) and the answer gives the gain.",
                           objectSchema({ { "layer", typeSchema("string", "'A' or 'B'") },
                                          { "slot", typeSchema("integer", "The generator slot, 1 to 3") },
                                          { "file", typeSchema("string", "e.g. 'CST1.wav' or the kit 'CST2'") } },
@@ -299,8 +301,11 @@ namespace coolsynth::mcp
                               const int part = args["layer"].toString().equalsIgnoreCase("B") ? 1 : 0;
                               const int slot = juce::jlimit(1, pv3::partGeneratorSlots, static_cast<int>(args["slot"]));
                               synth.setUserFile(part, slot, args["file"].toString().upToFirstOccurrenceOf("/ (a kit)", false, false));
-                              return textResult(juce::String(part == 0 ? "A" : "B") + " G" + juce::String(slot) + " now plays '"
-                                                + synth.getUserFile(part, slot) + "'.");
+                              synth.levelUserFilesNow(); // its levelling here and now, so a play after it hears it (WP10 chunk 11)
+                              const auto file = synth.getUserFile(part, slot);
+                              return textResult(juce::String(part == 0 ? "A" : "B") + " G" + juce::String(slot) + " now plays '" + file + "'"
+                                                + (file.isNotEmpty() ? ", levelled by " + juce::String(synth.getUserFileGain(part, slot), 2) + " dB" : juce::String())
+                                                + ".");
                           } });
 
         tools.push_back({ "play",
@@ -591,10 +596,12 @@ namespace coolsynth::mcp
                           "sound.name with (edited) and Revert, the small boxes rename, rename.field, rename.Rename, rename.Cancel, "
                           "rename.Name already in use, replace, replace.Replace, replace.Cancel, delete, delete.Delete, delete.Cancel "
                           "while open, the sound browser while open (sound.name opens it): browser, browser.close, browser.tab.sounds, "
-                          "browser.tab.mine, browser.tab.samples, browser.search, browser.intoA, browser.intoB, browser.room.<name>, "
-                          "browser.kind.<name>, browser.madeWith.<name>, browser.row.N (N the row in view from 1) with .play, .star.K and "
-                          ".menu (while open its rows browser.row.N.menu.<words>), browser.foot.stop, browser.foot.star.K, browser.undo, "
-                          "browser.clear, browser.hint, browser.showFolder (My sounds empty); Save sound while open (prefs.saveSound "
+                          "browser.tab.mine, browser.tab.samples, browser.search, browser.intoA, browser.intoB (not from a card), "
+                          "browser.for (from a Sample or Grain card: the head's For label, the card and what its slot plays), browser.room.<name>, "
+                          "browser.kind.<name>, browser.madeWith.<name>, on Samples browser.source.<name> (Instruments, Your files, Recent) "
+                          "and browser.family.<name> (All families, Keys, ...), browser.row.N (N the row in view from 1) with .play, .star.K and "
+                          ".menu (while open its rows browser.row.N.menu.<words>; a sample's row has none), browser.foot.stop, browser.foot.star.K, browser.undo, "
+                          "browser.clear (not from a card), browser.hint, browser.showFolder (My sounds empty); Save sound while open (prefs.saveSound "
                           "opens it): saveSound, saveSound.close, saveSound.name, saveSound.kind (its menu saveSound.kind.menu and its "
                           "rows by their words), saveSound.save, saveSound.replace in its Replace step, saveSound.cancel; keys.fold, tab.layerA, tab.layerB, tab.matrix, matrix.list, matrix.grid, "
                           "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .more, .compact, .lamp, .knob.N, .knob.N.name, .bar.N, an effect's .pin, rack.A.sources, .filters, .effects, box.* for a knob's box, the sections), then the MiniLab's display. "
@@ -631,7 +638,16 @@ namespace coolsynth::mcp
                           "undo step); 'browser.row.N.play' previews the row's sound with its kind's phrase (the sound in work comes back "
                           "on the browser's closing, a load, a filter, a search, a tab or the Into layer changing),'browser.row.N.star.K' and 'browser.foot.star.K' rate (the "
                           "stars a sound has clear it), 'browser.search' takes the text as its choice, 'browser.row.N.menu' opens the row "
-                          "menu, 'browser.undo' and 'browser.clear' as the foot's buttons, 'browser.close' or 'escape' closes it. Save "
+                          "menu, 'browser.undo' and 'browser.clear' as the foot's buttons, 'browser.close' or 'escape' closes it. "
+                          "The Samples tab ('browser.tab.samples'): a Sample or Grain card's sample, its 'card.A.G1.knob.1' clicked with "
+                          "no choice, opens the browser on Samples as that card's (with a choice it still picks from its list by name); "
+                          "'browser.source.Your files' and 'browser.family.Keys' filter; 'browser.row.N' puts that sample in the card's "
+                          "slot, one undo step (from the sound's name: into the Into layer's first Sample or Grain card, else its first "
+                          "empty slot made a Sample, and the browser becomes that card's); 'browser.row.N.play' puts it in the slot for a "
+                          "preview and plays C3 for a second; 'browser.foot.stop' plays the slot's sample; 'browser.undo' puts back what the "
+                          "slot played when the browser became the card's; from a card, a row of Sounds or My sounds loads into the card's "
+                          "layer and the browser is the sound's again. A player's own file chosen is levelled in the background to the "
+                          "bank's -20 LUFS (its gain kept beside the file in the sound). Save "
                           "sound: 'saveSound.name' takes the name as its choice, 'saveSound.kind' a kind by name, 'saveSound.save' saves "
                           "(a name in use asks 'saveSound.replace' or 'saveSound.cancel' next, the old sound to the Recycle Bin), "
                           "'saveSound.cancel' and 'saveSound.close' close it. "

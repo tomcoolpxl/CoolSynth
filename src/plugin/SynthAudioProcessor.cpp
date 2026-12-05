@@ -8,6 +8,7 @@
 #include <optional>
 #include <set>
 #include <span>
+#include <utility>
 
 #include "FullPath.h"
 #include "interface/ControllerInput.h"
@@ -23,6 +24,7 @@
 #include "diagnostics/FlightRecorder.h"
 #include "plugin/AuditionEditor.h"
 #include "plugin/PanelEditor.h"
+#include "plugin/SampleChoices.h"
 #include "interface/InterfaceModel.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
@@ -396,8 +398,113 @@ void SynthAudioProcessor::setUserFile(int part, int slot, const juce::String& na
     {
         files.removeProperty(key + "_gainDb", nullptr); // another file: its levelling is not known (D415)
         if (! applyingPatch.load(std::memory_order_relaxed))
+        {
             setEditedParts(editedParts() | (part == 0 ? editedA : editedB)); // a file's choice is an edit of its layer (D425)
+            levelUserFile(part, juce::jlimit(1, pv3::partGeneratorSlots, slot)); // and it is measured (WP10 chunk 11)
+        }
     }
+}
+
+// ---- A user file's levelling (WP10 chunk 11, UserFileLevel.h) ---------------------
+
+int SynthAudioProcessor::userFileForm(int part, int slot)
+{
+    if (getUserFile(part, slot).isEmpty())
+        return 0;
+    const auto card = coolsynth::samples::cardOf(*this, { part, slot });
+    return ! card.has_value() ? 0 : *card == coolsynth::samples::Card::sample ? 1 : 2;
+}
+
+void SynthAudioProcessor::levelUserFile(int part, int slot)
+{
+    const auto index = static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot - 1);
+    const int form = userFileForm(part, slot);
+    levelledForm[index] = form;
+    const auto name = getUserFile(part, slot);
+    if (form == 0)
+    {
+        levelPending[index].clear(); // a Wavetable's file, or none: not levelled
+        return;
+    }
+    if (leveller == nullptr)
+        leveller = std::make_unique<coolsynth::samples::Leveller>();
+    levelPending[index] = name;
+    const auto file = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(name);
+    leveller->measure(file, form == 1 ? coolsynth::samples::Form::sample : coolsynth::samples::Form::grain,
+                      [this, part, slot, index, name, form](const coolsynth::samples::Measure& measured)
+                      {
+                          // only while the slot still plays that file as that form: an answer for a file let go, or
+                          // for the slot's other form, is not this slot's
+                          if (levelPending[index] == name)
+                              levelPending[index].clear();
+                          if (getUserFile(part, slot) == name && userFileForm(part, slot) == form)
+                              setUserFileGain(part, slot, measured.gainDb);
+                      });
+}
+
+void SynthAudioProcessor::levelUserFilesNow()
+{
+    for (int part = 0; part < coolsynth::synth::v3::partCount; ++part)
+        for (int slot = 1; slot <= coolsynth::parameters::v3::partGeneratorSlots; ++slot)
+        {
+            auto& pending = levelPending[static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot - 1)];
+            const auto name = std::exchange(pending, {});
+            const int form = userFileForm(part, slot);
+            if (name.isEmpty() || getUserFile(part, slot) != name || form == 0)
+                continue;
+            const auto file = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(name);
+            setUserFileGain(part, slot, coolsynth::samples::Leveller::measureKept(file, form == 1 ? coolsynth::samples::Form::sample
+                                                                                                  : coolsynth::samples::Form::grain).gainDb);
+        }
+}
+
+void SynthAudioProcessor::followUserFileForms()
+{
+    if (applyingPatch.load(std::memory_order_relaxed))
+        return;
+    for (int part = 0; part < coolsynth::synth::v3::partCount; ++part)
+        for (int slot = 1; slot <= coolsynth::parameters::v3::partGeneratorSlots; ++slot)
+        {
+            const auto index = static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot - 1);
+            const int form = userFileForm(part, slot);
+            if (form == levelledForm[index])
+                continue;
+            // a Sample slot turned Grain or back plays its file another way: measured again; a slot that had no file
+            // in either form (a Wavetable's, or none) only notes its new form
+            if (form != 0 && levelledForm[index] != 0)
+                levelUserFile(part, slot);
+            else
+                levelledForm[index] = form;
+        }
+}
+
+void SynthAudioProcessor::noteLevelledForms()
+{
+    for (int part = 0; part < coolsynth::synth::v3::partCount; ++part)
+        for (int slot = 1; slot <= coolsynth::parameters::v3::partGeneratorSlots; ++slot)
+            levelledForm[static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot - 1)] = userFileForm(part, slot);
+}
+
+juce::String SynthAudioProcessor::userFilesText() const
+{
+    const auto files = parameters.state.getChildWithName(coolsynth::parameters::v3::userFilesTag);
+    if (! files.isValid() || files.getNumProperties() == 0)
+        return {};
+    if (const auto xml = files.createXml())
+        return xml->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader());
+    return {};
+}
+
+void SynthAudioProcessor::restoreUserFiles(const juce::String& text)
+{
+    const auto kept = text.isNotEmpty() ? juce::ValueTree::fromXml(text) : juce::ValueTree();
+    auto files = parameters.state.getOrCreateChildWithName(coolsynth::parameters::v3::userFilesTag, nullptr);
+    for (int i = files.getNumProperties(); --i >= 0;)
+        if (const auto name = files.getPropertyName(i); ! kept.isValid() || ! kept.hasProperty(name))
+            files.removeProperty(name, nullptr);
+    if (kept.isValid())
+        for (int i = 0; i < kept.getNumProperties(); ++i)
+            files.setProperty(kept.getPropertyName(i), kept.getProperty(kept.getPropertyName(i)), nullptr);
 }
 
 void SynthAudioProcessor::setUserFileGain(int part, int slot, float decibels)
@@ -497,6 +604,11 @@ void SynthAudioProcessor::valueTreeChildRemoved(juce::ValueTree&, juce::ValueTre
 void SynthAudioProcessor::valueTreeRedirected(juce::ValueTree&)
 {
     refreshUserSounds(); // a whole new state: a saved sound or a project
+    // its files keep the gains it came with; a measure still running was for the state before (WP10 chunk 11)
+    if (leveller != nullptr)
+        leveller->forget();
+    levelPending = {};
+    noteLevelledForms();
 }
 
 void SynthAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -1578,6 +1690,7 @@ void SynthAudioProcessor::keepSoundForPreview()
     previewRecallName = editRecallSound;
     previewUndo = undoHistory;
     previewKeptMacros = keptMacrosOnLoad;
+    levelPendingKept = levelPending; // a file still being measured for the sound in work, measured again after
 }
 
 bool SynthAudioProcessor::endPreview()
@@ -1596,6 +1709,17 @@ bool SynthAudioProcessor::endPreview()
     previewRecall.reset();
     previewRecallName.clear();
     keptMacrosOnLoad = previewKeptMacros;
+    // The state gave back each slot's file with its gain (USER_FILES is in it), and its load forgot every measure
+    // still running, so a previewed sample's late gain never lands on the sound given back. A file of the sound in
+    // work that was still being measured when the preview began is measured again (the kept measure answers at once).
+    const auto pending = std::exchange(levelPendingKept, {});
+    for (int part = 0; part < coolsynth::synth::v3::partCount; ++part)
+        for (int slot = 1; slot <= coolsynth::parameters::v3::partGeneratorSlots; ++slot)
+        {
+            const auto& name = pending[static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot - 1)];
+            if (name.isNotEmpty() && getUserFile(part, slot) == name)
+                levelUserFile(part, slot);
+        }
     return true;
 }
 
@@ -2492,6 +2616,7 @@ coolsynth::plugin::ParameterUndoHistory::Snapshot SynthAudioProcessor::captureSn
     sound.setAttribute("loaded", loadedStepsText());
     sound.setAttribute("heldMacrosA", heldMacrosText(0));
     sound.setAttribute("heldMacrosB", heldMacrosText(1));
+    sound.setAttribute("userFiles", userFilesText()); // each slot's own file and its levelling gain (WP10 chunk 11)
     return { std::move(label), captureNormalisedValues(), getPatchName(), isPatchDirty(), sound.toString(juce::XmlElement::TextFormat().singleLine()) };
 }
 
@@ -2536,6 +2661,10 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
             readLoadedSteps(sound->getStringAttribute("loaded"));
         readHeldMacros(0, sound->getStringAttribute("heldMacrosA"));
         readHeldMacros(1, sound->getStringAttribute("heldMacrosB"));
+        // each slot's own file with its levelling gain, as the step found them (WP10 chunk 11)
+        if (sound->hasAttribute("userFiles"))
+            restoreUserFiles(sound->getStringAttribute("userFiles"));
+        noteLevelledForms();
         structureChanged();
     }
 }
@@ -2550,12 +2679,14 @@ void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const s
     activeGestureCount = 0;
 
     undoHistory.beginEdit(captureSnapshot(label));
+    const auto filesBefore = userFilesText();
     {
         const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
         const BulkEdit whole(*this);
         edit();
     }
-    undoHistory.commitEdit(captureNormalisedValues());
+    // a slot's own file chosen with its values as they were (a file for a file, WP10 chunk 11) is a step too
+    undoHistory.commitEdit(captureNormalisedValues(), userFilesText() != filesBefore);
 }
 
 bool SynthAudioProcessor::undo()

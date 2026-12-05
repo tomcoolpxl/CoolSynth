@@ -676,6 +676,8 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     if (auto* choosable = dynamic_cast<coolsynth::panel::Choosable*>(c);
         choosable != nullptr && (choice.isNotEmpty() || name.endsWith(".type") || dynamic_cast<coolsynth::panel::Clickable*>(c) == nullptr))
     {
+        if (choice.isEmpty() && choosable->clickWithoutChoice()) // a card's sample: the browser opens as the card's (D442)
+            return clicked(" (the browser opened on Samples for its card)");
         if (choice.isEmpty())
             return "Not set: " + name + " takes a choice by name, one of: " + choosable->choices().joinIntoString(", ") + ".";
         juce::String said;
