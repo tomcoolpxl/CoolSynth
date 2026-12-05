@@ -9736,3 +9736,22 @@ them and dictated.
 - Revert's hint line, the lead's call in WP11's pattern, overrulable as every line of WP11 is:
   `Revert: back to Supersaw as loaded · click` (294 wide with the widest name, 429 with two, in a room of 1128).
 - To build: with package 10, by its builder, each in the chunk it belongs to; the curve names with the Matrix.
+
+## D443. The built-in MCP server covers every new part: screenshots, control and sound output (2026-12-05)
+
+- The user, while package 10 is being built: "don't forget built-in MCP server. super important for screenshots
+  and control", then "and sound output as well no?".
+- The rule: every part a build adds or changes gets its place in the app's MCP server (`src/mcp`, D225, D227) in
+  the same build, with tests in `McpServerTests`:
+  - A name for `read_screen` and `click`, as each package paper lists under "Names for the MCP and the tests".
+  - `screenshot` of it by that name, floating parts included: the browser, the small boxes, a menu, the Arp box
+    unfolded.
+  - Control of what it sets, by `click`, `set_values` or a tool of its own (package 9's `drag`).
+  - The sound it makes, readable through `play`.
+- Sound output as it stands: `play` tells the loudest output, the most voices and, with `trace`, the loudest level
+  of every 50 ms. It does not give the audio, so the click detector cannot run on what the running app plays.
+- The lead's call, overrulable: `play` takes a `file`, a full path, and writes what it played there as a WAV
+  (stereo, 32-bit float, the device's rate, from the first key to the end of the release), as `screenshot`
+  already takes a `file`. A file on this computer and not MCP's own audio block (base64 in the answer, the
+  2025-06-18 schema at modelcontextprotocol.io), which the lead's tools cannot measure.
+- To build with package 10, by its builder; package 9 and every later brief name the MCP's part.
