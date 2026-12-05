@@ -9704,3 +9704,35 @@ them and dictated.
   remove button ("EXPONENTI", "LOGARITHM"), now seen in a picture.
 - What the panel build left open where the drawing says nothing is in `OPEN-POINTS.md` under "Left open by
   D431's build": to look at in the app.
+
+## D442. Six picks: the Matrix's curve names and package 10's open points (2026-12-05)
+
+- Drawn in `docs/design/mockups/coolsynth-etched-questions-10.html`, views 1 to 6, each put to the user alone with
+  its view in the Browser pane. Sources are in the page's notes and the drawing agent's report.
+- View 1, a Matrix row's curve name that does not fit ("EXPONENTI", "LOGARITHM" under the remove button, D441).
+  The user picked B: "Exp" and "Log" where the whole word does not fit, as Hydrasynth, Digitone and Iridium
+  print them.
+  - Over A, the lead's recommendation (the Curve column 24 wider, taken from Moves), and C (the mark alone).
+  - Nothing in the row moves. Linear, Unipolar, S-Curve and Quantized stay whole; Quantized ends 1.5 before the
+    button, as measured (58.6 wide in a room of 60).
+  - The menu, the hint line and the host keep "Exponential" and "Logarithmic".
+- View 2, the small words after a block's name on the glass. The user picked A ("2A"): a filter's mode only,
+  "SVF · HP", "Ladder · LP24"; every other block its name alone.
+  - The first drawing's "VA · 7 saws" and "VA · sine sub" go; "high-pass" is the engine's "HP".
+  - The mode drops away where the block is too narrow for it, by the name rule of D412 and D413.
+- View 3, the browser opened from a Sample card, a click on the Sounds or My sounds tab. The user picked A: it
+  loads into the card's layer as from the sound's name, and the browser stays open and becomes the sound's
+  (Into, Undo, Clear layer).
+- View 4, the browser opened from the sound's name, a click on the Samples tab. The user picked A: the sample
+  goes into the layer's first Sample or Grain card and the browser becomes that card's ("For A · G1 Sample").
+  A layer with neither gets a Sample source in its first empty slot.
+- Views 3 and 4 give one rule: what is clicked decides what it replaces. The lead's call from it, overrulable:
+  a row keeps its own tab's hint line in either browser ("click: load · double-click: load and close ·
+  right-click: menu" on a sound, "click: choose · double-click: choose and close" on a sample).
+- View 5, Revert after a load into one layer while the other kept its edits. The user picked A: both layers
+  back as loaded; "(edited)" and Revert go; one step, taken back by the list's Undo.
+- View 6, Save sound's Kind menu. The user picked A: "No kind" is only what the well reads before a pick; the
+  menu holds the ten kinds.
+- Revert's hint line, the lead's call in WP11's pattern, overrulable as every line of WP11 is:
+  `Revert: back to Supersaw as loaded · click` (294 wide with the widest name, 429 with two, in a room of 1128).
+- To build: with package 10, by its builder, each in the chunk it belongs to; the curve names with the Matrix.
