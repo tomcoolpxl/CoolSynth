@@ -90,7 +90,7 @@ namespace
         return crossings * rate / static_cast<double>(x.size() - from);
     }
 
-    std::vector<float> renderNote(int generatorType, int handle, int note, int samples)
+    std::vector<float> renderNote(int generatorType, int handle, int note, int samples, float gainDb = 0.0f)
     {
         auto part = std::make_unique<Part>();
         part->prepare(kRate, 512, 1);
@@ -104,6 +104,7 @@ namespace
             g.p[static_cast<std::size_t>(i)] = unitsToNormalised(d.params[static_cast<std::size_t>(i)], d.params[static_cast<std::size_t>(i)].def);
         g.level = 1.0f;
         g.userSound = handle;
+        g.userGainDb = gainDb;
         s.voice.processors[0].type = processorType::off;
         Envelope::Parameters held;
         held.attack = 0.002f;
@@ -264,6 +265,10 @@ public:
             expect(library.waitUntilLoaded(handle, 10000), library.problem(handle));
             const auto out = renderNote(generatorType::sample, handle, 81, 24000);
             expectWithinAbsoluteError(frequency(out, kRate, 4800), 880.0, 6.0, "an octave above its root note");
+            // The file's levelling gain (WP10 chunk 11, D425): the engine plays the slot at it, the file unchanged.
+            const auto louder = renderNote(generatorType::sample, handle, 81, 24000, 6.0206f);
+            expectWithinAbsoluteError(static_cast<double>(peak(louder.data() + 4800, 19200) / peak(out.data() + 4800, 19200)), 2.0, 0.01,
+                                      "+6 dB of levelling plays twice as loud");
             library.release(handle);
         }
 

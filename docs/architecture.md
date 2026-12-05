@@ -117,11 +117,14 @@ changed twice in its fade, or out of its own silent gap, still fades.
 
 Every voice is computed at twice the sample rate and brought down once per layer, so FM and hard sync fold
 back less. FM2 and FM4 also hold the index, note by note, where the first sideband that would fold back into
-the audible band stays under −80 dB. Modulation is computed in sub-blocks of at most 32 samples at the doubled
+the audible band stays under −80 dB. Modulation is computed in cells of at most 32 samples at the doubled
 rate, which is 3,000 times a second at 48 kHz, and values ramp between updates: a pan, a processor's value and
-the sound's own glide sample by sample across each sub-block (its steps counted from the glide's start, not the
-host's block), an insert's values across each 32-sample piece of its route (`BlockRamp.h`), a value or Space the
-host moves over a fixed 20 ms carried across blocks, and an effect taken to 0 fades out and comes back from there.
+the sound's own glide sample by sample across each cell, an insert's values across each 32-sample piece of its
+route (`BlockRamp.h`), a value or Space the host moves over a fixed 20 ms carried across blocks, and an effect
+taken to 0 fades out and comes back from there. A voice's cells start at its note, a glide or a steal and carry
+on across the host's blocks, as Surge XT's internal block does: a block that cuts a cell plays both pieces with
+the cell's values and its ramps run on, so a sound is the same at any block the host sends (TODO 50). The
+part's global LFOs, chaos, step and macros lie on the same kind of 32-sample grid.
 
 Per layer, after the voices: the six insert slots, then the mix. Each layer has a level, a balance and an
 effects share: that share passes through the master slots F1 to F6, and the rest joins after them, before the
@@ -205,7 +208,7 @@ Four have code of their own:
 - **Grain** (`src/synth/v3/GrainInsert.h`) replays the last 4 seconds as a cloud of up to 32 grains, and can
   freeze.
 - **Room** (`src/synth/v3/RoomInsert.h`): 24 early reflections of a box-shaped room into a 16-line feedback
-  delay network.
+  delay network. A change of Size crossfades in a room built at the new Size over 20 ms.
 - **Pitch** (`src/synth/v3/PitchInsert.h`, decision D205) shifts up to two octaves either way, by delay-line
   heads with correlation-matched splices or by a peak-shifting phase vocoder, and has a delay whose feedback
   returns into the shifter, so each repeat climbs or falls another step.
@@ -255,7 +258,8 @@ renders. Work it cannot do in time, such as reading a file, is asked for and pic
   this low-priority background thread read them in, with a pool of decoders on all cores but two.
 - **The user library loader** (`UserLibrary`, `src/synth/v3/UserLibrary.h`) reads the player's own wavetables
   and samples from the User folder of the library in the same way. A file that arrives or leaves under a note
-  fades in or out over 5 ms, read meanwhile from memory that stays for seconds after (D430).
+  fades in or out over 5 ms, read meanwhile from memory that stays for seconds after (D430). A slot plays its
+  file at the file's levelling gain (`userGainDb`, D235, D425), the file itself unchanged.
 - **The flight recorder** (`src/diagnostics/FlightRecorder.h`): every thread, the audio thread included, writes
   events into a lock-free ring buffer, and a background thread writes them to
   `%LOCALAPPDATA%\CoolSynth\logs` (one file per session, the last 20 kept).

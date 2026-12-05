@@ -451,6 +451,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         levelling gain. Measured in `WP10-play-face.md`, "Found out, by the builder".
       - CoolSynth 303 and CoolSynth 808 need a rebuild against the new engine (`LiveFrame`, `GeneratorSettings`,
         `ProcessorSettings`, `InsertSettings` and `Arpeggiator::onNoteOn` changed); their pointers are not moved.
+    - WP10's run (2026-12-05, D441, D442), bundle 0: the engine's leftovers (cells and the part's frames across host
+      blocks, Room Size's two rooms) and chunk 11's engine part (a user file's levelling gain, read from the saved
+      sound's gains). CoolSynth 303 and 808 need a rebuild again (`Voice`, `Part`, `GeneratorSettings` changed).
     - The builder's round of 2026-12-04 (D421, D423, D426 and the re-attack): the reported latency is the heard one
       (2 samples at every rate), the tap copies its traces only at their tick (21.7 us a block), the box edge on
       dialogs and boxes, "(edited)" in the top bar, FM4's and the main output's DC blockers, Rust Bass's fold, env1's
@@ -847,11 +850,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
 
 50. Found by the builder of TODO 49's leftovers and D431's panel points (2026-12-05, engine 07cafa6, app 70a8244 and
     3afa869), not done:
-    - A gliding note at a host block that does not divide 32 (17, 100) still starts its pitch cells again at each
-      block: Laser Lead's note starts at a block of 17 against 256, -32.2 dB in a 10 ms frame (-30.5 before the click
-      fixes). Cells that resume across host blocks, or a per-sample pitch ramp in every generator, would take it away.
-    - Room Size fades its tail and builds it again when the host moves it: -55 to -66 dBFS above 3 kHz at every
-      block, loudest at 256. The 20 ms glide does not reach it; the engine's block test only logs it.
+    - Done in WP10's run (2026-12-05): a voice's cells carry on across host blocks (Laser Lead's case passes at blocks
+      of 7, 17, 100 and an uneven run), and so do the part's frames (the global LFOs, chaos, step and macros; Pressure
+      Reese was 60 dB apart between 17 and 256); Room Size crossfades two rooms (it was a step), the bank-wide guard
+      has a run of its own (GEMINI.md).
     - Pump Release reads -72 dBFS above 3 kHz at most blocks, -79 at 256 (its own ramp); logged only.
     - The bank-wide guard still bounds three host-moved settings at their measured worst: the Drive's Amount (-73.0
       dBFS), the Drive's Mix (-88.9 at blocks of 1 and 7, new with the glide) and the Pitch insert's Mix (-76.9).
@@ -865,8 +867,6 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       so a gap there is missed; it flags Basic Pulse's two equal pulses cancelling, there since the reference.
     - The engine's block test holds the step only where the setting's own band is under -50 dBFS: LoFi Bits' crush
       is louder than any click it could find.
-    - The app's full suite with COOLSYNTH_CLICK_ALL=1 no longer fits in 2400 s: it stopped in "V3 bank files" (426
-      of 573 tests started) and the rest ran group by group. A longer limit, or the bank-wide guard in a run of its own.
     - The levelling check after these (D153, nothing applied) asks nothing, 0 of 201. Within its 0.5 dB rounding six
       range peaks sit up to 0.2 dB over -2 dBFS (Mallet Clocks and Dan Tranh -1.8; Old Upright, Kalimba, Horn and
       Xylophone -1.9) and five test chords at -7.7 against -7.94 (Basic Arp, Tin Lantern, Wire Hymn, Octave Wake,

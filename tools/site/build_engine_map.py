@@ -531,7 +531,7 @@ FX_ROWS = [
     ("Plate reverb", "pre-delay, low cut, modulation; shimmer feeds the tail back an octave up"),
     ("Dynamics, EQ", "compressor · EQ with low shelf, tilt and high shelf · pump: tempo-synced ducking"),
     ("Room", "24 early reflections of a box-shaped room into a 16-line feedback delay network; decay 0.1 to "
-             "1.2 s."),
+             "1.2 s; a new Size crossfaded in."),
     ("Grain", "replays the last 4 seconds as a cloud of up to 32 grains; freeze."),
     ("Pitch", "up to two octaves either way: delay-line heads with correlation-matched splices, or a "
               "peak-shifting phase vocoder; spread, and a delay whose feedback steps each repeat."),

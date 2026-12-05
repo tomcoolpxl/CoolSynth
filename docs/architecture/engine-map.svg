@@ -421,7 +421,7 @@
 <polyline points="1124,888 1564,888" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="1128" y="906" font-size="12.5" font-weight="700" fill="#B7ACFF">Room</text>
 <text x="1228" y="906" font-size="11.5" fill="#E8EDF2">24 early reflections of a box-shaped room into a 16-line feedback</text>
-<text x="1228" y="920.5" font-size="11.5" fill="#E8EDF2">delay network; decay 0.1 to 1.2 s.</text>
+<text x="1228" y="920.5" font-size="11.5" fill="#E8EDF2">delay network; decay 0.1 to 1.2 s; a new Size crossfaded in.</text>
 <polyline points="1124,928 1564,928" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="1128" y="946" font-size="12.5" font-weight="700" fill="#B7ACFF">Grain</text>
 <text x="1228" y="946" font-size="11.5" fill="#E8EDF2">replays the last 4 seconds as a cloud of up to 32 grains; freeze.</text>

@@ -434,7 +434,11 @@ void SynthAudioProcessor::refreshUserSounds()
         for (int slot = 1; slot <= pv3::partGeneratorSlots; ++slot)
         {
             const auto index = static_cast<std::size_t>(part * pv3::partGeneratorSlots + slot - 1);
-            const auto name = files.getProperty(pv3::userFileKey(part == 0 ? pv3::Part::a : pv3::Part::b, slot)).toString();
+            const auto key = pv3::userFileKey(part == 0 ? pv3::Part::a : pv3::Part::b, slot);
+            const auto name = files.getProperty(key).toString();
+            // The file's levelling gain, played by the engine (D235, D425; 0 dB when absent or with no file).
+            userSoundGains[index].store(name.isEmpty() ? 0.0f : static_cast<float>(files.getProperty(key + "_gainDb", 0.0)),
+                                        std::memory_order_relaxed);
             if (name == userSoundNames[index])
                 continue;
             // The new sound's handle first, so a file both names share stays in memory. (The library and its
@@ -2361,8 +2365,12 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
     // The user's own sounds the generator slots play, by their UserLibrary handles.
     for (int part = 0; part < coolsynth::synth::v3::partCount; ++part)
         for (int slot = 0; slot < coolsynth::parameters::v3::partGeneratorSlots; ++slot)
-            settings.parts[static_cast<std::size_t>(part)].voice.generators[static_cast<std::size_t>(slot)].userSound =
-                userSoundHandles[static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot)].load(std::memory_order_relaxed);
+        {
+            auto& generator = settings.parts[static_cast<std::size_t>(part)].voice.generators[static_cast<std::size_t>(slot)];
+            const auto index = static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot);
+            generator.userSound = userSoundHandles[index].load(std::memory_order_relaxed);
+            generator.userGainDb = userSoundGains[index].load(std::memory_order_relaxed);
+        }
 
     settings.masterGainLinear = juce::Decibels::decibelsToGain(v.masterGainDb->load());
     // The four faders (D184), volumes over the sound as designed: a part's level, the share through the effects and
