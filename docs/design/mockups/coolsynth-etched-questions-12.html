@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth etched panel: three points package 10 left open</title>
+<!-- Three points WP10's build left to the user (D445, OPEN-POINTS.md "Left open by WP10's build"): where the switch for
+     your own sample's levelling sits and what it says (?q=1), how the Samples tab shows an instrument that is not
+     installed (?q=2), and what the Amp and Notes cards' lamps do (?q=3). The parts down to "Page 12's own" are copied
+     from coolsynth-etched-questions-10.html (the browser, the menus, the dialogs' edge) and -11.html (the cards), each
+     block marked with where it comes from. What is this page's own is marked so. Every caption is made from the same
+     list the check window.__count() counts the drawn parts against. -->
+<style>
+  /* ---- copied from coolsynth-etched-questions-10.html (from questions-3): the page, a scene, the question and its ways ---- */
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #holder { padding: 14px; overflow-x: auto; }
+  #win.frame { width: 800px; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; }
+  #win .scene .sec { border-bottom: 0; }
+  #win .qhead { font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 10px; }
+  #win .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way .wt { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.fact { margin: 6px 0 0; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  /* the buttons in the look picked in D407 (low bevel), copied from coolsynth-etched-controller.html */
+  #win .cap2 { background: linear-gradient(color-mix(in srgb, var(--captop) 62%, var(--capbottom)), color-mix(in srgb, var(--captop) 38%, var(--capbottom))); box-shadow: inset 0 1px 0 var(--caplit), inset 0 -1px 0 rgba(0,0,0,.22), 0 1px 0 rgba(0,0,0,.55); border-radius: 2px; }
+  #win .cap2.hot { background: linear-gradient(#ee8c48, #de7632); }
+  /* ---- copied from coolsynth-etched-questions-10.html (from coolsynth-etched-browser.html): the browser over the window (D412) ---- */
+  #win .bwin { display: block; position: relative; width: 1280px; height: 614px; padding: 0; gap: 0; }
+  #win .bwin.open { height: 1074px; }
+  #skin #win .menu { padding: 4px 0; min-width: 190px; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); overflow: hidden; }
+  #win .browser .lab { display: flex; align-items: center; height: 10px; margin-bottom: 6px; gap: 8px; }
+  #win .browser .wide { display: flex; flex-direction: column; min-width: 0; }
+  #win .browser .wide > .lst { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+  #win .browser .rows { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  #win .browser .thumb { position: absolute; right: 3px; width: 4px; border-radius: 2px; background: var(--dash); }
+  #win .browser .bt > em, #win .browser .bt > .st, #win .browser .bt .made { position: relative; }
+  #win .browser .bt > em { top: var(--sh-em, 0); }
+  #win .browser .bt > .st { top: var(--sh-st, 0); }
+  #win .browser .bt .play { height: 20px; padding: 0 6px; font-size: 8px; }
+  .lt #win .browser .bt .st, .lt #win .browser .bf .st { color: var(--gen-a); }
+  #win .browser .st .off { opacity: .25; color: var(--text); }
+  #win .browser .bf .st { font: 700 13px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 2px; color: var(--gen); }
+  #win .browser .bh > .silk, #win .browser .bf > .silk, #win .browser .bf .now > .silk { position: relative; top: .75px; }
+  #win .browser .bf .now > .st { position: relative; top: -.5px; }
+  #win .browser .bh > .well { padding-bottom: 3px; }
+  #win .browser .bf .now { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  #win .piece { position: relative; overflow: hidden; }
+  #win .piece > .board { position: absolute; left: 0; top: 0; width: 1280px; }
+  #win .dimmer { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); z-index: 49; border-radius: 0 0 12px 12px; }
+  #win .dimmer.all { border-radius: 12px; }
+  #win .browser .col2 { display: flex; flex-direction: column; min-height: 0; }
+  #win .browser .col2 > .lst { min-height: 0; overflow: hidden; flex: 0 1 auto; }
+  #win .browser.dlg { inset: auto; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); box-sizing: border-box; }
+  /* the dialogs' edge, way C of coolsynth-etched-questions-5.html as picked (D421) */
+  .sk-etched { --edge2: #6e675a; }
+  .sk-etched.lt { --edge2: #0e0f11; }
+  #skin #win .browser.dlg, #skin #win .menu { border-color: var(--edge2); box-shadow: inset 0 1px 0 var(--caplit), 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
+  /* a menu's head, rows, dim rows; look B (D402), from coolsynth-etched-menus.html */
+  #win .menu .mhd { display: flex; align-items: center; height: 24px; padding: 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  #win .menu .it { border-bottom: 0; cursor: default; }
+  #win .menu .it.over { background: var(--sel); }
+  #win .menu .it.dis { color: var(--dim); opacity: .55; }
+  #win .menu .it em { letter-spacing: .04em; }
+  #win .menu.b .it { height: 22px; font-size: 11px; gap: 8px; }
+  #win .menu.b .mhd { height: 20px; }
+  #win .pointer { position: absolute; z-index: 45; width: 13px; height: 20px; pointer-events: none; overflow: visible; }
+  #win .bwin > .pointer { z-index: 70; }
+  #win .bwin > .menu { position: absolute; z-index: 60; }
+  #win .when { margin: 12px 0 6px; font: 600 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win .way + .when { margin-top: 0; }
+  #win .scene + .scene.foot { border-top: 0; margin-top: 6px; }
+  /* ---- copied from coolsynth-etched-states.html: the unlit lamp, look B as picked (D394): the unlit lens, the name pale ---- */
+  #win .card.off .lamp { background: var(--lensoff); box-shadow: inset 0 0 0 1px rgba(0,0,0,.4); }
+  #win .card.off.b .ty { color: var(--dim); }
+
+  /* ---- Page 12's own ---- */
+  /* a file or sample chooser among a card's knobs, as built (Rack.cpp RackChooser, a GAP of WP06: no drawing has one):
+     the choice's name in the knob's round place in the value's face (Knob::numberFont, PlexMono 10, two lines at most),
+     the setting's name under it as a knob's; the value's line kept empty so the names share one line */
+  #win .kv.chn { height: 44px; width: 48px; display: flex; align-items: center; justify-content: center; text-align: center; white-space: normal; overflow: hidden; }
+  /* q2: what does not apply, dim as a menu's row that does not apply (D402, .menu .it.dis) */
+  #win .nidim { opacity: .55; }
+  #win .bt .eng.nitag { margin-left: 8px; }
+  /* the legend: each part drawn small beside its name */
+  #win .legend { margin: 12px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+  #win .legend .lg { display: flex; align-items: center; gap: 10px; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .legend .lg > .sw { flex: none; width: 112px; display: flex; align-items: center; justify-content: center; }
+  #win .legend .lg .lamp { flex: none; }
+  #win p.fact.rec { color: var(--text); }
+  #win p.fact.src { font-size: 12px; }
+  #win .when b { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · package 10, three open points</b>
+  <span class="gap"></span><span class="tab" data-q="1">1 Normalize switch</span><span class="tab" data-q="2">2 Not installed</span><span class="tab" data-q="3">3 Amp and Notes lamps</span>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+// ---- the loader, copied verbatim from coolsynth-etched-questions-11.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc, bar, chip, pt, clamp };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+// ---- The drawing's own parts, copied verbatim from coolsynth-etched-questions-11.html (from the window) ----
+const kn = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} ${o.free ? 'data-free' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+function bands(root) {
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); svg.insertBefore(p, first); };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55');
+    const from = 'bi' in h.dataset ? .5 : 0;
+    if (!('free' in h.dataset) && Math.abs(n - from) > .01) add(K.arc(c, rr, Math.min(from, n), Math.max(from, n)), `stroke:var(${h.dataset.band});stroke-width:3.4`);
+    if ('free' in h.dataset) svg.parentElement.style.opacity = .4;
+  });
+}
+const disp = (col, d, fill) => K.disp(col, d, fill).replace('viewBox="0 0 96 70"', 'viewBox="0 0 96 70" preserveAspectRatio="none"');
+const tag = (code, col) => `<span class="tag" style="background:var(${col})${col === '--text' ? ';color:var(--bg)' : col === '--scrink' ? ';color:#14110c' : ''}">${code}</span>`;
+const cap = (text, o = {}) => `<span class="cap2 ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}" ${o.attr || ''}>${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const rowlab = (t, open = true) => `<div class="rowlab"><span class="silk">${open ? '▾' : '▸'} ${t}</span></div>`;
+const W = { env: 'M4 64 L16 8 L40 22 L70 22 L92 64' };
+// the window drawing's card, with the lamp made a choice of this page ('lit', 'none'; o.off: look B, D394) and the
+// Notes card's Own arp switch as questions-4.html way B draws it (D431)
+const card = (code, col, name, more, body, o = {}) => { const c = `<div class="card${o.off ? ' off b' : ''}" ${o.attr || ''}><div class="ch"><span class="arrow">▾</span>${tag(code, col)}<b class="ty">${name}</b>${o.lamp === 'none' ? '' : '<span class="lamp"></span>'}${o.own !== undefined ? `<span class="more" data-own style="display:inline-flex;align-items:center;gap:7px"><span class="lens ${o.own ? 'on' : ''}"></span>Own arp</span>` : ''}<span class="more" data-more${o.own !== undefined ? ' style="margin-left:5px"' : ''}>${more}</span></div><div class="cb">${body}</div>${o.extra || ''}</div>`;
+  return o.extra ? `<div class="cardwrap">${c}</div>` : c; };
+
+// ---- copied verbatim from coolsynth-etched-questions-10.html (from coolsynth-etched-browser.html): the stars, a filter
+//      column, the cells of a row; the rows' baselines; a way, a fact, a piece, the crops; a menu; the pointer ----
+const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const rate = n => { const h = hash(n) % 9; return h > 5 ? 0 : h; };
+const stars = (n, mode) => `<span class="st">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span>`;
+const CELL = {
+  lens: ['', '14px', (r, s) => `<span class="lens ${r.key === s.cursor ? 'on' : ''}"></span>`],
+  play: ['', '26px', (r, s) => `<span class="cap2 sq play ${r.key === s.playing ? 'hot' : ''}">${r.key === s.playing ? '■' : '▶'}</span>`],
+  // page 12: the name with the tag of q2's way D after it
+  name: ['Name', '1fr', (r, s, o) => `<span>${r.name}${r.ni && o.ni === 'tag' ? '<span class="eng nitag" data-mark="nitag">Not installed</span>' : ''}</span>`],
+  style: ['Style', '110px', r => `<em>${r.style}</em>`], family: ['Family', '130px', r => `<em>${r.kind}</em>`],
+  rating: ['Rating', '80px', r => stars(r.stars, 'A')],
+};
+function settle(root) {
+  root.querySelectorAll('[data-rows]').forEach(rs => { const want = +rs.dataset.scroll; rs.scrollTop = want * 28;
+    const th = rs.parentElement.querySelector('[data-thumb]'), total = rs.scrollHeight, h = rs.clientHeight;
+    if (total <= h + 1) th.remove(); else { th.style.top = (rs.offsetTop + 4 + (h - 8) * rs.scrollTop / total) + 'px'; th.style.height = Math.max(20, (h - 8) * h / total) + 'px'; } });
+}
+function shiftRows(win) {
+  const r = win.querySelector('.browser .rows .bt'); if (!r) return;
+  const base = el => { const p = document.createElement('span'); p.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(p); const y = p.getBoundingClientRect().top; p.remove(); return y; };
+  win.style.setProperty('--sh-em', '0px'); win.style.setProperty('--sh-st', '0px');
+  const nameEl = r.querySelector(':scope > span:not(.lens):not(.cap2):not(.st):not(.made)'), y0 = base(nameEl);
+  const em = r.querySelector(':scope > em'), st = r.querySelector('.st');
+  if (em) win.style.setProperty('--sh-em', (y0 - base(em)).toFixed(2) + 'px');
+  if (st) win.style.setProperty('--sh-st', (y0 - base(st)).toFixed(2) + 'px');
+}
+const way = (L, label) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${label}</span></div>`;
+const fact = (t, cls = '') => `<p class="fact ${cls}">${t}</p>`;
+const piece = (html, crop, id) => `<div class="scene" data-scene><div class="piece" ${id ? `data-pic="${id}"` : ''} data-crop='${JSON.stringify(crop).replace(/'/g, '&#39;')}' style="zoom:${crop.z || 1}"><div class="board" data-board>${html}</div></div></div>`;
+function cropAll(win) {
+  win.querySelectorAll('.piece').forEach(p => { const c = JSON.parse(p.dataset.crop), b = p.querySelector('.board'), z = c.z || 1, br = b.getBoundingClientRect();
+    const at = sel => { const r = b.querySelector(sel).getBoundingClientRect(); return { t: (r.top - br.top) / z, b: (r.bottom - br.top) / z }; };
+    const top = at(c.from).t - (c.padT ?? 8), bottom = at(c.to || c.from).b + (c.padB ?? 8);
+    b.style.top = -Math.round(top) + 'px'; b.style.left = -(c.x || 0) + 'px';
+    // page 12: the height floored from the rounded top, so a crop never shows a sliver of the part under its last one
+    p.style.width = c.w + 'px'; p.style.height = Math.floor(bottom - Math.round(top) + .01) + 'px'; });
+}
+const withHint = (html, words) => html.replace('<div class="bf">', `<div class="hintline" data-bhint style="flex:none;border-top:1px solid var(--line)">${words}</div><div class="bf" style="border-top:0">`);
+const mi = (t, o = {}) => `<div class="it${o.over ? ' over' : ''}${o.dis ? ' dis' : ''}">${o.pick ? `<span class="lens ${o.on ? 'on' : ''}"></span>` : ''}${t}${o.r ? `<em>${o.r}</em>` : ''}</div>`;
+const menu = (look, head, rows, extra = '') => `<div class="plate menu ${look} ${extra}" data-menu>${head ? `<div class="mhd">${silk(head)}</div>` : ''}${rows}</div>`;
+const pointerSvg = (x, y) => `<svg class="pointer" data-pointer style="left:${x}px;top:${y}px" viewBox="0 0 13 20"><path d="M.5 .5 V16 L4.4 12.3 L7 18.6 L9.6 17.5 L7 11.4 H12.3 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>`;
+// the pointer 12 after a row's name, its tip on the row's middle (questions-8.html's own, as -10 has it)
+function pointAt(bw, key) {
+  const B = bw.getBoundingClientRect(), r = bw.querySelector(`[data-row="${key}"]`), nm = r.children[2], R = r.getBoundingClientRect();
+  const rg = document.createRange(); rg.selectNodeContents(nm); const end = rg.getBoundingClientRect().right;
+  bw.insertAdjacentHTML('beforeend', pointerSvg(Math.round(end - B.left - bw.clientLeft + 12), Math.round((R.top + R.bottom) / 2 - B.top - bw.clientTop)));
+}
+
+// ===================================================================================================================
+// ---- Page 12's own ----
+
+// The Samples tab's lists, as SampleChoices.cpp makes them: the 5 made samples (no style, no family), then the
+// instruments of the catalogue (external/coolsynth-engine/resources/instruments/catalogue.txt, all 76 styles, in its
+// order) sorted by family in familyOrder; your files natural-sorted by path, a folder (kit) before its files.
+const FAMILIES = ['Keys', 'Strings', 'Brass', 'Winds', 'Mallets and Bells', 'Organs', 'Plucked'];
+const CATALOGUE = [["Steinway Grand","Grand","Keys"],["Yamaha Upright","Upright","Keys"],["Old Upright","Upright","Keys"],["Flemish Harpsichord","8'","Keys"],["Italian Harpsichord","8'","Keys"],["FM Keys","Piano","Keys"],["FM Keys","E-Piano","Keys"],["FM Keys","Clav","Keys"],["Violins","Sustain","Strings"],["Violas","Sustain","Strings"],["Violas","Pizzicato","Strings"],["Violas","Spiccato","Strings"],["Cellos","Sustain","Strings"],["Cellos","Tremolo","Strings"],["Cellos","Pizzicato","Strings"],["Double Bass","Vibrato","Strings"],["Double Bass","Straight","Strings"],["Double Bass","Pizzicato","Strings"],["Solo Violin","Sustain","Strings"],["Solo Violin","Tremolo","Strings"],["Solo Violin","Pizzicato","Strings"],["Solo Violin","Spiccato","Strings"],["Folk Harp","Plucked","Plucked"],["Dan Tranh","Normal","Plucked"],["Dan Tranh","Tremolo","Plucked"],["Kalimba","Plucked","Plucked"],["Horn","Sustain","Brass"],["Trumpet","Straight","Brass"],["Trumpet","Vibrato","Brass"],["Tuba","Sustain","Brass"],["Trombone","Straight","Brass"],["Trombone","Vibrato","Brass"],["Old Trombone","Straight","Brass"],["Old Trombone","Vibrato","Brass"],["Flute","Sustain","Winds"],["Clarinet","Sustain","Winds"],["Bassoon","Sustain","Winds"],["Saxello","Vibrato","Winds"],["Tenor Sax","Straight","Winds"],["Tenor Sax","Vibrato","Winds"],["Recorders","Soprano","Winds"],["Recorders","Alto","Winds"],["Recorders","Tenor","Winds"],["Recorders","Bass","Winds"],["Ocarina","Small","Winds"],["Ocarina","Large","Winds"],["Ocarina","Large Vibrato","Winds"],["Harmonica","Sustain","Winds"],["Didgeridoo","Drone","Winds"],["Didgeridoo","Phrases","Winds"],["Didgeridoo","Calls","Winds"],["Pipe Organ","Loud","Organs"],["Pipe Organ","Quiet","Organs"],["Pipe Organ","Pedal","Organs"],["Renaissance Organ","8'","Organs"],["Renaissance Organ","4'","Organs"],["Renaissance Organ","Full","Organs"],["Marimba","Mallets","Mallets and Bells"],["Vibraphone","Soft","Mallets and Bells"],["Vibraphone","Hard","Mallets and Bells"],["Vibraphone","Bowed","Mallets and Bells"],["Xylophone","Medium","Mallets and Bells"],["Xylophone","Soft","Mallets and Bells"],["Balafon","Hard","Mallets and Bells"],["Balafon","Soft","Mallets and Bells"],["Glockenspiel","A","Mallets and Bells"],["Glockenspiel","B","Mallets and Bells"],["Tubular Bells","A","Mallets and Bells"],["Tubular Bells","B","Mallets and Bells"],["Tubular Glock","Mallets","Mallets and Bells"],["Hand Chimes","Mallets","Mallets and Bells"],["Wine Glasses","Slow","Mallets and Bells"],["Wine Glasses","Fast","Mallets and Bells"],["Timpani","A","Mallets and Bells"],["Timpani","B","Mallets and Bells"],["Timpani","C","Mallets and Bells"]];
+const MADE = ['Glass', 'Choir', 'Strings', 'Air', 'Harp'];
+// the installer's downloads, one a family (installer/Instruments.iss, the zips' sizes in bytes)
+const ZIP = { Keys: 985028256, Strings: 453646115, Plucked: 81236305, Brass: 302592432, Winds: 448866269, Organs: 199011119, 'Mallets and Bells': 243959952 };
+const MB = f => Math.round(ZIP[f] / 1e6) + ' MB';
+const MISSING = 'Keys';   // the example: Keys not installed, every other family installed
+const sampleRow = (name, style, family) => ({ key: style ? `${name} · ${style}` : name, name, style, kind: family, stars: rate(name + style), ni: family === MISSING });
+const INSTR = [...CATALOGUE].sort((a, b) => FAMILIES.indexOf(a[2]) - FAMILIES.indexOf(b[2])).map(([n, s, f]) => sampleRow(n, s, f));
+const INSTRUMENTS_LIST = [...MADE.map(n => sampleRow(n, '', '')), ...INSTR];
+const FILES = ['Drums', 'Clap', 'Kick', 'Snare', 'Vocals', 'Vox Chop'].map(n => ({ key: n, name: n, style: '', kind: '', stars: 0 }));
+const SRC = ['Instruments', 'Your files', 'Recent'];
+const titleOf = r => r.style ? `${r.name}, ${r.style}` : r.name;
+// a filter column (questions-10's col2 and li) with this page's marks: o.ni 'hide' leaves Keys out of Family, 'dim'
+// and 'size' dim it, 'size' adds the download's size as the row's small words
+const col12 = (label, which, xs, on, o = {}) => `<div class="col2" data-col="${which}"><div class="lab">${silk(label)}</div><div class="lst">${xs.map(x => {
+  const k = which === 'family' && x === MISSING && (o.ni === 'dim' || o.ni === 'size');
+  return `<div class="it ${x === on ? 'is' : ''}${k ? ' nidim' : ''}"><span class="lens ${x === on ? 'on' : ''}"></span>${x}${which === 'family' && x === MISSING && o.ni === 'size' ? `<em data-mark="size">${MB(MISSING)}</em>` : ''}</div>`; }).join('')}</div></div>`;
+// The browser opened from layer A's G1 Sample card on Samples (questions-10.html's cardSamples: all three tabs, "For A ·
+// G1 Sample", no Into; its foot: the chosen sample's name, ▶ and stars at the left, the card's Undo at the right, D442).
+// o.ni: how an instrument that is not installed shows (q2); o.footMid: what q1's way B adds before Undo; o.point: the
+// row the pointer is on.
+function browser12(o, s) {
+  const cols = ['lens', 'play', 'name', 'style', 'family', 'rating'], grid = `grid-template-columns:${cols.map(c => CELL[c][1]).join(' ')}`;
+  const lit = s.list.find(r => r.key === s.cursor);
+  const head = `${cap('Sounds')}${cap('My sounds')}${cap('Samples', { hot: 1 })}${silk('For A · G1 Sample', 1)}<span class="well" style="width:360px;color:#7d7f84">Search samples</span><span class="sp" style="flex:1"></span>${cap('Close')}`;
+  const rowsHtml = s.list.map(r => `<div class="bt ${r.key === s.cursor ? 'is' : ''}${r.ni && (o.ni === 'dim' || o.ni === 'size') ? ' nidim' : ''}" style="${grid}" data-row="${r.key}" data-fam="${r.kind}"${r.ni ? ' data-ni' : ''}>${cols.map(c => CELL[c][2](r, s, o)).join('')}</div>`).join('');
+  const table = `<div class="lst"><div class="bt head" style="${grid}">${cols.map(c => silk(CELL[c][0])).join('')}</div><div class="rows" data-rows data-scroll="0">${rowsHtml}</div><span class="thumb" data-thumb></span></div>`;
+  const families = ['All families', ...FAMILIES.filter(f => !(o.ni === 'hide' && f === MISSING))];
+  const body = col12('Source', 'source', SRC, s.source) + col12('Family', 'family', families, 'All families', o);
+  const now = lit ? `<span class="now" data-now>${silk(titleOf(lit), 1)}${cap('▶', { sq: 1 })}${stars(lit.stars, 'A')}</span>` : '';
+  const foot = `<div class="bf">${now}<span class="sp" style="flex:1"></span>${o.footMid || ''}${cap('Undo: back to ' + s.undo, { attr: 'data-undo' })}</div>`;
+  return `<div class="frame bwin open" data-bwin ${o.point ? `data-point="${o.point}"` : ''}><div class="browser" data-browser><div class="bh">${head}</div>
+    <div class="bb">${body}<div class="wide"><div class="lab">${silk('Samples')}</div>${table}</div></div>${foot}${o.menu || ''}</div></div>`;
+}
+// the browser as a dialog over the dimmed window, 16 from its edges (D417; questions-10's asDialog, 'all')
+function asDialog(bw) { const br = bw.querySelector('[data-browser]'); bw.insertAdjacentHTML('afterbegin', '<div class="dimmer all" style="top:0"></div>');
+  br.classList.add('dlg'); Object.assign(br.style, { left: '16px', right: '16px', top: '16px', bottom: '16px' }); }
+const HEADCROP = to => ({ from: '[data-browser]', to, padT: 0, padB: 0, x: 16, w: 1248 });
+const FOOTCROP = { from: '[data-bhint]', to: '[data-browser]', padT: 0, padB: 0, x: 16, w: 1248 };
+
+// ---------- The check: every picture's parts, written down once. The captions are made from this list, and
+// window.__count() counts the drawn parts in each picture against it, in the look shown. A part counts when it is
+// shown (no display none, no visibility hidden, opacity above 0) and its middle lies inside the picture's crop. ----------
+// a check: [selector, want (a count, or the words it reads), what the caption says, filter ('dim': only those drawn
+// at less than full opacity)]
+const CHECKS = {};
+const pic = (id, html, crop, checks) => { CHECKS[id] = checks; return piece(html, crop, id); };
+const said = id => CHECKS[id].map(c => typeof c[2] === 'function' ? c[2](c[1]) : c[2]).filter(Boolean).join('; ');
+// written in once the view's pictures are made (a caption stands before its picture in the page)
+const caption = (id, lead) => `<div class="when" data-caption="${id}"><b>${lead}</b> <span data-said></span></div>`;
+const fillCaptions = win => win.querySelectorAll('[data-caption]').forEach(c => { c.querySelector('[data-said]').textContent = `Drawn: ${said(c.dataset.caption)}.`; });
+function effOpacity(el, stop) { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; }
+function shown(el, piece) { const r = el.getBoundingClientRect(), p = piece.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) return false;
+  if (r.right <= p.left || r.left >= p.right || r.bottom <= p.top || r.top >= p.bottom) return false;
+  for (let e = el; e && e !== piece; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; }
+  return true; }
+// a part the crop cuts: shown, but not wholly inside the picture
+const cut = (el, piece) => { const r = el.getBoundingClientRect(), p = piece.getBoundingClientRect(); return r.left < p.left - .5 || r.right > p.right + .5 || r.top < p.top - .5 || r.bottom > p.bottom + .5; };
+const squash = t => String(t).replace(/\s+/g, '').toLowerCase();
+// filter 'dim': only those drawn at less than full opacity; 'part': a part the crop may cut (the scroll bar)
+function countPic(p) { const id = p.dataset.pic;
+  return CHECKS[id].map(([sel, want, words, filter]) => { let els = [...p.querySelectorAll(sel)].filter(e => shown(e, p));
+    if (filter === 'dim') els = els.filter(e => effOpacity(e, p) < .99);
+    const cuts = filter === 'part' ? 0 : els.filter(e => cut(e, p)).length;
+    const got = typeof want === 'number' ? els.length : (els[0] ? els[0].textContent : '(none)');
+    const ok = (typeof want === 'number' ? got === want : squash(got) === squash(want)) && !cuts;
+    return { id, what: typeof words === 'function' ? words(want) : words || sel, want, got, ok, cuts }; }); }
+window.__count = () => { const rows = [];
+  document.querySelectorAll('[data-pic]').forEach(p => countPic(p).forEach(r => rows.push(`${r.id} | ${r.what || '(said with the line before)'} | drawn ${r.got} | said ${r.want}${r.cuts ? `  CUT ${r.cuts}` : ''}${r.ok ? '' : '  MISMATCH'}`)));
+  return rows; };
+
+// ---------- measures ----------
+const RB = el => el.getBoundingClientRect();
+const textBox = el => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); };
+const textOnly = el => { const rg = document.createRange(); const t = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); rg.selectNodeContents(t); return rg.getBoundingClientRect(); };
+const px = v => (Math.round(v * 100) / 100).toFixed(2);
+const gapWords = v => v < 0 ? `overlapping by ${px(-v)} px` : v < 1 ? `touching, ${px(v)} px apart` : `clear by ${px(v)} px`;
+const M = {};   // every measure, for the report
+
+// ---------- q1: your own sample's levelling switch. Layer A's G1 Sample card playing Vox Chop, a file of yours in
+// your Vocals folder (Vocals/Vox Chop.wav), chosen after Glass; levelled by +7.5 dB, an example figure. ----------
+const GAIN = '+7.5', SAMPLE_D = 'M2 35 L7 26 L11 46 L15 14 L19 54 L23 10 L27 58 L31 18 L35 50 L39 24 L43 44 L49 29 L55 41 L61 31 L69 39 L79 33 L94 35';
+const chooser = (name, val) => `<div class="kb" data-chooser style="width:48px"><div class="kv chn">${val}</div><div class="kn">${name}</div><div class="kv" style="visibility:hidden">0</div></div>`;
+// the Sample card's further settings as MainKnobs.cpp lists them (the type's own, then Pan, Octave, Fine, Semitone, Key
+// Track), at their defaults (SampleGenerator.h), rows of four; way A adds Normalize last
+const sampleMore = norm => { const k = [kn(44, 0, 'Loop Start', '0%'), kn(44, 1, 'Loop End', '100%'), kn(44, .2, 'Loop Fade', '20%'), kn(44, 0, 'Reverse', 'Off'),
+    chooser('Style', '1'), kn(44, 0, 'Slices', 'Off'), kn(44, .5, 'Count', '16'), kn(44, .5, 'Sensitivity', '50%'),
+    kn(44, .38, 'First Key', 'C3'), kn(44, .5, 'Pan', '0.00', { bi: 1 }), kn(44, .5, 'Octave', '0', { bi: 1 }), kn(44, .5, 'Fine', '0.0 ct', { bi: 1 }),
+    kn(44, .5, 'Semitone', '0', { bi: 1 }), kn(44, 1, 'Key Track', 'On')];
+  if (norm) k.push(`<span data-norm style="display:contents">${kn(44, norm === 'On' ? 1 : 0, 'Normalize', norm)}</span>`);
+  let h = '<div class="sepline"></div>'; for (let i = 0; i < k.length; i += 4) h += `<div class="more3">${k.slice(i, i + 4).join('')}</div>`; return h; };
+const sampleCard = norm => card('G1', '--gen', 'Sample', 'Less', disp('--gen', SAMPLE_D) + chooser('Sample', 'Vox Chop') + kn(44, 0, 'Start', '0%') + kn(44, 1, 'Loop', 'On') + kn(44, .85, 'Level', '85%'), { extra: sampleMore(norm) });
+const cardBoard = c => `<div class="sec"><div class="row" data-sources>${rowlab('Sources')}${c}</div></div>`;
+const CARDCROP = { from: '[data-sources]', to: '.cardwrap > .card', w: 380, padT: 8, padB: 16 };
+const q1Card = norm => pic('q1-A-' + norm, cardBoard(sampleCard(norm)), CARDCROP, [
+  ['.rowlab', 1, 'the row label Sources'], ['.card', 1, 'the G1 Sample card, unfolded'], ['.card:not(.off) .lamp', 1, 'its lamp lit'], ['[data-more]', 'Less', v => `its head ending in ${v}`],
+  ['.cb .disp', 1, 'its screen with the file\'s wave, not filled'], ['[data-chooser] .chn', 'Vox Chop', v => `Sample reading ${v} in the knob's place`], ['.cb .kb svg', 3, n => `${n} knobs beside it: Start, Loop, Level`],
+  ['.more3 .kb', 15, n => `${n} settings under the fold, in 4 rows`], ['[data-norm] .kv', norm, v => `the last, Normalize, reading ${v}`]]);
+// the browser opened from the card, on Your files, Vox Chop chosen
+const FILESTATE = { list: FILES, cursor: 'Vox Chop', playing: '', undo: 'Glass', source: 'Your files' };
+const headChecks = (rows, extra = []) => [['.bh .cap2', 4, 'the head: 3 tabs, For A · G1 Sample, the search and Close'], ['[data-col="source"] .it', 3, n => `Source, ${n} rows, Your files lit`],
+  ['[data-col="family"] .it', 8, n => `Family, ${n} rows`], ['.bt.head', 1, 'the list\'s column heads'], ['[data-rows] .bt', rows, n => `the list, ${n} rows of Your files (2 folders, 4 files), each with its lens, ▶, name and stars, Vox Chop lit`], ...extra];
+const footMid = on => `${cap('Normalize', { lens: on, attr: 'data-normcap' })}<span class="well" data-gain>${on ? GAIN : '0.0'}<i>dB</i></span>`;
+const q1Foot = on => pic('q1-B-' + (on ? 'On' : 'Off'), withHint(browser12({ footMid: footMid(on) }, FILESTATE), ''), FOOTCROP, [
+  ['[data-bhint]', '', 'the hint line, empty'], ['[data-now] .silk', 'Vox Chop', v => `the foot: ${v}, ▶ and the stars at the left`],
+  ['[data-normcap]', 1, 'then Normalize'], ['[data-normcap] .lens.on', on ? 1 : 0, n => n ? 'its lens lit' : 'its lens unlit'],
+  ['[data-gain]', (on ? GAIN : '0.0') + ' dB', v => `the gain reading ${v}`], ['[data-undo]', 'Undo: back to Glass', v => v]]);
+const q1Head = () => pic('q1-B-list', withHint(browser12({}, FILESTATE), ''), Object.assign(HEADCROP('[data-col="family"] .lst'), { padB: 8 }), headChecks(6));
+const fileMenu = on => menu('b', 'Vox Chop', mi('Normalize', { pick: 1, on, r: on ? GAIN + ' dB' : '' })).replace('data-menu>', 'data-menu data-filemenu>');
+const q1Menu = on => pic('q1-C-' + (on ? 'On' : 'Off'), withHint(browser12({ point: 'Vox Chop', menu: fileMenu(on) }, FILESTATE), ''), Object.assign(HEADCROP('[data-filemenu]'), { padB: 14 }), headChecks(6, [
+  ['[data-pointer]', 1, 'the pointer after Vox Chop'], ['[data-menu]', 1, 'the menu it opens, headed Vox Chop'], ['[data-menu] .it', 1, n => `${n} row, Normalize`],
+  ['[data-menu] .lens.on', on ? 1 : 0, n => n ? 'its lens lit' : 'its lens unlit'], ['[data-menu] .it em', on ? 1 : 0, n => n ? `the gain, ${GAIN} dB, at the row's right` : 'no gain shown']]));
+// a menu opens at the pointer's tip, as a right-click menu does; it moves a row's room up and to the left
+function placeMenus(win) { win.querySelectorAll('[data-filemenu]').forEach(m => { const bw = m.closest('[data-bwin]'), p = bw.querySelector('[data-pointer]');
+  bw.appendChild(m); m.style.left = p.style.left; m.style.top = p.style.top; }); }
+function facts1(win) {
+  // A: Normalize's name in its 48 cell, against its neighbour; the longest name already there, Sensitivity, the same way
+  const nameOf = (p, n) => [...p.querySelectorAll('.more3 .kb')].find(k => k.querySelector('.kn').textContent === n);
+  const pA = win.querySelector('[data-pic="q1-A-On"]');
+  if (pA) { const nk = nameOf(pA, 'Normalize'), kt = nameOf(pA, 'Key Track'), se = nameOf(pA, 'Sensitivity'), co = nameOf(pA, 'Count');
+    const t = k => textBox(k.querySelector('.kn')), cell = RB(nk).width;
+    const a = { normalize: t(nk).width, cell, toKeyTrack: t(nk).left - t(kt).right, sensitivity: t(se).width, seToCount: t(se).left - t(co).right };
+    const ch = pA.querySelector('[data-chooser] .chn'), chT = textBox(ch), lines = Math.round(chT.height / parseFloat(getComputedStyle(ch).lineHeight));
+    a.chooser = chT.width; a.chooserLines = lines; M.q1A = a;
+    win.querySelector('[data-m="q1A"]').textContent = `Measured: NORMALIZE is ${px(a.normalize)} px wide in the knob's face (ArchivoSC 9 px), its cell ${px(a.cell)}; KEY TRACK's name to it ${gapWords(a.toKeyTrack)}. The longest name already under the fold, SENSITIVITY, is ${px(a.sensitivity)} wide, COUNT's name to it ${gapWords(a.seToCount)}. Vox Chop in the chooser is ${px(a.chooser)} px wide on ${lines} line${lines > 1 ? 's' : ''}. With 15 settings the fold keeps 4 rows, as with 14.`; }
+  // B: the foot's parts, left to right
+  const pB = win.querySelector('[data-pic="q1-B-On"]');
+  if (pB) { const st = RB(pB.querySelector('[data-now] .st')), c = RB(pB.querySelector('[data-normcap]')), w = RB(pB.querySelector('[data-gain]')), u = RB(pB.querySelector('[data-undo]'));
+    const wOff = RB(win.querySelector('[data-pic="q1-B-Off"] [data-gain]'));
+    const b = { cap: c.width, well: w.width, wellOff: wOff.width, starsToCap: c.left - st.right, capToWell: w.left - c.right, wellToUndo: u.left - w.right }; M.q1B = b;
+    win.querySelector('[data-m="q1B"]').textContent = `Measured: Normalize ${px(b.cap)} px wide, the well ${px(b.well)} (${px(b.wellOff)} reading 0.0 dB); the stars to Normalize ${gapWords(b.starsToCap)}, Normalize to the well ${gapWords(b.capToWell)}, the well to Undo ${gapWords(b.wellToUndo)}.`; }
+  // C: the menu's row: the name to the gain, the gain to the row's inner edge
+  const pC = win.querySelector('[data-pic="q1-C-On"]');
+  if (pC) { const m = pC.querySelector('[data-menu]'), it = m.querySelector('.it'), em = RB(it.querySelector('em')), nm = textOnly(it), padR = parseFloat(getComputedStyle(it).paddingRight);
+    const c = { menu: RB(m).width, nameToGain: em.left - nm.right, gainToEdge: RB(it).right - padR - em.right }; M.q1C = c;
+    win.querySelector('[data-m="q1C"]').textContent = `Measured: the menu is ${px(c.menu)} px wide (its least, 190); NORMALIZE to the gain ${gapWords(c.nameToGain)}; the gain ends ${Math.abs(c.gainToEdge) < .5 ? 'on the row\'s 12 px inner margin' : `${px(c.gainToEdge)} px inside the row's 12 px inner margin`}.`; }
+}
+
+// ---------- q2: an instrument that is not installed. The browser opened from layer A's G1 Sample card, which plays
+// Glass; Samples, Instruments, All families; Keys not installed. The pointer on Steinway Grand (hidden: on Violins). ----------
+const INSTSTATE = list => ({ list, cursor: 'Glass', playing: '', undo: 'Glass', source: 'Instruments' });
+const HIDDEN = INSTRUMENTS_LIST.filter(r => !r.ni);
+const HINT = { built: n => `${n} · click: choose · double-click: choose and close`, ni: (n, size) => `${n} · not installed: the installer adds the ${MISSING} family${size ? ', ' + MB(MISSING) : ''}` };
+const SHOWN = 16;   // the list's first rows drawn in every way
+function q2Pics(L, ni) {
+  const list = ni === 'hide' ? HIDDEN : INSTRUMENTS_LIST, first = list.slice(0, SHOWN), point = ni === 'hide' ? 'Violins · Sustain' : 'Steinway Grand · Grand';
+  const pr = list.find(r => r.key === point), nKeys = first.filter(r => r.kind === MISSING).length, nStr = first.filter(r => r.kind === 'Strings').length, nMade = first.filter(r => !r.kind).length;
+  const marked = ni === 'dim' || ni === 'size' ? 'dimmed' : ni === 'tag' ? 'each with the tag Not installed' : '';
+  const hint = ni === 'hide' || ni === 'as' ? HINT.built(titleOf(pr)) : HINT.ni(titleOf(pr), ni === 'size');
+  const html = withHint(browser12({ ni, point }, INSTSTATE(list)), hint);
+  const fams = ni === 'hide' ? 7 : 8;
+  const head = pic(`q2-${L}-list`, html, HEADCROP(`[data-row="${first[SHOWN - 1].key}"]`), [
+    ['.bh .cap2', 4, 'the head: 3 tabs, For A · G1 Sample, the search and Close'], ['[data-col="source"] .it', 3, n => `Source, ${n} rows, Instruments lit`],
+    ['[data-col="family"] .it', fams, n => `Family, ${n} rows, All families lit${ni === 'hide' ? ', Keys left out' : ''}`],
+    ['[data-col="family"] .it', ni === 'dim' || ni === 'size' ? 1 : 0, n => n ? `Keys dimmed${ni === 'size' ? ` with ${MB(MISSING)}` : ''}` : '', 'dim'],
+    ['[data-col="family"] [data-mark="size"]', ni === 'size' ? 1 : 0, ''],
+    ['.bt.head', 1, 'the list\'s column heads'], ['[data-rows] .bt', SHOWN, n => `the list's first ${n} rows, each with its lens, ▶, name, style and family where it has them, and stars`], ['[data-rows] .bt[data-fam=""]', nMade, n => `${n} made samples, Glass lit`],
+    ['[data-rows] .bt[data-fam="Keys"]', nKeys, n => n ? `${n} Keys rows${marked ? ', ' + marked : ''}` : 'no Keys row'],
+    ['[data-rows] .bt', ni === 'dim' || ni === 'size' ? nKeys : 0, '', 'dim'], ['[data-mark="nitag"]', ni === 'tag' ? nKeys : 0, ''],
+    ['[data-rows] .bt[data-fam="Strings"]', nStr, n => `${n} Strings rows`], ['[data-thumb]', 1, 'the top of the list\'s scroll bar', 'part'],
+    ['[data-pointer]', 1, `the pointer after ${titleOf(pr)}`]]);
+  const foot = pic(`q2-${L}-foot`, html, FOOTCROP, [['[data-bhint]', hint, v => `the hint line: "${v}"`], ['[data-now] .silk', 'Glass', v => `the foot: ${v}, ▶ and the stars`], ['[data-undo]', 'Undo: back to Glass', v => v]]);
+  return { head, foot, pr };
+}
+function facts2(win) {
+  const pD = win.querySelector('[data-pic="q2-D-list"]');
+  if (pD) { let worst = null;
+    pD.querySelectorAll('[data-mark="nitag"]').forEach(t => { const row = t.closest('.bt'), styleCell = row.children[3], nm = textOnly(t.parentElement), g = RB(styleCell).left - RB(t).right;
+      const o = { row: row.dataset.row, tag: RB(t).width, nameToTag: RB(t).left - nm.right, tagToStyle: g }; if (!worst || g < worst.tagToStyle) worst = o; });
+    M.q2D = worst; win.querySelector('[data-m="q2D"]').textContent = `Measured: the tag is ${px(worst.tag)} px wide, ${px(worst.nameToTag)} after the name; on the longest name, ${worst.row.replace(' · ', ', ')}, it ends before the Style column ${gapWords(worst.tagToStyle)}.`; }
+  const pE = win.querySelector('[data-pic="q2-E-list"]');
+  if (pE) { const it = [...pE.querySelectorAll('[data-col="family"] .it')].find(i => i.textContent.startsWith(MISSING)), em = RB(it.querySelector('em')), nm = textOnly(it), padR = parseFloat(getComputedStyle(it).paddingRight);
+    const e = { column: RB(it).width, nameToSize: em.left - nm.right, sizeToEdge: RB(it).right - padR - em.right, size: em.width }; M.q2E = e;
+    win.querySelector('[data-m="q2E"]').textContent = `Measured: in the Family column, ${px(e.column)} px wide, KEYS to ${MB(MISSING)} ${gapWords(e.nameToSize)}; the size, ${px(e.size)} wide, ends ${Math.abs(e.sizeToEdge) < .5 ? 'on the row\'s 12 px inner margin' : `${px(e.sizeToEdge)} px inside the row's 12 px inner margin`}.`; }
+}
+
+// ---------- q3: the Amp and Notes cards' lamps. Layer A as built (panel-layer-a.png): the Amp card, Env 1, Level
+// 0.0 dB, Pan 0.00, Pitch 0, Velocity 50%; the Notes card, Voices, Mode Poly, Voices 16, Glide 0.0 ms, Bend 2, its
+// Own arp switch unlit, 7 more. ----------
+const ampCard = o => card('AMP', '--text', 'Env 1', '', disp('--scrink', W.env, 1) + kn(44, .8, 'Level', '0.0 dB') + kn(44, .5, 'Pan', '0.00', { bi: 1 }) + kn(44, .5, 'Pitch', '0', { bi: 1 }) + kn(44, .5, 'Velocity', '50%'), Object.assign({ attr: 'data-amp' }, o));
+const notesCard = o => card('NOTES', '--text', 'Voices', '7 more', disp('--scrink', 'M14 18 h4 M36 18 h4 M58 18 h4 M80 18 h4 M14 36 h4 M36 36 h4 M58 36 h4 M80 36 h4') + kn(44, 0, 'Mode', 'Poly') + kn(44, 1, 'Voices', '16') + kn(44, 0, 'Glide', '0.0 ms') + kn(44, .083, 'Bend', '2'), Object.assign({ attr: 'data-notes', own: 0 }, o));
+const q3Board = (amp, notes) => `<div class="sec"><div class="row" data-r1>${rowlab('Sources')}${ampCard(amp)}</div><div class="row" data-r2>${rowlab('Filters')}${notesCard(notes)}</div></div>`;
+const q3Pic = (id, amp, notes) => pic(id, q3Board(amp, notes), { from: '[data-r1]', to: '[data-r2]', w: 380, padT: 8, padB: 10 }, [
+  ['.rowlab', 2, 'the row labels Sources and Filters'], ['.card', 2, 'the Amp card (Env 1) and the Notes card (Voices)'], ['.cb .disp', 2, 'a screen on each'], ['.kb svg', 8, n => `${n} knobs, 4 on each`],
+  ['[data-amp]:not(.off) .lamp', amp.lamp === 'none' || amp.off ? 0 : 1, n => n ? 'the Amp card\'s lamp lit' : ''],
+  ['[data-amp].off .lamp', amp.off ? 1 : 0, n => n ? 'the Amp card\'s lamp unlit and its name pale' : ''],
+  ['[data-amp] .lamp', amp.lamp === 'none' ? 0 : 1, n => n ? '' : 'no lamp on the Amp card'],
+  ['[data-amp].off .ty', amp.off ? 1 : 0, ''],
+  ['[data-notes] .lamp', notes.lamp === 'none' ? 0 : 1, n => n ? 'the Notes card\'s lamp lit' : 'no lamp on the Notes card'],
+  ['[data-own]', 1, 'Own arp'], ['[data-own] .lens.on', 0, 'its lens unlit'], ['[data-notes] [data-more]', '7 more', v => `then ${v}`]]);
+function facts3(win) {
+  M.q3 = {};
+  win.querySelectorAll('[data-pic^="q3-"]').forEach(p => { const id = p.dataset.pic, out = [];
+    const am = p.querySelector('[data-amp]'), no = p.querySelector('[data-notes]');
+    const aty = textBox(am.querySelector('.ty')), alamp = am.querySelector('.lamp');
+    const nty = textBox(no.querySelector('.ty')), nlamp = no.querySelector('.lamp'), own = RB(no.querySelector('[data-own] .lens')), ownText = textOnly(no.querySelector('[data-own]')), more = textBox(no.querySelector('[data-more]'));
+    const m = {};
+    if (alamp) { m.ampNameToLamp = RB(alamp).left - aty.right; out.push(`ENV 1 to its lamp ${gapWords(m.ampNameToLamp)}`); }
+    if (nlamp) { m.notesNameToLamp = RB(nlamp).left - nty.right; m.lampToOwn = own.left - RB(nlamp).right; out.push(`VOICES to its lamp ${gapWords(m.notesNameToLamp)}, the lamp to Own arp's lens ${gapWords(m.lampToOwn)}`); }
+    else { m.notesNameToOwn = own.left - nty.right; out.push(`VOICES to Own arp's lens ${gapWords(m.notesNameToOwn)}`); }
+    m.ownToMore = more.left - ownText.right; out.push(`OWN ARP to 7 MORE ${gapWords(m.ownToMore)}`);
+    M.q3[id] = m; const f = win.querySelector(`[data-m="${id}"]`); if (f) f.textContent = 'Measured: ' + out.join('; ') + '.'; });
+}
+
+// ---------- the legends: each part a caption names, drawn small beside its name ----------
+const legendPointer = () => '<svg style="width:13px;height:20px;overflow:visible" viewBox="0 0 13 20"><path d="M.5 .5 V16 L4.4 12.3 L7 18.6 L9.6 17.5 L7 11.4 H12.3 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>';
+// the browser's parts the captions name, for the legends of q1 and q2
+const browserLegend = () => [lg(cap('▶', { sq: 1 }), '▶: plays the sample once, as a preview (D392).'),
+  lg('<span style="font:700 13px/1 \'ArchivoSC\',\'Arial Narrow\',sans-serif;letter-spacing:2px;color:var(--gen-a)">★★★<span style="opacity:.25;color:var(--text)">★★</span></span>', 'Stars: your rating, 0 to 5 (D390).'),
+  lg(cap('Undo'), 'Undo: back to what the card played when the browser was opened (D442).'),
+  lg('<span class="hintline" style="padding:0;height:auto">Glass · …</span>', 'Hint line: the browser\'s line over its foot; it says what the part under the pointer does (D430).')];
+const lg = (sw, words) => `<div class="lg"><span class="sw">${sw}</span><span>${words}</span></div>`;
+const legend = items => `<div class="legend" data-legend>${items.join('')}</div>`;
+
+const QS = {
+  1: 'Your own sample\'s levelling: where is the switch, and what does it say?',
+  2: 'An instrument that is not installed: how does the Samples tab show it?',
+  3: 'The Amp and Notes cards\' lamps: what do they do?' };
+const SRCLINE = t => fact('Sources: ' + t, 'src');
+const V = {
+  1: () => ({ html: fact('D235 decided that your own samples are levelled by default, by a stored gain, and that this can be switched off. D445 built the levelling always on, with no switch, and left where the switch sits and what it says to you. The levelling measures the file\'s loudest 400 ms (BS.1770) and sets a gain within ±48 dB toward one level, -20 LUFS as built (D445 moves it to the library\'s middle level); the file itself is never changed (UserFileLevel.h). The gain is kept per slot, with the sound, not as a host parameter.')
+      + fact('Where a file of yours shows today: the Sample or Grain card\'s Sample chooser; the browser opened from that card, on Samples, source Your files, with the chosen file in the foot (name, ▶, stars) and the card\'s Undo at the right; Recent. A sample\'s row has no menu (Browser.cpp). Found while reading the code: the built chooser shows the Sample setting\'s own text (Rack.cpp, RackChooser::refresh, getCurrentValueAsText), not your file\'s name; here it is drawn with the file\'s name. Not seen in the app.')
+      + fact('The word: Normalize, as Ableton\'s Sampler (Normalize Volume) and Simpler (Normalize Volumes), Kontakt, Phase Plant, Falcon and Groove Agent name it. None keeps a lasting switch: each runs Normalize once, and the gain lands in the sample\'s own Gain or Volume control on the sampler\'s panel (Simpler, Pigments, Bitwig Sampler, Groove Agent). The example: Vox Chop, a file in your Vocals folder, in layer A\'s G1 Sample card, chosen after Glass, levelled by ' + GAIN + ' dB (an example figure).')
+      + legend([lg(chooser('Sample', 'Vox Chop').replace('class="kb"', 'class="kb" style="transform:scale(.9)"'), 'Chooser: the Sample setting, the chosen sample\'s name in the knob\'s place and the setting\'s name under it, as built (Rack.cpp, RackChooser; no approved drawing has one).'),
+        lg(`<span style="display:contents">${kn(44, 1, 'Normalize', 'On')}</span>`, 'Normalize as a card setting: a stepped setting drawn as a knob, Off or On, as Loop and Reverse are.'),
+        lg('<span class="lens on"></span>&nbsp;&nbsp;<span class="lens"></span>', 'Lens: lit when on, unlit when off (on a button and on a menu row, D402).'),
+        lg(`<span class="well">${GAIN}<i>dB</i></span>`, 'Well: a value shown, as the tempo is in the top bar.'),
+        lg('<span class="lamp"></span>', 'Lamp: lit, the slot plays (D390).'),
+        lg(`<span class="plate menu b" style="position:static;min-width:0;padding:2px 0"><span class="it" style="height:18px;font-size:10px;gap:6px"><span class="lens on"></span>Normalize</span></span>`, 'Row menu: a right-click menu in look B (D402), headed by the row\'s name.'),
+        ...browserLegend(),
+        lg(legendPointer(), 'Pointer: the mouse.')])
+      + way('A', 'Normalize under the Sample card\'s fold, Off or On')
+      + fact('Recommended. The switch is the slot\'s and is saved with the sound, so it sits with the slot\'s settings; the fold already holds settings that act only on your file (Slices, Count, Sensitivity, First Key) and Off/On settings drawn as knobs (Loop, Reverse).', 'rec')
+      + caption('q1-A-On', 'Normalize on.') + q1Card('On') + caption('q1-A-Off', 'Normalize off.') + q1Card('Off')
+      + fact('It is: the 15th setting under the fold, after Key Track; folded, the head reads 15 more instead of 14 more. The Grain card gets the same.')
+      + fact('Then: a host can automate it and it is saved with the sound. The gain is not shown on the card; the hint line could say it.')
+      + fact('Side effect: a new parameter, so both save formats rise and older saves stop loading (D375). It does nothing while the card plays a made sample or an instrument.')
+      + fact('', 'm" data-m="q1A')
+      + way('B', 'Normalize in the browser\'s foot, with the gain beside it')
+      + caption('q1-B-list', 'The browser opened from the card, on Your files, Vox Chop chosen.') + q1Head()
+      + caption('q1-B-On', 'Its foot, Normalize on.') + q1Foot(true) + caption('q1-B-Off', 'Its foot, Normalize off.') + q1Foot(false)
+      + fact('It is: a button with a lens and a well with the gain, at the foot\'s right before Undo, where the actions are (D417); shown when the browser is opened from a Sample or Grain card and a file of yours is chosen.')
+      + fact('Then: the gain is in view while you pick a file. It is kept beside the gain in the sound, not as a host parameter.')
+      + fact('Side effect: reached only with the browser open; a host cannot automate it.')
+      + fact('', 'm" data-m="q1B')
+      + way('C', 'Normalize in a menu on your file\'s row')
+      + caption('q1-C-On', 'A right-click on Vox Chop, Normalize on.') + q1Menu(true) + caption('q1-C-Off', 'The same, Normalize off.') + q1Menu(false)
+      + fact('It is: a right-click menu on a Your files row, with one row: Normalize, its lens and the gain. A sample\'s row has no menu today; this one is new.')
+      + fact('Then: the gain shows in the menu. It is kept as in B.')
+      + fact('Side effect: a menu for one setting, found only by a right-click. The switch is the slot\'s, so on any row but the chosen one it would have to be dim.')
+      + fact('', 'm" data-m="q1C')
+      + SRCLINE('Ableton Live 12 manual, Live Instrument Reference, Sampler and Simpler (ableton.com/en/manual/live-instrument-reference/); Apple, Quick Sampler modes (support.apple.com/en-gb/102041); Kontakt 6.3 manual, Sample Editor, Transform (docs.native-instruments.com/pdf-guides/kontakt/KONTAKT_6.3_Manual_07_07_2020_ENGLISH.pdf); Kilohearts, Samples (kilohearts.com/docs/samples); Arturia Pigments 7.0.1 manual (dl.arturia.net/products/pigments/manual/pigments_Manual_7_0_1_EN.pdf); Bitwig user guide, Sampler (bitwig.com/userguide/latest/synth); Steinberg Groove Agent, Normalizing samples (steinberg.help/groove_agent/v5/en/halion/topics/beat_agent/samples_normalizing_t.html); UVI Falcon manual (manual.uvi.net/falcon/en/interface/).'),
+    after: placeMenus, facts: facts1 }),
+  2: () => { const ways = [['A', 'hide', 'hidden: an instrument that is not installed is not listed'], ['B', 'as', 'listed as now'], ['C', 'dim', 'dimmed'], ['D', 'tag', 'a tag, Not installed, after the name'], ['E', 'size', 'dimmed, with the family\'s download size']];
+    const n = new Set(CATALOGUE.map(c => c[0])).size;
+    const WORDS = {
+      A: ['Recommended. Most plugin browsers list only what is installed and leave the rest to a separate manager (Kontakt and Komplete Kontrol with Native Access, the Spitfire app); those that list more can download it in place (Ableton\'s Available Packs, Logic), and the app cannot.', 'It is: Keys\' 8 rows are not in the list and Keys is not in Family; the list goes from the made samples to Strings.', 'Click: there is no row to click. A saved sound that names an instrument that is not installed still chooses it, and its slot plays nothing, as now.', `Side effect: nothing in the app says more instruments exist; with the installer's compact type, which installs none, the Instruments list holds the ${MADE.length} made samples only.`],
+      B: ['', 'It is: every instrument of the catalogue listed alike, installed or not (SampleChoices.cpp).', 'Click: it chooses it; the hint line may say Loading the instrument for a moment; then the slot plays nothing and nothing on screen says why (the flight log alone gets styleMissing). Its ▶ plays nothing.', 'Side effect: none to build; the player meets silence with no reason given.'],
+      C: ['', 'It is: Keys\' rows and Keys in Family drawn at .55, as a menu row that does not apply (D402).', 'Click: it chooses nothing; the hint line says it is not installed and that the installer adds the Keys family. Its ▶ plays nothing.', 'Side effect: the rows show what exists; dim alone does not say why until the pointer is on a row.'],
+      D: ['', 'It is: each of Keys\' rows with the tag Not installed after its name, in the Made with pill\'s look of the sound list.', 'Click: as C.', 'Side effect: says why on every row without a hover; 8 more pills in a list of words.'],
+      E: ['', `It is: as C, and Keys in Family gets its download size, ${MB(MISSING)}, as the row's small words.`, 'Click: as C, the hint line adding the size.', 'Side effect: says what installing costs; the app needs the installer\'s sizes added to it, one a family; a style\'s own size is not known.'] };
+    return { html: fact(`The catalogue has ${CATALOGUE.length} styles of ${n} instruments in ${FAMILIES.length} families. The app can tell which are installed (SampleLibrary::installed: the style's folder has manifest.txt or a .cspack), but the Samples tab lists every one (SampleChoices.cpp, D445's leftover). The installer, not the app, downloads them, one family a download: ${FAMILIES.map(f => `${f} ${MB(f)}`).join(', ')} (installer/Instruments.iss, the zips' sizes). The app knows no sizes.`)
+        + fact(`The example: ${MISSING} not installed, every other family installed. The browser opened from layer A's G1 Sample card, which plays Glass, on Samples, Instruments, All families; the pointer on Steinway Grand, the first ${MISSING} row (in A, on Violins). In every way the list's first ${SHOWN} rows are drawn.`)
+        + legend([lg('<span class="it nidim" style="height:auto;padding:0;border:0;background:none">Steinway Grand</span>', 'Dimmed: drawn at .55, as a menu\'s row that does not apply (D402).'),
+          lg('<span class="eng">Not installed</span>', 'Tag: the Made with pill\'s look (.eng).'),
+          lg(`<span class="it" style="height:auto;padding:0;border:0;background:none;width:100px">Keys<em>${MB(MISSING)}</em></span>`, 'Size: the family\'s download, in the row\'s small words.'),
+          ...browserLegend(),
+          lg(legendPointer(), 'Pointer: the mouse.')])
+        + ways.map(([L, ni, t]) => { const p = q2Pics(L, ni), w = WORDS[L];
+          return way(L, t) + (w[0] ? fact(w[0], 'rec') : '') + caption(`q2-${L}-list`, 'The head and the list.') + p.head + caption(`q2-${L}-foot`, 'The foot.') + p.foot
+            + w.slice(1).map(x => fact(x)).join('') + (L === 'D' ? fact('', 'm" data-m="q2D') : L === 'E' ? fact('', 'm" data-m="q2E') : ''); }).join('')
+        + SRCLINE('Kontakt Player manual, Browser and presets (docs.native-instruments.com/online-guides/kontakt-player-manual/en/browser-and-presets); Komplete Kontrol manual, Browser (docs.native-instruments.com/online-guides/komplete-kontrol-manual/en/browser); Native Instruments, Using Native Access (support.native-instruments.com/support/solutions/articles/69000879254-using-native-access); Spitfire Audio, How do I download a library (support.spitfireaudio.com/en/articles/11816198-how-do-i-download-a-library); Ableton Live 12 manual, Working with the Browser (ableton.com/en/live-manual/12/working-with-the-browser/); Logic Pro 10.4 help (help.apple.com/logicpro/mac/10.4/en.lproj/lgcpf77e757d.html); Arturia forum, missing Augmented presets (forum.arturia.com/t/missing-augmented-instrument-presets/8796), not confirmed.'),
+      facts: facts2 }; },
+  3: () => ({ html: fact('Every card of the approved window drawing has a lamp after its type name, the Amp and Notes cards too: its one card() draws one on every card (coolsynth-etched-window.html). D390 gives a lamp its meaning: lit, the slot plays; a click silences it and keeps its settings. D415: a filter, shaper or effect whose lamp is off is bypassed, a source is silent. The Amp and Notes cards have no such setting: the build draws their lamps always lit, with no click and no hint (Rack.cpp, lampIdOf), and leaves the pick to you (OPEN-POINTS.md, chunks 2 to 5). A compact card has no lamp.')
+      + fact('In the synths looked at, an amp or voice section has no on/off: Ableton\'s Operator, Drift and Wavetable, Serum 2\'s main output, Phase Plant, Bitwig\'s Polymer. A layer or part has one: Omnisphere\'s layer on/off and part mute, Kontakt\'s instrument mute, the Jupiter-X\'s Part On. The panel already has a layer mute: the layer tab\'s menu has Solo, and the other layer\'s tab then reads Muted (D406); Solo sets the other layer\'s level to -100 dB (D196, SynthAudioProcessor.cpp). It is an app setting, not saved with the sound; Reset clears it.')
+      + legend([lg('<span class="lamp"></span>', 'Lamp lit: the slot plays (D390).'), lg('<span class="card off b" style="width:auto;border:0;background:none;box-shadow:none;display:inline-flex"><span class="lamp"></span></span>', 'Lamp unlit, with the card\'s type name pale: the slot is off (D394, look B).'),
+        lg('<span class="lens"></span>', 'Own arp\'s lens, unlit: the layer plays the shared arp (D431).'),
+        lg('<span class="more" style="margin:0">7 more</span>', '7 more: unfolds the card\'s further settings.'),
+        lg('<span class="silk">▾ Sources</span>', 'Row label: the row\'s name, upright at its left.')])
+      + way('A', 'no lamp on the Amp and Notes cards')
+      + fact('Recommended. Neither card has a switch, no synth looked at gives an amp or voice section an on/off, and the compact card already draws none.', 'rec')
+      + caption('q3-A', 'Layer A.') + q3Pic('q3-A', { lamp: 'none' }, { lamp: 'none' })
+      + fact('It is: the two heads without the lamp.') + fact('Then: nothing changes in the sound; every lamp left on the panel is a switch.') + fact('Side effect: it departs from the approved window drawing, which puts a lamp on every card.')
+      + fact('', 'm" data-m="q3-A')
+      + way('B', 'kept as now: both lamps lit, no click, no hint')
+      + caption('q3-B', 'Layer A, as built.') + q3Pic('q3-B', {}, {})
+      + fact('It is: the build as it stands.') + fact('Then: nothing changes in the sound; a click on either lamp does nothing.') + fact('Side effect: two lamps that look like switches and are not.')
+      + fact('', 'm" data-m="q3-B')
+      + way('C', 'the Amp lamp is the layer\'s mute; no lamp on the Notes card')
+      + caption('q3-C-on', 'Layer A playing.') + q3Pic('q3-C-on', {}, { lamp: 'none' }) + caption('q3-C-off', 'Layer A muted.') + q3Pic('q3-C-off', { off: 1 }, { lamp: 'none' })
+      + fact('It is: the Amp lamp shows the layer\'s Muted and switches it: unlit when the layer is muted, as its tab\'s Muted tag; a click solos the other layer, a click again lets both play.')
+      + fact('Then: the player hears the layer go silent (its level at -100 dB), its settings kept; it is not saved with the sound, and Reset clears it.')
+      + fact('Side effect: only one layer can be off at a time, so turning off layer B\'s Amp lamp while A is off swaps them. A mute of each layer\'s own (both off at once, or saved with the sound) needs an app change, not an engine change. The Notes card has no on/off in the engine or the panel, so its lamp goes.')
+      + fact('', 'm" data-m="q3-C-off')
+      + SRCLINE('Ableton Live 12 manual, Live Instrument Reference (ableton.com/en/live-manual/12/live-instrument-reference/); Xfer Serum 2 manual, the main output volume (xferrecords.com/web-manual/serum-2/controlling-the-main-output-volume); Kilohearts, Phase Plant (kilohearts.com/docs/phase_plant); Bitwig user guide, Polymer (bitwig.com/userguide/latest/synth); Spectrasonics Omnisphere 2.5 manual, selecting, linking and soloing layers (support.spectrasonics.net/manual/Omnisphere2/25/en/topic/selecting-linking-and-soloing-layers); Kontakt Player manual, Classic view (docs.native-instruments.com/online-guides/kontakt-player-manual/en/classic-view); Roland, the ultimate guide to the Jupiter-X and Xm (articles.roland.com/ultimate-guide-jupiter-x-xm/).'),
+    facts: facts3 }),
+};
+const curQ = () => { const q = +(new URLSearchParams(location.search).get('q') || 1); return QS[q] ? q : 1; };
+let shownSilver = false;
+function render(silver) {
+  shownSilver = silver;
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win'), q = curQ();
+  Object.keys(CHECKS).forEach(k => delete CHECKS[k]);
+  const view = V[q]();
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
+  win.style.width = '';
+  win.innerHTML = `<div class="qhead" data-qline>${QS[q]}</div>` + view.html;
+  fillCaptions(win);
+  bands(win); shiftRows(win); settle(win);
+  win.querySelectorAll('[data-bwin]').forEach(asDialog);
+  // the dialog is shorter than the window: the rows' scroll bar placed again
+  win.querySelectorAll('.browser.dlg [data-rows]').forEach(rs => { const th = rs.parentElement.querySelector('[data-thumb]');
+    if (th) { const total = rs.scrollHeight, h = rs.clientHeight; th.style.top = (rs.offsetTop + 4 + (h - 8) * rs.scrollTop / total) + 'px'; th.style.height = Math.max(20, (h - 8) * h / total) + 'px'; } });
+  win.querySelectorAll('[data-point]').forEach(bw => pointAt(bw, bw.dataset.point));
+  if (view.after) view.after(win);
+  cropAll(win);
+  if (view.facts) view.facts(win);
+  const widest = Math.max(...[...win.querySelectorAll('.piece')].map(p => p.getBoundingClientRect().width));
+  win.style.width = Math.max(800, Math.ceil(widest)) + 'px';
+}
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => {
+  if (t.dataset.q === undefined) return render(t.dataset.t === 'silver');
+  const u = new URL(location.href); u.searchParams.set('q', t.dataset.q);
+  history.replaceState(null, '', u); render(shownSilver); }));
+await document.fonts.load('700 12px ArchivoSC'); await document.fonts.load('500 9px PlexMono'); await document.fonts.ready;
+render(false);
+window.__render = render;
+window.__measures = () => M;
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
