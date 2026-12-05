@@ -46,6 +46,9 @@ public:
     void reset() override;
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    /** A host's bypass: the keys go on into the engine, the output fades out over the engine's kill fade and is silent
+        after; back from it, the engine starts from its panic (the click fixes' "Kill fades", C20). */
+    void processBlockBypassed(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
     bool hasEditor() const override { return true; }
 
@@ -305,6 +308,10 @@ public:
     /** One MIDI thread only (the standalone app's MiniLab driver): a note, controller, bend or pressure message for
         the sound, lock-free; it plays one block later at its own time (D159). False when the queue is full. */
     bool pushLiveMidi(const juce::MidiMessage& message) noexcept;
+    /** The same for the panel's keys, message thread only: a queue of their own beside the MIDI thread's. */
+    bool pushPanelMidi(const juce::MidiMessage& message) noexcept;
+    /** Tests: what both queues hold, read as the audio thread reads them (the MIDI thread's first). Audio thread. */
+    int drainLiveMidiForTesting(const std::function<void(const juce::MidiMessage&)>& take);
 
     /** The interface's state (docs/interface-v3.md), shared by the panel and the MiniLab driver. Message thread. */
     coolsynth::ui::InterfaceModel& getInterfaceModel();
@@ -474,8 +481,21 @@ private:
         double milliseconds = 0.0; // juce::Time::getMillisecondCounterHiRes() when it arrived
     };
     static constexpr int liveQueueSize = 1024;
-    juce::AbstractFifo liveMidi { liveQueueSize };
-    std::array<LiveMessage, liveQueueSize> liveMessages {};
+    // One writer each, the audio thread the reader: the MiniLab's MIDI thread and the panel's keys on the message thread
+    // (the click fixes' "App and host", L13: both wrote one queue, which takes one writer).
+    struct LiveQueue
+    {
+        juce::AbstractFifo fifo { liveQueueSize };
+        std::array<LiveMessage, liveQueueSize> messages {};
+        bool push(const juce::MidiMessage& message) noexcept;
+        template <typename Take>
+        void readAll(Take&& take)
+        {
+            const auto ready = fifo.read(fifo.getNumReady());
+            ready.forEach([&](int index) { take(messages[static_cast<std::size_t>(index)]); });
+        }
+    };
+    LiveQueue liveMidi, panelMidi;
     coolsynth::synth::GlobalParameterPointers parameterValues;
     juce::StringArray knownParameterIds; // every parameter, for patch and state validation
     std::vector<bool> slotTypeParameter;           // by index: a slot's type, whose change renames its parameters (D228)
@@ -540,6 +560,10 @@ private:
     bool bounceGaveUp = false; // audio thread: a sound did not come within that wait
     bool loadIgnoredForTesting = false;
     std::atomic<bool> panicRequested { false };
+    bool hostBypassed = false;      // audio thread: the last block was a bypassed one
+    bool bypassFading = false;      // the bypass's fade still runs
+    bool bypassStopWanted = false;  // the engine's kill fade, asked for by the bypass, with the keys kept
+    bool inBypassedBlock = false;   // processBlock called from processBlockBypassed
     std::vector<coolsynth::plugin::RemotePage> remotePagesNow; // message thread: the CLAP pages the host has (D216)
     int remotePageShown = -1;
     int remoteModelRevision = -1;

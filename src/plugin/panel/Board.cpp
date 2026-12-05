@@ -61,7 +61,7 @@ namespace coolsynth::panel
         cards->noteFilled();
         hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names,
-                                         [this](const juce::MidiMessage& m) { (void) synth.pushLiveMidi(m); },
+                                         [this](const juce::MidiMessage& m) { (void) synth.pushPanelMidi(m); }, // the message thread's own queue (L13)
                                          [this]
                                          {
                                              // the bend range of the layer in view (D414): the tab's, or the layer tab last in view

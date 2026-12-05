@@ -392,6 +392,8 @@ Two fixes; the user picks.
 
 The test (either): Unison play mode at 8 voices, detune 0.
 
+Built: engine 7ee0817 and its pointer commit here; way B (D433): in Unison play mode each voice of the stack draws its starting phases from the slot's numbers offset by its place in the stack, the first voice as before; an 8-voice saw stack at detune 0 with Phase Rand at 100 % stepped 2.256 times its level from one sample to the next, as with every voice at phase 0 (2.255), and now 0.799; no bank sound changes.
+
 ### Effects reaching zero
 
 The fault (the sweep, C12): an effect taken to exactly 0 cuts instead of fading, and comes back from an emptied or stale state.
@@ -479,6 +481,8 @@ What it changes in renders: none of the bank.
 
 The test: two layers of a 55 Hz saw; solo, level, pan and effects share toggled at blocks of 1, 32, 64 and 512. The engine test drives `settings.mix[p]` directly; solo, being the app's, is tested through the processor in CoolSynth's tests.
 
+Built: in the same commits; level, both sides of pan and the effects share each through a 20 ms linear ramp, the first block snapped; on two layers of a 110 Hz sine (a sine leaves the band above 3 kHz to the move), Solo's -100 dB was -35.7 dBFS above 3 kHz at a block of 1, -60.3 at 32, -67.1 at 64 and -85.2 at 512 against -124.5 steady, and is now -90.7 at each; 12 dB down -38.2 to -93.2, panned hard -41.7 to -96.7, the effects share to 0 past a chorus -41.7 to -96.7 (at a block of 1); Detune's 7 cents showed nothing (-115.5 before and after) and stays a guard, with no glide; through the app, Solo A on Blanket Pad and Nebula Pad and its release stay within 3 dB of the steady sound; no bank sound changes.
+
 ### Layer tails
 
 The fault (C8, certain): a layer whose slots are all Off stops rendering once its voices end, and its insert effects with it (`SoundUnit.cpp` 413 to 417, 494 to 499; `layerEmpty`, `Part.cpp` 1008 to 1017): its reverb or delay tail stops at that block, and when the layer gets a slot again the inserts go on from the frozen lines.
@@ -489,6 +493,8 @@ The smallest fix: a layer that was rendered keeps running its inserts on silence
 What it changes in renders: none of the bank.
 
 The test: layer B a pad into a 2 s plate, its only generator set to Off after a key-up; the block its voice ends, and the layer played again.
+
+Built: in the same commits; a layer that rendered runs its inserts on silence until they have stayed under -100 dB for 100 ms, then clears them; layer B alone, a 220 Hz sine into a large plate, its generator Off after the key-up: the plate stopped dead (-201.7 dBFS 0.65 to 0.95 s after the key-up, its stop -39.9 dBFS above 3 kHz against -88.7) and played again from its frozen lines (-40.1 against -68.7); it now rings on (-17.5 dBFS there) and both moments match the layer that never went Off; no bank sound changes.
 
 ### Kill fades
 
@@ -511,6 +517,8 @@ What it changes in renders: only Stop, CC 120, a fourth quick change and the byp
 
 The test: a held 55 Hz saw stopped at blocks of 1, 32 and 512; CC 120 mid-note on a held 110 Hz sine at -18 dBFS; four preset changes 100 ms apart, each with a held note; a hosted bypass mid-note.
 
+Built: in the same commits; one 10 ms raised cosine in the engine for Stop, All Sound Off and the host's bypass, and a 10 ms raised cosine on the unit cut at a fourth quick change. Two points of the paper did not hold: the fade runs after the output DC blocker, not before it (before it, the blocker's own low tail went on past the fade and its reset there stepped, -81.0 dBFS above 3 kHz on the -18 dBFS sine), and the blocker forgets on every silent sample after; the unit fade is linear, whose corners over 10 ms were -86.1 dBFS against -104.6, so the cut runs its own raised cosine down from the level the unit had. A held 55 Hz saw stopped at blocks of 1, 32 and 512 was cut in one sample (-35.6 dBFS against -27.6; the app's own 3 ms ramp was a cut at a block of 1) and now fades at -28.7, 9.98 ms long at each; All Sound Off mid-block on a -18 dBFS 110 Hz sine under a plate was -40.9 against -98.5, still sounding 10 ms on, and is now -109.9 and silent; the fourth change was -42.1 against -104.6 and is now -103.9; a host's bypass on a ringing Supersaw fades at -36.6 against -33.5, is silent from 10 ms on with a key played in it, and comes back from silence. Two app tests moved with it: "Processor silence and timing" reads silence 10 ms after All Sound Off, and Stop's legato test reads the fade's end in the next block before its silence. No bank sound changes.
+
 ### App and host
 
 CoolSynth only, one commit.
@@ -524,6 +532,8 @@ The panel's keys (L13, certain in the code): `pushLiveMidi` (566 to 580, "one MI
 - Test: two threads pushing 10,000 messages each; every one arrives once, in its thread's order.
 
 What it changes in renders: none.
+
+Built: in CoolSynth's commit with the engine's pointer; L11 showed nothing: Undo and Redo of a Load under a ringing chord (Nebula Pad over Blanket Pad) were -45.9 and -44.1 dBFS above 3 kHz against -45.6 and -42.0 steady, and every layer action stays within 3 dB of the steady sound, so no NewSoundScope was added and the test stays a guard; the panel's keys have their own queue beside the MIDI thread's, and two threads pushing 10,000 messages each lose none and keep their order.
 
 ### The bank-wide guard
 
