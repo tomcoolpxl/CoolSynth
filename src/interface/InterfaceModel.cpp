@@ -1227,6 +1227,7 @@ namespace coolsynth::ui
         lastPopup.fader = fader;
         lastPopup.control = control;
         ++lastPopup.serial;
+        popupAt = juce::Time::getMillisecondCounter();
     }
 
     // ---- Faders ---------------------------------------------------------------------------------
@@ -2344,7 +2345,8 @@ namespace coolsynth::ui
     {
         DeviceScreen screen;
         auto position = [](int at, int count) { return count > 1 ? juce::roundToInt(127.0f * static_cast<float>(at) / static_cast<float>(count - 1)) : 0; };
-        if (typeList.open || currentView == View::home)
+        const auto& view = synth.getViewState();
+        if (typeList.open || (currentView == View::home && ! view.lidOpen))
         {
             const auto l = list();
             if (typeList.open)
@@ -2363,13 +2365,64 @@ namespace coolsynth::ui
                 screen.line1 = "Loading...";
             return screen;
         }
-        const auto slots = slotsOf(currentSection);
-        const auto slot = currentSlot();
+        if (! view.lidOpen)
+        {
+            // the lid closed: the browse knob scrolls the sound list (D411), so the screen shows it, as Home's list
+            const auto l = browserList();
+            screen.line1 = loadingInstrument() ? juce::String("Loading...")
+                         : pendingChoice.has_value() ? juce::String("Press to load")
+                         : browser.inCategory && browser.category >= 0 && browser.category < static_cast<int>(bank.size())
+                               ? bank[static_cast<std::size_t>(browser.category)].name : juce::String("Categories");
+            if (l.rows.isEmpty())
+                return screen;
+            const int cursor = clampInt(l.cursor, 0, l.rows.size() - 1);
+            auto row = l.firstRowIsBack && cursor == 0 ? juce::String("< Back") : l.rows[cursor];
+            if (cursor == l.used && browser.inCategory)
+                row += " *";
+            screen.line2 = row;
+            screen.position = position(cursor, l.rows.size());
+            return screen;
+        }
+        // the lid open (D448): line 1 the card the knobs hold and its page, line 2 the setting turning or the slot; no
+        // section names (WP11 bundle 4)
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const auto card = controllerCard();
+        juce::String where = "Macros", slotWords = "8 macros";
+        if (! card.none())
+        {
+            const juce::String layer = card.layer == 1 ? "B" : "A";
+            if (card.amp || card.notes)
+                where = slotWords = card.amp ? "Amp" : "Notes";
+            else if (const auto slots = slotsOf(card.section, card.layer); card.slot >= 0 && card.slot < static_cast<int>(slots.size()))
+            {
+                const auto& slot = slots[static_cast<std::size_t>(card.slot)];
+                where = slot.empty ? juce::String("empty") : slot.typeName;
+                slotWords = slot.code + " " + where;
+            }
+            where = (card.section == 3 && card.slot >= pv::partInsertSlots ? juce::String("Master") : layer) + dot + where;
+        }
+        const int pages = controllerPageCount();
+        const auto pageWords = pages > 1 ? " " + juce::String(controllerPageIndex() + 1) + "/" + juce::String(pages) : juce::String();
         screen.line1 = loadingInstrument() ? juce::String("Loading...")
                      : pendingChoice.has_value() ? juce::String("Press to load")
-                                                 : sectionName(currentSection) + " - " + (slot.empty ? juce::String("empty") : currentPage().name);
-        screen.line2 = slot.code + " " + (slot.empty ? juce::String("empty") : slot.typeName);
-        screen.position = position(slotCursor[static_cast<std::size_t>(currentSection)], static_cast<int>(slots.size()));
+                                                 : where.substring(0, deviceLine1Chars - pageWords.length()) + pageWords;
+        const bool turning = lastPopup.control >= 1 && lastPopup.control <= knobsPerPage && ! lastPopup.fader && popupAt != 0
+                          && juce::Time::getMillisecondCounter() - popupAt < turnShownMs;
+        if (turning)
+        {
+            // the value whole where it fits, the name cut before it
+            const auto value = lastPopup.value.substring(0, deviceLine2Chars);
+            const int room = deviceLine2Chars - value.length() - 1;
+            screen.line2 = room > 0 ? lastPopup.name.substring(0, room) + " " + value : value;
+        }
+        else
+            screen.line2 = slotWords.substring(0, deviceLine2Chars);
+        std::vector<KnobsCard> cards = card.none() ? std::vector<KnobsCard> {} : cardsOf(card.layer);
+        for (const auto& master : masterCards())
+            cards.push_back({ card.layer, master.section, master.slot, false, false });
+        for (std::size_t i = 0; i < cards.size(); ++i)
+            if (cards[i] == card)
+                screen.position = position(static_cast<int>(i), static_cast<int>(cards.size()));
         return screen;
     }
 }

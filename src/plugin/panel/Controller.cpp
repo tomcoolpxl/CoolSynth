@@ -205,6 +205,12 @@ namespace coolsynth::panel
             for (auto* b : allCaps())
                 addChildComponent(*b);
             addChildComponent(drop);
+            // two rows a tool reads and never clicks (WP11 bundle 5): Single control's words, the MiniLab driver's state
+            for (auto* spot : { &singleSpot, &driverSpot })
+            {
+                spot->setInterceptsMouseClicks(false, false);
+                addChildComponent(*spot);
+            }
         }
 
         ~Plate() override { listenNoMore(); }
@@ -280,6 +286,8 @@ namespace coolsynth::panel
             for (auto* b : allCaps())
                 b->setVisible(false);
             drop.setVisible(false);
+            singleSpot.setVisible(false);
+            driverSpot.setVisible(false);
             capAreas.clear();
             const auto place = [this](CapButton& b, juce::Rectangle<float> area)
             {
@@ -331,6 +339,12 @@ namespace coolsynth::panel
                     bottom = at + capsDown + capHeight;
                 if (! item.says.isEmpty())
                     bottom += saysGap + saysLine * static_cast<float>(item.says.size());
+                if (item.label == "Single control" || item.label == "MiniLab 3 driver")
+                {
+                    auto& spot = item.label == "Single control" ? singleSpot : driverSpot;
+                    spot.setBounds(whole({ contentXOf(item.column), item.top, contentWidthOf(item.column), bottom - item.top }));
+                    spot.setVisible(true);
+                }
                 at = bottom + rowGap;
             }
             colsBottom = juce::jmax(y[0], y[1]) - rowGap;
@@ -424,6 +438,7 @@ namespace coolsynth::panel
         {
             Menu::Spec spec;
             spec.choice = true;
+            spec.mapName = "controller.preset"; // D443: its rows by their names, controller.preset.<name> (WP11 bundle 5)
             spec.columns.push_back({});
             int id = 0;
             for (const auto& profile : cm::readyProfiles())
@@ -579,6 +594,7 @@ namespace coolsynth::panel
         SynthAudioProcessor& synth;
         CapButton close, load, start, driverOn, driverOff, removeAll, removeYes, removeNo, back, skip, done;
         ControllerDrop drop;
+        juce::Component singleSpot, driverSpot; // read by name, never clicked (WP11 bundle 5)
         std::map<const CapButton*, juce::Rectangle<float>> capAreas;
         std::vector<Item> shown;
         juce::Rectangle<float> dropArea;
@@ -601,7 +617,16 @@ namespace coolsynth::panel
 
     ControllerCard::~ControllerCard()
     {
-        map.remove(plate->close);
+        forgetNames();
+    }
+
+    void ControllerCard::forgetNames()
+    {
+        for (auto* b : plate->allCaps())
+            map.remove(*b);
+        map.remove(plate->drop);
+        map.remove(plate->singleSpot);
+        map.remove(plate->driverSpot);
     }
 
     Section& ControllerCard::plateSection() noexcept { return *plate; }
@@ -624,9 +649,28 @@ namespace coolsynth::panel
         resized();
         toFront(false);
         startTimerHz(10);
-        // its close button in the board's map while it shows (WP04); the rest of it learns from a controller and
-        // switches the MiniLab's driver, which a tool should not do
-        map.add("controller.close", plate->close, [] { return juce::String("button, closes the controller setup"); });
+        // its parts in the board's map while it shows (WP04, WP11 bundle 5, D443): a tool loads a preset, starts and steps
+        // the guided setup and removes the mappings as a click does; the MiniLab driver's row is read, never clicked (a
+        // tool does not take the MiniLab from its driver); a step listens for the real controller, or the controller tool
+        auto* p = plate.get();
+        const auto button = [](const juce::String& does) { return [does] { return "button, " + does; }; };
+        map.add("controller.close", p->close, button("closes the controller setup"));
+        map.add("controller.presets", p->drop, [p] { return "list, the controller presets: " + (p->chosenProfile() != nullptr ? p->chosenProfile()->name : juce::String("none chosen"))
+                                                           + "; a click opens them, controller.preset.<name> picks one"; });
+        map.add("controller.load", p->load, button("loads the chosen preset as this computer's mapping"));
+        map.add("controller.guided", p->start, button("starts the guided setup"));
+        map.add("controller.step.back", p->back, button("the guided setup's step before"));
+        map.add("controller.step.skip", p->skip, button("skips this step of the guided setup"));
+        map.add("controller.step.done", p->done, button("ends the guided setup"));
+        map.add("controller.single", p->singleSpot, [] { return juce::String("words, Single control: right-click a knob on the panel and choose MIDI learn"); });
+        map.add("controller.reset", p->removeAll, button("asks to remove every mapping on this computer"));
+        map.add("controller.reset.remove", p->removeYes, button("removes every mapping on this computer"));
+        map.add("controller.reset.cancel", p->removeNo, button("keeps the mappings"));
+        map.add("controller.driver", p->driverSpot, []
+        {
+            return "read only, the MiniLab 3 driver: " + juce::String(cm::ControllerSetup::instance().miniLabDriverOn() ? "On" : "Off")
+                   + " (a tool does not switch it)";
+        });
         repaint();
     }
 
@@ -638,7 +682,7 @@ namespace coolsynth::panel
         stopTimer();
         setVisible(false);
         plate->setVisible(false);
-        map.remove(plate->close);
+        forgetNames();
     }
 
     void ControllerCard::startSteps() { plate->beginSteps(); }

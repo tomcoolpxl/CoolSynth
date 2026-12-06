@@ -15,12 +15,14 @@
 #include "mcp/CoolSynthTools.h"
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
+#include "midi/ControllerSetup.h"
 #include "mcp/McpServer.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SampleChoices.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Browser.h"
+#include "plugin/panel/Controller.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Prefs.h"
 #include "plugin/panel/Rack.h"
@@ -120,7 +122,7 @@ public:
                     expectEquals(t["inputSchema"]["type"].toString(), juce::String("object"));
                 }
             for (const char* wanted : { "get_sound", "list_parameters", "set_values", "set_slot_type", "list_presets", "load_preset",
-                                        "list_files", "set_file", "play", "panel", "screenshot", "read_log", "read_screen", "click", "drag" })
+                                        "list_files", "set_file", "play", "panel", "controller", "screenshot", "read_log", "read_screen", "click", "drag" })
                 expect(names.contains(wanted), juce::String("missing tool ") + wanted);
             expectEquals(static_cast<int>(server.handleMessage(request(4, "no/such"))["error"]["code"]), -32601);
             expectEquals(static_cast<int>(server.handleMessage(request(5, "tools/call", json(R"({"name":"nope"})")))["error"]["code"]), -32602);
@@ -796,10 +798,118 @@ public:
             modulationByMcp(*synth, *panel, panelServer);
             // WP11 bundle 2: the slot menu, its rows beside it, Copy and Paste (slotMenuByMcp)
             slotMenuByMcp(*synth, *panel, panelServer);
+            // WP11 bundle 5: the controller tool, the setup card's names, read_screen's controller line (controllerByMcp)
+            controllerByMcp(*synth, *panel, panelServer);
         }
     }
 
 private:
+    /** WP11 bundle 5 (D443, TODO 28): the `controller` tool sends a CC, a note and a relative step into the controller
+        input and says what it reached, landing on the knob the open card's page says; the setup card's rows by name, its
+        driver row read and never clicked; read_screen's CONTROLLER line. */
+    MCP_TEST_APART void controllerByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
+    {
+        namespace cm = coolsynth::midi;
+        auto& model = synth.getInterfaceModel();
+        auto& setup = cm::ControllerSetup::instance();
+        const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)
+        {
+            auto* params = new juce::DynamicObject();
+            params->setProperty("name", toolName);
+            params->setProperty("arguments", juce::var(arguments));
+            return server.handleMessage(request(26, "tools/call", juce::var(params)));
+        };
+        const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
+        const auto clickNamed = [&](const juce::String& name)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", name);
+            const auto answer = firstText(tool("click", arguments));
+            panel.frameNow();
+            return answer;
+        };
+        const auto send = [&](const juce::String& kind, int channel, int number, const char* field, int amount)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("kind", kind);
+            arguments->setProperty("channel", channel);
+            arguments->setProperty("number", number);
+            arguments->setProperty(field, amount);
+            const auto answer = firstText(tool("controller", arguments));
+            panel.frameNow();
+            return answer;
+        };
+
+        beginTest("MCP: the controller tool sends a CC, a step and a note and says what each reached (WP11 bundle 5, TODO 28)");
+        cm::ControllerMap map;
+        map.link(cm::Place::knob1, { cm::ControlId::Kind::cc, 2, 21 }, cm::Encoding::binaryOffset);
+        map.link(cm::Place::knob2, { cm::ControlId::Kind::cc, 2, 22 }, cm::Encoding::absolute);
+        map.link(cm::Place::page, { cm::ControlId::Kind::note, 10, 40 }, cm::Encoding::absolute);
+        setup.useForTesting(map); // nothing written to this computer's setup
+        if (! panel.describeForMcp(false).contains("the lid open"))
+            (void) panel.clickForMcp("lid");
+        (void) clickNamed("tab.layerA");
+        (void) clickNamed("card.A.G1");
+        expect(model.controllerCard() == coolsynth::ui::InterfaceModel::KnobsCard { 0, 0, 0, false, false }, "the knobs on G1");
+        auto* first = model.controllerKnobParameter(1);
+        expect(first != nullptr);
+        if (first == nullptr)
+            return;
+        const float before = first->getValue();
+        auto answer = send("cc", 2, 21, "steps", 12); // a list: a step every six counts (D200)
+        expect(answer.contains("value 76") && answer.contains("It reached Knob 1") && answer.contains("Moved: " + model.controllerKnob(1).name),
+               answer);
+        expect(first->getValue() != before, "the open card's page's knob 1 moved: " + first->getParameterID());
+        answer = send("cc", 2, 22, "value", 90);
+        expect(answer.contains("It reached Knob 2"), answer);
+        answer = send("cc", 5, 21, "value", 64);
+        expect(answer.contains("It reached nothing") && answer.contains("Nothing moved"), answer);
+        const int pageBefore = model.controllerPageIndex();
+        answer = send("note", 10, 40, "value", 100);
+        expect(answer.contains("It reached Page button"), answer);
+        if (model.controllerPageCount() > 1)
+            expect(model.controllerPageIndex() != pageBefore && answer.contains("The knobs follow now"), answer);
+        (void) send("note", 10, 40, "value", 0);
+        expect(send("cc", 2, 22, "steps", 1).startsWith("Not sent"), "an absolute control takes a value");
+
+        beginTest("MCP: read_screen's controller line, the knobs' card, page and settings");
+        auto screen = readScreen();
+        const auto line = screen.fromFirstOccurrenceOf("CONTROLLER: ", false, false).upToFirstOccurrenceOf("\n", false, false);
+        expect(line.contains("its knobs follow " + model.cardWhere(model.controllerCard())) && line.contains("knob 1 " + model.controllerKnob(1).name)
+                   && line.contains("faders Layer A, Layer B, Effects, Volume"),
+               line);
+
+        beginTest("MCP: the setup card's rows by name; the driver's row read, never clicked");
+        panel.showControllerSetup();
+        panel.frameNow();
+        screen = readScreen();
+        for (const auto* name : { "controller.close", "controller.presets", "controller.load", "controller.guided", "controller.single",
+                                  "controller.reset", "controller.driver" })
+            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+        expect(screen.contains("controller.driver: read only, the MiniLab 3 driver: "), "the driver row read");
+        expect(clickNamed("controller.driver").startsWith("Not clicked"), "never clicked");
+        expect(clickNamed("controller.single").startsWith("Not clicked"), "words only");
+        expect(clickNamed("controller.presets").startsWith("Clicked"), "the presets' list opens");
+        expect(readScreen().contains("controller.preset.Novation Circuit / Circuit Tracks"), "its rows by name");
+        expect(clickNamed("controller.preset.Novation Circuit / Circuit Tracks").startsWith("Clicked"));
+        expectEquals(panel.board().controllerCard().chosenController(), juce::String("Novation Circuit / Circuit Tracks"));
+        expect(clickNamed("controller.load").startsWith("Clicked"));
+        expectEquals(setup.map().profileId, juce::String("novation.circuit"), "Load by name");
+        expect(clickNamed("controller.guided").startsWith("Clicked") && panel.board().controllerCard().stepping(), "the guided setup");
+        expect(clickNamed("controller.step.skip").startsWith("Clicked"));
+        expectEquals(panel.board().controllerCard().stepWords()[0], juce::String("Step 2 of 17"));
+        expect(clickNamed("controller.step.back").startsWith("Clicked"));
+        expectEquals(panel.board().controllerCard().stepWords()[0], juce::String("Step 1 of 17"));
+        expect(clickNamed("controller.step.done").startsWith("Clicked") && ! panel.board().controllerCard().stepping(), "Done");
+        expect(clickNamed("controller.reset").startsWith("Clicked"));
+        expect(clickNamed("controller.reset.cancel").startsWith("Clicked") && ! setup.map().empty(), "Cancel keeps them");
+        (void) clickNamed("controller.reset");
+        expect(clickNamed("controller.reset.remove").startsWith("Clicked") && setup.map().empty(), "Remove: none left");
+        expect(clickNamed("controller.close").startsWith("Clicked") && ! panel.board().controllerCard().showing(), "closed");
+        expect(! readScreen().contains("controller.load:"), "its names gone with it");
+        setup.useForTesting({});
+    }
+
     /** WP11 bundle 2 (D443): a card's slot menu by `card.A.P2.menu`, its rows by their words and pictured, Change type
         and Swap with opening their rows beside it by name, a row of theirs clicked; the modulator row's `modrow.menu`. */
     MCP_TEST_APART void slotMenuByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)

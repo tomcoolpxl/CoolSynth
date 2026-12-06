@@ -76,6 +76,8 @@ namespace coolsynth::panel
 
     private:
         void timerCallback() override;
+        /** Its parts' names out of the board's map (hidden, or gone). */
+        void forgetNames();
 
         SynthAudioProcessor& synth;
         UiMap& map;
