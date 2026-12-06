@@ -10168,3 +10168,34 @@ them and dictated.
   - The README's Download chapter says what the release carries; `GEMINI.md`'s stale lines are corrected; the
     notes say that sounds and projects of 0.8.0 and older do not load (D375).
   - The tag is the step that goes out: named to the user before it is pushed (D449).
+
+## D455. The leftovers of packages 9 to 12 are built; all three end runs pass (2026-12-06)
+
+- On `main`: d407b48 and 7fbf0b3 (TODO 56: the browser's and the Matrix's lists heard, the knob's description,
+  the dialogs' words, the guided setup and the folds said, menu columns as groups, the scripted session),
+  344642e (the timing tests), b273906 (silver's lettering), engine e66ea2e and 5a5ac60 (small leftovers),
+  f857b20 (the old panel's uncalled parts), 11b2290 (TODO 57).
+- The end runs, by the builder, on app f857b20 and engine e66ea2e: the app's suite without the bank-wide guard
+  764 tests in 113 groups, 0 failures; the click run over every sound 16 tests, 0 failures; the engine's suite
+  416 tests in 63 groups, 0 failures. `build\try\CoolSynth.exe` is replaced.
+- The engine's change is the rename of one local (`backwards` to `reversed`, `SampleGenerator.h`); the 303 and
+  the 808 are not rebuilt against it.
+- The builder's calls under D449, kept by the lead, each overrulable:
+  - Silver's dark lettering is 0.026 em heavier, drawn as the word's outline stroked over the glyphs, so that
+    nothing moves. The weight matches graphite's coverage in CIE L* (0.99 to 1.01 of it).
+    - Not taken: 0.016 em, half a weight step; the Bold faces, which change widths; JUCE's own bold, fixed at
+      0.04 em.
+  - A timing test's figure is the best of five medians of nine runs; the limits are unchanged.
+    - Not taken: higher limits; one median.
+  - A sound loaded by the list's cursor shows its notice and does not say it: the focused row says the name.
+  - Always Glide keeps following the layer whose card was pressed last; package 10's paper says nothing, so
+    the sentence in `docs/interface-v3.md` was corrected. In `REVISIT.md`.
+    - Not taken: the layer in view.
+  - With the lid open, the list's keys (Up, Down, Page keys, Home, End, Enter, Escape, Backspace) do nothing
+    when no control holds the keys; with the lid closed they work the sound list.
+    - Not taken: sending them to the list under the lid, which would load sounds the player cannot see.
+  - Of the old panel only what has no caller in the app, the MCP server, the 303, the 808 or a current test was
+    removed: `showOptions`, `askToSaveSound`, `knobParameter`. `turnKnob`, `turnPageKnob`, the section pages,
+    `turnMain`, `pressMain`, `back`, `toggleHold`, `shiftOctave` and `cpuSummary` stay.
+- Left, in TODO 57: one C4244 warning not traced, about 130 older warnings, the C runtime's leak dump at exit.
+- Next: the sounds builder (D454).
