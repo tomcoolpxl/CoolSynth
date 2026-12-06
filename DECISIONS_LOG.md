@@ -9963,3 +9963,41 @@ them and dictated.
 - The points D445 and earlier entries left "for the user" are settled the same way when their work comes up:
   the missing init sounds (D424), Pure Sub's second knob, SID Talk's Vibrato knob, Grain's slower first grain,
   kind management (TODO 44).
+
+## D450. Package 9 is built: drag to modulate (2026-12-06)
+
+- Three bundles on `main`: 0d14d18 (what a modulated knob shows, the model under it), 636daa3 (a source chip or a
+  macro's name dragged onto a knob), 6bd0e58 (a ring dragged sets its modulation's amount; a user's file levelled
+  to the library). What is left is TODO 52 (a83e8aa).
+- The end runs, by the builder: the app's suite without the bank-wide guard 685 groups, 0 failures; the guard
+  alone 16 groups, 0 failures. The engine did not change. `build\try\CoolSynth.exe` is replaced.
+- A ring's drag: 180 px is 100 %, 800 px with Shift; a double-click sets 0; one drag is one undo step; a fixed
+  connection's ring cannot be dragged; the rings keep their order until the mouse is let go.
+- D445's figure is measured: 76 installed library styles, middle C at full velocity, held 3 seconds. Median
+  -11.52 LUFS, mean -11.49. A user's file now levels to -11.5 LUFS (`UserFileLevel.h`), not -20.
+  - The library itself spreads 20 dB (Vibraphone Bowed -21.09, Double Bass Vibrato -1.42). Levelling the library
+    is not decided here; it is in TODO 52.
+- Through the MCP server: the `drag` tool (a source, or a ring `<knob>.ring.N` with an `amount`), `macro.N.name`,
+  `drag.copy`, `drag.line`, a DRAG line in `read_screen`.
+- The builder's calls under D449, kept by the lead, each overrulable:
+  - Where a press takes a ring on the 44 knob: the body and band out to r+5.3 turn the knob, the first ring to
+    r+9, the second to r+12, within 143 degrees of the top.
+    - Not taken: the ring's drawn track alone (2.6 wide, too thin to catch); the whole area outside the body.
+  - On the 18 knob the ring's zone runs from 8.9 to 12 from the middle, unless a neighbour's middle is nearer.
+  - The level is the median rounded to 0.1 dB.
+    - Not taken: each instrument measured at its own middle note.
+  - The box's rows read `25 %`, the box words of D401.
+    - Not taken: the drawing's `+25 %`.
+- The lead's calls, each overrulable:
+  - A drag's frame is over the 3 ms budget in the optimised Debug build at 175 %: a move 6.0 to 7.6 ms median,
+    a drag's first frame 12 to 21 ms. A ring's drag step is inside it (0.53 ms the knob, 0.91 ms the hint line).
+    It stays as built and is in `REVISIT.md`, to measure again with every slot filled before the release.
+    A move stays under one screen frame at 60 Hz (16.7 ms).
+    - Not taken: the board kept as an image while a drag is under way. The board changes during a drag (the
+      knobs that can take the source light), so the image would be redrawn anyway.
+    - Not taken: a larger budget.
+  - A very narrow card where one small knob can take the source and another cannot does not light (D444's case,
+    seen with Step Seq over the master's Delay). Nothing is built for it; TODO 52.
+    - Not taken: a drawing and a build for that one case now.
+- Next, one builder: D446's three picks and TODO 51's leftovers, then package 11 (D447, D448), so that the save
+  formats rise once.
