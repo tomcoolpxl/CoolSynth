@@ -1,41 +1,251 @@
 # Trying the app: what to look at
 
-The copy to try is `build\try\CoolSynth.exe`. It is the build of 4 December, before the engine change.
+The copy to try is `build\try\CoolSynth.exe`, the build of 6 December with packages 9 to 12: drag to modulate, the Play face, the right-click menus and controllers, the keyboard and screen readers.
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
+Each line says what to do, then what should happen.
 
-## Lid closed
+## The first start
 
-- The top bar: the sound's name, its room and kind, the tempo, voices, CPU, Panic, Prefs.
-  - Play some notes: does the voice count move, does Panic stop everything at once?
-- The glass: does the Out meter move with the sound?
-- Macros and the seven Always knobs: are labels, plates and names on the same lines?
-  - Turn Volume past its 0 dB mark.
-- The sound list: By room, By kind, the search field, "Into A / B".
-  - Click a few sounds: do they load at once, into the layer "Into" shows?
-- The keys: play with the mouse; held keys should be orange.
-  - Drag the Pitch strip (it springs back) and the Mod strip (it stays).
+- Start the app: it opens 1280 wide, made smaller to fit the screen.
+- If this computer never saved an audio setup, Prefs > AUDIO AND MIDI SETTINGS… shows "Windows Audio (Low Latency Mode)" at 128 samples, else "Windows Audio (Exclusive Mode)", else "Windows Audio".
+- Drag the corner: the window keeps its shape.
 
-## Lid open
+## The closed window
 
-- The tabs: Layer A, Layer B, Matrix. Right-click a layer's tab: the menu with Copy, Swap, Solo, Clear.
-  - Solo a layer: does its tab get a Solo tag and the other a Muted tag?
-- Balance, Detune, Spread in the tab row: drag each.
-- A card: turn knobs, double-click a number to type a value, click a knob's name for its box.
-  - Click a card's arrow to make it compact: the bars should have an orange fill.
-  - Click a type's name: the menu in the new look.
-- The effects row: fill more than two effects and watch the cards shrink; pin one.
-- The source strip: click a chip; its settings show in the row under it.
-  - Fold that row and click a chip again: its settings should take the effects' place.
-- The Matrix: List and Grid; click a row, drag an amount, open the Source menu.
+The top bar:
+- ‹ and ›: the sound before or after in its room; at the room's ends nothing happens.
+- Turn any knob: the name reads "(edited)" and REVERT shows. Click REVERT: the sound as it was loaded, without a question, and REVERT goes.
+- ARP: its lamp lights and held notes arpeggiate; a second click stops it.
+- Play some notes: the voice count moves. PANIC: everything stops at once, tails too.
+- Click the CPU reading: Preferences opens, two columns, CoolSynth's version in its head.
 
-## Windows and boxes
+The glass:
+- Play a note: each block draws a trace of its own sound; a Ladder or SVF block adds its mode, as "SVF · HP".
+- The OUT meter moves with the sound; point at it: the peak on the hint line.
+- Click a block: the lid opens on its layer with that card unfolded. A master effect's block opens layer A's tab.
+- With the lid open, switch a card's lamp off: its block leaves the glass. Is the missing block missed?
 
-- Prefs: two columns; click the CPU reading in the top bar, it should open Prefs too.
-- Prefs > MIDI controller > Set up: the card, and Start for the guided setup.
-- Right-click a macro knob: MIDI learn.
+Macros and Always:
+- Look along the rows: labels, plates and names should share their lines. A macro the sound does not use reads "Free", drawn faint. Is "Free" on the names' line?
+- Turn VOLUME past its 0 dB mark: up to +12.0 dB at the end.
+- GLIDE is the glide of the layer whose card was pressed last, not of the tab in view: open layer B's tab and GLIDE stays layer A's until you press a card of layer B. Is that what you expect?
+
+The sound list:
+- BY ROOM, BY KIND, the search field (Ctrl+F), INTO A and B.
+- Move through a room with the arrows or the wheel: each sound loads as the cursor lands on it, into the layer INTO shows.
+- Edit a sound, then load another: the top row reads "Undo: back to <the sound> (edited)"; a click brings the edit back.
+- Right-click a sound: a menu headed by its name, `Load into layer A`, `Load into layer B`, `Rename…`, `Delete…`, `Show in folder`, `Back`.
+  - On a factory sound, Rename, Delete and Show in folder are dim; on an A+B sound, the two Load rows.
+  - On one of your own: Rename and Delete each open a small box; a deleted sound goes to the Recycle Bin. Show in folder opens Explorer on it (no test clicks this one).
+- Right-click the list away from a sound: back one level.
+
+The Arp and Chord box:
+- ON, LATCH and the knobs RATE, PATTERN, OCTAVES, GATE, SWING.
+- 10 MORE: the box unfolds over the hint line with nine more knobs and NEW PATTERNS; LESS folds it.
+- LATCH on, hold one key and press others: each key pressed adds a step.
+- LEARN, then play a chord: CHORD reads "Learned" and LEARN goes off.
+- Open the lid, switch OWN ARP on layer A's Notes card, close the lid: the box's head reads "ARP · LAYER A" in place of SETS BOTH LAYERS.
+
+The keys:
+- Play with the mouse: held keys are orange.
+- Drag PITCH (it springs back) and MOD (it stays).
+- Prefs > KEYBOARD SIZE 25: an orange line marks 25 keys over the on-screen ones.
+- ▾ HIDE THE KEYS folds them and the window gets shorter; ▸ SHOW THE KEYS brings them back.
+
+## The browser and Save sound
+
+- Click the sound's name: the browser over the whole window, with SOUNDS, MY SOUNDS and SAMPLES.
+  - Pick in the ROOM, KIND and MADE WITH columns, type in the search: the table follows.
+  - A click loads a sound; a double-click loads it and closes the browser; Up and Down load the row above or below.
+  - A row's play button: the sound plays a short phrase that suits its kind. Close after it: the sound you had comes back.
+  - Click a star: the rating. Click the same star again: no rating.
+  - Right-click a row: the sound list's menu without Back.
+  - Escape, CLOSE or a click on the dimmed panel closes it.
+- Prefs > SAVE SOUND…: a name and a KIND, then SAVE or Enter.
+  - The sound shows in MY SOUNDS, in the browser and as a room in the list.
+  - Save again under the same name: "NAME ALREADY IN USE", then SAVE asks Replace "<name>"?
+
+## The lid and its cards
+
+- OPEN THE LID ▾: the window grows downward; in the app it moves up when it would pass the screen's bottom.
+- Ctrl+Tab and Ctrl+Shift+Tab: the next or previous tab, LAYER A, LAYER B, MATRIX. The window keeps its height.
+- Right-click a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`, `Copy layer`, `Paste into layer A`, `Paste into layer B`.
+  - Solo: the tab gets a SOLO tag and the other a MUTED tag.
+  - The Paste rows are dim until `Copy layer`. Copy layer A, Paste into layer B: layer B plays as A did; "Pasted <name> into layer B".
+- BALANCE, DETUNE and SPREAD: drag each left and right.
+- A card: turn its knobs, double-click a number to type a value, click a knob's name for its box.
+  - The lamp: the slot goes silent with no click, and starts fresh when switched on. The Amp and Notes cards have no lamp.
+  - The arrow makes the card compact: the bars have an orange fill. Look at a Modal or VA blend and at Chip's and FM4's bars: do the short forms read ("Mtl>Glss 85%", "Tri+Saw+Pls")?
+  - "N MORE" unfolds the card over the rows below; LESS or a click outside folds it.
+  - The type's name: the list of types, Off last.
+- The effects row: fill more than two effects and watch the cards shrink, the one touched longest ago first; pin one and it holds its size. Load a sound: every card whole again.
+- The source strip: click a chip, its settings show in the row under it.
+  - Fold that row and click a chip: its settings take the effects' place; a second click gives the effects back.
+- The Matrix: LIST and GRID; drag an amount, open a row's source menu, open ▸ 6 FIXED. In the grid, drag a lens up or down; double-click an empty square: a modulation at 50 %.
+
+## Drag to modulate
+
+- Drag LFO 1 from the strip toward the cards: every knob that can take it lights with a full ring in LFO 1's colour, a compact bar its edge. No effect lights: a voice's LFO never reaches one.
+  - Drag GLOBAL LFO 1: the effects light too, a very narrow effect card by its outline.
+  - Over a knob the hint line says what a drop does, or why not, as "LFO 1 can't modulate <name>."
+  - Drop on a knob: the hint line reads "Modulation added: LFO 1 → <the knob>: +25 %" and the knob's box opens beside the knob.
+  - Drop on nothing: "No modulation added." Escape during a drag cancels it.
+  - A knob LFO 1 already moves does not light; a drop on it opens its box. Would you drop on it to reach its box?
+- Drag a macro's name by its six dots onto a knob: the same, with the macro's colour.
+- Drop on the Amp's LEVEL: the knob stays where it is and the loudness moves.
+- The Always knobs, the macros' own knobs, BALANCE, DETUNE and SPREAD take no drop.
+- Does a drag stutter or lag?
+
+A modulated knob:
+- A ring outside its band for each of its two largest modulations; with more, "+N" after its name. Point at "+N": the list; click it: the box.
+- Play a note: an arc and a dot show the value in use. Look at a very narrow card's small knob too.
+- Drag a ring up or down: its amount, about 180 pixels from 0 to 100 %; Shift for finer; a double-click sets 0. One Ctrl+Z undoes the whole drag.
+  - Near the knob, does a press turn the knob when you meant the ring, or the other way?
+  - A fixed connection's ring does not move.
+- The box: drag an amount bar, × removes a row, SHOW IN THE MATRIX › opens the Matrix on it, RESET puts the setting back. Escape closes it.
+
+## The right-click menus
+
+On a knob:
+- Right-click a card's knob: its head is the place, as `A · P2 Ladder · Cutoff`; then `Reset` (`Double-click` at its right), `Enter value…`, `Modulate with ›`, `MIDI learn`, `Remove MIDI mapping`, `MIDI controller setup…`, `Lock through sound changes`.
+  - Modulate with ›: pick LFO 2; it is added at +25 % and the box opens on it. Open the menu again: LFO 2 is ticked, and picking it opens the box.
+  - A macro, an Always knob and the Arp box's knobs have the same menu without Modulate with.
+  - In a DAW a `Host ›` row holds the DAW's own items.
+
+Lock:
+- Lock through sound changes on a filter's Cutoff: a padlock in place of its value, the hint line adds "locked", and the notice ends ": locked, it keeps its value when a sound loads".
+- Load another sound into that layer, with the same filter type in that slot: Cutoff keeps its value. With another type there, the lock does not hold.
+- The row now reads `Unlock`.
+- Save the project in a DAW, close it, open it: the padlock is still there. Prefs > RESET SOUND… clears every lock.
+
+On a card's head:
+- Right-click a filled card's head: `Change type ›`, `Copy` (Ctrl+C), `Copy with modulation`, `Paste` (Ctrl+V), `Swap with ›`, `Reset`, `Clear`. The Amp and Notes cards have none.
+  - Copy a filter, right-click another filter slot, Paste: "Pasted A · P2 Ladder into B · P1". On a source card the Paste row is dim.
+  - Copy with modulation, then Paste: the modulations come along; the notice says how many, and how many were left out when the layer had no free row.
+  - Swap with ›: the slots of the same kind in both layers, each with what it holds; the modulations follow their slot.
+  - Reset: the type's own start. Clear: the slot empty.
+  - Ctrl+Z after each: one step back.
+- Copy a card in one CoolSynth and paste it into another, on another track or in another DAW.
+- Right-click the modulator row's ground: `Copy`, `Paste`, `Reset` of the source it shows.
+
+## Normalize, with a sample of your own
+
+- Put a WAV of your own in `C:\ProgramData\CoolSynth\Library\User`.
+- Set G1 to Sample and click the sample's name: the browser's SAMPLES tab opens, its head reading FOR A · G1 SAMPLE.
+  - In the SOURCE column, Your files: your file. Pick it: the card shows your file's name. Ctrl+Z goes back to the sample before.
+- Play it next to a factory sound: with NORMALIZE On, as it starts, it should sit at the library instruments' level.
+  - Under the card's N MORE, NORMALIZE after KEY TRACK: Off plays the file at its own level.
+  - Does a file of yours sit too loud or too quiet against the presets?
+- A folder of WAVs in the User folder: it plays as a kit, one file per key.
+- The Grain card has NORMALIZE too.
+
+## The keyboard
+
+- Click a knob, then press Tab: an amber mark on the next control. The mark shows only after a key, never after a click.
+  - Tab and Shift+Tab walk every control and go round the whole panel.
+  - Is the mark easy to see on Graphite and on Silver? On a very narrow card's small knob it sits inside the dial.
+- F6 and Shift+F6: the next or previous region.
+  - Lid closed: Top bar, Picture, Macros, Global, Sound list, Arp, Keys.
+  - Lid open on a layer: Top bar, Picture, Macros, Global, Tabs, Sources, Filters, Effects, Master effects, Modulation sources, the modulator row, Keys.
+- On a focused knob: Up and Right raise, Down and Left lower, Shift for fine, Page Up and Page Down, Home to the minimum, End to the maximum, Delete resets, Return opens the typing box.
+  - The sound list does not move while a knob has the keys.
+- Shift+F10 or the Menu key on a focused knob: its menu beside it.
+  - Down to Modulate with ›, Right opens it, Down to a source, Return: the box opens with the keys on the new amount. The arrows set the amount; Escape closes the box and the keys go back to the knob.
+  - In a menu a letter jumps to the next row starting with it; dim rows are reached and do nothing; Tab closes the menu.
+- Return and Space press a focused button; the tabs, BY ROOM and BY KIND and INTO A and B move with the arrows.
+- Tab into the sound list: the keys land on the cursor's row; Up and Down load as they go.
+- Ctrl+C and Ctrl+V on a focused card: that card, whatever is under the pointer.
+- Escape closes what opened last (a menu, the box, Save sound, the browser, the controller card, Preferences) and the keys go back where they were.
+
+## Narrator
+
+Start Narrator with Ctrl+Win+Enter, then the app.
+Known, no need to report: in this copy the browser's rows, the Matrix's rows and the guided setup's lines are not heard yet.
+
+What package 12 could not find out without Narrator:
+- `A · P2 Ladder`: is the middle dot read as a pause, a word or nothing?
+- A knob's description (the idle reason, "Locked"): read at Narrator's default, or only with Narrator+0?
+- A long sound list (BY KIND's Pad, or a search for one letter): the list's name says the count, as "Main Stage, 14 sounds"; does Narrator add a wrong "3 of 9" of its own?
+- A right-click menu: heard as a menu, its rows as menu items, dim rows as unavailable?
+- The notices (the hint line's lines, "Lid open", "Undo: …"): heard inside FL Studio, Live and REAPER?
+- Narrator's highlight rectangle: does it sit on the control at the display's 100 %, 150 % and 200 %?
+
+The runs `docs/design/REVISIT.md` asks for:
+- F6 through the regions, then Narrator's own region keys: Narrator sees the top part as one region, "Play strip", where F6 sees four.
+- A knob: its name, value and steps, as "Cutoff, 1.20 kHz" and each arrow heard.
+- The menus: the head, each row, a submenu.
+- Preferences and the controller card: Narrator's scan mode (Caps Lock+Space) finds only the dialog, not the panel behind it.
+- The notices heard at all: Ctrl+Z says "Undo: <the step>", › says the next sound's name once, a refused Paste is said.
+  - Two notices close together: does the newer cut the older short?
+  - With Narrator off: nothing is spoken, no second voice.
+- With the app open, in Windows PowerShell: `powershell -ExecutionPolicy Bypass -File tools/uia-check.ps1`. It ends PASS or FAIL.
+
+## A controller
+
+A plain keyboard (MPK mini or Launchkey) and the MiniLab 3, each on its own.
+
+Plugged in:
+- With no setup of your own saved: once on the hint line, "<controller> detected and mapped. Change: Prefs > MIDI controller."
+- Lid closed: knobs 1 to 8 turn macros 1 to 8.
+- Lid open, click a card: it is outlined and numbered 1 to 8; knobs 1 to 8 turn its first eight settings, the main four first.
+- A learned Page button: the card's next eight, round from the last page to the first. Shift with the browse knob: the pages, stopping at the ends. Without either, the first page only.
+- The browse knob: lid open, from card to card; lid closed, through the sound list, its press loading.
+- Faders 1 to 4: LAYER A, LAYER B, EFFECTS, VOLUME; fader 4 at the top is +12 dB.
+- Shift held: the knobs turn finely. The pads do nothing.
+- An endless knob on a list setting (a type, a pattern): does it feel sticky?
+
+The guided setup, Prefs > MIDI CONTROLLER > SET UP… > START…:
+- 17 steps: Browse knob, Browse knob press, Page button, Knob 1 to 8, Layer A, Layer B, Effects, Volume, Shift, Back.
+- Each shows "Step 3 of 17", what to move, "Current: …" and "Waiting for input…"; a control moved: "Got it: CC 21 ch 1." and the next step a moment later.
+- BACK, SKIP, DONE; Escape goes back to the card.
+- A button at the Browse knob step: the next step asks for the button that steps right.
+- A button at a knob's step: "That was a button, but this needs a knob. Turn a knob, or press Skip."
+
+A single knob:
+- Right-click a card's knob > MIDI learn: "MIDI learn Cutoff: turn a knob right, then left · Esc: cancel".
+- Turn a knob right, then left: "Cutoff: CC 74 ch 1", with "(relative)" for an endless knob. The menu's MIDI learn row shows the control at its right.
+- Remove MIDI mapping: "MIDI mapping removed."
+
+The MiniLab 3, its driver On:
+- Lid open: line 1 the card, as "A - Ladder", with "1/2" when it has two pages; turn a knob: line 2 the setting and value, as "Cutoff 1.20 kHz", for 1.5 s, then the slot, as "P2 Ladder".
+- Shift with the main knob turns the pages; Shift with a knob turns it finely.
+- Lid closed: the screen shows the sound list, " *" after the sound playing.
+- The pads stay dark and do nothing.
+
+A Novation Circuit or Circuit Tracks (a colleague has one):
+- On the Circuit, its Setup view (Shift + Save): MIDI CC out on.
+- A Circuit Tracks sets itself up when plugged in. Any other Circuit: Controller presets > "Novation Circuit / Circuit Tracks" > LOAD.
+- The eight macro knobs, on Synth 1 or Synth 2, turn knobs 1 to 8.
+- In FL Studio: do its knobs reach CoolSynth at all?
+
+## In the hosts
+
+In FL Studio, Live and REAPER, the VST3 and the CLAP. Bitwig waits (D380); the Mac waits (D376).
+
+In each:
+- The window opens at its design size, made smaller to fit the screen; the lid grows it.
+- Click a knob and press Tab, F6, the arrows: do the keys reach the panel?
+- Space with no button focused: the DAW's transport starts.
+- Ctrl+Z: CoolSynth's undo or the DAW's?
+- Right-click a knob: `Host ›` with the DAW's own items for that setting; pick one.
+- Lock a setting, save the project, open it again: still locked.
+- Copy a card on one track and paste it into CoolSynth on another.
+- Automate two effects' settings at once: the effects row changes sizes without a hitch.
+- With Narrator on: are the notices heard from the plugin's window?
+- The MiniLab 3's screen: driven in a DAW only on Windows 11 24H2 or later; with CoolSynth on two tracks, the window opened last has it.
+
+FL Studio:
+- MIDI learn and the guided setup need the keyboard on a numbered MIDI port, the same in FL's MIDI settings and in the wrapper's Settings tab.
+
+Live:
+- Live keeps Ctrl+Z for itself: does CoolSynth's undo still work from the panel?
+- MIDI Map: map a macro, turn it from the controller.
+
+REAPER:
+- The keys reach the panel only with "Send all keyboard input to plug-in" on: right-click the plug-in window's title bar.
 
 ## Feel
 
-- Does anything jump, flicker or lag while you drag?
-- Does a key sound at once? (The faster audio mode is not in this copy yet.)
+- Does anything jump, flicker or lag while you drag, open the lid or change tab?
+- Does a key sound at once?
 - Anything you look for and cannot find.
