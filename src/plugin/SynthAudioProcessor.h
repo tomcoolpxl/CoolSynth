@@ -97,7 +97,11 @@ public:
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
     /** Whether the project's state was refused and is kept as it came (K1). */
-    [[nodiscard]] bool keepsRefusedState() const noexcept { return refusedState.getSize() > 0; }
+    [[nodiscard]] bool keepsRefusedState() const noexcept
+    {
+        const juce::ScopedLock hold(refusedStateLock);
+        return refusedState.getSize() > 0;
+    }
     /** The state format this CoolSynth writes, and for tests one a later version would write (K1): a state of an
         older version from 21 on (0.9.0) loads, a setting it does not name at its default. */
     [[nodiscard]] static int stateFormatVersion() noexcept;
@@ -811,6 +815,10 @@ private:
     juce::MemoryBlock editRecall;  // D225: the last edited sound the panel replaced
     juce::String editRecallSound;
     juce::MemoryBlock refusedState;  // K1: a project's state refused, handed back as it came until a load or an edit
+    // A host may save on another thread while the message thread lets the refused bytes go on a load (TODO 60): every
+    // touch of refusedState holds this; only a copy or a free is done under it.
+    mutable juce::CriticalSection refusedStateLock;
+    void dropRefusedState() noexcept;
     bool restoringOwnState = false;  // K6: endPreview's and the Undo row's own setStateInformation
     bool oldDefaultSwapForTesting = false;
     // The browser's preview (WP10 chunk 10): the phrase player, and the sound in work kept while a preview plays

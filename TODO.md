@@ -1091,8 +1091,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       the next listing.
     - A project's saved sound whose file is gone loads as "<name> (file missing)" and drops the file's path: saving
       the project again no longer points at the file, should it come back.
-    - The refused project's bytes (K1) are read by a save on another thread while the message thread may let them
-      go on a load; a lock if a host is found that saves from another thread during a load.
+    - ~~The refused project's bytes (K1) are read by a save on another thread while the message thread may let them
+      go on a load~~: guarded by a lock in the 0.9.1 bundle; "Loading (0.9.1)" holds it (20 of 24 saves torn without).
     - A 0.9.0 sound must never leave the bank (K17's order): taking one out would move every later program number.
       If one has to go, keep its place with a stand-in.
 61. Every finding of the four reviews after the user's first try of 0.9.0, the minor ones too (the user,

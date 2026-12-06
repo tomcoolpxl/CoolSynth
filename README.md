@@ -19,9 +19,9 @@ machine modelled on the TR-808's.
 
 Get the latest `CoolSynth-Setup` installer from the [Releases page](https://github.com/tomcoolpxl/CoolSynth/releases). The release also has the VST3, the CLAP and the standalone app each as a zip of its own, and a list of checksums.
 
-CoolSynth runs on 64-bit Windows 10 or 11. Version 0.9.0 is for Windows only; the Mac version comes back after it.
+CoolSynth runs on 64-bit Windows 10 or 11. Version 0.9.1 is for Windows only; the Mac version comes back after it.
 
-Sounds and projects saved with CoolSynth 0.8.0 or older do not load in 0.9.0.
+Sounds and projects saved with CoolSynth 0.8.0 or older do not load in 0.9.0 and later; those of 0.9.0 load in 0.9.1.
 
 ### Windows
 
