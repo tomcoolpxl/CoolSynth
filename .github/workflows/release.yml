@@ -28,9 +28,12 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
-      - name: Build and test
+      # The tests are run on the developer's computer before the tag (the app's suite, the click run over every
+      # sound, the engine's suite): the pipeline only builds and packages (D457). The validation workflow can
+      # still run them here by hand.
+      - name: Build
         shell: pwsh
-        run: ./scripts/ci/BuildAndTest.ps1 -Configuration Release -RunTests $true
+        run: ./scripts/ci/BuildAndTest.ps1 -Configuration Release -RunTests $false
 
       # The runner images do not promise Inno Setup: a pinned version from Chocolatey (6.5 or newer is needed for the
       # instrument downloads; D209).
