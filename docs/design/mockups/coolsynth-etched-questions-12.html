@@ -18,9 +18,9 @@
   #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
   #bar .gap { width: 14px; }
   #holder { padding: 14px; overflow-x: auto; }
-  /* page 12: as wide as the window, never wider; a picture wider than its frame scrolls inside the frame */
+  /* page 12: as wide as the window, never wider; no picture scrolls: a whole browser is drawn smaller to fit its frame */
   #win.frame { width: auto; box-sizing: border-box; padding: 14px 16px 18px; }
-  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; overflow-x: auto; overflow-y: hidden; }
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; overflow: hidden; }
   #win .scene .sec { border-bottom: 0; }
   #win .qhead { font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
   #win .way { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 10px; }
@@ -97,6 +97,8 @@
   #win p.wline[data-wline="drawn"] { color: var(--dim); }
   #win .bghead { margin: 30px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); font: 600 16px/1.2 system-ui, "Segoe UI", sans-serif; color: var(--text); }
   #win p.fact { overflow-wrap: anywhere; }
+  /* each picture its own stacking context: the dialog's dimmer, menus and pointer stay under the page's sticky bar */
+  #win .piece { isolation: isolate; }
   #win .legend .lg .lamp { flex: none; }
   #win p.fact.rec { color: var(--text); }
   #win p.fact.src { font-size: 12px; }
@@ -154,7 +156,7 @@ const CELL = {
   lens: ['', '14px', (r, s) => `<span class="lens ${r.key === s.cursor ? 'on' : ''}"></span>`],
   play: ['', '26px', (r, s) => `<span class="cap2 sq play ${r.key === s.playing ? 'hot' : ''}">${r.key === s.playing ? '■' : '▶'}</span>`],
   // page 12: the name with the tag of q2's way D after it
-  name: ['Name', '1fr', (r, s, o) => `<span>${r.name}${r.ni && o.ni === 'tag' ? '<span class="eng nitag" data-mark="nitag">Not installed</span>' : ''}</span>`],
+  name: ['Name', '1fr', (r, s, o) => `<span class="nm">${r.name}${r.ni && o.ni === 'tag' ? '<span class="eng nitag" data-mark="nitag">Not installed</span>' : ''}</span>`],
   style: ['Style', '110px', r => `<em>${r.style}</em>`], family: ['Family', '130px', r => `<em>${r.kind}</em>`],
   rating: ['Rating', '80px', r => stars(r.stars, 'A')],
 };
@@ -175,15 +177,29 @@ function shiftRows(win) {
 const way = (L, label) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${label}</span></div>`;
 const fact = (t, cls = '') => `<p class="fact ${cls}">${t}</p>`;
 const piece = (html, crop, id) => `<div class="scene" data-scene><div class="piece" ${id ? `data-pic="${id}"` : ''} data-crop='${JSON.stringify(crop).replace(/'/g, '&#39;')}' style="zoom:${crop.z || 1}"><div class="board" data-board>${html}</div></div></div>`;
+// page 12: a crop's left and right may be set by parts (xFrom, xTo, padL, padR) as its top and bottom are, each the
+// span of every part the selector finds (c.xText: the right side by their words, not their boxes); c.fit: the whole picture drawn
+// smaller, by a transform scale on its board (not zoom, under which the page's measures break), to fit its frame,
+// its box's height set to the scaled height
 function cropAll(win) {
-  win.querySelectorAll('.piece').forEach(p => { const c = JSON.parse(p.dataset.crop), b = p.querySelector('.board'), z = c.z || 1, br = b.getBoundingClientRect();
-    const at = sel => { const r = b.querySelector(sel).getBoundingClientRect(); return { t: (r.top - br.top) / z, b: (r.bottom - br.top) / z }; };
+  win.querySelectorAll('.piece').forEach(p => { const c = JSON.parse(p.dataset.crop), b = p.querySelector('.board');
+    b.style.transform = ''; b.style.left = '0px'; b.style.top = '0px';
+    const br = b.getBoundingClientRect();
+    const at = sel => { const r = b.querySelector(sel).getBoundingClientRect(); return { l: r.left - br.left, r: r.right - br.left, t: r.top - br.top, b: r.bottom - br.top }; };
+    const across = (sel, text) => { const bs = [...b.querySelectorAll(sel)].map(e => boxOf(e, text)); return { l: Math.min(...bs.map(x => x.l)) - br.left, r: Math.max(...bs.map(x => x.r)) - br.left }; };
     const top = at(c.from).t - (c.padT ?? 8), bottom = at(c.to || c.from).b + (c.padB ?? 8);
-    b.style.top = -Math.round(top) + 'px'; b.style.left = -(c.x || 0) + 'px';
-    // page 12: the height from the rounded top; a sliver under 1 px of the next part is not counted as drawn
-    p.style.width = c.w + 'px'; p.style.height = Math.round(bottom - Math.round(top)) + 'px'; });
+    const left = c.xFrom ? across(c.xFrom).l - (c.padL ?? 8) : (c.x || 0), right = c.xTo ? across(c.xTo, c.xText).r + (c.padR ?? 8) : left + c.w;
+    // a fitted picture, and a crop's sides set by parts, take the box outward to whole pixels, so no edge is lost to rounding
+    const outX = c.fit || c.xFrom || c.xTo;
+    const L = outX ? Math.floor(left) : Math.round(left), T = c.fit ? Math.floor(top) : Math.round(top);
+    const Wd = outX ? Math.ceil(right) - L : Math.round(right - L), H = c.fit ? Math.ceil(bottom) - T : Math.round(bottom - T);
+    const room = p.parentElement.clientWidth, s = c.fit && Wd > room ? Math.floor(room / Wd * 100) / 100 : 1;
+    if (c.fit) p.dataset.scale = s;
+    if (s < 1) { b.style.transformOrigin = '0 0'; b.style.transform = `scale(${s})`; }
+    b.style.left = -L * s + 'px'; b.style.top = -T * s + 'px';
+    p.style.width = (c.fit ? Math.ceil(Wd * s) : Math.floor(Wd * s)) + 'px'; p.style.height = (c.fit ? Math.ceil(H * s) : Math.round(H * s)) + 'px'; });
 }
-const withHint = (html, words) => html.replace('<div class="bf">', `<div class="hintline" data-bhint style="flex:none;border-top:1px solid var(--line)">${words}</div><div class="bf" style="border-top:0">`);
+const withHint = (html, words) => html.replace('<div class="bf">', `<div class="hintline" data-bhint style="flex:none;border-top:1px solid var(--line)"><span data-hinttext>${words}</span></div><div class="bf" style="border-top:0">`);
 const mi = (t, o = {}) => `<div class="it${o.over ? ' over' : ''}${o.dis ? ' dis' : ''}">${o.pick ? `<span class="lens ${o.on ? 'on' : ''}"></span>` : ''}${t}${o.r ? `<em>${o.r}</em>` : ''}</div>`;
 const menu = (look, head, rows, extra = '') => `<div class="plate menu ${look} ${extra}" data-menu>${head ? `<div class="mhd">${silk(head)}</div>` : ''}${rows}</div>`;
 const pointerSvg = (x, y) => `<svg class="pointer" data-pointer style="left:${x}px;top:${y}px" viewBox="0 0 13 20"><path d="M.5 .5 V16 L4.4 12.3 L7 18.6 L9.6 17.5 L7 11.4 H12.3 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>`;
@@ -238,39 +254,69 @@ function browser12(o, s) {
 // the browser as a dialog over the dimmed window, 16 from its edges (D417; questions-10's asDialog, 'all')
 function asDialog(bw) { const br = bw.querySelector('[data-browser]'); bw.insertAdjacentHTML('afterbegin', '<div class="dimmer all" style="top:0"></div>');
   br.classList.add('dlg'); Object.assign(br.style, { left: '16px', right: '16px', top: '16px', bottom: '16px' }); }
-const HEADCROP = to => ({ from: '[data-browser]', to, padT: 0, padB: 0, x: 16, w: 1248 });
-const FOOTCROP = { from: '[data-bhint]', to: '[data-browser]', padT: 0, padB: 0, x: 16, w: 1248 };
 
 // ---------- The check: every picture's parts, written down once. The captions are made from this list, and
 // window.__count() counts the drawn parts in each picture against it, in the look shown. A part counts when it is
 // shown (no display none, no visibility hidden, opacity above 0) and its middle lies inside the picture's crop. ----------
-// a check: [selector, want (a count, or the words it reads), what the caption says, filter ('dim': only those drawn
-// at less than full opacity)]
-const CHECKS = {};
+// a check: [selector, want (a count, or the words it reads; or a function of the picture giving either, worked out
+// once the picture is laid out), what the caption says (words, or a function of want and the picture), filters]
+const CHECKS = {}, PIECE = {};
 const pic = (id, html, crop, checks) => { CHECKS[id] = checks; return piece(html, crop, id); };
-const said = id => CHECKS[id].map(c => typeof c[2] === 'function' ? c[2](c[1]) : c[2]).filter(Boolean).join('; ');
+const wordsOf = (c, id) => typeof c[2] === 'function' ? c[2](c[1], PIECE[id]) : c[2];
+const said = id => CHECKS[id].map(c => wordsOf(c, id)).filter(Boolean).join('; ');
+// once laid out and cropped: each want that depends on the layout (how many rows the list shows) worked out
+const resolveChecks = win => win.querySelectorAll('[data-pic]').forEach(p => { const id = p.dataset.pic; PIECE[id] = p;
+  CHECKS[id] = CHECKS[id].map(c => typeof c[1] === 'function' ? [c[0], c[1](p), ...c.slice(2)] : c); });
 // written in once the view's pictures are made: each picture's full list, in the view's Background
 const fillCaptions = win => win.querySelectorAll('[data-caption]').forEach(c => { c.querySelector('[data-said]').textContent = `Drawn: ${said(c.dataset.caption)}.`; });
 function effOpacity(el, stop) { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; }
-function shown(el, piece) { const r = el.getBoundingClientRect(), p = piece.getBoundingClientRect();
-  if (r.width === 0 && r.height === 0) return false;
-  if (Math.min(r.right, p.right) - Math.max(r.left, p.left) < 1 || Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top) < 1) return false;
-  for (let e = el; e && e !== piece; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; }
-  return true; }
-// a part the crop cuts: shown, but not wholly inside the picture
-const cut = (el, piece) => { const r = el.getBoundingClientRect(), p = piece.getBoundingClientRect(); return r.left < p.left - .5 || r.right > p.right + .5 || r.top < p.top - .5 || r.bottom > p.bottom + .5; };
+// where a part can be seen (a part sticking out by more than 0.1 px counts as cut). The picture's box is the piece cut
+// by every frame around it that clips (the page's too);
+// inside the drawing, a frame that clips (the list's rows) cuts a part as the app does: that part is 'partial', and
+// not counted as cut by the crop. A part is shown with at least 1 px of it seen, no display none, no visibility hidden,
+// opacity above 0. 'text': a part's box is its words', not its element's (a name in a cell wider than the crop).
+const R4 = r => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+const meet = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) });
+const clips = e => { const cs = getComputedStyle(e); return cs.overflowX !== 'visible' || cs.overflowY !== 'visible'; };
+function pieceBox(piece) { let b = R4(piece.getBoundingClientRect());
+  for (let a = piece.parentElement; a && a !== document.body; a = a.parentElement) if (clips(a)) b = meet(b, R4(a.getBoundingClientRect()));
+  return b; }
+function innerBox(el, piece) { let b = { l: -1e9, t: -1e9, r: 1e9, b: 1e9 };
+  for (let a = el.parentElement; a && a !== piece; a = a.parentElement) if (clips(a)) b = meet(b, R4(a.getBoundingClientRect()));
+  return b; }
+function boxOf(el, text) { if (text && el.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(el); return R4(rg.getBoundingClientRect()); } return R4(el.getBoundingClientRect()); }
+const beyond = (a, b) => a.l < b.l - .1 || a.r > b.r + .1 || a.t < b.t - .1 || a.b > b.b + .1;
+function look(el, piece, text) { const box = boxOf(el, text), inner = innerBox(el, piece), pb = pieceBox(piece), inside = meet(box, inner), seen = meet(inside, pb);
+  let shown = (box.r > box.l || box.b > box.t) && seen.r - seen.l >= 1 && seen.b - seen.t >= 1;
+  for (let e = el; shown && e && e !== piece; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) shown = false; }
+  return { shown, partial: beyond(box, inner), cut: beyond(inside, pb) }; }
 const squash = t => String(t).replace(/\s+/g, '').toLowerCase();
-// filter 'dim': only those drawn at less than full opacity; 'part': a part the crop may cut (the scroll bar)
+// filters, space-separated: 'dim': only those drawn at less than full opacity; 'whole': only those the drawing shows
+// whole; 'partial': only those a frame of the drawing cuts (the list's last row); 'text': see look(); 'part': a part
+// the crop may cut (no picture has one now)
 function countPic(p) { const id = p.dataset.pic;
-  return CHECKS[id].map(([sel, want, words, filter]) => { let els = [...p.querySelectorAll(sel)].filter(e => shown(e, p));
-    if (filter === 'dim') els = els.filter(e => effOpacity(e, p) < .99);
-    const cuts = filter === 'part' ? 0 : els.filter(e => cut(e, p)).length;
-    const got = typeof want === 'number' ? els.length : (els[0] ? els[0].textContent : '(none)');
+  return CHECKS[id].map(c => { const [sel, want, , filter = ''] = c, f = filter.split(' ');
+    let els = [...p.querySelectorAll(sel)].map(e => ({ e, ...look(e, p, f.includes('text')) })).filter(x => x.shown);
+    if (f.includes('dim')) els = els.filter(x => effOpacity(x.e, p) < .99);
+    if (f.includes('whole')) els = els.filter(x => !x.partial);
+    if (f.includes('partial')) els = els.filter(x => x.partial);
+    const cuts = f.includes('part') ? 0 : els.filter(x => x.cut).length;
+    const got = typeof want === 'number' ? els.length : (els[0] ? els[0].e.textContent : '(none)');
     const ok = (typeof want === 'number' ? got === want : squash(got) === squash(want)) && !cuts;
-    return { id, what: typeof words === 'function' ? words(want) : words || sel, want, got, ok, cuts }; }); }
+    const w = wordsOf(c, id);
+    return { id, what: typeof c[2] === 'function' ? w : w || sel, want, got, ok, cuts }; }); }
 window.__count = () => { const rows = [];
   document.querySelectorAll('[data-pic]').forEach(p => countPic(p).forEach(r => rows.push(`${r.id} | ${r.what || '(said with the line before)'} | drawn ${r.got} | said ${r.want}${r.cuts ? `  CUT ${r.cuts}` : ''}${r.ok ? '' : '  MISMATCH'}`)));
   return rows; };
+// the test: fails when a part a title or caption names is not seen whole in its picture's visible box (cut by the
+// crop, by the frame or the window, or missing), when a picture is wider than its frame, or when a fitted picture's
+// label does not give its scale
+window.__test = () => { const fails = window.__count().filter(r => /CUT|MISMATCH/.test(r));
+  document.querySelectorAll('#win .scene').forEach(sc => { const p = sc.querySelector('.piece');
+    if (sc.scrollWidth > sc.clientWidth || p.offsetWidth > sc.clientWidth) fails.push(`${p.dataset.pic}: ${p.offsetWidth} px wide in a frame of ${sc.clientWidth}`); });
+  document.querySelectorAll('[data-fit]').forEach(l => { const s = +document.querySelector(`[data-pic="${l.dataset.fit}"]`).dataset.scale;
+    if (!l.textContent.includes(s < 1 ? `${Math.round(s * 100)} %` : 'true size')) fails.push(`${l.dataset.fit}: the label does not give the scale ${s}`); });
+  return { ok: !fails.length, fails }; };
 
 // ---------- measures ----------
 const RB = el => el.getBoundingClientRect();
@@ -304,15 +350,26 @@ const FILESTATE = { list: FILES, cursor: 'Vox Chop', playing: '', undo: 'Glass',
 const headChecks = (rows, extra = []) => [['.bh .cap2', 4, 'the head: 3 tabs, For A · G1 Sample, the search and Close'], ['[data-col="source"] .it', 3, n => `Source, ${n} rows, Your files lit`],
   ['[data-col="family"] .it', 8, n => `Family, ${n} rows`], ['.bt.head', 1, 'the list\'s column heads'], ['[data-rows] .bt', rows, n => `the list, ${n} rows of Your files (2 folders, 4 files), each with its lens, ▶, name and stars, Vox Chop lit`], ...extra];
 const footMid = on => `${cap('Normalize', { lens: on, attr: 'data-normcap' })}<span class="well" data-gain>${on ? GAIN : '0.0'}<i>dB</i></span>`;
-const q1Foot = on => pic('q1-B-' + (on ? 'On' : 'Off'), withHint(browser12({ footMid: footMid(on) }, FILESTATE), ''), FOOTCROP, [
-  ['[data-bhint]', '', 'the hint line, empty'], ['[data-now] .silk', 'Vox Chop', v => `the foot: ${v}, ▶ and the stars at the left`],
-  ['[data-normcap]', 1, 'then Normalize'], ['[data-normcap] .lens.on', on ? 1 : 0, n => n ? 'its lens lit' : 'its lens unlit'],
-  ['[data-gain]', (on ? GAIN : '0.0') + ' dB', v => `the gain reading ${v}`], ['[data-undo]', 'Undo: back to Glass', v => v]]);
-const q1Head = () => pic('q1-B-list', withHint(browser12({}, FILESTATE), ''), Object.assign(HEADCROP('[data-col="family"] .lst'), { padB: 8 }), headChecks(6));
+// the whole browser, its dialog's edges included, drawn smaller to fit the frame (c.fit)
+const WHOLE = { from: '[data-browser]', padT: 0, padB: 0, xFrom: '[data-browser]', xTo: '[data-browser]', padL: 0, padR: 0, fit: 1 };
+const footChecks = (now, on) => [['[data-bhint]', '', 'the hint line, empty'], ['[data-now] .silk', now, v => `the foot: ${v}, ▶ and the stars at the left`],
+  ...(on === undefined ? [] : [['[data-normcap]', 1, 'Normalize at its right'], ['[data-normcap] .lens.on', on ? 1 : 0, n => n ? 'its lens lit' : 'its lens unlit'], ['[data-gain]', (on ? GAIN : '0.0') + ' dB', v => `the gain reading ${v}`]]),
+  ['[data-undo]', 'Undo: back to Glass', v => v]];
+const q1BWhole = () => pic('q1-B-whole', withHint(browser12({ footMid: footMid(true) }, FILESTATE), ''), WHOLE, headChecks(6, footChecks('Vox Chop', true)));
+// the foot's right end at true size: from 12 before Normalize to the dialog's right edge, the foot's top to the dialog's bottom
+const FOOTEND = { from: '.bf', to: '[data-browser]', padT: 0, padB: 0, xFrom: '[data-normcap]', padL: 12, xTo: '[data-browser]', padR: 0 };
+const q1Foot = on => pic('q1-B-' + (on ? 'On' : 'Off'), withHint(browser12({ footMid: footMid(on) }, FILESTATE), ''), FOOTEND, [
+  ['[data-normcap]', 1, 'Normalize'], ['[data-normcap] .lens.on', on ? 1 : 0, n => n ? 'its lens lit' : 'its lens unlit'],
+  ['[data-gain]', (on ? GAIN : '0.0') + ' dB', v => `the gain reading ${v}`], ['[data-undo]', 'Undo: back to Glass', v => v], ['[data-now]', 0, '']]);
 const fileMenu = on => menu('b', 'Vox Chop', mi('Normalize', { pick: 1, on, r: on ? GAIN + ' dB' : '' })).replace('data-menu>', 'data-menu data-filemenu>');
-const q1Menu = on => pic('q1-C-' + (on ? 'On' : 'Off'), withHint(browser12({ point: 'Vox Chop', menu: fileMenu(on) }, FILESTATE), ''), Object.assign(HEADCROP('[data-filemenu]'), { padB: 14 }), headChecks(6, [
-  ['[data-pointer]', 1, 'the pointer after Vox Chop'], ['[data-menu]', 1, 'the menu it opens, headed Vox Chop'], ['[data-menu] .it', 1, n => `${n} row, Normalize`],
-  ['[data-menu] .lens.on', on ? 1 : 0, n => n ? 'its lens lit' : 'its lens unlit'], ['[data-menu] .it em', on ? 1 : 0, n => n ? `the gain, ${GAIN} dB, at the row's right` : 'no gain shown']]));
+const menuChecks = on => [['[data-pointer]', 1, 'the pointer after Vox Chop'], ['[data-menu]', 1, 'the right-click menu it opens, headed Vox Chop'], ['[data-menu] .mhd', 'Vox Chop', ''], ['[data-menu] .it', 1, n => `${n} row, Normalize`],
+  ['[data-menu] .lens.on', on ? 1 : 0, n => n ? 'its lens lit' : 'its lens unlit'], ['[data-menu] .it em', on ? 1 : 0, n => n ? `the gain, ${GAIN} dB, at the row's right` : 'no gain shown']];
+const q1CWhole = () => pic('q1-C-whole', withHint(browser12({ point: 'Vox Chop', menu: fileMenu(true) }, FILESTATE), ''), WHOLE, headChecks(6, [...menuChecks(true), ...footChecks('Vox Chop')]));
+// Vox Chop's row and its menu at true size: the row's left to 12 after the menu, the row's top to 14 under the menu
+const ROWMENU = { from: '[data-row="Vox Chop"]', to: '[data-filemenu]', padT: 0, padB: 14, xFrom: '[data-row="Vox Chop"]', padL: 0, xTo: '[data-filemenu]', padR: 12 };
+const q1Menu = on => pic('q1-C-' + (on ? 'On' : 'Off'), withHint(browser12({ point: 'Vox Chop', menu: fileMenu(on) }, FILESTATE), ''), ROWMENU, [
+  ['[data-rows] .lens', 1, 'the row Vox Chop: its lens'], ['[data-rows] .lens.on', 1, 'lit'], ['[data-rows] .play', 1, '▶'], ['[data-row="Vox Chop"] .nm', 'Vox Chop', v => `the name ${v}`, 'text'],
+  ['[data-rows] .st', 0, ''], ...menuChecks(on)]);
 // a menu opens at the pointer's tip, as a right-click menu does; it moves a row's room up and to the left
 function placeMenus(win) { win.querySelectorAll('[data-filemenu]').forEach(m => { const bw = m.closest('[data-bwin]'), p = bw.querySelector('[data-pointer]');
   bw.appendChild(m); m.style.left = p.style.left; m.style.top = p.style.top; }); }
@@ -344,34 +401,57 @@ function facts1(win) {
 const INSTSTATE = list => ({ list, cursor: 'Glass', playing: '', undo: 'Glass', source: 'Instruments' });
 const HIDDEN = INSTRUMENTS_LIST.filter(r => !r.ni);
 const HINT = { built: n => `${n} · click: choose · double-click: choose and close`, ni: (n, size) => `${n} · not installed: the installer adds the ${MISSING} family${size ? ', ' + MB(MISSING) : ''}` };
-const SHOWN = 16;   // the list's first rows drawn in every way
+// q2's pictures: the whole browser in every way; in C, D and E crops at true size of the Keys rows (with the pointer)
+// and of the hint line, in E of the Family column too
 function q2Pics(L, ni) {
-  const list = ni === 'hide' ? HIDDEN : INSTRUMENTS_LIST, first = list.slice(0, SHOWN), point = ni === 'hide' ? 'Violins · Sustain' : 'Steinway Grand · Grand';
-  const pr = list.find(r => r.key === point), nKeys = first.filter(r => r.kind === MISSING).length, nStr = first.filter(r => r.kind === 'Strings').length, nMade = first.filter(r => !r.kind).length;
-  const marked = ni === 'dim' || ni === 'size' ? 'dimmed' : ni === 'tag' ? 'each with the tag Not installed' : '';
+  const list = ni === 'hide' ? HIDDEN : INSTRUMENTS_LIST, point = ni === 'hide' ? 'Violins · Sustain' : 'Steinway Grand · Grand';
+  const pr = list.find(r => r.key === point), dim = ni === 'dim' || ni === 'size', keys = list.filter(r => r.ni);
+  const marked = dim ? 'dimmed' : ni === 'tag' ? 'each with the tag Not installed' : '';
   const hint = ni === 'hide' || ni === 'as' ? HINT.built(titleOf(pr)) : HINT.ni(titleOf(pr), ni === 'size');
   const html = withHint(browser12({ ni, point }, INSTSTATE(list)), hint);
   const fams = ni === 'hide' ? 7 : 8;
-  const head = pic(`q2-${L}-list`, html, HEADCROP(`[data-row="${first[SHOWN - 1].key}"]`), [
+  // how many rows the list shows whole, from its height and a row's, not from the rows drawn; and the next row's top
+  const seen = p => { const rs = p.querySelector('[data-rows]'), h = rs.querySelector('.bt').offsetHeight; return { whole: Math.floor(rs.clientHeight / h), part: rs.clientHeight % h }; };
+  const inWhole = (p, test) => list.slice(0, seen(p).whole).filter(test).length;
+  const famRows = ['', ...FAMILIES].map(f => [`[data-rows] .bt[data-fam="${f}"]`, p => inWhole(p, r => r.kind === f),
+    n => f === '' ? `${n} made samples, Glass lit` : f === MISSING ? (n ? `${n} ${f} rows${marked ? ', ' + marked : ''}` : `no ${f} row`) : n ? `${n} ${f} rows` : '', 'whole']);
+  const whole = pic(`q2-${L}-whole`, html, WHOLE, [
     ['.bh .cap2', 4, 'the head: 3 tabs, For A · G1 Sample, the search and Close'], ['[data-col="source"] .it', 3, n => `Source, ${n} rows, Instruments lit`],
     ['[data-col="family"] .it', fams, n => `Family, ${n} rows, All families lit${ni === 'hide' ? ', Keys left out' : ''}`],
-    ['[data-col="family"] .it', ni === 'dim' || ni === 'size' ? 1 : 0, n => n ? `Keys dimmed${ni === 'size' ? ` with ${MB(MISSING)}` : ''}` : '', 'dim'],
+    ['[data-col="family"] .it', dim ? 1 : 0, n => n ? `Keys dimmed${ni === 'size' ? ` with ${MB(MISSING)}` : ''}` : '', 'dim'],
     ['[data-col="family"] [data-mark="size"]', ni === 'size' ? 1 : 0, ''],
-    ['.bt.head', 1, 'the list\'s column heads'], ['[data-rows] .bt', SHOWN, n => `the list's first ${n} rows, each with its lens, ▶, name, style and family where it has them, and stars`], ['[data-rows] .bt[data-fam=""]', nMade, n => `${n} made samples, Glass lit`],
-    ['[data-rows] .bt[data-fam="Keys"]', nKeys, n => n ? `${n} Keys rows${marked ? ', ' + marked : ''}` : 'no Keys row'],
-    ['[data-rows] .bt', ni === 'dim' || ni === 'size' ? nKeys : 0, '', 'dim'], ['[data-mark="nitag"]', ni === 'tag' ? nKeys : 0, ''],
-    ['[data-rows] .bt[data-fam="Strings"]', nStr, n => `${n} Strings rows`], ['[data-thumb]', 1, 'the top of the list\'s scroll bar', 'part'],
-    ['[data-pointer]', 1, `the pointer after ${titleOf(pr)}`]]);
-  const foot = pic(`q2-${L}-foot`, html, FOOTCROP, [['[data-bhint]', hint, v => `the hint line: "${v}"`], ['[data-now] .silk', 'Glass', v => `the foot: ${v}, ▶ and the stars`], ['[data-undo]', 'Undo: back to Glass', v => v]]);
-  return { head, foot, pr };
+    ['.bt.head', 1, 'the list\'s column heads'],
+    ['[data-rows] .bt', p => seen(p).whole, n => `the list's first ${n} rows whole, each with its lens, ▶, name, style and family where it has them, and stars`, 'whole'], ...famRows,
+    ['[data-rows] .bt', p => dim ? inWhole(p, r => r.ni) : 0, '', 'whole dim'], ['[data-mark="nitag"]', p => ni === 'tag' ? inWhole(p, r => r.ni) : 0, ''],
+    ['[data-rows] .bt', p => seen(p).part >= 1 ? 1 : 0, (n, p) => n ? `the top of the next row, ${titleOf(list[seen(p).whole])}, cut off by the list's bottom edge as in the app` : '', 'partial'],
+    ['[data-thumb]', 1, 'the list\'s scroll bar'], ['[data-pointer]', 1, `the pointer after ${titleOf(pr)}`],
+    ['[data-bhint]', hint, v => `the hint line: "${v}"`], ['[data-now] .silk', 'Glass', v => `the foot: ${v}, ▶ and the stars`], ['[data-undo]', 'Undo: back to Glass', v => v]]);
+  if (!dim && ni !== 'tag') return { whole, crops: '' };
+  // the Keys rows at true size: from the first's left and top to the last's bottom, as far right as the names (and
+  // tags) and the pointer reach, and 8 more
+  const KEYS = { from: `[data-row="${keys[0].key}"]`, to: `[data-row="${keys[keys.length - 1].key}"]`, padT: 0, padB: 0, xFrom: `[data-row="${keys[0].key}"]`, padL: 0, xTo: '[data-fam="Keys"] .nm, [data-pointer]', xText: 1, padR: 8 };
+  const rowsCrop = pic(`q2-${L}-keys`, html, KEYS, [
+    ['[data-rows] .lens', keys.length, n => `the ${n} Keys rows, each its lens, ▶ and name${ni === 'tag' ? ' with the tag Not installed' : ''}${dim ? ', dimmed' : ''}`],
+    ['[data-rows] .play', keys.length, ''], ['[data-fam="Keys"] .nm', keys.length, '', 'text'], ['[data-fam="Keys"] .nm', dim ? keys.length : 0, '', 'text dim'],
+    ['[data-mark="nitag"]', ni === 'tag' ? keys.length : 0, ''], ['[data-rows] em, [data-rows] .st', 0, ''],
+    ['[data-pointer]', 1, `the pointer after ${titleOf(pr)}${ni === 'tag' ? '\'s tag' : ''}`]]);
+  // the hint line in full at true size: its left edge to 16 after its words
+  const HINTCROP = { from: '[data-bhint]', padT: 0, padB: 0, xFrom: '[data-bhint]', padL: 0, xTo: '[data-hinttext]', xText: 1, padR: 16 };
+  const hintCrop = pic(`q2-${L}-hint`, html, HINTCROP, [['[data-hinttext]', hint, v => `the hint line in full: "${v}"`, 'text']]);
+  // the Family column at true size, 4 around it
+  const FAMCROP = { from: '[data-col="family"]', to: '[data-col="family"] .lst', padT: 4, padB: 4, xFrom: '[data-col="family"]', xTo: '[data-col="family"]', padL: 4, padR: 4 };
+  const famCrop = ni === 'size' ? pic(`q2-${L}-family`, html, FAMCROP, [['[data-col="family"] .lab', 1, 'the Family column\'s label'], ['[data-col="family"] .it', 8, n => `its ${n} rows, All families lit`],
+    ['[data-col="family"] .it', 1, `Keys dimmed with ${MB(MISSING)}`, 'dim'], ['[data-mark="size"]', 1, ''], ['[data-col="source"] .it', 0, '']]) : '';
+  return { whole, crops: cropLabel(`Crop of the ${keys.length} Keys rows, at true size, the pointer on ${titleOf(pr)}.`) + rowsCrop
+    + (famCrop ? cropLabel('Crop of the Family column, at true size.') + famCrop : '') + cropLabel('Crop of the hint line, at true size.') + hintCrop };
 }
 function facts2(win) {
-  const pD = win.querySelector('[data-pic="q2-D-list"]');
+  const pD = win.querySelector('[data-pic="q2-D-keys"]');
   if (pD) { let worst = null;
     pD.querySelectorAll('[data-mark="nitag"]').forEach(t => { const row = t.closest('.bt'), styleCell = row.children[3], nm = textOnly(t.parentElement), g = RB(styleCell).left - RB(t).right;
       const o = { row: row.dataset.row, tag: RB(t).width, nameToTag: RB(t).left - nm.right, tagToStyle: g }; if (!worst || g < worst.tagToStyle) worst = o; });
     M.q2D = worst; win.querySelector('[data-m="q2D"]').textContent = `Measured: the tag is ${px(worst.tag)} px wide, ${px(worst.nameToTag)} after the name; on the longest name, ${worst.row.replace(' · ', ', ')}, it ends before the Style column ${gapWords(worst.tagToStyle)}.`; }
-  const pE = win.querySelector('[data-pic="q2-E-list"]');
+  const pE = win.querySelector('[data-pic="q2-E-family"]');
   if (pE) { const it = [...pE.querySelectorAll('[data-col="family"] .it')].find(i => i.textContent.startsWith(MISSING)), em = RB(it.querySelector('em')), nm = textOnly(it), padR = parseFloat(getComputedStyle(it).paddingRight);
     const e = { column: RB(it).width, nameToSize: em.left - nm.right, sizeToEdge: RB(it).right - padR - em.right, size: em.width }; M.q2E = e;
     win.querySelector('[data-m="q2E"]').textContent = `Measured: in the Family column, ${px(e.column)} px wide, KEYS to ${MB(MISSING)} ${gapWords(e.nameToSize)}; the size, ${px(e.size)} wide, ends ${Math.abs(e.sizeToEdge) < .5 ? 'on the row\'s 12 px inner margin' : `${px(e.sizeToEdge)} px inside the row's 12 px inner margin`}.`; }
@@ -407,11 +487,6 @@ function facts3(win) {
 
 // ---------- the legends: each part a caption names, drawn small beside its name ----------
 const legendPointer = () => '<svg style="width:13px;height:20px;overflow:visible" viewBox="0 0 13 20"><path d="M.5 .5 V16 L4.4 12.3 L7 18.6 L9.6 17.5 L7 11.4 H12.3 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>';
-// the browser's parts the captions name, for the legends of q1 and q2
-const browserLegend = () => [lg(cap('▶', { sq: 1 }), '▶: plays the sample once, as a preview (D392).'),
-  lg('<span style="font:700 13px/1 \'ArchivoSC\',\'Arial Narrow\',sans-serif;letter-spacing:2px;color:var(--gen-a)">★★★<span style="opacity:.25;color:var(--text)">★★</span></span>', 'Stars: your rating, 0 to 5 (D390).'),
-  lg(cap('Undo'), 'Undo: back to what the card played when the browser was opened (D442).'),
-  lg('<span class="hintline" style="padding:0;height:auto">Glass · …</span>', 'Hint line: the browser\'s line over its foot; it says what the part under the pointer does (D430).')];
 const lg = (sw, words) => `<div class="lg"><span class="sw">${sw}</span><span>${words}</span></div>`;
 const legend = items => `<div class="legend" data-legend>${items.join('')}</div>`;
 
@@ -420,8 +495,13 @@ const legend = items => `<div class="legend" data-legend>${items.join('')}</div>
 // the recommended first; then everything else under Background ----------
 const lead2 = (now, asked) => `<p class="lead">${now}</p><p class="lead">${asked}</p>`;
 const wayBlock = (L, title, drawn, then) => way(L, title) + `<p class="wline" data-wline="drawn">${drawn}</p><p class="wline" data-wline="then">${then}</p>`;
-// a picture's short label; data-wide: a browser picture, which says so when it is wider than the window
-const label = (t, wide) => `<div class="when"${wide ? ' data-wide' : ''}><b>${t}</b><span data-widesay></span></div>`;
+// a picture's short label (its empty span kept, so view 3's markup stays as shown to the user)
+const label = t => `<div class="when"><b>${t}</b><span data-widesay></span></div>`;
+// a whole browser's label, its scale written in once the picture is fitted; a crop's label, which says what it is a crop of
+const fitLabel = (t, id) => `<div class="when" data-fit="${id}"><b>${t}<span data-fitsay></span></b></div>`;
+const cropLabel = t => `<div class="when" data-croplabel><b>${t}</b></div>`;
+const fillFit = win => win.querySelectorAll('[data-fit]').forEach(l => { const s = +win.querySelector(`[data-pic="${l.dataset.fit}"]`).dataset.scale;
+  l.querySelector('[data-fitsay]').textContent = s < 1 ? `, drawn at ${Math.round(s * 100)} % to fit.` : ', at true size.'; });
 // the long list of what a picture holds, in Background, made from the list the count checks
 const drawnLine = (id, lead) => `<p class="fact" data-caption="${id}"><b>${lead}</b> <span data-said></span></p>`;
 const BG = '<h3 class="bghead">Background</h3>';
@@ -440,10 +520,12 @@ const V = {
         lg(legendPointer(), 'Pointer: the mouse.')])
       + wayBlock('A', 'Normalize on the Sample card, under the fold', 'Drawn: the Sample card unfolded with your file Vox Chop, twice: Normalize On, then Off, the last of its 15 settings under the fold.', 'Recommended: the switch belongs to the slot and is saved with the sound, beside Loop and Reverse, and a host can automate it. Side effect: sounds saved before it stop loading, and the gain is not shown.')
       + label('Normalize on.') + q1Card('On') + label('Normalize off.') + q1Card('Off')
-      + wayBlock('B', 'Normalize in the browser\'s foot, with the gain', 'Drawn: the browser opened from the card on your files, then its foot twice: Normalize lit with the gain +7.5 dB, then unlit with 0.0 dB.', 'You see the gain while you pick a file. Side effect: it is there only while the browser is open, and a host cannot automate it.')
-      + label('The browser opened from the card, Vox Chop chosen.', 1) + q1Head() + label('Its foot, Normalize on.', 1) + q1Foot(true) + label('Its foot, Normalize off.', 1) + q1Foot(false)
-      + wayBlock('C', 'Normalize in a menu on your file\'s row', 'Drawn: the browser with the pointer on Vox Chop and its right-click menu, twice: the one row Normalize lit with +7.5 dB, then unlit.', 'The gain shows in the menu. Side effect: a menu for one setting, found only by a right-click, and dim on every row but the chosen one.')
-      + label('Normalize on.', 1) + q1Menu(true) + label('Normalize off.', 1) + q1Menu(false)
+      + wayBlock('B', 'Normalize in the browser\'s foot, with the gain', 'Drawn: the whole browser opened from the card on your files, fitted to the page\'s width, with Normalize lit; then the foot\'s right end at true size twice: Normalize lit with the gain +7.5 dB, then unlit with 0.0 dB, and Undo.', 'You see the gain while you pick a file. Side effect: it is there only while the browser is open, and a host cannot automate it.')
+      + fitLabel('The whole browser opened from the card, Vox Chop chosen, Normalize on', 'q1-B-whole') + q1BWhole()
+      + cropLabel('Crop of the foot\'s right end, at true size: Normalize on.') + q1Foot(true) + cropLabel('Crop of the foot\'s right end, at true size: Normalize off.') + q1Foot(false)
+      + wayBlock('C', 'Normalize in a menu on your file\'s row', 'Drawn: the whole browser, fitted to the page\'s width, with the pointer on Vox Chop and its right-click menu, Normalize lit with +7.5 dB; then that row and its menu at true size twice: Normalize lit with +7.5 dB, then unlit.', 'The gain shows in the menu. Side effect: a menu for one setting, found only by a right-click, and dim on every row but the chosen one.')
+      + fitLabel('The whole browser, Vox Chop\'s right-click menu open, Normalize on', 'q1-C-whole') + q1CWhole()
+      + cropLabel('Crop of Vox Chop\'s row and its menu, at true size: Normalize on.') + q1Menu(true) + cropLabel('Crop of Vox Chop\'s row and its menu, at true size: Normalize off.') + q1Menu(false)
       + BG
       + fact('D235 decided that your own samples are levelled by default, by a stored gain, and that this can be switched off. D445 built the levelling always on, with no switch, and left where the switch sits and what it says to you. The levelling measures the file\'s loudest 400 ms (BS.1770) and sets a gain within ±48 dB toward one level, -20 LUFS as built (D445 moves it to the library\'s middle level); the file itself is never changed (UserFileLevel.h). The gain is kept per slot, with the sound, not as a host parameter.')
       + fact('Where a file of yours shows today: the Sample or Grain card\'s Sample chooser; the browser opened from that card, on Samples, source Your files, with the chosen file in the foot (name, ▶, stars) and the card\'s Undo at the right; Recent. A sample\'s row has no menu (Browser.cpp).')
@@ -453,16 +535,16 @@ const V = {
       + fact('B in full: a button with a lens and a well with the gain, at the foot\'s right before Undo, where the actions are (D417); shown when the browser is opened from a Sample or Grain card and a file of yours is chosen. Kept beside the gain in the sound, not as a host parameter.')
       + fact('C in full: a right-click menu on a Your files row, with one row; a sample\'s row has no menu today, so this one is new. Kept as in B. The switch is the slot\'s, so on any row but the chosen one it would have to be dim.')
       + fact('', 'm" data-m="q1A') + fact('', 'm" data-m="q1B') + fact('', 'm" data-m="q1C')
-      + drawnLine('q1-A-On', 'A, Normalize on.') + drawnLine('q1-A-Off', 'A, Normalize off.') + drawnLine('q1-B-list', 'B, the browser.') + drawnLine('q1-B-On', 'B, the foot, on.') + drawnLine('q1-B-Off', 'B, the foot, off.') + drawnLine('q1-C-On', 'C, on.') + drawnLine('q1-C-Off', 'C, off.')
+      + drawnLine('q1-A-On', 'A, Normalize on.') + drawnLine('q1-A-Off', 'A, Normalize off.') + drawnLine('q1-B-whole', 'B, the whole browser.') + drawnLine('q1-B-On', 'B, crop of the foot, on.') + drawnLine('q1-B-Off', 'B, crop of the foot, off.') + drawnLine('q1-C-whole', 'C, the whole browser.') + drawnLine('q1-C-On', 'C, crop of the row and menu, on.') + drawnLine('q1-C-Off', 'C, crop of the row and menu, off.')
       + SRCLINE('Ableton Live 12 manual, Live Instrument Reference, Sampler and Simpler (ableton.com/en/manual/live-instrument-reference/); Apple, Quick Sampler modes (support.apple.com/en-gb/102041); Kontakt 6.3 manual, Sample Editor, Transform (docs.native-instruments.com/pdf-guides/kontakt/KONTAKT_6.3_Manual_07_07_2020_ENGLISH.pdf); Kilohearts, Samples (kilohearts.com/docs/samples); Arturia Pigments 7.0.1 manual (dl.arturia.net/products/pigments/manual/pigments_Manual_7_0_1_EN.pdf); Bitwig user guide, Sampler (bitwig.com/userguide/latest/synth); Steinberg Groove Agent, Normalizing samples (steinberg.help/groove_agent/v5/en/halion/topics/beat_agent/samples_normalizing_t.html); UVI Falcon manual (manual.uvi.net/falcon/en/interface/).'),
     after: placeMenus, facts: facts1 }),
   2: () => { const n = new Set(CATALOGUE.map(c => c[0])).size;
     const WAYS = [
-      ['A', 'hide', 'hidden', `Drawn: the list's first ${SHOWN} rows with Keys left out (5 made samples, then 11 Strings rows), Keys gone from Family, and the foot.`, 'Recommended: most plugin browsers list only what is installed, and CoolSynth cannot download from inside the app. Side effect: nothing tells the player more instruments exist.'],
-      ['B', 'as', 'listed as now', `Drawn: the list's first ${SHOWN} rows, the 8 Keys rows looking like the rest, and the foot.`, 'Nothing to build. Side effect: a click on a Keys row gives silence and no reason.'],
-      ['C', 'dim', 'dimmed', `Drawn: the list's first ${SHOWN} rows with the 8 Keys rows and Keys in Family dimmed, and the hint line saying the row is not installed.`, 'A click chooses nothing and the hint line says why. Side effect: dim alone does not say why until you point at a row.'],
-      ['D', 'tag', 'a tag, Not installed', `Drawn: the list's first ${SHOWN} rows, each of the 8 Keys rows tagged Not installed, and the hint line as in C.`, 'Every row says why without pointing. Side effect: 8 more tags in a list of words.'],
-      ['E', 'size', 'dimmed, with the download size', `Drawn: as C, with Keys in Family showing ${MB(MISSING)}, and the size in the hint line.`, 'It says what installing costs. Side effect: the app must be given the installer\'s download sizes.']];
+      ['A', 'hide', 'hidden', 'Drawn: the whole browser fitted to the page\'s width, its list with no Keys rows and Keys gone from Family.', 'Recommended: most plugin browsers list only what is installed, and CoolSynth cannot download from inside the app. Side effect: nothing tells the player more instruments exist.'],
+      ['B', 'as', 'listed as now', 'Drawn: the whole browser fitted to the page\'s width, its 8 Keys rows looking like the rest.', 'Nothing to build. Side effect: a click on a Keys row gives silence and no reason.'],
+      ['C', 'dim', 'dimmed', 'Drawn: the whole browser fitted to the page\'s width, its 8 Keys rows and Keys in Family dimmed; then at true size the Keys rows and the hint line saying the row is not installed.', 'A click chooses nothing and the hint line says why. Side effect: dim alone does not say why until you point at a row.'],
+      ['D', 'tag', 'a tag, Not installed', 'Drawn: the whole browser fitted to the page\'s width, each of its 8 Keys rows tagged Not installed; then at true size the Keys rows and the hint line as in C.', 'Every row says why without pointing. Side effect: 8 more tags in a list of words.'],
+      ['E', 'size', 'dimmed, with the download size', `Drawn: as C, with Keys in Family showing ${MB(MISSING)} and the size in the hint line; then at true size the Keys rows, Family with the size, and the hint line.`, 'It says what installing costs. Side effect: the app must be given the installer\'s download sizes.']];
     const pics = {};
     return { html: lead2('Now: the sample list shows every instrument, installed or not, and choosing a missing one gives silence with no message.', 'Asked: how to show one that is not installed. The example: the Keys family is not installed.')
         + legend([lg('<span class="it nidim" style="height:auto;padding:0;border:0;background:none">Steinway Grand</span>', 'Dimmed: drawn faint, as a menu row that does not apply.'),
@@ -472,14 +554,15 @@ const V = {
           lg('<span class="hintline" style="padding:0;height:auto">Steinway Grand, Grand · …</span>', 'Hint line: the line over the browser\'s foot; it says what the row under the pointer does.'),
           lg(legendPointer(), 'Pointer: the mouse.')])
         + WAYS.map(([L, ni, t, d, th]) => { const p = q2Pics(L, ni);
-          return wayBlock(L, t, d, th) + label('The list.', 1) + p.head + label('The foot.', 1) + p.foot; }).join('')
+          return wayBlock(L, t, d, th) + fitLabel('The whole browser', `q2-${L}-whole`) + p.whole + p.crops; }).join('')
         + BG
         + fact(`The catalogue has ${CATALOGUE.length} styles of ${n} instruments in ${FAMILIES.length} families. The app can tell which are installed (SampleLibrary::installed: the style's folder has manifest.txt or a .cspack), but the Samples tab lists every one (SampleChoices.cpp, D445's leftover). The installer, not the app, downloads them, one family a download: ${FAMILIES.map(f => `${f} ${MB(f)}`).join(', ')} (installer/Instruments.iss, the zips' sizes). The app knows no sizes.`)
         + fact('Today a click on an instrument that is not installed chooses it; the hint line may say Loading the instrument for a moment; then the slot plays nothing and nothing on screen says why (the flight log alone gets styleMissing). Its ▶ plays nothing.')
         + fact(`The example: ${MISSING} not installed, every other family installed. The browser opened from layer A's G1 Sample card, which plays Glass, on Samples, Instruments, All families; the pointer on Steinway Grand, the first ${MISSING} row (in A, on Violins).`)
         + fact(`A in full: a saved sound that names an instrument that is not installed still chooses it, and its slot plays nothing, as now. With the installer's compact type, which installs no instruments, the Instruments list holds the ${MADE.length} made samples only. C to E: dim is .55, as a menu row that does not apply (D402); the tag has the Made with pill's look; the size is the family's zip (a style's own size is not known).`)
         + fact('', 'm" data-m="q2D') + fact('', 'm" data-m="q2E')
-        + WAYS.map(([L]) => drawnLine(`q2-${L}-list`, `${L}, the list.`) + drawnLine(`q2-${L}-foot`, `${L}, the foot.`)).join('')
+        + WAYS.map(([L, ni]) => drawnLine(`q2-${L}-whole`, `${L}, the whole browser.`) + (ni === 'hide' || ni === 'as' ? '' : drawnLine(`q2-${L}-keys`, `${L}, crop of the Keys rows.`)
+          + (ni === 'size' ? drawnLine(`q2-${L}-family`, `${L}, crop of Family.`) : '') + drawnLine(`q2-${L}-hint`, `${L}, crop of the hint line.`))).join('')
         + SRCLINE('Kontakt Player manual, Browser and presets (docs.native-instruments.com/online-guides/kontakt-player-manual/en/browser-and-presets); Komplete Kontrol manual, Browser (docs.native-instruments.com/online-guides/komplete-kontrol-manual/en/browser); Native Instruments, Using Native Access (support.native-instruments.com/support/solutions/articles/69000879254-using-native-access); Spitfire Audio, How do I download a library (support.spitfireaudio.com/en/articles/11816198-how-do-i-download-a-library); Ableton Live 12 manual, Working with the Browser (ableton.com/en/live-manual/12/working-with-the-browser/); Logic Pro 10.4 help (help.apple.com/logicpro/mac/10.4/en.lproj/lgcpf77e757d.html); Arturia forum, missing Augmented presets (forum.arturia.com/t/missing-augmented-instrument-presets/8796), not confirmed.'),
       facts: facts2 }; },
   3: () => ({ html: lead2('Now: the Amp and Notes cards each show a lit lamp, but nothing is behind it, and a click does nothing.', 'Asked: remove the two lamps, keep them, or give one a real job.')
@@ -503,7 +586,7 @@ const V = {
 const curQ = () => { const q = +(new URLSearchParams(location.search).get('q') || 1); return QS[q] ? q : 1; };
 let shownSilver = false;
 function render(silver) {
-  shownSilver = silver;
+  shownSilver = silver; lastW = document.documentElement.clientWidth;
   theme.textContent = silver ? SILVER : DARK;
   document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
   const win = document.getElementById('win'), q = curQ();
@@ -511,7 +594,6 @@ function render(silver) {
   const view = V[q]();
   document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
   win.innerHTML = `<div class="qhead" data-qline>${QS[q]}</div>` + view.html;
-  fillCaptions(win);
   bands(win); shiftRows(win); settle(win);
   win.querySelectorAll('[data-bwin]').forEach(asDialog);
   // the dialog is shorter than the window: the rows' scroll bar placed again
@@ -519,17 +601,20 @@ function render(silver) {
     if (th) { const total = rs.scrollHeight, h = rs.clientHeight; th.style.top = (rs.offsetTop + 4 + (h - 8) * rs.scrollTop / total) + 'px'; th.style.height = Math.max(20, (h - 8) * h / total) + 'px'; } });
   win.querySelectorAll('[data-point]').forEach(bw => pointAt(bw, bw.dataset.point));
   if (view.after) view.after(win);
-  cropAll(win);
+  cropAll(win); fillFit(win);
+  resolveChecks(win); fillCaptions(win);
   if (view.facts) view.facts(win);
-  sayWide(win);
 }
-// the page is as wide as the window; a picture wider than its frame scrolls inside it, and its label says so
-function sayWide(win) { win.querySelectorAll('[data-wide]').forEach(l => { const sc = l.nextElementSibling, p = sc.querySelector('.piece');
-  l.querySelector('[data-widesay]').textContent = p.offsetWidth > sc.clientWidth ? ` Wider than the window: the browser is built ${p.offsetWidth} px wide, so this picture scrolls sideways.` : ''; }); }
-let resizing = 0;
-addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => sayWide(document.getElementById('win')), 100); });
+// the page is as wide as the window: on a new width the whole browsers are fitted again
+// (a hidden tab gets no resize event and no ResizeObserver call, so the width is also polled, and every check below
+// fits the page first)
+let resizing = 0, lastW = 0;
+const fitNow = () => { if (document.documentElement.clientWidth !== lastW) render(shownSilver); };
+addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(fitNow, 150); });
+setInterval(fitNow, 300);
+for (const k of ['__count', '__test']) { const f = window[k]; window[k] = () => { fitNow(); return f(); }; }
 // the width check: every element's right edge, cut by the frames that clip it, against the window's width
-window.__widthCheck = () => { const W = document.documentElement.clientWidth; let worst = 0, who = '';
+window.__widthCheck = () => { fitNow(); const W = document.documentElement.clientWidth; let worst = 0, who = '';
   document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
     let right = r.right; for (let a = e.parentElement; a; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowX !== 'visible') right = Math.min(right, a.getBoundingClientRect().right); }
     if (right > worst) { worst = right; who = e.tagName + '.' + e.className; } });
@@ -541,7 +626,7 @@ document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', 
 await document.fonts.load('700 12px ArchivoSC'); await document.fonts.load('500 9px PlexMono'); await document.fonts.ready;
 render(false);
 window.__render = render;
-window.__measures = () => M;
+window.__measures = () => { fitNow(); return M; };
 window.__ready = true;
 })();
 </script>
