@@ -931,10 +931,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - The levelling check at the run's end (D153, nothing applied) asks 0.5 dB of 3 of 201, all within its rounding:
       Dulcimer Rain 3.0 to 2.5, Tremolo Garden -2.5 to -2.0, Sea Pad 2.5 to 3.0 (the part's frames now carry on across
       host blocks). CSV in `build/wp10/levels/`.
-    - Read from the code by the drawing agent of `coolsynth-etched-questions-12.html` (2026-12-06), not seen in the
+    - ~~Read from the code by the drawing agent of `coolsynth-etched-questions-12.html` (2026-12-06), not seen in the
       app: with a file of the player's own chosen, the Sample card's chooser shows the Sample setting's own text and
       not the file's name (`Rack.cpp`, `RackChooser::refresh` reads `getCurrentValueAsText`). To check through the
-      MCP server and fix.
+      MCP server and fix.~~ Fixed in `Rack.cpp`.
 52. Left by WP09's run, bundles 1 to 3 (2026-12-06, D444, D445, D449; app 0d14d18, 636daa3, 6bd0e58), not done:
     - A very narrow card where one small knob can take the dragged source and another cannot is not drawn (D444):
       nothing is built for it, and the card does not light. Seen with Step Seq over the master's Delay, whose Mode
@@ -987,17 +987,17 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       The CRT's leak dump at exit is still there.
 56. Left by WP12's run, bundles 1 to 5 and the papers (2026-12-06, D451; app 782abc5 to c7cd58c), not done. Item 31
     (screen readers for what the panel draws) is closed by package 12; what of it is left is here.
-    - The browser's list and filter columns as lists of list items: the browser keeps the keys itself and its rows
-      are painted, so Narrator hears the dialog, not the cursor's row.
-    - The Matrix's list and grid as lists and lenses with names (`Warmth → A · P2 Ladder · Cutoff`); its rows' Tab
-      into amount, Source, Scaled by, Curve.
+    - ~~The browser's list and filter columns as lists of list items: the browser keeps the keys itself and its rows
+      are painted, so Narrator hears the dialog, not the cursor's row.~~ Done.
+    - ~~The Matrix's list and grid as lists and lenses with names (`Warmth → A · P2 Ladder · Cutoff`); its rows' Tab
+      into amount, Source, Scaled by, Curve.~~ Done.
     - Each menu column as a group named by its head; `Modulate with ›` groups its sources with rules, not heads.
-    - The knob's description: `Modulated by LFO 1 25 %, …` and the controller's knob number.
+    - ~~The knob's description: `Modulated by LFO 1 25 %, …` and the controller's knob number.~~ Done.
     - The dialogs' painted lines as text elements: the guided setup's step and what to move, `Current:`, `Waiting
       for input…` and what was heard, Save sound's `Name already in use` and Replace's question; Preferences' rows
       as named groups (each choice says its row in its description for now).
-    - Announcements not built: a search's count, the controller's knobs moving to another card or page, the guided
-      setup's lines, `Layer B: Supersaw` for a sound loaded into one layer (said as the name alone), the folds'
+    - Announcements not built: ~~a search's count, the controller's knobs moving to another card or page,~~ the guided
+      setup's lines, ~~`Layer B: Supersaw` for a sound loaded into one layer (said as the name alone),~~ the folds'
       `Effects row open` and the like (the lid alone is said).
     - The scripted session of the paper's "The check at the end" as one exact list: the parts are tested one by one
       in "Panel: dialogs and announcements".

@@ -240,6 +240,18 @@ namespace coolsynth::panel
             model.setSearch(search->getText());
             if (changed)
                 changed();
+            // the count said 600 ms after the last key (WP12): "12 sounds", "No sounds found"
+            if (auto* board = findParentComponentOfClass<Board>())
+                board->sayLater("search", [this]
+                {
+                    if (search->isEmpty() || ! isVisible())
+                        return juce::String();
+                    const auto list = model.browserList();
+                    int n = 0;
+                    for (int i = 0; i < list.rows.size(); ++i)
+                        n += model.browserRowSound(i) >= 0 ? 1 : 0;
+                    return n == 0 ? juce::String("No sounds found") : juce::String(n) + (n == 1 ? " sound" : " sounds");
+                }, 600);
         };
         field.onReturnKey = [this]
         {

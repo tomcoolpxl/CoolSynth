@@ -249,14 +249,35 @@ namespace coolsynth::controls
 
     void Knob::describeState()
     {
-        // its value stays its value (WP12); what it does not show in words is its description: the idle reason, Locked
-        juce::StringArray parts;
+        // its value stays its value (WP12); what it does not show in words is its description, in the paper's order: the
+        // idle reason, Locked, what moves it, the controller's knob on it
+        juce::StringArray said;
         if (idleWhy.isNotEmpty())
-            parts.add(idleWhy);
+            said.add(idleWhy);
         if (lockedNow)
-            parts.add("Locked");
-        if (const auto words = parts.joinIntoString(", "); words != getDescription())
+            said.add("Locked");
+        if (movedBy.isNotEmpty())
+            said.add(movedBy);
+        if (controllerKnob > 0)
+            said.add("Controller knob " + juce::String(controllerKnob));
+        if (const auto words = said.joinIntoString(", "); words != getDescription())
             setDescription(words);
+    }
+
+    void Knob::setMovedBy(const juce::String& words)
+    {
+        if (words == movedBy)
+            return;
+        movedBy = words;
+        describeState();
+    }
+
+    void Knob::setControllerKnob(int number)
+    {
+        if (number == controllerKnob)
+            return;
+        controllerKnob = number;
+        describeState();
     }
 
     juce::Rectangle<float> Knob::padlockArea() const

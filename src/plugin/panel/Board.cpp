@@ -367,6 +367,8 @@ namespace coolsynth::panel
             host.onFrame();
         watchDialogs();
         sayLoadedSound();
+        sayKnobsMoved();
+        sayWaiting(false);
         if (cards->dragOn())
             hintDrag(); // a source in the air (WP09): what a drop does, not what the pressed chip is
         else if (! hintFollowsFocus && (hovered != nullptr || hoverShown.isNotEmpty()))
@@ -394,15 +396,71 @@ namespace coolsynth::panel
     void Board::sayLoadedSound()
     {
         const auto name = synth.getPatchName();
+        const std::array<juce::String, 2> layers { synth.layerSound(0).name, synth.layerSound(1).name };
+        const auto before = std::exchange(saidLayers, layers);
         if (name == saidSound)
             return;
         saidSound = name;
         // the host's program change, a project's state, the window opening: not the player's, not said
         if (! focus::playerActedWithin(2000))
             return;
-        if (auto* f = focus::current(); f != nullptr && f->getTitle() == name)
+        // a sound loaded into one layer beside the other's (WP12): "Layer B: Supersaw"
+        auto words = name, loaded = name;
+        const bool movedA = layers[0] != before[0], movedB = layers[1] != before[1];
+        if (movedA != movedB)
+        {
+            const int l = movedA ? 0 : 1;
+            // not a combination loaded whole, whose other half may share the old one's name
+            if (layers[static_cast<std::size_t>(l)].isNotEmpty() && layers[static_cast<std::size_t>(1 - l)].isNotEmpty() && ! synth.layerSound(l).combination)
+            {
+                loaded = layers[static_cast<std::size_t>(l)];
+                words = juce::String(l == 0 ? "Layer A: " : "Layer B: ") + loaded;
+            }
+        }
+        if (auto* f = focus::current(); f != nullptr && (f->getTitle() == name || f->getTitle() == loaded))
             return; // its row has the focus and says it
-        saying->say(name);
+        saying->say(words);
+    }
+
+    void Board::sayLater(const juce::String& key, std::function<juce::String()> words, int milliseconds)
+    {
+        waiting.erase(std::remove_if(waiting.begin(), waiting.end(), [&key](const Waiting& w) { return w.key == key; }), waiting.end());
+        waiting.push_back({ key, std::move(words), juce::Time::getMillisecondCounter() + static_cast<juce::uint32>(juce::jmax(0, milliseconds)) });
+    }
+
+    void Board::sayWaitingNow() { sayWaiting(true); }
+
+    void Board::sayWaiting(bool all)
+    {
+        const auto now = juce::Time::getMillisecondCounter();
+        for (std::size_t i = 0; i < waiting.size();)
+        {
+            if (all || static_cast<juce::int32>(now - waiting[i].due) >= 0)
+            {
+                const auto w = std::move(waiting[i]);
+                waiting.erase(waiting.begin() + static_cast<std::ptrdiff_t>(i));
+                if (w.words)
+                    saying->say(w.words());
+            }
+            else
+                ++i;
+        }
+    }
+
+    void Board::sayKnobsMoved()
+    {
+        // the controller's knobs moving to another card or page (WP12): "Knobs: A · P2 Ladder, page 2 of 3"
+        if (! model.controllerSetUp())
+        {
+            saidKnobs.clear();
+            return;
+        }
+        const int pages = juce::jmax(1, model.controllerPageCount());
+        const auto where = model.cardWhere(model.controllerCard())
+                           + (pages > 1 ? ", page " + juce::String(model.controllerPageIndex() + 1) + " of " + juce::String(pages) : juce::String());
+        if (saidKnobs.isNotEmpty() && where != saidKnobs)
+            saying->say("Knobs: " + where);
+        saidKnobs = where;
     }
 
     bool Board::passFocusOnAfterLoss(juce::Component* f)
@@ -520,11 +578,14 @@ namespace coolsynth::panel
             // a new one on top: what held the focus kept (a dialog under it, or the panel's control), the focus in unless
             // it took it itself (Save sound's field, the browser's own keys, a small box's field)
             const bool inside = f != nullptr && (f == top || top->isParentOf(f));
-            dialogsOpen.push_back({ top, went ? back : (inside ? nullptr : f) });
+            // a dialog that took the focus itself: its opener is where the focus was on the frame before
+            auto* before = lastSeenFocus.getComponent();
+            const bool beforeOutside = before != nullptr && before != top && ! top->isParentOf(before);
+            dialogsOpen.push_back({ top, went ? back : (inside ? (beforeOutside ? before : nullptr) : f) });
             if (! inside)
             {
                 if (top == sounds.get())
-                    focus::moveTo(*sounds, how()); // the browser's own keys move its list's cursor, the row in view (as built)
+                    focus::moveTo(sounds->focusTarget(), how()); // the list's cursor row (WP12)
                 else if (const auto all = regions(); ! all.empty() && ! all.front().controls.empty())
                     focus::moveTo(*all.front().controls.front(), how());
             }
@@ -538,6 +599,7 @@ namespace coolsynth::panel
             for (auto* s : sections())
                 s->setAccessible(heard);
         }
+        lastSeenFocus = focus::current();
     }
 
     std::vector<focus::Region> Board::regions()
@@ -609,7 +671,14 @@ namespace coolsynth::panel
         {
             add("Tabs", { lidFace.get() });
             if (view.tab == 2)
-                add("Matrix", { routings.get() });
+            {
+                // the list's cursor row alone, then its own parts; the other rows are reached with the arrows (WP12)
+                focus::Region r { "Matrix", {} };
+                if (focus::shownWithin(routings.get(), this))
+                    focus::collect(*routings, r.controls, [this](juce::Component& c) { return routings->takesTab(c); });
+                if (! r.controls.empty())
+                    out.push_back(std::move(r));
+            }
             else
                 for (auto* s : cards->sections())
                     add(s->getTitle(), { s });

@@ -116,6 +116,14 @@ namespace coolsynth::panel
         void mouseMove(const juce::MouseEvent&) override;
         void mouseExit(const juce::MouseEvent&) override;
 
+        /** The keys' Tab path through it (WP12): false for a control of a list row that is not the cursor's, so Tab goes
+            from the cursor's row into its own amount, Source, Scaled by, Curve and Remove only. */
+        [[nodiscard]] bool takesTab(juce::Component&) const;
+        /** The list's row the keys' focus sits on (its place, matrix.row.N from 0): the selected routing's, else the
+            first; -1 with none. The grid's lens likewise (a line: the selected routing's lens, else the first). */
+        [[nodiscard]] int cursorRow() const;
+        [[nodiscard]] int gridCursorLine() const;
+
         class AmountBar;
         class Row;
         class Cell;
@@ -145,6 +153,15 @@ namespace coolsynth::panel
         void paintList(juce::Graphics&);
         void paintGrid(juce::Graphics&);
         void paintLine(juce::Graphics&, int place, float y); // place: the row's place in the list
+        /** WP12: the list's and the grid's Tab stops, names and descriptions as the routings are now. */
+        void updateStops();
+        /** The list's keys on row `place` (WP12, the APG's listbox): Up, Down, Page keys, Home, End and a typed letter
+            select another routing and move the focus onto its row. */
+        bool listKey(const juce::KeyPress&, int place);
+        /** The grid's arrows on the lens of pin `pin`: the focus to the next lens that way. */
+        bool gridKey(const juce::KeyPress&, int pin);
+        juce::String typedWords;       // letters typed within 500 ms make one search (WP12)
+        juce::uint32 typedAt = 0;
 
         SynthAudioProcessor& synth;
         coolsynth::ui::ModRoutings& routings;

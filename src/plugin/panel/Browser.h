@@ -110,6 +110,9 @@ namespace coolsynth::panel
         /** Up and down load the row above or below, Enter and Return close, Escape closes, Ctrl+F the search. */
         bool keyPressed(const juce::KeyPress&) override;
         void focusSearch();
+        /** Where the keys' focus goes when it opens (WP12): the list's cursor row, else its first row in view, else the
+            browser itself. */
+        [[nodiscard]] juce::Component& focusTarget();
 
         // ---- For tests and the MCP ----
         [[nodiscard]] Tab tab() const noexcept;

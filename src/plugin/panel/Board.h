@@ -1,6 +1,9 @@
 #pragma once
 
+#include <array>
+#include <functional>
 #include <memory>
+#include <vector>
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -102,6 +105,11 @@ namespace coolsynth::panel
         [[nodiscard]] HintLine& hintLine() noexcept { return *hint; }
         /** What is said through the screen reader (WP12): the notices, a sound loaded, the lid, undo. */
         [[nodiscard]] Announcer& announcer() noexcept { return *saying; }
+        /** Says what `words` gives `milliseconds` from now, on the first frame after (WP12: a search's count 600 ms after
+            the last key); a later call with the same `key` replaces it. Empty words say nothing. */
+        void sayLater(const juce::String& key, std::function<juce::String()> words, int milliseconds);
+        /** Tests: the lines waiting said now, whatever their time. */
+        void sayWaitingNow();
         [[nodiscard]] KeysRow& keysRow() noexcept { return *keys; }
         [[nodiscard]] Rack& rack() noexcept { return *cards; }
         /** The Arp and Chord box beside the sound list (WP10 chunk 7), shown with the lid closed. */
@@ -200,6 +208,17 @@ namespace coolsynth::panel
         /** A sound the player loaded (a key or a click just before): its name said, unless the focus is on its row. */
         void sayLoadedSound();
         juce::String saidSound;              // the sound's name last seen (said when the player loaded another)
+        std::array<juce::String, 2> saidLayers; // each layer's sound as last seen: a load into one layer says the layer
+        struct Waiting
+        {
+            juce::String key;
+            std::function<juce::String()> words;
+            juce::uint32 due = 0;
+        };
+        std::vector<Waiting> waiting;        // lines to say later (sayLater)
+        void sayWaiting(bool all);
+        void sayKnobsMoved();
+        juce::String saidKnobs;              // where the controller's knobs were last seen (said when they move)
         std::unique_ptr<focus::Mark> mark;  // the keys' focus mark (WP12), under the menus
         std::unique_ptr<Menu> menus;        // over Preferences too
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it
@@ -216,6 +235,7 @@ namespace coolsynth::panel
             juce::Component::SafePointer<juce::Component> dialog, opener;
         };
         std::vector<OpenDialog> dialogsOpen; // the dialogs open, the lowest first, each with what held the focus before
+        juce::Component::SafePointer<juce::Component> lastSeenFocus; // the focus at the last frame: a self-focusing dialog's opener
         bool sectionsHeard = true;
         bool hintFollowsFocus = false;     // the hint line says the focused control's words (a key moved the focus last)
         juce::String hoverShown;

@@ -982,7 +982,10 @@ private:
         expect(board.browser().showing(), "Return on the sound's name opens the browser");
         if (board.browser().showing())
         {
-            expect(focus::current() == &board.browser(), "the browser holds the keys, its list's cursor in view: " + nameOf(rig, focus::current()));
+            auto* on = focus::current();
+            expect(on != nullptr && board.browser().isParentOf(on) && AccessTree::elementOf(*on).role == juce::AccessibilityRole::listItem
+                       && AccessTree::elementOf(*on).state.isSelected(),
+                   "the browser holds the keys, on its list's cursor row (WP12): " + nameOf(rig, on));
             expectEquals(AccessTree::elementOf(board.browser()).name, juce::String("Sound browser"));
             expect(AccessTree::elementOf(board.browser()).role == juce::AccessibilityRole::dialogWindow, "a dialog window");
             (void) rig.press("Escape");
@@ -1095,7 +1098,9 @@ private:
         expectEquals(last(), juce::String("Lid closed"));
         rig.focusOn("sound.next");
         (void) rig.press("Return");
-        expectEquals(last(), rig.synth->getPatchName(), "the next sound's name, loaded by the keys");
+        // the next sound's name; with layer B holding a sound, the layer it went into with it (TODO 56)
+        const auto& b = rig.synth->layerSound(1).name;
+        expectEquals(last(), b.isEmpty() ? rig.synth->getPatchName() : "Layer A: " + rig.synth->layerSound(0).name, "the next sound's name, loaded by the keys");
         const auto screen = rig.panel->describeForMcp(false);
         expect(screen.contains("SAID (the last") && screen.contains("Lid closed"), "read_screen's SAID block: " + screen.fromFirstOccurrenceOf("SAID", true, false).substring(0, 200));
         (void) rig.press("Ctrl+Z");
@@ -1147,3 +1152,266 @@ private:
 };
 
 static PanelDialogTests panelDialogTests;
+
+/** What package 12 left (TODO 56): the browser's list and filter columns and the Matrix's list and grid as lists and
+    groups of named items, the arrows moving their cursor with the focus on it; a knob's description; what is said. */
+class PanelListTests final : public juce::UnitTest
+{
+public:
+    PanelListTests() : juce::UnitTest("Panel: lists and descriptions", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A panel on Supersaw, the lid closed");
+        auto rig = std::make_unique<Rig>();
+        expect(rig->panel != nullptr);
+        if (rig->panel == nullptr)
+            return;
+        browser(*rig);
+        matrix(*rig);
+        knob(*rig);
+        said(*rig);
+        coolsynth::midi::ControllerSetup::instance().useForTesting({});
+        focus::moveTo(*rig->panel, focus::How::mouse);
+        rig = nullptr;
+    }
+
+private:
+    static juce::String nameOf(Rig& rig, juce::Component* c)
+    {
+        if (c == nullptr)
+            return "none";
+        const auto n = rig.board().map().nameOf(*c);
+        return n.isNotEmpty() ? n : c->getTitle();
+    }
+
+    juce::String lastSaid(Rig& rig)
+    {
+        const auto& lines = rig.board().announcer().lines();
+        return lines.empty() ? juce::String() : lines.back().text;
+    }
+
+    KEYS_TEST_APART void browser(Rig& rig)
+    {
+        beginTest("The browser: its sounds a list of list items named with its count, the focus on the cursor's row; Down and Up move it; a filter column a list, its arrows choose; the search's count said");
+        auto& board = rig.board();
+        rig.focusOn("sound.name");
+        (void) rig.press("Return");
+        expect(board.browser().showing(), "the browser open");
+        if (! board.browser().showing())
+            return;
+        auto* row = focus::current();
+        auto* list = rig.named("browser.list");
+        expect(list != nullptr && row != nullptr && list->isParentOf(row), "the focus on a row of browser.list: " + nameOf(rig, row));
+        if (list == nullptr || row == nullptr)
+            return;
+        const auto listed = AccessTree::elementOf(*list);
+        expect(listed.role == juce::AccessibilityRole::list && listed.name.contains("sound"), "a list named with its count: " + AccessTree::line(listed));
+        const auto first = AccessTree::elementOf(*row);
+        expect(first.role == juce::AccessibilityRole::listItem && first.state.isSelected() && first.description.isNotEmpty(),
+               "the cursor's row: a selected list item, its style in the description: " + AccessTree::line(first));
+        const auto was = row->getTitle();
+        (void) rig.press("Down");
+        auto* next = focus::current();
+        expect(next != nullptr && list->isParentOf(next) && next->getTitle() != was && AccessTree::elementOf(*next).state.isSelected(),
+               "Down: the focus on the next row: " + nameOf(rig, next));
+        (void) rig.press("Up");
+        expect(focus::current() != nullptr && focus::current()->getTitle() == was, "Up: back: " + nameOf(rig, focus::current()));
+
+        // a filter column: its chosen row a selected list item, the column a list named by its head
+        juce::Component* stop = nullptr;
+        juce::String stopName;
+        for (const auto& e : board.map().all())
+            if (auto* c = board.map().find(e.name); stop == nullptr && c != nullptr && e.valueText && e.valueText().startsWith("filter row")
+                                                     && c->isVisible() && c->getWantsKeyboardFocus())
+            {
+                stop = c;
+                stopName = e.name + ": " + e.valueText();
+            }
+        expect(stop != nullptr, "a filter column's stop");
+        logMessage("the first filter column's stop: " + stopName);
+        if (stop != nullptr)
+        {
+            const auto column = AccessTree::elementOf(*stop->getParentComponent());
+            expect(column.role == juce::AccessibilityRole::list && juce::StringArray { "Room", "Kind", "Made with", "Source", "Family" }.contains(column.name),
+                   "the column a list named by its head: " + AccessTree::line(column));
+            focus::moveTo(*stop, focus::How::keys);
+            rig.panel->frameNow();
+            (void) rig.press("Home");
+            auto* chosen = focus::current();
+            expect(chosen != nullptr && AccessTree::elementOf(*chosen).state.isSelected() && chosen->getWantsKeyboardFocus(),
+                   "Home: the first row chosen, selected, the column's one stop: " + nameOf(rig, chosen));
+            if (chosen == nullptr)
+                return;
+            const auto text = chosen->getTitle();
+            (void) rig.press("Down");
+            auto* moved = focus::current();
+            expect(moved != nullptr && moved != chosen && moved->getParentComponent() == chosen->getParentComponent()
+                       && AccessTree::elementOf(*moved).state.isSelected(),
+                   "Down: the next row chosen, the focus on it: " + nameOf(rig, moved));
+            (void) rig.press("Up");
+            expect(focus::current() != nullptr && focus::current()->getTitle() == text, "Up: back on " + text + ": " + nameOf(rig, focus::current()));
+        }
+
+        // the search's count, said once the typing rests
+        board.browser().typeSearch("zzqqxx");
+        board.sayWaitingNow();
+        expectEquals(lastSaid(rig), juce::String("No sounds found"), "a search with nothing found");
+        board.browser().typeSearch("a");
+        board.sayWaitingNow();
+        expect(lastSaid(rig).endsWith(" sounds") || lastSaid(rig) == "1 sound", "a search's count: " + lastSaid(rig));
+        board.browser().typeSearch({});
+        (void) rig.press("Escape");
+        rig.synth->setCurrentProgram(presetIndex("Supersaw"));
+        rig.panel->frameNow();
+    }
+
+    static void addRouting(Rig& rig, const juce::String& source)
+    {
+        rig.openLid(0);
+        rig.focusOn("card.A.P2.knob.1");
+        (void) rig.press("Shift+F10");
+        (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with");
+        (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with." + source);
+        rig.panel->frameNow();
+        (void) rig.press("Escape");
+    }
+
+    std::vector<juce::Component*> matrixStops(Rig& rig)
+    {
+        for (const auto& r : rig.board().regions())
+            if (r.name == "Matrix")
+                return r.controls;
+        return {};
+    }
+
+    KEYS_TEST_APART void matrix(Rig& rig)
+    {
+        beginTest("The Matrix: a list of routings, one Tab stop on the cursor's row and then its own parts in order; the arrows move it; the grid's lenses named with their amounts, the arrows between them");
+        addRouting(rig, "LFO 1");
+        addRouting(rig, "Env 2");
+        rig.openLid(2);
+        auto stops = matrixStops(rig);
+        int items = 0;
+        for (auto* c : stops)
+            items += AccessTree::elementOf(*c).role == juce::AccessibilityRole::listItem ? 1 : 0;
+        expectEquals(items, 1, "one row a Tab stop");
+        auto* rows = rig.named("matrix.rows");
+        expect(rows != nullptr && AccessTree::elementOf(*rows).role == juce::AccessibilityRole::list && AccessTree::elementOf(*rows).name.endsWith("routings"),
+               "matrix.rows: " + (rows != nullptr ? AccessTree::line(AccessTree::elementOf(*rows)) : juce::String("none")));
+        auto* first = rig.named("matrix.row.1");
+        auto* second = rig.named("matrix.row.2");
+        expect(first != nullptr && second != nullptr, "two rows");
+        if (first == nullptr || second == nullptr)
+            return;
+        const auto one = AccessTree::elementOf(*first);
+        expect(one.role == juce::AccessibilityRole::listItem && one.name.contains(" → ") && one.description.contains(", 1 of "),
+               "a row: its routing's name, its place: " + AccessTree::line(one));
+        focus::moveTo(*first, focus::How::keys);
+        rig.panel->frameNow();
+        (void) rig.press("Down");
+        expect(focus::current() == second && AccessTree::elementOf(*second).state.isSelected(), "Down: the next routing selected and focused: " + nameOf(rig, focus::current()));
+        stops = matrixStops(rig);
+        expect(focus::stopOf(stops, second) >= 0 && std::find(stops.begin(), stops.end(), first) == stops.end(), "the Tab stop moved with it");
+        juce::StringArray walked;
+        for (int i = 0; i < 5; ++i)
+        {
+            (void) rig.press("Tab");
+            walked.add(nameOf(rig, focus::current()));
+        }
+        expectEquals(walked.joinIntoString(" "), juce::String("matrix.row.2.source matrix.row.2.amount matrix.row.2.via matrix.row.2.curve matrix.row.2.remove"),
+                     "Tab from the row: its own parts, left to right");
+        focus::moveTo(*second, focus::How::keys);
+        (void) rig.press("Home");
+        expect(focus::current() == first, "Home: the first row: " + nameOf(rig, focus::current()));
+
+        // the grid
+        (void) rig.panel->clickForMcp("matrix.grid");
+        rig.panel->frameNow();
+        stops = matrixStops(rig);
+        juce::Component* lens = nullptr;
+        int lenses = 0;
+        for (auto* c : stops)
+            if (nameOf(rig, c).startsWith("matrix.cell."))
+            {
+                lens = c;
+                ++lenses;
+            }
+        expectEquals(lenses, 1, "one lens a Tab stop");
+        if (auto* group = rig.named("matrix.lenses"))
+            expect(AccessTree::elementOf(*group).role == juce::AccessibilityRole::group && AccessTree::elementOf(*group).name.endsWith("routings"),
+                   "matrix.lenses: " + AccessTree::line(AccessTree::elementOf(*group)));
+        if (lens != nullptr)
+        {
+            expect(lens->getTitle().contains(" → ") && lens->getTitle().contains(", "), "a lens named with its amount: " + lens->getTitle());
+            focus::moveTo(*lens, focus::How::keys);
+            rig.panel->frameNow();
+            bool moved = false;
+            for (const auto* k : { "Right", "Down", "Left", "Up" })
+                if (! moved)
+                {
+                    (void) rig.press(k);
+                    moved = focus::current() != lens && nameOf(rig, focus::current()).startsWith("matrix.cell.");
+                }
+            expect(moved, "an arrow to another lens: " + nameOf(rig, focus::current()));
+        }
+        (void) rig.panel->clickForMcp("matrix.list");
+        rig.panel->frameNow();
+    }
+
+    KEYS_TEST_APART void knob(Rig& rig)
+    {
+        beginTest("A knob's description: what modulates it and by how much; the controller's knob on it; the knobs moving to another card said");
+        rig.openLid(0);
+        auto* knob = rig.named("card.A.P2.knob.1");
+        expect(knob != nullptr, "card.A.P2.knob.1");
+        if (knob != nullptr)
+        {
+            const auto e = AccessTree::elementOf(*knob);
+            expect(e.description.contains("Modulated by ") && e.description.contains("LFO 1 25 %") && e.description.contains("Env 2 25 %"),
+                   "its movers: " + AccessTree::line(e));
+        }
+        namespace cm = coolsynth::midi;
+        cm::ControllerMap map;
+        map.link(cm::Place::knob1, { cm::ControlId::Kind::cc, 2, 21 }, cm::Encoding::absolute);
+        cm::ControllerSetup::instance().useForTesting(map);
+        rig.panel->frameNow();
+        (void) rig.panel->clickForMcp("card.A.P2"); // the knobs follow the card pressed
+        rig.panel->frameNow();
+        const auto saidOnce = [&](const juce::String& prefix)
+        {
+            for (const auto& l : rig.board().announcer().lines())
+                if (l.text.startsWith(prefix))
+                    return true;
+            return false;
+        };
+        expect(saidOnce("Knobs: A ") && lastSaid(rig).endsWith("P2 Ladder"), "the knobs moved to the card said: " + lastSaid(rig));
+        if (knob != nullptr)
+            expect(AccessTree::elementOf(*knob).description.endsWith("Controller knob 1"),
+                   "the card's first knob says the controller's knob 1 on it: " + AccessTree::line(AccessTree::elementOf(*knob)));
+        rig.closeLid();
+        expect(saidOnce("Knobs: Macros"), "the lid closed: the knobs on the macros said: " + lastSaid(rig));
+        cm::ControllerSetup::instance().useForTesting({});
+        rig.panel->frameNow();
+    }
+
+    KEYS_TEST_APART void said(Rig& rig)
+    {
+        beginTest("What is said: a sound loaded into one layer beside the other's names its layer");
+        rig.closeLid();
+        focus::moveTo(*rig.panel, focus::How::mouse);
+        rig.panel->frameNow();
+        int other = -1;
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && other < 0; ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name != "Supersaw" && coolsynth::presets::getFactoryPreset(i).name != rig.synth->layerSound(0).name)
+                other = i;
+        focus::noteKeys();
+        rig.synth->loadSoundIntoLayer(other, 1);
+        rig.panel->frameNow();
+        logMessage("A: " + rig.synth->layerSound(0).name + ", B: " + rig.synth->layerSound(1).name + ", the patch: " + rig.synth->getPatchName());
+        expectEquals(lastSaid(rig), "Layer B: " + rig.synth->layerSound(1).name, "the layer named");
+    }
+};
+
+static PanelListTests panelListTests;
