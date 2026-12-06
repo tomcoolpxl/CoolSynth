@@ -40,7 +40,7 @@ CoolSynth's own Learn stays as an extra, the user's choice, as Serum and Pigment
 
 Page-following knobs:
 
-- CoolSynth also ships as CLAP, with remote control pages of 8: the macros, then every filled card of both layers and the master effects (D447), and `suggest_page` for the open card, so a controller's knobs can follow the panel in Bitwig. A card's pages are named `Ladder 1`, `Ladder 2` in the section `A · P2 Ladder`; a page a card does not fill leaves its knobs blank. Whether Bitwig follows `suggest_page` is untried (D380, `REVISIT.md`).
+- CoolSynth also ships as CLAP, with remote control pages of 8: the macros, then every filled card of both layers, the Amp and Notes cards with them, and the master effects (D447), and `suggest_page` for the open card, so a controller's knobs can follow the panel in Bitwig. A card's pages are named `Ladder 1`, `Ladder 2` in the section `A · P2 Ladder`; a page a card does not fill leaves its knobs blank. Whether Bitwig follows `suggest_page` is untried (D380, `REVISIT.md`).
 - CoolSynth's own controller setup gives the same pages of 8 to a learned controller's knobs, with the lid open; with it closed the 8 macros (D448). A learned Page button, or Shift with the browse knob, steps a card's pages.
 - Built with clap-juce-extensions; the installer installs the CLAP beside the VST3.
 - VST3 hosts without pages (Ableton, Cubase) get the fixed first eight parameters.

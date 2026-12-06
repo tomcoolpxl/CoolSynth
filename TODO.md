@@ -237,9 +237,6 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     (a bend beside Q43), C39 and the TONE taper fitted, made cheaper, Succession 808 kept and levelled. Left open
     there: both ends of TONE about 1 dB darker than the units, Audiorealism's slower and shallower sigh, Fischer's
     DECAY 0 shorter than the circuit's floor. Whether a model is right is measured, not asked of the user.
-31. With the real interface (D227, the user's choice): accessibility for what the screens draw (list rows, slots,
-    page tabs, cards, the layer screen's chain blocks), so Windows Narrator and UI Automation read and work the whole
-    panel, as the knobs, faders, pads and buttons already are. Check with `tools/uia-check.ps1`.
 42. The interface after the MiniLab drawing (D375, 2026-11-28). Decided and planned, nothing built. What is
     fixed, what each package still settles with the user, and the order: `docs/design/INTERFACE_PLAN.md`. How
     it is put together so that much can move cheaply: `docs/design/INTERFACE_ARCHITECTURE.md`. The packages for
@@ -967,24 +964,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       Controllers; `minilab3-screen.md`; `CONTROLLERS.md`'s hosts. The four code points: Escape closes the box
       now (3c77812); the window's opening size and Save sound's one door are explained, unchanged, in WP11's "Found out, by the
       builder" (the 1082 is the drawing's 1075 with the two-line source strip);
-      `WP11-hint-words-as-built.md` has package 11's words. Left: the screenshot and the Download chapter.
-    - Was to confirm against the code once D446's picks and package 11 are built, and correct where the build differs:
-      - `docs/interface-v3.md`: "Cards" (no lamp on Amp and Notes, NORMALIZE), "The browser" (instruments not
-        installed hidden), "What a modulated knob shows" (the padlock), "Right-click menus" (all of it), "The lid
-        open: tabs" (Copy layer, Paste into layer; no words quoted yet), "Controllers", "The MiniLab 3", "In a DAW",
-        "Keys on the computer keyboard" (the 200 undo steps).
-      - `README.md`: the right-click paragraph of "The panel", NORMALIZE in "Your own samples", "Controllers",
-        "Arturia MiniLab 3".
-      - `docs/minilab3-screen.md`, "The screen in CoolSynth"; `docs/design/CONTROLLERS.md`, "In a DAW".
-    - The README's `screenshot.png` (2026-11-20) shows the old panel. To replace with a picture of the closed window
-      on an unedited sound and one of the open lid, taken after D446's build (no lamp on Amp and Notes).
-    - Where the code differs from the plan, for the builder of package 11 to look at:
-      - Escape does not close the knob's box; only a click outside does.
-      - The window opens at its design size, not the largest that fits the screen; the open lid is 1082 high, the
-        plan says 1075.
-      - Save sound opens only from Preferences.
-      - `WP11-hint-words-as-built.md` is behind the code's hint words.
-    - The README's Download chapter and its Mac lines wait for the release (D376).
+      `WP11-hint-words-as-built.md` has package 11's words.
+    - Confirmed against the code by package 12's builder (2026-12-06), with D446's picks and packages 11 and 12 built,
+      and corrected: `interface-v3.md`, the README's panel, samples and controllers, `minilab3-screen.md`,
+      `CONTROLLERS.md`'s "In a DAW"; the keys of package 12 added. The README's pictures are now the closed window
+      and the open lid on Supersaw as it loads (`PanelSnapshot`'s `panel-readme-closed.png` and `-lid.png`).
+    - Left: the README's Download chapter and its Mac lines wait for the release (D376).
 55. Left by WP11's run, bundles 1 to 5 (2026-12-06, D447, D448, D449; app 3c77812 to 0f69c70), not done:
     - `PanelEditor::showOptions`, the old panel's options menu with Save sound, is called by nothing: remove it
       with the other old parts.
@@ -1000,6 +985,23 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       guard 718 groups, 1 failure, 1866 s ("V3 bank files" read the Times parameters at the offset from before
       D446's Normalize; fixed in 75df268, the group then passed); the guard alone 16 groups, 0 failures, 1395 s.
       The CRT's leak dump at exit is still there.
+56. Left by WP12's run, bundles 1 to 5 and the papers (2026-12-06, D451; app 782abc5 to c7cd58c), not done. Item 31
+    (screen readers for what the panel draws) is closed by package 12; what of it is left is here.
+    - The browser's list and filter columns as lists of list items: the browser keeps the keys itself and its rows
+      are painted, so Narrator hears the dialog, not the cursor's row.
+    - The Matrix's list and grid as lists and lenses with names (`Warmth → A · P2 Ladder · Cutoff`); its rows' Tab
+      into amount, Source, Scaled by, Curve.
+    - Each menu column as a group named by its head; `Modulate with ›` groups its sources with rules, not heads.
+    - The knob's description: `Modulated by LFO 1 25 %, …` and the controller's knob number.
+    - The dialogs' painted lines as text elements: the guided setup's step and what to move, `Current:`, `Waiting
+      for input…` and what was heard, Save sound's `Name already in use` and Replace's question; Preferences' rows
+      as named groups (each choice says its row in its description for now).
+    - Announcements not built: a search's count, the controller's knobs moving to another card or page, the guided
+      setup's lines, `Layer B: Supersaw` for a sound loaded into one layer (said as the name alone), the folds'
+      `Effects row open` and the like (the lid alone is said).
+    - The scripted session of the paper's "The check at the end" as one exact list: the parts are tested one by one
+      in "Panel: dialogs and announcements".
+    - End runs: see the last line of this item once they are in.
 
 ## Standing notes
 

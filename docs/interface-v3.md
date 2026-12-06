@@ -103,7 +103,7 @@ The tabs LAYER A, LAYER B and MATRIX.
 - At the right, on a layer's tab, a dashed box shows the other layer's blocks, as `LAYER B VA → AMP`, with CLICK TO EDIT.
 
 A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`.
-- Then `Copy layer`, `Paste into layer A` and `Paste into layer B`: the whole layer through the clipboard, from this or another CoolSynth.
+- Then `Copy layer`, `Paste into layer A` and `Paste into layer B`: the whole layer through the clipboard, from this or another CoolSynth. The Paste rows are dim until a layer is copied.
 
 A layer's tab has three rows of cards, then the source strip and the modulator row.
 - SOURCES: G1 to G3 and the Amp card.
@@ -116,7 +116,7 @@ A layer's tab has three rows of cards, then the source strip and the modulator r
 A card is one slot.
 - Its head: an arrow, the slot's tag, its type's name, its lamp, and at the right "N MORE".
 - Under the head: a little screen drawn from the card's settings (a VA's wave, a filter's curve, a delay's taps, a reverb's tail, an envelope) and the card's four main knobs.
-- The lamp switches the slot on or off. The Amp and Notes cards have no lamp.
+- The lamp switches the slot on or off. The Amp and Notes cards have no lamp, nor has a compact card: its name goes pale while the slot is off.
 - A click on the type's name opens the list of types for that kind of slot.
   - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap, Off.
   - Filters and shapers: Ladder, SVF, Crusher, Folder, Drive, Formant, Comb, Off.
@@ -132,7 +132,7 @@ The Notes card: NOTES with VOICES, the knobs MODE, VOICES, GLIDE and BEND (the b
 - OWN ARP in its head gives the layer its own arp and chord; off, the layer plays the sound's.
 
 On a Sample or Grain card the sample's name stands in the first knob's place. A click opens the browser's Samples tab for that card.
-- The Sample card's settings end with NORMALIZE, Off or On, after KEY TRACK, and the Grain card has the same: On levels a file of your own when the slot takes it.
+- The Sample and Grain cards have NORMALIZE, Off or On, right after KEY TRACK (on G2 and G3 COMBINE and AMOUNT follow it). It starts On, which levels a file of your own; Off plays the file at its own level.
 
 ## The effects row
 
@@ -178,7 +178,7 @@ A knob moved by modulation draws a ring outside its band for each of its two lar
 
 While a note plays, the value in use shows as a moving arc from the set value to where the sound is now, with a dot at its tip.
 On a very narrow effect card the small knob shows its band, one ring (its largest modulation), the moving arc and the dot; a second modulation shows only in its box and the Matrix.
-A knob whose setting is locked shows a padlock in place of its value (see Right-click menus).
+A knob whose setting is locked shows a padlock in place of its value, a small knob on its cap, and the hint line adds `locked` (see Right-click menus).
 
 ## The knob's box
 
@@ -235,7 +235,7 @@ A click on the sound's name opens the browser over the whole window.
 The Samples tab picks what a Sample or Grain card plays; it opens from the card, its head naming the card, as `FOR A · G1 SAMPLE`.
 - SOURCE: Instruments (the built-in samples and the installed library instruments, each style its own row), Your files (WAV, AIFF and FLAC files and folders in the library's User folder; a folder plays as a kit, one file per key) and Recent.
 - FAMILY: Keys, Strings, Brass, Winds, Mallets and Bells, Organs, Plucked; a family with nothing installed is left out.
-- Library instruments that are not installed are not listed.
+- Library instruments, and styles of them, that are not installed are not listed.
 - A Grain card lists the built-in samples and your files.
 - Choosing a sample is one undo step.
 
@@ -262,8 +262,11 @@ The keys: five octaves from C2, played with the mouse; held keys turn orange.
 ## Right-click menus
 
 Every knob, on a card, a macro, an Always knob or in the Arp and Chord box, has one menu, headed by the knob's place, as `A · P2 Ladder · Cutoff`.
-- `Reset`, the same as a double-click.
-- `Enter value…`, which opens the knob's box ready to type.
+- `Reset`, with `Double-click` at its right: the same as a double-click.
+- `Enter value…`, which opens the typing box on the knob's number; dim on a small knob, which has no number.
+- `Modulate with ›`, on a knob of the open lid's cards: the sources that can reach the setting, the envelopes, the LFOs, the other sources, then the macros by their names; one that moves it already is ticked.
+  - Picking one adds it at +25 %, as a drop does, and opens the knob's box; picking a ticked one opens the box.
+  - With the layer's 24 modulation slots in use, the rows are dim under a line that says so.
 - `MIDI learn`, with the control already learned, as `CC 74`, at its right; `Remove MIDI mapping`; `MIDI controller setup…`.
 - `Lock through sound changes`, which reads `Unlock` while the setting is locked.
 - `Host ›`, the DAW's own items for the setting, where the DAW gives any.
@@ -272,24 +275,33 @@ Every knob, on a card, a macro, an Always knob or in the Arp and Chord box, has 
 A locked setting keeps its value when a sound loads into its layer, from the list, the browser or the DAW.
 - Locks are kept with the project. RESET SOUND… and loading the Init sound clear them.
 
-A right click on a card's head opens its slot menu.
+A right click on a card's head opens its slot menu; the Amp and Notes cards have none.
 - `Change type ›`, `Copy` (Ctrl+C), `Copy with modulation`, `Paste` (Ctrl+V; only when the clipboard holds a slot of the same kind), `Swap with ›` (the slots of the same kind in both layers), `Reset` (the type's defaults) and `Clear` (the slot empty).
 - A copied slot pastes into another CoolSynth too, in this or another DAW.
 - The modulator row's cards have `Copy`, `Paste` and `Reset`.
 - Each Paste, Swap, Reset and Clear is one undo step.
 
-Shift+F10 and the Menu key open the menu of the control under the pointer.
+Shift+F10 and the Menu key open the menu of the control with the keyboard focus, else of the control under the pointer.
 The sound list's and the layer tab's menus are under their parts above.
 
 ## Keys on the computer keyboard
 
 - Ctrl+Z and Ctrl+Y: undo and redo, 200 steps.
 - Ctrl+F: the search field, or the browser's while it is open.
-- Escape: closes what is open, the last first (a learn, a drag, a menu, a Rename or Delete box, Save sound, the browser, the controller card, Preferences); with nothing open, back one level in the sound list.
+- Ctrl+C and Ctrl+V: copy and paste the slot or modulator with the focus, else the one under the pointer.
+- Tab and Shift+Tab: the next or previous control. F6 and Shift+F6: the next or previous region.
+- Ctrl+Tab and Ctrl+Shift+Tab: the next or previous tab, with the lid open.
+- On a focused knob or amount: the arrows (Shift for fine steps), Page Up and Page Down, Home and End move it; Delete resets it; Return opens the typing box.
+- Return and Space press a focused button.
+- Shift+F10 or the Menu key: the focused control's menu.
+- Escape: closes what is open, the last first (a learn, a drag, a menu, a Rename or Delete box, the knob's box, Save sound, the browser, the controller card, Preferences), and the focus goes back where it was; with nothing open, back one level in the sound list.
 - In the sound list: Up and Down, Page Up and Page Down, Home and End, Enter to load, Backspace back.
-- In a menu: the arrows, Enter or Space to choose, Escape to close.
+- In a menu: the arrows, Home and End, a letter for the next row starting with it, Enter or Space to choose; Right opens a `›` row, Left goes back; Escape or Tab closes it.
+
+Narrator and other screen readers hear each control's name and value, and the notices.
 
 Some DAWs keep Ctrl+Z for themselves.
+In REAPER a plug-in window gets the keys only with "Send all keyboard input to plug-in" on: right-click the plug-in window's title bar.
 
 ## Preferences
 
@@ -318,11 +330,12 @@ GRAPHITE, dark, and SILVER, light.
 Any MIDI keyboard plays CoolSynth; its bend, mod wheel, pressure, sustain and expression reach the sound.
 
 The controller setup card opens from PREFS › MIDI CONTROLLER › SET UP… or a knob's `MIDI controller setup…`.
-- A list of ready setups with LOAD: Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Arturia MiniLab 3, NI Komplete Kontrol M32 and A series, Novation Circuit and Circuit Tracks. A known controller sets itself up when it is plugged in (of the two Circuits, the Circuit Tracks), and the hint line says so once.
+- STATUS: what is set up, as `None`, `<name> (detected)` or `Custom mapping: 12 controls`.
+- CONTROLLER PRESETS: a list of ready setups with LOAD: Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Arturia MiniLab 3, NI Komplete Kontrol M32 and A series, Novation Circuit and Circuit Tracks. A known controller sets itself up when it is plugged in (of the two Circuits, the Circuit Tracks) while no setup of your own is saved, and the hint line says so once.
 - The Circuit's knobs send only once CC out is switched on in its Setup view.
-- START… runs the guided setup: 17 steps, each with BACK, SKIP and DONE: the browse knob and its press, a Page button, knobs 1 to 8, the faders Layer A, Layer B, Effects and Volume, Shift and Back. Skip what your keyboard lacks.
+- GUIDED SETUP: START… runs it: 17 steps, each with BACK, SKIP and DONE: the browse knob and its press, a Page button, knobs 1 to 8, the faders Layer A, Layer B, Effects and Volume, Shift and Back. Skip what your keyboard lacks.
 - MINILAB 3 DRIVER: On lets CoolSynth drive the MiniLab's screen and knobs; Off makes it a keyboard like any other.
-- RESET: REMOVE ALL MAPPINGS….
+- RESET: REMOVE ALL MAPPINGS…, then REMOVE or CANCEL.
 - The setup is the computer's, shared by the app and the plugin in every project.
 
 What a set-up controller does.
@@ -338,7 +351,7 @@ A single setting is learned from its knob's menu: `MIDI learn`, then move a cont
 ## The MiniLab 3
 
 CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the window opened last has it.
-- Its knobs and faders work as any set-up controller's, its main knob browses and its press loads, Shift with the main knob turns the pages.
+- Its knobs and faders work as any set-up controller's, its main knob browses and its press loads, Shift with the main knob turns the pages, Shift with a knob turns it in fine steps.
 - Its screen names the card on its first line, as `A - Ladder`, with `1/2` when the card has two pages; for a moment after a knob turns, its second line shows the setting and value, as `Cutoff 1.20 kHz`, and else the slot, as `P2 Ladder`.
 - In the sound list its screen shows where you are and the sound under the main knob, with ` *` after the one playing.
 - Its pads do nothing and stay dark.
@@ -347,8 +360,8 @@ CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the win
 ## In a DAW
 
 The DAW's own mapping comes first (`docs/design/CONTROLLERS.md`).
-- The first parameters are the 8 macros, named as the sound names them, then Glide, Brightness, Space and the master volume.
-- The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers, then the master effects. A card's pages are named after its place, as `A · P2 Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
+- The first parameters are the 8 macros, named as the sound names them, then layer A's Glide, Brightness, Space and the master volume.
+- The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers with the Amp and Notes cards, then the master effects. A card's pages are named after its place, as `A · P2 Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
 
 ## The MCP server
 

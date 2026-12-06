@@ -1136,6 +1136,21 @@ public:
         {
             theme = t == 0 ? juce::String() : juce::String("-silver");
             panel->board().setSkin(t, true);
+            if (t == 0)
+            {
+                // TODO 54 (WP12's papers): the README's two pictures, the closed window and the open lid on a sound as it
+                // loads, unedited
+                synth->setCurrentProgram(indexOf("Supersaw"));
+                model.openHomeFor(0);
+                panel->frameNow();
+                expect(! synth->isPatchDirty(), "the README's sound unedited");
+                shoot("readme-closed");
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+                expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+                shoot("readme-lid");
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+                drawnSound();
+            }
             model.openHomeFor(0);
             shoot("play"); // as it opens: the Play strip, the sound's room in the list
             {
