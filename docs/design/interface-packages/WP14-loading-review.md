@@ -371,3 +371,15 @@ A load of both layers, a saved sound, Clear layer and the list's Undo row are ea
 - The host's own program change stays without a step: hosts may send it from the audio thread, and they keep their own record.
 - The Undo row keeps the steps around the state it reloads and puts its own on top, so Ctrl+Z takes it back.
 - A step is also kept when only the names change, as a load does when two sounds share their settings.
+
+### E2 from the editing review, a list setting plays what it shows
+
+Bundle 1's types-first order did not reach every path, and it was not enough.
+- A Kick's Model snaps to 808 or Modern through its range, but the engine reads the stored number.
+- When a slot's type changed, its settings kept the number they had under the old type: a VA's default shape, 2/3, read as 808 on the Kick's knob and rounded to the 909 in the engine (KickGenerator.h, the lround of the model).
+- The bank's preset writer skips a value that already reads right, so Succession 808, written as `g1 = Kick model=808` in 10-engine-room.csbank, played the 909 on every load, 0.9.0 included.
+
+Two rules now, each in one place.
+- writeValues in SynthAudioProcessor writes each slot's type before the rest; every load, Swap, Copy, Revert, the Undo row and a state go through it.
+- A type change, from anywhere, writes the slot's settings again as the new type reads them (followSlotType), so the knob and the engine agree.
+- The test "Loading (WP14): rooms, Revert's snapshot and 0.9.0's files" checks every list setting of a Kick, a Sample, a Grain and a Wavetable sound after each kind of load and edit; with followSlotType off it failed seven times on Succession 808.
