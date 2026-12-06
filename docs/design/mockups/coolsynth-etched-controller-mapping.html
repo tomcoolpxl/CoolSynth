@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth etched panel: what a controller's knobs hold, and how the panel shows it</title>
+<!-- WP17 (docs/design/interface-packages/WP17-controller-mapping-proposals.md): two questions after the user's try of 0.9.0
+     with a MiniLab 3. Part 1, what knobs 5 to 8 hold with the lid closed when the sound's macros 5 to 8 are free; part 2,
+     how the panel shows what the controller's knobs, faders and pads hold now. Three options each, every picture in both
+     looks at once, at true size, from the built measures (src/plugin/panel/PlayStrip.cpp: the knobs' section y 180 to 324,
+     plates at 209 high 104, macros 58 at x 37 + 78 i, y 220, Always 44 at x 688 + 54 j, y 234; the glass 17, 57, 1246 by
+     112). The kit (knob, plates, caps, silk lettering, the value band) is loaded from coolsynth-styles.html,
+     coolsynth-etched-arcs.html and coolsynth-etched-window.html with the loader of coolsynth-etched-questions-13.html,
+     rewritten so that both looks show side by side (#win and #skin become classes; Silver's tokens scoped to .lt). The
+     controller's number badge is additions.html's .kno (D406), as the built card outline draws it. What is this page's own
+     is marked so. window.__test() returns { ok, fails }; window.__measures() the measured contrasts and offsets. -->
+<style>
+  /* ---- the page around the pictures, after coolsynth-etched-questions-13.html ---- */
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #doc { padding: 16px 18px 60px; }
+  #doc h1 { margin: 0 0 8px; font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc h2.part { margin: 36px 0 6px; padding-top: 14px; border-top: 3px double #3a362f; font: 600 20px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc h3.sub { margin: 26px 0 4px; font: 600 15px/1.25 system-ui, "Segoe UI", sans-serif; color: #c9c2b4; }
+  #doc p.ask { margin: 6px 0; max-width: 1240px; font: 400 15px/1.4 system-ui, "Segoe UI", sans-serif; color: #e9e4d8; }
+  #doc .way { display: flex; align-items: baseline; gap: 12px; margin: 30px 0 6px; }
+  #doc .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .way .wt { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .rec-badge { display: inline-block; margin-left: 10px; padding: 3px 8px; border-radius: 3px; background: #e8742a; color: #14110c; font: 700 12px/1 system-ui, sans-serif; vertical-align: 3px; }
+  #doc p.fact { margin: 4px 0 0; max-width: 1240px; font: 400 13px/1.38 system-ui, "Segoe UI", sans-serif; color: #b9b2a4; }
+  #doc p.fact b { color: #ebe6da; font-weight: 600; }
+  #doc p.src { font-size: 12px; color: #9a917f; }
+  #doc .pics { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 12px; }
+  #doc figure.pic { margin: 0; }
+  #doc figure.pic figcaption { margin: 0 0 5px; font: 600 12px/1 system-ui, sans-serif; color: #9a917f; }
+  #doc #result { margin: 8px 0; padding: 8px 12px; border: 1px solid #3a362f; border-radius: 6px; font: 500 13px/1.4 ui-monospace, Consolas, monospace; }
+  #doc ul.meas { margin: 6px 0 0; padding-left: 18px; max-width: 1240px; font: 400 12.5px/1.45 ui-monospace, Consolas, monospace; color: #b9b2a4; }
+
+  /* ---- a crop of the panel at true size: a window onto a 1280 board in design pixels ---- */
+  .crop.frame { display: block; position: relative; overflow: hidden; padding: 0; border: 0; border-radius: 0; gap: 0; }
+  .crop > .board { position: absolute; left: 0; top: 0; width: 1280px; height: 700px; }
+  .ab { position: absolute; }
+  .ab > .kb { margin: 0; }
+  .rule { position: absolute; left: 0; width: 1280px; height: 1px; background: var(--line); }
+
+  /* copied from coolsynth-etched-additions.html, section 5 (D406): the controller's number on a knob; .st is this page's
+     own, the same badge in a line of text */
+  .kno { position: absolute; left: 0; top: 0; min-width: 11px; height: 11px; box-sizing: border-box; padding: 0 2px; border-radius: 2px; background: var(--text); color: var(--bg); font: 700 8px/11px system-ui, sans-serif; text-align: center; white-space: nowrap; }
+  .kno.st { position: static; display: inline-block; flex: none; }
+  /* copied from coolsynth-etched-questions-13.html: the dialogs' edge (D421, Skin boxEdge) */
+  .sk-etched { --edge2: #6e675a; }
+  .sk-etched.lt { --edge2: #0e0f11; }
+
+  /* ---- this page's own ---- */
+  /* a word in a knob's value line, in the knob name's lettering (.sk-etched .kn), on the value line's baseline */
+  .kv .sub { font: 700 9px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .03em; text-transform: uppercase; color: var(--dim); }
+  .kv .sub.ink { color: var(--text); }
+  /* Part 2 A, the strip: a plate under the top bar; a cell is the controller's badge, then the name over the value */
+  .cstrip { display: flex; align-items: center; gap: 4px; padding: 0 10px; box-sizing: border-box; }
+  .cstrip .chd { display: flex; flex-direction: column; gap: 3px; flex: none; }
+  .cstrip .cell { display: flex; align-items: center; gap: 5px; flex: 1 1 0; min-width: 0; }
+  .cstrip .cell.f { flex: .78 1 0; }
+  .cstrip .cell.pads { flex: none; }
+  .cstrip .ct { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .cstrip .kn, .cstrip .kv { line-height: 1.15; white-space: nowrap; }
+  .cstrip .vsep { flex: none; width: 1px; align-self: stretch; margin: 6px 4px; background: var(--line); }
+  .padg { display: grid; grid-template-columns: repeat(4, 5px); grid-auto-rows: 5px; gap: 2px; flex: none; }
+  .padg i { border: 1px solid var(--dim); border-radius: 1px; box-sizing: border-box; }
+  /* Part 2 C, the overlay: a floating plate (D421's edge) over the glass, the controller drawn plainly as in
+     coolsynth-etched-questions-13.html (.ckc: a knob a numbered circle), a fader a numbered square */
+  .ovl { box-sizing: border-box; padding: 8px 12px; border-color: var(--edge2); box-shadow: inset 0 1px 0 var(--caplit), 0 5px 0 rgba(0,0,0,.45), 0 11px 0 rgba(0,0,0,.2); }
+  .lt .ovl { box-shadow: inset 0 1px 0 var(--caplit), 0 5px 0 rgba(0,0,0,.26), 0 11px 0 rgba(0,0,0,.11); }
+  .ovl .oh { display: flex; align-items: center; gap: 10px; height: 14px; }
+  .ovl .oh .sp { flex: 1; }
+  .ovl .orow { display: flex; align-items: flex-start; gap: 4px; margin-top: 8px; }
+  .ovl .oc { width: 86px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .ovl .oc.f { width: 70px; }
+  .ovl .oc .kn, .ovl .oc .kv { line-height: 1.15; white-space: nowrap; text-align: center; }
+  .ovl .ogap { width: 14px; flex: none; }
+  .ckc { width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--text); display: flex; align-items: center; justify-content: center; font: 700 11px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; color: var(--text); }
+  .ckc.sq { border-radius: 4px; }
+  .ovl .olearn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-left: 12px; border-left: 1px solid var(--line); align-self: stretch; }
+  .ovl .olearn .kn { line-height: 1.15; }
+  /* Part 1 C: the free macro listening for a click, a full ring in its colour as drag to modulate lights a knob */
+  .listen-ring { fill: none; stroke-width: 2.6; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · the controller's knobs: what knobs 5 to 8 hold, and how the panel shows it</b>
+  <span class="gap"></span><span class="tab" data-z="1">Measure at 1:1</span><span class="tab" data-z="dpr">Measure at 1 / device pixel ratio</span></div>
+<div id="main" style="display:none"></div>
+<div id="doc"></div>
+<script>
+(async () => {
+// ---- the loader, after coolsynth-etched-questions-13.html, rewritten for both looks on one page ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const own = document.head.querySelector('style');
+const addSheet = t => { const s = document.createElement('style'); s.textContent = t; document.head.insertBefore(s, own); };
+addSheet(stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]);
+addSheet(winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body[^{]*\{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '')
+  .replace(/#win\b/g, '.win').replace(/#skin\b/g, '.skn'));
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+// macros 5 to 8 as the panel colours them (src/ui/kit/Skin.cpp, D380), copied from coolsynth-etched-matrix-proposals.html
+const MACROS58 = { dark: '.sk-etched{--m5:#ff8496;--m6:#ffb890;--m7:#f2ea6a;--m8:#7ef0b4}', silver: '.sk-etched{--m5:#d8304e;--m6:#96582a;--m7:#7d7d00;--m8:#008f66}' };
+const scopeSilver = t => t.replace(/\.sk-etched/g, '.sk-etched.lt');
+addSheet(DARK + MACROS58.dark + scopeSilver(SILVER) + scopeSilver(MACROS58.silver));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, arc, pt, clamp };')();
+const NS = 'http://www.w3.org/2000/svg';
+
+// ---- copied verbatim from coolsynth-etched-questions-13.html (from the window): a knob with its value band, a cap, silk ----
+const kn = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} ${o.free ? 'data-free' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+const cap = (text, o = {}) => `<span class="cap2 ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}" ${o.attr || ''}>${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink, attr = '') => `<span class="silk ${ink ? 'ink' : ''}" ${attr}>${t}</span>`;
+// bands(): copied from questions-13, with this page's own change: a free knob's dimming is "whole" (as built, the name
+// too) or "knob" (the knob alone, its words at full strength), and a listening macro's full ring
+function bands(root) {
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style, attr) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); if (attr) p.setAttribute(attr, ''); svg.insertBefore(p, first); return p; };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55', 'data-bandp');
+    const from = 'bi' in h.dataset ? .5 : 0;
+    if (!('free' in h.dataset) && Math.abs(n - from) > .01) add(K.arc(c, rr, Math.min(from, n), Math.max(from, n)), `stroke:var(${h.dataset.band});stroke-width:3.4`, 'data-bandp');
+    if ('free' in h.dataset) { if (h.dataset.dim === 'knob') svg.style.opacity = .4; else svg.parentElement.style.opacity = .4; }
+    if ('listen' in h.dataset) { const ring = document.createElementNS(NS, 'circle'); ring.setAttribute('cx', c); ring.setAttribute('cy', c); ring.setAttribute('r', c - 11 + 7.5); ring.setAttribute('class', 'listen-ring'); ring.setAttribute('style', `stroke:var(${h.dataset.band})`); ring.setAttribute('data-bandp', ''); svg.appendChild(ring); }
+  });
+}
+
+// ===================================================================================================================
+// ---- the knobs' section as built (PlayStrip.cpp): y 180 to 324, its rules at 179 and 323 ----
+const MX = i => 37 + 78 * i, AX = j => 688 + 54 * j;   // the knobs' top left: macros 58 at y 220, Always 44 at y 234
+const SUPERSAW = [['Warmth', .42, '42 %'], ['Thickness', .2, '20 %'], ['Tail', 0, '0 %'], ['Vibrato', .3, '30 %']];
+const ALWAYS = [['Glide', 0, '0.0 ms'], ['Brightness', .5, '0 %', 1], ['Space', .5, '0 %', 1], ['Layer A', .8, '0.0 dB'], ['Layer B', .8, '0.0 dB'], ['Effects', .8, '0.0 dB'], ['Volume', .8, '0.0 dB']];
+const FALLBACK = ['Glide', 'Brightness', 'Space', 'Volume'];   // Part 1 A: knob 5 to 8's Always knob, in the Always row's order
+// m: { name, n, val, band, free: 'whole' | 'knob', listen, sub: [words, ink] }; badges: { macro: {i: '1'}, always: {j: ['5']} }
+function knobSection(macros, badges = null) {
+  let h = '<div class="rule" style="top:179px"></div><div class="rule" style="top:323px"></div>';
+  h += `<div class="ab" style="left:17px;top:189px">${silk('Macros')}</div><div class="ab" style="left:673px;top:189px">${silk('Always')}</div>`;
+  h += '<div class="strip ab" data-plate="macros" style="left:17px;top:209px;width:644px;height:104px;padding:0;background:var(--card)"></div>';
+  h += '<div class="strip ab" data-plate="always" style="left:673px;top:209px;width:398px;height:104px;padding:0;background:var(--card)"></div>';
+  macros.forEach((m, i) => {
+    const val = m.sub ? `<span class="sub ${m.sub[1] ? 'ink' : ''}" data-txt="${m.sub[2] || 'value line'}">${m.sub[0]}</span>` : m.val;
+    let k = kn(58, m.n, m.name, val, { band: m.band || `--m${i + 1}`, free: !!m.free });
+    if (m.free) k = k.replace('data-free', `data-free data-dim="${m.free}"`);
+    if (m.listen) k = k.replace('data-band=', 'data-listen data-band=');
+    if (m.free === 'knob' || m.listen) k = k.replace('<div class="kn">', `<div class="kn" data-txt="name">`);
+    h += `<div class="ab" data-macro="${i + 1}" style="left:${MX(i) - 7}px;top:220px">${k}</div>`;
+  });
+  ALWAYS.forEach(([name, n, val, bi], j) => { h += `<div class="ab" data-always="${name}" style="left:${AX(j) - 2}px;top:234px">${kn(44, n, name, val, { bi })}</div>`; });
+  if (badges) {
+    Object.entries(badges.macro || {}).forEach(([i, t]) => { h += `<span class="kno" data-txt="badge" data-badge="macro" style="left:${MX(+i) - 7}px;top:220px">${t}</span>`; });
+    Object.entries(badges.always || {}).forEach(([j, ts]) => { let x = AX(+j) - 2; ts.forEach(t => { h += `<span class="kno" data-txt="badge" data-badge="always" style="left:${x}px;top:220px">${t}</span>`; x += t.length > 1 ? 15 : 13; }); });
+  }
+  h += `<div class="ab" style="left:1115px;top:241px">${cap('Open the lid ▾', { big: 1, lens: 0, attr: 'style="width:148px;justify-content:center"' })}</div>`;
+  return h;
+}
+const free = (sub, how = 'knob') => ({ name: 'Free', n: 0, val: '', free: how, sub });
+const supersaw = () => SUPERSAW.map(([name, n, val]) => ({ name, n, val }));
+
+// ---- Part 2's controller model: what each control holds, in the two states drawn ----
+const CLOSED = { head: ['MiniLab 3', 'Macros'], ohead: 'MiniLab 3 · lid closed: macros',
+  knobs: [['1', 'Warmth', '42 %'], ['2', 'Thickness', '20 %'], ['3', 'Tail', '0 %'], ['4', 'Vibrato', '30 %'], ['5', 'Glide', '0.0 ms'], ['6', 'Brightness', '0 %'], ['7', 'Space', '0 %'], ['8', 'Volume', '0.0 dB']],
+  faders: [['F1', 'Layer A', '0.0 dB'], ['F2', 'Layer B', '0.0 dB'], ['F3', 'Effects', '0.0 dB'], ['F4', 'Volume', '0.0 dB']], learned: [] };
+// the worst case, made up: the longest card head the bank can show (808 Snare & Clap, 16 letters, on its third page) and on
+// every knob the longest setting name a page holds (Pick Position, String, MainKnobs.cpp) with the widest value (12.00 kHz);
+// the faders at their widest reading; two learned settings
+const WORST = { head: ['A · G1 · page 3/3', '808 Snare & Clap'], ohead: 'MiniLab 3 · A · G1 808 Snare & Clap · page 3/3',
+  knobs: [1, 2, 3, 4, 5, 6, 7, 8].map(i => [String(i), 'Pick Position', '12.00 kHz']),
+  faders: [['F1', 'Layer A', '-60.0 dB'], ['F2', 'Layer B', '-60.0 dB'], ['F3', 'Effects', '-60.0 dB'], ['F4', 'Volume', '+12.0 dB']],
+  learned: [['Cutoff', 'CC 74'], ['Arp Rate', 'CC 21']] };
+
+const cell = ([no, name, val], f) => `<div class="cell ${f ? 'f' : ''}" data-cell><span class="kno st" data-txt="badge">${no}</span><span class="ct"><span class="kn" data-txt="name">${name}</span><span class="kv" data-txt="value">${val}</span></span></div>`;
+const padsCell = () => `<div class="cell pads" data-cell><span class="padg">${'<i></i>'.repeat(8)}</span><span class="ct"><span class="kn" data-txt="name">Pads</span><span class="kn" style="color:var(--dim)" data-txt="value">Not used</span></span></div>`;
+// Part 2 A: the strip, 1246 wide on the glass's edges, 36 high, 10 under the top bar's rule (as the glass is today)
+const strip = st => `<div class="rule" style="top:46px"></div><div class="strip ab cstrip" data-strip style="left:17px;top:57px;width:1246px;height:36px;background:var(--card)">
+  <div class="chd" data-cell>${silk(st.head[0], false, 'data-txt="head"')}${silk(st.head[1], true, 'data-txt="head"')}</div><span class="vsep"></span>
+  ${st.knobs.map(k => cell(k)).join('')}<span class="vsep"></span>${st.faders.map(f => cell(f, 1)).join('')}<span class="vsep"></span>${padsCell()}</div>`;
+// Part 2 C: the overlay, a floating plate exactly over the glass (17, 57, 1246 by 112)
+const ocell = ([no, name, val], f) => `<div class="oc ${f ? 'f' : ''}" data-cell><span class="ckc ${f ? 'sq' : ''}" data-txt="badge">${no}</span><span class="kn" data-txt="name">${name}</span><span class="kv" data-txt="value">${val}</span></div>`;
+const overlay = st => `<div class="rule" style="top:46px"></div><div class="rule" style="top:179px"></div>
+  <div class="ab" style="left:17px;top:57px;width:1246px;height:112px;border-radius:5px;background:#0a0a0b"></div>
+  <div class="plate ab ovl" data-ovl style="left:17px;top:57px;width:1246px;height:112px">
+    <div class="oh">${silk(st.ohead, true, 'data-txt="head"')}<span class="sp"></span>${silk('Ctrl+M: keep open · Esc: close', false, 'data-txt="head"')}</div>
+    <div class="orow">${st.knobs.map(k => ocell(k)).join('')}<span class="ogap"></span>${st.faders.map(f => ocell(f, 1)).join('')}<span class="ogap"></span>
+      <div class="oc" data-cell data-pads style="width:76px"><span class="padg" style="grid-template-columns:repeat(4,8px);grid-auto-rows:8px;gap:3px;margin:3px 0 2px">${'<i></i>'.repeat(8)}</span><span class="kn" data-txt="name">Pads</span><span class="kn" style="color:var(--dim)" data-txt="value">Not used</span></div>
+      <div class="olearn" data-cell>${silk('Learned', false, 'data-txt="head"')}${st.learned.length ? st.learned.map(([s, c]) => `<span class="kn" data-txt="name">${s} · ${c}</span>`).join('') : `<span class="kn" style="color:var(--dim)" data-txt="name">None</span>`}</div></div></div>`;
+
+// ---- the pictures: each in both looks, at true size ----
+const LOOKS = [['Graphite', ''], ['Silver', 'lt']];
+let picNo = 0;
+const pics = (board, crop, label) => { const id = 'p' + (++picNo);
+  return `<div class="pics" data-pics="${id}">${LOOKS.map(([name, cls]) => `<figure class="pic"><figcaption>${label} · ${name} · true size, ${crop.w} by ${crop.h}</figcaption>
+    <section class="look sk-etched sh-crisp skn ${cls}" style="margin:0"><div class="frame crop win" data-pic="${id}" data-look="${name}" style="width:${crop.w}px;height:${crop.h}px">
+    <div class="board" style="left:${-crop.x}px;top:${-crop.y}px">${board}</div></div></section></figure>`).join('')}</div>`; };
+const KNOBS = { x: 0, y: 176, w: 1280, h: 152 }, STRIP = { x: 0, y: 40, w: 1280, h: 62 }, OVL = { x: 0, y: 40, w: 1280, h: 146 };
+
+const way = (L, title, rec) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${title}${rec ? '<span class="rec-badge">Recommended</span>' : ''}</span></div>`;
+const fact = (lead, t, cls = '') => `<p class="fact ${cls}"><b>${lead}</b> ${t}</p>`;
+const src = t => `<p class="fact src">${t}</p>`;
+
+const doc = document.getElementById('doc');
+doc.innerHTML = `
+<h1>The controller's knobs: what knobs 5 to 8 hold, and how the panel shows it</h1>
+<p class="ask"><b>Part 1.</b> With the lid closed the controller's eight knobs hold the sound's eight macros. In 147 of the 209 factory sounds macros 5 to 8 are free and move nothing, so on a MiniLab 3 knobs 5 to 8 are dead. What should knobs 5 to 8 hold when the sound's macro is free? A, B or C below; A is recommended.</p>
+<p class="ask"><b>Part 2.</b> The panel does not show at one glance what each of the controller's knobs, faders and pads holds now. How should it show it? A, B or C below; B is recommended.</p>
+<p class="fact">Every picture is drawn at the panel's true size (1280 wide), in Graphite and Silver at once, from the measures of the panel as built. The sound is Supersaw from Main Stage (Warmth, Thickness, Tail, Vibrato; macros 5 to 8 free), or a worst case named in the picture's title.</p>
+<div id="result">Checking…</div>
+
+<h2 class="part">Part 1 · knobs 5 to 8 with the lid closed</h2>
+<h3 class="sub">Today, as built in 0.9.0</h3>
+<p class="fact">Macros 5 to 8 read FREE, knob and name at 40 %. Controller knobs 5 to 8 move them and nothing happens; the MiniLab's screen pops up "Macro 5".</p>
+${pics(knobSection([...supersaw(), ...[0, 1, 2, 3].map(() => ({ name: 'Free', n: 0, val: '', free: 'whole' }))]), KNOBS, 'Today')}
+
+${way('A', 'A free macro hands its knob to an Always knob: 5 Glide, 6 Brightness, 7 Space, 8 Volume', 1)}
+${fact('On the panel:', 'the free macro keeps its place and reads FREE; its value line says where its knob went, "→ Glide". FREE is drawn in the dim lettering at full strength (the knob stays at 40 %) so it reads 4.5 to 1.')}
+${fact('Turning knob 5:', 'moves Glide, exactly as turning the panel\'s Glide knob does; the hint line and the MiniLab\'s screen say "Glide 0.0 ms". A sound that names or routes macro 5 keeps macro 5 on knob 5. Each knob is decided alone: a sound with macros 1 to 5 gives 6 Brightness, 7 Space, 8 Volume.')}
+${fact('Why these four:', 'they are the panel\'s own Always knobs, sound-wide, the same in every sound and safe at any setting (Brightness and Space sit at 0 % in the middle, the sound as designed). They are already the host\'s parameters 9 to 12 after the 8 macros, and Glide, Brightness and Space were knobs 6 to 8 until D448. Arturia does the same with the MiniLab 3 in Analog Lab: knobs 1 to 4 the sound\'s macros, knobs 5 to 8 fixed effect levels. Not cutoff, resonance, attack and release of the layer in focus: with the lid closed no layer is in focus, a two-layer sound would change half its sound, and a slot may hold a Crusher or a Folder with no cutoff.')}
+${fact('Build:', 'small. The model gives knob 5 to 8 the Always setting when the macro is free (the same test PlayStrip\'s "Free" uses); the macro row\'s value line; the hint and the MiniLab\'s screen line; the MCP\'s CONTROLLER line; one model test (K10\'s: Reese, lid closed, knob 5 moves Glide). No sound, no save format changes.')}
+${fact('What breaks:', 'nothing saved changes, and a host\'s automation is untouched (it automates settings, not knobs). Knob 5 means a different thing from sound to sound: on an absolute knob (MPK mini, Launchkey) the first turn after a sound change jumps from the knob\'s position; the MiniLab\'s endless knobs do not jump. Volume is on knob 8 and on fader 4 at once. The lid open is not touched: its pages of 8 stay. A player\'s own sound that later names macro 5 takes knob 5 back.')}
+${src('Source: Sound On Sound, Arturia MiniLab 3 review (soundonsound.com/reviews/arturia-minilab-3): in Analog Lab knobs 1 to 4 are Brightness, Timbre, Time and Movement, knobs 5 to 8 effect levels and sends, the faders the master EQ and level. K10 in WP15-ux-review-keeping-and-controllers.md proposed the same four.')}
+${pics(knobSection([...supersaw(), ...FALLBACK.map(w => free(['→ ' + w]))]), KNOBS, 'A, Supersaw')}
+
+${way('B', 'Every factory sound gets eight macros; a free one still says Free')}
+${fact('On the panel:', 'as built: 8 named macros on every factory sound. A player\'s own sound, an Init sound or a sound made from scratch still shows FREE where it names none.')}
+${fact('Turning knob 5:', 'moves the sound\'s fifth macro, designed for that sound. The meaning changes with every sound, as knobs 1 to 4 already do.')}
+${fact('Build:', 'no code. Sound work: 139 sounds need macros 5 to 8 and 8 sounds need all eight, 620 macros, each a name, its routings and their amounts, then the loudness tool and the crackle scan for every one of the 147 sounds, at the default and at both ends of each new macro. The fullest sound (DX7 E.Piano 1) uses 18 of layer A\'s 24 modulation slots, so four more routings still fit everywhere.')}
+${fact('What breaks:', 'nothing in the format; projects keep their own copy of a sound. Every new macro must leave the sound as designed at its default, or the 147 sounds change. D456 kept the sound work before the release to the init sounds; this is weeks of sound design, not a fix. The dead knobs stay on players\' own sounds.')}
+${src('Source: Ableton Rack macros and NKS\'s Performance view put a sound\'s designed controls first (WP11-controllers.md); 62 of the 209 factory sounds already have eight (resources/presets/*.csbank).')}
+${pics(knobSection([...supersaw(), { name: 'Brilliance', n: 0, val: '0 %' }, { name: 'Variation', n: .5, val: '50 %' }, { name: 'Tremulant', n: 0, val: '0 %' }, { name: 'Resonance', n: .25, val: '25 %' }]), KNOBS, 'B, worst case: the four longest macro names of the bank as 5 to 8')}
+
+${way('C', 'Macros only; a free one offers + Assign')}
+${fact('On the panel:', 'the free macro reads FREE with "+ Assign" in its value line, the word the empty slots use ("+ Add a source"). Turning controller knob 5 on a free macro, or a click on "+ Assign", lights macro 5 with a ring in its colour and its value line reads "Click a knob"; the hint line: "Macro 5 is free: click a knob to put it on Macro 5 · Esc: cancel".')}
+${fact('Turning knob 5:', 'nothing until a knob is clicked; then macro 5 moves that setting, added at +25 % as a drag from the macro\'s name adds it today, with the knob\'s box open to set the amount.')}
+${fact('Build:', 'small to medium: the listening state, the value line, the hint words, the controller\'s turn starting it. The routing itself is drag to modulate\'s, built in WP09.')}
+${fact('What breaks:', 'it edits the sound: it reads "(edited)", Revert takes it out, and it is lost on the next sound unless saved. With the lid closed there is no knob to click: macros and Always knobs take no modulation, so the lid has to open first. The macro stays nameless (E16: macros cannot be named yet), so it reads "Macro 5". Nothing in a host changes.')}
+${src('Source: Ableton Live\'s MIDI Map mode and Bitwig\'s mapping (click a control, move the hardware; bitwig.com/userguide/latest/manual_controller_assignment); Omnisphere\'s hardware profiles leave unmapped controls to MIDI learn (support.spectrasonics.net, Omnisphere 2.5 manual, what is a hardware profile).')}
+${pics(knobSection([...supersaw(), { name: 'Free', n: 0, val: '', listen: 1, sub: ['Click a knob', 1] }, ...[0, 1, 2].map(() => free(['+ Assign']))]), KNOBS, 'C, Supersaw, knob 5 turned')}
+
+<h2 class="part">Part 2 · how the panel shows what the controller holds now</h2>
+<p class="fact">Drawn with Part 1 A, so knobs 5 to 8 go to Glide, Brightness, Space and Volume; with B or C they stay on macros 5 to 8 and the marks follow them. With the lid open the knobs follow the card in focus, outlined and numbered 1 to 8 (built, D406, <i>panel-knobs-card.png</i>); none of the three changes that.</p>
+
+${way('A', 'A strip that draws the controller, under the top bar')}
+${fact('On the panel:', 'a plate 1246 by 36 between the top bar and the live picture, on the glass\'s edges: the controller and what its knobs follow, then knobs 1 to 8, faders F1 to F4 and the pads, each with its badge, name and value, following the lid, the card and the page. The window grows 46 (614 to 660 lid closed).')}
+${fact('Turning a knob:', 'its value in the strip follows; nothing else changes.')}
+${fact('No controller:', 'the strip is not drawn and the window keeps its height. Another controller: the strip shows only what its setup has (an MPK mini: 8 knobs, no faders); a learned single control is not in it.')}
+${fact('Build:', 'medium: a new part, the window\'s height with and without it (ViewState), the MCP and the alignment tests. It repeats what the macro row already shows with the lid closed.')}
+${src('Source: Analog Lab draws the controls of the controller picked in its settings at its foot, with their assignments (KVR forum, "Analog Lab V vs 4", kvraudio.com/forum/viewtopic.php?p=8027140); Bitwig\'s Remote Controls pane shows the eight current controls coloured as the hardware (bitwig.com/userguide/latest/midi_controllers); Komplete Kontrol S MK3 shows each knob\'s name and value and the page as current/total (docs.native-instruments.com, Kontrol S MK3 manual, controlling instruments and effects).')}
+${pics(strip(CLOSED), STRIP, 'A, lid closed, Supersaw')}
+${pics(strip(WORST), STRIP, 'A, worst case: lid open, the longest names and values')}
+
+${way('B', 'The controller\'s numbers on the panel\'s own knobs', 1)}
+${fact('On the panel:', 'the badge the open card already uses (D406), on whatever knob the controller holds now: 1 to 4 on the macros, 5 to 8 on the knobs they hold (with Part 1 A on Glide, Brightness, Space, Volume, else on macros 5 to 8), F1 to F4 on Layer A, Layer B, Effects and Volume. Every badge shares one top line, 11 inside the plates. Nothing new takes room.')}
+${fact('Turning a knob:', 'the knob with its number moves, as now.')}
+${fact('No controller:', 'no badges, the panel as today. Another controller: the badges come from its setup\'s places, so an MPK mini shows 1 to 8 and no F; a learned single setting shows its CC in its knob menu (built) and in a list on the setup card (K11).')}
+${fact('Build:', 'small: the badges with the lid closed, from the same model call the card\'s outline reads; WP11\'s alignment test grows by the new badges.')}
+${src('Source: the built card outline (D406); Bitwig colours a device\'s controls as the hardware when a known controller is connected (bitwig.com/userguide/latest/midi_controllers); Komplete Kontrol prints each knob\'s name over the knob on the keyboard\'s screen (docs.native-instruments.com, Kontrol S MK3 manual).')}
+${pics(knobSection([...supersaw(), ...FALLBACK.map(w => free(['→ ' + w]))], { macro: { 0: '1', 1: '2', 2: '3', 3: '4' }, always: { 0: ['5'], 1: ['6'], 2: ['7'], 3: ['F1'], 4: ['F2'], 5: ['F3'], 6: ['8', 'F4'] } }), KNOBS, 'B, lid closed, Supersaw')}
+
+${way('C', 'An overlay with everything, on Ctrl+M and while a control moves')}
+${fact('On the panel:', 'a floating plate over the live picture, on its edges, that draws the controller: 8 numbered knobs, 4 faders, the pads and the learned settings, each with what it holds and its value. It shows while a control of the controller moves and for 2 s after; Ctrl+M keeps it open, Esc or Ctrl+M closes it.')}
+${fact('Turning a knob:', 'the overlay appears over the live picture; the knob\'s value follows in it.')}
+${fact('No controller:', 'Ctrl+M shows "No controller set up" and the setup card\'s Set up…. Another controller: as A, only its setup\'s places; the learned list covers single controls.')}
+${fact('Build:', 'medium: a new floating part, its timing, the key, the MCP. Hides the live picture while it shows.')}
+${src('Source: Novation Automap\'s on-screen map, shown when a hardware control is touched and hidden after ("Autoview", prosoundweb.com review of the Nocturn with Automap 3 Pro); Komplete Kontrol S MK3 shows more over a knob while it is touched (docs.native-instruments.com); Ableton\'s Mapping Browser lists every mapping (ableton.com/en/manual/midi-and-key-remote-control).')}
+${pics(overlay(CLOSED), OVL, 'C, lid closed, Supersaw')}
+${pics(overlay(WORST), OVL, 'C, worst case: lid open, the longest names and values')}
+
+<h2 class="part">The check</h2>
+<p class="fact">Every new word and badge read at 4.5 to 1 or better against the colour under it, in both looks; no new word or badge touches another word, a knob, its tick marks or its band, or runs past its plate. Offsets are measured in the page, in design pixels.</p>
+<ul class="meas" id="meas"></ul>`;
+bands(doc);
+await document.fonts.ready;
+
+// ===================================================================================================================
+// ---- the check: contrast and overlap, both looks ----
+const rgb = s => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+const lum = c => .2126 * lin(c.r) + .7152 * lin(c.g) + .0722 * lin(c.b);
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+function groundOf(el) { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= .999) break; } }
+  let g = { r: 0, g: 0, b: 0, a: 1 }; for (let i = layers.length - 1; i >= 0; i--) g = over(layers[i], g); return g; }
+const opac = (el, stop) => { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
+const textRect = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+const zoomOf = () => +(document.body.style.zoom || 1);
+const inter = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+// a knob's drawn parts in page pixels: its body's circle, its tick marks as segments, its band's annulus
+function knobParts(svg) { const r = svg.getBoundingClientRect(), s = r.width / +svg.getAttribute('width'), at = (x, y) => [r.left + x * s, r.top + y * s];
+  const b = svg.querySelector('.kbody'), cx = +b.getAttribute('cx'), cy = +b.getAttribute('cy'), [px, py] = at(cx, cy), c = +svg.getAttribute('width') / 2;
+  return { svg, cx: px, cy: py, body: (+b.getAttribute('r') + .75) * s, band: [(c - 11 + 2.7 - 1.7) * s, (c - 11 + 2.7 + 1.7) * s], ring: svg.querySelector('.listen-ring') ? (c - 11 + 7.5 + 1.3) * s : 0,
+    ticks: [...svg.querySelectorAll('.ktick')].map(l => [at(+l.getAttribute('x1'), +l.getAttribute('y1')), at(+l.getAttribute('x2'), +l.getAttribute('y2'))]), s }; }
+const distRect = (x, y, R) => Math.hypot(Math.max(R.left - x, 0, x - R.right), Math.max(R.top - y, 0, y - R.bottom));
+const farRect = (x, y, R) => Math.hypot(Math.max(Math.abs(R.left - x), Math.abs(R.right - x)), Math.max(Math.abs(R.top - y), Math.abs(R.bottom - y)));
+function segRectDist(p, q, R) { let best = 1e9; for (let t = 0; t <= 1; t += .05) best = Math.min(best, distRect(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, R)); return best; }
+// the nearest drawn part of a knob to a rectangle, in page pixels (negative: inside)
+function gapToKnob(R, k) { const tick = Math.min(...k.ticks.map(([p, q]) => segRectDist(p, q, R))) - .6 * k.s;
+  const body = distRect(k.cx, k.cy, R) - k.body;
+  const d0 = distRect(k.cx, k.cy, R), d1 = farRect(k.cx, k.cy, R);
+  const band = d1 < k.band[0] ? k.band[0] - d1 : d0 - k.band[1];   // the 270 degree band, its gap at the bottom ignored
+  const ring = k.ring ? d0 - k.ring : 1e9;
+  return Math.min(tick, body, band, ring); }
+const wordsSel = '.kn, .kv, .silk, .kno, .cap2, .ckc, [data-txt]';
+
+function check(fails, meas) {
+  const z = zoomOf();
+  document.querySelectorAll('[data-pic]').forEach(pic => {
+    const where = `${pic.dataset.pic} ${pic.dataset.look}`, cap = pic.closest('figure').querySelector('figcaption').textContent.split(' · ')[0];
+    const knobs = [...pic.querySelectorAll('.kb svg')].map(knobParts);
+    const words = [...pic.querySelectorAll(wordsSel)].filter(e => e.textContent.trim() && !e.querySelector('.sub'));
+    pic.querySelectorAll('[data-txt]').forEach(el => {
+      const R = textRect(el), ownKnob = el.closest('.kb');
+      // contrast: the word's colour at its opacity over the ground under it
+      const g = groundOf(el.classList.contains('kno') || el.classList.contains('ckc') ? el : el.parentElement), c = rgb(getComputedStyle(el).color);
+      const fg = over({ ...c, a: c.a * opac(el, pic.parentElement) }, g), cr = ratio(fg, g);
+      meas.contrast.push([cap, pic.dataset.look, el.dataset.txt, el.textContent.trim(), cr]);
+      if (cr < 4.5) fails.push(`${where} "${el.textContent.trim()}": ${cr.toFixed(2)} to 1`);
+      // overlap with other words
+      words.forEach(w => { if (w === el || w.contains(el) || el.contains(w)) return; const a = inter(R, textRect(w)); if (a > .25 * z * z) fails.push(`${where} "${el.textContent.trim()}" runs over "${w.textContent.trim()}" (${(a / z / z).toFixed(2)} px²)`); });
+      // overlap with a knob: its body, tick marks, band and ring
+      knobs.forEach(k => { const gap = gapToKnob(R, k) / z; if (gap < 0) fails.push(`${where} "${el.textContent.trim()}" runs over a knob by ${(-gap).toFixed(2)}`);
+        if (el.classList.contains('kno') && !ownKnob) meas.badgeGap.push(gap); });
+      // inside its plate and the picture
+      const plate = el.closest('.strip, .plate') || pic, P = plate.getBoundingClientRect();
+      if (R.left < P.left - .1 || R.right > P.right + .1 || R.top < P.top - .1 || R.bottom > P.bottom + .1) fails.push(`${where} "${el.textContent.trim()}" runs past its plate`);
+    });
+  });
+}
+// the baseline of an element's text: a zero-size probe on its baseline
+function baseline(el) { const p = document.createElement('span'); p.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(p); const y = p.getBoundingClientRect().top; p.remove(); return y; }
+const px = v => (Math.round(v * 100) / 100).toFixed(2);
+function measures() {
+  const z = zoomOf(), M = {}, first = id => document.querySelector(`[data-pic="${id}"][data-look="Graphite"]`);
+  const at = (pic, sel) => pic.querySelector(sel).getBoundingClientRect(), board = pic => pic.querySelector('.board').getBoundingClientRect();
+  // Part 1 A: the new value-line word on the macros' value baseline; the badge line of Part 2 B
+  const a = first('p2'), v1 = baseline(a.querySelector('[data-macro="1"] .kv')), v5 = baseline(a.querySelector('[data-macro="5"] .kv')), va = baseline(a.querySelector('[data-always="Glide"] .kv'));
+  M.valueLine = `Part 1 A: "→ Glide" on the value baseline of "42 %" ${px((v5 - v1) / z)}, of Glide's "0.0 ms" ${px((v5 - va) / z)}`;
+  const n1 = baseline(a.querySelector('[data-macro="1"] .kn')), n5 = baseline(a.querySelector('[data-macro="5"] .kn')), na = baseline(a.querySelector('[data-always="Glide"] .kn'));
+  M.nameLine = `Part 1 A: FREE on the name baseline of WARMTH ${px((n5 - n1) / z)}, of GLIDE ${px((n5 - na) / z)}`;
+  const b = first('p7'), B = board(b), mp = at(b, '[data-plate="macros"]'), ap = at(b, '[data-plate="always"]');
+  const tops = [...b.querySelectorAll('.kno')].map(e => e.getBoundingClientRect().top);
+  M.badges = `Part 2 B: badge tops spread ${px((Math.max(...tops) - Math.min(...tops)) / z)}; 11 below the plates' top: macros ${px((tops[0] - mp.top) / z)}, Always ${px((tops[tops.length - 1] - ap.top) / z)}; plates' tops ${px((mp.top - ap.top) / z)} apart, bottoms ${px((mp.bottom - ap.bottom) / z)}`;
+  const s = first('p5'), sp = at(s, '[data-strip]'), SB = board(s);
+  M.strip = `Part 2 A: the strip from x ${px((sp.left - SB.left) / z)} to ${px((sp.right - SB.left) / z)} (the glass and the plates: 17 to 1263), y ${px((sp.top - SB.top) / z)} to ${px((sp.bottom - SB.top) / z)}`;
+  ['p5', 'p6'].forEach((id, n) => { const p = first(id), nb = [...p.querySelectorAll('.cell:not(.pads) .kn')].map(baseline), vb = [...p.querySelectorAll('.cell .kv')].map(baseline), cells = [...p.querySelectorAll('[data-strip] > *')], last = cells[cells.length - 1].getBoundingClientRect(), pl = at(p, '[data-strip]');
+    const tight = Math.min(...[...p.querySelectorAll('.cell:not(.pads)')].map(c => c.getBoundingClientRect().right - Math.max(...[...c.querySelectorAll('.ct > *')].map(e => textRect(e).right))));
+    M['strip' + n] = `Part 2 A ${n ? 'worst case' : 'Supersaw'}: names' baselines spread ${px((Math.max(...nb) - Math.min(...nb)) / z)}, values' ${px((Math.max(...vb) - Math.min(...vb)) / z)}; the pads' words end ${px((pl.right - Math.max(...[...cells[cells.length - 1].querySelectorAll('.ct > *')].map(e => textRect(e).right))) / z - 10)} before the plate's padding; the tightest cell's words end ${px(tight / z)} before its edge`; });
+  const o = first('p8'), op = at(o, '[data-ovl]'), OB = board(o);
+  M.ovl = `Part 2 C: the overlay at x ${px((op.left - OB.left) / z)}, y ${px((op.top - OB.top) / z)}, ${px(op.width / z)} by ${px(op.height / z)} (the glass: 17, 57, 1246 by 112)`;
+  ['p8', 'p9'].forEach((id, n) => { const p = first(id), nb = [...p.querySelectorAll('.oc:not([data-pads]) > .kn')].map(baseline), vb = [...p.querySelectorAll('.oc > .kv')].map(baseline), pl = at(p, '[data-ovl]'), lr = p.querySelector('.olearn').getBoundingClientRect();
+    const learnRight = Math.max(...[...p.querySelectorAll('.olearn > *')].map(e => textRect(e).right));
+    M['ovl' + n] = `Part 2 C ${n ? 'worst case' : 'Supersaw'}: knob and fader names' baselines spread ${px((Math.max(...nb) - Math.min(...nb)) / z)}, values' ${px((Math.max(...vb) - Math.min(...vb)) / z)} (the pads' second line is ArchivoSC, not counted); the learned column ${px(lr.width / z)} wide, its longest line ends ${px((pl.right - learnRight) / z - 12)} before the plate's padding`; });
+  return M;
+}
+window.__test = () => { const fails = [], meas = { contrast: [], badgeGap: [] }; check(fails, meas); return { ok: fails.length === 0, fails, meas }; };
+window.__measures = () => { const t = window.__test(); return { ...measures(), contrast: t.meas.contrast, badgeGap: t.meas.badgeGap }; };
+
+function report() {
+  const t = window.__test(), m = window.__measures(), r = document.getElementById('result');
+  r.textContent = `window.__test() at zoom ${px(zoomOf())}: ${t.ok ? 'ok, no fails' : t.fails.length + ' fails: ' + t.fails.slice(0, 6).join(' | ')}`;
+  r.style.color = t.ok ? '#9fd06a' : '#ff8496';
+  const byKind = {}; m.contrast.forEach(([cap, look, kind, text, cr]) => { const k = `${cap} · ${look} · ${kind}`; (byKind[k] = byKind[k] || []).push([text, cr]); });
+  const lines = Object.entries(byKind).map(([k, l]) => { const lo = l.reduce((a, b) => b[1] < a[1] ? b : a); return `${k}: lowest ${lo[1].toFixed(2)} to 1 ("${lo[0]}"), ${l.length} words`; });
+  // the as-built FREE at 40 %, for comparison (not one of the new words)
+  const today = [...document.querySelectorAll('[data-pic="p1"] [data-macro="5"] .kn')].map(el => { const pic = el.closest('[data-pic]'), g = groundOf(el.parentElement.parentElement), c = rgb(getComputedStyle(el).color); return `${pic.dataset.look} ${ratio(over({ ...c, a: c.a * opac(el, pic.parentElement) }, g), g).toFixed(2)}`; });
+  document.getElementById('meas').innerHTML = [m.valueLine, m.nameLine, m.badges, `Part 2 B: nearest knob part to a badge ${px(Math.min(...m.badgeGap))}`, m.strip, m.strip0, m.strip1, m.ovl, m.ovl0, m.ovl1,
+    `Today as built: FREE at 40 % reads ${today.join(', ')} to 1 (below 4.5; A and C draw it at full strength)`, ...lines].map(l => `<li>${l}</li>`).join('');
+}
+const setZoom = z => { document.body.style.zoom = z === 'dpr' ? 1 / devicePixelRatio : 1; document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.z === z)); report(); };
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => setZoom(t.dataset.z)));
+setZoom('1');
+})();
+</script>
+</body>
+</html>
