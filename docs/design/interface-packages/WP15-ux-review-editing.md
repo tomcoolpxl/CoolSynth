@@ -1,0 +1,320 @@
+# WP15, the editing review
+
+A review of how a player edits a sound in 0.9.0: the lid, the rack, the knobs, modulation, the menus and undo.
+It changes nothing in the app and runs no test; each fault names the headless test that would prove it, in the way of `tests/LoadingReviewTests.cpp`.
+Loading is WP14's and is not repeated here; where an editing fault shares a cause with a loading one, it says so.
+Read from the code at 433c86b, with the builder's WP14 work in the tree as it stood on 2026-12-06.
+
+Grades:
+- Grade 1: loses or corrupts the player's work, or shows something untrue.
+- Grade 2: confuses, but the player can get back.
+- Grade 3: polish.
+
+## The faults that lose work or show something untrue
+
+### E1, bug, grade 1: Reset puts most card knobs at the bottom of their range
+
+What the player meets:
+- A double-click on Cutoff of a Ladder in B·P1 sends it to the lowest cutoff, not to Ladder's start.
+- The same on a delay's Mix, a reverb's Size, a VA's Level in B·G1 or any effect: the value drops to 0.
+- On A·G1 or A·P1 holding another type than VA or Ladder, it lands on VA's or Ladder's start, read in the new type's units.
+- The menu's Reset, the knob's box RESET, the Delete key on a focused knob and a compact bar's double-click do the same.
+
+Why: the paper says a double-click "puts it back to its start", and it is the gesture a player uses to repair a mistake.
+- The slot's settings are generic parameters whose start depends on the slot's type.
+- `InterfaceModel::resetToDefault` (`InterfaceModel.cpp` 1553) takes `getDefaultValue()`, which is the start for the type the slot had when the plugin was built: Off for every slot but A·G1 (VA) and A·P1 (Ladder) (`PartParameters.cpp` 576–583, `SlotParameters.cpp` 196–204).
+- `currentTypeDefault()` exists and is used by Change type and the slot menu's Reset, not by the knob.
+- Callers: `Knob::reset` (`Knob.cpp` 430), `Rack.cpp` 603, 702, 2947, `PanelEditor.cpp` 540.
+- A host that resets a parameter to its default gets the same wrong value.
+
+Why the tests missed it: `PanelModelTests.cpp` 496 checks the reset against `getDefaultValue()`, the code against itself, on A·P1, the one slot where it is right.
+
+Test: `setSlotType` B·P1 to Ladder, move Cutoff, `resetToDefault`, expect `currentTypeDefault()`; the same for an insert's Mix and for A·P1 set to SVF.
+
+Fix: reset a generic setting to `currentTypeDefault()`, and let `GenericSlotParameter` answer `getDefaultValue()` with it for hosts.
+- Not taken: leaving the host's default as built; a DAW's reset would still silence a filter.
+
+### E2, bug, grade 1: a Kick plays another model than its knob says
+
+What the player meets:
+- Succession 808 loads, its Model knob reads 808, and the code says the 909 circuit plays.
+- A Kick pasted over a VA or a Sample, swapped with one, or brought back by Ctrl+Z can do the same.
+
+Why:
+- The Kick's first setting snaps to 808 or Modern while the type is Kick (`SlotParameters.cpp` 209–216), and JUCE snaps on reading as well as on writing (`RangedAudioParameter::convertTo0to1`, `AudioParameterFloat::getValue`).
+- The engine reads the raw value (`bindSlotPointers`, `readSlotTargets`, `SlotParameters.cpp` 372–401) and picks the model by rounding it over 0 to 2 (`KickGenerator.h` 143).
+- So when a slot turns Kick and its first setting is not written again, the panel reads 0 (808) while the engine keeps the old raw value: 0.25 to 0.75 is the 909.
+- Every writer that skips "when the value is already there" hides the old raw value:
+  - `FactoryPresets.cpp` `set()` 106–113: the reset loop leaves A·G1's first setting at VA's Shape default, 2/3; the Kick's start, 0, then reads as "already there" and is skipped. That is Succession 808 on every load.
+  - `SlotClipboard.cpp` `setPlain` 41–45, used by Paste, Swap with and Paste into layer.
+  - `restoreSnapshot` (`SynthAudioProcessor.cpp`), and the snapshot itself stores the snapped value, so undo cannot repair it.
+  - The F9 fix in the working tree: `copyLayerValues` and the keep-A loop of `swapLayers` now write in parameter order (type first), and still skip on `getValue() !=`, so after the type turns Kick the old raw value stays hidden. The F9 tests compare text, which reads the snapped value, and will pass.
+- The same snap also bites state restores that write a slot's first setting while its type is still the Kick (`replaceState` walks the state's children in id order): ending a preview, the Undo row, a saved sound, a host reloading a project. That is WP14's F9 by another path; the F9 fix must cover it too.
+
+Test: `setCurrentProgram(Succession 808)`, then expect `getRawParameterValue("pA.g1.p1")` equal to the parameter's `getValue()`, both 0. Then the same after `clip::paste` of a Kick over a VA with Shape at Saw, after `clip::swap`, after `undo()`, and after `copyLayer` and `swapLayers` with the F9 fix.
+
+Fix: when a type parameter becomes Kick, write its first setting once, unconditionally; and compare raw values, not snapped ones, wherever a writer skips.
+- Not taken: compare by text in the tests only; the bug is in what the engine hears.
+
+### E3, bug, grade 1: a modulation stays on the slot's place, not on the setting
+
+What the player meets:
+- LFO 1 moves A·P1 Ladder's Cutoff. The player picks Comb for P1, or pastes a Comb copied without modulation. LFO 1 now moves the Comb's first setting, with no word.
+- After Clear the rows stay asleep; whatever type is picked next wakes them on its own settings of the same number.
+- The engine's fixed connections do the same: Env 2 and Velocity always move "P1's first value" (`ModRoutings.cpp` 296–324); change P1 to Drive and the filter envelope sweeps the drive.
+
+Why: a matrix row's destination is a number, "P1 Param 1" (`PartParameters.cpp` 421–450), and its name is read again from the type now (`ModRoutings::genericTarget` 72–84).
+- `InterfaceModel::applyType` (1507–1524) and `clip::apply` (`SlotClipboard.cpp` 234–258) set the type and the settings, and leave the rows.
+- A row is marked stale only when the new type has no such setting, or it cannot be moved.
+- No paper asked for re-aiming; WP14's F1 was "a thing known by name alone", this is a thing known by number alone.
+
+Test: `ModRoutings::add(0, LFO1, "pA.p1.p1", 0.5)`, `setSlotType` P1 to Comb, expect the row gone or kept on Ladder's Cutoff only (stale), not on the Comb's setting; the same after `clip::paste` of a Comb without modulation.
+
+Fix: on Change type, Paste without modulation and Clear, remove the rows that end in the slot, in the same undo step, and say how many in the notice ("2 modulations removed"); the fixed Env 2 and Velocity follow the first filter only while it is a filter (Ladder, SVF, Formant, Comb).
+- Not taken: keep rows where the new type has a setting of the same name (Bitwig's "Replace with" keeps compatible parameters); fairer, but a name match across types is the F1 hazard again, and it can follow later.
+
+### E4, bug, grade 1: Change type keeps the slot's own file out of sight
+
+What the player meets:
+- A Sample card plays the player's file. They change the type to Wavetable: the card names a factory table, and the engine plays the file as a wavetable, or nothing for a file longer than 256 frames.
+- Changed to VA, the file stays attached unseen; changed back to Sample or Grain, it comes back.
+
+Why: `applyType` never calls `setUserFile`; `refreshUserSounds` hands the file to the slot whatever its type (`SynthAudioProcessor.cpp` 3394), and the Wavetable plays a user table when the slot has a file (`WavetableGenerator.h` 108–118, `UserLibrary.h` 24–29).
+- The card shows the file's name only on a Sample or Grain card (`Rack.cpp` 1086–1092).
+- Paste, Reset and Clear do set or clear the file; Change type alone does not.
+
+Test: A·G1 Sample with a user file, `setSlotType` to Wavetable; expect `getUserFile(0, 1)` empty, or the card's first knob naming the file. Render a note: today a long file is silent.
+
+Fix: Change type clears the slot's own file, except between Sample and Grain, which both play files; undo brings it back.
+- Not taken: show the file on the Wavetable card and keep it; a file chosen for a sampler is rarely a wavetable.
+
+### E5, bug, grade 1: Swap with and Copy with modulation move modulation by number, and lose some
+
+What the player meets:
+- A·G1 swapped with B·G1: "LFO 1 → G1 Pitch" lands in B's matrix and is now driven by B's LFO 1, with B's rate and shape.
+- A row on a macro lands in a layer that holds its own macros (D390) and stays frozen at the held value; the macro knob no longer moves it.
+- A master effect swapped with an insert puts both layers' routes into one layer; a B route equal to an A one is taken as "already there" and dropped, and the notice's "N modulations left out" does not count it.
+- Swap A·P1 Ladder with A·P2 Comb: the fixed filter envelope stays on P1 (see E3), the Ladder in P2 loses its sweep.
+- G2's Combine and Amount ("FM from G1") travel with the slot; in G1 they mean nothing and G2 gets G1's Off.
+
+Why: `clip::place` (`SlotClipboard.cpp` 154–179) writes a row's source and "scaled by" as indexes into the target layer; `layersReaching` (112–117) and the match in `place` (162–166).
+- Combine and Amount belong to the link between slots, but `apply` copies every parameter under the slot's prefix.
+
+Test: put matching "LFO 1 → F2 Param 3" routes in both layers, `clip::swap(F2, A·I3)`, count the rows and check `said`. Swap A·G1 and B·G1 with an LFO 1 row and expect a notice or B's row on A's LFO 1 values. Set G2's Combine to FM, swap G1 and G2, expect G2 still FM.
+
+Fix: a row that crosses layers keeps its source only for the sound-wide sources (macros, global LFOs, playing sources); a voice LFO or envelope row is left out and counted in the notice; master swaps keep each layer's rows in their layer; Combine and Amount stay with the place.
+- Not taken: copy the source LFO's settings across with the row; a hidden edit of the other layer's LFO.
+
+### E6, bug, grade 1: Copy to layer, Double, Octave and Paste into layer leave macro names that move nothing
+
+What the player meets:
+- Moog Bass in A and Glass Bell in B, so knobs 5 to 8 carry Glass Bell's names. Copy A to B: knobs 5 to 8 keep those names and move nothing; knobs 1 to 4 now move both layers.
+- Paste into a layer that held its own macros: the pasted rows read the held values and the knobs do not move them.
+
+Why: `copyLayer`, `doubleLayer`, `octaveLayer` (`SynthAudioProcessor.cpp` 2056–2242) copy the rows and the held macros but never touch `soundMacroNames`; `clip::pasteLayer` carries no names and leaves `heldMacros` of the target (`SlotClipboard.cpp` 395–420, 470–512).
+- `emptyLayer` does give names back (2278–2280), so the two disagree.
+
+Test: Moog Bass into A, Glass Bell into B, `copyLayer(0, 1)`; expect `macroNames()[4..7]` empty or the copied rows on 5 to 8.
+
+Fix: after any layer copy, a name is kept only while some row reads its knob, the same rule `emptyLayer` uses.
+- Not taken: move the copy's rows to knobs 5 to 8 as a load into B does; it changes which knob a player turns for a sound they just copied.
+
+### E7, bug, grade 1: the padlock shows on a setting the lock did not hold
+
+What the player meets:
+- Lock Cutoff on P1 Ladder, load a sound with a Comb in P1. The Comb's first knob shows the padlock, and it took the new sound's value.
+- The lock is still there for the next Ladder.
+
+Why: the lock is kept by id and by type (`keepLocked`, `SynthAudioProcessor.cpp` 2143–2151, right), but `isLocked` asks by id alone (2100–2103), and the knob draws the padlock from it (`Knob::readLocked`, `Knob.cpp` 240).
+
+Test: lock `pA.p1.p1` on Ladder, load a sound whose P1 is another type; expect `isLocked` false for the knob in view, or the knob naming "locked on Ladder".
+
+Fix: the padlock shows only while the slot holds the type it was locked on; the hint says "locked on Ladder" otherwise.
+- Not taken: unlock on the type change; a player browsing sounds expects the lock back when a Ladder returns.
+
+### E8, bug, grade 1: a controller's knob fills the undo history
+
+What the player meets:
+- One sweep of a MiniLab knob is dozens of undo steps, a full sweep of an absolute knob up to 127; the Master fader above its top makes two per message.
+- Ctrl+Z walks the knob back a detent at a time, and a few sweeps push every earlier panel edit out of the 200 steps. Each message also clears Redo.
+- On the panel, Volume's wheel and arrow keys make a step per notch, where every other knob joins them.
+
+Why: the controller paths end in `InterfaceModel::setNormalised` (975), a gesture per call on the message thread, so `parameterGestureChanged` keeps a step each time; none uses the 300 ms join the wheel uses (`setAsJoinedStep`).
+- Callers: `stepParameter` (982), `scaleNumber` through `moveKnobFromController`, `moveSettingFromController`, `turnSettingFromController`, `moveFader`, `moveMasterAlongTravel`.
+- Volume: `Knob::mouseWheelMove` and `stepByKey` call `setFromOutside` for a knob with a travel (`Knob.cpp` 558, 590).
+
+Test: `turnKnobFromDevice(1, 1, false)` 30 times, then expect one `undo()` back to the start; ten `stepByKey` on Volume, one undo.
+
+Fix: a controller's moves of one setting join into one step while they come within 300 ms, as the wheel's do; Volume's travel joins the same way.
+- Not taken: no undo for controller moves (Ableton's way for hardware); a player who sweeps a knob too far expects Ctrl+Z.
+
+## The faults that confuse
+
+### E9, design, grade 2: undo is blind
+
+What the player meets:
+- Ctrl+Z changes the sound and the panel says nothing; "Nothing to undo" is not shown either.
+- With layer A in view, undoing a layer B edit, a routing or a master effect changes nothing in sight.
+- The step names are terse even for the screen reader: "Cutoff", "Type P1", with no layer or slot.
+- A change made without a step is thrown back by the next undo: Learn, a knob turned while it waits, the chord played, then Ctrl+Z on the knob: the learned chord is gone and Learn is on again (`applyPendingLearnedChord` runs without a step, `SynthAudioProcessor.cpp` 3213–3243).
+
+Why: `PanelEditor::keyPressed` (363–381) only tells the announcer, which goes to UI Automation (`Announcer.cpp`), never the hint line. With no Undo and Redo buttons (TODO 53) this leaves a sighted player guessing; this review makes TODO 53 more urgent, not new.
+
+Test: after a B edit with tab A in view, press Ctrl+Z through `PanelEditor::keyPressed`; expect the hint line's notice "Undo: B · P1 Ladder · Cutoff".
+
+Fix: the hint line's notice names each undo and redo, its layer and slot ("Undo: B · P1 Ladder · Cutoff"); with the step in another layer, the notice says so ("in layer B"). Learned chords become their own step.
+- Not taken: switch the tab to where the undo landed; it moves the panel under the player's eyes.
+
+### E10, design, grade 2: four hidden "current layers" that can disagree
+
+The notions:
+- The tab in view (`ViewState::tab`): which cards the rack shows.
+- The layer tab last in view (`lastLayerTab`, `InterfaceModel::loadLayer`): INTO, the Clear layer row, the Arp box's choice of arp (`ArpBox.cpp` 119), the Samples tab opened from the list, the mouse keys' bend range (`Board.cpp` 92), Modulate with and the rack under the Matrix tab (`Rack::layer`, 3298).
+- The card pressed last (`InterfaceModel::currentPart`): the Always GLIDE (`PlayStrip.cpp` 843), a controller's eight knobs and the MiniLab's screen (`knobsCard`, 1682), the CLAP's suggested page.
+- The control with the focus, else the one under the pointer: Ctrl+C and Ctrl+V (`PanelEditor.cpp` 352–362).
+
+Where they disagree:
+- Press a card on B, then open tab A: a controller's knobs still turn B's card, whose numbered outline is out of sight; GLIDE is B's (known).
+- The Notes card's "7 more" on layer B, with Own arp off, edits the sound's arp, which plays both layers.
+- The Matrix tab edits every layer while Modulate with and the modulator row still mean the layer tab last in view.
+
+Fix: one layer in view: opening a tab moves the card pressed last and a controller's knobs to that layer's first filled card (or keeps the same slot code there); GLIDE follows the tab; the Notes card's arp knobs say "Sound's arp, both layers" in their hint and dim lettering while Own arp is off.
+- Not taken: keep the card pressed last as the anchor and show it with an outline on the other tab; a second outline to learn.
+
+### E11, design, grade 2: a switched-off slot looks as if it plays
+
+What the player meets: the lamp is a 7 px dot; off, the card keeps its bright knobs, its values and its screen (`panel-lamp-off.png`, `panel-lamp-off-silver.png`). Turning those knobs changes nothing heard.
+- On Graphite the unlit lamp is `#5a2a20` on a `#1b1c1f` plate, hard to tell from no lamp.
+- `idleReason` (`InterfaceModel.cpp` 937) knows "layer empty", "solo", "arp off", not "slot off"; only a compact or very narrow card pales its name.
+
+Fix: an off slot's knobs go idle (pale) with "slot off" in the hint, and its screen dims, as the glass already leaves it out.
+- Not taken: hide the knobs of an off slot; the player wants to set them before switching on.
+
+### E12, design, grade 2: a press near a modulated knob's rim moves the modulation, not the value
+
+What the player meets: on a knob with a ring, a press anywhere in the ring's track, all round the knob and not only on the drawn arc, takes the ring: the drag changes the modulation amount.
+
+Why: `Knob::ringAt` (`Knob.cpp` 93–127) tests the distance and the whole 270° track; `mouseDown` asks it first (468). On a card knob the body is 11 px in radius and the ring zone starts 16.3 px out, so the outer third of the knob's square belongs to the rings.
+
+Test: a modulated knob, a press at 18 px from the middle on the side the ring does not cover, a drag up; expect the value to move.
+
+Fix: a press takes a ring only on its drawn arc (from the value to its end, a few degrees of slack); elsewhere it turns the knob. Massive X keeps its modulation handles beside the knob for this reason.
+- Not taken: Alt or Shift to grab a ring; one more chord to learn, and Shift is already "fine".
+
+### E13, design, grade 2: removing a modulation is three levels down
+
+What the player meets:
+- The knob's right-click has no list of what moves it and no Remove (`PanelEditor::showKnobMenu`, 419–520): Modulate with › ticks a source, and picking it opens the box.
+- The × is in the knob's box, opened by a click on the knob's name, or in the Matrix.
+- A ring's double-click sets the amount to 0 and keeps the row: it holds one of the 24, stays in the Matrix at 0 %, and a new drop of that source opens the box at 0 % instead of adding +25 % (`ModRoutings::reach`, "already").
+
+Every synth checked lists a knob's modulations on its right-click with a remove: Vital ("Disconnect from …"), Surge XT (a red X per routing), Phase Plant (an x per row), Bitwig (Modulation Routings with an x), Massive X (Delete), Serum 2 (remove one or all).
+
+Fix: the knob's menu lists its modulations, each with its amount and Remove, and "Remove all modulation"; a ring's double-click removes the row (Surge and Phase Plant's double-click), Shift with a double-click sets it to 0.
+- Not taken: keep the double-click at 0 and add only the menu; the 0 % rows still pile up.
+
+### E14, design, grade 2: "what moves what" needs the Matrix
+
+What the player meets:
+- A click on a source chip shows its settings and "3 destinations in layer A" (`ModulatorRow::refresh`, `Sources.cpp` 1235–1259); the knobs it moves do not light.
+- A knob shows two rings, and "+N" for more.
+- The ring colours sit close: macro 1 `#6db7ff`, macro 3 `#7fd3e8`, macro 8 `#7ef0b4`, macro 2 `#9fd06a` and the LFOs' `#5cc4b8` on Graphite; in `panel-matrix-list.png` Warmth and Tail read as one blue.
+- "Find out why a knob has a ring": the ring's hint names it on hover; the knob's box lists it, but the box opens only from the knob's name.
+
+Surge XT lights the sliders the selected source moves and the sources of a hovered slider; Bitwig colours every destination in routing mode; Vital shows the selected source's amount knob on each target; Pigments lights a hovered source's targets.
+
+Fix: hovering or choosing a chip, or hovering a macro's name, outlines every knob it moves in its colour, as the drag already lights the knobs that could take it; the modulator row names the targets, as its text already holds them.
+- Not taken: more ring colours; eight macros and the sources will not all be told apart by colour on a 2.6 px ring.
+
+### E15, design, grade 2: folds hide state and swap rows
+
+What the player meets:
+- "N more" settings have no sign on the folded card when one is modulated or moved from the type's start; to find a setting seen a minute ago the player must remember which card held it.
+- With the modulator row folded, a click on a chip replaces the effects row with the source's settings (`Rack::chooseSource`, 3482–3499; D397); the effects are gone until the same chip is clicked again.
+- The upright row labels (SOURCES, FILTERS) fold their rows on a click; nothing says they are buttons.
+
+Fix: a folded card's "N more" carries a dot in a ring colour when a hidden setting is modulated, and the hint lists the hidden settings that differ from the start; a chip click with the modulator row folded unfolds the row instead of taking the effects' place.
+- Not taken: settings search; worth it later, more work than the fault.
+
+### E16, design, grade 2: macros cannot be named, and a Free one cannot be turned
+
+What the player meets: a macro is named only by a loaded sound; dragging Macro 5 onto a knob leaves it "Macro 5", with no way to rename it. A Free macro's knob is bound to nothing (`PlayStrip.cpp` 832–840) and turns only after it is assigned.
+- Massive X renames on a double-click on the label, Surge XT and Phase Plant from the label's menu or a click.
+
+Fix: Rename… in the macro's menu, kept with the sound; a Free knob turns like any other.
+- Not taken: name by the first target ("Cutoff"); wrong as soon as a second target joins.
+
+## Polish
+
+Fourteen, one line each:
+- A double-click on a knob's number types, a double-click 11 px higher resets: two meanings in one control.
+- A typed value that does not parse does nothing and says nothing (`GenericSlotParameter::getValueForText`, 268–277).
+- A locked knob shows its padlock in place of its value; the value is read only on hover.
+- Normalize stays lit and not idle on a built-in instrument, where it does nothing; the levelling gain is never shown (D446, the user's pick).
+- The knob box's RESET resets the setting, not the modulations listed above it.
+- The tab menu's Copy to, Swap, Double and Octave give no notice, so with the other layer out of sight nothing seems to happen; "Double" also sets Detune 14 ct, Spread 50 % and both levels -3 dB, which its name does not say.
+- BALANCE, DETUNE and SPREAD look like amber readouts, have no right-click menu (no Lock, no learn) and take a fixed step per wheel event.
+- A drop adds +25 % of the whole range, which clips near the top (Vital starts from the room left to the top).
+- Effect cards shrink by themselves as the row fills, so a card moves under the pointer.
+- Knob names are 9 px, values 10 px at the design size; lid open is about 1080 high, so on a 1080p screen the window scales them down.
+- Ctrl+Z, Ctrl+V or a load during a held drag split it into a step per move, or into none; Ctrl+Tab mid-drag onto an empty place can leave a gesture open (suspected, `Knob::mouseUp` 524).
+- Amount drags open a host gesture inside another on the same parameter (`Matrix`, `Rack.cpp` 2736, 2831, 3622).
+- A second file chosen while the first is measured, then Ctrl+Z: the first file returns without its levelling (`levelUserFile` 498, `restoreUserFiles`).
+- The Sample's instrument is kept as a fraction of a list that can grow (`SampleGenerator.h` 117); a new instrument shifts every saved project's choice.
+
+## What works and should stay
+
+- Snapshot undo covers type changes, routings, a slot's own file, macro names and held macros in one step; almost every panel gesture is exactly one step.
+- One grammar for every knob: drag, Shift, wheel, typing, the same menu.
+- Change type writes the type first and its own starts, unconditionally (`applyType`).
+- Locks are kept by setting and type, so a lock never writes a Ladder's cutoff into a Comb (`keepLocked`).
+- Paste refuses the wrong kind with words; Swap carries held macros; the modulator rows copy field by field.
+- A drag lights only the knobs that can take the source, and the hint says why not (slots full, a voice source on an effect).
+- Modulate with › ticks what is there and dims with the reason when the 24 are full.
+- The knob's box with SHOW IN THE MATRIX, and the Matrix naming each target by tag, type and setting.
+- Idle knobs pale with their reason; the glass leaves out what does not play.
+
+## How other synths do it
+
+Knobs: double-click resets in Vital, Surge XT, Phase Plant, Massive X and Bitwig; Serum 2 types on a double-click and resets with Ctrl-click; all reset to the module's own default.
+Removing modulation: from the knob's right-click in Vital, Surge XT, Phase Plant, Bitwig, Massive X and Serum 2.
+What moves what: Surge XT, Bitwig, Vital and Pigments light a source's targets; Pigments' users still ask to see a knob's sources without the matrix.
+Type change: Surge clears a module's modulation when its oscillator or effect type changes, and undo brings it back; Bitwig's "Replace with" keeps compatible parameters and their cords; Serum 2's Init Module removes the module's modulators.
+Copy and swap: Serum 2 has Copy and Copy (w/mods), and a drag swaps two modules with their modulation; Surge XT has Copy with modulation and Paste with Modulation as an undo step; Pigments copies an engine with or without modulation.
+Macros: Massive X, Surge XT and Phase Plant rename on the label.
+Undo: Serum 2, Phase Plant, Vital and Surge XT have buttons; Pigments has a History list naming each step.
+Lock: Serum 2 locks a parameter or a module from the right-click; Omnisphere locks whole sections; Init clears Serum 2's locks.
+A player's sample: Phase Plant normalises by hand in its sample editor; none checked tells the player a level was changed.
+
+Sources:
+- xferrecords.com/web-manual/serum-2/using-knobs-and-sliders, /copying-a-module, /locking-a-module, /undo-and-redo, /initializing-a-module.
+- github.com/mtytel/vital, `src/interface/editor_components/synth_slider.cpp` and `editor_sections/modulation_manager.cpp`; forum.vital.audio.
+- surge-synthesizer.github.io/manual-xt, /changelog, /old-changelogs.
+- kilohearts.com/docs/basic_usage, /modulation, /host_plugins, /samples.
+- docs.native-instruments.com/online-guides/massive-x-manual/en/control-elements, /modulation, /macros.
+- bitwig.com/userguide/latest/user_interfacing, /the_unified_modulation_system, /welcome_to_the_grid.
+- support.spectrasonics.net, Omnisphere's Sound Lock and Utility Menu pages.
+- splice.com/blog/arturia-pigments-feature-guide; soundonsound.com's Pigments 6 review; musicradar.com's Pigments 4 guide; forum.arturia.com.
+- kvraudio.com forum threads for Hive, Diva and Serum 2's rings, which are users' reports, not makers' words.
+- Not read: the Pigments 6 and u-he PDF manuals, Serum 2's What's New PDF.
+
+## Bundles, worst first
+
+Bundle 1, the sound and the panel agree: E1, E2, E4, E7.
+- E1 and E2 share the generic parameter: reset to `currentTypeDefault`, write a Kick's first setting on the type change, compare raw values. E2 goes with WP14's F9 fix now in the tree.
+
+Bundle 2, modulation follows the setting: E3, E5, E6, and E13's 0 % rows.
+
+Bundle 3, undo: E8, E9, the learned chord, Volume's join.
+
+Bundle 4, seeing it: E10, E11, E12, E14, E15, E16.
+
+## What could not be judged without a person or the running app
+
+- How Succession 808 sounds today against an 808 render: the code says 909; a render of both would settle it.
+- Whether the user's Wavetable with their file is silent or plays it: it depends on the file's length.
+- Whether the ring colours are told apart on the user's screen, and how the 9 px lettering reads at the scale the window gets there.
+- Whether a host records the nested gestures or the undo write-backs as automation.
+- Whether Ctrl+Tab reaches the panel during a drag in the hosts the user plays.
+- Whether the user expects Reset to the type's start or to the sound's own value (Serum 2 and Vital: the default; some hosts: the preset's value).
+- Narrator, not tried (known).
