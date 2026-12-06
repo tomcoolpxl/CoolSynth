@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numeric>
 #include <optional>
 
 #include "interface/InterfaceModel.h"
@@ -32,10 +33,10 @@ namespace coolsynth::panel
         const juce::String arrowWord(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
         const juce::String times(juce::CharPointer_UTF8("\xc3\x97"));
 
-        // The tools: List and Grid (.cap2 with a lens), the words at the row's right end
+        // The tools: Grid and List (.cap2 with a lens; WP16: the grid first), the words at the row's right end
         // on whole pixels, 8 apart (D406)
-        const juce::Rectangle<float> listButtonArea { 17.0f, 10.0f, 62.0f, 26.0f };
-        const juce::Rectangle<float> gridButtonArea { 87.0f, 10.0f, 65.0f, 26.0f };
+        const juce::Rectangle<float> gridButtonArea { 17.0f, 10.0f, 65.0f, 26.0f };
+        const juce::Rectangle<float> listButtonArea { 90.0f, 10.0f, 62.0f, 26.0f };
         constexpr float toolsMiddle = 23.0f, headsMiddle = 52.0f, rightEdge = 1263.0f;
         // The list: the column heads end at 62; under the last row 6, the section's padding 10 and its line
         constexpr int listTop = 62, listBottomGap = 17;
@@ -45,10 +46,7 @@ namespace coolsynth::panel
                         viaX = 936.0f, curveX = 1118.0f, curveWordX = 1146.0f, removeX = 1206.0f;
         const std::array<float, 5> headX { 27.0f, 199.0f, 533.0f, 953.0f, 1135.0f };
         const char* const headWords[] { "Source", "Amount", "Moves", "Scaled by", "Curve" };
-        // The grid (the drawing's svg .pins): 2 under the tools; its sources 40 apart from 158, its targets 48 apart
-        // from 170; under it the legend, 2 down, and 8 more; then the section's padding 10 and its line
-        constexpr int gridTop = 38, gridBottomGap = 11;
-        constexpr float gx0 = 170.0f, gy0 = 158.0f, cw = 48.0f, rh = 40.0f;
+        using G = Matrix::Grid;
 
         // The mark that a list or the grid goes on past its window: the browser drawing's thumb (D412), 4 wide, 3 in from
         // the edge, in --dash, round 2, at least 20 long, 4 clear of both ends. Along a window from start, length long,
@@ -62,9 +60,62 @@ namespace coolsynth::panel
         }
         constexpr float thumbWidth = 4.0f, thumbInset = 3.0f, thumbRound = 2.0f;
 
-        juce::Font pinsFont() { return kit::cssFont(kit::Face::labelBold, 9.5f, 0.08f); } // .pins text, uppercase
-        juce::Font valueFont() { return kit::cssFont(kit::Face::mono, 9.0f); }            // .pins .val
-        juce::Font numberFont() { return kit::cssFont(kit::Face::mono, 10.0f); }          // .kv, .mh .no
+        juce::Font numberFont() { return kit::cssFont(kit::Face::mono, 10.0f); }          // .kv, .mh .no, the grid's .knum
+        juce::Font boxNumberFont() { return kit::cssFont(kit::Face::mono, 12.0f); }       // the knob's box's amount (.num 12px)
+
+        /** A source's place among the columns (WP16: the source menu's order, D402): the macros, the envelopes, the LFOs
+            and random, then what is played; any other after them by its number. */
+        int sourceRank(int source)
+        {
+            using S = sv3::ModSource;
+            static const S order[] { S::macro1, S::macro2, S::macro3, S::macro4, S::macro5, S::macro6, S::macro7, S::macro8,
+                                     S::env1, S::env2, S::env3, S::genv, S::lfo1, S::lfo2, S::glfo1, S::glfo2, S::step, S::chaos,
+                                     S::drift, S::noteRandom, S::velocity, S::releaseVelocity, S::key, S::aftertouch, S::wheel,
+                                     S::bend, S::expression };
+            for (int i = 0; i < static_cast<int>(std::size(order)); ++i)
+                if (static_cast<int>(order[i]) == source)
+                    return i;
+            return 100 + source;
+        }
+
+        /** A point on a knob's travel (-135 to 135 degrees, 0 at the top) from its middle, `n` from 0 to 1. */
+        juce::Point<float> onTravel(juce::Point<float> c, float radius, float n)
+        {
+            const float a = juce::degreesToRadians(-135.0f + 270.0f * n);
+            return { c.x + radius * std::sin(a), c.y - radius * std::cos(a) };
+        }
+
+        /** A destination's key in the grid: its owner, tag and target, as the list names them. */
+        juce::String destinationKey(const Matrix::Line& l) { return l.owner + "|" + l.row.targetTag + "|" + l.target(); }
+
+        /** A column head's name in at most two lines of 68 (the drawing's .chd .silk): words wrapped, a number kept with
+            the word before it ("LFO 1"). */
+        juce::StringArray headLines(const juce::String& name)
+        {
+            juce::StringArray words;
+            words.addTokens(name.toUpperCase(), " ", {});
+            words.removeEmptyStrings();
+            for (int i = words.size() - 1; i > 0; --i)
+                if (words[i].containsOnly("0123456789"))
+                {
+                    words.set(i - 1, words[i - 1] + " " + words[i]);
+                    words.remove(i);
+                }
+            juce::StringArray out;
+            for (const auto& w : words)
+            {
+                if (out.isEmpty() || widthOf(type::silk(), out[out.size() - 1] + " " + w) > 68.0f)
+                    out.add(w);
+                else
+                    out.set(out.size() - 1, out[out.size() - 1] + " " + w);
+            }
+            while (out.size() > 2)
+            {
+                out.set(1, out[1] + " " + out[2]);
+                out.remove(2);
+            }
+            return out;
+        }
 
         /** A tag as the Matrix draws it (.tag): its lettering's width and 5 each side, 16 high. */
         float tagWidth(const juce::String& tag) { return std::ceil(widthOf(kit::tagFont(), tag) + 10.0f); } // whole pixels (D406)
@@ -128,10 +179,11 @@ namespace coolsynth::panel
                    + "|" + r.targetName;
         }
 
-        /** The grid's name for a cell: its source and its target, without spaces ("matrix.cell.Warmth.A.P2.Ladder.Cutoff"). */
-        juce::String cellName(const Matrix::Line& l)
+        /** The grid's name for a cell: its column's source and its row's target, without spaces
+            ("matrix.cell.Warmth.A.P2.Ladder.Cutoff"). */
+        juce::String cellNameOf(const juce::String& source, const Matrix::Line& l)
         {
-            juce::StringArray parts { l.source, l.owner };
+            juce::StringArray parts { source, l.owner };
             for (const auto& part : { l.row.targetTag, l.row.targetType, l.row.targetSetting })
                 if (part.isNotEmpty())
                     parts.add(part);
@@ -149,6 +201,16 @@ namespace coolsynth::panel
                 return std::make_unique<juce::AccessibilityHandler>(*this, role);
             }
             const juce::AccessibilityRole role;
+        };
+
+        /** The grid's cells' window: a group, not a focus container (the grid's own holder is one). */
+        class CellsWindow final : public juce::Component
+        {
+        public:
+            std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+            {
+                return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::group);
+            }
         };
 
         /** A name that changed, told to a screen reader. */
@@ -175,7 +237,7 @@ namespace coolsynth::panel
         const auto& b = o.row;
         return a.kind == b.kind && a.layer == b.layer && a.index == b.index && a.source == b.source && a.via == b.via && a.curve == b.curve
                && a.targetName == b.targetName && a.targetTag == b.targetTag && a.targetType == b.targetType && a.targetSetting == b.targetSetting
-               && a.stale == b.stale && group == o.group && source == o.source && via == o.via && curve == o.curve && owner == o.owner && fixed == o.fixed;
+               && a.stale == b.stale && a.bypassed == b.bypassed && group == o.group && source == o.source && via == o.via && curve == o.curve && owner == o.owner && fixed == o.fixed;
     }
 
     juce::String Matrix::amountText(int line) const
@@ -339,142 +401,51 @@ namespace coolsynth::panel
         const int layer;
     };
 
-    /** A routing in the grid: a lit lens, larger for a larger amount, its amount beside it; a ring for a connection
-        the engine always makes. It paints all of itself, since its size follows the amount; the board's lines and
-        holes are in the kept image. A click selects its routing. */
-    class Matrix::Cell final : public juce::Component, public Clickable, public coolsynth::controls::HasFocusOutline
+    /** An empty cell of the grid (WP16): a sunk socket, drawn in the kept image. A double-click, the MCP's click, Return
+        or Space make a routing of its column's source on its row's setting at +25 %, one undo step; a layer with no free
+        row of the kind fades its sockets, and they take nothing but say why. A button to a screen reader: "Add Warmth →
+        A · P2 Ladder · Cutoff". */
+    class Matrix::Socket final : public juce::Component, public Clickable, public coolsynth::controls::HasFocusOutline
     {
     public:
-        explicit Cell(Matrix& o) : owner(o)
+        explicit Socket(Matrix& o) : owner(o)
         {
             setMouseClickGrabsKeyboardFocus(false);
-            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            setWantsKeyboardFocus(false);
         }
 
-        int pin = -1;
-        static constexpr float middle = 20.0f; // the lens's centre in the cell: room for the chosen one's ring (D396)
-
-        [[nodiscard]] int line() const
-        {
-            return juce::isPositiveAndBelow(pin, static_cast<int>(owner.pins.size())) ? owner.pins[static_cast<std::size_t>(pin)].line : -1;
-        }
+        int cell = -1;
 
         void click() override
         {
-            if (const int l = line(); l >= 0)
-                owner.select(l);
-        }
-
-        /** Repaints when the amount or the selection changed. */
-        void update()
-        {
-            const int l = line();
-            const float amount = l >= 0 ? owner.shown[static_cast<std::size_t>(l)].row.amount : 0.0f;
-            const bool chosen = l >= 0 && l == owner.selected;
-            if (amount == shownAmount && chosen == shownChosen)
+            if (! juce::isPositiveAndBelow(cell, static_cast<int>(owner.gridCellList.size())))
                 return;
-            shownAmount = amount;
-            shownChosen = chosen;
-            if (visibleWithin(*this))
-                owner.repaints().ask(*this);
+            const auto& c = owner.gridCellList[static_cast<std::size_t>(cell)];
+            owner.focusAfterAdd = hasKeyboardFocus(false);
+            juce::String why;
+            if (! owner.makeAt(c.column, c.row, why) && why.isNotEmpty() && owner.onNotice)
+                owner.onNotice(why);
         }
 
-        bool hitTest(int x, int y) override { return juce::Point<float>(middle, middle).getDistanceFrom({ static_cast<float>(x), static_cast<float>(y) }) <= 16.0f; }
-
-        // A drag up or down changes its amount, one undo step a drag, as a knob's (180 design pixels for the whole
-        // travel, 800 with Shift), through the list's path (D378); a click without a drag selects. A ring is not
-        // dragged: it has no amount.
-        static constexpr float dragPixels = 180.0f, fineDragPixels = 800.0f;
-
-        void mouseDown(const juce::MouseEvent& e) override
+        void mouseDoubleClick(const juce::MouseEvent& e) override
         {
-            dragging = false;
-            lastY = e.position.y;
-            // from the setting as it is now, which an undo may have moved since the last frame
-            auto* p = owner.amountParameter(line());
-            dragValue = p != nullptr ? p->convertFrom0to1(p->getValue()) : 0.0f;
-        }
-
-        void mouseDrag(const juce::MouseEvent& e) override
-        {
-            const int l = line();
-            auto* p = owner.amountParameter(l);
-            if (p == nullptr || e.mods.isPopupMenu())
-                return;
-            const float dy = lastY - e.position.y;
-            lastY = e.position.y;
-            if (dy == 0.0f)
-                return;
-            if (! dragging)
-            {
-                owner.synth.getInterfaceModel().beginDrag(*p); // at the first movement: a click alone is no undo step
-                dragging = true;
-            }
-            dragValue = juce::jlimit(-1.0f, 1.0f, dragValue + dy * 2.0f / (e.mods.isShiftDown() ? fineDragPixels : dragPixels));
-            owner.routings.setAmount(owner.shown[static_cast<std::size_t>(l)].row, dragValue);
-            owner.refresh();
-        }
-
-        void mouseUp(const juce::MouseEvent& e) override
-        {
-            if (dragging)
-            {
-                if (auto* p = owner.amountParameter(line()))
-                    owner.synth.getInterfaceModel().endDrag(*p);
-            }
-            else if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+            if (! e.mods.isPopupMenu())
                 click();
-            dragging = false;
         }
 
-        [[nodiscard]] bool isDragging() const noexcept { return dragging; }
-
-        void paint(juce::Graphics& g) override
+        bool keyPressed(const juce::KeyPress& key) override
         {
-            const int l = line();
-            if (l < 0)
-                return;
-            const auto& routing = owner.shown[static_cast<std::size_t>(l)];
-            const auto& p = owner.skin().colours;
-            const auto c = owner.sourceColour(routing.row.source);
-            const juce::Point<float> at { middle, middle };
-            const auto disc = [&at](float r) { return juce::Rectangle<float>(at.x - r, at.y - r, 2.0f * r, 2.0f * r); };
-            // a stale routing in the grid: drawn pale and still working, as the list's built-in rows (D404)
-            if (routing.row.stale)
-                g.beginTransparencyLayer(0.62f);
-            float outer = 8.0f;
-            if (routing.fixed)
+            if (focus::isPressKey(key))
             {
-                g.setColour(p.panel);
-                g.fillEllipse(disc(7.0f));
-                g.setColour(c);
-                g.drawEllipse(disc(7.0f), 2.0f);
+                click();
+                return true;
             }
-            else
-            {
-                const float rad = 6.0f + 7.0f * std::sqrt(std::abs(shownAmount));
-                outer = rad + 2.5f;
-                g.setColour(p.screen);
-                g.fillEllipse(disc(rad + 2.5f));
-                g.setColour(c);
-                g.fillEllipse(disc(rad));
-                g.setColour(juce::Colours::white.withAlpha(0.4f));
-                g.fillEllipse(juce::Rectangle<float>(at.x - rad * 0.3f - rad * 0.28f, at.y - rad * 0.32f - rad * 0.28f, rad * 0.56f, rad * 0.56f));
-                // the setting's own number, without its unit (the drawing's lens has none); moved out past the chosen
-                // lens's ring (D396: 9 from the lens in place of 4)
-                const auto value = owner.amountText(l).upToLastOccurrenceOf(" %", false, false);
-                letterOnBaseline(g, valueFont(), p.dim, value, at.x + rad + (shownChosen ? 9.0f : 4.0f), at.y + rad + 3.0f);
-                outer = rad;
-            }
-            if (routing.row.stale)
-                g.endTransparencyLayer();
-            if (shownChosen)
-            {
-                // the chosen lens (D396, look B): a ring 2 wide in the lettering's ink, 5 out from the lens; its two lines
-                // are the grid's, in its kept image
-                g.setColour(p.ink);
-                g.drawEllipse(disc(outer + 5.0f), 2.0f);
-            }
+            return owner.cellKey(key, cell);
+        }
+
+        [[nodiscard]] coolsynth::controls::FocusOutline focusOutline() const override
+        {
+            return { juce::Rectangle<float>(26.0f, 26.0f).withCentre({ 22.0f, 22.0f }), 13.0f, false };
         }
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
@@ -483,7 +454,40 @@ namespace coolsynth::panel
                                                                 juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
         }
 
-        /** The grid's keys (WP12): the arrows to the next lens that way, Return and Space select it as a click. */
+    private:
+        Matrix& owner;
+    };
+
+    /** A connection the engine always makes, in the grid while its group's fold is open (WP16): a ring in the source's
+        colour, drawn in the kept image; nothing to turn or remove. A click selects its routing. */
+    class Matrix::FixedRing final : public juce::Component, public Clickable, public coolsynth::controls::HasFocusOutline
+    {
+    public:
+        explicit FixedRing(Matrix& o) : owner(o)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setWantsKeyboardFocus(false);
+        }
+
+        int cell = -1;
+
+        [[nodiscard]] int line() const
+        {
+            return juce::isPositiveAndBelow(cell, static_cast<int>(owner.gridCellList.size())) ? owner.gridCellList[static_cast<std::size_t>(cell)].line : -1;
+        }
+
+        void click() override
+        {
+            if (const int l = line(); l >= 0)
+                owner.select(l);
+        }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+
         bool keyPressed(const juce::KeyPress& key) override
         {
             if (focus::isPressKey(key))
@@ -491,19 +495,274 @@ namespace coolsynth::panel
                 click();
                 return true;
             }
-            return owner.gridKey(key, pin);
+            return owner.cellKey(key, cell);
         }
 
-        /** Its outline for the keys' mark: round the largest lens. */
         [[nodiscard]] coolsynth::controls::FocusOutline focusOutline() const override
         {
-            return { juce::Rectangle<float>(2.0f * 14.0f, 2.0f * 14.0f).withCentre({ middle, middle }), 14.0f, false };
+            return { juce::Rectangle<float>(26.0f, 26.0f).withCentre({ 22.0f, 22.0f }), 13.0f, false };
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
         }
 
     private:
         Matrix& owner;
-        float shownAmount = -9.0f, lastY = 0.0f, dragValue = 0.0f;
-        bool shownChosen = false, dragging = false;
+    };
+
+    /** Over every cell (WP16, the pick): each knob's dot at its band's end and its number 36 down its box, drawn after all
+        the cells so no cell's knob covers a number. It takes no mouse; it paints where a knob repainted (the knob's box
+        holds its dot and number). */
+    class Matrix::NumberLayer final : public juce::Component
+    {
+    public:
+        explicit NumberLayer(Matrix& o) : owner(o) { setInterceptsMouseClicks(false, false); }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& p = owner.skin().colours;
+            for (const auto& c : owner.gridCellList)
+            {
+                if (c.kind != GridCell::Kind::knob)
+                    continue;
+                auto* knob = dynamic_cast<coolsynth::controls::Knob*>(c.part);
+                if (knob == nullptr || ! knob->isVisible() || ! knob->hasSetting())
+                    continue;
+                const auto area = knob->getBounds().toFloat();
+                if (! g.clipRegionIntersects(area.getSmallestIntegerContainer()))
+                    continue;
+                const float alpha = owner.lineOpacity(c.line);
+                const juce::Point<float> middle { area.getX() + 22.0f, area.getY() + 22.0f };
+                // the dot (C's klive): at the band's end, on its radius, filled and rimmed 0.8
+                const auto at = onTravel(middle, G::printedRadius, knob->value());
+                const auto disc = juce::Rectangle<float>(2.0f * G::dotRadius, 2.0f * G::dotRadius).withCentre(at);
+                g.setColour(p.cellDot.withMultipliedAlpha(alpha));
+                g.fillEllipse(disc);
+                g.setColour(p.cellDotRim.withMultipliedAlpha(alpha));
+                g.drawEllipse(disc, 0.8f);
+                // the number: the amount's setting's own text, centred under the knob, no backing
+                if (! knob->typing())
+                {
+                    kit::wordInk(g, p.cellNumber.withMultipliedAlpha(alpha));
+                    g.setFont(numberFont());
+                    kit::shapedText(g, knob->valueText(), knob->numberArea().translated(area.getX(), area.getY()), juce::Justification::centred, false);
+                }
+            }
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return createIgnoredAccessibilityHandler(*this); }
+
+    private:
+        Matrix& owner;
+    };
+
+    namespace
+    {
+        /** A word in the knob's box a click works ("×", "Show in the list ›"): lettered in the box's image. */
+        class BoxLink final : public juce::Component, public Clickable
+        {
+        public:
+            BoxLink()
+            {
+                setWantsKeyboardFocus(true);
+                setMouseClickGrabsKeyboardFocus(false);
+                setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            }
+            std::function<void()> onClick;
+            void click() override
+            {
+                if (onClick)
+                    onClick();
+            }
+            bool keyPressed(const juce::KeyPress& key) override
+            {
+                if (! focus::isPressKey(key))
+                    return false;
+                click();
+                return true;
+            }
+            void mouseUp(const juce::MouseEvent& e) override
+            {
+                if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                    click();
+            }
+            std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+            {
+                return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                    juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+            }
+        };
+
+        // The knob's box (the drawing's .kbox, the window drawing's .box: 300 wide, a 1 px edge, padding 10 by 12): its
+        // parts in its own coordinates. The head on one line, the amount 7 under it, two rows of 26, the foot 6 under
+        // them over a line, its buttons 8 under the line
+        constexpr float kbPad = 13.0f, kbHeadMiddle = 16.0f, kbAmountY = 28.0f, kbRowsTop = 46.0f, kbRowHeight = 26.0f;
+        constexpr float kbLabelWidth = 72.0f, kbGap = 10.0f, kbFootLine = 104.0f, kbFootTop = 113.0f, kbCapHeight = 20.0f, kbHeight = 144.0f;
+        const juce::String listWords(juce::CharPointer_UTF8("SHOW IN THE LIST \xe2\x80\xba"));
+
+        /** A .cap2 in the box, 8 each side (.kbox .cap2: padding 0 8), with a lens or a ▾: its width. */
+        float capWidth(const juce::String& text, bool lens)
+        {
+            auto words = text.toUpperCase();
+            const bool arrow = words.endsWith(juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe")));
+            if (arrow)
+                words = words.dropLastCharacters(2);
+            const float w = arrow ? widthOf(type::cap(), words + " ") + 6.0f : widthOf(type::cap(), words);
+            return std::ceil(1.0f + 8.0f + (lens ? 14.0f : 0.0f) + w + 8.0f + 1.0f);
+        }
+    }
+
+    /** The selected knob's box (WP16, the drawing's kbox): what the cell cannot show. Its head names the routing, then
+        its amount; Scaled by and Curve open their menus; Bypass keeps it and stops it; "Show in the list ›" goes to its
+        row; Remove takes it away. × or Escape closes it (the selection goes). Floats over the grid with the box's shadow. */
+    class Matrix::Box final : public Section
+    {
+    public:
+        Box(Context c, Matrix& o)
+            : Section(std::move(c)), owner(o),
+              via(skin(), repaints(), juce::String(juce::CharPointer_UTF8("None \xe2\x96\xbe")), false),
+              curve(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Linear \xe2\x96\xbe")), false),
+              bypass(skin(), repaints(), "Bypass", true), remove(skin(), repaints(), "Remove", false)
+        {
+            makeSeeThrough();
+            nameRegion("Modulation");
+            setFocusContainerType(FocusContainerType::keyboardFocusContainer);
+            for (auto* cap : { &via, &curve, &remove })
+                cap->square = true;
+            bypass.square = true;
+            bypass.kind = CapButton::Kind::toggle;
+            bypass.lit = [this] { return owner.isLine(line) && owner.shown[static_cast<std::size_t>(line)].row.bypassed; };
+            via.onClick = [this] { owner.showMenu(line, Matrix::Menu::via, via); };
+            curve.onClick = [this] { owner.showMenu(line, Matrix::Menu::curve, curve); };
+            bypass.onClick = [this]
+            {
+                if (owner.isLine(line))
+                    owner.setBypass(line, ! owner.shown[static_cast<std::size_t>(line)].row.bypassed);
+            };
+            remove.onClick = [this] { owner.removeLine(line); };
+            close.onClick = [this] { owner.deselect(); };
+            list.onClick = [this]
+            {
+                const int l = line;
+                owner.showGrid(false);
+                owner.select(l);
+            };
+            close.setTitle("Close");
+            close.setHelpText("Close" + dot + "click");
+            list.setTitle("Show in the list");
+            list.setHelpText("Show in the list" + dot + "click");
+            bypass.setHelpText("Bypass: keep the modulation, moving nothing" + dot + "click");
+            remove.setHelpText("Remove modulation" + dot + "click");
+            amount = std::make_unique<Readout>(repaints(), [this] { return owner.amountText(line); },
+                                               [this](juce::Graphics& g, const juce::String& text)
+                                               {
+                                                   kit::wordInk(g, skin().colours.number);
+                                                   g.setFont(boxNumberFont());
+                                                   kit::shapedText(g, text, getLocalBoundsOf(*amount), juce::Justification::centredLeft, false);
+                                               });
+            amount->titleOf = [](const juce::String&) { return juce::String("Amount"); };
+            for (auto* part : std::initializer_list<juce::Component*> { &close, amount.get(), &via, &curve, &bypass, &list, &remove })
+                addAndMakeVisible(*part);
+            setVisible(false);
+        }
+
+        static juce::Rectangle<float> getLocalBoundsOf(const juce::Component& c) { return c.getLocalBounds().toFloat(); }
+
+        /** Shows routing `l`: its words, its choices' names; remade when they changed. */
+        void show(int l)
+        {
+            line = l;
+            if (! owner.isLine(l))
+                return;
+            const auto& at = owner.shown[static_cast<std::size_t>(l)];
+            const auto arrow = juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe"));
+            const auto viaText = (at.via.isEmpty() ? juce::String("None") : at.via) + arrow, curveText = at.curve + arrow;
+            const auto head = (at.source + arrowWord + at.row.targetSetting).toUpperCase();
+            const auto where = (at.owner + dot + at.row.targetTag + (at.row.targetType.isNotEmpty() ? " " + at.row.targetType : juce::String())).toUpperCase();
+            const bool same = viaText == via.text() && curveText == curve.text() && head == headWords && where == whereWords && laidOut;
+            via.setText(viaText);
+            curve.setText(curveText);
+            via.setTitle("Scaled by: " + (at.via.isEmpty() ? juce::String("None") : at.via));
+            curve.setTitle("Curve: " + at.curve);
+            via.setHelpText("Scaled by: " + (at.via.isEmpty() ? juce::String("none") : at.via) + dot + "click: change");
+            curve.setHelpText("Curve: " + at.curve + dot + "click: change");
+            remove.setTitle("Remove " + at.source + arrowWord + at.row.targetName);
+            nameRegion(at.source + arrowWord + at.row.targetName);
+            headWords = head;
+            whereWords = where;
+            amount->refresh();
+            bypass.refresh();
+            if (same)
+                return;
+            laidOut = true;
+            // its parts in place: the close mark on the head's line; the amount; the rows' caps after their labels; the foot
+            close.setBounds(whole({ G::boxWidth - kbPad - 10.0f, 7.0f, 14.0f, 17.0f }));
+            amount->setBounds(whole({ kbPad, kbAmountY, static_cast<float>(G::boxWidth) - 2.0f * kbPad, 14.0f }));
+            const float capX = kbPad + kbLabelWidth + kbGap;
+            via.setBounds(whole({ capX, kbRowsTop + 3.0f, capWidth(viaText, false), kbCapHeight }));
+            curve.setBounds(whole({ capX, kbRowsTop + kbRowHeight + 3.0f, capWidth(curveText, false), kbCapHeight }));
+            bypass.setBounds(whole({ kbPad, kbFootTop, capWidth("Bypass", true), kbCapHeight }));
+            const float rw = capWidth("Remove", false);
+            remove.setBounds(whole({ static_cast<float>(G::boxWidth) - kbPad - rw, kbFootTop, rw, kbCapHeight }));
+            const float lw = widthOf(type::silk(), listWords);
+            list.setBounds(whole({ static_cast<float>(remove.getX()) - kbGap - lw - 2.0f, kbFootTop + 1.5f, lw + 4.0f, 17.0f }));
+            remake();
+        }
+
+        static juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
+
+        bool hitTest(int, int y) override { return static_cast<float>(y) < kbHeight; }
+
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (key != juce::KeyPress::escapeKey)
+                return false;
+            const int l = line;
+            owner.deselect();
+            if (const int c = owner.cellOfLine(l); c >= 0)
+                if (auto* part = owner.gridCellList[static_cast<std::size_t>(c)].part)
+                    focus::moveTo(*part, focus::How::keys);
+            return true;
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::dialogWindow);
+        }
+
+        void paintStill(juce::Graphics& g) override
+        {
+            const auto& p = skin().colours;
+            kit::drawFloatingBox(g, skin(), { 0.0f, 0.0f, static_cast<float>(G::boxWidth), kbHeight }); // D421
+            const auto silk = type::silk();
+            // the head: the routing in the ink, where it is dim, the close mark at the right (the drawing's kbox head)
+            letterCaps(g, silk, p.ink, headWords, kbPad, kbHeadMiddle);
+            letterCaps(g, silk, p.dim, whereWords, kbPad + widthOf(silk, headWords) + 8.0f, kbHeadMiddle);
+            const auto x = juce::String(juce::CharPointer_UTF8("\xc3\x97"));
+            letterByInk(g, silk, p.dim, x, static_cast<float>(G::boxWidth) - kbPad - widthOf(silk, x), kbHeadMiddle);
+            // the rows: the label 72 wide, its cap 10 after it
+            letterCaps(g, silk, p.dim, "SCALED BY", kbPad, kbRowsTop + kbRowHeight * 0.5f);
+            letterCaps(g, silk, p.dim, "CURVE", kbPad, kbRowsTop + kbRowHeight * 1.5f);
+            via.paintStill(g, via.getBounds().toFloat());
+            curve.paintStill(g, curve.getBounds().toFloat());
+            // the foot over its line: Bypass, the words to the list, Remove
+            g.setColour(p.line);
+            g.fillRect(kbPad, kbFootLine, static_cast<float>(G::boxWidth) - 2.0f * kbPad, 1.0f);
+            bypass.paintStill(g, bypass.getBounds().toFloat());
+            remove.paintStill(g, remove.getBounds().toFloat());
+            letterCaps(g, silk, p.ink, listWords, static_cast<float>(list.getX()) + 2.0f, kbFootTop + kbCapHeight * 0.5f);
+        }
+
+        Matrix& owner;
+        int line = -1;
+        BoxLink close, list;
+        CapButton via, curve, bypass, remove;
+        std::unique_ptr<Readout> amount;
+        juce::String headWords, whereWords;
+        bool laidOut = false;
     };
 
     // ---- The amount's bar ------------------------------------------------------------------------------------------
@@ -700,27 +959,27 @@ namespace coolsynth::panel
         // The knob's typing box (D394): its well, the number selected in the panel's orange at 50 %, the caret after it;
         // 15 high, as wide as the text needs as the knob's, its right edge at the bar's
         typingBox = controls::Knob::makeTypingBox(owner.skin());
-        auto& box = *typingBox;
+        auto& editor = *typingBox;
         const auto place = [this]
         {
             const float w = kit::shapedWidth(numberFont(), typingBox->getText()) + 6.0f + 2.0f + 2.0f;
             typingBox->setBounds(juce::Rectangle<float>(static_cast<float>(getWidth()) - w, numberArea().getCentreY() - 7.5f, w, 15.0f).toNearestInt());
         };
-        box.setTitle(getTitle() + " value"); // its name to a screen reader (WP12)
-        box.setText(text(), false);
-        box.onTextChange = place;
-        box.setSelectAllWhenFocused(true);
-        box.onReturnKey = [this]
+        editor.setTitle(getTitle() + " value"); // its name to a screen reader (WP12)
+        editor.setText(text(), false);
+        editor.onTextChange = place;
+        editor.setSelectAllWhenFocused(true);
+        editor.onReturnKey = [this]
         {
             const auto typed = typingBox->getText();
             closeTyping();
             (void) setTypedText(typed);
         };
-        box.onEscapeKey = [this] { closeTyping(); };
-        box.onFocusLost = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<AmountBar>(this)] { if (safe != nullptr) safe->closeTyping(); }); };
+        editor.onEscapeKey = [this] { closeTyping(); };
+        editor.onFocusLost = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<AmountBar>(this)] { if (safe != nullptr) safe->closeTyping(); }); };
         place();
-        addAndMakeVisible(box);
-        box.grabKeyboardFocus();
+        addAndMakeVisible(editor);
+        editor.grabKeyboardFocus();
         owner.repaints().ask(*this);
     }
 
@@ -756,7 +1015,7 @@ namespace coolsynth::panel
 
     Matrix::Matrix(Context c, SynthAudioProcessor& s, UiMap& names, std::function<void()> onChange)
         : Section(std::move(c)), synth(s), routings(s.getModRoutings()), view(s.getViewState()), map(names), changed(std::move(onChange)),
-          listButton(skin(), repaints(), "List", true), gridButton(skin(), repaints(), "Grid", true)
+          gridButton(skin(), repaints(), "Grid", true), listButton(skin(), repaints(), "List", true)
     {
         listButton.lit = [this] { return ! view.matrixAsGrid; };
         gridButton.lit = [this] { return view.matrixAsGrid; };
@@ -766,9 +1025,9 @@ namespace coolsynth::panel
         gridButton.setHelpText("Grid view" + dot + "click");
         listButton.setBounds(listButtonArea.getSmallestIntegerContainer());
         gridButton.setBounds(gridButtonArea.getSmallestIntegerContainer());
+        addAndMakeVisible(gridButton); // WP16: Grid first, in the Tab order too
         addAndMakeVisible(listButton);
-        addAndMakeVisible(gridButton);
-        // the list's and the grid's holders (WP12): a list of rows, a group of lenses, each named with its count
+        // the list's and the grid's holders (WP12): a list of rows, a group of cells, each named with its count
         listArea = std::make_unique<RoutingsBox>(juce::AccessibilityRole::list);
         gridArea = std::make_unique<RoutingsBox>(juce::AccessibilityRole::group);
         listButton.kind = gridButton.kind = CapButton::Kind::radio; // the View radio group (WP12)
@@ -777,12 +1036,42 @@ namespace coolsynth::panel
             area->setInterceptsMouseClicks(false, true);
             addAndMakeVisible(*area);
         }
+        // the grid's cells' window inside its rows' window, and over the cells the layer of their dots and numbers
+        // (a group of its own for a screen reader: a plain holder would be an element without a role)
+        cellsArea = std::make_unique<CellsWindow>();
+        cellsArea->setTitle("Knobs and sockets");
+        cellsArea->setInterceptsMouseClicks(false, true);
+        gridArea->addAndMakeVisible(*cellsArea);
+        numbers = std::make_unique<NumberLayer>(*this);
+        cellsArea->addAndMakeVisible(*numbers);
+        box = std::make_unique<Box>(context, *this);
+        addChildComponent(*box);
         map.add("matrix", *this);
         // the list's and the grid's holders as a screen reader names them (WP12): their count
         map.add("matrix.rows", *listArea, [this] { return "list, " + listArea->getTitle() + (listShowing() ? juce::String() : juce::String(" (not shown)")); });
-        map.add("matrix.lenses", *gridArea, [this] { return "group, " + gridArea->getTitle() + (listShowing() ? juce::String(" (not shown)") : juce::String()); });
-        map.add("matrix.list", listButton, [this] { return juce::String("button, ") + (listButton.isLit() ? "lit" : "unlit"); });
+        map.add("matrix.cells", *gridArea, [this]
+        {
+            return "grid, " + gridArea->getTitle() + ", " + juce::String(gridColumnList.size()) + " sources across, " + juce::String(static_cast<int>(gridRowList.size()))
+                   + " rows" + (listShowing() ? juce::String(" (not shown)") : juce::String());
+        });
         map.add("matrix.grid", gridButton, [this] { return juce::String("button, ") + (gridButton.isLit() ? "lit" : "unlit"); });
+        map.add("matrix.list", listButton, [this] { return juce::String("button, ") + (listButton.isLit() ? "lit" : "unlit"); });
+        auto& b = *box;
+        map.add("matrix.box", b, [this]
+        {
+            if (! box->isVisible() || ! isLine(box->line))
+                return juce::String("the knob's box, closed");
+            const auto& at = shown[static_cast<std::size_t>(box->line)];
+            return "the knob's box of " + at.source + arrowWord + at.row.targetName + ": " + amountText(box->line) + ", scaled by "
+                   + (at.via.isEmpty() ? juce::String("nothing") : at.via) + ", " + at.curve + (at.row.bypassed ? ", bypassed" : "");
+        });
+        map.add("matrix.box.close", b.close, [] { return juce::String("button, closes the box"); });
+        map.add("matrix.box.amount", *b.amount, [this] { return "amount, " + box->amount->text(); });
+        map.add("matrix.box.via", b.via, [this] { return "scaled by, " + box->via.text().upToLastOccurrenceOf(" ", false, false) + " (click: its menu; with a choice: one of the sources, or None)"; });
+        map.add("matrix.box.curve", b.curve, [this] { return "curve, " + box->curve.text().upToLastOccurrenceOf(" ", false, false) + " (click: its menu; with a choice: one of the curves)"; });
+        map.add("matrix.box.bypass", b.bypass, [this] { return juce::String("switch, Bypass, ") + (box->bypass.isLit() ? "on: the modulation moves nothing" : "off"); });
+        map.add("matrix.box.list", b.list, [] { return juce::String("button, Show in the list"); });
+        map.add("matrix.box.remove", b.remove, [] { return juce::String("button, removes the modulation"); });
         for (int layer = 0; layer < 2; ++layer)
         {
             auto fold = std::make_unique<Fold>(*this, layer);
@@ -804,20 +1093,46 @@ namespace coolsynth::panel
         for (auto& row : rowPool)
             for (auto* part : std::initializer_list<juce::Component*> { row.get(), &row->source, &row->bar, &row->remove, &row->via, &row->curve })
                 map.remove(*part);
-        for (auto& cell : cellPool)
-            map.remove(*cell);
+        for (auto& k : knobPool)
+            map.remove(*k);
+        for (auto& s : socketPool)
+            map.remove(*s);
+        for (auto& r : ringPool)
+            map.remove(*r);
+        for (auto* part : std::initializer_list<juce::Component*> { box.get(), &box->close, box->amount.get(), &box->via, &box->curve, &box->bypass, &box->list, &box->remove })
+            map.remove(*part);
         for (auto& fold : folds)
             map.remove(*fold);
         map.remove(*listArea);
         map.remove(*gridArea);
     }
 
+    bool Matrix::isLine(int index) const { return juce::isPositiveAndBelow(index, static_cast<int>(shown.size())); }
+
     int Matrix::lineOfCell(const juce::Component* c) const
     {
-        for (const auto& cell : cellPool)
-            if (cell.get() == c && juce::isPositiveAndBelow(cell->pin, static_cast<int>(pins.size())))
-                return pins[static_cast<std::size_t>(cell->pin)].line;
+        if (c == nullptr)
+            return -1;
+        for (const auto& cell : gridCellList)
+            if (cell.part == c)
+                return cell.line;
         return -1;
+    }
+
+    int Matrix::cellOfLine(int line) const
+    {
+        for (std::size_t n = 0; n < gridCellList.size() && line >= 0; ++n)
+            if (gridCellList[n].line == line)
+                return static_cast<int>(n);
+        return -1;
+    }
+
+    float Matrix::lineOpacity(int line) const
+    {
+        if (! isLine(line))
+            return 1.0f;
+        const auto& l = shown[static_cast<std::size_t>(line)];
+        return l.fixed ? G::fixedOpacity : l.row.bypassed ? G::bypassedOpacity : l.row.stale ? G::fixedOpacity : 1.0f;
     }
 
     void Matrix::toggleFixed(int layer)
@@ -827,8 +1142,7 @@ namespace coolsynth::panel
         auto& open = view.fixedRowsOpen[static_cast<std::size_t>(layer)];
         open = ! open;
         synth.rememberViewState(); // kept per computer with the other folds (D378)
-        layOutList();
-        remake();
+        rebuild(); // the grid's fixed rings come and go with the fold too
     }
 
     int Matrix::groupCount(int group) const
@@ -919,7 +1233,7 @@ namespace coolsynth::panel
             rebuild();
             return;
         }
-        // only amounts moved: each row's bar and each lens repaints itself when its own changed
+        // only amounts moved: each row's bar and each knob repaints itself when its own changed
         for (std::size_t i = 0; i < now.size(); ++i)
             shown[i].row.amount = now[i].row.amount;
         for (std::size_t n = 0; n < listed.size() && n < rowPool.size(); ++n)
@@ -929,15 +1243,16 @@ namespace coolsynth::panel
                 // the row's line follows its amount, as its bar's own does (the words as layOutList has them)
                 rowPool[n]->setHelpText(l.source + arrowWord + l.row.targetName + ": " + amountText(listed[n]) + dot + "click: select");
             }
-        for (std::size_t n = 0; n < pins.size() && n < cellPool.size(); ++n)
-            if (const auto& l = shown[static_cast<std::size_t>(pins[n].line)]; ! l.fixed)
-            {
-                cellPool[n]->setHelpText(l.source + arrowWord + l.row.targetName + ": " + amountText(pins[n].line) + dot + "drag" + dot + "Shift: fine"
-                                         + dot + "click: select"); // and a lens's, as layOutGrid has them
-                retitle(*cellPool[n], l.source + arrowWord + l.row.targetName + ", " + amountText(pins[n].line));
-            }
-        for (auto& cell : cellPool)
-            cell->update();
+        // the grid's knobs read their settings (their dots and numbers, in the layer over them, repaint with them); the
+        // knob's box its amount
+        // (the list showing, they wait: poll reads them as the grid comes back)
+        if (shownGrid)
+            for (const auto& c : gridCellList)
+                if (c.kind == GridCell::Kind::knob)
+                    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(c.part))
+                        (void) knob->refresh();
+        if (box->isVisible())
+            box->amount->refresh();
     }
 
     void Matrix::layOutList()
@@ -1066,101 +1381,367 @@ namespace coolsynth::panel
 
     void Matrix::rebuild()
     {
+        // the grid's cells name lines of the routings before: they go before the list's lay-out places anything
+        gridCellList.clear();
+        gridRowList.clear();
         layOutList();
 
-        // The grid: its sources and targets in use, in the order of the rows, and a cell per routing
-        gridSources.clear();
-        gridTargets.clear();
-        gridSourceLine.clear();
-        gridTargetLine.clear();
-        pins.clear();
+        // the selection follows its routing, wherever it went; a socket's new routing is selected (its box opens)
+        const auto added = std::exchange(selectAfterAdd, juce::String());
+        selected = -1;
         for (std::size_t n = 0; n < shown.size(); ++n)
         {
-            const auto& l = shown[n];
-            int s = gridSources.indexOf(l.source);
-            if (s < 0)
+            const auto key = keyOf(shown[n].row);
+            if (added.isNotEmpty() && key.upToLastOccurrenceOf("|", true, false) == added)
             {
-                s = gridSources.size();
-                gridSources.add(l.source);
-                gridSourceLine.push_back(static_cast<int>(n));
-            }
-            const auto key = l.owner + "|" + l.row.targetTag + "|" + l.target();
-            int t = gridTargets.indexOf(key);
-            if (t < 0)
-            {
-                t = gridTargets.size();
-                gridTargets.add(key);
-                gridTargetLine.push_back(static_cast<int>(n));
-            }
-            if (std::none_of(pins.begin(), pins.end(), [s, t](const Pin& pin) { return pin.source == s && pin.target == t; }))
-                pins.push_back({ static_cast<int>(n), s, t });
-        }
-        while (cellPool.size() < pins.size())
-        {
-            auto cell = std::make_unique<Cell>(*this);
-            gridArea->addChildComponent(*cell);
-            cellPool.push_back(std::move(cell));
-        }
-        for (std::size_t n = 0; n < cellPool.size(); ++n)
-        {
-            auto& cell = *cellPool[n];
-            map.remove(cell);
-            cell.pin = n < pins.size() ? static_cast<int>(n) : -1;
-            if (cell.pin < 0)
-                continue;
-            const auto& l = shown[static_cast<std::size_t>(pins[n].line)];
-            // a screen reader hears the lens's amount with its name (WP12): "Warmth → A · P2 Ladder · Cutoff, 25 %"
-            cell.setTitle(l.source + arrowWord + l.row.targetName + (l.fixed ? juce::String(", fixed") : ", " + amountText(pins[n].line)));
-            cell.setHelpText(l.source + arrowWord + l.row.targetName + (l.fixed ? juce::String(": fixed") : ": " + amountText(pins[n].line) + dot + "drag" + dot + "Shift: fine")
-                             + dot + "click: select");
-            map.add(cellName(l), cell, [this, &cell]
-            {
-                const int line = cell.line();
-                if (line < 0)
-                    return juce::String();
-                const auto& at = shown[static_cast<std::size_t>(line)];
-                return juce::String(at.fixed ? "ring, " : "lens, ") + at.source + arrowWord + at.row.targetName + ", "
-                       + (at.fixed ? juce::String("always made by the engine") : amountText(line) + " (click with a value sets it)")
-                       + (line == selected ? " (selected)" : "")
-                       + (visibleWithin(cell) ? juce::String() : juce::String(" (not in view)"));
-            });
-            cell.update();
-        }
-
-        // the selection follows its routing, wherever it went
-        selected = -1;
-        for (std::size_t n = 0; n < shown.size() && selectedKey.isNotEmpty(); ++n)
-            if (keyOf(shown[n].row) == selectedKey)
                 selected = static_cast<int>(n);
-        for (auto& cell : cellPool)
-            cell->update();
+                selectedKey = key;
+                break;
+            }
+            if (selectedKey.isNotEmpty() && key == selectedKey)
+                selected = static_cast<int>(n);
+        }
+        layOutGrid();
         updateStops();
         setScroll(scroll, gridScrollX, gridScrollY);
         placeRows();
         placeCells();
+        placeBox();
         remake();
+        // the new knob in view, the keys on it when they were on its socket
+        if (added.isNotEmpty() && selected >= 0 && shownGrid)
+            if (const int c = cellOfLine(selected); c >= 0)
+            {
+                bringCellIntoView(c);
+                cursorCell = c;
+                cursorKey = cellName(c);
+                updateStops();
+                if (focusAfterAdd)
+                    if (auto* part = gridCellList[static_cast<std::size_t>(c)].part)
+                        focus::moveTo(*part, focus::How::keys);
+            }
+        focusAfterAdd = false;
+    }
+
+    namespace
+    {
+        /** The cell a part of the grid is, or -1. */
+        int indexOfPart(const std::vector<Matrix::GridCell>& cells, const juce::Component* part)
+        {
+            for (std::size_t i = 0; i < cells.size(); ++i)
+                if (cells[i].part == part)
+                    return static_cast<int>(i);
+            return -1;
+        }
+
+        /** A group head's fold words in the grid ("6 FIXED", after its ▸): their place's width, the mark's included. */
+        constexpr float foldMark = 0.66f * 9.5f;
+        juce::String foldWords(int count) { return (juce::String(count) + " fixed").toUpperCase(); }
+    }
+
+    void Matrix::layOutGrid()
+    {
+        // In the grid: every routing, and a layer's connections the engine always makes while its fold is open
+        const auto inGrid = [this](const Line& l)
+        {
+            return ! l.fixed || (juce::isPositiveAndBelow(l.group, 2) && view.fixedRowsOpen[static_cast<std::size_t>(l.group)]);
+        };
+
+        // The columns: the sources in use, by their names, in the source menu's order (the drawing's ORDER)
+        gridColumnList.clear();
+        columnLine.clear();
+        for (std::size_t n = 0; n < shown.size(); ++n)
+            if (inGrid(shown[n]) && ! gridColumnList.contains(shown[n].source))
+            {
+                gridColumnList.add(shown[n].source);
+                columnLine.push_back(static_cast<int>(n));
+            }
+        {
+            std::vector<int> order(columnLine.size());
+            std::iota(order.begin(), order.end(), 0);
+            std::stable_sort(order.begin(), order.end(), [this](int a, int b)
+            {
+                return sourceRank(shown[static_cast<std::size_t>(columnLine[static_cast<std::size_t>(a)])].row.source)
+                       < sourceRank(shown[static_cast<std::size_t>(columnLine[static_cast<std::size_t>(b)])].row.source);
+            });
+            juce::StringArray names;
+            std::vector<int> firsts;
+            for (const int i : order)
+            {
+                names.add(gridColumnList[i]);
+                firsts.push_back(columnLine[static_cast<std::size_t>(i)]);
+            }
+            gridColumnList = names;
+            columnLine = firsts;
+        }
+
+        // The rows: under each group's head its destinations, by first appearance (its routings', then its open fold's);
+        // a destination has a row for each routing of one source on it (a second routing of the same pair, which only a
+        // file or a host makes, gets a second row of the same destination)
+        int y = 0;
+        for (int g = 0; g < 3; ++g)
+        {
+            y += G::groupGap;
+            gridGroupY[static_cast<std::size_t>(g)] = y;
+            y += G::headHeight + G::headGap;
+            std::vector<int> firsts;
+            juce::StringArray keys;
+            for (const bool fixedPass : { false, true })
+                for (std::size_t n = 0; n < shown.size(); ++n)
+                    if (const auto& l = shown[n]; l.group == g && l.fixed == fixedPass && inGrid(l) && ! keys.contains(destinationKey(l)))
+                    {
+                        keys.add(destinationKey(l));
+                        firsts.push_back(static_cast<int>(n));
+                    }
+            for (std::size_t d = 0; d < firsts.size(); ++d)
+            {
+                int copies = 1;
+                for (const auto& source : gridColumnList)
+                {
+                    int count = 0;
+                    for (const auto& l : shown)
+                        count += l.group == g && inGrid(l) && l.source == source && destinationKey(l) == keys[static_cast<int>(d)] ? 1 : 0;
+                    copies = std::max(copies, count);
+                }
+                for (int k = 0; k < copies; ++k)
+                {
+                    gridRowList.push_back({ g, firsts[d], k, y });
+                    y += G::rowHeight;
+                }
+            }
+        }
+        gridHeight = y + 8; // the drawing's 8 under the last row
+
+        // The cells: a knob for each routing (the k-th of a source on a destination in its k-th row), a ring for each
+        // open fold's connection, a socket in each empty cell of a destination's first row
+        for (std::size_t r = 0; r < gridRowList.size(); ++r)
+        {
+            const auto row = gridRowList[r];
+            const auto& dest = shown[static_cast<std::size_t>(row.line)];
+            const auto key = destinationKey(dest);
+            // a layer with every row of its group's kind in use (24 of 24 matrix rows; its effect routes in the master
+            // effects' group): all its sockets fade and take nothing
+            const bool full = routings.freeRows(dest.row.layer, row.group == 2 ? Kind::effectRoute : Kind::matrix) == 0;
+            for (int col = 0; col < gridColumnList.size(); ++col)
+            {
+                int seen = 0, line = -1;
+                for (std::size_t n = 0; n < shown.size() && line < 0; ++n)
+                    if (const auto& l = shown[n]; l.group == row.group && inGrid(l) && l.source == gridColumnList[col] && destinationKey(l) == key
+                                                  && seen++ == row.copy)
+                        line = static_cast<int>(n);
+                GridCell cell;
+                cell.row = static_cast<int>(r);
+                cell.column = col;
+                cell.line = line;
+                if (line >= 0)
+                    cell.kind = shown[static_cast<std::size_t>(line)].fixed ? GridCell::Kind::ring : GridCell::Kind::knob;
+                else if (row.copy == 0)
+                {
+                    cell.kind = GridCell::Kind::socket;
+                    cell.full = full;
+                }
+                else
+                    continue; // a second row's empty cell: nothing (a new routing goes in the first)
+                gridCellList.push_back(cell);
+            }
+        }
+
+        // Their parts, from the pools: a knob of the panel's own, a socket, a ring
+        for (auto& k : knobPool)
+            map.remove(*k);
+        for (auto& s : socketPool)
+            map.remove(*s);
+        for (auto& rg : ringPool)
+            map.remove(*rg);
+        std::size_t knobs = 0, sockets = 0, rings = 0;
+        for (auto& c : gridCellList)
+        {
+            if (c.kind == GridCell::Kind::knob)
+            {
+                if (knobs == knobPool.size())
+                {
+                    auto made = std::make_unique<coolsynth::controls::Knob>(skin(), synth.getInterfaceModel(), repaints(), static_cast<float>(G::knob), false);
+                    auto* part = made.get();
+                    part->bandFrom = 0.5f; // an amount has a middle: the band runs from the top, right for plus, left for minus
+                    part->numberElsewhere = juce::Rectangle<float>(0.0f, G::numberTop, static_cast<float>(G::knob), G::numberHeight);
+                    part->onClick = [this, part]
+                    {
+                        if (const int l = lineOfCell(part); l >= 0)
+                            select(l);
+                    };
+                    part->onMenu = [this, part]
+                    {
+                        if (const int l = lineOfCell(part); l >= 0)
+                            showCellMenu(l, *part);
+                    };
+                    part->keysFirst = [this, part](const juce::KeyPress& key) { return cellKey(key, indexOfPart(gridCellList, part)); };
+                    part->describe = [this, part]
+                    {
+                        const int l = lineOfCell(part);
+                        if (! isLine(l))
+                            return part->name;
+                        return part->name + ": " + amountText(l) + (shown[static_cast<std::size_t>(l)].row.bypassed ? dot + "bypassed" : juce::String());
+                    };
+                    cellsArea->addChildComponent(*part);
+                    knobPool.push_back(std::move(made));
+                }
+                c.part = knobPool[knobs++].get();
+            }
+            else if (c.kind == GridCell::Kind::socket)
+            {
+                if (sockets == socketPool.size())
+                {
+                    auto made = std::make_unique<Socket>(*this);
+                    cellsArea->addChildComponent(*made);
+                    socketPool.push_back(std::move(made));
+                }
+                c.part = socketPool[sockets++].get();
+            }
+            else
+            {
+                if (rings == ringPool.size())
+                {
+                    auto made = std::make_unique<FixedRing>(*this);
+                    cellsArea->addChildComponent(*made);
+                    ringPool.push_back(std::move(made));
+                }
+                c.part = ringPool[rings++].get();
+            }
+        }
+        for (std::size_t n = knobs; n < knobPool.size(); ++n)
+        {
+            knobPool[n]->setVisible(false);
+            knobPool[n]->setWantsKeyboardFocus(false);
+        }
+        for (std::size_t n = sockets; n < socketPool.size(); ++n)
+        {
+            socketPool[n]->cell = -1;
+            socketPool[n]->setVisible(false);
+            socketPool[n]->setWantsKeyboardFocus(false);
+        }
+        for (std::size_t n = rings; n < ringPool.size(); ++n)
+        {
+            ringPool[n]->cell = -1;
+            ringPool[n]->setVisible(false);
+            ringPool[n]->setWantsKeyboardFocus(false);
+        }
+        numbers->toFront(false); // over every cell
+
+        // Their words: a knob a slider "Warmth → A · P2 Ladder · Cutoff" at "-35 %", a socket a button "Add …", a ring
+        for (std::size_t i = 0; i < gridCellList.size(); ++i)
+        {
+            auto& c = gridCellList[i];
+            const auto& dest = shown[static_cast<std::size_t>(gridRowList[static_cast<std::size_t>(c.row)].line)];
+            const auto name = cellName(static_cast<int>(i));
+            auto* part = c.part;
+            const auto where = [part] { return visibleWithin(*part) ? juce::String() : juce::String(" (not in view)"); };
+            if (c.kind == GridCell::Kind::knob)
+            {
+                auto& k = *static_cast<coolsynth::controls::Knob*>(part);
+                const auto& l = shown[static_cast<std::size_t>(c.line)];
+                k.name = l.source + arrowWord + l.row.targetName;
+                k.band = sourceColour(l.row.source);
+                k.bind(amountParameter(c.line));
+                k.setAlpha(lineOpacity(c.line));
+                map.add(name, k, [this, &k, where]
+                {
+                    const int line = lineOfCell(&k);
+                    if (! isLine(line))
+                        return juce::String();
+                    const auto& at = shown[static_cast<std::size_t>(line)];
+                    return "knob, " + at.source + arrowWord + at.row.targetName + ", " + amountText(line) + ", scaled by "
+                           + (at.via.isEmpty() ? juce::String("nothing") : at.via) + ", " + at.curve + (at.row.bypassed ? ", bypassed" : "")
+                           + (line == selected ? " (selected: its box open)" : "")
+                           + (taken && indexOfPart(gridCellList, &k) == cursorCell ? " (taken: Up and Down turn it, Escape lets go)" : "") + where()
+                           + " (click: select it; with a value from 0 to 1: its amount, 0.5 none)";
+                });
+            }
+            else if (c.kind == GridCell::Kind::socket)
+            {
+                auto& s = *static_cast<Socket*>(part);
+                s.cell = static_cast<int>(i);
+                const auto what = gridColumnList[c.column] + arrowWord + dest.row.targetName;
+                retitle(s, "Add " + what);
+                s.setHelpText(squareHint(c.column, c.row));
+                s.setMouseCursor(c.full ? juce::MouseCursor::NormalCursor : juce::MouseCursor::PointingHandCursor);
+                const bool full = c.full;
+                map.add(name, s, [what, full, where]
+                {
+                    return "socket, empty: " + what + (full ? juce::String(" (faded: the layer's mod slots are all in use)") : juce::String(" (click: adds it at +25 %)"))
+                           + where();
+                });
+            }
+            else
+            {
+                auto& rg = *static_cast<FixedRing*>(part);
+                rg.cell = static_cast<int>(i);
+                const auto& l = shown[static_cast<std::size_t>(c.line)];
+                retitle(rg, l.source + arrowWord + l.row.targetName + ", fixed");
+                rg.setHelpText(l.source + arrowWord + l.row.targetName + ": fixed" + dot + "click: select");
+                const auto what = l.source + arrowWord + l.row.targetName;
+                map.add(name, rg, [what, where] { return "ring, " + what + ", always made by the engine" + where(); });
+            }
+        }
+
+        // the keys' cell, by its name through the rebuild
+        cursorCell = -1;
+        for (std::size_t i = 0; i < gridCellList.size() && cursorKey.isNotEmpty(); ++i)
+            if (cellName(static_cast<int>(i)) == cursorKey)
+                cursorCell = static_cast<int>(i);
+        if (cursorCell < 0 || gridCellList[static_cast<std::size_t>(cursorCell)].kind != GridCell::Kind::knob)
+            taken = false;
+    }
+
+    juce::String Matrix::cellName(int cell) const
+    {
+        if (! juce::isPositiveAndBelow(cell, static_cast<int>(gridCellList.size())))
+            return {};
+        const auto& c = gridCellList[static_cast<std::size_t>(cell)];
+        const auto& r = gridRowList[static_cast<std::size_t>(c.row)];
+        if (! isLine(r.line))
+            return {};
+        const auto name = cellNameOf(gridColumnList[c.column], shown[static_cast<std::size_t>(r.line)]);
+        return r.copy > 0 ? name + "." + juce::String(r.copy + 1) : name;
     }
 
     bool Matrix::listShowing() const { return ! shownGrid; }
 
+    int Matrix::gridContentHeight() const { return gridHeight; }
+    int Matrix::gridContentWidth() const { return gridColumnList.size() * G::columnWidth; }
+    int Matrix::gridBottom() const { return getHeight() - G::bottomGap; }
+
+    juce::Rectangle<float> Matrix::cellBox(int cell) const
+    {
+        if (! juce::isPositiveAndBelow(cell, static_cast<int>(gridCellList.size())))
+            return {};
+        const auto& c = gridCellList[static_cast<std::size_t>(cell)];
+        const auto& r = gridRowList[static_cast<std::size_t>(c.row)];
+        return { static_cast<float>(G::cellsX + c.column * G::columnWidth + (G::columnWidth - G::knob) / 2 - gridScrollX),
+                 static_cast<float>(G::top + r.y + G::knobMiddle - G::knob / 2 - gridScrollY), static_cast<float>(G::knob), static_cast<float>(G::knob) };
+    }
+
+    bool Matrix::boxOpen() const { return box->isVisible(); }
+    juce::Rectangle<int> Matrix::boxArea() const { return box->getBounds().withHeight(static_cast<int>(kbHeight)); }
+
     void Matrix::resized()
     {
         listArea->setBounds(0, listTop, getWidth(), std::max(0, getHeight() - listTop - listBottomGap));
-        gridArea->setBounds(rowX, gridTop, std::max(0, getWidth() - 2 * rowX), std::max(0, getHeight() - gridTop - gridBottomGap));
+        gridArea->setBounds(0, G::top, getWidth(), std::max(0, gridBottom() - G::top));
+        cellsArea->setBounds(G::cellsX, 0, std::max(0, juce::roundToInt(rightEdge) - G::cellsX), gridArea->getHeight());
+        numbers->setBounds(cellsArea->getLocalBounds());
         setScroll(scroll, gridScrollX, gridScrollY);
         placeRows();
         placeCells();
+        placeBox();
     }
 
     int Matrix::maxScroll() const { return std::max(0, contentHeight - listArea->getHeight()); }
 
     void Matrix::setScroll(int list, int gridX, int gridY)
     {
-        const int gridWidth = juce::roundToInt(gx0 + cw * static_cast<float>(gridTargets.size()) + 110.0f);
-        const int gridHeight = juce::roundToInt(gy0 + rh * static_cast<float>(gridSources.size()) + 8.0f + 2.0f + 9.5f + 8.0f);
         list = juce::jlimit(0, maxScroll(), list);
-        gridX = juce::jlimit(0, std::max(0, gridWidth - gridArea->getWidth()), gridX);
-        gridY = juce::jlimit(0, std::max(0, gridHeight - gridArea->getHeight()), gridY);
+        gridX = juce::jlimit(0, std::max(0, gridContentWidth() - cellsArea->getWidth()), gridX);
+        gridY = juce::jlimit(0, std::max(0, gridContentHeight() - gridArea->getHeight()), gridY);
         if (list == scroll && gridX == gridScrollX && gridY == gridScrollY)
             return;
         scroll = list;
@@ -1168,6 +1749,7 @@ namespace coolsynth::panel
         gridScrollY = gridY;
         placeRows();
         placeCells();
+        placeBox();
         remake(); // what scrolls is in the kept image
     }
 
@@ -1182,45 +1764,84 @@ namespace coolsynth::panel
             row.setBounds(rowX, y, rowWidth, rowHeight);
             row.setVisible(present && listShowing() && y + rowHeight > 0 && y < height);
         }
+        // a layer's fold: its own line in the list; in the grid its words at the right end of the group's head
         for (int layer = 0; layer < 2; ++layer)
         {
             auto& fold = *folds[static_cast<std::size_t>(layer)];
-            const int y = foldY[static_cast<std::size_t>(layer)] - scroll;
-            fold.setBounds(rowX, y, rowWidth, 24);
-            fold.setVisible(foldY[static_cast<std::size_t>(layer)] >= 0 && listShowing() && y + 24 > 0 && y < height);
+            auto* home = listShowing() ? listArea.get() : gridArea.get();
+            if (fold.getParentComponent() != home)
+                home->addChildComponent(fold);
+            if (listShowing())
+            {
+                const int y = foldY[static_cast<std::size_t>(layer)] - scroll;
+                fold.setBounds(rowX, y, rowWidth, 24);
+                fold.setVisible(foldY[static_cast<std::size_t>(layer)] >= 0 && y + 24 > 0 && y < height);
+            }
+            else
+            {
+                const int count = fixedCount(layer);
+                const float w = foldMark + widthOf(type::silk(), foldWords(count));
+                const int y = gridGroupY[static_cast<std::size_t>(layer)] - gridScrollY + G::headHeight / 2 - 8;
+                fold.setBounds(juce::roundToInt(rightEdge - w) - 3, y, juce::roundToInt(std::ceil(w)) + 6, 16);
+                fold.setVisible(count > 0 && y + 16 > 0 && y < gridArea->getHeight());
+            }
         }
     }
 
     void Matrix::placeCells()
     {
-        for (auto& cell : cellPool)
+        const auto window = cellsArea->getLocalBounds();
+        const int knobHeight = static_cast<int>(std::ceil(G::numberTop + G::numberHeight)); // its box and its number under it
+        for (const auto& c : gridCellList)
         {
-            if (cell->pin < 0)
-            {
-                cell->setVisible(false);
+            if (c.part == nullptr)
                 continue;
-            }
-            const auto& pin = pins[static_cast<std::size_t>(cell->pin)];
-            const float x = gx0 + static_cast<float>(pin.target) * cw + cw * 0.5f - static_cast<float>(gridScrollX);
-            const float y = gy0 + static_cast<float>(pin.source) * rh + rh * 0.5f - static_cast<float>(gridScrollY);
-            cell->setBounds(juce::roundToInt(x - Cell::middle), juce::roundToInt(y - Cell::middle), 70, 40);
-            cell->setVisible(shownGrid && cell->getBounds().intersects(gridArea->getLocalBounds()));
+            const auto& row = gridRowList[static_cast<std::size_t>(c.row)];
+            const int x = c.column * G::columnWidth + (G::columnWidth - G::knob) / 2 - gridScrollX;
+            const int y = row.y + G::knobMiddle - G::knob / 2 - gridScrollY;
+            c.part->setBounds(x, y, G::knob, c.kind == GridCell::Kind::knob ? knobHeight : G::knob);
+            c.part->setVisible(shownGrid && c.part->getBounds().intersects(window));
         }
+        numbers->setBounds(window);
+    }
+
+    void Matrix::placeBox()
+    {
+        // the selected knob's box: beside the grid where it has room, else just right of the knob's column, else left of
+        // it (the drawing's kbox); its top on the knob's row, inside the rows' window
+        const int cell = shownGrid && isLine(selected) && ! shown[static_cast<std::size_t>(selected)].fixed ? cellOfLine(selected) : -1;
+        if (cell < 0)
+        {
+            box->setVisible(false);
+            return;
+        }
+        box->show(selected);
+        const auto& c = gridCellList[static_cast<std::size_t>(cell)];
+        const int right = juce::roundToInt(rightEdge), columns = gridContentWidth();
+        const int column = G::cellsX + c.column * G::columnWidth - gridScrollX;
+        const int left = G::cellsX + columns + G::boxGap + G::boxWidth <= right ? G::cellsX + columns + G::boxGap
+                         : column + G::columnWidth + G::boxWidth <= right ? column + G::columnWidth
+                                                                           : std::max(rowX, column - G::boxWidth);
+        const int top = juce::jlimit(G::top, std::max(G::top, gridBottom() - static_cast<int>(kbHeight)),
+                                     G::top + gridRowList[static_cast<std::size_t>(c.row)].y - gridScrollY);
+        box->setBounds(left, top, G::boxWidth, static_cast<int>(kbHeight) + 16); // and the room of its shadow
+        box->setVisible(true);
+        box->toFront(false);
     }
 
     void Matrix::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
     {
-        // The wheel scrolls the list a row a notch; the grid as far as a source's row, with Shift (or a wheel turned
-        // sideways) across as far as a target's
+        // The wheel scrolls the list a row a notch; the grid a row, with Shift (or a wheel turned sideways) a column.
+        // Over a knob the knob takes it, as every knob of the panel
         const int steps = wheelSteps(wheel, wheelSum);
         if (steps == 0)
             return;
         if (listShowing())
             setScroll(scroll - steps * rowHeight, gridScrollX, gridScrollY);
         else if (e.mods.isShiftDown() || std::abs(wheel.deltaX) > std::abs(wheel.deltaY))
-            setScroll(scroll, gridScrollX - steps * juce::roundToInt(cw), gridScrollY);
+            setScroll(scroll, gridScrollX - steps * G::columnWidth, gridScrollY);
         else
-            setScroll(scroll, gridScrollX, gridScrollY - steps * juce::roundToInt(rh));
+            setScroll(scroll, gridScrollX, gridScrollY - steps * G::rowHeight);
     }
 
     void Matrix::poll()
@@ -1230,8 +1851,16 @@ namespace coolsynth::panel
         if (view.matrixAsGrid != shownGrid)
         {
             shownGrid = view.matrixAsGrid;
+            taken = false;
+            if (shownGrid)
+                for (const auto& c : gridCellList)
+                    if (c.kind == GridCell::Kind::knob)
+                        if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(c.part))
+                            (void) knob->refresh();
             placeRows();
             placeCells();
+            placeBox();
+            updateStops();
             remake();
         }
     }
@@ -1244,7 +1873,7 @@ namespace coolsynth::panel
 
     void Matrix::bringIntoView(int index)
     {
-        if (! juce::isPositiveAndBelow(index, static_cast<int>(shown.size())))
+        if (! isLine(index))
             return;
         if (listShowing())
         {
@@ -1259,37 +1888,120 @@ namespace coolsynth::panel
                 setScroll(y + rowHeight - height, gridScrollX, gridScrollY);
             return;
         }
-        for (const auto& pin : pins)
-            if (pin.line == index)
-            {
-                const int y = juce::roundToInt(gy0 + rh * static_cast<float>(pin.source)), x = juce::roundToInt(gx0 + cw * static_cast<float>(pin.target));
-                const int h = gridArea->getHeight(), w = gridArea->getWidth();
-                int sy = gridScrollY, sx = gridScrollX;
-                if (y < sy)
-                    sy = y;
-                else if (y + juce::roundToInt(rh) > sy + h)
-                    sy = y + juce::roundToInt(rh) - h;
-                if (x < sx)
-                    sx = x;
-                else if (x + juce::roundToInt(cw) > sx + w)
-                    sx = x + juce::roundToInt(cw) - w;
-                setScroll(scroll, sx, sy);
-            }
+        if (const int c = cellOfLine(index); c >= 0)
+            bringCellIntoView(c);
+    }
+
+    void Matrix::bringCellIntoView(int cell)
+    {
+        if (! juce::isPositiveAndBelow(cell, static_cast<int>(gridCellList.size())))
+            return;
+        const auto& c = gridCellList[static_cast<std::size_t>(cell)];
+        const auto& r = gridRowList[static_cast<std::size_t>(c.row)];
+        // the whole cell, its number too; a group's first row with its head
+        const bool first = c.row == 0 || gridRowList[static_cast<std::size_t>(c.row - 1)].group != r.group;
+        const int top = first ? gridGroupY[static_cast<std::size_t>(r.group)] : r.y - 2;
+        const int bottom = r.y + G::knobMiddle - G::knob / 2 + static_cast<int>(std::ceil(G::numberTop + G::numberHeight));
+        const int left = c.column * G::columnWidth, h = gridArea->getHeight(), w = cellsArea->getWidth();
+        int sy = gridScrollY, sx = gridScrollX;
+        if (top < sy)
+            sy = top;
+        else if (bottom > sy + h)
+            sy = bottom - h;
+        if (left < sx)
+            sx = left;
+        else if (left + G::columnWidth > sx + w)
+            sx = left + G::columnWidth - w;
+        setScroll(scroll, sx, sy);
     }
 
     void Matrix::select(int index)
     {
-        if (! juce::isPositiveAndBelow(index, static_cast<int>(shown.size())))
+        if (! isLine(index))
             return;
         bringIntoView(index);
-        if (index == selected)
-            return;
+        const bool moved = index != selected;
         selected = index;
         selectedKey = keyOf(shown[static_cast<std::size_t>(index)].row);
-        for (auto& cell : cellPool)
-            cell->update();
+        if (const int c = cellOfLine(index); c >= 0 && c != cursorCell)
+        {
+            cursorCell = c;
+            cursorKey = cellName(c);
+            taken = false;
+        }
         updateStops();
-        remake(); // the list's lit row, the grid's two lines of the chosen lens (D396), are in its kept image
+        placeBox();
+        if (moved)
+            remake(); // the list's lit row, the grid's ring round the chosen knob, are in its kept image
+    }
+
+    void Matrix::deselect()
+    {
+        if (selected < 0 && ! box->isVisible())
+            return;
+        selected = -1;
+        selectedKey.clear();
+        taken = false;
+        placeBox();
+        updateStops();
+        remake();
+    }
+
+    void Matrix::setBypass(int index, bool bypassed)
+    {
+        if (! isLine(index) || shown[static_cast<std::size_t>(index)].fixed)
+            return;
+        routings.setBypass(shown[static_cast<std::size_t>(index)].row, bypassed); // one undo step
+        if (changed)
+            changed();
+    }
+
+    void Matrix::showCellMenu(int index, juce::Component& near)
+    {
+        if (! isLine(index) || shown[static_cast<std::size_t>(index)].fixed)
+            return;
+        select(index);
+        // the knob's menu (D448's look): Bypass with its lens, Show in the list, Remove
+        using Etched = coolsynth::panel::Menu;
+        Etched::Spec spec;
+        spec.mapName = "matrix.menu";
+        spec.columns.push_back({});
+        Etched::Item bypassItem;
+        bypassItem.text = "Bypass";
+        bypassItem.id = 1;
+        bypassItem.lens = true;
+        bypassItem.ticked = shown[static_cast<std::size_t>(index)].row.bypassed;
+        Etched::Item line;
+        line.kind = Etched::Item::Kind::separator;
+        Etched::Item listItem;
+        listItem.text = "Show in the list";
+        listItem.id = 2;
+        Etched::Item removeItem;
+        removeItem.text = "Remove";
+        removeItem.id = 3;
+        spec.columns.front().items = { bypassItem, line, listItem, removeItem };
+        const auto key = keyOf(shown[static_cast<std::size_t>(index)].row);
+        juce::Component::SafePointer<Matrix> self(this);
+        Etched::showFor(near, std::move(spec), [self, key](int chosen)
+        {
+            if (self == nullptr)
+                return;
+            int at = -1;
+            for (std::size_t n = 0; n < self->shown.size(); ++n)
+                if (keyOf(self->shown[n].row) == key)
+                    at = static_cast<int>(n);
+            if (at < 0)
+                return;
+            if (chosen == 1)
+                self->setBypass(at, ! self->shown[static_cast<std::size_t>(at)].row.bypassed);
+            else if (chosen == 2)
+            {
+                self->showGrid(false);
+                self->select(at);
+            }
+            else if (chosen == 3)
+                self->removeLine(at);
+        });
     }
 
     // ---- The keys and a screen reader (WP12) -----------------------------------------------------------------------
@@ -1304,12 +2016,14 @@ namespace coolsynth::panel
 
     int Matrix::gridCursorLine() const
     {
-        if (pins.empty())
-            return -1;
-        for (const auto& pin : pins)
-            if (selected >= 0 && pin.line == selected)
-                return selected;
-        return pins.front().line;
+        if (juce::isPositiveAndBelow(cursorCell, static_cast<int>(gridCellList.size())) && gridCellList[static_cast<std::size_t>(cursorCell)].line >= 0)
+            return gridCellList[static_cast<std::size_t>(cursorCell)].line;
+        if (cellOfLine(selected) >= 0)
+            return selected;
+        for (const auto& c : gridCellList)
+            if (c.kind == GridCell::Kind::knob)
+                return c.line;
+        return -1;
     }
 
     bool Matrix::takesTab(juce::Component& c) const
@@ -1343,9 +2057,36 @@ namespace coolsynth::panel
             row.setDescription(juce::String(groupWords[juce::jlimit(0, 2, l.group)]) + ", " + juce::String(static_cast<int>(n) + 1) + " of " + juce::String(rows)
                                + (l.fixed ? ", fixed" : ""));
         }
-        const int lens = gridCursorLine();
-        for (auto& cell : cellPool)
-            cell->setWantsKeyboardFocus(cell->pin >= 0 && cell->line() == lens);
+        // The grid (WP12, the APG's grid): one Tab stop, the keys' cell; the selected knob's, else the first knob's
+        if (! juce::isPositiveAndBelow(cursorCell, static_cast<int>(gridCellList.size())))
+        {
+            cursorCell = cellOfLine(selected);
+            for (std::size_t i = 0; i < gridCellList.size() && cursorCell < 0; ++i)
+                if (gridCellList[i].kind == GridCell::Kind::knob)
+                    cursorCell = static_cast<int>(i);
+            if (cursorCell < 0 && ! gridCellList.empty())
+                cursorCell = 0;
+            if (cursorCell >= 0)
+                cursorKey = cellName(cursorCell);
+        }
+        for (std::size_t i = 0; i < gridCellList.size(); ++i)
+            if (auto* part = gridCellList[i].part)
+            {
+                part->setWantsKeyboardFocus(static_cast<int>(i) == cursorCell);
+                // where the cell is, after its name: "Layer A, row 2 of 5, column 3 of 9"
+                const auto& c = gridCellList[i];
+                const int group = gridRowList[static_cast<std::size_t>(c.row)].group;
+                int rowInGroup = 0, groupRows = 0;
+                for (std::size_t r = 0; r < gridRowList.size(); ++r)
+                    if (gridRowList[r].group == group)
+                    {
+                        ++groupRows;
+                        if (static_cast<int>(r) <= c.row)
+                            ++rowInGroup;
+                    }
+                part->setDescription(juce::String(groupWords[juce::jlimit(0, 2, group)]) + ", row " + juce::String(rowInGroup) + " of " + juce::String(groupRows)
+                                     + ", column " + juce::String(c.column + 1) + " of " + juce::String(gridColumnList.size()));
+            }
     }
 
     bool Matrix::listKey(const juce::KeyPress& key, int place)
@@ -1402,68 +2143,107 @@ namespace coolsynth::panel
         return true;
     }
 
-    bool Matrix::gridKey(const juce::KeyPress& key, int pin)
+    bool Matrix::cellKey(const juce::KeyPress& key, int cell)
     {
-        if (! juce::isPositiveAndBelow(pin, static_cast<int>(pins.size())) || key.getModifiers().isAnyModifierKeyDown())
+        if (! juce::isPositiveAndBelow(cell, static_cast<int>(gridCellList.size())))
             return false;
+        const auto c = gridCellList[static_cast<std::size_t>(cell)];
         const int code = key.getKeyCode();
-        int dx = 0, dy = 0;
-        if (code == juce::KeyPress::leftKey)
-            dx = -1;
-        else if (code == juce::KeyPress::rightKey)
-            dx = 1;
-        else if (code == juce::KeyPress::upKey)
-            dy = -1;
-        else if (code == juce::KeyPress::downKey)
-            dy = 1;
+        const auto mods = key.getModifiers();
+        // A knob taken (Enter): its own keys turn it (Up and Down, Shift fine) until Escape lets it go
+        if (taken && cell == cursorCell && c.kind == GridCell::Kind::knob)
+        {
+            if (key != juce::KeyPress::escapeKey)
+                return false;
+            taken = false;
+            updateStops();
+            return true;
+        }
+        if (code == juce::KeyPress::returnKey && c.kind == GridCell::Kind::knob && ! mods.isAnyModifierKeyDown())
+        {
+            select(c.line);
+            cursorCell = cell;
+            cursorKey = cellName(cell);
+            taken = true;
+            updateStops();
+            return true;
+        }
+        if (key == juce::KeyPress::escapeKey)
+        {
+            if (selected < 0)
+                return false;
+            deselect();
+            return true;
+        }
+        // The arrows from cell to cell, the sockets among them (the APG's grid); Home and End a row's ends, with Ctrl
+        // the grid's
+        const int count = static_cast<int>(gridCellList.size());
+        int to = -1;
+        if (mods.isAltDown() || ((mods.isCtrlDown() || mods.isCommandDown()) && code != juce::KeyPress::homeKey && code != juce::KeyPress::endKey))
+            return false;
+        if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey)
+        {
+            const int dx = code == juce::KeyPress::rightKey ? 1 : -1;
+            for (int i = 0; i < count; ++i)
+            {
+                const auto& o = gridCellList[static_cast<std::size_t>(i)];
+                if (o.row == c.row && (o.column - c.column) * dx > 0
+                    && (to < 0 || std::abs(o.column - c.column) < std::abs(gridCellList[static_cast<std::size_t>(to)].column - c.column)))
+                    to = i;
+            }
+        }
+        else if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey)
+        {
+            const int dy = code == juce::KeyPress::downKey ? 1 : -1;
+            for (int r = c.row + dy; r >= 0 && r < static_cast<int>(gridRowList.size()) && to < 0; r += dy)
+                for (int i = 0; i < count && to < 0; ++i)
+                    if (gridCellList[static_cast<std::size_t>(i)].row == r && gridCellList[static_cast<std::size_t>(i)].column == c.column)
+                        to = i;
+        }
         else if (code == juce::KeyPress::homeKey || code == juce::KeyPress::endKey)
         {
-            // the first or the last lens of the grid, by its rows and then its columns
-            int best = -1;
-            for (int n = 0; n < static_cast<int>(pins.size()); ++n)
+            const bool home = code == juce::KeyPress::homeKey, whole = mods.isCtrlDown() || mods.isCommandDown();
+            for (int i = 0; i < count; ++i)
             {
-                const auto& p = pins[static_cast<std::size_t>(n)];
-                const auto& b = best < 0 ? p : pins[static_cast<std::size_t>(best)];
-                const bool before = std::make_pair(p.source, p.target) < std::make_pair(b.source, b.target);
-                if (best < 0 || (code == juce::KeyPress::homeKey) == before)
-                    best = n;
+                const auto& o = gridCellList[static_cast<std::size_t>(i)];
+                if (! whole && o.row != c.row)
+                    continue;
+                if (to < 0)
+                {
+                    to = i;
+                    continue;
+                }
+                const auto& b = gridCellList[static_cast<std::size_t>(to)];
+                const bool before = std::make_pair(o.row, o.column) < std::make_pair(b.row, b.column);
+                if (before == home)
+                    to = i;
             }
-            dx = dy = 0;
-            pin = best;
         }
         else
             return false;
-        int to = pin;
-        if (dx != 0 || dy != 0)
-        {
-            // the nearest lens that way: along the line first (the row's or the column's), then the nearest across it
-            const auto& from = pins[static_cast<std::size_t>(pin)];
-            int bestAlong = 0, bestAcross = 0;
-            to = -1;
-            for (int n = 0; n < static_cast<int>(pins.size()); ++n)
-            {
-                const auto& p = pins[static_cast<std::size_t>(n)];
-                const int along = dx != 0 ? (p.target - from.target) * dx : (p.source - from.source) * dy;
-                const int across = std::abs(dx != 0 ? p.source - from.source : p.target - from.target);
-                if (along <= 0)
-                    continue;
-                if (to < 0 || across < bestAcross || (across == bestAcross && along < bestAlong))
-                {
-                    to = n;
-                    bestAlong = along;
-                    bestAcross = across;
-                }
-            }
-            if (to < 0)
-                return true; // the grid's edge: the lens stays
-        }
-        const int line = pins[static_cast<std::size_t>(to)].line;
-        select(line);
-        updateStops();
-        for (auto& cell : cellPool)
-            if (cell->pin == to)
-                focus::moveTo(*cell, focus::How::keys);
+        if (to < 0 || to == cell)
+            return true; // the grid's edge: the cell stays
+        moveCursorTo(to);
         return true;
+    }
+
+    void Matrix::moveCursorTo(int cell)
+    {
+        if (! juce::isPositiveAndBelow(cell, static_cast<int>(gridCellList.size())))
+            return;
+        cursorCell = cell;
+        cursorKey = cellName(cell);
+        taken = false;
+        const auto c = gridCellList[static_cast<std::size_t>(cell)];
+        bringCellIntoView(cell);
+        // a knob or a ring selects its routing (the knob's box opens beside it); a socket lets the selection go
+        if (c.line >= 0)
+            select(c.line);
+        else if (selected >= 0)
+            deselect();
+        updateStops();
+        if (c.part != nullptr)
+            focus::moveTo(*c.part, focus::How::keys);
     }
 
     float Matrix::curveGap(const juce::String& lettered)
@@ -1560,92 +2340,73 @@ namespace coolsynth::panel
         return true;
     }
 
-    bool Matrix::makeAt(int source, int target, juce::String& why)
+    bool Matrix::makeAt(int column, int row, juce::String& why)
     {
-        // A double-click on an empty square of the grid (D378): a routing from that source to that target at 50 %,
-        // made in the target's layer
-        if (! juce::isPositiveAndBelow(source, gridSources.size()) || ! juce::isPositiveAndBelow(target, gridTargets.size()))
+        // A socket's double-click (WP16): a routing from its column's source to its row's setting at +25 %, in the
+        // setting's layer, one undo step
+        if (! juce::isPositiveAndBelow(column, gridColumnList.size()) || ! juce::isPositiveAndBelow(row, static_cast<int>(gridRowList.size())))
             return false;
-        if (std::any_of(pins.begin(), pins.end(), [source, target](const Pin& pin) { return pin.source == source && pin.target == target; }))
-            return false; // a lens or a ring is there
-        const auto& from = shown[static_cast<std::size_t>(gridSourceLine[static_cast<std::size_t>(source)])].row;
-        const auto& to = shown[static_cast<std::size_t>(gridTargetLine[static_cast<std::size_t>(target)])];
+        if (std::any_of(gridCellList.begin(), gridCellList.end(), [column, row](const GridCell& c)
+                        { return c.row == row && c.column == column && c.kind != GridCell::Kind::socket; }))
+            return false; // a knob or a ring is there
+        const auto& to = shown[static_cast<std::size_t>(gridRowList[static_cast<std::size_t>(row)].line)];
+        const int source = shown[static_cast<std::size_t>(columnLine[static_cast<std::size_t>(column)])].row.source;
+        const auto& sourceName = gridColumnList[column];
+        // a faded socket takes nothing: its layer's rows are all in use
+        if (std::any_of(gridCellList.begin(), gridCellList.end(), [column, row](const GridCell& c) { return c.row == row && c.column == column && c.full; }))
+        {
+            why = "Layer " + juce::String(to.row.layer == 1 ? "B" : "A") + ": all "
+                  + (gridRowList[static_cast<std::size_t>(row)].group == 2 ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
+            return false;
+        }
         if (to.row.targetId.isEmpty())
         {
             why = to.row.targetName + " can't be a destination here.";
             return false;
         }
-        // the drop's check (D415, WP09): a voice's source on an effect route, or a source already on the setting,
-        // makes no row
+        // the drop's check (D415, WP09): a voice's source on an effect route, a source already on the setting, or a
+        // layer with every row of the kind in use makes no row
         using Reach = coolsynth::ui::ModRoutings::Reach;
-        const auto reach = routings.reach(to.row.layer, from.source, to.row.targetId);
+        auto kind = Kind::matrix;
+        if (! routings.rowKindFor(to.row.layer, to.row.targetId, kind))
+            kind = to.row.kind == Kind::effectRoute ? Kind::effectRoute : Kind::matrix;
+        const auto reach = routings.reach(to.row.layer, source, to.row.targetId);
         if (reach == Reach::already)
+        {
+            why = sourceName + " already modulates " + to.row.targetName + ".";
             return false;
+        }
         if (reach == Reach::full)
         {
-            const auto kind = to.row.kind == Kind::effectRoute ? Kind::effectRoute : Kind::matrix;
             why = "Layer " + juce::String(to.row.layer == 1 ? "B" : "A") + ": all "
                   + (kind == Kind::effectRoute ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
             return false;
         }
-        if (reach != Reach::yes || routings.add(to.row.layer, from.source, to.row.targetId, 0.5f) < 0) // one undo step
+        const int index = reach == Reach::yes ? routings.add(to.row.layer, source, to.row.targetId, G::addAmount) : -1; // one undo step
+        if (index < 0)
         {
-            why = gridSources[source] + " can't modulate " + to.row.targetName + ".";
+            why = sourceName + " can't modulate " + to.row.targetName + ".";
             return false;
         }
+        // the new routing selected when it shows (keyOf's words up to its target's name)
+        selectAfterAdd = juce::String(static_cast<int>(kind)) + "|" + juce::String(to.row.layer) + "|" + juce::String(index) + "|" + juce::String(source) + "|";
         if (changed)
             changed();
         return true;
     }
 
-    juce::String Matrix::squareHint(int source, int target) const
+    juce::String Matrix::squareHint(int column, int row) const
     {
-        if (! juce::isPositiveAndBelow(source, gridSources.size()) || ! juce::isPositiveAndBelow(target, gridTargets.size()))
-            return {};
-        if (std::any_of(pins.begin(), pins.end(), [source, target](const Pin& pin) { return pin.source == source && pin.target == target; }))
-            return {}; // a lens or a ring: its own words
-        const auto& to = shown[static_cast<std::size_t>(gridTargetLine[static_cast<std::size_t>(target)])];
-        return gridSources[source] + arrowWord + to.row.targetName + dot + "double-click: add";
-    }
-
-    namespace
-    {
-        /** The grid's square under a point of the Matrix (its source and target), or none. */
-        std::optional<std::pair<int, int>> squareUnder(juce::Point<float> inMatrix, const juce::Component& gridArea, int scrollX, int scrollY)
-        {
-            if (! gridArea.getBounds().toFloat().contains(inMatrix))
-                return std::nullopt;
-            const auto at = inMatrix - gridArea.getPosition().toFloat() + juce::Point<float>(static_cast<float>(scrollX), static_cast<float>(scrollY));
-            if (at.x < gx0 || at.y < gy0)
-                return std::nullopt;
-            return std::make_pair(static_cast<int>(std::floor((at.y - gy0) / rh)), static_cast<int>(std::floor((at.x - gx0) / cw)));
-        }
-    }
-
-    void Matrix::mouseMove(const juce::MouseEvent& e)
-    {
-        // an empty square of the grid says what a double-click does (WP11); the board reads these words after this
-        juce::String words;
-        if (shownGrid)
-            if (const auto square = squareUnder(e.getEventRelativeTo(this).position, *gridArea, gridScrollX, gridScrollY))
-                words = squareHint(square->first, square->second);
-        if (words != getHelpText())
-            setHelpText(words);
-    }
-
-    void Matrix::mouseExit(const juce::MouseEvent&) { setHelpText({}); }
-
-    void Matrix::mouseDoubleClick(const juce::MouseEvent& e)
-    {
-        // an empty square of the grid: the gridArea lets its clicks through to here
-        if (! shownGrid || e.mods.isPopupMenu())
-            return;
-        const auto square = squareUnder(e.getEventRelativeTo(this).position, *gridArea, gridScrollX, gridScrollY);
-        if (! square)
-            return;
-        juce::String why;
-        if (! makeAt(square->first, square->second, why) && why.isNotEmpty() && onNotice)
-            onNotice(why);
+        for (const auto& c : gridCellList)
+            if (c.row == row && c.column == column)
+            {
+                if (c.kind != GridCell::Kind::socket)
+                    return {}; // a knob or a ring: its own words
+                const auto& to = shown[static_cast<std::size_t>(gridRowList[static_cast<std::size_t>(row)].line)];
+                return gridColumnList[column] + arrowWord + to.row.targetName + dot
+                       + (c.full ? "Layer " + juce::String(to.row.layer == 1 ? "B" : "A") + ": all mod slots in use" : juce::String("double-click: add at +25 %"));
+            }
+        return {};
     }
 
     void Matrix::showMenu(int index, Menu which, juce::Component& near)
@@ -1719,7 +2480,8 @@ namespace coolsynth::panel
     juce::String Matrix::says() const
     {
         juce::StringArray out;
-        out.add(juce::String("the Matrix as a ") + (shownGrid ? "grid" : "list") + "; new modulation: drag a source onto a knob (the drag tool)");
+        out.add(juce::String("the Matrix as a ") + (shownGrid ? "grid" : "list") + "; new modulation: drag a source onto a knob (the drag tool)"
+                + (shownGrid ? juce::String(", or double-click an empty socket (+25 %)") : juce::String()));
         static const char* const groupNames[] { "Layer A", "Layer B", "Master effects" };
         for (int g = 0; g < 3; ++g)
         {
@@ -1742,6 +2504,8 @@ namespace coolsynth::panel
                     text << "fixed";
                 else
                     text << amountText(index) << "   scaled by " << (l.via.isEmpty() ? juce::String("nothing") : l.via) << "   " << l.curve;
+                if (l.row.bypassed)
+                    text << "   bypassed";
                 if (l.row.stale)
                     text << "   stale";
                 if (index == selected)
@@ -1754,6 +2518,58 @@ namespace coolsynth::panel
         }
         if (! shownGrid && maxScroll() > 0)
             out.add("  (the list scrolls: " + juce::String(scroll) + " of " + juce::String(maxScroll()) + " design pixels; a row clicked by its name comes into view)");
+        if (shownGrid)
+        {
+            // the grid as it stands: its columns, then each row with its knobs and how many sockets
+            juce::String head = "  the grid: " + juce::String(gridColumnList.size()) + " sources across (" + gridColumnList.joinIntoString(", ") + "), "
+                                + juce::String(static_cast<int>(gridRowList.size())) + " rows";
+            if (const int most = std::max(0, gridContentWidth() - cellsArea->getWidth()); most > 0)
+                head << "; scrolls across: " << gridScrollX << " of " << most;
+            if (const int most = std::max(0, gridContentHeight() - gridArea->getHeight()); most > 0)
+                head << "; scrolls down: " << gridScrollY << " of " << most;
+            out.add(head);
+            for (std::size_t r = 0; r < gridRowList.size(); ++r)
+            {
+                const auto& row = gridRowList[r];
+                const auto& d = shown[static_cast<std::size_t>(row.line)];
+                juce::StringArray knobs;
+                int empty = 0, faded = 0;
+                for (std::size_t i = 0; i < gridCellList.size(); ++i)
+                {
+                    const auto& c = gridCellList[i];
+                    if (c.row != static_cast<int>(r))
+                        continue;
+                    if (c.kind == GridCell::Kind::socket)
+                    {
+                        ++empty;
+                        faded += c.full ? 1 : 0;
+                        continue;
+                    }
+                    const auto& l = shown[static_cast<std::size_t>(c.line)];
+                    juce::String k = l.source + " " + (l.fixed ? juce::String("fixed") : amountText(c.line));
+                    if (l.via.isNotEmpty())
+                        k << " " << times << " " << l.via;
+                    if (l.row.bypassed)
+                        k << " bypassed";
+                    if (c.line == selected)
+                        k << " (selected)";
+                    if (static_cast<int>(i) == cursorCell)
+                        k << (taken ? " (keys: taken)" : " (keys)");
+                    knobs.add(k);
+                }
+                juce::String text = "    " + d.row.targetName + (row.copy > 0 ? " (row " + juce::String(row.copy + 1) + ")" : juce::String()) + ": "
+                                    + (knobs.isEmpty() ? juce::String("no knob") : knobs.joinIntoString(", "));
+                if (empty > 0)
+                    text << "; " << empty << (empty == 1 ? " socket" : " sockets") << (faded == empty ? " (faded: the layer is full)" : "");
+                out.add(text);
+            }
+            if (box->isVisible() && isLine(box->line))
+            {
+                const auto& at = shown[static_cast<std::size_t>(box->line)];
+                out.add("  the knob's box (matrix.box) open on " + at.source + arrowWord + at.row.targetName + ": " + amountText(box->line) + ", scaled by "
+                        + (at.via.isEmpty() ? juce::String("nothing") : at.via) + ", " + at.curve + (at.row.bypassed ? ", bypassed" : ""));
+            }
+        }
         return out.joinIntoString("\n");
     }
 
@@ -1763,8 +2579,8 @@ namespace coolsynth::panel
     {
         const auto& p = skin().colours;
         paintPanel(g);
-        listButton.paintStill(g, listButtonArea);
         gridButton.paintStill(g, gridButtonArea);
+        listButton.paintStill(g, listButtonArea);
         {
             const auto words = juce::String("New modulation: drag a source onto a knob").toUpperCase();
             letter(g, type::silk(), p.dim, words, rightEdge - widthOf(type::silk(), words), toolsMiddle);
@@ -1830,18 +2646,18 @@ namespace coolsynth::panel
         // .fold, as the drawing's "▸ Effects: Delay, Reverb": 24 high, 4 round, a dashed 1 px edge in --dash, ▸ or ▾
         // and its words in .silk at 11 in (WP11: "6 fixed", the layer's own count)
         const auto& p = skin().colours;
-        const juce::Rectangle<float> box { static_cast<float>(rowX), y, static_cast<float>(rowWidth), 24.0f };
+        const juce::Rectangle<float> plate { static_cast<float>(rowX), y, static_cast<float>(rowWidth), 24.0f };
         juce::Path edge, dashed;
-        edge.addRoundedRectangle(box.reduced(0.5f), 3.5f);
+        edge.addRoundedRectangle(plate.reduced(0.5f), 3.5f);
         const float dashes[] { 3.0f, 3.0f };
         juce::PathStrokeType(1.0f).createDashedStroke(dashed, edge, dashes, 2);
         g.setColour(p.dash);
         g.fillPath(dashed);
-        const float middle = box.getCentreY();
+        const float middle = plate.getCentreY();
         const bool open = view.fixedRowsOpen[static_cast<std::size_t>(layer)];
         // the rack's fold lines' inset: the arrow and the words 11 in (D406)
-        triangle(g, p.dim, { box.getX() + 11.0f + 0.66f * 9.5f * 0.5f, middle }, 9.5f, open);
-        letter(g, type::silk(), p.dim, (juce::String(fixedCount(layer)) + " fixed").toUpperCase(), box.getX() + 11.0f + 0.66f * 9.5f, middle);
+        triangle(g, p.dim, { plate.getX() + 11.0f + 0.66f * 9.5f * 0.5f, middle }, 9.5f, open);
+        letter(g, type::silk(), p.dim, (juce::String(fixedCount(layer)) + " fixed").toUpperCase(), plate.getX() + 11.0f + 0.66f * 9.5f, middle);
     }
 
     void Matrix::paintLine(juce::Graphics& g, int place, float y)
@@ -1943,89 +2759,195 @@ namespace coolsynth::panel
             g.endTransparencyLayer();
     }
 
+    void Matrix::paintGridHeads(juce::Graphics& g)
+    {
+        // The column heads (.chd): 70 wide, the source's name in at most two lines of 11 centred over a bar 50 by 3 in its
+        // colour, the bar at the head's foot (32 down), the name 4 over it; they scroll across with the cells
+        const auto& p = skin().colours;
+        const auto silk = type::silk();
+        juce::Graphics::ScopedSaveState s(g);
+        g.reduceClipRegion(juce::Rectangle<int>(G::cellsX, G::headsTop, juce::roundToInt(rightEdge) - G::cellsX, G::headsHeight));
+        for (int j = 0; j < gridColumnList.size(); ++j)
+        {
+            const float left = static_cast<float>(G::cellsX + j * G::columnWidth - gridScrollX);
+            if (left + G::columnWidth < static_cast<float>(G::cellsX) || left > rightEdge)
+                continue;
+            const float top = static_cast<float>(G::headsTop);
+            g.setColour(sourceColour(shown[static_cast<std::size_t>(columnLine[static_cast<std::size_t>(j)])].row.source));
+            g.fillRoundedRectangle(left + 10.0f, top + 29.0f, 50.0f, 3.0f, 1.5f);
+            const auto lines = headLines(gridColumnList[j]);
+            for (int k = 0; k < lines.size(); ++k)
+            {
+                const float middle = top + 25.0f - 11.0f * static_cast<float>(lines.size() - 1 - k) - 5.5f;
+                letter(g, silk, p.ink, lines[k], left + 35.0f - widthOf(silk, lines[k]) * 0.5f, middle);
+            }
+        }
+    }
+
+    void Matrix::paintCell(juce::Graphics& g, const GridCell& c, juce::Point<float> knobTopLeft)
+    {
+        const auto& p = skin().colours;
+        const juce::Point<float> middle { knobTopLeft.x + G::knob * 0.5f, knobTopLeft.y + G::knob * 0.5f };
+        switch (c.kind)
+        {
+            case GridCell::Kind::socket:
+            {
+                // the sunk socket: the knob's body's size in black, its lower rim lit (M11.6 24 A11 11 0 0 0 32.4 24)
+                if (c.full)
+                    g.beginTransparencyLayer(G::fullOpacity);
+                g.setColour(p.socket);
+                g.fillEllipse(juce::Rectangle<float>(2.0f * G::socketRadius, 2.0f * G::socketRadius).withCentre(middle));
+                juce::Path rim;
+                rim.addCentredArc(middle.x, knobTopLeft.y + 24.0f - std::sqrt(11.0f * 11.0f - 10.4f * 10.4f), 11.0f, 11.0f, 0.0f,
+                                  std::atan2(10.4f, -std::sqrt(11.0f * 11.0f - 10.4f * 10.4f)),
+                                  juce::MathConstants<float>::twoPi - std::atan2(10.4f, -std::sqrt(11.0f * 11.0f - 10.4f * 10.4f)), true);
+                g.setColour(p.capLit);
+                g.strokePath(rim, juce::PathStrokeType(1.0f));
+                if (c.full)
+                    g.endTransparencyLayer();
+                break;
+            }
+            case GridCell::Kind::ring:
+            {
+                // a connection the engine always makes: a ring 7 round in the source's colour, 2 wide, filled with the
+                // panel, at 62 %
+                const auto& l = shown[static_cast<std::size_t>(c.line)];
+                const auto disc = juce::Rectangle<float>(2.0f * G::fixedRadius, 2.0f * G::fixedRadius).withCentre(middle);
+                g.beginTransparencyLayer(G::fixedOpacity);
+                g.setColour(p.panel);
+                g.fillEllipse(disc);
+                g.setColour(sourceColour(l.row.source));
+                g.drawEllipse(disc, 2.0f);
+                g.endTransparencyLayer();
+                break;
+            }
+            case GridCell::Kind::knob:
+            {
+                // the card knob's still part (ticks, the printed line, shadow, body); its band, pointer, dot and number move
+                const auto& l = shown[static_cast<std::size_t>(c.line)];
+                const float alpha = lineOpacity(c.line);
+                if (alpha < 1.0f)
+                    g.beginTransparencyLayer(alpha);
+                const auto* knob = dynamic_cast<const coolsynth::controls::Knob*>(c.part);
+                kit::drawKnobStill(g, skin(), middle, { static_cast<float>(G::knob), knob != nullptr ? knob->value() : 0.5f, sourceColour(l.row.source), false, 0.5f });
+                if (l.via.isNotEmpty()) // what scales it: a dot 5 across at the box's top right, in the scaling source's colour
+                {
+                    g.setColour(sourceColour(l.row.via));
+                    g.fillEllipse(knobTopLeft.x + G::knob - 6.0f, knobTopLeft.y + 1.0f, G::viaDot, G::viaDot);
+                }
+                if (alpha < 1.0f)
+                    g.endTransparencyLayer();
+                if (c.line == selected)
+                {
+                    // the selection: a ring of 20 over the knob's travel and 15 degrees past each end, open at the bottom
+                    // where its number stands
+                    juce::Path ring;
+                    ring.addCentredArc(middle.x, middle.y, G::ringRadius, G::ringRadius, 0.0f, juce::degreesToRadians(-120.0f), juce::degreesToRadians(120.0f), true);
+                    g.setColour(p.cellRing);
+                    g.strokePath(ring, juce::PathStrokeType(2.0f));
+                }
+                break;
+            }
+        }
+    }
+
     void Matrix::paintGrid(juce::Graphics& g)
     {
         const auto& p = skin().colours;
+        const auto silk = type::silk();
+        paintGridHeads(g);
+
         juce::Graphics::ScopedSaveState clip(g);
         const auto area = gridArea->getBounds();
         g.reduceClipRegion(area);
-        const juce::Point<float> o { static_cast<float>(area.getX() - gridScrollX), static_cast<float>(area.getY() - gridScrollY) };
-        const int ns = gridSources.size(), nt = gridTargets.size();
-        const auto font = pinsFont();
-        // the sources: a line across, a dot in its colour, its name
-        for (int i = 0; i < ns; ++i)
+        const float top = static_cast<float>(area.getY() - gridScrollY);
+        static const char* const groupNames[] { "Layer A", "Layer B", "Master effects" };
+        for (int group = 0; group < 3; ++group)
         {
-            const float y = o.y + gy0 + static_cast<float>(i) * rh + rh * 0.5f;
-            g.setColour(p.line);
-            g.drawLine(o.x + gx0 - 14.0f, y + 0.5f, o.x + gx0 + static_cast<float>(nt) * cw - cw * 0.5f + 12.0f, y + 0.5f, 1.0f); // on the pixels' middles (D406)
-            g.setColour(sourceColour(shown[static_cast<std::size_t>(gridSourceLine[static_cast<std::size_t>(i)])].row.source));
-            g.fillEllipse(o.x + dotX, y - 4.5f, 9.0f, 9.0f); // on the list's lamp line, as large (D406)
-            letterOnBaseline(g, font, p.ink, gridSources[i].toUpperCase(), o.x + sourceX, y + 3.5f); // on the list's names line (D406)
-        }
-        // the targets: a line down, and over it, turned 52 degrees, its layer's letter, its tag and its name
-        for (int j = 0; j < nt; ++j)
-        {
-            const auto& l = shown[static_cast<std::size_t>(gridTargetLine[static_cast<std::size_t>(j)])];
-            const float x = o.x + gx0 + static_cast<float>(j) * cw + cw * 0.5f;
-            g.setColour(p.line);
-            g.drawLine(x + 0.5f, o.y + gy0 - 6.0f, x + 0.5f, o.y + gy0 + static_cast<float>(ns) * rh - rh * 0.5f + 12.0f, 1.0f);
-            juce::Graphics::ScopedSaveState turned(g);
-            g.addTransform(juce::AffineTransform::rotation(juce::degreesToRadians(-52.0f)).translated(x - 3.0f, o.y + gy0 - 14.0f));
-            letterOnBaseline(g, font, p.dim, l.owner, 0.0f, 0.0f);
-            const auto& tag = l.row.targetTag;
-            const float tw = static_cast<float>(tag.length()) * 6.0f + 7.0f;
-            if (tag.isNotEmpty())
+            // the group's head as the list's (.mh), its fixed connections folded into its right end ("▸ 6 FIXED")
+            const float y = top + static_cast<float>(gridGroupY[static_cast<std::size_t>(group)]);
+            if (y > static_cast<float>(area.getBottom()) || y + G::headHeight < static_cast<float>(area.getY()))
+                continue;
+            const float middle = y + G::headHeight * 0.5f;
+            letter(g, numberFont(), p.source, "0" + juce::String(group + 1), static_cast<float>(rowX) + dotX, middle);
+            const auto name = juce::String(groupNames[group]).toUpperCase();
+            const auto count = (juce::String(groupCount(group)) + (group < 2 ? " of 24" : "")).toUpperCase();
+            float x = static_cast<float>(rowX) + sourceX;
+            letter(g, silk, p.ink, name, x, middle);
+            x += widthOf(silk, name) + 10.0f;
+            letter(g, silk, p.dim, count, x, middle);
+            x += widthOf(silk, count) + 10.0f;
+            float end = rightEdge;
+            if (const int fixed = group < 2 ? fixedCount(group) : 0; fixed > 0)
             {
+                const auto words = foldWords(fixed);
+                const float wx = rightEdge - widthOf(silk, words);
+                triangle(g, p.dim, { wx - foldMark * 0.5f, middle }, 9.5f, view.fixedRowsOpen[static_cast<std::size_t>(group)]);
+                letter(g, silk, p.dim, words, wx, middle);
+                end = wx - foldMark - 10.0f;
+            }
+            g.setColour(p.line);
+            g.fillRect(std::round(x), y + 4.0f, std::round(end) - std::round(x), 1.0f); // on a whole pixel (D406)
+        }
+        // the rows (.trow): every other one from a group's first striped, the destination's tag and name on the knob's
+        // middle, 10 in
+        int inGroup = 0, groupNow = -1;
+        for (const auto& row : gridRowList)
+        {
+            if (row.group != groupNow)
+            {
+                groupNow = row.group;
+                inGroup = 0;
+            }
+            const bool striped = inGroup++ % 2 == 0;
+            const float y = top + static_cast<float>(row.y);
+            if (y > static_cast<float>(area.getBottom()) || y + G::rowHeight < static_cast<float>(area.getY()))
+                continue;
+            if (striped)
+            {
+                g.setColour(p.stripe);
+                g.fillRoundedRectangle(static_cast<float>(rowX), y, static_cast<float>(rowWidth), static_cast<float>(G::rowHeight), 4.0f);
+            }
+            const auto& l = shown[static_cast<std::size_t>(row.line)];
+            if (const auto& tag = l.row.targetTag; tag.isNotEmpty())
+            {
+                // a long name stops short of the first column
+                juce::Graphics::ScopedSaveState words(g);
+                g.reduceClipRegion(juce::Rectangle<int>(0, juce::roundToInt(y), G::cellsX - 6, G::rowHeight));
+                const float middle = y + G::knobMiddle, tx = static_cast<float>(rowX) + 10.0f, w = tagWidth(tag);
                 const bool plain = ! (tag.startsWith("G") || tag.startsWith("P") || tag.startsWith("F") || tag.startsWith("I"));
-                g.setColour(tagColour(tag));
-                g.fillRoundedRectangle(14.0f, -9.0f, tw, 11.0f, 2.0f);
-                letterOnBaseline(g, type::glassTag(), plain ? p.panel : p.onTag, tag, 17.5f, -0.5f);
+                kit::drawTag(g, skin(), { tx, middle - 8.0f, w, 16.0f }, tag, tagColour(tag), plain ? std::optional<juce::Colour>(p.panel) : std::nullopt);
+                letter(g, silk, p.ink, l.target().toUpperCase(), tx + w + 8.0f, middle);
             }
-            letterOnBaseline(g, font, p.ink, l.target().toUpperCase(), tw + 20.0f, 0.0f);
         }
-        // the chosen lens's row line and column line in the lettering's ink (D396, look B), under the lenses
-        for (const auto& pin : pins)
-            if (pin.line == selected && selected >= 0)
+        // the cells, in their window from x 213 to the tab's right edge
+        {
+            juce::Graphics::ScopedSaveState cells(g);
+            g.reduceClipRegion(juce::Rectangle<int>(G::cellsX, area.getY(), juce::roundToInt(rightEdge) - G::cellsX, area.getHeight()));
+            for (const auto& c : gridCellList)
             {
-                const float y = o.y + gy0 + static_cast<float>(pin.source) * rh + rh * 0.5f, x = o.x + gx0 + static_cast<float>(pin.target) * cw + cw * 0.5f;
-                g.setColour(p.ink);
-                g.drawLine(o.x + gx0 - 14.0f, y + 0.5f, o.x + gx0 + static_cast<float>(nt) * cw - cw * 0.5f + 12.0f, y + 0.5f, 1.0f);
-                g.drawLine(x + 0.5f, o.y + gy0 - 6.0f, x + 0.5f, o.y + gy0 + static_cast<float>(ns) * rh - rh * 0.5f + 12.0f, 1.0f);
+                const auto& row = gridRowList[static_cast<std::size_t>(c.row)];
+                const juce::Point<float> at { static_cast<float>(G::cellsX + c.column * G::columnWidth + (G::columnWidth - G::knob) / 2 - gridScrollX),
+                                              top + static_cast<float>(row.y + G::knobMiddle - G::knob / 2) };
+                if (at.x > rightEdge || at.x + G::knob + 2.0f < static_cast<float>(G::cellsX) || at.y > static_cast<float>(area.getBottom())
+                    || at.y + G::knob < static_cast<float>(area.getY()))
+                    continue;
+                paintCell(g, c, at);
             }
-        // a hole where no routing is
-        for (int i = 0; i < ns; ++i)
-            for (int j = 0; j < nt; ++j)
-                if (std::none_of(pins.begin(), pins.end(), [i, j](const Pin& pin) { return pin.source == i && pin.target == j; }))
-                {
-                    const juce::Rectangle<float> hole { o.x + gx0 + static_cast<float>(j) * cw + cw * 0.5f - 3.5f, o.y + gy0 + static_cast<float>(i) * rh + rh * 0.5f - 3.5f, 7.0f, 7.0f };
-                    g.setColour(p.screen);
-                    g.fillEllipse(hole);
-                    g.setColour(p.dash);
-                    g.drawEllipse(hole.reduced(0.5f), 1.0f);
-                }
-        // the legend under it
-        const float legend = o.y + gy0 + static_cast<float>(ns) * rh + 8.0f + 2.0f + 4.75f;
-        const auto silk = type::silk();
-        float x = static_cast<float>(area.getX());
-        for (const auto* words : { "Lens: modulation, larger for a larger amount", "\xc2\xb7", "Ring: fixed" }) // WP11 (D403)
-        {
-            const auto text = juce::String(juce::CharPointer_UTF8(words)).toUpperCase();
-            letter(g, silk, p.dim, text, x - static_cast<float>(gridScrollX), legend);
-            x += widthOf(silk, text) + 16.0f;
         }
-        // the grid going on further down or across: the list's thumb (D412), across at the bottom edge the same way
-        const float content = gy0 + rh * static_cast<float>(ns) + 8.0f + 2.0f + 9.5f + 8.0f, wide = gx0 + cw * static_cast<float>(nt) + 110.0f;
-        const float h = static_cast<float>(area.getHeight()), w = static_cast<float>(area.getWidth());
+        // the grid going on further down or across: the list's thumb (D412) at the right edge, across at the window's foot
+        const float windowHeight = static_cast<float>(area.getHeight()), content = static_cast<float>(gridContentHeight());
         g.setColour(p.dash);
-        if (content > h + 0.5f)
+        if (content > windowHeight + 0.5f)
         {
-            const auto along = thumbAlong(static_cast<float>(area.getY()), h, content, static_cast<float>(gridScrollY));
+            const auto along = thumbAlong(static_cast<float>(area.getY()), windowHeight, content, static_cast<float>(gridScrollY));
             g.fillRoundedRectangle(rightEdge - thumbInset - thumbWidth, along.getStart(), thumbWidth, along.getLength(), thumbRound);
         }
-        if (wide > w + 0.5f)
+        const float wide = static_cast<float>(gridContentWidth()), across = rightEdge - static_cast<float>(G::cellsX);
+        if (wide > across + 0.5f)
         {
-            const auto along = thumbAlong(static_cast<float>(area.getX()), w, wide, static_cast<float>(gridScrollX));
-            g.fillRoundedRectangle(along.getStart(), static_cast<float>(area.getBottom()) - thumbInset - thumbWidth, along.getLength(), thumbWidth, thumbRound);
+            const auto along = thumbAlong(static_cast<float>(G::cellsX), across, wide, static_cast<float>(gridScrollX));
+            g.fillRoundedRectangle(along.getStart(), static_cast<float>(gridBottom()) - thumbWidth, along.getLength(), thumbWidth, thumbRound);
         }
     }
 }

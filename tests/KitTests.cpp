@@ -311,7 +311,7 @@ namespace
                     { "desk", C(0xff0b0c0e), C(0xff0b0c0e) }, { "panel", C(0xff26272a), C(0xffc3c6c9) }, { "panelEdge", C(0xff0d0d0e), C(0xff7c8187) },
                     { "panelLit", C(0xff3a3b3f), juce::Colours::white.withAlpha(0.6f) }, { "plate", C(0xff1b1c1f), C(0xffe2e4e6) }, { "strip", C(0xff1f2023), C(0xffd5d8db) },
                     { "plateEdge", C(0xff3a362f), C(0xff8a8f95) }, { "line", C(0xff3a362f), C(0xff8a8f95) }, { "ink", C(0xffe9e4d8), C(0xff16181b) },
-                    { "dim", C(0xff9a917f), C(0xff41464d) }, { "number", C(0xffe8a15c), C(0xff9a4a06) }, { "screen", C(0xff0e0e0f), C(0xff0e0e0f) },
+                    { "dim", C(0xff9a917f), C(0xff41464d) }, { "number", C(0xffe8a15c), C(0xff7a3a04) /* D465 */ }, { "screen", C(0xff0e0e0f), C(0xff0e0e0f) },
                     { "barGround", C(0xff0e0e0f), C(0xfff1f2f3) }, { "barFill", C(0xff4a4438), C(0xffbcc0c5) }, { "knobLit", C(0xff3b3b3d), C(0xff3b3b3d) },
                     { "knobMid", C(0xff161617), C(0xff161617) }, { "knobDark", C(0xff0a0a0a), C(0xff0a0a0a) }, { "knobEdge", C(0xff050505), C(0xff050505) },
                     { "pointer", C(0xfff4f1ea), C(0xfff4f1ea) }, { "live", C(0xfff4f1ea), C(0xff16181b) }, { "tick", C(0xffb9ad94), C(0xff5d6268) },

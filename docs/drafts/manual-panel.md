@@ -297,7 +297,7 @@ A drop adds the modulation at +25 %, as one undo step, and opens the knob's box 
 
 The third tab lists every modulation of the sound. It is as tall as the layer tabs and scrolls.
 
-List and Grid, at the top left, switch its two views; "New modulation: drag a source onto a knob" at the right.
+Grid and List, at the top left, switch its two views; it opens on the grid. "New modulation: drag a source onto a knob" at the right.
 
 The list, in three groups, "Layer A 5 of 24", "Layer B" and "Master effects". Each row:
 - The source, its colour's dot and name. A click opens the source menu in four groups: Macros, Envelopes, LFOs and random, Playing.
@@ -311,10 +311,12 @@ A click on a row chooses it: a wash and an orange bar at its left edge.
 
 At each layer's end, "6 fixed" opens the connections the engine always makes, such as envelope 1 on the Amp's level.
 
-The grid: the sources in use down the side, the settings they move across the top.
-- A lit lens for each modulation, larger for a larger amount, its amount beside it; a ring for a fixed one.
-- A click chooses a lens; drag up or down on it to change the amount, one undo step.
-- A double-click on an empty square adds a modulation at 50 %.
+The grid: the sources in use across the top, the settings they move down the side.
+- A knob for each modulation, its amount under it. Turn it as any knob: drag, Shift for fine, the wheel, a double-click for none, right-click for its menu.
+- A click on a knob opens its box: Scaled by, Curve, Bypass, "Show in the list ›" and Remove.
+- Bypass keeps a modulation but stops it; its knob turns pale.
+- A double-click on an empty socket adds a modulation at +25 %.
+- The arrow keys go from cell to cell; Enter takes a knob, Up and Down turn it, Escape lets it go.
 
 ## Preferences
 

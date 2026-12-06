@@ -123,6 +123,14 @@ namespace coolsynth::controls
         /** Its menu (WP11, D448): a right click, Shift+F10 or the Menu key over it (its section's), a long press on
             touch. */
         std::function<void()> onMenu;
+        /** A press let go without a drag, a ring or the menu (WP16: the Matrix's knob selects its routing); none: nothing. */
+        std::function<void()> onClick;
+        /** Keys its section reads before its own (WP16: the Matrix's grid moves cell to cell until the knob is taken);
+            true when it took the key. */
+        std::function<bool(const juce::KeyPress&)> keysFirst;
+        /** Its number's place when its section letters it elsewhere (WP16: the Matrix's layer over its cells), in its own
+            coordinates: the knob paints no number, and its typing box opens there. */
+        std::optional<juce::Rectangle<float>> numberElsewhere;
         /** What the menu's Reset does: a double-click's on its body (its travel's place, or its setting's default). */
         void reset();
         /** True when its number can be typed (D394): a knob with a setting and a number, not the 18 small one. */

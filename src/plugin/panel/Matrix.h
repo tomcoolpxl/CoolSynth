@@ -11,21 +11,25 @@
 
 class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
+namespace coolsynth::controls { class Knob; }
 
 /*
-    The Matrix tab (D375, WP05): every routing of the sound, as a list and as a grid
-    (coolsynth-etched-window.html, states "Matrix, list" and "Matrix, grid"). The rows are ModRoutings::rows(): each
-    layer's matrix rows in use and its built-in rows, then the effect routes of both layers as the master effects'
-    group. A layer's connections the engine always makes fold to one line, folded at first (D378). The list changes an
-    amount (drag, Shift, double-click to none, the wheel, a typed value), a routing's source, what scales it and its
-    curve, and removes a row; the grid shows the same as a pin board: a click on a lens selects its routing, a drag up
-    or down changes its amount, a double-click on an empty square makes one at 50 % (D378). Dragging a source onto a
-    knob comes with the source strip (WP08).
+    The Matrix tab (D375, WP05; the grid WP16 "The pick", D464/D465): every routing of the sound, as a grid of knobs and
+    as a list. The rows are ModRoutings::rows(): each layer's matrix rows in use and its built-in rows, then the effect
+    routes of both layers as the master effects' group. A layer's connections the engine always makes fold to one line,
+    folded at first (D378). The grid, shown first (docs/design/mockups/coolsynth-etched-matrix-proposals.html,
+    "Picked"): the sources in use across the top, the settings down the side in the list's groups, a card knob of the
+    panel's own in each routing's cell bound to its amount, a sunk socket in each empty one (a double-click makes a
+    routing at +25 %); a click on a knob opens its box beside the grid (Scaled by, Curve, Bypass, Show in the list,
+    Remove). The list changes an amount (drag, Shift, double-click to none, the wheel, a typed value), a routing's
+    source, what scales it and its curve, and removes a row. Dragging a source onto a knob comes with the source strip
+    (WP08).
 
     A section like the others: everything still (the plates of the rows, their words, tags and arrows; the grid's
-    lines, holes and labels) is in its kept image, and only an amount moves: a row's bar and number, a lens's size.
-    The list scrolls when the rows do not fit; that remakes the kept image. Its components are kept in pools and only
-    hidden when a sound has fewer rows, so none is deleted inside its own click. Message thread.
+    heads, stripes, knobs' still parts, sockets and rings) is in its kept image, and only an amount moves: a row's bar
+    and number, a knob's band and pointer, its dot and number (in a layer over every cell). The list and the grid
+    scroll when they do not fit; that remakes the kept image. Its components are kept in pools and only hidden when a
+    sound has fewer rows, so none is deleted inside its own click. Message thread.
 */
 namespace coolsynth::panel
 {
@@ -63,12 +67,62 @@ namespace coolsynth::panel
         /** A line's amount as its setting reads it ("-35 %"); empty for a connection the engine always makes. */
         [[nodiscard]] juce::String amountText(int line) const;
 
-        /** The list's rows, numbered as matrix.row.N (from 0): the line each shows. With a layer's connections the engine
-            always makes folded, its rows are not among them (D378). -1 past the last. */
+        /** The list's rows by their place from 0 (named matrix.row.N from 1): the line each shows. With a layer's
+            connections the engine always makes folded, its rows are not among them (D378). -1 past the last. */
         [[nodiscard]] int lineAt(int position) const;
         [[nodiscard]] int rowsListed() const noexcept { return static_cast<int>(listed.size()); }
-        /** The line a lens of the grid shows, or -1 when the component is none of them. */
+        /** The line a knob or a fixed connection's ring of the grid shows, or -1 for any other component (a socket). */
         [[nodiscard]] int lineOfCell(const juce::Component*) const;
+
+        /** The grid's measures (WP16, the drawing's KG_*): its column heads from y 42, 39 high; its cells from x 213, a
+            column 70 wide; its rows' window from y 82 to 10 above the tab's foot; a group's head 10 high, 8 under the
+            row before it and 4 over its first row; a row 40 high, its knob's middle 20 down; the knob's box 44, its
+            number 36 down it. */
+        struct Grid
+        {
+            static constexpr int headsTop = 42, headsHeight = 39, cellsX = 213, columnWidth = 70, top = 82, bottomGap = 10;
+            static constexpr int groupGap = 8, headHeight = 10, headGap = 4, rowHeight = 40, knobMiddle = 20, knob = 44;
+            static constexpr float numberTop = 36.0f, numberHeight = 11.5f;
+            static constexpr float socketRadius = 11.0f, printedRadius = 13.7f, dotRadius = 2.2f, ringRadius = 20.0f;
+            static constexpr float fixedRadius = 7.0f, viaDot = 5.0f, bypassedOpacity = 0.4f, fullOpacity = 0.35f, fixedOpacity = 0.62f;
+            static constexpr float addAmount = 0.25f; // a socket's double-click
+            static constexpr int boxWidth = 300, boxGap = 16;
+        };
+        /** A cell of the grid: its row and column, the line it shows (-1 for a socket), and its part. */
+        struct GridCell
+        {
+            enum class Kind { knob, socket, ring };
+            Kind kind = Kind::socket;
+            int row = 0, column = 0, line = -1;
+            juce::Component* part = nullptr;
+            bool full = false; // a socket of a layer with no free row of its kind: faded, takes nothing
+        };
+        /** A row of the grid: its group, the destination it moves (a line naming it) and which of that destination's
+            rows it is (0 the first; a second routing of the same source and destination goes to a second row). */
+        struct GridRow
+        {
+            int group = 0, line = -1, copy = 0, y = 0; // y: its top in the rows' window, unscrolled
+        };
+        [[nodiscard]] const std::vector<GridCell>& gridCells() const noexcept { return gridCellList; }
+        [[nodiscard]] const std::vector<GridRow>& gridRows() const noexcept { return gridRowList; }
+        [[nodiscard]] const juce::StringArray& gridColumns() const noexcept { return gridColumnList; }
+        /** A cell's knob box (Grid::knob square) in the Matrix's own coordinates, as scrolled now. */
+        [[nodiscard]] juce::Rectangle<float> cellBox(int cell) const;
+        /** The grid's scroll, across and down, in design pixels. */
+        [[nodiscard]] juce::Point<int> gridScroll() const noexcept { return { gridScrollX, gridScrollY }; }
+        /** The grid's cell the keys are on (WP12: one Tab stop), and whether its knob is taken (Enter: the arrows turn
+            it until Escape). */
+        [[nodiscard]] int gridCursor() const noexcept { return cursorCell; }
+        [[nodiscard]] bool knobTaken() const noexcept { return taken; }
+        /** The selected knob's box (WP16), open beside the grid while a routing is selected there. */
+        [[nodiscard]] bool boxOpen() const;
+        [[nodiscard]] juce::Rectangle<int> boxArea() const;
+        /** Bypass (WP16): a routing kept but moving nothing, one undo step. */
+        void setBypass(int index, bool bypassed);
+        /** The grid's cell menu (WP16): Bypass, Show in the list, Remove. */
+        void showCellMenu(int index, juce::Component& near);
+        /** Lets the selection go: the box closes. */
+        void deselect();
         /** A layer's connections the engine always makes: how many, and folding or opening them (one line, D378). */
         [[nodiscard]] int fixedCount(int layer) const;
         void toggleFixed(int layer);
@@ -78,7 +132,7 @@ namespace coolsynth::panel
         /** The list's scroll, in design pixels, and how far it goes. */
         [[nodiscard]] int scrollOffset() const noexcept { return scroll; }
         [[nodiscard]] int maxScroll() const;
-        /** Scrolls the list (or the grid) so that line `index` is in view. */
+        /** Scrolls the list (or the grid) so that line `index` is in view, its whole cell or row. */
         void bringIntoView(int index);
         [[nodiscard]] int selection() const noexcept { return selected; }
         void select(int index);
@@ -93,12 +147,11 @@ namespace coolsynth::panel
         [[nodiscard]] juce::StringArray choicesFor(int index, Menu) const;
         /** Removes a row, one undo step. */
         void removeLine(int index);
-        /** The grid's empty square of source `source` and target `target` (their places in the grid) made a routing
-            at 50 %, one undo step (D378); false, with the reason said on the hint line, when it cannot be. */
-        bool makeAt(int source, int target, juce::String& why);
-        /** The hint line's words for the grid's empty square of `source` and `target` (WP11), or none where no empty
-            square is. */
-        [[nodiscard]] juce::String squareHint(int source, int target) const;
+        /** The grid's socket of column `column` on row `row` (their places in the grid) made a routing at +25 %, one undo
+            step (WP16); false, with the reason, when it cannot be: "Layer A: all 24 mod slots in use." */
+        bool makeAt(int column, int row, juce::String& why);
+        /** The hint line's words for the grid's socket of `column` on `row` (WP11), or none where no socket is. */
+        [[nodiscard]] juce::String squareHint(int column, int row) const;
 
         /** A row's curve as it is lettered (D442): "Exp" and "Log" where the whole word would come nearer the remove
             button than a bar's name comes to its value (curveNear, Rack.cpp's nameGap); every other curve, and these where
@@ -112,28 +165,30 @@ namespace coolsynth::panel
         /** What the hint line should say for a while (the board shows it). */
         std::function<void(const juce::String&)> onNotice;
 
-        void mouseDoubleClick(const juce::MouseEvent&) override;
-        void mouseMove(const juce::MouseEvent&) override;
-        void mouseExit(const juce::MouseEvent&) override;
-
         /** The keys' Tab path through it (WP12): false for a control of a list row that is not the cursor's, so Tab goes
             from the cursor's row into its own amount, Source, Scaled by, Curve and Remove only. */
         [[nodiscard]] bool takesTab(juce::Component&) const;
-        /** The list's row the keys' focus sits on (its place, matrix.row.N from 0): the selected routing's, else the
-            first; -1 with none. The grid's lens likewise (a line: the selected routing's lens, else the first). */
+        /** The list's row the keys' focus sits on (its place from 0, matrix.row.N from 1): the selected routing's, else
+            the first; -1 with none. The grid's knob likewise (a line: the selected routing's, else the first knob's). */
         [[nodiscard]] int cursorRow() const;
         [[nodiscard]] int gridCursorLine() const;
 
         class AmountBar;
         class Row;
-        class Cell;
+        class Socket;
+        class FixedRing;
+        class NumberLayer;
+        class Box;
         class MenuCell;
         class Fold;
 
     private:
         friend class AmountBar;
         friend class Row;
-        friend class Cell;
+        friend class Socket;
+        friend class FixedRing;
+        friend class NumberLayer;
+        friend class Box;
         friend class MenuCell;
         friend class Fold;
 
@@ -141,8 +196,24 @@ namespace coolsynth::panel
         void refresh();
         void rebuild();       // the lines' still parts changed: rows, cells and names follow, the kept image is made again
         void layOutList();    // which lines the list shows and where (the folds), its rows and their names
+        void layOutGrid();    // the grid's columns, rows and cells, their knobs, sockets and rings and their names
         void placeRows();     // after a scroll or a resize
         void placeCells();
+        void placeBox();      // the selected knob's box beside the grid, or hidden
+        [[nodiscard]] int gridContentHeight() const;
+        [[nodiscard]] int gridContentWidth() const;
+        [[nodiscard]] int gridBottom() const;
+        [[nodiscard]] int cellOfLine(int line) const;
+        [[nodiscard]] bool isLine(int index) const;
+        void bringCellIntoView(int cell); // scrolls the grid so the cell is in view, its number too
+        /** The grid's keys on cell `cell` (WP12, the APG's grid): the arrows to the next cell that way, sockets too;
+            Enter takes a knob, then the arrows turn it until Escape lets it go. True when the key was taken. */
+        bool cellKey(const juce::KeyPress&, int cell);
+        void moveCursorTo(int cell);
+        void paintGridHeads(juce::Graphics&);
+        void paintCell(juce::Graphics&, const GridCell&, juce::Point<float> knobTopLeft);
+        [[nodiscard]] juce::String cellName(int cell) const;
+        [[nodiscard]] float lineOpacity(int line) const;
         void setScroll(int list, int gridX, int gridY);
         void showMenu(int index, Menu, juce::Component& near);
         void paintFold(juce::Graphics&, int layer, float y);
@@ -158,8 +229,6 @@ namespace coolsynth::panel
         /** The list's keys on row `place` (WP12, the APG's listbox): Up, Down, Page keys, Home, End and a typed letter
             select another routing and move the focus onto its row. */
         bool listKey(const juce::KeyPress&, int place);
-        /** The grid's arrows on the lens of pin `pin`: the focus to the next lens that way. */
-        bool gridKey(const juce::KeyPress&, int pin);
         juce::String typedWords;       // letters typed within 500 ms make one search (WP12)
         juce::uint32 typedAt = 0;
 
@@ -169,10 +238,15 @@ namespace coolsynth::panel
         UiMap& map;
         std::function<void()> changed;
 
-        CapButton listButton, gridButton;
+        CapButton gridButton, listButton;
         std::unique_ptr<juce::Component> listArea, gridArea; // they clip what scrolls
+        std::unique_ptr<juce::Component> cellsArea;          // inside the grid's: the cells' window, cut at the tab's right edge
+        std::unique_ptr<NumberLayer> numbers;                // over every cell: the knobs' dots and numbers
+        std::unique_ptr<Box> box;
         std::vector<std::unique_ptr<Row>> rowPool;
-        std::vector<std::unique_ptr<Cell>> cellPool;
+        std::vector<std::unique_ptr<coolsynth::controls::Knob>> knobPool;
+        std::vector<std::unique_ptr<Socket>> socketPool;
+        std::vector<std::unique_ptr<FixedRing>> ringPool;
         std::vector<Line> shown;
         std::vector<int> listed;                  // the list's rows: the line each shows
         std::vector<int> lineY;                   // each listed row's top in the list's content
@@ -186,14 +260,18 @@ namespace coolsynth::panel
         juce::String selectedKey;
         float wheelSum = 0.0f;
 
-        // The grid: its sources and targets in use, and a cell per routing
-        struct Pin
-        {
-            int line = -1, source = 0, target = 0;
-        };
-        juce::StringArray gridSources, gridTargets; // by name; a target as "owner|tag|target"
-        std::vector<int> gridSourceLine, gridTargetLine; // the first line of each, for its colour and words
-        std::vector<Pin> pins;
+        // The grid: its columns (the sources in use, by name), its rows, a cell for each pair and each routing
+        juce::StringArray gridColumnList;
+        std::vector<int> columnLine;              // the first line of each column's source, for its colour and number
+        std::vector<GridRow> gridRowList;
+        std::vector<GridCell> gridCellList;
+        std::array<int, 3> gridGroupY {};         // each group head's top in the rows' window
+        int gridHeight = 0;                       // the rows' content, 8 under the last
+        int cursorCell = -1;
+        bool taken = false;
+        juce::String cursorKey;                   // the cursor's cell by its name, kept through a rebuild
+        juce::String selectAfterAdd;              // a socket's new routing (keyOf), selected when it shows
+        bool focusAfterAdd = false;
     };
 
     /** A row's amount (.amt): a bar from the middle, its handle and its number. Its ground is in the Matrix's kept

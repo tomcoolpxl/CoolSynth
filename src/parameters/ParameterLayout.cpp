@@ -345,6 +345,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout coolsynth::parameters::creat
                // and every slot's switch (WP10, D390), last
                coolsynth::parameters::v3::makeSlotSwitchesGroup(),
                // and every source slot's Normalize (D446), after them
-               coolsynth::parameters::v3::makeNormalizeGroup());
+               coolsynth::parameters::v3::makeNormalizeGroup(),
+               // and every matrix row's and effect route's Bypass (WP16), after them
+               coolsynth::parameters::v3::makeRoutingBypassGroup());
     return layout;
 }

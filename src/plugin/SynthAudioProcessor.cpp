@@ -87,7 +87,7 @@ namespace
     // (0.9.0's) loads, a setting it does not name at its default (K1): a version that adds a setting raises the number
     // and still opens 0.9.0's projects. Older than 21 or newer is refused, and kept as it came (D375: no migration of
     // the versions before WP07's).
-    inline constexpr int processorStateFormatVersion = 21;
+    inline constexpr int processorStateFormatVersion = 22; // 22: a routing's bypass (WP16), optional on load
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known

@@ -1450,6 +1450,26 @@ public:
             expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"));
             expect(panel->clickForMcp("matrix.grid").startsWith("Clicked"));
             shoot("matrix-grid");
+            {
+                // WP16: the grid's states: a knob selected, its box open; that routing bypassed; layer A's fold open; layer
+                // A's 24 rows in use (its sockets faded, the grid wider than its window: the worst case)
+                auto& matrix = panel->board().matrix();
+                expect(panel->clickForMcp("matrix.cell.Warmth.A.P2.Ladder.Cutoff").startsWith("Clicked"));
+                shoot("matrix-grid-selected");
+                matrix.setBypass(matrix.selection(), true);
+                shoot("matrix-grid-bypassed");
+                expect(synth->undo());
+                matrix.deselect();
+                expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"));
+                shoot("matrix-grid-fixed");
+                expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"));
+                auto& routings = synth->getModRoutings();
+                for (int n = 0; routings.freeRows(0, coolsynth::ui::RoutingRow::Kind::matrix) > 0 && n < 200; ++n)
+                    (void) routings.add(0, 1 + n % 29, "pA.g1.p" + juce::String(1 + n / 29), 0.1f);
+                shoot("matrix-grid-full");
+                drawnSound();
+                panel->frameNow();
+            }
             expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
             {
                 // D431: each curve its own mark. Six rows more on layer A; every row listed takes a curve, the six in

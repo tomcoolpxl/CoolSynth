@@ -210,7 +210,7 @@ A drop adds the modulation at +25 %, as one undo step, and opens the knob's box 
 ## The Matrix
 
 The Matrix tab lists every modulation of the sound.
-- LIST and GRID at its top, and `NEW MODULATION: DRAG A SOURCE ONTO A KNOB` at the right.
+- GRID and LIST at its top, the grid first and shown at first, and `NEW MODULATION: DRAG A SOURCE ONTO A KNOB` at the right.
 
 As a list: groups for layer A (`01 LAYER A 3 OF 24`), layer B and the master effects; the columns SOURCE, AMOUNT, MOVES, SCALED BY and CURVE.
 - A row's source and its SCALED BY source are chosen from menus; its amount is a bar to drag (Shift for finer, a double-click for none, a double-click on the number to type, the wheel a step); × removes the row.
@@ -218,8 +218,11 @@ As a list: groups for layer A (`01 LAYER A 3 OF 24`), layer B and the master eff
 - Curves: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized. Where the column is narrow Exponential and Logarithmic read EXP and LOG.
 - Under each layer, `▸ 6 FIXED` unfolds the connections the engine always makes; they cannot be removed.
 
-As a grid: only the sources and targets in use, with a lens for each modulation, larger for a larger amount, and a ring for a fixed one.
-- Drag a lens up or down to change its amount; a double-click on an empty square adds a modulation there at 50 %.
+As a grid (WP16): the sources in use across the top, the settings they move down the side in the list's groups; a card knob in each modulation's cell, its band from the top in the source's colour and its amount under it.
+- The knob turns as a card's does; a click opens its box beside the grid: the amount, SCALED BY, CURVE, BYPASS, SHOW IN THE LIST › and REMOVE.
+- An empty cell is a socket; a double-click adds a modulation there at +25 %. A layer with all 24 in use fades its sockets.
+- A routing bypassed stays but moves nothing; its knob is pale. Saved with the sound; older sounds load with none bypassed. In a host each is a switch, "A Mod 1 Bypass", at the end of the list.
+- `▸ 6 FIXED` at a group's head shows the fixed connections as rings; a second modulation of the same source and setting gets a second row.
 
 ## The browser
 
@@ -304,7 +307,7 @@ The sound list's and the layer tab's menus are under their parts above.
 - Shift+F10 or the Menu key: the focused control's menu.
 - Escape: closes what is open, the last first (a learn, a drag, a menu, a Rename or Delete box, the knob's box, Save sound, the browser, the controller card, Preferences), and the focus goes back where it was; with nothing open and the lid closed, back one level in the sound list.
 - In the sound list, with the lid closed: Up and Down, Page Up and Page Down, Home and End, Enter to load, Backspace back.
-- In the browser's list, its filter columns and the Matrix's list: Up and Down, Page Up and Page Down, Home and End, a letter; the row follows. In the Matrix's grid the arrows go to the next lens that way.
+- In the browser's list, its filter columns and the Matrix's list: Up and Down, Page Up and Page Down, Home and End, a letter; the row follows. In the Matrix's grid the arrows go cell to cell, empty sockets too; Enter takes a knob, then Up and Down turn it (Shift fine) and Escape lets it go.
 - In a menu: the arrows, Home and End, a letter for the next row starting with it, Enter or Space to choose; Right opens a `›` row, Left goes back; Escape or Tab closes it.
 
 Narrator and other screen readers hear each control's name and value, and the notices; a knob also says what modulates it and which controller knob is on it. They also hear the guided setup's steps, a fold opened or closed, and the rows of Preferences and the menus by their labels.
@@ -382,5 +385,5 @@ In the app, PREFS › MCP SERVER › ON lets Claude Code read and work the runni
 - `panel` turns the MiniLab's knobs and main knob and presses its Page button; `read_log` reads the flight log.
 - `controller` sends a CC, a note or an endless knob's step as a controller would, and says what it reached and moved; `read_screen`'s CONTROLLER line says which card and page the knobs follow.
 
-Names follow the panel: `macro.3`, `macro.3.name`, `macro.3.menu`, `glass.A.G1`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.G1.lamp`, `source.env2`, `box.reset`, `matrix.row.3.amount`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
+Names follow the panel: `macro.3`, `macro.3.name`, `macro.3.menu`, `glass.A.G1`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.G1.lamp`, `source.env2`, `box.reset`, `matrix.row.3.amount`, `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket's button), `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
 Out of its reach: AUDIO AND MIDI SETTINGS…, RESET SOUND…, the server's own switch, and the MiniLab 3 driver's switch, which it reads only.

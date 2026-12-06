@@ -148,6 +148,8 @@ namespace coolsynth::controls
     }
     juce::Rectangle<float> Knob::numberArea() const noexcept
     {
+        if (numberElsewhere.has_value())
+            return *numberElsewhere;
         const float x = static_cast<float>(roomSide), w = static_cast<float>(getWidth() - 2 * roomSide), y = static_cast<float>(roomAbove);
         return isSmall(size) ? juce::Rectangle<float>() : juce::Rectangle<float>(x, y + size + gap + nameLine + gap, w, numberLine);
     }
@@ -408,7 +410,7 @@ namespace coolsynth::controls
             return;
         }
         coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
-        if (typingBox == nullptr)
+        if (typingBox == nullptr && ! numberElsewhere.has_value())
         {
             if (lockedNow)
                 padlock(padlockArea(), skin.colours.number);
@@ -513,7 +515,7 @@ namespace coolsynth::controls
         changed();
     }
 
-    void Knob::mouseUp(const juce::MouseEvent&)
+    void Knob::mouseUp(const juce::MouseEvent& e)
     {
         if (heldRing >= 0)
         {
@@ -524,11 +526,14 @@ namespace coolsynth::controls
             menuClick = false;
             return;
         }
+        const bool clicked = ! dragging && ! menuClick && getLocalBounds().contains(e.getPosition());
         if (dragging && binding.parameter != nullptr)
             endGesture();
         dragging = false;
         menuClick = false;
         ++pressSerial;
+        if (clicked && onClick)
+            onClick();
     }
 
     void Knob::mouseDoubleClick(const juce::MouseEvent& e)
@@ -571,6 +576,8 @@ namespace coolsynth::controls
 
     bool Knob::keyPressed(const juce::KeyPress& key)
     {
+        if (keysFirst && keysFirst(key))
+            return true;
         if (key == juce::KeyPress::returnKey && binding.parameter != nullptr && ! isSmall(size)) // a small knob has no number to type in
         {
             openTyping();

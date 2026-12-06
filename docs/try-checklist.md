@@ -99,7 +99,7 @@ The keys:
 - The effects row: fill more than two effects and watch the cards shrink, the one touched longest ago first; pin one and it holds its size. Load a sound: every card whole again.
 - The source strip: click a chip, its settings show in the row under it.
   - Fold that row and click a chip: its settings take the effects' place; a second click gives the effects back.
-- The Matrix: LIST and GRID; drag an amount, open a row's source menu, open ▸ 6 FIXED. In the grid, drag a lens up or down; double-click an empty square: a modulation at 50 %.
+- The Matrix: it opens on GRID; drag a knob, click it for its box (Scaled by, Curve, Bypass, Remove), double-click a socket: a modulation at +25 %, open ▸ 6 FIXED. Arrows move cell to cell, Enter takes a knob, Escape lets go. In LIST, drag an amount and open a row's source menu.
 
 ## Drag to modulate
 

@@ -471,6 +471,8 @@ public:
             everyNameHasWords(*panel, "layer A, a compact card");
             (void) click("card.A.G1.compact");
             expect(click("tab.matrix").startsWith("Clicked"));
+            everyNameHasWords(*panel, "the Matrix as a grid, first (WP16)");
+            (void) click("matrix.list");
             everyNameHasWords(*panel, "the Matrix as a list");
             expect(click("matrix.fixed.A").startsWith("Clicked"), "the fixed rows open");
             everyNameHasWords(*panel, "the Matrix, its fixed rows open");

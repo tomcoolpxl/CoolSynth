@@ -116,7 +116,7 @@ The whole panel also works from the computer keyboard: Tab to the next control, 
 
 To modulate, drag a source from the strip, or a macro's name by its dots, onto a knob. What can take it lights; the drop adds +25 % and opens the knob's box, where you set the amount, remove it or jump to the Matrix. A modulated knob shows its two largest modulations as coloured rings, "+2" by its name for the rest, and while a note plays the value in use as an arc and a dot. Drag a ring to change its amount. Click a knob's name to open its box at any time.
 
-The **MATRIX** tab lists every modulation of the sound as rows, source, amount, target, scaled by and curve, or as a grid; the connections the engine always makes are under **FIXED**.
+The **MATRIX** tab shows every modulation of the sound as a grid of knobs, sources across and settings down, a click on a knob opening its box (scaled by, curve, bypass, remove), a double-click on an empty socket adding one; or as a list of rows, source, amount, target, scaled by and curve. The connections the engine always makes are under **FIXED**.
 
 Right-click any knob for Reset, Enter value, MIDI learn and Lock through sound changes (a locked setting keeps its value when you load another sound). A card's knob also has Modulate with, which adds a source as a drop does, and in a DAW Host has the DAW's own items. Right-click a card's head to change its type, copy it with or without its modulation, paste it, swap it with another slot, reset or clear it.
 

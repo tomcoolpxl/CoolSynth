@@ -134,6 +134,8 @@ private:
             (void) keys.press("Escape");
         }
         board.showTab(2);
+        synth.getViewState().matrixAsGrid = false; // WP16: the grid shows first; the list judged first as before
+        board.viewChanged();
         judge(panel, "the Matrix as a list");
         synth.getViewState().matrixAsGrid = true;
         board.viewChanged();
