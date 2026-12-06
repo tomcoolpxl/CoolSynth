@@ -10487,3 +10487,33 @@ them and dictated.
 - Next: one builder. First a small bundle for a 0.9.1 (Succession 808 measured again, the click run, the
   version, the notes), whose commit the tag goes on when the user says so; then the editing repairs with the
   picked Matrix (D464, D465, TODO 61).
+
+## D467. The controller: free macros hand knobs 5 to 8 to the Always knobs, and the panel's knobs carry the controller's numbers; picked by the user (2026-12-06)
+
+- Asked with a drawing, as D463 allows: the user's own report decides it (knobs 5 to 8 dead, "not always clear
+  to what they're mapped") and a wrong guess costs a build.
+  - The drawing: `docs/design/mockups/coolsynth-etched-controller-mapping.html`.
+  - The paper, with sources and measures: `docs/design/interface-packages/WP17-controller-mapping-proposals.md`.
+  - Both picks were the recommended option.
+- Knobs 5 to 8 with the lid closed: option A, picked.
+  - A free macro hands its knob to an Always knob: 5 Glide, 6 Brightness, 7 Space, 8 Volume.
+  - The macro's place shows FREE at full strength and its value line reads "→ Glide" (and so on).
+  - A macro that is assigned keeps its knob; no sound and no saved file changes.
+  - Source: Arturia's MiniLab 3 in Analog Lab, macros on knobs 1 to 4 and fixed controls on 5 to 8 (Sound On
+    Sound's review); the host's own order of settings is the same (macros, then Glide, Brightness, Space, Volume).
+  - Not taken: B, eight macros designed for each of the 147 sounds (620 macros of sound work; a player's own
+    sounds keep dead knobs).
+  - Not taken: C, macros only with "+ Assign" (edits the sound; nothing to click while the lid is closed).
+- The view of the mapping: option B, picked.
+  - The controller's numbers as badges on the panel's own knobs: 1 to 8 on what each knob holds now, F1 to F4
+    on Layer A, Layer B, Effects and Volume; they follow the lid and the page.
+  - The badge is the one the open card already draws (D406); hidden with no controller connected.
+  - Source: Bitwig marking a device's own controls to match the hardware (Bitwig's user guide).
+  - Not taken: A, a strip that draws the controller (46 px more height, repeats the macro row, nearly full at
+    the longest names).
+  - Not taken: C, an overlay while a control moves (hides the live picture while turning knobs).
+- Measured in the drawing, both looks: every new word and badge at 4.79 to 1 or better; FREE as built at 40 %
+  reads 3.14 and 2.30 to 1, so it is drawn at full strength.
+- Left open for the controllers builder: the mark for pads and for a single learned setting is described in the
+  paper, not drawn.
+- Built by the controllers builder, after the editing builder (TODO 61's controllers block, TODO 59).
