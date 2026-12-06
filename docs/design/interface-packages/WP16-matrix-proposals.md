@@ -29,18 +29,33 @@ The knob, the kit's `knob(44)` unchanged (body radius 11, `--knob` gradient, its
 
 The dot:
 - The skin's `.klive`, radius 2.2, at the band's end on the band's radius (13.7), drawn last, over the band and the tick marks.
-- It is `--ptr` (#f4f1ea) in Graphite and the ink (#16181b) in Silver, as C's dots and every live dot of the skin; "white" holds in Graphite only.
+- Its fill: in Graphite `--printdim` (#b9ad94, Skin `paleLine`, the tick marks' grey), after the user's "white light grey"; in Silver the ink (#16181b), as before.
+- Its rim, 0.8 wide: in Graphite `--knobedge` (#050505), in Silver `--card` (#e2e4e6). The fill alone is lost on a band of its own lightness (1.02 to 1 in Graphite, 1.00 in Silver, where a playing source's band is the ink); with the rim it shows at 7.32 to 1 in Graphite and 3.77 in Silver at the worst band.
 - At 0 it stands at the top.
 - The pointer stays. Dot and pointer stand on one line from the middle, so they read as one mark; without the pointer the cell would be the only knob on the panel without one, and at 0 the knob would read as a plain button with a dot.
 
 The number:
-- The setting's own text ("-35 %", "0.6 %"), PlexMono 500 10 px in `--amber` (#e8a15c Graphite, #9a4a06 Silver), centred under the knob; the list's number by computed style.
+- The setting's own text ("-35 %", "0.6 %"), PlexMono 500 10 px, centred under the knob.
+- Its colour, after the user's "make orange darker": in Graphite `--gen` (#e8742a, Skin `source` and `valueBand`), in Silver #7a3a04, new; no Silver value of the skin is a dark enough orange. It was `--amber` (#e8a15c, #9a4a06).
 - Its box set 36 down the knob's 44 px box (the knob's box starts 2 above the row): the text box runs 34 to 47, so 5 px into the row below; the glyphs 37 to 44, 2 px into it.
 - It is drawn in a layer over every cell, after them all, so nothing of a knob or socket can come over it.
 - Under its box lie, at most: its own knob's shadow 1.50 px; the row below's dot 0.36 px (when the knob below sits at 0).
 - Under its glyphs: nothing, measured on every knob of both sounds in both looks. They are 1.50 px clear of their own knob's lowest marks (the shadow; the tick marks end at 33.7) and 2.64 px clear of the row below's highest (its dot at 0; 3.30 px for its band or tick marks).
-- So no backing is drawn. The contrast that counts is against the ground: 6.89 on a plain row and 6.31 on a striped one in Graphite; 3.65 and 3.33 in Silver, the same as the list's own numbers.
-- Had a glyph come over a mark, the worst would be Silver's shadow under amber, 1.12; the least backing would then be a halo of the row's ground, 1 to 2 px.
+- So no backing is drawn. Against the ground, before and after: Graphite 6.89 to 4.95 on a plain row, 6.31 to 4.53 on a striped one; Silver 3.65 to 5.03 and 3.33 to 4.60.
+- The round part nearest its glyphs is its own knob's shadow, 1.50 px away, on every knob: 6.23 to 1 in Graphite. In Silver it is 1.23: a number dark enough to read 4.5 to 1 on the light ground cannot also be 4.5 from the dark knob beside it, so there the 1.5 px of ground between them does the work. The check holds that rule.
+
+What the user saw ("the light orange text on the white circle", Graphite):
+- The selected knob's ring, 2 px of `--text` (#e9e4d8) at radius 19 to 21, ran through the lower half of its number's glyphs (glyphs 37 to 44 down the knob's box, the ring 41 to 43). Amber on it was 1.71 to 1.
+- The pane draws the page at 1:1 in CSS pixels (its viewport is 1687 wide, the picture fits at 100 %), so the overlap was the same there as at true size; only the device's 1.87 scale magnifies it.
+- The white dots were not it: the nearest was 18 px from a number in these sounds; at ±100 % a dot comes to 3 px over its number.
+- Now the selection ring runs over the knob's travel and 15° past it each way (±120°), radius 20, 2 wide, in `--printdim` in Graphite and the ink in Silver, open at the bottom: at least 4.00 px from the widest number's glyphs ("+100 %", 36 px wide). An orange number cannot be 4.5 to 1 against a light grey ring and against the dark ground at once (the new pair is 1.36), so the ring keeps clear rather than relying on colour.
+
+If the whole panel followed, these Skin values would change (contrast before, then after):
+- `number`, Graphite #e8a15c to #e8742a. Used by: the cards' knob values (`Knob.cpp`), the padlock on a locked knob, the cards' bar values (`Rack.cpp`), a choice's name in a knob's round place (`Rack.cpp` 1126), the effect box's rows, the Matrix list's amounts (`Matrix.cpp`), the layer marks (`Parts.h`), the preferences' CPU readouts, and the keyboard focus mark (`Focus.cpp`). On the panel 6.89 to 4.95; on a plate 7.86 to 5.65; on the strip 7.51 to 5.40; on a bar's screen 8.90 to 6.40; on a knob's lit face 5.15 to 3.71, below 4.5, which touches the choice names drawn in a knob's place. It would equal `valueBand` and `source` exactly (1.00 to 1), so a card's value would be the colour of its own value band, and the focus mark the colour of the source accents and of `--sel`.
+- `number`, Silver #9a4a06 to #7a3a04, new. The same users. On the panel 3.65 to 5.03; on a plate 4.91 to 6.77; on the strip 4.37 to 6.03; on a bar 5.58 to 7.70; on the dark knob face 3.16 to 2.30.
+- `live`, Graphite #f4f1ea to #b9ad94 (= `paleLine` and `tick`), with a rim in `knobEdge` that `drawKnobMoving` (`Draw.cpp`) and the bars' live mark (`Rack.cpp` 656) would need to draw. On the panel 13.24 to 6.73; on a plate 15.11 to 7.68; on the knob's lit face 9.91 to 5.04. On a card knob the dot rides its ring over the tick marks, which are the same grey, so without the rim it would merge with them.
+- `live`, Silver: unchanged; a rim in `plate` (#e2e4e6) would be new.
+- The grid's selection ring is new drawing in `paleLine` (Graphite) and `ink` (Silver); no Skin value changes for it.
 
 The empty cell, the sunk socket:
 - A circle of radius 11 at the knob's middle, black at 30 % in Graphite and 12 % in Silver (`.lt`), its lower rim lit: an arc from (11.6, 24) to (32.4, 24) through the bottom in `--caplit`, 1 wide.
@@ -48,7 +63,7 @@ The empty cell, the sunk socket:
 
 The rest:
 - Fixed, opened from the fold: a ring of radius 7 in the source's colour, 2 wide, opacity 0.62, filled `--bg`.
-- Selected: a ring of 38 px across, 2 px of `--text`, round the knob; the knob's box opens beside the grid, or beside the column when the grid is wide.
+- Selected: the open ring above (radius 20, ±120°, 2 wide); the knob's box opens beside the grid, or beside the column when the grid is wide.
 - Scaled by: a dot of 5 px in the cell's top right corner (44 - 6 across, 1 down) in the scaling source's colour.
 - Bypassed: the knob and its number at opacity 0.4.
 - Everything else as "Settled for A, B and C alike" below.
