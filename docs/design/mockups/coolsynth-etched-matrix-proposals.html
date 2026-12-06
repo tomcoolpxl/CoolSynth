@@ -116,6 +116,7 @@
   #win .kcell svg { display: block; overflow: visible; }
   #win .kcell.sel::after { content: ''; position: absolute; top: calc(var(--cy) - 19px); left: 50%; width: 38px; height: 38px; margin-left: -19px; border-radius: 50%; box-shadow: 0 0 0 2px var(--text); }
   #win .kcell .num { position: absolute; left: 50%; transform: translateX(-50%); }
+  #win .knum { position: absolute; transform: translateX(-50%); z-index: 2; }
   #win .kcell s { position: absolute; width: 5px; height: 5px; border-radius: 50%; }
   #win .kcell.off { opacity: .4; }
   #win .sock { fill: rgba(0,0,0,.3); }
@@ -307,9 +308,12 @@ function gridA(rows) {
 // The card knob as the kit draws it, knob(44): body 11, tick marks to 16.5, the printed line and the band 2.7 outside
 // the body, the band 3.4 wide (coolsynth-etched-window.html bands()). An amount is a setting with a middle, so the
 // pointer stands at the amount and the band runs from the top, right for plus and left for minus, in the source's colour.
-const knobSvg = (a, col) => { const n = .5 + a / 2, c = 22, rr = c - 11 + 2.7;
-  const band = `<path d="${K.arc(c, rr, 0, 1)}" style="fill:none;stroke:var(--printdim);stroke-width:1;opacity:.55"/>` + (Math.abs(a) > .002 ? `<path data-band d="${K.arc(c, rr, .5, n)}" style="fill:none;stroke:var(${col});stroke-width:3.4"/>` : '');
-  return K.knob(44, n, '', '').match(/<svg[\s\S]*?<\/svg>/)[0].replace('<line class="ktick"', band + '<line class="ktick"'); };
+// The pick adds C's dot (the skin's .klive: --ptr, near white, in graphite, the ink in silver) at the band's end, on the
+// band's own radius, drawn last; the knob's pointer stays, on the same line
+const knobSvg = (a, col, dot) => { const n = .5 + a / 2, c = 22, rr = c - 11 + 2.7;
+  const band = `<path data-print d="${K.arc(c, rr, 0, 1)}" style="fill:none;stroke:var(--printdim);stroke-width:1;opacity:.55"/>` + (Math.abs(a) > .002 ? `<path data-band d="${K.arc(c, rr, .5, n)}" style="fill:none;stroke:var(${col});stroke-width:3.4"/>` : '');
+  const [dx, dy] = K.pt(c, rr, n), live = dot ? `<circle class="klive" data-dot cx="${dx.toFixed(2)}" cy="${dy.toFixed(2)}" r="2.2"/>` : '';
+  return K.knob(44, n, '', '').match(/<svg[\s\S]*?<\/svg>/)[0].replace('<line class="ktick"', band + '<line class="ktick"').replace('</svg>', live + '</svg>'); };
 // C: no body; a track carved in the panel (a dark groove, its lower edge lit) and the amount a lit arc in it from the
 // top, with the knob's live dot at its end
 const carved = (c, R) => `<path d="${K.arc(c, R, 0, 1)}" transform="translate(0 .8)" style="fill:none;stroke:var(--caplit);stroke-width:4.4;stroke-linecap:round;opacity:.6"/><path data-groove d="${K.arc(c, R, 0, 1)}" style="fill:none;stroke:rgba(0,0,0,.42);stroke-width:4.4;stroke-linecap:round"/>`;
@@ -325,7 +329,9 @@ const EMPTY = {
   track: () => `<svg width="32" height="32" data-empty>${carved(16, 11)}</svg>` };
 const fixedSvg = col => `<svg width="44" height="44"><circle cx="22" cy="22" r="7" style="fill:var(--bg);stroke:var(${col});stroke-width:2;opacity:.62"/></svg>`;
 // the three: row height, where the knob's middle stands in its row, the empty cell, whether the number shows
-const KG = { num: { rh: 48, cy: 22, empty: 'socket', number: true, w: 44 }, ring: { rh: 40, cy: 20, empty: 'etched', number: false, w: 44 }, arc: { rh: 32, cy: 16, empty: 'track', number: false, w: 32 } };
+const KG = { num: { rh: 48, cy: 22, empty: 'socket', number: true, w: 44 }, ring: { rh: 40, cy: 20, empty: 'etched', number: false, w: 44 }, arc: { rh: 32, cy: 16, empty: 'track', number: false, w: 32 },
+  // the pick: B's rows and knob, C's dot, A's number, in a layer over every cell, set 36 px down the knob's box
+  pick: { rh: 40, cy: 20, empty: 'socket', number: true, w: 44, dot: true, layer: true, numTop: 36 } };
 const KG_TX = 213, KG_CW = 70, KG_TOP = 82, KG_BOTTOM = 617;
 // the knob's box, as a card knob's (the window drawing's .box): the routing, its amount, Scaled by and Curve, Bypass, Remove
 const kbox = (r, left, top) => { const [type, set] = r.t.includes(' · ') ? r.t.split(' · ') : ['', r.t];
@@ -338,7 +344,7 @@ function knobGrid(rows, kind) {
   let h = `<div class="tools">${cap('Grid', { lens: 1 })}${cap('List', { lens: 0 })}<span class="sp"></span>${silk('New modulation: drag a source onto a knob')}</div>`;
   const colsW = srcs.length * KG_CW, viewW = 1263 - KG_TX;
   h += `<div class="vp" style="left:${KG_TX}px;top:42px;width:${viewW}px;height:39px">${srcs.map((s, j) => `<div class="chd" data-chead style="left:${j * KG_CW}px;top:0">${silk(s.replace(/ (\d)$/, '&nbsp;$1'), 1)}<b style="background:var(${SRC[s]})"></b></div>`).join('')}</div>`;
-  let y = 0, inner = '', cellsHtml = '', rowsIn = 0, knobs = 0, empties = 0, selTop = 0;
+  let y = 0, inner = '', cellsHtml = '', numsHtml = '', rowsIn = 0, knobs = 0, empties = 0, selTop = 0;
   GROUPS.forEach(([L, no, name, of]) => {
     const rs = shown.filter(r => r.L === L), fx = rows.filter(r => r.L === L && r.a === null), full = of && rs.length >= of;
     const dsts = [...new Map(rs.map(r => [r.tg + r.t, r])).values()];
@@ -349,12 +355,13 @@ function knobGrid(rows, kind) {
       srcs.forEach((s, j) => { const r = rs.find(q => q.s === s && q.tg + q.t === d.tg + d.t), cx = j * KG_CW + KG_CW / 2, top = y + G.cy - G.w / 2;
         if (!r) { empties++; cellsHtml += `<span class="kcell" data-kempty style="left:${cx - G.w / 2}px;top:${top}px;width:${G.w}px;height:${G.w}px${full ? ';opacity:.35' : ''}">${EMPTY[G.empty]()}</span>`; return; }
         knobs++; if (r === sel) selTop = y;
-        cellsHtml += `<span class="kcell ${r === sel ? 'sel' : ''}" data-kcell style="left:${cx - G.w / 2}px;top:${top}px;width:${G.w}px;height:${G.w}px;--cy:${G.w / 2}px">${kind === 'arc' ? arcSvg(r.a, SRC[r.s]) : knobSvg(r.a, SRC[r.s])}`
-          + (G.number ? `<span class="num" data-p="number" style="top:36px">${amountText(r.a)}</span>` : '')
-          + (r.via ? `<s data-via style="left:${G.w - 6}px;top:1px;background:var(${SRC[r.via]})"></s>` : '') + '</span>'; });
+        cellsHtml += `<span class="kcell ${r === sel ? 'sel' : ''}" data-kcell data-ki="${knobs}" style="left:${cx - G.w / 2}px;top:${top}px;width:${G.w}px;height:${G.w}px;--cy:${G.w / 2}px">${kind === 'arc' ? arcSvg(r.a, SRC[r.s]) : knobSvg(r.a, SRC[r.s], G.dot)}`
+          + (G.number && !G.layer ? `<span class="num" data-p="number" style="top:36px">${amountText(r.a)}</span>` : '')
+          + (r.via ? `<s data-via style="left:${G.w - 6}px;top:1px;background:var(${SRC[r.via]})"></s>` : '') + '</span>';
+        if (G.layer) numsHtml += `<span class="num knum" data-knum data-ki="${knobs}" style="left:${cx}px;top:${top + G.numTop}px">${amountText(r.a)}</span>`; });
       rowsIn++; y += G.rh; }); });
   const view = KG_BOTTOM - KG_TOP;
-  h += `<div class="vp" style="left:0;top:${KG_TOP}px;width:1280px;height:${view}px">${inner}<div class="vp" style="left:${KG_TX}px;top:0;width:${viewW}px;height:${Math.max(view, y + 8)}px"><div class="ab" style="left:0;top:0;width:${colsW}px;height:${y + 8}px">${cellsHtml}</div></div></div>`;
+  h += `<div class="vp" style="left:0;top:${KG_TOP}px;width:1280px;height:${view}px">${inner}<div class="vp" style="left:${KG_TX}px;top:0;width:${viewW}px;height:${Math.max(view, y + 8)}px"><div class="ab" style="left:0;top:0;width:${colsW}px;height:${y + 8}px">${cellsHtml}${numsHtml}</div></div></div>`;
   h += thumb(1256, KG_TOP, view, view, y + 8) + hthumb(KG_BOTTOM - 4, KG_TX, viewW, viewW, colsW);
   // the knob's box, open on the selected knob: beside the grid where it has room, else just right of the knob's column
   const sx = KG_TX + srcs.indexOf(sel.s) * KG_CW, bl = KG_TX + colsW + 16 + 300 <= 1263 ? KG_TX + colsW + 16 : sx + KG_CW + 300 <= 1263 ? sx + KG_CW : Math.max(17, sx - 300);
@@ -419,10 +426,24 @@ const state = { set: 'saw', silver: false };
 function page() {
   const rows = SETS[state.set], worst = state.set === 'worst';
   const setWords = worst ? 'the worst case: layer A\'s 24 slots in use with 20 sources and the longest names, layer B 4, the master effects 4 (made up, not a factory sound)' : 'Supersaw from Main Stage: 10 routings and the engine\'s 10 fixed connections';
-  return `<div class="qhead">The Matrix tab: knobs in place of circles, three options</div>
+  return `<div class="qhead">The Matrix tab: the pick, and the options it came from</div>
+  <p class="lead">Every picture shows ${setWords}. Switch at the top: Supersaw or the worst case, Graphite or Silver.</p>
+
+  ${wayBlock('P', 'Picked: knob, dot and number', 'Drawn: the grid as the default; in each connected cell the cards\' knob with its band in the source\'s colour from the top and the live dot at the band\'s end; its amount under it, over every circle; empty cells sunk sockets; rows of 40; the knob\'s box open on the selected knob, the first.', 'The reference a builder builds from: B\'s knob and rows, C\'s dot, A\'s number, A\'s socket. The pointer stays and the dot stands on the same line at the band\'s end.')}
+  ${legend([lg(knobSvg(.36, '--m4', 1) + '<span class="num knum" style="left:56px;top:41px">36 %</span>', 'A connection, plus: the band from the top to the right, the dot at its end, the pointer on the same line.'),
+    lg(knobSvg(-.35, '--m1', 1) + '<span class="num knum" style="left:56px;top:41px">-35 %</span>', 'Minus: the band to the left. The number is the setting\'s own text, set 36 px down the knob\'s 44 px box, drawn over every circle.'),
+    lg(knobSvg(0, '--m2', 1) + '<span class="num knum" style="left:56px;top:41px">0 %</span>', 'At 0 (a double-click): no band; the dot stands at the top.'),
+    lg(EMPTY.socket(), 'Empty: the sunk socket; a double-click makes a knob at +25 %, a drag up from it makes one and sets it.'),
+    lg('<span style="opacity:.35;display:block">' + EMPTY.socket() + '</span>', 'A layer with all 24 in use: its sockets fade to 35 % and take nothing.'),
+    lg(fixedSvg('--env'), 'Fixed, behind "▸ N fixed": a ring, no knob, nothing to turn or remove.')])}
+  ${fitLabel('The pick, the whole Matrix tab', 'P')}${piece(section(knobGrid(rows, 'pick')), 'P')}
+  <p class="fact" data-m="kP"></p>
+  <p class="fact" data-m="kPnum"></p>
+  ${fact('Settled as for A, B and C: the grid the default, List the second view; add by a double-click on a socket (+25 %), a drag up from a socket, or a source dropped on a card knob; change by drag, Shift fine, the wheel, a double-click on the number to type; remove by right-click › Remove, Delete, or Remove in the box (a double-click sets 0 and keeps the knob); Bypass in the box and the menu, the knob dimmed; Scaled by and Curve in the knob\'s box, Scaled by also a dot in the cell\'s corner; 24 of 24 in the group head, the sockets faded; names across. Measures for the builder: WP16, "The pick".', 'rec')}
+
+  <div class="divider" data-picked>Picked from the options below. The user's words: the grid, "B with white dots like C and also draw percentage below (make sure it's on top of circle(s)"; the empty cell, "Sunk socket (Recommended)".</div>
   <div class="answer" data-answer><p><b>"Nobody does it like this, right?"</b> Right: no synth found draws its mod matrix as circles sized by the amount.</p>
     <p>The nearest grids put a number in the cell (Ableton Wavetable and Meld) or light an LED with the amount on a screen (Arturia MiniFreak, MatrixBrute, PolyBrute); almost every other synth uses a list of rows (Serum, Vital, Zebra, Hydrasynth, Prophet, Peak).</p></div>
-  <p class="lead">Every picture shows ${setWords}. Switch at the top: Supersaw or the worst case, Graphite or Silver.</p>
 
   <div class="way" data-way="now"><span class="wl">Now</span><span class="wt">The grid and the list as built</span></div>
   ${fitLabel('The grid (Matrix.cpp, the user\'s "mod matrix"), as the panel draws it', 'now-grid')}${piece(section(builtGrid(rows)), 'now-grid')}
@@ -518,6 +539,40 @@ function page() {
 // ---- measures and the check, this page's own ----
 const mid = r => (r.top + r.bottom) / 2;
 const textRect = el => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); };
+// colours and contrast (WCAG's relative luminance), for the pick's number against what lies under it
+const rgbOf = s => { const m = String(s).match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v[3] === undefined ? 1 : v[3] }; };
+const over = (t, b) => ({ r: t.r * t.a + b.r * (1 - t.a), g: t.g * t.a + b.g * (1 - t.a), b: t.b * t.a + b.b * (1 - t.a), a: 1 });
+const lum = c => { const f = x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }; return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b); };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const markKind = e => e.matches('.ktick') ? 'tick mark' : e.matches('.kshadow') ? 'shadow' : e.matches('.kbody') ? 'body' : e.matches('.kptr') ? 'pointer' : e.matches('[data-dot]') ? 'dot' : e.matches('[data-band]') ? 'band' : e.matches('[data-print]') ? 'printed line' : e.matches('.sock') ? 'socket' : e.closest('[data-kempty]') ? 'socket rim' : e.tagName;
+function pickNumbers(p, z) {
+  const ctx = (pickNumbers.cv = pickNumbers.cv || document.createElement('canvas')).getContext('2d');
+  // the ground: the nearest solid colour behind the rows (the tab's plate, else the frame)
+  let plain = null; for (let e = p.querySelector('.trow').parentElement; e && !plain; e = e.parentElement) { const c = rgbOf(getComputedStyle(e).backgroundColor); if (c && c.a > .99) plain = c; }
+  const striped = over(rgbOf(getComputedStyle(p.querySelector('.trow.st')).backgroundColor), plain);
+  const cells = [...p.querySelectorAll('[data-kcell], [data-kempty]')].map(c => ({ c, r: RB(c) }));
+  const out = { count: 0, boxTop: 1e9, boxBottom: -1e9, inkTop: 1e9, inkBottom: -1e9, rectOver: {}, inkOver: 0, gapAbove: 1e9, gapBelow: 1e9, onTop: true, inColumn: true };
+  let col = null;
+  p.querySelectorAll('[data-knum]').forEach(n => { const own = p.querySelector(`[data-kcell][data-ki="${n.dataset.ki}"]`), oc = RB(own), t = textRect(n), cs = getComputedStyle(n);
+    col = rgbOf(cs.color); ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const m = ctx.measureText(n.textContent);
+    const ink = { left: t.left - m.actualBoundingBoxLeft * z, right: t.left + m.actualBoundingBoxRight * z, top: t.top + (m.fontBoundingBoxAscent - m.actualBoundingBoxAscent) * z, bottom: t.top + (m.fontBoundingBoxAscent + m.actualBoundingBoxDescent) * z };
+    const y = v => (v - oc.top) / z, cx = (oc.left + oc.right) / 2;
+    out.count++; out.boxTop = Math.min(out.boxTop, y(t.top)); out.boxBottom = Math.max(out.boxBottom, y(t.bottom)); out.inkTop = Math.min(out.inkTop, y(ink.top)); out.inkBottom = Math.max(out.inkBottom, y(ink.bottom));
+    out.fontBox = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent; out.rectH = t.height / z;
+    if (t.left < cx - 35 * z || t.right > cx + 35 * z) out.inColumn = false;
+    for (let e = n.nextElementSibling; e; e = e.nextElementSibling) if (e.matches('.kcell')) out.onTop = false;
+    cells.filter(q => q.r.right > t.left && q.r.left < t.right && q.r.bottom > t.top - 4 * z && q.r.top < t.bottom + 4 * z).forEach(q => {
+      q.c.querySelectorAll('svg *').forEach(e => { const b = RB(e); if (!b.width && !b.height) return;
+        const hx = Math.min(b.right, t.right) - Math.max(b.left, t.left), hy = Math.min(b.bottom, t.bottom) - Math.max(b.top, t.top);
+        if (hx > 0 && hy > 0) { const kind = (q.c === own ? 'its own ' : 'the row below\'s ') + markKind(e), ecs = getComputedStyle(e); let mc = rgbOf(ecs.stroke !== 'none' ? ecs.stroke : ecs.fill);
+          if (mc) mc = over({ ...mc, a: mc.a * (+ecs.opacity) }, plain);
+          const o = out.rectOver[kind] || { px: 0, contrast: 99 }; o.px = Math.max(o.px, hy / z); if (mc) o.contrast = Math.min(o.contrast, contrast(col, mc)); out.rectOver[kind] = o; }
+        const ix = Math.min(b.right, ink.right) - Math.max(b.left, ink.left), iy = Math.min(b.bottom, ink.bottom) - Math.max(b.top, ink.top);
+        if (ix > 0 && iy > 0) out.inkOver = Math.max(out.inkOver, iy / z);
+        if (ix > 0 && b.bottom <= ink.top + .01) out.gapAbove = Math.min(out.gapAbove, (ink.top - b.bottom) / z);
+        if (ix > 0 && b.top >= ink.bottom - .01) out.gapBelow = Math.min(out.gapBelow, (b.top - ink.bottom) / z); }); }); });
+  out.ground = col ? [contrast(col, plain), contrast(col, striped)] : [];
+  return out; }
 function measure(win) {
   const b = M.built, s = state.set;
   // design pixels: a box measured on screen, divided by the page's zoom (the pane's 1 / device pixel ratio when
@@ -547,17 +602,22 @@ function measure(win) {
   const A = M.A[s], B = M.B[s], C = M.C[s];
   // the knob grids: rows and columns wholly in view, the target's words against the knob's middle, A's number against
   // the tick marks over it and the row's foot, the number's lettering against the list's
-  [['A', 'num'], ['B', 'ring'], ['C', 'arc']].forEach(([L, kind]) => { const p = win.querySelector(`[data-pic="${L}"]`), z = Z(L), G = KG[kind], k = M.K[kind][s];
+  [['P', 'pick'], ['A', 'num'], ['B', 'ring'], ['C', 'arc']].forEach(([L, kind]) => { const p = win.querySelector(`[data-pic="${L}"]`), z = Z(L), G = KG[kind], k = M.K[kind][s];
     const vp = p.querySelector('.vp[style*="top:82px"]'), v = RB(vp);
     const rowsInView = [...p.querySelectorAll('[data-row]')].filter(r => { const q = RB(r); return q.top >= v.top - .5 && q.bottom <= v.bottom + .5; }).length;
     const row = p.querySelector('[data-row]'), cell = p.querySelector('[data-kcell], [data-kempty]');
     const labelOff = (mid(textRect(row.querySelector('[data-p="target"] .silk'))) - (RB(cell).top + G.w / 2 * z)) / z;
     let numGap = null, numFoot = null, numDiff2 = [];
-    if (G.number) { const n = p.querySelector('[data-kcell] .num'), c = RB(n.parentElement), t = textRect(n);
+    if (G.number && !G.layer) { const n = p.querySelector('[data-kcell] .num'), c = RB(n.parentElement), t = textRect(n);
       numGap = (t.top - c.top) / z - 33.7;
       numFoot = G.rh - (t.bottom - c.top) / z; numDiff2 = same(builtNum, n, keys); }
     k.rowsInView = rowsInView; k.labelOff = labelOff; k.numGap = numGap; k.numFoot = numFoot;
-    win.querySelector(`[data-m="k${L}"]`).textContent = `Measured with this sound, at true size: ${k.sources} sources (${k.columnsInView} columns of 70 px in view${k.sources > k.columnsInView ? ', so it scrolls sideways' : ''}), ${k.rows} destination rows of ${k.rowH} px, ${rowsInView} wholly in view; ${k.knobs} knobs and ${k.empties} empty cells. A destination's words stand ${px(labelOff)} px from the knob's middle by their middles.` + (G.number ? ` The number's top is ${px(numGap)} px under the tick marks' ends (33.7 px down the knob), its foot ${px(numFoot)} px over the row's; by computed style it is the list's number (${numDiff2.length ? 'differs in ' + numDiff2.join(', ') : 'no difference'}).` : ''); });
+    win.querySelector(`[data-m="k${L}"]`).textContent = `Measured with this sound, at true size: ${k.sources} sources (${k.columnsInView} columns of 70 px in view${k.sources > k.columnsInView ? ', so it scrolls sideways' : ''}), ${k.rows} destination rows of ${k.rowH} px, ${rowsInView} wholly in view; ${k.knobs} knobs and ${k.empties} empty cells. A destination's words stand ${px(labelOff)} px from the knob's middle by their middles.` + (G.number && !G.layer ? ` The number's top is ${px(numGap)} px under the tick marks' ends (33.7 px down the knob), its foot ${px(numFoot)} px over the row's; by computed style it is the list's number (${numDiff2.length ? 'differs in ' + numDiff2.join(', ') : 'no difference'}).` : ''); });
+  // the pick's number: what lies under its box and under its ink (the glyphs' own bounds, from the canvas), its contrast
+  // against the ground and against every mark under its box
+  const P = pickNumbers(win.querySelector('[data-pic="P"]'), Z('P')); M.K.pick[s].numbers = P;
+  const ov = Object.entries(P.rectOver).map(([k2, v2]) => `${k2} ${px(v2.px)} px (contrast ${v2.contrast.toFixed(2)})`).join(', ');
+  win.querySelector('[data-m="kPnum"]').textContent = `The number, measured on all ${P.count} knobs: PlexMono 10 px in --amber, centred under the knob, its box ${px(P.boxTop)} to ${px(P.boxBottom)} px down the knob's 44 px box (the row is 40, so the box runs ${px(P.boxBottom - 42)} px into the row below); its glyphs ${px(P.inkTop)} to ${px(P.inkBottom)} px. Over its box lie, at most: ${ov || 'nothing'}. Its glyphs cover ${px(P.inkOver)} px of any mark: ${px(P.gapAbove)} px clear of its own knob's lowest marks and ${px(P.gapBelow)} px of the row below's highest. It is drawn in a layer over every cell, so where a mark would come under it the number stays whole; no backing is drawn. Contrast against the ground: ${P.ground.map(g => g.toFixed(2)).join(' on a plain row, ') } on a striped one; the list's number has the same.`;
   win.querySelector('[data-m="measures"]').textContent = `Measured with this sound, at true size: D shows ${A.sources} sources (${A.columnsInView} columns in view, 70 px each) and ${A.rows} destination rows of 24 px; ${A.cells} of its ${A.squares} cells hold a number (${Math.round(100 * A.holes / A.squares)} % empty); a cell's number stands ${px(aOff)} px from its row's words by their middles, and a head's words end ${px(aHeadBottom)} px over its colour bar. E lists ${B.rows} routings in rows of 26 px, about ${B.rowsInView} in view; every part's middle is ${span(bOffs)} px from its row's. F draws ${C.cards} plates; on a line, the layer, tag, bar, number and switch stand ${span(cOffs)} px from the destination's words by their middles. By computed style the new words are the list's own lettering (${silkDiff.every(d => !d.length) ? 'no difference in font, size, weight, spacing, colour or case' : 'differ in ' + silkDiff.map(d => d.join(', ')).join('; ')}) and E's numbers the list's (${numDiff.length ? 'differ in ' + numDiff.join(', ') : 'the same'}).`;
 }
 function check(win) { const fails = [];
@@ -590,11 +650,16 @@ function check(win) { const fails = [];
       if ((t.bottom - c.top) / z > KG.num.rh + .05) fails.push(`${id}: the number ${n.textContent} runs past its row`); });
     const kv = p.querySelector('[data-kcell], [data-kempty]'); if (kv) { const colLeft = RB(kv.closest('.vp')).left;
       p.querySelectorAll('[data-row] [data-p="target"]').forEach(t => { if (textRect(t).right > colLeft - 4) fails.push(`${id}: "${t.textContent.trim()}" runs into the knobs`); }); }
+    // the pick's numbers: in a layer over every cell, inside their column, their glyphs on no mark
+    if (id === 'P') { const P = M.K.pick[state.set].numbers;
+      if (!P.count) fails.push('P: no numbers'); if (!P.onTop) fails.push('P: a number lies under a cell'); if (!P.inColumn) fails.push('P: a number is wider than its column');
+      if (P.inkOver > .05) fails.push(`P: a number's glyphs cover a mark by ${px(P.inkOver)} px`); }
     p.querySelectorAll('[data-box]').forEach(bx => { if (!inside(RB(bx), board)) fails.push(`${id}: the knob's box runs past the tab`); });
     // the heads of B do not touch each other
     const hs = [...p.querySelectorAll('[data-head]')].map(textRect); for (let i = 1; i < hs.length; i++) if (hs[i].left < hs[i - 1].right + 8) fails.push(`${id}: column heads ${i} and ${i + 1} closer than 8 px`); });
   // the ways: a title of 2 to 6 words, a Drawn line, a consequence line; the recommended one first
-  const order = [...win.querySelectorAll('.way[data-way]')].map(w => w.dataset.way).join(''); if (order !== 'nowABCDEF') fails.push(`the ways stand in the order ${order}, not Now, A to F`);
+  const order = [...win.querySelectorAll('.way[data-way]')].map(w => w.dataset.way).join(''); if (order !== 'PnowABCDEF') fails.push(`the ways stand in the order ${order}, not the pick, Now, A to F`);
+  const pk = win.querySelector('[data-picked]'), nw = win.querySelector('.way[data-way="now"]'); if (!pk || !(pk.compareDocumentPosition(nw) & Node.DOCUMENT_POSITION_FOLLOWING) || !pk.textContent.includes('Sunk socket (Recommended)')) fails.push('the line under the pick is missing, misplaced or without the user\'s words');
   const dv = win.querySelector('.divider'), dw = win.querySelector('.way[data-way="D"]'); if (!dv || !(dv.compareDocumentPosition(dw) & Node.DOCUMENT_POSITION_FOLLOWING)) fails.push('the line over the first three is missing or after them');
   win.querySelectorAll('.way[data-way]').forEach(w => { const L = w.dataset.way; if (L === 'now') return; const t = w.querySelector('.wt').firstChild.textContent.trim().split(/\s+/).length, d = w.nextElementSibling, th = d && d.nextElementSibling;
     if (t < 2 || t > 6) fails.push(`way ${L}: its title has ${t} words`);
