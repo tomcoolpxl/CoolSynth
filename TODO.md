@@ -1071,6 +1071,15 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       packs aside, and an upload by the user (`tools/release/package_library.py`).
     - Asides from that agent: the equal-power loop crossfade swells +1 to +2.4 dB through Tuba's loop seams
       (correlated material); Old Upright's 005.flac is in two manifest rows and is packed twice.
+59. Found by the user in the first try of 0.9.0 (2026-12-06, `build\try\CoolSynth.exe`), parked by them until the
+    loading of sounds is reviewed:
+    - MIDI learn does not work. Not looked into: which knob, which controller, the app or a host are not known.
+      To reproduce through the MCP's `controller` tool and with a real device.
+    - "The fixed buttons, I thought that was fixed from 5 to 8." The lead's reading, not confirmed: the user
+      expected a controller's knobs 5 to 8 to stay fixed (Glide, Brightness, Space), where D448 made all eight
+      follow the open card. To look at with MIDI learn; D448's pick may need to be taken back.
+    - The loading itself (what a click and a double-click do, a load that does not replace, which bank or room a
+      sound is from, Revert followed by another instrument on the keys) is not parked: it is under review.
 
 ## Standing notes
 
