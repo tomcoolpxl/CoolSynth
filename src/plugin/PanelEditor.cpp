@@ -4,8 +4,11 @@
 #include "interface/InterfaceModel.h"
 #include "midi/ControllerSetup.h"
 #include "parameters/ParameterIDs.h"
+#include "plugin/panel/AccessTree.h"
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Focus.h"
+#include "plugin/panel/KeyRouter.h"
 #include "plugin/panel/Browser.h"
 #include "plugin/panel/SaveSound.h"
 #include "plugin/panel/Controller.h"
@@ -79,7 +82,7 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     host.knobMenu = [this](juce::Component& knob, const juce::String& head, int place) { showKnobMenu(knob, head, place); };
     host.heightChanged = [this] { fitToDesign(); };
     host.onFrame = [this] { everyFrame(); };
-    host.takeKeys = [this] { grabKeyboardFocus(); };
+    host.takeKeys = [this] { coolsynth::panel::focus::moveTo(*this, coolsynth::panel::focus::How::mouse); };
     panelBoard = std::make_unique<coolsynth::panel::Board>(synth, std::move(host));
     addAndMakeVisible(*panelBoard);
     // Preferences (D399) is the board's; what it opens or changes beyond the board is the editor's
@@ -297,9 +300,16 @@ bool PanelEditor::closeCards()
 
 bool PanelEditor::keyPressed(const juce::KeyPress& key)
 {
+    namespace focus = coolsynth::panel::focus;
     const int code = key.getKeyCode();
     if (key == juce::KeyPress::escapeKey && closeCards())
         return true;
+    // Tab and Shift+Tab walk every control, F6 and Shift+F6 jump between regions (WP12); a dialog keeps them inside it
+    const auto mods = key.getModifiers();
+    if (code == juce::KeyPress::tabKey && ! mods.isCommandDown() && ! mods.isAltDown() && ! panelBoard->menu().showing())
+        return panelBoard->tabFocus(! mods.isShiftDown());
+    if (code == juce::KeyPress::F6Key && ! mods.isCommandDown() && ! mods.isAltDown() && ! panelBoard->menu().showing())
+        return panelBoard->jumpRegion(! mods.isShiftDown());
     // Shift+F10: the menu of the control under the pointer, as the Menu key (WP11, D447)
     if (key == juce::KeyPress(juce::KeyPress::F10Key, juce::ModifierKeys::shiftModifier, 0) && ! panelBoard->menu().showing())
         return openMenuUnderPointer();
@@ -330,7 +340,7 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     if (const bool copy = key == juce::KeyPress('c', juce::ModifierKeys::commandModifier, 0); copy || key == juce::KeyPress('v', juce::ModifierKeys::commandModifier, 0))
     {
         auto& rack = panelBoard->rack();
-        for (auto* at : { juce::Component::getCurrentlyFocusedComponent(), panelBoard->pointedAt() })
+        for (auto* at : { focus::current(), panelBoard->pointedAt() })
             if (at != nullptr && panelBoard->isParentOf(at) && (copy ? rack.copyAt(at) : rack.pasteAt(at)))
             {
                 panelBoard->catchUp();
@@ -352,7 +362,11 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     }
     // The sound list: up and down move through it, Page Up and Down five rows, Home and End to its ends, Enter loads
     // the row, Escape and Backspace go back one level (D181). The pad numbers are gone with the pads. With the lid
-    // closed they work the list whatever a controller's knobs are on (D404).
+    // closed they work the list whatever a controller's knobs are on (D404). Only from the editor itself (WP12): a key a
+    // focused control does not use is never taken by the list (Up on a focused button does not move the list).
+    if (auto* f = focus::current(); f != nullptr && f != this && f != panelBoard.get() && isParentOf(f)
+                                     && dynamic_cast<coolsynth::panel::Section*>(f) == nullptr)
+        return false;
     const bool list = ! synth.getViewState().lidOpen;
     // the list's cursor loads where it lands (D389, WP10 chunk 6)
     const auto turn = [&](int steps) { if (list) model.cursorBrowser(steps); else model.turnMain(steps); };
@@ -582,11 +596,15 @@ bool PanelEditor::keyStateChanged(bool isKeyDown)
 {
     // the Menu key (VK_APPS) reaches JUCE's window only as a key going down, never as a key press (JUCE forum,
     // https://forum.juce.com/t/context-menu-key-in-keypress/32012): read here, once a press
+    if (isKeyDown)
+        coolsynth::panel::focus::noteKeys(); // a key: the focus mark may show again (WP12)
     const bool down = isKeyDown && juce::KeyPress::isKeyCurrentlyDown(menuKeyCode);
     const bool fresh = down && ! menuKeyHeld;
     menuKeyHeld = down;
     if (fresh && ! panelBoard->menu().showing())
         return openMenuUnderPointer();
+    if (isKeyDown)
+        panelBoard->placeFocusMark();
     return false;
 }
 
@@ -693,6 +711,7 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     out.add("HINT LINE: " + board.hintLine().says());
     if (! view.keysFolded)
         out.add("KEYS: " + board.keysRow().says());
+    out.add("FOCUS: " + focusSays()); // WP12: where the keys are
     if (! withNames)
     {
         // after a click: what the panel says, without the list of every name (some 4000 tokens with the Matrix open)
@@ -749,6 +768,57 @@ juce::String PanelEditor::describeForMcp(bool withNames)
                 + juce::String(model.controllerPageIndex() + 1) + " of " + juce::String(juce::jmax(1, model.controllerPageCount())) + ": "
                 + knobs.joinIntoString(", ") + "; faders Layer A, Layer B, Effects, Volume"
                 + (setup.isLearning() ? "; a learn is listening for a control" : juce::String()));
+    }
+    return out.joinIntoString("\n");
+}
+
+juce::String PanelEditor::focusSays()
+{
+    namespace focus = coolsynth::panel::focus;
+    auto* f = focus::current();
+    if (f == nullptr || (f != this && ! isParentOf(f)))
+        return "nothing on the panel (the keys go to the host or another window; Tab starts at the first control)";
+    if (f == this || f == panelBoard.get())
+        return "the panel itself (the sound list's keys work; Tab goes to the first control)";
+    auto& map = panelBoard->map();
+    juce::String name = map.nameOf(*f);
+    if (name.isEmpty())
+        for (auto* at = f->getParentComponent(); at != nullptr && at != panelBoard.get() && name.isEmpty(); at = at->getParentComponent())
+            if (const auto parent = map.nameOf(*at); parent.isNotEmpty())
+                name = "inside " + parent;
+    if (name.isEmpty())
+        name = "(no name)";
+    return name + ": " + coolsynth::panel::AccessTree::line(coolsynth::panel::AccessTree::elementOf(*f)).trim()
+           + (panelBoard->focusMark().isVisible() ? "; the mark round it" : "; no mark (a mouse press moved or followed it)");
+}
+
+bool PanelEditor::pressMenuKey() { return ! panelBoard->menu().showing() && openMenuUnderPointer(); }
+
+juce::String PanelEditor::keysForMcp(const juce::StringArray& keys, const juce::String& from)
+{
+    namespace focus = coolsynth::panel::focus;
+    panelBoard->catchUp();
+    juce::StringArray out;
+    if (from.isNotEmpty())
+    {
+        auto* start = panelBoard->map().find(from);
+        if (start == nullptr || ! focus::shownWithin(start, panelBoard.get()))
+            return "Nothing called '" + from + "' in view to start from; read_screen lists the names.";
+        focus::moveTo(*start, focus::How::keys);
+        panelBoard->placeFocusMark();
+        out.add("From " + from + ": " + focusSays());
+    }
+    coolsynth::panel::KeyRouter router(*this, [this] { return pressMenuKey(); });
+    for (const auto& k : keys)
+    {
+        if (k.trim().isEmpty())
+            continue;
+        if (! k.trim().equalsIgnoreCase("menu") && ! coolsynth::panel::KeyRouter::parse(k).has_value())
+            return out.joinIntoString("\n") + (out.isEmpty() ? "" : "\n") + "Not a key: '" + k + "' (Tab, Shift+Tab, F6, Return, Space, Escape, Up, "
+                   "Page Down, Home, End, Delete, Shift+F10, Menu, Ctrl+Z, a letter).";
+        (void) router.press(k);
+        panelBoard->catchUp();
+        out.add(k.trim() + ": " + focusSays());
     }
     return out.joinIntoString("\n");
 }

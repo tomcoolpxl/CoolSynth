@@ -5,6 +5,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "plugin/panel/FrameClock.h"
+#include "plugin/panel/Focus.h"
 #include "synth/v3/LiveTap.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/Repaints.h"
@@ -125,6 +126,18 @@ namespace coolsynth::panel
             takes the new height through the same path as the lid's. */
         void viewChanged();
 
+        /** The panel's regions in the keys' order (WP12 "The focus order and the regions"), each with its controls; while a
+            dialog shows, its own alone, so Tab stays inside it. */
+        [[nodiscard]] std::vector<focus::Region> regions();
+        /** Tab and Shift+Tab: the next or the one before of every region's controls, round from the last to the first. */
+        bool tabFocus(bool forward);
+        /** F6 and Shift+F6: the next or the previous region's first control, round. */
+        bool jumpRegion(bool forward);
+        /** The keys' focus mark (WP12), over the sections and under the menus. */
+        [[nodiscard]] focus::Mark& focusMark() noexcept { return *mark; }
+        /** The mark round the focused control when the keys brought the focus, the hint line with its words. */
+        void placeFocusMark();
+
         /** Tests: a board that is not on screen counts as showing, so its frames do their work. */
         void setShowingForTesting(bool showing) noexcept { showingForTesting = showing; }
         /** The control the pointer rests on (Shift+F10 and the Menu key open its menu, WP11), or null. */
@@ -169,8 +182,11 @@ namespace coolsynth::panel
         std::unique_ptr<SaveSound> saving;  // Save sound, over the browser
         std::unique_ptr<ControllerCard> controllerSetup; // over Preferences
         std::unique_ptr<SmallBox> boxes;    // Rename and Delete, over the card
+        std::unique_ptr<focus::Mark> mark;  // the keys' focus mark (WP12), under the menus
         std::unique_ptr<Menu> menus;        // over Preferences too
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it
+        juce::Component::SafePointer<juce::Component> marked;  // the control the mark is round
+        bool hintFollowsFocus = false;     // the hint line says the focused control's words (a key moved the focus last)
         juce::String hoverShown;
         bool dragHinted = false; // the hint line shows a drag's words (WP09)
         std::uint32_t seenStructure = 0, seenParameters = 0;

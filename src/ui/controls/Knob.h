@@ -7,6 +7,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/Binding.h"
+#include "ui/controls/FocusOutline.h"
 #include "ui/controls/Repaints.h"
 #include "ui/kit/Draw.h"
 
@@ -24,7 +25,7 @@ namespace coolsynth::ui { class InterfaceModel; }
 */
 namespace coolsynth::controls
 {
-    class Knob final : public juce::Component
+    class Knob final : public juce::Component, public HasFocusOutline
     {
     public:
         /** size: 58 on the Play strip's macro strip, 44 elsewhere (the drawing's knob(s, ...)); 18 the small knob of a
@@ -61,6 +62,9 @@ namespace coolsynth::controls
         /** Only its box takes the mouse (its room lies over its neighbours). */
         bool hitTest(int x, int y) override;
         [[nodiscard]] juce::Point<float> centre() const noexcept;
+        /** The keys' focus mark goes round its dial with the tick marks, not its name and value (WP12); a small knob's
+            inside it, its neighbours 2 apart. */
+        [[nodiscard]] FocusOutline focusOutline() const override;
         [[nodiscard]] juce::Rectangle<float> nameArea() const noexcept;
         [[nodiscard]] juce::Rectangle<float> numberArea() const noexcept;
         [[nodiscard]] coolsynth::kit::KnobLook look() const noexcept;

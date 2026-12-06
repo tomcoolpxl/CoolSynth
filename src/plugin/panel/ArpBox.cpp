@@ -148,6 +148,7 @@ namespace coolsynth::panel
         explicit Spot(bool clicks) : clickable(clicks)
         {
             setMouseClickGrabsKeyboardFocus(false); // the board gives the keys to the editor (Board::mouseDown)
+            setWantsKeyboardFocus(clicks);           // WP12: one that clicks is a button on the keys
             if (clicks)
                 setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
@@ -158,6 +159,14 @@ namespace coolsynth::panel
         {
             if (onClick)
                 onClick();
+        }
+
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (! clickable || ! focus::isPressKey(key))
+                return false;
+            click();
+            return true;
         }
 
         void mouseUp(const juce::MouseEvent& e) override

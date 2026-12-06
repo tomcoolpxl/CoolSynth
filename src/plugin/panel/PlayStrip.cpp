@@ -308,9 +308,12 @@ namespace coolsynth::panel
     public:
         explicit BlockView(PlayStrip& s) : strip(s)
         {
+            setWantsKeyboardFocus(true); // WP12: Return and Space open its card
             setMouseClickGrabsKeyboardFocus(false); // the board gives the keys to the editor (Board::mouseDown)
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
+
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
 
         Laid laid;
 

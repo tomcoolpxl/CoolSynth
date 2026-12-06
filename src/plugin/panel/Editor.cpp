@@ -285,6 +285,7 @@ namespace coolsynth::panel
     public:
         explicit Other(Editor& o) : owner(o)
         {
+            setWantsKeyboardFocus(true); // WP12: Return and Space show the other layer
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
@@ -294,6 +295,7 @@ namespace coolsynth::panel
             if (owner.showTab && owner.view.tab < 2)
                 owner.showTab(owner.view.tab == 1 ? 0 : 1);
         }
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
 
         void mouseUp(const juce::MouseEvent& e) override
         {

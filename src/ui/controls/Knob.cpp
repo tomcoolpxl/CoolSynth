@@ -139,6 +139,8 @@ namespace coolsynth::controls
     }
 
     juce::Point<float> Knob::centre() const noexcept { return { static_cast<float>(getWidth()) * 0.5f, static_cast<float>(roomAbove) + size * 0.5f }; }
+
+    FocusOutline Knob::focusOutline() const { return { juce::Rectangle<float>(size, size).withCentre(centre()), 0.0f, isSmall(size) }; }
     juce::Rectangle<float> Knob::nameArea() const noexcept
     {
         const float x = static_cast<float>(roomSide), w = static_cast<float>(getWidth() - 2 * roomSide), y = static_cast<float>(roomAbove);

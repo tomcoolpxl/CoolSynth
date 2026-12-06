@@ -94,6 +94,7 @@ namespace coolsynth::panel
     public:
         Fold(HintLine& o) : owner(o)
         {
+            setWantsKeyboardFocus(true); // WP12: Return and Space fold or show the keys
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
@@ -101,6 +102,7 @@ namespace coolsynth::panel
         std::function<void()> onClick;
 
         void click() override { owner.clickFold(); }
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
 
         [[nodiscard]] juce::String words() const { return owner.view.keysFolded ? "Show the keys" : "Hide the keys"; }
         /** Its words on the hint line (WP11). */

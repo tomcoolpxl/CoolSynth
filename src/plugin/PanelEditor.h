@@ -54,6 +54,13 @@ public:
     [[nodiscard]] juce::String dragForMcp(const juce::String& from, const juce::String& onto, bool drop = true, std::optional<double> amount = {});
     /** The board's frame work now, without waiting for the screen: a value set a moment ago is drawn in a picture. */
     void frameNow();
+    /** The MCP's `keys` tool (WP12): key presses ("Tab", "Shift+F10", "Return") sent to the panel as the window sends
+        them, never to the system; first the focus on `from` (a name) when given. One line a key, the focus after it. */
+    [[nodiscard]] juce::String keysForMcp(const juce::StringArray& keys, const juce::String& from = {});
+    /** read_screen's FOCUS line (WP12): the focused part's name in the map and its element as a screen reader gets it. */
+    [[nodiscard]] juce::String focusSays();
+    /** The Menu key, as the window reads it (WP11, D447; WP12). */
+    bool pressMenuKey();
 
     /** A knob's menu (WP11 bundle 1), as its right click opens it: `head` its place, `place` the controller place its MIDI
         learn takes (9 to 12, the faders), 0 for its setting. */

@@ -148,6 +148,17 @@ namespace coolsynth::panel
         boxes->changed = changed;
         boxes->takeKeys = [this] { if (host.takeKeys) host.takeKeys(); };
         addChildComponent(*boxes);
+        mark = std::make_unique<focus::Mark>(look); // the keys' focus mark (WP12): over the sections and boxes, under the menus
+        addChildComponent(*mark);
+        names.add("focus.mark", *mark, [this]
+        {
+            if (! mark->isVisible() || marked == nullptr)
+                return juce::String("the keys' focus mark, hidden (it shows after a key moves the focus)");
+            const auto at = mark->outline().area;
+            return "the keys' focus mark round " + (names.nameOf(*marked).isNotEmpty() ? names.nameOf(*marked) : marked->getTitle()) + " at "
+                   + juce::String(at.getX(), 1) + "," + juce::String(at.getY(), 1) + " " + juce::String(at.getWidth(), 1) + " x "
+                   + juce::String(at.getHeight(), 1) + (mark->outline().inside ? ", inside it" : "");
+        });
         menus = std::make_unique<Menu>(look); // over everything while open (D402)
         addChildComponent(*menus);
         play->setVisible(true);
@@ -165,6 +176,7 @@ namespace coolsynth::panel
     {
         setWanted(false);
         removeMouseListener(this);
+        names.remove(*mark);
         menus = nullptr;
         boxes = nullptr;
         controllerSetup = nullptr;
@@ -332,8 +344,148 @@ namespace coolsynth::panel
             host.onFrame();
         if (cards->dragOn())
             hintDrag(); // a source in the air (WP09): what a drop does, not what the pressed chip is
-        else if (hovered != nullptr || hoverShown.isNotEmpty())
+        else if (! hintFollowsFocus && (hovered != nullptr || hoverShown.isNotEmpty()))
             hoverOver(hovered.getComponent()); // a value that changed under the mouse; a row made anew under it
+        placeFocusMark();
+    }
+
+    namespace
+    {
+        /** The hint line's words for a control (WP12: the keys' focus says what the mouse's hover says). */
+        juce::String hintWordsOf(juce::Component* c, const juce::Component* board)
+        {
+            juce::String text;
+            for (auto* at = c; at != nullptr && at != board && text.isEmpty(); at = at->getParentComponent())
+            {
+                if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(at))
+                    text = knob->hint();
+                else
+                    text = at->getHelpText();
+            }
+            return text;
+        }
+    }
+
+    void Board::placeFocusMark()
+    {
+        auto* f = focus::current();
+        // a control on this board the keys brought the focus to; not a section's ground, a dialog's ground or a menu
+        // (its lit row is its mark)
+        const bool control = f != nullptr && f != this && isParentOf(f) && focus::shownWithin(f, this) && dynamic_cast<Section*>(f) == nullptr
+                             && f != preferences.get() && f != sounds.get() && f != saving.get() && f != controllerSetup.get()
+                             && f != boxes.get() && f != menus.get() && ! menus->isParentOf(f);
+        if (! control || ! focus::cameByKeys())
+        {
+            mark->hideMark();
+            if (marked != nullptr && hintFollowsFocus && ! control)
+                hintFollowsFocus = false;
+            marked = control ? f : nullptr;
+            return;
+        }
+        auto outline = coolsynth::controls::focusOutlineOf(*f);
+        outline.area = getLocalArea(f, outline.area);
+        const bool moved = marked.getComponent() != f;
+        if (moved || ! mark->isVisible() || mark->outline().area != outline.area || mark->outline().inside != outline.inside)
+            mark->showAround(outline);
+        marked = f;
+        // the hint line follows the keys' focus with the words it shows for the mouse
+        if (moved)
+            hintFollowsFocus = true;
+        if (hintFollowsFocus && ! cards->dragOn())
+            if (const auto words = hintWordsOf(f, this); words != hoverShown)
+            {
+                hoverShown = words;
+                hint->setHover(words);
+            }
+    }
+
+    std::vector<focus::Region> Board::regions()
+    {
+        std::vector<focus::Region> out;
+        const auto add = [&](const juce::String& name, std::initializer_list<juce::Component*> roots)
+        {
+            focus::Region r { name, {} };
+            for (auto* root : roots)
+                if (root != nullptr && focus::shownWithin(root, this))
+                    focus::collect(*root, r.controls);
+            if (! r.controls.empty())
+                out.push_back(std::move(r));
+        };
+        // a dialog keeps the keys inside it: the topmost that shows
+        if (boxes->showing())
+        {
+            add(boxes->getTitle(), { boxes.get() });
+            return out;
+        }
+        if (saving->showing())
+        {
+            add("Save sound", { saving.get() });
+            return out;
+        }
+        if (controllerSetup->showing())
+        {
+            add("MIDI controller setup", { controllerSetup.get() });
+            return out;
+        }
+        if (sounds->showing())
+        {
+            add("Sound browser", { sounds.get() });
+            return out;
+        }
+        if (preferences->showing())
+        {
+            add("Preferences", { preferences.get() });
+            return out;
+        }
+        add("Play strip", { play.get() });
+        const auto& view = synth.getViewState();
+        if (! view.lidOpen)
+        {
+            add("Sound list", { list.get() });
+            add("Arp", { arps.get() });
+        }
+        else
+        {
+            add("Tabs", { lidFace.get() });
+            if (view.tab == 2)
+                add("Matrix", { routings.get() });
+            else
+                for (auto* s : cards->sections())
+                    add(s->getTitle(), { s });
+        }
+        add("Keys", { hint.get(), keys.get() });
+        return out;
+    }
+
+    bool Board::tabFocus(bool forward)
+    {
+        std::vector<juce::Component*> stops;
+        for (auto& r : regions())
+            stops.insert(stops.end(), r.controls.begin(), r.controls.end());
+        if (stops.empty())
+            return false;
+        const int count = static_cast<int>(stops.size());
+        const int at = focus::stopOf(stops, focus::current());
+        const int next = at < 0 ? (forward ? 0 : count - 1) : (at + (forward ? 1 : count - 1)) % count;
+        focus::moveTo(*stops[static_cast<std::size_t>(next)], focus::How::keys);
+        placeFocusMark();
+        return true;
+    }
+
+    bool Board::jumpRegion(bool forward)
+    {
+        const auto all = regions();
+        if (all.empty())
+            return false;
+        const int count = static_cast<int>(all.size());
+        int at = -1;
+        for (int i = 0; i < count && at < 0; ++i)
+            if (focus::stopOf(all[static_cast<std::size_t>(i)].controls, focus::current()) >= 0)
+                at = i;
+        const int next = at < 0 ? (forward ? 0 : count - 1) : (at + (forward ? 1 : count - 1)) % count;
+        focus::moveTo(*all[static_cast<std::size_t>(next)].controls.front(), focus::How::keys);
+        placeFocusMark();
+        return true;
     }
 
     void Board::setSkin(int theme, bool valueMarks)
@@ -496,8 +648,11 @@ namespace coolsynth::panel
     {
         trace("mouse down on " + (e.eventComponent != nullptr ? names.nameOf(*e.eventComponent) : juce::String("nothing"))
               + " at " + e.getEventRelativeTo(this).getPosition().toString());
+        focus::noteMouse(); // the keys' mark hides until the next key (WP12)
+        hintFollowsFocus = false;
         if (! keepsKeys(e.eventComponent) && host.takeKeys)
             host.takeKeys();
+        placeFocusMark();
         // a click outside the knob's box closes it, outside the unfolded card folds it (the two-faces mock-up); a click
         // on an open menu is the menu's
         bool onBox = false; // a click on a small box (WP10 chunk 6) is the box's too
@@ -508,10 +663,19 @@ namespace coolsynth::panel
             cards->clickedOn(e.eventComponent);
     }
 
-    void Board::mouseMove(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }
-    void Board::mouseEnter(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }
+    void Board::mouseMove(const juce::MouseEvent& e)
+    {
+        hintFollowsFocus = false;
+        hoverOver(e.eventComponent);
+    }
+    void Board::mouseEnter(const juce::MouseEvent& e)
+    {
+        hintFollowsFocus = false;
+        hoverOver(e.eventComponent);
+    }
     void Board::mouseDrag(const juce::MouseEvent& e)
     {
+        hintFollowsFocus = false;
         // a source dragged onto a knob (WP09): the hint line says what a drop does where the pointer is (WP11)
         if (cards->dragOn())
             hintDrag();

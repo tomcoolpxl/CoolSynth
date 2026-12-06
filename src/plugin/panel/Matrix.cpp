@@ -261,11 +261,13 @@ namespace coolsynth::panel
     public:
         Fold(Matrix& o, int l) : owner(o), layer(l)
         {
+            setWantsKeyboardFocus(true); // WP12: Return and Space fold or open it
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
 
         void click() override { owner.toggleFixed(layer); }
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
 
         void mouseUp(const juce::MouseEvent& e) override
         {
