@@ -34,6 +34,7 @@
 #include "synth/v3/Modulation.h"
 #include "synth/v3/UserLibrary.h"
 #include "ui/controls/Knob.h"
+#include "interface/SlotClipboard.h"
 
 #if JUCE_MSVC
  #define MCP_TEST_APART __declspec(noinline)
@@ -793,10 +794,103 @@ public:
             samplesByMcp(*synth, *panel, panelServer);
             // WP09: a knob's rings and count (modulationByMcp)
             modulationByMcp(*synth, *panel, panelServer);
+            // WP11 bundle 2: the slot menu, its rows beside it, Copy and Paste (slotMenuByMcp)
+            slotMenuByMcp(*synth, *panel, panelServer);
         }
     }
 
 private:
+    /** WP11 bundle 2 (D443): a card's slot menu by `card.A.P2.menu`, its rows by their words and pictured, Change type
+        and Swap with opening their rows beside it by name, a row of theirs clicked; the modulator row's `modrow.menu`. */
+    MCP_TEST_APART void slotMenuByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
+    {
+        namespace clip = coolsynth::ui::clip;
+        auto& menu = panel.board().menu();
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)
+        {
+            auto* params = new juce::DynamicObject();
+            params->setProperty("name", toolName);
+            params->setProperty("arguments", juce::var(arguments));
+            return server.handleMessage(request(25, "tools/call", juce::var(params)));
+        };
+        const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
+        const auto clickNamed = [&](const juce::String& name)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", name);
+            const auto answer = firstText(tool("click", arguments));
+            panel.frameNow();
+            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            return answer;
+        };
+        const auto isPicture = [&](const juce::String& area)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("area", area);
+            arguments->setProperty("zoom", 1);
+            const auto answer = tool("screenshot", arguments);
+            const bool image = answer["result"]["content"][0]["type"].toString() == "image";
+            expect(image, "a picture of " + area + ": " + answer["result"]["content"][0]["text"].toString());
+            return image;
+        };
+        const auto typeOf = [&](const juce::String& id)
+        {
+            auto* t = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(id));
+            return t != nullptr ? t->getCurrentChoiceName() : juce::String();
+        };
+        beginTest("MCP: the slot menu by name, Change type and Swap with beside it, a type and a swap clicked, the modulator row's menu");
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", "Supersaw");
+            expect(firstText(tool("load_preset", arguments)).contains("Supersaw"));
+        }
+        if (! synth.getViewState().lidOpen)
+            (void) clickNamed("lid");
+        (void) clickNamed("tab.layerA");
+        clip::setText({});
+        (void) clickNamed("card.A.P1.menu");
+        expect(menu.showing() && menu.spec().mapName == "card.A.P1.menu", "the slot menu open");
+        auto screen = readScreen();
+        for (const auto& row : { "Change type", "Copy", "Copy with modulation", "Paste", "Swap with", "Reset", "Clear" })
+        {
+            expect(screen.contains("  card.A.P1.menu." + juce::String(row) + ": "), "read_screen lacks card.A.P1.menu." + juce::String(row));
+            (void) isPicture("card.A.P1.menu." + juce::String(row));
+        }
+        // Change type's rows beside it, named under it; one clicked: the type, one undo step
+        (void) clickNamed("card.A.P1.menu.Change type");
+        screen = readScreen();
+        expect(screen.contains("  card.A.P1.menu.Change type.SVF: "), "the types by name beside it");
+        (void) isPicture("card.A.P1.menu.Change type.SVF");
+        (void) clickNamed("card.A.P1.menu.Change type.SVF");
+        expectEquals(typeOf("pA.p1.type"), juce::String("SVF"));
+        expect(! menu.showing(), "picked: closed");
+        // Swap with B.P1 by name
+        const auto before = typeOf("pB.p1.type");
+        (void) clickNamed("card.A.P1.menu");
+        (void) clickNamed("card.A.P1.menu.Swap with");
+        juce::String partner;
+        for (const auto& r : menu.subRows())
+            if (r.text.startsWith("B" + dot + "P1"))
+                partner = r.text;
+        expect(partner.isNotEmpty(), "B.P1 among the slots to swap with");
+        (void) clickNamed("card.A.P1.menu.Swap with." + partner);
+        expectEquals(typeOf("pB.p1.type"), juce::String("SVF"), "swapped");
+        expectEquals(typeOf("pA.p1.type"), before);
+        expect(synth.undo() && synth.undo(), "the swap and the type: a step each");
+        panel.frameNow();
+        // the modulator row's menu
+        (void) clickNamed("source.env2");
+        (void) clickNamed("modrow.menu");
+        expect(menu.showing() && menu.spec().mapName == "modrow.menu");
+        screen = readScreen();
+        for (const auto& row : { "Copy", "Paste", "Reset" })
+            expect(screen.contains("  modrow.menu." + juce::String(row) + ": "), "read_screen lacks modrow.menu." + juce::String(row));
+        (void) clickNamed("modrow.menu.Copy");
+        expectEquals(clip::familyOf(clip::text()), juce::String("envelope"), "Copy by name");
+        (void) clickNamed("escape");
+    }
+
     /** D443, WP09: a modulated knob through the MCP. `<knob>.ring.1`, `.ring.2` and `.count` read, the count clicked
         (it opens the knob's box), each pictured; the knob's own line says each modulation, its rings and its count. */
     MCP_TEST_APART void modulationByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)

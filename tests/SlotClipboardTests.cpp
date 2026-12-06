@@ -1,0 +1,231 @@
+// Copy, Paste, Swap, Reset and Clear of a slot, a modulator and a layer (WP11 bundle 2, SlotClipboard.h), with no window:
+// the clipboard's text, what fits where, each change one undo step, modulations brought and following their slot,
+// a copy pasted into another CoolSynth.
+
+#include <memory>
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include "interface/SlotClipboard.h"
+#include "parameters/v3/PartParameters.h"
+#include "parameters/v3/SlotParameters.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "presets/FactoryPresets.h"
+
+namespace
+{
+    namespace clip = coolsynth::ui::clip;
+    namespace pv = coolsynth::parameters::v3;
+    using Spot = clip::Spot;
+    using Kind = Spot::Kind;
+
+    int presetIndex(const juce::String& name)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == name)
+                return i;
+        return -1;
+    }
+
+    juce::RangedAudioParameter& param(SynthAudioProcessor& synth, const juce::String& id)
+    {
+        auto* p = synth.getValueTreeState().getParameter(id);
+        jassert(p != nullptr);
+        return *p;
+    }
+
+    float plainOf(SynthAudioProcessor& synth, const juce::String& id)
+    {
+        auto& p = param(synth, id);
+        return p.convertFrom0to1(p.getValue());
+    }
+
+    void setPlain(SynthAudioProcessor& synth, const juce::String& id, float value)
+    {
+        auto& p = param(synth, id);
+        p.setValueNotifyingHost(p.convertTo0to1(value));
+    }
+
+    juce::String typeName(SynthAudioProcessor& synth, const Spot& s)
+    {
+        auto* t = dynamic_cast<juce::AudioParameterChoice*>(&param(synth, s.prefix() + ".type"));
+        return t != nullptr ? t->getCurrentChoiceName() : juce::String();
+    }
+
+    void setType(SynthAudioProcessor& synth, const Spot& s, const juce::String& name)
+    {
+        auto* t = dynamic_cast<juce::AudioParameterChoice*>(&param(synth, s.prefix() + ".type"));
+        jassert(t != nullptr && t->choices.contains(name));
+        t->setValueNotifyingHost(t->convertTo0to1(static_cast<float>(t->choices.indexOf(name))));
+    }
+
+    /** The matrix rows of a layer that end in `destination` ("P2 Param 1"), as "source amount". */
+    juce::StringArray matrixRowsTo(SynthAudioProcessor& synth, int layer, const juce::String& destination)
+    {
+        juce::StringArray out;
+        const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+        const int dst = pv::modDestinationNames().indexOf(destination);
+        for (int i = 1; i <= coolsynth::synth::v3::matrixSlotCount; ++i)
+            if (juce::roundToInt(plainOf(synth, pv::matrixParameterId(part, i, "dst"))) == dst)
+                out.add(juce::String(juce::roundToInt(plainOf(synth, pv::matrixParameterId(part, i, "src")))) + " "
+                        + juce::String(plainOf(synth, pv::matrixParameterId(part, i, "amount")), 2));
+        return out;
+    }
+
+    /** Writes a matrix row into the layer's first free row; inside one undo step. */
+    void addRow(SynthAudioProcessor& synth, int layer, int source, const juce::String& destination, float amount)
+    {
+        const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+        for (int i = 1; i <= coolsynth::synth::v3::matrixSlotCount; ++i)
+            if (juce::roundToInt(plainOf(synth, pv::matrixParameterId(part, i, "src"))) == 0
+                && juce::roundToInt(plainOf(synth, pv::matrixParameterId(part, i, "dst"))) == 0)
+            {
+                synth.performUndoableEdit("Add modulation", [&]
+                {
+                    setPlain(synth, pv::matrixParameterId(part, i, "src"), static_cast<float>(source));
+                    setPlain(synth, pv::matrixParameterId(part, i, "dst"), static_cast<float>(pv::modDestinationNames().indexOf(destination)));
+                    setPlain(synth, pv::matrixParameterId(part, i, "amount"), amount);
+                });
+                return;
+            }
+    }
+}
+
+class SlotClipboardTests final : public juce::UnitTest
+{
+public:
+    SlotClipboardTests() : juce::UnitTest("Slot clipboard", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        clip::keepInProgramForTesting();
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        const Spot aP2 { Kind::filter, 0, 2 }, bP1 { Kind::filter, 1, 1 }, bP3 { Kind::filter, 1, 3 }, aG1 { Kind::source, 0, 1 };
+
+        beginTest("A slot's names, its partners for a swap (D448: the same kind in both layers)");
+        expectEquals(aP2.prefix(), juce::String("pA.p2"));
+        expectEquals(aP2.label(), juce::String(juce::CharPointer_UTF8("A \xc2\xb7 P2")));
+        expectEquals(Spot { Kind::master, 1, 2 }.prefix(), juce::String("f2"));
+        expectEquals(Spot { Kind::master, 1, 2 }.label(), juce::String(juce::CharPointer_UTF8("Master \xc2\xb7 F2")));
+        expectEquals(Spot { Kind::globalLfo, 1, 2 }.prefix(), juce::String("pB.glfo2"));
+        expect(Spot::ofCard("P2", 0) == aP2 && ! Spot::ofCard("AMP", 0).has_value());
+        expect(Spot::ofSource("lfo1", 1).has_value() && Spot::ofSource("lfo1", 1)->prefix() == "pB.lfo1" && ! Spot::ofSource("velocity", 0).has_value());
+        expectEquals(static_cast<int>(clip::swapPartners(aP2).size()), 5, "A.P1, A.P3, B.P1 to B.P3");
+        expectEquals(static_cast<int>(clip::swapPartners(Spot { Kind::insert, 0, 1 }).size()), 17, "the layers' other inserts and the master's six");
+        expectEquals(static_cast<int>(clip::swapPartners(Spot { Kind::master, 0, 3 }).size()), 17, "the layers' twelve inserts and the master's other five");
+        expect(clip::swapPartners(Spot { Kind::lfo, 0, 1 }).empty(), "a modulator does not swap");
+
+        beginTest("Copy with modulation: the slot as text, its type by name, the rows that end in it; it fits a slot of its kind only");
+        setType(*synth, aP2, "Ladder");
+        setPlain(*synth, "pA.p2.p1", 0.37f);
+        addRow(*synth, 0, 3, "P2 Param 1", 0.4f);
+        const auto aRows = matrixRowsTo(*synth, 0, "P2 Param 1"); // the sound's own (Supersaw has one) and this one
+        expect(aRows.contains("3 0.40"), aRows.joinIntoString(", "));
+        const auto copied = clip::copy(*synth, aP2, true);
+        expect(copied.contains("what=\"filter or shaper\"") && copied.contains("type=\"Ladder\""), copied.substring(0, 200));
+        int routes = 0;
+        for (int at = copied.indexOf("<ROUTE"); at >= 0; at = copied.indexOf(at + 1, "<ROUTE"))
+            ++routes;
+        expectEquals(routes, aRows.size(), "each routing that ends in it");
+        expect(! clip::copy(*synth, aP2, false).contains("<ROUTE"), "Copy alone brings none");
+        expectEquals(clip::familyOf(copied), juce::String("filter or shaper"));
+        expect(clip::fits(*synth, copied, bP1) && ! clip::fits(*synth, copied, aG1) && ! clip::fits(*synth, copied, Spot { Kind::insert, 0, 1 }));
+        expect(clip::familyOf("hello").isEmpty() && ! clip::fits(*synth, "hello", bP1), "no CoolSynth copy");
+        expect(! clip::fits(*synth, copied.replace("version=\"", "version=\"9"), bP1), "another version's copy is refused (D375)");
+
+        beginTest("Paste into the other layer: type, values and the routing there, one undo step");
+        const int stepsBefore = synth->canUndo() ? 1 : 0;
+        juce::ignoreUnused(stepsBefore);
+        juce::String said;
+        expect(clip::paste(*synth, copied, bP1, said), said);
+        expectEquals(said, juce::String(juce::CharPointer_UTF8("Pasted A \xc2\xb7 P2 Ladder into B \xc2\xb7 P1")));
+        expectEquals(typeName(*synth, bP1), juce::String("Ladder"));
+        expectWithinAbsoluteError(plainOf(*synth, "pB.p1.p1"), 0.37f, 1.0e-4f);
+        expectEquals(matrixRowsTo(*synth, 1, "P1 Param 1").joinIntoString(", "), aRows.joinIntoString(", "), "the routings, in layer B's matrix");
+        expect(synth->undo(), "one step");
+        expect(typeName(*synth, bP1) != "Ladder" || plainOf(*synth, "pB.p1.p1") != 0.37f, "undone");
+        expect(matrixRowsTo(*synth, 1, "P1 Param 1").isEmpty(), "the routing undone with it");
+        expect(! clip::paste(*synth, copied, aG1, said) && said.contains("a filter or shaper, not a source"), said);
+
+        beginTest("A copy pastes into another CoolSynth (D235)");
+        {
+            auto other = std::make_unique<SynthAudioProcessor>();
+            other->setCurrentProgram(presetIndex("Supersaw"));
+            expect(clip::paste(*other, copied, bP3, said), said);
+            expectEquals(typeName(*other, bP3), juce::String("Ladder"));
+            expectWithinAbsoluteError(plainOf(*other, "pB.p3.p1"), 0.37f, 1.0e-4f);
+            expectEquals(matrixRowsTo(*other, 1, "P3 Param 1").size(), aRows.size());
+        }
+
+        beginTest("Swap: types, values and routings follow their slot, across the layers, one undo step");
+        setType(*synth, bP3, "SVF");
+        setPlain(*synth, "pB.p3.p1", 0.81f);
+        expect(clip::swap(*synth, aP2, bP3, said), said);
+        expect(said.startsWith("Swapped"), said);
+        expectEquals(typeName(*synth, aP2), juce::String("SVF"));
+        expectEquals(typeName(*synth, bP3), juce::String("Ladder"));
+        expectWithinAbsoluteError(plainOf(*synth, "pA.p2.p1"), 0.81f, 1.0e-4f);
+        expectWithinAbsoluteError(plainOf(*synth, "pB.p3.p1"), 0.37f, 1.0e-4f);
+        expect(matrixRowsTo(*synth, 0, "P2 Param 1").isEmpty(), "the routing left A.P2");
+        expectEquals(matrixRowsTo(*synth, 1, "P3 Param 1").joinIntoString(", "), aRows.joinIntoString(", "), "and followed Ladder to B.P3");
+        expect(synth->undo());
+        expectEquals(typeName(*synth, aP2), juce::String("Ladder"), "one step back");
+        expectEquals(matrixRowsTo(*synth, 0, "P2 Param 1").size(), aRows.size());
+        expect(! clip::swap(*synth, aP2, aG1, said), "not across kinds");
+
+        beginTest("Reset: the type's defaults, the type kept; Clear: the slot Off; each one step");
+        clip::reset(*synth, aP2);
+        expectEquals(typeName(*synth, aP2), juce::String("Ladder"));
+        if (auto* p1 = dynamic_cast<pv::GenericSlotParameter*>(&param(*synth, "pA.p2.p1")))
+            expectWithinAbsoluteError(static_cast<juce::RangedAudioParameter*>(p1)->getValue(), p1->currentTypeDefault(), 1.0e-5f, "Ladder's own start");
+        expect(synth->undo());
+        expectWithinAbsoluteError(plainOf(*synth, "pA.p2.p1"), 0.37f, 1.0e-4f, "Reset undone");
+        clip::clear(*synth, aP2);
+        expectEquals(typeName(*synth, aP2), juce::String("Off"));
+        expect(synth->undo() && typeName(*synth, aP2) == "Ladder", "Clear undone");
+
+        beginTest("A modulator: Copy, Paste into another of its kind, Reset; not into another kind");
+        const Spot aLfo1 { Kind::lfo, 0, 1 }, bLfo2 { Kind::lfo, 1, 2 }, bGlfo1 { Kind::globalLfo, 1, 1 }, aEnv2 { Kind::envelope, 0, 2 };
+        setPlain(*synth, pv::lfoParameterId(pv::Part::a, "lfo1", "rate"), 3.25f);
+        const auto lfo = clip::copy(*synth, aLfo1, true);
+        expect(! lfo.contains("<ROUTE"), "a modulator's copy has no routings");
+        expect(clip::fits(*synth, lfo, bLfo2) && clip::fits(*synth, lfo, bGlfo1) && ! clip::fits(*synth, lfo, aEnv2), "LFOs with LFOs");
+        expect(clip::paste(*synth, lfo, bLfo2, said), said);
+        expectWithinAbsoluteError(plainOf(*synth, pv::lfoParameterId(pv::Part::b, "lfo2", "rate")), 3.25f, 1.0e-3f);
+        clip::reset(*synth, aLfo1);
+        auto& rate = param(*synth, pv::lfoParameterId(pv::Part::a, "lfo1", "rate"));
+        expectWithinAbsoluteError(rate.getValue(), rate.getDefaultValue(), 1.0e-5f, "Reset: its defaults");
+
+        beginTest("Copy layer and Paste into layer B: every setting, the layer's name, one undo step");
+        const auto layerText = clip::copyLayer(*synth, 0);
+        expectEquals(clip::familyOf(layerText), juce::String("layer"));
+        expect(! clip::fits(*synth, layerText, bP1), "a layer does not paste into a slot");
+        expect(clip::pasteLayer(*synth, layerText, 1, said), said);
+        expectEquals(typeName(*synth, Spot { Kind::source, 1, 1 }), typeName(*synth, aG1));
+        expectEquals(typeName(*synth, bP1), typeName(*synth, Spot { Kind::filter, 0, 1 }));
+        expectWithinAbsoluteError(plainOf(*synth, "pB.mix.level"), plainOf(*synth, "pA.mix.level"), 1.0e-4f);
+        expectEquals(synth->layerSound(1).name, synth->layerSound(0).name, "the tab names the pasted sound");
+        expect(synth->undo(), "one step");
+        expect(! clip::pasteLayer(*synth, copied, 1, said) && said.contains("no layer"), said);
+
+        beginTest("An effect pastes between a layer's slot and the master's where the type fits");
+        const Spot aI1 { Kind::insert, 0, 1 }, f1 { Kind::master, 0, 1 };
+        auto* insertTypes = dynamic_cast<juce::AudioParameterChoice*>(&param(*synth, aI1.prefix() + ".type"));
+        auto* masterTypes = dynamic_cast<juce::AudioParameterChoice*>(&param(*synth, f1.prefix() + ".type"));
+        juce::String common;
+        for (int i = 1; insertTypes != nullptr && masterTypes != nullptr && i < insertTypes->choices.size() && common.isEmpty(); ++i)
+            if (masterTypes->choices.contains(insertTypes->choices[i]))
+                common = insertTypes->choices[i];
+        expect(common.isNotEmpty(), "a type both take");
+        if (common.isNotEmpty())
+        {
+            setType(*synth, aI1, common);
+            expect(clip::paste(*synth, clip::copy(*synth, aI1, false), f1, said), said);
+            expectEquals(typeName(*synth, f1), common);
+        }
+    }
+};
+
+static SlotClipboardTests slotClipboardTests;

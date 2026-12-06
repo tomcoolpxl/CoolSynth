@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <juce_core/juce_core.h>
 #include "diagnostics/QuietFailures.h"
+#include "interface/SlotClipboard.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "standalone/SettingsStore.h"
@@ -311,6 +312,8 @@ int main()
         std::fputs("The test program will not run: a failure could put a dialog on the screen.\n", stderr);
         return 2;
     }
+    // and no test writes to this computer's clipboard: Copy and Paste use one kept in this program (WP11)
+    coolsynth::ui::clip::keepInProgramForTesting();
     StdoutLogger logger;
     juce::Logger::setCurrentLogger(&logger);
 

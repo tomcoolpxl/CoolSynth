@@ -9,6 +9,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
+#include "interface/SlotClipboard.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
@@ -898,6 +899,7 @@ public:
             panel->board().prefs().actions.theme(theme);
             learn(*panel);
             knobMenus(*panel, *synth);
+            slotMenus(*panel, *synth);
             types(*panel, *synth);
             matrix(*panel, *synth);
             sample(*panel, *synth);
@@ -1071,6 +1073,121 @@ public:
         expect(board.rack().box().isOpen(), "the box open");
         expect(panel.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! board.rack().box().isOpen(), "Escape closes the knob's box");
         (void) synth;
+    }
+
+    HINT_TEST_APART void slotMenus(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        namespace clip = coolsynth::ui::clip;
+        auto& board = panel.board();
+        auto& menu = board.menu();
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const juce::String arrow(juce::CharPointer_UTF8("\xe2\x80\xba"));
+        auto& state = synth.getValueTreeState();
+        const auto typeOf = [&](const juce::String& prefix)
+        {
+            auto* t = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(prefix + ".type"));
+            return t != nullptr ? t->getCurrentChoiceName() : juce::String();
+        };
+        const auto setType = [&](const juce::String& prefix, const juce::String& name)
+        {
+            if (auto* t = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(prefix + ".type")))
+                t->setValueNotifyingHost(t->convertTo0to1(static_cast<float>(t->choices.indexOf(name))));
+            panel.frameNow();
+        };
+        beginTest("The slot menu (WP11 bundle 2): its rows, Paste dim and lit, Change type and Swap with beside it, by name");
+        if (! panel.describeForMcp(false).contains("the lid open"))
+            (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("tab.layerA");
+        setType("pA.p2", "Ladder");
+        clip::setText({});
+        expect(panel.clickForMcp("card.A.P2.menu").startsWith("Clicked"), "opened by its name");
+        expect(menu.showing() && menu.spec().mapName == "card.A.P2.menu", menu.spec().mapName);
+        expectEquals(menu.heads().joinIntoString(""), "A" + dot + "P2 Ladder", "its head: the slot");
+        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "),
+                     juce::String("Change type | Copy | Copy with modulation | Paste (dim) | Swap with | Reset | Clear"), "D402's rows; nothing to paste");
+        expectEquals(rowCalled(menu, "Copy")->right, juce::String("Ctrl+C"));
+        expectEquals(rowCalled(menu, "Paste")->right, juce::String("Ctrl+V"));
+        expectEquals(rowCalled(menu, "Change type")->right, arrow);
+        inside(panel, "slot, Paste dim");
+        shoot(panel, "slot-paste-dim");
+        // Change type ›: the types beside it, Ladder lit; one picked by name
+        expect(panel.clickForMcp("card.A.P2.menu.Change type").startsWith("Clicked") && menu.openRow() == "Change type");
+        bool ladderLit = false;
+        for (const auto& r : menu.subRows())
+            ladderLit = ladderLit || (r.text == "Ladder" && r.ticked);
+        expect(ladderLit && menu.subRows().back().text == "Off", "the types, Ladder lit, Off last");
+        expect(board.getLocalBounds().toFloat().contains(menu.subPlateArea()), "inside the window: " + menu.subPlateArea().toString());
+        shoot(panel, "slot-change");
+        expect(panel.clickForMcp("card.A.P2.menu.Change type.SVF").startsWith("Clicked"));
+        expectEquals(typeOf("pA.p2"), juce::String("SVF"), "the type changed");
+        expect(synth.undo() && typeOf("pA.p2") == "Ladder", "one undo step");
+        panel.frameNow();
+        // Copy by the mouse: the clipboard holds the slot; Paste lit then
+        expect(panel.clickForMcp("card.A.P2.menu").startsWith("Clicked"));
+        pickByMouse(menu, "Copy");
+        expectEquals(clip::familyOf(clip::text()), juce::String("filter or shaper"), "on the clipboard");
+        expect(board.hintLine().says().startsWith("Copied A" + dot + "P2 Ladder"), board.hintLine().says());
+        (void) panel.clickForMcp("card.A.P2.menu");
+        expect(rowCalled(menu, "Paste")->enabled, "Paste lit");
+        shoot(panel, "slot");
+        // Swap with ›: the same kind in both layers, beside it
+        expect(menu.openRowNamed("Swap with"));
+        juce::StringArray partners;
+        for (const auto& r : menu.subRows())
+            partners.add(r.text.upToFirstOccurrenceOf(" ", false, false) + " " + r.text.fromFirstOccurrenceOf(dot, false, false).upToFirstOccurrenceOf(" ", false, false));
+        expectEquals(partners.joinIntoString(", "), juce::String("A P1, A P3, B P1, B P2, B P3"), "A.P1, A.P3 and layer B's three");
+        expect(panel.describeForMcp().contains("card.A.P2.menu.Swap with.B" + dot + "P1"), "its rows by their words");
+        shoot(panel, "slot-swap");
+        inside(panel, "slot, Swap with open");
+        menu.close();
+        // Paste into A.P3 by Ctrl+V with the pointer on its card, as Ctrl+C on A.P2's
+        board.pointAtForTesting(board.map().find("card.A.P3"));
+        expect(panel.keyPressed(juce::KeyPress('v', juce::ModifierKeys::commandModifier, 0)), "Ctrl+V taken over a card");
+        expectEquals(typeOf("pA.p3"), juce::String("Ladder"), "pasted into A.P3");
+        expect(synth.undo() && typeOf("pA.p3") != "Ladder", "one undo step");
+        panel.frameNow();
+        board.pointAtForTesting(board.map().find("card.A.P2"));
+        clip::setText({});
+        expect(panel.keyPressed(juce::KeyPress('c', juce::ModifierKeys::commandModifier, 0)), "Ctrl+C taken over a card");
+        expectEquals(clip::familyOf(clip::text()), juce::String("filter or shaper"));
+        board.pointAtForTesting(nullptr);
+        // Reset and Clear: each one step
+        (void) panel.clickForMcp("card.A.P2.menu");
+        pickByMouse(menu, "Clear");
+        expectEquals(typeOf("pA.p2"), juce::String("Off"), "cleared");
+        expect(synth.undo() && typeOf("pA.p2") == "Ladder", "Clear undone");
+        panel.frameNow();
+        expect(panel.clickForMcp("card.A.AMP.menu").startsWith("Not") || ! menu.showing() || menu.spec().mapName != "card.A.AMP.menu", "no slot menu on the Amp card");
+        menu.close();
+
+        beginTest("The modulator row's menu: Copy, Paste and Reset of the source it shows (D448)");
+        (void) panel.clickForMcp("source.lfo1");
+        panel.frameNow();
+        expect(panel.clickForMcp("modrow.menu").startsWith("Clicked"), "opened by its name");
+        expect(menu.showing() && menu.spec().mapName == "modrow.menu", menu.spec().mapName);
+        expectEquals(menu.heads().joinIntoString(""), "A" + dot + "LFO 1");
+        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), juce::String("Copy | Paste (dim) | Reset"), "the clipboard holds a filter");
+        shoot(panel, "modrow");
+        pickByMouse(menu, "Copy");
+        expectEquals(clip::familyOf(clip::text()), juce::String("LFO"));
+        (void) panel.clickForMcp("modrow.menu");
+        expect(rowCalled(menu, "Paste")->enabled, "an LFO pastes into an LFO");
+        menu.close();
+
+        beginTest("The tab menu's Copy layer and Paste into layer B (D448), one undo step");
+        expect(panel.clickForMcp("tab.layerA.menu").startsWith("Clicked"));
+        const auto tabRows = textsOf(menu.rows(), true).joinIntoString(" | ");
+        expect(tabRows.endsWith("Clear | Copy layer | Paste into layer A (dim) | Paste into layer B (dim)"), tabRows);
+        pickByMouse(menu, "Copy layer");
+        expectEquals(clip::familyOf(clip::text()), juce::String("layer"));
+        (void) panel.clickForMcp("tab.layerA.menu");
+        shoot(panel, "tab");
+        inside(panel, "tab menu");
+        pickByMouse(menu, "Paste into layer B");
+        expectEquals(typeOf("pB.p2"), juce::String("Ladder"), "layer B as A");
+        expect(board.hintLine().says().startsWith("Pasted"), board.hintLine().says());
+        expect(synth.undo(), "one step");
+        panel.frameNow();
     }
 
     juce::AudioProcessorEditor& editor() { return *shownEditor; }

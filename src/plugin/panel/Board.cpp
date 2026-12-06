@@ -50,6 +50,7 @@ namespace coolsynth::panel
                                                                 [this](const juce::MouseEvent& e) { (void) cards->dropDrag(e); } });
         list = std::make_unique<SoundList>(context, model, names, changed);
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); }, changed);
+        lidFace->notice = [this](const juce::String& text) { setNotice(text, 5000); };
         routings = std::make_unique<Matrix>(context, synth, names, changed);
         routings->onNotice = [this](const juce::String& text) { setNotice(text, 5000); };
         cards = std::make_unique<Rack>(context, synth, names,

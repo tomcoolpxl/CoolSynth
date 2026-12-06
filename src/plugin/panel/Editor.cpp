@@ -1,5 +1,8 @@
 #include "plugin/panel/Editor.h"
 
+#include "interface/SlotClipboard.h"
+#include "plugin/SynthAudioProcessor.h"
+
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
@@ -412,12 +415,36 @@ namespace coolsynth::panel
         items.push_back({ Item::Kind::separator });
         items.push_back({ Item::Kind::row, "Solo", {}, solo, true, model.soloLayer() == layer, true });
         items.push_back({ Item::Kind::row, "Clear", {}, clear });
+        // a layer through the clipboard, into this CoolSynth or another (D235, D448)
+        auto* synth = dynamic_cast<SynthAudioProcessor*>(&state.processor);
+        const bool layerOnClipboard = coolsynth::ui::clip::familyOf(coolsynth::ui::clip::text()) == "layer";
+        items.push_back({ Item::Kind::separator });
+        items.push_back({ Item::Kind::row, "Copy layer", {}, copyLayer, synth != nullptr });
+        items.push_back({ Item::Kind::row, "Paste into layer A", {}, pasteIntoA, synth != nullptr && layerOnClipboard });
+        items.push_back({ Item::Kind::row, "Paste into layer B", {}, pasteIntoB, synth != nullptr && layerOnClipboard });
         auto& near = *tabs[static_cast<std::size_t>(layer)];
         juce::Component::SafePointer<Editor> self(this);
-        Menu::showFor(near, std::move(spec), [self, layer](int chosen)
+        Menu::showFor(near, std::move(spec), [self, layer, synth](int chosen)
         {
             if (self == nullptr || chosen == 0)
                 return;
+            if (synth != nullptr && (chosen == copyLayer || chosen == pasteIntoA || chosen == pasteIntoB))
+            {
+                namespace clip = coolsynth::ui::clip;
+                juce::String said;
+                if (chosen == copyLayer)
+                {
+                    clip::setText(clip::copyLayer(*synth, layer));
+                    said = "Copied layer " + juce::String(layer == 0 ? "A" : "B");
+                }
+                else
+                    (void) clip::pasteLayer(*synth, clip::text(), chosen == pasteIntoA ? 0 : 1, said);
+                if (self->notice)
+                    self->notice(said);
+                if (self->changed)
+                    self->changed();
+                return;
+            }
             auto& m = self->model;
             // the model's actions of the Layers page (D196), for this layer
             switch (chosen)

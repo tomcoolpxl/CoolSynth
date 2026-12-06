@@ -325,6 +325,9 @@ public:
     /** The Layers page's actions (D196), each one undo step: the whole layer, its effects and arp included. */
     void copyLayer(int from, int to);
     void swapLayers();
+    /** What a layer plays as a pasted layer names it (WP11, SlotClipboard.h): its factory sound or saved sound, if this
+        computer has it, and its name. Inside performUndoableEdit, as copyLayer's own. */
+    void setLayerSound(int layer, int program, const juce::File& mySound, const juce::String& name);
     /** Copies `from` onto the other layer and pulls the two apart: 14 cents of detune, half the stereo spread, each
         layer 3 dB down so the pair is as loud as one. */
     void doubleLayer(int from);

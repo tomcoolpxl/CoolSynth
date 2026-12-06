@@ -674,12 +674,12 @@ public:
             juce::StringArray texts;
             for (const auto& r : menu.rows())
                 texts.add(r.text);
-            expectEquals(texts.joinIntoString("|"), juce::String("Copy to layer B|Swap A and B|Double|Other layer: octave down|Other layer: octave up|Solo|Clear"));
+            expectEquals(texts.joinIntoString("|"), juce::String("Copy to layer B|Swap A and B|Double|Other layer: octave down|Other layer: octave up|Solo|Clear|Copy layer|Paste into layer A|Paste into layer B"), "D404's rows, then WP11's clipboard rows");
             int separators = 0;
             for (const auto& column : menu.spec().columns)
                 for (const auto& i : column.items)
                     separators += i.kind == coolsynth::panel::Menu::Item::Kind::separator ? 1 : 0;
-            expectEquals(separators, 1, "a separator before Solo");
+            expectEquals(separators, 2, "a separator before Solo and before Copy layer");
             menu.close(0);
             expect(! menu.showing());
             board.editor().showLayerMenu(1);

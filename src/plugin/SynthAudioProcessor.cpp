@@ -1798,6 +1798,18 @@ void SynthAudioProcessor::copyLayer(int from, int to)
     });
 }
 
+void SynthAudioProcessor::setLayerSound(int layer, int program, const juce::File& mySound, const juce::String& name)
+{
+    auto& sound = layerSounds[layer == 1 ? 1u : 0u];
+    sound = {};
+    sound.program = program >= 0 && program < getNumPrograms() ? program : -1;
+    sound.mySound = mySound;
+    sound.name = name;
+    layerSounds[0].combination = layerSounds[1].combination = false; // a copy, not a combination
+    updatePatchName();
+    loadedSteps = stepsFromLayers();
+}
+
 void SynthAudioProcessor::swapLayers()
 {
     performUndoableEdit("Swap layers", [&]
