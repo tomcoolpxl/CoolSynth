@@ -283,12 +283,12 @@ namespace coolsynth::panel
         {
             // the page's words: who is set up, then that it is shared, then the MiniLab
             const auto& setup = cm::ControllerSetup::instance();
-            const auto& map = setup.map();
+            const auto& links = setup.map();
             juce::String text;
-            const int controls = static_cast<int>(map.places.size() + map.settings.size());
+            const int controls = static_cast<int>(links.places.size() + links.settings.size());
             switch (setup.origin())
             {
-                case cm::ControllerSetup::Origin::found: text = map.name + " (detected)."; break;
+                case cm::ControllerSetup::Origin::found: text = links.name + " (detected)."; break;
                 case cm::ControllerSetup::Origin::saved: text = "Custom mapping: " + juce::String(controls) + (controls == 1 ? " control." : " controls."); break;
                 case cm::ControllerSetup::Origin::none:
                 default: text = "None. Keys play notes; knobs and faders are not mapped."; break;
@@ -419,8 +419,8 @@ namespace coolsynth::panel
         void paintStill(juce::Graphics& g) override
         {
             const auto& p = skin().colours;
-            const juce::Rectangle<float> plate { 0.0f, 0.0f, plateWidth, height };
-            kit::drawFloatingBox(g, skin(), plate); // D421
+            const juce::Rectangle<float> outline { 0.0f, 0.0f, plateWidth, height };
+            kit::drawFloatingBox(g, skin(), outline); // D421
             const float middle = contentTop + headHeight * 0.5f;
             letterCaps(g, titleFont(), p.ink, stepping ? juce::String(juce::CharPointer_UTF8("MIDI CONTROLLER \xc2\xb7 GUIDED SETUP")) : juce::String("MIDI CONTROLLER"),
                        contentX, middle);
@@ -624,7 +624,7 @@ namespace coolsynth::panel
         {
             listening = false;
             auto& setup = cm::ControllerSetup::instance();
-            auto map = setup.map();
+            auto next = setup.map();
             using cm::Place;
             if (h.button && ! cm::isButtonPlace(place))
             {
@@ -635,17 +635,17 @@ namespace coolsynth::panel
                     return;
                 }
                 // no knob for browsing: two buttons, left and right
-                map.forget(Place::mainTurn);
-                map.link(Place::mainLeft, h.control, cm::Encoding::absolute);
+                next.forget(Place::mainTurn);
+                next.link(Place::mainLeft, h.control, cm::Encoding::absolute);
                 if (step + 1 >= static_cast<int>(steps.size()) || steps[static_cast<std::size_t>(step + 1)] != Place::mainRight)
                     steps.insert(steps.begin() + step + 1, Place::mainRight);
                 place = Place::mainLeft;
             }
             else
-                map.link(place, h.control, h.encoding);
-            if (map.name.isEmpty() || setup.origin() == cm::ControllerSetup::Origin::none)
-                map.name = "Your controller";
-            setup.setMap(std::move(map));
+                next.link(place, h.control, h.encoding);
+            if (next.name.isEmpty() || setup.origin() == cm::ControllerSetup::Origin::none)
+                next.name = "Your controller";
+            setup.setMap(std::move(next));
             advanceAt = juce::Time::getMillisecondCounter() + 900; // a moment to read it, then the next step
             setHeard("Got it: " + shortControl(h.control) + ".");
         }

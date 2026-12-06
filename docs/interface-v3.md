@@ -61,7 +61,7 @@ MACROS: eight knobs for the whole sound, shared by both layers, each with its ow
 - Six small dots before a macro's name show it can be dragged onto a knob to modulate it (see Drag to modulate).
 
 ALWAYS: GLIDE, BRIGHTNESS, SPACE, LAYER A, LAYER B, EFFECTS and VOLUME.
-- Glide is the glide of the layer in view.
+- Glide is the glide of the layer whose card was pressed last, layer A until one is; opening a layer's tab alone does not change it.
 - Brightness moves every filter's cutoff of the sound together and Space makes every reverb and delay wetter or drier; both read 0 % at their middle, where the sound is as designed.
 - LAYER A, LAYER B and EFFECTS are the volumes of the two layers and of the effects.
 - VOLUME is the master volume, with a 0 dB mark at four fifths of its turn and up to +12.0 dB above it.
