@@ -926,6 +926,24 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       app: with a file of the player's own chosen, the Sample card's chooser shows the Sample setting's own text and
       not the file's name (`Rack.cpp`, `RackChooser::refresh` reads `getCurrentValueAsText`). To check through the
       MCP server and fix.
+52. Left by WP09's run, bundles 1 to 3 (2026-12-06, D444, D445, D449; app 0d14d18, 636daa3, 6bd0e58), not done:
+    - A very narrow card where one small knob can take the dragged source and another cannot is not drawn (D444):
+      nothing is built for it, and the card does not light. Seen with Step Seq over the master's Delay, whose Mode
+      takes nothing.
+    - A drag's frame in Debug at 175 % is over WP08's budget of 3 ms: a move 6.0 to 7.6 ms median, the board under
+      the copy most of it, the drag's own drawing 0.3 ms. Not measured in Release. In `REVISIT.md`.
+    - Not measured: a drag with every slot filled, and every knob in view modulated and moving at once. The drag was
+      measured on Supersaw; WP08's live pass with every slot filled stays the nearest figure.
+    - No picture of a ring being dragged: it draws the rings bundle 1 draws.
+    - D445 answers item 51's first pick: a user's file now levels to -11.5 LUFS, the library's median loud note.
+      The library itself spreads 20 dB (Vibraphone Bowed -21.09, Double Bass Vibrato -1.42); levelling the library
+      is not this run's.
+    - The engine's warning C4458 (`backwards` hides a member, `SampleGenerator.h` 373) shows in every app build.
+    - The end runs (app 6bd0e58; the engine unchanged, its suite not run): the app's suite without the bank-wide
+      guard 685 groups, 0 failures, 1936 s; the guard alone 16 groups, 0 failures, 1309 s. The CRT's leak dump at
+      exit (six 24-byte blocks) was in WP10's end run too.
+    - The levelling check (D153, nothing applied) asks 0.5 dB of 2 of 201, within its rounding: Dulcimer Rain 3.0 to
+      2.5, Bending Bowls 4.0 to 4.5. CSV in `build/wp09/levels/`. `build\try\CoolSynth.exe` replaced.
 53. Undo and Redo buttons in the panel (2026-12-06, D448). The panel's own history answers Ctrl+Z and Ctrl+Y, but a
     host may keep those keys for itself (Live does; FL and Reaper have a setting for it). Serum 2, Vital, Surge XT,
     Pigments and Phase Plant put Undo and Redo buttons in their own window. Not drawn, not placed: a look to choose
