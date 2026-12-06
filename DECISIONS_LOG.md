@@ -10450,3 +10450,40 @@ them and dictated.
     today (D455's lettering did not move them); choice names drawn on a dark knob keep the old colour, where
     the new one would drop to 2.30 to 1. With the editing build, TODO 61.
     - Not taken: Silver left as it is; the new colour on the dark knobs too.
+
+## D466. Loading is repaired and the faults that lost work are fixed; not released yet (2026-12-06)
+
+- On `main`: a61983d (the wrong instrument: F9, F1, F6, F2), 2bd55c6 (undo: F3, F4, F5), dcbb917 (E2, a slot's
+  list settings play what they show), 273c8bd (the click rule and the browser's head: F7, F8), 1a3e564 (a load
+  replaces the whole sound; Load into Whole, A or B), f617637 (K1, K2, K4, K6, K7, K17, a host's program change
+  as an undo step). Leftovers in TODO 60; TODO 61's first block is struck.
+- What loading does now: a load replaces the whole sound, and `Load into` in the browser's head picks A or B and
+  goes back to Whole when the browser closes; one click loads in the browser and the list alike; ▶ only
+  auditions and is never saved; every load, Clear and the Undo row is one undo step; Revert restores a snapshot.
+- A project an older or newer version cannot read is not loaded and is handed back to the host untouched until
+  the player loads or edits a sound (K1). From here a later version opens 0.9.0's projects (format 21 on) and
+  saved sounds (format 20 on), a setting they do not name at its default; at least half the settings must be
+  there. This ends D375's "only the current format loads" for the formats from 0.9.0 on; older ones stay refused.
+- A saved sound whose file is gone shows as `Name (file missing)`; Save sound proposes `Supersaw 2` for a factory
+  name.
+- The full suite, once, without the bank-wide guard: 806 sections, 5 failed checks in 4 groups. Three groups
+  failed on tests that still expected the old behaviour (the name `Supersaw`, a state without the Revert
+  record) and were updated; "Latency" failed once on timing and passed on the rerun. The four groups pass.
+  The click run and the engine's suite were not run.
+- Succession 808 has played the 909's circuit on every load, 0.9.0 included (`FactoryPresets.cpp`'s `set()`
+  skipping a setting already at its value, with `KickGenerator.h`'s rounding). With E2's fix it plays the 808.
+  Its level and its clicks were measured with the wrong circuit: to measure again before a release.
+- The builder's calls, kept, each overrulable:
+  - A program change that arrives off the message thread loads with no undo step. Not taken: posting it to the
+    message thread, which makes the load late.
+  - A refused project is handed back until a load or a knob gesture; a host's automation does not release it.
+  - A sound added to the bank later goes after all of 0.9.0's sounds for the host's program numbers, so no number
+    moves. Not taken: inside its room.
+  - A file-missing sound keeps playing its saved settings. Not taken: the factory sound of that name.
+  - Conservatory instruments stay both Sounds and Samples; the Samples tab's head says what a click there does.
+- Not done: saved sounds whose library instrument is missing are not greyed; `(file missing)` drops the file's
+  path; a save on another thread could read a refused project's bytes while a load releases them (TODO 60).
+  Nothing was tried in a host.
+- Next: one builder. First a small bundle for a 0.9.1 (Succession 808 measured again, the click run, the
+  version, the notes), whose commit the tag goes on when the user says so; then the editing repairs with the
+  picked Matrix (D464, D465, TODO 61).
