@@ -23,7 +23,6 @@
 #include "plugin/panel/SmallBox.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
-#include "synth/v3/AudioWorkers.h"
 #include "synth/v3/Part.h"
 #include "ui/controls/Knob.h"
 
@@ -383,21 +382,22 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     // The sound list: up and down move through it, Page Up and Down five rows, Home and End to its ends, Enter loads
     // the row, Escape and Backspace go back one level (D181). The pad numbers are gone with the pads. With the lid
     // closed they work the list whatever a controller's knobs are on (D404). Only from the editor itself (WP12): a key a
-    // focused control does not use is never taken by the list (Up on a focused button does not move the list).
+    // focused control does not use is never taken by the list (Up on a focused button does not move the list). With
+    // the lid open the list is under it and the keys are no one's: the old screen's main knob they once turned is gone.
     if (auto* f = focus::current(); f != nullptr && f != this && f != panelBoard.get() && isParentOf(f)
                                      && dynamic_cast<coolsynth::panel::Section*>(f) == nullptr)
         return false;
-    const bool list = ! synth.getViewState().lidOpen;
+    if (synth.getViewState().lidOpen)
+        return false;
     // the list's cursor loads where it lands (D389, WP10 chunk 6)
-    const auto turn = [&](int steps) { if (list) model.cursorBrowser(steps); else model.turnMain(steps); };
-    if (code == juce::KeyPress::upKey) turn(-1);
-    else if (code == juce::KeyPress::downKey) turn(1);
-    else if (code == juce::KeyPress::pageUpKey) turn(-5);
-    else if (code == juce::KeyPress::pageDownKey) turn(5);
-    else if (code == juce::KeyPress::homeKey) turn(-10000);
-    else if (code == juce::KeyPress::endKey) turn(10000);
-    else if (code == juce::KeyPress::escapeKey || code == juce::KeyPress::backspaceKey) list ? model.browserBack() : model.back();
-    else if (code == juce::KeyPress::returnKey) list ? model.pressBrowser() : model.pressMain();
+    if (code == juce::KeyPress::upKey) model.cursorBrowser(-1);
+    else if (code == juce::KeyPress::downKey) model.cursorBrowser(1);
+    else if (code == juce::KeyPress::pageUpKey) model.cursorBrowser(-5);
+    else if (code == juce::KeyPress::pageDownKey) model.cursorBrowser(5);
+    else if (code == juce::KeyPress::homeKey) model.cursorBrowser(-10000);
+    else if (code == juce::KeyPress::endKey) model.cursorBrowser(10000);
+    else if (code == juce::KeyPress::escapeKey || code == juce::KeyPress::backspaceKey) model.browserBack();
+    else if (code == juce::KeyPress::returnKey) model.pressBrowser();
     else
         return false;
     panelBoard->catchUp();
@@ -1102,8 +1102,9 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
                          || panelBoard->rack().box().isOpen();
         const bool card = panelBoard->prefs().showing() || panelBoard->controllerCard().showing() || panelBoard->browser().showing();
         const bool drag = panelBoard->rack().dragOn();
-        keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
-        return clicked(drag ? " (the drag put back, nothing added)" : box ? " (the menu or box closed)" : card ? " (the card closed)" : " (back one level)");
+        const bool taken = keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+        return clicked(drag ? " (the drag put back, nothing added)" : box ? " (the menu or box closed)" : card ? " (the card closed)"
+                       : taken ? " (back one level)" : " (nothing to close)");
     }
     if (name == "shiftF10" || name == "menuKey") // the keys that open the focused control's menu, else the pointer's (WP11, WP12)
     {
@@ -1219,7 +1220,7 @@ juce::Image PanelEditor::pictureForMcp(const juce::String& name, float zoom, juc
     return board.createComponentSnapshot(area, true, juce::jlimit(1.0f, 3.0f, zoom));
 }
 
-// ---- Options (D174) ------------------------------------------------------------------------------------
+// ---- The CPU line (D174) -------------------------------------------------------------------------------
 
 juce::String PanelEditor::cpuSummary(const SynthAudioProcessor& synth)
 {
@@ -1234,61 +1235,5 @@ juce::String PanelEditor::cpuSummary(const SynthAudioProcessor& synth)
         text << "%";
     }
     return text;
-}
-
-void PanelEditor::showOptions(SynthAudioProcessor& synth, juce::Component& target)
-{
-    const bool multiCore = synth.multiCore();
-    const auto& workers = coolsynth::synth::v3::AudioWorkers::instance();
-    juce::PopupMenu menu;
-    menu.addItem(9, "Save sound...");
-    menu.addSeparator();
-    if (synth.showAudioSettings)
-    {
-        menu.addItem(1, "Audio and MIDI settings...");
-        menu.addSeparator();
-    }
-    menu.addSectionHeader("Multi-core");
-    menu.addItem(2, "Auto: sounds that overlap play on several cores", true, multiCore);
-    menu.addItem(3, "Off: everything on the audio thread", true, ! multiCore);
-    menu.addSeparator();
-    menu.addSectionHeader("Velocity curve");
-    const int curve = synth.velocityCurve();
-    menu.addItem(6, "Soft: a light touch plays loud", true, curve == SynthAudioProcessor::softCurve);
-    menu.addItem(7, "Normal: as played", true, curve == SynthAudioProcessor::normalCurve);
-    menu.addItem(8, "Hard: loud takes a firm touch", true, curve == SynthAudioProcessor::hardCurve);
-    menu.addSeparator();
-    menu.addSectionHeader("The last second");
-    menu.addItem(4, cpuSummary(synth) + " of the time", false, false);
-    menu.addItem(5, "This computer: " + workers.cpu().describe() + "; " + juce::String(workers.workerCount())
-                        + (workers.workerCount() == 1 ? " helper" : " helpers"), false, false);
-    juce::Component::SafePointer<juce::Component> safeTarget(&target);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&target),
-                       [&synth, safeTarget](int chosen)
-                       {
-                           if (safeTarget == nullptr)
-                               return; // the window closed meanwhile
-                           if (chosen == 1 && synth.showAudioSettings)
-                               synth.showAudioSettings();
-                           else if (chosen == 2 || chosen == 3)
-                               synth.chooseMultiCore(chosen == 2);
-                           else if (chosen >= 6 && chosen <= 8)
-                               synth.chooseVelocityCurve(chosen - 6);
-                           else if (chosen == 9)
-                               askToSaveSound(synth, *safeTarget);
-                       });
-}
-
-void PanelEditor::askToSaveSound(SynthAudioProcessor&, juce::Component& near)
-{
-    // The panel's own Save sound box (D417, WP10 chunk 8): it replaces the old window and its "Replace?" window
-    auto* board = dynamic_cast<coolsynth::panel::Board*>(&near);
-    if (board == nullptr)
-        board = near.findParentComponentOfClass<coolsynth::panel::Board>();
-    if (board == nullptr)
-        if (auto* editor = dynamic_cast<PanelEditor*>(&near))
-            board = editor->panelBoard.get();
-    if (board != nullptr)
-        board->saveSound().show();
 }
 

@@ -977,11 +977,16 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       and the open lid on Supersaw as it loads (`PanelSnapshot`'s `panel-readme-closed.png` and `-lid.png`).
     - Left: the README's Download chapter and its Mac lines wait for the release (D376).
 55. Left by WP11's run, bundles 1 to 5 (2026-12-06, D447, D448, D449; app 3c77812 to 0f69c70), not done:
-    - `PanelEditor::showOptions`, the old panel's options menu with Save sound, is called by nothing: remove it
-      with the other old parts.
+    - ~~`PanelEditor::showOptions`, the old panel's options menu with Save sound, is called by nothing: remove it
+      with the other old parts.~~ Done: removed with `askToSaveSound`; `cpuSummary` stays, "InterfaceModel" tests
+      its line.
     - The old navigation's screen and knob calls (`InterfaceModel::turnKnob`, `turnPageKnob`, `knobParameter`, the
       section pages) stay for the old parts and their tests; the controllers no longer use them. Remove with the
-      old parts.
+      old parts. `knobParameter` is removed (2026-12-06, no caller). `turnKnob`, `turnPageKnob` and the section
+      pages stay: "InterfaceModel" tests them and `currentPage` feeds the MiniLab's screen. `turnMain`, `pressMain`
+      and `back` stay: the MiniLab's browse knob (`ControllerInput.cpp`) and the MCP's controller tool use them.
+    - ~~The editor's Up, Down, Page keys, Home, End, Enter, Escape and Backspace with the lid open turned the old
+      model's main knob.~~ Done: with the lid open they do nothing at the editor ("Panel: the open lid's list keys").
     - A list setting turned by a relative knob needs 6 counts a step (D200); a tool's or a slow knob's 1 to 5
       counts move nothing and say "Nothing moved". As built for the MiniLab; look again if a plain keyboard's
       endless knobs feel sticky on lists.
@@ -1027,7 +1032,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       `moreX` in `Rack.cpp` 1272 and 1726; C4456 in `PanelEditor.cpp` 854 and `SynthAudioProcessor.cpp` 3102; C4457
       in `Browser.cpp` 757; C4996 in HostedPluginTests; C4100 in PanelLiveTests 1026 and the engine's
       `CircuitWatch.h` 261 (the 808's board feed, left to its session); C4459 in the engine's `CircuitWdf.h` 275 and
-      JUCE's `juce_SmoothedValue.h`. The engine's C4458 in `SampleGenerator.h` is fixed.
+      JUCE's `juce_SmoothedValue.h`. The engine's C4458 in `SampleGenerator.h` is fixed. Also a C4244 (int to float
+      in a `std::pair`, MSVC's `<utility>` 274) from a file that includes `InterfaceModel.h`, seen when that header
+      changed; not from `InterfaceModel.cpp` or `PanelEditor.cpp`, its source not traced.
 
 ## Standing notes
 

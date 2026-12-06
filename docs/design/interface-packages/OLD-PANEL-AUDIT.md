@@ -128,7 +128,7 @@ The papers.
 - The number keys 1 to 8 as pads: WP04-shell.md 85 ("the pad numbers go away"). Left and right as the main knob went with them, unstated (`v0.8.0:src/plugin/PanelEditor.cpp` 3420-3421).
 - The recorder's pads 5 to 7 (Play, Record): placeholders that said "comes later"; the recorder is not chosen (TODO 12, D215).
 - The old MCP names `screen.N`, `card.N`, `pad.N`, `knob.N`, `fader.N`, `hold`, `octave.*`, `strip.*`: WP04-shell.md 147.
-- The old Options menu, `PanelEditor::showOptions`: replaced by Preferences (D174, D185, D197, D399); it has no caller left (TODO 42).
+- The old Options menu, `PanelEditor::showOptions`: replaced by Preferences (D174, D185, D197, D399); it had no caller left (TODO 42) and is removed (TODO 55).
 - Saves from 0.8.0 and older are refused, with no migration: D375.
 
 ## Carried over

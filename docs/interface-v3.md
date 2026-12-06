@@ -294,8 +294,8 @@ The sound list's and the layer tab's menus are under their parts above.
 - On a focused knob or amount: the arrows (Shift for fine steps), Page Up and Page Down, Home and End move it; Delete resets it; Return opens the typing box.
 - Return and Space press a focused button.
 - Shift+F10 or the Menu key: the focused control's menu.
-- Escape: closes what is open, the last first (a learn, a drag, a menu, a Rename or Delete box, the knob's box, Save sound, the browser, the controller card, Preferences), and the focus goes back where it was; with nothing open, back one level in the sound list.
-- In the sound list: Up and Down, Page Up and Page Down, Home and End, Enter to load, Backspace back.
+- Escape: closes what is open, the last first (a learn, a drag, a menu, a Rename or Delete box, the knob's box, Save sound, the browser, the controller card, Preferences), and the focus goes back where it was; with nothing open and the lid closed, back one level in the sound list.
+- In the sound list, with the lid closed: Up and Down, Page Up and Page Down, Home and End, Enter to load, Backspace back.
 - In the browser's list, its filter columns and the Matrix's list: Up and Down, Page Up and Page Down, Home and End, a letter; the row follows. In the Matrix's grid the arrows go to the next lens that way.
 - In a menu: the arrows, Home and End, a letter for the next row starting with it, Enter or Space to choose; Right opens a `›` row, Left goes back; Escape or Tab closes it.
 

@@ -1865,3 +1865,57 @@ private:
 };
 
 static PanelSessionTests panelSessionTests;
+
+// The lid-open keys that turned the old screen's main knob are gone with the old parts (TODO 55): from the editor
+// itself, with the lid open, the list's keys are no one's; with the lid closed they still work the list.
+class PanelLidKeysTests final : public juce::UnitTest
+{
+public:
+    PanelLidKeysTests() : juce::UnitTest("Panel: the open lid's list keys", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("With the lid open, Up, Down, the Page keys, Home, End, Return, Escape and Backspace do nothing");
+        auto rig = std::make_unique<Rig>();
+        if (rig->panel == nullptr)
+        {
+            expect(false, "no panel");
+            return;
+        }
+        auto& synth = *rig->synth;
+        const auto values = [&]
+        {
+            juce::Array<float> out;
+            for (auto* p : synth.getParameters())
+                out.add(p->getValue());
+            return out;
+        };
+        rig->openLid(1);
+        const auto& view = synth.getViewState();
+        const auto before = values();
+        const auto sound = synth.getPatchName();
+        const bool couldUndo = synth.canUndo();
+        const auto undoLabel = synth.getUndoLabel();
+        for (const char* key : { "Up", "Down", "PageUp", "PageDown", "Home", "End", "Return", "Escape", "Backspace" })
+        {
+            focus::moveTo(*rig->panel, focus::How::keys);
+            expect(! rig->press(key), juce::String(key) + " is taken with the lid open");
+            expect(view.lidOpen && view.tab == 1, juce::String(key) + " left the lid and its tab as they were");
+            expect(values() == before, juce::String(key) + " moved a setting");
+            expectEquals(synth.getPatchName(), sound, juce::String(key) + " changed the sound");
+            expect(synth.canUndo() == couldUndo && synth.getUndoLabel() == undoLabel, juce::String(key) + " left an undo step");
+        }
+        expect(rig->panel->clickForMcp("escape").contains("nothing to close"), "the MCP's escape says nothing closed");
+        expect(view.lidOpen, "the MCP's escape left the lid open");
+
+        beginTest("With the lid closed, the same keys from the editor work the sound list");
+        rig->closeLid();
+        focus::moveTo(*rig->panel, focus::How::keys);
+        expect(rig->press("Down"), "Down moves the list");
+        focus::moveTo(*rig->panel, focus::How::keys);
+        expect(rig->press("Up"), "Up moves the list");
+        rig = nullptr;
+    }
+};
+
+static PanelLidKeysTests panelLidKeysTests;
