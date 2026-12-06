@@ -1150,12 +1150,20 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         closed; the window, lid, tab not kept with the project; the host's preset field not told about a load.
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
-    - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8, the Matrix as picked (D464, D465), and of
-      the controllers U1 and K9, K8, K10 and K11 as picked (D467), item 59's MIDI learn and the guided setup's
-      selector step.
-    - After 0.9.2, each still tracked in item 61: E9 to E16, the editing paper's fourteen polish points, K5, K13,
-      K14, the controllers' polish, the whole playing block (U2 to U15, K12, K15, K16, TODO 53, 34, 25) and the
-      keeping paper's other polish.
+    - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),
+      and of the controllers U1 and K9, K8, K10 and K11 as picked (D467), item 59's MIDI learn and the guided
+      setup's selector step.
+    - Moved back in by the user the same day (D469: "I like the editing designs that merely confuse, and the 28
+      polish points sounds like they can be in"): E9 to E16 with TODO 53's Undo and Redo buttons, the editing
+      paper's fourteen polish points (the editing builder), the keeping paper's polish on controllers and its
+      other polish (the controllers builder).
+    - Also in, by the user ("Atelier should be higher on the list"): Atelier is the first room wherever rooms are
+      listed, the Workshop after it; the host's program numbers do not move (K17).
+    - After 0.9.2, each still tracked in item 61: K5, K13, K14 and the whole playing block, which is the
+      first-minutes list (U2 to U15, K12, K15, K16, TODO 34, 25).
+    - A nice opening, parked by the user ("We don't have a nice opening, but let's park having a nice opening in
+      the to-do list"): what the app shows and plays when it first opens (the sound it starts with, the lid, the
+      first thing heard on a key). Not designed; the sound it opens with stays as it is until then.
     - Anything a builder finds on the way to 0.9.2 goes onto this list as a line and is not built.
     - The click work, set apart and parked by the user ("separate off click work because that takes so long, and
       park it for now"; before that: "no need for full audio tests. only ui work"):
