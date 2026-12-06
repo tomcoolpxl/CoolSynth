@@ -10054,3 +10054,42 @@ them and dictated.
   `REVISIT.md`: whether Narrator reads the middle dot, reads descriptions at its default setting, miscounts pooled
   list rows, takes JUCE's popup menu role as a menu, is heard inside each host, and follows the panel's scale.
 - Two pages refused the writer: the JUCE forum and Ableton's help.
+
+## D452. D446's picks and package 11 are built: menus, locks, pages of 8, controllers (2026-12-06)
+
+- On `main`: cc1a48e (D446's picks and TODO 51's code leftovers), 3c77812 (one knob menu for every knob; Escape
+  closes the knob's box), c0106f5 (the slot menu, Copy, Paste, Swap, Reset, Clear; the modulator row's menu;
+  Copy layer, Paste into layer A or B), 8c2b4a1 (Lock through sound changes), 7449591 (pages of 8, the CLAP
+  pages, the Circuit setup, 17 guided steps), 0f69c70 (the MiniLab's screen, the `controller` tool, the setup
+  card's names), 9596097 (papers), 75df268 (a test's fix), 084f34b (TODO 55).
+- The end runs, by the builder: the app's suite without the bank-wide guard 718 groups, 1 failure; the guard
+  alone 16 groups, 0 failures. The engine did not change. `build\try\CoolSynth.exe` is replaced.
+  - The failure was the builder's own: "V3 bank files" read the Times parameters at a fixed place, and the six
+    Normalize parameters now sit before it. The test was corrected (75df268) and its group passed. The full suite
+    was not run again after that.
+- Save formats, moved once: the plugin's state 20 to 21 (Normalize and the locks together), a saved sound 19 to 20.
+- Nothing was tried on a MiniLab, a plain keyboard or a Circuit, nor in a host; whether Bitwig follows the page
+  the plugin suggests is not known. In `REVISIT.md` and TODO 55.
+- `docs/design/CONTROLLERS.md` names Bitwig alone for CLAP's pages: the builder found no source that Reaper, FL
+  Studio or Studio One read them.
+- The builder's calls under D449, kept by the lead, each overrulable:
+  - The MiniLab's line 2 shows the setting for 1.5 s after the last turn, then the slot again.
+    - Not taken: only while held; until the next action.
+  - With the lid closed the MiniLab's screen shows the sound list. Not taken: the macros.
+  - The setup card's Single control and driver rows can be read through the MCP server, not clicked: a tool
+    never switches the MiniLab's driver.
+  - A tool's relative steps use the mapping's encoding; a step on an absolute control is refused.
+  - A card's pages are always numbered (`VA 1`). Not taken: no number when there is one page.
+  - Only the port name `Circuit Tracks` sets the Circuit up by itself. Not taken: `Circuit`, which also matches
+    the Circuit Rhythm. Source: the Circuit Tracks Programmer's Reference Guide.
+  - Either Circuit synth channel turns knobs 1 to 8. Not taken: Synth 2 driving layer B.
+  - The Page button wraps round; Shift with the browse knob stops at the ends.
+  - Clear layer keeps the locks; a lock is not an undo step.
+- Found, nothing changed:
+  - The window opens at its design size and shrinks to fit the screen (`PanelEditor::fitToDesign`).
+    The lead's call: it stays. Not taken: opening at the largest size that fits.
+  - The open lid's 1082 is the drawing's 1075 plus the two-line source strip (D386), minus 2 under the effects
+    row (D406). The plan's 1075 is the stale figure.
+  - Save sound opens from Preferences only. `PanelEditor::showOptions` still holds it and nothing calls it: to
+    remove, TODO 55.
+- Next: package 12 from its paper (D451), one builder.
