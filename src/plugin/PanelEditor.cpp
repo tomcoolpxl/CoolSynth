@@ -601,11 +601,28 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     return out.joinIntoString("\n");
 }
 
-juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::String& onto, bool drop)
+juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::String& onto, bool drop, std::optional<double> amount)
 {
     panelBoard->catchUp();
     auto& rack = panelBoard->rack();
     rack.cancelDrag();
+    // a knob's ring dragged to an amount (WP09, D389)
+    if (from.contains(".ring."))
+    {
+        auto* part = panelBoard->map().find(from);
+        auto* knob = part != nullptr ? dynamic_cast<coolsynth::controls::Knob*>(part->getParentComponent()) : nullptr;
+        if (knob == nullptr)
+            return "Nothing called '" + from + "' to drag; read_screen lists a knob's rings as <knob>.ring.1 and .ring.2.";
+        if (! amount.has_value())
+            return "Not dragged: " + from + " takes an amount, -1 to 1 (0.25 is +25 %).";
+        juce::String said;
+        const int ring = from.fromLastOccurrenceOf(".ring.", false, false).getIntValue() - 1;
+        if (! rack.setRingFromOutside(*knob, ring, static_cast<float>(*amount), said))
+            return "Not dragged: " + from + ": " + said + ".";
+        panelBoard->catchUp();
+        frameNow();
+        return "Dragged " + from + " to " + said + ".";
+    }
     // shown on the board, whether or not the window is on the screen (a test's is not)
     const auto shownOnBoard = [this](const juce::Component* c)
     {

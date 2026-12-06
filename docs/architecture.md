@@ -261,7 +261,7 @@ renders. Work it cannot do in time, such as reading a file, is asked for and pic
   fades in or out over 5 ms, read meanwhile from memory that stays for seconds after (D430). A slot plays its
   file at the file's levelling gain (`userGainDb`, D235, D425), the file itself unchanged.
 - The file leveller (`Leveller`, `src/plugin/UserFileLevel.h`): a file a Sample or Grain slot takes is
-  measured on a background thread (BS.1770, its loudest 400 ms to -20 LUFS) and the gain set on the message
+  measured on a background thread (BS.1770, its loudest 400 ms to -11.5 LUFS, the library's median loud note, D445) and the gain set on the message
   thread, unless the slot has moved on meanwhile (WP10 chunk 11).
 - **The flight recorder** (`src/diagnostics/FlightRecorder.h`): every thread, the audio thread included, writes
   events into a lock-free ring buffer, and a background thread writes them to
@@ -326,7 +326,7 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 
 | Folder | What is in it |
 | --- | --- |
-| `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), `PanelEditor`, the undo history; `panel/`: the new panel (D375, WP04): the board, its frame clock and live pass, the map of names, the Play strip with the Out meter, the sound list, the rack (a modulated knob's rings, count and value in use from `ModRoutings` and the live record, WP09; a source dragged onto a knob, its copy, line and lit targets on `Drag`'s layer over the board), the source strip and the modulator row (WP08), the hint line and keys |
+| `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), `PanelEditor`, the undo history; `panel/`: the new panel (D375, WP04): the board, its frame clock and live pass, the map of names, the Play strip with the Out meter, the sound list, the rack (a modulated knob's rings, count and value in use from `ModRoutings` and the live record, WP09; a source dragged onto a knob, its copy, line and lit targets on `Drag`'s layer over the board; a ring dragged through `Knob::ringHandler`), the source strip and the modulator row (WP08), the hint line and keys |
 | `src/synth/v3` | The V3 engine: `EngineV3`, `SoundUnit`, `Part` (a layer), `Voice`, every generator and processor, the modulators and matrix, the insert effects, the sample and user libraries, `AudioWorkers` |
 | `src/synth` | Code from before V3 that V3 still uses: the arpeggiator, Euclidean rhythms, the effects of the master rack, the 2× half-band filter |
 | `src/parameters` | The parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters |

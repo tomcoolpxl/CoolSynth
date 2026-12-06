@@ -85,7 +85,57 @@ namespace coolsynth::controls
 
     bool Knob::hitTest(int x, int y)
     {
-        return x >= roomSide && x < getWidth() - roomSide && y >= roomAbove && y < getHeight() - roomBelow;
+        if (x >= roomSide && x < getWidth() - roomSide && y >= roomAbove && y < getHeight() - roomBelow)
+            return true;
+        return ringAt({ static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f }) >= 0; // a drawn ring past its box
+    }
+
+    int Knob::ringAt(juce::Point<float> p) const
+    {
+        if (rings.empty() || ! ringHandler.amountOf || binding.parameter == nullptr)
+            return -1;
+        const auto c = centre();
+        const float d = p.getDistanceFrom(c);
+        // the track's 270 degrees (0 at the top, clockwise), 8 more at each end for the round ends
+        if (std::abs(juce::radiansToDegrees(std::atan2(p.x - c.x, c.y - p.y))) > 143.0f)
+            return -1;
+        int i = -1;
+        if (isSmall(size))
+        {
+            if (d < smallRingFrom || d >= smallRingTo)
+                return -1;
+            // a very narrow card's small knobs are 20 apart: the nearer middle takes the press
+            if (auto* parent = getParentComponent())
+            {
+                const auto here = parent->getLocalPoint(this, p);
+                for (auto* sibling : parent->getChildren())
+                    if (auto* k = dynamic_cast<const Knob*>(sibling); k != nullptr && k != this && k->isVisible() && isSmall(k->size)
+                                                                     && here.getDistanceFrom(parent->getLocalPoint(k, k->centre())) < d)
+                        return -1;
+            }
+            i = 0;
+        }
+        else
+        {
+            const float r = size * 0.5f - 11.0f;
+            if (d >= r + ringFrom && d < r + secondRingFrom)
+                i = 0;
+            else if (d >= r + secondRingFrom && d < r + ringsTo)
+                i = 1;
+        }
+        return i >= 0 && i < static_cast<int>(rings.size()) ? i : -1;
+    }
+
+    juce::String Knob::hintAt(juce::Point<float> local) const
+    {
+        if (ringHandler.hint)
+        {
+            if (heldRing >= 0)
+                return ringHandler.hint(heldRing);
+            if (const int i = ringAt(local); i >= 0)
+                return ringHandler.hint(i);
+        }
+        return hint(numberArea().contains(local));
     }
 
     juce::Point<float> Knob::centre() const noexcept { return { static_cast<float>(getWidth()) * 0.5f, static_cast<float>(roomAbove) + size * 0.5f }; }
@@ -306,6 +356,14 @@ namespace coolsynth::controls
         }
         dragging = false;
         lastY = e.position.y;
+        // a press on a drawn ring takes its modulation (WP09), one on the body turns the knob
+        heldRing = ringAt(e.position);
+        ringMoved = false;
+        if (heldRing >= 0)
+        {
+            ringAmount = ringHandler.amountOf(heldRing);
+            return;
+        }
         dragValue = binding.parameter == nullptr ? 0.0f : travel.has_value() ? value() : binding.parameter->getValue();
     }
 
@@ -313,6 +371,22 @@ namespace coolsynth::controls
     {
         if (menuClick || binding.parameter == nullptr)
             return;
+        if (heldRing >= 0)
+        {
+            const float dy = lastY - e.position.y;
+            lastY = e.position.y;
+            if (dy == 0.0f || ! ringHandler.draggable || ! ringHandler.draggable(heldRing) || ! ringHandler.set)
+                return;
+            if (! ringMoved)
+            {
+                if (ringHandler.begin)
+                    ringHandler.begin(heldRing); // opened at the first movement: a click alone is no undo step
+                ringMoved = true;
+            }
+            ringAmount = juce::jlimit(-1.0f, 1.0f, ringAmount + dy / (e.mods.isShiftDown() ? fineDragPixels : dragPixels));
+            ringHandler.set(heldRing, ringAmount);
+            return;
+        }
         const float dy = lastY - e.position.y;
         lastY = e.position.y;
         if (dy == 0.0f)
@@ -329,6 +403,15 @@ namespace coolsynth::controls
 
     void Knob::mouseUp(const juce::MouseEvent&)
     {
+        if (heldRing >= 0)
+        {
+            if (ringMoved && ringHandler.end)
+                ringHandler.end(heldRing);
+            heldRing = -1;
+            ringMoved = false;
+            menuClick = false;
+            return;
+        }
         if (dragging && binding.parameter != nullptr)
             endGesture();
         dragging = false;
@@ -339,6 +422,13 @@ namespace coolsynth::controls
     {
         if (binding.parameter == nullptr || e.mods.isPopupMenu())
             return;
+        if (const int ring = ringAt(e.position); ring >= 0)
+        {
+            // a ring's double-click sets its modulation to 0 (D425); a fixed connection's does nothing
+            if (ringHandler.draggable && ringHandler.draggable(ring) && ringHandler.zero)
+                ringHandler.zero(ring);
+            return;
+        }
         if (numberArea().contains(e.position))
             openTyping();
         else if (travel.has_value())

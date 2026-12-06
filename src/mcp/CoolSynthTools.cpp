@@ -290,7 +290,7 @@ namespace coolsynth::mcp
         tools.push_back({ "set_file",
                           "Puts one of the player's files or kits (a name from list_files, without ' (a kit)') into a layer's "
                           "generator slot, which should be of type Sample (or Wavetable or Grain for a file); an empty file lets go. "
-                          "In a Sample or Grain slot it is levelled as the browser's choice is (its loudest 400 ms to -20 LUFS, as that "
+                          "In a Sample or Grain slot it is levelled as the browser's choice is (its loudest 400 ms to -11.5 LUFS, as that "
                           "slot plays it) and the answer gives the gain.",
                           objectSchema({ { "layer", typeSchema("string", "'A' or 'B'") },
                                          { "slot", typeSchema("integer", "The generator slot, 1 to 3") },
@@ -648,7 +648,7 @@ namespace coolsynth::mcp
                           "preview and plays C3 for a second; 'browser.foot.stop' plays the slot's sample; 'browser.undo' puts back what the "
                           "slot played when the browser became the card's; from a card, a row of Sounds or My sounds loads into the card's "
                           "layer and the browser is the sound's again. A player's own file chosen is levelled in the background to the "
-                          "bank's -20 LUFS (its gain kept beside the file in the sound). Save "
+                          "library's -11.5 LUFS, a loud note's (its gain kept beside the file in the sound). Save "
                           "sound: 'saveSound.name' takes the name as its choice, 'saveSound.kind' a kind by name, 'saveSound.save' saves "
                           "(a name in use asks 'saveSound.replace' or 'saveSound.cancel' next, the old sound to the Recycle Bin), "
                           "'saveSound.cancel' and 'saveSound.close' close it. "
@@ -682,19 +682,23 @@ namespace coolsynth::mcp
                           "one the source modulates already opens its box; one that cannot, or nothing, adds nothing. With drop false the "
                           "source stays in the air over its target: read_screen's DRAG line says what it is over and what lights, "
                           "screenshot shows the copy, the dotted line and the lit rings (drag.copy and drag.line are their names); the "
-                          "next drag or click 'escape' puts it back. Answers with what the panel says afterwards.",
-                          objectSchema({ { "from", typeSchema("string", "A chip ('source.env2') or a macro's name ('macro.3.name')") },
-                                         { "onto", typeSchema("string", "A knob's or a bar's name, e.g. 'card.A.P2.knob.1', or 'nothing'") },
-                                         { "drop", typeSchema("boolean", "Let go (true by default); false keeps the drag on over its target") } },
-                                       { "from", "onto" }),
+                          "next drag or click 'escape' puts it back. 'from' a knob's ring ('card.A.P2.knob.1.ring.1') with 'amount' "
+                          "drags that modulation's amount there, one undo step, as the mouse drags a ring (a fixed connection's ring "
+                          "is not dragged). Answers with what the panel says afterwards.",
+                          objectSchema({ { "from", typeSchema("string", "A chip ('source.env2'), a macro's name ('macro.3.name') or a knob's ring ('card.A.G1.knob.3.ring.1')") },
+                                         { "onto", typeSchema("string", "A knob's or a bar's name, e.g. 'card.A.P2.knob.1', or 'nothing' (not for a ring)") },
+                                         { "drop", typeSchema("boolean", "Let go (true by default); false keeps the drag on over its target") },
+                                         { "amount", typeSchema("number", "For a ring: its modulation's amount, -1 to 1 (0.25 is +25 %)") } },
+                                       { "from" }),
                           [window](const juce::var& args)
                           {
                               auto* panel = findPanel(window ? window() : nullptr);
                               if (panel == nullptr)
                                   return textResult("No panel to drag on: the app's window is closed or shows something else.", true);
                               const bool drop = ! args.hasProperty("drop") || static_cast<bool>(args["drop"]);
-                              const auto result = panel->dragForMcp(args["from"].toString(), args["onto"].toString(), drop);
-                              return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing"));
+                              const auto result = panel->dragForMcp(args["from"].toString(), args["onto"].toString(), drop,
+                                                                    args.hasProperty("amount") ? std::optional<double>(static_cast<double>(args["amount"])) : std::nullopt);
+                              return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing") || result.startsWith("Not "));
                           } });
 
         tools.push_back({ "read_log",

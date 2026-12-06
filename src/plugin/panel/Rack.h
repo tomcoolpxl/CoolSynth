@@ -337,6 +337,17 @@ namespace coolsynth::panel
             runs both ways and its curve is not Unipolar, or its Via source runs both ways. */
         [[nodiscard]] kit::Ring ringOf(const coolsynth::ui::RoutingRow&, float value) const;
         [[nodiscard]] static bool runsBothWays(const coolsynth::ui::RoutingRow&);
+        /** A knob's ring `ring` as its row is now: while the knob's ring is dragged its rings keep the order they had at
+            the press (D425), else shownOn's. None past its rings. */
+        [[nodiscard]] std::optional<coolsynth::ui::RoutingRow> ringRow(const coolsynth::controls::Knob&, int ring);
+        /** A routing's amount setting (a Matrix slot's, an effect route's); none for the engine's fixed connections. */
+        [[nodiscard]] juce::RangedAudioParameter* amountParameterOf(const coolsynth::ui::RoutingRow&) const;
+        /** A ring's hint line (WP11): "LFO 1 → A · P2 Ladder · Cutoff: +25 % · drag · Shift: fine · double-click: 0", a
+            fixed connection's "Env 2 → A · P1 Ladder · Cutoff: fixed". */
+        [[nodiscard]] juce::String ringWords(const coolsynth::ui::RoutingRow&) const;
+        /** A knob's ring set to an amount from outside, one undo step (the MCP's drag of a ring); false when it has no
+            such ring or it is a fixed connection's. */
+        bool setRingFromOutside(coolsynth::controls::Knob&, int ring, float amount, juce::String& said);
         /** The value in use of a knob's setting from the live record, 0 to 1 of its travel, or none (WP08, WP09). */
         [[nodiscard]] std::optional<float> liveValueOf(const juce::RangedAudioParameter&, const coolsynth::synth::v3::LiveFrame&) const;
         /** Where a knob's count "+N" is lettered (questions-2.html?q=4 way A): 3 after its name, on its baseline; none
@@ -436,6 +447,8 @@ namespace coolsynth::panel
         juce::String dragWords;
         juce::StringArray lit;
         std::map<const juce::Component*, Place> knobPlaces; // every rack knob's setting, from bindKnob
+        const coolsynth::controls::Knob* heldKnob = nullptr;  // a knob whose ring is dragged (WP09)
+        std::vector<coolsynth::ui::RoutingRow> heldRings;     // its rings' rows at the press, their order kept
         int top = 324, bottom = 979;
         bool shownNow = false;
         bool inEffects = false; // the modulator row folded, a chip clicked: its settings where the effects are (D397)

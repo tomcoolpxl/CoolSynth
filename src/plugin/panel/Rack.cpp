@@ -2666,7 +2666,7 @@ namespace coolsynth::panel
             refresh(false);
         };
         closeLink->setHelpText("Close" + dot + "click");
-        matrixLink->setHelpText("Show in Matrix" + dot + "click");
+        matrixLink->setHelpText("Show in the Matrix" + dot + "click"); // WP11 (D429): as the drawing prints it
         for (auto* l : { closeLink.get(), matrixLink.get(), resetLink.get() })
             addAndMakeVisible(*l);
         value = std::make_unique<Readout>(repaints(), [this]
@@ -3268,7 +3268,115 @@ namespace coolsynth::panel
         knob.onMenu = nullptr;
         knob.bind(p);
         knob.setTitle(place.setting.name);
+        // a drawn ring dragged sets its modulation's amount (WP09: D389, D425), one undo step through its amount's
+        // gesture, as the box's bar
+        auto* k = &knob;
+        knob.ringHandler.amountOf = [this, k](int ring) { const auto row = ringRow(*k, ring); return row.has_value() ? row->amount : 0.0f; };
+        knob.ringHandler.draggable = [this, k](int ring)
+        {
+            const auto row = ringRow(*k, ring);
+            return row.has_value() && row->kind != RoutingRow::Kind::builtIn && amountParameterOf(*row) != nullptr;
+        };
+        knob.ringHandler.begin = [this, k](int ring)
+        {
+            heldKnob = k;
+            heldRings = shownOn(k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String()).rings;
+            if (const auto row = ringRow(*k, ring))
+                if (auto* amount = amountParameterOf(*row))
+                    model().beginDrag(*amount);
+        };
+        knob.ringHandler.set = [this, k](int ring, float amount)
+        {
+            if (const auto row = ringRow(*k, ring))
+                modRoutings.setAmount(*row, amount);
+            if (ringKnob(*k))
+                repaints().ask(*k);
+        };
+        knob.ringHandler.end = [this, k](int ring)
+        {
+            if (const auto row = ringRow(*k, ring))
+                if (auto* amount = amountParameterOf(*row))
+                    model().endDrag(*amount);
+            heldKnob = nullptr;
+            heldRings.clear();
+            if (ringKnob(*k))
+                repaints().ask(*k);
+            if (actions.changed)
+                actions.changed();
+        };
+        knob.ringHandler.zero = [this, k](int ring)
+        {
+            if (const auto row = ringRow(*k, ring))
+                modRoutings.setAmount(*row, 0.0f); // one undo step
+            if (ringKnob(*k))
+                repaints().ask(*k);
+            if (actions.changed)
+                actions.changed();
+        };
+        knob.ringHandler.hint = [this, k](int ring) { const auto row = ringRow(*k, ring); return row.has_value() ? ringWords(*row) : juce::String(); };
         (void) ringKnob(knob);
+    }
+
+    std::optional<RoutingRow> Rack::ringRow(const Knob& knob, int ring)
+    {
+        if (ring < 0 || knob.parameter() == nullptr)
+            return std::nullopt;
+        const auto id = knob.parameter()->getParameterID();
+        if (&knob == heldKnob)
+        {
+            if (ring >= static_cast<int>(heldRings.size()))
+                return std::nullopt;
+            const auto& held = heldRings[static_cast<std::size_t>(ring)];
+            for (const auto& row : modRoutings.movers(id))
+                if (row.kind == held.kind && row.layer == held.layer && row.index == held.index && row.source == held.source)
+                    return row;
+            return std::nullopt;
+        }
+        const auto shown = shownOn(id);
+        if (ring >= static_cast<int>(shown.rings.size()) || ring >= static_cast<int>(knob.rings.size()))
+            return std::nullopt;
+        return shown.rings[static_cast<std::size_t>(ring)];
+    }
+
+    juce::RangedAudioParameter* Rack::amountParameterOf(const RoutingRow& row) const
+    {
+        const auto part = row.layer == 1 ? pv::Part::b : pv::Part::a;
+        if (row.kind == RoutingRow::Kind::matrix)
+            return parameter(pv::matrixParameterId(part, row.index + 1, "amount"));
+        if (row.kind == RoutingRow::Kind::effectRoute)
+            return parameter(pv::effectRouteParameterId(part, row.index + 1, "amount"));
+        return nullptr;
+    }
+
+    juce::String Rack::ringWords(const RoutingRow& row) const
+    {
+        const juce::String arrowWord(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
+        const auto head = modRoutings.sourceName(row.layer, row.source) + arrowWord + row.targetName + ": ";
+        if (row.kind == RoutingRow::Kind::builtIn)
+            return head + "fixed";
+        return head + (row.amount > 0.0f ? "+" : "") + percent(row.amount) + dot + "drag" + dot + "Shift: fine" + dot + "double-click: 0";
+    }
+
+    bool Rack::setRingFromOutside(Knob& knob, int ring, float amount, juce::String& said)
+    {
+        const auto row = ringRow(knob, ring);
+        if (! row.has_value())
+        {
+            said = "it has no ring " + juce::String(ring + 1);
+            return false;
+        }
+        auto* p = amountParameterOf(*row);
+        if (row->kind == RoutingRow::Kind::builtIn || p == nullptr)
+        {
+            said = "its ring " + juce::String(ring + 1) + " is a connection the engine always makes (fixed: not dragged)";
+            return false;
+        }
+        // as a drag of it: one undo step, its order kept until it ends
+        knob.ringHandler.begin(ring);
+        knob.ringHandler.set(ring, juce::jlimit(-1.0f, 1.0f, amount));
+        knob.ringHandler.end(ring);
+        said = p->getCurrentValueAsText();
+        return true;
     }
 
     bool Rack::ringKnob(Knob& knob)
@@ -3279,8 +3387,15 @@ namespace coolsynth::panel
         {
             const float v = knob.value();
             const auto shown = shownOn(p->getParameterID());
-            for (const auto& row : shown.rings)
-                rings.push_back(ringOf(row, v));
+            if (&knob == heldKnob) // a ring dragged: the rings keep their order until the mouse is released (D425)
+            {
+                for (int i = 0; i < static_cast<int>(heldRings.size()); ++i)
+                    if (const auto row = ringRow(knob, i))
+                        rings.push_back(ringOf(*row, v));
+            }
+            else
+                for (const auto& row : shown.rings)
+                    rings.push_back(ringOf(row, v));
             count = static_cast<int>(shown.counted.size());
             if (knob.look().size < 30.0f && rings.size() > 1) // the small knob: its largest alone (D444 view 2, way C)
             {

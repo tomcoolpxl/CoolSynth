@@ -66,7 +66,7 @@ What the engine has:
   - a 16-step mod sequencer
   - a 24-slot modulation matrix
   - a modulated knob shows its two largest modulations as coloured rings, "+2" by its name for the rest, and while a note plays the value in use as an arc and a dot
-  - drag a source chip or a macro's name onto a knob to modulate it: what can take it lights, the drop adds +25 % and opens the knob's box
+  - drag a source chip or a macro's name onto a knob to modulate it: what can take it lights, the drop adds +25 % and opens the knob's box; drag a ring to set its amount
   - eight macros per sound, shared by both layers
 - Arpeggiator and chords
   - Euclidean rhythms, ratchets and chance
