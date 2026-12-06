@@ -10236,3 +10236,30 @@ them and dictated.
 - The same for the Mac and Linux jobs, by the user the same minute ("we can do the same for linux and mac"):
   both run their scripts with `--no-tests` in `release.yml`. Both jobs stay off (D376, D410); this holds for when
   they come back. Their own workflows can still run the tests by hand, on a runner or on the user's Mac.
+
+## D458. The init sounds are in and the tree is 0.9.0; nothing is tagged (2026-12-06)
+
+- 753ba54: eight init sounds in the Workshop room, the bank 209 sounds (was 201): Basic String, Basic Modal,
+  Basic Sample (the Steinway grand), Basic Grain, Basic FM4, Basic Chip, Basic Layers (a saw on A, a square on B),
+  Basic Kit (the 808 in Kit mode). Each keeps its generator's defaults, the filter open, plain envelopes, no
+  effects.
+  - Levelled: seven at -20 LUFS within 0.4 LU; Basic Kit at -26.1 LUFS, held by its downbeat's peak as 808 Kit is.
+  - The builder's call, kept: no macros on an init sound, a blank start. Not taken: four macros as the seven
+    Basics have. In `REVISIT.md`.
+  - Tests: "V3 bank files" and "Determinism" pass; the click run over all 209 sounds, 0 failures. The app's full
+    suite and the engine's suite were not run after this commit (D456, D457).
+  - The bank-wide click guard lists three of the new sounds with small flags of the kind sounds in the bank
+    already carry (Basic Sample as Steinway Grand, Basic Kit as 808 Kit, Basic Layers a 2.2 % offset at the note's
+    start).
+- 56bc30f: the version 0.9.0 (`CMakeLists.txt`; the local test limit 2400 to 5400 s), the README's Download
+  chapter (Windows only, the Mac later, sounds and projects of 0.8.0 and older do not load) and a chapter "The
+  app", `GEMINI.md`'s version line and release procedure (the tests here, the pipeline builds and packages),
+  `docs/design/LINUX.md`'s line. "Preferences shows the build's own version" passes. The timing factor of the
+  release agent was not built (D457). `build\try\CoolSynth.exe` is the 0.9.0 standalone.
+- Nothing of the postponed sound work reached the bank, the code or the installed library; it is TODO 58.
+  - Measured before the cut and kept unused in `build\sound-work\` (not tracked): 17 macro repairs, Pure Sub's
+    second knob as "Punch", ten of the weak macros found to work already; and for the library, 389 one-shot
+    zones that end loud at playback level (the papers say 90), and the "delays" of Recorders and Wine Glasses
+    found to be a repeat of the note's own period, not a delay.
+- Next: one dry run of the pipeline's build and packaging on this tree, without tests; then the tag, named to
+  the user first.
