@@ -191,6 +191,7 @@ namespace coolsynth::controls
             return false;
         idleWhy = why;
         idleChanged = true;
+        describeState();
         return true;
     }
 
@@ -242,8 +243,20 @@ namespace coolsynth::controls
         if (now == lockedNow)
             return false;
         lockedNow = now;
-        setDescription(now ? "Locked" : ""); // its value stays its value (WP12); locked is a state
+        describeState();
         return true;
+    }
+
+    void Knob::describeState()
+    {
+        // its value stays its value (WP12); what it does not show in words is its description: the idle reason, Locked
+        juce::StringArray parts;
+        if (idleWhy.isNotEmpty())
+            parts.add(idleWhy);
+        if (lockedNow)
+            parts.add("Locked");
+        if (const auto words = parts.joinIntoString(", "); words != getDescription())
+            setDescription(words);
     }
 
     juce::Rectangle<float> Knob::padlockArea() const
@@ -663,7 +676,7 @@ namespace coolsynth::controls
         // A slider with its value as text and as its place (WP12): Narrator and UI Automation read "Warmth, 42%", get
         // RangeValue as well as Value, and can set or type a value
         SettingValue::Source source;
-        source.text = [this] { return binding.text; };
+        source.text = [this] { return binding.parameter == nullptr ? juce::String("not assigned") : binding.text; }; // a free macro's
         source.number = [this] { return static_cast<double>(value()); };
         source.set = [this](double v)
         {

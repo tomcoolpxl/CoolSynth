@@ -128,6 +128,11 @@ namespace coolsynth::panel
         [[nodiscard]] static float chipWidth(int column) { return column < 8 ? 114.0f : 113.0f; }
         [[nodiscard]] static float chipX(int column) { return firstX + (114.0f + chipGap) * static_cast<float>(std::min(column, 8)) + (113.0f + chipGap) * static_cast<float>(std::max(0, column - 8)); }
 
+        /** The chips as one radio group (WP12): only the chosen chip, else the first shown, takes Tab. */
+        void rove();
+        /** The shown chip `by` places from `from`, round; -1000 and 1000 the ends. */
+        [[nodiscard]] Chip* chipBeside(const Chip& from, int by);
+
     private:
         friend class Chip;
         /** Reads which sources the layer uses and their settings; true when the kept image must be made again. */

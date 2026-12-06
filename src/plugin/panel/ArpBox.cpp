@@ -175,10 +175,14 @@ namespace coolsynth::panel
                 click();
         }
 
+        std::function<bool()> isOpen; // a fold's state for the screen reader (WP12)
+
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
             if (! clickable)
-                return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::group);
+                return createIgnoredAccessibilityHandler(*this); // the plate's ground: not in the tree
+            if (isOpen)
+                return focus::foldHandler(*this, isOpen, [this] { click(); });
             return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
                                                                 juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
         }
@@ -216,6 +220,13 @@ namespace coolsynth::panel
         learn.lit = [this] { return isOn(chordSetting("learn")); };
         learn.onClick = [this, clicked] { flip(synth, chordSetting("learn")); clicked(); };
         more->onClick = [this] { setOpen(! open); };
+        // WP12: switches for the screen reader, the On/Off cap spoken as "Arp"; "10 more" a fold
+        for (auto* b : { &onSwitch, &latch, &newPatterns, &learn })
+            b->kind = CapButton::Kind::toggle;
+        onSwitch.speakAs("Arp");
+        learn.speakAs("Chord learn");
+        more->setTitle("More arp settings");
+        more->isOpen = [this] { return open; };
         for (auto* b : { &onSwitch, &latch, &learn })
             addAndMakeVisible(*b);
         addChildComponent(newPatterns);

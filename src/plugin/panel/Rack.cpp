@@ -347,10 +347,40 @@ namespace coolsynth::panel
                 onMenu();
         }
 
+        /** What it is to a screen reader (WP12): a button; a switch (Own arp, the pin, the lamp), checked while `on`; a
+            fold ("N more"), expanded while `on`; a chooser (the type), its value `value`. */
+        enum class Kind { button, toggle, fold, chooser };
+        Kind kind = Kind::button;
+        std::function<bool()> on;
+        std::function<juce::String()> value;
+
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
+            const auto press = [this] { click(); };
+            switch (kind)
+            {
+                case Kind::toggle: return focus::switchHandler(*this, on, press);
+                case Kind::fold:   return focus::foldHandler(*this, on, press);
+                case Kind::chooser:
+                {
+                    struct Text final : juce::AccessibilityTextValueInterface
+                    {
+                        explicit Text(RackSpot& s) : spot(s) {}
+                        bool isReadOnly() const override { return true; }
+                        juce::String getCurrentValueAsString() const override { return spot.value ? spot.value() : juce::String(); }
+                        void setValueAsString(const juce::String&) override {}
+                        RackSpot& spot;
+                    };
+                    return std::make_unique<focus::StateHandler>(*this, juce::AccessibilityRole::comboBox,
+                                                                 juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, press)
+                                                                                             .addAction(juce::AccessibilityActionType::showMenu, press),
+                                                                 [](juce::AccessibleState s) { return s.withExpandable().withCollapsed(); },
+                                                                 juce::AccessibilityHandler::Interfaces { std::make_unique<Text>(*this) });
+                }
+                case Kind::button: break;
+            }
             return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
-                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, press));
         }
     };
 
@@ -1147,9 +1177,14 @@ namespace coolsynth::panel
                 knobNames[k]->onClick = [this, k] { rack.openBox(placeOf(k), *knobs[k]); };
                 countSpots[k]->onClick = [this, k] { rack.openBox(placeOf(k), *knobs[k]); }; // as the name (D429)
                 barNames[k]->onClick = [this, k] { rack.openBox(placeOf(k), *bars[k]); };
+                // the knob says their words to a screen reader (WP12); its menu opens the box
+                for (auto* c : std::initializer_list<juce::Component*> { knobNames[k].get(), barNames[k].get(), countSpots[k].get() })
+                    c->setAccessible(false);
             }
             screen = std::make_unique<RackScreen>(rack);
             addChildComponent(*screen);
+            screen->setAccessible(false); // the little screen only pictures (WP12)
+            setFocusContainerType(FocusContainerType::focusContainer); // a region of its own, titled by its place (WP12)
             for (auto* s : { &arrow, &type, &more, &own, &pin, &lamp })
             {
                 *s = std::make_unique<RackSpot>();
@@ -1165,6 +1200,25 @@ namespace coolsynth::panel
             type->listChoices = [this] { return rack.typeChoices(view); };
             type->pick = [this](const juce::String& c, juce::String& said) { return rack.chooseType(view, c, said); };
             more->onClick = [this] { rack.unfold(*this); };
+            // to a screen reader (WP12): the switches, the fold, the type's chooser
+            arrow->setTitle("Compact");
+            arrow->kind = RackSpot::Kind::toggle;
+            arrow->on = [this] { return shownCompact || (effect() && size != effectsRow::Size::whole); };
+            type->setTitle("Type");
+            type->kind = RackSpot::Kind::chooser;
+            type->value = [this] { return view.typeName; };
+            more->setTitle("More settings");
+            more->kind = RackSpot::Kind::fold;
+            more->on = [this] { return rack.unfolded().source() == this; };
+            own->setTitle("Own arp");
+            own->kind = RackSpot::Kind::toggle;
+            own->on = [this] { return view.ownArp > 0; };
+            pin->setTitle("Pin");
+            pin->kind = RackSpot::Kind::toggle;
+            pin->on = [this] { return shownPinned; };
+            lamp->setTitle("On");
+            lamp->kind = RackSpot::Kind::toggle;
+            lamp->on = [this] { return ! shownOff; };
             // a right click on the head's words and marks: the slot menu, as on the plate (WP11)
             for (auto* s : { &arrow, &type, &more, &own, &pin, &lamp })
                 (*s)->onMenu = [this] { rack.showSlotMenu(view, *this); };
@@ -1835,6 +1889,13 @@ namespace coolsynth::panel
         {
             forget();
             named = true;
+            // its region's name (WP12): its place, "A · P2 Ladder", "A · G2, empty"; a screen reader hears a new type
+            if (const auto title = view.empty ? view.where() + ", empty" : view.where(); title != getTitle())
+            {
+                setTitle(title);
+                if (auto* h = getAccessibilityHandler())
+                    h->notifyAccessibilityEvent(juce::AccessibilityEvent::titleChanged);
+            }
             auto& map = rack.map();
             const auto base = view.nameBase();
             map.add(base, *this, [this] { return (view.empty ? juce::String("empty slot, ") : juce::String("card, ")) + says(); });
@@ -1967,6 +2028,8 @@ namespace coolsynth::panel
         {
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            setWantsKeyboardFocus(true); // WP12: Return and Space as a click
+            setTitle(row.which == 2 ? "Effects row" : "Compact all");
         }
 
         void click() override
@@ -1977,16 +2040,21 @@ namespace coolsynth::panel
                 row.rack.toggleRowCompact(row.which);
         }
 
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
+
         void mouseUp(const juce::MouseEvent& e) override
         {
             if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
                 click();
         }
 
+        /** To a screen reader (WP12): the sources' and filters' "Compact all" a switch, the effects row's a fold. */
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
-            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
-                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+            const auto press = [this] { click(); };
+            if (row.which == 2)
+                return focus::foldHandler(*this, [this] { return ! row.shownFolded; }, press);
+            return focus::switchHandler(*this, [this] { return row.shownCompact; }, press);
         }
 
     private:
@@ -2005,10 +2073,13 @@ namespace coolsynth::panel
         }
         label = std::make_unique<Label>(*this);
         addAndMakeVisible(*label);
+        static const char* const rowNames[] { "Sources", "Filters", "Effects" };
+        nameRegion(rowNames[juce::jlimit(0, 2, row)]); // a region to a screen reader (WP12)
         if (row == 2)
         {
             masterLabel.setHelpText("Master effects: shared by both layers");
             masterLabel.setMouseClickGrabsKeyboardFocus(false);
+            masterLabel.setAccessible(false); // its cards say "Master" in their names (WP12)
             addChildComponent(masterLabel);
         }
     }
@@ -2229,6 +2300,7 @@ namespace coolsynth::panel
 
     Unfolded::Unfolded(Context c, Rack& r) : Section(std::move(c)), rack(r)
     {
+        nameRegion("More settings"); // WP12
         makeSeeThrough();
         screen = std::make_unique<RackScreen>(rack);
         addAndMakeVisible(*screen);
@@ -2914,6 +2986,12 @@ namespace coolsynth::panel
     {
         shown = p;
         resetLink->setHelpText("Reset " + p.setting.name + dot + "click");
+        // to a screen reader (WP12): the box named by the knob's place, its links by their words
+        nameRegion(p.where + dot + p.setting.name);
+        closeLink->setTitle("Close");
+        matrixLink->setTitle("Show in the Matrix");
+        resetLink->setTitle("Reset " + p.setting.name);
+        value->titleOf = [](const juce::String&) { return juce::String("Value"); };
         anchor = at;
         besideTop.reset();
         movers.clear();
@@ -3010,6 +3088,7 @@ namespace coolsynth::panel
                         refresh(false);
                     };
                     row.remove.setHelpText("Remove modulation" + dot + "click");
+                    row.remove.setTitle("Remove " + rack.routings().sourceName(r.layer, r.source)); // WP12: "Remove LFO 1"
                 }
             }
             remake();
@@ -3736,7 +3815,11 @@ namespace coolsynth::panel
         class KnobMark final : public juce::Component, public Clickable
         {
         public:
-            KnobMark() { setInterceptsMouseClicks(false, false); }
+            KnobMark()
+            {
+                setInterceptsMouseClicks(false, false);
+                setAccessible(false); // the knob says its rings (WP12)
+            }
             std::function<void()> onClick;
             void click() override
             {

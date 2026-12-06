@@ -221,6 +221,17 @@ namespace coolsynth::panel
         std::function<bool()> lit;   // the lens's state, read on a frame
         bool square = false;         // .cap2.sq: 8 each side instead of 11
 
+        /** What it is to a screen reader (WP12): a button; a switch, checked while lit; a fold (the lid), expanded while
+            lit; a choice of a radio group, checked while lit. */
+        enum class Kind { button, toggle, fold, radio };
+        Kind kind = Kind::button;
+        /** Its name to a screen reader where its lettering is a glyph or carries one ("‹": "Previous sound"). */
+        void speakAs(const juce::String& name)
+        {
+            spoken = name;
+            setTitle(name);
+        }
+
         /** As the mouse clicks it. */
         void click() override
         {
@@ -246,7 +257,8 @@ namespace coolsynth::panel
         void setText(const juce::String& text)
         {
             label = text;
-            setTitle(text);
+            if (spoken.isEmpty())
+                setTitle(text);
         }
         [[nodiscard]] bool hasLens() const noexcept { return lens; }
 
@@ -284,11 +296,21 @@ namespace coolsynth::panel
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
+            const auto press = [this] { click(); };
+            const auto on = [this] { return lit && lit(); };
+            switch (kind)
+            {
+                case Kind::toggle: return focus::switchHandler(*this, on, press);
+                case Kind::fold:   return focus::foldHandler(*this, on, press);
+                case Kind::radio:  return focus::radioHandler(*this, on, press);
+                case Kind::button: break;
+            }
             return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
-                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, press));
         }
 
     private:
+        juce::String spoken;
         /** .cap2: 11 each side; .sq 8; .big 16 */
         float padding() const { return large ? 16.0f : (square ? 8.0f : 11.0f); }
         juce::Point<float> lensCentre() const { return { 1.0f + padding() + 3.5f, static_cast<float>(getHeight()) * 0.5f }; }
@@ -354,7 +376,7 @@ namespace coolsynth::panel
             if (now == shown)
                 return false;
             shown = std::move(now);
-            setTitle(shown);
+            setTitle(titleOf ? titleOf(shown) : shown);
             if (hint)
                 setHelpText(hint());
             repaints.ask(*this);
@@ -362,6 +384,8 @@ namespace coolsynth::panel
         }
 
         [[nodiscard]] const juce::String& text() const noexcept { return shown; }
+        /** Its name to a screen reader from its text (WP12: the sound's name as "Sound: Supersaw"); its text by default. */
+        std::function<juce::String(const juce::String&)> titleOf;
 
         void paint(juce::Graphics& g) override
         {
@@ -403,6 +427,21 @@ namespace coolsynth::panel
         {
             setOpaque(true);
             setMouseClickGrabsKeyboardFocus(false); // a click on its ground: see Board::mouseDown
+        }
+
+        /** A region to a screen reader (WP12): a group named `name` holding its controls; Tab is not stopped by it. A
+            section never named is left out, its controls heard in its parent's group. */
+        void nameRegion(const juce::String& name)
+        {
+            setTitle(name);
+            setFocusContainerType(FocusContainerType::focusContainer);
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            if (getTitle().isEmpty())
+                return createIgnoredAccessibilityHandler(*this);
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::group);
         }
 
         /** Draws everything still, in this section's own coordinates. */

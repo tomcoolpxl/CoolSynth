@@ -152,6 +152,24 @@ Bundle 2, every setting from the keys:
 - A step bar's mark is inside its plate (the next bar 3 px away); a compact bar's outside (4 px apart).
 - The arrows on a focused knob no longer move the sound list: the list's keys act from the editor only (bundle 1).
 
+Bundle 3, regions, names, roles and states:
+- The Play strip is one section, so the screen reader hears it as one group, `Play strip`; the keys' regions split it
+  into Top bar, Picture, Macros and Global by the controls' names in the map. Narrator's own region keys therefore see
+  one region where F6 sees four.
+- `Focus.h` holds the state handlers: `switchHandler`, `foldHandler`, `radioHandler`, each a `StateHandler` whose
+  checked or expanded state is read when asked, so nothing has to raise a state event.
+- `CapButton` has a kind (button, switch, fold, choice) and `speakAs` for a name its lettering cannot give (`‹`, the
+  On/Off cap heard as `Arp`); a card's spots have the same kinds and a chooser for Type.
+- The tabs and the chips are roving radio groups: only the chosen one takes Tab, the arrows choose and move the focus.
+  Sort, Load into, Show and the Preferences rows come with their dialogs in bundle 5.
+- The sound list's row menu spots, the play keys, the drag layer, the lettering spots and a card's little screen are
+  left out of the tree; the arp plate's ground and the Matrix's two holders are ignored, their children kept.
+- When the focused control goes (its card compact, its row folded, its tab changed), the focus moves to the control now
+  in its place in the same region, or that region's last; with the region gone it stays where JUCE leaves it.
+- The knob's description holds the idle reason and `Locked`; `Modulated by…` and the controller's number are not in it
+  yet.
+- MCP: `read_access` prints the tree of the panel or of one named part.
+
 ## The focus order and the regions
 
 Tab and Shift+Tab walk every control in reading order, across regions; F6 and Shift+F6 jump to the next and the

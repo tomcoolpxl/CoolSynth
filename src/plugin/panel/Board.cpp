@@ -98,8 +98,18 @@ namespace coolsynth::panel
                                                           changed });
         for (auto* section : sections())
             addChildComponent(*section);
-        // a source dragged onto a knob (WP09): its copy, line and lit targets over every section, under the boxes
+        // the regions a screen reader hears (WP12): each section a named group; the rack's rows name themselves
+        play->nameRegion("Play strip");
+        list->nameRegion("Sound list");
+        lidFace->nameRegion("Tabs");
+        routings->nameRegion("Matrix");
+        arps->nameRegion("Arp");
+        hint->nameRegion("Hint line");
+        keys->nameRegion("Keys");
+        // a source dragged onto a knob (WP09): its copy, line and lit targets over every section, under the boxes; the
+        // mouse's alone, left out of the screen reader's tree (WP12)
         addAndMakeVisible(cards->dragLayer());
+        cards->dragLayer().setAccessible(false);
         preferences =std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
         addChildComponent(*preferences);
         // the sound browser (WP10 chunks 8 to 10), over Preferences, under the small boxes it opens and the menus
@@ -366,14 +376,57 @@ namespace coolsynth::panel
         }
     }
 
+    bool Board::passFocusOnAfterLoss(juce::Component* f)
+    {
+        if (heldStop < 0)
+            return false;
+        auto* was = held.getComponent();
+        const bool gone = was == nullptr || ! focus::shownWithin(was, this);
+        // only while the focus is still the lost control, nothing, or a parent JUCE handed it to on this board
+        const bool stranded = f == nullptr || f == was || f == this || dynamic_cast<Section*>(f) != nullptr
+                              || (getParentComponent() != nullptr && f == getParentComponent());
+        if (! gone || ! stranded)
+            return false;
+        const auto name = heldRegion;
+        const int stop = heldStop;
+        held = nullptr;
+        heldStop = -1;
+        for (auto& r : regions())
+            if (r.name == name && ! r.controls.empty())
+            {
+                // the control that took its place (the next one), or the region's last when it was the last
+                auto* to = r.controls[static_cast<std::size_t>(std::min(stop, static_cast<int>(r.controls.size()) - 1))];
+                focus::moveTo(*to, focus::cameByKeys() ? focus::How::keys : focus::How::program);
+                return true;
+            }
+        return false;
+    }
+
     void Board::placeFocusMark()
     {
+        if (passFocusOnAfterLoss(focus::current()))
+        {
+            placeFocusMark();
+            return;
+        }
         auto* f = focus::current();
         // a control on this board the keys brought the focus to; not a section's ground, a dialog's ground or a menu
         // (its lit row is its mark)
         const bool control = f != nullptr && f != this && isParentOf(f) && focus::shownWithin(f, this) && dynamic_cast<Section*>(f) == nullptr
                              && f != preferences.get() && f != sounds.get() && f != saving.get() && f != controllerSetup.get()
                              && f != boxes.get() && f != menus.get() && ! menus->isParentOf(f);
+        if (control && held.getComponent() != f)
+        {
+            held = f;
+            heldStop = -1;
+            for (const auto& r : regions())
+                if (const int at = focus::stopOf(r.controls, f); at >= 0)
+                {
+                    heldRegion = r.name;
+                    heldStop = at;
+                    break;
+                }
+        }
         if (! control || ! focus::cameByKeys())
         {
             mark->hideMark();
@@ -397,6 +450,11 @@ namespace coolsynth::panel
                 hoverShown = words;
                 hint->setHover(words);
             }
+    }
+
+    bool Board::modalShowing()
+    {
+        return boxes->showing() || saving->showing() || controllerSetup->showing() || sounds->showing() || preferences->showing();
     }
 
     std::vector<focus::Region> Board::regions()
@@ -437,7 +495,27 @@ namespace coolsynth::panel
             add("Preferences", { preferences.get() });
             return out;
         }
-        add("Play strip", { play.get() });
+        // the Play strip's four regions (WP12): its controls sorted by their names in the map
+        {
+            std::vector<juce::Component*> all;
+            focus::collect(*play, all);
+            static const juce::StringArray global { "glide", "brightness", "space", "volumeA", "volumeB", "volumeFx", "volume" };
+            const auto regionOf = [&](juce::Component* c)
+            {
+                const auto name = names.nameOf(*c);
+                return name.startsWith("glass.") ? 1 : name.startsWith("macro.") ? 2 : global.contains(name) ? 3 : 0;
+            };
+            static const char* const playRegions[] { "Top bar", "Picture", "Macros", "Global" };
+            for (int r = 0; r < 4; ++r)
+            {
+                focus::Region region { playRegions[r], {} };
+                for (auto* c : all)
+                    if (regionOf(c) == r)
+                        region.controls.push_back(c);
+                if (! region.controls.empty())
+                    out.push_back(std::move(region));
+            }
+        }
         const auto& view = synth.getViewState();
         if (! view.lidOpen)
         {

@@ -57,6 +57,56 @@ namespace coolsynth::panel::focus
     /** The stop of `regions` that holds the focus (the focused control, or the control the focus is inside), or -1. */
     [[nodiscard]] int stopOf(const std::vector<juce::Component*>& stops, const juce::Component* focused);
 
+    /** A handler whose states come from its control (WP12): checked, expanded, selected, read when asked. */
+    class StateHandler final : public juce::AccessibilityHandler
+    {
+    public:
+        StateHandler(juce::Component& c, juce::AccessibilityRole role, juce::AccessibilityActions actions,
+                     std::function<juce::AccessibleState(juce::AccessibleState)> states, Interfaces interfaces = {})
+            : juce::AccessibilityHandler(c, role, std::move(actions), std::move(interfaces)), stateOf(std::move(states)) {}
+
+        juce::AccessibleState getCurrentState() const override
+        {
+            const auto s = juce::AccessibilityHandler::getCurrentState();
+            return stateOf ? stateOf(s) : s;
+        }
+
+    private:
+        std::function<juce::AccessibleState(juce::AccessibleState)> stateOf;
+    };
+
+    /** A switch (Arp, Latch, Own arp, a card's lamp): a toggle button, checkable, checked while on; press and toggle. */
+    inline std::unique_ptr<juce::AccessibilityHandler> switchHandler(juce::Component& c, std::function<bool()> on, std::function<void()> press)
+    {
+        return std::make_unique<StateHandler>(c, juce::AccessibilityRole::toggleButton,
+                                              juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, press)
+                                                                          .addAction(juce::AccessibilityActionType::toggle, press),
+                                              [on](juce::AccessibleState s) { s = s.withCheckable(); return on && on() ? s.withChecked() : s; });
+    }
+
+    /** A fold, "more" or the lid: a button, expandable, expanded or collapsed; showMenu does what press does, so UI
+        Automation offers ExpandCollapse. */
+    inline std::unique_ptr<juce::AccessibilityHandler> foldHandler(juce::Component& c, std::function<bool()> open, std::function<void()> press)
+    {
+        return std::make_unique<StateHandler>(c, juce::AccessibilityRole::button,
+                                              juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, press)
+                                                                          .addAction(juce::AccessibilityActionType::showMenu, press),
+                                              [open](juce::AccessibleState s)
+                                              {
+                                                  s = s.withExpandable();
+                                                  return open && open() ? s.withExpanded() : s.withCollapsed();
+                                              });
+    }
+
+    /** One choice of a radio group (a tab, Sort, Load into, View): checked while chosen, not checkable (JUCE would add
+        Toggle, which UI Automation forbids on a radio button); press chooses it. */
+    inline std::unique_ptr<juce::AccessibilityHandler> radioHandler(juce::Component& c, std::function<bool()> chosen, std::function<void()> press)
+    {
+        return std::make_unique<StateHandler>(c, juce::AccessibilityRole::radioButton,
+                                              juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, press),
+                                              [chosen](juce::AccessibleState s) { return chosen && chosen() ? s.withChecked() : s; });
+    }
+
     /** The keys' focus mark (WP12 "The measures"): a line 2 px wide in the skin's `number` amber, 1 px outside the
         control's outline, its corners the outline's radius plus 3; inside, inset 1 px, where the next control is nearer
         than 4 px. One component on the board, over the sections and under the menus; it takes no mouse and is not in the

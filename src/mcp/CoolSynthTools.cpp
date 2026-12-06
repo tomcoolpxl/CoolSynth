@@ -817,6 +817,21 @@ namespace coolsynth::mcp
                               return textResult(result, result.startsWith("Nothing") || result.contains("Not a key"));
                           } });
 
+        tools.push_back({ "read_access",
+                          "Reads the panel as a screen reader (Narrator, VoiceOver) gets it (WP12): one element a line, indented by its "
+                          "place in the tree: its role, name, value, range, states (checked, expanded, selected...), actions and "
+                          "description. Without 'name' the whole panel as shown; with a name read_screen lists, that part and what it "
+                          "holds (a card, a region, a dialog).",
+                          objectSchema({ { "name", typeSchema("string", "Optional: a name read_screen lists, e.g. 'card.A.P2'") } }),
+                          [window](const juce::var& args)
+                          {
+                              auto* panel = findPanel(window ? window() : nullptr);
+                              if (panel == nullptr)
+                                  return textResult("No panel to read: the app's window is closed or shows something else.", true);
+                              const auto result = panel->accessForMcp(args["name"].toString());
+                              return textResult(result, result.startsWith("Nothing"));
+                          } });
+
         tools.push_back({ "read_log",
                           "The latest lines of this session's flight log: notes, knob changes ('set id value'), file choices, "
                           "presets, MiniLab events, and each second's voices and loudest level.",

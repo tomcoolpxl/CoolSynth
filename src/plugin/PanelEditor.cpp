@@ -110,6 +110,10 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     synth.claimMiniLab();
     setWantsKeyboardFocus(true);
     setResizable(true, true);
+    if (resizableCorner != nullptr)
+        resizableCorner->setAccessible(false); // the mouse's (WP12): a window's size is the host's to a screen reader
+    setTitle("CoolSynth");
+    setFocusContainerType(FocusContainerType::focusContainer);
     shownHeight = designHeight();
     coolsynth::panel::trace("editor made, of processor " + juce::String::toHexString(reinterpret_cast<juce::pointer_sized_int>(&synth)) + ", the lid "
                             + (synth.getViewState().lidOpen ? "open" : "closed") + ", design height " + juce::String(shownHeight));
@@ -310,6 +314,15 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         return panelBoard->tabFocus(! mods.isShiftDown());
     if (code == juce::KeyPress::F6Key && ! mods.isCommandDown() && ! mods.isAltDown() && ! panelBoard->menu().showing())
         return panelBoard->jumpRegion(! mods.isShiftDown());
+    // Ctrl+Tab and Ctrl+Shift+Tab: the lid's tabs, with the lid open (WP12), round
+    if (code == juce::KeyPress::tabKey && mods.isCommandDown() && ! mods.isAltDown() && ! panelBoard->menu().showing())
+    {
+        const auto& view = synth.getViewState();
+        if (! view.lidOpen || panelBoard->modalShowing())
+            return false;
+        panelBoard->showTab((view.tab + (mods.isShiftDown() ? 2 : 1)) % 3);
+        return true;
+    }
     // Shift+F10: the menu of the control under the pointer, as the Menu key (WP11, D447)
     if (key == juce::KeyPress(juce::KeyPress::F10Key, juce::ModifierKeys::shiftModifier, 0) && ! panelBoard->menu().showing())
         return openMenuUnderPointer();
@@ -793,6 +806,22 @@ juce::String PanelEditor::focusSays()
 }
 
 bool PanelEditor::pressMenuKey() { return ! panelBoard->menu().showing() && openMenuUnderPointer(); }
+
+juce::String PanelEditor::accessForMcp(const juce::String& name)
+{
+    panelBoard->catchUp();
+    juce::Component* root = this;
+    if (name.isNotEmpty())
+    {
+        root = panelBoard->map().find(name);
+        if (root == nullptr)
+            return "Nothing called '" + name + "'; read_screen lists the names.";
+    }
+    const coolsynth::panel::AccessTree tree(*root);
+    const auto& all = tree.elements();
+    return (name.isEmpty() ? juce::String("The panel") : name) + " as a screen reader gets it, " + juce::String(static_cast<int>(all.size()))
+           + " elements (role \"name\" = \"value\" [range] {states} <actions> (description)):\n" + tree.print();
+}
 
 juce::String PanelEditor::keysForMcp(const juce::StringArray& keys, const juce::String& from)
 {

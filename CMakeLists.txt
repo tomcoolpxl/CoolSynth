@@ -243,6 +243,7 @@ if(BUILD_TESTING)
             tests/PanelBrowserTests.cpp
             tests/PanelSamplesTests.cpp
             tests/PanelKeysTests.cpp
+            tests/PanelAccessTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

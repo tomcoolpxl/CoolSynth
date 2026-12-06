@@ -189,9 +189,20 @@ namespace coolsynth::panel
         {
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            // a chooser to a screen reader and the keys (WP12): Return, Space and Alt+Down open its menu
+            setTitle(which == Menu::source ? "Source" : which == Menu::via ? "Scaled by" : "Curve");
+            setWantsKeyboardFocus(true);
         }
 
         void click() override { owner.showMenu(owner.lineAt(index), menu, *this); }
+
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (! focus::isPressKey(key) && key != juce::KeyPress(juce::KeyPress::downKey, juce::ModifierKeys::altModifier, 0))
+                return false;
+            click();
+            return true;
+        }
 
         void mouseUp(const juce::MouseEvent& e) override
         {
@@ -201,8 +212,11 @@ namespace coolsynth::panel
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
-            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
-                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+            const auto press = [this] { click(); };
+            return std::make_unique<focus::StateHandler>(*this, juce::AccessibilityRole::comboBox,
+                                                         juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, press)
+                                                                                     .addAction(juce::AccessibilityActionType::showMenu, press),
+                                                         [](juce::AccessibleState s) { return s.withExpandable().withCollapsed(); });
         }
 
         Matrix& owner;
@@ -221,6 +235,7 @@ namespace coolsynth::panel
         {
             setMouseClickGrabsKeyboardFocus(false);
             remove.square = true;
+            remove.speakAs("Remove routing"); // WP12: "×" named
             remove.onClick = [this] { owner.removeLine(owner.lineAt(index)); };
             // the source's name, from its dot to the amount's column (the drawing's 160 wide cell)
             source.setBounds(juce::roundToInt(dotX), 0, 160, rowHeight);
@@ -275,10 +290,10 @@ namespace coolsynth::panel
                 click();
         }
 
+        /** A fold to a screen reader (WP12): expanded while the fixed rows show. */
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
-            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
-                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+            return focus::foldHandler(*this, [this] { return owner.view.fixedRowsOpen[static_cast<std::size_t>(layer)]; }, [this] { click(); });
         }
 
         Matrix& owner;
@@ -697,8 +712,14 @@ namespace coolsynth::panel
         gridButton.setBounds(gridButtonArea.getSmallestIntegerContainer());
         addAndMakeVisible(listButton);
         addAndMakeVisible(gridButton);
-        listArea = std::make_unique<juce::Component>();
-        gridArea = std::make_unique<juce::Component>();
+        // the list's and the grid's holders: no element of their own to a screen reader (WP12)
+        struct Holder final : juce::Component
+        {
+            std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return createIgnoredAccessibilityHandler(*this); }
+        };
+        listArea = std::make_unique<Holder>();
+        gridArea = std::make_unique<Holder>();
+        listButton.kind = gridButton.kind = CapButton::Kind::radio; // the View radio group (WP12)
         for (auto* area : { listArea.get(), gridArea.get() })
         {
             area->setInterceptsMouseClicks(false, true);
