@@ -357,7 +357,7 @@ Only gaps the decisions and drawings leave; the lead settles each or asks the us
 - Answered in D442 and moved into their chunks: the glass's words after a filter's name (chunk 2), Revert after a load into one layer and its hint line (chunk 6), Save sound's Kind menu and a pick on Sounds or My sounds from a Sample card (chunk 8), a choice on Samples from the sound's name (chunk 11), and the rows' hint lines of those two paths (chunk 8).
 - D390's macros on a load into B: found by the builder (2026-12-05) to need no engine change: `PartSettings` holds each part's eight macros, and the app fills both parts alike today.
 - The room "Atelier" and its 62 sounds are in the factory bank since 2026-12-04, second after Workshop (D428). Blocks no chunk: the browser lists the rooms the bank has.
-- D421's edge on Preferences, the controller card and the menus already built: neither this package nor WP09 owns them. Blocks nothing here.
+- D421's edge on Preferences, the controller card and the menus already built: built with them (`kit::drawFloatingBox` in `Prefs.cpp`, `Controller.cpp`, `Menu.cpp`), as WP11's paper found. Blocks nothing here.
 
 ## Not in this package
 

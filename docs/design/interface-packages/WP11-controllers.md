@@ -1,6 +1,6 @@
 # WP11, the controllers and the right-click menus
 
-Nothing in this paper is built yet; much of what the plan lists under package 11 already is (see "Found out by the lead").
+Built in five bundles, 3c77812 to 0f69c70 (see "Found out, by the builder"); much of what the plan lists under package 11 was built before (see "Found out by the lead").
 It follows WP06 (the rack), WP07 (8 macros), WP09 (drag to modulate) and WP10 (the Play face).
 It is decided in D211 (one map a computer), D216 (CLAP remote pages), D235 (the full set of menus), D375 and D390
 (package 11 asks what a plain controller's page knob and pads do), D399 to D404 (Preferences, the words, the menus,
@@ -105,6 +105,53 @@ Decided since (2026-12-06):
     history is built.
   - The MiniLab's line 2 while no knob turns reads the slot as built.
 - Further open points are settled by the lead and logged (D449); the builder reports them, it does not wait.
+
+## Found out, by the builder (2026-12-06, bundles 1 to 5)
+
+Built as the paper says, in five commits on `main`:
+- Bundle 1, 3c77812: one knob menu for every knob; Escape closes the knob's box.
+- Bundle 2, c0106f5: the slot menu, the modulator row's menu, Copy layer and Paste into layer A or B.
+- Bundle 3, 8c2b4a1: Lock through sound changes, kept in the plugin's state at version 21, the step D446 had
+  already taken (cc1a48e); no second step.
+- Bundle 4, 7449591: pages of 8 for controllers and the CLAP pages; the Circuit's ready setup; 17 guided steps.
+- Bundle 5, 0f69c70: the MiniLab's screen from the card, the `controller` tool, the setup card's names,
+  `read_screen`'s CONTROLLER line.
+
+Where the build differs from this paper, or settles what it left open:
+- The undo is the panel's own history of 200 steps; Paste, Swap, Reset, Clear and Change type are each one step
+  of it. A lock is not a step.
+- A slot's own setting stays locked only while the slot holds the type it was locked on; Reset sound and Init
+  clear every lock; Clear layer empties its locked settings too, and keeps the locks for the next load.
+- Swap with offers effects with the master's effects too, since both are effects.
+- A card's pages are always numbered, `VA 1` even when it has one page, so a page's name never changes when a
+  card grows a second.
+- A layer with nothing in it gives no Amp or Notes CLAP pages. A master effect's section is `Master · F2 Reverb`.
+- With the lid open while the model's place is no card (its Motion section, a Home page other than Amp and
+  Notes), the knobs hold the macros.
+- The Page button goes round from the last page to the first; Shift with the browse knob stops at the ends, as
+  the browse knob does in the list.
+- The Circuit's ready setup is matched by the port name `Circuit Tracks` only: the other Circuits' ports share
+  the word "Circuit" and send other numbers (Circuit Rhythm), so the first Circuit is picked from the list. Either
+  synth's channel turns knobs 1 to 8; Synth 2 does not drive layer B.
+- The MiniLab's line 2 shows the setting turning for 1.5 s after the last turn, then the slot again. With the lid
+  closed the screen shows the sound list, as the browse knob scrolls it.
+- The setup card's `controller.single` and `controller.driver` are words a tool reads; neither is clicked, so a
+  tool never takes the MiniLab from its driver.
+- A tool's relative step goes the controller's way: a list setting needs 6 counts a step and a switch 10 (D200),
+  so `controller` with `steps` 1 to 5 on a list knob moves nothing, as a real knob turned that little.
+- The old navigation's screen and knob calls stay in `InterfaceModel` for the old parts and their tests; the
+  controllers no longer use them.
+
+Two points TODO 54 asked about, as the code has them (nothing changed):
+- The window opens at the design size, 1280 wide and the state's design height, lowered to fit the screen
+  (`PanelEditor::fitToDesign`), not the largest that fits. The open lid's 1082 is the drawing's 1075 with the
+  source strip grown to two lines of chips (D386) and 2 less under the effects row (D406): `ViewState.h`'s
+  `layerOpen`.
+- Save sound opens from Preferences only (`prefs.actions.saveSound`), and from the MCP's `saveSound.*`. The old
+  `PanelEditor::showOptions` menu also has it, but nothing calls that menu any more.
+
+Not checked, for hands and hosts (`REVISIT.md`): a real MiniLab, a plain keyboard and a Circuit on the new pages;
+whether Bitwig follows `suggest_page` and lists the new pages; whether FL passes a Circuit's CCs on.
 
 ## What to build, in bundles
 

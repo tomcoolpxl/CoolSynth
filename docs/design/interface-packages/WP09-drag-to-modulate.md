@@ -256,7 +256,7 @@ None left. D444 answered the four points drawn in `coolsynth-etched-questions-11
 
 ## Not in this package
 
-- D421's edge on Preferences, the controller card and the menus already built: neither this package nor WP10 owns them.
+- D421's edge on Preferences, the controller card and the menus already built: built with them (`kit::drawFloatingBox` in `Prefs.cpp`, `Controller.cpp`, `Menu.cpp`), as WP11's paper found.
 - Dragging a source onto the Matrix, or from the Matrix onto a knob.
 - A knob's right-click menu (TODO 29, D402), which stays as it is.
 - The Matrix's grid making a first modulation to a setting no row uses yet (its grid shows only targets in use).

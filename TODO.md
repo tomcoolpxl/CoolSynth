@@ -193,8 +193,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
 27. Your own samples (`docs/research/own-samples.md`). The user's choices (D235): one browser shared with your own
     sounds (folders, instruments by kind, your files, recents, favourites, preview, search), with the real
     interface; your files levelled by default to the bank's loudness by a gain stored in the sound, switchable.
-28. Started on 2026-11-19 (D225): the app's MCP server, switched on in Prefs, registered with Claude Code. Left: a
-    tool that moves a controller (the mod wheel, for Wheel Stutter's timing), saving a sound, perhaps the plugins.
+28. Started on 2026-11-19 (D225): the app's MCP server, switched on in Prefs, registered with Claude Code. The
+    `controller` tool (WP11, 0f69c70) sends a CC, a note or an endless knob's step on any channel into the
+    controller input and says what it reached; `play`'s `controllers` moves the mod wheel; saving a sound goes
+    through `saveSound.*`. Left: perhaps the plugins.
     The user's request: an MCP server in CoolSynth, so Claude can read and set the running
     app's settings (parameters, the slots' files, presets), read the flight log and play notes while guiding a test,
     instead of closing the app to edit its saved state. Off by default, this computer only (localhost), probably the
@@ -212,6 +214,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     confirmation), Show in folder. Lock a setting through sound changes; copy a layer between CoolSynths. Copies go
     to the system clipboard as text. Right click always opens a menu, Back is an item in every menu. Opened by right
     click, long press and Shift+F10; each change one undo step.
+    Built in WP11 (3c77812 to 8c2b4a1) as D447 and D448 picked: the knob menu, the slot menu, Copy layer, Lock,
+    the system clipboard as text, one undo step each. Left: Back as an item in the knob and slot menus, which
+    close by Escape or a click beside as D402's drawing has them (the sound list's row menu has Back).
 30. The Succession bass drum. The Kick generator is built (D232) and Succession 808 drafted in Engine Room. The
     user changed the night's choice (D235): Werner's full circuit model of the 808 in wave digital filters. Built
     (D236): the full circuit with its envelope generator, our own root for every element (chowdsp_wdf not needed),
@@ -482,6 +487,13 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       step, the rings' order held until let go, a fixed one not dragged), its hint line; the drag tool on a ring; a
       user's file levelled to -11.5 LUFS, the library's median loud note (D445, 76 styles measured); WP09's "Found
       out, by the builder".
+    - WP11's run (2026-12-06, D447, D448, D449; 3c77812 to 0f69c70): one knob menu for every knob (right click,
+      Shift+F10, the Menu key, a long press); the slot menu with Change type, Copy, Copy with modulation, Paste, Swap
+      with, Reset, Clear through the system clipboard, the modulator row's Copy, Paste, Reset, Copy layer and Paste
+      into layer A or B; Lock through sound changes, kept with the project; a controller's knobs 1 to 8 on the open
+      card's pages of 8, the macros with the lid closed, the Page button; the CLAP pages of 8; a Novation Circuit
+      ready setup; the MiniLab's screen from the card; the `controller` MCP tool and every new part's MCP names
+      (D443). WP11's "Found out, by the builder". Leftovers in item 55; hardware trials in `REVISIT.md`.
     - The builder's round of 2026-12-04 (D421, D423, D426 and the re-attack): the reported latency is the heard one
       (2 samples at every rate), the tap copies its traces only at their tick (21.7 us a block), the box edge on
       dialogs and boxes, "(edited)" in the top bar, FM4's and the main output's DC blockers, Rust Bass's fold, env1's
@@ -950,7 +962,13 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     by D449 when package 11's menus are in.
 54. Left by package 13's first pass over the papers (2026-12-06; 75bd55d, 7852e18, cfbb0b5), written ahead of the
     build in places.
-    - To confirm against the code once D446's picks and package 11 are built, and correct where the build differs:
+    - Checked by package 11's builder (2026-12-06) and corrected where the build differed: the papers below,
+      `interface-v3.md`'s tab menu, the knob's box, Controllers, the MiniLab and the MCP server; the README's
+      Controllers; `minilab3-screen.md`; `CONTROLLERS.md`'s hosts. The four code points: Escape closes the box
+      now (3c77812); the window's opening size and Save sound's one door are explained, unchanged, in WP11's "Found out, by the
+      builder" (the 1082 is the drawing's 1075 with the two-line source strip);
+      `WP11-hint-words-as-built.md` has package 11's words. Left: the screenshot and the Download chapter.
+    - Was to confirm against the code once D446's picks and package 11 are built, and correct where the build differs:
       - `docs/interface-v3.md`: "Cards" (no lamp on Amp and Notes, NORMALIZE), "The browser" (instruments not
         installed hidden), "What a modulated knob shows" (the padlock), "Right-click menus" (all of it), "The lid
         open: tabs" (Copy layer, Paste into layer; no words quoted yet), "Controllers", "The MiniLab 3", "In a DAW",
@@ -967,6 +985,17 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - Save sound opens only from Preferences.
       - `WP11-hint-words-as-built.md` is behind the code's hint words.
     - The README's Download chapter and its Mac lines wait for the release (D376).
+55. Left by WP11's run, bundles 1 to 5 (2026-12-06, D447, D448, D449; app 3c77812 to 0f69c70), not done:
+    - `PanelEditor::showOptions`, the old panel's options menu with Save sound, is called by nothing: remove it
+      with the other old parts.
+    - The old navigation's screen and knob calls (`InterfaceModel::turnKnob`, `turnPageKnob`, `knobParameter`, the
+      section pages) stay for the old parts and their tests; the controllers no longer use them. Remove with the
+      old parts.
+    - A list setting turned by a relative knob needs 6 counts a step (D200); a tool's or a slow knob's 1 to 5
+      counts move nothing and say "Nothing moved". As built for the MiniLab; look again if a plain keyboard's
+      endless knobs feel sticky on lists.
+    - The engine's warning C4458 (`SampleGenerator.h`) still shows in every app build (item 52).
+    - No picture of the MiniLab's screen: its lines are checked by text in "InterfaceModel" only.
 
 ## Standing notes
 

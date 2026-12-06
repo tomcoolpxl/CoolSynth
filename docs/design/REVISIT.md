@@ -51,8 +51,11 @@ Add a line whenever something is settled for now; take it out when it has been l
 
 ## Built but never tried on the real thing
 
-- A real MIDI controller: the new setup card, the guided setup's 16 steps, the browse knob stepping through cards, the outlined card. Built from tests only.
-- A real MiniLab 3: its pads now do nothing and its pad lights go dark (D406). Built from reading the driver only.
+- A real MIDI controller: the new setup card, the guided setup's 17 steps (WP11), knobs 1 to 8 on the open card's pages of 8 and the macros with the lid closed, the Page button, the browse knob stepping through cards, the outlined card. Built from tests only. Try a plain keyboard (MPK mini or Launchkey) and the MiniLab.
+- A real MiniLab 3: its pads now do nothing and its pad lights go dark (D406); its screen's new lines with the lid open, the 1.5 s the turned setting stays on line 2, Shift with the main knob paging (WP11). Built from reading the driver and tests only.
+- The Novation Circuit / Circuit Tracks ready setup (WP11, D447): from Novation's guides, CC 80 to 87 on channels 1 and 2; never played. The colleague's Circuit in FL also answers whether FL passes its CCs on to a plugin.
+- The CLAP pages of 8 (WP11): whether Bitwig lists them and follows `suggest_page` on a card's change (D380). No other host is known to read them.
+- The `controller` MCP tool feeds the controller input directly; the route from a real device through the app's MIDI input was read, not driven (WP11).
 - The Pitch and Mod strips, the on-screen keys' held colour and the key under the mouse: no test moves a real mouse.
 - The effects row changing sizes while a host automates two effects: measured in a test (12.9 ms a tab), not seen.
 - The Mac: postponed until this interface is finished (D376). Scattered repaints are expected to cost more there.
@@ -70,6 +73,7 @@ Add a line whenever something is settled for now; take it out when it has been l
 - A voice taken from a sounding note fades 5 ms before the new one starts; Drive's 3.4 samples are not reported to a host (D416).
 - Hold and Oct -/+ were dropped with the old panel (D404). The on-screen keys stay on C2 to B6.
 - A compact or very narrow card that has a controller's knobs is outlined but its settings are not numbered.
+- WP11's builder's calls, each overrulable once seen: a card's pages always numbered (`VA 1` with one page); no Amp or Notes CLAP pages for an empty layer; the Page button goes round, Shift with the browse knob stops at the ends; either Circuit synth's channel turns knobs 1 to 8; only the port `Circuit Tracks` sets the Circuit up by itself; Clear layer keeps the locks; a lock is not an undo step.
 - Older saves (0.8.0 and before) are refused with no migration (D375).
 - Short attacks and releases have no floor (D432): a sound with an attack near zero ticks at each note start. Look again if the user hears ticks in a sound they did not make sharp on purpose.
 - Gains driven by stepped modulators are not slewed (D432). Look again if a gated or stepped sound crackles in play.
