@@ -1035,6 +1035,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       JUCE's `juce_SmoothedValue.h`. The engine's C4458 in `SampleGenerator.h` is fixed. Also a C4244 (int to float
       in a `std::pair`, MSVC's `<utility>` 274) from a file that includes `InterfaceModel.h`, seen when that header
       changed; not from `InterfaceModel.cpp` or `PanelEditor.cpp`, its source not traced.
+    - The old panel's parts still in the code: `turnKnob`, `turnPageKnob`, the section pages and `cpuSummary` (their
+      tests use them), `turnMain`, `pressMain`, `back` (the MiniLab and the MCP's controller tool); item 55.
+    - The end runs (app f857b20, engine e66ea2e): the app's suite without the bank-wide guard 764 tests, 0 failures,
+      1943 s; the click run (`COOLSYNTH_CLICK_ALL=1`, the guard included) 16 tests, 0 failures, 1427 s; the engine's
+      suite 416 tests, 0 failures, 227 s. The CRT's leak dump at exit is still there. CoolSynth 303 and 808 are not
+      rebuilt against engine e66ea2e (a local's name only).
 
 ## Standing notes
 
