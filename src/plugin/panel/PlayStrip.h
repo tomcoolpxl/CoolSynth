@@ -19,7 +19,7 @@ namespace coolsynth::midi { enum class Place; }
 
 /*
     The Play strip (D375, WP04), always on the board: the top bar (the sound's name with the buttons before and after
-    it, its room and kind, the tempo, the processor's load, Panic, Prefs), the live picture's glass with everything printed on
+    it, its room and kind, the tempo, the processor's load, Undo and Redo, Panic, Prefs), the live picture's glass with everything printed on
     it (laid out as WP10 chunk 2 has it, each block's live trace on it, chunk 3), the eight macro knobs and the smaller row (Glide, Brightness, Space, Layer A, Layer B, Effects, Volume; D406), and the lid's button. As the
     whole-window drawing has it, state "Lid closed"; the voice count and the layer mode as coolsynth-etched-additions.html
     section 1 adds them (docs/design/mockups/coolsynth-etched-window.html).
@@ -46,6 +46,10 @@ namespace coolsynth::panel
             // a macro's name dragged onto a knob (WP09, D389, D420): the drag started from it, moved, let go
             std::function<void(int source, const juce::Component& from)> startDrag;
             std::function<void(const juce::MouseEvent&)> moveDrag, dropDrag;
+            // Undo and Redo on the top bar (WP15, TODO 53): the step taken back or done again, named on the hint line
+            std::function<void(bool redo)> undoStep;
+            // the words for the step either would take now ("Undo: B · P1 Ladder · Cutoff", "Nothing to undo")
+            std::function<juce::String(bool redo)> stepWords;
         };
 
         PlayStrip(Context, SynthAudioProcessor&, coolsynth::ui::InterfaceModel&, UiMap&, Actions);
@@ -190,6 +194,11 @@ namespace coolsynth::panel
         bool revertShown = false;
         /** Revert shown or not: the room line after it moves, and the kept image is made again. */
         void showRevert(bool shown);
+        // Undo and Redo (WP15, TODO 53), curved arrows before Panic as Serum 2 has them at its header's right: dim, not
+        // hidden, with nothing to undo or redo; each names its step on hover
+        CapButton undoCap, redoCap;
+        /** Each lit or dim as there is a step, its words naming it; the kept image made again when one changed. */
+        void followSteps();
         Readout name, room, tempo, voices, load;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 8> macros;
         class MacroName;

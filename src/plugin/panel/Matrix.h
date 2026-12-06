@@ -315,6 +315,7 @@ namespace coolsynth::panel
         float value = 0.0f, dragStart = 0.0f, downX = 0.0f, wheelSum = 0.0f;
         juce::Colour colour;
         bool dragging = false, painted = false;
+        juce::RangedAudioParameter* held = nullptr; // the amount whose gesture the drag opened, closed at its end (WP15)
         std::unique_ptr<juce::TextEditor> typingBox, retiredBox;
         controls::ValueEvents events;
 

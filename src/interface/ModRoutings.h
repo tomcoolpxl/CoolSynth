@@ -65,7 +65,8 @@ namespace coolsynth::ui
             Matrix's grid never makes a dead or a doubled row. */
         int add(int layer, int source, const juce::String& parameterId, float amount);
         /** One undo step alone; inside an open drag of the row's amount parameter (InterfaceModel::beginDrag) the
-            whole drag is one. A built-in row sets the parameter that holds its amount, where one does. */
+            whole drag is one, and one host gesture: none of its own inside the drag's (WP15). A built-in row sets the
+            parameter that holds its amount, where one does. */
         void setAmount(const RoutingRow&, float amount);          // inside a drag: see beginDrag
         void setSource(const RoutingRow&, int source);
         void setVia(const RoutingRow&, int via);

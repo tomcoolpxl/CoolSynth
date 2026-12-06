@@ -500,6 +500,7 @@ namespace coolsynth::panel
         std::map<const juce::Component*, Place> knobPlaces; // every rack knob's setting, from bindKnob
         const coolsynth::controls::Knob* heldKnob = nullptr;  // a knob whose ring is dragged (WP09)
         std::vector<coolsynth::ui::RoutingRow> heldRings;     // its rings' rows at the press, their order kept
+        juce::RangedAudioParameter* heldAmount = nullptr;     // the amount whose gesture the ring's drag opened (WP15)
         int top = 324, bottom = 979;
         bool shownNow = false;
         bool inEffects = false; // the modulator row folded, a chip clicked: its settings where the effects are (D397)

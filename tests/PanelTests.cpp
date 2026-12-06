@@ -205,6 +205,7 @@ public:
             if (row != nullptr)
             {
                 const auto words = row->getHelpText();
+                board.setNotice({}, 1); // the Ctrl+Z above names its step on the hint line for 4 s (WP15 E9): gone first
                 board.mouseEnter(mouseAt(*row, row->getLocalBounds().getCentre().toFloat(), {})); // as the board's mouse listener hears it
                 board.mouseMove(mouseAt(*row, row->getLocalBounds().getCentre().toFloat(), {}));
                 expectEquals(board.hintLine().says(), words, "the hint line names the row under the mouse");

@@ -47,7 +47,10 @@ namespace coolsynth::panel
                                                                 // a macro's name dragged onto a knob (WP09): the rack runs it
                                                                 [this](int source, const juce::Component& from) { cards->startDrag(source, from); },
                                                                 [this](const juce::MouseEvent& e) { cards->moveDrag(e); },
-                                                                [this](const juce::MouseEvent& e) { (void) cards->dropDrag(e); } });
+                                                                [this](const juce::MouseEvent& e) { (void) cards->dropDrag(e); },
+                                                                // Undo and Redo on the top bar (WP15, TODO 53)
+                                                                [this](bool redo) { undoStep(redo); },
+                                                                [this](bool redo) { return stepWords(redo); } });
         list = std::make_unique<SoundList>(context, model, names, changed);
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); }, changed);
         lidFace->notice = [this](const juce::String& text) { setNotice(text, 5000); };
@@ -792,6 +795,54 @@ namespace coolsynth::panel
     }
 
     void Board::setNotice(const juce::String& text, int milliseconds, bool important) { hint->setNotice(text, milliseconds, important); }
+
+    namespace
+    {
+        /** The layer a step's name belongs to: 0 A, 1 B, -1 none or both ("B · P1 Ladder · Cutoff", "Paste into layer B",
+            "Clear B · G1 VA"; "Load Supersaw" and "Swap layers" have none). */
+        int layerOfStep(const juce::String& name)
+        {
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            bool a = false, b = false;
+            for (const auto& [letter, seen] : { std::pair<const char*, bool*> { "A", &a }, std::pair<const char*, bool*> { "B", &b } })
+            {
+                const juce::String l(letter);
+                *seen = name.startsWith(l + dot) || name.contains(" " + l + dot) || name.endsWith("layer " + l) || name.contains("layer " + l + " ");
+            }
+            return a == b ? -1 : (b ? 1 : 0);
+        }
+    }
+
+    juce::String Board::stepWords(bool redo) const
+    {
+        const juce::String verb = redo ? "Redo" : "Undo";
+        if (! (redo ? synth.canRedo() : synth.canUndo()))
+            return "Nothing to " + verb.toLowerCase();
+        const auto name = redo ? synth.getRedoLabel() : synth.getUndoLabel();
+        // a step in a layer out of sight changes nothing the player sees: the notice says where (WP15 E9); the tab stays
+        const auto& view = synth.getViewState();
+        const int layer = layerOfStep(name);
+        const bool inView = view.lidOpen && view.tab == layer;
+        return verb + ": " + name + (layer >= 0 && ! inView ? " (in layer " + juce::String(layer == 1 ? "B" : "A") + ")" : juce::String());
+    }
+
+    void Board::sayHeld() { setNotice("Let go of the mouse first", 3000, true); }
+
+    void Board::undoStep(bool redo)
+    {
+        if (synth.gestureHeld())
+        {
+            sayHeld(); // a held drag is one step: the undo waits for it (WP15)
+            return;
+        }
+        const auto words = stepWords(redo);
+        if (redo)
+            (void) synth.redo();
+        else
+            (void) synth.undo();
+        catchUp();
+        setNotice(words, 4000);
+    }
     void Board::focusSearch()
     {
         if (sounds->showing())

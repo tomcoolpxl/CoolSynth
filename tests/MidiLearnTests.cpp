@@ -243,7 +243,9 @@ public:
             cutoff->endChangeGesture();
             expect(processor.canUndo());
             expect(processor.isPatchDirty());
-            expectEquals(processor.getUndoLabel(), cutoff->getName(32));
+            // named by its layer, its slot and its setting (WP15 E9): "A · P1 Ladder · Cutoff"
+            expectEquals(processor.getUndoLabel(), juce::String(juce::CharPointer_UTF8("A \xc2\xb7 P1 ")) + state.getParameter("pA.p1.type")->getCurrentValueAsText()
+                                                       + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + cutoff->getName(32));
 
             expect(processor.undo());
             expectWithinAbsoluteError(cutoff->getValue(), cutoffBefore, 0.0001f);

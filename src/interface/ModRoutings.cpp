@@ -494,9 +494,16 @@ namespace coolsynth::ui
         auto* p = synth.getValueTreeState().getParameter(id);
         if (p == nullptr)
             return;
-        // A gesture of its own: one undo step, or part of the drag around it.
+        // A gesture of its own: one undo step. Inside a drag that holds the amount's gesture open (a ring, a box bar,
+        // the Matrix's bar), none: the host sees one gesture for the drag, never one inside another (WP15).
+        const float normalised = p->convertTo0to1(juce::jlimit(-1.0f, 1.0f, amount));
+        if (synth.gestureOpenOn(*p))
+        {
+            p->setValueNotifyingHost(normalised);
+            return;
+        }
         p->beginChangeGesture();
-        p->setValueNotifyingHost(p->convertTo0to1(juce::jlimit(-1.0f, 1.0f, amount)));
+        p->setValueNotifyingHost(normalised);
         p->endChangeGesture();
     }
 

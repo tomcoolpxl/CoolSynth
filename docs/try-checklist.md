@@ -38,6 +38,8 @@ The sound list:
 - Double-click a room: it opens, and nothing loads under the pointer.
 - Edit a sound, then click its own row: nothing happens, the edit stays. The loaded rows show A, B or AB where the lens is.
 - Edit a sound, then load another: the top row reads "Undo: back to <the sound> (edited)"; a click brings the edit back.
+- Turn a knob on layer B with tab A open, then Ctrl+Z or the curved arrow at the top right: the hint line reads "Undo: B · … (in layer B)". With nothing left the arrow is dim.
+- Hold a knob and press Ctrl+Z: "Let go of the mouse first"; let go, Ctrl+Z: the whole drag back in one step.
 - Right-click a sound: a menu headed by its name, `Load into layer A`, `Load into layer B`, `Rename…`, `Delete…`, `Show in folder`, `Back`.
   - On a factory sound, Rename, Delete and Show in folder are dim; on an A+B sound, the two Load rows.
   - On one of your own: Rename and Delete each open a small box; a deleted sound goes to the Recycle Bin. Show in folder opens Explorer on it (no test clicks this one).

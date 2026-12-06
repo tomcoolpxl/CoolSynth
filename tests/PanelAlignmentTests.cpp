@@ -210,7 +210,8 @@ public:
         // (a unit stands on its number's baseline: "BPM")
         for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.area.getCentreY() < 47.0f && p.area.getCentreY() > 1.0f && p.text != "BPM"; }))
             same(t.area.getCentreY(), middle, "the top bar: \"" + t.text + "\" on the bar's middle");
-        // previous, the name, next: 8 apart; the room line 8 after next; the CPU reading 8 before Panic; Panic 8 before Prefs
+        // previous, the name, next: 8 apart; the room line 8 after next; the CPU reading 8 before Undo; Undo, Redo, Panic and
+        // Prefs 8 apart
         gaps({ bar[0], bar[1], bar[2] }, 8.0f, "the top bar's left");
         const auto texts = ofKind(parts, { "text" }, inBar);
         for (const auto& t : texts)
@@ -219,13 +220,13 @@ public:
                 same(t.area.getX() - bar[2].area.getRight(), 8.0f, "the room line 8 after next");
             if (t.text.startsWith("CPU"))
             {
-                same(bar[bar.size() - 2].area.getX() - t.area.getRight(), 8.0f, "the CPU reading 8 before Panic");
+                same(bar[bar.size() - 4].area.getX() - t.area.getRight(), 8.0f, "the CPU reading 8 before Undo (WP15, TODO 53)");
                 for (const auto& v : texts)
                     if (v.text.endsWith("VOICES"))
                         same(t.area.getX() - v.area.getRight(), 8.0f, "the voices 8 before the CPU reading");
             }
         }
-        gaps({ bar[bar.size() - 2], bar.back() }, 8.0f, "Panic and Prefs");
+        gaps({ bar[bar.size() - 4], bar[bar.size() - 3], bar[bar.size() - 2], bar.back() }, 8.0f, "Undo, Redo, Panic and Prefs");
 
         // the right line: Prefs, the glass
         same(bar.back().area.getRight(), 1263.0f, "Prefs on the right line");

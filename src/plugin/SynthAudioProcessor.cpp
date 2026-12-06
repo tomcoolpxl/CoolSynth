@@ -571,6 +571,21 @@ void SynthAudioProcessor::followUserFileForms()
         }
 }
 
+void SynthAudioProcessor::levelFilesWithoutGain()
+{
+    namespace pv3 = coolsynth::parameters::v3;
+    const auto files = parameters.state.getChildWithName(pv3::userFilesTag);
+    for (int part = 0; part < coolsynth::synth::v3::partCount; ++part)
+        for (int slot = 1; slot <= pv3::partGeneratorSlots; ++slot)
+        {
+            const auto key = pv3::userFileKey(part == 0 ? pv3::Part::a : pv3::Part::b, slot);
+            // a file at exactly 0 dB keeps no gain either: measured again from the kept measure, the same answer
+            if (getUserFile(part, slot).isNotEmpty() && ! files.hasProperty(key + "_gainDb") && userFileForm(part, slot) != 0
+                && levelPending[static_cast<std::size_t>(part * pv3::partGeneratorSlots + slot - 1)] != getUserFile(part, slot))
+                levelUserFile(part, slot);
+        }
+}
+
 void SynthAudioProcessor::noteLevelledForms()
 {
     for (int part = 0; part < coolsynth::synth::v3::partCount; ++part)
@@ -1830,11 +1845,10 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     // are inside its one step (D442).
     const bool ownStep = ! replayingLoads;
     juce::String namesBefore; // the sound's name and what is kept beside the values: a load that changes only them is a step too (TODO 51)
+    bool heldThrough = false; // a drag held through the load goes on as a step of its own (WP15)
     if (ownStep)
     {
-        if (undoHistory.isEditPending())
-            undoHistory.commitEdit(captureNormalisedValues());
-        activeGestureCount = 0;
+        heldThrough = closeOpenStep();
         namesBefore = shownNames();
         undoHistory.beginEdit(captureSnapshot("Load " + sound.name));
     }
@@ -1849,7 +1863,10 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     if (! applyWhole())
     {
         if (ownStep)
+        {
             undoHistory.commitEdit(before); // nothing changed: no step
+            reopenHeldStep(heldThrough);
+        }
         return false;
     }
     const auto after = captureNormalisedValues();
@@ -2001,6 +2018,7 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     if (ownStep)
     {
         undoHistory.commitEdit(captureNormalisedValues(), shownNames() != namesBefore || userFilesText() != filesBefore);
+        reopenHeldStep(heldThrough);
     }
     return true;
 }
@@ -3298,7 +3316,20 @@ void SynthAudioProcessor::parameterGestureChanged(int parameterIndex, bool gestu
 {
     // Gestures come from this plugin's own UI, so they arrive on the message thread;
     // anything else (and the bulk edits below) must not open snapshots.
-    if (suppressGestureSnapshots || ! juce::MessageManager::existsAndIsCurrentThread())
+    if (! juce::MessageManager::existsAndIsCurrentThread())
+        return;
+    // each parameter's open gestures, the bulk edits' too: an edit inside a drag adds none of its own (WP15)
+    if (parameterIndex >= 0)
+    {
+        if (gesturesOpen.size() <= static_cast<std::size_t>(parameterIndex))
+            gesturesOpen.resize(static_cast<std::size_t>(getParameters().size()), 0);
+        if (static_cast<std::size_t>(parameterIndex) < gesturesOpen.size())
+        {
+            auto& open = gesturesOpen[static_cast<std::size_t>(parameterIndex)];
+            open = gestureIsStarting ? open + 1 : std::max(0, open - 1);
+        }
+    }
+    if (suppressGestureSnapshots)
         return;
 
     if (gestureIsStarting)
@@ -3306,21 +3337,70 @@ void SynthAudioProcessor::parameterGestureChanged(int parameterIndex, bool gestu
         dropRefusedState(); // an edit on purpose: the sound played is the player's now, not a refused project's (K1)
         if (activeGestureCount++ == 0)
         {
+            // the step named by its layer, its slot and its setting (WP15 E9): "B · P1 Ladder · Cutoff"
+            heldStepName = stepNameOf(parameterIndex);
             if (joinNextGesture && ! undoHistory.isEditPending())
                 undoHistory.reopenNewest(); // a run of nudges: one step (D375)
             else
-            {
-                juce::String label;
-                if (auto* parameter = getParameters()[parameterIndex])
-                    label = parameter->getName(32);
-                undoHistory.beginEdit(captureSnapshot(label));
-            }
+                undoHistory.beginEdit(captureSnapshot(heldStepName));
         }
         return;
     }
 
     if (activeGestureCount > 0 && --activeGestureCount == 0)
         lastGestureMadeStep = undoHistory.commitEdit(captureNormalisedValues());
+}
+
+bool SynthAudioProcessor::gestureOpenOn(const juce::AudioProcessorParameter& parameter) const
+{
+    const int i = parameter.getParameterIndex();
+    return i >= 0 && static_cast<std::size_t>(i) < gesturesOpen.size() && gesturesOpen[static_cast<std::size_t>(i)] > 0;
+}
+
+juce::String SynthAudioProcessor::stepNameOf(int parameterIndex) const
+{
+    auto* parameter = dynamic_cast<juce::AudioProcessorParameterWithID*>(getParameters()[parameterIndex]);
+    if (parameter == nullptr)
+        return {};
+    const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+    const auto id = parameter->paramID;
+    auto name = parameter->getName(64);
+    const auto first = id.upToFirstOccurrenceOf(".", false, false);              // "pA", "f2", "macro1", "part"
+    const auto second = id.fromFirstOccurrenceOf(".", false, false).upToFirstOccurrenceOf(".", false, false);
+    // a slot ("g1", "p3", "i2", "f6"): its code and the type it holds, as the knob's menu heads it (D448)
+    const auto slotCode = [](const juce::String& s)
+    {
+        return s.length() == 2 && juce::String("gpif").containsChar(s[0]) && juce::CharacterFunctions::isDigit(s[1]) ? s.toUpperCase() : juce::String();
+    };
+    const auto typeOf = [this](const juce::String& prefix)
+    {
+        auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameters.getParameter(prefix + ".type"));
+        return type != nullptr ? type->getCurrentChoiceName() : juce::String();
+    };
+    // the setting's own name, without the layer and slot its host name carries ("A G1 On" is "On")
+    const auto bare = [&name](const juce::String& layer, const juce::String& code)
+    {
+        for (const auto& lead : { layer + " " + code + " ", code + " ", layer + " " })
+            if (lead.trim().isNotEmpty() && name.startsWith(lead))
+                return name.substring(lead.length());
+        return name;
+    };
+    if (first == "pA" || first == "pB")
+    {
+        const auto layer = first.getLastCharacters(1);
+        if (const auto code = slotCode(second); code.isNotEmpty())
+        {
+            const auto type = typeOf(first + "." + second);
+            return layer + dot + code + (type.isNotEmpty() ? " " + type : juce::String()) + dot + bare(layer, code);
+        }
+        return layer + dot + bare(layer, {});
+    }
+    if (const auto code = slotCode(first); code.startsWith("F"))
+    {
+        const auto type = typeOf(first);
+        return "Master" + dot + code + (type.isNotEmpty() ? " " + type : juce::String()) + dot + bare({}, code);
+    }
+    return name;
 }
 
 void SynthAudioProcessor::setAsJoinedStep(juce::RangedAudioParameter& parameter, float normalised, double joinMilliseconds)
@@ -3423,6 +3503,8 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
         if (sound->hasAttribute("userFiles"))
             restoreUserFiles(sound->getStringAttribute("userFiles"));
         noteLevelledForms();
+        // a file the step kept while it was still being measured comes back without its gain: measured now (WP15)
+        levelFilesWithoutGain();
         structureChanged();
     }
 }
@@ -3432,11 +3514,9 @@ void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const s
     jassert(juce::MessageManager::existsAndIsCurrentThread());
     dropRefusedState(); // a load or an edit on purpose ends the keeping of a refused project (K1)
 
-    // A gesture that is still open would otherwise swallow this edit into its step.
-    if (undoHistory.isEditPending())
-        undoHistory.commitEdit(captureNormalisedValues());
-    activeGestureCount = 0;
-
+    // A gesture that is still open would otherwise swallow this edit into its step: its moves so far are a step, the
+    // edit one of its own, and a drag held through it goes on as a step of its own (WP15).
+    const bool held = closeOpenStep();
     undoHistory.beginEdit(captureSnapshot(label));
     const auto filesBefore = userFilesText();
     const auto namesBefore = shownNames();
@@ -3448,11 +3528,29 @@ void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const s
     // a slot's own file chosen with its values as they were (a file for a file, WP10 chunk 11) is a step too, and so is
     // a change of the names alone (a load of a sound whose settings are the same, WP14)
     undoHistory.commitEdit(captureNormalisedValues(), userFilesText() != filesBefore || shownNames() != namesBefore);
+    reopenHeldStep(held);
+}
+
+bool SynthAudioProcessor::closeOpenStep()
+{
+    const bool held = activeGestureCount > 0;
+    if (undoHistory.isEditPending())
+        undoHistory.commitEdit(captureNormalisedValues());
+    if (! held)
+        activeGestureCount = 0;
+    return held;
+}
+
+void SynthAudioProcessor::reopenHeldStep(bool held)
+{
+    if (held && activeGestureCount > 0 && ! undoHistory.isEditPending())
+        undoHistory.beginEdit(captureSnapshot(heldStepName));
 }
 
 bool SynthAudioProcessor::undo()
 {
-    if (! undoHistory.canUndo())
+    // a held drag is one step: Ctrl+Z waits until the mouse is let go (WP15), as the panel says
+    if (! undoHistory.canUndo() || gestureHeld())
         return false;
 
     if (undoHistory.isEditPending())
@@ -3465,7 +3563,7 @@ bool SynthAudioProcessor::undo()
 
 bool SynthAudioProcessor::redo()
 {
-    if (! undoHistory.canRedo())
+    if (! undoHistory.canRedo() || gestureHeld())
         return false;
 
     restoreSnapshot(undoHistory.popRedo(captureSnapshot({})));
@@ -3573,12 +3671,17 @@ void SynthAudioProcessor::applyPendingLearnedChord()
         const auto part = index == 0 ? pv3::Part::a : pv3::Part::b;
         const bool own = partParameterValues[index].ownArp->load() >= 0.5f;
         const auto id = [&](const juce::String& field) { return own ? pv3::chordParameterId(part, field) : pv3::soundChordParameterId(field); };
-        const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
         const auto intervals = sv3::unpackLearnedChord(packed);
-        for (std::size_t i = 0; i < intervals.size(); ++i)
-            set(id("n" + juce::String(static_cast<int>(i) + 1)), static_cast<float>(intervals[i]));
-        set(id("type"), static_cast<float>(sv3::chordType::learned));
-        set(id("learn"), 0.0f);
+        // a step of its own (WP15 E9): Ctrl+Z after it takes the chord back and Learn on again, not the knob turned
+        // while Learn waited
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        performUndoableEdit((own ? juce::String(index == 0 ? "A" : "B") + dot : juce::String()) + "Chord" + dot + "Learned", [&]
+        {
+            for (std::size_t i = 0; i < intervals.size(); ++i)
+                set(id("n" + juce::String(static_cast<int>(i) + 1)), static_cast<float>(intervals[i]));
+            set(id("type"), static_cast<float>(sv3::chordType::learned));
+            set(id("learn"), 0.0f);
+        });
     }
 }
 

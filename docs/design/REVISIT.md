@@ -144,3 +144,6 @@ Add a line whenever something is settled for now; take it out when it has been l
 - A lock made on another type replaces the one waiting for the first type: one lock a setting. Look again if players want a lock per type.
 - Change type, Paste of another type and Clear remove every routing of the slot, even from Ladder to SVF where Cutoff means the same. Look again if players want same-named settings kept (Bitwig's Replace with).
 - After a swap of P1 and P2, the fixed Env 2 and Velocity stay on P1, whatever filter is there now. Look again if players expect the sweep to follow the filter.
+- While a knob is held, Ctrl+Z, Ctrl+Y and Ctrl+V are refused with "Let go of the mouse first"; a load the host makes in the middle of a drag cannot be refused, so the drag's rest becomes a step of its own. Look again if a host is seen loading mid-drag, or players expect Ctrl+Z to end the drag and undo it.
+- A step's layer for "(in layer B)" is read from its name ("B · …", "layer B"); steps named without a layer (a routing's source or curve, Copy layer, a load) say none. Look again if players miss it on the Matrix's edits.
+- The dim Undo and Redo arrows are at 40 %, as a Free macro's knob, under 4.5 to 1: a control that does nothing now. Look again if they read as missing on the user's screen.

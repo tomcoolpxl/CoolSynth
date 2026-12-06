@@ -173,6 +173,28 @@ namespace coolsynth::panel
         g.fillPath(p);
     }
 
+    /** Undo's curved arrow (↶), or Redo's (↷) with `redo`, as Surge XT and Serum 2 draw theirs: an arc over the top of a
+        circle of 4, 1.5 wide, its head at the left (Redo: the right) pointing down; the whole centred on `centre`. */
+    inline void undoArrow(juce::Graphics& g, juce::Colour colour, juce::Point<float> centre, bool redo)
+    {
+        constexpr float r = 4.0f, head = 2.6f, tip = 3.0f, pi = juce::MathConstants<float>::pi;
+        const float side = redo ? -1.0f : 1.0f;
+        // the icon spans from the head's outer edge (r + head) to the arc's far side (r), and from the arc's top (r) to
+        // the head's tip: its middle on `centre`
+        const juce::Point<float> c { centre.x + side * head * 0.5f, centre.y + (r - tip) * 0.5f };
+        juce::Path arc;
+        if (redo)
+            arc.addCentredArc(c.x, c.y, r, r, 0.0f, -2.0f * pi / 3.0f, pi / 2.0f, true);
+        else
+            arc.addCentredArc(c.x, c.y, r, r, 0.0f, -pi / 2.0f, 2.0f * pi / 3.0f, true);
+        g.setColour(colour);
+        g.strokePath(arc, juce::PathStrokeType(1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        const float x = c.x - side * r;
+        juce::Path p;
+        p.addTriangle(x - head, c.y - 0.5f, x + head, c.y - 0.5f, x, c.y + tip);
+        g.fillPath(p);
+    }
+
     /** Anything on the board a click works: the MCP's click calls this, as the mouse does. */
     struct Clickable
     {
@@ -227,6 +249,9 @@ namespace coolsynth::panel
         std::function<void()> onClick;
         std::function<bool()> lit;   // the lens's state, read on a frame
         bool square = false;         // .cap2.sq: 8 each side instead of 11
+        /** Drawn in place of its lettering: 1 Undo's curved arrow, 2 Redo's (WP15, TODO 53); 0 none. Dim at 40 %, as a
+            Free macro's knob, while it is not enabled (nothing to undo). */
+        int arrow = 0;
 
         /** What it is to a screen reader (WP12): a button; a switch, checked while lit; a fold (the lid), expanded while
             lit; a choice of a radio group, checked while lit. */
@@ -273,6 +298,11 @@ namespace coolsynth::panel
         void paintStill(juce::Graphics& g, juce::Rectangle<float> area) const
         {
             kit::drawCap(g, skin, area);
+            if (arrow != 0)
+            {
+                undoArrow(g, skin.colours.capInk.withMultipliedAlpha(isEnabled() ? 1.0f : 0.4f), area.getCentre(), arrow == 2);
+                return;
+            }
             const auto font = large ? type::capBig() : type::cap();
             const float x = area.getX() + 1.0f + padding() + (lens ? 14.0f : 0.0f);
             auto words = label.toUpperCase();

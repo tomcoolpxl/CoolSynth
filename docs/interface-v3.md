@@ -36,6 +36,7 @@ From left to right.
 - The tempo in BPM.
 - The voices playing, as `3/32 VOICES`.
 - The CPU reading, as `CPU 7%`: amber from 60 %, red from 90 %. A click opens Preferences.
+- Undo and Redo, two curved arrows: as Ctrl+Z and Ctrl+Y. Dim with nothing to undo or redo; on hover each names its step.
 - PANIC: every sound stops at once, tails too.
 - PREFS: Preferences.
 
@@ -298,6 +299,8 @@ The sound list's and the layer tab's menus are under their parts above.
 ## Keys on the computer keyboard
 
 - Ctrl+Z and Ctrl+Y: undo and redo, 200 steps. Every load, Clear layer and the list's Undo row is a step; only a project opened by the host starts the steps afresh.
+  - The hint line names the step with its layer and slot, as "Undo: B · P1 Ladder · Cutoff", and adds "(in layer B)" when that layer is not in view; "Nothing to undo" with none. A learned chord is a step of its own.
+  - While a knob is held, Ctrl+Z, Ctrl+Y and Ctrl+V wait: "Let go of the mouse first". A held drag is one step.
 - Ctrl+F: the search field, or the browser's while it is open.
 - Ctrl+C and Ctrl+V: copy and paste the slot or modulator with the focus, else the one under the pointer.
 - Tab and Shift+Tab: the next or previous control. F6 and Shift+F6: the next or previous region.

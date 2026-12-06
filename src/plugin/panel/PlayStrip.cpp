@@ -55,10 +55,14 @@ namespace coolsynth::panel
             return w;
         }
         juce::Rectangle<float> panicArea() { return { prefsArea.getX() - barGap - panicWidth(), barTop, panicWidth(), barHeight }; }
+        // Undo and Redo (WP15, TODO 53): square caps as "‹" and "›", 22 wide, the bar's gap between them and before Panic;
+        // the parts before them move left by their room, as for Panic (D406)
+        juce::Rectangle<float> redoArea() { return { panicArea().getX() - barGap - previousArea.getWidth(), barTop, previousArea.getWidth(), barHeight }; }
+        juce::Rectangle<float> undoArea() { return redoArea().translated(-(previousArea.getWidth() + barGap), 0.0f); }
         juce::Rectangle<float> loadArea()
         {
             static const float w = std::max(44.0f, std::ceil(widthOf(type::silk(), "CPU 100%")));
-            return { panicArea().getX() - barGap - w, barTop, w, barHeight };
+            return { undoArea().getX() - barGap - w, barTop, w, barHeight };
         }
         // the voices sounding of the most allowed (D404, D406): its room as wide as "88/88 voices"; it stands 8 before the
         // CPU reading, the room it does not need between it and the tempo
@@ -479,6 +483,8 @@ namespace coolsynth::panel
           lid(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Open the lid \xe2\x96\xbe")), true, true),
           arp(skin(), repaints(), "Arp", true),
           revert(skin(), repaints(), "Revert", false),
+          undoCap(skin(), repaints(), "Undo", false),
+          redoCap(skin(), repaints(), "Redo", false),
           name(repaints(), [this] { return nameShown(); },
                [this](juce::Graphics& g, const juce::String& text)
                {
@@ -522,7 +528,7 @@ namespace coolsynth::panel
           load(repaints(), [this] { return "CPU " + juce::String(juce::roundToInt(synth.cpuLoad().percent[0])) + "%"; },
                [this](juce::Graphics& g, const juce::String& text)
                {
-                   // at its room's right, so the gap before Panic is the bar's 8 (D406); in the lettering's ink, yellow from
+                   // at its room's right, so the gap before Undo is the bar's 8 (D406); in the lettering's ink, yellow from
                    // 60 % and red from 90 %, the page's darker pair on silver (D406)
                    const int percent = text.retainCharacters("0123456789").getIntValue();
                    letterCaps(g, type::silk(), cpuColour(skin().colours, percent), text.toUpperCase(), 0.0f, inBar, static_cast<float>(load.getWidth()), juce::Justification::centredRight);
@@ -597,6 +603,25 @@ namespace coolsynth::panel
         };
         revert.setBounds(whole(revertArea()));
         addChildComponent(revert);
+        // Undo and Redo (WP15, TODO 53): a click takes the step back or does it again and names it on the hint line, as
+        // Ctrl+Z and Ctrl+Y do; dim with none
+        for (auto* b : { &undoCap, &redoCap })
+        {
+            const bool isRedo = b == &redoCap;
+            b->square = true;
+            b->arrow = isRedo ? 2 : 1;
+            b->speakAs(isRedo ? "Redo" : "Undo");
+            b->onClick = [this, isRedo]
+            {
+                if (actions.undoStep)
+                    actions.undoStep(isRedo);
+                followSteps();
+            };
+            addAndMakeVisible(*b);
+        }
+        undoCap.setBounds(whole(undoArea()));
+        redoCap.setBounds(whole(redoArea()));
+        followSteps();
 
         for (int i = 0; i < 8; ++i)
         {
@@ -674,6 +699,17 @@ namespace coolsynth::panel
         map.add("load", load, [this] { return "display, " + load.text(); });
         map.add("prefs", prefs, [] { return juce::String("button, opens Preferences"); });
         map.add("play.panic", panic, [] { return juce::String("button, ends every sound at once, tails too"); });
+        // D443: the MCP clicks them, read_screen names their step
+        for (auto* b : { &undoCap, &redoCap })
+        {
+            const bool isRedo = b == &redoCap;
+            map.add(isRedo ? "redo" : "undo", *b, [this, b, isRedo]
+            {
+                const auto words = actions.stepWords ? actions.stepWords(isRedo) : juce::String();
+                return "button, " + juce::String(isRedo ? "Redo" : "Undo") + (b->isEnabled() ? ", lit: " + words.fromFirstOccurrenceOf(": ", false, false)
+                                                                                                : ", dim: " + words);
+            });
+        }
         map.add("play.arp", arp, [this]
         {
             const int shown = arpInView(synth);
@@ -1389,8 +1425,30 @@ namespace coolsynth::panel
         remake();
     }
 
+    void PlayStrip::followSteps()
+    {
+        bool moved = false;
+        for (auto* b : { &undoCap, &redoCap })
+        {
+            const bool isRedo = b == &redoCap;
+            const bool can = isRedo ? synth.canRedo() : synth.canUndo();
+            if (can != b->isEnabled())
+            {
+                b->setEnabled(can); // dim, not hidden: its arrow at 40 % in the kept image
+                moved = true;
+            }
+            // its step named on hover, as the click names it on the hint line (WP15 E9)
+            const auto words = (actions.stepWords ? actions.stepWords(isRedo) : juce::String()) + (can ? dot + (isRedo ? "Ctrl+Y" : "Ctrl+Z") : juce::String());
+            if (words != b->getHelpText())
+                b->setHelpText(words);
+        }
+        if (moved)
+            remake();
+    }
+
     void PlayStrip::poll()
     {
+        followSteps();
         name.refresh();
         room.refresh();
         tempo.refresh();
@@ -1429,6 +1487,8 @@ namespace coolsynth::panel
         next.paintStill(g, nextArea);
         prefs.paintStill(g, prefsArea);
         panic.paintStill(g, panicArea());
+        undoCap.paintStill(g, undoArea());
+        redoCap.paintStill(g, redoArea());
         arp.paintStill(g, arpArea());
         if (revertShown)
             revert.paintStill(g, revertArea());

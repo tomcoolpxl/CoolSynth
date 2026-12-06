@@ -84,6 +84,15 @@ namespace coolsynth::panel
 
         /** A notice on the hint line, said; `important`: a refusal, said over what is being said (WP12). */
         void setNotice(const juce::String& text, int milliseconds, bool important = false);
+        /** Ctrl+Z and Ctrl+Y, and the top bar's Undo and Redo (WP15 E9, TODO 53): the step undone or redone, named on
+            the hint line and to the screen reader with its layer and slot, "Undo: B · P1 Ladder · Cutoff", with "(in
+            layer B)" after it when that layer is not in view; "Nothing to undo"; while a drag is held, refused until
+            the mouse is let go. */
+        void undoStep(bool redo);
+        /** The words for the step Undo or Redo would take now, as undoStep says them; "Nothing to undo" with none. */
+        [[nodiscard]] juce::String stepWords(bool redo) const;
+        /** The refusal while a drag is held (an undo, a paste or a load waits for the mouse, WP15). */
+        void sayHeld();
         /** The hint line while a source is dragged (WP09): what a drop does where it is; none when no drag is on. */
         void hintDrag();
         void focusSearch();

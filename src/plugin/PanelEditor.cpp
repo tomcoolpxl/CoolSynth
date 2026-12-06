@@ -354,6 +354,11 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     // Ctrl+C and Ctrl+V (WP11, WP12): the slot or modulator with the keyboard focus first, then the one under the pointer
     if (const bool copy = key == juce::KeyPress('c', juce::ModifierKeys::commandModifier, 0); copy || key == juce::KeyPress('v', juce::ModifierKeys::commandModifier, 0))
     {
+        if (! copy && synth.gestureHeld())
+        {
+            panelBoard->sayHeld(); // a held drag is one step: a paste waits for the mouse (WP15)
+            return true;
+        }
         auto& rack = panelBoard->rack();
         for (auto* at : { focus::current(), panelBoard->pointedAt() })
             if (at != nullptr && panelBoard->isParentOf(at) && (copy ? rack.copyAt(at) : rack.pasteAt(at)))
@@ -363,23 +368,11 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
             }
         return false;
     }
-    if (key == juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0))
+    // WP12, WP15 E9: on the hint line and said, "Undo: B · P1 Ladder · Cutoff (in layer B)", "Nothing to undo"; while a
+    // drag is held, refused until the mouse is let go
+    if (key == juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0) || key == juce::KeyPress('y', juce::ModifierKeys::commandModifier, 0))
     {
-        // WP12: said, "Undo: <the step's name>", "Nothing to undo"
-        const bool can = synth.canUndo();
-        const auto label = synth.getUndoLabel();
-        synth.undo();
-        panelBoard->catchUp();
-        panelBoard->announcer().say(can ? "Undo: " + label : juce::String("Nothing to undo"));
-        return true;
-    }
-    if (key == juce::KeyPress('y', juce::ModifierKeys::commandModifier, 0))
-    {
-        const bool can = synth.canRedo();
-        const auto label = synth.getRedoLabel();
-        synth.redo();
-        panelBoard->catchUp();
-        panelBoard->announcer().say(can ? "Redo: " + label : juce::String("Nothing to redo"));
+        panelBoard->undoStep(key.getKeyCode() == 'y' || key.getKeyCode() == 'Y');
         return true;
     }
     // The sound list: up and down move through it, Page Up and Down five rows, Home and End to its ends, Enter loads
@@ -392,7 +385,14 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         return false;
     if (synth.getViewState().lidOpen)
         return false;
-    // the list's cursor loads where it lands (D389, WP10 chunk 6)
+    // the list's cursor loads where it lands (D389, WP10 chunk 6); not while a drag is held (WP15)
+    if (synth.gestureHeld()
+        && (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey || code == juce::KeyPress::pageUpKey || code == juce::KeyPress::pageDownKey
+            || code == juce::KeyPress::homeKey || code == juce::KeyPress::endKey || code == juce::KeyPress::returnKey))
+    {
+        panelBoard->sayHeld();
+        return true;
+    }
     if (code == juce::KeyPress::upKey) model.cursorBrowser(-1);
     else if (code == juce::KeyPress::downKey) model.cursorBrowser(1);
     else if (code == juce::KeyPress::pageUpKey) model.cursorBrowser(-5);
