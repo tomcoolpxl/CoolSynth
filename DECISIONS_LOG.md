@@ -9907,3 +9907,59 @@ them and dictated.
   - Undo for the menus' changes (D235: "each change one undo step"): a history with Ctrl+Z, an Undo in the notice,
     or parked.
 - Bundles 1 to 3 wait for the head, the lock and the undo answers; bundle 4 for the pages; bundle 5 for the screen.
+
+## D448. Package 11's eight open points, the user's picks (2026-12-06)
+
+- Asked from `docs/design/mockups/coolsynth-etched-questions-13.html` (7121be7), all at once, in two lists of four.
+  The user took the first way each time.
+- Pages: 8 of the open card. A controller's knobs 1 to 8 hold the card's settings eight at a time; the faders stay
+  Layer A, Layer B, Effects, Volume. This is D375, and it changes D411's guided setup.
+  - The setup has 17 steps: the Page knob becomes a Page button that can be skipped; Glide, Brightness and Space
+    become Knob 5 to 8. Every ready profile's knobs 5 to 8 change. Glide, Brightness and Space stay on the panel.
+  - Not picked: 4 of the card and four fixed, as built; 8 for the DAW's pages only.
+- Paging: a Page button learned in the setup card, and Shift with the browse knob on the MiniLab; with neither,
+  page 1 only.
+  - Not picked: knob 5 as the page knob; the browse knob's press.
+- Lid closed: the 8 knobs hold the 8 macros. Home's other pages (Arp, Groove, Chord, Voice, Layers, Amp) leave
+  the controller.
+  - Not picked: Home's pages as built; the last card opened.
+- A macro knob's menu: one learn row, of the macro itself. A controller's knobs that follow the card are learned
+  in the setup card only.
+  - Not picked: two rows, as built.
+- The knob menu's head: the place, as D402 drew it (`A · P2 Ladder · Cutoff`), the mapping (`CC 74`) at MIDI
+  learn's right. With the longest names the menu is 234 wide, not 190.
+  - Not picked: the name and mapping, as built (`Cutoff: CC 74 ch 1`).
+- Locks are kept with the project (the plugin's state, version 20 to 21).
+  - Not picked: on this computer for every CoolSynth; not saved.
+- A locked knob's mark: a padlock in place of the knob's value. The paper's place, on the name line, does not fit:
+  after or before a name it overlaps the neighbour's (Loop End by up to 5.24, Cutoff by 1.51).
+  - Not picked: after the name; before the name.
+- The MiniLab's screen: line 1 the card (`A - Ladder`, with `1/2` when it has two pages), line 2 the setting and
+  its value while a knob turns (`Cutoff 1.20 kHz`). The longest names are cut at 18 and 16 characters.
+  - Not picked: as built with the new names only.
+- The lead's calls, each overrulable:
+  - Undo for the menus' changes: Paste, Swap, Reset and Clear each become one step of the panel's own history,
+    which exists (`ParameterUndoHistory.h`, 200 steps, Ctrl+Z and Ctrl+Y; Change type and the layer actions are
+    steps already). D235 asked for it. The paper's "no undo today" was wrong; the drawing agent found the history.
+    - Not taken: an Undo in the notice after each change; nothing in this package.
+    - A host may keep Ctrl+Z for itself (Live does; FL and Reaper have a setting). Undo and Redo buttons in the
+      panel, as Serum 2, Vital, Surge XT, Pigments and Phase Plant have, are parked in TODO 53.
+  - The MiniLab's line 2 while no knob turns reads the slot as built (`P2 Ladder`); the way picked did not say.
+  - D446's Normalize makes the Sample card 19 settings: three pages of 8.
+- The pictures of the eight views were sent as files first; the user asked for the web page, which was then opened
+  in the Browser pane.
+
+## D449. No more questions to the user; the lead's own check of drawn pages ends (2026-12-06)
+
+- The user: "for the remainder of this project, I don't want to answer questions anymore because I always pick
+  the recommended stuff. [...] Just you pick the recommended stuff and continue."
+- From here the lead takes the recommended option of every open point, with its source or measurement, and logs
+  it here with the options not taken, so that each can be overruled. No pick lists and no question pages.
+- Earlier the same evening the user also asked for all questions at once, then for less checking ("this is all
+  taking a very long time"), then cancelled the lead's own pass over a page an agent had drawn and checked
+  ("there's already a pass being done"). An agent's own check is the check.
+- Still named before it is done, the lead's reading: a step that cannot be taken back or that goes out to others,
+  such as publishing the release.
+- The points D445 and earlier entries left "for the user" are settled the same way when their work comes up:
+  the missing init sounds (D424), Pure Sub's second knob, SID Talk's Vibrato knob, Grain's slower first grain,
+  kind management (TODO 44).

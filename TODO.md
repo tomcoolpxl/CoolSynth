@@ -922,6 +922,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       app: with a file of the player's own chosen, the Sample card's chooser shows the Sample setting's own text and
       not the file's name (`Rack.cpp`, `RackChooser::refresh` reads `getCurrentValueAsText`). To check through the
       MCP server and fix.
+53. Undo and Redo buttons in the panel (2026-12-06, D448). The panel's own history answers Ctrl+Z and Ctrl+Y, but a
+    host may keep those keys for itself (Live does; FL and Reaper have a setting for it). Serum 2, Vital, Surge XT,
+    Pigments and Phase Plant put Undo and Redo buttons in their own window. Not drawn, not placed: a look to choose
+    by D449 when package 11's menus are in.
 
 ## Standing notes
 
