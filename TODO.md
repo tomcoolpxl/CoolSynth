@@ -996,6 +996,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       endless knobs feel sticky on lists.
     - The engine's warning C4458 (`SampleGenerator.h`) still shows in every app build (item 52).
     - No picture of the MiniLab's screen: its lines are checked by text in "InterfaceModel" only.
+    - The end runs (app 0f69c70; the engine unchanged, its suite not run): the app's suite without the bank-wide
+      guard 718 groups, 1 failure, 1866 s ("V3 bank files" read the Times parameters at the offset from before
+      D446's Normalize; fixed in 75df268, the group then passed); the guard alone 16 groups, 0 failures, 1395 s.
+      The CRT's leak dump at exit is still there.
 
 ## Standing notes
 
