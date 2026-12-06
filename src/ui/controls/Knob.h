@@ -152,6 +152,11 @@ namespace coolsynth::controls
         };
         std::optional<Travel> travel;
         [[nodiscard]] bool idle() const noexcept { return idleWhy.isNotEmpty(); }
+        /** Locked through sound changes (WP11 bundle 3): a padlock in place of its number, on the screen only; its value
+            text stays its value, and its description says "Locked" (WP12). Read with its value. */
+        [[nodiscard]] bool locked() const noexcept { return lockedNow; }
+        /** Where its padlock is drawn, in its own pixels: its number's place, or a small knob's middle. */
+        [[nodiscard]] juce::Rectangle<float> padlockArea() const;
         [[nodiscard]] const juce::String& idleReason() const noexcept { return idleWhy; }
         /** True once after the reason came, went or changed: its section makes its kept image (the still part) again. */
         bool takeIdleChange() noexcept { return std::exchange(idleChanged, false); }
@@ -182,6 +187,8 @@ namespace coolsynth::controls
         void moveTo(float normalised);
         /** Reads the reason its setting does nothing now; true when it changed. */
         bool readIdle();
+        /** Reads whether its setting is locked; true when that changed. */
+        bool readLocked();
         void openTyping();
         void closeTyping();
         void placeTyping();
@@ -193,7 +200,7 @@ namespace coolsynth::controls
         const bool macro;
         coolsynth::ui::Binding binding;
         std::optional<float> shownLive;
-        bool menuClick = false, dragging = false, bound = false, idleChanged = false, ringMoved = false;
+        bool menuClick = false, dragging = false, bound = false, idleChanged = false, ringMoved = false, lockedNow = false;
         int heldRing = -1;
         int pressSerial = 0; // a long press's: moved on by every press, let go and drag
         float ringAmount = 0.0f;

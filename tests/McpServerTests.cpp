@@ -879,6 +879,16 @@ private:
         expectEquals(typeOf("pA.p1.type"), before);
         expect(synth.undo() && synth.undo(), "the swap and the type: a step each");
         panel.frameNow();
+        // WP11 bundle 3: a knob locked from its menu by name; read_screen and get_sound say so; Unlock by name
+        (void) clickNamed("card.A.P1.knob.1.menu");
+        (void) clickNamed("card.A.P1.knob.1.menu.Lock through sound changes");
+        screen = readScreen();
+        expect(screen.contains("LOCKED through sound changes: ") && screen.contains("(pA.p1.p1)"), "read_screen lists the lock");
+        expect(screen.contains("locked (a padlock in place of its number)"), "the knob's own line says it");
+        expect(firstText(tool("get_sound", new juce::DynamicObject())).fromFirstOccurrenceOf("\"locked\"", false, false).upToFirstOccurrenceOf("]", false, false).contains("pA.p1.p1"), "get_sound lists it");
+        (void) clickNamed("card.A.P1.knob.1.menu");
+        (void) clickNamed("card.A.P1.knob.1.menu.Unlock");
+        expect(! synth.isLocked("pA.p1.p1"), "unlocked by name");
         // the modulator row's menu
         (void) clickNamed("source.env2");
         (void) clickNamed("modrow.menu");

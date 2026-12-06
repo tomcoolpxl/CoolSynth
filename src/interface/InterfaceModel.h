@@ -171,6 +171,8 @@ namespace coolsynth::ui
         static constexpr double nudgeJoinMilliseconds = 300.0;
         /** Back to the parameter's default, one undo step. */
         void resetToDefault(juce::RangedAudioParameter&);
+        /** Locked through sound changes (WP11 bundle 3): its knob shows a padlock in place of its value. */
+        [[nodiscard]] bool isLocked(const juce::RangedAudioParameter&) const;
         /** Sets the type of a slot and its values to that type's defaults, as one undo step. */
         void setSlotType(int layer, int section, int slot, int typeIndex);
 

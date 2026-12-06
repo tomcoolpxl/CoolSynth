@@ -2,6 +2,7 @@
 // the clipboard's text, what fits where, each change one undo step, modulations brought and following their slot,
 // a copy pasted into another CoolSynth.
 
+#include <cmath>
 #include <memory>
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -229,3 +230,76 @@ public:
 };
 
 static SlotClipboardTests slotClipboardTests;
+
+class LockThroughSoundChangesTests final : public juce::UnitTest
+{
+public:
+    LockThroughSoundChangesTests() : juce::UnitTest("Lock through sound changes", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        const int start = presetIndex("Supersaw");
+        synth->setCurrentProgram(start);
+        const Spot aP1 { Kind::filter, 0, 1 };
+        const auto startType = typeName(*synth, aP1);
+        // two other sounds: one whose P1 is the same type as Supersaw's, one whose is another
+        int sameType = -1, otherType = -1;
+        {
+            auto scratch = std::make_unique<SynthAudioProcessor>();
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && (sameType < 0 || otherType < 0); ++i)
+                if (i != start)
+                {
+                    scratch->setCurrentProgram(i);
+                    const auto t = typeName(*scratch, aP1);
+                    if (t == startType && sameType < 0 && plainOf(*scratch, "pA.p1.p1") != 0.123f)
+                        sameType = i;
+                    else if (t != startType && t != "Off" && otherType < 0)
+                        otherType = i;
+                }
+        }
+        beginTest("A locked setting keeps its value through a whole load and a load into its layer; the rest load");
+        expect(sameType >= 0 && otherType >= 0, "two sounds to load");
+        setPlain(*synth, "macro1", 0.77f);
+        setPlain(*synth, "pA.p1.p1", 0.123f);
+        synth->setLocked("macro1", true);
+        synth->setLocked("pA.p1.p1", true);
+        expect(synth->isLocked("macro1") && synth->isLocked("pA.p1.p1") && ! synth->isLocked("macro2"));
+        expectEquals(synth->lockedSettings().joinIntoString(" "), juce::String("macro1 pA.p1.p1"));
+        synth->setCurrentProgram(sameType); // the DAW's program, load_preset
+        expectWithinAbsoluteError(plainOf(*synth, "macro1"), 0.77f, 1.0e-4f, "the macro kept");
+        expectWithinAbsoluteError(plainOf(*synth, "pA.p1.p1"), 0.123f, 1.0e-4f, "P1's setting kept: the same type");
+        synth->loadSoundIntoLayer(otherType, 0); // the list and the browser, into the layer
+        expectWithinAbsoluteError(plainOf(*synth, "macro1"), 0.77f, 1.0e-4f, "the macro kept through a load into the layer");
+        expect(std::abs(plainOf(*synth, "pA.p1.p1") - 0.123f) > 1.0e-4f || typeName(*synth, aP1) == startType,
+               "another type in P1: its first setting is another thing, not kept");
+        expect(synth->isLocked("pA.p1.p1"), "the lock stays for when the type comes back");
+        expect(synth->undo(), "the load is one undo step");
+        expectWithinAbsoluteError(plainOf(*synth, "macro1"), 0.77f, 1.0e-4f);
+
+        beginTest("Locks are kept with the project, read back; a state without them has none");
+        juce::MemoryBlock state;
+        synth->getStateInformation(state);
+        {
+            auto again = std::make_unique<SynthAudioProcessor>();
+            again->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+            expectEquals(again->lockedSettings().joinIntoString(" "), juce::String("macro1 pA.p1.p1"), "read back");
+            again->setLocked("macro1", false);
+            again->setLocked("pA.p1.p1", false);
+            juce::MemoryBlock none;
+            again->getStateInformation(none);
+            expect(! none.toString().contains("locks="), "no locks: not written");
+            synth->setStateInformation(none.getData(), static_cast<int>(none.getSize()));
+            expect(synth->lockedSettings().isEmpty(), "a state without locks has none");
+            synth->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+            expect(synth->isLocked("macro1"), "and its own back");
+        }
+
+        beginTest("Reset lets go of every lock");
+        synth->resetSound();
+        expect(synth->lockedSettings().isEmpty(), "Reset: none locked");
+    }
+};
+
+static LockThroughSoundChangesTests lockThroughSoundChangesTests;

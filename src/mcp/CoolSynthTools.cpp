@@ -114,13 +114,18 @@ namespace coolsynth::mcp
             for (int m = 1; m <= coolsynth::synth::v3::macroCount; ++m)
                 macros.add(object({ { "id", pv3::macroParameterId(m) }, { "name", synth.macroNames()[static_cast<std::size_t>(m - 1)] },
                                     { "value", valueOf(synth, pv3::macroParameterId(m)) } }));
+            // the settings locked through sound changes (WP11 bundle 3), each its id and name
+            juce::Array<juce::var> locked;
+            for (const auto& id : synth.lockedSettings())
+                if (auto* p = synth.getValueTreeState().getParameter(id))
+                    locked.add(object({ { "id", id }, { "name", p->getName(64) } }));
             juce::Array<juce::var> master;
             for (int i = 1; i <= coolsynth::synth::v3::masterSlotCount; ++i)
                 master.add(describeSlot(synth, { pv3::Part::a, pv3::SlotKind::master, i }));
             return object({ { "sound", synth.getPatchName() }, { "edited", synth.isPatchDirty() },
                             { "layerMode", valueOf(synth, pv3::partModeParameterId) },
                             { "macros", macros }, { "arp", valueOf(synth, "arpEnabled") },
-                            { "layers", layers }, { "master", master },
+                            { "layers", layers }, { "master", master }, { "locked", locked },
                             { "voicesPlaying", synth.voicesPlaying() }, { "voiceLimit", synth.voiceLimit() } });
         }
 
@@ -163,7 +168,7 @@ namespace coolsynth::mcp
                           "plays the sound's arp and chord, On the layer's own) with every slot (G1-G3 "
                           "generators, P1-P3 processors, I1-I6 effects) and the master effects F1-F6; each slot's type and its "
                           "values by name, as the screen shows them, with each value's id for set_values. A Sample slot also "
-                          "names its file.",
+                          "names its file. 'locked' lists the settings locked through sound changes.",
                           objectSchema({}),
                           [&synth](const juce::var&) { return textResult(juce::JSON::toString(describeSound(synth), false)); } });
 
