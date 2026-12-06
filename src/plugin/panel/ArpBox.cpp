@@ -522,7 +522,7 @@ namespace coolsynth::panel
             const auto stillPart = [&]
             {
                 kit::drawKnobStill(g, skin(), at.getPosition() + k->centre(), k->look());
-                g.setColour(p.ink);
+                kit::wordInk(g, p.ink);
                 g.setFont(Knob::nameFont());
                 const auto& shownName = k->lettered.isNotEmpty() ? k->lettered : k->name;
                 kit::shapedText(g, shownName.toUpperCase(), (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);

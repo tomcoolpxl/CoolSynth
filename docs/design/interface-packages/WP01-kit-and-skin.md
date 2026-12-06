@@ -163,5 +163,5 @@ A new test group "Interface kit" in the test program ("Kit" alone also selects o
 ## Questions this package hands back, not answers
 
 - Colours for macros 3 to 8 and the sources beyond the envelope and the LFO.
-- The lettering's weight on silver, which the user finds thinner than on dark (TODO 42).
+- The lettering's weight on silver, which the user finds thinner than on dark (TODO 42). Answered after package 12: its dark lettering is drawn a grade heavier, 0.026 em, in `src/ui/kit/Text.h`.
 - Anything the style sheet leaves unclear.

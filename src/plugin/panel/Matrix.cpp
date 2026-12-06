@@ -557,7 +557,7 @@ namespace coolsynth::panel
         g.fillRoundedRectangle(handle, 2.0f);
         if (typingBox == nullptr)
         {
-            g.setColour(p.number);
+            kit::wordInk(g, p.number);
             g.setFont(numberFont());
             kit::shapedText(g, text(), numberArea(), juce::Justification::centredRight, false);
         }

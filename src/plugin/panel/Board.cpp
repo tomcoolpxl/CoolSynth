@@ -757,6 +757,8 @@ namespace coolsynth::panel
     {
         look.colours = theme == 1 ? kit::silver() : kit::graphite();
         look.valueMarks = valueMarks;
+        // silver's dark lettering a grade heavier, nothing moved (TODO 42); one for the process, as the theme is
+        kit::setLetteringGrade(theme == 1 ? kit::silverLetteringGrade : 0.0f);
         ++look.revision;
         play->lookAgain(); // the knobs' bands take the theme's colours
         arps->lookAgain();

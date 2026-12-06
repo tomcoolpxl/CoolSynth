@@ -112,6 +112,12 @@ Add a line whenever something is settled for now; take it out when it has been l
 - A switched-off slot is left out of the glass (D417): look again once the lamp works, whether the missing block is missed.
 - Rename and Delete in a small box (D417), and the stronger border of dialogs and boxes: look again in the app.
 
+- Silver's dark lettering a grade heavier (0.026 em, `kit::silverLetteringGrade`): set to bring its weight, as the eye
+  grades grey, to graphite's on the panel's pictures; light letters on silver's glass and screens unchanged. Look in
+  the app at 175 %: if still thin, raise it toward the irradiation's extra (Adobe's example goes near a full weight
+  more); if heavy, lower it. The theme is one for the process: two windows in different themes share the grade
+  of the last one switched. Silver's thin lines are not changed.
+
 ## Found in passing, not fixed
 
 - An unused macro knob's name ("Free") looked lower than the other names on a drawing; the builder says the panel has it on the names' line: check in the app.

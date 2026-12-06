@@ -322,7 +322,7 @@ PREFS or a click on the CPU reading opens Preferences, two columns with CoolSynt
 ## Themes
 
 GRAPHITE, dark, and SILVER, light.
-- The theme changes the panel, the plates, the lettering and the knobs.
+- The theme changes the panel, the plates, the lettering and the knobs. On SILVER the dark lettering is drawn a little heavier, so it reads as heavy as on GRAPHITE; nothing moves.
 - The glass, the little screens, the amber displays and the keys look the same in both.
 - Colour is kept for meaning: a slot's tag and the line on its screen (sources orange, filters ochre, effects brick red), the modulation rings, and what moves.
 

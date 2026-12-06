@@ -241,7 +241,7 @@ namespace coolsynth::kit
         noteDrawn("tag", area, code);
         g.setColour(colour);
         g.fillRoundedRectangle(area, 2.0f);
-        g.setColour(ink.value_or(skin.colours.onTag));
+        wordInk(g, ink.value_or(skin.colours.onTag));
         g.setFont(tagFont());
         shapedText(g, code, juce::Rectangle<float>(area.getX() + 5.0f, area.getY() + 3.0f, area.getWidth() - 5.0f, 10.0f), juce::Justification::centredLeft, false);
     }

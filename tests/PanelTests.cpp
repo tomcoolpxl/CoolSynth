@@ -297,6 +297,20 @@ public:
                        + "; a frame of the Play strip's kept still parts with one knob moving " + juce::String(frameMs, 2)
                        + "; the whole window made anew " + juce::String(wholeMs, 1) + " (the median of nine, the first of them "
                        + juce::String(firstWholeMs, 1) + " with the shaping); the budget for it 150, printed, not held");
+            {
+                // silver, its dark lettering drawn a grade heavier (TODO 42): printed beside graphite's, not held
+                const auto wholeSilver = [&](juce::Graphics& g)
+                {
+                    board.setSkin(1, synth->panelValueMarks());
+                    board.paintEntireComponent(g, false);
+                };
+                const double silverWholeMs = medianMs(board.getWidth(), board.getHeight(), wholeSilver);
+                medianMs(sw, sh, stripFrame);
+                const double silverFrameMs = bestMs(sw, sh, stripFrame);
+                board.setSkin(synth->panelTheme(), synth->panelValueMarks());
+                logMessage("silver, ms: the whole window made anew " + juce::String(silverWholeMs, 1) + ", a frame of the Play strip "
+                           + juce::String(silverFrameMs, 2) + " (graphite " + juce::String(wholeMs, 1) + ", " + juce::String(frameMs, 2) + ")");
+            }
             // the budget, failed at half as much again (the package)
             expect(knobMs < 1.5, "one knob's repaint: " + juce::String(knobMs, 3) + " ms, over 1.5 (budget 1)");
             expect(frameMs < 7.5, "a frame of the Play strip with one knob moving: " + juce::String(frameMs, 2) + " ms, over 7.5 (budget 5)");
