@@ -76,11 +76,12 @@ namespace coolsynth::panel
                                                        },
                                                        [this](int layer, int slot) { openSamples(layer, slot); },
                                                        [this](const juce::String& text) { setNotice(text, 5000); },
-                                                       [this](juce::Component& knob, const juce::String& head) { if (host.knobMenu) host.knobMenu(knob, head, 0); } });
+                                                       [this](juce::Component& knob, const juce::String& head) { if (host.knobMenu) host.knobMenu(knob, head, 0); },
+                                                       [this](const juce::String& text) { setNotice(text, 5000, true); } });
         cards->noteFilled();
         hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         saying = std::make_unique<Announcer>(*this);
-        hint->onNotice = [this](const juce::String& words) { saying->say(words); }; // WP12: every notice said
+        hint->onNotice = [this](const juce::String& words, bool important) { saying->say(words, important); }; // WP12: every notice said
         saidSound = synth.getPatchName();
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names,
                                          [this](const juce::MidiMessage& m) { (void) synth.pushPanelMidi(m); }, // the message thread's own queue (L13)
@@ -356,7 +357,11 @@ namespace coolsynth::panel
         if (model.noticeSerial() != seenModelNotice)
         {
             seenModelNotice = model.noticeSerial();
-            setNotice(model.noticeText(), 6000);
+            // a sound the list's cursor loaded: shown, not said; its row has the focus and says it, a list's arrows say
+            // nothing more (WP12's scripted session)
+            auto* f = focus::current();
+            const bool rowSaysIt = f != nullptr && list->isParentOf(f) && (f->getTitle() == synth.getPatchName() || f->getTitle() == synth.layerSound(0).name);
+            hint->setNotice(model.noticeText(), 6000, false, ! rowSaysIt);
         }
         // a sampled instrument being read in: said until it is ready (D404)
         hint->setLoading(model.loadingInstrumentName());
@@ -368,6 +373,7 @@ namespace coolsynth::panel
         watchDialogs();
         sayLoadedSound();
         sayKnobsMoved();
+        sayFolds();
         sayWaiting(false);
         if (cards->dragOn())
             hintDrag(); // a source in the air (WP09): what a drop does, not what the pressed chip is
@@ -461,6 +467,32 @@ namespace coolsynth::panel
         if (saidKnobs.isNotEmpty() && where != saidKnobs)
             saying->say("Knobs: " + where);
         saidKnobs = where;
+    }
+
+    void Board::sayFolds()
+    {
+        // JUCE raises no expand-collapse change, so a fold says itself, as the lid does: each by the words of its
+        // place, only when the player acted (a sound or a project restoring the view says nothing)
+        const auto& view = synth.getViewState();
+        const juce::StringArray now {
+            view.keysFolded ? "Keys hidden" : "Keys shown",
+            view.effectsFolded ? "Effects row closed" : "Effects row open",
+            view.modulatorRowFolded ? "Modulators closed" : "Modulators open",
+            view.fixedRowsOpen[0] ? "Layer A fixed routings open" : "Layer A fixed routings closed",
+            view.fixedRowsOpen[1] ? "Layer B fixed routings open" : "Layer B fixed routings closed",
+            arps->isOpen() ? "More arp settings open" : "More arp settings closed" };
+        const auto cardNow = cards->unfoldedTitle();
+        const bool acted = focus::playerActedWithin(2000);
+        if (! foldsSeen.isEmpty() && acted)
+        {
+            for (int i = 0; i < now.size(); ++i)
+                if (now[i] != foldsSeen[i])
+                    saying->say(now[i]);
+            if (cardNow != cardMoreSeen)
+                saying->say(cardNow.isNotEmpty() ? cardNow + " more settings open" : cardMoreSeen + " more settings closed");
+        }
+        foldsSeen = now;
+        cardMoreSeen = cardNow;
     }
 
     bool Board::passFocusOnAfterLoss(juce::Component* f)
@@ -754,7 +786,7 @@ namespace coolsynth::panel
             ledger.ask(saving->plateSection());
     }
 
-    void Board::setNotice(const juce::String& text, int milliseconds) { hint->setNotice(text, milliseconds); }
+    void Board::setNotice(const juce::String& text, int milliseconds, bool important) { hint->setNotice(text, milliseconds, important); }
     void Board::focusSearch()
     {
         if (sounds->showing())

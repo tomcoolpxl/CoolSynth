@@ -188,7 +188,7 @@ namespace coolsynth::panel
             field = std::make_unique<NameField>(owner, skin());
             drop = std::make_unique<KindDrop>(owner, skin());
             field->onTextChange = [this] { nameChanged(); };
-            warnSpot.setInterceptsMouseClicks(true, false);
+            warnSpot.setInterceptsMouseClicks(true, false); // its hint line on the pointer
             warnSpot.setMouseClickGrabsKeyboardFocus(false);
             for (auto* b : { &close, &save, &cancel })
                 addAndMakeVisible(*b);
@@ -196,6 +196,7 @@ namespace coolsynth::panel
             addAndMakeVisible(*field);
             addAndMakeVisible(*drop);
             addChildComponent(warnSpot);
+            addChildComponent(askLine);
         }
 
         /** The name as it would be saved: what Windows forbids taken out, at most 60 letters (MySounds). */
@@ -256,7 +257,12 @@ namespace coolsynth::panel
             }
             else
                 save.setBounds(whole(saveArea));
-            warnSpot.setVisible(taken);
+            // the painted lines as text elements (WP12, TODO 56); the question is Replace's description too
+            const auto question = asking ? "Replace \"" + askedName + "\"?" : juce::String();
+            askLine.say(question);
+            askLine.setBounds(whole({ contentX, cancelArea.getY(), juce::jmax(1.0f, replaceArea.getX() - capGap - contentX), controlHeight }));
+            replace.setDescription(question);
+            warnSpot.say(taken ? "Name already in use" : juce::String());
             if (taken)
                 warnSpot.setBounds(whole({ contentX, warnTop, widthOf(type::silk(), "NAME ALREADY IN USE"), warnHeight }));
             remake();
@@ -305,7 +311,8 @@ namespace coolsynth::panel
         CapButton close, save, cancel, replace;
         std::unique_ptr<NameField> field;
         std::unique_ptr<KindDrop> drop;
-        juce::Component warnSpot; // the "Name already in use" line's place, for its hint line
+        TextLine warnSpot;        // the "Name already in use" line's place, for its hint line and a screen reader (TODO 56)
+        TextLine askLine;         // the Replace step's question to a screen reader
         juce::String kind;        // the kind it saves, empty: none
         juce::String askedName;   // the name the Replace step asks about
         bool taken = false, asking = false;
@@ -524,6 +531,9 @@ namespace coolsynth::panel
         else
             map.add("saveSound.save", p.save, [] { return juce::String("button"); });
         map.add("saveSound.cancel", p.cancel, [this] { return juce::String(askingToReplace() ? "button, back to the name" : "button, closes with nothing saved"); });
+        // the painted lines a screen reader hears as text (TODO 56)
+        map.add("saveSound.warning", p.warnSpot, [&p] { return "text, " + (p.warnSpot.isVisible() ? "\"" + p.warnSpot.getTitle() + "\"" : juce::String("not shown")); });
+        map.add("saveSound.question", p.askLine, [&p] { return "text, " + (p.askLine.isVisible() ? "\"" + p.askLine.getTitle() + "\"" : juce::String("not shown")); });
     }
 
     void SaveSound::unnameParts()
@@ -531,7 +541,8 @@ namespace coolsynth::panel
         auto& p = *plate;
         for (juce::Component* c : { static_cast<juce::Component*>(&p), static_cast<juce::Component*>(&p.close), static_cast<juce::Component*>(p.field.get()),
                                     static_cast<juce::Component*>(p.drop.get()), static_cast<juce::Component*>(&p.save),
-                                    static_cast<juce::Component*>(&p.replace), static_cast<juce::Component*>(&p.cancel) })
+                                    static_cast<juce::Component*>(&p.replace), static_cast<juce::Component*>(&p.cancel),
+                                    static_cast<juce::Component*>(&p.warnSpot), static_cast<juce::Component*>(&p.askLine) })
             if (c != nullptr)
                 map.remove(*c);
     }

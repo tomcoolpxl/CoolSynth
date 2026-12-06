@@ -4253,14 +4253,22 @@ namespace coolsynth::panel
         return true;
     }
 
+    juce::String Rack::unfoldedTitle() const
+    {
+        const auto* card = floating->source();
+        return card != nullptr ? card->getTitle() : juce::String();
+    }
+
     bool Rack::pasteAt(const juce::Component* c)
     {
         const auto found = spotAt(c);
         if (! found.has_value())
             return false;
         juce::String said;
-        (void) clip::paste(synth, clip::text(), found->spot, said);
-        if (actions.notice)
+        // a paste that does not fit is a refusal: said as important (WP12), shown as any notice
+        if (! clip::paste(synth, clip::text(), found->spot, said) && actions.refused)
+            actions.refused(said);
+        else if (actions.notice)
             actions.notice(said);
         if (actions.changed)
             actions.changed();

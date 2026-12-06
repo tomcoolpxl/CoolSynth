@@ -54,6 +54,8 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Rectangle<float> listOnBoard() const;
 
     private:
+        /** The search's count said when the typing rests (WP12). */
+        void sayCountLater();
         /** Each sound row's "list.row.N.menu" in the map, again after the open menu took the name. */
         void nameOpeners();
         void rebuildRows(const coolsynth::ui::ListView&);

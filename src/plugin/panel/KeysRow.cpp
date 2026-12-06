@@ -180,13 +180,13 @@ namespace coolsynth::panel
         line.refresh();
     }
 
-    void HintLine::setNotice(const juce::String& text, int milliseconds)
+    void HintLine::setNotice(const juce::String& text, int milliseconds, bool important, bool said)
     {
         notice = text;
         noticeUntil = text.isNotEmpty() && milliseconds > 0 ? juce::Time::getMillisecondCounter() + static_cast<juce::uint32>(milliseconds) : 0;
         line.refresh();
-        if (text.isNotEmpty() && onNotice)
-            onNotice(text);
+        if (text.isNotEmpty() && said && onNotice)
+            onNotice(text, important);
     }
 
     void HintLine::setLoading(const juce::String& instrument)
@@ -207,7 +207,7 @@ namespace coolsynth::panel
         loading = now;
         line.refresh();
         if (now.isNotEmpty() && onNotice)
-            onNotice(now);
+            onNotice(now, false);
     }
 
     juce::String HintLine::says() const

@@ -920,6 +920,12 @@ private:
             const auto lenses = firstText(access("matrix.lenses"));
             expect(lenses.contains("group \"") && lenses.contains(" %\""), lenses);
             (void) click("matrix.list");
+            // a menu's columns: groups named by their heads (TODO 56), the Source menu's as the screen reader reads them
+            answer = keys({ "Return" }, "matrix.row.1.source");
+            const auto menuTree = firstText(access({}));
+            expect(menuTree.contains("group \"Envelopes\"") && menuTree.contains("group \"LFOs and random\"") && menuTree.contains("menuItem \"Env 2\""),
+                   menuTree.fromFirstOccurrenceOf("popupMenu", true, false).substring(0, 400));
+            (void) keys({ "Escape" }, {});
             (void) click("tab.layerA");
             synth.undo();
             panel.frameNow();
@@ -1004,6 +1010,8 @@ private:
                    && line.contains("faders Layer A, Layer B, Effects, Volume"),
                line);
 
+        const auto lineOf = [](const juce::String& text, const juce::String& start)
+        { return text.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
         beginTest("MCP: the setup card's rows by name; the driver's row read, never clicked");
         panel.showControllerSetup();
         panel.frameNow();
@@ -1012,6 +1020,7 @@ private:
                                   "controller.reset", "controller.driver" })
             expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
         expect(screen.contains("controller.driver: read only, the MiniLab 3 driver: "), "the driver row read");
+        expect(lineOf(screen, "  controller.row.Status: ").startsWith("  controller.row.Status: group, Status"), "its rows as groups by name (TODO 56): " + lineOf(screen, "  controller.row.Status: "));
         expect(clickNamed("controller.driver").startsWith("Not clicked"), "never clicked");
         expect(clickNamed("controller.single").startsWith("Not clicked"), "words only");
         expect(clickNamed("controller.presets").startsWith("Clicked"), "the presets' list opens");
@@ -1023,6 +1032,10 @@ private:
         expect(clickNamed("controller.guided").startsWith("Clicked") && panel.board().controllerCard().stepping(), "the guided setup");
         expect(clickNamed("controller.step.skip").startsWith("Clicked"));
         expectEquals(panel.board().controllerCard().stepWords()[0], juce::String("Step 2 of 17"));
+        // the step's lines as text elements by name (TODO 56)
+        screen = readScreen();
+        expect(lineOf(screen, "  controller.step.number: ").contains("text, \"Step 2 of 17\"") && lineOf(screen, "  controller.step.place: ").contains("\"Browse knob press\""),
+               lineOf(screen, "  controller.step.number: ") + " / " + lineOf(screen, "  controller.step.place: "));
         expect(clickNamed("controller.step.back").startsWith("Clicked"));
         expectEquals(panel.board().controllerCard().stepWords()[0], juce::String("Step 1 of 17"));
         expect(clickNamed("controller.step.done").startsWith("Clicked") && ! panel.board().controllerCard().stepping(), "Done");
@@ -1601,10 +1614,13 @@ private:
 
         openSaveSound();
         expect(lineOf(readScreen(), "  saveSound.name: ").contains("(Name already in use)"), lineOf(readScreen(), "  saveSound.name: "));
+        // the painted lines as text elements, by name (TODO 56)
+        expect(lineOf(readScreen(), "  saveSound.warning: ").contains("text, \"Name already in use\""), lineOf(readScreen(), "  saveSound.warning: "));
         (void) clickNamed("saveSound.save");
         screen = readScreen();
         expect(save.askingToReplace() && screen.contains("  saveSound.replace: ") && ! screen.contains("  saveSound.save: "), "the Replace step, Replace in Save's place");
         expect(lineOf(screen, "  saveSound: ").contains("asking: Replace \"Mcp Saved\"? (Replace, Cancel)"), lineOf(screen, "  saveSound: "));
+        expect(lineOf(screen, "  saveSound.question: ").contains("text, \"Replace \"Mcp Saved\"?\""), lineOf(screen, "  saveSound.question: "));
         (void) isPicture("saveSound.replace");
         (void) clickNamed("saveSound.cancel");
         screen = readScreen();

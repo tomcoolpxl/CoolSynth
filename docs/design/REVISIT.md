@@ -33,6 +33,10 @@ Add a line whenever something is settled for now; take it out when it has been l
   - In a host: the keys reaching the window (REAPER's "Send all keyboard input to plug-in", Live, FL, Bitwig), the
     notices from a plug-in's child window, Space still going to the transport.
   - On the Mac: VoiceOver, JUCE's announcement in a host's window, the AU.
+- A sound the list's cursor loads is not said, a combination's `uses both layers` notice included (TODO 57): its row
+  says the name. With Narrator: whether the replaced layer B is missed; if so, put it in the row's description.
+- The rows of Preferences and the controller card are groups for the screen reader only (TODO 56). With Narrator:
+  whether scan mode reads each group's label once and not twice.
 
 ## Latency
 

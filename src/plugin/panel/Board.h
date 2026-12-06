@@ -82,7 +82,8 @@ namespace coolsynth::panel
         void scaleChanging();
         [[nodiscard]] bool resizing() const noexcept { return isTimerRunning(); }
 
-        void setNotice(const juce::String& text, int milliseconds);
+        /** A notice on the hint line, said; `important`: a refusal, said over what is being said (WP12). */
+        void setNotice(const juce::String& text, int milliseconds, bool important = false);
         /** The hint line while a source is dragged (WP09): what a drop does where it is; none when no drag is on. */
         void hintDrag();
         void focusSearch();
@@ -218,6 +219,10 @@ namespace coolsynth::panel
         std::vector<Waiting> waiting;        // lines to say later (sayLater)
         void sayWaiting(bool all);
         void sayKnobsMoved();
+        /** A fold the player opened or closed, said (WP12, TODO 56): "Effects row open", "Keys hidden". */
+        void sayFolds();
+        juce::StringArray foldsSeen;         // each fold's words as last seen; empty before the first frame
+        juce::String cardMoreSeen;           // the card whose More settings were open at the last frame
         juce::String saidKnobs;              // where the controller's knobs were last seen (said when they move)
         std::unique_ptr<focus::Mark> mark;  // the keys' focus mark (WP12), under the menus
         std::unique_ptr<Menu> menus;        // over Preferences too

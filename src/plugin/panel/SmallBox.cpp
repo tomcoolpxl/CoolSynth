@@ -57,15 +57,27 @@ namespace coolsynth::panel
         SmallBox& owner;
     };
 
-    /** A part of the box in the board's map that is not a control: the plate, the "Name already in use" line. */
+    /** A part of the box in the board's map that is not a control: the plate, the "Name already in use" line, the
+        sound's name or the Replace question. A line of words is a text element to a screen reader (WP12, TODO 56),
+        named by its title; the plate is left out of the tree. */
     class SmallBox::Spot final : public juce::Component
     {
     public:
-        explicit Spot(bool mouse)
+        Spot(bool mouse, bool words) : isWords(words)
         {
             setInterceptsMouseClicks(mouse, false); // the line takes the mouse for its hint only
             setMouseClickGrabsKeyboardFocus(false);
         }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            if (! isWords)
+                return createIgnoredAccessibilityHandler(*this);
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::staticText);
+        }
+
+    private:
+        const bool isWords;
     };
 
     SmallBox::SmallBox(const kit::Skin& s, Repaints& r, UiMap& names) : skin(s), repaints(r), map(names)
@@ -106,10 +118,12 @@ namespace coolsynth::panel
         addChildComponent(*main);
         addChildComponent(*cancelCap);
 
-        plateSpot = std::make_unique<Spot>(false);
-        warnSpot = std::make_unique<Spot>(true);
+        plateSpot = std::make_unique<Spot>(false, false);
+        warnSpot = std::make_unique<Spot>(true, true);
+        nameSpot = std::make_unique<Spot>(false, true);
         addChildComponent(*plateSpot);
         addChildComponent(*warnSpot);
+        addChildComponent(*nameSpot);
     }
 
     SmallBox::~SmallBox()
@@ -233,8 +247,16 @@ namespace coolsynth::panel
         if (renaming)
             text->setBounds(whole((well + at).reduced(1.0f)));
         warnSpot->setVisible(renaming && warnShown);
+        warnSpot->setTitle(warnWords);
         if (renaming && warnShown)
             warnSpot->setBounds(whole(nameLine + at));
+        // the sound's name (Delete) or the question (Replace) as a text element (WP12, TODO 56)
+        nameSpot->setVisible(! renaming);
+        if (! renaming)
+        {
+            nameSpot->setTitle(shownMode == Mode::replace ? "Replace \"" + replacing + "\"?" : soundName);
+            nameSpot->setBounds(whole(nameLine + at));
+        }
         plateSpot->setBounds(whole(plate));
         plateSpot->setVisible(true);
 
@@ -277,12 +299,14 @@ namespace coolsynth::panel
                 return "button, the old \"" + replacing + "\" to the " + binWords() + ", then \"" + soundName + "\" renamed to it";
             });
             map.add("replace.Cancel", *cancelCap, [] { return juce::String("button, closes the box, nothing renamed"); });
+            map.add("replace.question", *nameSpot, [this] { return "text, \"" + nameSpot->getTitle() + "\""; });
         }
         else
         {
             map.add("delete", *plateSpot, [this] { return "small box, Delete \"" + soundName + "\""; });
             map.add("delete.Delete", *main, [this] { return "button, moves \"" + soundName + "\" to the " + binWords(); });
             map.add("delete.Cancel", *cancelCap, [] { return juce::String("button, closes the box, nothing deleted"); });
+            map.add("delete.name", *nameSpot, [this] { return "text, \"" + nameSpot->getTitle() + "\""; });
         }
     }
 
@@ -290,7 +314,7 @@ namespace coolsynth::panel
     {
         for (auto* c : { static_cast<juce::Component*>(plateSpot.get()), static_cast<juce::Component*>(text.get()),
                          static_cast<juce::Component*>(main.get()), static_cast<juce::Component*>(cancelCap.get()),
-                         static_cast<juce::Component*>(warnSpot.get()) })
+                         static_cast<juce::Component*>(warnSpot.get()), static_cast<juce::Component*>(nameSpot.get()) })
             if (c != nullptr)
                 map.remove(*c);
     }

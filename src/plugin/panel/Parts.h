@@ -409,6 +409,52 @@ namespace coolsynth::panel
         juce::String shown { "\x01" }; // never a real text: the first refresh paints
     };
 
+    /** Words a plate paints in its kept image, as a screen reader's text element (WP12, TODO 56): the guided setup's
+        lines, "Name already in use", a box's question. It paints nothing, takes no click and no key; its title is the
+        words, and it shows while it has words. */
+    class TextLine final : public juce::Component
+    {
+    public:
+        TextLine()
+        {
+            setInterceptsMouseClicks(false, false);
+            setVisible(false);
+        }
+
+        /** New words, told to a screen reader when they changed; empty hides it. */
+        void say(const juce::String& words)
+        {
+            setVisible(words.isNotEmpty());
+            if (words == getTitle())
+                return;
+            setTitle(words);
+            if (auto* h = getAccessibilityHandler())
+                h->notifyAccessibilityEvent(juce::AccessibilityEvent::titleChanged);
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::staticText);
+        }
+    };
+
+    /** A row of a dialog as a screen reader's named group (WP12, TODO 56: Preferences' and the controller card's
+        rows): its parts are its children; it takes no click itself and does not stop Tab. */
+    class RowGroup final : public juce::Component
+    {
+    public:
+        RowGroup()
+        {
+            setInterceptsMouseClicks(false, true);
+            setFocusContainerType(FocusContainerType::focusContainer);
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::group);
+        }
+    };
+
     /** A section of the board: opaque, with one kept image of everything still, made again when its layout, the
         skin or the pixel scale changes (while the window is resized the old one is stretched, and made anew 120 ms
         after the last change). Its controls paint only what moves, over the copy of their rectangle. */

@@ -187,7 +187,27 @@ namespace coolsynth::panel
                 title = c.head;
         plateSpot->setTitle(title.isNotEmpty() ? title : juce::String("Menu"));
         plateSpot->setVisible(true);
-        // the rows, children of the plate (the popup menu's items)
+        // each column with a head a group named by it (WP12, TODO 56: "Sources", "Filters"), its rows inside it; the
+        // rows above the columns and a menu without heads stay on the plate
+        bool heads = false;
+        for (const auto& c : shownSpec.columns)
+            heads = heads || c.head.isNotEmpty();
+        while (heads && columnSpots.size() < shownSpec.columns.size())
+        {
+            columnSpots.push_back(std::make_unique<RowGroup>());
+            plateSpot->addChildComponent(*columnSpots.back());
+        }
+        for (std::size_t c = 0; c < columnSpots.size(); ++c)
+        {
+            const bool used = heads && c < shownSpec.columns.size() && c < columnAreas.size() && shownSpec.columns[c].head.isNotEmpty();
+            columnSpots[c]->setVisible(used);
+            if (used)
+            {
+                columnSpots[c]->setTitle(shownSpec.columns[c].head);
+                columnSpots[c]->setBounds(columnAreas[c].getSmallestIntegerContainer());
+            }
+        }
+        // the rows, children of the plate or of their column (the popup menu's items)
         std::size_t n = 0;
         for (std::size_t i = 0; i < placed.size(); ++i)
         {
@@ -195,13 +215,17 @@ namespace coolsynth::panel
             if (at.item->kind != Item::Kind::row)
                 continue;
             if (rowSpots.size() <= n)
-            {
                 rowSpots.push_back(std::make_unique<Spot>(*this, 0));
-                plateSpot->addChildComponent(*rowSpots.back());
-            }
             auto& spot = *rowSpots[n++];
+            const auto c = static_cast<std::size_t>(at.column);
+            juce::Component* holder = plateSpot.get();
+            if (i >= shownSpec.above.size() && c < columnSpots.size() && columnSpots[c]->isVisible())
+                holder = columnSpots[c].get();
+            if (spot.getParentComponent() != holder)
+                holder->addChildComponent(spot);
             spot.index = static_cast<int>(i);
-            spot.setBounds(at.area.getSmallestIntegerContainer());
+            const auto offset = holder == plateSpot.get() ? juce::Point<int>() : holder->getPosition(); // a column's in the plate
+            spot.setBounds(at.area.getSmallestIntegerContainer() - offset);
             spot.setTitle(at.item->text);
             spot.setDescription(at.item->right == juce::String(juce::CharPointer_UTF8("\xe2\x80\xba")) ? juce::String() : at.item->right); // "Ctrl+C"
             spot.setEnabled(at.item->enabled); // read "unavailable"
@@ -219,6 +243,13 @@ namespace coolsynth::panel
             return "menu, open" + (shownSpec.head.isNotEmpty() ? ", \"" + shownSpec.head + "\"" : juce::String()) + ": " + words.joinIntoString(", ")
                    + " (click " + shownSpec.mapName + ".<row> picks a row; escape closes it)";
         });
+        // the columns' groups (TODO 56): <menu>.column.<head>
+        for (auto& column : columnSpots)
+            if (column->isVisible())
+            {
+                auto* c = column.get();
+                namedIn->add(shownSpec.mapName + ".column." + c->getTitle(), *c, [c] { return "group, " + c->getTitle(); });
+            }
         for (std::size_t k = 0; k < rowSpots.size() && rowSpots[k]->isVisible(); ++k)
         {
             auto& spot = *rowSpots[k];
@@ -250,6 +281,9 @@ namespace coolsynth::panel
                 namedIn->remove(*spot);
             spot->setVisible(false);
         }
+        for (auto& column : columnSpots)
+            if (namedIn != nullptr)
+                namedIn->remove(*column);
         namedIn = nullptr;
     }
 

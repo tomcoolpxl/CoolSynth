@@ -991,20 +991,27 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       are painted, so Narrator hears the dialog, not the cursor's row.~~ Done.
     - ~~The Matrix's list and grid as lists and lenses with names (`Warmth → A · P2 Ladder · Cutoff`); its rows' Tab
       into amount, Source, Scaled by, Curve.~~ Done.
-    - Each menu column as a group named by its head; `Modulate with ›` groups its sources with rules, not heads.
+    - ~~Each menu column as a group named by its head;~~ Done. `Modulate with ›` groups its sources with rules, not
+      heads, so it has no group names yet (item 57).
     - ~~The knob's description: `Modulated by LFO 1 25 %, …` and the controller's knob number.~~ Done.
-    - The dialogs' painted lines as text elements: the guided setup's step and what to move, `Current:`, `Waiting
+    - ~~The dialogs' painted lines as text elements: the guided setup's step and what to move, `Current:`, `Waiting
       for input…` and what was heard, Save sound's `Name already in use` and Replace's question; Preferences' rows
-      as named groups (each choice says its row in its description for now).
-    - Announcements not built: ~~a search's count, the controller's knobs moving to another card or page,~~ the guided
-      setup's lines, ~~`Layer B: Supersaw` for a sound loaded into one layer (said as the name alone),~~ the folds'
-      `Effects row open` and the like (the lid alone is said).
-    - The scripted session of the paper's "The check at the end" as one exact list: the parts are tested one by one
-      in "Panel: dialogs and announcements".
+      as named groups (each choice says its row in its description for now).~~ Done.
+    - ~~Announcements not built: a search's count, the controller's knobs moving to another card or page, the guided
+      setup's lines, `Layer B: Supersaw` for a sound loaded into one layer (said as the name alone), the folds'
+      `Effects row open` and the like (the lid alone is said).~~ Done.
+    - ~~The scripted session of the paper's "The check at the end" as one exact list: the parts are tested one by one
+      in "Panel: dialogs and announcements".~~ Done, in "Panel: the scripted session".
     - The end runs (app c7cd58c and 0a2a011's test change; the engine unchanged, its suite not run): the app's suite
       without the bank-wide guard 750 groups, 1 failure, 1882 s ("Interface kit": the slice from a kept image 6.33 ms
       against its 5 ms limit; alone it passes at 3.61 ms, a timing limit under the full run's load, kit code
       untouched); the click detector over every sound 16 groups, 0 failures, 1307 s.
+57. Left by the run after package 12 (2026-12-06, TODO 51 to 56), not done:
+    - `Modulate with ›` separates its sources with rules, not heads, so a screen reader hears one flat list of
+      sources there; the Matrix's Source and Scaled by menus have their heads as groups.
+    - A sound the list's cursor loads (D389) is not said, its notice included: a combination's `Supersaw uses both
+      layers: A and B replaced.` shows on the hint line but a screen reader does not hear it while the row has the
+      focus. In `REVISIT.md`.
 
 ## Standing notes
 

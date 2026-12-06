@@ -229,6 +229,20 @@ After package 12, the lists (TODO 56):
 - Said now: a search's count when the typing rests (600 ms), `Knobs: A · P2 Ladder, page 2 of 3` when a controller's
   knobs move, `Layer B: Basic Saw` for a sound loaded into one layer beside the other's.
 
+After package 12, the dialogs and the folds (TODO 56):
+- Preferences' and the controller card's rows are `group`s named by their labels (`Velocity curve`, `Status`), each
+  holding its choices and its words. A group for the screen reader only: Tab and the clicks go as before.
+- The painted lines are text elements: the guided setup's step, place, what to move, `Current:` and what was heard;
+  Save sound's `Name already in use` and Replace's question; the Delete box's sound name and the Replace box's
+  question.
+- Said: the guided setup's step (`Step 4 of 17. Knob 1: Turn the knob…`) and what it heard; a fold the player opened
+  or closed (`Keys hidden`, `Effects row open`, `Modulators closed`, `A · P2 Ladder more settings open`), never one a
+  sound or a project restored; a refused paste as important.
+- A menu's columns with heads are `group`s named by them (the Matrix's Source menu: `Macros`, `Envelopes`, `LFOs and
+  random`, `Playing`); a menu without heads keeps its rows on the plate.
+- The scripted session above is one test ("Panel: the scripted session"). A sound the list's cursor loads is not
+  said, its notice included (`Supersaw uses both layers`): its focused row says it, and the notice still shows.
+
 ## The focus order and the regions
 
 Tab and Shift+Tab walk every control in reading order, across regions; F6 and Shift+F6 jump to the next and the

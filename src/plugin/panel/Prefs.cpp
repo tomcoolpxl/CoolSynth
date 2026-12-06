@@ -102,8 +102,7 @@ namespace coolsynth::panel
                 auto b = std::make_unique<CapButton>(skin(), repaints(), size == 0 ? juce::String("Off") : juce::String(size), true);
                 b->lit = [size] { return coolsynth::midi::ControllerSetup::instance().keyboardKeys() == size; };
                 b->onClick = [size] { coolsynth::midi::ControllerSetup::instance().setKeyboardKeys(size); };
-                b->kind = CapButton::Kind::radio; // WP12: a choice of its row, checked while chosen
-                b->setDescription("Keyboard size");
+                b->kind = CapButton::Kind::radio; // WP12: a choice of its row (its group), checked while chosen
                 keySize.push_back(std::move(b));
             }
             const auto choices = [this](std::vector<std::unique_ptr<CapButton>>& set, std::initializer_list<const char*> names,
@@ -128,11 +127,6 @@ namespace coolsynth::panel
                     [this](int i) { if (owner.actions.valueArcs) owner.actions.valueArcs(i == 0); });
             choices(mcp, { "Off", "On" }, [this](int i) { return (synth.mcpServerOn && synth.mcpServerOn()) == (i == 1); },
                     [this](int i) { if (synth.chooseMcpServer) synth.chooseMcpServer(i == 1); });
-            // WP12: each choice says its row, as the row's painted label does
-            for (auto* set : { &multi, &curve, &theme, &arcs, &mcp })
-                for (auto& b : *set)
-                    b->setDescription(set == &multi ? "Multicore" : set == &curve ? "Velocity curve" : set == &theme ? "Theme"
-                                      : set == &arcs ? "Knob value arcs" : "MCP server");
 
             // the lines of words under a row (.says)
             // a line too long for its column ends in "…" (none does at the longest words measured)
@@ -234,25 +228,41 @@ namespace coolsynth::panel
             shown = items();
             const float colsTop = contentTop + headHeight + headGap;
             std::array<float, 2> y { colsTop, colsTop };
-            for (auto& item : shown)
+            // each row a group named by its label to a screen reader (WP12, TODO 56), its caps and words inside it
+            while (groups.size() < shown.size())
             {
+                groups.push_back(std::make_unique<RowGroup>());
+                addChildComponent(*groups.back());
+            }
+            for (std::size_t i = 0; i < groups.size(); ++i)
+                groups[i]->setVisible(i < shown.size());
+            for (std::size_t i = 0; i < shown.size(); ++i)
+            {
+                auto& item = shown[i];
                 auto& at = y[static_cast<std::size_t>(item.column)];
                 item.top = at;
+                const float rowHeight = item.says != nullptr ? rowWithSays : rowWithoutSays;
+                auto& group = *groups[i];
+                group.setTitle(item.label);
+                group.setBounds(whole({ contentXOf(item.column), at, contentWidthOf(item.column), rowHeight }));
+                const auto origin = group.getPosition();
                 float x = contentXOf(item.column);
                 for (auto* b : item.caps)
                 {
                     const float w = capWidth(*b);
-                    b->setBounds(whole({ x, at + capsDown, w, capHeight }));
+                    group.addChildComponent(*b);
+                    b->setBounds(whole({ x, at + capsDown, w, capHeight }) - origin);
                     capAreas[b] = { x, at + capsDown, w, capHeight };
                     b->setVisible(true);
                     x += w + capGap;
                 }
                 if (item.says != nullptr)
                 {
-                    item.says->setBounds(whole({ contentXOf(item.column), at + saysDown, contentWidthOf(item.column), saysHeight }));
+                    group.addChildComponent(*item.says);
+                    item.says->setBounds(whole({ contentXOf(item.column), at + saysDown, contentWidthOf(item.column), saysHeight }) - origin);
                     item.says->setVisible(true);
                 }
-                at += (item.says != nullptr ? rowWithSays : rowWithoutSays) + rowGap;
+                at += rowHeight + rowGap;
             }
             colsBottom = juce::jmax(y[0], y[1]) - rowGap;
             footTop = colsBottom + footGap;
@@ -322,6 +332,7 @@ namespace coolsynth::panel
         Readout cpuLoad, cpuCores;
         std::map<const CapButton*, juce::Rectangle<float>> capAreas;
         std::vector<Item> shown;
+        std::vector<std::unique_ptr<RowGroup>> groups; // the rows to a screen reader, pooled
         juce::Rectangle<float> closeArea;
         float height = 400.0f, colsBottom = 0.0f, footTop = 0.0f;
         bool withAudio = false, withMcp = false, confirming = false;
@@ -370,6 +381,8 @@ namespace coolsynth::panel
     {
         for (auto* b : plate->allCaps())
             map.remove(*b);
+        for (auto& group : plate->groups)
+            map.remove(*group);
     }
 
     Section& Prefs::plateSection() noexcept { return *plate; }
@@ -407,6 +420,12 @@ namespace coolsynth::panel
         named.push_back({ "prefs.valueArcs.off", plate->arcs[1].get() });
         for (auto& [name, b] : named)
             map.add(name, *b, [b = b] { return "button, " + b->text() + (b->isLit() ? juce::String(" (chosen)") : juce::String()); });
+        // its rows as a screen reader's groups (TODO 56): prefs.row.<label>
+        for (std::size_t i = 0; i < plate->shown.size() && i < plate->groups.size(); ++i)
+        {
+            auto& group = *plate->groups[i];
+            map.add("prefs.row." + plate->shown[i].label, group, [&group] { return "group, " + group.getTitle(); });
+        }
         repaint();
     }
 
@@ -419,6 +438,8 @@ namespace coolsynth::panel
         plate->setVisible(false);
         for (auto* b : plate->allCaps())
             map.remove(*b);
+        for (auto& group : plate->groups)
+            map.remove(*group);
     }
 
     void Prefs::resized()
