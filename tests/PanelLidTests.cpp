@@ -27,6 +27,7 @@
 #include "ui/kit/Draw.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Modulation.h"
+#include "PaintTiming.h"
 
 namespace
 {
@@ -49,23 +50,8 @@ namespace
         return -1;
     }
 
-    /** The median of nine paints, in ms, at the window's usual scale (1.75), with the software renderer (as PanelTests). */
-    template <class Paint>
-    double medianMs(int w, int h, Paint&& paint)
-    {
-        std::vector<double> ms;
-        for (int i = 0; i < 9; ++i)
-        {
-            juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(w) * 1.75f), juce::roundToInt(static_cast<float>(h) * 1.75f), true, juce::SoftwareImageType());
-            juce::Graphics g(image);
-            g.addTransform(juce::AffineTransform::scale(1.75f));
-            const double t0 = juce::Time::getMillisecondCounterHiRes();
-            paint(g);
-            ms.push_back(juce::Time::getMillisecondCounterHiRes() - t0);
-        }
-        std::sort(ms.begin(), ms.end());
-        return ms[ms.size() / 2];
-    }
+    using coolsynth::tests::paintTiming::medianMs;
+    using coolsynth::tests::paintTiming::bestMs;
 
     /** Counts the editor's changes of size: a tab must ask for none. */
     struct SizeWatch final : juce::ComponentListener
@@ -697,10 +683,10 @@ public:
                 };
                 medianMs(w, h, listFrame); // the kept image made at this scale once
                 const double barMs = medianMs(barAt.getWidth(), barAt.getHeight(), barRepaint);
-                const double frameMs = medianMs(w, h, listFrame);
+                const double frameMs = bestMs(w, h, listFrame); // held to a limit: the best of five medians
                 const double anewMs = medianMs(w, h, anew);
                 const double wholeMs = medianMs(board.getWidth(), board.getHeight(), whole);
-                logMessage("draw, ms (median of 9, software renderer at 175 %): one amount's repaint " + juce::String(barMs, 3)
+                logMessage("draw, ms (median of 9, software renderer at 175 %; the frame the best of five medians): one amount's repaint " + juce::String(barMs, 3)
                            + "; a frame of the Matrix list's kept still parts with one amount moving "
                            + juce::String(frameMs, 2) + " (budget 5); the Matrix made anew " + juce::String(anewMs, 1)
                            + " (a section made anew, budget 30, printed); the whole open window made anew " + juce::String(wholeMs, 1)

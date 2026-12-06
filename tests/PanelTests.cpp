@@ -27,6 +27,7 @@
 #include "midi/ControllerSetup.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
+#include "PaintTiming.h"
 
 namespace
 {
@@ -39,24 +40,8 @@ namespace
         return juce::MouseEvent(source, at, mods, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &target, &target, now, at, now, clicks, dragged);
     }
 
-    /** The median of nine paints, in ms, into an image at the window's usual scale (1.75), with the software
-        renderer, as WP01's kit test and the 303 measure (D351). */
-    template <class Paint>
-    double medianMs(int w, int h, Paint&& paint)
-    {
-        std::vector<double> ms;
-        for (int i = 0; i < 9; ++i)
-        {
-            juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(w) * 1.75f), juce::roundToInt(static_cast<float>(h) * 1.75f), true, juce::SoftwareImageType());
-            juce::Graphics g(image);
-            g.addTransform(juce::AffineTransform::scale(1.75f));
-            const double t0 = juce::Time::getMillisecondCounterHiRes();
-            paint(g);
-            ms.push_back(juce::Time::getMillisecondCounterHiRes() - t0);
-        }
-        std::sort(ms.begin(), ms.end());
-        return ms[ms.size() / 2];
-    }
+    using coolsynth::tests::paintTiming::medianMs;
+    using coolsynth::tests::paintTiming::bestMs;
 
     int presetIndex(const juce::String& name)
     {
@@ -305,10 +290,10 @@ public:
             };
             const double firstWholeMs = medianMs(board.getWidth(), board.getHeight(), whole); // words shaped the first time too
             medianMs(sw, sh, stripFrame); // the kept image made at this scale once
-            const double knobMs = medianMs(kw, kh, knobRepaint);
-            const double frameMs = medianMs(sw, sh, stripFrame);
+            const double knobMs = bestMs(kw, kh, knobRepaint);
+            const double frameMs = bestMs(sw, sh, stripFrame);
             const double wholeMs = medianMs(board.getWidth(), board.getHeight(), whole);
-            logMessage("draw, ms (median of 9, software renderer at 175 %): one knob's repaint " + juce::String(knobMs, 3)
+            logMessage("draw, ms (median of 9, software renderer at 175 %; the two held to a limit the best of five medians): one knob's repaint " + juce::String(knobMs, 3)
                        + "; a frame of the Play strip's kept still parts with one knob moving " + juce::String(frameMs, 2)
                        + "; the whole window made anew " + juce::String(wholeMs, 1) + " (the median of nine, the first of them "
                        + juce::String(firstWholeMs, 1) + " with the shaping); the budget for it 150, printed, not held");

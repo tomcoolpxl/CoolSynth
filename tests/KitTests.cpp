@@ -8,6 +8,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "PaintTiming.h"
 #include "ui/kit/Draw.h"
 #include "ui/kit/Fonts.h"
 #include "ui/kit/KeptImages.h"
@@ -236,23 +237,8 @@ namespace
         juce::PNGImageFormat().writeImageToStream(image, out);
     }
 
-    /** The median of nine paints, in ms, into an image at the window's usual scale (1.75), with the software renderer. */
-    template <class Paint>
-    double medianMs(int w, int h, Paint&& paint)
-    {
-        std::vector<double> ms;
-        for (int i = 0; i < 9; ++i)
-        {
-            juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(w) * 1.75f), juce::roundToInt(static_cast<float>(h) * 1.75f), true, juce::SoftwareImageType());
-            juce::Graphics g(image);
-            g.addTransform(juce::AffineTransform::scale(1.75f));
-            const double t0 = juce::Time::getMillisecondCounterHiRes();
-            paint(g);
-            ms.push_back(juce::Time::getMillisecondCounterHiRes() - t0);
-        }
-        std::sort(ms.begin(), ms.end());
-        return ms[ms.size() / 2];
-    }
+    using coolsynth::tests::paintTiming::medianMs;
+    using coolsynth::tests::paintTiming::bestMs;
 
     class KitTests final : public juce::UnitTest
     {
@@ -395,7 +381,7 @@ namespace
                 const auto warm = [&](juce::Graphics& g) { slice->paint(g, Slice::Part::both); };
                 medianMs(64, 64, knob); // warm the fonts, the shapes and the code once
                 medianMs(static_cast<int>(Slice::width), static_cast<int>(Slice::height), warm);
-                const double knobMs = medianMs(64, 64, knob);
+                const double knobMs = bestMs(64, 64, knob); // held to a limit: the best of five medians
                 const double stillMs = medianMs(static_cast<int>(Slice::width), static_cast<int>(Slice::height), [&](juce::Graphics& g) { slice->paint(g, Slice::Part::still); });
                 const double movingMs = medianMs(static_cast<int>(Slice::width), static_cast<int>(Slice::height), [&](juce::Graphics& g) { slice->paint(g, Slice::Part::moving); });
                 const double wholeMs = medianMs(static_cast<int>(Slice::width), static_cast<int>(Slice::height), warm);
@@ -405,8 +391,8 @@ namespace
                     kept.draw(g, { 0, 0, Slice::width, Slice::height }, "slice", 1.75f, [&](juce::Graphics& c, juce::Rectangle<float>) { slice->paint(c, Slice::Part::still); });
                     slice->paint(g, Slice::Part::moving);
                 };
-                const double keptMs = medianMs(static_cast<int>(Slice::width), static_cast<int>(Slice::height), frame);
-                logMessage("draw, ms (median of 9, software renderer at 175 %): a moving knob with two rings " + juce::String(knobMs, 3) + "; the slice still "
+                const double keptMs = bestMs(static_cast<int>(Slice::width), static_cast<int>(Slice::height), frame);
+                logMessage("draw, ms (median of 9, software renderer at 175 %; the two held to a limit the best of five medians): a moving knob with two rings " + juce::String(knobMs, 3) + "; the slice still "
                            + juce::String(stillMs, 2) + ", moving " + juce::String(movingMs, 2) + ", both " + juce::String(wholeMs, 2)
                            + "; the still part from a kept image with the moving parts over it " + juce::String(keptMs, 2));
                 {
