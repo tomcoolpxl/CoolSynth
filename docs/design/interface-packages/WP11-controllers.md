@@ -95,6 +95,17 @@ Could not be found from the code without running it:
 - Whether FL passes a Circuit's CCs on to a plugin at all (TODO 41's colleague plays FL from a Circuit).
 - How the MiniLab's screen reads with new words (D409's reconnect and `docs/minilab3-screen.md`'s line lengths).
 
+Decided since (2026-12-06):
+- Every point under "Not decided" is answered: seven by the lead in D447, eight by the user in D448. The first
+  option is taken each time, with these differences from what is written below.
+  - A locked knob's mark is a padlock in place of the knob's value, not on the name line, where it overlaps the
+    neighbour's name.
+  - "Nothing in `src/` uses an undo manager" is wrong: the panel has a history of 200 steps
+    (`ParameterUndoHistory.h`) with Ctrl+Z and Ctrl+Y. Paste, Swap, Reset and Clear become steps of it; no new
+    history is built.
+  - The MiniLab's line 2 while no knob turns reads the slot as built.
+- Further open points are settled by the lead and logged (D449); the builder reports them, it does not wait.
+
 ## What to build, in bundles
 
 Five bundles, each one build, one run of the tests it touches, one commit. Order and what each touches:
