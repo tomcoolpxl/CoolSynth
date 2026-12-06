@@ -2988,6 +2988,8 @@ namespace coolsynth::panel
         resetLink->setHelpText("Reset " + p.setting.name + dot + "click");
         // to a screen reader (WP12): the box named by the knob's place, its links by their words
         nameRegion(p.where + dot + p.setting.name);
+        setFocusContainerType(FocusContainerType::keyboardFocusContainer); // WP12: Tab stays inside while the focus is
+        opener = nullptr;
         closeLink->setTitle("Close");
         matrixLink->setTitle("Show in the Matrix");
         resetLink->setTitle("Reset " + p.setting.name);
@@ -3010,10 +3012,43 @@ namespace coolsynth::panel
     {
         if (! isVisible())
             return;
+        const bool hadFocus = holdsFocus();
         setVisible(false);
         movers.clear();
         for (auto& row : pool)
             row->setVisible(false);
+        // WP12: Escape or Close with the focus inside gives it back to the knob the box was opened from
+        if (auto* back = opener.getComponent(); hadFocus && back != nullptr && back->isVisible())
+            focus::moveTo(*back, focus::cameByKeys() ? focus::How::keys : focus::How::program);
+    }
+
+    bool KnobBox::holdsFocus() const
+    {
+        auto* f = focus::current();
+        return isVisible() && f != nullptr && isParentOf(f);
+    }
+
+    void KnobBox::focusOn(int source)
+    {
+        if (! isVisible())
+            return;
+        juce::Component *first = nullptr, *match = nullptr;
+        for (std::size_t i = 0; i < movers.size() && i < pool.size(); ++i)
+            if (movers[i].kind != RoutingRow::Kind::builtIn)
+            {
+                if (first == nullptr)
+                    first = &pool[i]->amount;
+                if (match == nullptr && movers[i].source == source)
+                    match = &pool[i]->amount;
+            }
+        auto* to = match != nullptr ? match : first != nullptr ? first : closeLink.get();
+        focus::moveTo(*to, focus::cameByKeys() ? focus::How::keys : focus::How::program);
+    }
+
+    std::unique_ptr<juce::AccessibilityHandler> KnobBox::createAccessibilityHandler()
+    {
+        // not modal: a click outside closes it, as built; titled by the knob's place (WP12 "The focus order")
+        return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::dialogWindow);
     }
 
     void KnobBox::refresh(bool force)
@@ -4300,7 +4335,7 @@ namespace coolsynth::panel
             floating->show(nullptr);
     }
 
-    void Rack::openBox(const Place& place, const juce::Component& at)
+    void Rack::openBox(const Place& place, juce::Component& at)
     {
         // a knob's own box, not the room around it for its rings (WP09): the box opens where it did (D444 view 1)
         auto* board = rows[0]->getParentComponent();
@@ -4308,6 +4343,9 @@ namespace coolsynth::panel
         const auto own = knob != nullptr ? knob->box() : at.getBounds();
         const auto area = board != nullptr && at.getParentComponent() != nullptr ? board->getLocalArea(at.getParentComponent(), own).toFloat() : own.toFloat();
         knobBox->open(place, area);
+        knobBox->setOpener(&at);
+        if (focus::cameByKeys()) // opened from the keys (WP12): the focus into it
+            knobBox->focusOn(-1);
     }
 
     juce::StringArray Rack::chooserChoices(const Place& place) const
@@ -4808,6 +4846,11 @@ namespace coolsynth::panel
         dragging->stop();
         lit.clear();
         dragWords.clear();
+        return modulateWith(control, l, source);
+    }
+
+    juce::String Rack::modulateWith(juce::Component* control, int l, int source)
+    {
         const auto notice = [this](const juce::String& text)
         {
             if (actions.notice)
@@ -4832,6 +4875,8 @@ namespace coolsynth::panel
             return notice(from + " can't modulate " + target + ".");
         // the box beside the knob, its top on the card's (D420); a knob's .kb is 48 wide, a bar its own
         auto* board = dragging->getParentComponent();
+        if (board == nullptr)
+            return notice("No modulation added.");
         auto own = control->getBounds().toFloat();
         if (auto* k = dynamic_cast<Knob*>(control))
             own = k->box().toFloat();
@@ -4846,6 +4891,7 @@ namespace coolsynth::panel
         if (actions.changed)
             actions.changed();
         knobBox->openBeside(*place, anchor, cardTop);
+        knobBox->setOpener(control);
         if (reach == Reach::already)
             return "The box of " + target + " opened: " + from + " modulates it already.";
         return notice("Modulation added: " + from + arrow + target + ": " + signedPercent(0.25f));

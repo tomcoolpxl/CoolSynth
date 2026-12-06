@@ -1982,6 +1982,7 @@ namespace coolsynth::panel
     {
         // from the sound's name (D427): the sound's browser, on the tab it had
         plate->leaveCard();
+        setTitle("Sound browser"); // WP12: the dialog's name
         open();
     }
 
@@ -1994,6 +1995,8 @@ namespace coolsynth::panel
             plate->tab = Tab::samples;
             plate->table->first = 0;
         }
+        // WP12: the dialog's name, the card's place as package 11's heads have it
+        setTitle("Samples for " + juce::String(layer == 1 ? "B" : "A") + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 G")) + juce::String(slot));
         open();
     }
 

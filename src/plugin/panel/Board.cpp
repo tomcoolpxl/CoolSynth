@@ -79,6 +79,9 @@ namespace coolsynth::panel
                                                        [this](juce::Component& knob, const juce::String& head) { if (host.knobMenu) host.knobMenu(knob, head, 0); } });
         cards->noteFilled();
         hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
+        saying = std::make_unique<Announcer>(*this);
+        hint->onNotice = [this](const juce::String& words) { saying->say(words); }; // WP12: every notice said
+        saidSound = synth.getPatchName();
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names,
                                          [this](const juce::MidiMessage& m) { (void) synth.pushPanelMidi(m); }, // the message thread's own queue (L13)
                                          [this]
@@ -158,6 +161,16 @@ namespace coolsynth::panel
         boxes->changed = changed;
         boxes->takeKeys = [this] { if (host.takeKeys) host.takeKeys(); };
         addChildComponent(*boxes);
+        // the dialogs to a screen reader (WP12): named, and each a keyboard focus container, so Tab stays inside it
+        preferences->setTitle("Preferences");
+        sounds->setTitle("Sound browser");
+        saving->setTitle("Save sound");
+        controllerSetup->setTitle("MIDI controller setup");
+        boxes->setTitle("Rename sound");
+        for (juce::Component* d : { static_cast<juce::Component*>(preferences.get()), static_cast<juce::Component*>(sounds.get()),
+                                    static_cast<juce::Component*>(saving.get()), static_cast<juce::Component*>(controllerSetup.get()),
+                                    static_cast<juce::Component*>(boxes.get()) })
+            d->setFocusContainerType(FocusContainerType::keyboardFocusContainer);
         mark = std::make_unique<focus::Mark>(look); // the keys' focus mark (WP12): over the sections and boxes, under the menus
         addChildComponent(*mark);
         names.add("focus.mark", *mark, [this]
@@ -352,6 +365,8 @@ namespace coolsynth::panel
             setNotice(refused, 9000);
         if (host.onFrame)
             host.onFrame();
+        watchDialogs();
+        sayLoadedSound();
         if (cards->dragOn())
             hintDrag(); // a source in the air (WP09): what a drop does, not what the pressed chip is
         else if (! hintFollowsFocus && (hovered != nullptr || hoverShown.isNotEmpty()))
@@ -374,6 +389,20 @@ namespace coolsynth::panel
             }
             return text;
         }
+    }
+
+    void Board::sayLoadedSound()
+    {
+        const auto name = synth.getPatchName();
+        if (name == saidSound)
+            return;
+        saidSound = name;
+        // the host's program change, a project's state, the window opening: not the player's, not said
+        if (! focus::playerActedWithin(2000))
+            return;
+        if (auto* f = focus::current(); f != nullptr && f->getTitle() == name)
+            return; // its row has the focus and says it
+        saying->say(name);
     }
 
     bool Board::passFocusOnAfterLoss(juce::Component* f)
@@ -457,6 +486,60 @@ namespace coolsynth::panel
         return boxes->showing() || saving->showing() || controllerSetup->showing() || sounds->showing() || preferences->showing();
     }
 
+    juce::Component* Board::topDialog() const
+    {
+        if (boxes->showing())
+            return boxes.get();
+        if (saving->showing())
+            return saving.get();
+        if (controllerSetup->showing())
+            return controllerSetup.get();
+        if (sounds->showing())
+            return sounds.get();
+        if (preferences->showing())
+            return preferences.get();
+        return nullptr;
+    }
+
+    void Board::watchDialogs()
+    {
+        auto* top = topDialog();
+        const auto how = [] { return focus::cameByKeys() ? focus::How::keys : focus::How::program; };
+        // those that went, from the top: the focus back to what held it before the lowest of them opened
+        juce::Component* back = nullptr;
+        bool went = false;
+        while (! dialogsOpen.empty() && (dialogsOpen.back().dialog == nullptr || ! dialogsOpen.back().dialog->isVisible()))
+        {
+            back = dialogsOpen.back().opener.getComponent();
+            went = true;
+            dialogsOpen.pop_back();
+        }
+        auto* f = focus::current();
+        if (top != nullptr && (dialogsOpen.empty() || dialogsOpen.back().dialog != top))
+        {
+            // a new one on top: what held the focus kept (a dialog under it, or the panel's control), the focus in unless
+            // it took it itself (Save sound's field, the browser's own keys, a small box's field)
+            const bool inside = f != nullptr && (f == top || top->isParentOf(f));
+            dialogsOpen.push_back({ top, went ? back : (inside ? nullptr : f) });
+            if (! inside)
+            {
+                if (top == sounds.get())
+                    focus::moveTo(*sounds, how()); // the browser's own keys move its list's cursor, the row in view (as built)
+                else if (const auto all = regions(); ! all.empty() && ! all.front().controls.empty())
+                    focus::moveTo(*all.front().controls.front(), how());
+            }
+        }
+        else if (went && back != nullptr && focus::shownWithin(back, this) && (top == nullptr || top->isParentOf(back)))
+            focus::moveTo(*back, how());
+        // while a dialog shows, the sections are out of the screen reader's tree, so its scan mode finds the dialog alone
+        if (const bool heard = top == nullptr; heard != sectionsHeard)
+        {
+            sectionsHeard = heard;
+            for (auto* s : sections())
+                s->setAccessible(heard);
+        }
+    }
+
     std::vector<focus::Region> Board::regions()
     {
         std::vector<focus::Region> out;
@@ -487,7 +570,7 @@ namespace coolsynth::panel
         }
         if (sounds->showing())
         {
-            add("Sound browser", { sounds.get() });
+            add(sounds->getTitle(), { sounds.get() });
             return out;
         }
         if (preferences->showing())
@@ -538,8 +621,11 @@ namespace coolsynth::panel
     bool Board::tabFocus(bool forward)
     {
         std::vector<juce::Component*> stops;
-        for (auto& r : regions())
-            stops.insert(stops.end(), r.controls.begin(), r.controls.end());
+        if (auto& box = cards->box(); box.holdsFocus()) // the knob's box keeps Tab inside while the focus is in it (WP12)
+            focus::collect(box, stops);
+        else
+            for (auto& r : regions())
+                stops.insert(stops.end(), r.controls.begin(), r.controls.end());
         if (stops.empty())
             return false;
         const int count = static_cast<int>(stops.size());
@@ -650,6 +736,7 @@ namespace coolsynth::panel
         auto& view = synth.getViewState();
         view.lidOpen = ! view.lidOpen; // it opens on the tab it had last; the first time layer A
         trace("lid toggled, now " + juce::String(view.lidOpen ? "open" : "closed") + ", design height " + juce::String(designHeight()));
+        saying->say(view.lidOpen ? "Lid open" : "Lid closed"); // WP12: JUCE raises no expand-collapse change
         layOut();
         if (host.heightChanged)
             host.heightChanged();

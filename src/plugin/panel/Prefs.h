@@ -57,6 +57,8 @@ namespace coolsynth::panel
         [[nodiscard]] Section& plateSection() noexcept;
 
         void paint(juce::Graphics&) override;
+        /** A dialog to a screen reader (WP12), "Preferences". */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return focus::dialogHandler(*this); }
         void mouseDown(const juce::MouseEvent&) override;
 
         // ---- For tests ----

@@ -4,6 +4,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "plugin/panel/Announcer.h"
 #include "plugin/panel/FrameClock.h"
 #include "plugin/panel/Focus.h"
 #include "synth/v3/LiveTap.h"
@@ -99,6 +100,8 @@ namespace coolsynth::panel
         [[nodiscard]] Editor& editor() noexcept { return *lidFace; }
         [[nodiscard]] Matrix& matrix() noexcept { return *routings; }
         [[nodiscard]] HintLine& hintLine() noexcept { return *hint; }
+        /** What is said through the screen reader (WP12): the notices, a sound loaded, the lid, undo. */
+        [[nodiscard]] Announcer& announcer() noexcept { return *saying; }
         [[nodiscard]] KeysRow& keysRow() noexcept { return *keys; }
         [[nodiscard]] Rack& rack() noexcept { return *cards; }
         /** The Arp and Chord box beside the sound list (WP10 chunk 7), shown with the lid closed. */
@@ -140,6 +143,12 @@ namespace coolsynth::panel
         /** True while a dialog over the panel shows (Preferences, the browser, Save sound, the controller setup, a small
             box): the keys stay in it. */
         [[nodiscard]] bool modalShowing();
+        /** The topmost dialog that shows (a small box, Save sound, the controller setup, the browser, Preferences), or
+            null. */
+        [[nodiscard]] juce::Component* topDialog() const;
+        /** A dialog that came or went (WP12), on each frame: the focus into a new one (unless it took it itself), back to
+            what opened it when it goes; while one shows, the board's sections are out of the screen reader's tree. */
+        void watchDialogs();
 
         /** Tests: a board that is not on screen counts as showing, so its frames do their work. */
         void setShowingForTesting(bool showing) noexcept { showingForTesting = showing; }
@@ -187,6 +196,10 @@ namespace coolsynth::panel
         std::unique_ptr<SaveSound> saving;  // Save sound, over the browser
         std::unique_ptr<ControllerCard> controllerSetup; // over Preferences
         std::unique_ptr<SmallBox> boxes;    // Rename and Delete, over the card
+        std::unique_ptr<Announcer> saying;
+        /** A sound the player loaded (a key or a click just before): its name said, unless the focus is on its row. */
+        void sayLoadedSound();
+        juce::String saidSound;              // the sound's name last seen (said when the player loaded another)
         std::unique_ptr<focus::Mark> mark;  // the keys' focus mark (WP12), under the menus
         std::unique_ptr<Menu> menus;        // over Preferences too
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it
@@ -198,6 +211,12 @@ namespace coolsynth::panel
         /** True when the focused control went (hidden, deleted): the focus moved to the control now in its place in
             its region, or the region's last. */
         bool passFocusOnAfterLoss(juce::Component* focused);
+        struct OpenDialog
+        {
+            juce::Component::SafePointer<juce::Component> dialog, opener;
+        };
+        std::vector<OpenDialog> dialogsOpen; // the dialogs open, the lowest first, each with what held the focus before
+        bool sectionsHeard = true;
         bool hintFollowsFocus = false;     // the hint line says the focused control's words (a key moved the focus last)
         juce::String hoverShown;
         bool dragHinted = false; // the hint line shows a drag's words (WP09)

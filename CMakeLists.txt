@@ -137,6 +137,8 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/Focus.cpp
     src/plugin/panel/AccessTree.cpp
     src/plugin/panel/KeyRouter.cpp
+    src/plugin/panel/Announcer.cpp
+    src/plugin/panel/AnnouncerWindows.cpp
     src/ui/controls/Knob.cpp
     ${COOLSYNTH_KIT_SOURCES}
     src/plugin/RemoteControlPages.cpp

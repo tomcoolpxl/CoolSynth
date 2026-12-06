@@ -363,14 +363,21 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     }
     if (key == juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0))
     {
+        // WP12: said, "Undo: <the step's name>", "Nothing to undo"
+        const bool can = synth.canUndo();
+        const auto label = synth.getUndoLabel();
         synth.undo();
         panelBoard->catchUp();
+        panelBoard->announcer().say(can ? "Undo: " + label : juce::String("Nothing to undo"));
         return true;
     }
     if (key == juce::KeyPress('y', juce::ModifierKeys::commandModifier, 0))
     {
+        const bool can = synth.canRedo();
+        const auto label = synth.getRedoLabel();
         synth.redo();
         panelBoard->catchUp();
+        panelBoard->announcer().say(can ? "Redo: " + label : juce::String("Nothing to redo"));
         return true;
     }
     // The sound list: up and down move through it, Page Up and Down five rows, Home and End to its ends, Enter loads
@@ -450,11 +457,60 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
     const bool learnable = byPlace || parameterId.isNotEmpty();
     coolsynth::panel::Menu::Column column;
-    column.items = { row(knobRowReset, "Reset", "Double-click", parameter != nullptr), row(knobRowType, "Enter value" + ellipsis, {}, knob->canType()), rule,
-                     row(knobRowLearn, "MIDI learn", mapped.has_value() ? mappingWords(*mapped) : juce::String(), learnable),
-                     row(knobRowForget, "Remove MIDI mapping", {}, mapped.has_value()), row(knobRowSetup, "MIDI controller setup" + ellipsis), rule,
-                     // Lock through sound changes (WP11 bundle 3, D447): "Unlock" while locked
-                     row(knobRowLock, parameterId.isNotEmpty() && synth.isLocked(parameterId) ? "Unlock" : "Lock through sound changes", {}, parameterId.isNotEmpty()) };
+    column.items = { row(knobRowReset, "Reset", "Double-click", parameter != nullptr), row(knobRowType, "Enter value" + ellipsis, {}, knob->canType()) };
+    // Modulate with › (WP12 "Making a routing without a mouse"), on a rack's knob or bar a source can reach: the source
+    // strip's groups, then the macros by their names, a rule between; ticked when it moves the knob already, left out
+    // when it cannot reach it; with the layer's slots in use, its rows dim under the notice's words
+    auto& rack = panelBoard->rack();
+    const int modLayer = rack.layer();
+    if (parameterId.isNotEmpty() && rack.placeOf(*knob).has_value())
+    {
+        using Reach = coolsynth::ui::ModRoutings::Reach;
+        namespace src = coolsynth::panel::sources;
+        auto& routings = rack.routings();
+        std::vector<std::vector<int>> groups(4);
+        for (const auto& s : src::all())
+            groups[static_cast<std::size_t>(s.family == src::Family::envelope ? 0 : s.family == src::Family::lfo ? 1 : 2)].push_back(s.id);
+        for (int m = 0; m < coolsynth::synth::v3::macroCount; ++m)
+            groups[3].push_back(static_cast<int>(coolsynth::synth::v3::macroSource(m)));
+        std::vector<Item> sourcesRows;
+        juce::String fullWords;
+        for (const auto& group : groups)
+        {
+            std::vector<Item> found;
+            for (const int source : group)
+            {
+                const auto reach = routings.reach(modLayer, source, parameterId);
+                if (reach == Reach::cannot)
+                    continue;
+                auto r = row(knobRowModFirst + source, routings.sourceName(modLayer, source), {}, reach != Reach::full);
+                r.ticked = reach == Reach::already;
+                if (reach == Reach::full && fullWords.isEmpty())
+                    fullWords = rack.dragWordsOver(source, knob);
+                found.push_back(std::move(r));
+            }
+            if (found.empty())
+                continue;
+            if (! sourcesRows.empty())
+                sourcesRows.push_back(rule);
+            for (auto& r : found)
+                sourcesRows.push_back(std::move(r));
+        }
+        if (! sourcesRows.empty())
+        {
+            if (fullWords.isNotEmpty()) // the slots in use: said above the dim rows, itself dim
+                sourcesRows.insert(sourcesRows.begin(), { row(0, fullWords.trimCharactersAtEnd("."), {}, false), rule });
+            auto modulate = row(knobRowModulate, "Modulate with");
+            modulate.children = std::move(sourcesRows);
+            column.items.push_back(std::move(modulate));
+        }
+    }
+    for (auto& r : std::vector<Item> { rule,
+                                       row(knobRowLearn, "MIDI learn", mapped.has_value() ? mappingWords(*mapped) : juce::String(), learnable),
+                                       row(knobRowForget, "Remove MIDI mapping", {}, mapped.has_value()), row(knobRowSetup, "MIDI controller setup" + ellipsis), rule,
+                                       // Lock through sound changes (WP11 bundle 3, D447): "Unlock" while locked
+                                       row(knobRowLock, parameterId.isNotEmpty() && synth.isLocked(parameterId) ? "Unlock" : "Lock through sound changes", {}, parameterId.isNotEmpty()) })
+        column.items.push_back(std::move(r));
     if (parameter != nullptr)
         if (auto hosts = hostRows(*parameter); ! hosts.empty())
         {
@@ -472,7 +528,7 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     juce::Component::SafePointer<PanelEditor> self(this);
     juce::Component::SafePointer<coolsynth::controls::Knob> safeKnob(knob);
     const auto label = knob->name;
-    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, byPlace, place, parameterId, label, head](int chosen)
+    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, byPlace, place, parameterId, label, head, modLayer](int chosen)
     {
         if (self == nullptr || chosen == 0)
             return;
@@ -508,6 +564,18 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
                 return;
             }
             default:
+                if (chosen >= knobRowModFirst)
+                {
+                    // as a drop (WP12): 25 %, one undo step, the box beside the knob with the focus on the new amount
+                    if (safeKnob == nullptr)
+                        return;
+                    const int source = chosen - knobRowModFirst;
+                    auto& rack = self->panelBoard->rack();
+                    (void) rack.modulateWith(safeKnob.getComponent(), modLayer, source);
+                    rack.box().focusOn(source);
+                    self->panelBoard->catchUp();
+                    return;
+                }
                 if (chosen >= knobRowHostFirst && chosen - knobRowHostFirst < static_cast<int>(self->hostActions.size()))
                     if (const auto action = self->hostActions[static_cast<std::size_t>(chosen - knobRowHostFirst)])
                         action();
@@ -725,6 +793,15 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     if (! view.keysFolded)
         out.add("KEYS: " + board.keysRow().says());
     out.add("FOCUS: " + focusSays()); // WP12: where the keys are
+    // WP12: what was said through the screen reader, the last eight lines with their time
+    if (const auto said = board.announcer().recent(8); said.isEmpty())
+        out.add("SAID: nothing yet");
+    else
+    {
+        out.add("SAID (the last " + juce::String(said.size()) + ", oldest first):");
+        for (const auto& line : said)
+            out.add("  " + line);
+    }
     if (! withNames)
     {
         // after a click: what the panel says, without the list of every name (some 4000 tokens with the Matrix open)

@@ -104,6 +104,8 @@ namespace coolsynth::panel
         [[nodiscard]] Section& plateSection() noexcept;
 
         void paint(juce::Graphics&) override;
+        /** A dialog to a screen reader (WP12), "Sound browser" or "Samples for A · G1". */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return focus::dialogHandler(*this); }
         void mouseDown(const juce::MouseEvent&) override;
         /** Up and down load the row above or below, Enter and Return close, Escape closes, Ctrl+F the search. */
         bool keyPressed(const juce::KeyPress&) override;

@@ -23,6 +23,11 @@
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/SmallBox.h"
+#include "plugin/panel/Announcer.h"
+#include "plugin/panel/Controller.h"
+#include "plugin/panel/Prefs.h"
+#include "plugin/panel/SaveSound.h"
 #include "plugin/panel/SoundList.h"
 #include "parameters/v3/PartParameters.h"
 #include "synth/v3/Modulation.h"
@@ -887,3 +892,258 @@ private:
 };
 
 static PanelMenuKeysTests panelMenuKeysTests;
+
+/** WP12 bundle 5: the dialogs and the knob's box to the keys and a screen reader, Modulate with, what is said. */
+class PanelDialogTests final : public juce::UnitTest
+{
+public:
+    PanelDialogTests() : juce::UnitTest("Panel: dialogs and announcements", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A panel on Supersaw, the lid closed");
+        auto rig = std::make_unique<Rig>();
+        expect(rig->panel != nullptr);
+        if (rig->panel == nullptr)
+            return;
+        dialogs(*rig);
+        modulateWith(*rig);
+        said(*rig);
+        pictures(*rig);
+        focus::moveTo(*rig->panel, focus::How::mouse);
+        rig = nullptr;
+    }
+
+private:
+    static juce::String nameOf(Rig& rig, juce::Component* c)
+    {
+        if (c == nullptr)
+            return "none";
+        const auto n = rig.board().map().nameOf(*c);
+        return n.isNotEmpty() ? n : c->getTitle().isNotEmpty() ? c->getTitle() : juce::String(typeid(*c).name());
+    }
+
+    /** One dialog open: its role and name, the focus inside, Tab kept inside, the sections out of the tree. */
+    void checkDialog(Rig& rig, juce::Component& dialog, const juce::String& title)
+    {
+        const auto e = AccessTree::elementOf(dialog);
+        expect(e.role == juce::AccessibilityRole::dialogWindow, title + ": a dialog window: " + AccessTree::line(e));
+        expectEquals(e.name, title, "its name");
+        auto* f = focus::current();
+        expect(f != nullptr && (f == &dialog || dialog.isParentOf(f)), title + ": the focus inside it: " + nameOf(rig, f));
+        bool inside = true;
+        for (int i = 0; i < 30; ++i)
+        {
+            (void) rig.press("Tab");
+            f = focus::current();
+            inside = inside && f != nullptr && (f == &dialog || dialog.isParentOf(f));
+        }
+        expect(inside, title + ": Tab stays inside, 30 presses: " + nameOf(rig, f));
+        const AccessTree tree(*rig.panel);
+        expect(tree.find(rig.named("sound.previous")) == nullptr, title + ": the sections are out of the screen reader's tree");
+        expect(tree.find(&dialog) != nullptr, title + ": the dialog is in it");
+    }
+
+    KEYS_TEST_APART void dialogs(Rig& rig)
+    {
+        beginTest("Each dialog: a named dialog window, the focus in on opening, Tab inside, the sections out of the tree, Escape closes, the focus back on the opener");
+        auto& board = rig.board();
+        // Preferences from its button, by the keys
+        rig.focusOn("prefs");
+        auto* prefsButton = rig.named("prefs");
+        expect(prefsButton != nullptr && rig.press("Return") && board.prefs().showing(), "Return on the Prefs button opens Preferences");
+        checkDialog(rig, board.prefs(), "Preferences");
+        // the controller setup over it, from its row
+        rig.focusOn("prefs.controller");
+        auto* controllerRow = rig.named("prefs.controller");
+        (void) rig.press("Return");
+        expect(board.controllerCard().showing(), "the controller setup open");
+        if (board.controllerCard().showing())
+        {
+            checkDialog(rig, board.controllerCard(), "MIDI controller setup");
+            (void) rig.press("Escape");
+            expect(! board.controllerCard().showing(), "Escape closes it");
+            if (board.prefs().showing())
+                expect(focus::current() == controllerRow, "the focus back on its row in Preferences: " + nameOf(rig, focus::current()));
+        }
+        if (board.prefs().showing())
+            (void) rig.press("Escape");
+        expect(! board.prefs().showing(), "Escape closes Preferences");
+        expect(focus::current() == prefsButton, "the focus back on the Prefs button: " + nameOf(rig, focus::current()));
+        {
+            const AccessTree tree(*rig.panel);
+            expect(tree.find(rig.named("sound.previous")) != nullptr, "the sections back in the tree");
+        }
+        // the browser from the sound's name
+        rig.focusOn("sound.name");
+        auto* name = rig.named("sound.name");
+        (void) rig.press("Return");
+        expect(board.browser().showing(), "Return on the sound's name opens the browser");
+        if (board.browser().showing())
+        {
+            expect(focus::current() == &board.browser(), "the browser holds the keys, its list's cursor in view: " + nameOf(rig, focus::current()));
+            expectEquals(AccessTree::elementOf(board.browser()).name, juce::String("Sound browser"));
+            expect(AccessTree::elementOf(board.browser()).role == juce::AccessibilityRole::dialogWindow, "a dialog window");
+            (void) rig.press("Escape");
+            expect(! board.browser().showing() && focus::current() == name, "Escape: closed, the focus back on the sound's name: " + nameOf(rig, focus::current()));
+        }
+        // Save sound
+        rig.focusOn("sound.name");
+        board.saveSound().show();
+        rig.panel->frameNow();
+        checkDialog(rig, board.saveSound(), "Save sound");
+        (void) rig.press("Escape");
+        expect(! board.saveSound().showing() && focus::current() == name, "Escape: closed, the focus back: " + nameOf(rig, focus::current()));
+        // a small box
+        rig.focusOn("sound.name");
+        board.smallBox().showDelete("Supersaw", board.getLocalBounds().toFloat().withSizeKeepingCentre(200.0f, 40.0f), [] {});
+        rig.panel->frameNow();
+        checkDialog(rig, board.smallBox(), "Delete sound");
+        (void) rig.press("Escape");
+        expect(! board.smallBox().showing() && focus::current() == name, "Escape: closed, the focus back: " + nameOf(rig, focus::current()));
+    }
+
+    KEYS_TEST_APART void modulateWith(Rig& rig)
+    {
+        beginTest("Modulate with: the knob menu's sources in groups, a pick adds 25 % as a drop does, the box a dialog with the focus on the new amount, Tab inside, Escape back to the knob");
+        rig.openLid(0);
+        auto& board = rig.board();
+        auto& menu = board.menu();
+        auto& box = board.rack().box();
+        auto* knob = rig.named("card.A.P2.knob.1");
+        expect(knob != nullptr, "card.A.P2.knob.1");
+        if (knob == nullptr)
+            return;
+        auto* setting = dynamic_cast<coolsynth::controls::Knob*>(knob)->parameter();
+        const auto id = setting != nullptr ? setting->getParameterID() : juce::String();
+        auto& routings = board.rack().routings();
+        const auto before = routings.movers(id).size();
+        focus::moveTo(*knob, focus::How::keys);
+        rig.panel->frameNow();
+        expect(rig.press("Shift+F10") && menu.showing(), "the knob's menu");
+        const auto rows = menu.rows();
+        int modulate = -1;
+        for (std::size_t i = 0; i < rows.size(); ++i)
+            if (rows[i].text == "Modulate with")
+                modulate = static_cast<int>(i);
+        expect(modulate == 2 && rows[1].text.startsWith("Enter value"), "Modulate with right after Enter value");
+        const auto base = "card.A.P2.knob.1.menu.Modulate with";
+        expect(rig.panel->clickForMcp(base).startsWith("Clicked"), "its rows open by the MCP's name");
+        juce::StringArray offered;
+        for (const auto& r : menu.subRows())
+            if (r.text.isNotEmpty())
+                offered.add(r.text);
+        logMessage("offered: " + offered.joinIntoString(", "));
+        expect(offered.contains("LFO 1") && offered.contains("Env 2"), "the sources by the strip's words: " + offered.joinIntoString(", "));
+        const auto said = board.announcer().count();
+        expect(rig.panel->clickForMcp(base + juce::String(".LFO 1")).startsWith("Clicked"), base + juce::String(".LFO 1"));
+        rig.panel->frameNow();
+        expect(! menu.showing(), "the menu closed");
+        expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before) + 1, "one routing added");
+        expect(box.isOpen(), "the knob's box open");
+        auto* f = focus::current();
+        expect(f != nullptr && box.isParentOf(f) && f->getTitle() == "LFO 1 amount", "the focus on the new amount: " + nameOf(rig, f));
+        if (f != nullptr)
+            expectEquals(AccessTree::elementOf(*f).value, juce::String("25 %"), "at 25 %, the box's words (D450)");
+        const auto box1 = AccessTree::elementOf(box);
+        expect(box1.role == juce::AccessibilityRole::dialogWindow && box1.name.contains(dynamic_cast<coolsynth::controls::Knob*>(knob)->name),
+               "the box a dialog named by the knob's place: " + AccessTree::line(box1));
+        expect(board.announcer().count() > said && board.announcer().lines().back().text.startsWith("Modulation added: LFO 1"),
+               "the drop's notice said: " + (board.announcer().lines().empty() ? juce::String() : board.announcer().lines().back().text));
+        bool inside = true;
+        for (int i = 0; i < 8; ++i)
+        {
+            (void) rig.press("Tab");
+            inside = inside && box.isParentOf(focus::current());
+        }
+        expect(inside, "Tab stays inside the box");
+        (void) rig.press("Escape");
+        expect(! box.isOpen() && focus::current() == knob, "Escape: the box closed, the focus back on the knob: " + nameOf(rig, focus::current()));
+        // a ticked source opens the box on its routing
+        expect(rig.press("Shift+F10") && rig.panel->clickForMcp(base).startsWith("Clicked"), "the menu again");
+        bool ticked = false;
+        for (const auto& r : menu.subRows())
+            ticked = ticked || (r.text == "LFO 1" && r.ticked);
+        expect(ticked, "LFO 1 ticked now");
+        (void) rig.panel->clickForMcp(base + juce::String(".LFO 1"));
+        rig.panel->frameNow();
+        expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before) + 1, "nothing doubled");
+        expect(box.isOpen() && focus::current() != nullptr && focus::current()->getTitle() == "LFO 1 amount", "the box on its routing");
+        (void) rig.press("Escape");
+        // undo said
+        (void) rig.press("Ctrl+Z");
+        expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before), "Ctrl+Z takes it away");
+        expect(board.announcer().lines().back().text.startsWith("Undo: "), "said: " + board.announcer().lines().back().text);
+        rig.closeLid();
+    }
+
+    KEYS_TEST_APART void said(Rig& rig)
+    {
+        beginTest("What is said: the notices, the lid, a sound the player loaded, the same words once within 1.5 s; read_screen's SAID block");
+        auto& board = rig.board();
+        auto& announcer = board.announcer();
+        const auto last = [&] { return announcer.lines().empty() ? juce::String() : announcer.lines().back().text; };
+        board.setNotice("Test notice", 2000);
+        expectEquals(last(), juce::String("Test notice"), "a notice");
+        const int count = announcer.count();
+        board.setNotice("Test notice", 2000);
+        expectEquals(announcer.count(), count, "the same words again at once: said once");
+        board.toggleLid();
+        expectEquals(last(), juce::String("Lid open"));
+        board.toggleLid();
+        expectEquals(last(), juce::String("Lid closed"));
+        rig.focusOn("sound.next");
+        (void) rig.press("Return");
+        expectEquals(last(), rig.synth->getPatchName(), "the next sound's name, loaded by the keys");
+        const auto screen = rig.panel->describeForMcp(false);
+        expect(screen.contains("SAID (the last") && screen.contains("Lid closed"), "read_screen's SAID block: " + screen.fromFirstOccurrenceOf("SAID", true, false).substring(0, 200));
+        (void) rig.press("Ctrl+Z");
+    }
+
+    KEYS_TEST_APART void pictures(Rig& rig)
+    {
+        beginTest("Pictures: the knob menu with Modulate with open, the box with the focus on its amount, in both looks");
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        auto& board = rig.board();
+        const auto save = [&](juce::Rectangle<int> area, const juce::String& file, int theme)
+        {
+            auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
+            const auto out = folder.getChildFile(file + (theme == 1 ? "-silver" : "") + ".png");
+            out.deleteFile();
+            juce::FileOutputStream stream(out);
+            juce::PNGImageFormat().writeImageToStream(image, stream);
+            expect(image.isValid(), file);
+        };
+        auto* knob = rig.named("card.A.P2.knob.1");
+        if (knob == nullptr)
+            return;
+        for (int t = 0; t < 2; ++t)
+        {
+            board.setSkin(t, true);
+            rig.openLid(0);
+            focus::moveTo(*knob, focus::How::keys);
+            rig.panel->frameNow();
+            (void) rig.press("Shift+F10");
+            (void) rig.press("Down");
+            (void) rig.press("Down");
+            (void) rig.press("Right");
+            auto& menu = board.menu();
+            save(menu.plateArea().toNearestInt().getUnion(menu.subPlateArea().toNearestInt()).expanded(16), "panel-menu-modulate", t);
+            (void) rig.press("Return");
+            auto& box = board.rack().box();
+            const bool added = box.isOpen();
+            expect(added, "a source picked by the keys: the box open");
+            if (added)
+                save(box.getBounds().expanded(8), "panel-box-focus", t);
+            (void) rig.press("Escape");
+            if (added)
+                rig.synth->undo(); // the routing taken away again
+            rig.panel->frameNow();
+        }
+        board.setSkin(0, true);
+        rig.closeLid();
+    }
+};
+
+static PanelDialogTests panelDialogTests;

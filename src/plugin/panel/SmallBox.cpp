@@ -184,6 +184,8 @@ namespace coolsynth::panel
         juce::String mainWords = renaming ? "Rename" : shownMode == Mode::replace ? "Replace" : "Delete";
         if (main->text() != mainWords)
             main->setText(mainWords);
+        if (const auto title = mainWords + " sound"; title != getTitle()) // WP12: the dialog's name, "Rename sound"
+            setTitle(title);
         const float mainWidth = capWidth(mainWords), cancelWidth = capWidth("Cancel");
         const float x0 = edge + padX, y0 = edge + padY;
         float x = x0, w = 0.0f, h = edge + padY + rowHeight + padY + edge;

@@ -102,6 +102,8 @@ namespace coolsynth::panel
                 auto b = std::make_unique<CapButton>(skin(), repaints(), size == 0 ? juce::String("Off") : juce::String(size), true);
                 b->lit = [size] { return coolsynth::midi::ControllerSetup::instance().keyboardKeys() == size; };
                 b->onClick = [size] { coolsynth::midi::ControllerSetup::instance().setKeyboardKeys(size); };
+                b->kind = CapButton::Kind::radio; // WP12: a choice of its row, checked while chosen
+                b->setDescription("Keyboard size");
                 keySize.push_back(std::move(b));
             }
             const auto choices = [this](std::vector<std::unique_ptr<CapButton>>& set, std::initializer_list<const char*> names,
@@ -113,6 +115,7 @@ namespace coolsynth::panel
                     auto b = std::make_unique<CapButton>(skin(), repaints(), n, true);
                     b->lit = [lit, i] { return lit(i); };
                     b->onClick = [pick, i] { pick(i); };
+                    b->kind = CapButton::Kind::radio; // WP12: a choice of its row, checked while chosen
                     set.push_back(std::move(b));
                     ++i;
                 }
@@ -125,6 +128,11 @@ namespace coolsynth::panel
                     [this](int i) { if (owner.actions.valueArcs) owner.actions.valueArcs(i == 0); });
             choices(mcp, { "Off", "On" }, [this](int i) { return (synth.mcpServerOn && synth.mcpServerOn()) == (i == 1); },
                     [this](int i) { if (synth.chooseMcpServer) synth.chooseMcpServer(i == 1); });
+            // WP12: each choice says its row, as the row's painted label does
+            for (auto* set : { &multi, &curve, &theme, &arcs, &mcp })
+                for (auto& b : *set)
+                    b->setDescription(set == &multi ? "Multicore" : set == &curve ? "Velocity curve" : set == &theme ? "Theme"
+                                      : set == &arcs ? "Knob value arcs" : "MCP server");
 
             // the lines of words under a row (.says)
             // a line too long for its column ends in "…" (none does at the longest words measured)
