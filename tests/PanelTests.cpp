@@ -1446,7 +1446,7 @@ static PanelMenusTests panelMenusTests;
 
 // The MIDI controller setup card in the etched look (D411): its rows in two columns as the page has them, nothing cut,
 // at full size in the closed window and with the keys hidden; every function of the old card (D211): the MiniLab
-// driver, a known controller loaded, Remove all with its asking step, the guided setup's 16 steps in the page's words.
+// driver, a known controller loaded, Remove all with its asking step, the guided setup's 17 steps in the page's words (WP11 bundle 4).
 // Pictures beside the test program: controller-card, controller-card-longest, controller-step, controller-step-heard,
 // each also -silver.
 class PanelControllerTests final : public juce::UnitTest
@@ -1562,26 +1562,26 @@ public:
             yes->click();
         expect(setup.map().empty(), "Remove: every mapping gone");
 
-        beginTest("The guided setup: 16 steps in the page's words, Back, Skip and Done; Escape ends it, then closes the card");
-        const juce::StringArray names { "Browse knob", "Browse knob press", "Page knob", "Knob 1", "Knob 2", "Knob 3", "Knob 4", "Glide", "Brightness",
-                                        "Space", "Layer A", "Layer B", "Effects", "Volume", "Shift", "Back" };
+        beginTest("The guided setup: 17 steps in the page's words, Back, Skip and Done; Escape ends it, then closes the card");
+        const juce::StringArray names { "Browse knob", "Browse knob press", "Page button", "Knob 1", "Knob 2", "Knob 3", "Knob 4", "Knob 5", "Knob 6",
+                                        "Knob 7", "Knob 8", "Layer A", "Layer B", "Effects", "Volume", "Shift", "Back" };
         if (auto* start = card.capCalled(juce::String(juce::CharPointer_UTF8("Start\xe2\x80\xa6"))))
             start->click();
         expect(card.stepping(), "Start: the first step");
         for (int i = 0; i < names.size(); ++i)
         {
             const auto words = card.stepWords();
-            expectEquals(words[0], "Step " + juce::String(i + 1) + " of 16");
+            expectEquals(words[0], "Step " + juce::String(i + 1) + " of 17");
             expectEquals(words[1], names[i]);
             expect(words.size() >= 5 && words.size() <= 6, names[i] + ": what to do in one or two lines: " + words.joinIntoString(" / "));
             expectEquals(words[words.size() - 2], juce::String("Current: not mapped"));
             expectEquals(words[words.size() - 1], juce::String(juce::CharPointer_UTF8("Waiting for input\xe2\x80\xa6")));
-            if (i == 0)
+            if (i == 0 || i == 2) // the first step, and the Page button's (WP11 bundle 4)
                 for (int theme = 0; theme < 2; ++theme)
                 {
                     board.setSkin(theme, true);
                     board.toggleKeys();
-                    shoot(*panel, "step");
+                    shoot(*panel, i == 0 ? "step" : "step-page");
                     board.toggleKeys();
                 }
             if (i == 8)

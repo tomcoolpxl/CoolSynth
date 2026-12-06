@@ -23,22 +23,23 @@ namespace coolsynth::midi
             { "knob2", "Knob 2" },
             { "knob3", "Knob 3" },
             { "knob4", "Knob 4" },
-            { "knob5", "Knob 5 (pages)" },
-            { "knob6", "Knob 6 (Glide)" },
-            { "knob7", "Knob 7 (Brightness)" },
-            { "knob8", "Knob 8 (Space)" },
+            { "knob5", "Knob 5" }, // the card's settings, eight a page (WP11 bundle 4): no knob pages or holds Glide now
+            { "knob6", "Knob 6" },
+            { "knob7", "Knob 7" },
+            { "knob8", "Knob 8" },
             { "fader1", "Fader 1 (layer A)" },
             { "fader2", "Fader 2 (layer B)" },
             { "fader3", "Fader 3 (effects)" },
             { "fader4", "Fader 4 (master)" },
-            { "pad1", "Pad 1 (Home)" },
-            { "pad2", "Pad 2 (Sound)" },
-            { "pad3", "Pad 3 (Shape)" },
-            { "pad4", "Pad 4 (Motion)" },
-            { "pad5", "Pad 5 (Stop)" },
-            { "pad6", "Pad 6 (Play)" },
-            { "pad7", "Pad 7 (Record)" },
-            { "pad8", "Pad 8 (Effects)" },
+            { "pad1", "Pad 1" }, // a pad does nothing (D404, D406): its link only keeps its note off the sound
+            { "pad2", "Pad 2" },
+            { "pad3", "Pad 3" },
+            { "pad4", "Pad 4" },
+            { "pad5", "Pad 5" },
+            { "pad6", "Pad 6" },
+            { "pad7", "Pad 7" },
+            { "pad8", "Pad 8" },
+            { "page", "Page button" },
         };
         static_assert(std::size(placeInfo) == static_cast<std::size_t>(placeCount));
 
@@ -103,7 +104,7 @@ namespace coolsynth::midi
     {
         switch (place)
         {
-            case Place::mainLeft: case Place::mainRight: case Place::mainPress: case Place::back: case Place::shift:
+            case Place::mainLeft: case Place::mainRight: case Place::mainPress: case Place::back: case Place::shift: case Place::page:
                 return true;
             default:
                 return place >= Place::pad1 && place <= Place::pad8;
@@ -421,6 +422,18 @@ namespace coolsynth::midi
             auto* nik = add("ni.kompletekontrol", "NI Komplete Kontrol M32 / A series", { "KOMPLETE KONTROL M32", "KOMPLETE KONTROL A" },
                             "On the keyboard, press Shift + Plug-in for MIDI mode. For a browse knob, use Guided setup.");
             knobs(*nik, { 14, 15, 16, 17, 18, 19, 20, 21 });
+
+            // Novation Circuit Tracks and the first Circuit (WP11 bundle 4, D448): the 8 macro knobs send CC 80-87, Synth 1
+            // on channel 1 and Synth 2 on channel 2, absolute (Circuit Tracks Programmer's Reference Guide,
+            // https://manualsnet.com/novation/circuit-tracks; the Circuit Programmer's Reference Guide 1.3). Either
+            // synth's knobs turn knobs 1-8. Untried on a Circuit (REVISIT.md). Only Circuit Tracks' port is matched: the
+            // other Circuits' ports share the word and send other numbers, so the first Circuit is picked from the list.
+            auto* circuit = add("novation.circuit", "Novation Circuit / Circuit Tracks", { "Circuit Tracks" },
+                                "Turn on MIDI CC out in the Circuit's Setup view (Shift + Save). For a browse knob, use Guided setup.");
+            knobs(*circuit, { 80, 81, 82, 83, 84, 85, 86, 87 }, Encoding::absolute, 1);
+            int circuitKnob = 1;
+            for (const int n : { 80, 81, 82, 83, 84, 85, 86, 87 })
+                circuit->alsoLink(knobPlace(circuitKnob++), cc(n, 2), Encoding::absolute);
             return profiles;
         }
     }

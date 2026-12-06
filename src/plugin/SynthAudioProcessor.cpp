@@ -2157,9 +2157,11 @@ void SynthAudioProcessor::followRemoteControls()
     if (! is_clap)
         return;
     auto& model = getInterfaceModel();
-    if (model.revision() == remoteModelRevision)
+    // the lid too: closed, the knobs hold the macros (WP11 bundle 4)
+    const int seen = model.revision() * 2 + (getViewState().lidOpen ? 1 : 0);
+    if (seen == remoteModelRevision)
         return;
-    remoteModelRevision = model.revision();
+    remoteModelRevision = seen;
     auto pages = coolsynth::plugin::remotePages(model);
     if (! coolsynth::plugin::samePages(pages, remotePagesNow))
     {

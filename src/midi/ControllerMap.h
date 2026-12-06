@@ -44,12 +44,13 @@ namespace coolsynth::midi
         knob1, knob2, knob3, knob4, knob5, knob6, knob7, knob8,
         fader1, fader2, fader3, fader4,
         pad1, pad2, pad3, pad4, pad5, pad6, pad7, pad8,
+        page, // the Page button: the next page of the card the knobs follow, round (WP11 bundle 4, D448)
         count
     };
     inline constexpr int placeCount = static_cast<int>(Place::count);
 
-    [[nodiscard]] juce::String placeName(Place place);     // "Main knob", "Knob 5 (pages)", "Pad 1 (Home)"
-    [[nodiscard]] juce::String placeKey(Place place);      // "mainTurn", "knob5", "pad1": the file's names
+    [[nodiscard]] juce::String placeName(Place place);     // "Main knob", "Knob 5", "Page button", "Pad 1"
+    [[nodiscard]] juce::String placeKey(Place place);      // "mainTurn", "knob5", "page", "pad1": the file's names
     [[nodiscard]] std::optional<Place> placeFromKey(const juce::String& key);
     [[nodiscard]] bool isButtonPlace(Place place) noexcept; // pressed, not turned
     [[nodiscard]] inline int knobOf(Place p) noexcept  { return static_cast<int>(p) - static_cast<int>(Place::knob1) + 1; }  // 1-8

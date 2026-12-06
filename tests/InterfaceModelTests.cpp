@@ -322,6 +322,8 @@ public:
             expectWithinAbsoluteError(semitones(), 7.0f, 1.0e-4f);
             model->turnKnob(1, 1, true);
             expectWithinAbsoluteError(semitones(), 7.1f, 1.0e-4f);
+            synth->getViewState().lidOpen = true; // a controller's knob 1 on I1's first setting (WP11 bundle 4)
+            expectEquals(model->controllerPage().ids[0], id);
             model->turnKnobFromDevice(1, 5, false); // a step every six counts, as a list
             expectWithinAbsoluteError(semitones(), 7.1f, 1.0e-4f);
             model->turnKnobFromDevice(1, 1, false);
@@ -730,22 +732,38 @@ public:
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            model->turnPageKnob(InterfaceModel::arpPage); // Arp: knob 1 switches the arp the layer plays on and off
-            auto* arp = synth->getValueTreeState().getParameter(model->currentPage().ids[0]);
-            expectEquals(arp->getValue(), 0.0f);
-            model->turnKnobFromDevice(1, InterfaceModel::countsPerSwitchStep - 1, false);
-            expectEquals(arp->getValue(), 0.0f, "not yet");
-            model->turnKnobFromDevice(1, 1, false);
-            expectEquals(arp->getValue(), 1.0f, "a switch takes ten counts");
-            model->turnKnobFromDevice(1, -3, false);
-            model->turnKnobFromDevice(1, 3, false); // the other way and back: no step, no lingering count
-            expectEquals(arp->getValue(), 1.0f);
+            // A Sample source's card (WP11 bundle 4: a controller's knobs on the open card, eight a page): its Normalize, a
+            // switch, on some knob of some page; the macros with the lid closed, numbers
+            synth->getViewState().lidOpen = true;
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g1.type"));
+            type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Sample"))));
+            model->openSlot(0, 0, 0);
+            int knob = 0;
+            for (int page = 0; page < model->controllerPageCount() && knob == 0; ++page)
+            {
+                for (int k = 1; k <= 8; ++k)
+                    if (model->controllerPage().ids[static_cast<std::size_t>(k - 1)] == "pA.g1.norm")
+                        knob = k;
+                if (knob == 0)
+                    model->stepControllerPage(1, false);
+            }
+            expect(knob > 0, "Normalize on a knob");
+            auto* norm = synth->getValueTreeState().getParameter("pA.g1.norm");
+            const float off = norm->getValue();
+            const int way = off < 0.5f ? 1 : -1;
+            model->turnKnobFromDevice(knob, way * (InterfaceModel::countsPerSwitchStep - 1), false);
+            expectEquals(norm->getValue(), off, "not yet");
+            model->turnKnobFromDevice(knob, way, false);
+            expectEquals(norm->getValue(), 1.0f - off, "a switch takes ten counts");
+            model->turnKnobFromDevice(knob, -3 * way, false);
+            model->turnKnobFromDevice(knob, 3 * way, false); // the other way and back: no step, no lingering count
+            expectEquals(norm->getValue(), 1.0f - off);
 
-            model->turnPageKnob(1); // Groove: knob 3, Chance, a number: a step per count
-            auto* chance = synth->getValueTreeState().getParameter(model->currentPage().ids[2]);
-            const float before = chance->getValue();
+            synth->getViewState().lidOpen = false; // the macros: knob 3, a number, a step per count
+            auto* macro = synth->getValueTreeState().getParameter("macro3");
+            macro->setValueNotifyingHost(0.5f);
             model->turnKnobFromDevice(3, -1, false);
-            expect(chance->getValue() < before, "a number moves at once");
+            expect(macro->getValue() < 0.5f, "a number moves at once");
         }
 
         beginTest("A knob that does nothing now shows dimmed, with the reason, and still turns (D201)");

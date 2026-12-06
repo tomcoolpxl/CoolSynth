@@ -888,6 +888,14 @@ namespace coolsynth::ui
             view.role = "always";
         }
 
+        auto shown = viewOf(p, label);
+        shown.role = view.role;
+        return shown;
+    }
+
+    KnobView InterfaceModel::viewOf(juce::RangedAudioParameter* p, const juce::String& label) const
+    {
+        KnobView view;
         if (p == nullptr)
         {
             view.name = juce::String(juce::CharPointer_UTF8("\xe2\x80\x94")); // em dash
@@ -1008,11 +1016,25 @@ namespace coolsynth::ui
             p = parameter(pv::voiceParameterId(currentPart == 0 ? pv::Part::a : pv::Part::b, "glide"));
         else if (knobNumber == 7 || knobNumber == 8)
             p = parameter(knobNumber == 7 ? coolsynth::parameters::ids::brightness : coolsynth::parameters::ids::space);
+        turnParameter(p, knobNumber, steps, fine, knobNumber <= 4, [this, knobNumber] { return knob(knobNumber); });
+    }
+
+    void InterfaceModel::turnControllerKnob(int knobNumber, int steps, bool fine)
+    {
+        if (steps == 0 || knobNumber < 1 || knobNumber > knobsPerPage)
+            return;
+        turnParameter(controllerKnobParameter(knobNumber), knobNumber, steps, fine, true,
+                      [this, knobNumber] { return controllerKnob(knobNumber); });
+    }
+
+    void InterfaceModel::turnParameter(juce::RangedAudioParameter* p, int knobNumber, int steps, bool fine, bool mayChooseInstrument,
+                                       const std::function<KnobView()>& shown)
+    {
         if (p == nullptr)
             return;
         if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p); generic != nullptr && ! generic->isUsedByCurrentType())
             return;
-        if (knobNumber <= 4 && loadsInstrument(p->getParameterID()))
+        if (mayChooseInstrument && loadsInstrument(p->getParameterID()))
         {
             // Browsing instruments reads nothing in: the knob shows the choice, a press loads it (D156). A Sample slot's
             // source goes on past the instruments into the user's own files and kits (D207).
@@ -1033,7 +1055,7 @@ namespace coolsynth::ui
         }
         else
             stepParameter(*p, steps, fine);
-        const auto view = knob(knobNumber);
+        const auto view = shown();
         raisePopup(view.name, view.value, view.normalised, false, knobNumber);
         touched();
     }
@@ -1042,35 +1064,20 @@ namespace coolsynth::ui
     {
         if (counts == 0 || knobNumber < 1 || knobNumber > 8)
             return;
-        // What the knob moves, and how many counts make a step of it.
+        // What the knob moves (the controller's page, WP11 bundle 4), and how many counts make a step of it.
         juce::String target;
         int perStep = 1;
-        if (knobNumber == 5)
+        if (auto* p = controllerKnobParameter(knobNumber))
         {
-            target = "pages";
-            perStep = countsPerListStep;
-        }
-        else
-        {
-            juce::RangedAudioParameter* p = nullptr;
-            if (knobNumber <= 4 && ! typeList.open)
-                p = parameter(currentPage().ids[static_cast<std::size_t>(knobNumber - 1)]);
-            else if (knobNumber == 6)
-                p = parameter(pv::voiceParameterId(currentPart == 0 ? pv::Part::a : pv::Part::b, "glide"));
-            else if (knobNumber == 7 || knobNumber == 8)
-                p = parameter(knobNumber == 7 ? coolsynth::parameters::ids::brightness : coolsynth::parameters::ids::space);
-            if (p != nullptr)
-            {
-                target = p->getParameterID();
-                const int options = optionCount(*p);
-                perStep = options == 2 ? countsPerSwitchStep : (options > 2 ? countsPerListStep : 1);
-                if (options == 0 && ! fine && semitoneDescriptor(*p) != nullptr)
-                    perStep = countsPerListStep; // whole semitones step as a list does (D205)
-            }
+            target = p->getParameterID();
+            const int options = optionCount(*p);
+            perStep = options == 2 ? countsPerSwitchStep : (options > 2 ? countsPerListStep : 1);
+            if (options == 0 && ! fine && semitoneDescriptor(*p) != nullptr)
+                perStep = countsPerListStep; // whole semitones step as a list does (D205)
         }
         if (perStep == 1)
         {
-            turnKnob(knobNumber, counts, fine);
+            turnControllerKnob(knobNumber, counts, fine);
             return;
         }
         auto& held = deviceCounts[static_cast<std::size_t>(knobNumber)];
@@ -1083,10 +1090,7 @@ namespace coolsynth::ui
         held -= steps * perStep;
         if (steps == 0)
             return;
-        if (knobNumber == 5)
-            turnPageKnob(steps);
-        else
-            turnKnob(knobNumber, steps, fine);
+        turnControllerKnob(knobNumber, steps, fine);
     }
 
     void InterfaceModel::pressKnob(int knobNumber)
@@ -1389,9 +1393,9 @@ namespace coolsynth::ui
 
     juce::String InterfaceModel::settingName(const juce::String& parameterId) const
     {
-        for (int k : { 1, 2, 3, 4 })
-            if (auto* p = knobParameter(k); p != nullptr && p->getParameterID() == parameterId)
-                return knob(k).name; // the page's own label when it has one
+        for (int k = 1; k <= knobsPerPage; ++k)
+            if (auto* p = controllerKnobParameter(k); p != nullptr && p->getParameterID() == parameterId)
+                return controllerKnob(k).name; // the page's own label when it has one
         if (auto* p = parameter(parameterId))
             return withoutPrefix(p->getName(32));
         return parameterId;
@@ -1403,22 +1407,12 @@ namespace coolsynth::ui
             return;
         const float h0 = static_cast<float>(from) / 127.0f, h1 = static_cast<float>(to) / 127.0f;
         auto& place = scaledKnobs[static_cast<std::size_t>(knobNumber)];
-        if (knobNumber == 5)
-        {
-            if (typeList.open)
-                return;
-            const bool home = currentView == View::home;
-            const int count = home ? livePageCount : static_cast<int>(currentSlot().pages.size());
-            const int page = home ? currentLivePage : pageIndexOf(currentSection, slotCursor[static_cast<std::size_t>(currentSection)]);
-            scaleList(place, "pages", page, count, h0, h1, [this](int steps) { turnPageKnob(steps); });
-            return;
-        }
-        auto* p = knobParameter(knobNumber);
+        auto* p = controllerKnobParameter(knobNumber); // the controller's page (WP11 bundle 4)
         if (p == nullptr)
             return;
         const auto id = p->getParameterID();
-        auto turn = [this, knobNumber](int steps) { turnKnob(knobNumber, steps, false); };
-        if (knobNumber <= 4 && loadsInstrument(id))
+        auto turn = [this, knobNumber](int steps) { turnControllerKnob(knobNumber, steps, false); };
+        if (loadsInstrument(id))
         {
             // The instruments and the user's files, as the knob browses them (D156, D207): a press loads the choice.
             const int instruments = std::max(2, optionCount(*p));
@@ -1446,7 +1440,7 @@ namespace coolsynth::ui
             return;
         }
         scaleNumber(place, *p, h0, h1);
-        const auto view = knob(knobNumber);
+        const auto view = controllerKnob(knobNumber);
         raisePopup(view.name, view.value, view.normalised, false, knobNumber);
         touched();
     }
@@ -1726,6 +1720,181 @@ namespace coolsynth::ui
         return hardware || ! coolsynth::midi::ControllerSetup::instance().map().empty();
     }
 
+    // ---- A controller's eight knobs: pages of 8 (WP11 bundle 4, D447, D448) ---------------------------------------------
+
+    InterfaceModel::KnobsCard InterfaceModel::controllerCard() const
+    {
+        if (! synth.getViewState().lidOpen)
+            return {}; // the lid closed: the 8 macros
+        return knobsCard();
+    }
+
+    juce::String InterfaceModel::cardKey(const KnobsCard& card)
+    {
+        if (card.none())
+            return "macros";
+        return juce::String(card.layer) + (card.amp ? ".amp" : card.notes ? ".notes" : "." + juce::String(card.section) + "." + juce::String(card.slot));
+    }
+
+    std::vector<InterfaceModel::KnobsCard> InterfaceModel::cardsOf(int layer) const
+    {
+        std::vector<KnobsCard> cards;
+        const bool empty = layerEmpty(layer);
+        const auto addSection = [&](int section, int upTo)
+        {
+            const auto slots = slotsOf(section, layer);
+            for (int i = 0; i < std::min(upTo, static_cast<int>(slots.size())); ++i)
+                if (! slots[static_cast<std::size_t>(i)].empty)
+                    cards.push_back({ layer, section, i, false, false });
+        };
+        addSection(0, pv::partGeneratorSlots);
+        if (! empty)
+            cards.push_back({ layer, -1, -1, true, false });
+        addSection(1, pv::partProcessorSlots);
+        if (! empty)
+            cards.push_back({ layer, -1, -1, false, true });
+        addSection(3, pv::partInsertSlots);
+        return cards;
+    }
+
+    std::vector<InterfaceModel::KnobsCard> InterfaceModel::masterCards() const
+    {
+        std::vector<KnobsCard> cards;
+        const auto slots = slotsOf(3, 0);
+        for (int i = pv::partInsertSlots; i < static_cast<int>(slots.size()); ++i)
+            if (! slots[static_cast<std::size_t>(i)].empty)
+                cards.push_back({ 0, 3, i, false, false });
+        return cards;
+    }
+
+    juce::String InterfaceModel::cardWhere(const KnobsCard& card) const
+    {
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        if (card.none())
+            return "Macros";
+        const juce::String layer = card.layer == 1 ? "B" : "A";
+        if (card.amp || card.notes)
+            return layer + dot + (card.amp ? "Amp" : "Notes");
+        const auto slots = slotsOf(card.section, card.layer);
+        if (card.slot < 0 || card.slot >= static_cast<int>(slots.size()))
+            return layer;
+        const auto& slot = slots[static_cast<std::size_t>(card.slot)];
+        return (slot.code.startsWith("F") ? juce::String("Master") : layer) + dot + slot.code + " " + slot.typeName;
+    }
+
+    std::vector<InterfaceModel::KnobPage> InterfaceModel::knobPagesOf(const KnobsCard& card) const
+    {
+        namespace mk = coolsynth::panel::mainKnobs;
+        std::vector<KnobPage> pages;
+        if (card.none())
+        {
+            // the sound's 8 macros, by the sound's names where it has them (D177, D380), else the first four's roles
+            KnobPage page { "Macros", {}, {} };
+            for (std::size_t m = 0; m < 8; ++m)
+            {
+                const auto& name = synth.macroNames()[m];
+                page.ids[m] = pv::macroParameterId(static_cast<int>(m) + 1);
+                page.labels[m] = name.isNotEmpty() ? name : (m < 4 ? juce::String(macroRoles[m]) : "Macro " + juce::String(static_cast<int>(m) + 1));
+            }
+            pages.push_back(std::move(page));
+            return pages;
+        }
+        mk::Settings settings;
+        juce::String title;
+        if (card.amp)
+        {
+            settings = mk::ampSettings(card.layer);
+            title = "Amp";
+        }
+        else if (card.notes)
+        {
+            auto* own = parameter(coolsynth::parameters::ids::ownArpOf(card.layer));
+            settings = mk::notesSettings(card.layer, own != nullptr && own->getValue() >= 0.5f);
+            title = "Notes";
+        }
+        else
+        {
+            const auto slots = slotsOf(card.section, card.layer);
+            if (card.slot < 0 || card.slot >= static_cast<int>(slots.size()) || slots[static_cast<std::size_t>(card.slot)].empty)
+                return pages;
+            const auto& slot = slots[static_cast<std::size_t>(card.slot)];
+            const auto prefix = slot.typeId.upToLastOccurrenceOf(".", false, false);
+            const auto kind = card.section == 0 ? mk::Kind::source : card.section == 1 ? mk::Kind::filter : mk::Kind::effect;
+            settings = mk::settingsOf(state, kind, prefix, slot.typeName);
+            title = slot.typeName;
+        }
+        // the card's own order (WP06, D379): its four main knobs on knobs 1-4, a place it leaves empty left still, then
+        // the rest as the unfolded card stands them
+        std::vector<mk::Setting> order(settings.main.begin(), settings.main.end());
+        order.insert(order.end(), settings.rest.begin(), settings.rest.end());
+        for (std::size_t start = 0; start < order.size(); start += static_cast<std::size_t>(knobsPerPage))
+        {
+            KnobPage page { title + " " + juce::String(static_cast<int>(pages.size()) + 1), {}, {} };
+            bool any = false;
+            for (std::size_t k = 0; k < static_cast<std::size_t>(knobsPerPage) && start + k < order.size(); ++k)
+            {
+                page.ids[k] = order[start + k].id;
+                page.labels[k] = order[start + k].name;
+                any = any || page.ids[k].isNotEmpty();
+            }
+            if (any)
+                pages.push_back(std::move(page));
+        }
+        return pages;
+    }
+
+    int InterfaceModel::controllerPageCount() const { return static_cast<int>(knobPagesOf(controllerCard()).size()); }
+
+    int InterfaceModel::controllerPageIndex() const
+    {
+        const auto found = controllerPageOf.find(cardKey(controllerCard()));
+        const int count = controllerPageCount();
+        return count == 0 || found == controllerPageOf.end() ? 0 : clampInt(found->second, 0, count - 1);
+    }
+
+    InterfaceModel::KnobPage InterfaceModel::controllerPage() const
+    {
+        const auto pages = knobPagesOf(controllerCard());
+        if (pages.empty())
+            return {};
+        return pages[static_cast<std::size_t>(clampInt(controllerPageIndex(), 0, static_cast<int>(pages.size()) - 1))];
+    }
+
+    void InterfaceModel::stepControllerPage(int steps, bool wrap)
+    {
+        const int count = controllerPageCount();
+        if (steps == 0 || count < 2)
+            return;
+        const int now = controllerPageIndex();
+        const int next = wrap ? ((now + steps) % count + count) % count : clampInt(now + steps, 0, count - 1);
+        if (next == now)
+            return;
+        controllerPageOf[cardKey(controllerCard())] = next;
+        pageTurns += steps;
+        cancelPendingChoice();
+        raisePopup("Page", controllerPage().name, static_cast<float>(next) / static_cast<float>(count - 1), false, 0);
+        touched();
+    }
+
+    juce::RangedAudioParameter* InterfaceModel::controllerKnobParameter(int knobNumber) const
+    {
+        if (knobNumber < 1 || knobNumber > knobsPerPage)
+            return nullptr;
+        auto* p = parameter(controllerPage().ids[static_cast<std::size_t>(knobNumber - 1)]);
+        if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p); generic != nullptr && ! generic->isUsedByCurrentType())
+            return nullptr;
+        return p;
+    }
+
+    KnobView InterfaceModel::controllerKnob(int knobNumber) const
+    {
+        if (knobNumber < 1 || knobNumber > knobsPerPage)
+            return viewOf(nullptr, {});
+        auto view = viewOf(controllerKnobParameter(knobNumber), controllerPage().labels[static_cast<std::size_t>(knobNumber - 1)]);
+        view.role = "knob " + juce::String(knobNumber);
+        return view;
+    }
+
     void InterfaceModel::browseKnob(int steps)
     {
         if (steps == 0)
@@ -1741,21 +1910,16 @@ namespace coolsynth::ui
             turnBrowser(steps);
             return;
         }
-        // the filled cards of the layer in view, in the rack's order
-        const int layer = (view.tab == 2 ? view.lastLayerTab : view.tab) == 1 ? 1 : 0;
-        std::vector<KnobsCard> cards;
-        const auto addSection = [&](int section)
+        if (hardwareShift)
         {
-            const auto slots = slotsOf(section, layer);
-            for (std::size_t i = 0; i < slots.size(); ++i)
-                if (! slots[i].empty)
-                    cards.push_back({ layer, section, static_cast<int>(i), false, false });
-        };
-        addSection(0);
-        cards.push_back({ layer, -1, -1, true, false });
-        addSection(1);
-        cards.push_back({ layer, -1, -1, false, true });
-        addSection(3);
+            stepControllerPage(steps, false); // Shift with the browse knob: the pages inside the card (WP11 bundle 4, D448)
+            return;
+        }
+        // the filled cards of the layer in view, in the rack's order, then the master's effects
+        const int layer = (view.tab == 2 ? view.lastLayerTab : view.tab) == 1 ? 1 : 0;
+        auto cards = cardsOf(layer);
+        for (const auto& master : masterCards())
+            cards.push_back({ layer, master.section, master.slot, false, false });
         const auto now = knobsCard();
         int index = -1;
         for (std::size_t i = 0; i < cards.size(); ++i)
@@ -2171,8 +2335,7 @@ namespace coolsynth::ui
                 return juce::String(juce::CharPointer_UTF8("Turn \xe2\x97\x8e to pick a category \xc2\xb7 press to open it"));
             if (browser.row == 0)
                 return "Press to go back to the categories";
-            return mainPressRole() == "Load" ? juce::String("Press to load")
-                                             : juce::String(juce::CharPointer_UTF8("Playing now \xc2\xb7 pads 2-4 and 8 open its sections"));
+            return mainPressRole() == "Load" ? juce::String("Press to load") : juce::String("Playing now"); // no pad opens anything (D404)
         }
         return currentSlot().empty ? "Empty slot: press for a type" : juce::String();
     }

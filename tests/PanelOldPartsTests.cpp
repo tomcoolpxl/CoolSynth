@@ -427,7 +427,7 @@ public:
             }
         }
 
-        beginTest("The card a controller's knobs are on: outlined with 1 to 4 while a controller is set up; the browse knob steps it with the lid open, scrolls the list with it closed (D406, D411)");
+        beginTest("The card a controller's knobs are on: outlined with 1 to 8 while a controller is set up; the browse knob steps it with the lid open, scrolls the list with it closed (D406, D411)");
         {
             auto& rack = board.rack();
             const auto outlined = [&rack]
@@ -477,6 +477,50 @@ public:
             view.compactCards.erase("A.G1");
             board.viewChanged();
             board.setSkin(0, true);
+            // WP11 bundle 4: pages of 8. Unfolded, the card's knobs carry the controller's numbers 1 to 8; on its second page
+            // the main four carry none and the rest's knobs from 9 on carry 1 and on.
+            {
+                const auto numbersOf = [&rack]
+                {
+                    juce::StringArray n;
+                    for (const int x : rack.unfolded().controllerNumbers())
+                        n.add(juce::String(x));
+                    return n.joinIntoString(" ");
+                };
+                const auto shootRows = [&](const juce::String& name)
+                {
+                    for (int t = 0; t < 2; ++t)
+                    {
+                        board.setSkin(t, true);
+                        panel->frameNow();
+                        auto image = board.createComponentSnapshot({ 0, 300, 1280, 420 }, true, 1.0f);
+                        const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
+                                              .getChildFile(name + (t == 0 ? "" : "-silver") + ".png");
+                        file.deleteFile();
+                        juce::FileOutputStream out(file);
+                        juce::PNGImageFormat().writeImageToStream(image, out);
+                    }
+                    board.setSkin(0, true);
+                };
+                expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "G1 unfolded");
+                panel->frameNow();
+                const auto pages = model.controllerPageCount();
+                logMessage("G1 unfolded: " + juce::String(pages) + " pages; its knobs' numbers " + numbersOf());
+                expect(numbersOf().startsWith("1 2 3 4 5"), "the first page: the main four, then the rest from 5: " + numbersOf());
+                expect(! numbersOf().contains("9"), "no 9");
+                shootRows("panel-knobs-card-unfolded");
+                if (pages > 1)
+                {
+                    model.stepControllerPage(1, false);
+                    panel->frameNow();
+                    expect(numbersOf().startsWith("0 0 0 0 0 0 0 0 1"), "the second page: the main four and the next four none, then 1: " + numbersOf());
+                    expectEquals(outlined(), juce::String("A.G1 0 0 0 0"), "the card's own four carry none on page 2");
+                    shootRows("panel-knobs-card-page2");
+                    model.stepControllerPage(-1, false);
+                }
+                expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "folded again");
+                panel->frameNow();
+            }
             // the browse knob with the lid open: Supersaw's layer A has G1, the Amp, P1, P2, Notes, then F1 and F2
             const juce::StringArray order { "A.AMP", "A.P1", "A.P2", "A.NOTES", "M.F1", "M.F2" };
             for (const auto& next : order)

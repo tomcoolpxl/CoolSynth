@@ -135,10 +135,13 @@ namespace coolsynth::ui
         [[nodiscard]] std::int64_t mainTurnCount() const noexcept { return mainTurns; }
         [[nodiscard]] std::int64_t pageTurnCount() const noexcept { return pageTurns; }
         void pressMain();
-        void turnPageKnob(int steps);                         // knob 5
-        void turnKnob(int knob, int steps, bool fine);        // knobs 1-4 and 6-8
-        /** A MiniLab knob turned `counts` (D200): about 40 to a quarter turn. A number moves a step per count; a
-            switch a step per 10 counts and a list (or knob 5's pages) an option per 6, so they do not race. */
+        /** The old screen's knob 5 (its live pages and a slot's pages of four); the tests and the old parts only. */
+        void turnPageKnob(int steps);
+        /** The old screen's knobs 1-4 and 6-8; the tests and the old parts only. A controller's knobs are below. */
+        void turnKnob(int knob, int steps, bool fine);
+        /** A controller's knob 1-8 turned `counts` (D200): about 40 to a quarter turn on a MiniLab. A number moves a
+            step per count; a switch a step per 10 counts and a list an option per 6, so they do not race. The knob
+            holds the setting of the controller's page (WP11 bundle 4). */
         void turnKnobFromDevice(int knob, int counts, bool fine);
         static constexpr int countsPerSwitchStep = 10;
         static constexpr int countsPerListStep = 6;
@@ -150,13 +153,13 @@ namespace coolsynth::ui
         // ---- Any controller (D211) ---------------------------------------------------------------
         /** A controller's knob with end stops on knob 1-8, moved from `from` to `to` (0-127): value scaling. The value
             moves the way the knob does, by the share of the room each has left that way, so the two meet at the ends
-            and the sound never jumps. A list, a switch, an instrument or knob 5's pages move an option each time the
-            scaled place passes the next one. */
+            and the sound never jumps. A list, a switch or an instrument moves an option each time the scaled place
+            passes the next one. */
         void moveKnobFromController(int knob, int from, int to);
         /** A controller's control tied to one sound setting: moved by value scaling, or turned by steps. */
         void moveSettingFromController(const juce::String& parameterId, int from, int to);
         void turnSettingFromController(const juce::String& parameterId, int steps, bool fine);
-        /** The sound setting knob 1-4 or 6-8 moves now, or null: what "Learn for Cutoff" ties a control to. */
+        /** The old screen's knob 1-4 or 6-8, or null; the tests and the old parts only. */
         [[nodiscard]] juce::RangedAudioParameter* knobParameter(int knob) const;
         /** A setting's name as the panel shows it ("Cutoff"). */
         [[nodiscard]] juce::String settingName(const juce::String& parameterId) const;
@@ -202,6 +205,41 @@ namespace coolsynth::ui
         [[nodiscard]] KnobsCard knobsCard() const;
         /** A controller is set up: its mapping has links, or the MiniLab is there (D406: the card's outline shows then). */
         [[nodiscard]] bool controllerSetUp() const;
+
+        // ---- A controller's eight knobs: pages of 8 (WP11 bundle 4, D447, D448) ---------------------------------
+        /** Eight knobs' settings: a card's in its own order (its four main knobs on knobs 1-4, a place it leaves empty
+            left still, then the rest), eight a page; or the sound's 8 macros. */
+        struct KnobPage
+        {
+            juce::String name;                  // "Ladder 1", "Amp 1", "Macros"
+            std::array<juce::String, 8> ids;    // empty: that knob holds nothing on this page and stays still
+            std::array<juce::String, 8> labels; // the names the card letters
+        };
+        static constexpr int knobsPerPage = 8;
+        /** The card a controller's knobs follow: the open card with the lid open (knobsCard), none with it closed or
+            on no card, where they hold the 8 macros. */
+        [[nodiscard]] KnobsCard controllerCard() const;
+        /** A card's pages of 8; the macros' one page for none. */
+        [[nodiscard]] std::vector<KnobPage> knobPagesOf(const KnobsCard&) const;
+        /** A card as the panel heads it: "A · P2 Ladder", "B · Amp", "Master · F2 Reverb"; "Macros" for none. */
+        [[nodiscard]] juce::String cardWhere(const KnobsCard&) const;
+        /** The filled cards of a layer in the rack's order (sources, Amp, filters, Notes, inserts; none of an empty
+            layer's), and the master's filled effects. */
+        [[nodiscard]] std::vector<KnobsCard> cardsOf(int layer) const;
+        [[nodiscard]] std::vector<KnobsCard> masterCards() const;
+        /** The controller's page now: its index in its card's pages (each card keeps its own), the page, how many. */
+        [[nodiscard]] int controllerPageIndex() const;
+        [[nodiscard]] int controllerPageCount() const;
+        [[nodiscard]] KnobPage controllerPage() const;
+        /** Pages inside the card: the learned Page button steps on and round (`wrap`), Shift with the browse knob steps
+            and stops at the ends. A card of one page stays. */
+        void stepControllerPage(int steps, bool wrap);
+        /** The setting a controller's knob 1-8 moves now, or null: a blank of the page, or a setting its type leaves unused. */
+        [[nodiscard]] juce::RangedAudioParameter* controllerKnobParameter(int knob) const;
+        /** What a controller's knob 1-8 holds, as the old screen's knob(): its name, value and the rest. */
+        [[nodiscard]] KnobView controllerKnob(int knob) const;
+        /** Turns a controller's knob 1-8 by steps (an instrument shows its choice; a press loads it, as pressKnob). */
+        void turnControllerKnob(int knob, int steps, bool fine);
         void pressBrowser();
         void browserBack();
         /** The panel's list (D389, WP10 chunk 6): the cursor moved by the arrow keys or the wheel loads the sound it
@@ -471,6 +509,13 @@ namespace coolsynth::ui
         int currentLivePage = 0;
         std::array<int, sectionCount> slotCursor {};
         std::map<juce::String, int> pageOfSlot;
+        std::map<juce::String, int> controllerPageOf; // each card's controller page (WP11 bundle 4), by cardKey
+        [[nodiscard]] static juce::String cardKey(const KnobsCard&);
+        /** What a knob holding `p` shows, with the page's label when it has one. */
+        [[nodiscard]] KnobView viewOf(juce::RangedAudioParameter* p, const juce::String& label) const;
+        /** turnKnob's and turnControllerKnob's work once the setting is known; `view` gives the pop-up's words. */
+        void turnParameter(juce::RangedAudioParameter* p, int knob, int steps, bool fine, bool mayChooseInstrument,
+                           const std::function<KnobView()>& view);
         Browser browser;
         TypeList typeList;
         bool hold = false;     // the screen's Hold (D184)
