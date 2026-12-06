@@ -249,7 +249,8 @@ public:
     /** Saves the sound as it is now under `name` in My Sounds (presets/MySounds.h); `exists` when a sound has that
         name and replace is false. The saved sound is then the one playing. */
     SaveResult saveMySound(const juce::String& name, bool replace);
-    /** Loads a saved sound whole, as a host's saved state is (D157); notes ringing keep the sound before (D158). */
+    /** Loads a saved sound whole, as a host's saved state is (D157); notes ringing keep the sound before (D158). One undo
+        step; the steps before it stay (WP14 F3). */
     bool loadMySound(const juce::File& file);
     /** The saved sound playing, or no file when a factory sound plays. */
     [[nodiscard]] juce::File playingMySound() const { return layerSounds[0].mySound; }
@@ -295,12 +296,18 @@ public:
     void loadSoundIntoLayer(int program, int layer);
     /** The same for a saved sound: one that fills both layers loads whole. */
     bool loadMySoundIntoLayer(const juce::File& file, int layer);
-    /** Every generator and processor slot of `layer` Off: the layer is left out (D190). */
+    /** Every generator and processor slot of `layer` Off: the layer is left out (D190). No undo step of its own. */
     void emptyLayer(int layer);
+    /** The panel's Clear layer: emptyLayer as one undo step (WP14 F4). */
+    void clearLayer(int layer);
+    /** A factory sound loaded whole from the panel (WP14): one undo step. A host's program change (setCurrentProgram)
+        makes none: it may come on any thread, and the host keeps its own record of it. */
+    void loadSound(int program);
     /** The edited sound, kept when the panel loads another over it (D225, the user's test pass): Home's list offers it
         back first. Does nothing for a sound not edited. Message thread. */
     void keepEditForRecall();
-    /** The kept edit back, as it was; then it is no longer kept. False when none is kept. Message thread. */
+    /** The kept edit back, as it was, as one undo step (WP14 F5); then it is no longer kept. False when none is kept.
+        Message thread. */
     bool restoreEditRecall();
     [[nodiscard]] bool hasEditRecall() const noexcept { return editRecall.getSize() > 0; }
     [[nodiscard]] juce::String editRecallName() const { return editRecallSound; }
@@ -667,6 +674,7 @@ private:
     bool loadIntoLayer(int layer, const std::function<bool()>& applyWhole, LayerSound sound,
                        const std::array<juce::String, coolsynth::synth::v3::macroCount>& names);
     [[nodiscard]] bool layerHasSound(int layer) const;
+    bool loadMySoundWhole(const juce::File& file); // loadMySound's load, with no undo step of its own
     /** The sound's name from its layers' (one, or both joined), with the edited parts `marks` (D425). */
     void updatePatchName(unsigned marks = 0u);
     void setEditedParts(unsigned marks) noexcept;

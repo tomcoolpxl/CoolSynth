@@ -364,3 +364,10 @@ Revert keeps a snapshot, not a list of loads.
 - Four files 0.9.0 wrote are in tests/data/loading-0.9.0, loaded by the test "Loading (WP14): rooms, Revert's snapshot and 0.9.0's files".
 
 F2 reached Copy and Swap too: a copied layer played its sample slot without the file. Copy now takes the source layer's files, Swap swaps them.
+
+### Bundle 2, undo
+
+A load of both layers, a saved sound, Clear layer and the list's Undo row are each one step now; a saved sound no longer clears the steps.
+- The host's own program change stays without a step: hosts may send it from the audio thread, and they keep their own record.
+- The Undo row keeps the steps around the state it reloads and puts its own on top, so Ctrl+Z takes it back.
+- A step is also kept when only the names change, as a load does when two sounds share their settings.

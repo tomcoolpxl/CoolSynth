@@ -1396,6 +1396,24 @@ int SynthAudioProcessor::programNamed(const juce::String& name, const juce::Stri
     return best;
 }
 
+void SynthAudioProcessor::loadSound(int program)
+{
+    if (program < 0 || program >= getNumPrograms())
+        return;
+    if (replayingLoads)
+    {
+        setCurrentProgram(program);
+        return;
+    }
+    performUndoableEdit("Load " + coolsynth::presets::getFactoryPreset(program).name, [&] { setCurrentProgram(program); });
+}
+
+void SynthAudioProcessor::clearLayer(int layer)
+{
+    layer = juce::jlimit(0, 1, layer);
+    performUndoableEdit(juce::String("Clear layer ") + (layer == 1 ? "B" : "A"), [&] { emptyLayer(layer); }); // WP14 F4
+}
+
 bool SynthAudioProcessor::isCombination(int program)
 {
     if (program < 0 || program >= coolsynth::presets::getFactoryPresetCount())
@@ -1929,7 +1947,7 @@ void SynthAudioProcessor::loadSoundIntoLayer(int program, int layer)
         return;
     if (isCombination(program))
     {
-        setCurrentProgram(program); // a combination loads whole
+        loadSound(program); // a combination loads whole, one undo step (WP14 F3)
         return;
     }
     const auto& preset = coolsynth::presets::getFactoryPreset(program);
@@ -1956,10 +1974,21 @@ bool SynthAudioProcessor::restoreEditRecall()
     if (editRecall.getSize() == 0)
         return false;
     const auto state = editRecall;
+    const auto name = std::exchange(editRecallSound, {});
     editRecall.reset();
-    editRecallSound.clear();
+    // one undo step of the history the player has (WP14 F5): the state's load clears the steps, so they are kept
+    // around it and the step goes on top
+    if (undoHistory.isEditPending())
+        undoHistory.commitEdit(captureNormalisedValues());
+    activeGestureCount = 0;
+    auto history = undoHistory;
+    auto before = captureSnapshot("Undo: back to " + name);
     setStateInformation(state.getData(), static_cast<int>(state.getSize()));
     setEditedParts(editedParts() != 0u ? editedParts() : static_cast<unsigned>(editedGlobal)); // it is the edit again
+    undoHistory = std::move(history);
+    lastJoinedStep = {};
+    undoHistory.beginEdit(std::move(before));
+    undoHistory.commitEdit(captureNormalisedValues(), true);
     return true;
 }
 
@@ -2672,6 +2701,16 @@ bool SynthAudioProcessor::mySoundLoadsWhole(const juce::File& file)
 
 bool SynthAudioProcessor::loadMySound(const juce::File& file)
 {
+    if (replayingLoads)
+        return loadMySoundWhole(file);
+    // one undo step of the history the player has, which it no longer clears (WP14 F3)
+    bool loaded = false;
+    performUndoableEdit("Load " + file.getFileNameWithoutExtension(), [&] { loaded = loadMySoundWhole(file); });
+    return loaded;
+}
+
+bool SynthAudioProcessor::loadMySoundWhole(const juce::File& file)
+{
     auto result = coolsynth::presets::readPatchFile(file, getParameterStateTypeName());
     if (! result.succeeded() || result.parameterStateXml == nullptr)
         return false;
@@ -2689,10 +2728,8 @@ bool SynthAudioProcessor::loadMySound(const juce::File& file)
     const NewSoundScope newSound(*this); // notes ringing keep the sound before, if it changed (D158, D194)
     const juce::ScopedValueSetter<bool> loading(loadingSound, true);
     const auto held = lockedValues();
-    suppressGestureSnapshots = true;
-    const bool applied = applyParameterStateXml(*result.parameterStateXml);
-    suppressGestureSnapshots = false;
-    if (! applied)
+    const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
+    if (! applyParameterStateXml(*result.parameterStateXml))
         return false;
     for (const auto& [p, value] : faders)
         p->setValueNotifyingHost(value);
@@ -2711,8 +2748,6 @@ bool SynthAudioProcessor::loadMySound(const juce::File& file)
     readHeldMacros(0, root != nullptr ? root->getStringAttribute("heldMacrosA") : juce::String());
     readHeldMacros(1, root != nullptr ? root->getStringAttribute("heldMacrosB") : juce::String());
     noteLoadedNow(); // Revert's snapshot (WP14)
-    if (! replayingLoads) // Revert's own load is inside its one undo step (D442)
-        undoHistory.clear();
     return true;
 }
 
@@ -3102,13 +3137,15 @@ void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const s
 
     undoHistory.beginEdit(captureSnapshot(label));
     const auto filesBefore = userFilesText();
+    const auto namesBefore = shownNames();
     {
         const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
         const BulkEdit whole(*this);
         edit();
     }
-    // a slot's own file chosen with its values as they were (a file for a file, WP10 chunk 11) is a step too
-    undoHistory.commitEdit(captureNormalisedValues(), userFilesText() != filesBefore);
+    // a slot's own file chosen with its values as they were (a file for a file, WP10 chunk 11) is a step too, and so is
+    // a change of the names alone (a load of a sound whose settings are the same, WP14)
+    undoHistory.commitEdit(captureNormalisedValues(), userFilesText() != filesBefore || shownNames() != namesBefore);
 }
 
 bool SynthAudioProcessor::undo()
