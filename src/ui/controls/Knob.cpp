@@ -294,7 +294,7 @@ namespace coolsynth::controls
         auto text = (describe ? describe() : name + ": " + binding.text) + dot + "drag" + dot + "Shift: fine" + dot
                     + (overNumber && ! isSmall(size) ? "double-click: type a value" : "double-click: reset");
         if (onMenu)
-            text << dot << "right-click: MIDI learn";
+            text << dot << "right-click: menu";
         if (idle())
             text << dot << "idle: " << idleWhy;
         return text;
@@ -345,14 +345,48 @@ namespace coolsynth::controls
         endPale();
     }
 
+    void Knob::reset()
+    {
+        if (binding.parameter == nullptr)
+            return;
+        if (travel.has_value())
+            setFromOutside(travel->resetTo);
+        else
+        {
+            model.resetToDefault(*binding.parameter);
+            changed();
+        }
+    }
+
+    bool Knob::canType() const noexcept { return binding.parameter != nullptr && ! isSmall(size); }
+
+    void Knob::startTyping()
+    {
+        if (canType() && typingBox == nullptr)
+            openTyping();
+    }
+
     void Knob::mouseDown(const juce::MouseEvent& e)
     {
+        const int serial = ++pressSerial;
         menuClick = e.mods.isPopupMenu();
         if (menuClick)
         {
             if (onMenu)
                 onMenu();
             return;
+        }
+        if (e.source.isTouch() && onMenu)
+        {
+            // a long press opens the menu, as a right click (JUCE maps none: forum.juce.com/t/16905); a drag or a let
+            // go before it ends it
+            juce::Timer::callAfterDelay(longPressMilliseconds, [safe = juce::Component::SafePointer<Knob>(this), serial]
+            {
+                if (safe == nullptr || safe->pressSerial != serial || safe->dragging || safe->ringMoved || ! safe->onMenu)
+                    return;
+                safe->menuClick = true; // the rest of the press does nothing
+                safe->onMenu();
+            });
         }
         dragging = false;
         lastY = e.position.y;
@@ -416,6 +450,7 @@ namespace coolsynth::controls
             endGesture();
         dragging = false;
         menuClick = false;
+        ++pressSerial;
     }
 
     void Knob::mouseDoubleClick(const juce::MouseEvent& e)
@@ -431,13 +466,8 @@ namespace coolsynth::controls
         }
         if (numberArea().contains(e.position))
             openTyping();
-        else if (travel.has_value())
-            setFromOutside(travel->resetTo);
         else
-        {
-            model.resetToDefault(*binding.parameter);
-            changed();
-        }
+            reset();
     }
 
     void Knob::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)

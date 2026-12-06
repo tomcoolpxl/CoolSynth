@@ -30,18 +30,15 @@ namespace
 {
     const juce::String dotWord(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
-    /** The learn menus in the panel's etched menu (D402), built as JUCE's were: a head, rows, a separator. */
-    struct LearnMenu
-    {
-        coolsynth::panel::Menu::Spec spec { {}, false, { {} } };
-        void addSectionHeader(const juce::String& text) { spec.head = text; }
-        void addItem(int id, const juce::String& text) { spec.columns.front().items.push_back({ coolsynth::panel::Menu::Item::Kind::row, text, {}, id }); }
-        void addSeparator() { spec.columns.front().items.push_back({ coolsynth::panel::Menu::Item::Kind::separator }); }
-        void show(juce::Component& near, std::function<void(int)> picked) { coolsynth::panel::Menu::showFor(near, std::move(spec), std::move(picked)); }
-    };
-
     /** A control as WP11 writes it: "CC 74 ch 1". */
     juce::String shortControl(const coolsynth::midi::ControlId& control) { return control.describe().replace(", channel ", " ch "); }
+
+    /** A mapping at MIDI learn's right in the knob menu (D448): "CC 74", the channel only when it is not 1. */
+    juce::String mappingWords(const coolsynth::midi::ControlId& control)
+    {
+        const auto words = shortControl(control);
+        return words.endsWith(" ch 1") ? words.dropLastCharacters(5) : words;
+    }
 
     /** A learn's progress in WP11's words (D403). The controller setup's card keeps ControllerSetup's own words, which
         are read here by their fixed starts and put in the list's. */
@@ -79,8 +76,7 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
 {
     coolsynth::panel::Board::Host host;
     host.showPrefs = [this] { showPreferences(); };
-    host.learnMenu = [this](int knob, juce::Component& near) { showLearnMenu(knob, near); };
-    host.learnSettingMenu = [this](const juce::String& id, const juce::String& label, juce::Component& near) { showLearnSettingMenu(id, label, near); };
+    host.knobMenu = [this](juce::Component& knob, const juce::String& head, int place) { showKnobMenu(knob, head, place); };
     host.heightChanged = [this] { fitToDesign(); };
     host.onFrame = [this] { everyFrame(); };
     host.takeKeys = [this] { grabKeyboardFocus(); };
@@ -270,6 +266,11 @@ bool PanelEditor::closeCards()
         box.cancel();
         return true;
     }
+    if (auto& box = panelBoard->rack().box(); box.isOpen()) // the knob's box (WP06), as a click beside it (TODO 54)
+    {
+        box.close();
+        return true;
+    }
     if (auto& box = panelBoard->saveSound(); box.showing())
     {
         box.pressCancel(); // its Replace step back to the name first, as its Cancel (D429)
@@ -299,6 +300,9 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     const int code = key.getKeyCode();
     if (key == juce::KeyPress::escapeKey && closeCards())
         return true;
+    // Shift+F10: the menu of the control under the pointer, as the Menu key (WP11, D447)
+    if (key == juce::KeyPress(juce::KeyPress::F10Key, juce::ModifierKeys::shiftModifier, 0) && ! panelBoard->menu().showing())
+        return openMenuUnderPointer();
     if (auto& box = panelBoard->smallBox(); box.showing()) // an open small box takes the keys, Enter its main action (D425)
     {
         if (key == juce::KeyPress::returnKey)
@@ -366,105 +370,203 @@ bool PanelEditor::cancelLearning()
     return true;
 }
 
-void PanelEditor::showLearnMenu(int knob, juce::Component& near)
+void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, int placeNumber)
 {
-    // A right click on a knob: learn a control for its place, or for the setting it shows. The new panel's knobs stand
-    // where the old panel's were: the four macros knobs 1 to 4, Glide, Brightness and Space 6 to 8, Volume fader 4, and
-    // Layer A, Layer B and Effects faders 1 to 3 (10 to 12, D406).
+    // One knob menu for every knob (WP11 bundle 1, D402's drawing, D448's picks): its head the place, Reset (as a
+    // double-click), Enter value…, MIDI learn with the mapping at its right, Remove MIDI mapping, MIDI controller setup…,
+    // Lock through sound changes, and Host › with the host's own rows for the setting where the host gives any.
     namespace cm = coolsynth::midi;
-    const auto place = knob == 9 ? cm::Place::fader4
-                     : knob >= 10 && knob <= 12 ? static_cast<cm::Place>(static_cast<int>(cm::Place::fader1) + knob - 10)
-                                                : cm::knobPlace(knob);
+    using Item = coolsynth::panel::Menu::Item;
+    auto* knob = dynamic_cast<coolsynth::controls::Knob*>(&near);
+    if (knob == nullptr)
+        return;
+    auto* parameter = knob->parameter();
+    const auto parameterId = parameter != nullptr ? parameter->getParameterID() : juce::String();
+    // a knob that learns a controller's place (the faders: Layer A, Layer B, Effects 10 to 12, Volume 9), else its setting
+    const bool byPlace = placeNumber >= 9 && placeNumber <= 12;
+    const auto place = placeNumber == 9 ? cm::Place::fader4
+                                        : static_cast<cm::Place>(static_cast<int>(cm::Place::fader1) + juce::jlimit(0, 2, placeNumber - 10));
     const auto& map = cm::ControllerSetup::instance().map();
-    LearnMenu menu;
-    const auto* link = map.linkOf(place);
-    // WP11 (D403): the knob's own name; a macro knob of 1 to 4 learns its page knob or the macro itself, the others
-    // their place alone
-    const auto knobLabel = near.getTitle(); // the panel knob's name ("Warmth", "Brightness")
-    const bool pageKnob = place >= cm::Place::knob1 && place <= cm::Place::knob4;
-    const auto pageWords = "page knob " + juce::String(static_cast<int>(place) - static_cast<int>(cm::Place::knob1) + 1);
-    juce::String parameterId;
-    if (pageKnob)
-        if (auto* p = model.knobParameter(cm::knobOf(place)))
-            parameterId = p->getParameterID();
-    const auto* setting = parameterId.isNotEmpty() ? map.linkOf(parameterId) : nullptr;
-    // the head names what moves the knob now: the macro's own first
-    menu.addSectionHeader(knobLabel + ": " + (setting != nullptr ? shortControl(setting->control)
-                                              : link != nullptr ? shortControl(link->control) : juce::String("not mapped")));
-    if (pageKnob)
+    std::optional<cm::ControlId> mapped;
+    if (byPlace)
     {
-        menu.addItem(1, "MIDI learn: " + pageWords);
-        if (parameterId.isNotEmpty())
-            menu.addItem(2, "MIDI learn: " + knobLabel);
-        if (link != nullptr)
-            menu.addItem(3, "Remove mapping: " + pageWords);
-        if (setting != nullptr)
-            menu.addItem(4, "Remove mapping: " + knobLabel);
+        if (const auto* link = map.linkOf(place))
+            mapped = link->control;
     }
-    else
+    else if (parameterId.isNotEmpty())
+        if (const auto* link = map.linkOf(parameterId))
+            mapped = link->control;
+
+    const auto row = [](int id, const juce::String& text, const juce::String& right = {}, bool enabled = true)
     {
-        menu.addItem(1, "MIDI learn");
-        if (link != nullptr)
-            menu.addItem(3, "Remove MIDI mapping");
-    }
-    menu.addSeparator();
-    menu.addItem(9, juce::String(juce::CharPointer_UTF8("MIDI controller setup\xe2\x80\xa6")));
+        Item i;
+        i.text = text;
+        i.right = right;
+        i.id = id;
+        i.enabled = enabled;
+        return i;
+    };
+    Item rule;
+    rule.kind = Item::Kind::separator;
+    const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+    const bool learnable = byPlace || parameterId.isNotEmpty();
+    coolsynth::panel::Menu::Column column;
+    column.items = { row(knobRowReset, "Reset", "Double-click", parameter != nullptr), row(knobRowType, "Enter value" + ellipsis, {}, knob->canType()), rule,
+                     row(knobRowLearn, "MIDI learn", mapped.has_value() ? mappingWords(*mapped) : juce::String(), learnable),
+                     row(knobRowForget, "Remove MIDI mapping", {}, mapped.has_value()), row(knobRowSetup, "MIDI controller setup" + ellipsis), rule,
+                     row(knobRowLock, "Lock through sound changes", {}, false) }; // GAP until bundle 3 (WP11): drawn dim
+    if (parameter != nullptr)
+        if (auto hosts = hostRows(*parameter); ! hosts.empty())
+        {
+            auto host = row(knobRowHost, "Host");
+            host.children = std::move(hosts);
+            column.items.push_back(std::move(host));
+        }
+    coolsynth::panel::Menu::Spec spec;
+    spec.head = head;
+    spec.columns.push_back(std::move(column));
+    // its name in the map (D443): the knob's, then ".menu", its rows by their words
+    if (const auto name = panelBoard->map().nameOf(*knob); name.isNotEmpty())
+        spec.mapName = name + ".menu";
 
     juce::Component::SafePointer<PanelEditor> self(this);
-    menu.show(near,
-                       [self, place, parameterId, knobLabel](int chosen)
-                       {
-                           if (self == nullptr || chosen == 0)
-                               return;
-                           auto& setup = cm::ControllerSetup::instance();
-                           auto changed = setup.map();
-                           switch (chosen)
-                           {
-                               case 1: self->learn(static_cast<int>(place), {}, knobLabel); return;
-                               case 2: self->learn(static_cast<int>(place), parameterId, knobLabel); return;
-                               case 3: changed.forget(place); break;
-                               case 4: changed.forget(parameterId); break;
-                               case 9: self->showControllerSetup(false); return;
-                               default: return;
-                           }
-                           setup.setMap(std::move(changed));
-                           self->panelBoard->setNotice("MIDI mapping removed.", 2500);
-                       });
+    juce::Component::SafePointer<coolsynth::controls::Knob> safeKnob(knob);
+    const auto label = knob->name;
+    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, byPlace, place, parameterId, label](int chosen)
+    {
+        if (self == nullptr || chosen == 0)
+            return;
+        auto& setup = cm::ControllerSetup::instance();
+        auto changed = setup.map();
+        switch (chosen)
+        {
+            case knobRowReset:
+                if (safeKnob != nullptr)
+                    safeKnob->reset();
+                self->panelBoard->catchUp();
+                return;
+            case knobRowType:
+                if (safeKnob != nullptr)
+                    safeKnob->startTyping();
+                return;
+            case knobRowLearn:
+                self->learn(static_cast<int>(byPlace ? place : cm::Place::knob1), byPlace ? juce::String() : parameterId, label);
+                return;
+            case knobRowForget:
+                if (byPlace)
+                    changed.forget(place);
+                else
+                    changed.forget(parameterId);
+                break;
+            case knobRowSetup: self->showControllerSetup(false); return;
+            default:
+                if (chosen >= knobRowHostFirst && chosen - knobRowHostFirst < static_cast<int>(self->hostActions.size()))
+                    if (const auto action = self->hostActions[static_cast<std::size_t>(chosen - knobRowHostFirst)])
+                        action();
+                return;
+        }
+        setup.setMap(std::move(changed));
+        self->panelBoard->setNotice("MIDI mapping removed.", 2500);
+    });
 }
 
-void PanelEditor::showLearnSettingMenu(const juce::String& parameterId, const juce::String& settingLabel, juce::Component& near)
+std::vector<coolsynth::panel::Menu::Item> PanelEditor::hostRows(juce::RangedAudioParameter& parameter)
 {
-    // A right click on a knob that stands where no old panel's knob did (macros 5 to 8, D380): learn a control for its
-    // setting, as the knobs 1 to 4 offer it beside their place, in WP11's words.
-    namespace cm = coolsynth::midi;
-    const auto& map = cm::ControllerSetup::instance().map();
-    const auto* setting = map.linkOf(parameterId);
-    LearnMenu menu;
-    menu.addSectionHeader(settingLabel + ": " + (setting != nullptr ? shortControl(setting->control) : juce::String("not mapped")));
-    menu.addItem(2, "MIDI learn");
-    if (setting != nullptr)
-        menu.addItem(4, "Remove MIDI mapping");
-    menu.addSeparator();
-    menu.addItem(9, juce::String(juce::CharPointer_UTF8("MIDI controller setup\xe2\x80\xa6")));
+    // The host's own rows for the setting (WP11): JUCE's HostProvidedContextMenu, which the VST3 wrapper and
+    // clap-juce-extensions give (https://docs.juce.com/master/structHostProvidedContextMenu.html); none in the app. A
+    // host's submenus come flat, their names before their rows ("Automation › Show"), as the kit's menus nest one deep.
+    using Item = coolsynth::panel::Menu::Item;
+    hostActions.clear();
+    juce::PopupMenu menu;
+    if (hostMenuForTesting)
+        menu = hostMenuForTesting(parameter);
+    else if (auto* context = getHostContext())
+        if (const auto found = context->getContextMenuForParameter(&parameter))
+            menu = found->getEquivalentPopupMenu();
+    std::vector<Item> out;
+    const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x80\xba "));
+    std::function<void(const juce::PopupMenu&, const juce::String&)> add = [&](const juce::PopupMenu& from, const juce::String& prefix)
+    {
+        for (juce::PopupMenu::MenuItemIterator it(from); it.next();)
+        {
+            const auto& item = it.getItem();
+            if (item.isSeparator)
+            {
+                if (! out.empty() && out.back().kind != Item::Kind::separator)
+                {
+                    Item rule;
+                    rule.kind = Item::Kind::separator;
+                    out.push_back(rule);
+                }
+                continue;
+            }
+            if (item.isSectionHeader)
+                continue;
+            if (item.subMenu != nullptr)
+            {
+                add(*item.subMenu, prefix + item.text + arrow);
+                continue;
+            }
+            Item row;
+            row.text = prefix + item.text;
+            row.enabled = item.isEnabled && item.action != nullptr;
+            row.ticked = item.isTicked;
+            row.lens = item.isTicked;
+            row.id = knobRowHostFirst + static_cast<int>(hostActions.size());
+            hostActions.push_back(item.action);
+            out.push_back(row);
+        }
+    };
+    add(menu, {});
+    while (! out.empty() && out.back().kind == Item::Kind::separator)
+        out.pop_back();
+    return out;
+}
 
-    juce::Component::SafePointer<PanelEditor> self(this);
-    menu.show(near,
-                       [self, parameterId, settingLabel](int chosen)
-                       {
-                           if (self == nullptr || chosen == 0)
-                               return;
-                           auto& setup = cm::ControllerSetup::instance();
-                           auto changed = setup.map();
-                           switch (chosen)
-                           {
-                               case 2: self->learn(static_cast<int>(cm::Place::knob1), parameterId, settingLabel); return;
-                               case 4: changed.forget(parameterId); break;
-                               case 9: self->showControllerSetup(false); return;
-                               default: return;
-                           }
-                           setup.setMap(std::move(changed));
-                           self->panelBoard->setNotice("MIDI mapping removed.", 2500);
-                       });
+bool PanelEditor::openMenuUnderPointer()
+{
+    // Shift+F10 and the Menu key (WP11, D447): the menu of the control under the pointer, as a right click there would
+    // open it, until package 12 gives the keys a focus (Microsoft's rule: the focused control's)
+    juce::Component* c = panelBoard->pointedAt();
+    if (c == nullptr)
+    {
+        auto source = juce::Desktop::getInstance().getMainMouseSource();
+        c = source.getComponentUnderMouse();
+    }
+    return openMenuOf(c);
+}
+
+bool PanelEditor::openMenuOf(juce::Component* c)
+{
+    if (c == nullptr || ! panelBoard->isParentOf(c))
+        return false;
+    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(c); knob != nullptr && knob->onMenu)
+    {
+        knob->onMenu();
+        return true;
+    }
+    // any other control with a right-click menu: the right click itself, at its middle
+    auto source = juce::Desktop::getInstance().getMainMouseSource();
+    const auto at = c->getLocalBounds().getCentre().toFloat();
+    const auto now = juce::Time::getCurrentTime();
+    const juce::ModifierKeys right(juce::ModifierKeys::rightButtonModifier);
+    const juce::MouseEvent press(source, at, right, juce::MouseInputSource::defaultPressure, 0.0f, 0.0f, 0.0f, 0.0f, c, c, now, at, now, 1, false);
+    c->mouseDown(press);
+    if (auto* safe = juce::Component::SafePointer<juce::Component>(c).getComponent())
+        safe->mouseUp(press);
+    return true;
+}
+
+bool PanelEditor::keyStateChanged(bool isKeyDown)
+{
+    // the Menu key (VK_APPS) reaches JUCE's window only as a key going down, never as a key press (JUCE forum,
+    // https://forum.juce.com/t/context-menu-key-in-keypress/32012): read here, once a press
+    const bool down = isKeyDown && juce::KeyPress::isKeyCurrentlyDown(menuKeyCode);
+    const bool fresh = down && ! menuKeyHeld;
+    menuKeyHeld = down;
+    if (fresh && ! panelBoard->menu().showing())
+        return openMenuUnderPointer();
+    return false;
 }
 
 void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const juce::String& settingLabel)
@@ -739,13 +841,25 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     }
     if (name == "escape") // the Escape key: closes a menu, a small box, a card, stops a learn, or goes back one level in the list
     {
-        const bool box = panelBoard->menu().showing() || panelBoard->smallBox().showing() || panelBoard->saveSound().showing();
+        const bool box = panelBoard->menu().showing() || panelBoard->smallBox().showing() || panelBoard->saveSound().showing()
+                         || panelBoard->rack().box().isOpen();
         const bool card = panelBoard->prefs().showing() || panelBoard->controllerCard().showing() || panelBoard->browser().showing();
         const bool drag = panelBoard->rack().dragOn();
         keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
         return clicked(drag ? " (the drag put back, nothing added)" : box ? " (the menu or box closed)" : card ? " (the card closed)" : " (back one level)");
     }
+    if (name == "shiftF10" || name == "menuKey") // the keys that open the menu under the pointer (WP11)
+    {
+        if (! openMenuUnderPointer())
+            return "Not clicked: nothing under the pointer has a menu.";
+        return clicked(panelBoard->menu().showing() ? " (" + panelBoard->menu().spec().mapName + " open)" : juce::String());
+    }
     auto* c = panelBoard->map().find(name);
+    // a control's menu by its name (WP11): "card.A.P2.knob.1.menu", "macro.3.menu", "tab.layerA.menu", as its right
+    // click opens it; while open, the name is the menu's own
+    if (c == nullptr && name.endsWith(".menu"))
+        if (openMenuOf(panelBoard->map().find(name.dropLastCharacters(5))) && panelBoard->menu().showing())
+            return clicked(" (its menu open: " + panelBoard->menu().spec().mapName + ".<row>)");
     if (c == nullptr)
         return "Nothing called '" + name + "' to click; read_screen lists the names.";
     if (auto* button = dynamic_cast<juce::Button*>(c)) // a card's button, as its click does

@@ -7,6 +7,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include "plugin/panel/Menu.h"
+
 class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; }
 namespace coolsynth::panel { class Board; }
@@ -53,6 +55,20 @@ public:
     /** The board's frame work now, without waiting for the screen: a value set a moment ago is drawn in a picture. */
     void frameNow();
 
+    /** A knob's menu (WP11 bundle 1), as its right click opens it: `head` its place, `place` the controller place its MIDI
+        learn takes (9 to 12, the faders), 0 for its setting. */
+    void showKnobMenu(juce::Component& knob, const juce::String& head, int place);
+    /** Shift+F10 and the Menu key (WP11, D447): the menu of the control under the pointer; false when none has one. */
+    bool openMenuUnderPointer();
+    /** A control's menu, as its right click opens it (a knob's straight away); false when it is not on the board. */
+    bool openMenuOf(juce::Component* control);
+    bool keyStateChanged(bool isKeyDown) override;
+    /** Tests: a made-up host's menu for a setting, in place of the host's (the app has none). */
+    std::function<juce::PopupMenu(const juce::RangedAudioParameter&)> hostMenuForTesting;
+
+    /** The knob menu's rows' ids; the host's rows from knobRowHostFirst on. */
+    enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowHostFirst = 100 };
+
     [[nodiscard]] coolsynth::panel::Board& board() noexcept { return *panelBoard; }
 
     /** CoolSynth's Options (D174), from the standalone window's button: Audio and MIDI (where the app offers it),
@@ -71,8 +87,8 @@ public:
 
 private:
 
-    void showLearnMenu(int knob, juce::Component& near);
-    void showLearnSettingMenu(const juce::String& parameterId, const juce::String& settingLabel, juce::Component& near);
+    /** The host's rows for a setting, flat, their actions kept in hostActions. */
+    std::vector<coolsynth::panel::Menu::Item> hostRows(juce::RangedAudioParameter&);
     void learn(int place, const juce::String& parameterId, const juce::String& settingLabel);
     bool cancelLearning();
     bool closeCards();
@@ -87,5 +103,8 @@ private:
     int learnToken = 0;          // and which learning it is (review of D211)
     int shownHeight = 0;         // the design height the window was last fitted to
     bool fitting = false;
+    bool menuKeyHeld = false;    // the Menu key down: one menu a press
+    std::vector<std::function<void()>> hostActions; // the open knob menu's host rows
+    static constexpr int menuKeyCode = 0x5D | 0x10000; // VK_APPS with JUCE's extendedKeyModifier: read as it is
     static inline int shownSetupNotice = 0; // the controller setup's last notice shown, by any panel in this program
 };

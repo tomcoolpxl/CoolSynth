@@ -327,7 +327,7 @@ public:
         if (auto* chance = knob("arp.ratchetChance"))
             expect(chance->hint().startsWith("Arp" + dot + "Ratchet Chance: ") && chance->lettered == "Ratch Prob", "the whole name on the hint line, the short one printed");
         if (auto* rate = knob("arp.rate"))
-            expect(rate->hint().contains(dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: MIDI learn"), rate->hint());
+            expect(rate->hint().contains(dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu"), rate->hint());
 
         set(synth, rhythmId, 1.0f); // Euclidean
         panel.frameNow();
@@ -341,7 +341,7 @@ public:
 
     ARP_TEST_APART void midiLearn(PanelEditor& panel)
     {
-        beginTest("The box's knobs take a right-click MIDI learn (D429), its head the knob's place and whole name");
+        beginTest("The box's knobs take the one knob menu (D429, WP11), its head the knob's place and whole name");
         auto& board = panel.board();
         auto& menu = board.menu();
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
@@ -361,7 +361,8 @@ public:
             for (const auto& r : menu.rows())
                 texts.add(r.text);
             expect(texts.contains("MIDI learn"), texts.joinIntoString(" | "));
-            expectEquals(menu.heads().joinIntoString(" | "), head + ": not mapped");
+            expectEquals(menu.heads().joinIntoString(" | "), head, "the knob's place, the mapping at MIDI learn's right (D448)");
+            expect(texts.contains("Reset") && texts.contains("Remove MIDI mapping"), "the one knob menu (WP11)");
             expect(menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! menu.showing(), "Escape closes it");
         }
     }

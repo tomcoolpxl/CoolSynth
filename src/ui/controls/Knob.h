@@ -115,7 +115,17 @@ namespace coolsynth::controls
         int count = 0;                             // WP09: its further modulations, "+2" by its name (its section prints it)
         /** Parts its section names for the MCP (WP09: its rings and its count), kept with it. */
         std::vector<std::unique_ptr<juce::Component>> parts;
-        std::function<void()> onMenu;              // a right click: the learn menu, for now
+        /** Its menu (WP11, D448): a right click, Shift+F10 or the Menu key over it (its section's), a long press on
+            touch. */
+        std::function<void()> onMenu;
+        /** What the menu's Reset does: a double-click's on its body (its travel's place, or its setting's default). */
+        void reset();
+        /** True when its number can be typed (D394): a knob with a setting and a number, not the 18 small one. */
+        [[nodiscard]] bool canType() const noexcept;
+        /** The menu's Enter value…: its typing box open, its number selected (D394). */
+        void startTyping();
+        /** How long a touch is held for the menu, as Android's long-press timeout (ViewConfiguration, 500 ms). */
+        static constexpr int longPressMilliseconds = 500;
         /** A choice's stops (WP06): with 2 or more, a drag, the wheel and a value from outside land on a stop, and
             its number is the choice's name. 0: a setting without stops. */
         int steps = 0;
@@ -185,6 +195,7 @@ namespace coolsynth::controls
         std::optional<float> shownLive;
         bool menuClick = false, dragging = false, bound = false, idleChanged = false, ringMoved = false;
         int heldRing = -1;
+        int pressSerial = 0; // a long press's: moved on by every press, let go and drag
         float ringAmount = 0.0f;
         juce::String idleWhy;
         float lastY = 0.0f, dragValue = 0.0f, wheelSum = 0.0f;

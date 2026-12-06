@@ -35,10 +35,13 @@ namespace coolsynth::panel
         const auto changed = [this] { catchUp(); };
         play = std::make_unique<PlayStrip>(context, synth, model, names,
                                            PlayStrip::Actions { [this] { if (host.showPrefs) host.showPrefs(); },
-                                                                [this](int knob, juce::Component& near) { if (host.learnMenu) host.learnMenu(knob, near); },
+                                                                [this](int place, juce::Component& near) {
+                                                                    if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(&near); k != nullptr && host.knobMenu)
+                                                                        host.knobMenu(near, k->name, place);
+                                                                },
                                                                 changed, [this] { toggleLid(); },
-                                                                [this](const juce::String& id, const juce::String& label, juce::Component& near)
-                                                                { if (host.learnSettingMenu) host.learnSettingMenu(id, label, near); },
+                                                                [this](const juce::String&, const juce::String& head, juce::Component& near)
+                                                                { if (host.knobMenu) host.knobMenu(near, head, 0); },
                                                                 [this](int layer, const juce::String& card) { openCard(layer, card); },
                                                                 [this] { openBrowser(); },
                                                                 // a macro's name dragged onto a knob (WP09): the rack runs it
@@ -71,7 +74,8 @@ namespace coolsynth::panel
                                                            }
                                                        },
                                                        [this](int layer, int slot) { openSamples(layer, slot); },
-                                                       [this](const juce::String& text) { setNotice(text, 5000); } });
+                                                       [this](const juce::String& text) { setNotice(text, 5000); },
+                                                       [this](juce::Component& knob, const juce::String& head) { if (host.knobMenu) host.knobMenu(knob, head, 0); } });
         cards->noteFilled();
         hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names,
@@ -88,8 +92,8 @@ namespace coolsynth::panel
                                          });
         // the Arp and Chord box (WP10 chunk 7): over the list's panel beside the list, open over the hint line
         arps = std::make_unique<ArpBox>(context, synth, model, names,
-                                        ArpBox::Actions { [this](const juce::String& id, const juce::String& label, juce::Component& near)
-                                                          { if (host.learnSettingMenu) host.learnSettingMenu(id, label, near); },
+                                        ArpBox::Actions { [this](const juce::String&, const juce::String& head, juce::Component& near)
+                                                          { if (host.knobMenu) host.knobMenu(near, head, 0); },
                                                           changed });
         for (auto* section : sections())
             addChildComponent(*section);

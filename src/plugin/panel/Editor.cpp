@@ -401,6 +401,7 @@ namespace coolsynth::panel
         using Item = Menu::Item;
         Menu::Spec spec;
         spec.head = name;
+        spec.mapName = layer == 0 ? "tab.layerA.menu" : "tab.layerB.menu"; // WP11: read, clicked and pictured by name (D443)
         spec.columns.push_back({});
         auto& items = spec.columns.front().items;
         items.push_back({ Item::Kind::row, "Copy to layer " + other, {}, copyToOther });

@@ -617,6 +617,33 @@ public:
                 expect(lineOf(readScreen(), "  " + opener + ": ").contains("closed"), "the row's opener named again");
                 expect(! readScreen().contains("  " + opener + ".Back: "), "the rows' names gone");
 
+                // WP11: every knob's menu by the knob's name and ".menu", its rows by their words, pictured; a row picked by name
+                {
+                    expect(firstText(call(R"({"name":"click","arguments":{"name":"macro.1.menu"}})")).startsWith("Clicked macro.1.menu"), "the knob menu by name");
+                    panel->frameNow();
+                    expect(menu.showing() && menu.spec().mapName == "macro.1.menu", "the knob menu open");
+                    const auto knobScreen = readScreen();
+                    for (const auto& row : { juce::String("Reset"), "Enter value" + dots, juce::String("MIDI learn"), juce::String("Remove MIDI mapping"),
+                                             "MIDI controller setup" + dots, juce::String("Lock through sound changes") })
+                    {
+                        expect(knobScreen.contains("  macro.1.menu." + row + ": "), "read_screen lacks macro.1.menu." + row);
+                        (void) isPicture("macro.1.menu." + row);
+                    }
+                    expect(lineOf(knobScreen, "  macro.1.menu.Remove MIDI mapping: ").contains("dim"), "Remove dim with nothing mapped");
+                    if (auto* m = dynamic_cast<coolsynth::controls::Knob*>(panel->board().map().find("macro.1")); m != nullptr && m->parameter() != nullptr)
+                    {
+                        m->setFromOutside(0.9f);
+                        (void) clickNamed("macro.1.menu.Reset");
+                        panel->frameNow();
+                        expect(! menu.showing(), "a row picked closes it");
+                        expectWithinAbsoluteError(m->parameter()->getValue(), m->parameter()->getDefaultValue(), 1.0e-4f, "Reset by name: as a double-click");
+                    }
+                    (void) clickNamed("macro.1.menu");
+                    expect(firstText(call(R"({"name":"click","arguments":{"name":"escape"}})")).startsWith("Clicked escape (the menu or box closed)"));
+                    panel->frameNow();
+                    expect(! menu.showing(), "escape closed the knob menu");
+                }
+
                 // "Load into layer A" and "Load into layer B": the sound into that layer, one undo step each
                 for (const auto& load : { juce::String("Load into layer A"), juce::String("Load into layer B") })
                 {

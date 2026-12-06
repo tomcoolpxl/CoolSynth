@@ -243,6 +243,8 @@ namespace coolsynth::panel
             std::function<void(int layer, int slot)> openSamples;
             /** A notice on the hint line (WP09: a drop's "Modulation added: ...", a full layer). */
             std::function<void(const juce::String&)> notice;
+            /** A card knob's menu (WP11): the knob, its place and setting as the head, "A · P2 Ladder · Cutoff". */
+            std::function<void(juce::Component& knob, const juce::String& head)> knobMenu;
         };
 
         Rack(Section::Context, SynthAudioProcessor&, UiMap&, Actions);

@@ -37,15 +37,22 @@ namespace coolsynth::panel
 
         void click() override
         {
-            // as a click on the row picks it; a dim row and the plate do nothing
-            if (index < 0 || ! juce::isPositiveAndBelow(index, static_cast<int>(owner.placed.size())))
+            // as a click on the row picks it, or opens its own rows; a dim row and the plate do nothing
+            const auto& list = sub ? owner.subPlaced : owner.placed;
+            if (index < 0 || ! juce::isPositiveAndBelow(index, static_cast<int>(list.size())))
                 return;
-            if (const auto* item = owner.placed[static_cast<std::size_t>(index)].item; item != nullptr && item->kind == Item::Kind::row && item->enabled)
+            const auto* item = list[static_cast<std::size_t>(index)].item;
+            if (item == nullptr || item->kind != Item::Kind::row || ! item->enabled)
+                return;
+            if (! sub && ! item->children.empty())
+                owner.openSub(index, false);
+            else
                 owner.close(item->id);
         }
 
         Menu& owner;
         int index;
+        bool sub = false; // one of the open row's own rows
     };
 
     Menu::Menu(const kit::Skin& s) : skin(s)
@@ -70,6 +77,7 @@ namespace coolsynth::panel
     {
         open(std::move(spec), std::move(picked), [this, &near]
         {
+            openedBy = &near; // WP12: the focus goes back there when it closes
             openedAt.reset();
             layOut(getParentComponent()->getLocalArea(&near, near.getLocalBounds()).toFloat());
         });
@@ -79,6 +87,7 @@ namespace coolsynth::panel
     {
         open(std::move(spec), std::move(picked), [this, at]
         {
+            openedBy = nullptr;
             openedAt = at;
             layOut({ at.x, at.y, 0.0f, 0.0f });
         });
@@ -92,8 +101,17 @@ namespace coolsynth::panel
         if (parent == nullptr)
             return;
         shownSpec = std::move(spec);
+        // a row with rows of its own says so at its right, as JUCE's and the drawing's "Host ›"
+        for (auto& column : shownSpec.columns)
+            for (auto& item : column.items)
+                if (! item.children.empty() && item.right.isEmpty())
+                    item.right = juce::String(juce::CharPointer_UTF8("\xe2\x80\xba"));
         onPicked = std::move(picked);
         lit = -1;
+        subOf = -1;
+        subLit = -1;
+        subPlaced.clear();
+        subPlate = {};
         downInside = false;
         setBounds(parent->getLocalBounds());
         place();
@@ -144,9 +162,13 @@ namespace coolsynth::panel
             spot.setVisible(true);
             const auto text = at.item->text;
             const bool enabled = at.item->enabled;
-            namedIn->add(shownSpec.mapName + "." + text, spot, [text, enabled]
+            const bool holds = ! at.item->children.empty();
+            namedIn->add(shownSpec.mapName + "." + text, spot, [this, text, enabled, holds]
             {
-                return "menu row, " + text + (enabled ? juce::String() : juce::String(" (dim: does not apply)"));
+                return "menu row, " + text + (enabled ? juce::String() : juce::String(" (dim: does not apply)"))
+                       + (holds ? (subOf >= 0 && openRow() == text ? juce::String(", its rows open beside it (") + shownSpec.mapName + "." + text + ".<row>)"
+                                                                     : juce::String(", holds rows of its own (a click opens them)"))
+                                : juce::String());
             });
         }
     }
@@ -173,9 +195,14 @@ namespace coolsynth::panel
         if (! isVisible())
             return;
         setVisible(false);
+        unnameSubParts();
         unnameParts();
         auto callback = std::move(onPicked);
         onPicked = nullptr;
+        subOf = -1;
+        subLit = -1;
+        subPlaced.clear();
+        subPlate = {};
         placed.clear();
         if (callback)
             callback(id);
@@ -335,6 +362,57 @@ namespace coolsynth::panel
 
     void Menu::paint(juce::Graphics& g)
     {
+        {
+            juce::Graphics::ScopedSaveState main(g);
+            paintMain(g);
+        }
+        if (subOf < 0 || subPlate.isEmpty())
+            return;
+        // the open row's own rows, on a plate of their own beside it
+        const auto& p = skin.colours;
+        g.addTransform(juce::AffineTransform::translation(subPlate.getPosition()));
+        const auto area = subPlate.withZeroOrigin();
+        kit::drawFloatingBox(g, skin, area);
+        juce::Graphics::ScopedSaveState inside(g);
+        g.reduceClipRegion(area.reduced(edge).toNearestInt());
+        for (std::size_t n = 0; n < subPlaced.size(); ++n)
+        {
+            const auto& at = subPlaced[n];
+            const auto& item = *at.item;
+            const auto r = at.area;
+            if (item.kind == Item::Kind::separator)
+            {
+                g.setColour(p.line);
+                g.fillRect(r.getX(), r.getY() + pad, r.getWidth(), 1.0f);
+                continue;
+            }
+            if (static_cast<int>(n) == subLit && item.enabled)
+            {
+                g.setColour(p.selection);
+                g.fillRect(r);
+            }
+            const float middle = r.getCentreY();
+            float x = r.getX() + side;
+            const float alpha = item.enabled ? 1.0f : 0.55f;
+            if (subChoice || item.lens)
+            {
+                kit::drawLens(g, skin, { x + lensSize * 0.5f, middle }, item.ticked);
+                x += lensSize + lensGap;
+            }
+            float right = r.getRight() - side;
+            if (item.right.isNotEmpty())
+            {
+                const auto words = item.right.toUpperCase();
+                const float rw = widthOf(rightFont(), words);
+                letter(g, rightFont(), p.dim.withMultipliedAlpha(alpha), words, right - rw, middle);
+                right -= rw + rightGap;
+            }
+            letter(g, rowFont(), (item.enabled ? p.ink : p.dim).withMultipliedAlpha(alpha), item.text, x, middle, right - x);
+        }
+    }
+
+    void Menu::paintMain(juce::Graphics& g)
+    {
         const auto& p = skin.colours;
         const juce::Rectangle<float> area = plate.withZeroOrigin();
         g.addTransform(juce::AffineTransform::translation(plate.getPosition()));
@@ -386,9 +464,9 @@ namespace coolsynth::panel
                 g.fillRect(r.getX(), r.getY() + pad, r.getWidth(), 1.0f);
                 continue;
             }
-            if (static_cast<int>(n) == lit && item.enabled)
+            if ((static_cast<int>(n) == lit || static_cast<int>(n) == subOf) && item.enabled)
             {
-                g.setColour(p.selection); // the list's wash
+                g.setColour(p.selection); // the list's wash; the open row's while its rows are open beside it
                 g.fillRect(r);
             }
             const float middle = r.getCentreY();
@@ -438,16 +516,26 @@ namespace coolsynth::panel
 
     void Menu::mouseMove(const juce::MouseEvent& e)
     {
+        if (const int sub = subRowAt(e.position); sub >= 0)
+        {
+            if (subPlaced[static_cast<std::size_t>(sub)].item->enabled)
+                lightSub(sub);
+            return;
+        }
         const int at = rowAt(e.position);
         if (at >= 0 && placed[static_cast<std::size_t>(at)].item->enabled)
+        {
             light(at);
+            // pointing at a row with rows of its own opens them; at another row closes them
+            openSub(placed[static_cast<std::size_t>(at)].item->children.empty() ? -1 : at, false);
+        }
     }
 
     void Menu::mouseExit(const juce::MouseEvent&) {}
 
     void Menu::mouseDown(const juce::MouseEvent& e)
     {
-        downInside = plate.contains(e.position);
+        downInside = plate.contains(e.position) || (subOf >= 0 && subPlate.contains(e.position));
         if (! downInside)
             close(0); // a click beside it closes it, nothing picked
     }
@@ -457,8 +545,18 @@ namespace coolsynth::panel
         if (! downInside)
             return;
         downInside = false;
+        if (const int sub = subRowAt(e.position); sub >= 0)
+        {
+            if (subPlaced[static_cast<std::size_t>(sub)].item->enabled)
+                close(subPlaced[static_cast<std::size_t>(sub)].item->id);
+            return;
+        }
         const int at = rowAt(e.position);
-        if (at >= 0 && placed[static_cast<std::size_t>(at)].item->enabled)
+        if (at < 0 || ! placed[static_cast<std::size_t>(at)].item->enabled)
+            return;
+        if (! placed[static_cast<std::size_t>(at)].item->children.empty())
+            openSub(at, false); // a click on it opens its rows, as pointing at it does
+        else
             close(placed[static_cast<std::size_t>(at)].item->id);
     }
 
@@ -507,7 +605,35 @@ namespace coolsynth::panel
 
     bool Menu::keyPressed(const juce::KeyPress& key)
     {
-        if (key == juce::KeyPress::escapeKey)
+        if (subOf >= 0 && subLit >= 0)
+        {
+            // the keys in the open row's own rows: up and down, Left or Escape back to the row, Enter picks
+            if (key == juce::KeyPress::downKey)
+                moveSubLight(1);
+            else if (key == juce::KeyPress::upKey)
+                moveSubLight(-1);
+            else if (key == juce::KeyPress::leftKey || key == juce::KeyPress::escapeKey)
+            {
+                const int back = subOf;
+                openSub(-1, false);
+                light(back);
+            }
+            else if (key == juce::KeyPress::returnKey || key.getTextCharacter() == ' ')
+            {
+                if (subPlaced[static_cast<std::size_t>(subLit)].item->enabled)
+                    close(subPlaced[static_cast<std::size_t>(subLit)].item->id);
+            }
+            return true;
+        }
+        const bool holds = lit >= 0 && ! placed[static_cast<std::size_t>(lit)].item->children.empty();
+        if (holds && (key == juce::KeyPress::rightKey || key == juce::KeyPress::returnKey || key.getTextCharacter() == ' '))
+        {
+            openSub(lit, true);
+            return true;
+        }
+        if (key == juce::KeyPress::escapeKey && subOf >= 0)
+            openSub(-1, false);
+        else if (key == juce::KeyPress::escapeKey)
             close(0);
         else if (key == juce::KeyPress::downKey)
             moveLight(1, false);
@@ -558,4 +684,164 @@ namespace coolsynth::panel
     }
 
     juce::Rectangle<float> Menu::plateArea() const { return plate; }
+
+    juce::Rectangle<float> Menu::subPlateArea() const { return subOf >= 0 ? subPlate : juce::Rectangle<float>(); }
+
+    int Menu::subRowAt(juce::Point<float> inBoard) const
+    {
+        if (subOf < 0)
+            return -1;
+        const auto at = inBoard - subPlate.getPosition();
+        for (std::size_t n = 0; n < subPlaced.size(); ++n)
+            if (subPlaced[n].item->kind == Item::Kind::row && subPlaced[n].area.contains(at))
+                return static_cast<int>(n);
+        return -1;
+    }
+
+    void Menu::lightSub(int index)
+    {
+        if (index == subLit)
+            return;
+        subLit = index;
+        repaint(subPlate.getSmallestIntegerContainer());
+    }
+
+    void Menu::moveSubLight(int step)
+    {
+        const int count = static_cast<int>(subPlaced.size());
+        for (int i = 1; i <= count; ++i)
+        {
+            const int n = ((subLit + step * i) % count + count) % count;
+            const auto* item = subPlaced[static_cast<std::size_t>(n)].item;
+            if (item->kind == Item::Kind::row && item->enabled)
+                return lightSub(n);
+        }
+    }
+
+    void Menu::openSub(int index, bool lightFirst)
+    {
+        if (index == subOf)
+        {
+            if (lightFirst && subLit < 0)
+                moveSubLight(1);
+            return;
+        }
+        unnameSubParts();
+        if (subOf >= 0)
+            repaint(subPlate.getSmallestIntegerContainer().expanded(static_cast<int>(shadowDepth) + 2));
+        subOf = -1;
+        subLit = -1;
+        subPlaced.clear();
+        subPlate = {};
+        if (! juce::isPositiveAndBelow(index, static_cast<int>(placed.size())) || placed[static_cast<std::size_t>(index)].item->children.empty())
+        {
+            repaint();
+            return;
+        }
+        const auto& parent = placed[static_cast<std::size_t>(index)];
+        const auto& children = parent.item->children;
+        subChoice = parent.item->choice;
+        // its width as a column's: the words, a lens, the right-hand words, the drawing's least
+        float inner = 0.0f, height = 0.0f;
+        for (const auto& i : children)
+        {
+            height += heightOf(i);
+            if (i.kind == Item::Kind::row)
+                inner = juce::jmax(inner, side + (subChoice || i.lens ? lensSize + lensGap : 0.0f) + widthOf(rowFont(), i.text)
+                                              + (i.right.isNotEmpty() ? rightGap + widthOf(rightFont(), i.right.toUpperCase()) : 0.0f) + side);
+        }
+        inner = std::ceil(juce::jmax(inner, minGroupWidth));
+        const float w = inner + 2.0f * edge, h = height + 2.0f * (edge + pad);
+        float y = edge + pad;
+        for (const auto& i : children)
+        {
+            subPlaced.push_back({ &i, 0, { edge, y, inner, heightOf(i) } });
+            y += heightOf(i);
+        }
+        // beside the row: at the plate's right, its first row level with it; at its left where the board has no room
+        const float boardWidth = static_cast<float>(getWidth()), boardHeight = static_cast<float>(getHeight());
+        const auto row = parent.area + plate.getPosition();
+        float x = plate.getRight() - 2.0f;
+        if (x + w + margin > boardWidth)
+            x = plate.getX() - w + 2.0f;
+        float top = row.getY() - edge - pad;
+        top = juce::jlimit(margin, juce::jmax(margin, boardHeight - h - shadowDepth - margin), top);
+        subPlate = { std::round(juce::jmax(margin, x)), std::round(top), w, h };
+        subOf = index;
+        if (lightFirst)
+            moveSubLight(1);
+        nameSubParts();
+        repaint();
+    }
+
+    void Menu::nameSubParts()
+    {
+        if (namedIn == nullptr || subOf < 0)
+            return;
+        const auto base = shownSpec.mapName + "." + placed[static_cast<std::size_t>(subOf)].item->text;
+        std::size_t n = 0;
+        for (std::size_t i = 0; i < subPlaced.size(); ++i)
+        {
+            const auto* item = subPlaced[i].item;
+            if (item->kind != Item::Kind::row)
+                continue;
+            if (subSpots.size() <= n)
+            {
+                subSpots.push_back(std::make_unique<Spot>(*this, 0));
+                subSpots.back()->sub = true;
+                addChildComponent(*subSpots.back());
+            }
+            auto& spot = *subSpots[n++];
+            spot.index = static_cast<int>(i);
+            spot.setBounds((subPlaced[i].area + subPlate.getPosition()).getSmallestIntegerContainer());
+            spot.setVisible(true);
+            const auto text = item->text;
+            const bool enabled = item->enabled, ticked = item->ticked;
+            namedIn->add(base + "." + text, spot, [text, enabled, ticked]
+            {
+                return "menu row, " + text + (ticked ? juce::String(" (current)") : juce::String())
+                       + (enabled ? juce::String() : juce::String(" (dim: does not apply)"));
+            });
+        }
+    }
+
+    void Menu::unnameSubParts()
+    {
+        for (auto& spot : subSpots)
+        {
+            if (namedIn != nullptr)
+                namedIn->remove(*spot);
+            spot->setVisible(false);
+        }
+    }
+
+    std::vector<Menu::Shown> Menu::subRows() const
+    {
+        std::vector<Shown> out;
+        for (std::size_t n = 0; n < subPlaced.size(); ++n)
+        {
+            const auto& at = subPlaced[n];
+            if (at.item->kind != Item::Kind::row)
+                continue;
+            out.push_back({ at.item->text, at.item->right, at.item->id, 0, at.item->enabled, at.item->ticked, static_cast<int>(n) == subLit,
+                            at.area + subPlate.getPosition() });
+        }
+        return out;
+    }
+
+    juce::String Menu::openRow() const
+    {
+        return juce::isPositiveAndBelow(subOf, static_cast<int>(placed.size())) ? placed[static_cast<std::size_t>(subOf)].item->text : juce::String();
+    }
+
+    bool Menu::openRowNamed(const juce::String& text)
+    {
+        for (std::size_t n = 0; n < placed.size(); ++n)
+            if (placed[n].item->kind == Item::Kind::row && placed[n].item->text == text && ! placed[n].item->children.empty())
+            {
+                openSub(static_cast<int>(n), false);
+                return true;
+            }
+        return false;
+    }
 }

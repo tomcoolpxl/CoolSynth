@@ -20,6 +20,7 @@
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
+#include "plugin/panel/Rack.h"
 #include "plugin/panel/Browser.h"
 #include "plugin/panel/Menu.h"
 #include "midi/ControllerSetup.h"
@@ -495,7 +496,7 @@ public:
             if (macro != nullptr)
             {
                 expectEquals(macro->hint(), macro->name + ": " + macro->valueText() + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot
-                                                + "right-click: MIDI learn");
+                                                + "right-click: menu");
                 expect(macro->hint(true).contains("double-click: type a value"), "its number: " + macro->hint(true));
             }
             if (auto* load = board.map().find("load"))
@@ -510,8 +511,8 @@ public:
             if (auto* cutoff = dynamic_cast<Knob*>(board.map().find("card.A.P2.knob.1")))
             {
                 const auto line = cutoff->hint();
-                expect(line.startsWith("A" + dot + "P2 ") && line.contains(dot + "mod: ") && line.endsWith(dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset"),
-                       "a card's knob: " + line);
+                expect(line.startsWith("A" + dot + "P2 ") && line.contains(dot + "mod: ") && line.endsWith(dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu"),
+                       "a card's knob, its menu since WP11: " + line);
             }
             if (auto* name = board.map().find("card.A.P2.knob.1.name"))
                 expect(name->getHelpText().endsWith(dot + "click: modulation"), name->getHelpText());
@@ -896,6 +897,7 @@ public:
         {
             panel->board().prefs().actions.theme(theme);
             learn(*panel);
+            knobMenus(*panel, *synth);
             types(*panel, *synth);
             matrix(*panel, *synth);
             sample(*panel, *synth);
@@ -904,11 +906,21 @@ public:
         logMessage("the tallest menu " + juce::String(tallest, 1) + ", the widest " + juce::String(widest, 1));
     }
 
+    static juce::StringArray textsOf(const std::vector<Menu::Shown>& rows, bool withDim = false)
+    {
+        juce::StringArray texts;
+        for (const auto& r : rows)
+            texts.add(r.text + (withDim && ! r.enabled ? juce::String(" (dim)") : juce::String()));
+        return texts;
+    }
+
     HINT_TEST_APART void learn(PanelEditor& panel)
     {
         auto& board = panel.board();
         auto& menu = board.menu();
-        beginTest("The MIDI learn menu: its rows, Escape, a click outside; inside the closed window with its keys hidden");
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+        beginTest("The knob menu (WP11): its rows, the place as its head, Escape, a click outside; inside the closed window");
         auto* macro = dynamic_cast<Knob*>(board.map().find("macro.1"));
         auto* glide = dynamic_cast<Knob*>(board.map().find("glide"));
         expect(macro != nullptr && glide != nullptr && macro->onMenu != nullptr);
@@ -916,38 +928,149 @@ public:
             return;
         macro->onMenu();
         expect(menu.showing(), "a right click opens it");
-        const juce::String setup(juce::CharPointer_UTF8("MIDI controller setup\xe2\x80\xa6"));
-        juce::StringArray texts;
-        for (const auto& r : menu.rows())
-            texts.add(r.text);
-        expectEquals(texts.joinIntoString(" | "), "MIDI learn: page knob 1 | MIDI learn: " + macro->name + " | " + setup);
-        expectEquals(menu.heads().joinIntoString(" | "), macro->name + ": not mapped");
+        const auto rows = "Reset | Enter value" + ellipsis + " | MIDI learn | Remove MIDI mapping (dim) | MIDI controller setup" + ellipsis
+                          + " | Lock through sound changes (dim)";
+        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows, "D402's rows; nothing mapped; Lock until bundle 3; no host in a test");
+        expectEquals(rowCalled(menu, "Reset")->right, juce::String("Double-click"));
+        expectEquals(menu.heads().joinIntoString(" | "), "Macro 1" + dot + macro->name, "the place as its head (D448)");
+        expectEquals(menu.spec().mapName, juce::String("macro.1.menu"), "its name for the MCP");
+        expect(menu.opener() == macro, "it remembers what opened it (WP12)");
         inside(panel, "learn, the window 614");
         shoot(panel, "learn");
         expect(menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! menu.showing(), "Escape closes it");
         board.toggleKeys();
         expectEquals(board.getHeight(), 546);
         glide->onMenu();
-        texts.clear();
-        for (const auto& r : menu.rows())
-            texts.add(r.text);
-        expectEquals(texts.joinIntoString(" | "), "MIDI learn | " + setup, "the other knobs");
+        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows, "every knob the same menu");
+        expectEquals(menu.heads().joinIntoString(""), juce::String("Glide"));
         inside(panel, "learn, the window 546");
         menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
         expect(! menu.showing(), "a click outside closes it");
         board.toggleKeys();
-        // a pick by the keys: down to MIDI learn, Enter: the learn starts and says so
+        // a pick by the keys: down to MIDI learn, Enter: the learn of the macro itself starts and says so (D448)
         macro->onMenu();
         menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey));
         expect(menu.rows().front().lit, "the first key lights the first row");
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+        expect(rowCalled(menu, "MIDI learn")->lit, "down over the rule to MIDI learn");
         menu.keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
         expect(! menu.showing() && board.hintLine().says().startsWith("MIDI learn " + macro->name), board.hintLine().says());
         expect(editor().keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape stops the learn");
-        // by the mouse: MIDI learn of the knob itself
+        // Reset by the mouse: as a double-click on its body
+        auto* p = macro->parameter();
+        if (p != nullptr)
+        {
+            macro->setFromOutside(0.9f);
+            macro->onMenu();
+            pickByMouse(menu, "Reset");
+            expectWithinAbsoluteError(p->getValue(), p->getDefaultValue(), 1.0e-4f, "Reset: the setting's start, as a double-click");
+            expect(! menu.showing());
+        }
+        // Enter value…: its typing box, its number selected (D394)
         macro->onMenu();
-        pickByMouse(menu, "MIDI learn: " + macro->name);
-        expect(! menu.showing() && board.hintLine().says().startsWith("MIDI learn " + macro->name), board.hintLine().says());
-        expect(editor().keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)));
+        pickByMouse(menu, "Enter value" + ellipsis);
+        expect(macro->typing() && macro->typingEditor() != nullptr, "Enter value opens its typing box");
+        if (auto* box = macro->typingEditor(); box != nullptr && box->onEscapeKey)
+            box->onEscapeKey();
+        expect(! macro->typing(), "closed again");
+    }
+
+    HINT_TEST_APART void knobMenus(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        auto& board = panel.board();
+        auto& menu = board.menu();
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        beginTest("A card knob's menu (WP11): its place as the head, Host with a made-up host's rows beside it, Shift+F10, by name");
+        if (! panel.describeForMcp(false).contains("the lid open"))
+            (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("tab.layerA");
+        panel.frameNow();
+        auto* knob = dynamic_cast<Knob*>(board.map().find("card.A.P2.knob.1"));
+        expect(knob != nullptr && knob->onMenu != nullptr, "a card knob has its menu: the GAP closed");
+        if (knob == nullptr || knob->parameter() == nullptr)
+            return;
+        expect(knob->hint().contains(dot + "right-click: menu"), knob->hint());
+        // a made-up host: a row, a submenu of two, a rule, a dim row
+        bool read = false;
+        panel.hostMenuForTesting = [&read](const juce::RangedAudioParameter&)
+        {
+            juce::PopupMenu automation, host;
+            automation.addItem("Read", [&read] { read = true; });
+            automation.addItem("Write", [] {});
+            host.addItem("Show automation", [] {});
+            host.addSubMenu("Automation", automation);
+            host.addSeparator();
+            host.addItem("Edit modulation", false, false, [] {});
+            return host;
+        };
+        expect(panel.clickForMcp("card.A.P2.knob.1.menu").startsWith("Clicked"), "opened by its name");
+        expect(menu.showing() && menu.spec().mapName == "card.A.P2.knob.1.menu");
+        expectEquals(menu.heads().joinIntoString(""), "A" + dot + "P2 Ladder" + dot + knob->name, "D448's head: the place");
+        const auto shownRows = textsOf(menu.rows());
+        expectEquals(shownRows[shownRows.size() - 1], juce::String("Host"), "Host last, as drawn");
+        expectEquals(rowCalled(menu, "Host")->right, juce::String(juce::CharPointer_UTF8("\xe2\x80\xba")), "with its arrow");
+        expect(panel.describeForMcp().contains("card.A.P2.knob.1.menu.MIDI learn"), "its rows by their words");
+        // Host's rows open beside it, the menu staying open (WP12): by its name, then by the keys
+        expect(panel.clickForMcp("card.A.P2.knob.1.menu.Host").startsWith("Clicked"));
+        expect(menu.showing() && menu.openRow() == "Host", "Host's rows open, the menu still open");
+        const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x80\xba "));
+        expectEquals(textsOf(menu.subRows(), true).joinIntoString(" | "),
+                     "Show automation | Automation" + arrow + "Read | Automation" + arrow + "Write | Edit modulation (dim)", "the host's rows, flat");
+        expect(menu.subPlateArea().getX() >= menu.plateArea().getRight() - 3.0f || menu.subPlateArea().getRight() <= menu.plateArea().getX() + 3.0f,
+               "beside the menu: " + menu.subPlateArea().toString() + " by " + menu.plateArea().toString());
+        expect(board.getLocalBounds().toFloat().contains(menu.subPlateArea()), "inside the window");
+        inside(panel, "knob, Host open");
+        shoot(panel, "knob-host");
+        expect(menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && menu.showing() && menu.openRow().isEmpty(), "Escape closes Host's rows first");
+        expect(menu.openRowNamed("Host"));
+        expect(panel.clickForMcp("card.A.P2.knob.1.menu.Host.Automation" + arrow + "Read").startsWith("Clicked"));
+        expect(read && ! menu.showing(), "the host's row ran, the menu closed");
+        // Right and Left by the keys
+        knob->onMenu();
+        for (int i = 0; i < 20 && ! rowCalled(menu, "Host")->lit; ++i)
+            menu.keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+        expect(rowCalled(menu, "Host")->lit, "up round to Host");
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::rightKey));
+        expect(menu.openRow() == "Host" && ! menu.subRows().empty() && menu.subRows().front().lit, "Right opens its rows, the first lit");
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
+        expect(menu.openRow().isEmpty() && rowCalled(menu, "Host")->lit, "Left back to Host");
+        menu.close();
+        panel.hostMenuForTesting = nullptr;
+
+        // Shift+F10 opens the menu of the knob under the pointer; the tab's menu by its name
+        board.pointAtForTesting(knob);
+        expect(panel.keyPressed(juce::KeyPress(juce::KeyPress::F10Key, juce::ModifierKeys::shiftModifier, 0)), "Shift+F10 is taken");
+        expect(menu.showing() && menu.spec().mapName == "card.A.P2.knob.1.menu", "Shift+F10: " + menu.spec().mapName);
+        expect(panel.clickForMcp("escape").contains("closed"));
+        expect(panel.clickForMcp("menuKey").startsWith("Clicked"), "the Menu key, as the MCP presses it");
+        expect(menu.showing() && menu.spec().mapName == "card.A.P2.knob.1.menu");
+        menu.close();
+        board.pointAtForTesting(nullptr);
+        expect(panel.clickForMcp("tab.layerA.menu").startsWith("Clicked"));
+        expect(menu.showing() && menu.spec().mapName == "tab.layerA.menu", "the tab's menu by its name: " + menu.spec().mapName);
+        menu.close();
+
+        // MIDI learn of the card knob's setting, its mapping at the row's right, and Remove
+        auto& setup = coolsynth::midi::ControllerSetup::instance();
+        auto map = setup.map();
+        coolsynth::midi::ControlId cc;
+        cc.number = 74;
+        map.link(knob->parameter()->getParameterID(), cc, coolsynth::midi::Encoding::absolute);
+        setup.setMap(map);
+        knob->onMenu();
+        expectEquals(rowCalled(menu, "MIDI learn")->right, juce::String("CC 74"), "the mapping at MIDI learn's right (D448)");
+        expect(rowCalled(menu, "Remove MIDI mapping")->enabled, "Remove lit when mapped");
+        shoot(panel, "knob-card");
+        inside(panel, "knob, a card's");
+        pickByMouse(menu, "Remove MIDI mapping");
+        expect(setup.map().linkOf(knob->parameter()->getParameterID()) == nullptr, "removed");
+
+        // Escape closes the knob's box (TODO 54)
+        expect(panel.clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
+        expect(board.rack().box().isOpen(), "the box open");
+        expect(panel.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! board.rack().box().isOpen(), "Escape closes the knob's box");
+        (void) synth;
     }
 
     juce::AudioProcessorEditor& editor() { return *shownEditor; }
