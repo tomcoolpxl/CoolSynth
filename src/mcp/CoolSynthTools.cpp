@@ -734,6 +734,8 @@ namespace coolsynth::mcp
                           "'rename.Rename' renames (a name in use asks 'replace.Replace' or 'replace.Cancel' next, the old sound to the "
                           "Recycle Bin), 'rename.Cancel' closes it; the Delete box's 'delete.Delete' moves the sound to the Recycle Bin, "
                           "'delete.Cancel' closes it. 'play.revert' loads the edited sound again as it was loaded (Ctrl+Z takes it back). "
+                          "'undo' and 'redo' on the top bar take the last step back or do it again, as Ctrl+Z and Ctrl+Y, and name it on "
+                          "the hint line; read_screen gives the step each would take, or dim with none. "
                           "The browser: 'sound.name' opens it; a tab, a filter row ('browser.room.Main Stage', 'browser.kind.Bass', "
                           "'browser.madeWith.FM') or 'browser.row.N' loads or chooses as a click does (the whole sound, or into layer A or B "
                           "after 'browser.intoA' or 'browser.intoB', one undo step; the loaded sound's own row does nothing); "

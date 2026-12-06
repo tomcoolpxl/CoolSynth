@@ -223,8 +223,18 @@ public:
     bool canRedo() const noexcept { return undoHistory.canRedo(); }
     juce::String getUndoLabel() const { return undoHistory.getUndoLabel(); }
     juce::String getRedoLabel() const { return undoHistory.getRedoLabel(); }
+    /** False with nothing to undo or redo, and while a gesture is held (a knob dragged, WP15 bundle 3): a held drag is
+        one step, so an undo waits until the mouse is let go. */
     bool undo();
     bool redo();
+    /** True while the panel holds a gesture open (a drag not yet let go). */
+    [[nodiscard]] bool gestureHeld() const noexcept { return activeGestureCount > 0; }
+    /** True while a gesture is open on this parameter (a drag that holds its amount, WP15): an edit inside it adds no
+        gesture of its own. Message thread. */
+    [[nodiscard]] bool gestureOpenOn(const juce::AudioProcessorParameter&) const;
+    /** A parameter's undo step as the player and the screen reader read it (WP15 E9): its layer, its slot with the
+        type it has and its setting, "B · P1 Ladder · Cutoff", "Master · F1 Delay · Time", "A · Env 1 Attack". */
+    [[nodiscard]] juce::String stepNameOf(int parameterIndex) const;
 
     // The name shown for the current patch and whether it has been edited since it
     // was last applied or saved. Any parameter change marks the patch dirty.
@@ -806,6 +816,14 @@ private:
 
     coolsynth::plugin::ParameterUndoHistory undoHistory;
     int activeGestureCount = 0;
+    std::vector<int> gesturesOpen;  // each parameter's open gestures, the panel's (gestureOpenOn)
+    juce::String heldStepName;      // the step the held gesture makes, kept for its rest after a load in its middle
+    /** Before an edit of its own: the open step so far kept; true when a gesture is still held (a drag in its middle). */
+    bool closeOpenStep();
+    /** After it: a held drag's rest is a step of its own, so none of its moves is lost or joined to the edit. */
+    void reopenHeldStep(bool held);
+    /** Each slot's own file that has no levelling yet measured (a step gave back a file measured late, WP15). */
+    void levelFilesWithoutGain();
     bool suppressGestureSnapshots = false;
     // A run of joined steps (setAsJoinedStep): the step it made last, and whether the next gesture joins it.
     struct JoinedStep

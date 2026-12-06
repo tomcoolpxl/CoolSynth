@@ -91,6 +91,8 @@ namespace coolsynth::controls
             std::function<bool(int ring)> draggable;
             std::function<float(int ring)> amountOf;
             std::function<void(int ring)> begin, end, zero;
+            /** The drag's gesture closed and nothing else (no refresh): a press let go while its knob is bound anew. */
+            std::function<void(int ring)> letGo;
             std::function<void(int ring, float amount)> set;
             std::function<juce::String(int ring)> hint;
         };
@@ -206,6 +208,10 @@ namespace coolsynth::controls
         /** Opens and closes the gesture of a drag, a value from outside or a reset: the setting's, or its travel's. */
         void beginGesture();
         void endGesture();
+        /** A press whose knob is bound to another setting in its middle (a tab changed under a drag, WP15): the gesture
+            it opened is closed, the ring's too, and the rest of the press does nothing. */
+        void letGoOfPress();
+        std::vector<juce::RangedAudioParameter*> gestureOpen; // the settings whose gesture this knob holds open
         /** Puts it at `normalised` of its turn inside an open gesture. */
         void moveTo(float normalised);
         /** Reads the reason its setting does nothing now; true when it changed. */

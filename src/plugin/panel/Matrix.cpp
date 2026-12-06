@@ -843,9 +843,12 @@ namespace coolsynth::panel
         auto& model = owner.synth.getInterfaceModel();
         if (! dragging)
         {
+            held = p;
             model.beginDrag(*p); // at the first movement: a click alone is no undo step
             dragging = true;
         }
+        else if (p != held)
+            return; // the line moved to another row under the drag: the rest of it does nothing (WP15)
         // the bar's width is the whole travel, -1 to 1; with Shift a quarter as fast (the two-faces mock-up's bars)
         dragStart = juce::jlimit(-1.0f, 1.0f, dragStart + dx * 2.0f / groundWidth / (e.mods.isShiftDown() ? fineDivisor : 1.0f));
         owner.routings.setAmount(owner.shown[static_cast<std::size_t>(owner.lineAt(index))].row, dragStart);
@@ -855,9 +858,8 @@ namespace coolsynth::panel
 
     void Matrix::AmountBar::mouseUp(const juce::MouseEvent&)
     {
-        if (dragging)
-            if (auto* p = owner.amountParameter(owner.lineAt(index)))
-                owner.synth.getInterfaceModel().endDrag(*p);
+        if (auto* p = std::exchange(held, nullptr); dragging && p != nullptr)
+            owner.synth.getInterfaceModel().endDrag(*p); // the amount it opened, whatever row the line shows now
         dragging = false;
     }
 

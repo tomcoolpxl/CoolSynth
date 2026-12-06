@@ -3277,6 +3277,8 @@ namespace coolsynth::panel
 
     Rack::~Rack()
     {
+        if (auto* amount = std::exchange(heldAmount, nullptr)) // a ring's drag the window closed on: its gesture closed (WP15)
+            model().endDrag(*amount);
         names.remove(*rows[0]);
         names.remove(dragging->copyPart());
         names.remove(dragging->linePart());
@@ -3619,7 +3621,10 @@ namespace coolsynth::panel
             heldRings = shownOn(k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String()).rings;
             if (const auto row = ringRow(*k, ring))
                 if (auto* amount = amountParameterOf(*row))
+                {
+                    heldAmount = amount; // closed at the end whatever the rings are then (WP15)
                     model().beginDrag(*amount);
+                }
         };
         knob.ringHandler.set = [this, k](int ring, float amount)
         {
@@ -3628,11 +3633,17 @@ namespace coolsynth::panel
             if (ringKnob(*k))
                 repaints().ask(*k);
         };
-        knob.ringHandler.end = [this, k](int ring)
+        knob.ringHandler.letGo = [this](int)
         {
-            if (const auto row = ringRow(*k, ring))
-                if (auto* amount = amountParameterOf(*row))
-                    model().endDrag(*amount);
+            if (auto* amount = std::exchange(heldAmount, nullptr))
+                model().endDrag(*amount);
+            heldKnob = nullptr;
+            heldRings.clear();
+        };
+        knob.ringHandler.end = [this, k](int)
+        {
+            if (auto* amount = std::exchange(heldAmount, nullptr))
+                model().endDrag(*amount);
             heldKnob = nullptr;
             heldRings.clear();
             if (ringKnob(*k))

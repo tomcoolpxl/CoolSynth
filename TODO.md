@@ -959,10 +959,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       exit (six 24-byte blocks) was in WP10's end run too.
     - The levelling check (D153, nothing applied) asks 0.5 dB of 2 of 201, within its rounding: Dulcimer Rain 3.0 to
       2.5, Bending Bowls 4.0 to 4.5. CSV in `build/wp09/levels/`. `build\try\CoolSynth.exe` replaced.
-53. Undo and Redo buttons in the panel (2026-12-06, D448). The panel's own history answers Ctrl+Z and Ctrl+Y, but a
+53. ~~Undo and Redo buttons in the panel (2026-12-06, D448). The panel's own history answers Ctrl+Z and Ctrl+Y, but a
     host may keep those keys for itself (Live does; FL and Reaper have a setting for it). Serum 2, Vital, Surge XT,
     Pigments and Phase Plant put Undo and Redo buttons in their own window. Not drawn, not placed: a look to choose
-    by D449 when package 11's menus are in.
+    by D449 when package 11's menus are in.~~ Done: curved arrows on the top bar before Panic, dim with no step,
+    each naming its step; "Editing (WP15 bundle 3)" holds them.
 54. Left by package 13's first pass over the papers (2026-12-06; 75bd55d, 7852e18, cfbb0b5), written ahead of the
     build in places.
     - Checked by package 11's builder (2026-12-06) and corrected where the build differed: the papers below,
@@ -1113,16 +1114,17 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         player's file hidden after Change type)~~, ~~E5 (Swap and Copy with modulation by number)~~, ~~E6 (macro names
         on knobs that move nothing)~~, ~~E7 (the padlock on the wrong setting)~~, ~~E8 (an undo step per MIDI
         message)~~: "Editing (WP15 bundle 1)" and "(WP15 bundle 2)" hold them.
-      - E9 (undo shows nothing), E10 (four hidden current layers), E11 (a switched-off slot looks live), E12 (a
+      - ~~E9 (undo shows nothing)~~: "Editing (WP15 bundle 3)" holds it. E10 (four hidden current layers), E11 (a switched-off slot looks live), E12 (a
         press near a modulated knob's rim), E13 (removing a modulation), E14 (what moves what), E15 (folds
         hiding state), E16 (macros cannot be named, a Free one cannot be turned).
       - The editing paper's fourteen polish points: two meanings of a double-click on one knob; a typed value
         that does not parse says nothing; the padlock hiding the value; Normalize lit on a built-in instrument
         and the gain never shown; the box's RESET against its modulations; the tab menu's actions giving no
         notice and what Double really sets; BALANCE, DETUNE and SPREAD without a menu; a drop's +25 % clipping
-        near the top; effect cards shrinking under the pointer; 9 px names; a drag split by Ctrl+Z, Ctrl+V or a
-        load; a host gesture opened inside another; a second file chosen while the first is measured; the
-        Sample's instrument kept as a fraction of a list that can grow.
+        near the top; effect cards shrinking under the pointer; 9 px names; ~~a drag split by Ctrl+Z, Ctrl+V or a
+        load~~; ~~a host gesture opened inside another~~; ~~a second file chosen while the first is measured~~
+        ("Editing (WP15 bundle 3)" holds the three); the Sample's instrument kept as a fraction of a list that can
+        grow.
       - ~~The Matrix (the user, 2026-12-06): the grid is the default view, not the list; the grid itself is "quite
         bad" and its round lenses ("the weird circles") are to be rethought. Three proposals are being drawn from
         what other synths do (`docs/design/interface-packages/WP16-matrix-proposals.md`,
@@ -1142,7 +1144,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         panel; TODO 34), U4 (the window's size and its foot under the taskbar), U5 (keys by an unseen focus), U6
         (solo kept with the lid closed), U7 (no tempo in the app; TODO 25, D235), U8 (a macro does not say what
         it moves), K12 (Save sound only in Preferences), K15 (a missing sample file looks loaded), K16 (host
-        parameter names repeat), TODO 53 (Undo and Redo buttons).
+        parameter names repeat), ~~TODO 53 (Undo and Redo buttons)~~ (built by the editing builder).
       - U9 (mouse velocity by height, unsaid), U10 (no manual link, no F1), U11 (small type, no zoom kept), U12
         (lamp colours, a lamp on every list row, the arp's OFF), U13 (things that look like controls; the glass
         click growing the window), U14 (idle knobs too faint on silver), U15 (notices over the hint line, the

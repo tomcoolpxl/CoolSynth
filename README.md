@@ -110,7 +110,7 @@ With the lid closed:
 
 Each slot is a card with a small picture and its four main knobs. Click the type's name to change it, **N MORE** to unfold all its settings, the lamp to switch it off, the arrow to make it compact. Empty slots read **+ ADD A SOURCE** or **+ ADD A FILTER OR SHAPER**.
 
-Knobs: drag up or down, Shift for fine, double-click to reset, the wheel for a step, double-click the number to type a value. Ctrl+Z undoes and Ctrl+Y redoes. The hint line under the panel names whatever the pointer is on and how to work it.
+Knobs: drag up or down, Shift for fine, double-click to reset, the wheel for a step, double-click the number to type a value. Ctrl+Z undoes and Ctrl+Y redoes, as the two curved arrows at the top right do. The hint line under the panel names whatever the pointer is on and how to work it, and each step undone.
 
 The whole panel also works from the computer keyboard: Tab to the next control, F6 to the next part of the panel, the arrows to turn a knob, Shift+F10 for its menu, Escape to close. Narrator and other screen readers read every control's name and value. In REAPER, turn on "Send all keyboard input to plug-in" (right-click the plug-in window's title bar).
 

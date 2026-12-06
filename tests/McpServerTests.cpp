@@ -353,6 +353,24 @@ public:
             expect(firstText(call(R"({"name":"click","arguments":{"name":"escape"}})")).startsWith("Clicked escape (the card closed)"));
             expect(! readScreen().contains("prefs.close"), "escape closed it");
 
+            // Undo and Redo on the top bar (WP15, TODO 53): named in read_screen with the step each would take, clicked
+            // through the MCP as the mouse clicks them
+            if (auto* macro = synth->getValueTreeState().getParameter("macro2"))
+            {
+                const float before = macro->getValue();
+                macro->beginChangeGesture();
+                macro->setValueNotifyingHost(before > 0.5f ? 0.1f : 0.9f);
+                macro->endChangeGesture();
+                auto screen = readScreen();
+                expect(screen.contains("  undo: button, Undo, lit: "), "read_screen names Undo: " + screen.fromFirstOccurrenceOf("  undo: ", false, false).upToFirstOccurrenceOf("\n", false, false));
+                expect(screen.contains("  redo: button, Redo"), "and Redo");
+                expect(firstText(call(R"({"name":"click","arguments":{"name":"undo"}})")).startsWith("Clicked undo"));
+                expectWithinAbsoluteError(macro->getValue(), before, 1.0e-6f, "the MCP's click undid it");
+                expect(readScreen().contains("  redo: button, Redo, lit: "), "Redo lit now");
+                expect(firstText(call(R"({"name":"click","arguments":{"name":"redo"}})")).startsWith("Clicked redo"));
+                expect(std::abs(macro->getValue() - before) > 0.1f, "and redid it");
+            }
+
             // an unknown name, and one that can only be read, are the tool's errors
             const auto missing = call(R"({"name":"click","arguments":{"name":"nope"}})");
             expect(static_cast<bool>(missing["result"]["isError"]), "an unknown name is the tool's error");

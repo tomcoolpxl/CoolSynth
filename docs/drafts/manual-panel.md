@@ -47,6 +47,7 @@ From the left:
 - The tempo in BPM: the host's, or the app's.
 - The voices playing of those allowed, "3/32 voices".
 - The CPU load, amber from 60 % and red from 90 %. A click opens Preferences.
+- Undo and Redo, two curved arrows, as Ctrl+Z and Ctrl+Y; dim with nothing to undo or redo. Point at one to see its step.
 - Panic: every sound ends at once, its tails too.
 - Prefs: Preferences.
 
@@ -431,6 +432,8 @@ The other menus:
 ## The computer's keys
 
 - Ctrl+Z and Ctrl+Y: undo and redo. Some DAWs keep Ctrl+Z for themselves.
+  - The hint line says what was undone and where, "Undo: B · P1 Ladder · Cutoff (in layer B)".
+  - While you hold a knob, they wait until you let go.
 - Ctrl+F: the search box, or the browser's while it is open.
 - Ctrl+C and Ctrl+V: copy and paste the slot or modulator with the keys, else the one under the pointer.
 - Tab and Shift+Tab: the next or previous control, round the whole panel. F6 and Shift+F6: the next or previous region (Top bar, Picture, Macros, Global, then the sound list and the Arp box, or the tabs, the rows of cards, the effects, the sources and the modulator row, then the keys).

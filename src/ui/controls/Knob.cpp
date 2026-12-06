@@ -53,7 +53,10 @@ namespace coolsynth::controls
         setSize(juce::roundToInt(box.getWidth()), juce::roundToInt(box.getHeight()));
     }
 
-    Knob::~Knob() = default;
+    Knob::~Knob()
+    {
+        endGesture(); // a knob gone in the middle of a drag leaves no gesture open (WP15)
+    }
 
     juce::Rectangle<float> Knob::boxOf(juce::Point<float> knobTopLeft, float size)
     {
@@ -176,6 +179,7 @@ namespace coolsynth::controls
                 }
             return;
         }
+        letGoOfPress(); // a drag on the setting before ends with it (WP15)
         bound = true;
         binding = {};
         binding.parameter = p;
@@ -212,20 +216,34 @@ namespace coolsynth::controls
 
     void Knob::beginGesture()
     {
+        endGesture(); // never two open at once
         if (travel.has_value())
-            for (auto* p : travel->gesture)
-                model.beginDrag(*p);
-        else
-            model.beginDrag(*binding.parameter);
+            gestureOpen = travel->gesture;
+        else if (binding.parameter != nullptr)
+            gestureOpen = { binding.parameter };
+        for (auto* p : gestureOpen)
+            model.beginDrag(*p);
     }
 
     void Knob::endGesture()
     {
-        if (travel.has_value())
-            for (auto it = travel->gesture.rbegin(); it != travel->gesture.rend(); ++it)
-                model.endDrag(**it);
-        else
-            model.endDrag(*binding.parameter);
+        // the settings it opened, whatever it is bound to now (WP15: a tab changed under a drag left one open)
+        const auto open = std::exchange(gestureOpen, {});
+        for (auto it = open.rbegin(); it != open.rend(); ++it)
+            model.endDrag(**it);
+    }
+
+    void Knob::letGoOfPress()
+    {
+        const int ring = std::exchange(heldRing, -1);
+        const bool ringOpen = ring >= 0 && std::exchange(ringMoved, false);
+        const bool pressed = dragging || ring >= 0;
+        endGesture();
+        dragging = false;
+        if (pressed)
+            menuClick = true; // the rest of the press does nothing (mouseDrag and mouseUp read it)
+        if (ringOpen && ringHandler.letGo)
+            ringHandler.letGo(ring); // its gesture closed, nothing laid out again in the middle of a binding
     }
 
     void Knob::moveTo(float normalised)
@@ -527,7 +545,7 @@ namespace coolsynth::controls
             return;
         }
         const bool clicked = ! dragging && ! menuClick && getLocalBounds().contains(e.getPosition());
-        if (dragging && binding.parameter != nullptr)
+        if (dragging)
             endGesture();
         dragging = false;
         menuClick = false;
