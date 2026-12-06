@@ -12,7 +12,8 @@ Everything builds with Clang 23 and with GCC 16: the app, the VST3, the CLAP and
 - Both full suites pass with either compiler: the engine's 342 groups, the main 529, the audio-thread watch included.
 - The hosted VST3 test finds the Linux bundle, plays it and bounces it twice the same.
 - The panel snapshots draw as on Windows: the bundled typefaces carry over.
-- No sampled instrument was on this computer: the tests that need the library skipped themselves.
+- No sampled instrument was on this computer: the tests that need the library do not skip themselves, they play the
+  test program's stand-in recordings.
 - The main suite prints 158 JUCE debug assertions that fail no test: focus given to a hidden component, a
   `FontOptions` with both a typeface and a name, editors and processors, a non-ASCII plain string literal,
   parameters. Compare with a Windows run before chasing them.
