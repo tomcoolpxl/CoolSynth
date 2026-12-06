@@ -83,9 +83,10 @@ jobs:
         shell: bash
         run: command -v ninja || brew install ninja
 
-      - name: Build, test and package
+      # No tests here either (D457): they are run on a Mac before the tag; the macOS workflow can run them by hand.
+      - name: Build and package
         shell: bash
-        run: ./scripts/ci/BuildAndTestMac.sh Release --package "${{ github.ref_name }}"
+        run: ./scripts/ci/BuildAndTestMac.sh Release --no-tests --package "${{ github.ref_name }}"
 
       - name: Upload diagnostics
         if: ${{ always() }}
@@ -130,9 +131,10 @@ jobs:
         shell: bash
         run: ./scripts/ci/SetUpLinuxContainer.sh
 
-      - name: Build, test and package
+      # No tests here either (D457): the Linux workflow can run them by hand before the tag.
+      - name: Build and package
         shell: bash
-        run: ./scripts/ci/BuildAndTestLinux.sh Release --package "${{ github.ref_name }}"
+        run: ./scripts/ci/BuildAndTestLinux.sh Release --no-tests --package "${{ github.ref_name }}"
 
       - name: Upload diagnostics
         if: ${{ always() }}

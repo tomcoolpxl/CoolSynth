@@ -10233,3 +10233,6 @@ them and dictated.
   get the groups they touch and the click detector, not another full run (D456). The Release build's own suite
   is not run anywhere.
 - One dry run of the pipeline's build and packaging goes first, on the final tree, without tests.
+- The same for the Mac and Linux jobs, by the user the same minute ("we can do the same for linux and mac"):
+  both run their scripts with `--no-tests` in `release.yml`. Both jobs stay off (D376, D410); this holds for when
+  they come back. Their own workflows can still run the tests by hand, on a runner or on the user's Mac.
