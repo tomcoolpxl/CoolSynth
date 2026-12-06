@@ -1,6 +1,8 @@
 # CoolSynth
 
-![CoolSynth with both layers loaded, each shown as its chain of slots](screenshot.png)
+![CoolSynth with the lid closed: the sound, the live picture of both layers, the macros, the sound list and the arp](screenshot.png)
+
+![CoolSynth with the lid open on layer A: its cards, the effects, the modulation sources and the open envelope](screenshot-lid.png)
 
 CoolSynth is a bi-timbral, multi-engine hybrid synthesizer.
 Two layers play at once, stacked, split or by velocity, and each is a chain of slots: three sound engines, three filters or shapers, and six effects, every slot taking any engine or effect of its kind.
@@ -114,11 +116,13 @@ Each slot is a card with a small picture and its four main knobs. Click the type
 
 Knobs: drag up or down, Shift for fine, double-click to reset, the wheel for a step, double-click the number to type a value. Ctrl+Z undoes and Ctrl+Y redoes. The hint line under the panel names whatever the pointer is on and how to work it.
 
+The whole panel also works from the computer keyboard: Tab to the next control, F6 to the next part of the panel, the arrows to turn a knob, Shift+F10 for its menu, Escape to close. Narrator and other screen readers read every control's name and value. In REAPER, turn on "Send all keyboard input to plug-in" (right-click the plug-in window's title bar).
+
 To modulate, drag a source from the strip, or a macro's name by its dots, onto a knob. What can take it lights; the drop adds +25 % and opens the knob's box, where you set the amount, remove it or jump to the Matrix. A modulated knob shows its two largest modulations as coloured rings, "+2" by its name for the rest, and while a note plays the value in use as an arc and a dot. Drag a ring to change its amount. Click a knob's name to open its box at any time.
 
 The **MATRIX** tab lists every modulation of the sound as rows, source, amount, target, scaled by and curve, or as a grid; the connections the engine always makes are under **FIXED**.
 
-Right-click any knob for Reset, Enter value, MIDI learn and Lock through sound changes (a locked setting keeps its value when you load another sound). Right-click a card's head to change its type, copy it, paste it, swap it with another slot, reset or clear it.
+Right-click any knob for Reset, Enter value, MIDI learn and Lock through sound changes (a locked setting keeps its value when you load another sound). A card's knob also has Modulate with, which adds a source as a drop does, and in a DAW Host has the DAW's own items. Right-click a card's head to change its type, copy it with or without its modulation, paste it, swap it with another slot, reset or clear it.
 
 The browser opens over the whole window from the sound's name: filter by room, kind or what the sound is made with, search, hear a short phrase from a row's play button, give a sound stars. Its **SAMPLES** tab, also opened by a click on a Sample or Grain card's sample, picks what the card plays: a built-in sample, a library instrument, or your own file. Save your own sound with **PREFS > SAVE SOUND…**, a name and a kind; it lands in My sounds.
 
@@ -126,7 +130,7 @@ Preferences also hold the theme, **GRAPHITE** or **SILVER**, and **KNOB VALUE AR
 
 ## Your own samples
 
-Put WAV, AIFF or FLAC files in `C:\ProgramData\CoolSynth\Library\User`, or on a Mac in `~/Music/CoolSynth/Library/User`. Set a slot to Sample, click the sample's name on its card, and choose **Your files** in the browser's **Samples** tab. With the card's **NORMALIZE** on, a file is levelled to sit with the library's instruments.
+Put WAV, AIFF or FLAC files in `C:\ProgramData\CoolSynth\Library\User`, or on a Mac in `~/Music/CoolSynth/Library/User`. Set a slot to Sample, click the sample's name on its card, and choose **Your files** in the browser's **Samples** tab. With the card's **NORMALIZE** on, as it starts, a file is levelled to sit with the library's instruments; off, it plays at its own level. The Grain card has it too.
 
 A sample can be sliced across the keys, in equal pieces or at its hits, with the Sample card's **SLICES**. A folder loads as a kit with one file per key.
 
@@ -138,7 +142,7 @@ Set your keyboard's size in **PREFS > KEYBOARD SIZE** to see its keys marked on 
 
 In a DAW, the simplest way to put your controller's knobs on CoolSynth is the DAW's own mapping (MIDI Map in Live, Link to controller in FL Studio, Quick Controls in Cubase, learn in Bitwig or Reaper). CoolSynth lists its eight macros, Glide, Brightness, Space and the master volume first, and the macros carry the sound's own names, such as "1 Bite".
 
-CoolSynth can also learn your controller itself, the way the MiniLab works; its pads do nothing in CoolSynth. With the lid open, its eight knobs hold the open card's settings, eight at a time, the card outlined on the panel; its browse knob steps from card to card, and a Page button, if you set one up, or Shift with the browse knob, steps through a card's settings. With the lid closed the knobs hold the 8 macros and the browse knob scrolls the sound list. Faders 1 to 4 are the volumes of Layer A, Layer B, the Effects and the whole sound. The Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Native Instruments Komplete Kontrol M32 and A-series and the Novation Circuit Tracks set themselves up when plugged in; the first Novation Circuit is picked from the list in **PREFS > MIDI CONTROLLER > SET UP…**, and either Circuit sends its knobs once CC out is on in its Setup view. For anything else, open **PREFS > MIDI CONTROLLER > SET UP…** and **START…** for the guided setup, or right-click a knob and choose **MIDI learn**. In FL Studio this needs your keyboard on a numbered MIDI port, the same in FL's MIDI settings and in the plugin wrapper's **Settings** tab.
+CoolSynth can also learn your controller itself, the way the MiniLab works; its pads do nothing in CoolSynth. With the lid open, its eight knobs hold the open card's settings, eight at a time, the card outlined on the panel; its browse knob steps from card to card, and a Page button, if you set one up, or Shift with the browse knob, steps through a card's settings. With the lid closed the knobs hold the 8 macros and the browse knob scrolls the sound list. Faders 1 to 4 are the volumes of Layer A, Layer B, the Effects and the whole sound. The Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Native Instruments Komplete Kontrol M32 and A-series and the Novation Circuit Tracks set themselves up when plugged in, unless you saved a setup of your own; the first Novation Circuit is picked from the list in **PREFS > MIDI CONTROLLER > SET UP…**, and either Circuit sends its knobs once CC out is on in its Setup view. For anything else, open **PREFS > MIDI CONTROLLER > SET UP…** and **START…** for the guided setup, or right-click a knob and choose **MIDI learn**. In FL Studio this needs your keyboard on a numbered MIDI port, the same in FL's MIDI settings and in the plugin wrapper's **Settings** tab.
 
 In FL Studio your keys play the channel selected in the Channel Rack, and FL moves that selection by itself: when a hardware synth or groovebox sends a program change (a patch or project switched on it), and when you click a clip in the Playlist. If your keys start playing another instrument:
 

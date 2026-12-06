@@ -77,9 +77,11 @@ With the lid open (D448):
 - Line 1: the card the knobs hold, `A - Ladder`, with `1/2` when it has two pages of 8.
   Also `A - Amp`, `A - Notes`, `Master - Reverb`, or `Macros` when no card is open.
 - Line 2: for 1.5 s after a knob turns, its setting and value, `Cutoff 1.20 kHz`; otherwise
-  the slot, `P2 Ladder`. The longest names are cut at 18 and 16 characters.
-- A pending instrument choice shows `Press to load` on line 1, as with the lid closed.
-- Turning a knob or moving a fader also sends the pop-up with its graphic.
+  the slot, `P2 Ladder`, or `Amp`, `Notes`, `8 macros`. The longest names are cut at 18 and 16 characters.
+- A pending instrument choice shows `Press to load` on line 1, and a library instrument loading
+  `Loading...`, as with the lid closed.
+- Turning a knob, moving a fader or changing the page also sends the pop-up with its graphic.
+- Shift held while a knob turns gives fine steps.
 
 The pads do nothing in CoolSynth and their lights are dark (D404, D406).
 

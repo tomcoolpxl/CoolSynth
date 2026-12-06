@@ -165,6 +165,7 @@ One thing to measure on the Mac, when it comes back after this version (D376).
 - The names the listening pass uses today (`layer.A`, `chain.A.<code>`) stay as second names.
 - Tests find controls through the same map, never by position among siblings.
 - Each control is a real component with a title, a role and a value, so Narrator and VoiceOver see it. One large canvas would hide them: JUCE ties what a screen reader sees to components.
+- The keys (WP12): `panel::focus` records where the focus is and how it came, so tests with no window read it, and `Board::regions()` gives Tab and F6 their order; `Announcer` says notices through UI Automation on Windows; `AccessTree` reads the tree as a screen reader gets it, for the tests and the MCP's `read_access`, and `KeyRouter` sends keys as the window does.
 
 ## The budget
 

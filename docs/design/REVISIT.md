@@ -25,6 +25,14 @@ Add a line whenever something is settled for now; take it out when it has been l
 
 - The check from the code (`docs/design/interface-packages/WP12-screen-reader-check.md`).
   - Again with Narrator on the running app, and after packages 9 and 10, which add parts.
+- Package 12 is proved by its handlers' tests only; none of it has run with a screen reader or in a host (D451).
+  - With Narrator on the app: the regions by F6 and Narrator's own region keys (the Play strip is one group to it,
+    four regions to F6), a knob's value and its steps, the menus, the dialogs' scan mode with the sections left out.
+  - The announcer's UI Automation notices heard at all, MostRecent cutting a line short, nothing said with Narrator
+    off; `tools/uia-check.ps1` on the open app (PASS or FAIL).
+  - In a host: the keys reaching the window (REAPER's "Send all keyboard input to plug-in", Live, FL, Bitwig), the
+    notices from a plug-in's child window, Space still going to the transport.
+  - On the Mac: VoiceOver, JUCE's announcement in a host's window, the AU.
 
 ## Latency
 
