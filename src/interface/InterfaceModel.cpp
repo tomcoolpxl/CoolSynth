@@ -760,7 +760,7 @@ namespace coolsynth::ui
             case 4: synth.octaveLayer(x, -12); break;
             case 5: synth.octaveLayer(x, 12); break;
             case 6: synth.setSoloLayer(synth.soloLayer() == x ? -1 : x); break;
-            case 7: synth.emptyLayer(y); break;
+            case 7: synth.clearLayer(y); break; // one undo step (WP14 F4)
             default: break;
         }
         touched(); // the panel looks again: Solo makes the other layer's knobs idle (D404)
@@ -771,7 +771,7 @@ namespace coolsynth::ui
     void InterfaceModel::clearLayer(int layer)
     {
         synth.keepEditForRecall();
-        synth.emptyLayer(clampInt(layer, 0, 1));
+        synth.clearLayer(clampInt(layer, 0, 1)); // one undo step (WP14 F4)
         touched();
     }
 
@@ -1633,7 +1633,7 @@ namespace coolsynth::ui
         else if (! browser.inCategory && browser.category < 0)
         {
             synth.keepEditForRecall();
-            synth.emptyLayer(loadLayer()); // "Empty layer A/B" (D194)
+            synth.clearLayer(loadLayer()); // "Empty layer A/B" (D194), one undo step (WP14 F4)
         }
         else if (! browser.inCategory)
         {

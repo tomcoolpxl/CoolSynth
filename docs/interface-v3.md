@@ -286,7 +286,7 @@ The sound list's and the layer tab's menus are under their parts above.
 
 ## Keys on the computer keyboard
 
-- Ctrl+Z and Ctrl+Y: undo and redo, 200 steps.
+- Ctrl+Z and Ctrl+Y: undo and redo, 200 steps. Every load, Clear layer and the list's Undo row is a step; only a project opened by the host starts the steps afresh.
 - Ctrl+F: the search field, or the browser's while it is open.
 - Ctrl+C and Ctrl+V: copy and paste the slot or modulator with the focus, else the one under the pointer.
 - Tab and Shift+Tab: the next or previous control. F6 and Shift+F6: the next or previous region.
