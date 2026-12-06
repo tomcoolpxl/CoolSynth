@@ -294,7 +294,7 @@ function Get-CoolSynthArtifactPaths {
     Assert-PathExists -Path $standaloneExe -Description 'Standalone executable'
     Assert-PathExists -Path $vst3Bundle -Description 'VST3 bundle'
     Assert-PathExists -Path $clapFile -Description 'CLAP plugin'
-    Assert-PathExists -Path $BuildContext.TestResults -Description 'CTest JUnit results'
+    # No test results are asked for: the release pipeline builds and packages without running the tests (D457).
 
     [pscustomobject]@{
         StandaloneDirectory = $standaloneDirectory
@@ -302,7 +302,7 @@ function Get-CoolSynthArtifactPaths {
         StandalonePdb       = if (Test-Path -LiteralPath $standalonePdb) { $standalonePdb } else { $null }
         Vst3Bundle          = $vst3Bundle
         ClapFile            = $clapFile
-        TestResults        = $BuildContext.TestResults
+        TestResults        = if (Test-Path -LiteralPath $BuildContext.TestResults) { $BuildContext.TestResults } else { $null }
     }
 }
 
