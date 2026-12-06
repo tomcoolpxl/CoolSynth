@@ -121,29 +121,162 @@ function Invoke-CoolSynthBuild {
     }
 }
 
-function Invoke-CoolSynthTests {
+function Get-CoolSynthTestCommand {
+    # The command CTest would run for a test, read from CTest itself, so the script never guesses the program's path.
     param(
-        [Parameter(Mandatory)][pscustomobject]$BuildContext
+        [Parameter(Mandatory)][pscustomobject]$BuildContext,
+        [Parameter(Mandatory)][string]$TestName
+    )
+
+    $json = & ctest --test-dir $BuildContext.BuildDirectory -C $BuildContext.Configuration --show-only=json-v1 -R "^$TestName$"
+    if ($LASTEXITCODE -ne 0) {
+        throw "ctest --show-only failed for $TestName."
+    }
+    $test = ($json | Out-String | ConvertFrom-Json).tests | Where-Object { $_.name -eq $TestName } | Select-Object -First 1
+    if (-not $test -or -not $test.PSObject.Properties['command'] -or -not $test.command) {
+        throw "CTest has no command for $TestName."
+    }
+    $workingDirectory = $BuildContext.BuildDirectory
+    if ($test.PSObject.Properties['properties']) {
+        $wd = $test.properties | Where-Object { $_.name -eq 'WORKING_DIRECTORY' } | Select-Object -First 1
+        if ($wd) { $workingDirectory = $wd.value }
+    }
+    [pscustomobject]@{
+        Program          = $test.command[0]
+        Arguments        = @($test.command | Select-Object -Skip 1)
+        WorkingDirectory = $workingDirectory
+    }
+}
+
+function Invoke-CoolSynthTestProgram {
+    # One run of a test program with its own environment and its own time limit, as the local procedure runs it
+    # (GEMINI.md, D441). CTest's --timeout cannot lift a test's own TIMEOUT property (cmake.org, ctest(1)), so the app's
+    # runs go round CTest. Its lines go to the job's log as they come and to LogPath. Returns $true when it passed.
+    param(
+        [Parameter(Mandatory)][pscustomobject]$Command,
+        [Parameter(Mandatory)][string]$Title,
+        [Parameter(Mandatory)][hashtable]$Environment,
+        [Parameter(Mandatory)][int]$TimeoutSeconds,
+        [Parameter(Mandatory)][string]$LogPath
+    )
+
+    New-Item -ItemType Directory -Path (Split-Path -Path $LogPath -Parent) -Force | Out-Null
+    $settings = ($Environment.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ' '
+    Write-Host "::group::$Title"
+    Write-Host "$Title`: $settings $($Command.Program), limit $TimeoutSeconds s"
+
+    $startInfo = [System.Diagnostics.ProcessStartInfo]::new($Command.Program)
+    foreach ($argument in $Command.Arguments) { $startInfo.ArgumentList.Add($argument) }
+    $startInfo.WorkingDirectory = $Command.WorkingDirectory
+    $startInfo.UseShellExecute = $false
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $startInfo.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+    $startInfo.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+    foreach ($entry in $Environment.GetEnumerator()) { $startInfo.Environment[$entry.Name] = [string]$entry.Value }
+
+    $log = [System.IO.StreamWriter]::new($LogPath, $false, [System.Text.UTF8Encoding]::new($false))
+    $log.AutoFlush = $true
+    $timedOut = $false
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    $process = [System.Diagnostics.Process]::Start($startInfo)
+    try {
+        # Both pipes are read at once, a line at a time, so neither fills and stalls the program.
+        $readers = @($process.StandardOutput, $process.StandardError)
+        $pending = @($readers[0].ReadLineAsync(), $readers[1].ReadLineAsync())
+        while ($pending[0] -or $pending[1]) {
+            if ($clock.Elapsed.TotalSeconds -gt $TimeoutSeconds) {
+                $timedOut = $true
+                $process.Kill($true)
+                break
+            }
+            for ($i = 0; $i -lt 2; ++$i) {
+                if ($pending[$i] -and $pending[$i].Wait(100)) {
+                    $line = $pending[$i].Result
+                    if ($null -eq $line) {
+                        $pending[$i] = $null
+                    } else {
+                        Write-Host $line
+                        $log.WriteLine($line)
+                        $pending[$i] = $readers[$i].ReadLineAsync()
+                    }
+                }
+            }
+        }
+        $process.WaitForExit()
+    }
+    finally {
+        $clock.Stop()
+        $log.Dispose()
+    }
+
+    $seconds = [math]::Round($clock.Elapsed.TotalSeconds)
+    $passed = (-not $timedOut) -and $process.ExitCode -eq 0
+    $outcome = if ($timedOut) { "stopped at the limit of $TimeoutSeconds s" } elseif ($passed) { 'passed' } else { "failed (exit code $($process.ExitCode))" }
+    Write-Host "::endgroup::"
+    Write-Host "$Title`: $outcome after $seconds s. Log: $LogPath"
+    if (-not $passed) {
+        Write-Host "::error::$Title $outcome after $seconds s"
+    }
+    return $passed
+}
+
+function Invoke-CoolSynthTests {
+    # Three runs (D454): the engine's suite through CTest, as before; the app's suite without the bank-wide guard; the
+    # click run over every sound, which holds the guard (GEMINI.md's release procedure, D441). All three run even when
+    # one fails, so a single run of the pipeline shows every failure; the step fails at the end if any did.
+    param(
+        [Parameter(Mandatory)][pscustomobject]$BuildContext,
+        [int]$SuiteTimeoutSeconds = 6000,
+        [int]$ClickTimeoutSeconds = 4500
     )
 
     $testingDirectory = Split-Path -Path $BuildContext.TestResults -Parent
     New-Item -ItemType Directory -Path $testingDirectory -Force | Out-Null
+    $failed = @()
 
+    # The engine's suite: CTest with its JUnit file, as the pipeline ran it for 0.8.0.
     $logPath = Join-Path $BuildContext.LogsDirectory 'ctest.log'
-    Invoke-LoggedCommand -LogPath $logPath -ScriptBlock {
-        Push-Location $BuildContext.SourceRoot
-        try {
-            & ctest --test-dir $BuildContext.BuildDirectory `
-                -C $BuildContext.Configuration `
-                --output-on-failure `
-                --output-junit $BuildContext.TestResults
+    try {
+        Invoke-LoggedCommand -LogPath $logPath -ScriptBlock {
+            Push-Location $BuildContext.SourceRoot
+            try {
+                & ctest --test-dir $BuildContext.BuildDirectory `
+                    -C $BuildContext.Configuration `
+                    -R '^CoolSynthEngineTests$' `
+                    --no-tests=error `
+                    --output-on-failure `
+                    --output-junit $BuildContext.TestResults
+            }
+            finally {
+                Pop-Location
+            }
         }
-        finally {
-            Pop-Location
-        }
+        Assert-PathExists -Path $BuildContext.TestResults -Description 'CTest JUnit results'
+    }
+    catch {
+        Write-Host "::error::The engine's suite failed. See $logPath"
+        $failed += "the engine's suite"
     }
 
-    Assert-PathExists -Path $BuildContext.TestResults -Description 'CTest JUnit results'
+    # The app's two runs. COOLSYNTH_TIMING_SCALE widens the paint and frame-time limits on a shared runner once the
+    # tests read it (D454); until then it changes nothing.
+    $app = Get-CoolSynthTestCommand -BuildContext $BuildContext -TestName 'CoolSynthMidiLearnTests'
+    $timing = if ($env:COOLSYNTH_TIMING_SCALE) { $env:COOLSYNTH_TIMING_SCALE } else { '3' }
+
+    $suitePassed = Invoke-CoolSynthTestProgram -Command $app -Title "The app's suite without the bank-wide guard" `
+        -Environment @{ COOLSYNTH_TEST_SKIP = 'bank-wide guard'; COOLSYNTH_TIMING_SCALE = $timing } `
+        -TimeoutSeconds $SuiteTimeoutSeconds -LogPath (Join-Path $BuildContext.LogsDirectory 'app-suite.log')
+    if (-not $suitePassed) { $failed += "the app's suite" }
+
+    $clickPassed = Invoke-CoolSynthTestProgram -Command $app -Title 'The click run over every sound' `
+        -Environment @{ COOLSYNTH_CLICK_ALL = '1'; COOLSYNTH_TEST_ONLY = 'Click detector'; COOLSYNTH_TIMING_SCALE = $timing } `
+        -TimeoutSeconds $ClickTimeoutSeconds -LogPath (Join-Path $BuildContext.LogsDirectory 'click-run.log')
+    if (-not $clickPassed) { $failed += 'the click run' }
+
+    if ($failed.Count -gt 0) {
+        throw "Tests failed: $($failed -join ', '). The logs are in $($BuildContext.LogsDirectory)."
+    }
 }
 
 function Get-CoolSynthArtifactPaths {
