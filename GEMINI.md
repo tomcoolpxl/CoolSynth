@@ -36,9 +36,10 @@ the current state.
   sound; six master effect slots (F1-F6) at the end, any of 14 effect types. 201 presets in 15 rooms
   (`resources/presets/*.csbank`), including the recorded instruments of the Conservatory and the Museum's rebuilt
   classic synths.
-- The panel (`src/plugin/PanelEditor`, `src/plugin/panel/`) is being replaced by the new interface (D375, TODO 42):
-  since WP04 the board with the Play strip and the sound list stands where the MiniLab drawing was (since WP05 its
-  lid opens on the tabs and the Matrix of routings, since WP06 a layer's tab shows its rack of cards), and CoolSynth is not releasable until WP10. `src/interface/InterfaceModel` still drives the Arturia MiniLab 3
+- The panel (`src/plugin/PanelEditor`, `src/plugin/panel/`) is the new interface (D375, TODO 42), described for the
+  player in `docs/interface-v3.md`: the Play strip with the live picture and macros, the sound list and the Arp and
+  Chord box under a lid that opens on the layers' cards and the Matrix, the browser over the window. Packages 1 to
+  10 are built; 11 (controllers, menus, locks) and 12 (keyboard focus, screen readers) are not. `src/interface/InterfaceModel` still drives the Arturia MiniLab 3
   (`src/interface/MiniLab3Driver`, in the app and in the VST3 through Windows MIDI Services).
 - Any MIDI controller plays the panel through the computer's controller setup (`src/midi/ControllerSetup`,
   `%APPDATA%\CoolSynth\controller.json`, D211). DAW scripts for the MiniLab's pads are in `resources/daw-scripts/`.
@@ -75,7 +76,7 @@ the current state.
 
 - `README.md`: the player's guide. `docs/architecture.md`: the architecture as built, with the engine map.
 - `docs/design/`: the V3 engine's specification (`DESIGN_V3.md`, `REQUIREMENTS_V3.md`, `IMPLEMENTATION_PLAN_V3.md`,
-  `SOUND_BANK_V3.md`), kept here though the engine moved. `COOLSYNTH_808.md`: the planned standalone 808 app (D264). `COOLSYNTH_303.md`: the planned 303 app, the TB-303 as its circuit (D275). `docs/interface-v3.md`: the interface specification. `INTERFACE_PLAN.md`, `INTERFACE_ARCHITECTURE.md` and `interface-packages/`: the interface that replaces it (D375, TODO 42, not built). `docs/minilab3-screen.md`: the MiniLab
+  `SOUND_BANK_V3.md`), kept here though the engine moved. `COOLSYNTH_808.md`: the planned standalone 808 app (D264). `COOLSYNTH_303.md`: the planned 303 app, the TB-303 as its circuit (D275). `docs/interface-v3.md`: the panel as built, for the player. `INTERFACE_PLAN.md`, `INTERFACE_ARCHITECTURE.md` and `interface-packages/`: its plan, design and packages (D375, TODO 42). `docs/minilab3-screen.md`: the MiniLab
   3 protocol as tested on the device.
 - `TODO.md`: open work only. `DECISIONS_LOG.md`: every decision, with the options and the reason.
 - `docs/releases/<tag>.md`: the release notes of each version.

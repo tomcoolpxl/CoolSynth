@@ -40,7 +40,7 @@ CoolSynth's own Learn stays as an extra, the user's choice, as Serum and Pigment
 
 Page-following knobs:
 
-- CoolSynth also ships as CLAP, with remote control pages: one page per panel page, and `suggest_page` when the panel changes page, so a controller's knobs follow the panel in Bitwig, Reaper, FL Studio and Studio One.
+- CoolSynth also ships as CLAP, with remote control pages of 8: the macros, then every filled card of both layers and the master effects (D447), and `suggest_page` for the open card, so a controller's knobs follow the panel in Bitwig, Reaper, FL Studio and Studio One.
 - Built with clap-juce-extensions; the installer installs the CLAP beside the VST3.
 - VST3 hosts without pages (Ableton, Cubase) get the fixed first eight parameters.
 
