@@ -10548,3 +10548,23 @@ them and dictated.
   - Not taken: loading alone as 0.9.1 (stopped by the user).
 - The running builder was told: finish E3, E5, E6, build the Matrix, stop. Then one controllers builder, then the
   version, the notes and the tag on the user's word. The pipeline builds and packages only (D457).
+
+## D469. 0.9.2's list widened by the user: the editing designs and the polish points are in, Atelier first, a nice opening parked (2026-12-06)
+
+- The user, on D468's cut: "I like the editing designs that merely confuse, and the 28 polish points sounds like
+  they can be in. I don't know what the first minutes list is. ... Also, Atelier should be higher on the list.
+  ... We don't have a nice opening, but let's park having a nice opening in the to-do list."
+- In 0.9.2 now, on top of D468's list:
+  - E9 to E16, with TODO 53's Undo and Redo buttons: the editing builder, after the Matrix.
+  - The editing paper's fourteen polish points: the editing builder.
+  - The keeping paper's polish, on controllers and the rest: the controllers builder.
+  - Atelier as the first room wherever rooms are listed, the Workshop after it.
+    - My reading of "higher": Atelier is the second room today, so higher is first. The builder reports every
+      place the order shows, in case the user saw it lower somewhere.
+    - The host's program numbers of 0.9.0's sounds do not move (K17, D466): the order shown changes, not the
+      numbers. Not taken: renaming the bank files, which moves every number.
+- Still after 0.9.2: K5, K13, K14 and the first-minutes list (U2 to U15, K12, K15, K16, TODO 34, TODO 25); the
+  user did not know the list by that name and was told what it holds; it stays parked until they say otherwise.
+- A nice opening is parked in TODO 63: what the app shows and plays when it first opens. The sound the app
+  opens with is not changed for 0.9.2.
+- The click work stays parked (D468).
