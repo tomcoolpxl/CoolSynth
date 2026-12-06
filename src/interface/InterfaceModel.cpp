@@ -279,8 +279,8 @@ namespace coolsynth::ui
 
     int InterfaceModel::playingPreset() const
     {
-        // The sound the layer sounds load into plays (D194, D404). A saved sound has its own id past the factory's (D180).
-        const auto& sound = synth.layerSound(loadLayer());
+        // The sound layer A plays, or B's when only B plays (WP14). A saved sound has its own id past the factory's (D180).
+        const auto& sound = synth.layerSound(soundLayer());
         if (const auto mine = sound.mySound; mine != juce::File())
         {
             for (std::size_t k = 0; k < mySoundFiles.size(); ++k)
@@ -340,8 +340,39 @@ namespace coolsynth::ui
 
     void InterfaceModel::loadPreset(int preset)
     {
-        loadSoundInto(preset, loadLayer()); // into the layer whose tab was last in view (D404); a combination whole (D194)
+        loadSoundWhole(preset); // a load replaces the whole sound (WP14): no hidden layer target
     }
+
+    void InterfaceModel::loadSoundWhole(int sound)
+    {
+        synth.keepEditForRecall(); // an edited sound stays reachable, first in the list of rooms (D225)
+        if (sound >= mySoundBase)
+        {
+            if (const auto k = static_cast<std::size_t>(sound - mySoundBase); k < mySoundFiles.size())
+                (void) synth.loadMySound(mySoundFiles[k]);
+        }
+        else if (sound >= 0 && sound < coolsynth::presets::getFactoryPresetCount())
+            synth.loadSound(sound);
+        touched();
+    }
+
+    void InterfaceModel::setLoadTarget(int layer)
+    {
+        loadInto = layer < 0 ? -1 : clampInt(layer, 0, 1);
+        touched();
+    }
+
+    void InterfaceModel::loadSoundTargeted(int sound)
+    {
+        if (loadInto < 0)
+            loadSoundWhole(sound);
+        else
+            loadSoundInto(sound, loadInto);
+    }
+
+    int InterfaceModel::clearTarget() const { return layerEmpty(1) ? 0 : 1; }
+
+    int InterfaceModel::soundLayer() const { return layerEmpty(0) && ! layerEmpty(1) ? 1 : 0; }
 
     void InterfaceModel::loadSoundInto(int preset, int layer)
     {
@@ -1655,7 +1686,7 @@ namespace coolsynth::ui
         else if (! browser.inCategory && browser.category < 0)
         {
             synth.keepEditForRecall();
-            synth.clearLayer(loadLayer()); // "Empty layer A/B" (D194), one undo step (WP14 F4)
+            synth.clearLayer(clearTarget()); // "Clear layer A/B" (D194): B while it plays, else A (WP14); one undo step (F4)
         }
         else if (! browser.inCategory)
         {
@@ -2197,12 +2228,12 @@ namespace coolsynth::ui
             const int extra = synth.hasEditRecall() ? 1 : 0;
             if (extra != 0)
                 view.rows.add("Undo: back to " + synth.editRecallName() + " (edited)"); // WP11 (D403)
-            view.rows.add("Clear layer " + juce::String(loadLayer() == 0 ? "A" : "B")); // first, to clear the layer (D194, WP11)
+            view.rows.add("Clear layer " + juce::String(clearTarget() == 0 ? "A" : "B")); // first, to clear the layer (D194, WP11, WP14)
             view.rows.add(browser.byKind ? "Show by room" : "Show by kind");
             for (const auto& category : bank)
                 view.rows.add(category.name);
             view.cursor = juce::jlimit(0, view.rows.size() - 1, browser.category + 2 + extra);
-            view.used = layerEmpty(loadLayer()) ? extra : categoryOfPreset(playingPreset()) + 2 + extra;
+            view.used = layerEmpty(soundLayer()) ? extra : categoryOfPreset(playingPreset()) + 2 + extra;
             return view;
         }
         const auto& category = bank[static_cast<std::size_t>(browser.category)];
@@ -2272,7 +2303,7 @@ namespace coolsynth::ui
             if (! browser.inCategory)
                 return browser.category == recallRow ? juce::String("Restore")
                        : browser.category == switchRow ? juce::String("Switch")
-                       : (browser.category < 0 ? (layerEmpty(loadLayer()) ? none : juce::String("Empty")) : juce::String("Open"));
+                       : (browser.category < 0 ? (layerEmpty(clearTarget()) ? none : juce::String("Empty")) : juce::String("Open"));
             if (browser.row == 0)
                 return "Back";
             const int preset = bank[static_cast<std::size_t>(browser.category)].presets[static_cast<std::size_t>(browser.row - 1)];

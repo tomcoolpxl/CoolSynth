@@ -72,10 +72,10 @@ OPEN THE LID ▾ sits at the right of these knobs; with the lid open it reads CL
 ## The sound list
 
 With the lid closed the sound list sits under the knobs.
-- At its top: the search field (`Search sounds`, Ctrl+F), BY ROOM and BY KIND, and INTO with A and B.
-- INTO A or B picks the layer a one-layer sound loads into; opening a layer's tab picks it too. A sound marked A+B fills both layers.
+- At its top: the search field (`Search sounds`, Ctrl+F), BY ROOM and BY KIND.
+- A sound loads whole, both layers; a row's menu loads it into one layer. A sound marked A+B fills both layers.
 
-The rows at the top level: `Undo: back to <sound> (edited)` while an edit can be called back, `Clear layer A` (or B), `Show by kind` or `Show by room`, then the rooms or the kinds.
+The rows at the top level: `Undo: back to <sound> (edited)` while an edit can be called back, `Clear layer B` while layer B has a sound (else `Clear layer A`), `Show by kind` or `Show by room`, then the rooms or the kinds.
 - Inside a room: `‹ Back`, then its sounds, each with the boxes of what makes its sound (VA, FM, WT, Sample and so on) and A+B where it fills both layers.
 - A search lists every sound whose name holds the words, each with its room beside it.
 - A click loads a sound; a click on a sound already loaded does nothing, so an edit stays; the second click of a double-click does nothing.
@@ -224,19 +224,22 @@ As a grid: only the sources and targets in use, with a lens for each modulation,
 ## The browser
 
 A click on the sound's name opens the browser over the whole window.
-- Tabs: SOUNDS, MY SOUNDS and SAMPLES; a search field; two lines naming each layer's sound and room, as `A  REESE · MAIN STAGE` and `B  EMPTY`, with (EDITED) on an edited layer; INTO A and B; CLOSE.
+- Tabs: SOUNDS, MY SOUNDS and SAMPLES; a search field; two lines naming each layer's sound and room, as `A  REESE · MAIN STAGE` and `B  EMPTY`, with (EDITED) on an edited layer; LOAD INTO with WHOLE, A and B; CLOSE.
+- LOAD INTO: WHOLE replaces both layers; A or B loads into that layer and keeps the other. It goes back to WHOLE each time the browser closes.
 - Filters in columns: ROOM, KIND and MADE WITH on Sounds (My sounds has no Room); SOURCE and FAMILY on Samples.
 - The table: NAME, KIND, ROOM, MADE WITH and RATING, each row with a play button and five stars; a loaded sound's row shows A, B or AB where the lens is.
+- A sound whose library instrument is not installed has its name greyed; its hint says which instrument and to run the installer again.
 - A click loads a sound and a double-click loads it and closes the browser; a click on the loaded sound does nothing; the arrow keys load the row above or below; the wheel only scrolls.
 - The play button auditions a sound with a short phrase that suits its kind; the names and the marks stay on the sound loaded.
 - The audition ends on a second click of its play button, another play button, Escape, a click on a row (which loads it) or closing; moving the pointer away does not end it.
 - The line above the foot shows the panel's notices too, as `Supersaw uses both layers: A and B replaced.` and `Loading <instrument>…`.
 - A click on a star rates the sound; a click on its own star again clears the rating.
 - A right click on a sound gives the sound list's menu without Back.
-- At its foot: the sound loaded with its play button and stars, `UNDO: BACK TO <SOUND> (EDITED)` and `CLEAR LAYER A`.
+- At its foot: the sound loaded with its play button and stars, `LOCKED: <SETTINGS>` while settings are locked, `UNDO: BACK TO <SOUND> (EDITED)` and `CLEAR LAYER A` (the LOAD INTO layer, or on WHOLE layer B while it has a sound).
 - Escape, CLOSE or a click on the dimmed panel closes it; during an audition, Escape ends the audition first.
 
 The Samples tab picks what a Sample or Grain card plays; it opens from the card, its head naming the card, as `FOR A · G1 SAMPLE`.
+- Opened from the sound's name, its head names the slot a click fills, as `FOR A · G2 (EMPTY)`, with INTO A and B: a sample chosen there edits the sound, and Revert takes it out.
 - SOURCE: Instruments (the built-in samples and the installed library instruments, each style its own row), Your files (WAV, AIFF and FLAC files and folders in the library's User folder; a folder plays as a kit, one file per key) and Recent.
 - FAMILY: Keys, Strings, Brass, Winds, Mallets and Bells, Organs, Plucked; a family with nothing installed is left out.
 - Library instruments, and styles of them, that are not installed are not listed.
@@ -257,6 +260,7 @@ Under the panel, the hint line says what the control under the pointer is, its v
 - With nothing under the pointer: `Point at a control to see what it does.`
 - A notice stands in its place for a few seconds after something happened, as `Modulation added: Env 2 → A · P2 Ladder · Cutoff: +25 %` or a project from another CoolSynth version that cannot be opened.
 - While a library instrument loads: `Loading <instrument>…`, which the top bar's room line shows too.
+- The room line names each layer's room when the layers play two sounds, as `A MAIN STAGE · B CONSERVATORY · STACK`.
 
 The keys: five octaves from C2, played with the mouse; held keys turn orange.
 - PITCH springs back when let go, MOD stays where it is left.

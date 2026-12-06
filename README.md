@@ -33,7 +33,7 @@ The installer puts the VST3 in `C:\Program Files\Common Files\VST3`, the CLAP in
 
 There are 209 presets in 15 rooms: plain starting points for every generator in the Workshop, the Atelier's 62 sounds designed for CoolSynth, synthwave, techno, ambient, lo-fi, classic synths rebuilt in the Museum, a stock TR-808 kit, and 40 sampled acoustic instruments in the Conservatory. The sound list shows them by room, or with **BY KIND** as basses, leads, pads, keys and so on. The search field over the list (Ctrl+F) finds a sound by name in every room.
 
-CoolSynth is **bi-timbral**. A preset can use layer A and layer B, stacked on every key, split across the keyboard, or switched by velocity. A sound you pick loads into the layer **INTO** shows, A or B, which is also the layer whose tab you opened last, and leaves the other layer as it is; a sound marked A+B fills both. Right-click a layer's tab to copy, swap, double, solo or clear it.
+CoolSynth is **bi-timbral**. A preset can use layer A and layer B, stacked on every key, split across the keyboard, or switched by velocity. A sound you pick replaces the whole sound, both layers. To put a sound in one layer only, right-click it and choose the layer, or pick **A** or **B** under **LOAD INTO** in the browser, which goes back to **WHOLE** when the browser closes. Right-click a layer's tab to copy, swap, double, solo or clear it.
 
 What the engine has:
 
@@ -98,7 +98,7 @@ Under it, a dark glass draws each layer as its chain of blocks, sources, filters
 
 With the lid closed:
 
-- the sound list: **BY ROOM**, **BY KIND**, the search field (Ctrl+F), **INTO A** or **B**; a click or the arrow keys load, the wheel only scrolls, and a loaded sound's row shows **A**, **B** or **AB**
+- the sound list: **BY ROOM**, **BY KIND**, the search field (Ctrl+F); a click or the arrow keys load the whole sound, the wheel only scrolls, and a loaded sound's row shows **A**, **B** or **AB**
 - right-click a sound to load it into one layer, or to rename or delete one of your own (a deleted sound goes to the Recycle Bin)
 - the Arp and Chord box: the sound's arp and chord, which both layers play, with **10 MORE** for the rest of its settings
 

@@ -41,6 +41,7 @@
 #include "synth/v3/Inserts.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/Modulation.h"
+#include "synth/v3/SampleLibrary.h"
 #include "ui/controls/Knob.h"
 #include "ui/kit/Text.h"
 #include "synth/v3/UserLibrary.h"
@@ -638,7 +639,8 @@ public:
             expect(synth->layerSound(1).name == "Juno Pad" && ! synth->layerSound(1).combination, "a sound of its own now");
             expectEquals(synth->getPatchName(), juce::String("Moog Bass + Juno Pad"));
 
-            // Picked from the list, a sound of both layers says that it replaced both; a single sound says nothing.
+            // Picked from the list, a sound loads whole (WP14): nothing to say, as nothing kept was replaced; a single
+            // sound empties layer B. The notice "uses both layers" is for a load into one layer (LoadingReviewTests).
             {
                 auto picker = std::make_unique<InterfaceModel>(*synth);
                 auto press = [&](const juce::String& row)
@@ -654,20 +656,18 @@ public:
                 const int said = picker->noticeSerial();
                 press("Juno Pad");
                 expect(synth->layerSound(0).program == juno && synth->layerSound(1).program == juno, "picked from the list");
-                expectEquals(picker->noticeSerial(), said + 1);
-                expectEquals(picker->noticeText(), juce::String("Juno Pad uses both layers: A and B replaced."));
+                expectEquals(picker->noticeSerial(), said, "nothing said for a whole load");
                 picker->back();
                 press(coolsynth::presets::getFactoryPreset(bass).category);
                 press("Moog Bass");
-                expect(synth->layerSound(0).program == bass && synth->layerSound(1).program == juno, "layer A alone");
-                expectEquals(picker->noticeSerial(), said + 1, "nothing said for a single sound");
+                expect(synth->layerSound(0).program == bass && synth->layerSound(1).name.isEmpty(), "the whole sound: " + synth->layerSound(1).name);
+                expectEquals(picker->noticeSerial(), said, "nothing said for a single sound");
             }
 
             // Home: the first row of the categories empties the layer it is on.
             synth->loadSoundIntoLayer(keys, 1);
             auto model = std::make_unique<InterfaceModel>(*synth);
-            synth->getViewState().showTab(1); // layer B's tab last in view: sounds load there (D404)
-            model->back();       // up to the categories
+            model->back();       // up to the categories: B has a sound, so the first row empties B (WP14)
             expectEquals(model->list().rows[0], juce::String("Clear layer B"));
             model->turnMain(-1000);
             model->pressMain();
@@ -1506,7 +1506,8 @@ public:
         expect(panel->describeForMcp().contains("the line over your keyboard's 49 keys"), "the keys say where the line is");
         setup.useForTesting({});
 
-        // D373: a sound of both layers says on the hint line that it replaced both.
+        // D373: a sound of both layers loaded into one layer (a row's menu, Load into layer A) says on the hint line
+        // that it replaced both; a click loads whole and says nothing (WP14).
         model.openHomeFor(0);
         auto pick = [&](const juce::String& row)
         {
@@ -1523,7 +1524,7 @@ public:
         panel->frameNow();
         pick(coolsynth::presets::getFactoryPreset(indexOf("Juno Pad")).category);
         panel->frameNow();
-        pick("Juno Pad");
+        model.loadSoundInto(indexOf("Juno Pad"), 0);
         shoot("notice");
         expect(panel->board().hintLine().says().contains("uses both layers: A and B replaced."), panel->board().hintLine().says());
 
@@ -1700,6 +1701,35 @@ public:
         clicked("sound.name");
         expect(browser.showing() && browser.tab() == Tab::sounds, "the browser on Sounds");
         shoot("browser");
+
+        // WP14 bundle 4: two sounds in the layers, Load into on B, a setting locked (the foot names it, left of Undo or
+        // Clear), Steinway Grand greyed with no library; then Samples opened from the sound's name, its head naming the
+        // slot a click fills
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            auto& library = sv3::SampleLibrary::instance();
+            const auto root = library.root();
+            const auto nowhere = folder.getChildFile("no library");
+            (void) nowhere.createDirectory();
+            library.setRoot(nowhere);
+            model.loadSoundInto(indexOf("Glass Bell"), 1);
+            synth.setLocked("pA.mix.level", true);
+            clicked("browser.intoB");
+            browser.typeSearch("Grand");
+            panel.frameNow();
+            expect(browser.says().upToFirstOccurrenceOf("\n", false, false).contains("Load into: B"), browser.says().upToFirstOccurrenceOf("\n", false, false));
+            shoot("browser-into-b-locked");
+            browser.typeSearch({});
+            clicked("browser.intoWhole");
+            browser.chooseTab(Tab::samples);
+            panel.frameNow();
+            shoot("browser-samples");
+            browser.chooseTab(Tab::sounds);
+            synth.setLocked("pA.mix.level", false);
+            library.setRoot(root);
+            synth.setCurrentProgram(indexOf("Supersaw"));
+            panel.frameNow();
+        }
 
         // My sounds with nothing saved: its three lines and Show folder
         browser.chooseTab(Tab::mine);

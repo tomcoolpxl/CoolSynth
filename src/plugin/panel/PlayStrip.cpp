@@ -950,17 +950,41 @@ namespace coolsynth::panel
         // The line ends with the layer mode (D406, the additions page's "Main Stage · Lead · Stack", "Velocity split
         // 64"). A sound of one layer has no mode to show: its line ends after its kind, "Workshop · Lead" (D414). An
         // edited sound says so after its name, not here (D421).
-        juce::StringArray parts;
-        if (const int p = synth.soundInWork(0).program; p >= 0 && p < coolsynth::presets::getFactoryPresetCount())
+        // Each layer reads its own room (WP14): one sound, or a sound of both layers, "Main Stage · Lead"; two sounds,
+        // each room after its layer's letter, "A Main Stage · B Conservatory", with no kind.
+        const auto roomOf = [this](int layer) -> juce::String
         {
-            const auto& preset = coolsynth::presets::getFactoryPreset(p);
-            parts.add(preset.category);
-            if (preset.kind.isNotEmpty())
-                parts.add(preset.kind);
+            const auto& sound = synth.soundInWork(layer);
+            if (sound.mySound != juce::File())
+                return "My Sounds";
+            return SynthAudioProcessor::roomOf(sound.program);
+        };
+        const auto& a = synth.soundInWork(0);
+        const auto& b = synth.soundInWork(1);
+        const bool aPlays = ! model.layerEmpty(0), bPlays = ! model.layerEmpty(1);
+        const bool two = aPlays && bPlays && ! a.combinedWith(b) && (roomOf(0).isNotEmpty() || roomOf(1).isNotEmpty());
+        juce::StringArray parts;
+        if (two)
+        {
+            for (int layer = 0; layer < 2; ++layer)
+                if (const auto named = roomOf(layer); named.isNotEmpty())
+                    parts.add(juce::String(layer == 1 ? "B " : "A ") + named);
         }
-        else if (synth.soundInWork(0).mySound != juce::File())
-            parts.add("My Sounds");
-        const int layers = (model.layerEmpty(0) ? 0 : 1) + (model.layerEmpty(1) ? 0 : 1);
+        else
+        {
+            const int layer = ! aPlays && bPlays ? 1 : 0; // a sound in layer B alone names its own room
+            const auto& sound = layer == 1 ? b : a;
+            if (sound.program >= 0 && sound.program < coolsynth::presets::getFactoryPresetCount())
+            {
+                const auto& preset = coolsynth::presets::getFactoryPreset(sound.program);
+                parts.add(preset.category);
+                if (preset.kind.isNotEmpty())
+                    parts.add(preset.kind);
+            }
+            else if (sound.mySound != juce::File())
+                parts.add("My Sounds");
+        }
+        const int layers = (aPlays ? 1 : 0) + (bPlays ? 1 : 0);
         if (layers == 2)
         {
             auto mode = model.layerModeText(); // "STACK", "SPLIT", "VELOCITY 64"

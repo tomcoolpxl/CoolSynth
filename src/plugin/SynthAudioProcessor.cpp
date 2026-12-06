@@ -1359,6 +1359,40 @@ juce::String SynthAudioProcessor::roomOf(int program)
                                                                                 : juce::String();
 }
 
+juce::String SynthAudioProcessor::missingInstrumentOf(int program)
+{
+    namespace sv3 = coolsynth::synth::v3;
+    if (program < 0 || program >= coolsynth::presets::getFactoryPresetCount())
+        return {};
+    const auto& preset = coolsynth::presets::getFactoryPreset(program);
+    const auto& catalogue = sv3::InstrumentCatalogue::instance();
+    const auto& library = sv3::SampleLibrary::instance();
+    const juce::String sampleField = ".p" + juce::String(sv3::SampleGenerator::sample + 1);
+    const juce::String styleField = ".p" + juce::String(sv3::SampleGenerator::style + 1);
+    for (const auto& entry : preset.entries)
+    {
+        // a Sample slot that names a library instrument: "g1 = Sample sample=steinway-grand style=grand"
+        if (! entry.parameterId.endsWith(".type") || ! entry.text.equalsIgnoreCase("Sample"))
+            continue;
+        const auto slot = entry.parameterId.upToLastOccurrenceOf(".type", false, false);
+        juce::String which, style;
+        for (const auto& f : preset.entries)
+        {
+            if (f.parameterId == slot + sampleField)
+                which = f.text;
+            else if (f.parameterId == slot + styleField)
+                style = f.text; // the bank's style by number, "1" to "4"
+        }
+        const int instrument = catalogue.find(which.toStdString());
+        if (instrument < 0)
+            continue; // a made sample: always there
+        const int s = style.isEmpty() ? 0 : juce::jmax(0, style.getIntValue() - 1);
+        if (! library.installed(instrument, s))
+            return juce::String(catalogue.at(instrument).name);
+    }
+    return {};
+}
+
 int SynthAudioProcessor::programNamed(const juce::String& name, const juce::String& room, int layer, bool combination) const
 {
     // By name and room (WP14 F1). A 0.9.0 state names no room: of the sounds with the name, the one whose slots (each

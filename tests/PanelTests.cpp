@@ -506,7 +506,7 @@ public:
             // the list's rows above the rooms print what their hint says (D403)
             (void) click("escape"); // back one level: the rooms, with the rows above them
             if (auto* row = board.map().find("row.1"))
-                expectEquals(row->getHelpText(), "Clear layer A" + dot + "click", "the first row above the rooms");
+                expectEquals(row->getHelpText(), "Clear layer B" + dot + "click", "the first row above the rooms: Supersaw fills B, so B (WP14)");
             expect(click("lid").startsWith("Clicked"));
             if (auto* cutoff = dynamic_cast<Knob*>(board.map().find("card.A.P2.knob.1")))
             {

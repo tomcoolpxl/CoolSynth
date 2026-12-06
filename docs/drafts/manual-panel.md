@@ -102,7 +102,7 @@ A locked knob shows a padlock in place of its value.
 Its head, from the left:
 - The search box, "Search sounds" (Ctrl+F): every sound whose name holds what is typed, each with its room beside it. Up and down move through the results, Enter loads, Escape ends the search.
 - By room and By kind: the rooms, or the ten kinds (Bass, Lead, Pad, Keys, Pluck & Bell, Strings, Brass & Winds, Drums & Hits, Arp & Sequence, Texture & FX).
-- Into A and B: the layer a one-layer sound loads into. It follows the layer tab last opened, layer A at first; a click sets it.
+- A click loads the whole sound, both layers; a row's menu loads it into one layer.
 
 The list shows five rows at a time.
 - Above the rooms: "Undo: back to Supersaw (edited)" while an edited sound was replaced, "Clear layer A" to empty the layer, "Show by kind" or "Show by room".
@@ -131,7 +131,11 @@ Beside the sound list: one arp and one chord.
 ## The browser
 
 A click on the sound's name opens the browser over the whole window.
-- Tabs: Sounds, My sounds and Samples; a search field; two lines naming each layer's sound and room, "A  Reese · Main Stage" and "B  empty", with "(edited)" on an edited layer; Into A and B; Close.
+- Tabs: Sounds, My sounds and Samples; a search field; two lines naming each layer's sound and room, "A  Reese · Main Stage" and "B  empty", with "(edited)" on an edited layer; Load into Whole, A and B; Close.
+- Load into: Whole replaces both layers; A or B loads into that layer and keeps the other. It goes back to Whole each time the browser closes.
+- A sound whose library instrument is not installed is greyed, and its hint names the instrument.
+- The foot names the locked settings, which a load keeps.
+- On Samples, opened from the sound's name, the head names the slot a click fills, as "For A · G2 (empty)"; the sample is an edit of the sound.
 - Filter columns: Room, Kind and Made with on Sounds (My sounds has no Room); Source and Family on Samples.
 - The table: Name, Kind, Room, Made with and Rating, each row with a play button and five stars; a loaded sound's row shows A, B or AB where the lens is.
 - A click loads a sound, a double-click loads it and closes the browser; a click on the loaded sound does nothing; Up and Down load the row above or below; the wheel only scrolls.

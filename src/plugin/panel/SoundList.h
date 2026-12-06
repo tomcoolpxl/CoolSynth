@@ -13,8 +13,8 @@ namespace coolsynth::ui { class InterfaceModel; struct ListView; }
     (browserList(), clickBrowserRow, setSearch): the rooms, a room's sounds, the kinds, what a search found, whatever a
     controller's knobs are on (D404). Each row is a
     component and in the map ("list.row.1" is the list's first row, "row.1" too). Up and down, the wheel and a right click work it as
-    the old screen did. "Into A / B" beside By room and By kind shows and sets the layer a single-layer sound loads
-    into (D406). The Arp and Chord plates beside it are ArpBox (WP10 chunk 7).
+    the old screen did. A click loads the whole sound (WP14: no hidden Into); a row's menu loads into a layer. The Arp
+    and Chord plates beside it are ArpBox (WP10 chunk 7).
 */
 namespace coolsynth::panel
 {
@@ -74,12 +74,10 @@ namespace coolsynth::panel
         UiMap& map;
         std::function<void()> changed;
         std::unique_ptr<SearchField> search;
-        CapButton byRoom, byKind, intoA, intoB;
-        /** The head on whole pixels (D406): the search, By room and By kind 8 apart, "Into" 6 before A, A and B 8 apart,
-            B ending on 487 with the list. */
+        CapButton byRoom, byKind;
+        /** The head on whole pixels (D406): the search, By room and By kind 8 apart, By kind ending on 487 with the list. */
         void layOutHead();
-        juce::Rectangle<float> searchArea, byRoomArea, byKindArea, intoAArea, intoBArea;
-        float intoX = 0.0f;
+        juce::Rectangle<float> searchArea, byRoomArea, byKindArea;
         std::vector<std::unique_ptr<Row>> rows;
         std::unique_ptr<RowsBox> box; // the rows' parent, a list to a screen reader (WP12)
         juce::String typed;

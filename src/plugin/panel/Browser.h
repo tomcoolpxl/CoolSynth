@@ -17,19 +17,21 @@ namespace coolsynth::ui { class InterfaceModel; }
     (D421) on the browser's own ground (coolsynth-etched-questions-3.html ?q=1 way B, questions-5.html way C,
     questions-8.html ?q=1 way B). Opened from the sound's name (D427).
 
-    The head: the tabs Sounds, My sounds, Samples; the search; "Into" with A and B; Close. The body: the filter columns
+    The head: the tabs Sounds, My sounds, Samples; the search; the layers' lines; "Load into" with Whole, A and B; Close. The body: the filter columns
     Room (not on My sounds), Kind and Made with, each with its "All" row first; the table Name, Kind, Room (not on My
     sounds), Made with, Rating, with the lens and a play button before the name. Under it the hint line of whatever the
     pointer is over in the browser (D430), then the foot: the loaded sound's name, its play or stop button and its stars
-    at the left, Undo and Clear layer at the right (D412, D417).
+    at the left, the locked settings (which a load keeps), Undo and Clear layer at the right (D412, D417, WP14).
 
-    A click or the arrow keys load a sound at once into the Into layer, as in the list (D389, D415); Enter or a
+    A click or the arrow keys load a sound at once (D389, D415): the whole sound, or into layer A or B when Load into
+    says so, which goes back to Whole each time the browser closes (WP14); Enter or a
     double-click also closes it; a click on the loaded sound's row does nothing, so an edit stays (WP14). A row's play
     button auditions the sound: it is put in for the moment and plays its kind's phrase, while the head, the foot, the
     top bar and the rows' marks stay on the sound loaded; the sound loaded comes back on a second play, another row's
     play, Escape, a click on a row (which loads) or the browser closing, not when the pointer leaves (WP14). The head
     names both layers with their rooms ("A  Reese · Main Stage", "B  empty"); a loaded row has its layers' letters
-    where its lens is. The browser's own line shows the panel's notices and "Loading …" (WP14 F8). A click on a star sets
+    where its lens is; a sound whose library instrument is not installed is greyed and its hint says so (WP14). The
+    browser's own line shows the panel's notices and "Loading …" (WP14 F8). A click on a star sets
     the rating, on the star a sound has clears it (D412, D415); ratings live in presets/Ratings. A right-click on a row
     opens the list's row menu without "Back" (chunk 6, D415); Rename and Delete are the list's small boxes, Rename's under
     its row and Delete's in the browser's middle (questions-3.html ?q=7 and ?q=8).
@@ -39,17 +41,18 @@ namespace coolsynth::ui { class InterfaceModel; }
 
     The Samples tab (WP10 chunk 11; D390, D442; questions-10.html): the columns Source (Instruments, Your files, Recent;
     no "All" row) and Family, the table Name, Style, Family, Rating. Opened from a Sample or Grain card's sample (its
-    knob 1), the browser is that card's: "For A · G1 Sample" after the tabs, no Into; a click on a sample puts it in
+    knob 1), the browser is that card's: "For A · G1 Sample" after the tabs, no Load into; a click on a sample puts it in
     the slot, one undo step; the foot holds the slot's sample, its play button (C3 for a second) and its stars, and at
     the right only "Undo: back to …", what the slot played when the browser became the card's (hidden when it was
-    empty). Opened from the sound's name, a click on a sample goes into the Into layer's first Sample or Grain card,
+    empty). Opened from the sound's name, the head says "For A · G1 Sample" too, the slot a click fills, with "Into" A
+    and B (no Whole): a click on a sample goes into that layer's first Sample or Grain card,
     else its first empty slot made a Sample, and the browser becomes that card's; with neither, nothing changes. From a
     card, a click on a row of Sounds or My sounds loads into the card's layer and the browser is the sound's again. A
     sample's play button puts it in the slot for a preview, as a sound's does. A sample's row has no menu.
 
     Its parts are in the board's map while it shows (D443): browser, browser.close, browser.tab.sounds,
-    browser.tab.mine, browser.tab.samples, browser.search, browser.layerA, browser.layerB, browser.intoA, browser.intoB (not from a card), browser.for
-    (from a card), browser.room.<name>, browser.kind.<name>, browser.madeWith.<name>, browser.source.<name>,
+    browser.tab.mine, browser.tab.samples, browser.search, browser.layerA, browser.layerB, browser.locks, browser.intoWhole
+    (not from a card nor on Samples), browser.intoA, browser.intoB (not from a card), browser.for (from a card and on Samples), browser.room.<name>, browser.kind.<name>, browser.madeWith.<name>, browser.source.<name>,
     browser.family.<name>, browser.row.N with .play, .star.K and .menu (N the row in view from 1), browser.foot.stop,
     browser.foot.star.K, browser.undo, browser.clear (not from a card), browser.hint, browser.showFolder.
     Message thread.
@@ -67,7 +70,7 @@ namespace coolsynth::panel
             std::function<void()> changed;   // a load, a filter, a rating: the panel looks again
             std::function<void()> takeKeys;  // closed with the computer's keys: back to the editor
             // The preview (chunk 10), the processor's: `preview` keeps the sound in work (once, while previews follow
-            // one another), loads `sound` into the Into layer as a pick would with no undo step of its own and plays the
+            // one another), loads `sound` as a click would (whole, or into Load into's layer) with no undo step of its own and plays the
             // phrase of `kind`; `endPreview` stops the phrase and gives the sound in work back; `playPhrase` plays a
             // phrase on the sound as it is (the loaded sound's button); `stopPhrase` only stops the notes.
             std::function<void(int sound, const juce::String& kind)> preview;

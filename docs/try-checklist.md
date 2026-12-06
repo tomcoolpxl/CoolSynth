@@ -31,8 +31,10 @@ Macros and Always:
 - GLIDE is the glide of the layer whose card was pressed last, not of the tab in view: open layer B's tab and GLIDE stays layer A's until you press a card of layer B. Is that what you expect?
 
 The sound list:
-- BY ROOM, BY KIND, the search field (Ctrl+F), INTO A and B.
-- Move through a room with the arrows: each sound loads as the cursor lands on it, into the layer INTO shows. The wheel only scrolls: nothing loads.
+- BY ROOM, BY KIND, the search field (Ctrl+F). No INTO any more.
+- Put a sound in layer B (right-click a sound, `Load into layer B`), then click another sound: the whole sound changes, layer B too.
+- Move through a room with the arrows: each sound loads whole as the cursor lands on it. The wheel only scrolls: nothing loads.
+- With two sounds in the layers, the line under the top bar names both rooms, as "A MAIN STAGE · B CONSERVATORY".
 - Double-click a room: it opens, and nothing loads under the pointer.
 - Edit a sound, then click its own row: nothing happens, the edit stays. The loaded rows show A, B or AB where the lens is.
 - Edit a sound, then load another: the top row reads "Undo: back to <the sound> (edited)"; a click brings the edit back.
@@ -59,6 +61,7 @@ The keys:
 - Click the sound's name: the browser over the whole window, with SOUNDS, MY SOUNDS and SAMPLES.
   - Its head names both layers after the search, as "A  REESE · MAIN STAGE" over "B  EMPTY". Edit layer B: (EDITED) on B's line only.
   - Pick in the ROOM, KIND and MADE WITH columns, type in the search: the table follows.
+  - LOAD INTO reads WHOLE: a click replaces both layers. Pick B, click a sound: only layer B changes. Close and open the browser: WHOLE again.
   - A click loads a sound; a double-click loads it and closes the browser; Up and Down load the row above or below; the wheel only scrolls.
   - Edit the sound, then click its own row: nothing happens, the edit stays.
   - The loaded rows show A, B or AB where the other rows have a lens.
@@ -67,7 +70,10 @@ The keys:
   - Move the pointer away, play a few keys: you hear the auditioned sound, it goes on.
   - Click the same play button again, or press Escape: your sound is back, the browser stays open. A second Escape closes it.
   - Audition one, then click its row: it loads.
-- Load Supersaw: the line above the foot says "Supersaw uses both layers: A and B replaced."
+- With LOAD INTO on A, load Supersaw: the line above the foot says "Supersaw uses both layers: A and B replaced."
+- A sound whose instrument you did not install: its name is grey, and its hint says which instrument.
+- Lock a setting, open the browser: "LOCKED: <setting>" at the foot, left of UNDO and CLEAR.
+- SAMPLES from the sound's name: the head says which slot a click fills, as "FOR A · G2 (EMPTY)", with INTO A and B and no WHOLE.
 - Load a sound with a library instrument: "Loading <instrument>…" on the browser's line and under the top bar's name until it plays.
 - Stars, the menu, closing:
   - Click a star: the rating. Click the same star again: no rating.
@@ -164,7 +170,7 @@ On a card's head:
 - Shift+F10 or the Menu key on a focused knob: its menu beside it.
   - Down to Modulate with ›, Right opens it, Down to a source, Return: the box opens with the keys on the new amount. The arrows set the amount; Escape closes the box and the keys go back to the knob.
   - In a menu a letter jumps to the next row starting with it; dim rows are reached and do nothing; Tab closes the menu.
-- Return and Space press a focused button; the tabs, BY ROOM and BY KIND and INTO A and B move with the arrows.
+- Return and Space press a focused button; the tabs, BY ROOM and BY KIND, and the browser's WHOLE, A and B move with the arrows.
 - Tab into the sound list: the keys land on the cursor's row; Up and Down load as they go.
 - Ctrl+C and Ctrl+V on a focused card: that card, whatever is under the pointer.
 - Escape closes what opened last (a menu, the box, Save sound, the browser, the controller card, Preferences) and the keys go back where they were.

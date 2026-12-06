@@ -404,3 +404,38 @@ Revert's hint keeps WP11's words and names what Revert brings back (loadedName),
 "Loading …" on the top bar is on the room line under the name, so the name stays in view.
 
 The review's checks run in every run now, the design checks rewritten to the new rules; the new rules have their own test, "Loading (WP14): the click rule, the audition and the browser's head".
+
+### Bundle 4, the layer target
+
+Load into is a field of its own in the model, not the layer tab last in view.
+- A click in the browser, Up and Down, the closed list, the top bar's ‹ › and a host's program load the whole sound.
+- A row's menu still loads into one layer, and so does a click while the browser is a card's (Load into follows the card's layer).
+- Closing the browser sets Whole again, whichever way it closes.
+- The layer tab in view still picks where the Arp box and the keys look; that is all it does now.
+
+The closed list lost INTO A and B; its search field takes their room.
+
+Clear layer on Whole clears B while B has a sound, else A: the layer put over the first goes first. The list's "Clear layer" row follows the same rule.
+
+The notice "uses both layers: A and B replaced" comes only on a load into one layer; a whole load replaces both by its nature.
+
+On Samples there is no Whole: A is lit for it, as a sample goes into one slot.
+- Opened from the sound's name, the head names the slot a click fills ("For A · G2 (empty)"), and its words say the sample is an edit of the sound and Revert takes it out.
+- A layer with no Sample or Grain card and no empty slot says a click changes nothing.
+
+The room line names each layer's room when the layers play two sounds: "A Main Stage · B Conservatory · Stack".
+- One sound: its room and kind; only B playing: B's.
+- The worst case, both rooms Conservatory and "Velocity split 127", is 299.4 wide in a room of 387.
+
+A factory sound whose library instrument is not installed is greyed, says which instrument on hover and to a screen reader, and still loads.
+- The check reads each Sample slot's instrument and style from the bank and asks the library whether that style is installed.
+- It is made when the rows are listed: an instrument installed while the app runs shows on the next listing.
+- Saved sounds are not checked.
+
+Locked settings show at the foot as "LOCKED: Layer Level", left of Undo or Clear by three gaps; one lock fits, more are cut at the room's end.
+
+The head's layer lines are narrower by WHOLE: a usual line ("A  SUPERSAW (EDITED) · MAIN STAGE", 186.4) fits in its 245, the longest name edited with the longest room (279.4) is cut with an ellipsis.
+
+The Load into pick shows in the head only: the open browser covers the layer tabs, and the pick ends when it closes, so a mark on the tab would never be seen.
+
+Not done here: saved sounds whose instrument is missing are not greyed.

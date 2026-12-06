@@ -1363,8 +1363,8 @@ private:
         // every name read, and each part in view pictured (the table's rows past the second only read)
         auto screen = readScreen();
         expect(lineOf(screen, "BROWSER (").contains("browser, tab Sounds, Room: All rooms, Kind: All kinds, Made with: Anything"), lineOf(screen, "BROWSER ("));
-        for (const char* name : { "browser", "browser.close", "browser.tab.sounds", "browser.tab.mine", "browser.tab.samples", "browser.search", "browser.intoA",
-                                  "browser.intoB", "browser.room.All rooms", "browser.kind.All kinds", "browser.madeWith.Anything", "browser.row.1",
+        for (const char* name : { "browser", "browser.close", "browser.tab.sounds", "browser.tab.mine", "browser.tab.samples", "browser.search", "browser.intoWhole",
+                                  "browser.intoA", "browser.intoB", "browser.locks", "browser.room.All rooms", "browser.kind.All kinds", "browser.madeWith.Anything", "browser.row.1",
                                   "browser.row.1.play", "browser.row.1.star.1", "browser.row.1.star.5", "browser.row.1.menu", "browser.foot.stop",
                                   "browser.foot.star.1", "browser.foot.star.5", "browser.clear", "browser.hint" })
             expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
@@ -1407,13 +1407,17 @@ private:
         browser.typeSearch({});
         expect(lineOf(readScreen(), "  browser.search: ").contains("empty"));
 
-        // Into A and B
+        // Load into: Whole lit at the opening, then B, then A, then Whole again (WP14)
+        expect(model.loadTarget() < 0 && lineOf(screen, "  browser.intoWhole: ").endsWith(": lit"), lineOf(screen, "  browser.intoWhole: "));
         (void) clickNamed("browser.intoB");
         screen = readScreen();
-        expect(model.loadLayer() == 1 && lineOf(screen, "  browser.intoB: ").endsWith(": lit"), lineOf(screen, "  browser.intoB: "));
+        expect(model.loadTarget() == 1 && lineOf(screen, "  browser.intoB: ").endsWith(": lit"), lineOf(screen, "  browser.intoB: "));
         expect(lineOf(screen, "  browser.clear: ").contains("Clear layer B"), lineOf(screen, "  browser.clear: "));
+        expect(lineOf(screen, "BROWSER (").contains("Load into: B"), lineOf(screen, "BROWSER ("));
         (void) clickNamed("browser.intoA");
-        expect(model.loadLayer() == 0 && lineOf(readScreen(), "  browser.intoA: ").endsWith(": lit"));
+        expect(model.loadTarget() == 0 && lineOf(readScreen(), "  browser.intoA: ").endsWith(": lit"));
+        (void) clickNamed("browser.intoWhole");
+        expect(model.loadTarget() < 0 && lineOf(readScreen(), "  browser.intoWhole: ").endsWith(": lit"));
 
         // a filter row of each column, and its "All" row back
         const auto room = coolsynth::presets::getFactoryPreset(synth.playingFactoryProgram()).category;
@@ -1514,9 +1518,11 @@ private:
         expect(clickAnswer("browser", {}).startsWith("Not clicked"), "the dialog itself is read and pictured");
         browser.pointTo(nullptr);
 
-        // Clear layer A, taken back by loading the sound again; Undo after an edit and a load, taking the edit back
+        // Clear, on Whole with B playing, empties layer B (WP14), taken back by loading the sound again; Undo after an
+        // edit and a load, taking the edit back
+        expect(lineOf(readScreen(), "  browser.clear: ").contains("Clear layer B"), lineOf(readScreen(), "  browser.clear: "));
         (void) clickNamed("browser.clear");
-        expect(synth.layerSound(0).name.isEmpty() && readScreen().contains("loaded into layer A: nothing"), "layer A cleared");
+        expect(synth.layerSound(1).name.isEmpty() && synth.layerSound(0).name == "Supersaw", "layer B cleared, A kept");
         loadSupersaw();
         auto* arguments = new juce::DynamicObject();
         arguments->setProperty("name", "macro.1");
@@ -1858,7 +1864,7 @@ private:
         (void) clickNamed("browser.tab.sounds");
         screen = readScreen();
         expect(screen.contains("  browser.for: ") && ! screen.contains("  browser.intoA: "), "still the card's on Sounds");
-        model.setLoadLayer(1); // the Into layer elsewhere: the card's layer wins
+        model.setLoadTarget(1); // Load into elsewhere: the card's layer wins
         panel.frameNow();
         int soundRow = -1;
         juce::String sound;
@@ -1878,7 +1884,7 @@ private:
         {
             (void) clickNamed("browser.row." + juce::String(soundRow + 1));
             expectEquals(synth.layerSound(0).name, sound, "into the card's layer A");
-            expectEquals(model.loadLayer(), 0, "the Into layer is the card's now");
+            expectEquals(model.loadTarget(), 0, "Load into is the card's layer now");
             screen = readScreen();
             expect(! screen.contains("  browser.for: ") && screen.contains("  browser.intoA: ") && screen.contains("  browser.clear: "),
                    "the sound's browser again: Into and Clear");
@@ -1897,7 +1903,9 @@ private:
         browser.scrollTo(0);
         panel.frameNow();
         screen = readScreen();
-        expect(! screen.contains("  browser.for: ") && screen.contains("  browser.intoA: "), "the sound's browser on Samples");
+        expect(lineOf(screen, "  browser.for: ").contains("For A" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "G1 Sample (A click puts the sample into A")
+                   && screen.contains("  browser.intoA: ") && ! screen.contains("  browser.intoWhole: "),
+               "the sound's browser on Samples, its own words: " + lineOf(screen, "  browser.for: "));
         expect(lineOf(screen, "BROWSER (").contains("a click goes into A G1"), lineOf(screen, "BROWSER ("));
         (void) clickNamed(row);
         screen = readScreen();

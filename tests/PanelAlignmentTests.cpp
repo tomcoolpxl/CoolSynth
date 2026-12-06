@@ -244,17 +244,10 @@ public:
             same(p.area.getY(), head.front().area.getY(), "the list's head: top");
             same(p.area.getBottom(), head.front().area.getBottom(), "the list's head: bottom");
         }
-        expectEquals(static_cast<int>(head.size()), 5, "the search, By room, By kind, Into A and B");
-        if (head.size() == 5)
-        {
+        expectEquals(static_cast<int>(head.size()), 3, "the search, By room, By kind (no Into since WP14)");
+        if (head.size() == 3)
             gaps({ head[0], head[1], head[2] }, 8.0f, "the list's head");
-            gaps({ head[3], head[4] }, 8.0f, "Into A and B");
-            for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text == "INTO"; }))
-            {
-                same(head[3].area.getX() - t.area.getRight(), 6.0f, "Into 6 before A");
-                same(t.area.getX() - head[2].area.getRight(), 8.0f, "Into 8 after By kind");
-            }
-        }
+        expect(ofKind(parts, { "text" }, [](const Part& p) { return p.text == "INTO"; }).empty(), "no INTO over the list");
         const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getY() > 340.0f && p.area.getX() < 500.0f; });
         if (! plates.empty() && ! head.empty())
             same(head.back().area.getRight(), plates.front().area.getRight(), "By kind ends with the list");

@@ -262,7 +262,9 @@ private:
         rig.focusOn("macro.1");
         (void) rig.press("Up");
         expectEquals(model.list().cursor, moved, "Up on a focused knob moves no list");
-        (void) rig.synth->undo();
+        // Down loaded the next sound whole (WP14), its master chain too, and Up turned the macro: Supersaw again
+        rig.synth->setCurrentProgram(presetIndex("Supersaw"));
+        rig.panel->frameNow();
         focus::moveTo(*rig.panel, focus::How::mouse);
     }
 
