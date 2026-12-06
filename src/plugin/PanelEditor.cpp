@@ -578,7 +578,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
             "middle, none, and a lens's matrix.cell.* name; matrix.row.N.source, .via and .curve take a choice by its name; a row, a lens, a "
             "tab, a fold (matrix.fixed.A), a button or keys.fold is clicked; on a layer's tab a card's .knob.N and .bar.N and the box's "
             "box.row.N.amount take a value, a card's .type a type by name, and a card, its .compact, .more, .knob.N.name, a row's "
-            "rack.A.sources, .filters, .effects and box.close, box.matrix, box.reset are clicked; with the lid closed the Arp and Chord "
+            "rack.A.sources, .filters, .effects and box.close, box.matrix, box.reset are clicked; a knob's .ring.1 and .ring.2 (its two "
+            "largest modulations) are read and pictured, its .count (\"+2\", the rest) is clicked and opens its box as its name does; with the lid closed the Arp and Chord "
             "box's arp.rate and the other arp.* knobs, chord.type and chord.strum take a value, and play.arp, arp.on, arp.latch, "
             "arp.newPatterns, arp.more and chord.learn are clicked; in the browser browser.search and in Save sound saveSound.name take "
             "their text as a choice, saveSound.kind a kind by name, and the rest of browser.* and saveSound.* are clicked)");

@@ -50,6 +50,16 @@ namespace coolsynth::controls
 
         /** The design's measures: the box is the drawing's .kb (the knob, its name and its number). */
         [[nodiscard]] static juce::Rectangle<float> boxOf(juce::Point<float> knobTopLeftInDrawing, float size);
+        /** A knob that wears rings (WP09): its component has room around its box for what is drawn past it, the second
+            ring and the lit third (r + 13.5, 2.6 wide: 4 over a 44 knob's top, 2 past a 48 box's sides) and a small
+            knob's ring (10.5, 1.5 wide: 3 round its 18). Call once, before place(). */
+        void wearRings();
+        /** Puts it in its parent: `box` is its box (boxOf, or a card's wider one); the component is the box and its room. */
+        void place(juce::Rectangle<int> box);
+        /** Its box in its parent: its bounds less its room. */
+        [[nodiscard]] juce::Rectangle<int> box() const noexcept { return getBounds().withTrimmedLeft(roomSide).withTrimmedRight(roomSide).withTrimmedTop(roomAbove).withTrimmedBottom(roomBelow); }
+        /** Only its box takes the mouse (its room lies over its neighbours). */
+        bool hitTest(int x, int y) override;
         [[nodiscard]] juce::Point<float> centre() const noexcept;
         [[nodiscard]] juce::Rectangle<float> nameArea() const noexcept;
         [[nodiscard]] juce::Rectangle<float> numberArea() const noexcept;
@@ -74,7 +84,10 @@ namespace coolsynth::controls
         juce::String lettered;                     // printed in place of the name when set (D383: a card's short name)
         juce::Colour band;                         // its value band's colour
         float bandFrom = 0.0f;                     // 0.5 for a setting with a middle
-        std::vector<coolsynth::kit::Ring> rings;   // what moves it (WP06: a card's knob, ModRoutings::movers)
+        std::vector<coolsynth::kit::Ring> rings;   // what moves it (WP06: a card's knob, ModRoutings::movers; WP09: the two largest)
+        int count = 0;                             // WP09: its further modulations, "+2" by its name (its section prints it)
+        /** Parts its section names for the MCP (WP09: its rings and its count), kept with it. */
+        std::vector<std::unique_ptr<juce::Component>> parts;
         std::function<void()> onMenu;              // a right click: the learn menu, for now
         /** A choice's stops (WP06): with 2 or more, a drag, the wheel and a value from outside land on a stop, and
             its number is the choice's name. 0: a setting without stops. */
@@ -146,6 +159,8 @@ namespace coolsynth::controls
         bool menuClick = false, dragging = false, bound = false, idleChanged = false;
         juce::String idleWhy;
         float lastY = 0.0f, dragValue = 0.0f, wheelSum = 0.0f;
+        int roomAbove = 0, roomSide = 0, roomBelow = 0;
+        bool wearsRings = false;
         std::unique_ptr<juce::TextEditor> typingBox, retiredBox;
     };
 }

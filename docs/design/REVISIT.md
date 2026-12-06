@@ -39,7 +39,9 @@ Add a line whenever something is settled for now; take it out when it has been l
 
 - The buttons' low bevel (D407), the compact bars' orange fill (D414), the glass's shared ground behind sources (D413): picked from drawings; look again in the running app.
 - A compact bar whose value does not fit drops its name and cuts the value at its end (D438): picked from a drawing of the Sample card only. The blends and four long choices take the user's short forms instead ("Mtl>Glss 85%", "Tri+Saw+Pls", D439). Look in the app at a Modal or VA blend and at Chip's and FM4's bars.
-- A modulated knob's four marks (D422): approved from the explainer; look again in the app with sound playing, the small knob most of all.
+- A modulated knob's four marks (D422): approved from the explainer, built (WP09); look again in the app with sound playing, the small knob most of all.
+- A very narrow card's small knobs are 20 apart: with a ring each over their whole travel, 1.5 apart mark to mark (WP09, measured). Look again if a second ring ever comes to the small knob.
+- A knob's count is left out where "+2" would come within 3 of the next knob's name or 4 of the card's edge (WP09): measured, Cutoff's misses by 8.93 beside RESONANCE, VA's Level's by 0.66 at the card's edge, Drive's fits with 0.34. Look again if players miss it.
 - The orange band on Silver measures 2.37 against its ground where the other marks are 3.9 or more: the approved colour; look again in the app.
 - The words (`docs/design/interface-packages/WP11-hint-words.md`): the user corrects single lines whenever one reads wrong.
 

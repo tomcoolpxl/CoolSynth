@@ -16,6 +16,7 @@
 #include "plugin/panel/Sources.h"
 #include "synth/SynthParameters.h"
 #include "synth/v3/LiveTap.h"
+#include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
 #include "synth/v3/Samples.h"
 
@@ -145,11 +146,52 @@ namespace coolsynth::panel
         /** The value the engine really uses for a card's setting, 0 to 1 of its knob's travel, from the live record (WP08,
             D382): a source's or a filter's value as its module was given it (after the routings and Brightness), only
             while the layer sounds; an effect's after the effect routes and Space. None for what the record does not
-            carry (a slot's level, pan, pitch and amount, the Amp and Notes cards: GAP (WP08 question)). */
-        std::optional<float> liveValueOf(const juce::RangedAudioParameter& p, const sv3::LiveFrame& frame)
+            carry (the Notes card). WP09 (D423, D425, D444): a generator's level, pan, amount and pitch (on its Semitone
+            knob: its set semitone moved by what the pitch in use differs from the set octave, semitone and fine, held in
+            the knob's range), the Amp's Level and Pan, LFO 1 and 2 Rate (the knob's rate times 2 to the record's
+            octaves, held to 8 as the engine holds them; none with Sync on, where the knob's rate is not used). */
+        std::optional<float> liveValueOf(const juce::RangedAudioParameter& p, const sv3::LiveFrame& frame, const juce::AudioProcessorValueTreeState& state)
         {
             const auto id = p.getParameterID();
             const auto field = id.fromLastOccurrenceOf(".", false, false);
+            if (id.startsWith("pA.") || id.startsWith("pB."))
+            {
+                const auto& layer = frame.layers[id[1] == 'B' ? 1u : 0u];
+                const auto rest = id.substring(3);
+                const auto plainOf = [&](const juce::String& other)
+                {
+                    auto* q = state.getParameter(other);
+                    return q != nullptr ? q->convertFrom0to1(q->getValue()) : 0.0f;
+                };
+                const auto at = [&p](float plain)
+                {
+                    const auto range = p.getNormalisableRange();
+                    return range.convertTo0to1(juce::jlimit(range.start, range.end, plain));
+                };
+                if (rest == "mix.level" || rest == "mix.pan") // the Amp's (D423)
+                    return layer.voices > 0 ? std::optional<float>(at(rest == "mix.level" ? layer.ampLevelDb : layer.ampPan)) : std::nullopt;
+                if (rest == "lfo1.rate" || rest == "lfo2.rate")
+                {
+                    if (layer.voices <= 0 || plainOf(id.upToLastOccurrenceOf(".", true, false) + "sync") >= 0.5f)
+                        return std::nullopt;
+                    const float octaves = juce::jlimit(-8.0f, 8.0f, layer.lfoRateOctaves[rest == "lfo1.rate" ? 0u : 1u]);
+                    return at(p.convertFrom0to1(p.getValue()) * std::exp2(octaves));
+                }
+                if (rest.startsWith("g") && rest.length() > 3 && rest[2] == '.' && (field == "level" || field == "pan" || field == "amount" || field == "semi"))
+                {
+                    const int n = rest[1] - '0';
+                    if (n < 1 || n > 3 || layer.voices <= 0)
+                        return std::nullopt;
+                    const auto& live = layer.slots[static_cast<std::size_t>(n - 1)];
+                    if (field == "semi") // D444 view 3, way A: the pitch's arc and dot on the Semitone knob
+                    {
+                        const auto slot = id.upToLastOccurrenceOf(".", true, false);
+                        const float set = plainOf(slot + "oct") * 12.0f + plainOf(slot + "semi") + plainOf(slot + "fine") / 100.0f;
+                        return at(plainOf(slot + "semi") + live.pitch - set);
+                    }
+                    return at(field == "level" ? live.level : field == "pan" ? live.pan : live.amount);
+                }
+            }
             if (! field.startsWith("p") || ! field.substring(1).containsOnly("0123456789") || field.length() < 2)
                 return std::nullopt;
             const int k = field.substring(1).getIntValue();
@@ -311,14 +353,13 @@ namespace coolsynth::panel
                 return false;
             const float v = parameter->getValue();
             const auto text = parameter->getCurrentValueAsText();
+            // one strip: the largest modulation by the knob's ring rule (D425, questions-2.html?q=5 way A), not the first
             std::optional<kit::Ring> line;
-            for (const auto& row : rack.routings().movers(place.setting.id))
-            {
-                line = kit::Ring { rack.sourceColour(row.source), v, juce::jlimit(0.0f, 1.0f, v + row.amount) };
-                break;
-            }
+            if (const auto shown = rack.shownOn(place.setting.id); ! shown.rings.empty())
+                line = rack.ringOf(shown.rings.front(), v);
             const bool same = v == shownValue && text == shownText
-                              && line.has_value() == ring.has_value() && (! line.has_value() || (line->to == ring->to && line->colour == ring->colour));
+                              && line.has_value() == ring.has_value()
+                              && (! line.has_value() || (line->from == ring->from && line->to == ring->to && line->colour == ring->colour));
             if (same)
                 return false;
             shownValue = v;
@@ -1000,16 +1041,20 @@ namespace coolsynth::panel
                 knobs[k] = std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), knobSize, false);
                 smallKnobs[k] = std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), smallKnobSize, false);
                 knobs[k]->showsIdle = smallKnobs[k]->showsIdle = true; // D404
+                knobs[k]->wearRings(); // WP09: room for the second and the lit ring
+                smallKnobs[k]->wearRings();
                 bars[k] = std::make_unique<RackBar>(rack);
                 choosers[k] = std::make_unique<RackChooser>(rack);
                 knobNames[k] = std::make_unique<RackSpot>();
                 barNames[k] = std::make_unique<RackSpot>();
-                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), smallKnobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get() })
+                countSpots[k] = std::make_unique<RackSpot>();
+                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), smallKnobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get(), countSpots[k].get() })
                 {
                     addChildComponent(*c);
                     c->addMouseListener(&watch, false);
                 }
                 knobNames[k]->onClick = [this, k] { rack.openBox(placeOf(k), *knobs[k]); };
+                countSpots[k]->onClick = [this, k] { rack.openBox(placeOf(k), *knobs[k]); }; // as the name (D429)
                 barNames[k]->onClick = [this, k] { rack.openBox(placeOf(k), *bars[k]); };
             }
             screen = std::make_unique<RackScreen>(rack);
@@ -1128,7 +1173,7 @@ namespace coolsynth::panel
             for (std::size_t k = 0; k < 4; ++k)
                 if (shownNumbers[k] > 0 && knobs[k]->isVisible())
                 {
-                    const auto box = knobs[k]->getBounds().toFloat() + o;
+                    const auto box = knobs[k]->box().toFloat() + o;
                     const auto words = juce::String(shownNumbers[k]);
                     const float w = std::max(11.0f, std::ceil(widthOf(knobNumberFont(), words) + 4.0f));
                     const juce::Rectangle<float> badge { box.getCentreX() - 24.0f, box.getY(), w, 11.0f };
@@ -1153,10 +1198,7 @@ namespace coolsynth::panel
                 const auto& s = view.settings.main[k];
                 rack.bindKnob(*knobs[k], placeOf(k));
                 if (row.which == 2)
-                {
-                    rack.bindKnob(*smallKnobs[k], placeOf(k));
-                    smallKnobs[k]->rings.clear(); // a small knob wears none (the page's mini())
-                }
+                    rack.bindKnob(*smallKnobs[k], placeOf(k)); // its largest ring alone (D422, D444)
                 bars[k]->bind(placeOf(k));
                 choosers[k]->bind(placeOf(k));
                 knobNames[k]->setHelpText(view.where() + dot + s.name + dot + "click: modulation");
@@ -1186,6 +1228,35 @@ namespace coolsynth::panel
 
         [[nodiscard]] Place placeOf(std::size_t k) const { return { view.settings.main[k], view.where() }; }
         [[nodiscard]] Knob& knob(int k) { return *knobs[static_cast<std::size_t>(k)]; }
+        [[nodiscard]] Knob& smallKnob(int k) { return *smallKnobs[static_cast<std::size_t>(k)]; }
+        [[nodiscard]] juce::Component& countSpot(int k) { return *countSpots[static_cast<std::size_t>(k)]; }
+
+        /** Where each knob's count is lettered (WP09), and its click spot; true when that changed. */
+        bool placeCounts()
+        {
+            bool changed = false;
+            for (std::size_t k = 0; k < 4; ++k)
+            {
+                std::optional<juce::Rectangle<float>> at;
+                if (knobs[k]->isVisible())
+                {
+                    std::optional<juce::Rectangle<float>> next;
+                    if (k + 1 < 4 && knobs[k + 1]->isVisible())
+                        next = Rack::nameTextArea(*knobs[k + 1]);
+                    at = Rack::countArea(*knobs[k], next, static_cast<float>(getWidth()) - 4.0f);
+                }
+                changed = changed || at != countAt[k] || knobs[k]->count != countShown[k];
+                countAt[k] = at;
+                countShown[k] = knobs[k]->count;
+                countSpots[k]->setVisible(at.has_value());
+                if (at.has_value())
+                {
+                    countSpots[k]->setBounds(whole(at->expanded(2.0f, 0.0f)));
+                    countSpots[k]->setHelpText(rack.countWords(placeOf(k)));
+                }
+            }
+            return changed;
+        }
         [[nodiscard]] RackBar& bar(int k) { return *bars[static_cast<std::size_t>(k)]; }
 
         /** Lays its parts out for its place in the row; true when what is printed moved. An effect's card has its size
@@ -1215,9 +1286,9 @@ namespace coolsynth::panel
                 const bool has = view.settings.main[k].id.isNotEmpty();
                 const auto box = cardKnobBox({ firstKnob + knobStep * static_cast<float>(k), knobY }) + o;
                 const bool picked = view.settings.main[k].chooser;
-                knobs[k]->setBounds(whole(box));
+                knobs[k]->place(whole(box));
                 knobs[k]->setVisible(open && has && ! picked);
-                choosers[k]->setBounds(knobs[k]->getBounds().withHeight(juce::roundToInt(knobSize)));
+                choosers[k]->setBounds(knobs[k]->box().withHeight(juce::roundToInt(knobSize)));
                 choosers[k]->setVisible(open && has && picked);
                 knobNames[k]->setBounds(whole(knobs[k]->nameArea() + knobs[k]->getPosition().toFloat()));
                 knobNames[k]->setVisible(open && has);
@@ -1231,9 +1302,10 @@ namespace coolsynth::panel
                                                                     juce::jmin(barArea.getWidth() * 0.5f, widthOf(barFont(), view.settings.main[k].name.toUpperCase()) + 10.0f), barHeight - 2.0f)));
                 barNames[k]->setVisible(folded && has);
                 // a very narrow card's small knobs, one under the other (.slim .mini)
-                smallKnobs[k]->setBounds(whole(smallKnobArea(static_cast<int>(k)) + o));
+                smallKnobs[k]->place(whole(smallKnobArea(static_cast<int>(k)) + o));
                 smallKnobs[k]->setVisible(slim && has && ! picked);
             }
+            placeCounts();
             screen->setBounds(whole(screenArea + o));
             screen->setVisible(open && ! narrow);
             if (open)
@@ -1426,9 +1498,22 @@ namespace coolsynth::panel
             const auto o = getPosition().toFloat();
             for (std::size_t k = 0; k < 4; ++k)
                 if (knobs[k]->isVisible())
+                {
                     paintKnobStill(g, rack, *knobs[k], o);
+                    if (countAt[k].has_value())
+                        paintCount(g, rack, *knobs[k], *countAt[k] + o);
+                }
                 else if (choosers[k]->isVisible())
                     paintKnobName(g, rack, *knobs[k], o); // a file's list in the knob's place: only its name is still
+        }
+
+        /** A knob's count (WP09, questions-2.html?q=4 way A): "+2" in the name's lettering, in the dim lettering (--dim). */
+        static void paintCount(juce::Graphics& g, Rack& rack, const Knob& k, juce::Rectangle<float> area)
+        {
+            g.setColour(rack.skin().colours.dim);
+            g.setFont(Knob::nameFont());
+            kit::noteDrawn("text", area, Rack::countText(k.count));
+            kit::shapedText(g, Rack::countText(k.count), area.expanded(4.0f, 0.0f).withX(area.getX()), juce::Justification::centredLeft, false);
         }
 
         /** A knob's name alone, where the knob is (a setting chosen from a list). */
@@ -1549,14 +1634,13 @@ namespace coolsynth::panel
             }
             for (std::size_t k = 0; k < 4; ++k)
             {
-                if (knobs[k]->isVisible())
-                {
-                    const bool moved = knobs[k]->refresh();
-                    if (rack.ringKnob(*knobs[k]) && ! moved)
-                        rack.repaints().ask(*knobs[k]);
-                }
-                if (smallKnobs[k]->isVisible())
-                    (void) smallKnobs[k]->refresh();
+                for (auto* knob : { knobs[k].get(), smallKnobs[k].get() })
+                    if (knob->isVisible())
+                    {
+                        const bool moved = knob->refresh();
+                        if (rack.ringKnob(*knob) && ! moved)
+                            rack.repaints().ask(*knob);
+                    }
                 if (choosers[k]->isVisible())
                     (void) choosers[k]->refresh();
                 if (bars[k]->isVisible())
@@ -1564,8 +1648,9 @@ namespace coolsynth::panel
             }
             if (screen->isVisible())
                 (void) screen->refresh();
-            // a knob that went idle or came back (D404): its still part, pale or not, is in the row's kept image
-            bool idleMoved = lampMoved;
+            // a knob that went idle or came back (D404): its still part, pale or not, is in the row's kept image; so is
+            // a knob's count (WP09)
+            bool idleMoved = placeCounts() || lampMoved;
             for (std::size_t k = 0; k < 4; ++k)
             {
                 idleMoved = knobs[k]->takeIdleChange() || idleMoved;
@@ -1586,9 +1671,9 @@ namespace coolsynth::panel
             {
                 for (auto* knob : { knobs[k].get(), smallKnobs[k].get() })
                     if (knob->isVisible() && knob->parameter() != nullptr)
-                        (void) knob->setLive(liveValueOf(*knob->parameter(), frame));
+                        (void) knob->setLive(rack.liveValueOf(*knob->parameter(), frame));
                 if (auto& compactBar = *bars[k]; compactBar.isVisible() && compactBar.parameterOf() != nullptr)
-                    (void) compactBar.showLive(liveValueOf(*compactBar.parameterOf(), frame));
+                    (void) compactBar.showLive(rack.liveValueOf(*compactBar.parameterOf(), frame));
             }
         }
 
@@ -1703,13 +1788,10 @@ namespace coolsynth::panel
                     auto& ch = *choosers[k];
                     map.add(n, ch, [&ch] { return ch.says(); });
                 }
-                else if (size == effectsRow::Size::slim)
-                {
-                    auto& small = *smallKnobs[k];
-                    map.add(n, small, [&small] { return "small knob, " + small.name + " = " + small.valueText(); });
-                }
+                else if (size == effectsRow::Size::slim) // its rings and count named too (WP09, D443); a small knob has no count
+                    rack.nameMarks(n, *smallKnobs[k], placeOf(k), nullptr);
                 else
-                    map.add(n, kn, [&kn] { return "knob, " + kn.name + " = " + kn.valueText(); });
+                    rack.nameMarks(n, kn, placeOf(k), countSpots[k].get());
                 map.add(n + ".name", *knobNames[k], [&kn] { return "the name of " + kn.name + " (a click opens its box)"; });
                 const auto b = base + ".bar." + juce::String(static_cast<int>(k) + 1);
                 auto& br = *bars[k];
@@ -1729,8 +1811,13 @@ namespace coolsynth::panel
             auto& map = rack.map();
             map.remove(*this);
             for (std::size_t k = 0; k < 4; ++k)
-                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), smallKnobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get() })
+            {
+                for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), smallKnobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get(), countSpots[k].get() })
                     map.remove(*c);
+                for (auto* knob : { knobs[k].get(), smallKnobs[k].get() })
+                    for (auto& part : knob->parts)
+                        map.remove(*part);
+            }
             for (auto* s : { arrow.get(), type.get(), more.get(), own.get(), pin.get(), lamp.get() })
                 map.remove(*s);
         }
@@ -1767,7 +1854,9 @@ namespace coolsynth::panel
         RackPressWatch watch;
         std::array<std::unique_ptr<Knob>, 4> knobs, smallKnobs; // smallKnobs: a very narrow effect card's
         std::array<std::unique_ptr<RackBar>, 4> bars;
-        std::array<std::unique_ptr<RackSpot>, 4> knobNames, barNames;
+        std::array<std::unique_ptr<RackSpot>, 4> knobNames, barNames, countSpots;
+        std::array<std::optional<juce::Rectangle<float>>, 4> countAt; // each knob's count, in the row's image (none: not shown)
+        std::array<int, 4> countShown {};
         std::array<std::unique_ptr<RackChooser>, 4> choosers;
         std::unique_ptr<RackScreen> screen;
         std::unique_ptr<RackSpot> arrow, type, more, own, pin, lamp;
@@ -1980,7 +2069,7 @@ namespace coolsynth::panel
             return;
         for (int i = 0; i < used; ++i)
             if (auto& k = *pool[static_cast<std::size_t>(i)]; k.isVisible() && k.parameter() != nullptr)
-                (void) k.setLive(liveValueOf(*k.parameter(), frame));
+                (void) k.setLive(rack.liveValueOf(*k.parameter(), frame));
         // the Amp card's mark (WP10), as the card's
         static_cast<RackScreen&>(*screen).showLive(frame.layers[static_cast<std::size_t>(juce::jlimit(0, 1, shown.layer))]);
     }
@@ -2094,6 +2183,11 @@ namespace coolsynth::panel
             rack.map().remove(*c);
         for (auto& h : header)
             rack.map().remove(*h);
+        for (auto& c : counts) // WP09: the counts and the rings' names
+            rack.map().remove(*c);
+        for (auto& k : pool)
+            for (auto& part : k->parts)
+                rack.map().remove(*part);
     }
 
     std::vector<Knob*> Unfolded::knobs() const
@@ -2117,6 +2211,11 @@ namespace coolsynth::panel
             rack.map().remove(*c);
         for (auto& h : header)
             rack.map().remove(*h);
+        for (auto& c : counts) // WP09: the counts and the rings' names
+            rack.map().remove(*c);
+        for (auto& k : pool)
+            for (auto& part : k->parts)
+                rack.map().remove(*part);
         if (from != nullptr && from != card)
         {
             auto* was = from;
@@ -2156,6 +2255,7 @@ namespace coolsynth::panel
         {
             pool.push_back(std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), knobSize, false));
             pool.back()->showsIdle = true; // D404
+            pool.back()->wearRings(); // WP09
             addChildComponent(*pool.back());
             auto spot = std::make_unique<RackSpot>();
             addChildComponent(*spot);
@@ -2163,6 +2263,11 @@ namespace coolsynth::panel
             auto picker = std::make_unique<RackChooser>(rack);
             addChildComponent(*picker);
             pickers.push_back(std::move(picker));
+            auto count = std::make_unique<RackSpot>();
+            addChildComponent(*count);
+            counts.push_back(std::move(count));
+            countAt.emplace_back();
+            countShown.push_back(0);
         }
         for (std::size_t i = 0; i < pool.size(); ++i)
         {
@@ -2178,19 +2283,20 @@ namespace coolsynth::panel
                 continue;
             const auto topLeft = i < 4 ? juce::Point<float>(knobX + knobStep * static_cast<float>(i), knobY)
                                        : juce::Point<float>(moreX + moreStep * static_cast<float>((i - 4) % 4), moreTop + moreRowStep * static_cast<float>((i - 4) / 4));
-            k.setBounds(whole(cardKnobBox(topLeft)));
-            picker.setBounds(k.getBounds().withHeight(juce::roundToInt(knobSize)));
+            k.place(whole(cardKnobBox(topLeft)));
+            picker.setBounds(k.box().withHeight(juce::roundToInt(knobSize)));
             spot.setBounds(whole(k.nameArea() + k.getPosition().toFloat()));
             rack.bindKnob(k, places[i]);
             picker.bind(places[i]);
             const auto place = places[i];
             spot.onClick = [this, &k, place] { rack.openBox(place, k); };
             spot.setHelpText(place.where + dot + place.setting.name + dot + "click: modulation");
+            static_cast<RackSpot&>(*counts[i]).onClick = spot.onClick; // the count opens the box as the name does (D429)
             const auto n = base + ".knob." + juce::String(static_cast<int>(i) + 1);
             if (picked)
                 rack.map().add(n, picker, [&picker] { return picker.says(); });
             else
-                rack.map().add(n, k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
+                rack.nameMarks(n, k, place, counts[i].get());
             rack.map().add(n + ".name", spot, [&k] { return "the name of " + k.name + " (a click opens its box)"; });
             used = static_cast<int>(i) + 1;
         }
@@ -2280,8 +2386,36 @@ namespace coolsynth::panel
         bool idleMoved = readLamp(); // WP10: the lamp and the name, in the kept image; D404: an idle knob's still part is pale, there too
         for (auto& k : pool)
             idleMoved = k->takeIdleChange() || idleMoved;
+        idleMoved = placeCounts() || idleMoved; // WP09: the counts are in the kept image too
         if (idleMoved)
             remake();
+    }
+
+    bool Unfolded::placeCounts()
+    {
+        bool changed = false;
+        for (std::size_t i = 0; i < pool.size(); ++i)
+        {
+            std::optional<juce::Rectangle<float>> at;
+            if (static_cast<int>(i) < used && pool[i]->isVisible())
+            {
+                // the next knob in its line of four
+                std::optional<juce::Rectangle<float>> next;
+                if (i + 1 < pool.size() && static_cast<int>(i + 1) < used && pool[i + 1]->isVisible() && (i + 1) % 4 != 0)
+                    next = Rack::nameTextArea(*pool[i + 1]);
+                at = Rack::countArea(*pool[i], next, cardWidth - 4.0f);
+            }
+            changed = changed || at != countAt[i] || pool[i]->count != countShown[i];
+            countAt[i] = at;
+            countShown[i] = pool[i]->count;
+            counts[i]->setVisible(at.has_value());
+            if (at.has_value())
+            {
+                counts[i]->setBounds(whole(at->expanded(2.0f, 0.0f)));
+                counts[i]->setHelpText(rack.countWords({ i < 4 ? shown.settings.main[i] : shown.settings.rest[i - 4], shown.where() }));
+            }
+        }
+        return changed;
     }
 
     void Unfolded::paintStill(juce::Graphics& g)
@@ -2307,7 +2441,11 @@ namespace coolsynth::panel
         g.fillRect(81.0f, sepY, 202.0f, 1.0f); // .sepline: 80 in from the card's inside, 8 from its right
         for (int i = 0; i < used; ++i)
             if (pool[static_cast<std::size_t>(i)]->isVisible())
+            {
                 RackRow::Card::paintKnobStill(g, rack, *pool[static_cast<std::size_t>(i)], {});
+                if (const auto& at = countAt[static_cast<std::size_t>(i)]; at.has_value())
+                    RackRow::Card::paintCount(g, rack, *pool[static_cast<std::size_t>(i)], *at);
+            }
             else if (pickers[static_cast<std::size_t>(i)]->isVisible())
                 RackRow::Card::paintKnobName(g, rack, *pool[static_cast<std::size_t>(i)], {});
     }
@@ -2637,7 +2775,7 @@ namespace coolsynth::panel
                 {
                     auto& a = row.amount;
                     map.add(n + ".amount", a, [&a] { return "amount, " + a.text(); });
-                    map.add(n + ".remove", row.remove, [] { return juce::String("button, removes the routing"); });
+                    map.add(n + ".remove", row.remove, [] { return juce::String("button, removes the modulation"); });
                     const auto r = movers[i];
                     row.remove.onClick = [this, r]
                     {
@@ -3029,8 +3167,12 @@ namespace coolsynth::panel
         const auto& live = frame.layers[static_cast<std::size_t>(layer())];
         sourceStrip->showLive(live);
         modRow->showLive(live);
+        modRow->showKnobsLive(frame); // WP09: LFO 1 and 2 Rate in use
         if (inEffects)
+        {
             modRowFx->showLive(live);
+            modRowFx->showKnobsLive(frame);
+        }
         for (auto& r : rows)
             r->showLive(frame);
         floating->showLive(frame);
@@ -3103,19 +3245,175 @@ namespace coolsynth::panel
     bool Rack::ringKnob(Knob& knob)
     {
         std::vector<kit::Ring> rings;
+        int count = 0;
         if (auto* p = knob.parameter())
         {
             const float v = knob.value();
-            for (const auto& row : modRoutings.movers(p->getParameterID()))
-                rings.push_back({ sourceColour(row.source), v, juce::jlimit(0.0f, 1.0f, v + row.amount) });
+            const auto shown = shownOn(p->getParameterID());
+            for (const auto& row : shown.rings)
+                rings.push_back(ringOf(row, v));
+            count = static_cast<int>(shown.counted.size());
+            if (knob.look().size < 30.0f && rings.size() > 1) // the small knob: its largest alone (D444 view 2, way C)
+            {
+                count += static_cast<int>(rings.size()) - 1;
+                rings.resize(1);
+            }
         }
-        const bool same = rings.size() == knob.rings.size()
+        const bool same = count == knob.count && rings.size() == knob.rings.size()
                           && std::equal(rings.begin(), rings.end(), knob.rings.begin(),
                                         [](const kit::Ring& a, const kit::Ring& b) { return a.colour == b.colour && a.from == b.from && a.to == b.to; });
         if (same)
             return false;
         knob.rings = std::move(rings);
+        knob.count = count;
+        for (std::size_t i = 0; i < knob.parts.size() && i < 2; ++i) // its rings' names (nameMarks)
+            knob.parts[i]->setVisible(i < knob.rings.size());
         return true;
+    }
+
+    Rack::Shown Rack::shownOn(const juce::String& parameterId)
+    {
+        Shown shown;
+        auto rows = modRoutings.movers(parameterId);
+        // a modulation at 0 % gets no ring and no count (D425); the box still lists it
+        rows.erase(std::remove_if(rows.begin(), rows.end(), [](const RoutingRow& r) { return std::abs(r.amount) < 1.0e-6f; }), rows.end());
+        // the two largest by size, sign ignored; equal ones keep the Matrix's order (stable)
+        std::stable_sort(rows.begin(), rows.end(), [](const RoutingRow& a, const RoutingRow& b) { return std::abs(a.amount) > std::abs(b.amount); });
+        for (std::size_t i = 0; i < rows.size(); ++i)
+            (i < 2 ? shown.rings : shown.counted).push_back(rows[i]);
+        return shown;
+    }
+
+    bool Rack::runsBothWays(const RoutingRow& row)
+    {
+        // the source's range (D425, as `bothWays` has it): LFOs, Step Seq, Chaos, Drift, Key, Random, Pitch Bend
+        const auto both = [](int source)
+        {
+            for (const auto& s : sources::all())
+                if (s.id == source)
+                    return s.bothWays;
+            return false; // the macros, MPE Pressure and Slide: one way
+        };
+        return (both(row.source) && row.curve != static_cast<int>(sv3::ModCurve::unipolar)) || (row.via > 0 && both(row.via));
+    }
+
+    kit::Ring Rack::ringOf(const RoutingRow& row, float value) const
+    {
+        const float to = juce::jlimit(0.0f, 1.0f, value + row.amount);
+        const float from = runsBothWays(row) ? juce::jlimit(0.0f, 1.0f, value - row.amount) : value;
+        return { sourceColour(row.source), from, to };
+    }
+
+    std::optional<float> Rack::liveValueOf(const juce::RangedAudioParameter& p, const sv3::LiveFrame& frame) const
+    {
+        return coolsynth::panel::liveValueOf(p, frame, synth.getValueTreeState());
+    }
+
+    juce::Rectangle<float> Rack::nameTextArea(const Knob& k)
+    {
+        const auto area = k.nameArea() + k.getPosition().toFloat();
+        const float w = kit::shapedWidth(Knob::nameFont(), (k.lettered.isNotEmpty() ? k.lettered : k.name).toUpperCase());
+        return area.withSizeKeepingCentre(w, area.getHeight());
+    }
+
+    std::optional<juce::Rectangle<float>> Rack::countArea(const Knob& k, std::optional<juce::Rectangle<float>> nextName, float right)
+    {
+        if (k.count <= 0)
+            return std::nullopt;
+        // in the name's own lettering, 3 after it, on its line (questions-2.html?q=4 way A); on whole pixels (D406)
+        const auto name = nameTextArea(k);
+        const float w = kit::shapedWidth(Knob::nameFont(), countText(k.count));
+        const juce::Rectangle<float> area { std::round(name.getRight() + 3.0f), name.getY(), w, name.getHeight() };
+        if (area.getRight() > right || (nextName.has_value() && area.getRight() + 3.0f > nextName->getX()))
+            return std::nullopt; // no room beside the name: left out, the box lists them all
+        return area;
+    }
+
+    juce::String Rack::countWords(const Place& place)
+    {
+        // WP11: "+2 · mod: Thickness +15 %, Velocity +10 % · click: modulation"
+        const auto shown = shownOn(place.setting.id);
+        juce::StringArray by;
+        for (const auto& row : shown.counted)
+            by.add(modRoutings.sourceName(row.layer, row.source) + " " + percent(row.amount));
+        return countText(static_cast<int>(shown.counted.size())) + dot + "mod: " + by.joinIntoString(", ") + dot + "click: modulation";
+    }
+
+    juce::String Rack::knobSays(const Knob& k, const Place& place)
+    {
+        // each modulation with its amount, which have rings, the count, and the value in use the arc ends on (D443)
+        juce::String text = (k.look().size < 30.0f ? "small knob, " : "knob, ") + k.name + " = " + k.valueText();
+        if (auto* p = k.parameter())
+        {
+            const auto shown = shownOn(place.setting.id);
+            juce::StringArray mods;
+            for (const auto& row : modRoutings.movers(place.setting.id))
+            {
+                juce::String one = modRoutings.sourceName(row.layer, row.source) + " "
+                                   + (row.kind == RoutingRow::Kind::builtIn ? "fixed " + percent(row.amount) : percent(row.amount));
+                for (std::size_t i = 0; i < shown.rings.size() && i < k.rings.size(); ++i)
+                    if (shown.rings[i].kind == row.kind && shown.rings[i].layer == row.layer && shown.rings[i].index == row.index && shown.rings[i].source == row.source)
+                        one << " (ring " << static_cast<int>(i + 1) << (runsBothWays(row) ? ", both ways" : "") << ")";
+                mods.add(one);
+            }
+            if (! mods.isEmpty())
+                text << "; mod: " << mods.joinIntoString(", ");
+            if (k.count > 0)
+                text << "; count " << countText(k.count);
+            if (const auto live = k.liveShown())
+                text << "; in use " << p->getText(*live, 64) << " (" << juce::String(*live, 3) << " of its travel)";
+        }
+        return text;
+    }
+
+    namespace
+    {
+        /** A knob's ring or count as something to name (WP09, D443): it takes no mouse (the knob's body and the name's
+            spot do), a click on the count opens the box. */
+        class KnobMark final : public juce::Component, public Clickable
+        {
+        public:
+            KnobMark() { setInterceptsMouseClicks(false, false); }
+            std::function<void()> onClick;
+            void click() override
+            {
+                if (onClick)
+                    onClick();
+            }
+        };
+    }
+
+    void Rack::nameMarks(const juce::String& name, Knob& k, const Place& place, juce::Component* count)
+    {
+        // the two rings: the knob's own area, as the rings are drawn in it
+        while (k.parts.size() < 2)
+        {
+            k.parts.push_back(std::make_unique<KnobMark>());
+            k.addChildComponent(*k.parts.back());
+        }
+        for (std::size_t i = 0; i < 2; ++i)
+        {
+            auto& part = *k.parts[i];
+            part.setBounds(k.getLocalBounds());
+            part.setVisible(i < k.rings.size());
+            names.add(name + ".ring." + juce::String(static_cast<int>(i) + 1), part, [this, &k, place, i]
+            {
+                const auto shown = shownOn(place.setting.id);
+                if (i >= shown.rings.size() || i >= k.rings.size())
+                    return juce::String("no ring");
+                const auto& row = shown.rings[i];
+                const auto& ring = k.rings[i];
+                return "ring, " + modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? " fixed " : " ") + percent(row.amount)
+                       + (runsBothWays(row) ? ", both ways" : ", one way") + ", from " + juce::String(juce::jmin(ring.from, ring.to), 3) + " to "
+                       + juce::String(juce::jmax(ring.from, ring.to), 3) + " of the travel" + (row.kind == RoutingRow::Kind::builtIn ? " (fixed: not dragged)" : "");
+            });
+        }
+        if (count != nullptr)
+            names.add(name + ".count", *count, [this, &k, place]
+            {
+                return k.count > 0 ? "count, " + countWords(place) : juce::String("no count");
+            });
+        names.add(name, k, [this, &k, place] { return knobSays(k, place); });
     }
 
     juce::String Rack::describe(const Place& place) const

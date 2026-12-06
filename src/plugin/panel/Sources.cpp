@@ -978,9 +978,15 @@ namespace coolsynth::panel
         rack.map().remove(*arrow);
         rack.map().remove(*foldLine);
         for (auto& k : pool)
+        {
             rack.map().remove(*k);
+            for (auto& part : k->parts)
+                rack.map().remove(*part);
+        }
         for (auto& n : names)
             rack.map().remove(*n);
+        for (auto& c : counts)
+            rack.map().remove(*c);
         for (auto& b : steps->bars)
             rack.map().remove(*b);
     }
@@ -1134,9 +1140,15 @@ namespace coolsynth::panel
     void ModulatorRow::layOutParts()
     {
         for (auto& k : pool)
+        {
             rack.map().remove(*k);
+            for (auto& part : k->parts)
+                rack.map().remove(*part);
+        }
         for (auto& n : names)
             rack.map().remove(*n);
+        for (auto& c : counts)
+            rack.map().remove(*c);
         for (auto& b : steps->bars)
             rack.map().remove(*b);
         const float contentTop = top + 1.0f + 8.0f;
@@ -1149,9 +1161,14 @@ namespace coolsynth::panel
         while (pool.size() < settings.size())
         {
             pool.push_back(std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), 44.0f, false));
+            pool.back()->wearRings(); // WP09
             addChildComponent(*pool.back());
             names.push_back(std::make_unique<Spot>());
             addChildComponent(*names.back());
+            counts.push_back(std::make_unique<Spot>());
+            addChildComponent(*counts.back());
+            countAt.emplace_back();
+            countShown.push_back(0);
         }
         const auto where = shown != nullptr ? juce::String(shownLayer == 1 ? "B" : "A") + dot + shown->name : juce::String();
         used = 0;
@@ -1167,15 +1184,16 @@ namespace coolsynth::panel
             // a knob's .kb 48 wide, centred down the 92 (its knob 2 in, at 12.08 from the content's top), widened to 56 as
             // a card's so a long number is not cut off
             const auto box = Knob::boxOf({ knobX(static_cast<int>(i)) + 2.0f, contentTop + 12.08f }, 44.0f);
-            k.setBounds(whole(box.withSizeKeepingCentre(56.0f, box.getHeight())));
+            k.place(whole(box.withSizeKeepingCentre(56.0f, box.getHeight())));
             const Place place { settings[i], where };
             rack.bindKnob(k, place);
             n.setBounds(whole(k.nameArea() + k.getPosition().toFloat()));
             n.onClick = [this, &k, place] { rack.openBox(place, k); };
             n.setHelpText(place.where + dot + place.setting.name + dot + "click: modulation");
+            counts[i]->onClick = n.onClick; // the count opens the box as the name does (D429)
             const auto field = settings[i].id.fromLastOccurrenceOf(".", false, false);
             if (on) // the row in view has the names (the folded one has none, the one in the effects' place has them)
-                rack.map().add("modrow." + field, k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
+                rack.nameMarks("modrow." + field, k, place, counts[i].get());
             if (on)
                 rack.map().add("modrow." + field + ".name", n, [&k] { return "the name of " + k.name + " (a click opens its box)"; });
             used = static_cast<int>(i) + 1;
@@ -1225,6 +1243,41 @@ namespace coolsynth::panel
             if (rack.ringKnob(k) && ! moved)
                 rack.repaints().ask(k);
         }
+        if (placeCounts()) // WP09: a count is in the kept image
+            remake();
+    }
+
+    bool ModulatorRow::placeCounts()
+    {
+        bool changed = false;
+        for (std::size_t i = 0; i < pool.size(); ++i)
+        {
+            std::optional<juce::Rectangle<float>> at;
+            if (static_cast<int>(i) < used && pool[i]->isVisible())
+            {
+                std::optional<juce::Rectangle<float>> next;
+                if (static_cast<int>(i + 1) < used && pool[i + 1]->isVisible())
+                    next = Rack::nameTextArea(*pool[i + 1]);
+                at = Rack::countArea(*pool[i], next, plateArea().getRight() - 4.0f);
+            }
+            changed = changed || at != countAt[i] || pool[i]->count != countShown[i];
+            countAt[i] = at;
+            countShown[i] = pool[i]->count;
+            counts[i]->setVisible(at.has_value());
+            if (at.has_value() && i < settings.size())
+            {
+                counts[i]->setBounds(whole(at->expanded(2.0f, 0.0f)));
+                counts[i]->setHelpText(rack.countWords({ settings[i], shown != nullptr ? juce::String(shownLayer == 1 ? "B" : "A") + dot + shown->name : juce::String() }));
+            }
+        }
+        return changed;
+    }
+
+    void ModulatorRow::showKnobsLive(const coolsynth::synth::v3::LiveFrame& frame)
+    {
+        for (int i = 0; i < used; ++i)
+            if (auto& k = *pool[static_cast<std::size_t>(i)]; k.isVisible() && k.parameter() != nullptr)
+                (void) k.setLive(rack.liveValueOf(*k.parameter(), frame));
     }
 
     void ModulatorRow::showLive(const coolsynth::synth::v3::LiveLayer& live)
@@ -1303,6 +1356,12 @@ namespace coolsynth::panel
             g.setFont(Knob::nameFont());
             kit::shapedText(g, (k.lettered.isNotEmpty() ? k.lettered : k.name).toUpperCase(), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f),
                             juce::Justification::centred, false);
+            if (const auto& count = countAt[static_cast<std::size_t>(i)]; count.has_value()) // WP09: "+2", as a card's
+            {
+                g.setColour(p.dim);
+                kit::noteDrawn("text", *count, Rack::countText(k.count));
+                kit::shapedText(g, Rack::countText(k.count), count->expanded(4.0f, 0.0f).withX(count->getX()), juce::Justification::centredLeft, false);
+            }
         }
         // the thin line between the drawn settings and the rest (.msep): 1 wide, 6 down from the knobs' top, 55.84 long;
         // the step sequencer's between its bars and its settings

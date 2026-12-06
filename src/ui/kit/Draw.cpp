@@ -96,6 +96,9 @@ namespace coolsynth::kit
         // the body 5 in radius, the pale line and the band at 7 (0.8 and 2.2 thick), the ticks from 6.9 to 8.7 and 0.7
         // thick, the shadow 1 down and 5.3 round, the body's edge 1, the pointer from 1.75 to 4 and 1.4 thick.
         constexpr float smallBody = 5.0f, smallBandRadius = 7.0f, smallBandWidth = 2.2f;
+        // D422's small knob (coolsynth-etched-modulation-explained.html ?q=6): its ring at the body's radius plus 5.5,
+        // 1.5 wide
+        constexpr float smallRingRadius = smallBody + 5.5f, smallRingWidth = 1.5f;
 
         void smallTicks(juce::Graphics& g, const Skin& skin, juce::Point<float> c)
         {
@@ -314,7 +317,22 @@ namespace coolsynth::kit
     {
         const auto& p = skin.colours;
         const float value = juce::jlimit(0.0f, 1.0f, k.value);
-        if (isSmall(k)) // no rings on a small knob (the page's mini()); its live dot on its band (D431)
+        // The value in use (D422, D425; coolsynth-etched-modulation-explained.html ?q=5 and ?q=6): an arc on the first
+        // ring's track from the set value to the value in use, round ends, in the live dot's colour, and the dot at
+        // its tip
+        const auto inUse = [&](float radius, float arcWidth, float dotRadius)
+        {
+            if (! liveValue.has_value())
+                return;
+            const float at = juce::jlimit(0.0f, 1.0f, *liveValue);
+            g.setColour(p.live);
+            if (std::abs(at - value) > 1.0e-4f)
+                g.strokePath(arcOf(c, radius, juce::jmin(value, at), juce::jmax(value, at)),
+                             juce::PathStrokeType(arcWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            g.fillEllipse(disc(pointOf(c, radius, at), dotRadius));
+            noteDrawn("arc", disc(c, radius)); // its track's circle, for "Panel: alignment" (D406)
+        };
+        if (isSmall(k)) // the small knob (D422, D444): band, one ring at the body's radius plus 5.5, the arc and the dot on it
         {
             if (skin.valueMarks && std::abs(value - k.bandFrom) > 0.01f)
             {
@@ -327,16 +345,20 @@ namespace coolsynth::kit
                 smallTicks(g, skin, c);
                 smallShadow(g, c);
             }
+            // one ring only, the largest modulation (D444 view 2, way C: no second track on the 18 knob)
+            if (! rings.empty())
+                if (const float from = juce::jlimit(0.0f, 1.0f, rings[0].from), to = juce::jlimit(0.0f, 1.0f, rings[0].to); std::abs(to - from) >= 1.0e-4f)
+                {
+                    g.setColour(rings[0].colour);
+                    g.strokePath(arcOf(c, smallRingRadius, from, to), juce::PathStrokeType(smallRingWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                    noteDrawn("ring", disc(c, smallRingRadius));
+                }
             juce::Path pointer;
             pointer.startNewSubPath(pointOf(c, smallBody * 0.35f, value));
             pointer.lineTo(pointOf(c, smallBody - 1.0f, value));
             g.setColour(p.pointer);
             g.strokePath(pointer, juce::PathStrokeType(1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-            if (liveValue.has_value()) // D431, way B of coolsynth-etched-questions-4.html?q=7: r 1.6 at 7, as a knob's (.klive)
-            {
-                g.setColour(p.live);
-                g.fillEllipse(disc(pointOf(c, smallBandRadius, juce::jlimit(0.0f, 1.0f, *liveValue)), 1.6f));
-            }
+            inUse(smallRingRadius, smallRingWidth, 1.3f); // the arc the ring's full width; the dot 1.3
             return;
         }
         const float r = bodyRadiusOf(k);
@@ -361,17 +383,16 @@ namespace coolsynth::kit
             g.setColour(ring.colour);
             g.strokePath(arcOf(c, r + 7.5f + 3.0f * static_cast<float>(i), from, to),
                          juce::PathStrokeType(2.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            noteDrawn("ring", disc(c, r + 7.5f + 3.0f * static_cast<float>(i))); // its track's circle (D406)
         }
         juce::Path pointer;
         pointer.startNewSubPath(pointOf(c, r * 0.35f, value));
         pointer.lineTo(pointOf(c, r - 2.0f, value));
         g.setColour(p.pointer);
         g.strokePath(pointer, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        if (liveValue.has_value())
-        {
-            g.setColour(p.live);
-            g.fillEllipse(disc(pointOf(c, r + 7.5f, juce::jlimit(0.0f, 1.0f, *liveValue)), 2.2f));
-        }
+        // on the first ring's track, also with two rings (D427, questions-6.html?q=3 way A); 0.6 of the ring's width so
+        // the ring's edges stay visible along it (D422)
+        inUse(r + 7.5f, 2.6f * 0.6f, 2.2f);
     }
 
     void drawKnobMark(juce::Graphics& g, const Skin& skin, juce::Point<float> c, const KnobLook& k, float at)

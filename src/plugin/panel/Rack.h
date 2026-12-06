@@ -165,7 +165,11 @@ namespace coolsynth::panel
         CardView shown;
         float height = 0.0f;
         std::vector<std::unique_ptr<coolsynth::controls::Knob>> pool;
-        std::vector<std::unique_ptr<juce::Component>> names, pickers; // a knob's name, a file's list in its place
+        std::vector<std::unique_ptr<juce::Component>> names, pickers, counts; // a knob's name, a file's list in its place, its count (WP09)
+        std::vector<std::optional<juce::Rectangle<float>>> countAt;          // each knob's count lettered, or none
+        std::vector<int> countShown;
+        /** Where each knob's count is lettered; true when that changed. */
+        bool placeCounts();
         std::unique_ptr<juce::Component> screen;
         std::array<std::unique_ptr<juce::Component>, 5> header; // the arrow, the type, "Less", an effect's pin (D391), the lamp (WP10)
         int used = 0;
@@ -310,8 +314,38 @@ namespace coolsynth::panel
         void showRouting(const std::optional<coolsynth::ui::RoutingRow>&);
         /** A knob of a card: its setting, its stops, its band's start, its words, its rings. */
         void bindKnob(coolsynth::controls::Knob&, const Place&);
-        /** Its rings from ModRoutings::movers; true when they changed. */
+        /** Its rings and its count (WP09, shownOn); a small knob its largest ring alone (D444); true when they changed. */
         bool ringKnob(coolsynth::controls::Knob&);
+        /** What a knob shows of its modulations (D389, D420, D425): the two largest by size, sign ignored, equal ones in
+            the Matrix's order (ModRoutings::rows), the larger first, as its rings; the rest counted in "+N"; one at 0 %
+            neither. Fixed connections count like any other. */
+        struct Shown
+        {
+            std::vector<coolsynth::ui::RoutingRow> rings, counted;
+        };
+        [[nodiscard]] Shown shownOn(const juce::String& parameterId);
+        /** A modulation's ring on a knob set at `value`: up from the value, or both ways (D420, D425) when its source
+            runs both ways and its curve is not Unipolar, or its Via source runs both ways. */
+        [[nodiscard]] kit::Ring ringOf(const coolsynth::ui::RoutingRow&, float value) const;
+        [[nodiscard]] static bool runsBothWays(const coolsynth::ui::RoutingRow&);
+        /** The value in use of a knob's setting from the live record, 0 to 1 of its travel, or none (WP08, WP09). */
+        [[nodiscard]] std::optional<float> liveValueOf(const juce::RangedAudioParameter&, const coolsynth::synth::v3::LiveFrame&) const;
+        /** Where a knob's count "+N" is lettered (questions-2.html?q=4 way A): 3 after its name, on its baseline; none
+            without a count, or when it would come within 3 of `nextName` (the next knob's name, in the same
+            coordinates) or past `right`. In the knob's parent's coordinates. */
+        [[nodiscard]] static std::optional<juce::Rectangle<float>> countArea(const coolsynth::controls::Knob&, std::optional<juce::Rectangle<float>> nextName, float right);
+        /** A knob's name's lettered box, in its parent's coordinates. */
+        [[nodiscard]] static juce::Rectangle<float> nameTextArea(const coolsynth::controls::Knob&);
+        /** The count's words: "+2". */
+        [[nodiscard]] static juce::String countText(int count) { return "+" + juce::String(count); }
+        /** The count's hint line (WP11): "+2 · mod: Thickness +15 %, Velocity +10 % · click: modulation". */
+        [[nodiscard]] juce::String countWords(const Place&);
+        /** A knob's marks named for the MCP (WP09, D443): `<name>.ring.1`, `.ring.2` and `.count` (the count's spot,
+            `count`), with what each says; and the knob's own line with each modulation, its rings, its count and its
+            value in use. */
+        void nameMarks(const juce::String& name, coolsynth::controls::Knob&, const Place&, juce::Component* count);
+        /** The knob's own line for read_screen. */
+        [[nodiscard]] juce::String knobSays(const coolsynth::controls::Knob&, const Place&);
         [[nodiscard]] juce::String describe(const Place&) const;
         [[nodiscard]] juce::Colour sourceColour(int source) const;
         [[nodiscard]] juce::Colour tagColour(const juce::String& code) const;

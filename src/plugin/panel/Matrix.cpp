@@ -884,7 +884,7 @@ namespace coolsynth::panel
                 const auto* at = line();
                 if (at == nullptr)
                     return juce::String();
-                juce::String text = "routing, " + at->source + arrowWord + at->row.targetName;
+                juce::String text = "modulation, " + at->source + arrowWord + at->row.targetName;
                 if (at->fixed)
                     text << ", always made by the engine";
                 else
@@ -908,7 +908,7 @@ namespace coolsynth::panel
                 return "source, " + (at != nullptr ? at->source : juce::String()) + " (click with a choice: one of the sources)" + where();
             });
             map.add(base + ".amount", row.bar, [&row, where] { return "amount, " + row.bar.text() + where(); });
-            map.add(base + ".remove", row.remove, [where] { return "button, removes the routing" + where(); });
+            map.add(base + ".remove", row.remove, [where] { return "button, removes the modulation" + where(); });
             map.add(base + ".via", row.via, [line, where]
             {
                 const auto* at = line();
@@ -1269,14 +1269,20 @@ namespace coolsynth::panel
             why = to.row.targetName + " can't be a destination here.";
             return false;
         }
-        const auto kind = to.row.kind == Kind::effectRoute ? Kind::effectRoute : Kind::matrix;
-        if (routings.freeRows(to.row.layer, kind) == 0)
+        // the drop's check (D415, WP09): a voice's source on an effect route, or a source already on the setting,
+        // makes no row
+        using Reach = coolsynth::ui::ModRoutings::Reach;
+        const auto reach = routings.reach(to.row.layer, from.source, to.row.targetId);
+        if (reach == Reach::already)
+            return false;
+        if (reach == Reach::full)
         {
+            const auto kind = to.row.kind == Kind::effectRoute ? Kind::effectRoute : Kind::matrix;
             why = "Layer " + juce::String(to.row.layer == 1 ? "B" : "A") + ": all "
                   + (kind == Kind::effectRoute ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
             return false;
         }
-        if (routings.add(to.row.layer, from.source, to.row.targetId, 0.5f) < 0) // one undo step
+        if (reach != Reach::yes || routings.add(to.row.layer, from.source, to.row.targetId, 0.5f) < 0) // one undo step
         {
             why = gridSources[source] + " can't modulate " + to.row.targetName + ".";
             return false;
