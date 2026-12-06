@@ -137,6 +137,9 @@ namespace coolsynth::panel
         [[nodiscard]] focus::Mark& focusMark() noexcept { return *mark; }
         /** The mark round the focused control when the keys brought the focus, the hint line with its words. */
         void placeFocusMark();
+        /** True while a dialog over the panel shows (Preferences, the browser, Save sound, the controller setup, a small
+            box): the keys stay in it. */
+        [[nodiscard]] bool modalShowing();
 
         /** Tests: a board that is not on screen counts as showing, so its frames do their work. */
         void setShowingForTesting(bool showing) noexcept { showingForTesting = showing; }
@@ -149,6 +152,8 @@ namespace coolsynth::panel
             click on a row or on the panel's ground hands them to the first control that takes keys: the search
             field, which then swallows a DAW's space bar and the list's own keys (seen in the app, WP04's check). */
         void mouseDown(const juce::MouseEvent&) override;
+        /** The board itself is no element to a screen reader (WP12): its sections are the regions. */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return createIgnoredAccessibilityHandler(*this); }
         [[nodiscard]] static bool keepsKeys(const juce::Component* clicked);
         void mouseMove(const juce::MouseEvent&) override;
         void mouseEnter(const juce::MouseEvent&) override;
@@ -186,6 +191,13 @@ namespace coolsynth::panel
         std::unique_ptr<Menu> menus;        // over Preferences too
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it
         juce::Component::SafePointer<juce::Component> marked;  // the control the mark is round
+        // WP12 nearestAfterLoss: the focused control, its region and its place there, to hand the focus on when it goes
+        juce::Component::SafePointer<juce::Component> held;
+        juce::String heldRegion;
+        int heldStop = -1;
+        /** True when the focused control went (hidden, deleted): the focus moved to the control now in its place in
+            its region, or the region's last. */
+        bool passFocusOnAfterLoss(juce::Component* focused);
         bool hintFollowsFocus = false;     // the hint line says the focused control's words (a key moved the focus last)
         juce::String hoverShown;
         bool dragHinted = false; // the hint line shows a drag's words (WP09)

@@ -287,6 +287,24 @@ namespace coolsynth::panel
                 }
         }
 
+        /** To a screen reader (WP12): a progress bar named "Out", its words read when asked, raising nothing. */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            struct Level final : juce::AccessibilityTextValueInterface
+            {
+                explicit Level(Meter& m) : meter(m) {}
+                bool isReadOnly() const override { return true; }
+                juce::String getCurrentValueAsString() const override
+                {
+                    return juce::String(std::max(meter.shownDb[0], meter.shownDb[1]), 1) + " dB peak" + (meter.clipLit ? ", clipped" : "");
+                }
+                void setValueAsString(const juce::String&) override {}
+                Meter& meter;
+            };
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::progressBar, juce::AccessibilityActions(),
+                                                                juce::AccessibilityHandler::Interfaces { std::make_unique<Level>(*this) });
+        }
+
     private:
         /** WP11's words: the louder side as the meter shows it, "Out: -6.0 dB peak". GAP (WP10 question): silence has
             no words of its own; it reads the meter's floor, "-100.0". */
@@ -430,6 +448,7 @@ namespace coolsynth::panel
         {
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+            setAccessible(false); // the mouse's grip (WP12): the macro's knob carries its name
         }
         PressDrag press;
         void mouseDown(const juce::MouseEvent& e) override
@@ -444,7 +463,11 @@ namespace coolsynth::panel
     class PlayStrip::LetterSpot final : public juce::Component
     {
     public:
-        LetterSpot() { setMouseClickGrabsKeyboardFocus(false); }
+        LetterSpot()
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setAccessible(false); // its words are the hint line's (WP12)
+        }
     };
 
     PlayStrip::PlayStrip(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
@@ -542,6 +565,12 @@ namespace coolsynth::panel
                 actions.changed();
         };
         arp.setHelpText(arpSwitchWords(synth));
+        // to a screen reader (WP12): the glyphs named, the lid a fold, the Arp a switch
+        previous.speakAs("Previous sound");
+        next.speakAs("Next sound");
+        lid.speakAs("Lid");
+        lid.kind = CapButton::Kind::fold;
+        arp.kind = CapButton::Kind::toggle;
 
         for (auto* b : { &previous, &next, &prefs, &panic, &lid, &arp })
             addAndMakeVisible(*b);
@@ -670,6 +699,8 @@ namespace coolsynth::panel
             return juce::String("button, ") + (lid.isLit() ? "the lid open, lit (a click closes it)" : "the lid closed, unlit (a click opens it)");
         });
 
+        name.titleOf = [](const juce::String& shown) // WP12, before the first poll: "Sound: Supersaw", "Sound: Supersaw, edited"
+        { return "Sound: " + (shown.endsWith(" (edited)") ? shown.dropLastCharacters(9) + ", edited" : shown); };
         poll();
 
         // the "Out" meter's lit cells over the glass's unlit ones (WP08); its box from its patch's left to its scale's
@@ -678,6 +709,7 @@ namespace coolsynth::panel
         addAndMakeVisible(*meter);
         meter->setBounds(whole({ glassArea.getX() + mx - 5.0f, glassArea.getY() + ya - 1.0f, 47.0f, glassH - 6.0f - (ya - 1.0f) }));
         map.add("meter.out", *meter, [this] { return meterSays(); });
+        meter->setTitle("Out");
 
         // the glass's blocks (WP10 chunk 2): a view for each block it can show, hidden until a picture shows it
         for (int i = 0; i < glassBlocks; ++i)
@@ -1165,7 +1197,7 @@ namespace coolsynth::panel
             // tag alone; "A · Amp · click: edit"; "Master · F2 Reverb · click: edit"
             const auto what = b.block.code.isEmpty() ? juce::String("Amp") : b.block.code + " " + b.block.name;
             const juce::String owner = b.row == 0 ? "A" : b.row == 1 ? "B" : "Master";
-            v.setTitle(owner + " " + what);
+            v.setTitle(owner + dot + what); // "A · G1 VA" (WP12)
             v.setHelpText(owner + dot + what + dot + "click: edit");
             v.setVisible(true);
             // glass.A.G1, glass.A.amp, glass.A.I1, glass.master.F1 (WP10)

@@ -1155,7 +1155,7 @@ public:
                 shoot("play-edited");
                 if (auto* shown = map.find("sound.name"))
                 {
-                    expectEquals(shown->getTitle(), nameBefore + " (edited)", "the screen reader's name");
+                    expectEquals(shown->getTitle(), "Sound: " + nameBefore + ", edited", "the screen reader's name (WP12)");
                     expectEquals(shown->getHelpText(), "Sound: " + nameBefore + " (edited)" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 click: browser")),
                                  "its hint (WP11: a click opens the browser)");
                 }
@@ -1164,7 +1164,7 @@ public:
                 synth->setPatchIdentity(nameBefore, false);
                 panel->frameNow();
                 if (auto* shown = map.find("sound.name"))
-                    expectEquals(shown->getTitle(), nameBefore, "not edited: the name alone");
+                    expectEquals(shown->getTitle(), "Sound: " + nameBefore, "not edited: the name alone (WP12)");
                 synth->setPatchIdentity(nameBefore, dirtyBefore);
             }
             // WP10 chunks 2 and 3: the glass's states, in their own block (glassStates)
@@ -1608,7 +1608,7 @@ public:
             expect(revert != nullptr && revert->isVisible(), state + ": Revert shown");
             if (revert == nullptr || roomLine == nullptr || name == nullptr)
                 return;
-            expectEquals(name->getTitle(), shown, state + ": the name");
+            expectEquals(name->getTitle(), "Sound: " + shown.upToLastOccurrenceOf(" (edited)", false, false) + ", edited", state + ": the name (WP12)");
             const int gap = roomLine->getX() - revert->getRight();
             expect(std::abs(gap - 8) <= 1, state + ": the room line 8 after Revert, " + juce::String(gap));
             if (log)

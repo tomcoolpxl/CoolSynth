@@ -123,7 +123,7 @@ public:
                     expectEquals(t["inputSchema"]["type"].toString(), juce::String("object"));
                 }
             for (const char* wanted : { "get_sound", "list_parameters", "set_values", "set_slot_type", "list_presets", "load_preset",
-                                        "list_files", "set_file", "play", "panel", "controller", "screenshot", "read_log", "read_screen", "click", "drag", "keys" })
+                                        "list_files", "set_file", "play", "panel", "controller", "screenshot", "read_log", "read_screen", "click", "drag", "keys", "read_access" })
                 expect(names.contains(wanted), juce::String("missing tool ") + wanted);
             expectEquals(static_cast<int>(server.handleMessage(request(4, "no/such"))["error"]["code"]), -32601);
             expectEquals(static_cast<int>(server.handleMessage(request(5, "tools/call", json(R"({"name":"nope"})")))["error"]["code"]), -32602);
@@ -844,12 +844,33 @@ private:
         arguments->setProperty("zoom", 2);
         expectEquals(tool("screenshot", arguments)["result"]["content"][0]["type"].toString(), juce::String("image"), "focus.mark pictured");
         const auto regions = panel.board().regions();
+        std::size_t macros = 0; // the region holding macro.1 (Macros since bundle 3); F6 goes to the next one's first
+        for (std::size_t r = 0; r < regions.size(); ++r)
+            if (coolsynth::panel::focus::stopOf(regions[r].controls, panel.board().map().find("macro.1")) >= 0)
+                macros = r;
         answer = keys({ "F6" }, "macro.1");
-        expect(regions.size() > 1 && answer.contains("F6: " + panel.board().map().nameOf(*regions[1].controls.front())), answer);
+        expect(regions.size() > 1 && answer.contains("F6: " + panel.board().map().nameOf(*regions[(macros + 1) % regions.size()].controls.front())), answer);
         answer = keys({ "Shift+Tab", "Nope+Q" }, {});
         expect(answer.contains("Not a key: 'Nope+Q'"), answer);
         coolsynth::panel::focus::moveTo(panel, coolsynth::panel::focus::How::mouse);
         panel.frameNow();
+
+        beginTest("MCP: read_access reads the panel and a named part as a screen reader gets them (WP12 bundle 3)");
+        const auto access = [&](const juce::String& name)
+        {
+            auto* arguments = new juce::DynamicObject();
+            if (name.isNotEmpty())
+                arguments->setProperty("name", name);
+            return tool("read_access", arguments);
+        };
+        const auto whole = firstText(access({}));
+        expect(whole.startsWith("The panel as a screen reader gets it"), whole.upToFirstOccurrenceOf("\n", false, false));
+        expect(whole.contains("\"Previous sound\"") && whole.contains("\"Sound list\"") && whole.contains("\"Arp\""), "the regions and names in the tree");
+        const auto knob = firstText(access("macro.1"));
+        expect(knob.startsWith("macro.1 as a screen reader gets it"), knob.upToFirstOccurrenceOf("\n", false, false));
+        expect(knob.contains("slider") && knob.contains("["), knob);
+        const auto none = access("no.such.part");
+        expect(static_cast<bool>(none["result"]["isError"]) && firstText(none).startsWith("Nothing called"), firstText(none));
     }
 
     /** WP11 bundle 5 (D443, TODO 28): the `controller` tool sends a CC, a note and a relative step into the controller

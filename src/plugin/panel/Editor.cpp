@@ -113,12 +113,44 @@ namespace coolsynth::panel
                 click();
         }
 
+        /** The tabs as a radio group (WP12, the APG's tabs with automatic choice): the arrows show the tab before or after,
+            round, Home and End the ends; Return and Space show it. */
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (focus::isPressKey(key))
+            {
+                click();
+                return true;
+            }
+            if (key.getModifiers().isAnyModifierKeyDown())
+                return false;
+            const int code = key.getKeyCode();
+            int to = -1;
+            if (code == juce::KeyPress::leftKey || code == juce::KeyPress::upKey)
+                to = (index + 2) % 3;
+            else if (code == juce::KeyPress::rightKey || code == juce::KeyPress::downKey)
+                to = (index + 1) % 3;
+            else if (code == juce::KeyPress::homeKey)
+                to = 0;
+            else if (code == juce::KeyPress::endKey)
+                to = 2;
+            if (to < 0)
+                return false;
+            if (owner.showTab)
+                owner.showTab(to);
+            focus::moveTo(*owner.tabs[static_cast<std::size_t>(to)], focus::How::keys);
+            return true;
+        }
+
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
+            // a radio button (WP12), its tag (Solo, Muted) its description
+            setDescription(tag);
             auto actions = juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); });
             if (index < 2)
                 actions.addAction(juce::AccessibilityActionType::showMenu, [this] { owner.showLayerMenu(index); });
-            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button, std::move(actions));
+            return std::make_unique<focus::StateHandler>(*this, juce::AccessibilityRole::radioButton, std::move(actions),
+                                                         [this](juce::AccessibleState s) { return chosen ? s.withChecked() : s; });
         }
 
     private:
@@ -542,6 +574,7 @@ namespace coolsynth::panel
                 t.chosen = i == shownTab;
                 repaints().ask(t);
             }
+            t.setWantsKeyboardFocus(t.chosen); // the tabs are one stop of the keys, the shown one (WP12)
         }
         other->setVisible(shownTab < 2);
         if (boxBefore != (shownTab < 2))

@@ -30,6 +30,11 @@ public:
     void paint(juce::Graphics& g) override;
     void resized() override;
     bool keyPressed(const juce::KeyPress& key) override;
+    /** The window's content to a screen reader (WP12): a group named "CoolSynth" holding the regions. */
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+    {
+        return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::group);
+    }
 
     /** Opens the controller setup's card (D211), as Prefs' Controller button does; or at its first step. */
     void showControllerSetup(bool stepByStep = false);
@@ -61,6 +66,9 @@ public:
     [[nodiscard]] juce::String focusSays();
     /** The Menu key, as the window reads it (WP11, D447; WP12). */
     bool pressMenuKey();
+    /** The MCP's `read_access` (WP12): the panel, or one named part and what it holds, as a screen reader gets it, one
+        element a line. */
+    [[nodiscard]] juce::String accessForMcp(const juce::String& name = {});
 
     /** A knob's menu (WP11 bundle 1), as its right click opens it: `head` its place, `place` the controller place its MIDI
         learn takes (9 to 12, the faders), 0 for its setting. */

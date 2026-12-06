@@ -330,7 +330,11 @@ namespace coolsynth::panel
         class Marker final : public juce::Component
         {
         public:
-            Marker() { setInterceptsMouseClicks(false, false); }
+            Marker()
+            {
+                setInterceptsMouseClicks(false, false);
+                setAccessible(false); // it only moves (WP12)
+            }
 
             sources::Mark mark;
             std::function<juce::Colour()> fill, edge, lineColour; // asked as it paints, so a theme change needs nothing
@@ -528,6 +532,7 @@ namespace coolsynth::panel
             settings = s;
             shape = newShape;
             used = nowUsed;
+            setDescription(used ? "Used" : "Not used"); // to a screen reader (WP12)
             setHelpText(hint());
             marker.stepWidth = shape.stepWidth;
             strip.repaints().ask(*this);
@@ -553,7 +558,46 @@ namespace coolsynth::panel
             drawShape(g, strip.skin(), shape, pictureWidth(), toHere(), used ? familyColour(strip.skin(), source.family) : p.line, used, false);
         }
 
-        void click() override { strip.rack.chooseSource(source.key); }
+        void click() override
+        {
+            strip.rack.chooseSource(source.key);
+            strip.rove();
+        }
+
+        [[nodiscard]] bool chosen() const { return strip.rack.view().selectedModulator == source.key; }
+
+        /** The chips are one radio group (WP12): Tab lands on the chosen one, the arrows choose the one before or after,
+            Home and End the ends; Return and Space choose. */
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (focus::isPressKey(key))
+            {
+                click();
+                return true;
+            }
+            if (key.getModifiers().isAnyModifierKeyDown())
+                return false;
+            const int code = key.getKeyCode();
+            int by = 0;
+            if (code == juce::KeyPress::leftKey || code == juce::KeyPress::upKey)
+                by = -1;
+            else if (code == juce::KeyPress::rightKey || code == juce::KeyPress::downKey)
+                by = 1;
+            else if (code == juce::KeyPress::homeKey)
+                by = -1000;
+            else if (code == juce::KeyPress::endKey)
+                by = 1000;
+            if (by == 0)
+                return false;
+            if (auto* next = strip.chipBeside(*this, by); next != nullptr && next != this)
+            {
+                next->click();
+                focus::moveTo(*next, focus::How::keys);
+            }
+            return true;
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
         void mouseDown(const juce::MouseEvent& e) override
         {
@@ -571,15 +615,49 @@ namespace coolsynth::panel
                 click();
         }
 
-        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
-        {
-            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
-                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
-        }
     };
+
+    std::unique_ptr<juce::AccessibilityHandler> SourceStrip::Chip::createAccessibilityHandler()
+    {
+        setDescription(used ? "Used" : "Not used"); // and kept as it changes (refresh)
+        return focus::radioHandler(*this, [this] { return chosen(); }, [this] { click(); });
+    }
+
+    SourceStrip::Chip* SourceStrip::chipBeside(const Chip& from, int by)
+    {
+        std::vector<Chip*> shown;
+        for (auto& c : chips)
+            if (c->isVisible())
+                shown.push_back(c.get());
+        if (shown.empty())
+            return nullptr;
+        int at = 0;
+        for (int i = 0; i < static_cast<int>(shown.size()); ++i)
+            if (shown[static_cast<std::size_t>(i)] == &from)
+                at = i;
+        const int n = static_cast<int>(shown.size());
+        const int to = by <= -1000 ? 0 : by >= 1000 ? n - 1 : (at + by + n) % n; // round, as the APG's radio group
+        return shown[static_cast<std::size_t>(to)];
+    }
+
+    void SourceStrip::rove()
+    {
+        // one stop of the keys: the chosen chip, else the first shown
+        Chip* stop = nullptr;
+        for (auto& c : chips)
+            if (c->isVisible() && c->chosen())
+                stop = c.get();
+        if (stop == nullptr)
+            for (auto& c : chips)
+                if (stop == nullptr && c->isVisible())
+                    stop = c.get();
+        for (auto& c : chips)
+            c->setWantsKeyboardFocus(c.get() == stop);
+    }
 
     SourceStrip::SourceStrip(Context c, Rack& r) : Section(std::move(c)), rack(r)
     {
+        nameRegion("Modulation sources"); // WP12
         for (const auto& s : sources::all())
         {
             chips.push_back(std::make_unique<Chip>(*this, s));
@@ -648,6 +726,7 @@ namespace coolsynth::panel
     {
         if (refresh())
             remake();
+        rove();
     }
 
     void SourceStrip::readValues() { lookAgain(); }
@@ -1051,8 +1130,12 @@ namespace coolsynth::panel
         }
         arrow->setHelpText("Modulator" + dot + "click: collapse");
         foldLine->setHelpText("Modulator" + dot + "click: expand");
+        arrow->setTitle("Modulator row"); // WP12
+        foldLine->setTitle("Modulator row");
+        picture->setAccessible(false); // it only moves (WP12)
         if (inEffectsPlace)
         {
+            arrow->setTitle("Back to effects");
             // the row's own arrow beside the source's name gives the effects their place back, as a second click on the
             // chip does (D398)
             arrow->onClick = [this] { rack.showEffectsAgain(); };
@@ -1158,6 +1241,7 @@ namespace coolsynth::panel
         const bool sourceChanged = force || now != shown || layer != shownLayer;
         shown = now;
         shownLayer = layer;
+        nameRegion(shown != nullptr ? shown->name : juce::String("Modulator row")); // the region by its source (WP12): "LFO 1"
         movesText = movesNow;
         movesWords = wrap(type::silk(), moves.toUpperCase(), whoWidth);
         // the sentence under it, WP11's for each source (none for Aftertouch, Mod Wheel, Pitch Bend, Expression)
@@ -1267,6 +1351,8 @@ namespace coolsynth::panel
             addChildComponent(*names.back());
             counts.push_back(std::make_unique<Spot>());
             addChildComponent(*counts.back());
+            names.back()->setAccessible(false); // the knob says them (WP12)
+            counts.back()->setAccessible(false);
             countAt.emplace_back();
             countShown.push_back(0);
         }

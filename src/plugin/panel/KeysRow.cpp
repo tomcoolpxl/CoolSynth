@@ -444,6 +444,7 @@ namespace coolsynth::panel
         flat->setBlackNoteLengthProportion(32.0f / 50.0f);
         flat->setBlackNoteWidthProportion((keysArea.getWidth() - 2.0f) * 0.019f / (keysArea.getWidth() / 35.0f));
         flat->setTitle("Keys");
+        flat->setAccessible(false); // WP12: a blind player plays from a controller or the DAW
         flat->setHelpText("Keys" + dot + "click: play");
         keys = std::move(flat);
         addAndMakeVisible(*keys);

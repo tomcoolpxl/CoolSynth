@@ -200,6 +200,8 @@ namespace coolsynth::controls
         bool readIdle();
         /** Reads whether its setting is locked; true when that changed. */
         bool readLocked();
+        /** Its description to a screen reader (WP12): the idle reason and "Locked", as they apply. */
+        void describeState();
         void openTyping();
         void closeTyping();
         void placeTyping();

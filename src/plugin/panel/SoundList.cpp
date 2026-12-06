@@ -31,6 +31,7 @@ namespace coolsynth::panel
         {
             setInterceptsMouseClicks(false, false);
             setMouseClickGrabsKeyboardFocus(false);
+            setAccessible(false); // the MCP's spot only: the row's menu is Shift+F10 on the row (WP12)
         }
 
         void click() override { owner.openMenu(index); }
