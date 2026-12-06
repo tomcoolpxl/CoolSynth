@@ -374,6 +374,10 @@ public:
     /** What a layer plays as a pasted layer names it (WP11, SlotClipboard.h): its factory sound or saved sound, if this
         computer has it, and its name. Inside performUndoableEdit, as copyLayer's own. */
     void setLayerSound(int layer, int program, const juce::File& mySound, const juce::String& name);
+    /** After a layer copied onto `to` (Copy to, Double, Octave, a pasted layer): it holds the macros `from` holds, or
+        none for -1; then a macro name stays only while a routing of the sound reads its knob, emptyLayer's rule (WP15
+        E6). Inside performUndoableEdit; followMacroNames after it tells the host. */
+    void layerCopied(int to, int from);
 
     /** Lock through sound changes (WP11 bundle 3, D447, D448): a locked setting keeps its value when a sound loads, into
         its layer or whole (the list, the browser, the DAW's program, load_preset); a slot's own setting (p1 to p12) only

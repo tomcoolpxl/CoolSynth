@@ -4180,7 +4180,12 @@ namespace coolsynth::panel
                     }
                     case slotPaste: (void) clip::paste(synth, clip::text(), at, said); break;
                     case slotReset: clip::reset(synth, at); said = "Reset " + slot.where().trimEnd(); break;
-                    case slotClear: clip::clear(synth, at); said = "Cleared " + slot.where().trimEnd(); break;
+                    case slotClear:
+                    {
+                        const auto also = clip::clear(synth, at); // the routings that went with it (WP15 E3)
+                        said = "Cleared " + slot.where().trimEnd() + (also.isNotEmpty() ? ": " + also : juce::String());
+                        break;
+                    }
                     default: return;
                 }
             if (said.isNotEmpty() && actions.notice)

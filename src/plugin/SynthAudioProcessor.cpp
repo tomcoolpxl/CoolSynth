@@ -2198,10 +2198,11 @@ void SynthAudioProcessor::copyLayer(int from, int to)
         copyLayerValues(from, to);
         layerSounds[static_cast<std::size_t>(to)] = layerSounds[static_cast<std::size_t>(from)];
         layerSounds[0].combination = layerSounds[1].combination = false; // a copy, not a combination
-        copyHeldMacros(from, to);
+        layerCopied(to, from); // its held macros, and no name left on a knob that moves nothing (WP15 E6)
         updatePatchName();
         moveLoadedLayer(from, to, false); // Revert: each layer as the sound its name says was loaded
     });
+    followMacroNames(); // the host hears the names that went (WP15 E6)
 }
 
 // ---- Lock through sound changes (WP11 bundle 3) -------------------------------------------------------------------------
@@ -2352,10 +2353,11 @@ void SynthAudioProcessor::doubleLayer(int from)
         set(b + "mix.level", level);
         set(coolsynth::parameters::v3::layerDetuneParameterId, 14.0f);
         set(coolsynth::parameters::v3::layerSpreadParameterId, 0.5f);
-        copyHeldMacros(from, to);
+        layerCopied(to, from);
         updatePatchName();
         moveLoadedLayer(from, to, false);
     });
+    followMacroNames(); // the host hears the names that went (WP15 E6)
 }
 
 void SynthAudioProcessor::octaveLayer(int from, int semitones)
@@ -2374,10 +2376,11 @@ void SynthAudioProcessor::octaveLayer(int from, int semitones)
                                                                       + static_cast<float>(semitones)));
         if (auto* level = parameters.getParameter(b + "mix.level"))
             level->setValueNotifyingHost(level->convertTo0to1(parameters.getRawParameterValue(a + "mix.level")->load() - 6.0f));
-        copyHeldMacros(from, to);
+        layerCopied(to, from);
         updatePatchName();
         moveLoadedLayer(from, to, false);
     });
+    followMacroNames(); // the host hears the names that went (WP15 E6)
 }
 
 void SynthAudioProcessor::resetSound()
@@ -2421,6 +2424,19 @@ void SynthAudioProcessor::emptyLayer(int layer)
     noteLoadedLayer(layer, nullptr); // Revert: the layer stays empty (WP14)
     // its edits go with it; the other layer's and the rest stay marked (D425)
     updatePatchName(marksBefore & ~(layer == 1 ? static_cast<unsigned>(editedB) : static_cast<unsigned>(editedA)));
+}
+
+void SynthAudioProcessor::layerCopied(int to, int from)
+{
+    to = juce::jlimit(0, 1, to);
+    if (from == 0 || from == 1)
+        copyHeldMacros(from, to);
+    else
+        clearHeldMacros(to);
+    // a name on a knob that moves nothing goes, as emptyLayer gives names back (WP15 E6)
+    for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k)
+        if (soundMacroNames[static_cast<std::size_t>(k)].isNotEmpty() && ! layerReadsMacro(0, k) && ! layerReadsMacro(1, k))
+            soundMacroNames[static_cast<std::size_t>(k)] = {};
 }
 
 void SynthAudioProcessor::copyHeldMacros(int from, int to) noexcept

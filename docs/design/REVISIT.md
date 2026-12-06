@@ -142,3 +142,5 @@ Add a line whenever something is settled for now; take it out when it has been l
 
 - A host's own reset goes to the type's start only if the host reads the setting's default again when its name changes; JUCE's VST3 wrapper sends it with the name. CLAP and AU hosts not tried. Look again when a host is found resetting to another type's start.
 - A lock made on another type replaces the one waiting for the first type: one lock a setting. Look again if players want a lock per type.
+- Change type, Paste of another type and Clear remove every routing of the slot, even from Ladder to SVF where Cutoff means the same. Look again if players want same-named settings kept (Bitwig's Replace with).
+- After a swap of P1 and P2, the fixed Env 2 and Velocity stay on P1, whatever filter is there now. Look again if players expect the sweep to follow the filter.

@@ -337,7 +337,7 @@ public:
             expect(routings.reach(0, src(sv3::ModSource::env3), "pA.p1.p2") == Reach::full);
         }
 
-        beginTest("A slot whose type changes turns the rows on its settings stale, kept, when the new type has no such setting");
+        beginTest("A slot whose type changes turns the rows on its settings stale, kept, when the new type has no such setting; the panel's Change type takes them away");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             synth->setCurrentProgram(presetIndex("Supersaw"));
@@ -360,7 +360,11 @@ public:
             {
                 if (t == va)
                     continue;
-                model.setSlotType(0, 0, 0, t);
+                // the type written as a loaded sound or a host writes it: the panel's Change type takes the rows away
+                // (WP15 E3, below), so a stale row comes only this way
+                type->beginChangeGesture();
+                type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(t)));
+                type->endChangeGesture();
                 expectEquals(type->getIndex(), t);
                 for (const auto& row : routings.rows())
                     if (row.kind == RoutingRow::Kind::matrix && row.layer == 0 && row.index == detune && row.stale)
@@ -372,11 +376,24 @@ public:
             }
             expect(staleType > 0, "a generator type without that setting");
             expect(! routings.canBeMoved(detuneId));
-            model.setSlotType(0, 0, 0, va);
+            type->beginChangeGesture();
+            type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(va)));
+            type->endChangeGesture();
             for (const auto& row : routings.rows())
                 if (row.kind == RoutingRow::Kind::matrix && row.layer == 0 && row.index == detune)
                     expect(! row.stale && row.targetName == named("A | G1 VA | Detune"), row.targetName);
             expect(routings.canBeMoved(detuneId));
+            // the panel's Change type takes the slot's rows away in its own step (WP15 E3); Undo brings them back
+            model.setSlotType(0, 0, 0, staleType);
+            bool kept = false;
+            for (const auto& row : routings.rows())
+                kept = kept || (row.kind == RoutingRow::Kind::matrix && row.layer == 0 && row.index == detune);
+            expect(! kept, "Change type removed the row");
+            expect(synth->undo());
+            kept = false;
+            for (const auto& row : routings.rows())
+                kept = kept || (row.kind == RoutingRow::Kind::matrix && row.layer == 0 && row.index == detune && ! row.stale);
+            expect(kept, "Undo brought it back on the VA");
         }
 
         beginTest("movers of a filter's cutoff lists the macro and envelope 2's built-in row");
