@@ -665,3 +665,162 @@ private:
 };
 
 static LoadingReviewTests loadingReviewTests;
+
+/** WP14's repairs that always run: what a state keeps now (each layer's room, Revert's snapshot), and 0.9.0's own files
+    (tests/data/loading-0.9.0, written by 0.9.0) loading as before. Processors on the heap (MSVC Debug frames). */
+class LoadingStateTests final : public juce::UnitTest
+{
+public:
+    LoadingStateTests() : juce::UnitTest("Loading (WP14): rooms, Revert's snapshot and 0.9.0's files", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        reference = std::make_unique<Reference>();
+        oldProjects();
+        oldSavedSound();
+        newState();
+        stateTypesFirst();
+        reference.reset();
+    }
+
+private:
+    std::unique_ptr<Reference> reference;
+
+    static juce::File fixture(const juce::String& name)
+    {
+        return juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0").getChildFile(name);
+    }
+
+    static std::unique_ptr<SynthAudioProcessor> opened(const juce::String& name)
+    {
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        if (const auto xml = juce::parseXML(fixture(name)))
+        {
+            juce::MemoryBlock block;
+            juce::AudioProcessor::copyXmlToBinary(*xml, block);
+            synth->setStateInformation(block.getData(), static_cast<int>(block.getSize()));
+        }
+        return synth;
+    }
+
+    static std::unique_ptr<SynthAudioProcessor> reopened(SynthAudioProcessor& synth)
+    {
+        juce::MemoryBlock state;
+        synth.getStateInformation(state);
+        auto again = std::make_unique<SynthAudioProcessor>();
+        again->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        return again;
+    }
+
+    REVIEW_TEST_APART void oldProjects()
+    {
+        beginTest("0.9.0's projects load: a sound in two rooms is found by its slots (F1), Kalimba of Greenhouse and of Conservatory");
+        for (const juce::String room : { "Greenhouse", "Conservatory" })
+        {
+            auto synth = opened("kalimba-" + room.toLowerCase() + ".xml");
+            expectEquals(synth->getPatchName(), juce::String("Kalimba"), room);
+            expect(! synth->isPatchDirty(), room + ": not edited");
+            expectEquals(synth->layerSound(0).program, presetIn("Kalimba", room), room + ": layer A's sound");
+            expectEquals(synth->getCurrentProgram(), presetIn("Kalimba", room), room + ": the host's program");
+            expectEquals(reference->differs(*synth, 0, presetIn("Kalimba", room), false), juce::String(), room + ": plays it");
+            gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));
+            expect(synth->revertToLoaded(), "Revert");
+            expectEquals(reference->differs(*synth, 0, presetIn("Kalimba", room), false), juce::String(), room + ": Revert gives it back");
+            auto again = reopened(*synth);
+            expectEquals(again->layerSound(0).program, presetIn("Kalimba", room), room + ": saved again, its room kept");
+        }
+
+        beginTest("0.9.0's edited project of two layers: Revert goes back to Reese + Glass Bell as loaded (its record of loads played once)");
+        auto synth = opened("reese-glass-bell-edited.xml");
+        const int reese = presetIndex("Reese"), bell = presetIndex("Glass Bell");
+        expectEquals(synth->getPatchName(), juce::String("Reese + Glass Bell"));
+        expect(synth->isPatchDirty() && synth->editedParts() == static_cast<unsigned>(SynthAudioProcessor::editedA), "layer A edited");
+        expect(! synth->canUndo(), "a project starts with no undo steps");
+        expect(reference->differs(*synth, 0, reese, false).isNotEmpty(), "layer A's edit is there");
+        expectEquals(reference->differs(*synth, 1, bell, false), juce::String(), "layer B plays Glass Bell");
+        expectEquals(synth->loadedSound(0).name, juce::String("Reese"));
+        expectEquals(synth->loadedSound(1).name, juce::String("Glass Bell"));
+        auto again = reopened(*synth); // the snapshot made from 0.9.0's record, kept in this version's state
+        for (auto* s : { synth.get(), again.get() })
+        {
+            expect(s->revertToLoaded(), "Revert");
+            expect(! s->isPatchDirty());
+            expectEquals(s->getPatchName(), juce::String("Reese + Glass Bell"));
+            expectEquals(reference->differs(*s, 0, reese, false), juce::String(), "layer A as Reese loaded");
+            expectEquals(reference->differs(*s, 1, bell, false), juce::String(), "layer B as Glass Bell loaded");
+        }
+    }
+
+    REVIEW_TEST_APART void oldSavedSound()
+    {
+        beginTest("0.9.0's saved sound with a file of the player's loads whole, and into layer B with its file in B (F2)");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        const auto file = fixture("piano-with-a-file.cspatch");
+        expect(synth->loadMySound(file), "loads");
+        expectEquals(synth->getPatchName(), juce::String("Piano with a file"));
+        expectEquals(synth->getUserFile(0, 1), juce::String("Loops/my-piano.wav"));
+        synth->setCurrentProgram(presetIndex("Reese"));
+        synth->setUserFile(0, 2, "Loops/mine-in-a.wav");
+        expect(synth->loadMySoundIntoLayer(file, 1), "into B");
+        expectEquals(synth->getUserFile(1, 1), juce::String("Loops/my-piano.wav"), "its file in layer B's slot");
+        expectEquals(synth->getUserFile(0, 1), juce::String(), "none in layer A's");
+        expectEquals(synth->getUserFile(0, 2), juce::String("Loops/mine-in-a.wav"), "layer A keeps its own");
+        synth->swapLayers();
+        expectEquals(synth->getUserFile(0, 1), juce::String("Loops/my-piano.wav"), "Swap: the files go with their layers");
+        expectEquals(synth->getUserFile(1, 2), juce::String("Loops/mine-in-a.wav"));
+        synth->copyLayer(0, 1);
+        expectEquals(synth->getUserFile(1, 1), juce::String("Loops/my-piano.wav"), "Copy: and with the copy");
+        expectEquals(synth->getUserFile(1, 2), juce::String(), "the copy has the source's files only");
+        expect(synth->undo() && synth->getUserFile(1, 2) == "Loops/mine-in-a.wav", "undone with the copy");
+    }
+
+    REVIEW_TEST_APART void newState()
+    {
+        beginTest("This version's state: each layer's room and Revert's snapshot, optional, beside the one parameter child 0.9.0 reads");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Reese"));
+        synth->loadSoundIntoLayer(presetIn("Kalimba", "Conservatory"), 1);
+        gestured(*synth, "pB.g1.p2", otherThan(valueOf(*synth, "pB.g1.p2")));
+        juce::MemoryBlock state;
+        synth->getStateInformation(state);
+        const auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), static_cast<int>(state.getSize()));
+        expect(xml != nullptr);
+        if (xml == nullptr)
+            return;
+        expectEquals(xml->getIntAttribute("formatVersion"), 21, "the format stays 0.9.0's");
+        expectEquals(xml->getStringAttribute("layerBRoom"), juce::String("Conservatory"));
+        int parameterChildren = 0;
+        for (auto* child : xml->getChildIterator())
+            parameterChildren += child->hasTagName(synth->getParameterStateTypeName()) ? 1 : 0;
+        expectEquals(parameterChildren, 1, "one parameter child, as 0.9.0 wants it");
+        const auto* revert = xml->getChildByName("REVERT");
+        expect(revert != nullptr && revert->getNumChildElements() == 1, "the snapshot keeps the one setting edited");
+        auto again = reopened(*synth);
+        expectEquals(again->layerSound(1).program, presetIn("Kalimba", "Conservatory"), "reopened: B's room");
+        expect(again->revertToLoaded());
+        expectEquals(reference->differs(*again, 1, presetIn("Kalimba", "Conservatory"), false), juce::String(), "reopened: Revert gives B back");
+        expectEquals(again->getPatchName(), juce::String("Reese + Kalimba"));
+    }
+
+    REVIEW_TEST_APART void stateTypesFirst()
+    {
+        beginTest("A state, the Undo row and the end of a preview put each slot's type before its settings (F9): Glockenspiel over a Kick stays Glockenspiel");
+        const int glock = presetIndex("Glockenspiel"), kick = presetIndex("Succession 808");
+        auto bell = std::make_unique<SynthAudioProcessor>();
+        bell->setCurrentProgram(glock);
+        const auto plays = textOf(*bell, "pA.g1.p1");
+        juce::MemoryBlock state;
+        bell->getStateInformation(state);
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(kick);
+        synth->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        expectEquals(textOf(*synth, "pA.g1.p1"), plays, "a project over a Kick");
+        synth->keepSoundForPreview();
+        synth->setCurrentProgram(kick);
+        synth->endPreview();
+        expectEquals(textOf(*synth, "pA.g1.p1"), plays, "the end of a preview of a Kick");
+    }
+};
+
+static LoadingStateTests loadingStateTests;

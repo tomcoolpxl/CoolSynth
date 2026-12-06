@@ -214,9 +214,9 @@ public:
         it. "(edited)" shows while any part is; a load into one layer clears that layer's part only (D427). */
     enum EditedPart : unsigned { editedA = 1u, editedB = 2u, editedGlobal = 4u };
     [[nodiscard]] unsigned editedParts() const noexcept { return editedMarks.load(std::memory_order_relaxed); }
-    /** Revert (D430, D442): the sound loaded again as it was loaded, each layer as loaded, the faders as they are; the
-        edit kept for the list's "Undo: back to … (edited)" first, and one undo step. False when the sound is not edited
-        or a file it was loaded from is gone. Message thread. */
+    /** Revert (D430, D442, WP14): the sound back as it was loaded, from the snapshot kept at each load, each layer as
+        loaded, the faders as they are; the edit kept for the list's "Undo: back to … (edited)" first, and one undo step.
+        A saved sound's file gone since does not matter. False when the sound is not edited. Message thread. */
     bool revertToLoaded();
 
     APVTS& getValueTreeState() noexcept { return parameters; }
@@ -281,6 +281,10 @@ public:
         }
     };
     [[nodiscard]] const LayerSound& layerSound(int layer) const noexcept { return layerSounds[layer == 1 ? 1u : 0u]; }
+    /** What Revert brings back: each layer's sound as loaded (WP14: its hint names them). */
+    [[nodiscard]] const LayerSound& loadedSound(int layer) const noexcept { return loaded.sounds[layer == 1 ? 1u : 0u]; }
+    /** A factory sound's room, empty for none. */
+    [[nodiscard]] static juce::String roomOf(int program);
     /** A preset that fills both layers: it loads whole, wherever it is picked (D194). */
     [[nodiscard]] static bool isCombination(int program);
     /** Picks a factory sound for one layer (D194). A combination loads whole. A single sound fills `layer` and leaves
@@ -666,8 +670,36 @@ private:
     /** The sound's name from its layers' (one, or both joined), with the edited parts `marks` (D425). */
     void updatePatchName(unsigned marks = 0u);
     void setEditedParts(unsigned marks) noexcept;
-    // What was loaded (D430, D442), for Revert: a whole load (layer -1) or a load beside an empty layer (fresh) first,
-    // then each later load into a layer or clear of one, in order. Kept in the state and the undo steps.
+    // Revert (D430, D442; WP14): the sound as loaded, a snapshot kept at each load, never a replay of loads. A whole load
+    // takes all of it; a load into a layer, or its Clear, that layer and what the load moved beside it (the macros, a kept
+    // layer's routings). Copy, Swap, Double and Octave move the layers' parts of it as they move the layers, so each layer
+    // reverts to what its name says. Kept in the state (its REVERT child, the values that differ from the state's own)
+    // and in the undo steps.
+    struct Loaded
+    {
+        std::vector<float> values;  // every parameter as loaded, normalised, by index; empty: nothing noted
+        juce::String userFiles;     // the USER_FILES child as loaded
+        std::array<LayerSound, 2> sounds {};
+        std::array<juce::String, coolsynth::synth::v3::macroCount> macroNames {};
+        std::array<juce::String, 2> heldMacros; // heldMacrosText per layer
+        juce::String kind;
+        juce::File playingFile;
+    };
+    Loaded loaded;
+    void noteLoadedNow();
+    /** After a load into `layer` or its Clear: the layer as it is now, and what the load moved beside it (`before`: the
+        values before it; null: the layer alone, a paste). */
+    void noteLoadedLayer(int layer, const std::vector<float>* before);
+    /** Copy (`swap` false) or Swap of the layers: Revert's record moves with them. */
+    void moveLoadedLayer(int from, int to, bool swap);
+    [[nodiscard]] std::unique_ptr<juce::XmlElement> loadedXml(const std::vector<float>& now) const;
+    /** False when `xml` is null; `now`: the values the record's differences are against. */
+    bool readLoadedXml(const juce::XmlElement* xml, const std::vector<float>& now);
+    /** A 0.9.0 state's record of loads (its "loaded"), replayed once to make the snapshot; false when it cannot be. */
+    bool loadedFromSteps(const juce::String& text);
+    std::vector<int> otherLayerIndex;          // by index: the same setting in the other layer, -1 for none
+    std::map<juce::String, int> indexOfId;     // every parameter's index by its id
+    // 0.9.0's record of loads (D430), read from its states only
     struct LoadStep
     {
         int layer = -1;      // -1: the whole sound
@@ -676,14 +708,13 @@ private:
         bool clear = false;  // the layer cleared
         bool fresh = false;  // loaded beside an empty layer: the sound's global settings came too
     };
-    std::vector<LoadStep> loadedSteps;
-    bool replayingLoads = false; // Revert's own loads: they note nothing and make no undo step of their own
-    void noteLoad(const LoadStep& step);
-    [[nodiscard]] std::vector<LoadStep> stepsFromLayers() const;
+    [[nodiscard]] static std::vector<LoadStep> readLoadedSteps(const juce::String& text);
+    bool replayingLoads = false; // the replay of a 0.9.0 record: its loads make no undo step of their own
+    /** A factory sound by its name and room (WP14 F1: Kalimba and Marimba are in two rooms). With no room (a 0.9.0
+        state), of the sounds with that name the one whose slots match layer `layer`'s now; -1 for none. */
+    [[nodiscard]] int programNamed(const juce::String& name, const juce::String& room, int layer, bool combination) const;
     /** The names the panel shows: the sound's, each layer's and the macros'; a load that changes only them is a step. */
     [[nodiscard]] juce::String shownNames() const;
-    [[nodiscard]] juce::String loadedStepsText() const;
-    void readLoadedSteps(const juce::String& text);
     // D390: a layer's macros held at its sound's own starting values while knobs 5 to 8 stay layer A's (NaN: the knob)
     std::array<std::array<std::atomic<float>, coolsynth::synth::v3::macroCount>, 2> heldMacros;
     bool keptMacrosOnLoad = false;
@@ -691,8 +722,8 @@ private:
     void copyHeldMacros(int from, int to) noexcept;
     [[nodiscard]] juce::String heldMacrosText(int layer) const;
     void readHeldMacros(int layer, const juce::String& text) noexcept;
-    /** After a state is loaded: which sound it holds, by its My Sounds file or its name (D193). */
-    void restorePlayingSound(const juce::String& name, const juce::String& mySoundPath);
+    /** After a state is loaded: which sound it holds, by its My Sounds file or its name and room (D193, WP14 F1). */
+    void restorePlayingSound(const juce::String& name, const juce::String& room, const juce::String& mySoundPath);
     std::array<juce::String, coolsynth::synth::v3::macroCount> soundMacroNames {}; // the sound's 8 (D375, D380)
     juce::String currentSoundKind; // the sound's kind (D415), empty when not known
     juce::String stateNotice; // a refused state, told once (takeStateNotice)

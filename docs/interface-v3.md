@@ -29,7 +29,7 @@ From left to right.
 - COOLSYNTH.
 - ‹ and ›: the sound before or after in its room; they stop at the room's ends.
 - The sound's name with a small ▾. A click opens the browser. An edited sound reads "(edited)" after its name.
-- REVERT, only while the sound is edited: it loads the sound again as it was loaded, without asking.
+- REVERT, only while the sound is edited: each layer back as it was right after its last load, from a snapshot taken then, without asking. One undo step; the faders and locked settings stay.
 - The room, the kind and how the layers play, as `MAIN STAGE · LEAD · STACK`.
   - The last word is STACK, SPLIT or VELOCITY SPLIT and the split point; a one-layer sound has none. One of your own reads MY SOUNDS in the room's place.
 - ARP, with a lamp lit while the arp is on: a click switches the arp the Arp and Chord box shows.

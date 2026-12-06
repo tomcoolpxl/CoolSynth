@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <limits>
 #include <map>
@@ -215,6 +216,66 @@ namespace
 
         return matchingChild;
     }
+
+    juce::ValueTree filesTree(const juce::String& text)
+    {
+        return text.isNotEmpty() ? juce::ValueTree::fromXml(text) : juce::ValueTree();
+    }
+
+    juce::String filesText(const juce::ValueTree& files)
+    {
+        if (! files.isValid() || files.getNumProperties() == 0)
+            return {};
+        if (const auto xml = files.createXml())
+            return xml->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader());
+        return {};
+    }
+
+    /** The user files (USER_FILES as text) with the keys of one layer ("pB_g1", its gain "pB_g1_gainDb") taken from
+        `source`'s keys of `from` ("pA_"), every other key kept from `base` (WP14 F2: a load into one layer keeps the
+        other layer's own files, and a saved sound's file lands in the layer it is loaded into). */
+    juce::String filesMoved(const juce::String& base, const juce::String& source, const juce::String& from, const juce::String& to)
+    {
+        const auto b = filesTree(base), s = filesTree(source);
+        juce::ValueTree out(coolsynth::parameters::v3::userFilesTag);
+        for (int i = 0; b.isValid() && i < b.getNumProperties(); ++i)
+            if (const auto name = b.getPropertyName(i); ! name.toString().startsWith(to))
+                out.setProperty(name, b.getProperty(name), nullptr);
+        for (int i = 0; s.isValid() && i < s.getNumProperties(); ++i)
+            if (const auto name = s.getPropertyName(i); name.toString().startsWith(from))
+                out.setProperty(to + name.toString().substring(from.length()), s.getProperty(name), nullptr);
+        return filesText(out);
+    }
+
+    /** The two layers' user files swapped. */
+    juce::String filesSwapped(const juce::String& text)
+    {
+        const auto in = filesTree(text);
+        juce::ValueTree out(coolsynth::parameters::v3::userFilesTag);
+        for (int i = 0; in.isValid() && i < in.getNumProperties(); ++i)
+        {
+            const auto name = in.getPropertyName(i).toString();
+            const auto to = name.startsWith("pA_") ? "pB_" + name.substring(3) : name.startsWith("pB_") ? "pA_" + name.substring(3) : name;
+            out.setProperty(to, in.getProperty(in.getPropertyName(i)), nullptr);
+        }
+        return filesText(out);
+    }
+
+    /** A value written so that it reads back the same float (Revert's record in a state). */
+    juce::String exactText(float value)
+    {
+        std::array<char, 32> text {};
+        const auto end = std::to_chars(text.data(), text.data() + text.size(), value).ptr;
+        return juce::String(text.data(), static_cast<std::size_t>(end - text.data()));
+    }
+
+    float exactValue(const juce::String& text)
+    {
+        const auto s = text.trim().toStdString();
+        float value = 0.0f;
+        std::from_chars(s.data(), s.data() + s.size(), value);
+        return value;
+    }
 }
 
 SynthAudioProcessor::SynthAudioProcessor()
@@ -258,6 +319,21 @@ SynthAudioProcessor::SynthAudioProcessor()
                 part = editedB;
             parameterPart.push_back(part);
         }
+    }
+    // Each setting's index by its id, and its twin in the other layer (Revert's record, Copy, Swap; WP14)
+    {
+        const auto& all = getParameters();
+        for (int i = 0; i < all.size(); ++i)
+            if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[i]))
+                indexOfId.emplace(withId->paramID, i);
+        otherLayerIndex.assign(static_cast<std::size_t>(all.size()), -1);
+        for (const auto& [id, i] : indexOfId)
+            if (id.startsWith("pA."))
+                if (const auto twin = indexOfId.find("pB." + id.substring(3)); twin != indexOfId.end())
+                {
+                    otherLayerIndex[static_cast<std::size_t>(i)] = twin->second;
+                    otherLayerIndex[static_cast<std::size_t>(twin->second)] = i;
+                }
     }
     for (auto& layer : heldMacros)
         for (auto& macro : layer)
@@ -1264,7 +1340,60 @@ void SynthAudioProcessor::setCurrentProgram(int index)
     currentSoundKind = preset.kind; // D415
     clearHeldMacros(0);
     clearHeldMacros(1);
-    noteLoad({ -1, index, {}, false, false });
+    noteLoadedNow(); // Revert's snapshot (WP14)
+}
+
+juce::String SynthAudioProcessor::roomOf(int program)
+{
+    return program >= 0 && program < coolsynth::presets::getFactoryPresetCount() ? coolsynth::presets::getFactoryPreset(program).category
+                                                                                : juce::String();
+}
+
+int SynthAudioProcessor::programNamed(const juce::String& name, const juce::String& room, int layer, bool combination) const
+{
+    // By name and room (WP14 F1). A 0.9.0 state names no room: of the sounds with the name, the one whose slots (each
+    // source's and filter's type, and a source's first setting, the instrument) are what the layer has now; the first
+    // when none fits better.
+    int best = -1, bestScore = -1;
+    for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+    {
+        const auto& preset = coolsynth::presets::getFactoryPreset(i);
+        if (preset.name != name)
+            continue;
+        if (room.isNotEmpty())
+        {
+            if (preset.category == room)
+                return i;
+            continue;
+        }
+        if (layer < 0)
+            return i;
+        const juce::String mine = layer == 1 ? "pB." : "pA.", from = combination ? mine : juce::String("pA.");
+        int score = 0;
+        for (const char* slot : { "g1", "g2", "g3", "p1", "p2", "p3" })
+            for (const char* field : { ".type", ".p1" })
+            {
+                auto* p = parameters.getParameter(mine + slot + field);
+                if (p == nullptr)
+                    continue;
+                juce::String want;
+                for (const auto& entry : preset.entries)
+                    if (entry.parameterId == from + slot + field)
+                        want = entry.text;
+                if (want.isEmpty() && juce::String(field) == ".type")
+                    want = p->getText(p->getDefaultValue(), 64); // a slot the sound does not name is Off
+                if (want.isNotEmpty() && p->getCurrentValueAsText().equalsIgnoreCase(want.trim()))
+                    ++score;
+            }
+        if (score > bestScore)
+        {
+            best = i;
+            bestScore = score;
+        }
+    }
+    if (room.isNotEmpty()) // the room is gone from the bank: by the name alone
+        return programNamed(name, {}, layer, combination);
+    return best;
 }
 
 bool SynthAudioProcessor::isCombination(int program)
@@ -1346,40 +1475,63 @@ void SynthAudioProcessor::readHeldMacros(int layer, const juce::String& text) no
             held[static_cast<std::size_t>(k)].store(values[k].getFloatValue(), std::memory_order_relaxed);
 }
 
-void SynthAudioProcessor::noteLoad(const LoadStep& step)
+void SynthAudioProcessor::noteLoadedNow()
 {
-    if (replayingLoads)
-        return;
-    if (step.layer < 0 || step.fresh)
-    {
-        loadedSteps = { step }; // a new sound: what came before it is not its own
-        return;
-    }
-    // a later load into a layer, or a clear: the layer's earlier one goes, the first (the sound's start) stays
-    for (auto i = loadedSteps.begin(); i != loadedSteps.end();)
-        i = i != loadedSteps.begin() && i->layer == step.layer ? loadedSteps.erase(i) : i + 1;
-    if (loadedSteps.empty())
-    {
-        loadedSteps = stepsFromLayers(); // nothing noted before: what the layers play now, this load included
-        return;
-    }
-    loadedSteps.push_back(step);
+    // a whole sound loaded: everything as it is now is what Revert goes back to
+    loaded.values = captureNormalisedValues();
+    loaded.userFiles = userFilesText();
+    loaded.sounds = layerSounds;
+    loaded.macroNames = soundMacroNames;
+    loaded.heldMacros = { heldMacrosText(0), heldMacrosText(1) };
+    loaded.kind = currentSoundKind;
+    loaded.playingFile = playingMySoundFile;
 }
 
-std::vector<SynthAudioProcessor::LoadStep> SynthAudioProcessor::stepsFromLayers() const
+void SynthAudioProcessor::noteLoadedLayer(int layer, const std::vector<float>* before)
 {
-    // What the layers say they play, when no loads were noted (a state from before, a layer copied or swapped)
-    std::vector<LoadStep> steps;
-    const auto& a = layerSounds[0];
-    const auto& b = layerSounds[1];
-    const auto known = [](const LayerSound& s) { return s.program >= 0 || s.mySound != juce::File(); };
-    if (a.combination && a.combinedWith(b) && known(a))
-        return { { -1, a.program, a.mySound, false, false } };
-    if (known(a))
-        steps.push_back({ 0, a.program, a.mySound, false, true });
-    if (known(b))
-        steps.push_back({ 1, b.program, b.mySound, false, steps.empty() });
-    return steps;
+    layer = juce::jlimit(0, 1, layer);
+    const auto now = captureNormalisedValues();
+    if (loaded.values.size() != now.size())
+    {
+        noteLoadedNow(); // nothing noted before: the sound as it is now
+        return;
+    }
+    const unsigned mine = layer == 1 ? static_cast<unsigned>(editedB) : static_cast<unsigned>(editedA);
+    for (std::size_t i = 0; i < now.size(); ++i)
+        if (parameterPart[i] == mine || (before != nullptr && i < before->size() && (*before)[i] != now[i]))
+            loaded.values[i] = now[i]; // the layer, and what its load moved beside it: the macros, the tempo, a kept layer's routings
+    const juce::String key = layer == 1 ? "pB_" : "pA_";
+    loaded.userFiles = filesMoved(loaded.userFiles, userFilesText(), key, key);
+    loaded.sounds[static_cast<std::size_t>(layer)] = layerSounds[static_cast<std::size_t>(layer)];
+    loaded.sounds[static_cast<std::size_t>(1 - layer)].combination = layerSounds[static_cast<std::size_t>(1 - layer)].combination;
+    loaded.macroNames = soundMacroNames;
+    loaded.heldMacros = { heldMacrosText(0), heldMacrosText(1) };
+    loaded.playingFile = playingMySoundFile;
+}
+
+void SynthAudioProcessor::moveLoadedLayer(int from, int to, bool swap)
+{
+    if (loaded.values.size() != otherLayerIndex.size())
+        return;
+    const unsigned toPart = to == 1 ? static_cast<unsigned>(editedB) : static_cast<unsigned>(editedA);
+    const auto was = loaded.values;
+    for (std::size_t i = 0; i < was.size(); ++i)
+        if (const int twin = otherLayerIndex[i]; twin >= 0 && (swap ? parameterPart[i] != 0u : parameterPart[i] == toPart))
+            loaded.values[i] = was[static_cast<std::size_t>(twin)];
+    const auto f = static_cast<std::size_t>(from), t = static_cast<std::size_t>(to);
+    if (swap)
+    {
+        std::swap(loaded.sounds[0], loaded.sounds[1]);
+        std::swap(loaded.heldMacros[0], loaded.heldMacros[1]);
+        loaded.userFiles = filesSwapped(loaded.userFiles);
+    }
+    else
+    {
+        loaded.sounds[t] = loaded.sounds[f];
+        loaded.heldMacros[t] = loaded.heldMacros[f];
+        loaded.userFiles = filesMoved(loaded.userFiles, loaded.userFiles, from == 1 ? "pB_" : "pA_", to == 1 ? "pB_" : "pA_");
+    }
+    loaded.sounds[0].combination = loaded.sounds[1].combination = false; // a copy, not a combination
 }
 
 juce::String SynthAudioProcessor::shownNames() const
@@ -1388,19 +1540,77 @@ juce::String SynthAudioProcessor::shownNames() const
     return getPatchName() + "\n" + layerSounds[0].name + "\n" + layerSounds[1].name + "\n" + joinNames(soundMacroNames);
 }
 
-juce::String SynthAudioProcessor::loadedStepsText() const
+std::unique_ptr<juce::XmlElement> SynthAudioProcessor::loadedXml(const std::vector<float>& now) const
 {
-    // one line each: layer|program|clear|fresh|file
-    juce::StringArray lines;
-    for (const auto& s : loadedSteps)
-        lines.add(juce::String(s.layer) + "|" + juce::String(s.program) + "|" + (s.clear ? "1" : "0") + "|" + (s.fresh ? "1" : "0") + "|"
-                  + (s.file != juce::File() ? s.file.getFullPathName() : juce::String()));
-    return lines.joinIntoString("\n");
+    if (loaded.values.size() != now.size())
+        return nullptr;
+    auto xml = std::make_unique<juce::XmlElement>("REVERT");
+    for (int layer = 0; layer < 2; ++layer)
+    {
+        const auto& s = loaded.sounds[static_cast<std::size_t>(layer)];
+        const juce::String key = layer == 0 ? "layerA" : "layerB";
+        xml->setAttribute(key, s.name);
+        if (const auto room = roomOf(s.program); room.isNotEmpty())
+            xml->setAttribute(key + "Room", room);
+        if (s.mySound != juce::File())
+            xml->setAttribute(key + "File", s.mySound.getFullPathName());
+        xml->setAttribute(key + "Combination", s.combination);
+        if (loaded.heldMacros[static_cast<std::size_t>(layer)].isNotEmpty())
+            xml->setAttribute(layer == 0 ? "heldMacrosA" : "heldMacrosB", loaded.heldMacros[static_cast<std::size_t>(layer)]);
+    }
+    xml->setAttribute(processorStateMacrosProperty, joinNames(loaded.macroNames));
+    xml->setAttribute(processorStateKindProperty, loaded.kind);
+    if (loaded.playingFile != juce::File())
+        xml->setAttribute(processorStateMySoundProperty, loaded.playingFile.getFullPathName());
+    if (loaded.userFiles.isNotEmpty())
+        xml->setAttribute("userFiles", loaded.userFiles);
+    // the values as loaded where they differ from the sound's now: the edits
+    const auto& all = getParameters();
+    for (std::size_t i = 0; i < now.size(); ++i)
+        if (loaded.values[i] != now[i])
+            if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[static_cast<int>(i)]))
+            {
+                auto* v = xml->createNewChildElement("V");
+                v->setAttribute("id", withId->paramID);
+                v->setAttribute("v", exactText(loaded.values[i]));
+            }
+    return xml;
 }
 
-void SynthAudioProcessor::readLoadedSteps(const juce::String& text)
+bool SynthAudioProcessor::readLoadedXml(const juce::XmlElement* xml, const std::vector<float>& now)
 {
-    loadedSteps.clear();
+    if (xml == nullptr)
+        return false;
+    loaded.values = now;
+    for (auto* v : xml->getChildWithTagNameIterator("V"))
+        if (const auto at = indexOfId.find(v->getStringAttribute("id")); at != indexOfId.end()
+            && static_cast<std::size_t>(at->second) < loaded.values.size())
+            loaded.values[static_cast<std::size_t>(at->second)] = juce::jlimit(0.0f, 1.0f, exactValue(v->getStringAttribute("v")));
+    for (int layer = 0; layer < 2; ++layer)
+    {
+        const juce::String key = layer == 0 ? "layerA" : "layerB";
+        LayerSound s;
+        s.name = xml->getStringAttribute(key);
+        s.combination = xml->getBoolAttribute(key + "Combination", false);
+        if (const auto path = xml->getStringAttribute(key + "File"); path.isNotEmpty() && coolsynth::isFullPathHere(path))
+            s.mySound = juce::File(path);
+        if (s.mySound == juce::File() && s.name.isNotEmpty())
+            s.program = programNamed(s.name, xml->getStringAttribute(key + "Room"), -1, s.combination);
+        loaded.sounds[static_cast<std::size_t>(layer)] = s;
+        loaded.heldMacros[static_cast<std::size_t>(layer)] = xml->getStringAttribute(layer == 0 ? "heldMacrosA" : "heldMacrosB");
+    }
+    loaded.macroNames = splitNames(xml->getStringAttribute(processorStateMacrosProperty));
+    loaded.kind = xml->getStringAttribute(processorStateKindProperty);
+    const auto playing = xml->getStringAttribute(processorStateMySoundProperty);
+    loaded.playingFile = playing.isNotEmpty() && coolsynth::isFullPathHere(playing) ? juce::File(playing) : juce::File();
+    loaded.userFiles = xml->getStringAttribute("userFiles");
+    return true;
+}
+
+std::vector<SynthAudioProcessor::LoadStep> SynthAudioProcessor::readLoadedSteps(const juce::String& text)
+{
+    // 0.9.0's "loaded": one line each, layer|program|clear|fresh|file
+    std::vector<LoadStep> steps;
     for (const auto& line : juce::StringArray::fromLines(text))
     {
         if (line.trim().isEmpty())
@@ -1418,29 +1628,29 @@ void SynthAudioProcessor::readLoadedSteps(const juce::String& text)
             step.file = juce::File(path);
         if (step.program >= coolsynth::presets::getFactoryPresetCount())
             step.program = -1;
-        loadedSteps.push_back(step);
+        steps.push_back(step);
     }
+    return steps;
 }
 
-bool SynthAudioProcessor::revertToLoaded()
+bool SynthAudioProcessor::loadedFromSteps(const juce::String& text)
 {
-    if (! isPatchDirty())
-        return false;
-    auto steps = loadedSteps.empty() ? stepsFromLayers() : loadedSteps;
+    // A 0.9.0 state kept what was loaded as a list of loads (D430): played once here, on the message thread, the
+    // snapshot taken, and the sound in work put back as it was. Not when a file is gone or the layers it ends on are
+    // not the ones the state names (another bank): then the sound as it is counts as loaded.
+    const auto steps = readLoadedSteps(text);
     if (steps.empty())
         return false;
     for (const auto& s : steps)
         if (! s.clear && s.program < 0 && ! s.file.existsAsFile())
-            return false; // a file it came from is gone: nothing to go back to
-    keepEditForRecall(); // the list's "Undo: back to … (edited)" takes it back (D430)
-    // the faders stay where the player has them (D184), as a load keeps them
-    std::vector<std::pair<juce::RangedAudioParameter*, float>> faders;
-    for (const char* id : { coolsynth::parameters::ids::volumeA, coolsynth::parameters::ids::volumeB,
-                            coolsynth::parameters::ids::volumeFx, coolsynth::parameters::ids::volumeMaster,
-                            coolsynth::parameters::ids::masterBoost })
-        if (auto* p = parameters.getParameter(id))
-            faders.emplace_back(p, p->getValue());
-    performUndoableEdit("Revert", [&]
+            return false;
+    const auto work = captureSnapshot({});
+    const std::array<juce::String, 2> names { layerSounds[0].name, layerSounds[1].name };
+    const auto keptLocks = locks;
+    const int keptProgram = currentProgram;
+    const bool keptFactory = playingFactorySound, keptMacros = keptMacrosOnLoad;
+    const auto keptKind = currentSoundKind;
+    bool played = true;
     {
         const juce::ScopedValueSetter<bool> replay(replayingLoads, true);
         for (const auto& s : steps)
@@ -1450,26 +1660,69 @@ bool SynthAudioProcessor::revertToLoaded()
                 if (s.program >= 0)
                     setCurrentProgram(s.program);
                 else
-                    loadMySound(s.file);
+                    played = loadMySound(s.file) && played;
             }
             else if (s.clear)
                 emptyLayer(s.layer);
             else
             {
                 if (s.fresh)
-                    emptyLayer(1 - s.layer); // beside an empty layer, as it was loaded: its global settings come too
+                    emptyLayer(1 - s.layer);
                 if (s.program >= 0)
                     loadSoundIntoLayer(s.program, s.layer);
                 else
-                    loadMySoundIntoLayer(s.file, s.layer);
+                    played = loadMySoundIntoLayer(s.file, s.layer) && played;
             }
         }
+    }
+    played = played && layerSounds[0].name == names[0] && layerSounds[1].name == names[1];
+    const auto taken = loaded;
+    restoreSnapshot(work);
+    locks = keptLocks;
+    currentProgram = keptProgram;
+    playingFactorySound = keptFactory;
+    keptMacrosOnLoad = keptMacros;
+    currentSoundKind = keptKind;
+    if (! played)
+        return false;
+    loaded = taken;
+    return true;
+}
+
+bool SynthAudioProcessor::revertToLoaded()
+{
+    if (! isPatchDirty())
+        return false;
+    const auto& all = getParameters();
+    if (loaded.values.size() != static_cast<std::size_t>(all.size()))
+        return false;
+    keepEditForRecall(); // the list's "Undo: back to … (edited)" takes it back (D430)
+    performUndoableEdit("Revert", [&]
+    {
+        // the snapshot taken at the load (WP14): each value in the order of the parameters, a slot's type before its own
+        // settings (F9); the faders stay where the player has them (D184), a locked setting as it is (WP11)
         const AtomicFlagScope applying(applyingPatch, true);
-        for (const auto& [p, value] : faders)
-            if (p->getValue() != value)
-                p->setValueNotifyingHost(value);
+        const NewSoundScope newSound(*this);
+        const juce::ScopedValueSetter<bool> loading(loadingSound, true);
+        const auto held = lockedValues();
+        for (int i = 0; i < all.size(); ++i)
+            if (const float value = loaded.values[static_cast<std::size_t>(i)];
+                parameterPart[static_cast<std::size_t>(i)] != 0u && all[i]->getValue() != value)
+                all[i]->setValueNotifyingHost(value);
+        restoreUserFiles(loaded.userFiles);
+        layerSounds = loaded.sounds;
+        soundMacroNames = loaded.macroNames;
+        readHeldMacros(0, loaded.heldMacros[0]);
+        readHeldMacros(1, loaded.heldMacros[1]);
+        currentSoundKind = loaded.kind;
+        playingMySoundFile = loaded.playingFile;
+        if (const int program = layerSounds[0].program; program >= 0)
+            currentProgram = program;
+        keepLocked(held);
+        updatePatchName(0u);
+        noteLevelledForms();
+        structureChanged();
     });
-    loadedSteps = steps;
     setEditedParts(0u);
     return true;
 }
@@ -1502,6 +1755,7 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     }
     const unsigned marksBefore = editedParts();
     const auto before = captureNormalisedValues();
+    const auto filesBefore = userFilesText();
     const auto held = lockedValues();
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
     const BulkEdit whole(*this);
@@ -1622,9 +1876,14 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
         }
     keptMacrosOnLoad = keepAMacros;
 
-    for (const auto& [id, i] : indexOf)
-        if (auto* p = ranged(static_cast<std::size_t>(i)); p->getValue() != target[static_cast<std::size_t>(i)])
-            p->setValueNotifyingHost(target[static_cast<std::size_t>(i)]);
+    // In the order of the parameters, so a slot's type is in place before its own settings: written in the order of
+    // their ids, a kept layer's first setting came before its type, and under a Kick the load had put there it snapped
+    // (WP14 F9: Glockenspiel played Timpani).
+    for (std::size_t i = 0; i < target.size(); ++i)
+        if (auto* p = ranged(i); p != nullptr && p->getValue() != target[i])
+            p->setValueNotifyingHost(target[i]);
+    // Each layer's own files (WP14 F2): the other layer keeps its own, and the sound's own (its layer A's) go to this layer.
+    restoreUserFiles(filesMoved(filesBefore, userFilesText(), "pA_", layer == 1 ? "pB_" : "pA_"));
 
     auto placed = soundMacroNames;
     for (int k = 0; k < 4; ++k)
@@ -1648,14 +1907,18 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     layerSounds[static_cast<std::size_t>(1 - layer)].combination = false; // half a combination is a sound of its own now
     layerSounds[static_cast<std::size_t>(layer)] = std::move(sound);
     playingMySoundFile = juce::File();
-    noteLoad({ layer, layerSounds[static_cast<std::size_t>(layer)].program, layerSounds[static_cast<std::size_t>(layer)].mySound, false, takeGlobals });
     // "(edited)" stays for what the other layer kept (D427): this layer's mark goes, and the rest's when it came too
     updatePatchName(marksBefore & ~(layer == 1 ? static_cast<unsigned>(editedB) : static_cast<unsigned>(editedA))
                     & (takeGlobals ? static_cast<unsigned>(editedA | editedB) : ~0u));
     keepLocked(held); // a locked setting keeps its value (WP11), inside the load's one step
+    // Revert's snapshot (WP14): beside an empty layer the whole sound, else this layer and what the load moved
+    if (takeGlobals)
+        noteLoadedNow();
+    else
+        noteLoadedLayer(layer, &before);
     if (ownStep)
     {
-        undoHistory.commitEdit(captureNormalisedValues(), shownNames() != namesBefore);
+        undoHistory.commitEdit(captureNormalisedValues(), shownNames() != namesBefore || userFilesText() != filesBefore);
     }
     return true;
 }
@@ -1778,15 +2041,16 @@ bool SynthAudioProcessor::loadMySoundIntoLayer(const juce::File& file, int layer
 
 void SynthAudioProcessor::copyLayerValues(int from, int to)
 {
-    const juce::String source = from == 1 ? "pB." : "pA.", target = to == 1 ? "pB." : "pA.";
-    std::map<juce::String, juce::RangedAudioParameter*> byId;
-    for (auto* base : getParameters())
-        if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(base))
-            byId.emplace(ranged->paramID, ranged);
-    for (const auto& [id, p] : byId)
-        if (id.startsWith(source))
-            if (const auto other = byId.find(target + id.substring(3)); other != byId.end() && other->second->getValue() != p->getValue())
-                other->second->setValueNotifyingHost(p->getValue());
+    // In the order of the parameters: a slot's type before its own settings, or a first setting written under the type
+    // still there snaps (WP14 F9: a Kick's)
+    const unsigned source = from == 1 ? static_cast<unsigned>(editedB) : static_cast<unsigned>(editedA);
+    const auto& all = getParameters();
+    for (int i = 0; i < all.size(); ++i)
+        if (const int twin = otherLayerIndex[static_cast<std::size_t>(i)]; twin >= 0 && parameterPart[static_cast<std::size_t>(i)] == source)
+            if (all[twin]->getValue() != all[i]->getValue())
+                all[twin]->setValueNotifyingHost(all[i]->getValue());
+    // and its own files (WP14 F2)
+    restoreUserFiles(filesMoved(userFilesText(), userFilesText(), from == 1 ? "pB_" : "pA_", to == 1 ? "pB_" : "pA_"));
 }
 
 void SynthAudioProcessor::copyLayer(int from, int to)
@@ -1803,7 +2067,7 @@ void SynthAudioProcessor::copyLayer(int from, int to)
         layerSounds[0].combination = layerSounds[1].combination = false; // a copy, not a combination
         copyHeldMacros(from, to);
         updatePatchName();
-        loadedSteps = stepsFromLayers(); // Revert: each layer's sound as the layers now name them
+        moveLoadedLayer(from, to, false); // Revert: each layer as the sound its name says was loaded
     });
 }
 
@@ -1895,7 +2159,7 @@ void SynthAudioProcessor::setLayerSound(int layer, int program, const juce::File
     sound.name = name;
     layerSounds[0].combination = layerSounds[1].combination = false; // a copy, not a combination
     updatePatchName();
-    loadedSteps = stepsFromLayers();
+    noteLoadedLayer(layer, nullptr); // Revert: the layer as pasted
 }
 
 void SynthAudioProcessor::swapLayers()
@@ -1903,7 +2167,8 @@ void SynthAudioProcessor::swapLayers()
     performUndoableEdit("Swap layers", [&]
     {
         const BulkEdit whole(*this);
-        std::vector<std::pair<juce::RangedAudioParameter*, float>> keepA;
+        const auto files = userFilesText();
+        std::vector<std::pair<juce::RangedAudioParameter*, float>> keepA; // in the order of the parameters (WP14 F9)
         for (auto* base : getParameters())
             if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(base); ranged != nullptr && ranged->paramID.startsWith("pA."))
                 keepA.emplace_back(ranged, ranged->getValue());
@@ -1911,6 +2176,7 @@ void SynthAudioProcessor::swapLayers()
         for (const auto& [a, value] : keepA)
             if (auto* b = parameters.getParameter("pB." + a->paramID.substring(3)); b != nullptr && b->getValue() != value)
                 b->setValueNotifyingHost(value);
+        restoreUserFiles(filesSwapped(files)); // each layer's own files go with it (WP14 F2)
         std::swap(layerSounds[0], layerSounds[1]);
         layerSounds[0].combination = layerSounds[1].combination = false;
         for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k) // what each layer holds goes with it (D390)
@@ -1922,7 +2188,7 @@ void SynthAudioProcessor::swapLayers()
             b.store(kept, std::memory_order_relaxed);
         }
         updatePatchName();
-        loadedSteps = stepsFromLayers();
+        moveLoadedLayer(0, 1, true); // Revert: each layer as loaded, where it is now (WP14 F6)
     });
 }
 
@@ -1949,7 +2215,7 @@ void SynthAudioProcessor::doubleLayer(int from)
         set(coolsynth::parameters::v3::layerSpreadParameterId, 0.5f);
         copyHeldMacros(from, to);
         updatePatchName();
-        loadedSteps = stepsFromLayers();
+        moveLoadedLayer(from, to, false);
     });
 }
 
@@ -1971,7 +2237,7 @@ void SynthAudioProcessor::octaveLayer(int from, int semitones)
             level->setValueNotifyingHost(level->convertTo0to1(parameters.getRawParameterValue(a + "mix.level")->load() - 6.0f));
         copyHeldMacros(from, to);
         updatePatchName();
-        loadedSteps = stepsFromLayers();
+        moveLoadedLayer(from, to, false);
     });
 }
 
@@ -2013,7 +2279,7 @@ void SynthAudioProcessor::emptyLayer(int layer)
         if (its[static_cast<std::size_t>(k)])
             soundMacroNames[static_cast<std::size_t>(k)] = {};
     clearHeldMacros(layer);
-    noteLoad({ layer, -1, {}, true, false });
+    noteLoadedLayer(layer, nullptr); // Revert: the layer stays empty (WP14)
     // its edits go with it; the other layer's and the rest stay marked (D425)
     updatePatchName(marksBefore & ~(layer == 1 ? static_cast<unsigned>(editedB) : static_cast<unsigned>(editedA)));
 }
@@ -2237,8 +2503,8 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
             // A state's own learned controls (before D211) are not read: the controller setup is the computer's now.
             setPatchIdentity(xml->getStringAttribute(processorStatePatchNameProperty, "Init"),
                              xml->getBoolAttribute(processorStatePatchDirtyProperty, false));
-            restorePlayingSound(getPatchName(), xml->getStringAttribute(processorStateMySoundProperty));
-            if (xml->hasAttribute("layerA")) // each layer's own sound (D194)
+            restorePlayingSound(getPatchName(), xml->getStringAttribute("layerARoom"), xml->getStringAttribute(processorStateMySoundProperty));
+            if (xml->hasAttribute("layerA")) // each layer's own sound (D194), by its name and room (WP14 F1)
                 for (int layer = 0; layer < 2; ++layer)
                 {
                     const juce::String key = layer == 0 ? "layerA" : "layerB";
@@ -2247,13 +2513,13 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
                     if (const auto path = xml->getStringAttribute(key + "File"); path.isNotEmpty() && coolsynth::isFullPathHere(path))
                         if (const juce::File file(path); file.existsAsFile())
                             sound.mySound = file;
-                    if (sound.mySound == juce::File())
-                        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-                            if (coolsynth::presets::getFactoryPreset(i).name == sound.name)
-                                sound.program = i;
                     sound.combination = xml->getBoolAttribute(key + "Combination", false);
+                    if (sound.mySound == juce::File() && sound.name.isNotEmpty())
+                        sound.program = programNamed(sound.name, xml->getStringAttribute(key + "Room"), layer, sound.combination);
                     layerSounds[static_cast<std::size_t>(layer)] = sound;
                 }
+            if (const int program = layerSounds[0].program; program >= 0 && playingFactorySound)
+                currentProgram = program; // the host's program and the arrows follow layer A's room too
             soundMacroNames = splitNames(xml->getStringAttribute(processorStateMacrosProperty)); // the sound's 8 (D380)
             currentSoundKind = xml->getStringAttribute(processorStateKindProperty);            // its kind (D415)
             // the project's locked settings (WP11): those it names, none when it names none
@@ -2262,17 +2528,19 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
                 if (const auto id = entry.upToFirstOccurrenceOf("=", false, false); parameters.getParameter(id) != nullptr)
                     locks[id] = entry.fromFirstOccurrenceOf("=", false, false);
             ++lockRevision;
-            // WP10 chunk 6: what is edited (D425), what was loaded for Revert (D430), a layer's held macros (D390); a
-            // state without them: all edited as one, the loads from what the layers play, no macro held
+            // WP10 chunk 6: what is edited (D425), a layer's held macros (D390); a state without them: all edited as
+            // one, no macro held
             if (isPatchDirty() && xml->hasAttribute("editedParts"))
                 setEditedParts(static_cast<unsigned>(xml->getIntAttribute("editedParts")) & 7u);
             if (isPatchDirty() && editedParts() == 0u)
                 setEditedParts(editedGlobal);
-            readLoadedSteps(xml->getStringAttribute("loaded"));
-            if (loadedSteps.empty())
-                loadedSteps = stepsFromLayers();
             readHeldMacros(0, xml->getStringAttribute("heldMacrosA"));
             readHeldMacros(1, xml->getStringAttribute("heldMacrosB"));
+            // What Revert goes back to (WP14): the state's snapshot; a 0.9.0 state's record of loads played once to make
+            // it; else, or not edited, the sound as it is
+            if (! readLoadedXml(xml->getChildByName("REVERT"), captureNormalisedValues()))
+                if (! isPatchDirty() || ! loadedFromSteps(xml->getStringAttribute("loaded")))
+                    noteLoadedNow();
             undoHistory.clear();
             // Never "Init" (D198): the untouched default an older version saved gives way to the start sound.
             if (madeByHostOrApp() && isUntouchedDefault(getPatchName(), isPatchDirty()))
@@ -2317,7 +2585,7 @@ SynthAudioProcessor::SaveResult SynthAudioProcessor::saveMySound(const juce::Str
     layerSounds[0] = { -1, file, name, both }; // the saved sound plays now, in its layers (D194)
     layerSounds[1] = layerHasSound(1) ? LayerSound { -1, file, name, both } : LayerSound {};
     setPatchIdentity(name, false);
-    noteLoad({ -1, -1, file, false, false }); // Revert goes back to the sound as saved
+    noteLoadedNow(); // Revert goes back to the sound as saved
     return SaveResult::saved;
 }
 
@@ -2339,6 +2607,9 @@ SynthAudioProcessor::SaveResult SynthAudioProcessor::renameMySound(const juce::F
         for (auto& s : layerSounds)
             if (s.mySound == target)
                 s.mySound = juce::File();
+        for (auto& s : loaded.sounds)
+            if (s.mySound == target)
+                s.mySound = juce::File();
     }
     if (! MySounds::rename(file, target, name))
         return SaveResult::failed;
@@ -2351,9 +2622,14 @@ SynthAudioProcessor::SaveResult SynthAudioProcessor::renameMySound(const juce::F
         }
     if (playingMySoundFile == file)
         playingMySoundFile = target;
-    for (auto& step : loadedSteps)
-        if (step.file == file)
-            step.file = target;
+    for (auto& s : loaded.sounds) // and so does what Revert brings back
+        if (s.mySound == file)
+        {
+            s.mySound = target;
+            s.name = name;
+        }
+    if (loaded.playingFile == file)
+        loaded.playingFile = target;
     updatePatchName(editedParts());
     return SaveResult::saved;
 }
@@ -2365,8 +2641,13 @@ bool SynthAudioProcessor::deleteMySound(const juce::File& file)
     for (auto& s : layerSounds)
         if (s.mySound == file)
             s.mySound = juce::File(); // plays on, from no file now
+    for (auto& s : loaded.sounds)
+        if (s.mySound == file)
+            s.mySound = juce::File();
     if (playingMySoundFile == file)
         playingMySoundFile = juce::File();
+    if (loaded.playingFile == file)
+        loaded.playingFile = juce::File();
     return true;
 }
 
@@ -2429,7 +2710,7 @@ bool SynthAudioProcessor::loadMySound(const juce::File& file)
     // a layer's own held macros (D390), when the file has them; an older file has none
     readHeldMacros(0, root != nullptr ? root->getStringAttribute("heldMacrosA") : juce::String());
     readHeldMacros(1, root != nullptr ? root->getStringAttribute("heldMacrosB") : juce::String());
-    noteLoad({ -1, -1, file, false, false });
+    noteLoadedNow(); // Revert's snapshot (WP14)
     if (! replayingLoads) // Revert's own load is inside its one undo step (D442)
         undoHistory.clear();
     return true;
@@ -2448,7 +2729,7 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createParameterStateXml()
     return state.createXml();
 }
 
-void SynthAudioProcessor::restorePlayingSound(const juce::String& name, const juce::String& mySoundPath)
+void SynthAudioProcessor::restorePlayingSound(const juce::String& name, const juce::String& room, const juce::String& mySoundPath)
 {
     // The state keeps the parameters, the sound's name and, for a saved sound, its file; the browser's "playing"
     // mark comes from the program number, which a state did not keep: after a restart the screen named program 0
@@ -2473,18 +2754,16 @@ void SynthAudioProcessor::restorePlayingSound(const juce::String& name, const ju
     else if (wanted == "Contact Opening II Grit")
         wanted = "Contact";
     playingFactorySound = false;
-    for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-        if (coolsynth::presets::getFactoryPreset(i).name == wanted)
-        {
-            currentProgram = i;
-            playingFactorySound = true;
-            if (wanted != name)
-                setPatchIdentity(wanted, isPatchDirty());
-            layerSounds[0] = { i, {}, wanted, bPlays };
-            if (bPlays)
-                layerSounds[1] = { i, {}, wanted, true };
-            return;
-        }
+    if (const int i = programNamed(wanted, room, 0, bPlays); i >= 0) // by its room too (WP14 F1)
+    {
+        currentProgram = i;
+        playingFactorySound = true;
+        if (wanted != name)
+            setPatchIdentity(wanted, isPatchDirty());
+        layerSounds[0] = { i, {}, wanted, bPlays };
+        if (bPlays)
+            layerSounds[1] = { i, {}, wanted, true };
+    }
 }
 
 std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml() const
@@ -2502,6 +2781,8 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
         const auto& sound = layerSounds[static_cast<std::size_t>(layer)];
         const juce::String key = layer == 0 ? "layerA" : "layerB";
         root->setAttribute(key, sound.name);
+        if (const auto room = roomOf(sound.program); room.isNotEmpty() && sound.mySound == juce::File())
+            root->setAttribute(key + "Room", room); // WP14 F1: a name can be in two rooms; optional, 0.9.0 has none
         if (sound.mySound != juce::File())
             root->setAttribute(key + "File", sound.mySound.getFullPathName());
         root->setAttribute(key + "Combination", sound.combination);
@@ -2516,13 +2797,15 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
         root->setAttribute(processorStateLocksProperty, entries.joinIntoString(";"));
     }
     root->setAttribute("editedParts", static_cast<int>(editedParts()));         // D425
-    root->setAttribute("loaded", loadedStepsText());                            // for Revert (D430)
     for (int layer = 0; layer < 2; ++layer)                                     // D390
         if (const auto held = heldMacrosText(layer); held.isNotEmpty())
             root->setAttribute(layer == 0 ? "heldMacrosA" : "heldMacrosB", held);
 
     auto parameterState = const_cast<SynthAudioProcessor*> (this)->parameters.copyState();
     root->addChildElement(parameterState.createXml().release());
+    // What Revert goes back to (WP14): a child of its own, which 0.9.0 passes over (it reads its one parameter child)
+    if (auto revert = loadedXml(captureNormalisedValues()))
+        root->addChildElement(revert.release());
     return root;
 }
 
@@ -2540,6 +2823,14 @@ bool SynthAudioProcessor::applyParameterStateXml(const juce::XmlElement& stateXm
         return false;
     const BulkEdit whole(*this); // the state arrives whole (D157)
 
+    // Each slot's type first (WP14 F9): JUCE writes a state's values in the order of its children, which is the order of
+    // their ids, so a slot's first setting came before its type and snapped under the type still there (a Kick's): the
+    // end of a preview, the list's Undo row and a project could give back Timpani for a Glockenspiel.
+    for (const auto& child : sanitizedTree)
+        if (const auto id = child.getProperty(apvtsParameterIdProperty).toString(); id.endsWith(".type"))
+            if (auto* p = parameters.getParameter(id))
+                if (const float v = p->convertTo0to1(static_cast<float>(child.getProperty(apvtsParameterValueProperty))); p->getValue() != v)
+                    p->setValueNotifyingHost(v);
     parameters.replaceState(sanitizedTree);
     return true;
 }
@@ -2743,11 +3034,13 @@ coolsynth::plugin::ParameterUndoHistory::Snapshot SynthAudioProcessor::captureSn
     sound.setAttribute(processorStateMacrosProperty, joinNames(soundMacroNames));
     sound.setAttribute(processorStateMySoundProperty, playingMySoundFile.getFullPathName());
     sound.setAttribute("editedParts", static_cast<int>(editedParts())); // WP10 chunk 6: as the state keeps them
-    sound.setAttribute("loaded", loadedStepsText());
     sound.setAttribute("heldMacrosA", heldMacrosText(0));
     sound.setAttribute("heldMacrosB", heldMacrosText(1));
     sound.setAttribute("userFiles", userFilesText()); // each slot's own file and its levelling gain (WP10 chunk 11)
-    return { std::move(label), captureNormalisedValues(), getPatchName(), isPatchDirty(), sound.toString(juce::XmlElement::TextFormat().singleLine()) };
+    auto values = captureNormalisedValues();
+    if (auto revert = loadedXml(values)) // what Revert goes back to, as at this step (WP14)
+        sound.addChildElement(revert.release());
+    return { std::move(label), std::move(values), getPatchName(), isPatchDirty(), sound.toString(juce::XmlElement::TextFormat().singleLine()) };
 }
 
 void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndoHistory::Snapshot& snapshot)
@@ -2787,8 +3080,7 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
         playingMySoundFile = playing.isNotEmpty() && coolsynth::isFullPathHere(playing) ? juce::File(playing) : juce::File();
         if (snapshot.patchDirty && sound->hasAttribute("editedParts") && sound->getIntAttribute("editedParts") != 0)
             setEditedParts(static_cast<unsigned>(sound->getIntAttribute("editedParts")) & 7u);
-        if (sound->hasAttribute("loaded"))
-            readLoadedSteps(sound->getStringAttribute("loaded"));
+        readLoadedXml(sound->getChildByName("REVERT"), snapshot.normalisedValues); // none: Revert's record stays as it is
         readHeldMacros(0, sound->getStringAttribute("heldMacrosA"));
         readHeldMacros(1, sound->getStringAttribute("heldMacrosB"));
         // each slot's own file with its levelling gain, as the step found them (WP10 chunk 11)
