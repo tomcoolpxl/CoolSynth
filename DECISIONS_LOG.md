@@ -10295,3 +10295,46 @@ them and dictated.
   `build\try\CoolSynth.exe` and `docs/try-checklist.md`.
 - After the release: TODO 58 (the postponed sound work), TODO 44 (kind management), TODO 53 (Undo and Redo
   buttons), the runs with Narrator, a controller and the hosts in `REVISIT.md`, the Mac (D376).
+
+## D461. Loading sounds reviewed after the user's first try of 0.9.0: nine faults proved, one design (2026-12-06)
+
+- The user, after trying 0.9.0: loading is "very confusing", the double-click "isn't clear always", "sometimes
+  it's not replaced", "which bank is what and what I'm loading", "I tried to revert, and then when I played,
+  there was another instrument", "Take a step back and review". MIDI learn and the knobs 5 to 8 are parked
+  by them (TODO 59).
+- The review: `docs/design/interface-packages/WP14-loading-review.md` and `tests/LoadingReviewTests.cpp`
+  (dc0de66; the tests run only with `COOLSYNTH_LOADING_REVIEW=1` and fail until each fault is fixed).
+- Proved, each by a failing check:
+  - F9: a Kick drum in one layer changes the other layer's instrument, and Revert brings the wrong one back
+    (Glockenspiel in A and Succession 808 into B gives Timpani in A). A layer's settings are written back with
+    the instrument before the slot's type. Swap and Copy do it too.
+  - F1: Kalimba and Marimba exist in two rooms and are told apart by name only: the room line names the wrong
+    room, the next › loads another instrument, a reopened project names the wrong room.
+  - F6: after Swap, Revert brings back another sound under the same name.
+  - F2: a load into one layer wipes the other layer's own sample file; a saved sound into B puts its file in A.
+  - F3, F4, F5: a two-layer sound makes no undo step and a saved one wipes the history; Clear layer makes no
+    step; the list's "Undo: back to X (edited)" row wipes the history.
+  - F7: a double-click on a room in the closed list opens it and loads what lands under the pointer.
+  - F8: with the browser open, "A and B replaced" and "Loading…" are hidden under it.
+- The design, the review's recommendation taken whole by the lead (D449); each point can be overruled:
+  - One click loads, in the browser and in the list. A double-click loads and closes. A click on the loaded
+    row does nothing. The wheel only scrolls.
+    - Not taken: click selects and double-click loads; the two places behaving differently, as built.
+  - ▶ auditions only: the name and the loaded mark stay, and it stops on Escape or another ▶.
+    - Not taken: an audition that ends when the pointer leaves the row, as built.
+  - A load replaces the whole sound. To layer, the browser's header has `Load into: Whole | A | B`, back to Whole
+    when the browser closes. This takes back package 10's rule that a one-layer sound keeps the other layer and
+    that the open tab sets the target.
+    - Not taken: the hidden target as built; a question at each load.
+  - The header names both layers with their rooms; each loaded row carries an A or B mark; each layer reads its
+    own room. A sound is known by room and name, never by name alone.
+  - Revert restores a snapshot taken at each load, and its hint names what it brings back.
+    - Not taken: replaying the loads, as built.
+  - "Loading X…" shows on the browser's line and the top bar. Every load, Clear and the Undo row is one step.
+  - The Samples tab gets its own look, sounds whose instrument is not installed are greyed, locks show in the
+    browser.
+- Four bundles, the bugs first: the wrong instrument (F9, F1, F6, F2); undo (F3, F4, F5); clicks and words (F7,
+  F8, the click rule, ▶, the header); the load target and the rest.
+- Not known without the user: which of four proved paths gave them the wrong instrument after Revert, and
+  which double-click felt unclear.
+- 0.9.0 is out with these faults. A 0.9.1 follows the build; its tag is named to the user first.
