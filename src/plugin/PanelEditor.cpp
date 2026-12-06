@@ -326,6 +326,18 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         panelBoard->focusSearch();
         return true;
     }
+    // Ctrl+C and Ctrl+V (WP11, WP12): the slot or modulator with the keyboard focus first, then the one under the pointer
+    if (const bool copy = key == juce::KeyPress('c', juce::ModifierKeys::commandModifier, 0); copy || key == juce::KeyPress('v', juce::ModifierKeys::commandModifier, 0))
+    {
+        auto& rack = panelBoard->rack();
+        for (auto* at : { juce::Component::getCurrentlyFocusedComponent(), panelBoard->pointedAt() })
+            if (at != nullptr && panelBoard->isParentOf(at) && (copy ? rack.copyAt(at) : rack.pasteAt(at)))
+            {
+                panelBoard->catchUp();
+                return true;
+            }
+        return false;
+    }
     if (key == juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0))
     {
         synth.undo();
@@ -853,6 +865,12 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         if (! openMenuUnderPointer())
             return "Not clicked: nothing under the pointer has a menu.";
         return clicked(panelBoard->menu().showing() ? " (" + panelBoard->menu().spec().mapName + " open)" : juce::String());
+    }
+    if (name == "ctrlC" || name == "ctrlV") // Copy and Paste of the slot under the pointer, as the keys (WP11)
+    {
+        if (! keyPressed(juce::KeyPress(name == "ctrlC" ? 'c' : 'v', juce::ModifierKeys::commandModifier, 0)))
+            return "Not clicked: no slot or modulator under the pointer.";
+        return clicked(" (" + panelBoard->hintLine().says() + ")");
     }
     auto* c = panelBoard->map().find(name);
     // a control's menu by its name (WP11): "card.A.P2.knob.1.menu", "macro.3.menu", "tab.layerA.menu", as its right

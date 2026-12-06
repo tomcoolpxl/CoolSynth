@@ -42,10 +42,13 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String says() const;
 
         /** A layer's menu (D404), as a right click on its tab opens it, in the panel's menu look: copy to the other
-            layer, swap, double, the other layer an octave down or up, Solo, Clear. */
+            layer, swap, double, the other layer an octave down or up, Solo, Clear; Copy layer, Paste into layer A or B
+            through the clipboard (WP11, D448). */
         void showLayerMenu(int layer);
         /** Its items' ids, handed back by the menu. */
-        enum LayerItem { copyToOther = 1, swap, doubleLayer, octaveDown, octaveUp, solo, clear };
+        enum LayerItem { copyToOther = 1, swap, doubleLayer, octaveDown, octaveUp, solo, clear, copyLayer, pasteIntoA, pasteIntoB };
+        /** A notice on the hint line: what Copy layer and Paste did (WP11). */
+        std::function<void(const juce::String&)> notice;
 
         class Tab;
         class Other;

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "interface/ModRoutings.h"
+#include "interface/SlotClipboard.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Screens.h"
@@ -149,6 +150,7 @@ namespace coolsynth::panel
         void lookAgain() override;
         void readValues() override;
         bool hitTest(int x, int y) override;
+        void mouseUp(const juce::MouseEvent&) override;
 
         /** Shows the card that `from` shows, over it; null hides it. */
         void show(RackRow::Card* from);
@@ -285,6 +287,26 @@ namespace coolsynth::panel
         // What the cards call
         void selectSlot(const CardView&);
         void showTypeList(const CardView&, juce::Component& near);
+        /** The slot menu (WP11 bundle 2, D402's drawing): Change type ›, Copy, Copy with modulation, Paste, Swap with ›,
+            Reset, Clear; each change one undo step (SlotClipboard.h). Named `card.A.P2.menu` for the MCP. None on the
+            Amp and Notes cards. */
+        void showSlotMenu(const CardView&, juce::Component& near);
+        /** The modulator row's menu (WP11, D448): Copy, Paste and Reset of the source it shows, an envelope, an LFO or
+            the step sequencer; `modrow.menu`. Nothing for a source with no settings of its own. */
+        void showModulatorMenu(const juce::String& sourceKey, int layer, juce::Component& near);
+        /** The slot or modulator a control is on (a card, the unfolded card, the modulator row), and whether it is filled;
+            none for any other. Ctrl+C and Ctrl+V act on it (WP11, WP12: the focused control's first, then the one under
+            the pointer). */
+        struct Spotted
+        {
+            coolsynth::ui::clip::Spot spot;
+            juce::String where; // "A · P2 Ladder", "B · LFO 1"
+            bool empty = false;
+        };
+        [[nodiscard]] std::optional<Spotted> spotAt(const juce::Component*) const;
+        /** Ctrl+C and Ctrl+V on a control: false when it is on no slot or modulator. The notice says what was done. */
+        bool copyAt(const juce::Component*);
+        bool pasteAt(const juce::Component*);
         [[nodiscard]] juce::StringArray typeChoices(const CardView&) const;
         bool chooseType(const CardView&, const juce::String& type, juce::String& said);
         void toggleCompact(const CardView&);

@@ -112,6 +112,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/parameters/v3/PartParameters.cpp
     src/interface/InterfaceModel.cpp
     src/interface/ModRoutings.cpp
+    src/interface/SlotClipboard.cpp
     src/interface/ControllerInput.cpp
     src/plugin/AuditionEditor.cpp
     src/plugin/PanelEditor.cpp
@@ -234,6 +235,7 @@ if(BUILD_TESTING)
             tests/PanelLiveTests.cpp
             tests/PanelOldPartsTests.cpp
             tests/PanelArpBoxTests.cpp
+            tests/SlotClipboardTests.cpp
             tests/PanelSoundListTests.cpp
             tests/PanelBrowserTests.cpp
             tests/PanelSamplesTests.cpp

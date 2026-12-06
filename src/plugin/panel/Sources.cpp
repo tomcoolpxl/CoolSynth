@@ -1,5 +1,7 @@
 #include "plugin/panel/Sources.h"
 
+#include "interface/SlotClipboard.h"
+
 #include <cmath>
 
 #include "interface/InterfaceModel.h"
@@ -991,6 +993,7 @@ namespace coolsynth::panel
 
     ModulatorRow::~ModulatorRow()
     {
+        rack.map().remove(*this);
         rack.map().remove(*arrow);
         rack.map().remove(*foldLine);
         for (auto& k : pool)
@@ -1028,6 +1031,15 @@ namespace coolsynth::panel
         top = atTop;
         folded = foldedNow && ! inEffectsPlace;
         rack.map().remove(*foldLine);
+        // the row itself, for its menu (WP11): `modrow`, the one in view
+        rack.map().remove(*this);
+        if (inEffectsPlace || ! folded)
+            rack.map().add("modrow", *this, [this]
+            {
+                return "the modulator row, " + (shown != nullptr ? shown->name : juce::String("no source"))
+                       + (coolsynth::ui::clip::Spot::ofSource(shown != nullptr ? shown->key : juce::String(), rack.layer()).has_value()
+                              ? " (a right-click opens its menu: Copy, Paste, Reset)" : juce::String());
+            });
         if (inEffectsPlace)
             ;
         else if (folded)
@@ -1239,6 +1251,12 @@ namespace coolsynth::panel
                 });
             }
         }
+    }
+
+    void ModulatorRow::mouseUp(const juce::MouseEvent& e)
+    {
+        if (e.mods.isPopupMenu() && e.eventComponent == this && shown != nullptr && ! folded)
+            rack.showModulatorMenu(shown->key, rack.layer(), *this);
     }
 
     void ModulatorRow::lookAgain()

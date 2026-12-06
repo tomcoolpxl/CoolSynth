@@ -160,6 +160,10 @@ namespace coolsynth::panel
         void showLive(const coolsynth::synth::v3::LiveLayer&);
         [[nodiscard]] juce::String says() const;
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
+        /** The source it shows, or none. */
+        [[nodiscard]] const sources::Source* source() const noexcept { return shown; }
+        /** A right click on its plate, off its knobs: the modulator row's menu (WP11). */
+        void mouseUp(const juce::MouseEvent&) override;
         /** The name column's lines as lettered (its name, what it moves, the sentence) and the plate, in the section:
             for tests. */
         [[nodiscard]] juce::Rectangle<float> whoArea() const;
