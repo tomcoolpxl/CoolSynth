@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth etched panel: eight points package 11 leaves to the user</title>
+<!-- The eight points of WP11's paper (docs/design/interface-packages/WP11-controllers.md, "Not decided") that D447 leaves
+     to the user, one view each (?q=1 to ?q=8): what a controller's 8 knobs hold with a card open, how it steps a card's
+     pages, what they hold with the lid closed, the macro knobs' learn rows, the knob menu's head, locks, the MiniLab's
+     screen, undo for the menus' changes. The frame (the bar, the ways, the legend, the crops, the check) is copied from
+     coolsynth-etched-questions-12.html; the approved parts are taken from the window drawing's own code
+     (coolsynth-etched-window.html: the macros strip, the P2 Ladder card, the hint line), from
+     coolsynth-etched-additions.html (the outline and the knobs' numbers, D406) and from coolsynth-etched-menus.html (the
+     knob menu, D402), each block marked with where it comes from. What is this page's own is marked so. Every caption is
+     made from the same list the check window.__count() counts the drawn parts against. -->
+<style>
+  /* ---- copied from coolsynth-etched-questions-12.html: the page, a scene, the question and its ways ---- */
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #holder { padding: 14px; overflow-x: auto; }
+  #win.frame { width: auto; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; overflow: hidden; }
+  #win .scene .sec { border-bottom: 0; }
+  #win .qhead { font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 10px; }
+  #win .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way .wt { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.fact { margin: 6px 0 0; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win .cap2 { background: linear-gradient(color-mix(in srgb, var(--captop) 62%, var(--capbottom)), color-mix(in srgb, var(--captop) 38%, var(--capbottom))); box-shadow: inset 0 1px 0 var(--caplit), inset 0 -1px 0 rgba(0,0,0,.22), 0 1px 0 rgba(0,0,0,.55); border-radius: 2px; }
+  #win .cap2.hot { background: linear-gradient(#ee8c48, #de7632); }
+  #win .piece { position: relative; overflow: hidden; isolation: isolate; }
+  #win .piece > .board { position: absolute; left: 0; top: 0; width: 1280px; }
+  /* ---- copied from coolsynth-etched-questions-12.html: a menu (look B, D402) with the dialogs' edge (D421); the pointer; a picture's label ---- */
+  #skin #win .menu { padding: 4px 0; min-width: 190px; box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); overflow: hidden; }
+  .sk-etched { --edge2: #6e675a; }
+  .sk-etched.lt { --edge2: #0e0f11; }
+  #skin #win .menu { border-color: var(--edge2); box-shadow: inset 0 1px 0 var(--caplit), 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
+  #win .menu .mhd { display: flex; align-items: center; height: 24px; padding: 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  #win .menu .it { border-bottom: 0; cursor: default; }
+  #win .menu .it.over { background: var(--sel); }
+  #win .menu .it.dis { color: var(--dim); opacity: .55; }
+  #win .menu .it em { letter-spacing: .04em; }
+  #win .menu.b .it { height: 22px; font-size: 11px; gap: 8px; }
+  #win .menu.b .mhd { height: 20px; }
+  #win .pointer { position: absolute; z-index: 45; width: 13px; height: 20px; pointer-events: none; overflow: visible; }
+  #win .when { margin: 12px 0 6px; font: 600 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win .way + .when { margin-top: 0; }
+  #win .when b { color: var(--text); font-weight: 600; }
+  /* copied from coolsynth-etched-menus.html: the line between a menu's groups of rows */
+  #win .menu .msep { height: 1px; background: var(--line); margin: 4px 0; }
+  /* ---- copied from coolsynth-etched-questions-12.html (its own): the chooser in a knob's place, the legend, the lines, Background ---- */
+  #win .kv.chn { height: 44px; width: 48px; display: flex; align-items: center; justify-content: center; text-align: center; white-space: normal; overflow: hidden; }
+  #win .legend { margin: 12px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+  #win .legend .lg { display: flex; align-items: center; gap: 10px; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .legend .lg > .sw { flex: none; width: 112px; display: flex; align-items: center; justify-content: center; }
+  #win .legend .lg > span:last-child { flex: 1; min-width: 0; }
+  #win p.lead { margin: 6px 0 0; font: 400 15px/1.35 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.wline { margin: 4px 0 0; font: 400 14px/1.35 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.wline[data-wline="drawn"] { color: var(--dim); }
+  #win .bghead { margin: 30px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); font: 600 16px/1.2 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.fact { overflow-wrap: anywhere; }
+  #win p.fact.rec { color: var(--text); }
+  #win p.fact.src { font-size: 12px; }
+  /* ---- copied from coolsynth-etched-additions.html, section 5 (D406): the card a controller's knobs are on, and their numbers ---- */
+  #win .card.focus { outline: 2px solid var(--text); outline-offset: 1px; }
+  #win .card.focus .kb { position: relative; }
+  #win .kno { position: absolute; left: 0; top: 0; min-width: 11px; height: 11px; box-sizing: border-box; padding: 0 2px; border-radius: 2px; background: var(--text); color: var(--bg); font: 700 8px/11px system-ui, sans-serif; text-align: center; }
+
+  /* ---- Page 13's own ---- */
+  /* a controller drawn plainly, no maker's panel: a frame, its knobs as numbered circles, its faders as slots, its
+     buttons as framed words; under each, what it holds */
+  #win .ctlset { display: inline-flex; flex-direction: column; gap: 10px; }
+  #win .ctl { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; border: 1px solid var(--dash); border-radius: 8px; }
+  #win .ctlr { display: flex; gap: 4px; align-items: flex-start; }
+  #win .cc { width: 72px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  #win .cc.wide { width: 150px; }
+  #win .ckc { width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--text); display: flex; align-items: center; justify-content: center; font: 700 12px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .ckc.big { width: 40px; height: 40px; }
+  #win .ckh { width: 100%; text-align: center; font: 600 11px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .ckh .hl { display: block; }
+  #win .ckh .hl:first-child { font-weight: 700; }
+  #win .cfn { height: 12px; font: 700 12px/12px system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .cfs { position: relative; width: 6px; height: 34px; border-radius: 3px; background: var(--dash); }
+  #win .cfs i { position: absolute; left: -8px; top: 13px; width: 22px; height: 8px; border-radius: 2px; background: var(--text); }
+  #win .cbt { height: 24px; min-width: 46px; box-sizing: border-box; padding: 0 8px; border: 2px solid var(--text); border-radius: 4px; display: flex; align-items: center; justify-content: center; font: 700 11px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .pgw { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border: 1px solid var(--dash); border-radius: 3px; font: 600 11px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); white-space: nowrap; }
+  #win .ctlr.pages { align-items: center; flex-wrap: wrap; gap: 6px; }
+  /* a right-click menu opened over its knob, at the pointer's tip */
+  #win [data-stage] > .menu { position: absolute; z-index: 60; }
+  #win [data-stage] > .pointer { z-index: 70; }
+  /* the lock's mark: a padlock in the knob's name's own ink, M1 after the name, M2 before it, M3 in place of the value */
+  #win .kn.haslock { position: relative; }
+  #win .kn.haslock .lock { position: absolute; top: 50%; transform: translateY(-50%); }
+  #win .kn.after .lock { left: calc(100% + 3px); }
+  #win .kn.before .lock { right: calc(100% + 3px); }
+  #win .kv.locked { display: flex; align-items: center; justify-content: center; }
+  #win .lock { display: block; overflow: visible; }
+  /* the MiniLab's screen drawn plainly: its two lines, each in a box as many characters wide as the line holds
+     (docs/minilab3-screen.md: the small line 18, the big line 16); the big line between the device's arrows */
+  #win .lcds { display: inline-flex; gap: 16px; align-items: flex-start; }
+  #win .lcd { display: inline-flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: #0c0e10; border: 1px solid var(--dash); border-radius: 4px; }
+  #win .lcd.pop { flex-direction: row; align-items: center; gap: 10px; }
+  #win .lcd .ln { display: flex; align-items: center; gap: 4px; font-family: 'PlexMono', ui-monospace, Consolas, monospace; font-weight: 500; color: #e9e4d8; }
+  #win .lcd .ln.small { font-size: 12px; line-height: 16px; }
+  #win .lcd .ln.big { font-size: 17px; line-height: 22px; }
+  #win .lcd .cells { display: inline-block; white-space: pre; background: #171b1f; }
+  #win .lcd .ar { color: #e9e4d8; }
+  #win .lcd .ln.small .cells { margin-left: 0; }
+  #win .lcd .pk { flex: none; }
+  #win .lcd .lines { display: flex; flex-direction: column; gap: 6px; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · package 11, eight open points</b>
+  <span class="gap"></span><span class="tab" data-q="1">1 Pages</span><span class="tab" data-q="2">2 Paging</span><span class="tab" data-q="3">3 Lid closed</span><span class="tab" data-q="4">4 Macro learns</span><span class="tab" data-q="5">5 Menu head</span><span class="tab" data-q="6">6 Locks</span><span class="tab" data-q="7">7 MiniLab screen</span><span class="tab" data-q="8">8 Undo</span>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+// ---- the loader, copied verbatim from coolsynth-etched-questions-12.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, disp, arc, bar, chip, pt, clamp };')();
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const theme = document.createElement('style'); document.head.appendChild(theme);
+const NS = 'http://www.w3.org/2000/svg';
+
+// ---- The drawing's own parts, copied verbatim from coolsynth-etched-questions-12.html (from the window) ----
+const kn = (s, n, name, val, o = {}) => `<span data-band="${o.band || '--gen'}" data-n="${n}" ${o.bi ? 'data-bi' : ''} ${o.free ? 'data-free' : ''} style="display:contents">${K.knob(s, n, name, val, o.rings || [], o.live)}</span>`;
+function bands(root) {
+  root.querySelectorAll('[data-band] svg').forEach(svg => {
+    const h = svg.closest('[data-band]'), n = +h.dataset.n, s = +svg.getAttribute('width'), c = s / 2, rr = c - 11 + 2.7, first = svg.querySelector('.ktick');
+    const add = (d, style) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('style', style); svg.insertBefore(p, first); };
+    add(K.arc(c, rr, 0, 1), 'stroke:var(--printdim);stroke-width:1;opacity:.55');
+    const from = 'bi' in h.dataset ? .5 : 0;
+    if (!('free' in h.dataset) && Math.abs(n - from) > .01) add(K.arc(c, rr, Math.min(from, n), Math.max(from, n)), `stroke:var(${h.dataset.band});stroke-width:3.4`);
+    if ('free' in h.dataset) svg.parentElement.style.opacity = .4;
+  });
+}
+const disp = (col, d, fill) => K.disp(col, d, fill).replace('viewBox="0 0 96 70"', 'viewBox="0 0 96 70" preserveAspectRatio="none"');
+const tag = (code, col) => `<span class="tag" style="background:var(${col})${col === '--text' ? ';color:var(--bg)' : col === '--scrink' ? ';color:#14110c' : ''}">${code}</span>`;
+const cap = (text, o = {}) => `<span class="cap2 ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}" ${o.attr || ''}>${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const rowlab = (t, open = true) => `<div class="rowlab"><span class="silk">${open ? '▾' : '▸'} ${t}</span></div>`;
+const card = (code, col, name, more, body, o = {}) => { const c = `<div class="card${o.off ? ' off b' : ''}" ${o.attr || ''}><div class="ch"><span class="arrow">▾</span>${tag(code, col)}<b class="ty">${name}</b>${o.lamp === 'none' ? '' : '<span class="lamp"></span>'}${o.own !== undefined ? `<span class="more" data-own style="display:inline-flex;align-items:center;gap:7px"><span class="lens ${o.own ? 'on' : ''}"></span>Own arp</span>` : ''}<span class="more" data-more${o.own !== undefined ? ' style="margin-left:5px"' : ''}>${more}</span></div><div class="cb">${body}</div>${o.extra || ''}</div>`;
+  return o.extra ? `<div class="cardwrap">${c}</div>` : c; };
+// ---- copied verbatim from coolsynth-etched-questions-12.html: a menu's row and plate, the pointer ----
+const mi = (t, o = {}) => `<div class="it${o.over ? ' over' : ''}${o.dis ? ' dis' : ''}">${o.pick ? `<span class="lens ${o.on ? 'on' : ''}"></span>` : ''}${t}${o.r ? `<em>${o.r}</em>` : ''}</div>`;
+const menu = (look, head, rows, extra = '') => `<div class="plate menu ${look} ${extra}" data-menu>${head ? `<div class="mhd">${silk(head)}</div>` : ''}${rows}</div>`;
+const pointerSvg = (x, y) => `<svg class="pointer" data-pointer style="left:${x}px;top:${y}px" viewBox="0 0 13 20"><path d="M.5 .5 V16 L4.4 12.3 L7 18.6 L9.6 17.5 L7 11.4 H12.3 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>`;
+// copied from coolsynth-etched-menus.html: the line between groups of rows
+const sep = '<div class="msep"></div>';
+// ---- copied verbatim from coolsynth-etched-questions-12.html: the Sample card's chooser, its screen's wave and its fold ----
+const SAMPLE_D = 'M2 35 L7 26 L11 46 L15 14 L19 54 L23 10 L27 58 L31 18 L35 50 L39 24 L43 44 L49 29 L55 41 L61 31 L69 39 L79 33 L94 35';
+const chooser = (name, val) => `<div class="kb" data-chooser style="width:48px"><div class="kv chn">${val}</div><div class="kn">${name}</div><div class="kv" style="visibility:hidden">0</div></div>`;
+const sampleMore = norm => { const k = [kn(44, 0, 'Loop Start', '0%'), kn(44, 1, 'Loop End', '100%'), kn(44, .2, 'Loop Fade', '20%'), kn(44, 0, 'Reverse', 'Off'),
+    chooser('Style', '1'), kn(44, 0, 'Slices', 'Off'), kn(44, .5, 'Count', '16'), kn(44, .5, 'Sensitivity', '50%'),
+    kn(44, .38, 'First Key', 'C3'), kn(44, .5, 'Pan', '0.00', { bi: 1 }), kn(44, .5, 'Octave', '0', { bi: 1 }), kn(44, .5, 'Fine', '0.0 ct', { bi: 1 }),
+    kn(44, .5, 'Semitone', '0', { bi: 1 }), kn(44, 1, 'Key Track', 'On')];
+  if (norm) k.push(`<span data-norm style="display:contents">${kn(44, norm === 'On' ? 1 : 0, 'Normalize', norm)}</span>`);
+  let h = '<div class="sepline"></div>'; for (let i = 0; i < k.length; i += 4) h += `<div class="more3">${k.slice(i, i + 4).join('')}</div>`; return h; };
+const cardBoard = c => `<div class="sec"><div class="row" data-sources>${rowlab('Sources')}${c}</div></div>`;
+const CARDCROP = { from: '[data-sources]', to: '.cardwrap > .card', w: 380, padT: 8, padB: 16 };
+
+// ---- copied verbatim from coolsynth-etched-window.html: the Play strip's macros (macros(open)), the P2 Ladder card's
+//      body (C.p2), its wave ----
+const W = { lp: 'M2 30 H54 C62 30 62 20 67 20 C74 20 76 58 94 64' };
+const macros = open => `<div class="sec"><div class="knobs"><div class="col">${silk('Macros')}<div class="strip">${kn(58, .42, 'Warmth', '42%', { band: '--m1' })}${kn(58, .2, 'Thickness', '20%', { band: '--m2' })}${kn(58, 0, 'Tail', '0%', { band: '--m3' })}${kn(58, .3, 'Vibrato', '30%', { band: '--m4' })}
+    ${[5, 6, 7, 8].map(() => kn(58, 0, 'Free', '', { free: 1 })).join('')}</div></div>
+  <div class="col">${silk('Always')}<div class="strip">${kn(44, 0, 'Glide', '0 ms')}${kn(44, .5, 'Brightness', '0.00', { bi: 1 })}${kn(44, .5, 'Space', '0.00', { bi: 1 })}${kn(44, .833, 'Volume', '0.0 dB')}</div></div>
+  <span class="sp"></span>${cap(open ? 'Close the lid ▴' : 'Open the lid ▾', { big: 1, lens: open ? 1 : 0 })}</div></div>`;
+const P2BODY = () => disp('--shp', W.lp, 1) + kn(44, .926, 'Cutoff', '12.0 kHz', { rings: [['--m1', -.35]], live: .78 }) + kn(44, .05, 'Resonance', '5%') + kn(44, 0, 'Mode', 'LP24') + kn(44, 0, 'Drive', '0.0 dB');
+
+// ---- copied verbatim from coolsynth-etched-questions-12.html: a way, a fact, a piece, the crops ----
+const way = (L, label) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${label}</span></div>`;
+const fact = (t, cls = '') => `<p class="fact ${cls}">${t}</p>`;
+const piece = (html, crop, id) => `<div class="scene" data-scene><div class="piece" ${id ? `data-pic="${id}"` : ''} data-crop='${JSON.stringify(crop).replace(/'/g, '&#39;')}' style="zoom:${crop.z || 1}"><div class="board" data-board>${html}</div></div></div>`;
+function cropAll(win) {
+  win.querySelectorAll('.piece').forEach(p => { const c = JSON.parse(p.dataset.crop), b = p.querySelector('.board');
+    b.style.transform = ''; b.style.left = '0px'; b.style.top = '0px';
+    const br = b.getBoundingClientRect();
+    const at = sel => { const r = b.querySelector(sel).getBoundingClientRect(); return { l: r.left - br.left, r: r.right - br.left, t: r.top - br.top, b: r.bottom - br.top }; };
+    const across = (sel, text) => { const bs = [...b.querySelectorAll(sel)].map(e => boxOf(e, text)); return { l: Math.min(...bs.map(x => x.l)) - br.left, r: Math.max(...bs.map(x => x.r)) - br.left }; };
+    const top = at(c.from).t - (c.padT ?? 8), bottom = at(c.to || c.from).b + (c.padB ?? 8);
+    const left = c.xFrom ? across(c.xFrom).l - (c.padL ?? 8) : (c.x || 0), right = c.xTo ? across(c.xTo, c.xText).r + (c.padR ?? 8) : left + c.w;
+    const outX = c.fit || c.xFrom || c.xTo;
+    const L = outX ? Math.floor(left) : Math.round(left), T = c.fit ? Math.floor(top) : Math.round(top);
+    const Wd = outX ? Math.ceil(right) - L : Math.round(right - L), H = c.fit ? Math.ceil(bottom) - T : Math.round(bottom - T);
+    const room = p.parentElement.clientWidth, s = c.fit && Wd > room ? Math.floor(room / Wd * 100) / 100 : 1;
+    if (c.fit) p.dataset.scale = s;
+    if (s < 1) { b.style.transformOrigin = '0 0'; b.style.transform = `scale(${s})`; }
+    b.style.left = -L * s + 'px'; b.style.top = -T * s + 'px';
+    p.style.width = (c.fit ? Math.ceil(Wd * s) : Math.floor(Wd * s)) + 'px'; p.style.height = (c.fit ? Math.ceil(H * s) : Math.round(H * s)) + 'px'; });
+}
+
+// ---------- The check, copied from coolsynth-etched-questions-12.html: every picture's parts, written down once. The
+// captions are made from this list, and window.__count() counts the drawn parts in each picture against it, in the look
+// shown. Page 13 adds one kind of want: a list of words, every part the selector finds read in order. ----------
+const CHECKS = {}, PIECE = {};
+const pic = (id, html, crop, checks) => { CHECKS[id] = checks; return piece(html, crop, id); };
+const wordsOf = (c, id) => typeof c[2] === 'function' ? c[2](c[1], PIECE[id]) : c[2];
+const said = id => CHECKS[id].map(c => wordsOf(c, id)).filter(Boolean).join('; ');
+const resolveChecks = win => win.querySelectorAll('[data-pic]').forEach(p => { const id = p.dataset.pic; PIECE[id] = p;
+  CHECKS[id] = CHECKS[id].map(c => typeof c[1] === 'function' ? [c[0], c[1](p), ...c.slice(2)] : c); });
+const fillCaptions = win => win.querySelectorAll('[data-caption]').forEach(c => { c.querySelector('[data-said]').textContent = `Drawn: ${said(c.dataset.caption)}.`; });
+function effOpacity(el, stop) { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; }
+const R4 = r => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+const meet = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) });
+const clips = e => { const cs = getComputedStyle(e); return cs.overflowX !== 'visible' || cs.overflowY !== 'visible'; };
+function pieceBox(piece) { let b = R4(piece.getBoundingClientRect());
+  for (let a = piece.parentElement; a && a !== document.body; a = a.parentElement) if (clips(a)) b = meet(b, R4(a.getBoundingClientRect()));
+  return b; }
+function innerBox(el, piece) { let b = { l: -1e9, t: -1e9, r: 1e9, b: 1e9 };
+  for (let a = el.parentElement; a && a !== piece; a = a.parentElement) if (clips(a)) b = meet(b, R4(a.getBoundingClientRect()));
+  return b; }
+function boxOf(el, text) { if (text && el.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(el); return R4(rg.getBoundingClientRect()); } return R4(el.getBoundingClientRect()); }
+const beyond = (a, b) => a.l < b.l - .1 || a.r > b.r + .1 || a.t < b.t - .1 || a.b > b.b + .1;
+function look(el, piece, text) { const box = boxOf(el, text), inner = innerBox(el, piece), pb = pieceBox(piece), inside = meet(box, inner), seen = meet(inside, pb);
+  // page 13: half a pixel, not one, so a menu's 1 px line (0.99 px at the pane's pixel ratio) counts as seen
+  let shown = (box.r > box.l || box.b > box.t) && seen.r - seen.l >= .5 && seen.b - seen.t >= .5;
+  for (let e = el; shown && e && e !== piece; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) shown = false; }
+  return { shown, partial: beyond(box, inner), cut: beyond(inside, pb) }; }
+const squash = t => String(t).replace(/\s+/g, '').toLowerCase();
+function countPic(p) { const id = p.dataset.pic;
+  return CHECKS[id].map(c => { const [sel, want, , filter = ''] = c, f = filter.split(' ');
+    let els = [...p.querySelectorAll(sel)].map(e => ({ e, ...look(e, p, f.includes('text')) })).filter(x => x.shown);
+    if (f.includes('dim')) els = els.filter(x => effOpacity(x.e, p) < .99);
+    if (f.includes('whole')) els = els.filter(x => !x.partial);
+    if (f.includes('partial')) els = els.filter(x => x.partial);
+    const cuts = f.includes('part') ? 0 : els.filter(x => x.cut).length;
+    const list = Array.isArray(want);
+    // page 13: "own" reads a menu row's own words, without its right column
+    const txt = e => f.includes('own') ? [...e.childNodes].filter(n => !(n.nodeType === 1 && n.tagName === 'EM')).map(n => n.textContent).join('') : e.textContent;
+    const got = typeof want === 'number' ? els.length : list ? els.map(x => txt(x.e)).join(', ') : (els[0] ? txt(els[0].e) : '(none)');
+    const ok = (typeof want === 'number' ? got === want : squash(got) === squash(list ? want.join(', ') : want)) && !cuts;
+    const w = wordsOf(c, id);
+    return { id, what: typeof c[2] === 'function' ? w : w || sel, want: list ? want.join(', ') : want, got, ok, cuts }; }); }
+window.__count = () => { const rows = [];
+  document.querySelectorAll('[data-pic]').forEach(p => countPic(p).forEach(r => rows.push(`${r.id} | ${r.what || '(said with the line before)'} | drawn ${r.got} | said ${r.want}${r.cuts ? `  CUT ${r.cuts}` : ''}${r.ok ? '' : '  MISMATCH'}`)));
+  return rows; };
+// the test: page 12's (a part a caption names not seen whole in its picture's visible box, a picture wider than its
+// frame, a fitted picture's label without its scale), and page 13's: no element wider than the window, a controller's
+// label wider than its cell, a way without its title of 2 to 6 words, its Drawn line and its consequence line, the
+// recommended way not first or its line not starting "Recommended:"
+window.__test = () => { const fails = window.__count().filter(r => /CUT|MISMATCH/.test(r));
+  document.querySelectorAll('#win .scene').forEach(sc => { const p = sc.querySelector('.piece');
+    if (sc.scrollWidth > sc.clientWidth || p.offsetWidth > sc.clientWidth) fails.push(`${p.dataset.pic}: ${p.offsetWidth} px wide in a frame of ${sc.clientWidth}`); });
+  document.querySelectorAll('[data-fit]').forEach(l => { const s = +document.querySelector(`[data-pic="${l.dataset.fit}"]`).dataset.scale;
+    if (!l.textContent.includes(s < 1 ? `${Math.round(s * 100)} %` : 'true size')) fails.push(`${l.dataset.fit}: the label does not give the scale ${s}`); });
+  const wc = window.__widthCheck(); if (!wc.ok) fails.push(`width: ${wc.element} reaches ${wc.widestRight} in a window of ${wc.window}`);
+  const boxes = e => getComputedStyle(e).display === 'contents' ? [...e.children].flatMap(boxes) : [e];
+  document.querySelectorAll('#win .legend .sw').forEach(s => { const b = s.getBoundingClientRect(); [...s.children].flatMap(boxes).forEach(c => { const r = c.getBoundingClientRect();
+    if (r.left < b.left - .5 || r.right > b.right + .5) fails.push(`the legend's sample for "${s.nextElementSibling.textContent.slice(0, 30)}" is wider than its place`); }); });
+  document.querySelectorAll('#win [data-holds]').forEach(h => { if (h.scrollWidth > h.clientWidth + .5) fails.push(`a controller's label "${h.textContent}" is wider than its cell`); });
+  document.querySelectorAll('#win .way').forEach(w => { const L = w.dataset.way, t = w.querySelector('.wt').textContent.trim().split(/\s+/).length;
+    const d = w.nextElementSibling, th = d && d.nextElementSibling;
+    if (t < 2 || t > 6) fails.push(`way ${L}: its title has ${t} words`);
+    if (!d || d.dataset.wline !== 'drawn' || !d.textContent.startsWith('Drawn:')) fails.push(`way ${L}: no Drawn line`);
+    if (!th || th.dataset.wline !== 'then') fails.push(`way ${L}: no consequence line`);
+    else if ((L === 'A' || L === 'M1') !== th.textContent.startsWith('Recommended:')) fails.push(`way ${L}: "Recommended:" ${L === 'A' || L === 'M1' ? 'missing' : 'on a way not first'}`); });
+  return { ok: !fails.length, fails }; };
+
+// ---------- measures, copied from coolsynth-etched-questions-12.html ----------
+const RB = el => el.getBoundingClientRect();
+const textBox = el => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); };
+const textOnly = el => { const rg = document.createRange(); const t = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); rg.selectNodeContents(t); return rg.getBoundingClientRect(); };
+const px = v => (Math.round(v * 100) / 100).toFixed(2);
+const gapWords = v => v < 0 ? `overlapping by ${px(-v)} px` : v < 1 ? `touching, ${px(v)} px apart` : `clear by ${px(v)} px`;
+const M = {};   // every measure, for the report
+// page 13: the middle of a box, and the computed styles two parts differ in
+const mid = r => (r.top + r.bottom) / 2;
+const differ = (a, b, keys) => { const x = getComputedStyle(a), y = getComputedStyle(b); return keys.filter(k => x[k] !== y[k]); };
+
+// ---------- the legends and the lines, copied from coolsynth-etched-questions-12.html ----------
+const legendPointer = () => '<svg style="width:13px;height:20px;overflow:visible" viewBox="0 0 13 20"><path d="M.5 .5 V16 L4.4 12.3 L7 18.6 L9.6 17.5 L7 11.4 H12.3 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>';
+const lg = (sw, words) => `<div class="lg"><span class="sw">${sw}</span><span>${words}</span></div>`;
+const legend = items => `<div class="legend" data-legend>${items.join('')}</div>`;
+const lead2 = (now, asked) => `<p class="lead">${now}</p><p class="lead">${asked}</p>`;
+const wayBlock = (L, title, drawn, then) => way(L, title) + `<p class="wline" data-wline="drawn">${drawn}</p><p class="wline" data-wline="then">${then}</p>`;
+const label = t => `<div class="when"><b>${t}</b><span data-widesay></span></div>`;
+const fitLabel = (t, id) => `<div class="when" data-fit="${id}"><b>${t}<span data-fitsay></span></b></div>`;
+const fillFit = win => win.querySelectorAll('[data-fit]').forEach(l => { const s = +win.querySelector(`[data-pic="${l.dataset.fit}"]`).dataset.scale;
+  l.querySelector('[data-fitsay]').textContent = s < 1 ? `, drawn at ${Math.round(s * 100)} % to fit.` : ', at true size.'; });
+const drawnLine = (id, lead) => `<p class="fact" data-caption="${id}"><b>${lead}</b> <span data-said></span></p>`;
+const BG = '<h3 class="bghead">Background</h3>';
+const SRCLINE = t => fact('Sources: ' + t, 'src');
+const measured = id => fact('', `m" data-m="${id}`);
+
+// ===================================================================================================================
+// ---- Page 13's own ----
+
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// The Sample card's 18 settings in a card's order (MainKnobs.cpp settingsOf, G1: its main four, the type's own, then Pan
+// to Key Track), the order InterfaceModel::slotsOf cuts into pages
+const S18 = ['Sample', 'Start', 'Loop', 'Level', 'Loop Start', 'Loop End', 'Loop Fade', 'Reverse', 'Style', 'Slices', 'Count', 'Sensitivity', 'First Key', 'Pan', 'Octave', 'Fine', 'Semitone', 'Key Track'];
+const FADERS = ['Layer A', 'Layer B', 'Effects', 'Volume'];
+const FIXED = ['Glide', 'Brightness', 'Space'];
+const MACROS8 = ['Warmth', 'Thickness', 'Tail', 'Vibrato', 'Macro 5', 'Macro 6', 'Macro 7', 'Macro 8'];
+const LADDER8 = ['Cutoff', 'Resonance', 'Mode', 'Drive', 'Key Track', 'Bass', 'G3 To Cutoff', 'Leak'];   // LadderProcessor.h, the card's order
+const HOME = ['Macros', 'Macros 5-8', 'Arp', 'Groove', 'Chord', 'Voice', 'Layers', 'Amp'];             // InterfaceModel::livePageNames
+
+// a controller drawn plainly: a knob (its number in a circle, what it holds under it), a fader, a button, the browse knob
+const ckn = (n, holds) => `<div class="cc" data-ck><span class="ckc">${n}</span><span class="ckh" data-holds>${holds}</span></div>`;
+const cfd = (n, holds) => `<div class="cc" data-cf><span class="cfn">${n}</span><span class="cfs"><i></i></span><span class="ckh" data-holds>${holds}</span></div>`;
+const cbtn = (name, holds) => `<div class="cc" data-cbtn><span class="cbt">${name}</span><span class="ckh" data-holds>${holds}</span></div>`;
+const cbrowse = lines => `<div class="cc wide" data-cbrowse><span class="ckc big"></span><span class="ckh" data-holds>${lines.map(l => `<span class="hl">${l}</span>`).join('')}</span></div>`;
+const plate = (which, head, rows) => `<div class="ctl" data-ctl="${which}"><div class="ctlh">${silk(head, 1)}</div>${rows.map(r => `<div class="ctlr${r.startsWith('<span class="silk') ? ' pages' : ''}">${r}</div>`).join('')}</div>`;
+const knobsRow = hs => hs.map((h, i) => ckn(i + 1, h)).join('');
+const fadersRow = () => FADERS.map((h, i) => cfd(i + 1, h)).join('');
+const ctlBoard = plates => `<div class="sec"><div class="ctlset" data-ctlset>${plates.join('')}</div></div>`;
+const CTLCROP = { from: '[data-ctlset]', padT: 8, padB: 8, xFrom: '[data-ctlset]', padL: 8, xTo: '[data-ctlset]', padR: 8 };
+const ownChecks = (holds, o = {}) => [['[data-ctl="own"] .ctlh', 'Your controller', 'your controller'],
+  ['[data-ctl="own"] [data-ck]', 8, n => `its ${n} knobs`], ['[data-ctl="own"] [data-ck] [data-holds]', holds, v => `holding ${v.join(', ')}`],
+  ...(o.faders === false ? [['[data-cf]', 0, '']] : [['[data-cf]', 4, n => `its ${n} faders`], ['[data-cf] [data-holds]', FADERS, v => `holding ${v.join(', ')}`]])];
+
+// the knobs' numbers (D406): a list a card's settings long, 0 where no controller knob is; written onto the card's knobs
+// once it is drawn, as coolsynth-etched-additions.html does
+const numsAt = (from, list, n = 18) => { const a = Array(n).fill(0); list.forEach((v, i) => { a[from + i] = v; }); return a; };
+function numberKnobs(win) { win.querySelectorAll('[data-numbers]').forEach(c => { const kbs = c.querySelectorAll('.kb');
+  c.dataset.numbers.split(',').map(Number).forEach((v, i) => { if (v && kbs[i]) kbs[i].insertAdjacentHTML('afterbegin', `<span class="kno" data-kno>${v}</span>`); }); }); }
+// layer A's G1 Sample card, unfolded, playing Glass, outlined, its knobs numbered
+const sampleCard = nums => card('G1', '--gen', 'Sample', 'Less', disp('--gen', SAMPLE_D) + chooser('Sample', 'Glass') + kn(44, 0, 'Start', '0%') + kn(44, 1, 'Loop', 'On') + kn(44, .85, 'Level', '85%'),
+  { extra: sampleMore(null), attr: `data-numbers="${nums.join(',')}"` }).replace('class="card"', 'class="card focus"');
+const cardChecks = nums => { const on = nums.map((v, i) => v ? S18[i] : null).filter(Boolean), ns = nums.filter(Boolean).map(String);
+  return [['.rowlab', 1, 'the row label Sources'], ['.card', 1, 'layer A\'s G1 Sample card, unfolded'], ['.card.focus', 1, 'outlined'], ['.lamp', 1, 'its lamp lit'],
+    ['[data-more]', 'Less', v => `its head ending in ${v}`], ['.cb .disp', 1, 'its screen with the sample\'s wave'], ['[data-chooser] .chn', 'Glass', v => `Sample reading ${v} in the knob's place`],
+    ['.cb .kb svg', 3, 'Start, Loop and Level beside it'], ['.more3 .kb', 14, n => `${n} settings under the fold, in 4 rows`],
+    ['[data-kno]', ns, v => `the numbers ${v.join(', ')}`], ['.kb:has(> [data-kno]) > .kn', on, v => `on ${v.join(', ')}`]]; };
+const cardPic = (id, nums) => pic(id, cardBoard(sampleCard(nums)), CARDCROP, cardChecks(nums));
+
+// the guided setup's steps (Controller.cpp, D411), and as view 1's A would make them
+const STEPS16 = ['Browse knob', 'Browse knob press', 'Page knob', 'Knob 1', 'Knob 2', 'Knob 3', 'Knob 4', 'Glide', 'Brightness', 'Space', 'Layer A', 'Layer B', 'Effects', 'Volume', 'Shift', 'Back'];
+const STEPS17 = ['Browse knob', 'Browse knob press', 'Page button', 'Knob 1', 'Knob 2', 'Knob 3', 'Knob 4', 'Knob 5', 'Knob 6', 'Knob 7', 'Knob 8', 'Layer A', 'Layer B', 'Effects', 'Volume', 'Shift', 'Back'];
+const setupLine = t => `<p class="fact rec" data-setup>${t}</p>`;
+
+// the widest label of what a controller's part holds, on one line, against its cell
+function labelsFact(win, id) { let wid = null;
+  win.querySelectorAll('[data-holds]').forEach(h => { const rg = document.createRange(); rg.selectNodeContents(h);
+    [...rg.getClientRects()].forEach(r => { if (!wid || r.width > wid.w) wid = { w: r.width, t: h.textContent, cell: h.clientWidth }; }); });
+  M[id] = wid; return `the widest line of what a controller's part holds is ${px(wid.w)} px (system-ui 11 px), in a cell of ${px(wid.cell)}; no label is cut`; }
+
+// a right-click menu opened over a knob: the pointer's tip on the knob's middle, the menu's corner there
+function placeMenus(win) { win.querySelectorAll('[data-stage]').forEach(st => { const kb = st.querySelectorAll('.kb')[+st.dataset.at], r = RB(kb.querySelector('svg')), S = RB(st);
+  const x = Math.round(r.left + r.width / 2 - S.left - st.clientLeft), y = Math.round(r.top + r.height / 2 - S.top - st.clientTop);
+  st.insertAdjacentHTML('beforeend', pointerSvg(x, y)); const m = st.querySelector('[data-menu]'); m.style.left = x + 'px'; m.style.top = y + 'px'; }); }
+
+// the lock's mark: a padlock 6 by 8, in the ink of what it stands beside (currentColor); on the knob the list names
+// ("index:after" after the name, "before" before it, "val" in place of the value; several split by commas)
+const LOCK = '<svg class="lock" data-lock viewBox="0 0 6 8" width="6" height="8"><path d="M1.5 3.7 V2.5 a1.5 1.5 0 0 1 3 0 V3.7" fill="none" stroke="currentColor" stroke-width="1.1"/><rect x=".3" y="3.6" width="5.4" height="4.1" rx=".7" fill="currentColor"/></svg>';
+function lockKnobs(win) { win.querySelectorAll('[data-lockat]').forEach(h => { if (!h.dataset.lockat) return; const kbs = h.querySelectorAll('.kb');
+  h.dataset.lockat.split(',').forEach(s => { const [i, m] = s.split(':'), kb = kbs[+i];
+    if (m === 'val') { const v = kb.querySelector('.kv'); v.classList.add('locked'); v.innerHTML = LOCK; }
+    else { const n = kb.querySelector('.kn'); n.classList.add('haslock', m); n.insertAdjacentHTML('beforeend', LOCK); } }); }); }
+
+// layer A's P2 Ladder card as the window draws it; o.focus: outlined and numbered 1 to 4 (a controller's knobs on it)
+const p2card = (o = {}) => { const c = card('P2', '--shp', 'Ladder', '4 more', P2BODY(), { attr: `${o.focus ? 'data-numbers="1,2,3,4"' : ''} ${o.lock ? `data-lockat="${o.lock}"` : ''}` });
+  return o.focus ? c.replace('class="card"', 'class="card focus"') : c; };
+
+const after13 = win => { numberKnobs(win); lockKnobs(win); placeMenus(win); };
+
+// ---------- the views ----------
+const QS = {
+  1: 'With a card open, what do your controller\'s 8 knobs hold?',
+  2: 'How does your controller step through a card\'s pages?',
+  3: 'With the lid closed, what do your controller\'s 8 knobs hold?',
+  4: 'A macro knob\'s right-click menu: one MIDI learn row or two?',
+  5: 'The knob menu\'s head: the place, or the name and mapping?',
+  6: 'Locked settings: where are the locks kept, and how is a locked knob marked?',
+  7: 'The MiniLab\'s screen: what do its two lines say?',
+  8: 'Paste, Swap, Reset, Clear and Change type: how are they undone?' };
+
+// ---- q1: pages ----
+const OUTLINE_SAMPLE = '<span class="card focus" style="display:inline-block;width:72px;height:22px"></span>';
+const KNO_SAMPLE = n => `<span class="kno" style="position:static;display:inline-block">${n}</span>`;
+const DAW_SAMPLE = `<span class="ctl" style="padding:4px 8px">${silk('The DAW\'s page', 1)}</span>`;
+const DAWHEAD = 'The DAW\'s page: A · G1 Sample, page Sample 1';
+const q1Ctl = L => { const own = L === 'A' ? S18.slice(0, 8) : [...S18.slice(0, 4), 'Page', ...FIXED];
+  const plates = [plate('own', 'Your controller', [knobsRow(own), fadersRow()])];
+  const checks = ownChecks(own);
+  if (L === 'C') { plates.push(plate('daw', DAWHEAD, [knobsRow(S18.slice(0, 8))]));
+    checks.push(['[data-ctl="daw"] .ctlh', DAWHEAD, v => v], ['[data-ctl="daw"] [data-ck]', 8, n => `its ${n} controls`], ['[data-ctl="daw"] [data-ck] [data-holds]', S18.slice(0, 8), v => `holding ${v.join(', ')}`]); }
+  else checks.push(['[data-ctl="daw"]', 0, '']);
+  return pic(`q1-${L}-ctl`, ctlBoard(plates), CTLCROP, checks); };
+function facts1(win) { const p = win.querySelector('[data-pic="q1-A-card"]'); if (!p) return;
+  const ks = [...p.querySelectorAll('[data-kno]')], k1 = ks.find(k => k.textContent === '1'), k5 = ks.find(k => k.textContent === '5');
+  const off = k => { const r = RB(k), b = RB(k.parentElement); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; };
+  const o1 = off(k1), o5 = off(k5), d = differ(k1, k5, ['fontFamily', 'fontSize', 'fontWeight', 'color', 'backgroundColor', 'borderRadius', 'height']);
+  M.q1 = { n1: o1, n5: o5, differ: d };
+  win.querySelector('[data-m="q1"]').textContent = `Measured: in A, number 5 (on Loop Start, under the fold) sits ${px(o5.x)}, ${px(o5.y)} from its knob's top left corner and is ${px(o5.w)} by ${px(o5.h)}; number 1 (on Sample) ${px(o1.x)}, ${px(o1.y)}, ${px(o1.w)} by ${px(o1.h)}: offset ${px(o5.x - o1.x)}, ${px(o5.y - o1.y)}, the same corner and size; by computed style ${d.length ? 'they differ in ' + d.join(', ') : 'the same font, size and colours'}. Of this view's pictures, ${labelsFact(win, 'q1labels')}.`; }
+
+// ---- q2: paging ----
+const q2Ctl = L => { const own = L === 'B' ? [...S18.slice(7, 11), 'Page', ...S18.slice(11, 14)] : S18.slice(8, 16);
+  const browse = L === 'A' ? ['Browse knob', 'Turn: next card', 'Shift + turn: next page', 'Press: list of types'] : L === 'B' ? ['Browse knob', 'Turn: next card', 'Press: list of types'] : ['Browse knob', 'Turn: next card', 'Press: next page'];
+  const btns = L === 'A' ? [['Shift', 'Hold: fine'], ['Page', 'Next page']] : [['Shift', 'Hold: fine']];
+  const top = cbrowse(browse) + btns.map(([n, h]) => cbtn(n, h)).join('');
+  return pic(`q2-${L}-ctl`, ctlBoard([plate('own', 'Your controller', [top, knobsRow(own)])]), CTLCROP, [
+    ['[data-cbrowse]', 1, 'its browse knob'], ['[data-cbrowse] .hl', browse, v => `reading ${v.join(', ')}`],
+    ['[data-cbtn]', btns.length, n => `${n === 1 ? 'a button' : n + ' buttons'}`], ['[data-cbtn] .cbt', btns.map(b => b[0]), v => v.join(' and ')], ['[data-cbtn] [data-holds]', btns.map(b => b[1]), v => `holding ${v.join(', ')}`],
+    ...ownChecks(own, { faders: false })]); };
+function facts2(win) { const f = win.querySelector('[data-m="q2"]'); if (f) f.textContent = `Measured: ${labelsFact(win, 'q2labels')}.`; }
+
+// ---- q3: the lid closed ----
+const q3Ctl = L => { const own = L === 'A' ? MACROS8 : L === 'B' ? [...MACROS8.slice(0, 4), 'Live page', ...FIXED] : LADDER8;
+  const rows = [knobsRow(own), fadersRow()];
+  if (L === 'B') rows.push(`${silk('Home\'s pages', 1)}${HOME.map(h => `<span class="pgw" data-page>${h}</span>`).join('')}`);
+  return pic(`q3-${L}-ctl`, ctlBoard([plate('own', 'Your controller', rows)]), CTLCROP, [...ownChecks(own),
+    ['[data-page]', L === 'B' ? HOME : [], v => v.length ? `then Home's pages, which knob 5 steps through: ${v.join(', ')}` : '']]); };
+function facts3(win) { const f = win.querySelector('[data-m="q3"]'); if (f) f.textContent = `Measured: ${labelsFact(win, 'q3labels')}.`; }
+
+// ---- q4 and q5: the knob menu ----
+// the macros strip (the window's, lid closed) with Warmth's right-click menu; the Macros column and the menu at true size
+const macrosStage = m => macros(false).replace('<div class="sec">', '<div class="sec" data-stage data-at="0" style="position:relative">').replace(/<\/div>$/, m + '</div>');
+const MACROCROP = { from: '.knobs > .col', to: '[data-menu]', padT: 8, padB: 14, xFrom: '.knobs > .col:first-child', padL: 8, xTo: '.knobs > .col:first-child, [data-menu]', padR: 8 };
+const Q4ROWS = { A: ['MIDI learn', 'MIDI controller setup…'], B: ['MIDI learn: knob 1 (follows the card)', 'MIDI learn: Warmth', 'MIDI controller setup…'] };
+const q4Menu = L => menu('b', 'Warmth: not mapped', Q4ROWS[L].slice(0, -1).map(t => mi(t)).join('') + sep + mi('MIDI controller setup…'));
+const macroChecks = () => [['.knobs > .col > .silk', 'Macros', v => `the label ${v}`], ['.strip .kb', 8, n => `the ${n} macro knobs: Warmth, Thickness, Tail, Vibrato and 4 Free`]];
+const q4Pic = L => pic(`q4-${L}`, macrosStage(q4Menu(L)), MACROCROP, [...macroChecks(), ['[data-pointer]', 1, 'the pointer on Warmth'],
+  ['[data-menu]', 1, 'its right-click menu'], ['[data-menu] .mhd', 'Warmth: not mapped', v => `headed ${v}`], ['[data-menu] .it', Q4ROWS[L], v => `its rows ${v.join(', ')}`], ['[data-menu] .msep', 1, 'a line before the last']]);
+function facts4(win) { const r = ['A', 'B'].map(L => { const m = win.querySelector(`[data-pic="q4-${L}"] [data-menu]`);
+    const its = [...m.querySelectorAll('.it')].map(i => ({ t: i.textContent, w: textOnly(i).width, h: RB(i).height })), wide = its.reduce((a, b) => b.w > a.w ? b : a);
+    return { L, plate: RB(m).width, wide, h: its[0].h }; });
+  M.q4 = r; win.querySelector('[data-m="q4"]').textContent = `Measured: ${r.map(x => `${x.L}'s menu is ${px(x.plate)} px wide (its least, 190), its widest row, ${x.wide.t}, ${px(x.wide.w)} px (ArchivoSC 11 px), rows ${px(x.h)} high as D402's 22`).join('; ')}.`; }
+// the P2 Ladder card in its row, Cutoff's right-click menu (D402's rows, look B)
+const q5Head = { A: 'A · P2 Ladder · Cutoff', B: 'Cutoff: CC 74 ch 1' };
+const Q5ROWS = ['Reset', 'Enter value…', 'MIDI learn', 'Remove MIDI mapping', 'MIDI controller setup…', 'Lock through sound changes', 'Host'];
+const q5Menu = L => menu('b', q5Head[L], mi('Reset', { r: 'Double-click' }) + mi('Enter value…') + sep + mi('MIDI learn', L === 'A' ? { r: 'CC 74' } : {}) + mi('Remove MIDI mapping') + mi('MIDI controller setup…') + sep + mi('Lock through sound changes') + mi('Host', { r: '›' }));
+const q5Board = L => `<div class="sec" data-stage data-at="0" style="position:relative"><div class="row" data-filters>${rowlab('Filters')}${p2card()}</div>${q5Menu(L)}</div>`;
+const Q5CROP = { from: '[data-filters]', to: '[data-menu]', padT: 8, padB: 14, xFrom: '[data-filters]', padL: 8, xTo: '[data-filters] .card, [data-menu]', padR: 12 };
+const p2Checks = () => [['.rowlab', 1, 'the row label Filters'], ['.card', 1, 'layer A\'s P2 Ladder card'], ['.lamp', 1, 'its lamp lit'], ['[data-more]', '4 more', v => `its head ending in ${v}`],
+  ['.cb .disp', 1, 'its screen'], ['.cb .kb', 4, n => `${n} knobs: Cutoff, Resonance, Mode, Drive`], ['.kring', 1, 'Cutoff with Warmth\'s ring']];
+const q5Pic = L => pic(`q5-${L}`, q5Board(L), Q5CROP, [...p2Checks(), ['[data-pointer]', 1, 'the pointer on Cutoff'], ['[data-menu]', 1, 'its right-click menu'],
+  ['[data-menu] .mhd', q5Head[L], v => `headed ${v}`], ['[data-menu] .it', Q5ROWS, v => `its rows ${v.join(', ')}`, 'own'], ['[data-menu] .msep', 2, n => `${n} lines`],
+  ['[data-menu] .it em', L === 'A' ? ['Double-click', 'CC 74', '›'] : ['Double-click', '›'], v => `at the right ${v.join(', ')}`]]);
+function facts5(win) { const pA = win.querySelector('[data-pic="q5-A"]'), pB = win.querySelector('[data-pic="q5-B"]'); if (!pA) return;
+  const head = p => textBox(p.querySelector('[data-menu] .mhd .silk')).width, plateW = p => RB(p.querySelector('[data-menu]')).width;
+  const ems = [...pA.querySelectorAll('[data-menu] .it em')], dc = ems.find(e => e.textContent === 'Double-click'), cc = ems.find(e => e.textContent === 'CC 74');
+  const ccOff = RB(cc).right - RB(dc).right, d = differ(dc, cc, ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'color', 'textTransform']);
+  // the longest real heads, on a copy of the menu taken away again at once
+  const m = pA.querySelector('[data-menu]'), t = m.cloneNode(true); t.style.visibility = 'hidden'; m.parentElement.appendChild(t);
+  const sil = t.querySelector('.mhd .silk'), meas = s => { sil.textContent = s; return { w: textBox(sil).width, plate: RB(t).width }; };
+  const worst = [['A', 'B · G3 808 Snare & Clap · Snappy Decay'], ['A', 'Master · F2 Compressor · Amount'], ['B', 'Pick Position: CC 127 ch 16'], ['B', 'Pick Position: not mapped']].map(([way, s]) => ({ way, s, ...meas(s) }));
+  t.remove();
+  M.q5 = { headA: head(pA), headB: head(pB), plateA: plateW(pA), plateB: plateW(pB), ccOff, differ: d, worst };
+  win.querySelector('[data-m="q5"]').textContent = `Measured: the head ${q5Head.A.toUpperCase()} is ${px(M.q5.headA)} px (silk, ArchivoSC 9.5 px), ${q5Head.B.toUpperCase()} ${px(M.q5.headB)} px; the menu is ${px(M.q5.plateA)} px wide in A, ${px(M.q5.plateB)} in B, its widest words ${(r => `${r.t}, ${px(r.w)} px (ArchivoSC 11 px)`)([...pA.querySelectorAll('[data-menu] .it')].map(i => ({ t: textOnly(i).width && i.firstChild.textContent, w: textOnly(i).width })).reduce((a, b) => b.w > a.w ? b : a))}. CC 74 ends ${px(ccOff)} px from Double-click's right edge, ${d.length ? 'differing in ' + d.join(', ') : 'in the same lettering by computed style'}. The longest real heads, each measured in this menu: ${worst.map(x => `${x.way}'s ${x.s.toUpperCase()} ${px(x.w)} px, the menu then ${px(x.plate)} px`).join('; ')}.`; }
+
+// ---- q6: locks ----
+const filtersBoard = c => `<div class="sec"><div class="row" data-filters>${rowlab('Filters')}${c}</div></div>`;
+const LOCKCROP = { from: '[data-filters]', w: 380, padT: 8, padB: 10 };
+// the marks, recommended first: M1 in place of the value, M2 after the name, M3 before it
+const KIND = { M1: 'val', M2: 'after', M3: 'before' };
+const lockWords = (m, name, value) => KIND[m] === 'val' ? `the padlock in place of ${name}'s value${value ? ', ' + value : ''}` : `the padlock ${KIND[m]} ${name.toUpperCase()}`;
+const lockCardPic = (id, m) => pic(id, filtersBoard(p2card({ focus: 1, lock: m ? `1:${KIND[m]}` : '' })), LOCKCROP, [...p2Checks(), ['.card.focus', 1, 'outlined'], ['[data-kno]', ['1', '2', '3', '4'], 'numbered 1 to 4'],
+  ['[data-lock]', m ? 1 : 0, n => n ? lockWords(m, 'Resonance', '5%') : 'no padlock']]);
+const macroLockPic = (id, m) => pic(id, macros(false).replace('<div class="knobs">', `<div class="knobs" data-lockat="1:${KIND[m]}">`), { from: '.knobs > .col', padT: 8, padB: 10, xFrom: '.knobs > .col:first-child', xTo: '.knobs > .col:first-child', padL: 8, padR: 8 },
+  [...macroChecks(), ['[data-lock]', 1, lockWords(m, 'Thickness', '20%')]]);
+// the worst case: the Sample card's Loop Start and Loop End, the two names closest together on any card, both locked
+const SAMPLECROP = { from: '.cardwrap > .card', to: '.more3', w: 380, padT: 8, padB: 6 };
+const sampleLockPic = (id, m) => pic(id, `<div class="sec"><div class="row" data-sources>${sampleCard(numsAt(0, [1, 2, 3, 4])).replace('data-numbers=', `data-lockat="4:${KIND[m]},5:${KIND[m]}" data-numbers=`)}</div></div>`, SAMPLECROP, [
+  ['.card', 1, 'layer A\'s G1 Sample card, unfolded, its top', 'part'], ['.card.focus', 1, 'outlined', 'part'], ['.lamp', 1, 'its lamp lit'], ['.cb .disp', 1, 'its screen'],
+  ['[data-kno]', ['1', '2', '3', '4'], 'numbered 1 to 4 on Sample, Start, Loop, Level'], ['.more3 .kn', ['Loop Start', 'Loop End', 'Loop Fade', 'Reverse'], v => `the fold's first row, ${v.join(', ')}`],
+  ['[data-lock]', 2, KIND[m] === 'val' ? 'the padlocks in place of Loop Start\'s and Loop End\'s values' : `the padlocks ${KIND[m]} LOOP START and LOOP END`]]);
+const MARK_SAMPLE = m => KIND[m] === 'val' ? `<span class="kb" style="width:72px"><span class="kn">Resonance</span><span class="kv locked">${LOCK}</span></span>`
+  : `<span class="kb" style="width:72px"><span class="kn haslock ${KIND[m]}">Resonance${LOCK}</span></span>`;
+function facts6(win) { const out = []; M.q6 = {};
+  const nameOf = kb => kb.querySelector('.kn').firstChild.textContent.toUpperCase();
+  ['M1', 'M2', 'M3'].forEach(m => ['card', 'macro', 'sample'].forEach(w => { const p = win.querySelector(`[data-pic="q6-${m}-${w}"]`); if (!p) return; const k = KIND[m];
+    const kbs = [...(w === 'macro' ? p.querySelector('.strip') : p.querySelector('.card')).querySelectorAll('.kb')];
+    const where = w === 'card' ? 'on the Ladder card' : w === 'macro' ? 'on the macros' : 'on the Sample card';
+    const name = kb => kb ? textOnly(kb.querySelector('.kn')) : null;
+    // a neighbour is the knob beside it in the same row; a knob first or last in its row has none on that side
+    const sameRow = (a, b) => b && Math.abs(RB(a).top - RB(b).top) < 2 ? b : null;
+    // every padlock, measured to the nearest thing beside it: the next knob's name or padlock, mark to mark
+    [...p.querySelectorAll('[data-lock]')].forEach(lock => { const kb = lock.closest('.kb'), i = kbs.indexOf(kb), L = RB(lock), nm = name(kb);
+      const inkOf = k === 'val' ? kbs[i + 1].querySelector('.kv') : kb.querySelector('.kn'), ink = getComputedStyle(lock).color === getComputedStyle(inkOf).color;
+      let t, o = {};
+      if (k === 'after') { const nx = sameRow(kb, kbs[i + 1]); o = { gap: L.left - nm.right, mid: mid(L) - mid(nm) };
+        t = `${m} ${where}: ${gapWords(o.gap)} after ${nameOf(kb)}, its middle ${px(o.mid)} px from the name's; `;
+        if (nx) { const nl = nx.querySelector('.kn.before .lock'); o.next = (nl ? RB(nl).left : name(nx).left) - L.right; t += `to ${nameOf(nx)} ${gapWords(o.next)}`; }
+        else { o.edge = RB(kb.closest('.card, .strip')).right - L.right; t += `last in its row, ${px(o.edge)} px inside the ${w === 'macro' ? 'strip' : 'card'}'s edge`; } }
+      else if (k === 'before') { const pv = sameRow(kb, kbs[i - 1]); o = { gap: nm.left - L.right, mid: mid(L) - mid(nm) };
+        t = `${m} ${where}: ${gapWords(o.gap)} before ${nameOf(kb)}, its middle ${px(o.mid)} px from the name's; `;
+        if (pv) { const pl = pv.querySelector('.kn.after .lock'); o.prev = L.left - (pl ? RB(pl).right : name(pv).right); t += `to ${nameOf(pv)} ${gapWords(o.prev)}`; }
+        else { o.edge = L.left - RB(kb.closest('.more3, .cb, .strip')).left; t += `first in its row, ${px(o.edge)} px inside the row's left edge`; } }
+      else { const v = RB(kb.querySelector('.kv')), b = RB(kb), nxl = kbs[i + 1] && kbs[i + 1].querySelector('.kv.locked .lock'), nxv = kbs[i + 1] && textBox(kbs[i + 1].querySelector('.kv'));
+        o = { mid: mid(L) - mid(v), centre: (L.left + L.right) / 2 - (b.left + b.right) / 2, next: (nxl ? RB(nxl).left : nxv.left) - L.right };
+        t = `${m} ${where}, ${nameOf(kb)}: its middle ${px(o.mid)} px from the value line's, ${px(o.centre)} px from the knob's centre line; to the next ${nxl ? 'padlock' : 'value'} ${gapWords(o.next)}`; }
+      const no = kb.querySelector('[data-kno]'); if (no) { o.underNumber = L.top - RB(no).bottom; t += `; ${px(o.underNumber)} px under the knob's number`; }
+      o.ink = ink; t += `; in ${k === 'val' ? 'the values\'' : 'the name\'s'} own ink by computed style: ${ink ? 'yes' : 'no'}`;
+      M.q6[`${m}-${w}-${i}`] = o; out.push(t); });
+    if (m === 'M1' && w === 'sample') { M.q6.bare = name(kbs[5]).left - name(kbs[4]).right; out.push(`With no mark on the name line, LOOP START and LOOP END are ${gapWords(M.q6.bare)}`); } }));
+  const f = win.querySelector('[data-m="q6"]'); if (f) f.textContent = `Measured, the padlock 6 by 8 px: ${out.join('. ')}.`; }
+
+// ---- q7: the MiniLab's screen ----
+// the screen's own letters (MiniLab3Protocol.h screenText): printable ASCII, the middle dot sent as "-", a line cut at its width
+const dev = t => t.replace(/·/g, '-');
+const SMALL = 18, BIG = 16;
+const lcdLine = (text, n, big, arrows) => { const t = dev(text);
+  return `<div class="ln ${big ? 'big' : 'small'}">${arrows ? '<span class="ar">&lt;</span>' : ''}<span class="cells" data-line data-sent="${esc(t)}" style="width:${n}ch">${esc(t.slice(0, n))}</span>${arrows ? '<span class="ar">&gt;</span>' : ''}</div>`; };
+const scrollScreen = (l1, l2) => `<div class="lcd" data-lcd>${lcdLine(l1, SMALL, false, false)}${lcdLine(l2, BIG, true, true)}</div>`;
+const KNOBG = '<svg class="pk" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#e9e4d8" stroke-width="1.6"/><path d="M12 12 L5.5 17" stroke="#e9e4d8" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const popScreen = (name, value) => `<div class="lcd pop" data-lcd data-pop>${KNOBG}<div class="lines">${lcdLine(name, BIG, true, false)}${lcdLine(value, SMALL, false, false)}</div></div>`;
+// three examples, the same in both ways: the paper's (layer A's P2 Ladder, Cutoff), the longest card name (layer B's G3
+// 808 Snare & Clap, 19 settings: 3 pages of 8), the longest setting name (layer A's G1 String, 12 settings: 2 pages of 8)
+const EX = [
+  { key: 'ladder', title: 'Layer A\'s P2 Ladder, knob 1 turned: Cutoff to 1.20 kHz', A: ['A · Ladder', 'Cutoff 1.20 kHz'], B: ['Ladder - Cutoff', 'P2 Ladder', 'Cutoff', '1.20 kHz'] },
+  { key: 'snare', title: 'Layer B\'s G3 808 Snare & Clap, the longest card name, knob 3 turned: CP/MA Level to 80 %', A: ['B · 808 Snare & Clap 1/3', 'CP/MA Level 80 %'], B: ['808 Snare & Clap - SD Level', 'G3 808 Snare & Clap', 'CP/MA Level', '80 %'] },
+  { key: 'string', title: 'Layer A\'s G1 String, the longest setting name, knob 3 turned: Pick Position to 20 %', A: ['A · String 1/2', 'Pick Position 20 %'], B: ['String - Decay', 'G1 String', 'Pick Position', '20 %'] }];
+const shown = (t, n) => dev(t).slice(0, n);
+const cutSay = (what, t, n) => { const s = dev(t); return s.length > n ? `${what}: ${s.length} characters sent, ${n} shown, "${esc(s.slice(n))}" cut` : `${what}: ${s.length} of ${n} characters`; };
+const LCDCROP = { from: '[data-lcds]', padT: 8, padB: 8, xFrom: '[data-lcds]', padL: 8, xTo: '[data-lcds]', padR: 8 };
+const q7Pics = L => EX.map(e => { const id = `q7-${L}-${e.key}`, v = e[L];
+  if (L === 'A') return label(esc(e.title) + '.') + pic(id, `<div class="sec"><div class="lcds" data-lcds>${scrollScreen(v[0], v[1])}</div></div>`, LCDCROP, [
+      ['[data-lcd]', 1, 'the screen'], ['[data-line]', [shown(v[0], SMALL), shown(v[1], BIG)], x => `the small line "${x[0]}", the big line "${x[1]}" between the arrows`], ['.ar', 2, '']])
+    + fact(`${cutSay('Small line', v[0], SMALL)}. ${cutSay('Big line', v[1], BIG)}.`, 'rec');
+  return label(esc(e.title) + ': the screen, then its pop-up while turning.') + pic(id, `<div class="sec"><div class="lcds" data-lcds>${scrollScreen(v[0], v[1])}${popScreen(v[2], v[3])}</div></div>`, LCDCROP, [
+      ['[data-lcd]', 2, 'the screen and its pop-up'], ['[data-lcd]:not([data-pop]) [data-line]', [shown(v[0], SMALL), shown(v[1], BIG)], x => `the screen's small line "${x[0]}", its big line "${x[1]}" between the arrows`], ['.ar', 2, ''],
+      ['[data-pop] [data-line]', [shown(v[2], BIG), shown(v[3], SMALL)], x => `the pop-up's knob, "${x[0]}" big and "${x[1]}" small`], ['.pk', 1, '']])
+    + fact(`${cutSay('Small line', v[0], SMALL)}. ${cutSay('Big line', v[1], BIG)}. Pop-up: ${cutSay('name', v[2], BIG)}, ${cutSay('value', v[3], SMALL)}.`, 'rec'); }).join('');
+
+// ---- q8: undo ----
+const NOTICE = 'SVF pasted into A · P2.', UNDO = 'Undo: back to Ladder';
+const noticeBoard = () => `<div class="hintline" data-hint><span data-notice>${NOTICE}</span><span style="width:8px;flex:none"></span>${cap(UNDO, { attr: 'data-undo' })}<span class="sp" style="flex:1"></span>${silk('▾ Hide the keys')}</div>`;
+const NOTICECROP = { from: '[data-hint]', padT: 6, padB: 6, xFrom: '[data-hint]', padL: 0, xTo: '[data-undo]', padR: 16 };
+function facts8(win) { const p = win.querySelector('[data-pic="q8-B"]'); if (!p) return;
+  const hl = p.querySelector('[data-hint]'), H = RB(hl), N = textBox(p.querySelector('[data-notice]')), U = RB(p.querySelector('[data-undo]')), Kp = textBox(hl.querySelector(':scope > .silk'));
+  const d = differ(p.querySelector('[data-notice]'), hl, ['fontFamily', 'fontSize', 'fontWeight', 'color']);
+  M.q8 = { notice: N.width, cap: U.width, capH: U.height, gap: U.left - N.right, capTop: U.top - H.top, capBottom: H.bottom - U.bottom, wordsMid: mid(N) - mid(Kp), capMid: mid(U) - mid(H) };
+  win.querySelector('[data-m="q8"]').textContent = `Measured: the notice is ${px(N.width)} px wide, ${d.length ? 'differing from the hint line in ' + d.join(', ') : 'in the hint line\'s own lettering by computed style (system-ui 12 px)'}; ${UNDO.toUpperCase()} is ${px(U.width)} by ${px(U.height)} px, ${gapWords(M.q8.gap)} after the words (the browser's foot keeps 8 between its parts); its top ${px(M.q8.capTop)} and its bottom ${px(M.q8.capBottom)} px from the 26 px line's edges, so it fills the line; the words' middle ${px(M.q8.wordsMid)} px from HIDE THE KEYS' middle, the cap's ${px(M.q8.capMid)} px from the line's.`; }
+
+const V = {
+  1: () => ({ html: lead2('Now: knobs 1 to 4 hold the open card\'s settings four at a time, knob 5 steps the pages, knobs 6 to 8 are Glide, Brightness and Space.', 'Asked: whether all 8 knobs follow the card. The example: layer A\'s Sample card, 18 settings.')
+      + legend([lg(ckn(1, 'Start'), 'Controller knob: its number in the circle, the setting it holds under it.'),
+        lg(cfd(1, 'Layer A'), 'Controller fader: its number, and what it holds.'),
+        lg(OUTLINE_SAMPLE, 'Outline: the card your controller\'s knobs are on.'),
+        lg(KNO_SAMPLE(5), 'Number: the controller knob that turns that setting.'),
+        lg(ckn(5, 'Page'), 'Page: knob 5 steps through the open card\'s settings, 4 at a time.'),
+        lg(kn(44, 0, 'Glide', '0 ms'), 'Fixed: Glide, Brightness and Space, the same whatever card is open.'),
+        lg(DAW_SAMPLE, 'The DAW\'s page: the 8 controls a DAW shows for CoolSynth (CLAP remote controls).')])
+      + wayBlock('A', '8 of the open card', 'Drawn: your controller, its 8 knobs holding the card\'s first 8 settings and its 4 faders Layer A, Layer B, Effects, Volume; the card unfolded, outlined, numbered 1 to 8.', 'Recommended: all 8 knobs play the card, and most cards fit one page. Side effect: the guided setup and every ready profile change, and Glide, Brightness and Space leave the controller (they stay on the panel).')
+      + label('Your controller, on page 1 of 3.') + q1Ctl('A') + label('The card.') + cardPic('q1-A-card', numsAt(0, [1, 2, 3, 4, 5, 6, 7, 8]))
+      + setupLine(`Guided setup (D411) then: ${STEPS17.length} steps. The Page knob step becomes a Page button step, which can be skipped; Glide, Brightness and Space become Knob 5 to Knob 8: ${STEPS17.join(', ')}.`)
+      + wayBlock('B', '4 of the card, 4 fixed', 'Drawn: your controller, knobs 1 to 4 holding the card\'s first 4 settings, knob 5 Page, knobs 6 to 8 Glide, Brightness, Space, the 4 faders as in A; the card unfolded, outlined, numbered 1 to 4.', 'As built: no setup or profile change. Side effect: only 4 knobs follow the card, its pages are fours, and the DAW\'s pages keep the four fixed.')
+      + label('Your controller, on page 1 of 5.') + q1Ctl('B') + label('The card.') + cardPic('q1-B-card', numsAt(0, [1, 2, 3, 4]))
+      + setupLine(`Guided setup (D411): as approved, ${STEPS16.length} steps: ${STEPS16.join(', ')}.`)
+      + wayBlock('C', '8 for DAWs, 4 for controllers', 'Drawn: your controller as in B; the DAW\'s page, 8 controls holding the card\'s first 8 settings; the card unfolded, outlined, numbered 1 to 4.', 'The DAW\'s pages hold 8 as Bitwig\'s do, and the setup card stays. Side effect: two page systems to explain and test, and a MiniLab differs between Bitwig\'s own script and CoolSynth\'s driver.')
+      + label('Your controller on page 1 of 5, and the DAW\'s page 1 of 3.') + q1Ctl('C') + label('The card.') + cardPic('q1-C-card', numsAt(0, [1, 2, 3, 4]))
+      + setupLine(`Guided setup (D411): as approved, ${STEPS16.length} steps, as in B; the DAW\'s pages need none.`)
+      + BG
+      + fact('Built today (InterfaceModel.cpp, slotsOf and knob): a card\'s settings in its own order (the main four, then the rest, from MainKnobs.cpp), cut into pages of 4; knobs 1 to 4 the page, knob 5 the page knob, knobs 6 to 8 Glide, Brightness and Space; faders 1 to 4 Layer A, Layer B, Effects, Volume. The card the knobs are on is outlined with 1 to 4 on its main knobs only (Rack.cpp, readKnobs and paintKnobsMark; D406). The guided setup has 16 steps (Controller.cpp; D411), and every ready profile puts knob 5 on the page knob and knobs 6 to 8 on Glide, Brightness and Space (ControllerMap.cpp). The CLAP pages are the same fours plus the fixed ones, for the layer in view (RemoteControlPages.cpp).')
+      + fact('Decided before: D375 and the plan say any controller\'s 8 knobs follow the open card; D411 approved the setup card with its Page knob, Glide, Brightness and Space. The lead\'s call in D447: the DAW\'s pages are every filled card of both layers, a section named by its place (A · G1 Sample), its pages Sample 1, Sample 2.')
+      + fact('The example: layer A\'s G1 Sample card playing Glass, 18 settings (Sample, Start, Loop, Level, then Loop Start to Key Track). In pages of 8 it has 3 pages (8, 8, 2); in pages of 4, 5. D446\'s Normalize, not built yet, makes 19 (8, 8, 3). With A a page a card does not fill leaves its knobs still, and the numbers 5 to 8 stand on settings under the fold, so they show only while the card is unfolded; folded, the card\'s face has its main four. With B and C the controller knobs\' numbers are as built.')
+      + measured('q1')
+      + drawnLine('q1-A-ctl', 'A, your controller.') + drawnLine('q1-A-card', 'A, the card.') + drawnLine('q1-B-ctl', 'B, your controller.') + drawnLine('q1-B-card', 'B, the card.') + drawnLine('q1-C-ctl', 'C, your controller and the DAW\'s page.') + drawnLine('q1-C-card', 'C, the card.')
+      + SRCLINE('the paper\'s: Bitwig user guide, MIDI controllers (bitwig.com/userguide/latest/midi_controllers); Native Instruments, Kontrol S MK3 manual, controlling instruments and effects (docs.native-instruments.com/online-guides/kontrol-s-mk3-manual/en/controlling-instruments-and-effects); Ableton Live 12 manual, Using Push 2 (ableton.com/en/live-manual/12/using-push-2/); CLAP remote-controls.h (github.com/free-audio/clap, include/clap/ext/remote-controls.h).'),
+    after: after13, facts: facts1 }),
+  2: () => ({ html: lead2('Now: knob 5 steps a card\'s pages, as B.', 'Asked only if view 1 is A: what steps the pages with all 8 knobs on the card. The example: the Sample card\'s page 2.')
+      + legend([lg(cbrowse(['Browse knob']).replace('cc wide', 'cc'),'Browse knob: the controller\'s knob that steps the cards, with a press.'),
+        lg(cbtn('Shift', 'Hold: fine'), 'Button: a button on your controller, what it does under it; Page is one learned in the setup card.'),
+        lg(ckn(1, 'Reverse'), 'Controller knob: its number in the circle, the setting it holds under it.'),
+        lg(OUTLINE_SAMPLE, 'Outline: the card your controller\'s knobs are on.'),
+        lg(KNO_SAMPLE(1), 'Number: the controller knob that turns that setting.')])
+      + wayBlock('A', 'Page button, or Shift and browse', 'Drawn: your controller\'s browse knob, Shift and a learned Page button, its 8 knobs holding the card\'s settings 9 to 16; the card unfolded, outlined, numbered 1 to 8.', 'Recommended: all 8 knobs stay settings. Side effect: a keyboard with no spare button, as the MPK mini mk3 and the Launchkey Mini, reaches only page 1 of a long card.')
+      + label('Your controller, on page 2 of 3.') + q2Ctl('A') + label('The card.') + cardPic('q2-A-card', numsAt(8, [1, 2, 3, 4, 5, 6, 7, 8]))
+      + wayBlock('B', 'Knob 5 turns the pages', 'Drawn: the browse knob and Shift, knob 5 Page, the other 7 knobs holding the card\'s settings 8 to 14; the card unfolded, outlined, numbered 1 to 4 and 6 to 8.', 'As built: every controller can page. Side effect: only 7 settings a page.')
+      + label('Your controller, on page 2 of 3.') + q2Ctl('B') + label('The card.') + cardPic('q2-B-card', numsAt(7, [1, 2, 3, 4, 6, 7, 8]))
+      + wayBlock('C', 'The browse knob\'s press pages', 'Drawn: the browse knob, its press the next page, and Shift, the 8 knobs holding the card\'s settings 9 to 16; the card unfolded, outlined, numbered 1 to 8.', 'No new button. Side effect: the press no longer opens the list of types, as D411 gave it.')
+      + label('Your controller, on page 2 of 3.') + q2Ctl('C') + label('The card.') + cardPic('q2-C-card', numsAt(8, [1, 2, 3, 4, 5, 6, 7, 8]))
+      + BG
+      + fact('Built today: with the lid open the browse knob steps the filled cards of the layer in view and the outline follows (D411; InterfaceModel::browseKnob); its press opens the slot\'s list of types (mainPressRole, "Type"); knob 5 steps the pages (pageKnobRole, "Page"); Shift is held for fine moves (the setup\'s Shift step). The setup card learns a Shift and a Back but no page button (Controller.cpp).')
+      + fact('The example: page 2 of layer A\'s Sample card. In pages of 8 (A, C) it holds settings 9 to 16, Style to Fine; with knob 5 the page knob (B) a page holds 7, so page 2 holds settings 8 to 14, Reverse to Pan, on knobs 1 to 4 and 6 to 8. The faders are as view 1 has them and are not drawn here.')
+      + fact('The paper\'s sources: Bitwig\'s MiniLab 3 script pages with Hold and the encoder (MiniLab3Extension.java in github.com/bitwig/bitwig-extensions); NKS keyboards have Page buttons. The MPK mini mk3 and the Launchkey Mini have no button to page knobs (the paper; ControllerMap.cpp\'s profiles map none).')
+      + measured('q2')
+      + ['A', 'B', 'C'].map(L => drawnLine(`q2-${L}-ctl`, `${L}, your controller.`) + drawnLine(`q2-${L}-card`, `${L}, the card.`)).join('')
+      + SRCLINE('github.com/bitwig/bitwig-extensions, src/main/java/com/bitwig/extensions/controllers/arturia/minilab3/MiniLab3Extension.java; Native Instruments, Kontrol S MK3 manual (docs.native-instruments.com/online-guides/kontrol-s-mk3-manual/en/controlling-instruments-and-effects).'),
+    after: after13, facts: facts2 }),
+  3: () => ({ html: lead2('Now: with the lid closed, knobs 1 to 4 hold Home\'s pages (Macros first), knob 5 steps them, knobs 6 to 8 are Glide, Brightness and Space.', 'Asked: what the 8 knobs hold then. Drawn with pages of 8, view 1\'s A.')
+      + legend([lg(ckn(1, 'Warmth'), 'Controller knob: its number in the circle, the setting it holds under it.'),
+        lg(cfd(1, 'Layer A'), 'Controller fader: its number, and what it holds.'),
+        lg(kn(58, .42, 'Warmth', '42%', { band: '--m1' }), 'Macro: one of the sound\'s 8 macros, on the Play strip.'),
+        lg(kn(44, 0, 'Glide', '0 ms'), 'Fixed: Glide, Brightness and Space, the same on every page.'),
+        lg('<span class="pgw">Groove</span>', 'Home\'s pages: the pages knob 5, Live page, steps through with the lid closed, as built.')])
+      + wayBlock('A', 'The 8 macros', 'Drawn: your controller, its 8 knobs holding the 8 macros, its 4 faders Layer A, Layer B, Effects, Volume.', 'Recommended: a player who never opens the lid plays the macros. Side effect: Home\'s other pages (Arp, Groove, Chord, Voice, Layers, Amp) leave the controller; their settings stay on their cards.')
+      + label('Your controller, the lid closed.') + q3Ctl('A')
+      + wayBlock('B', 'Home\'s pages, as built', 'Drawn: your controller, knobs 1 to 4 holding macros 1 to 4, knob 5 Live page, knobs 6 to 8 Glide, Brightness, Space, the 4 faders as in A, and the 8 pages knob 5 steps through.', 'Nothing changes. Side effect: the old pages stay in the model, with names the panel no longer shows.')
+      + label('Your controller, the lid closed, on the Macros page.') + q3Ctl('B')
+      + wayBlock('C', 'The last card opened', 'Drawn: your controller, its 8 knobs holding the 8 settings of A · P2 Ladder, the card open last, its 4 faders as in A.', 'The knobs never change on closing. Side effect: the macros reach the knobs only if learned one by one.')
+      + label('Your controller, the lid closed after A · P2 Ladder was open.') + q3Ctl('C')
+      + BG
+      + fact('Built today (InterfaceModel.cpp, livePageNames and livePageAt): Home has 8 pages of 4, each on knobs 1 to 4: Macros (macros 1 to 4), Macros 5-8, Arp (Arp, Rate, Pattern, Octaves), Groove (Gate, Swing, Chance, Latch), Chord (Chord, Strum, Learn), Voice (Mode, Voices, Glide, Bend range), Layers (Balance, Detune, the other layer\'s Transpose, Spread), Amp (Level, Pan, Pitch, Velocity); knob 5 steps them ("Live page"). With the lid closed the browse knob scrolls the sound list (D411) whatever is picked here.')
+      + fact('The example for C: layer A\'s P2 Ladder was the card open last; its 8 settings in the card\'s order are Cutoff, Resonance, Mode, Drive, Key Track, Bass, G3 To Cutoff, Leak (LadderProcessor.h), one page of 8. Macros 5 to 8 are named Macro 5 to Macro 8 until a sound names them (the panel prints Free).')
+      + fact('If view 1 is B, A gives knobs 1 to 4 macros 1 to 4 and a page of macros 5 to 8 behind knob 5, and C the card\'s pages of 4.')
+      + fact('The paper\'s sources: Analog Lab puts its macros on the MiniLab 3\'s knobs (Sound On Sound\'s review); Ableton\'s Rack macros and NKS\'s Performance view do the same.')
+      + measured('q3')
+      + ['A', 'B', 'C'].map(L => drawnLine(`q3-${L}-ctl`, `${L}, your controller.`)).join('')
+      + SRCLINE('Sound On Sound, Arturia MiniLab 3 review (soundonsound.com/reviews/arturia-minilab-3).'),
+    facts: facts3 }),
+  4: () => ({ html: lead2('Now: macros 1 to 4 have two learn rows, one for the controller knob that follows the page, one for the macro itself.', 'Asked: whether the first stays, renamed for pages of 8. The example: Warmth, nothing mapped.')
+      + legend([lg(legendPointer(), 'Pointer: the mouse, right-clicking.'),
+        lg(`<span class="plate menu b" style="position:static;min-width:0;padding:2px 0"><span class="it" style="height:18px;font-size:10px;gap:6px">MIDI learn</span></span>`, 'Right-click menu, look B (D402); MIDI learn: the next knob or fader you move on your controller turns this setting.'),
+        lg(kn(58, .42, 'Warmth', '42%', { band: '--m1' }), 'Macro: one of the sound\'s 8 macros, on the Play strip.'),
+        lg(ckn(1, 'Cutoff'), 'Knob 1 (follows the card): your controller\'s knob 1, whatever card it is on.')])
+      + wayBlock('A', 'One learn: the macro', 'Drawn: the 8 macros, the pointer on Warmth, its menu headed Warmth: not mapped, with MIDI learn, a line, MIDI controller setup….', 'Recommended: one row, one meaning on every knob. Side effect: your controller\'s knob 1 is learned in the setup card only, not from this menu.')
+      + label('Warmth\'s right-click menu, at true size.') + q4Pic('A')
+      + wayBlock('B', 'Two learns, as built', 'Drawn: the 8 macros, the pointer on Warmth, its menu headed Warmth: not mapped, with MIDI learn: knob 1 (follows the card), MIDI learn: Warmth, a line, MIDI controller setup….', 'A controller\'s knob is learned from the panel. Side effect: two learn rows, on macros 1 to 4 only.')
+      + label('Warmth\'s right-click menu, at true size.') + q4Pic('B')
+      + BG
+      + fact('Built today (PanelEditor.cpp, showLearnMenu; D403): on macros 1 to 4 the head reads the knob\'s name and what moves it ("Warmth: not mapped", "Warmth: CC 74 ch 1"), then MIDI learn: page knob 1 and MIDI learn: Warmth, then Remove mapping: page knob 1 and Remove mapping: Warmth only when mapped, a line, MIDI controller setup…. Macros 5 to 8 have one learn (showLearnSettingMenu). Both are the kit\'s menu, look B.')
+      + fact('Drawn as built, nothing mapped, so the Remove rows are not there; B\'s first row has the paper\'s new words for pages of 8. Bundle 1 gives every knob D402\'s whole menu (Reset, Enter value…, Remove MIDI mapping dim when none, Lock through sound changes, Host ›) whichever is picked; its head is view 5\'s question.')
+      + fact('The paper\'s sources: Vital (synth_slider.cpp), Serum 2 and Surge XT learn the parameter from a knob\'s menu, not a place on the controller.')
+      + measured('q4')
+      + drawnLine('q4-A', 'A.') + drawnLine('q4-B', 'B.')
+      + SRCLINE('Vital, synth_slider.cpp (github.com/mtytel/vital, src/interface/editor_components/synth_slider.cpp); Xfer Serum 2 manual, using knobs and sliders (xferrecords.com/web-manual/serum-2/using-knobs-and-sliders); Bitwig user guide, controller assignment (bitwig.com/userguide/latest/manual_controller_assignment/).'),
+    after: after13, facts: facts4 }),
+  5: () => ({ html: lead2('Now: the built head reads the knob\'s name and its mapping; the approved drawing (D402) has the place.', 'Asked: which head. The example: layer A\'s P2 Ladder, Cutoff learned to CC 74 on channel 1.')
+      + legend([lg(legendPointer(), 'Pointer: the mouse, right-clicking.'),
+        lg(`<span class="plate menu b" style="position:static;min-width:0;padding:0"><span class="mhd" style="margin:0">${silk('A · P2 Ladder')}</span></span>`, 'Head: the menu\'s first line, in the panel\'s lettering.'),
+        lg(`<span class="plate menu b" style="position:static;min-width:0;padding:2px 0"><span class="it" style="height:18px;font-size:10px;gap:6px">MIDI learn<em>CC 74</em></span></span>`, 'Right column: the short words at a row\'s right, as Double-click.'),
+        lg('<span class="eng">CC 74 ch 1</span>', 'Mapping: the controller\'s control a setting is learned to, CC 74 on channel 1.'),
+        lg(`<span class="tag" style="background:var(--shp)">P2</span>`, 'Place: the layer, the slot\'s tag and type, the setting: A · P2 Ladder · Cutoff.')])
+      + wayBlock('A', 'The place, as drawn', 'Drawn: the P2 Ladder card, the pointer on Cutoff, D402\'s whole menu headed A · P2 Ladder · Cutoff, CC 74 at MIDI learn\'s right.', 'Recommended: the head says what the knob is, wherever it is, and the mapping shows beside MIDI learn. Side effect: the built head\'s words change.')
+      + label('Cutoff\'s right-click menu, at true size.') + q5Pic('A')
+      + wayBlock('B', 'Name and mapping, as built', 'Drawn: the same card and pointer, the same menu headed Cutoff: CC 74 ch 1, nothing at MIDI learn\'s right.', 'The mapping is read at once. Side effect: the head does not say which card, and it differs from the approved drawing.')
+      + label('Cutoff\'s right-click menu, at true size.') + q5Pic('B')
+      + BG
+      + fact('Approved: D402\'s knob menu, look B, rows 22 high (coolsynth-etched-menus.html): head A · P2 Ladder · Cutoff; Reset with Double-click at its right, Enter value…; MIDI learn, Remove MIDI mapping (dim when none), MIDI controller setup…; Lock through sound changes, Host ›. Built: D403\'s head, the knob\'s name and what moves it (PanelEditor.cpp, shortControl: "CC 74 ch 1"). Here Cutoff is learned, so Remove MIDI mapping is lit; Host › is there when the host gives items (Bitwig and Cubase do for VST3; none in the app).')
+      + fact('The paper calls B\'s head long on card knobs; measured below, B\'s is the shorter on this knob, and its longest real case too; what B lacks on a card knob is the card.')
+      + fact('The paper\'s source: Surge XT heads its knob menu with the control\'s name (SurgeGUIEditorValueCallbacks.cpp).')
+      + measured('q5')
+      + drawnLine('q5-A', 'A.') + drawnLine('q5-B', 'B.')
+      + SRCLINE('Surge XT, SurgeGUIEditorValueCallbacks.cpp (github.com/surge-synthesizer/surge, src/surge-xt/gui/SurgeGUIEditorValueCallbacks.cpp); the approved drawing, docs/design/mockups/coolsynth-etched-menus.html.'),
+    after: after13, facts: facts5 }),
+  6: () => ({ html: lead2('Now: no lock exists; the knob menu\'s Lock through sound changes is drawn (D402), not built.', 'Asked: where locks are kept (A to C), then the mark (M1 to M3). The example: Resonance locked.')
+      + legend([lg(MARK_SAMPLE('M1'), 'M1: a padlock in place of the knob\'s value.'), lg(MARK_SAMPLE('M2'), 'M2: a padlock after the knob\'s name.'), lg(MARK_SAMPLE('M3'), 'M3: a padlock before the knob\'s name.'),
+        lg(OUTLINE_SAMPLE, 'Outline: the card your controller\'s knobs are on.'), lg(KNO_SAMPLE(2), 'Number: the controller knob that turns that setting.'),
+        lg(kn(58, .2, 'Thickness', '20%', { band: '--m2' }), 'Macro: one of the sound\'s 8 macros, the larger knob.')])
+      + wayBlock('A', 'With the project', 'Drawn: layer A\'s P2 Ladder card, outlined and numbered 1 to 4, twice: the project opened again, the padlock in place of Resonance\'s value; another project on this computer, no padlock.', 'Recommended: a song keeps its locks. Side effect: the project\'s state steps one version (20 to 21).')
+      + label('The project opened again.') + lockCardPic('q6-A-again', 'M1') + label('Another project on this computer.') + lockCardPic('q6-A-other', '')
+      + wayBlock('B', 'On this computer', 'Drawn: the same card twice, the project opened again and another project on this computer, the padlock in place of Resonance\'s value in both.', 'A lock follows the player. Side effect: a song opened on another computer loses it, and one CoolSynth\'s lock changes them all.')
+      + label('The project opened again.') + lockCardPic('q6-B-again', 'M1') + label('Another project on this computer.') + lockCardPic('q6-B-other', 'M1')
+      + wayBlock('C', 'Not saved', 'Drawn: the same card twice, the project opened again and another project, no padlock in either.', 'No format change. Side effect: locks are lost when the project closes.')
+      + label('The project opened again.') + lockCardPic('q6-C-again', '') + label('Another project on this computer.') + lockCardPic('q6-C-other', '')
+      + label('The mark, each at true size on a card knob, a macro knob, and the two names closest together on any card; Graphite and Silver at the top switch the look.')
+      + wayBlock('M1', 'Padlock in place of the value', 'Drawn: the padlock in place of Resonance\'s 5% on the Ladder card, of Thickness\'s 20% on the macros, and of Loop Start\'s and Loop End\'s values on the Sample card.', 'Recommended: it clears every name, even LOOP START beside LOOP END. Side effect: the value is not shown while the setting is locked.')
+      + label('On a card knob.') + lockCardPic('q6-M1-card', 'M1') + label('On a macro knob.') + macroLockPic('q6-M1-macro', 'M1') + label('Loop Start and Loop End locked.') + sampleLockPic('q6-M1-sample', 'M1')
+      + wayBlock('M2', 'Padlock after the name', 'Drawn: the padlock after RESONANCE on the Ladder card, after THICKNESS on the macros, and after LOOP START and LOOP END on the Sample card.', 'The name and the value stay in place. Side effect: after a long name it runs into the next knob\'s name: on the Sample card it overlaps LOOP END (measured below).')
+      + label('On a card knob.') + lockCardPic('q6-M2-card', 'M2') + label('On a macro knob.') + macroLockPic('q6-M2-macro', 'M2') + label('Loop Start and Loop End locked.') + sampleLockPic('q6-M2-sample', 'M2')
+      + wayBlock('M3', 'Padlock before the name', 'Drawn: the padlock before RESONANCE on the Ladder card, before THICKNESS on the macros, and before LOOP START and LOOP END on the Sample card.', 'The padlock is seen first. Side effect: before a long name it runs into the knob before\'s name: it overlaps CUTOFF on the Ladder card and LOOP START on the Sample card (measured below).')
+      + label('On a card knob.') + lockCardPic('q6-M3-card', 'M3') + label('On a macro knob.') + macroLockPic('q6-M3-macro', 'M3') + label('Loop Start and Loop End locked.') + sampleLockPic('q6-M3-sample', 'M3')
+      + BG
+      + fact('From the paper: a locked setting keeps its value when a sound loads into its layer (the list, the browser, the DAW\'s program, load_preset); its menu row reads Unlock while locked; Reset and loading Init clear the locks, as Serum 2\'s Init does. Kept with the project, the processor\'s state gains a list of locked settings and steps from version 20 to 21; an older state reads as no locks. A lock is not part of the saved sound.')
+      + fact('The paper places the mark on the knob\'s name line, inside the knob\'s own patch, clear of the outline\'s numbers: M2 and M3 are that. Measured, they leave the patch on long names: on the Sample card LOOP START and LOOP END stand under 4 px apart with no mark (ArchivoSC 9 px, knobs 48 wide; measured below), so a 6 px padlock and its 3 px gap cannot fit between them, after or before. M1 is not on the name line; it is the one place that clears every name, and it is drawn first for that. A to C are drawn with M1.')
+      + fact('The examples: layer A\'s P2 Ladder card with a controller\'s knobs on it (outlined, 1 to 4), Resonance locked at 5%, Resonance the longest of the card\'s four names; Thickness, the longest of the 8 macros; and the worst case, the Sample card\'s Loop Start and Loop End both locked, the two names closest together on any card, each neighbour carrying its own padlock. The padlock is 6 by 8 px; on the name line its middle on the name\'s middle, 3 px from the name, in the name\'s ink; in the value\'s place centred, in the values\' ink.')
+      + fact('The paper\'s sources: Serum 2 keeps a lock with the instance; Omnisphere\'s Sound Lock likewise; u-he puts Lock on the knob\'s menu.')
+      + measured('q6')
+      + ['A', 'B', 'C'].map(L => drawnLine(`q6-${L}-again`, `${L}, opened again.`) + drawnLine(`q6-${L}-other`, `${L}, another project.`)).join('')
+      + ['M1', 'M2', 'M3'].map(m => drawnLine(`q6-${m}-card`, `${m}, the Ladder card.`) + drawnLine(`q6-${m}-macro`, `${m}, the macros.`) + drawnLine(`q6-${m}-sample`, `${m}, the Sample card.`)).join('')
+      + SRCLINE('Xfer Serum 2 manual, locking a module (xferrecords.com/web-manual/serum-2/locking-a-module); Spectrasonics Omnisphere 2 manual, Sound Lock (support.spectrasonics.net/manual/Omnisphere2/browser/sound_lock/page01.html); KVR forum, u-he lock (kvraudio.com/forum/viewtopic.php?p=6100151).'),
+    after: after13, facts: facts6 }),
+  7: () => ({ html: lead2('Now: line 1 says the section\'s old name and the page (Shape - Cutoff), line 2 the slot; turning a knob pops up its name and value for about a second.', 'Asked: what the lines say. The small line holds 18 characters, the big 16.')
+      + legend([lg('<span class="lcd" style="padding:6px 8px"><span class="ln small"><span class="cells" style="width:6ch">Cutoff</span></span></span>', 'Screen: the MiniLab\'s, drawn plainly; each line in a box as many characters wide as it holds.'),
+        lg('<span style="font:500 12px PlexMono,monospace">small</span>', 'Small line: 18 characters.'), lg('<span style="font:500 17px PlexMono,monospace">&lt;big&gt;</span>', 'Big line: 16 characters, between the device\'s arrows.'),
+        lg(KNOBG.replace('#e9e4d8', 'var(--text)').replace('#e9e4d8', 'var(--text)'), 'Pop-up: the device\'s own box with a knob, shown while a knob turns.'),
+        lg('<span style="font:500 13px PlexMono,monospace">A - B</span>', 'The middle dot (A · Ladder) is sent as "-": the screen shows plain ASCII only.')])
+      + wayBlock('A', 'Card, then setting and value', 'Drawn: the screen three times while a knob turns: A - Ladder over Cutoff 1.20 kHz; the longest card name, cut; the longest setting name, cut.', 'Recommended: the screen says what the knob does, with its value. Side effect: the slot code leaves line 1, and the longest names are cut.')
+      + q7Pics('A')
+      + wayBlock('B', 'As built, with new names', 'Drawn: the same three, each as the screen with the card and the page\'s first setting over the slot, and the pop-up with the setting and value.', 'Smallest change. Side effect: the value shows only in the pop-up, for about a second while turning, and the longest names are cut.')
+      + q7Pics('B')
+      + BG
+      + fact('Built today (InterfaceModel::deviceScreen, MiniLab3Driver.cpp, MiniLab3Protocol.h): in a card, the scroll screen with the small line "section - page", the section by its old name (Sound, Shape, Motion, Effects) and the page by its first setting, and the big line "slot code and type" between the arrows; turning a knob sends the device\'s knob pop-up with the setting\'s name (16 characters, a long one cut in its middle) and value (18). The text is cut at its width and the middle dot is sent as "-" (screenText). Values as the slot\'s parameters print them (SlotParameters.cpp): 1.20 kHz, 80 %, 20 %.')
+      + fact('The paper\'s B says the value is not shown; the built pop-up shows it for about a second while a knob turns, so B is drawn with it. The paper\'s A does not say what line 2 shows when nothing turns, nor whether the pop-up stays; A is drawn while turning, with no pop-up. B\'s new names, as the paper writes them: the card in place of the old section name ("Ladder - Cutoff"), and the slot code with its type.')
+      + fact('The examples, the same in both ways: the paper\'s, layer A\'s P2 Ladder, one page of 8; the longest card name, 808 Snare & Clap, 16 characters, as layer B\'s G3, 19 settings, 3 pages of 8; the longest setting name, Pick Position, 13, on layer A\'s G1 String, 12 settings, 2 pages of 8. Page counts are for pages of 8 (view 1\'s A); B\'s page names for pages of 4 as built.')
+      + fact('The paper\'s source: Analog Lab shows the setting and its value on the MiniLab 3 (Sound On Sound\'s review); the widths: docs/minilab3-screen.md, tested on the device.')
+      + ['A', 'B'].map(L => EX.map(e => drawnLine(`q7-${L}-${e.key}`, `${L}, ${e.key === 'ladder' ? 'the Ladder' : e.key === 'snare' ? 'the 808 Snare & Clap' : 'the String'}.`)).join('')).join('')
+      + SRCLINE('docs/minilab3-screen.md (verified on the device, D146); Sound On Sound, Arturia MiniLab 3 review (soundonsound.com/reviews/arturia-minilab-3).') }),
+  8: () => ({ html: lead2('Now: Ctrl+Z and Ctrl+Y in the panel undo knob moves, loads, Change type and the layer actions, 200 steps; the menus have no Paste, Swap, Reset or Clear yet.', 'Asked: how the menus\' changes are undone. The example: a Paste of SVF onto A · P2 Ladder.')
+      + legend([lg('<span class="eng">Ctrl+Z</span>', 'Ctrl+Z, Ctrl+Y: undo and redo, the keys the panel already takes.'),
+        lg('<span class="hintline" style="padding:0;height:auto">SVF pasted into A · P2.</span>', 'Notice: words in the hint line at the window\'s foot after a change, for about 6 seconds.'),
+        lg(cap('Undo: back to', {}), 'Undo: a button that puts back what was there, as the browser\'s foot has it.'),
+        lg('<span class="eng">1 step</span>', 'Undo step: one change Ctrl+Z takes back whole; the panel keeps 200.')])
+      + wayBlock('A', 'One undo step each', 'Drawn: no picture; Ctrl+Z draws nothing.', 'Recommended: a slip in a menu is one key away, Ctrl+Z, and Ctrl+Y again. Side effect: a host that keeps Ctrl+Z for itself, as Live does, undoes its own last step instead; no new history is needed, the panel\'s takes them.')
+      + wayBlock('B', 'Undo in the notice', 'Drawn: the hint line after the Paste, its notice SVF pasted into A · P2. and the button Undo: back to Ladder.', 'Small build, and no key a host can take. Side effect: the button goes when the notice goes.')
+      + label('The hint line after the Paste, at true size.') + pic('q8-B', noticeBoard(), NOTICECROP, [['[data-hint]', 1, 'the hint line', 'part'],['[data-notice]', NOTICE, v => `its notice "${v}"`], ['[data-undo]', UNDO, v => `the button ${v}`]])
+      + wayBlock('C', 'None in this package', 'Drawn: no picture.', 'Nothing more to build now; parked in TODO.md. Side effect: Paste, Swap, Reset and Clear cannot be undone, D235\'s request stays open.')
+      + BG
+      + fact('Found in the code, against the paper\'s "CoolSynth has no undo today": the plugin keeps its own undo history (plugin/ParameterUndoHistory.h, 200 steps, each a snapshot of every parameter and the sound\'s identity). Every gesture on a panel knob is one step, nudges within 300 ms one step together (SynthAudioProcessor.cpp, parameterGestureChanged, setAsJoinedStep); Change type is one ("Type P2", InterfaceModel.cpp), as are Copy layer, Swap layers, Double layer, Octave layer, Revert, a sample chosen, and the Matrix\'s routings (performUndoableEdit). PanelEditor::keyPressed sends Ctrl+Z to undo and Ctrl+Y to redo, even with the browser open. A sound file loaded or a project\'s state set clears the history. So A needs Paste, Swap, Reset and Clear wrapped as steps, not a new history.')
+      + fact('Beside it, two Undo buttons that are not the history: the browser\'s foot, "Undo: back to Glass", puts back a card\'s sample as it was when the browser opened from the card (D442), else the kept edit, as the sound list\'s row "Undo: back to Supersaw (edited)" does (D225, Browser.cpp). B follows that button.')
+      + fact('Whether Ctrl+Z reaches a plugin\'s window: no host in the list is documented to send it reliably. FL Studio\'s wrapper has a setting for which gets the keys first; Reaper has "Send all keyboard input to plugin" per plugin; Cubase and Studio One pass it only while the plugin\'s window has the focus (forum reports); Live keeps Ctrl+Z for its own undo (forum reports; a Windows Options.txt flag exists, unconfirmed for Live 12); Bitwig is reported both ways and its staff call Windows keyboard focus a known issue. JUCE\'s founder advised a plugin\'s own undo with its own keys, as built. CLAP has a draft undo extension no host is known to support.')
+      + fact('Hosts also keep plugin parameter moves in their own undo: Live, Bitwig and Studio One (each a gesture), FL only with "Undo knob tweaks", Cubase in a separate MixConsole history. So a knob move may be undone by both.')
+      + fact('How synths do it: Serum 2, Vital, Surge XT (also Ctrl+Z and Ctrl+Y), u-he Diva and Zebra, Pigments (with a history list) and Phase Plant (also Ctrl+Z) put undo and redo buttons in their own window; Kilohearts warns that Ctrl+Z with the DAW in focus can undo the DAW instead. An Undo and Redo button in the panel is not among the paper\'s options.')
+      + measured('q8')
+      + drawnLine('q8-B', 'B.')
+      + SRCLINE('Image-Line, FL Studio manual, wrapper (image-line.com/fl-studio-learning/fl-studio-online-manual/html/plugins/wrapper.htm) and general settings (…/html/envsettings_general.htm); nih-plug issue 219 on Reaper\'s keyboard option (github.com/robbert-vdh/nih-plug/issues/219); Toontrack forum, undo in Reaper (toontrack.com/forums/topic/toontrack-plug-ins-in-reaper-no-undo-redo-keyboard-shortcut); Steinberg forum, key commands to plugins (forums.steinberg.net/t/cubase-doesnt-delegate-key-commands-to-active-plugin/686906); Steinberg, MixConsole undo (steinberg.help/nuendo/v8/en/cubase_nuendo/topics/mixconsole/mixconsole_undo_redo_parameter_c.html); Studio One forum (studiooneforum.com/threads/undo-not-affecting-melodyne-but-main-program-after-cmd-m.1922); VCV forum, Ctrl+Z in Live (community.vcvrack.com/t/ctrl-z-issues-in-vst-ableton/15185); Ableton help (help.ableton.com/hc/en-us/articles/6003224107292); JUCE forum (forum.juce.com/t/undomanager-in-audio-plugin/17122, forum.juce.com/t/cmd-z-is-intercepted-by-plugin-host/30975, forum.juce.com/t/parameter-changes-are-always-added-to-abletons-undo-list/27313); Renoise forum, Bitwig focus (forum.renoise.com/t/windows-redux-keyboard-focus-issues-in-bitwig/76629); Vital forum (forum.vital.audio/t/ctl-z-undo-functionality/13533); CLAP draft undo (github.com/free-audio/clap, include/clap/ext/draft/undo.h); Serum 2 (xferrecords.com/web-manual/serum-2/undo-and-redo); Surge XT manual (surge-synthesizer.github.io/manual-xt); Kilohearts (kilohearts.com/docs/phase_plant, kilohearts.com/docs/host_plugins). Forum reports are not confirmed.'),
+    facts: facts8 }),
+};
+const curQ = () => { const q = +(new URLSearchParams(location.search).get('q') || 1); return QS[q] ? q : 1; };
+let shownSilver = false;
+function render(silver) {
+  shownSilver = silver; lastW = document.documentElement.clientWidth;
+  theme.textContent = silver ? SILVER : DARK;
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (silver ? ' lt' : '');
+  const win = document.getElementById('win'), q = curQ();
+  Object.keys(CHECKS).forEach(k => delete CHECKS[k]);
+  const view = V[q]();
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (silver ? 'silver' : 'dark') || t.dataset.q === String(q)));
+  win.innerHTML = `<div class="qhead" data-qline>${QS[q]}</div>` + view.html;
+  bands(win);
+  if (view.after) view.after(win);
+  cropAll(win); fillFit(win);
+  resolveChecks(win); fillCaptions(win);
+  if (view.facts) view.facts(win);
+}
+// the page is as wide as the window, copied from coolsynth-etched-questions-12.html: on a new width the pictures are
+// cropped again (a hidden tab gets no resize event, so the width is also polled, and every check fits the page first)
+let resizing = 0, lastW = 0;
+const fitNow = () => { if (document.documentElement.clientWidth !== lastW) render(shownSilver); };
+addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(fitNow, 150); });
+setInterval(fitNow, 300);
+// the width check: every element's right edge, cut by the frames that clip it, against the window's width
+window.__widthCheck = () => { const W = document.documentElement.clientWidth; let worst = 0, who = '';
+  document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
+    let right = r.right; for (let a = e.parentElement; a; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowX !== 'visible') right = Math.min(right, a.getBoundingClientRect().right); }
+    if (right > worst) { worst = right; who = e.tagName + '.' + e.className; } });
+  return { window: W, widestRight: Math.round(worst * 100) / 100, element: who, sideScroll: document.documentElement.scrollWidth > W, ok: worst <= W + .5 && document.documentElement.scrollWidth <= W }; };
+for (const k of ['__count', '__test', '__widthCheck']) { const f = window[k]; window[k] = () => { fitNow(); return f(); }; }
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => {
+  if (t.dataset.q === undefined) return render(t.dataset.t === 'silver');
+  const u = new URL(location.href); u.searchParams.set('q', t.dataset.q);
+  history.replaceState(null, '', u); render(shownSilver); }));
+await document.fonts.load('700 12px ArchivoSC'); await document.fonts.load('500 9px PlexMono'); await document.fonts.ready;
+render(false);
+window.__render = render;
+window.__measures = () => { fitNow(); return M; };
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
