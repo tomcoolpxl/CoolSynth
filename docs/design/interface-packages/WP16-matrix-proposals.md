@@ -1,11 +1,57 @@
 # WP16, the Matrix tab: knobs in place of circles
 
 The user's words after trying 0.9.0 by hand: the Matrix should open on the mod matrix (the grid), not the list; the grid is "quite bad"; "nobody does it like this, right?"; check what everyone does and make three proposals.
-On the first three (now D, E and F): "I don't like your options"; then "Make 3 options where you use knobs instead of circles that grow and shrink."
+On the first three (now D, E and F): "I don't like your options"; then "Make 3 options where you use knobs instead of circles that grow and shrink." From those the user picked B with C's dots and A's number, and A's socket: "The pick" below.
 
 The page to choose from: `docs/design/mockups/coolsynth-etched-matrix-proposals.html`, served at `http://localhost:47650/CoolSynth/docs/design/mockups/coolsynth-etched-matrix-proposals.html`.
-- It opens with the grid and the list as built, then the three knob grids A, B and C, then, under a line, the first three D, E and F; each the whole tab at true size, Supersaw or a worst case, Graphite or Silver.
+- It opens with the pick, then the grid and the list as built, then the three knob grids A, B and C, then, under a line, the first three D, E and F; each the whole tab at true size, Supersaw or a worst case, Graphite or Silver.
 - `window.__test()` returns `{ ok: true, fails: [] }` in both looks and both sounds, checked once at 1 / device pixel ratio.
+
+## The pick
+
+The user's words: the grid, "B with white dots like C and also draw percentage below (make sure it's on top of circle(s)"; the empty cell, "Sunk socket (Recommended)".
+The page draws it first, titled "Picked", with Supersaw and the worst case, both looks, at true size; A to F follow under a line that quotes these words.
+
+What it is: B's knob and rows, C's dot, A's number, A's socket.
+
+The tab, in design pixels (the Matrix component 1280 by 627):
+- Grid and List buttons at the top left, Grid lit and first; "New modulation: drag a source onto a knob" at the right.
+- Source heads from y 42, 39 high; the cells from x 213, a column 70 wide per source, 15 in view, the rest scroll sideways.
+- The rows' window from y 82 to 617; a group head 8 below the previous row (or the window's top), 14 high, then its rows; "▸ N fixed" at the head's right end.
+- A row 40 high, striped every other one in `--stripe`; the destination's tag and name at x 10 in the row, centred on the knob's middle (measured 0.00 px off).
+- The knob's middle 20 down the row, in the middle of its 70 px column.
+- Supersaw: all 10 rows in view. The worst case: 27 rows, 12 wholly in view; 21 sources.
+
+The knob, the kit's `knob(44)` unchanged (body radius 11, `--knob` gradient, its shadow 2 below, the pointer in `--ptr` 2 wide from 0.35 of the radius to 2 inside the rim, 11 tick marks in `.ktick` from radius 13.5 to 16.5):
+- The printed line at radius 13.7 in `--printdim`, 1 wide, opacity 0.55, the whole travel.
+- The band at radius 13.7, 3.4 wide, in the source's colour (the macro's `--m1` to `--m8`, `--env`, `--lfo`), from the top to the amount: right for plus, left for minus. None at 0.
+- The travel is the knob's own, 270°; the amount -100 % to +100 % maps to the whole of it, 0 at the top.
+
+The dot:
+- The skin's `.klive`, radius 2.2, at the band's end on the band's radius (13.7), drawn last, over the band and the tick marks.
+- It is `--ptr` (#f4f1ea) in Graphite and the ink (#16181b) in Silver, as C's dots and every live dot of the skin; "white" holds in Graphite only.
+- At 0 it stands at the top.
+- The pointer stays. Dot and pointer stand on one line from the middle, so they read as one mark; without the pointer the cell would be the only knob on the panel without one, and at 0 the knob would read as a plain button with a dot.
+
+The number:
+- The setting's own text ("-35 %", "0.6 %"), PlexMono 500 10 px in `--amber` (#e8a15c Graphite, #9a4a06 Silver), centred under the knob; the list's number by computed style.
+- Its box set 36 down the knob's 44 px box (the knob's box starts 2 above the row): the text box runs 34 to 47, so 5 px into the row below; the glyphs 37 to 44, 2 px into it.
+- It is drawn in a layer over every cell, after them all, so nothing of a knob or socket can come over it.
+- Under its box lie, at most: its own knob's shadow 1.50 px; the row below's dot 0.36 px (when the knob below sits at 0).
+- Under its glyphs: nothing, measured on every knob of both sounds in both looks. They are 1.50 px clear of their own knob's lowest marks (the shadow; the tick marks end at 33.7) and 2.64 px clear of the row below's highest (its dot at 0; 3.30 px for its band or tick marks).
+- So no backing is drawn. The contrast that counts is against the ground: 6.89 on a plain row and 6.31 on a striped one in Graphite; 3.65 and 3.33 in Silver, the same as the list's own numbers.
+- Had a glyph come over a mark, the worst would be Silver's shadow under amber, 1.12; the least backing would then be a halo of the row's ground, 1 to 2 px.
+
+The empty cell, the sunk socket:
+- A circle of radius 11 at the knob's middle, black at 30 % in Graphite and 12 % in Silver (`.lt`), its lower rim lit: an arc from (11.6, 24) to (32.4, 24) through the bottom in `--caplit`, 1 wide.
+- With 24 of 24 in a layer, that layer's sockets at opacity 0.35.
+
+The rest:
+- Fixed, opened from the fold: a ring of radius 7 in the source's colour, 2 wide, opacity 0.62, filled `--bg`.
+- Selected: a ring of 38 px across, 2 px of `--text`, round the knob; the knob's box opens beside the grid, or beside the column when the grid is wide.
+- Scaled by: a dot of 5 px in the cell's top right corner (44 - 6 across, 1 down) in the scaling source's colour.
+- Bypassed: the knob and its number at opacity 0.4.
+- Everything else as "Settled for A, B and C alike" below.
 
 ## The straight answer
 
