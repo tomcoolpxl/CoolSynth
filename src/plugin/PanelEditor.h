@@ -85,7 +85,8 @@ public:
     std::function<juce::PopupMenu(const juce::RangedAudioParameter&)> hostMenuForTesting;
 
     /** The knob menu's rows' ids; the host's rows from knobRowHostFirst on. */
-    enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowHostFirst = 100 };
+    enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowModulate, knobRowHostFirst = 100,
+                   knobRowModFirst = 300 /* Modulate with ›'s rows: 300 plus the source (WP12) */ };
 
     [[nodiscard]] coolsynth::panel::Board& board() noexcept { return *panelBoard; }
 

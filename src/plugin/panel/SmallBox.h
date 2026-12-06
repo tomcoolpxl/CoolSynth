@@ -61,6 +61,8 @@ namespace coolsynth::panel
         void placeAgain();
 
         void paint(juce::Graphics&) override;
+        /** A dialog to a screen reader (WP12), "Rename sound", "Replace sound" or "Delete sound". */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return focus::dialogHandler(*this); }
         void mouseDown(const juce::MouseEvent&) override;
         bool keyPressed(const juce::KeyPress&) override;
 

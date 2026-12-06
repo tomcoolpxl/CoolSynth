@@ -34,6 +34,8 @@ namespace coolsynth::panel
         /** A sampled instrument being read in (D404): "Loading <instrument>…" stands on the line until it is ready, after
             a notice and over the mouse's words. Empty: none. */
         void setLoading(const juce::String& instrument);
+        /** Every notice and "Loading …" as it comes (WP12: the announcer says them). */
+        std::function<void(const juce::String&)> onNotice;
         [[nodiscard]] juce::String says() const;
         /** What it letters: says(), fitted to its room. */
         [[nodiscard]] juce::String lettered() const;

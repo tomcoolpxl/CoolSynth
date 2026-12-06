@@ -30,6 +30,8 @@ namespace coolsynth::panel::focus
     void noteKeys();
     /** A mouse press: the mark hides until the next key. */
     void noteMouse();
+    /** True when a key or a mouse press came within the last `milliseconds` (WP12: what the player did is said). */
+    [[nodiscard]] bool playerActedWithin(juce::uint32 milliseconds);
 
     /** Return and Space press a button (the APG's button), unmodified. */
     [[nodiscard]] inline bool isPressKey(const juce::KeyPress& key)
@@ -105,6 +107,12 @@ namespace coolsynth::panel::focus
         return std::make_unique<StateHandler>(c, juce::AccessibilityRole::radioButton,
                                               juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, press),
                                               [chosen](juce::AccessibleState s) { return chosen && chosen() ? s.withChecked() : s; });
+    }
+
+    /** A dialog over the panel (WP12): role dialogWindow (UI Automation's IsDialog), named by the component's title. */
+    inline std::unique_ptr<juce::AccessibilityHandler> dialogHandler(juce::Component& c)
+    {
+        return std::make_unique<juce::AccessibilityHandler>(c, juce::AccessibilityRole::dialogWindow);
     }
 
     /** The keys' focus mark (WP12 "The measures"): a line 2 px wide in the skin's `number` amber, 1 px outside the

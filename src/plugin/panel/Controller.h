@@ -44,6 +44,8 @@ namespace coolsynth::panel
 
         void resized() override;
         void paint(juce::Graphics&) override;
+        /** A dialog to a screen reader (WP12), "MIDI controller setup". */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return focus::dialogHandler(*this); }
         void mouseDown(const juce::MouseEvent&) override;
         /** The skin changed: its kept image made again. */
         void remake();

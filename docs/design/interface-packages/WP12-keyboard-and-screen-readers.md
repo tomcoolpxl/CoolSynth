@@ -191,6 +191,28 @@ Bundle 4, menus and lists:
 - Not done here: the Matrix's list and grid as lists, the browser's list and filter columns (with the dialogs, bundle 5),
   each menu column as a group named by its head.
 
+Bundle 5, dialogs, the knob's box, modulation from the keys, what is said:
+- JUCE's `postAnnouncement` speaks through SAPI on Windows (`juce_Accessibility_windows.cpp`), not through Narrator, so
+  `panel::Announcer` raises its own UI Automation notification on a hidden 1 by 1 child window, as Microsoft's WinForms
+  example does. JUCE's call stays for the Mac. Every line is kept, the last 32; read_screen prints the last eight.
+- No `Announcer::Recorder`: the announcer keeps its lines in every case, and the tests read those.
+- A sound loaded is said only when a key or a click came in the last 2 s, so the host's program change, a project and
+  the window opening say nothing; the focused row's own name stops it too.
+- The board watches the dialogs on each frame: a new one gets the focus unless it took it itself (Save sound's field,
+  the browser), the sections leave the screen reader's tree while it shows, and closing hands the focus back to what
+  held it before, a dialog under it included.
+- The browser keeps the keys itself, as built: its list is painted, not rows of components, so its cursor row is not
+  an element yet (TODO 56).
+- The knob's box is a `dialogWindow` and a keyboard focus container; Tab stays inside while the focus is in it, F6
+  still leaves. A click on a knob's name opens it without moving the focus; from the keys it takes the focus.
+- `Rack::modulateWith` is the drop's path from the target on; the drop and the menu both call it.
+- `Modulate with ›` groups the sources with rules between, not columns with heads: a submenu has no columns. With the
+  layer's slots full, a dim first row carries the notice's words above the dim sources.
+- Preferences' choices are radio buttons, each with its row's name as its description; the rows are not groups yet.
+- Not done here: the painted lines of the dialogs as text elements (the guided setup's step, `Current:`, `Waiting for
+  input…`, Save sound's warning), the search count, the controller's page line and the guided setup's lines as
+  announcements, `Layer B: Supersaw` for a sound loaded into one layer.
+
 ## The focus order and the regions
 
 Tab and Shift+Tab walk every control in reading order, across regions; F6 and Shift+F6 jump to the next and the

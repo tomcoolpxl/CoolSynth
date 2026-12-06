@@ -879,6 +879,40 @@ private:
         expect(knob.contains("slider") && knob.contains("["), knob);
         const auto none = access("no.such.part");
         expect(static_cast<bool>(none["result"]["isError"]) && firstText(none).startsWith("Nothing called"), firstText(none));
+
+        beginTest("MCP: Modulate with by name makes a routing and the notice is said; read_screen's SAID block (WP12 bundle 5)");
+        (void) panel.clickForMcp("lid");
+        panel.frameNow();
+        auto* cutoff = dynamic_cast<coolsynth::controls::Knob*>(panel.board().map().find("card.A.P2.knob.1"));
+        expect(cutoff != nullptr, "card.A.P2.knob.1");
+        if (cutoff != nullptr && cutoff->parameter() != nullptr)
+        {
+            auto& routings = panel.board().rack().routings();
+            const auto id = cutoff->parameter()->getParameterID();
+            const auto before = routings.movers(id).size();
+            answer = keys({ "Shift+F10" }, "card.A.P2.knob.1");
+            const auto click = [&](const juce::String& name)
+            {
+                auto* a = new juce::DynamicObject();
+                a->setProperty("name", name);
+                const auto said = firstText(tool("click", a));
+                panel.frameNow();
+                return said;
+            };
+            (void) click("card.A.P2.knob.1.menu.Modulate with");
+            const auto opened = firstText(tool("read_screen", new juce::DynamicObject()));
+            expect(opened.contains("  card.A.P2.knob.1.menu.Modulate with.LFO 1: "), "its rows by name in read_screen");
+            (void) click("card.A.P2.knob.1.menu.Modulate with.LFO 1");
+            expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before) + 1, "a routing made");
+            const auto screen = firstText(tool("read_screen", new juce::DynamicObject()));
+            expect(screen.contains("SAID (the last") && screen.contains("Modulation added: LFO 1"), screen.fromFirstOccurrenceOf("SAID", true, false).substring(0, 240));
+            (void) keys({ "Escape" }, {});
+            synth.undo();
+            panel.frameNow();
+        }
+        (void) panel.clickForMcp("lid");
+        coolsynth::panel::focus::moveTo(panel, coolsynth::panel::focus::How::mouse);
+        panel.frameNow();
     }
 
     /** WP11 bundle 5 (D443, TODO 28): the `controller` tool sends a CC, a note and a relative step into the controller

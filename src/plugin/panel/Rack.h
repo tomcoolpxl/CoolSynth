@@ -209,8 +209,19 @@ namespace coolsynth::panel
             knob's right edge, else its right 8 before the knob's left; its top on the card's top; inside the window.
             The anchor is the knob's (48 wide for a card's knob, the .kb) or the bar's box in the board. */
         void openBeside(const Place&, juce::Rectangle<float> anchor, float cardTop);
+        /** Closes it; when the focus was inside, it goes back to the control the box was opened from (WP12). */
         void close();
         [[nodiscard]] bool isOpen() const noexcept { return isVisible(); }
+        /** The knob or bar it was opened from: Escape and Close give the focus back to it (WP12). */
+        void setOpener(juce::Component* c) { opener = c; }
+        [[nodiscard]] juce::Component* openedFrom() const noexcept { return opener.getComponent(); }
+        /** The keys' focus into the box (WP12): the amount of the routing from `source`, else the first amount, else
+            Close. */
+        void focusOn(int source);
+        /** True when the keys' focus is on a control inside the box: Tab stays inside it. */
+        [[nodiscard]] bool holdsFocus() const;
+        /** A non-modal dialog to a screen reader, titled by the knob's place (WP12). */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
         [[nodiscard]] const Place& place() const noexcept { return shown; }
         [[nodiscard]] const std::vector<coolsynth::ui::RoutingRow>& rows() const noexcept { return movers; }
         [[nodiscard]] juce::String says() const;
@@ -225,6 +236,7 @@ namespace coolsynth::panel
         void showInMatrix();
         Rack& rack;
         Place shown;
+        juce::Component::SafePointer<juce::Component> opener;
         juce::Rectangle<float> anchor;
         std::optional<float> besideTop; // opened after a drop: beside its knob, its top on the card's
         std::vector<coolsynth::ui::RoutingRow> movers;
@@ -344,7 +356,7 @@ namespace coolsynth::panel
         [[nodiscard]] bool pinned(const CardView& v) const;
         void unfold(RackRow::Card&);
         void fold();
-        void openBox(const Place&, const juce::Component& at);
+        void openBox(const Place&, juce::Component& at);
         /** A setting that reads a file or a sample in (Setting::chooser): its list, and one chosen by name, one undo step. */
         void showChooser(const Place&, juce::Component& near);
         [[nodiscard]] juce::StringArray chooserChoices(const Place&) const;
@@ -438,6 +450,10 @@ namespace coolsynth::panel
             there already; or a notice. Returns what it did, in the notice's words. */
         juce::String dropDrag(juce::Point<float> tip);
         juce::String dropDrag(const juce::MouseEvent&);
+        /** What a drop of `source` on `control` does, in `layer` (WP12: the knob menu's Modulate with, as a drop): a new
+            modulation at +25 %, one undo step, the knob's box beside it and the notice; the box of the one there
+            already; or a notice. Returns the words. */
+        juce::String modulateWith(juce::Component* control, int layer, int source);
         /** Esc (D429): nothing made, nothing stays lit. */
         void cancelDrag();
         [[nodiscard]] bool dragOn() const;

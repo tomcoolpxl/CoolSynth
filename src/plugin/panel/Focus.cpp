@@ -44,9 +44,30 @@ namespace coolsynth::panel::focus
         return recorded().getComponent();
     }
 
+    namespace
+    {
+        juce::uint32& lastInput()
+        {
+            static juce::uint32 at = 0;
+            return at;
+        }
+    }
+
     bool cameByKeys() { return byKeys(); }
-    void noteKeys() { byKeys() = true; }
-    void noteMouse() { byKeys() = false; }
+    void noteKeys()
+    {
+        byKeys() = true;
+        lastInput() = juce::Time::getMillisecondCounter();
+    }
+    void noteMouse()
+    {
+        byKeys() = false;
+        lastInput() = juce::Time::getMillisecondCounter();
+    }
+    bool playerActedWithin(juce::uint32 milliseconds)
+    {
+        return lastInput() != 0 && juce::Time::getMillisecondCounter() - lastInput() < milliseconds;
+    }
 
     bool shownWithin(const juce::Component* c, const juce::Component* top)
     {
