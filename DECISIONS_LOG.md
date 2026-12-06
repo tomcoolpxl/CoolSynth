@@ -10385,3 +10385,15 @@ them and dictated.
     - D448's pick that with the lid closed the eight knobs hold the eight macros is taken back where a sound
       has free macros: what 5 to 8 hold then is settled in that build, with the user's report as the measure.
 - The polish items (7, 7 and 14) stay in the papers.
+
+## D463. Every review finding is tracked and built, the minor ones too; questions when really necessary (2026-12-06)
+
+- The user: "are there minor problems that you disregarded? don't". D462 had left 28 polish points and most of
+  the confusing designs "in the papers" with no builder. That is taken back.
+- TODO 61 lists every finding of the four reviews by its mark (F, U, K, E), each given to one of four builds:
+  the loading build (running), editing, controllers, playing. An item is struck when a test holds it.
+  - The loading builder also gets K3, K17, and a host's program change as an undo step.
+- The user, the same hour: "if it is really necessary, you can ask me stuff". D449 stands as the rule (the
+  recommended option, logged); a question is asked where the user's own expectation decides it and a wrong guess
+  costs a build, and then with a picture.
+  - Expected: what a controller's knobs 5 to 8 hold with the lid closed (K10), when the controllers build starts.

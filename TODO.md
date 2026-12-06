@@ -1085,6 +1085,54 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       mapped" and moved nothing; MIDI learn did nothing; the guided setup's step for the selector knob did not
       react to turning it. So the earlier reading is wrong in part: they did not expect fixed knobs, they found
       four dead ones. Traced by the review `WP15-ux-review-keeping-and-controllers.md`.
+61. Every finding of the four reviews after the user's first try of 0.9.0, the minor ones too (the user,
+    2026-12-06: "are there minor problems that you disregarded? don't"). The papers hold each finding's code
+    place, test and repair: `docs/design/interface-packages/WP14-loading-review.md` (F), and the three
+    `WP15-ux-review-*.md`: first minutes (U), keeping and controllers (K), editing (E). A builder strikes an
+    item here when its test holds it; nothing is done until then.
+    - The loading builder, running (D461):
+      - F1 to F9; the loading paper's designs that confuse: a one-layer load keeps the other layer, Into as a
+        hidden mode, ▶ looking like a load, a click on the loaded row, the browser and the list differing, the
+        room line naming layer A only, the Samples tab looking like Sounds, missing instruments listed and
+        silent, locks not shown in the browser, a host's program change making no undo step.
+      - K1 (a refused project overwritten by the host's next save), K2 (closing during ▶), K3, K4 ("Init"
+        reopens as Reese), K6 (a stale Undo row after a restore), K7 (a saved sound taken for a factory one by
+        name), K17 (factory indices in Revert and the host's program numbers), E2 (a Kick's model).
+    - The editing builder, next:
+      - E1 (Reset goes to the bottom of the range), E3 (modulation stays on the place, not the setting), E4 (a
+        player's file hidden after Change type), E5 (Swap and Copy with modulation by number), E6 (macro names
+        on knobs that move nothing), E7 (the padlock on the wrong setting), E8 (an undo step per MIDI message).
+      - E9 (undo shows nothing), E10 (four hidden current layers), E11 (a switched-off slot looks live), E12 (a
+        press near a modulated knob's rim), E13 (removing a modulation), E14 (what moves what), E15 (folds
+        hiding state), E16 (macros cannot be named, a Free one cannot be turned).
+      - The editing paper's fourteen polish points: two meanings of a double-click on one knob; a typed value
+        that does not parse says nothing; the padlock hiding the value; Normalize lit on a built-in instrument
+        and the gain never shown; the box's RESET against its modulations; the tab menu's actions giving no
+        notice and what Double really sets; BALANCE, DETUNE and SPREAD without a menu; a drop's +25 % clipping
+        near the top; effect cards shrinking under the pointer; 9 px names; a drag split by Ctrl+Z, Ctrl+V or a
+        load; a host gesture opened inside another; a second file chosen while the first is measured; the
+        Sample's instrument kept as a fraction of a list that can grow.
+    - The controllers builder, after that:
+      - U1 and K9 (MIDI inputs off on a fresh install, "detected and mapped" said anyway), K8 (the MiniLab
+        cannot be learned or set up while its driver is on), K5 (a learned knob still numbered on the card,
+        Remove leaves it dead), K10 (knobs 5 to 8 dead with the lid closed), K11 (a view of what each hardware
+        knob holds), K13 (a learn that hears nothing never says why), K14 (the setup takes a key for a button),
+        TODO 59's MIDI learn.
+      - The keeping paper's polish on controllers: Preferences saying "MIDI controller: None" while the driver
+        drives it; "in use by another app: notes only" untrue in the app; the browse knob learned as binary
+        offset going two steps left.
+    - The playing builder, last:
+      - U2 (no sound device, no word), U3 (the computer keyboard does not play; Hold and octave not on the
+        panel; TODO 34), U4 (the window's size and its foot under the taskbar), U5 (keys by an unseen focus), U6
+        (solo kept with the lid closed), U7 (no tempo in the app; TODO 25, D235), U8 (a macro does not say what
+        it moves), K12 (Save sound only in Preferences), K15 (a missing sample file looks loaded), K16 (host
+        parameter names repeat), TODO 53 (Undo and Redo buttons).
+      - U9 (mouse velocity by height, unsaid), U10 (no manual link, no F1), U11 (small type, no zoom kept), U12
+        (lamp colours, a lamp on every list row, the arp's OFF), U13 (things that look like controls; the glass
+        click growing the window), U14 (idle knobs too faint on silver), U15 (notices over the hint line, the
+        Arp box over it).
+      - The keeping paper's other polish: Ctrl+Z and Ctrl+Y always taken; arrows loading sounds with the lid
+        closed; the window, lid, tab not kept with the project; the host's preset field not told about a load.
 
 ## Standing notes
 
