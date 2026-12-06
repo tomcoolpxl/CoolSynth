@@ -483,7 +483,8 @@ static PatchStateTests patchStateTests;
     The saved format since WP10 (D375, D380, D382, D415): a project's or the app's state of version 20 and a saved sound
     of version 19 go round whole, every parameter named, with the sound's 8 macro names, both layers' Own arp, each
     envelope's Times, each slot's switch, the sound's kind and a file's levelling gain; anything older
-    (or newer) is refused and changes nothing, with no migration. The migrations of older versions (the fixed master
+    (or newer) is refused and changes nothing, with no migration. Since K1 (WP15) a later version also opens these,
+    a setting they do not name at its default (LoadingKeepingTests). The migrations of older versions (the fixed master
     effects, the old layer modes, one arp for both layers, the Sample slices, the Noise and SVF choices, the newer
     parameters at their defaults) are gone, and their tests with them. Heap processors: the test runner's stack frame
     is small in Debug.

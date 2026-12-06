@@ -9,10 +9,11 @@ namespace coolsynth::presets
     inline constexpr char patchRootTag[] = "COOLSYNTH_PATCH";
     // 16: the SVF's modes (D233). 17: the sound's 8 macros and its own arp and chord, each layer's Own arp (D375, D380).
     // 18: each envelope's Times (D382). 19: each slot's switch, the sound's kind ("kind", empty when not known) and a
-    // user file's levelling gain (with the file in USER_FILES, "pA_g1_gainDb", 0 dB when absent) (WP10, D415). Only this
-    // version loads: an older or newer sound is refused, with no migration (D375). 20: each source slot's Normalize
-    // (D446).
+    // user file's levelling gain (with the file in USER_FILES, "pA_g1_gainDb", 0 dB when absent) (WP10, D415). 20: each
+    // source slot's Normalize (D446). This version and older ones from 20 on (0.9.0's) load, a setting an older one does
+    // not name at its default (K1); older than 20 or newer is refused, with no migration (D375).
     inline constexpr int patchFormatVersion = 20;
+    inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 
     enum class PatchStateError : uint8_t
@@ -43,6 +44,7 @@ namespace coolsynth::presets
     struct PatchLoadResult : PatchIoResult
     {
         std::unique_ptr<juce::XmlElement> parameterStateXml;
+        bool olderVersion = false; // saved by an older version: settings it does not name take their defaults (K1)
     };
 
     std::unique_ptr<juce::XmlElement> createWrappedPatchXml(const juce::XmlElement& parameterStateXml,

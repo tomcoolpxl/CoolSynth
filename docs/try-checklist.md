@@ -247,6 +247,9 @@ In each:
 - Ctrl+Z: CoolSynth's undo or the DAW's?
 - Right-click a knob: `Host ›` with the DAW's own items for that setting; pick one.
 - Lock a setting, save the project, open it again: still locked.
+- Pick a sound in the DAW's program list, then Ctrl+Z in CoolSynth: the sound before.
+- Play a row's ▶ in the browser and close the window: the sound you had stays, and the project saves it.
+- Save a sound in My sounds, load it, save the project, delete the sound's file, open the project: "(file missing)" after its name.
 - Copy a card on one track and paste it into CoolSynth on another.
 - Automate two effects' settings at once: the effects row changes sizes without a hitch.
 - With Narrator on: are the notices heard from the plugin's window?

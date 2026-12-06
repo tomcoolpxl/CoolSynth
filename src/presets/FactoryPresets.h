@@ -8,9 +8,12 @@ namespace coolsynth::presets
 {
     using FactoryPreset = BankPreset;
 
-    /** The embedded bank, in file-name order; never empty. */
+    /** The embedded bank; never empty. 0.9.0's sounds first, in 0.9.0's order (file-name order then), and a sound added
+        since after them, so a host's program number and an index kept anywhere name the same sound (K17). */
     int getFactoryPresetCount() noexcept;
     const FactoryPreset& getFactoryPreset(int index) noexcept;
+    /** 0.9.0's list as "Room/Name", in its order (ProgramOrder090.inc): every one must stay in the bank. */
+    juce::StringArray programOrder090();
 
     /** Problems found while reading the embedded bank files; empty when the bank is clean. */
     const juce::StringArray& getFactoryBankErrors() noexcept;

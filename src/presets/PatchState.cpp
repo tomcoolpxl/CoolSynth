@@ -19,9 +19,10 @@ namespace coolsynth::presets
         if (!patchXml.hasTagName(patchRootTag))
             return { PatchStateError::invalidRootTag, "Not a CoolSynth patch file.", nullptr };
 
-        // Only this version loads (D375): a sound saved before WP07 (16 or older) is refused, with no migration.
+        // This version and the older ones from 0.9.0's on load (K1); a sound saved before WP07 (16 or older), or by a
+        // newer version, is refused, with no migration (D375).
         const int version = patchXml.getIntAttribute("formatVersion", 0);
-        if (version != patchFormatVersion)
+        if (version < oldestLoadablePatchVersion || version > patchFormatVersion)
             return { PatchStateError::unsupportedFormatVersion,
                      version < patchFormatVersion ? "Saved with an older CoolSynth version: can't be loaded."
                                                   : "Saved with a newer CoolSynth version: can't be loaded.", nullptr };
@@ -47,6 +48,7 @@ namespace coolsynth::presets
 
         PatchLoadResult result;
         result.parameterStateXml.reset(new juce::XmlElement(*matchingChild));
+        result.olderVersion = version < patchFormatVersion;
         return result;
     }
 

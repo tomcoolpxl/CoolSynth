@@ -350,7 +350,8 @@ namespace coolsynth::panel
         plate->kind = synth.soundKind(); // the menu starts on the kind of the sound it is made from (D427)
         plate->asking = false;
         plate->askedName = {};
-        plate->field->setText(synth.getPatchName(), false);
+        // a factory sound's name is not proposed as is: "Supersaw 2" (K7), so the saved sound never passes for it
+        plate->field->setText(coolsynth::presets::MySounds::proposedName(synth.getPatchName()), false);
         plate->taken = false;
         plate->nameChanged();
         plate->layOut();

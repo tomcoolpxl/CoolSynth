@@ -124,6 +124,9 @@ PanelEditor::~PanelEditor()
 {
     coolsynth::panel::trace("editor gone, of processor " + juce::String::toHexString(reinterpret_cast<juce::pointer_sized_int>(&synth)));
     cancelLearning();
+    // A ▶ audition ends with the window (K2): the sound in work back, so the app's save on quitting and the host's
+    // next save keep it, not the auditioned one.
+    (void) synth.endPreview();
 }
 
 int PanelEditor::designHeight() const { return panelBoard != nullptr ? panelBoard->designHeight() : 614; }

@@ -15,6 +15,11 @@ namespace coolsynth::presets
 {
     namespace
     {
+        // 0.9.0's factory list, "Room/Name" (K17)
+        const char* const order090[] = {
+#include "ProgramOrder090.inc"
+        };
+
         struct Bank
         {
             std::vector<FactoryPreset> presets;
@@ -43,6 +48,28 @@ namespace coolsynth::presets
 
                 if (result.presets.empty())
                     result.presets.push_back({ "Init", "Workshop", {}, {} });
+
+                // The host's program numbers are places in this list (K17): 0.9.0's sounds keep their places, in its
+                // order, and a sound added since goes after them, so a project's program number names the same sound.
+                std::vector<FactoryPreset> ordered;
+                std::vector<bool> taken(result.presets.size(), false);
+                ordered.reserve(result.presets.size());
+                for (const char* key : order090)
+                {
+                    const auto k = juce::String::fromUTF8(key);
+                    const auto room = k.upToFirstOccurrenceOf("/", false, false), name = k.fromFirstOccurrenceOf("/", false, false);
+                    for (std::size_t i = 0; i < result.presets.size(); ++i)
+                        if (! taken[i] && result.presets[i].category == room && result.presets[i].name == name)
+                        {
+                            taken[i] = true;
+                            ordered.push_back(std::move(result.presets[i]));
+                            break;
+                        }
+                }
+                for (std::size_t i = 0; i < result.presets.size(); ++i)
+                    if (! taken[i])
+                        ordered.push_back(std::move(result.presets[i]));
+                result.presets = std::move(ordered);
                 return result;
             }();
             return instance;
@@ -127,6 +154,14 @@ namespace coolsynth::presets
     const juce::StringArray& getFactoryBankErrors() noexcept
     {
         return bank().errors;
+    }
+
+    juce::StringArray programOrder090()
+    {
+        juce::StringArray keys;
+        for (const char* key : order090)
+            keys.add(juce::String::fromUTF8(key));
+        return keys;
     }
 
     juce::StringArray applyFactoryPreset(juce::AudioProcessorValueTreeState& apvts, const FactoryPreset& preset)

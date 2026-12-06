@@ -81,16 +81,34 @@ public:
     /** A state that is the built-in default untouched, "Init" (what CoolSynth started on before D193): nobody chose
         it, so the app and a host start on the start sound instead (D198). */
     [[nodiscard]] static bool isUntouchedDefault(const juce::String& name, bool dirty) { return name == "Init" && ! dirty; }
+    /** A whole state that is that untouched default (K4): "Init", not edited, and naming neither a layer's sound
+        (layerA, which every state since D194 has) nor a saved sound's file. A saved sound the player named "Init" is
+        none. */
+    [[nodiscard]] static bool isOldDefaultState(const juce::XmlElement& root);
     int getCurrentProgram() override { return currentProgram; }
+    /** A host's program change, the MCP's load_preset, the audition page: the factory sound whole. On the message
+        thread it is one undo step, as every other load (WP14); elsewhere it loads with no step. */
     void setCurrentProgram(int index) override;
     const juce::String getProgramName(int index) override;
     void changeProgramName(int, const juce::String&) override {}
 
+    /** The host's save. A ▶ audition ends first, on the message thread (K2); elsewhere the sound in work kept for it
+        is written. A refused project's bytes are handed back as they came until the player loads or edits (K1). */
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
+    /** Whether the project's state was refused and is kept as it came (K1). */
+    [[nodiscard]] bool keepsRefusedState() const noexcept { return refusedState.getSize() > 0; }
+    /** The state format this CoolSynth writes, and for tests one a later version would write (K1): a state of an
+        older version from 21 on (0.9.0) loads, a setting it does not name at its default. */
+    [[nodiscard]] static int stateFormatVersion() noexcept;
+    static void setStateFormatVersionForTesting(int version) noexcept;
+    /** For tests, which are no host: a state that is the old default gives way to the start sound, as in a host. */
+    void swapOldDefaultForTesting(bool swap) noexcept { oldDefaultSwapForTesting = swap; }
 
     std::unique_ptr<juce::XmlElement> createParameterStateXml();
-    bool applyParameterStateXml(const juce::XmlElement& stateXml);
+    /** A parameter state applied whole. `missingAtDefault`: a known setting the state does not name takes its default
+        (a state of an older version, made before the setting existed, K1); otherwise such a state is refused. */
+    bool applyParameterStateXml(const juce::XmlElement& stateXml, bool missingAtDefault = false);
     void resetAutomatableParametersToDefaults();
     juce::String getParameterStateTypeName() const;
 
@@ -303,8 +321,8 @@ public:
     void emptyLayer(int layer);
     /** The panel's Clear layer: emptyLayer as one undo step (WP14 F4). */
     void clearLayer(int layer);
-    /** A factory sound loaded whole from the panel (WP14): one undo step. A host's program change (setCurrentProgram)
-        makes none: it may come on any thread, and the host keeps its own record of it. */
+    /** A factory sound loaded whole from the panel (WP14): one undo step, as a host's program change on the message
+        thread (setCurrentProgram). */
     void loadSound(int program);
     /** The edited sound, kept when the panel loads another over it (D225, the user's test pass): Home's list offers it
         back first. Does nothing for a sound not edited. Message thread. */
@@ -493,7 +511,13 @@ private:
     };
 
     bool buildSanitizedParameterStateTree(const juce::ValueTree& incomingState,
-                                          juce::ValueTree& sanitizedState);
+                                          juce::ValueTree& sanitizedState, bool missingAtDefault = false);
+    /** The factory sound `index` whole, with no undo step of its own: the start, Reset, a replay, a state's old
+        default, and setCurrentProgram's work. */
+    void applyProgram(int index);
+    /** The state as it is, for the processor's own keeping (the Undo row, an audition): no audition ended, no refused
+        state handed back. */
+    void writeOwnState(juce::MemoryBlock& destData);
     /** Audio thread: a controller's message for the panel, lock-free (D211). */
     void enqueueControllerEvent(const coolsynth::midi::ControllerEvent& event) noexcept;
     /** Message thread, once, in a plugin: the MiniLab driver (D211). The app makes its own, with its devices. */
@@ -742,6 +766,8 @@ private:
     /** A factory sound by its name and room (WP14 F1: Kalimba and Marimba are in two rooms). With no room (a 0.9.0
         state), of the sounds with that name the one whose slots match layer `layer`'s now; -1 for none. */
     [[nodiscard]] int programNamed(const juce::String& name, const juce::String& room, int layer, bool combination) const;
+    /** A saved sound's name whose file is not here: "Supersaw (file missing)" (K7). */
+    [[nodiscard]] static juce::String withFileMissing(const juce::String& name);
     /** The names the panel shows: the sound's, each layer's and the macros'; a load that changes only them is a step. */
     [[nodiscard]] juce::String shownNames() const;
     // D390: a layer's macros held at its sound's own starting values while knobs 5 to 8 stay layer A's (NaN: the knob)
@@ -784,6 +810,9 @@ private:
     std::vector<unsigned char> parameterPart;          // by index: the part a change marks edited, 0 for none (the faders)
     juce::MemoryBlock editRecall;  // D225: the last edited sound the panel replaced
     juce::String editRecallSound;
+    juce::MemoryBlock refusedState;  // K1: a project's state refused, handed back as it came until a load or an edit
+    bool restoringOwnState = false;  // K6: endPreview's and the Undo row's own setStateInformation
+    bool oldDefaultSwapForTesting = false;
     // The browser's preview (WP10 chunk 10): the phrase player, and the sound in work kept while a preview plays
     coolsynth::preview::PhrasePlayer phrases;
     juce::MidiBuffer phraseMidi;                           // the audio thread's; its room made in prepareToPlay

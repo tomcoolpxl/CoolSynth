@@ -26,6 +26,7 @@
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
+#include "presets/PatchState.h"
 #include "synth/v3/InstrumentCatalogue.h"
 #include "synth/v3/SampleLibrary.h"
 
@@ -1317,6 +1318,7 @@ private:
     REVIEW_TEST_APART void missingInstrument(PanelEditor& panel, SynthAudioProcessor& synth)
     {
         beginTest("A sound whose library instrument is not installed is greyed and says why (WP14)");
+        juce::ignoreUnused(synth); // the check is the bank's and the library's, not this processor's
         auto& board = panel.board();
         auto& browser = board.browser();
         namespace sv3 = coolsynth::synth::v3;
@@ -1400,3 +1402,319 @@ private:
 };
 
 static LoadingTargetTests loadingTargetTests;
+
+/*
+    The keeping review's loading findings (WP15 K, docs/design/interface-packages/WP15-ux-review-keeping-and-controllers.md)
+    and the loading paper's last design that confuses: a host's program change is one undo step (WP14); a refused project
+    is kept as it came and a later version opens 0.9.0's (K1); an audition is never saved (K2); a saved sound named
+    "Init" stays (K4); a host's restore drops the Undo row's kept edit (K6); a saved sound whose file is gone is never
+    taken for a factory one (K7); the host's program numbers keep 0.9.0's places (K17).
+*/
+class LoadingKeepingTests final : public juce::UnitTest
+{
+public:
+    LoadingKeepingTests() : juce::UnitTest("Loading (WP15 K): keeping a project, a host's program change", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth keeping tests");
+        (void) folder.deleteRecursively();
+        coolsynth::presets::MySounds::setFolderForTesting(folder.getChildFile("My Sounds"));
+        programChangeUndo();
+        refusedKept();
+        laterVersion();
+        auditionNotSaved();
+        savedInit();
+        restoreDropsRecall();
+        fileMissing();
+        programNumbers();
+        coolsynth::presets::MySounds::setFolderForTesting({});
+        (void) folder.deleteRecursively();
+    }
+
+private:
+    juce::File folder;
+
+    static juce::MemoryBlock stateOf(SynthAudioProcessor& synth)
+    {
+        juce::MemoryBlock block;
+        synth.getStateInformation(block);
+        return block;
+    }
+
+    static std::unique_ptr<juce::XmlElement> xmlOf(const juce::MemoryBlock& block)
+    {
+        return juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
+    }
+
+    static juce::MemoryBlock blockOf(const juce::XmlElement& xml)
+    {
+        juce::MemoryBlock block;
+        juce::AudioProcessor::copyXmlToBinary(xml, block);
+        return block;
+    }
+
+    static void restore(SynthAudioProcessor& synth, const juce::MemoryBlock& block)
+    {
+        synth.setStateInformation(block.getData(), static_cast<int>(block.getSize()));
+    }
+
+    REVIEW_TEST_APART void programChangeUndo()
+    {
+        beginTest("A host's program change is one undo step, as every other load (WP14)");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Reese"));
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        expectEquals(synth->getPatchName(), juce::String("Supersaw"));
+        expect(synth->canUndo(), "a step");
+        expectEquals(synth->getUndoLabel(), juce::String("Load Supersaw"));
+        expect(synth->undo() && synth->getPatchName() == "Reese", "Ctrl+Z: Reese again, " + synth->getPatchName());
+        expectEquals(synth->getCurrentProgram(), presetIndex("Reese"), "and the host's program with it");
+    }
+
+    REVIEW_TEST_APART void refusedKept()
+    {
+        beginTest("K1: a refused project is handed back as it came until a load or an edit, and says it is kept");
+        auto source = std::make_unique<SynthAudioProcessor>();
+        source->setCurrentProgram(presetIndex("Glass Bell"));
+        for (const int version : { 20, 9, 22 })
+        {
+            auto xml = xmlOf(stateOf(*source));
+            xml->setAttribute("formatVersion", version);
+            const auto old = blockOf(*xml);
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->setCurrentProgram(presetIndex("Reese"));
+            restore(*synth, old);
+            const auto said = synth->takeStateNotice();
+            expect(said.contains(version < 21 ? "older" : "newer") && said.contains("not loaded, kept untouched"), said);
+            expectEquals(synth->getPatchName(), juce::String("Reese"), "the sound it had plays on");
+            expect(synth->keepsRefusedState(), "kept");
+            expect(stateOf(*synth) == old, "version " + juce::String(version) + ": the host's next save writes the project back as it came");
+            expect(stateOf(*synth) == old, "and the one after");
+            if (version == 20)
+            {
+                gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));
+                expect(! synth->keepsRefusedState(), "an edit on purpose: the sound is the player's now");
+                expect(xmlOf(stateOf(*synth))->getIntAttribute("formatVersion") == SynthAudioProcessor::stateFormatVersion(), "saved as this version");
+            }
+            else
+            {
+                synth->loadSound(presetIndex("Supersaw"));
+                expect(! synth->keepsRefusedState() && xmlOf(stateOf(*synth))->getStringAttribute("patchName") == "Supersaw", "a load: saved as loaded");
+            }
+        }
+        // a state of another kind's is refused with words too, and kept
+        auto xml = xmlOf(stateOf(*source));
+        xml->setAttribute("stateType", "Other");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        const auto other = blockOf(*xml);
+        restore(*synth, other);
+        expect(synth->takeStateNotice().contains("could not be read"), "said");
+        expect(stateOf(*synth) == other, "kept");
+    }
+
+    REVIEW_TEST_APART void laterVersion()
+    {
+        beginTest("K1: a later version that adds a setting opens 0.9.0's projects and saved sounds, the new setting at its default");
+        // the cause: setStateInformation took only its own version, and the state had to name every known setting
+        auto source = std::make_unique<SynthAudioProcessor>();
+        source->setCurrentProgram(presetIndex("Glass Bell"));
+        gestured(*source, "pA.mix.level", 0.3f);
+        gestured(*source, "pA.g1.p1", 0.7f);
+        auto xml = xmlOf(stateOf(*source));
+        expectEquals(xml->getIntAttribute("formatVersion"), 21, "0.9.0's version");
+        // a setting 0.9.0 did not have: taken out of its state
+        auto* parameters = xml->getChildByName(source->getParameterStateTypeName());
+        for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
+            if (child->getStringAttribute("id") == "pA.mix.level")
+            {
+                parameters->removeChildElement(child, true);
+                break;
+            }
+        const auto old = blockOf(*xml);
+
+        auto same = std::make_unique<SynthAudioProcessor>();
+        restore(*same, old);
+        expect(same->takeStateNotice().isNotEmpty() && same->keepsRefusedState(), "this version still names every setting: refused");
+
+        SynthAudioProcessor::setStateFormatVersionForTesting(22);
+        auto later = std::make_unique<SynthAudioProcessor>();
+        restore(*later, old);
+        expect(later->takeStateNotice().isEmpty() && ! later->keepsRefusedState(), "a later version opens it");
+        expectEquals(later->getPatchName(), juce::String("Glass Bell"));
+        auto* level = later->getValueTreeState().getParameter("pA.mix.level");
+        expectWithinAbsoluteError(level->getValue(), level->getDefaultValue(), 1.0e-5f, "the setting it did not name: its default");
+        expectWithinAbsoluteError(valueOf(*later, "pA.g1.p1"), valueOf(*source, "pA.g1.p1"), 1.0e-4f, "the rest as saved");
+        expectEquals(xmlOf(stateOf(*later))->getIntAttribute("formatVersion"), 22, "saved again as the later version");
+        // 0.9.0's own files too
+        for (const juce::String name : { "kalimba-conservatory.xml", "reese-glass-bell-edited.xml" })
+            if (const auto file = juce::parseXML(juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0").getChildFile(name)))
+            {
+                auto opened = std::make_unique<SynthAudioProcessor>();
+                restore(*opened, blockOf(*file));
+                expect(opened->takeStateNotice().isEmpty() && opened->getPatchName().isNotEmpty() && opened->getPatchName() != "Init",
+                       name + " opens in a later version: " + opened->getPatchName());
+            }
+        // newer than the later version: refused
+        xml->setAttribute("formatVersion", 23);
+        auto newer = std::make_unique<SynthAudioProcessor>();
+        restore(*newer, blockOf(*xml));
+        expect(newer->takeStateNotice().contains("newer"), "newer still refused");
+        SynthAudioProcessor::setStateFormatVersionForTesting(0);
+        expectEquals(SynthAudioProcessor::stateFormatVersion(), 21);
+
+        // a saved sound of an older version from 0.9.0's on is read as such; one before it refused
+        auto patch = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
+        const auto parsed = coolsynth::presets::parseWrappedPatchXml(*patch, source->getParameterStateTypeName());
+        expect(parsed.succeeded() && ! parsed.olderVersion, "this version's sound");
+        patch->setAttribute("formatVersion", coolsynth::presets::oldestLoadablePatchVersion - 1);
+        expect(coolsynth::presets::parseWrappedPatchXml(*patch, source->getParameterStateTypeName()).error
+               == coolsynth::presets::PatchStateError::unsupportedFormatVersion, "before 0.9.0's: refused");
+        // the shared reader takes a missing setting at its default when told the sound is older
+        auto stateXml = source->createParameterStateXml();
+        for (auto* child : stateXml->getChildWithTagNameIterator("PARAM"))
+            if (child->getStringAttribute("id") == "pA.mix.level")
+            {
+                stateXml->removeChildElement(child, true);
+                break;
+            }
+        auto reader = std::make_unique<SynthAudioProcessor>();
+        expect(! reader->applyParameterStateXml(*stateXml), "as this version: refused");
+        expect(reader->applyParameterStateXml(*stateXml, true), "as an older one: read");
+    }
+
+    REVIEW_TEST_APART void auditionNotSaved()
+    {
+        beginTest("K2: an audition is never saved: the host's save and the window's closing end it first");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Reese"));
+        gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));
+        const float edited = valueOf(*synth, "pA.g1.p1");
+        synth->keepSoundForPreview();
+        synth->setCurrentProgram(presetIndex("Glass Bell")); // the audition's load
+        expect(synth->previewKeeps());
+        const auto saved = xmlOf(stateOf(*synth));
+        expectEquals(saved->getStringAttribute("patchName"), juce::String("Reese"), "the host's save writes the sound in work");
+        expect(! synth->previewKeeps(), "the audition ended");
+        expectWithinAbsoluteError(valueOf(*synth, "pA.g1.p1"), edited, 1.0e-4f, "the edit back");
+
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        synth->keepSoundForPreview();
+        synth->setCurrentProgram(presetIndex("Glass Bell"));
+        editor = nullptr; // the window closed, or the app quitting
+        expect(! synth->previewKeeps() && synth->getPatchName() == "Reese", "the window's closing ends it: " + synth->getPatchName());
+        expectWithinAbsoluteError(valueOf(*synth, "pA.g1.p1"), edited, 1.0e-4f, "the edit back");
+    }
+
+    REVIEW_TEST_APART void savedInit()
+    {
+        beginTest("K4: a saved sound the player named \"Init\" reopens as Init; only the untouched old default gives way to Reese");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Glass Bell"));
+        expect(synth->saveMySound("Init", false) == SynthAudioProcessor::SaveResult::saved);
+        expect(synth->loadMySound(coolsynth::presets::MySounds::fileFor("Init")));
+        expectEquals(synth->getPatchName(), juce::String("Init"));
+        const auto state = stateOf(*synth);
+        expect(! SynthAudioProcessor::isOldDefaultState(*xmlOf(state)), "not the old default");
+        auto again = std::make_unique<SynthAudioProcessor>();
+        again->swapOldDefaultForTesting(true); // as in a host
+        restore(*again, state);
+        expectEquals(again->getPatchName(), juce::String("Init"), "reopened as saved");
+        // the old default: "Init", untouched, no layer named, no file
+        auto old = xmlOf(state);
+        old->removeAttribute("layerA");
+        old->removeAttribute("layerB");
+        old->removeAttribute("mySound");
+        old->removeAttribute("layerAFile");
+        old->removeAttribute("layerBFile");
+        expect(SynthAudioProcessor::isOldDefaultState(*old));
+        auto fresh = std::make_unique<SynthAudioProcessor>();
+        fresh->swapOldDefaultForTesting(true);
+        restore(*fresh, blockOf(*old));
+        expectEquals(fresh->getPatchName(), juce::String(SynthAudioProcessor::startSoundName), "the old default: the start sound");
+    }
+
+    REVIEW_TEST_APART void restoreDropsRecall()
+    {
+        beginTest("K6: a host's restore drops the Undo row's kept edit and an audition's kept sound");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Reese"));
+        const auto other = stateOf(*synth);
+        gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));
+        synth->keepEditForRecall();
+        synth->loadSound(presetIndex("Supersaw"));
+        expect(synth->hasEditRecall(), "the row offers the edit");
+        synth->keepSoundForPreview();
+        synth->loadSound(presetIndex("Glass Bell"));
+        restore(*synth, other); // the host's undo, or another preset of the host's
+        expect(! synth->hasEditRecall(), "the row is gone");
+        expect(! synth->previewKeeps(), "nothing kept for an audition");
+        expectEquals(synth->getPatchName(), juce::String("Reese"));
+        // the Undo row's own restore keeps working
+        gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));
+        synth->keepEditForRecall();
+        synth->loadSound(presetIndex("Supersaw"));
+        expect(synth->restoreEditRecall() && synth->getPatchName() == "Reese" && synth->isPatchDirty(), "the Undo row still brings the edit back");
+    }
+
+    REVIEW_TEST_APART void fileMissing()
+    {
+        beginTest("K7: a saved sound whose file is gone is named as saved with \"(file missing)\", never as the factory sound of its name");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));
+        expectEquals(coolsynth::presets::MySounds::proposedName("Supersaw"), juce::String("Supersaw 2"), "Save sound proposes another name");
+        expectEquals(coolsynth::presets::MySounds::proposedName("My Pad"), juce::String("My Pad"), "an own name as it is");
+        expect(synth->saveMySound("Supersaw", false) == SynthAudioProcessor::SaveResult::saved, "saved under the factory name anyway");
+        const auto file = coolsynth::presets::MySounds::fileFor("Supersaw");
+        expect(synth->loadMySound(file));
+        const auto state = stateOf(*synth);
+        expectEquals(coolsynth::presets::MySounds::proposedName("Supersaw"), juce::String("Supersaw 2"));
+        expect(synth->saveMySound("Supersaw 2", false) == SynthAudioProcessor::SaveResult::saved);
+        expectEquals(coolsynth::presets::MySounds::proposedName("Supersaw"), juce::String("Supersaw 3"), "a saved Supersaw 2: the next number");
+        expect(file.deleteFile(), "the file gone");
+        auto again = std::make_unique<SynthAudioProcessor>();
+        restore(*again, state);
+        expectEquals(again->getPatchName(), juce::String("Supersaw (file missing)"));
+        expectEquals(again->layerSound(0).program, -1, "no factory sound");
+        expectEquals(again->layerSound(0).name, juce::String("Supersaw (file missing)"));
+        expectWithinAbsoluteError(valueOf(*again, "pA.g1.p1"), valueOf(*synth, "pA.g1.p1"), 1.0e-4f, "its settings are the project's");
+
+        // in one layer: B a saved sound whose file is gone
+        synth->setCurrentProgram(presetIndex("Reese"));
+        expect(synth->saveMySound("Supersaw", false) == SynthAudioProcessor::SaveResult::saved);
+        synth->setCurrentProgram(presetIndex("Moog Bass"));
+        expect(synth->loadMySoundIntoLayer(coolsynth::presets::MySounds::fileFor("Supersaw"), 1));
+        const auto two = stateOf(*synth);
+        expect(coolsynth::presets::MySounds::fileFor("Supersaw").deleteFile());
+        auto both = std::make_unique<SynthAudioProcessor>();
+        restore(*both, two);
+        expectEquals(both->layerSound(1).name, juce::String("Supersaw (file missing)"));
+        expectEquals(both->layerSound(1).program, -1);
+        expectEquals(both->getPatchName(), juce::String("Moog Bass + Supersaw (file missing)"));
+    }
+
+    REVIEW_TEST_APART void programNumbers()
+    {
+        beginTest("K17: the host's program numbers keep 0.9.0's places; a sound added goes after them");
+        const auto order = coolsynth::presets::programOrder090();
+        expectEquals(order.size(), 209, "0.9.0 had 209 sounds");
+        expect(coolsynth::presets::getFactoryPresetCount() >= order.size());
+        int same = 0;
+        for (int i = 0; i < order.size(); ++i)
+        {
+            const auto& p = coolsynth::presets::getFactoryPreset(i);
+            if (p.category + "/" + p.name == order[i])
+                ++same;
+            else
+                expect(false, "program " + juce::String(i) + " is " + p.category + "/" + p.name + ", 0.9.0's was " + order[i]
+                                  + " (keep every 0.9.0 sound in the bank)");
+        }
+        expectEquals(same, order.size());
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        expect(synth->getProgramName(presetIn("Kalimba", "Conservatory")).contains("Kalimba"), "the host's list names it");
+    }
+};
+
+static LoadingKeepingTests loadingKeepingTests;

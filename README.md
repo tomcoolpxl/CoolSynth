@@ -120,7 +120,9 @@ The **MATRIX** tab lists every modulation of the sound as rows, source, amount, 
 
 Right-click any knob for Reset, Enter value, MIDI learn and Lock through sound changes (a locked setting keeps its value when you load another sound). A card's knob also has Modulate with, which adds a source as a drop does, and in a DAW Host has the DAW's own items. Right-click a card's head to change its type, copy it with or without its modulation, paste it, swap it with another slot, reset or clear it.
 
-The browser opens over the whole window from the sound's name: filter by room, kind or what the sound is made with, search, hear a short phrase from a row's play button, give a sound stars. Its **SAMPLES** tab, also opened by a click on a Sample or Grain card's sample, picks what the card plays: a built-in sample, a library instrument, or your own file. Save your own sound with **PREFS > SAVE SOUND…**, a name and a kind; it lands in My sounds.
+The browser opens over the whole window from the sound's name: filter by room, kind or what the sound is made with, search, hear a short phrase from a row's play button, give a sound stars. Its **SAMPLES** tab, also opened by a click on a Sample or Grain card's sample, picks what the card plays: a built-in sample, a library instrument, or your own file. Save your own sound with **PREFS > SAVE SOUND…**, a name and a kind; it lands in My sounds. An edited factory sound is proposed as "Supersaw 2", so it never passes for the factory one; a project whose saved sound's file is gone names it "(file missing)" and still plays it.
+
+A project from a version of CoolSynth that cannot read it is not loaded and is kept untouched: saving the project in your DAW writes it back as it came, until you load or edit a sound. Later versions open 0.9.0's projects and sounds. Choosing a sound in your DAW's program list is one undo step, as every load.
 
 Preferences also hold the theme, **GRAPHITE** or **SILVER**, and **KNOB VALUE ARCS** to switch off the bright band on every knob.
 
