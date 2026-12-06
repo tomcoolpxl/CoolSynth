@@ -103,7 +103,7 @@ The tabs LAYER A, LAYER B and MATRIX.
 - At the right, on a layer's tab, a dashed box shows the other layer's blocks, as `LAYER B VA → AMP`, with CLICK TO EDIT.
 
 A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`.
-- The same menu copies the whole layer to the clipboard and pastes one into layer A or B, from this or another CoolSynth.
+- Then `Copy layer`, `Paste into layer A` and `Paste into layer B`: the whole layer through the clipboard, from this or another CoolSynth.
 
 A layer's tab has three rows of cards, then the source strip and the modulator row.
 - SOURCES: G1 to G3 and the Amp card.
@@ -189,7 +189,7 @@ A click on a knob's name, its "+N" or a compact bar's name opens the knob's box 
 - A connection the engine always makes reads `fixed` and cannot be removed.
 - With nothing on it: `No modulation. Drag an envelope, LFO or macro here.`, or `Can't be modulated.` for a setting that takes none.
 - At its foot: SHOW IN THE MATRIX ›, which opens the Matrix on that modulation, and RESET, which puts the setting back to its start.
-- A click outside closes it.
+- A click outside or Escape closes it.
 
 ## Drag to modulate
 
@@ -318,7 +318,8 @@ GRAPHITE, dark, and SILVER, light.
 Any MIDI keyboard plays CoolSynth; its bend, mod wheel, pressure, sustain and expression reach the sound.
 
 The controller setup card opens from PREFS › MIDI CONTROLLER › SET UP… or a knob's `MIDI controller setup…`.
-- A list of ready setups with LOAD: Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Arturia MiniLab 3, NI Komplete Kontrol M32 and A series, Novation Circuit and Circuit Tracks. A known controller other than the Circuit sets itself up when it is plugged in, and the hint line says so once.
+- A list of ready setups with LOAD: Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Arturia MiniLab 3, NI Komplete Kontrol M32 and A series, Novation Circuit and Circuit Tracks. A known controller sets itself up when it is plugged in (of the two Circuits, the Circuit Tracks), and the hint line says so once.
+- The Circuit's knobs send only once CC out is switched on in its Setup view.
 - START… runs the guided setup: 17 steps, each with BACK, SKIP and DONE: the browse knob and its press, a Page button, knobs 1 to 8, the faders Layer A, Layer B, Effects and Volume, Shift and Back. Skip what your keyboard lacks.
 - MINILAB 3 DRIVER: On lets CoolSynth drive the MiniLab's screen and knobs; Off makes it a keyboard like any other.
 - RESET: REMOVE ALL MAPPINGS….
@@ -338,7 +339,7 @@ A single setting is learned from its knob's menu: `MIDI learn`, then move a cont
 
 CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the window opened last has it.
 - Its knobs and faders work as any set-up controller's, its main knob browses and its press loads, Shift with the main knob turns the pages.
-- Its screen names the card on its first line, as `A - Ladder`, with `1/2` when the card has two pages; while a knob turns, its second line shows the setting and value, as `Cutoff 1.20 kHz`, and else the slot, as `P2 Ladder`.
+- Its screen names the card on its first line, as `A - Ladder`, with `1/2` when the card has two pages; for a moment after a knob turns, its second line shows the setting and value, as `Cutoff 1.20 kHz`, and else the slot, as `P2 Ladder`.
 - In the sound list its screen shows where you are and the sound under the main knob, with ` *` after the one playing.
 - Its pads do nothing and stay dark.
 - The protocol: `docs/minilab3-screen.md`.
@@ -356,7 +357,8 @@ In the app, PREFS › MCP SERVER › ON lets Claude Code read and work the runni
 - `drag` drags a chip or a macro's name onto a knob, or a knob's ring to an amount.
 - `get_sound`, `list_parameters`, `set_values` (values as the screen writes them), `set_slot_type`, `list_presets`, `load_preset`, `list_files`, `set_file`.
 - `play` plays notes or a timed sequence, tells the loudest output and the voices, and with `file` writes what it played as a WAV.
-- `panel` turns the MiniLab's knobs and main knob; `read_log` reads the flight log.
+- `panel` turns the MiniLab's knobs and main knob and presses its Page button; `read_log` reads the flight log.
+- `controller` sends a CC, a note or an endless knob's step as a controller would, and says what it reached and moved; `read_screen`'s CONTROLLER line says which card and page the knobs follow.
 
-Names follow the panel: `macro.3`, `macro.3.name`, `glass.A.G1`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `card.A.P2.knob.1`, `card.A.P2.knob.1.ring.1`, `card.A.G1.lamp`, `source.env2`, `box.reset`, `matrix.row.3.amount`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
-Out of its reach: AUDIO AND MIDI SETTINGS…, RESET SOUND…, the server's own switch, and the controller card's rows other than its close.
+Names follow the panel: `macro.3`, `macro.3.name`, `macro.3.menu`, `glass.A.G1`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.G1.lamp`, `source.env2`, `box.reset`, `matrix.row.3.amount`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
+Out of its reach: AUDIO AND MIDI SETTINGS…, RESET SOUND…, the server's own switch, and the MiniLab 3 driver's switch, which it reads only.

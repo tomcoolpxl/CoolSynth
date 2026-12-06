@@ -66,9 +66,8 @@ The decision is clear and the code must change.
 - `src/plugin/panel/Rack.cpp:639`: a Sample or Grain card playing an instrument of the library or the user's own file shows the page's picture.
   - D381: the recording's real outline, or no screen. The outline can be read from the instrument's file on a worker thread, as the factory samples' is made, without touching what the audio reads.
   - With WP10 chunk 11, which brings the library's instruments and the user's files to these cards.
-- `src/plugin/panel/Rack.cpp:2722`: a card knob's right click does nothing.
-  - D402 drew and the user approved the knob's menu: Reset, Enter value…, MIDI learn, Remove MIDI mapping, MIDI controller setup…, Lock through sound changes, Host ›.
-  - Neither WP09 nor WP10 builds it (both say so); it is TODO 29. MIDI learn on any setting needs a new kind of mapping: today a learn names a controller place, not a parameter.
+- Closed by WP11 bundle 1 (3c77812): a card knob's right click opens the knob menu D402 drew (Reset, Enter value…, MIDI learn, Remove MIDI mapping, MIDI controller setup…, Lock through sound changes, Host ›).
+  - A learn names the setting itself (`SettingLink` in `midi/ControllerMap.h`, D429, D448), not a controller place.
 
 ## Belongs to a coming package
 

@@ -62,7 +62,7 @@ Not everything is drawn or decided, and it does not have to be. Each of these is
 - The list's two marks. As WP04 built it the lit row is the list's cursor and the lamp is the sound playing; the drawing shows both on one row. WP10.
   - Settled ahead (D389): moving the cursor plays the sound, so both are one row.
 - The words a player reads on the hint line and under the sound's name (a saved or edited sound reads "1 layer" with no room), and a notice's colour. WP04 wrote them in the old panel's style. WP11.
-- Preferences in the new look. WP04 kept the old card and draws it smaller to fit, with its two new rows (the theme, the value marks). WP11.
+- Preferences in the new look. Built ahead of WP11: two columns with the D421 edge (`plugin/panel/Prefs.cpp`; D399, D403).
 - The line over the player's keyboard and a held or pointed-at key: no drawing shows them; WP04 kept the old teal. WP13.
 - The box for a typed knob value and the colour of typed search text: no drawing shows them. WP13.
 - The browser's columns, ratings and preview, and how your own sounds and samples appear (TODO 24, 26, 27). WP10.

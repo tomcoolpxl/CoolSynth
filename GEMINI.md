@@ -39,13 +39,16 @@ the current state.
 - The panel (`src/plugin/PanelEditor`, `src/plugin/panel/`) is the new interface (D375, TODO 42), described for the
   player in `docs/interface-v3.md`: the Play strip with the live picture and macros, the sound list and the Arp and
   Chord box under a lid that opens on the layers' cards and the Matrix, the browser over the window. Packages 1 to
-  10 are built; 11 (controllers, menus, locks) and 12 (keyboard focus, screen readers) are not. `src/interface/InterfaceModel` still drives the Arturia MiniLab 3
-  (`src/interface/MiniLab3Driver`, in the app and in the VST3 through Windows MIDI Services).
-- Any MIDI controller plays the panel through the computer's controller setup (`src/midi/ControllerSetup`,
-  `%APPDATA%\CoolSynth\controller.json`, D211). DAW scripts for the MiniLab's pads are in `resources/daw-scripts/`.
+  11 are built; 12 (keyboard focus, screen readers) is not. `src/interface/InterfaceModel` drives the controllers'
+  knobs and the Arturia MiniLab 3 (`src/interface/MiniLab3Driver`, in the app and in the VST3 through Windows MIDI
+  Services).
+- Any MIDI controller plays the panel through the computer's controller setup (`src/midi/ControllerSetup.h/.cpp`,
+  its map and ready profiles in `src/midi/ControllerMap`, read by `src/interface/ControllerInput`;
+  `%APPDATA%\CoolSynth\controller.json`, D211). Knobs 1 to 8 hold the open card in pages of 8, the 8 macros with
+  the lid closed (D448). DAW scripts for the MiniLab's pads are in `resources/daw-scripts/`.
 - In a DAW (D216, `docs/design/CONTROLLERS.md`): the host's own mapping comes first. The first eight parameters are
   the sound's 8 macros (D380), then glide, Brightness, Space and the master volume; the CLAP's remote control pages
-  follow the panel's page; a note reaching CoolSynth by two routes within 3 ms plays once (`src/midi/DuplicateNoteFilter.h`).
+  are the macros, then every filled card of both layers and the master effects in pages of 8 (D447); a note reaching CoolSynth by two routes within 3 ms plays once (`src/midi/DuplicateNoteFilter.h`).
 - A new CoolSynth starts on Main Stage's Reese (D212). Stop ends every sound (All Sound Off, after a 3 ms fade).
 - The app has an MCP server (D225, `src/mcp`): switched on in Prefs, on `http://127.0.0.1:47613/mcp`, registered
   for this project with `claude mcp add --transport http coolsynth http://127.0.0.1:47613/mcp`. Use it to read and set

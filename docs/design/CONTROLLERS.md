@@ -19,7 +19,7 @@ Research on 2026-11-19 (sources in D216):
 - VST3 never hands a plugin raw controller messages. The host translates them through `IMidiMapping`, and hosts differ: Ableton, Cubase, Bitwig and Studio One do it, Reaper's support is doubtful, and FL Studio passes knobs only through a numbered MIDI port, which then delivers every note twice.
 - Ableton gives a non-MPE instrument every note on channel 1, so a pad on channel 10 looks like a key.
 - The normal, compatible way is the DAW's own mapping onto the plugin's parameters: Ableton's MIDI Map and banks of 8, FL's Link to controller and Multilink, Cubase's Quick Controls, Bitwig's Remote Controls, Reaper's learn, Studio One's focus mapping.
-- Page-following knobs are what CLAP's remote control pages are for: the plugin publishes pages of 8 and tells the host which page is open. Bitwig, Reaper, FL Studio and Studio One read them.
+- Page-following knobs are what CLAP's remote control pages are for: the plugin publishes pages of 8 and tells the host which page is open. Bitwig reads them (5.0 Beta 5 notes, https://downloads.bitwig.com/5.0%20Beta%205/Release-Notes-5.0%20Beta%205.html); Reaper, FL Studio and Studio One load CLAP, but no source found says they read the pages (searched 2026-12-06).
 - Hardware makers with screens and lights (Akai VIP, Native Instruments) talk to the device directly and leave only the notes to the DAW. The MiniLab 3 has no second port for its controls, so Arturia ships a script per DAW.
 - The MiniLab's screen, pad colours and DAW connection are Arturia system-exclusive messages. A DAW does not reliably carry those from a plugin to a device, so the driver sends them itself.
 
@@ -40,7 +40,8 @@ CoolSynth's own Learn stays as an extra, the user's choice, as Serum and Pigment
 
 Page-following knobs:
 
-- CoolSynth also ships as CLAP, with remote control pages of 8: the macros, then every filled card of both layers and the master effects (D447), and `suggest_page` for the open card, so a controller's knobs follow the panel in Bitwig, Reaper, FL Studio and Studio One.
+- CoolSynth also ships as CLAP, with remote control pages of 8: the macros, then every filled card of both layers and the master effects (D447), and `suggest_page` for the open card, so a controller's knobs can follow the panel in Bitwig. A card's pages are named `Ladder 1`, `Ladder 2` in the section `A · P2 Ladder`; a page a card does not fill leaves its knobs blank. Whether Bitwig follows `suggest_page` is untried (D380, `REVISIT.md`).
+- CoolSynth's own controller setup gives the same pages of 8 to a learned controller's knobs, with the lid open; with it closed the 8 macros (D448). A learned Page button, or Shift with the browse knob, steps a card's pages.
 - Built with clap-juce-extensions; the installer installs the CLAP beside the VST3.
 - VST3 hosts without pages (Ableton, Cubase) get the fixed first eight parameters.
 

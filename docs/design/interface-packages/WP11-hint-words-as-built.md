@@ -1,6 +1,6 @@
 # WP11, the hint line's words as built
 
-Every line the new panel can put on its hint line, and every notice it shows a player, read from the code at commit `f7cb4a0` (the uncommitted change in `Rack.cpp` then adds timing lines only; the `Rack.cpp` line numbers here are the commit's).
+Every line the new panel can put on its hint line, and every notice it shows a player, read from the code at commit `f7cb4a0` (package 11's words added at the end, from 0f69c70) (the uncommitted change in `Rack.cpp` then adds timing lines only; the `Rack.cpp` line numbers here are the commit's).
 Read only, nothing run: each line is written out as a player reads it, with a real example where the code makes one.
 
 The separator is the constant `dot`, a middle dot with a space each side (` · `): `KeysRow.cpp:16`, `PlayStrip.cpp:23`, `Editor.cpp:16`, `SoundList.cpp:19`, `Rack.cpp:31`, `Matrix.cpp:28`, `Knob.cpp:147`, and `ModRoutings.cpp:28` for a routing's target.
@@ -65,6 +65,7 @@ Left out, and why.
 - The pattern for the eight macros and the four Always knobs: `<name>: <value> · drag up or down, Shift for fine · double-click: back to its start · right-click: learn`
   - `Tone: 50 % · drag up or down, Shift for fine · double-click: back to its start · right-click: learn`
   - `Volume: 0.0 dB · drag up or down, Shift for fine · double-click: back to its start · right-click: learn`
+  - Since D400 every knob says `<name>: <value> · drag · Shift: fine · double-click: reset · right-click: menu` (`ui/controls/Knob.cpp`, `Knob::hint`); see "Package 11's words" at the end.
   - Pointing at a knob; its value follows the knob while the mouse rests there.
   - A macro's name is the sound's own, else Tone, Character, Time, Movement on 1 to 4, else `Macro 5` to `Macro 8` (`plugin/panel/PlayStrip.cpp:222`, `interface/InterfaceModel.cpp:23` and `:677`); the Always knobs are Glide, Brightness, Space, Volume (`PlayStrip.cpp:138`).
   - `ui/controls/Knob.cpp:152-153`, GAP (WP04 question) at `:146`: "the old panel's style (D204) until the user picks".
@@ -292,6 +293,8 @@ Each stands in place of the hover words for the time given, then goes.
   - `In Live, set this track's MIDI input to channel 1, so the MiniLab's pads don't play notes.` (`interface/MiniLab3Driver.cpp:198`, in Live only)
   - `MiniLab 3 connected to CoolSynth.` (`interface/MiniLab3Driver.cpp:201`, in a host other than Live)
 
+The learn notices below are from f7cb4a0 and gone since D403 and D448; the words now are under "Package 11's words" at the end.
+
 - The pattern for a learn starting: `Learning <what>: turn a knob a little right, then left · Esc cancels`
   - `Learning Knob 7 (Brightness): turn a knob a little right, then left · Esc cancels`
   - `Learning Tone: turn a knob a little right, then left · Esc cancels`
@@ -354,7 +357,7 @@ Words that may stay behind what they name, read from the code only.
 
 As a musician might not say it (the words only).
 - `no setting yet` for the free macro; `How busy the processor was in the last second`; `Its room, its kind and its layers`; `double-click: none`; `the wheel: a step`; `+  · click: the list of types` with nothing after the `+`.
-- A learn names the MiniLab's places, as `Knob 7 (Brightness)` and `Fader 4 (master)`, where the panel's knob reads Brightness or Volume.
+- At f7cb4a0 a learn named the MiniLab's places, as `Knob 7 (Brightness)`; since D403 and D448 a knob's learn names the setting (`MIDI learn Cutoff`), and the places are learned in the setup card only.
 - A routing's place is written as the code has it, `A · P2 Ladder · Cutoff`, and a learn's control as `CC 74, channel 1`.
 
 Words that never reach a player.
@@ -364,5 +367,51 @@ Words that never reach a player.
 
 Words near these, not on the hint line.
 - In the knob's box with nothing routed: `Nothing moves this yet. Drag an envelope, an LFO or a macro's name onto it.` or `This one is set by hand only.` (`Rack.cpp:2081-2082`, GAP (WP06 question) at `:2079`); the drag it asks for comes with the source strip in WP08 (`:2080`).
-- A knob's right-click menus: `Learn for knob 7 (Brightness)`, `Learn for <setting> (on every page)`, `Forget <place>'s control`, `Controller setup…` (`plugin/PanelEditor.cpp:1254-1274` and `:1306-1311`, GAP (WP07 question) at `:1301`).
+- A knob's right-click menus at f7cb4a0: `Learn for knob 7 (Brightness)`, `Learn for <setting> (on every page)`, `Forget <place>'s control`, `Controller setup…`. Replaced by one knob menu in WP11 bundle 1 (below).
 - The Save sound windows: `A name for this sound in My Sounds:`, `My Sounds already has "<name>". Replace it?`, `"<name>" could not be saved in <folder>.` (`plugin/PanelEditor.cpp:1667-1693`).
+
+## Package 11's words (WP11 bundles 1 to 5, read from the code at 0f69c70)
+
+Written by package 11's builder in the patterns above. Counted in characters, not measured in pixels: the hint line's room is 1128 design pixels at 12 px, about 170 characters, and the longest line here is about 110.
+
+Every knob's hint line (`ui/controls/Knob.cpp`, `Knob::hint`).
+- `<name>: <value> · drag · Shift: fine · double-click: reset · right-click: menu`; over the number `double-click: type a value` in place of `reset`.
+- Locked: ` · locked` after the value.
+  - `A · P2 Ladder · Cutoff: 12.0 kHz · locked · drag · Shift: fine · double-click: type a value · right-click: menu`
+- A locked knob's description for a screen reader is `Locked`; its value stays its value (WP12).
+
+The knob menu (`plugin/PanelEditor.cpp`, `showKnobMenu`).
+- Head: the place, `A · P2 Ladder · Cutoff`; a macro's `Macro 3 · Tone`.
+- Rows: `Reset` (`Double-click` at its right), `Enter value…`, `MIDI learn` (the control, as `CC 74`, at its right), `Remove MIDI mapping`, `MIDI controller setup…`, `Lock through sound changes` or `Unlock`, `Host ›`.
+- Notices:
+  - `MIDI learn <setting>: turn a knob right, then left · Esc: cancel`, held until something is heard.
+  - `CC 74 received. Turn the other way, then release · Esc: cancel`, and `CC 74 received. Turn a bit more, right then left · Esc: cancel`.
+  - `<setting>: CC 74`, with ` (relative)` for an endless knob, ` ch 2` on another channel. 6 seconds.
+  - `<setting> needs a knob, not a button. Right-click to retry.` 6 seconds.
+  - `MIDI mapping removed.` 2.5 seconds.
+  - `A · P2 Ladder · Cutoff: locked, it keeps its value when a sound loads`, and `…: unlocked`. 4 seconds.
+
+The slot menu (`plugin/panel/Rack.cpp`).
+- Head: the card's place, `A · P2 Ladder`.
+- Rows: `Change type ›`, `Copy` (`Ctrl+C`), `Copy with modulation`, `Paste` (`Ctrl+V`), `Swap with ›`, `Reset`, `Clear`; on a modulator's card `Copy`, `Paste`, `Reset`.
+- Swap with's rows: each slot of the same kind with what it holds, `B · P1 SVF`.
+- Notices (`interface/SlotClipboard.cpp`, `Rack.cpp`):
+  - `Copied A · P2 Ladder`, `Copied A · P2 Ladder with 3 modulations`, `with no modulation`.
+  - `Pasted A · P2 Ladder into B · P1`, with `; 2 modulations left out: no free row` when the layer is full.
+  - `Paste: the clipboard holds no CoolSynth copy`; `Paste: the clipboard holds an effect, not a filter`; `Paste: B · P1 takes no Comb`.
+  - `Swapped A · P2 Ladder and B · P1 SVF`; `Swap: B · G1 takes no 808 Metal`.
+  - `Reset A · P2 Ladder`, `Cleared A · P2 Ladder`.
+
+The tab menu (`plugin/panel/Editor.cpp`): `Copy layer`, `Paste into layer A`, `Paste into layer B`; notices `Copied layer A`, `Pasted Reese into layer B`, `Paste: the clipboard holds no layer`.
+
+The controller setup card's guided steps (`plugin/panel/Controller.cpp`, `guidedStepLines`), 17 of them.
+- `Page button`: `Press the button for the next page of a card's settings. None spare? Press Skip: Shift with the browse knob changes pages too.` (131 characters, wrapped on the card).
+- `Knob 1` to `Knob 8`: `Turn the knob a little right, then left, and release.`
+- The Circuit's ready setup: `Novation Circuit / Circuit Tracks`, its note `Turn on MIDI CC out in the Circuit's Setup view (Shift + Save). For a browse knob, use Guided setup.`; found, `Novation Circuit / Circuit Tracks is set up for CoolSynth. To change it: Prefs > Controller setup.` (98 characters).
+
+The model's hint for the MiniLab's main knob press (`interface/InterfaceModel.cpp`, `hint`): `Press to load` or `Playing now`; no pad words (D404).
+
+The MiniLab's screen with the lid open (`InterfaceModel::deviceScreen`, `docs/minilab3-screen.md`), cut at 18 and 16 characters.
+- Line 1: `A · Ladder 1/2`, `A · Amp`, `Master · Reverb`, `Macros`; `Press to load` or `Loading...` first.
+- Line 2: for 1.5 s after a knob turns `Cutoff 1.20 kHz` (the name cut so the value stays whole), else the slot, `P2 Ladder`, `Amp`, `Notes`, `8 macros`.
+- `screenText` in `midi/MiniLab3Protocol.h` sends `·` as `-`, so the MiniLab reads `A - Ladder 1/2`.
