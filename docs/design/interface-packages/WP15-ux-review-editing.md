@@ -318,3 +318,13 @@ Bundle 4, seeing it: E10, E11, E12, E14, E15, E16.
 - Whether Ctrl+Tab reaches the panel during a drag in the hosts the user plays.
 - Whether the user expects Reset to the type's start or to the sound's own value (Serum 2 and Vital: the default; some hosts: the preset's value).
 - Narrator, not tried (known).
+
+## Found out, by the builder
+
+Bundle 1 (E1, E4, E7, E8; E2 went with 0.9.1):
+- E1: `GenericSlotParameter::getDefaultValue` is now the current type's start, so the panel's Reset and a host's reset agree. JUCE's VST3 wrapper reads the default again with the name (`updateParameterInfo`, `juce_audio_plugin_client_VST3.cpp` 957), and a type change already renames the setting, so a host that reads titles again on `kParamTitlesChanged` gets the new start too.
+  - The type parameter comes before p1 to p12 in `getParameters()`, so a reset of every setting in that order puts the type first and each setting at its new type's start.
+- E4: Change type lets a source's file go except between Sample and Grain; the notice says "A · G1 Wavetable: your file let go", the MCP's `set_slot_type` answers the same words, and Undo brings the file back.
+- E7: `isLocked` asks by setting and type, as `keepLocked` did; `lockedOnType` names the type it waits for. The knob's hint says "locked on Ladder" and read_screen and the browser name it "Cutoff (Ladder)".
+  - My call: a lock made on the Comb replaces the one waiting for the Ladder, one lock a setting. Not taken: a lock per type of the same setting; two padlocks to explain for one knob, and Serum 2's lock (xferrecords.com/web-manual/serum-2/locking-a-module) is one per parameter.
+- E8: every controller path (`stepParameter`, `scaleNumber`, the faders and the Master's boost) and Volume's wheel and keys join into one step while the moves come within 300 ms, through `runAsJoinedStep`, the wheel's own join.

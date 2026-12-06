@@ -1943,8 +1943,8 @@ namespace coolsynth::panel
         {
             juce::StringArray names;
             for (const auto& id : synth.lockedSettings())
-                if (auto* parameter = synth.getValueTreeState().getParameter(id))
-                    names.add(parameter->getName(64));
+                if (const auto name = synth.getInterfaceModel().lockedName(id); name.isNotEmpty())
+                    names.add(name); // "Cutoff (Ladder)" while the slot holds another type (WP15 E7)
             return names.isEmpty() ? juce::String() : "Locked: " + names.joinIntoString(", ");
         }
 

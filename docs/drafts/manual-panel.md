@@ -409,11 +409,11 @@ A knob's menu, headed by its place, "A · P2 Ladder · Cutoff":
 - `Host ›`, in a DAW: the DAW's own items for the setting, where it gives any.
 
 A locked setting keeps its value when a sound loads into its layer, from the list, the browser or the DAW.
-- A slot's setting stays locked only while the slot holds the type it was locked on.
+- A slot's setting stays locked only while the slot holds the type it was locked on. With another type there, the knob shows no padlock and its hint says where the lock waits, "locked on Ladder"; locking it there replaces the waiting lock.
 - Locks are kept with the project. Reset sound… and loading the Init sound clear them; Clear on a layer keeps them.
 
 A card's slot menu, from a right click on its head; the Amp and Notes cards have none:
-- `Change type ›`: the types of its kind, Off last.
+- `Change type ›`: the types of its kind, Off last. A source's own file goes with its old type, except between Sample and Grain; the notice says so and Undo brings it back.
 - `Copy` (Ctrl+C) and `Copy with modulation`; `Paste` (Ctrl+V), dim unless the clipboard holds a slot of the same kind.
 - `Swap with ›`: the slots of the same kind in both layers, each with what it holds; an effect swaps with the master's effects too. Modulations follow their slot.
 - `Reset`: the type's own start. `Clear`: the slot empty.

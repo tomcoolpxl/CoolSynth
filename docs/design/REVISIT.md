@@ -137,3 +137,8 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The browser's head lines cut the longest name edited with the longest room (279.4 in 245); usual names fit. Look again if a longer room name comes.
 - A host's program change from another thread than the message thread loads with no undo step. Look again if a host is found that sends it so.
 - Saved sounds from 0.9.0 on and projects from 0.9.0 on load in later versions with new settings at their defaults; nothing has migrated a changed meaning of an old setting yet. Look again at the first version that changes one.
+
+## Editing (WP15's bundles, settled by the builder)
+
+- A host's own reset goes to the type's start only if the host reads the setting's default again when its name changes; JUCE's VST3 wrapper sends it with the name. CLAP and AU hosts not tried. Look again when a host is found resetting to another type's start.
+- A lock made on another type replaces the one waiting for the first type: one lock a setting. Look again if players want a lock per type.

@@ -2232,7 +2232,16 @@ juce::String SynthAudioProcessor::lockTypeOf(const juce::String& id) const
 
 bool SynthAudioProcessor::isLocked(const juce::String& parameterId) const
 {
-    return locks.find(parameterId) != locks.end();
+    // a slot's own setting only while the slot holds the type it was locked on (WP15 E7): a Comb's first setting is
+    // not the Ladder's Cutoff that was locked, and a load would not keep it either (keepLocked)
+    const auto found = locks.find(parameterId);
+    return found != locks.end() && (found->second.isEmpty() || lockTypeOf(parameterId) == found->second);
+}
+
+juce::String SynthAudioProcessor::lockedOnType(const juce::String& parameterId) const
+{
+    const auto found = locks.find(parameterId);
+    return found != locks.end() ? found->second : juce::String();
 }
 
 void SynthAudioProcessor::setLocked(const juce::String& parameterId, bool locked)
@@ -2240,7 +2249,7 @@ void SynthAudioProcessor::setLocked(const juce::String& parameterId, bool locked
     if (parameters.getParameter(parameterId) == nullptr || locked == isLocked(parameterId))
         return;
     if (locked)
-        locks[parameterId] = lockTypeOf(parameterId);
+        locks[parameterId] = lockTypeOf(parameterId); // a lock waiting for another type gives way: one lock a setting
     else
         locks.erase(parameterId);
     ++lockRevision;
@@ -3300,20 +3309,28 @@ void SynthAudioProcessor::parameterGestureChanged(int parameterIndex, bool gestu
 
 void SynthAudioProcessor::setAsJoinedStep(juce::RangedAudioParameter& parameter, float normalised, double joinMilliseconds)
 {
+    runAsJoinedStep(&parameter, joinMilliseconds, [&]
+    {
+        parameter.beginChangeGesture();
+        parameter.setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, normalised));
+        parameter.endChangeGesture();
+    });
+}
+
+void SynthAudioProcessor::runAsJoinedStep(const void* key, double joinMilliseconds, const std::function<void()>& edit)
+{
     jassert(juce::MessageManager::existsAndIsCurrentThread());
     const double now = juce::Time::getMillisecondCounterHiRes();
     const auto& last = lastJoinedStep;
     // Joins only the step this made last, while it is still the newest and no other gesture is open.
-    joinNextGesture = last.parameter == &parameter && now - last.milliseconds < joinMilliseconds
+    joinNextGesture = key != nullptr && last.parameter == key && now - last.milliseconds < joinMilliseconds
                       && last.revision == undoHistory.revision() && undoHistory.canUndo()
                       && activeGestureCount == 0 && ! undoHistory.isEditPending();
     lastGestureMadeStep = false;
-    parameter.beginChangeGesture();
-    parameter.setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, normalised));
-    parameter.endChangeGesture();
+    edit();
     joinNextGesture = false;
     if (lastGestureMadeStep)
-        lastJoinedStep = { &parameter, now, undoHistory.revision() };
+        lastJoinedStep = { key, now, undoHistory.revision() };
     else
         lastJoinedStep = {};
 }

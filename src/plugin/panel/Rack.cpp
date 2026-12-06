@@ -4022,9 +4022,18 @@ namespace coolsynth::panel
             if (alive == nullptr || chosen == 0)
                 return;
             interfaceModel.setSlotType(slot.layer, slot.section, slot.slot, chosen - 1); // one undo step
+            sayTypeChange(slot);
             if (actions.changed)
                 actions.changed();
         });
+    }
+
+    void Rack::sayTypeChange(const CardView& v)
+    {
+        // what a change of type did beside the type (WP15 E3, E4): "A · G1 Wavetable: your file let go"
+        if (const auto& words = interfaceModel.typeChangeWords(); words.isNotEmpty() && actions.notice)
+            if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter(v.typeId)))
+                actions.notice((v.layer == 1 ? "B" : "A") + dot + v.code + " " + type->getCurrentChoiceName() + ": " + words);
     }
 
     bool Rack::chooseType(const CardView& v, const juce::String& typeName, juce::String& said)
@@ -4045,6 +4054,8 @@ namespace coolsynth::panel
         if (actions.changed)
             actions.changed();
         said = type->choices[index];
+        if (const auto& words = interfaceModel.typeChangeWords(); words.isNotEmpty())
+            said << ": " << words;
         return true;
     }
 
@@ -4152,7 +4163,10 @@ namespace coolsynth::panel
                     (void) clip::swap(synth, at, partners[i], said);
             }
             else if (chosen >= slotTypeFirst)
+            {
                 interfaceModel.setSlotType(slot.layer, slot.section, slot.slot, chosen - slotTypeFirst); // one undo step
+                sayTypeChange(slot);
+            }
             else
                 switch (chosen)
                 {

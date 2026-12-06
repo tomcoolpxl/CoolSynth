@@ -116,11 +116,13 @@ namespace coolsynth::mcp
             for (int m = 1; m <= coolsynth::synth::v3::macroCount; ++m)
                 macros.add(object({ { "id", pv3::macroParameterId(m) }, { "name", synth.macroNames()[static_cast<std::size_t>(m - 1)] },
                                     { "value", valueOf(synth, pv3::macroParameterId(m)) } }));
-            // the settings locked through sound changes (WP11 bundle 3), each its id and name
+            // the settings locked through sound changes (WP11 bundle 3), each its id and name; a slot's setting locked on
+            // another type than the slot holds names that type and is not held now (WP15 E7)
             juce::Array<juce::var> locked;
             for (const auto& id : synth.lockedSettings())
-                if (auto* p = synth.getValueTreeState().getParameter(id))
-                    locked.add(object({ { "id", id }, { "name", p->getName(64) } }));
+                if (synth.getValueTreeState().getParameter(id) != nullptr)
+                    locked.add(object({ { "id", id }, { "name", synth.getInterfaceModel().lockedName(id) },
+                                        { "lockedOn", synth.lockedOnType(id) }, { "heldNow", synth.isLocked(id) } }));
             juce::Array<juce::var> master;
             for (int i = 1; i <= coolsynth::synth::v3::masterSlotCount; ++i)
                 master.add(describeSlot(synth, { pv3::Part::a, pv3::SlotKind::master, i }));
@@ -231,14 +233,18 @@ namespace coolsynth::mcp
                               auto* type = parameter(synth, prefix + ".type");
                               if (type == nullptr)
                                   return textResult("No slot " + prefix, true);
-                              synth.performUndoableEdit("Type " + prefix, [&]
-                              {
-                                  set(*type, type->getValueForText(args["type"].toString()));
-                                  for (int i = 1; i <= pv3::genericParameterCount; ++i)
-                                      if (auto* generic = dynamic_cast<pv3::GenericSlotParameter*>(parameter(synth, prefix + ".p" + juce::String(i))))
-                                          set(*generic, generic->currentTypeDefault());
-                              });
-                              return textResult(prefix + " is now " + type->getCurrentValueAsText() + ", at its defaults.");
+                              // as the panel's type list: the model's one change of type (its file and modulations, WP15)
+                              auto* choice = dynamic_cast<juce::AudioParameterChoice*>(type);
+                              const int index = choice != nullptr ? choice->choices.indexOf(args["type"].toString().trim(), true) : -1;
+                              if (index < 0)
+                                  return textResult("No type " + args["type"].toString() + " in " + prefix, true);
+                              auto& model = synth.getInterfaceModel();
+                              const bool changed = model.changeType(prefix + ".type", index, "Type " + prefix);
+                              const auto words = changed ? model.typeChangeWords() : juce::String();
+                              if (! changed)
+                                  return textResult(prefix + " is " + type->getCurrentValueAsText() + " already; nothing changed.");
+                              return textResult(prefix + " is now " + type->getCurrentValueAsText() + ", at its defaults"
+                                                + (words.isNotEmpty() ? "; " + words : juce::String()) + ".");
                           } });
 
         tools.push_back({ "list_presets",

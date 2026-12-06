@@ -345,7 +345,10 @@ namespace coolsynth::controls
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         if (binding.parameter == nullptr)
             return describe ? describe() : name + ": not assigned";
-        auto text = (describe ? describe() : name + ": " + binding.text) + (lockedNow ? dot + "locked" : juce::String()) + dot + "drag" + dot + "Shift: fine" + dot
+        // a lock waiting for another type than the slot holds says where it is, and draws no padlock (WP15 E7)
+        const auto waiting = lockedNow ? juce::String() : model.lockElsewhere(*binding.parameter);
+        auto text = (describe ? describe() : name + ": " + binding.text) + (lockedNow ? dot + "locked" : waiting.isNotEmpty() ? dot + waiting : juce::String())
+                    + dot + "drag" + dot + "Shift: fine" + dot
                     + (overNumber && ! isSmall(size) ? "double-click: type a value" : "double-click: reset");
         if (onMenu)
             text << dot << "right-click: menu";
@@ -555,8 +558,8 @@ namespace coolsynth::controls
         if (const int notches = wheelSteps(wheel, wheelSum); notches != 0)
         {
             events.byPlayer();
-            if (travel.has_value())
-                setFromOutside(value() + static_cast<float>(notches) * wheelStep);
+            if (travel.has_value()) // a turn of its own (Volume): its notches join as every other knob's (WP15 E8)
+                model.asJoinedStep(this, [this, to = value() + static_cast<float>(notches) * wheelStep] { setFromOutside(to); });
             else if (steps >= 2) // a choice: one stop a notch
                 model.nudge(*binding.parameter, onStop(binding.parameter->getValue() + static_cast<float>(notches) / static_cast<float>(steps - 1), steps)
                                                     - binding.parameter->getValue());
@@ -585,10 +588,10 @@ namespace coolsynth::controls
         switch (step.kind)
         {
             case KeyStep::Kind::by:
-                // as the wheel: steps within 300 ms one undo step (InterfaceModel::nudge); a turn of its own (Volume) as
-                // a value from outside
+                // as the wheel: steps within 300 ms one undo step (InterfaceModel::nudge); a turn of its own (Volume)
+                // joins the same way (WP15 E8)
                 if (travel.has_value())
-                    setFromOutside(value() + step.by);
+                    model.asJoinedStep(this, [this, to = value() + step.by] { setFromOutside(to); });
                 else
                 {
                     model.nudge(*p, onStop(p->getValue() + step.by, steps) - p->getValue());

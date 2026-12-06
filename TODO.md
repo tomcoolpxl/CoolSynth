@@ -1109,9 +1109,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         reopens as Reese)~~, ~~K6 (a stale Undo row after a restore)~~, ~~K7 (a saved sound taken for a factory one by
         name)~~, ~~K17 (factory indices in Revert and the host's program numbers)~~, ~~E2 (a Kick's model)~~.
     - The editing builder, next:
-      - E1 (Reset goes to the bottom of the range), E3 (modulation stays on the place, not the setting), E4 (a
-        player's file hidden after Change type), E5 (Swap and Copy with modulation by number), E6 (macro names
-        on knobs that move nothing), E7 (the padlock on the wrong setting), E8 (an undo step per MIDI message).
+      - ~~E1 (Reset goes to the bottom of the range)~~, E3 (modulation stays on the place, not the setting), ~~E4 (a
+        player's file hidden after Change type)~~, E5 (Swap and Copy with modulation by number), E6 (macro names
+        on knobs that move nothing), ~~E7 (the padlock on the wrong setting)~~, ~~E8 (an undo step per MIDI
+        message)~~: "Editing (WP15 bundle 1)" holds the struck ones.
       - E9 (undo shows nothing), E10 (four hidden current layers), E11 (a switched-off slot looks live), E12 (a
         press near a modulated knob's rim), E13 (removing a modulation), E14 (what moves what), E15 (folds
         hiding state), E16 (macros cannot be named, a Free one cannot be turned).
