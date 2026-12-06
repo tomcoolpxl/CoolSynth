@@ -7,7 +7,7 @@ Two layers play at once, stacked, split or by velocity, and each is a chain of s
 
 It runs as a standalone app or as a VST3 or CLAP plugin in your DAW.
 
-It was designed around the Arturia MiniLab 3 and uses its screen, pads and knobs, but any MIDI keyboard works.
+It was designed around the Arturia MiniLab 3 and uses its screen and knobs, but any MIDI keyboard works.
 
 Its siblings, built on the same sound engine: [CoolSynth 303](https://github.com/tomcoolpxl/CoolSynth303), a bass line
 synthesizer modelled on the TB-303's circuit, and [CoolSynth 808](https://github.com/tomcoolpxl/CoolSynth808), a drum
@@ -33,9 +33,9 @@ It installs for your user only, without an administrator password: the app in `~
 
 ## Sounds
 
-There are 201 presets in 15 rooms: the Atelier's 62 sounds designed for CoolSynth, synthwave, techno, ambient, lo-fi, classic synths rebuilt in the Museum, a stock TR-808 kit, and 40 sampled acoustic instruments in the Conservatory. Home lists them by room; **Show by kind** above the rooms lists them as basses, leads, pads, keys and so on instead. The search box over the list (Ctrl+F) finds a sound by name in every room.
+There are 201 presets in 15 rooms: the Atelier's 62 sounds designed for CoolSynth, synthwave, techno, ambient, lo-fi, classic synths rebuilt in the Museum, a stock TR-808 kit, and 40 sampled acoustic instruments in the Conservatory. The sound list shows them by room, or with **BY KIND** as basses, leads, pads, keys and so on. The search field over the list (Ctrl+F) finds a sound by name in every room.
 
-CoolSynth is **bi-timbral**. A preset can use layer A and layer B, stacked on every key, split across the keyboard, or switched by velocity. A sound you pick loads into the layer whose tab you opened last (layer A at first) and leaves the other layer as it is; a sound marked A+B fills both. Right-click a layer's tab to copy, swap, double, solo or clear it.
+CoolSynth is **bi-timbral**. A preset can use layer A and layer B, stacked on every key, split across the keyboard, or switched by velocity. A sound you pick loads into the layer **INTO** shows, A or B, which is also the layer whose tab you opened last, and leaves the other layer as it is; a sound marked A+B fills both. Right-click a layer's tab to copy, swap, double, solo or clear it.
 
 What the engine has:
 
@@ -65,15 +65,12 @@ What the engine has:
   - envelopes and LFOs
   - a 16-step mod sequencer
   - a 24-slot modulation matrix
-  - a modulated knob shows its two largest modulations as coloured rings, "+2" by its name for the rest, and while a note plays the value in use as an arc and a dot
-  - drag a source chip or a macro's name onto a knob to modulate it: what can take it lights, the drop adds +25 % and opens the knob's box; drag a ring to set its amount
   - eight macros per sound, shared by both layers
 - Arpeggiator and chords
   - Euclidean rhythms, ratchets and chance
   - with Latch on and a key kept down, every key you press adds a step, the same key again too: a line of up to 64, played by the As Played pattern
   - chord memory
   - one arpeggiator and chord for the whole sound; a layer can have its own
-  - with the lid closed, the Arp and Chord box sits beside the sound list, and **Arp** in the top bar switches it
 - Effects
   - drive, lo-fi, phaser, flanger and chorus
   - tape and ping-pong delay
@@ -83,27 +80,65 @@ What the engine has:
 
 Random parts (LFOs, arpeggios, chance) start again with the transport, so an exported bounce sounds exactly like what you heard.
 
-Every preset is levelled to the same loudness, with room to spare in a mix. For more, turn **Volume** past its 0 dB mark, on the screen or with your controller's fader 4: up to 12 dB louder at the top.
+Every preset is levelled to the same loudness, with room to spare in a mix. For more, turn **VOLUME** past its 0 dB mark, on the screen or with your controller's fader 4: up to 12 dB louder at the top.
 
-Click the sound's name in the top bar to open the browser: filter by room, kind or what the sound is made with, search, hear a short phrase from a row's play button, give a sound stars, and save your own with **Save sound** (a name and a kind). The browser's **Samples** tab, also opened by a click on a Sample or Grain card's sample, picks what the card plays: a built-in sample, a library instrument, or your own file, levelled when you choose it.
+## The panel
 
-Right-click a sound in the list to load it into one layer, or to rename or delete one of your own (a deleted sound goes to the Recycle Bin). While a sound reads "(edited)", **Revert** in the top bar brings it back as it was loaded.
+The window has a lid. Closed, it shows what you need to play: the sound, its live picture, the macros, the sound list and the arp. Open, it shows the whole sound to edit.
+
+The top bar, left to right:
+
+- ‹ and › step through the sounds of the room; a click on the sound's name opens the browser
+- while the sound reads "(edited)", **REVERT** brings it back as it was loaded
+- the room, kind and layer mode, as MAIN STAGE · LEAD · STACK
+- the arpeggiator's switch, **ARP**, then the tempo, the voices playing and the CPU load (a click opens Preferences)
+- the buttons **PANIC**, which stops every sound at once, and **PREFS**, Preferences
+
+Under it, a dark glass draws each layer as its chain of blocks, sources, filters, Amp and effects, with a trace of what each block plays and the OUT meter at the end. Click a block to open the lid on its card.
+
+**MACROS** are the sound's eight knobs, named by the sound, shared by both layers. **ALWAYS** has Glide, Brightness, Space, the volumes of Layer A, Layer B and the Effects, and the master Volume.
+
+With the lid closed:
+
+- the sound list: **BY ROOM**, **BY KIND**, the search field (Ctrl+F), **INTO A** or **B**; the arrow keys and the wheel load as they move
+- right-click a sound to load it into one layer, or to rename or delete one of your own (a deleted sound goes to the Recycle Bin)
+- the Arp and Chord box: the sound's arp and chord, which both layers play, with **10 MORE** for the rest of its settings
+
+**OPEN THE LID** shows three tabs, **LAYER A**, **LAYER B** and **MATRIX**. A layer's tab has:
+
+- a row of three sources and the Amp card, and a row of three filters or shapers and the Notes card (voices, glide, bend range, and **OWN ARP** to give the layer an arp of its own)
+- the layer's six effects and the six master effects
+- a strip of modulation sources, envelopes, LFOs, the step sequencer, velocity, the wheels, and under it the settings of the one you click
+
+Each slot is a card with a small picture and its four main knobs. Click the type's name to change it, **N MORE** to unfold all its settings, the lamp to switch it off, the arrow to make it compact. Empty slots read **+ ADD A SOURCE** or **+ ADD A FILTER OR SHAPER**.
+
+Knobs: drag up or down, Shift for fine, double-click to reset, the wheel for a step, double-click the number to type a value. Ctrl+Z undoes and Ctrl+Y redoes. The hint line under the panel names whatever the pointer is on and how to work it.
+
+To modulate, drag a source from the strip, or a macro's name by its dots, onto a knob. What can take it lights; the drop adds +25 % and opens the knob's box, where you set the amount, remove it or jump to the Matrix. A modulated knob shows its two largest modulations as coloured rings, "+2" by its name for the rest, and while a note plays the value in use as an arc and a dot. Drag a ring to change its amount. Click a knob's name to open its box at any time.
+
+The **MATRIX** tab lists every modulation of the sound as rows, source, amount, target, scaled by and curve, or as a grid; the connections the engine always makes are under **FIXED**.
+
+Right-click any knob for Reset, Enter value, MIDI learn and Lock through sound changes (a locked setting keeps its value when you load another sound). Right-click a card's head to change its type, copy it, paste it, swap it with another slot, reset or clear it.
+
+The browser opens over the whole window from the sound's name: filter by room, kind or what the sound is made with, search, hear a short phrase from a row's play button, give a sound stars. Its **SAMPLES** tab, also opened by a click on a Sample or Grain card's sample, picks what the card plays: a built-in sample, a library instrument, or your own file. Save your own sound with **PREFS > SAVE SOUND…**, a name and a kind; it lands in My sounds.
+
+Preferences also hold the theme, **GRAPHITE** or **SILVER**, and **KNOB VALUE ARCS** to switch off the bright band on every knob.
 
 ## Your own samples
 
-Put WAV files in `C:\ProgramData\CoolSynth\Library\User`, or on a Mac in `~/Music/CoolSynth/Library/User`. In the Sound section, set a slot to Sample and turn its first knob past the built-in instruments to find your files. Press the knob to load one.
+Put WAV, AIFF or FLAC files in `C:\ProgramData\CoolSynth\Library\User`, or on a Mac in `~/Music/CoolSynth/Library/User`. Set a slot to Sample, click the sample's name on its card, and choose **Your files** in the browser's **Samples** tab. With the card's **NORMALIZE** on, a file is levelled to sit with the library's instruments.
 
-A sample can be sliced across the keys, in equal pieces or at its hits, on the slot's fourth page. A folder loads as a kit with one file per key.
+A sample can be sliced across the keys, in equal pieces or at its hits, with the Sample card's **SLICES**. A folder loads as a kit with one file per key.
 
 ## Controllers
 
-Any MIDI keyboard plays CoolSynth. Its bend wheel bends each layer by that layer's **Bend range**, on Home's Voice page: 2 semitones unless the sound sets another, up to 24. Without wheels, drag the **Pitch** and **Mod** strips on the screen with the mouse: Pitch springs back when you let go, Mod stays.
+Any MIDI keyboard plays CoolSynth. Its bend wheel bends each layer by that layer's bend range, **BEND** on the Notes card: 2 semitones unless the sound sets another, up to 24. Without wheels, drag the **PITCH** and **MOD** strips beside the keys with the mouse: Pitch springs back when you let go, Mod stays.
 
-Set your keyboard's size in **Prefs > Keyboard size** to see its keys marked on the screen's by an orange line.
+Set your keyboard's size in **PREFS > KEYBOARD SIZE** to see its keys marked on the screen's by an orange line.
 
 In a DAW, the simplest way to put your controller's knobs on CoolSynth is the DAW's own mapping (MIDI Map in Live, Link to controller in FL Studio, Quick Controls in Cubase, learn in Bitwig or Reaper). CoolSynth lists its eight macros, Glide, Brightness, Space and the master volume first, and the macros carry the sound's own names, such as "1 Bite".
 
-CoolSynth can also learn your controller itself, so its knobs and faders follow the panel's pages the way the MiniLab does; its pads do nothing in CoolSynth. With the lid open, its browse knob steps from card to card, the card its knobs are on outlined on the panel; with the lid closed it scrolls the sound list. The Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and Native Instruments Komplete Kontrol M32 and A-series set themselves up when plugged in. For anything else, open **Prefs > MIDI controller > Set up…** and **Guided setup > Start…**, or right-click a control and choose **MIDI learn**. In FL Studio this needs your keyboard on a numbered MIDI port, the same in FL's MIDI settings and in the plugin wrapper's **Settings** tab.
+CoolSynth can also learn your controller itself, the way the MiniLab works; its pads do nothing in CoolSynth. With the lid open, its eight knobs hold the open card's settings, eight at a time, the card outlined on the panel; its browse knob steps from card to card, and a Page button, if you set one up, steps through a card's settings. With the lid closed the knobs hold the 8 macros and the browse knob scrolls the sound list. Faders 1 to 4 are the volumes of Layer A, Layer B, the Effects and the whole sound. The Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Native Instruments Komplete Kontrol M32 and A-series set themselves up when plugged in; a Novation Circuit or Circuit Tracks is picked from the list in **PREFS > MIDI CONTROLLER > SET UP…**. For anything else, open **PREFS > MIDI CONTROLLER > SET UP…** and **START…** for the guided setup, or right-click a knob and choose **MIDI learn**. In FL Studio this needs your keyboard on a numbered MIDI port, the same in FL's MIDI settings and in the plugin wrapper's **Settings** tab.
 
 In FL Studio your keys play the channel selected in the Channel Rack, and FL moves that selection by itself: when a hardware synth or groovebox sends a program change (a patch or project switched on it), and when you click a clip in the Playlist. If your keys start playing another instrument:
 
@@ -111,11 +146,11 @@ In FL Studio your keys play the channel selected in the Channel Rack, and FL mov
 - or switch off program-change sending on the hardware (on a Novation Circuit Tracks: Setup View, the Program Change Tx pad)
 - or, in FL, switch off **Auto select linked modules** in the General settings and **Select from playlist/channel rack** in the Playlist menu's Picker panel
 
-In the app, **Prefs > MCP server** lets Claude Code read and set the sound and play notes while it helps you. It is off until you switch it on, and only this computer can reach it.
+In the app, **PREFS > MCP SERVER** lets Claude Code read and set the sound and play notes while it helps you. It is off until you switch it on, and only this computer can reach it.
 
 ## Arturia MiniLab 3
 
-CoolSynth takes over the MiniLab's screen and knobs, in the app and in a DAW: the screen shows the sound and the knob you're turning. Its pads do nothing in CoolSynth. With CoolSynth on several tracks, the window you opened last gets it. In a DAW it needs Windows 11 24H2 or later; on a Mac it hasn't been tried yet.
+CoolSynth takes over the MiniLab's screen and knobs, in the app and in a DAW: the screen shows the sound or the open card, and the setting you're turning. Its pads do nothing in CoolSynth. With CoolSynth on several tracks, the window you opened last gets it. In a DAW it needs Windows 11 24H2 or later; on a Mac it hasn't been tried yet.
 
 The installer adds a MiniLab script to Ableton Live, Bitwig Studio and FL Studio, so the pads don't also play notes there. If your DAW already used another MiniLab setup, see [the MiniLab in a DAW](docs/minilab.md) for the one setting to change.
 
