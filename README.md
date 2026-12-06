@@ -35,7 +35,7 @@ It installs for your user only, without an administrator password: the app in `~
 
 ## Sounds
 
-There are 201 presets in 15 rooms: the Atelier's 62 sounds designed for CoolSynth, synthwave, techno, ambient, lo-fi, classic synths rebuilt in the Museum, a stock TR-808 kit, and 40 sampled acoustic instruments in the Conservatory. The sound list shows them by room, or with **BY KIND** as basses, leads, pads, keys and so on. The search field over the list (Ctrl+F) finds a sound by name in every room.
+There are 209 presets in 15 rooms: plain starting points for every generator in the Workshop, the Atelier's 62 sounds designed for CoolSynth, synthwave, techno, ambient, lo-fi, classic synths rebuilt in the Museum, a stock TR-808 kit, and 40 sampled acoustic instruments in the Conservatory. The sound list shows them by room, or with **BY KIND** as basses, leads, pads, keys and so on. The search field over the list (Ctrl+F) finds a sound by name in every room.
 
 CoolSynth is **bi-timbral**. A preset can use layer A and layer B, stacked on every key, split across the keyboard, or switched by velocity. A sound you pick loads into the layer **INTO** shows, A or B, which is also the layer whose tab you opened last, and leaves the other layer as it is; a sound marked A+B fills both. Right-click a layer's tab to copy, swap, double, solo or clear it.
 
