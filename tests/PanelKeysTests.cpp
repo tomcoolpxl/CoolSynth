@@ -1465,12 +1465,12 @@ private:
         auto& board = rig.board();
         rig.panel->showPreferences();
         rig.panel->frameNow();
-        for (const auto& [name, row] : { std::pair<const char*, const char*> { "prefs.theme.silver", "Theme" }, { "prefs.velocity.hard", "Velocity curve" },
+        for (const auto& [partName, row] : { std::pair<const char*, const char*> { "prefs.theme.silver", "Theme" }, { "prefs.velocity.hard", "Velocity curve" },
                                          { "prefs.keyboard.off", "Keyboard size" }, { "prefs.controller", "MIDI controller" } })
-            if (auto* c = rig.named(name))
-                expectEquals(groupOf(*c).name, juce::String(row), juce::String(name) + "'s group");
+            if (auto* c = rig.named(partName))
+                expectEquals(groupOf(*c).name, juce::String(row), juce::String(partName) + "'s group");
             else
-                expect(false, name);
+                expect(false, partName);
         if (auto* row = rig.named("prefs.row.Velocity curve"))
         {
             const AccessTree tree(*row);
@@ -1513,7 +1513,7 @@ private:
         rig.panel->showControllerSetup(true);
         rig.panel->frameNow();
         board.sayWaitingNow();
-        const auto line = [&](const char* name) { auto* c = rig.named("controller.step." + juce::String(name)); return c != nullptr && c->isVisible() ? c->getTitle() : juce::String("none"); };
+        const auto line = [&](const char* which) { auto* c = rig.named("controller.step." + juce::String(which)); return c != nullptr && c->isVisible() ? c->getTitle() : juce::String("none"); };
         expectEquals(line("number"), juce::String("Step 1 of 17"));
         expectEquals(line("place"), juce::String("Browse knob"));
         expect(line("how").startsWith("Turn the knob for browsing"), line("how"));
@@ -1549,9 +1549,9 @@ private:
         rig.focusOn("sound.name");
         board.smallBox().showDelete("Supersaw", board.getLocalBounds().toFloat().withSizeKeepingCentre(200.0f, 40.0f), [] {});
         rig.panel->frameNow();
-        if (auto* name = rig.named("delete.name"))
-            expect(AccessTree::elementOf(*name).role == juce::AccessibilityRole::staticText && name->getTitle() == "Supersaw",
-                   "the Delete box's sound name: " + AccessTree::line(AccessTree::elementOf(*name)));
+        if (auto* spot = rig.named("delete.name"))
+            expect(AccessTree::elementOf(*spot).role == juce::AccessibilityRole::staticText && spot->getTitle() == "Supersaw",
+                   "the Delete box's sound name: " + AccessTree::line(AccessTree::elementOf(*spot)));
         else
             expect(false, "delete.name");
         (void) rig.press("Escape");

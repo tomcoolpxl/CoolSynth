@@ -157,11 +157,11 @@ namespace coolsynth::panel
             for (int i = pills.size() - 1; i >= 0; --i)
             {
                 const float bw = widthOf(engine, pills[i]) + 10.0f;
-                const juce::Rectangle<float> box { right - bw, 6.0f, bw, 15.0f };
+                const juce::Rectangle<float> pill { right - bw, 6.0f, bw, 15.0f };
                 g.setColour(p.dash);
-                g.drawRoundedRectangle(box.reduced(0.5f), 1.5f, 1.0f);
-                letter(g, engine, p.dim, pills[i], box.getX() + 5.0f, box.getCentreY());
-                right = box.getX() - 10.0f;
+                g.drawRoundedRectangle(pill.reduced(0.5f), 1.5f, 1.0f);
+                letter(g, engine, p.dim, pills[i], pill.getX() + 5.0f, pill.getCentreY());
+                right = pill.getX() - 10.0f;
             }
             letter(g, type::item(), back ? p.dim : p.ink, text, x, middle, right - x);
         }

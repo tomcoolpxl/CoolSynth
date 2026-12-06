@@ -300,8 +300,8 @@ namespace coolsynth::panel
         void paintStill(juce::Graphics& g) override
         {
             const auto& p = skin().colours;
-            const juce::Rectangle<float> plate { 0.0f, 0.0f, plateWidth, height };
-            kit::drawFloatingBox(g, skin(), plate); // D421
+            const juce::Rectangle<float> outline { 0.0f, 0.0f, plateWidth, height };
+            kit::drawFloatingBox(g, skin(), outline); // D421
             // the head
             const float middle = contentTop + headHeight * 0.5f;
             letter(g, titleFont(), p.ink, "PREFERENCES", contentX, middle);

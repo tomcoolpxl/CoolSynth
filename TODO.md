@@ -913,21 +913,25 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
 
 51. Left by WP10's run, chunks 2 to 11 (2026-12-05, D441, D442, D443; engine c8344a3, app 7ea3dd9 to 7325831), not
     done:
-    - Picks for the user, in `OPEN-POINTS.md`: a levelled user file plays 6 to 12 dB below a library instrument in
+    - ~~Picks for the user, in `OPEN-POINTS.md`: a levelled user file plays 6 to 12 dB below a library instrument in
       the same slot (keep -20 LUFS or a higher target for files); a switch for the levelling; instruments not
-      installed listed or not; the Amp and Notes cards' lamps, which have no switch behind them and stay lit.
-    - A load whose values all equal the current ones but whose sound name differs leaves no undo step
+      installed listed or not; the Amp and Notes cards' lamps, which have no switch behind them and stay lit.~~
+      Done: D445's -11.5 LUFS, D446's Normalize, installed instruments only and no lamp on Amp and Notes (cc1a48e).
+    - ~~A load whose values all equal the current ones but whose sound name differs leaves no undo step
       (`ParameterUndoHistory::commitEdit` keeps a step only when a value or, since chunk 11, a file changed), so an
-      undo does not bring the old name back. Older than WP10.
-    - The list's rows keep their built names `row.N` where WP10 names them `list.row.N`; the row menu is
-      `list.row.N.menu` as the paper says.
+      undo does not bring the old name back. Older than WP10.~~ Done: a load that changes only the names is a step
+      (cc1a48e, `SynthAudioProcessor.cpp`'s `namesBefore`).
+    - ~~The list's rows keep their built names `row.N` where WP10 names them `list.row.N`; the row menu is
+      `list.row.N.menu` as the paper says.~~ Done: `list.row.N`, `row.N` kept as a second name (cc1a48e).
     - "Show in folder" (`list.row.N.menu.Show in folder`, `browser.showFolder`) is read and pictured by the tests but
-      never clicked, as it opens a real window.
-    - The Sample card's Style list still answers by name; only its Sample list opens the browser.
-    - WP10's "Left from chunk 1" (the record's cost) was done in the 2026-12-04 round: 21.7 us a block, in
-      `INTERFACE_ARCHITECTURE.md`'s budget; under 2 us needs the capture redrawn.
-    - New compiler warnings in tests only: C4458 `name` hides a class member in PanelArpBoxTests, PanelSoundListTests and
-      PanelBrowserTests, C4456 in McpServerTests; `mine` hides a member in `Browser.cpp`.
+      never clicked, as it opens a real window. Stays so (checked 2026-12-06): no test may open a window.
+    - The Sample card's Style list still answers by name; only its Sample list opens the browser. As `OPEN-POINTS.md`
+      has it for chunk 11 (checked 2026-12-06).
+    - ~~WP10's "Left from chunk 1" (the record's cost) was done in the 2026-12-04 round: 21.7 us a block, in
+      `INTERFACE_ARCHITECTURE.md`'s budget; under 2 us needs the capture redrawn.~~ Done then.
+    - ~~New compiler warnings in tests only: C4458 `name` hides a class member in PanelArpBoxTests, PanelSoundListTests and
+      PanelBrowserTests, C4456 in McpServerTests; `mine` hides a member in `Browser.cpp`.~~ Done (cc1a48e); the
+      warnings left in the whole build are in item 57.
     - CoolSynth 303 and 808 need a rebuild against engine c8344a3 (`Voice`, `Part`, `GeneratorSettings` changed); their
       pointers are not moved.
     - The levelling check at the run's end (D153, nothing applied) asks 0.5 dB of 3 of 201, all within its rounding:
@@ -949,7 +953,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - D445 answers item 51's first pick: a user's file now levels to -11.5 LUFS, the library's median loud note.
       The library itself spreads 20 dB (Vibraphone Bowed -21.09, Double Bass Vibrato -1.42); levelling the library
       is not this run's.
-    - The engine's warning C4458 (`backwards` hides a member, `SampleGenerator.h` 373) shows in every app build.
+    - ~~The engine's warning C4458 (`backwards` hides a member, `SampleGenerator.h` 373) shows in every app build.~~ Done.
     - The end runs (app 6bd0e58; the engine unchanged, its suite not run): the app's suite without the bank-wide
       guard 685 groups, 0 failures, 1936 s; the guard alone 16 groups, 0 failures, 1309 s. The CRT's leak dump at
       exit (six 24-byte blocks) was in WP10's end run too.
@@ -981,7 +985,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - A list setting turned by a relative knob needs 6 counts a step (D200); a tool's or a slow knob's 1 to 5
       counts move nothing and say "Nothing moved". As built for the MiniLab; look again if a plain keyboard's
       endless knobs feel sticky on lists.
-    - The engine's warning C4458 (`SampleGenerator.h`) still shows in every app build (item 52).
+    - ~~The engine's warning C4458 (`SampleGenerator.h`) still shows in every app build (item 52).~~ Done.
     - No picture of the MiniLab's screen: its lines are checked by text in "InterfaceModel" only.
     - The end runs (app 0f69c70; the engine unchanged, its suite not run): the app's suite without the bank-wide
       guard 718 groups, 1 failure, 1866 s ("V3 bank files" read the Times parameters at the offset from before
@@ -1016,6 +1020,14 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - A sound the list's cursor loads (D389) is not said, its notice included: a combination's `Supersaw uses both
       layers: A and B replaced.` shows on the hint line but a screen reader does not hear it while the row has the
       focus. In `REVISIT.md`.
+    - Warnings left in a whole build of the test program (2026-12-06), none new: about 100 C4458 `name` hides
+      `juce::UnitTest`'s member in the tests (ClickDetector, Controller, Determinism, InterfaceModel, McpServer, the
+      Panel tests); C4456 in Determinism, McpServer 907, PanelOldParts, PanelRack; C4458 in `PartParameters.cpp`
+      535 and 547, `PlayStrip.cpp` 1204, `Rack.cpp` 1860, 3776, 4399, 4426, `Editor.cpp` 473, `Knob.cpp` 361; C4459
+      `moreX` in `Rack.cpp` 1272 and 1726; C4456 in `PanelEditor.cpp` 854 and `SynthAudioProcessor.cpp` 3102; C4457
+      in `Browser.cpp` 757; C4996 in HostedPluginTests; C4100 in PanelLiveTests 1026 and the engine's
+      `CircuitWatch.h` 261 (the 808's board feed, left to its session); C4459 in the engine's `CircuitWdf.h` 275 and
+      JUCE's `juce_SmoothedValue.h`. The engine's C4458 in `SampleGenerator.h` is fixed.
 
 ## Standing notes
 
