@@ -24,7 +24,9 @@ the current state.
   first for the Mac, with its .pkg; the 808 drums in the Kit mode, D255 to D262, D272), 0.7.0 on 2026-11-25 (the
   808 circuits faster, the 303 and 808 apps beside it, D367) and 0.8.0 on 2026-11-28 (a player's list, D373: a
   search box and kinds in Home, the Mixer page, the Pitch and Mod strips, the latched arp line, the reverbs' Size
-  in seconds, a layer never emptied by a pick for the other); the instruments are still the 0.3.0 zips.
+  in seconds, a layer never emptied by a pick for the other). 0.9.0 is set for 2026-12-06, Windows only (D376): the
+  new panel (D375, packages 1 to 12), the Atelier and the Workshop's inits, 209 sounds; sounds and projects of
+  0.8.0 and older do not load. The instruments are still the 0.3.0 zips.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
   `external/coolsynth-engine` (D265), shared with the planned CoolSynth 808. Its `src/synth`, `src/diagnostics`,
   circuit netlists (`tools/tr808`, `tools/kick808`, `tools/kick909`) and its own tests are there; paths below
@@ -39,7 +41,7 @@ the current state.
 - The panel (`src/plugin/PanelEditor`, `src/plugin/panel/`) is the new interface (D375, TODO 42), described for the
   player in `docs/interface-v3.md`: the Play strip with the live picture and macros, the sound list and the Arp and
   Chord box under a lid that opens on the layers' cards and the Matrix, the browser over the window. Packages 1 to
-  11 are built; 12 (keyboard focus, screen readers) is not. `src/interface/InterfaceModel` drives the controllers'
+  12 are built, 12 being keyboard focus and screen readers (D453). `src/interface/InterfaceModel` drives the controllers'
   knobs and the Arturia MiniLab 3 (`src/interface/MiniLab3Driver`, in the app and in the VST3 through Windows MIDI
   Services).
 - Any MIDI controller plays the panel through the computer's controller setup (`src/midi/ControllerSetup.h/.cpp`,
@@ -118,11 +120,12 @@ the current state.
 - `CoolSynthRender` and `CoolSynthPresetNormalizer` are not in the `build-debug` preset: rebuild them by target
   after any change to a bank file or the engine.
 - Commit on `main` and push to `origin` after each verified chunk; no branches, no pull requests.
-- A release: run the every-preset click check above first; set the version in `CMakeLists.txt`
+- A release: the tests are run here before the tag (D457): the app's suite without the bank-wide guard, the click
+  run over every sound above and the engine's suite. Set the version in `CMakeLists.txt`
   (`project(CoolSynth VERSION ...)`; Preferences shows it), write
   `docs/releases/v<version>.md` (one line per paragraph and per bullet: the release page shows every line break),
-  then push the tag `v<version>`. `.github/workflows/release.yml` builds, tests, packages and publishes, for Windows
-  and the Mac.
+  then push the tag `v<version>`. `.github/workflows/release.yml` only builds, packages and publishes; it runs no
+  tests. Windows only while D376 holds.
 - Keep terminal commands profile-free (PowerShell `-NoProfile`) to avoid profile noise.
 - Never use heredocs (`<<'EOF'`, `<<EOF`, PowerShell here-strings) in shell commands. Write scripts, test snippets
   and commit messages to a file first and pass the file by path (`python script.py`, `git commit -F message.txt`).

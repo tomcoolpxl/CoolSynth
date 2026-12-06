@@ -17,21 +17,17 @@ machine modelled on the TR-808's.
 
 ## Download
 
-Get the latest `CoolSynth-Setup` installer from the [Releases page](https://github.com/tomcoolpxl/CoolSynth/releases): the `.exe` for Windows, the `.pkg` for a Mac.
+Get the latest `CoolSynth-Setup` installer from the [Releases page](https://github.com/tomcoolpxl/CoolSynth/releases). The release also has the VST3, the CLAP and the standalone app each as a zip of its own, and a list of checksums.
 
-CoolSynth runs on 64-bit Windows 10 or 11, and on Macs with Apple silicon (M1 or newer) with macOS 13 Ventura or newer.
+CoolSynth runs on 64-bit Windows 10 or 11. Version 0.9.0 is for Windows only; the Mac version comes back after it.
+
+Sounds and projects saved with CoolSynth 0.8.0 or older do not load in 0.9.0.
 
 ### Windows
 
 Windows may warn that the publisher is unknown, because the installer isn't code-signed. Click **More info**, then **Run anyway**.
 
 The installer puts the VST3 in `C:\Program Files\Common Files\VST3`, the CLAP in `C:\Program Files\Common Files\CLAP` and the app in the Start menu. It also downloads the sampled instruments you select from the [instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments), 2.6 GB for all of them.
-
-### Mac
-
-Open the `.pkg`. The installer isn't signed, so macOS blocks it once: go to **System Settings > Privacy & Security** and click **Open Anyway**.
-
-It installs for your user only, without an administrator password: the app in `~/Applications`, the plugins in `~/Library/Audio/Plug-Ins`, and the instruments you select in `~/Music/CoolSynth`.
 
 ## Sounds
 
@@ -150,7 +146,13 @@ In FL Studio your keys play the channel selected in the Channel Rack, and FL mov
 - or switch off program-change sending on the hardware (on a Novation Circuit Tracks: Setup View, the Program Change Tx pad)
 - or, in FL, switch off **Auto select linked modules** in the General settings and **Select from playlist/channel rack** in the Playlist menu's Picker panel
 
-In the app, **PREFS > MCP SERVER** lets Claude Code read and set the sound and play notes while it helps you. It is off until you switch it on, and only this computer can reach it.
+## The app
+
+**PREFS > AUDIO AND MIDI SETTINGS…** chooses the sound card, its buffer size and the MIDI inputs.
+
+On its first start the app takes Windows Audio's low-latency mode at 128 samples where the sound card allows it, else its exclusive mode, else the shared mode, "Windows Audio". What you choose in the settings is kept. In the shared mode the buffer size has no effect.
+
+**PREFS > MCP SERVER** lets Claude Code read and set the sound and play notes while it helps you. It is off until you switch it on, and only this computer can reach it.
 
 ## Arturia MiniLab 3
 

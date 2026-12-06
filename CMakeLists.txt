@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "CoolSynth builds for Apple Silicon only (D234)")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "The oldest macOS CoolSynth runs on (D234)")
 
-project(CoolSynth VERSION 0.8.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
+project(CoolSynth VERSION 0.9.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
 
 # The build settings every CoolSynth program shares come with the engine (D265).
 include(external/coolsynth-engine/cmake/CoolSynthFlags.cmake)
@@ -296,8 +296,9 @@ if(BUILD_TESTING)
     )
 
     add_test(NAME CoolSynthMidiLearnTests COMMAND CoolSynthMidiLearnTests)
-    # Its every-preset groups grow with the bank: 1948 s with 201 sounds on a loaded machine, over CTest's 1500.
-    set_tests_properties(CoolSynthMidiLearnTests PROPERTIES TIMEOUT 2400)
+    # Its every-preset groups grow with the bank: a plain ctest runs the suite and the bank-wide click guard in one go,
+    # about 1940 s and 1430 s here with 209 sounds; 5400 leaves room for a loaded machine.
+    set_tests_properties(CoolSynthMidiLearnTests PROPERTIES TIMEOUT 5400)
 endif()
 
 # Offline preset renderer (a preset playing given notes, to a WAV file). Not part of ALL:
