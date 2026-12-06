@@ -1,165 +1,362 @@
-# CoolSynth V3: the interface
+# CoolSynth: the panel
 
-The old panel's specification: the MiniLab 3 drawing, replaced by the new panel of D375 from WP04 on
-(`docs/design/INTERFACE_ARCHITECTURE.md`, `docs/design/interface-packages/`). The MiniLab 3 itself still works as
-written here, through `InterfaceModel`.
+What the player sees and does in CoolSynth's window, read from the code under `src/plugin/panel/`, `src/ui/`, `src/interface/` and `src/mcp/`.
+The panel was replaced in D375; the old MiniLab drawing and its specification (D140 to D147) are in git history.
+How the parts are built: `docs/design/INTERFACE_ARCHITECTURE.md`. Why each part looks as it does: `docs/design/INTERFACE_PLAN.md` and `docs/design/interface-packages/`.
+Words in capitals are printed in capitals on the panel; menu rows and lists are printed as written here.
 
-The interface designed with the user on 2026-11-14 (decisions D140 to D147), from two rounds of
-clickable mock-ups (in git history before D214) and tests on the user's MiniLab 3
-(`docs/minilab3-screen.md`). This file is the specification.
+## The window
 
-## 1. The idea
+The window has two faces.
+- With the lid closed: the top bar, the live picture, the macros, the sound list with the Arp and Chord box, the hint line and the keys.
+- With the lid open: the same top part, then the editor of a layer or the Matrix in place of the sound list.
 
-The panel copies the Arturia MiniLab 3 and drives the real one. A small screen and four soft
-knobs whose job changes per page, never every parameter at once. A simple, modern surface on the
-deep engine; an advanced editor comes much later. Two knobs navigate: the main knob (turn and
-press) and knob 5.
+It is 1280 wide at its design size.
+- Lid closed it is 614 high, 546 with the keys folded.
+- Lid open on a layer it is about 1080 high; a folded effects row, a folded modulator row, a compact Sources or Filters row and folded keys each make it shorter.
+- The Matrix tab is as tall as the layer tab shown last, so changing tab never changes the window's height.
 
-## 2. The panel
+The corner resizes the window and keeps its shape, from half the design size up to the screen's height.
+- A new window opens at the design size; the size chosen is not kept.
+- In the app the window moves up when the lid would push it past the bottom of the screen.
 
-| Control | Job |
-|---|---|
-| Shift | On the MiniLab (or the computer's Shift key): held, knobs turn ten times finer; nothing else, since Shift + pads 1-3 are the MiniLab's own (program, pad bank). On screen its place holds **Prefs**, CoolSynth's options (D185). |
-| Hold, Oct -, Oct + | With a MiniLab: its own, greyed out on screen. Without one (D184): Hold holds the notes like a sustain pedal, or latches a running arp; Oct -/+ move the screen's five octaves up or down (D192). |
-| Two touch strips (Pitch, Mod) | Pitch bend and mod wheel, as the keyboard sends them. |
-| Screen | The software screen (section 4). Larger in software, in the same place. |
-| Main knob | Turn: moves through the list in view. Press: opens, loads or chooses a type. Its current job is printed beside it ("turn Sound", "press Load"). The screen's knob turns with every step, whatever made it: the mouse, the wheel (one notch, one row), the arrow keys or the MiniLab (D193). |
-| Knobs 1-4 | The page in view. Ringed in the colour of the open section (teal in Home, lime on Perform pages). |
-| Knob 5 | Pages: of the focused slot in a section, of the live pages in Home (Macros, Macros 5-8, Arp, Groove, Chord, Voice, Layers, Amp: the layer's level, pan, pitch and velocity, where a click on the Amp card goes). A bright white ring (D202), and the current page tab outlined in white. |
-| Dimmed knobs | A setting that does nothing at the moment (Balance, Detune, Spread in solo or beside an empty layer; the arp's settings while it is off; Glide on an empty layer) shows a faint ring and grey name, its card says when it acts, and it still turns (D201). |
-| Layers page | Home's sixth live page (D196): knobs 1-4 Balance, Detune, the other layer's Transpose, Spread; the main knob picks an action: copy, swap, double, an octave lower or higher, solo, empty. |
-| Layer screen | Above knobs 1-4, as wide as they are (D195): LAYER A (teal) and LAYER B (yellow), each with what it plays or "empty"; the layer the sections edit lit, the other dim; a click picks the layer. Under them the layer mode, the tempo, the voices sounding and the CPU. |
-| Knobs 6-8 | Glide, Brightness, Space, the same everywhere; Glide ringed in the edited layer's colour, Brightness and Space light grey (the whole sound; D195). Brightness moves every Ladder and SVF cutoff of the sound together, up to 1.5 octaves either way; Space makes every reverb, delay and room up to twice or half as wet; in the middle the sound is as designed (D176). |
-| Faders 1-4 | Part A, Part B, Effects, Master: volumes over the sound as designed (D184), at the top as designed, half way about -18 dB, the bottom off; they start at the top and keep their place across sounds. The MiniLab's faders are taken as they are; while it is connected the screen's follow them and do not take the mouse. |
-| Pad 1 | **Home**: the sound browser from anywhere; pressed again while Home is open, it switches layer A/B (D185, D189), teal for A, yellow for B; "Layer switch" in small print inside the pad (D191). First since D184. An empty layer's Home says "Layer B is empty" and knobs 1-4 show a dash (D192). Home picks the sound of the layer it is on (D194): a single sound fills that layer, a combination ("A+B" in the list) loads whole; the categories list starts with "Empty layer A/B"; Home takes the layer's colour, teal or yellow. |
-| Pads 2-4 | Sound, Shape, Motion: open the section; the lit pad pressed again moves to the next slot. |
-| Pads 5-7 | ■ ▶ ●: kept for the recorder (later), dim. |
-| Pad 8 | Effects: opens the section, as pads 2-4 (last since D184). |
-| Keys | Five octaves, C2 to C7 (D192): white keys about 2.5 times as long as wide instead of square. With a MiniLab, a thin teal line marked "MiniLab keys" lies over its 25 keys; its Oct buttons send nothing, so the line moves, by whole octaves, when a key is played outside it. White keys white, black keys black in both themes; 2 px gaps (D191). |
+Remembered on this computer, for every CoolSynth: the theme, the value arcs switch, folded rows, compact cards, folded keys, effect cards' sizes and pins, the source chosen in the modulator row.
+Kept while the plugin stays loaded, not saved: the lid, the tab, List or Grid in the Matrix.
 
-All knobs are flat. Pads print their job (Sound, Shape, Motion, Effects, ■ ▶ ●, Home), centred.
-Colours: Sound #f2a33a, Shape #3b8bff (was #35b8e0, D184), Motion #9b7bff, Effects #ec5fa6, Perform #a4d23f,
-Home #23c4b5, Stop #c8d0d8, Play #3ccf73, Record #f0524f.
+## The top bar
 
-There is **no Back button** (D144). Going back is a `‹ Back` row at the top of each list; the
-pads jump between places, so sections need no way back.
+From left to right.
+- COOLSYNTH.
+- ‹ and ›: the sound before or after in its room; they stop at the room's ends.
+- The sound's name with a small ▾. A click opens the browser. An edited sound reads "(edited)" after its name.
+- REVERT, only while the sound is edited: it loads the sound again as it was loaded, without asking.
+- The room, the kind and how the layers play, as `MAIN STAGE · LEAD · STACK`.
+  - The last word is STACK, SPLIT or VELOCITY SPLIT and the split point; a one-layer sound has none. One of your own reads MY SOUNDS in the room's place.
+- ARP, with a lamp lit while the arp is on: a click switches the arp the Arp and Chord box shows.
+- The tempo in BPM.
+- The voices playing, as `3/32 VOICES`.
+- The CPU reading, as `CPU 7%`: amber from 60 %, red from 90 %. A click opens Preferences.
+- PANIC: every sound stops at once, tails too.
+- PREFS: Preferences.
 
-## 3. Navigation: one map per section (E, D143)
+## The live picture
 
-Two levels: **Home** (the sound browser) and **a section**.
+A dark glass under the top bar draws the sound as it plays.
+- Layer A on one line, layer B under it, each block in the order the sound passes through it: the sources, the filters and shapers, the Amp, then the layer's effects.
+- The master effects sit on a line between the two layers, after the point where both layers meet, and end at OUT.
+- A slot switched off is left out.
 
-### Home (pad 8)
+A block shows its slot's tag (G1, P2, I1, F1; the Amp has none), its name and a trace of its own sound, taken from the engine while it plays.
+- Ladder and SVF add their mode, as `SVF · HP` or `LADDER · LP24`.
+- Where the line is full the names shorten (`DLY`, `REV`, `WT`), then show the tag alone.
+- Sources are joined by `+`, the other blocks by amber arrows.
 
-- The top is the list of **categories** (the rooms). The main knob picks one, a press opens it.
-- Inside a category the first row is `‹ Back to categories`, then the sounds. Turning looks,
-  pressing loads; the sound playing is marked. Pressing the playing sound does nothing.
-- Above the rooms, after `Empty layer`, a row switches the list (D373): `Show by kind` lists the ten kinds (Bass,
-  Lead, Pad, Keys, Pluck & Bell, Strings, Brass & Winds, Drums & Hits, Arp & Sequence, Texture & FX) in the rooms'
-  place, `Show by room` brings the rooms back. A kind opens its sounds as a room does. Each sound's kind is the
-  `kind =` line of its bank file; `docs/sound-kinds.md` lists them all.
-- The search box in the screen's header (the panel's only; Ctrl+F) lists every sound and My Sound whose name holds
-  what is typed, each with its room beside it. Up and down move through the list, Enter loads. Escape, an emptied
-  box, the `‹ Back` row or Home ends the search.
-- Home is also the **live page** (D145): knob 5 turns the live pages, knobs 1-4 play the open one.
-  - Macros: the playing sound's four, in fixed roles (1 tone, 2 character, 3 time, 4 movement),
-    named per preset in the bank file ("macros = names=Blare,Thickness,Swell,Shimmer"; "-" for one
-    the sound does not use, shown as a dash); role names when a preset has none. All 120 presets
-    are routed and named (D177).
-  - Perform: Arp (on, rate, pattern, octaves), Groove (gate, swing, chance, latch), Chord (chord,
-    strum, learn), Voice (mode, polyphony, glide, bend range).
+The OUT meter: two columns, green and amber up to -1 dB and red above; pointing at it gives the peak on the hint line.
+A click on a block opens the lid on its layer and unfolds the block's card. A master effect opens on layer A's tab.
 
-### A section (pads 1-4)
+## Macros and Always
 
-The screen draws only that section, wired as in the engine:
+MACROS: eight knobs for the whole sound, shared by both layers, each with its own colour.
+- A macro carries the sound's own name for it, as `WARMTH`. One that the sound neither names nor uses reads FREE and is drawn faint.
+- Six small dots before a macro's name show it can be dragged onto a knob to modulate it (see Drag to modulate).
 
-| Section | Slots and wiring |
-|---|---|
-| Sound | G1 + G2 + G3, mixed, → Shape |
-| Shape | P1 → P2 → P3, in a row, → Effects |
-| Motion | envelopes E1 E2 E3; LFOs L1 L2 |
-| Effects | part inserts I1 → I2 → I3; master F1 → F2 → F3, F4 → F5 → F6 |
+ALWAYS: GLIDE, BRIGHTNESS, SPACE, LAYER A, LAYER B, EFFECTS and VOLUME.
+- Glide is the glide of the layer in view.
+- Brightness moves every filter's cutoff of the sound together and Space makes every reverb and delay wetter or drier; both read 0 % at their middle, where the sound is as designed.
+- LAYER A, LAYER B and EFFECTS are the volumes of the two layers and of the effects.
+- VOLUME is the master volume, with a 0 dB mark at four fifths of its turn and up to +12.0 dB above it.
+- A knob that does nothing at the moment, as Glide on an empty layer, is drawn pale and still turns.
 
-- The main knob moves between the slots; the lit pad pressed again does the same.
-- Knob 5 turns the focused slot's pages; each slot remembers its page.
-- A slot's pages are its card's (WP06): the card's four main knobs first, then the rest in fours as the unfolded
-  card shows them, each page named after its first setting. The Mixer page of D373 is gone.
-- Knobs 1-4 edit the page at once; a turned knob shows a pop-up with its name and value. On the
-  software panel a turned knob (1-8, by mouse, wheel or the MiniLab) also shows its value in its own
-  middle on a dark disc, held while it turns and 0.7 s after, then fading out over 0.4 s (D183).
-- A press opens the **type list** for the slot (Generators: Off, VA, Noise, FM2, FM4, Wavetable,
-  String, Modal, Sample, Grain; Shapers: Off, Ladder, SVF, Crusher, Folder, Drive, Formant, Comb;
-  effects: the twelve effect types). Its first row is `‹ Back` (keeps the type). Motion slots have
-  one type; pressing there does nothing.
-- Empty slots show dashed; their knobs show "—".
+OPEN THE LID ▾ sits at the right of these knobs; with the lid open it reads CLOSE THE LID ▴.
 
-A trail under the screen title says where you are, with marks for what each knob moves:
-`Neon Brass › Shape › ◎ P1 Ladder › 5 Filter`.
+## The sound list
 
-## 4. The software screen
+With the lid closed the sound list sits under the knobs.
+- At its top: the search field (`Search sounds`, Ctrl+F), BY ROOM and BY KIND, and INTO with A and B.
+- INTO A or B picks the layer a one-layer sound loads into; opening a layer's tab picks it too. A sound marked A+B fills both layers.
 
-Header: a chip in the section's colour (or SOUNDS/CATEGORIES/the room in teal) and Part A/B or
-the position. Under it the trail.
+The rows at the top level: `Undo: back to <sound> (edited)` while an edit can be called back, `Clear layer A` (or B), `Show by kind` or `Show by room`, then the rooms or the kinds.
+- Inside a room: `‹ Back`, then its sounds, each with the boxes of what makes its sound (VA, FM, WT, Sample and so on) and A+B where it fills both layers.
+- A search lists every sound whose name holds the words, each with its room beside it.
+- A click loads a sound; the wheel and the arrow keys move through the list and load as they go.
 
-With a mouse and a computer keyboard, without a MiniLab (D181), the look unchanged: rows, slots,
-page tabs and cards are clicked (a slot clicked again opens its type list); each trail item goes
-where it names (Categories, the room, the sound's name to Home; the ◎ item presses the main knob;
-the 5 item turns to the next page); the chip goes back one level and "Part A" switches the part;
-a right click goes back; the wheel scrolls the list it is over (or turns a card's knob, or the
-page tabs). Keys: up/down move through a list, Page Up/Down and Home/End jump, Enter presses,
-Escape or Backspace go back, left/right turn the main knob, 1-8 are the pads. Then the list or the section map, a hint line, and four cards
-for knobs 1-4 (role or "knob n", name, value, a bar) in the page's colour. In Home the live-page
-tabs sit between the list and the cards.
+A right click on a sound opens its menu: `Load into layer A`, `Load into layer B`, `Rename…`, `Delete…`, `Show in folder`, `Back`.
+- Rename, Delete and Show in folder work on your own sounds only; a deleted sound goes to the Recycle Bin.
+- A right click elsewhere in the list goes back one level.
 
-A Sample slot's first knob turns through the instruments and, past them, the user's own files and
-folders in the User folder of the sample library (D207): a press loads one, as it loads an
-instrument; a folder plays as a kit, one file per key. Its fourth page, Slices, cuts a file into
-pieces, one per key from First Key. With no files yet, the list's last line says where to put them.
+## The Arp and Chord box
 
-Under the mouse (D204), whatever can be clicked or turned lights up softly (a knob's halo, a pad's
-glow, a white fader thumb, a brighter button, an outlined row, tab, slot, card, layer panel or CPU
-reading), the hand cursor shows, and the hint line names it and how to work it ("Knob 2: Grit ·
-turn, drag or scroll"); a list whose rows go on above or below fades out at that edge.
+Beside the sound list with the lid closed: one arp and one chord.
+- The box edits the sound's arp, which plays both layers (SETS BOTH LAYERS), unless the layer tab shown last has its own arp switched on; then its head reads `ARP · LAYER A`.
 
-## 5. The MiniLab's own screen and pads (D146, D147)
+ARP: ON or OFF, LATCH, and the knobs RATE, PATTERN, OCTAVES, GATE and SWING.
+- 10 MORE unfolds the box over the hint line with CHANCE, RATCHET, RATCH PROB, ACC EVERY, ACCENT, RHYTHM, PULSES, STEPS and ROTATION, and the switch NEW PATTERNS (random choices go on instead of repeating). LESS folds it.
+- With LATCH on and a key kept down, every key pressed adds a step.
 
-Bytes and tests: `docs/minilab3-screen.md`. The standalone app owns the MiniLab's port
-("Minilab3 MIDI"), connects to its DAW program, and then:
+CHORD: the knobs CHORD and STRUM, and LEARN, which takes the next chord played.
 
-- **Lists and sections use the scroll screen**: line 1 small says where you are (`Outrun`,
-  `Categories`, `Type P1`, `Sound · Wave`); line 2 big is what the main knob is on, between the
-  device's `<` `>`, with ` *` for the sound playing or the slot's current type; the device's marker
-  shows the position. No counts.
-- **Turning a knob** answers with the knob pop-up (name, value with unit, graphic); moving a fader
-  with the fader pop-up. The device draws the graphic only while the control moves.
-- **Pads** take the screen's colours: the open section bright, others dim, Home teal (bright in
-  Home), recorder pads dim.
-- **A pad press flashes** what it put you in on the full screen for a second (D186, D191): the pad's
-  name big (`Sound`, `Home`), `Layer A` or `Layer B` small under it (`comes later` for the
-  recorder pads); then the scroll screen comes back. A knob, a fader or any other screen change ends
-  the flash at once. (Firmware 1.2.0 shows a pop-up only while a control moves, so the pad pop-up
-  came through only while keys were played; the full screen always shows.)
-- **Input**: knobs 1-8 are CCs 86, 87, 89, 90, 110, 111, 116, 117 (absolute; the app treats changes
-  as relative steps and resets the stored value on page changes so nothing jumps); main knob CC 28
-  (offset from 64), press CC 118; pads notes 36-43 on channel 10; faders CCs 14, 15, 30, 31.
-- Inside a DAW, the DAW's own MiniLab script would fight the plugin for the screen; the driver
-  runs in the standalone app only.
+## The lid open: tabs
 
-## 6. Not yet
+The tabs LAYER A, LAYER B and MATRIX.
+- A layer's tab shows SOLO or MUTED while a layer is soloed.
+- Beside them: BALANCE, DETUNE and SPREAD for the two layers, dragged left or right.
+- At the right, on a layer's tab, a dashed box shows the other layer's blocks, as `LAYER B VA → AMP`, with CLICK TO EDIT.
 
-The recorder (pads 5-7, tracks, its windows), a wizard for other controllers, the advanced
-editor; the user's review of the drafted macros (D177).
+A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`.
+- The same menu copies the whole layer to the clipboard and pastes one into layer A or B, from this or another CoolSynth.
 
-Planned for the real interface (D169):
-- **An Options button** in CoolSynth's own interface (built, D174; since D185 "Prefs", where the
-  screen's Shift was; since D187 the window bar has none; a dialog card since D197): Save sound, Audio
-  and MIDI in the app, Multi-core Auto/Off, the velocity curve, the CPU's work in detail, this computer. **The CPU reading** sits in the
-  screen surround's bottom right corner, beside the main knob (D191): `CPU 7%`, the audio thread's
-  share of the last second, amber from 60%, red from 90%; a click opens Prefs.
-- **Engine pills in the sound browser** (built, D173; software screen only, not the MiniLab): each
-  sound's row shows, right-aligned, small transparent pills with rounded corners naming what makes
-  its sound, one pill per engine its generator slots use, in slot order (part A, then part B where
-  the preset plays it), at most three: **VA** (virtual analog), **Sample** (a recorded instrument),
-  **FM** (FM2, FM4), **WT** (wavetable), **Grain** (granular), **Physical** (the String and Modal
-  models), **Noise** only when noise is the sound itself (no other engine plays), **Filter** when no
-  generator plays at all and a filter rings on its own (Siren). Frozen Pluck: Physical, Grain; a
-  Conservatory sound: Sample.
+A layer's tab has three rows of cards, then the source strip and the modulator row.
+- SOURCES: G1 to G3 and the Amp card.
+- FILTERS: P1 to P3 and the Notes card.
+- LAYER A EFFECTS: I1 to I6, then MASTER EFFECTS: F1 to F6, shared by both layers.
+- A click on SOURCES or FILTERS makes the row's cards compact or opens them again; a click on the effects label folds the row to one line, as `EFFECTS: DELAY, REVERB`.
+
+## Cards
+
+A card is one slot.
+- Its head: an arrow, the slot's tag, its type's name, its lamp, and at the right "N MORE".
+- Under the head: a little screen drawn from the card's settings (a VA's wave, a filter's curve, a delay's taps, a reverb's tail, an envelope) and the card's four main knobs.
+- The lamp switches the slot on or off. The Amp and Notes cards have no lamp.
+- A click on the type's name opens the list of types for that kind of slot.
+  - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap, Off.
+  - Filters and shapers: Ladder, SVF, Crusher, Folder, Drive, Formant, Comb, Off.
+  - Effects: Drive, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Off.
+- An empty slot reads `+ ADD A SOURCE` or `+ ADD A FILTER OR SHAPER`; an empty effect slot is a narrow tile with a `+`. A click opens the list of types.
+
+"N MORE" unfolds the card over the rows below with all its settings, four to a row; LESS or a click outside folds it. One card unfolds at a time.
+The arrow makes a card compact: its four main settings become bars with name and value, dragged left or right. Compact cards and rows stay so until opened.
+
+The Amp card: AMP with ENV 1, the layer's LEVEL, PAN, PITCH and the envelope's VELOCITY; its screen draws envelope 1 with a dot moving along it while a note plays.
+The Notes card: NOTES with VOICES, the knobs MODE, VOICES, GLIDE and BEND (the bend range).
+- 7 MORE adds the arp's RATE, PATTERN, OCTAVES, GATE and SWING and the chord's CHORD and STRUM.
+- OWN ARP in its head gives the layer its own arp and chord; off, the layer plays the sound's.
+
+On a Sample or Grain card the sample's name stands in the first knob's place. A click opens the browser's Samples tab for that card.
+- The Sample card's settings end with NORMALIZE, Off or On, after KEY TRACK, and the Grain card has the same: On levels a file of your own when the slot takes it.
+
+## The effects row
+
+An effect card is whole (with its screen), narrow (knobs only) or very narrow (its name upright and small knobs in a column).
+- The arrow makes a card one size smaller; a click on a very narrow card makes it whole again.
+- When the row is too full, the card touched longest ago shrinks first.
+- The pin keeps a card at its size; pinned cards shrink last.
+- Loading a sound makes every card whole again.
+
+## The source strip and the modulator row
+
+The strip, labelled DRAG ONTO A KNOB, has a chip for each modulation source of the layer: ENV 1, ENV 2, ENV 3, GLOBAL ENV, LFO 1, LFO 2, GLOBAL LFO 1, GLOBAL LFO 2, STEP SEQ, CHAOS, DRIFT, VELOCITY, REL VELOCITY, KEY, RANDOM, AFTERTOUCH, MOD WHEEL, PITCH BEND, EXPRESSION.
+- Each chip draws its source moving: an envelope's shape, an LFO's cycle, the steps, a line at the value. A source nothing uses is dim.
+- A click on a chip shows its settings in the modulator row under the strip; a drag modulates (see Drag to modulate).
+
+The modulator row shows the chosen source: its name, how many settings it moves in the layer, a sentence on what it does, a picture and its knobs.
+- An envelope: ATTACK, DECAY, SUSTAIN, RELEASE, TIMES, then DELAY, HOLD, the three curves, VELOCITY, KEY TIME, LOOP and ONE SHOT. Envelope 1 always moves the layer's level.
+- An LFO: SHAPE, RATE, DELAY, FADE, then SYNC, DIVISION, PHASE, RETRIGGER and ONE SHOT, and WHEEL on LFO 1.
+- The step sequencer: DIVISION, LENGTH, GLIDE and RETRIGGER, and 16 steps: drag a step up or down, click its top to slide into it.
+- CHAOS has RATE; the playing sources (VELOCITY, KEY, MOD WHEEL and the rest) have no settings.
+- The row folds to one line, `MODULATOR: CLICK A SOURCE TO EDIT`; folded, a click on a chip shows its settings in the effects row's place, and a second click gives the effects back.
+
+## Knobs
+
+Every knob on the panel works the same.
+- Drag up or down; with Shift held, finer.
+- The wheel moves it a step.
+- A double-click puts it back to its start.
+- A double-click on its number, or Enter on a knob that has the keyboard, types a value; Enter sets it, Escape leaves it.
+- Its number follows while it moves, and the hint line names it with its value.
+- One drag is one undo step: Ctrl+Z undoes, Ctrl+Y redoes.
+
+A knob's value: a pale line round the knob and a bright band up to its pointer, from the start, or from the middle for a setting with a middle (pan, pitch, Brightness, Space).
+- The band is orange on a card and in the macro's colour on a macro. KNOB VALUE ARCS in Preferences switches band and line off.
+
+## What a modulated knob shows
+
+A knob moved by modulation draws a ring outside its band for each of its two largest modulations.
+- A ring runs from the value up, or both ways for a source that swings both ways (the LFOs, STEP SEQ, CHAOS, DRIFT, KEY, RANDOM, PITCH BEND).
+- Its colour is the source's: each macro its own, the envelopes theirs, the LFO-like sources theirs, the playing sources the lettering's.
+- More than two: "+N" after the knob's name, as `+2`; pointing at it lists them, a click opens the knob's box.
+- A ring can be dragged up or down to set that modulation's amount; Shift is finer, a double-click sets it to 0, and a connection the engine always makes does not move.
+
+While a note plays, the value in use shows as a moving arc from the set value to where the sound is now, with a dot at its tip.
+On a very narrow effect card the small knob shows its band, one ring (its largest modulation), the moving arc and the dot; a second modulation shows only in its box and the Matrix.
+A knob whose setting is locked shows a padlock in place of its value (see Right-click menus).
+
+## The knob's box
+
+A click on a knob's name, its "+N" or a compact bar's name opens the knob's box over the knob.
+- The head: the setting's name, its place, as `A · P2 LADDER`, and ×.
+- Its value.
+- One row per modulation: the source's colour and name, an amount bar (drag left or right, Shift for finer, a double-click for 0, the wheel a step) and × to remove it.
+- A connection the engine always makes reads `fixed` and cannot be removed.
+- With nothing on it: `No modulation. Drag an envelope, LFO or macro here.`, or `Can't be modulated.` for a setting that takes none.
+- At its foot: SHOW IN THE MATRIX ›, which opens the Matrix on that modulation, and RESET, which puts the setting back to its start.
+- A click outside closes it.
+
+## Drag to modulate
+
+Drag a chip from the source strip, or a macro's name by its dots, onto a knob.
+- A press that moves 5 pixels starts a drag; one that does not is a click.
+- A copy of the chip follows the pointer on a dotted line from where it started.
+- Every knob that can take the source lights with a full ring in the source's colour; so does the edge of a compact bar. A very narrow card lights its outline when its small knobs can take it.
+- The hint line says what a drop would do, or why it cannot: the layer's 24 modulation slots are full, or the source cannot reach that setting (a voice's envelope or LFO never reaches an effect).
+
+A drop adds the modulation at +25 %, as one undo step, and opens the knob's box beside the knob to set the amount.
+- A drop on a knob the source already moves opens its box.
+- A drop on nothing adds nothing; Escape cancels the drag.
+- The Amp's LEVEL and PAN take a drop too: it modulates the layer's loudness or pan, and the knob itself stays where it is.
+- The Always knobs, the macros' own knobs and BALANCE, DETUNE and SPREAD take none.
+
+## The Matrix
+
+The Matrix tab lists every modulation of the sound.
+- LIST and GRID at its top, and `NEW MODULATION: DRAG A SOURCE ONTO A KNOB` at the right.
+
+As a list: groups for layer A (`01 LAYER A 3 OF 24`), layer B and the master effects; the columns SOURCE, AMOUNT, MOVES, SCALED BY and CURVE.
+- A row's source and its SCALED BY source are chosen from menus; its amount is a bar to drag (Shift for finer, a double-click for none, a double-click on the number to type, the wheel a step); × removes the row.
+- MOVES names the target as its card and setting.
+- Curves: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized. Where the column is narrow Exponential and Logarithmic read EXP and LOG.
+- Under each layer, `▸ 6 FIXED` unfolds the connections the engine always makes; they cannot be removed.
+
+As a grid: only the sources and targets in use, with a lens for each modulation, larger for a larger amount, and a ring for a fixed one.
+- Drag a lens up or down to change its amount; a double-click on an empty square adds a modulation there at 50 %.
+
+## The browser
+
+A click on the sound's name opens the browser over the whole window.
+- Tabs: SOUNDS, MY SOUNDS and SAMPLES; a search field; INTO A and B; CLOSE.
+- Filters in columns: ROOM, KIND and MADE WITH on Sounds (My sounds has no Room); SOURCE and FAMILY on Samples.
+- The table: NAME, KIND, ROOM, MADE WITH and RATING, each row with a play button and five stars.
+- A click loads a sound and a double-click loads it and closes the browser; the arrow keys load the row above or below.
+- The play button loads the sound and plays a short phrase that suits its kind; closing gives back the sound you were working on.
+- A click on a star rates the sound; a click on its own star again clears the rating.
+- A right click on a sound gives the sound list's menu without Back.
+- At its foot: the sound loaded with its play button and stars, `UNDO: BACK TO <SOUND> (EDITED)` and `CLEAR LAYER A`.
+- Escape, CLOSE or a click on the dimmed panel closes it.
+
+The Samples tab picks what a Sample or Grain card plays; it opens from the card, its head naming the card, as `FOR A · G1 SAMPLE`.
+- SOURCE: Instruments (the built-in samples and the installed library instruments, each style its own row), Your files (WAV, AIFF and FLAC files and folders in the library's User folder; a folder plays as a kit, one file per key) and Recent.
+- FAMILY: Keys, Strings, Brass, Winds, Mallets and Bells, Organs, Plucked.
+- Library instruments that are not installed are not listed.
+- A Grain card lists the built-in samples and your files.
+- Choosing a sample is one undo step.
+
+## Save sound
+
+PREFS › SAVE SOUND… opens the Save sound box over the panel.
+- SOUND NAME, and KIND, one of the ten kinds (No kind until one is picked).
+- SAVE and CANCEL; Enter saves, Escape cancels.
+- A name in use shows `NAME ALREADY IN USE`, and Save asks `Replace "<name>"?`; the old one goes to the Recycle Bin.
+- Your sounds are kept in `Documents\CoolSynth\My Sounds` and appear in the browser's My sounds and in the list as the room My Sounds.
+
+## The hint line and the keys
+
+Under the panel, the hint line says what the control under the pointer is, its value and how to work it, as `A · P2 Ladder · Cutoff: 12.0 kHz · drag · Shift: fine · double-click: reset`.
+- With nothing under the pointer: `Point at a control to see what it does.`
+- A notice stands in its place for a few seconds after something happened, as `Modulation added: Env 2 → A · P2 Ladder · Cutoff: +25 %` or a project from another CoolSynth version that cannot be opened.
+- While a library instrument loads: `Loading <instrument>…`.
+
+The keys: five octaves from C2, played with the mouse; held keys turn orange.
+- PITCH springs back when let go, MOD stays where it is left.
+- An orange line over the keys marks the range of your keyboard, from Preferences' KEYBOARD SIZE. With a MiniLab 3 the keys move by whole octaves to keep its 25 keys in sight.
+- `▾ HIDE THE KEYS` folds them, `▸ SHOW THE KEYS` brings them back.
+
+## Right-click menus
+
+Every knob, on a card, a macro, an Always knob or in the Arp and Chord box, has one menu, headed by the knob's place, as `A · P2 Ladder · Cutoff`.
+- `Reset`, the same as a double-click.
+- `Enter value…`, which opens the knob's box ready to type.
+- `MIDI learn`, with the control already learned, as `CC 74`, at its right; `Remove MIDI mapping`; `MIDI controller setup…`.
+- `Lock through sound changes`, which reads `Unlock` while the setting is locked.
+- `Host ›`, the DAW's own items for the setting, where the DAW gives any.
+- A macro's menu learns the macro itself.
+
+A locked setting keeps its value when a sound loads into its layer, from the list, the browser or the DAW.
+- Locks are kept with the project. RESET SOUND… and loading the Init sound clear them.
+
+A right click on a card's head opens its slot menu.
+- `Change type ›`, `Copy` (Ctrl+C), `Copy with modulation`, `Paste` (Ctrl+V; only when the clipboard holds a slot of the same kind), `Swap with ›` (the slots of the same kind in both layers), `Reset` (the type's defaults) and `Clear` (the slot empty).
+- A copied slot pastes into another CoolSynth too, in this or another DAW.
+- The modulator row's cards have `Copy`, `Paste` and `Reset`.
+- Each Paste, Swap, Reset and Clear is one undo step.
+
+Shift+F10 and the Menu key open the menu of the control under the pointer.
+The sound list's and the layer tab's menus are under their parts above.
+
+## Keys on the computer keyboard
+
+- Ctrl+Z and Ctrl+Y: undo and redo, 200 steps.
+- Ctrl+F: the search field, or the browser's while it is open.
+- Escape: closes what is open, the last first (a learn, a drag, a menu, a Rename or Delete box, Save sound, the browser, the controller card, Preferences); with nothing open, back one level in the sound list.
+- In the sound list: Up and Down, Page Up and Page Down, Home and End, Enter to load, Backspace back.
+- In a menu: the arrows, Enter or Space to choose, Escape to close.
+
+Some DAWs keep Ctrl+Z for themselves.
+
+## Preferences
+
+PREFS or a click on the CPU reading opens Preferences, two columns with CoolSynth's version in the head.
+- SOUND: SAVE SOUND….
+- AUDIO AND MIDI: AUDIO AND MIDI SETTINGS…, in the app only.
+- MIDI CONTROLLER: SET UP…, with the controller found under it, as `None` or `<name> (detected)`.
+- KEYBOARD SIZE: OFF, 25, 37, 49, 61, 88.
+- RESET: RESET SOUND…, which loads the default sound and clears layer B after asking.
+- MULTICORE: AUTO or OFF (voices on several CPU cores, or everything on the audio thread).
+- VELOCITY CURVE: SOFT, NORMAL, HARD.
+- THEME: GRAPHITE, SILVER.
+- KNOB VALUE ARCS: ON, OFF.
+- MCP SERVER: OFF, ON, in the app only.
+- At its foot, the CPU's load and peak and the cores and threads in use.
+
+## Themes
+
+GRAPHITE, dark, and SILVER, light.
+- The theme changes the panel, the plates, the lettering and the knobs.
+- The glass, the little screens, the amber displays and the keys look the same in both.
+- Colour is kept for meaning: a slot's tag and the line on its screen (sources orange, filters ochre, effects brick red), the modulation rings, and what moves.
+
+## Controllers
+
+Any MIDI keyboard plays CoolSynth; its bend, mod wheel, pressure, sustain and expression reach the sound.
+
+The controller setup card opens from PREFS › MIDI CONTROLLER › SET UP… or a knob's `MIDI controller setup…`.
+- A list of ready setups with LOAD: Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Arturia MiniLab 3, NI Komplete Kontrol M32 and A series, Novation Circuit and Circuit Tracks. A known controller sets itself up when it is plugged in, and the hint line says so once.
+- START… runs the guided setup: 17 steps, each with BACK, SKIP and DONE: the browse knob and its press, a Page button, knobs 1 to 8, the faders Layer A, Layer B, Effects and Volume, Shift and Back. Skip what your keyboard lacks.
+- MINILAB 3 DRIVER: On lets CoolSynth drive the MiniLab's screen and knobs; Off makes it a keyboard like any other.
+- RESET: REMOVE ALL MAPPINGS….
+- The setup is the computer's, shared by the app and the plugin in every project.
+
+What a set-up controller does.
+- With the lid open its knobs 1 to 8 hold the open card's settings, eight at a time, the main four first; the card has an outline numbered 1 to 8.
+- A learned Page button, or Shift with the browse knob, steps through a card's pages of eight; without either, its first page.
+- The browse knob steps from card to card with the lid open and through the sound list with it closed.
+- With the lid closed the knobs hold the 8 macros.
+- Faders 1 to 4: Layer A, Layer B, Effects and Volume; fader 4 reaches +12 dB at the top.
+- Pads do nothing.
+
+A single setting is learned from its knob's menu: `MIDI learn`, then move a control a little right, then left. Escape cancels.
+
+## The MiniLab 3
+
+CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the window opened last has it.
+- Its knobs and faders work as any set-up controller's, its main knob browses and its press loads, Shift with the main knob turns the pages.
+- Its screen names the card on its first line, as `A - Ladder`, with `1/2` when the card has two pages; while a knob turns, its second line shows the setting and value, as `Cutoff 1.20 kHz`, and else the slot, as `P2 Ladder`.
+- In the sound list its screen shows where you are and the sound under the main knob, with ` *` after the one playing.
+- Its pads do nothing and stay dark.
+- The protocol: `docs/minilab3-screen.md`.
+
+## In a DAW
+
+The DAW's own mapping comes first (`docs/design/CONTROLLERS.md`).
+- The first parameters are the 8 macros, named as the sound names them, then Glide, Brightness, Space and the master volume.
+- The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers, then the master effects. A card's pages are named after its place, as `A · P2 Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
+
+## The MCP server
+
+In the app, PREFS › MCP SERVER › ON lets Claude Code read and work the running app on `http://127.0.0.1:47613/mcp`. Only this computer can reach it.
+- `read_screen` gives the panel as text with the name of every part; `click` works a part by that name, with a value or a choice; `screenshot` pictures the window or one part, enlarged.
+- `drag` drags a chip or a macro's name onto a knob, or a knob's ring to an amount.
+- `get_sound`, `list_parameters`, `set_values` (values as the screen writes them), `set_slot_type`, `list_presets`, `load_preset`, `list_files`, `set_file`.
+- `play` plays notes or a timed sequence, tells the loudest output and the voices, and with `file` writes what it played as a WAV.
+- `panel` turns the MiniLab's knobs and main knob; `read_log` reads the flight log.
+
+Names follow the panel: `macro.3`, `macro.3.name`, `glass.A.G1`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `card.A.P2.knob.1`, `card.A.P2.knob.1.ring.1`, `card.A.G1.lamp`, `source.env2`, `box.reset`, `matrix.row.3.amount`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
+Out of its reach: AUDIO AND MIDI SETTINGS…, RESET SOUND…, the server's own switch, and the controller card's rows other than its close.
