@@ -10128,3 +10128,43 @@ them and dictated.
 - Next, one builder for what the packages left: TODO 56 (the browser's and the Matrix's rows heard, the
   descriptions, the announcements not built), the timing tests, the lettering's weight on silver
   (`INTERFACE_PLAN.md`, WP13), and the old panel's parts that nothing calls (TODO 55). Then the sounds.
+
+## D454. The sound work left and the way to the release: the lead's calls (2026-12-06)
+
+- From a read of `TODO.md`, the log, `REVISIT.md` and the release scripts by an agent, after packages 9 to 12.
+  Each call is the recommended option under D449 and can be overruled.
+- One builder for the sounds, after the packages' leftovers:
+  - The missing init sounds (D424) are added to the Workshop bank as the bank's review recommends: String, Modal,
+    Sample, Grain, FM4, Chip, one two-layer init and one kit init, each as plain as the Basics.
+    - Not taken: fewer; none.
+  - Pure Sub's second knob gets a job under D424's rule (the sound at rest stays the same sample for sample).
+    - Not taken: named as left free.
+  - SID Talk's Vibrato knob stays as D436 built it.
+  - Grain's first grain: the builder takes what D423 recommends, on measurement; no renders for the user (D435).
+  - The eight sounds the bank's fixes left unrepaired and the 19 weak macros
+    (`docs/research/factory-bank-fixes.md`) are repaired on measurement, the sound at rest unchanged where the
+    fix is a macro's. Quality goes before the plan.
+    - Not taken: left for after the release.
+  - A host's bounce waits for an instrument that is still loading or short of memory, by the option of the
+    faults paper that leaves the memory rules of D155 and D162 as they are; the renderer prints the library's
+    real reason (TODO 43).
+  - The library's recordings: the pack tool lines up the channels of Tuba, Marimba, Wine Glasses, Recorders and
+    Balafon by each recording's measured delay and trims the 90 one-shot zones that end above -60 dBFS (D426).
+    Built, packed and measured here; "after the user has heard it" is replaced by D435.
+    - The upload of new library files goes out to others from the user's account: named first, not done by
+      the builder.
+- Not now:
+  - The library's 20 dB spread between instruments stays for this release. A gain per style would move the
+    balance between the layers of every factory sound that uses the library, and the levelling tool sets only
+    the master. In `REVISIT.md` (TODO 52).
+    - Not taken: a gain per style in the catalogue now, with every Conservatory sound levelled again.
+  - Kind management (TODO 44) waits until after the release: all 201 factory sounds have a kind, it concerns a
+    player's own sounds, and it has no drawing. TODO 44's Revert line is stale (built in package 10).
+  - The Museum set and the six deep presets (TODO 21, 22) need recordings the user approves: left.
+  - Anything of the 303 and the 808 stays with their sessions.
+- The release, after the sounds: 0.9.0 by the repo's habit, Windows only (D376).
+  - The CI's test step runs everything in one `ctest` under a 2400 s limit; here the two runs take about 1880 s
+    and 1300 s. The step is split or its limit raised, and a dry run of the pipeline goes first (D209's habit).
+  - The README's Download chapter says what the release carries; `GEMINI.md`'s stale lines are corrected; the
+    notes say that sounds and projects of 0.8.0 and older do not load (D375).
+  - The tag is the step that goes out: named to the user before it is pushed (D449).
