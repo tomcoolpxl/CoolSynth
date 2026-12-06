@@ -10199,3 +10199,17 @@ them and dictated.
     `turnMain`, `pressMain`, `back`, `toggleHold`, `shiftOctave` and `cpuSummary` stay.
 - Left, in TODO 57: one C4244 warning not traced, about 130 older warnings, the C runtime's leak dump at exit.
 - Next: the sounds builder (D454).
+
+## D456. The sounds before the release: the init sounds only, by the user (2026-12-06)
+
+- The user, while the sounds builder of D454 had just started: "for the sounds: only init now, so i don't lose
+  ridiculous time. postpone stuff that will take extensive testing".
+- Before the release: the eight init sounds of D454 (String, Modal, Sample, Grain, FM4, Chip, a two-layer init, a
+  kit init), levelled, tested by the bank's own groups and the click detector. No full suites for them here; the
+  pipeline's dry run runs everything.
+- Postponed until after the release, each in TODO 58: Pure Sub's second knob, the eight unrepaired sounds, the
+  19 weak macros, Acid's comment, Grain's first grain, the host's bounce that waits for an instrument, the
+  renderer's message, the library's channels lined up and its one-shots trimmed.
+  - With the library untouched there is no upload: the release keeps the library files of v0.3.0, and the only
+    step that goes out is the tag.
+- This replaces D454's list for the sounds builder; D454's "Not now" and its release points stand.
