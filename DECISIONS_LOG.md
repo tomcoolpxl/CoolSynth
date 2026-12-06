@@ -10281,3 +10281,17 @@ them and dictated.
 - Left: the annotated tag `v0.9.0` on `main`'s head, which makes `release.yml` build, package and publish the
   Windows files with `docs/releases/v0.9.0.md`. It goes out to others, so it is named to the user and waits for
   their word (D449).
+
+## D460. CoolSynth 0.9.0 is released, Windows (2026-12-06)
+
+- The user, asked whether to push the tag or try the build first: "Push the tag".
+- The annotated tag `v0.9.0` ("CoolSynth 0.9.0") is on 238357d. `release.yml` run 47657595945 built and packaged
+  in 21 minutes and published at 14:14 UTC; the Mac and Linux jobs were skipped (D376, D410).
+- Published, not a draft and not a pre-release: `CoolSynth-Setup-v0.9.0.exe`, the standalone, VST3 and CLAP zips,
+  and the checksums, with `docs/releases/v0.9.0.md` as the notes.
+- The release ends the gap since 0.8.0 (packages 4 to 12 of the new interface).
+- As D459 says: the published Release build is tested nowhere, the installer was not run by the lead, and nobody
+  had tried the app by hand before the tag. The user started trying it after the tag, with
+  `build\try\CoolSynth.exe` and `docs/try-checklist.md`.
+- After the release: TODO 58 (the postponed sound work), TODO 44 (kind management), TODO 53 (Undo and Redo
+  buttons), the runs with Narrator, a controller and the hosts in `REVISIT.md`, the Mac (D376).
