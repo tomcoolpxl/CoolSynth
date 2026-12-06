@@ -10213,3 +10213,23 @@ them and dictated.
   - With the library untouched there is no upload: the release keeps the library files of v0.3.0, and the only
     step that goes out is the tag.
 - This replaces D454's list for the sounds builder; D454's "Not now" and its release points stand.
+
+## D457. The release pipeline builds and packages only; the tests count from the runs here, by the user (2026-12-06)
+
+- The user, on the pipeline's test step (about 80 minutes on GitHub's runner by the release agent's estimate, and
+  twelve timing limits measured on this computer): "let's waive the tests if we did them here."
+- `.github/workflows/release.yml` builds with `-RunTests $false`. The tests are the local ones before the tag:
+  the app's suite, the click run over every sound and the engine's suite.
+  - The validation workflow by hand can still run them on the runner (`run_tests`); `scripts/ci/Common.ps1`
+    keeps the test step of 7dd6a4d for that.
+- Not taken:
+  - The pipeline running everything, with a timing factor for the runner. The factor is not needed for the
+    release now.
+  - A local Release build pushed as the release's files. Possible here (Inno Setup is installed, the scripts
+    run locally); kept as the fallback if the runner's build fails.
+  - A build in a container. Raised by the user and dropped the same minute; not looked into.
+- What the local runs are, said plainly: the last full runs were on app f857b20 and engine e66ea2e, all three
+  with 0 failures (D455), on the optimised Debug build. The init sounds and the release's last commit after that
+  get the groups they touch and the click detector, not another full run (D456). The Release build's own suite
+  is not run anywhere.
+- One dry run of the pipeline's build and packaging goes first, on the final tree, without tests.
