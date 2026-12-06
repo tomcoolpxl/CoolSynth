@@ -10425,3 +10425,28 @@ them and dictated.
   It is built with the editing repairs (TODO 61).
 - Found in the Matrix as built, to fix with it: the grid draws one routing per cell, so a second routing with
   the same source and destination is lost from it; `Matrix.h`'s comment counts rows from 0, the code from 1.
+
+## D465. The picked Matrix grid: the number's colour, the selected knob's ring, contrast measured (2026-12-06)
+
+- The user, on "Picked" (f506d3a): "the light orange text on the white circle is hard to see. make orange darker
+  and white light grey", "graphite", "but maybe silver as well", "measure contrast".
+- What they saw (e8e0fa6): the selected knob's ring, 2 px of near-white, ran through the lower half of that
+  knob's number; amber against it was 1.71 to 1. The page's test had measured the number against its row only.
+- In the grid now:
+  - The selection ring follows the knob's travel and is open at the bottom, 4.00 px clear of the widest number.
+    Colour alone could not do it: an orange number cannot be 4.5 to 1 from a light grey ring and from a dark
+    ground at once.
+  - Graphite: the number is the skin's `--gen` (#e8742a), 4.95 to 1 on the plain row and 4.53 on the striped
+    (was 6.89 and 6.31 in the lighter amber); the ring and the dot are the skin's light grey `--printdim`
+    (#b9ad94); the dot has a 0.8 px rim in the knob's edge colour, 7.32 to 1 at the worst band.
+  - Silver: the number is #7a3a04, a new value, 5.03 and 4.60 (was 3.65 and 3.33); the ring and dot were dark
+    ink already; the dot has a rim in `--card`, 3.77 to 1.
+  - The test now holds the number to 4.5 to 1 against its ground and to its clearance from the nearest circle.
+- The lead's calls, each overrulable:
+  - These colours hold for the Matrix grid. The whole panel does not follow in Graphite: the lighter amber
+    reads better on the dark plate (6.4 against 4.95), and the darker one equals the value band's colour.
+    - Not taken: the skin's `number` changed everywhere in Graphite.
+  - Silver's `number` goes to #7a3a04 on the whole panel, since Silver's small numbers are under 4.5 to 1
+    today (D455's lettering did not move them); choice names drawn on a dark knob keep the old colour, where
+    the new one would drop to 2.30 to 1. With the editing build, TODO 61.
+    - Not taken: Silver left as it is; the new colour on the dark knobs too.
