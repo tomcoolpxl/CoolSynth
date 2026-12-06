@@ -1021,10 +1021,10 @@ namespace coolsynth::panel
                 g.fillRoundedRectangle(3.0f, v >= 0.0f ? 46.0f - h : 46.0f, area.getWidth() - 6.0f, h, 2.0f);
                 if (shownSlide)
                 {
-                    g.setColour(p.ink);
+                    kit::wordInk(g, p.ink);
                     g.fillRoundedRectangle(3.0f, 3.0f, area.getWidth() - 6.0f, 2.0f, 1.0f);
                 }
-                g.setColour(p.dim);
+                kit::wordInk(g, p.dim);
                 g.setFont(kit::cssFont(kit::Face::mono, 8.0f));
                 kit::shapedText(g, juce::String(index + 1), juce::Rectangle<float>(1.0f, 97.0f, area.getWidth() - 2.0f, 8.0f), juce::Justification::centred, false);
             }
@@ -1572,13 +1572,13 @@ namespace coolsynth::panel
             const auto& k = *pool[static_cast<std::size_t>(i)];
             const auto at = k.getBounds().toFloat();
             kit::drawKnobStill(g, skin, at.getPosition() + k.centre(), k.look());
-            g.setColour(p.ink);
+            kit::wordInk(g, p.ink);
             g.setFont(Knob::nameFont());
             kit::shapedText(g, (k.lettered.isNotEmpty() ? k.lettered : k.name).toUpperCase(), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f),
                             juce::Justification::centred, false);
             if (const auto& count = countAt[static_cast<std::size_t>(i)]; count.has_value()) // WP09: "+2", as a card's
             {
-                g.setColour(p.dim);
+                kit::wordInk(g, p.dim);
                 kit::noteDrawn("text", *count, Rack::countText(k.count));
                 kit::shapedText(g, Rack::countText(k.count), count->expanded(4.0f, 0.0f).withX(count->getX()), juce::Justification::centredLeft, false);
             }

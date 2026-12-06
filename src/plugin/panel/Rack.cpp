@@ -131,7 +131,7 @@ namespace coolsynth::panel
         {
             g.setColour(skin.colours.line);
             g.drawRoundedRectangle(area.reduced(0.5f), 1.5f, 1.0f);
-            g.setColour(skin.colours.dim);
+            kit::wordInk(g, skin.colours.dim);
             g.setFont(kit::tagFont());
             kit::shapedText(g, code, juce::Rectangle<float>(area.getX() + 6.0f, area.getY() + 4.0f, area.getWidth(), 10.0f), juce::Justification::centredLeft, false);
         }
@@ -1657,7 +1657,7 @@ namespace coolsynth::panel
         /** A knob's count (WP09, questions-2.html?q=4 way A): "+2" in the name's lettering, in the dim lettering (--dim). */
         static void paintCount(juce::Graphics& g, Rack& rack, const Knob& k, juce::Rectangle<float> area)
         {
-            g.setColour(rack.skin().colours.dim);
+            kit::wordInk(g, rack.skin().colours.dim);
             g.setFont(Knob::nameFont());
             kit::noteDrawn("text", area, Rack::countText(k.count));
             kit::shapedText(g, Rack::countText(k.count), area.expanded(4.0f, 0.0f).withX(area.getX()), juce::Justification::centredLeft, false);
@@ -1667,7 +1667,7 @@ namespace coolsynth::panel
         static void paintKnobName(juce::Graphics& g, Rack& rack, const Knob& k, juce::Point<float> o)
         {
             const auto at = k.getBounds().toFloat() + o;
-            g.setColour(rack.skin().colours.ink);
+            kit::wordInk(g, rack.skin().colours.ink);
             g.setFont(Knob::nameFont());
             kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
         }
@@ -1753,7 +1753,7 @@ namespace coolsynth::panel
             if (k.idle()) // D404: pale, as the unused macro knob; the knob draws its moving part pale too
                 g.beginTransparencyLayer(Knob::idleOpacity);
             kit::drawKnobStill(g, rack.skin(), at.getPosition() + k.centre(), k.look());
-            g.setColour(rack.skin().colours.ink);
+            kit::wordInk(g, rack.skin().colours.ink);
             g.setFont(Knob::nameFont());
             kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
             if (k.idle())
@@ -2958,7 +2958,7 @@ namespace coolsynth::panel
         },
         [this](juce::Graphics& g, const juce::String& text)
         {
-            g.setColour(skin().colours.number);
+            kit::wordInk(g, skin().colours.number);
             g.setFont(Knob::numberFont());
             kit::shapedText(g, text, juce::Rectangle<float>(0.0f, 0.0f, 290.0f, 11.5f), juce::Justification::centredLeft, false);
         });
@@ -3198,7 +3198,7 @@ namespace coolsynth::panel
             {
                 const juce::Rectangle<float> bar { boxPad + rowBarX, middle - 9.5f, rowBarWidth, 19.0f };
                 kit::drawBar(g, skin, bar, 0.0f, std::nullopt);
-                g.setColour(p.number);
+                kit::wordInk(g, p.number);
                 g.setFont(Knob::numberFont());
                 kit::shapedText(g, "fixed", bar.withTrimmedRight(6.0f), juce::Justification::centredRight, false);
             }

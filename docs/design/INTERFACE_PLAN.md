@@ -78,7 +78,7 @@ Not everything is drawn or decided, and it does not have to be. Each of these is
 - Whether the scopes of recorded, granular and physical sources get their sound through the tap or a ring of their own. WP08.
 - What a plain controller's page knob and pads do, and what the MiniLab's do. WP11.
 - The right-click menus, already chosen in outline (TODO 29). WP11.
-- The lettering's weight on silver. WP13.
+- ~~The lettering's weight on silver. WP13.~~ Done after package 12: silver's dark lettering a grade heavier (`kit::silverLetteringGrade`).
 
 ## Defaults taken by this plan
 

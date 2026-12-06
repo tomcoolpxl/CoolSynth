@@ -1423,7 +1423,7 @@ namespace coolsynth::panel
                 kit::drawKnobStill(g, skin(), at.getPosition() + k->centre(), k->look());
                 if (k->travel.has_value() && k->travel->mark >= 0.0f) // Volume's 0 dB (D406)
                     kit::drawKnobMark(g, skin(), at.getPosition() + k->centre(), k->look(), k->travel->mark);
-                g.setColour(p.ink);
+                kit::wordInk(g, p.ink);
                 g.setFont(Knob::nameFont());
                 // centred under the knob, past its box when longer (CSS lets .kn run over: "Brightness")
                 kit::shapedText(g, k->name.toUpperCase(), (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);

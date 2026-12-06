@@ -411,7 +411,7 @@ namespace coolsynth::controls
                 padlock(padlockArea(), skin.colours.number);
             else
             {
-                g.setColour(skin.colours.number);
+                coolsynth::kit::wordInk(g, skin.colours.number);
                 g.setFont(numberFont());
                 coolsynth::kit::shapedText(g, binding.text, numberArea(), juce::Justification::centred, false);
             }

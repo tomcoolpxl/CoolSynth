@@ -166,7 +166,7 @@ namespace coolsynth::panel
         {
             kit::drawChipCopy(g, skin, copy, colour);
             g.setFont(copyFont());
-            g.setColour(p.ink);
+            kit::wordInk(g, p.ink);
             // .chip.ghost span: bottom 6, as the chip's name sits 6 over its foot
             kit::shapedText(g, words.toUpperCase(), juce::Rectangle<float>(copy.getX() + 1.0f, copy.getBottom() - 11.0f - 20.0f, copy.getWidth() - 2.0f, 40.0f),
                             juce::Justification::centred, false);

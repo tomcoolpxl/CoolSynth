@@ -76,7 +76,7 @@ namespace coolsynth::panel
                        float width = 2000.0f, juce::Justification just = juce::Justification::centredLeft)
     {
         g.setFont(font);
-        g.setColour(colour);
+        kit::wordInk(g, colour);
         kit::shapedText(g, text, juce::Rectangle<float>(x, centreY - 20.0f, width, 40.0f), just, false);
         // the capitals' middle: the font's box centred, its baseline at its ascent from the box's top
         if (kit::listingDrawnParts())
@@ -89,7 +89,7 @@ namespace coolsynth::panel
                            float width = 2000.0f, juce::Justification just = juce::Justification::centredLeft)
     {
         g.setFont(font);
-        g.setColour(colour);
+        kit::wordInk(g, colour);
         const float baseline = centreY + capHeightOf(font) * 0.5f;
         const auto horizontal = juce::Justification(just.getOnlyHorizontalFlags() | juce::Justification::top);
         kit::shapedText(g, text, juce::Rectangle<float>(x, baseline - font.getAscent(), width, font.getHeight()), horizontal, false);
@@ -125,7 +125,7 @@ namespace coolsynth::panel
         glyphs.createPath(ink);
         const float baseline = centreY - ink.getBounds().getCentreY();
         g.setFont(font);
-        g.setColour(colour);
+        kit::wordInk(g, colour);
         kit::shapedText(g, text, juce::Rectangle<float>(x, baseline - font.getAscent(), 2000.0f, font.getHeight()), juce::Justification::topLeft, false);
         kit::noteDrawn("mark", ink.getBounds().translated(x, baseline), text);
     }
@@ -134,7 +134,7 @@ namespace coolsynth::panel
     inline void letterOnBaseline(juce::Graphics& g, const juce::Font& font, juce::Colour colour, const juce::String& text, float x, float baseline)
     {
         g.setFont(font);
-        g.setColour(colour);
+        kit::wordInk(g, colour);
         kit::shapedText(g, text, juce::Rectangle<float>(x, baseline - font.getAscent(), 2000.0f, font.getHeight()), juce::Justification::topLeft, false);
         if (kit::listingDrawnParts())
             noteText(font, text, x, 2000.0f, baseline - capHeightOf(font) * 0.5f, juce::Justification::left);

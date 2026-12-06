@@ -252,7 +252,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     All of it approved by the user, the unfolded card and the crisp shadows included.
     Parked for later packages: on silver the lettering and thin lines look harsher and thinner than on the dark
     panel (light shapes on dark look larger than dark on light; the light theme wants a slightly heavier weight
-    or a font with a grade axis, softer line colours, and a look at how JUCE smooths text on Windows); the
+    or a font with a grade axis, softer line colours, and a look at how JUCE smooths text on Windows; the weight
+    done after package 12: silver's dark lettering drawn a grade heavier, 0.026 em, its weight in CIE lightness
+    measured 0.84 to 0.89 of graphite's before and 0.99 to 1.01 after; the thin lines are not changed); the
     colours for macros 3 to 8 and the remaining sources. Before WP07 a sound
     worth keeping has to be rebuilt or put in a bank file, since saves from 0.8.0 and older will not load.
     Not done: the user's brother and colleague have not tried the mock-up.
