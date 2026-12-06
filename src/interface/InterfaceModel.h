@@ -366,6 +366,9 @@ namespace coolsynth::ui
         /** A word for the screen when a pick did more than its layer (D373): how many so far, and the last one. */
         [[nodiscard]] int noticeSerial() const noexcept { return notices; }
         [[nodiscard]] const juce::String& noticeText() const noexcept { return notice; }
+        /** The layers that have `sound` loaded (WP14), its row's mark: "A", "B", "AB" or empty. A ▶ audition in the
+            browser leaves it on the sounds loaded. */
+        [[nodiscard]] juce::String layerMarksOf(int sound) const;
         /** True while the sound's sampled instrument is still being read in: the screen says "Loading..." and the
             keys wait (D154, D156). */
         [[nodiscard]] bool loadingInstrument() const;

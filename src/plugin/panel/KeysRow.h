@@ -33,6 +33,8 @@ namespace coolsynth::panel
         /** A notice on the hint line, said; `important`: a refusal, said over what is being said (WP12); `said` false:
             shown only (a sound the list's cursor loaded, its focused row says it). */
         void setNotice(const juce::String& text, int milliseconds, bool important = false, bool said = true);
+        /** The notice standing, else "Loading …", else empty (WP14 F8: the open browser's line shows it too). */
+        [[nodiscard]] juce::String noticeNow() const { return notice.isNotEmpty() ? notice : loading; }
         /** A sampled instrument being read in (D404): "Loading <instrument>…" stands on the line until it is ready, after
             a notice and over the mouse's words. Empty: none. */
         void setLoading(const juce::String& instrument);

@@ -24,8 +24,12 @@ namespace coolsynth::ui { class InterfaceModel; }
     at the left, Undo and Clear layer at the right (D412, D417).
 
     A click or the arrow keys load a sound at once into the Into layer, as in the list (D389, D415); Enter or a
-    double-click also closes it. A row's play button loads the sound for a preview and plays its kind's phrase; the
-    sound in work comes back when the pointer leaves the row or the browser closes (D390, D415). A click on a star sets
+    double-click also closes it; a click on the loaded sound's row does nothing, so an edit stays (WP14). A row's play
+    button auditions the sound: it is put in for the moment and plays its kind's phrase, while the head, the foot, the
+    top bar and the rows' marks stay on the sound loaded; the sound loaded comes back on a second play, another row's
+    play, Escape, a click on a row (which loads) or the browser closing, not when the pointer leaves (WP14). The head
+    names both layers with their rooms ("A  Reese · Main Stage", "B  empty"); a loaded row has its layers' letters
+    where its lens is. The browser's own line shows the panel's notices and "Loading …" (WP14 F8). A click on a star sets
     the rating, on the star a sound has clears it (D412, D415); ratings live in presets/Ratings. A right-click on a row
     opens the list's row menu without "Back" (chunk 6, D415); Rename and Delete are the list's small boxes, Rename's under
     its row and Delete's in the browser's middle (questions-3.html ?q=7 and ?q=8).
@@ -44,7 +48,7 @@ namespace coolsynth::ui { class InterfaceModel; }
     sample's play button puts it in the slot for a preview, as a sound's does. A sample's row has no menu.
 
     Its parts are in the board's map while it shows (D443): browser, browser.close, browser.tab.sounds,
-    browser.tab.mine, browser.tab.samples, browser.search, browser.intoA, browser.intoB (not from a card), browser.for
+    browser.tab.mine, browser.tab.samples, browser.search, browser.layerA, browser.layerB, browser.intoA, browser.intoB (not from a card), browser.for
     (from a card), browser.room.<name>, browser.kind.<name>, browser.madeWith.<name>, browser.source.<name>,
     browser.family.<name>, browser.row.N with .play, .star.K and .menu (N the row in view from 1), browser.foot.stop,
     browser.foot.star.K, browser.undo, browser.clear (not from a card), browser.hint, browser.showFolder.
@@ -91,6 +95,13 @@ namespace coolsynth::panel
         void showForCard(int layer, int slot);
         /** Closes it: a preview's sound in work back, the phrase stopped. */
         void hide();
+        /** Escape (WP14): a ▶ audition ends, the sound loaded back; with none, it closes. */
+        void escape();
+        /** The panel's notice or "Loading …" while it stands, empty when none (WP14 F8): the browser's own line shows it
+            over the hover's words, since the browser covers the panel's hint line. The board sets it on every frame. */
+        void setNotice(const juce::String& text);
+        /** The head's line for layer 0 (A) or 1 (B), as it reads now: "A  Reese · Main Stage", "B  empty" (WP14). */
+        [[nodiscard]] juce::String layerLineText(int layer) const;
         [[nodiscard]] bool showing() const noexcept { return isVisible(); }
 
         /** The board's size changed: the dialog 16 in from its edges again. */
@@ -123,8 +134,8 @@ namespace coolsynth::panel
         void chooseFilter(int column, const juce::String& value);
         /** The foot's hint line as it reads now. */
         [[nodiscard]] juce::String hintText() const;
-        /** The pointer over `c` (a part of the browser, or nothing): the hint line follows, and a preview whose row
-            the pointer left gives the sound in work back. The mouse calls it; tests call it as the mouse would. */
+        /** The pointer over `c` (a part of the browser, or nothing): the hint line follows (an audition goes on, WP14).
+            The mouse calls it; tests call it as the mouse would. */
         void pointTo(juce::Component* c);
         /** Whole rows the table shows (13 in the closed window, 614 high). */
         [[nodiscard]] int rowsInView() const;

@@ -933,10 +933,14 @@ private:
         const auto firstName = browser.namesShown()[first];
         expect(panel.clickForMcp(rowName(first) + ".play").startsWith("Clicked"));
         panel.frameNow();
-        expect(browser.previewSound() == presetIndex(firstName), "loaded for a preview");
+        expect(browser.previewSound() == presetIndex(firstName), "in for an audition");
         expect(synth.previewKeeps() && synth.phrasePlaying(), "the sound in work kept, the phrase playing");
         expectEquals(synth.layerSound(0).name, firstName, "into the Into layer");
-        expect(browser.says().contains("(loaded for a preview)"), "read_screen says it");
+        expect(browser.says().contains("(auditioning"), "read_screen says it");
+        // WP14: the audition leaves every name and mark on the sound loaded
+        expectEquals(synth.nameInWork(), before.name, "the top bar's name stays");
+        expect(browser.says().contains("loaded into layer A: " + before.a), "the foot stays: " + browser.says());
+        expect(browser.layerLineText(0).startsWith("A  " + before.a), "the head stays: " + browser.layerLineText(0));
         if (auto* play = map.find(rowName(first) + ".play"))
             expectEquals(play->getHelpText(), "Preview: " + firstName + dot + "click: stop", "lit: a click stops");
         // previews in a row keep the first sound in work
@@ -951,10 +955,13 @@ private:
         expect(browser.previewSound() >= 0, "the pointer on its own row's star: the preview goes on");
         browser.pointTo(map.find("browser.search"));
         panel.frameNow();
-        expect(browser.previewSound() < 0 && ! synth.previewKeeps() && ! synth.phrasePlaying(), "the pointer left the row: the preview ended");
-        sameWork(before, synth, "the pointer left the row");
+        expect(browser.previewSound() >= 0 && synth.previewKeeps(), "the pointer left the row: the audition goes on (WP14)");
+        expect(panel.clickForMcp(rowName(second) + ".play").startsWith("Clicked"));
+        panel.frameNow();
+        expect(browser.previewSound() < 0 && ! synth.previewKeeps() && ! synth.phrasePlaying(), "a second play on its row ends it");
+        sameWork(before, synth, "a second play");
 
-        beginTest("The preview ends the same way on Escape, Close and a click on the dimmed panel");
+        beginTest("The audition ends the same way on Escape (the browser stays), Close and a click on the dimmed panel");
         for (int way = 0; way < 3; ++way)
         {
             if (! browser.showing())
@@ -969,8 +976,13 @@ private:
             else
                 browser.mouseDown(mouseAt(browser, { 4.0f, 4.0f }, {}));
             panel.frameNow();
-            expect(! browser.showing() && ! synth.previewKeeps());
+            expect(browser.showing() == (way == 0) && ! synth.previewKeeps(), "Escape ends the audition first, then closes");
             sameWork(before, synth, way == 0 ? "Escape" : way == 1 ? "Close" : "a click on the dimmed panel");
+            if (way == 0)
+            {
+                expect(static_cast<juce::Component&>(panel).keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)));
+                expect(! browser.showing(), "a second Escape closes");
+            }
         }
 
         beginTest("Revert after a preview loads the sound as loaded: the record of loads came back with it (D430)");

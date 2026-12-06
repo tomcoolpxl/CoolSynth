@@ -54,6 +54,8 @@ namespace coolsynth::panel
         constexpr float headCapTop = 13.0f, capHeight = 26.0f, gap = 8.0f, intoGap = 4.0f, wellWidth = 360.0f;
         constexpr float columnWidth = 168.0f, columnGap = 10.0f, labelHeight = 10.0f, labelGap = 6.0f, tableHeadHeight = 24.0f;
         constexpr float footCapTop = 12.0f;
+        // the head's two lines naming the layers (WP14): each half the caps' height, the sound 16 after the layer's letter
+        constexpr float layerLineHeight = 13.0f, layerTextX = 16.0f, layerLinesGap = 24.0f;
         // a row
         constexpr float rowPad = 12.0f, cellGap = 10.0f, lensWidth = 14.0f, playWidth = 26.0f;
         constexpr float kindWidth = 110.0f, roomWidth = 110.0f, madeWidth = 120.0f, ratingWidth = 80.0f;
@@ -586,6 +588,8 @@ namespace coolsynth::panel
         int at = -1; // its place in the list
         int rating = 0;
         bool cursor = false, lit = false, last = false;
+        bool auditioned = false; // its ▶ audition runs (WP14): the ▶ shows a stop
+        juce::String marks;      // the layers that have its sound loaded: "A", "B", "AB" (WP14)
         Spot play, menuSpot;
         std::array<std::unique_ptr<Spot>, Ratings::maxStars> starSpots;
     };
@@ -685,7 +689,9 @@ namespace coolsynth::panel
                   const auto font = type::hint();
                   letter(g, font, skin().colours.dim, HintLine::fitted(t, font, static_cast<float>(hintLine.getWidth())), 0.0f,
                          static_cast<float>(hintLine.getHeight()) * 0.5f, static_cast<float>(hintLine.getWidth()));
-              })
+              }),
+              lineA(repaints(), [this] { return layerLine(0); }, [this](juce::Graphics& g, const juce::String& t) { paintLayerLine(g, lineA, t); }),
+              lineB(repaints(), [this] { return layerLine(1); }, [this](juce::Graphics& g, const juce::String& t) { paintLayerLine(g, lineB, t); })
         {
             makeSeeThrough();
             const auto& p = skin().colours;
@@ -705,7 +711,7 @@ namespace coolsynth::panel
             field.setHelpText("Search by name" + dot + "Ctrl+F");
             field.onTextChange = [this] { setSearch(search->getText()); };
             field.onReturnKey = [this] { pressEnter(); };
-            field.onEscapeKey = [this] { owner.hide(); };
+            field.onEscapeKey = [this] { owner.escape(); };
 
             tabSounds.onClick = [this] { chooseTab(Tab::sounds); };
             tabMine.onClick = [this] { chooseTab(Tab::mine); };
@@ -782,6 +788,12 @@ namespace coolsynth::panel
             addAndMakeVisible(clear);
             addChildComponent(showFolder);
             addAndMakeVisible(hintLine);
+            // the head's lines naming both layers (WP14): read by a screen reader as text, their words on the hint line
+            for (auto* line : { &lineA, &lineB })
+            {
+                line->setHint([line] { return "Layer " + line->text().substring(0, 1) + ": " + line->text().substring(1).trim(); });
+                addAndMakeVisible(*line);
+            }
         }
 
         // ---- What it lists ----
@@ -944,10 +956,12 @@ namespace coolsynth::panel
             return soundLoaded();
         }
 
-        /** The sound the shown layer plays, on any tab (the foot's). */
-        [[nodiscard]] int soundLoaded() const
+        /** The sound the shown layer has loaded, on any tab (the foot's). A ▶ audition leaves it as it was (WP14). */
+        [[nodiscard]] int soundLoaded() const { return idOf(synth.soundInWork(shownLayer())); }
+
+        /** A layer's sound as the browser's ids have it, -1 for none or one the bank does not have. */
+        [[nodiscard]] int idOf(const SynthAudioProcessor::LayerSound& s) const
         {
-            const auto& s = synth.layerSound(shownLayer());
             if (s.mySound != juce::File())
             {
                 for (const auto& m : mine)
@@ -956,6 +970,30 @@ namespace coolsynth::panel
                 return -1;
             }
             return s.program;
+        }
+
+        /** The layers that have sound `id` loaded, as its row's mark says (WP14): "A", "B", "AB" or empty. */
+        [[nodiscard]] juce::String marksOf(int id) const
+        {
+            if (id < 0 || id >= sampleBase)
+                return {};
+            juce::String marks;
+            for (int layer = 0; layer < 2; ++layer)
+                if (idOf(synth.soundInWork(layer)) == id)
+                    marks << (layer == 1 ? "B" : "A");
+            return marks;
+        }
+
+        /** The head's line for a layer (WP14): "A  Reese · Main Stage", "(edited)" after an edited layer's, "B  empty". */
+        [[nodiscard]] juce::String layerLine(int layer) const
+        {
+            const auto& s = synth.soundInWork(layer);
+            const juce::String letter = layer == 1 ? "B" : "A";
+            if (s.name.isEmpty())
+                return letter + "  empty";
+            const auto room = s.mySound != juce::File() ? juce::String("My Sounds") : SynthAudioProcessor::roomOf(s.program);
+            return letter + "  " + s.name + (room.isNotEmpty() ? dot + room : juce::String())
+                   + (synth.layerEditedInWork(layer) ? " (edited)" : "");
         }
 
         [[nodiscard]] bool passes(const Sound& s) const
@@ -1064,6 +1102,12 @@ namespace coolsynth::panel
                 leaveCard();
                 layOut();
             }
+            else if (id == soundLoaded())
+            {
+                // the loaded sound's row: nothing, as in the closed list, so a click never drops an edit (WP14)
+                changed();
+                return;
+            }
             model.loadSoundInto(id, model.loadLayer());
             changed();
             namePartsIfShown(); // Into, Undo and Clear named again
@@ -1156,13 +1200,20 @@ namespace coolsynth::panel
 
         TypeAhead typing;
 
-        /** A row's play button (D390, D412): the sound loaded for a preview and its kind's phrase; on the sound the
-            layer plays already, the phrase alone; while it plays, a stop. */
+        /** A row's play button (D390, D412): an audition (WP14), the sound put in for the moment with its kind's phrase;
+            the name, the foot and the loaded marks stay on the sound loaded. The audition runs until a second ▶ on its
+            row, another ▶, Escape, a click on a row (which loads) or the browser closing; not when the pointer leaves.
+            On the sound the layer has loaded, the phrase alone; while that plays, a stop. */
         void playRow(const Sound& s)
         {
             if (s.sample)
             {
                 playSample(s.id, s.choice);
+                return;
+            }
+            if (s.id == previewing)
+            {
+                endPreview(); // the second ▶: the audition ends, the sound loaded plays again
                 return;
             }
             if (playing == s.id)
@@ -1171,14 +1222,15 @@ namespace coolsynth::panel
                     owner.actions.stopPhrase();
                 return;
             }
-            if (s.id == previewing || (previewing < 0 && s.id == loadedSound()))
+            if (s.id == loadedSound())
             {
+                endPreview(); // another row's audition ends first: the phrase plays on the sound loaded, as it is
                 if (owner.actions.playPhrase)
                     owner.actions.playPhrase(s.kind);
             }
             else if (owner.actions.preview)
             {
-                owner.actions.preview(s.id, s.kind); // the processor keeps the sound in work once and loads this one
+                owner.actions.preview(s.id, s.kind); // the processor keeps the sound in work once and puts this one in
                 previewing = s.id;
             }
             phraseOf = s.id;
@@ -1190,6 +1242,11 @@ namespace coolsynth::panel
             on the sample the slot plays already, the note alone; while it sounds, a stop. With no slot to fill, nothing. */
         void playSample(int id, coolsynth::samples::Choice choice)
         {
+            if (id == previewing)
+            {
+                endPreview(); // the second ▶: the slot's own sample back (WP14, as a sound's audition)
+                return;
+            }
             if (playing == id)
             {
                 if (owner.actions.stopPhrase)
@@ -1199,7 +1256,7 @@ namespace coolsynth::panel
             const auto target = sampleTarget();
             if (! target.has_value())
                 return;
-            if (id == previewing || (previewing < 0 && id == loadedSound()))
+            if (previewing < 0 && id == loadedSound())
             {
                 if (owner.actions.playSampleNote)
                     owner.actions.playSampleNote();
@@ -1224,6 +1281,7 @@ namespace coolsynth::panel
                     owner.actions.stopPhrase();
                 return;
             }
+            endPreview(); // the foot's sound is the one loaded: an audition ends first (WP14)
             if (foot->sampleShown)
             {
                 if (owner.actions.playSampleNote)
@@ -1429,6 +1487,14 @@ namespace coolsynth::panel
             capAreas[&intoB] = { capAreas[&close].getX() - gap - capWidth("B", true), headCapTop, capWidth("B", true), capHeight };
             capAreas[&intoA] = { capAreas[&intoB].getX() - intoGap - capWidth("A", true), headCapTop, capWidth("A", true), capHeight };
             intoX = capAreas[&intoA].getX() - intoGap - widthOf(type::silk(), "INTO");
+            // the layers' names between the search and Into (from a card, and Close), on the caps' height (WP14)
+            {
+                const float left = wellArea.getRight() + layerLinesGap;
+                const float right = (forCard.has_value() ? capAreas[&close].getX() : intoX) - layerLinesGap;
+                const float width = juce::jmax(0.0f, std::floor(right - left));
+                lineA.setBounds(whole({ left, headCapTop, width, layerLineHeight }));
+                lineB.setBounds(whole({ left, headCapTop + layerLineHeight, width, layerLineHeight }));
+            }
 
             // the body
             const float contentTop = edge + headHeight + padY;
@@ -1638,7 +1704,11 @@ namespace coolsynth::panel
                 table->place();
                 foot->update();
             }
-            if (hovered != nullptr)
+            (void) lineA.refresh();
+            (void) lineB.refresh();
+            if (notice.isNotEmpty())
+                hint = notice; // the panel's notice, which the browser would cover (WP14 F8), over the hover's words
+            else if (hovered != nullptr)
                 hint = helpTextOf(hovered.getComponent());
             (void) hintLine.refresh();
         }
@@ -1673,6 +1743,9 @@ namespace coolsynth::panel
             add("browser.tab.mine", tabMine, [this] { return juce::String("tab, My sounds") + (tab == Tab::mine ? " (shown)" : ""); });
             add("browser.tab.samples", tabSamples, [this] { return juce::String("tab, Samples") + (tab == Tab::samples ? " (shown)" : ""); });
             add("browser.search", *search, [this] { return "text field, " + (search->isEmpty() ? juce::String("empty") : "\"" + search->getText() + "\""); });
+            // the head's names of both layers with their rooms (WP14)
+            add("browser.layerA", lineA, [this] { return "display, " + layerLine(0); });
+            add("browser.layerB", lineB, [this] { return "display, " + layerLine(1); });
             if (forCard.has_value())
                 add("browser.for", forSpot, [this]
                 {
@@ -1706,7 +1779,7 @@ namespace coolsynth::panel
                 {
                     if (row->sound == nullptr)
                         return juce::String("no row");
-                    return "button, " + juce::String(row->lit ? "stop (lit): " : "play: ") + "Preview: " + row->sound->title()
+                    return "button, " + juce::String(row->lit || row->auditioned ? "stop (lit): " : "play: ") + "Preview: " + row->sound->title()
                            + (row->sound->sample ? " (C3 for a second through the slot)" : "");
                 });
                 for (int k = 0; k < Ratings::maxStars; ++k)
@@ -1761,6 +1834,21 @@ namespace coolsynth::panel
         std::unique_ptr<Table> table;
         std::unique_ptr<Foot> foot;
         Readout hintLine;
+        Readout lineA, lineB; // the head's names of both layers with their rooms (WP14)
+
+        /** A layer's line in the head: its letter in the marks' amber, then its sound in the silk lettering, cut to fit. */
+        void paintLayerLine(juce::Graphics& g, const Readout& line, const juce::String& text)
+        {
+            if (text.isEmpty())
+                return;
+            const auto font = type::silk();
+            const auto& p = skin().colours;
+            const float middle = static_cast<float>(line.getHeight()) * 0.5f, w = static_cast<float>(line.getWidth());
+            letterLayerMarks(g, skin(), text.substring(0, 1), 0.0f, middle);
+            const auto rest = text.substring(1).trim();
+            const bool empty = rest == "empty";
+            letterCaps(g, font, empty ? p.dim : p.ink, HintLine::fitted(rest.toUpperCase(), font, w - layerTextX), layerTextX, middle);
+        }
 
         Tab tab = Tab::sounds;
         std::array<juce::String, filterColumns> filter; // the chosen rows' words; empty: the "All" row (Source has none)
@@ -1778,6 +1866,7 @@ namespace coolsynth::panel
         int playing = -1;    // the sound whose phrase plays now, as last polled
         juce::Component::SafePointer<juce::Component> hovered;
         juce::String hint;
+        juce::String notice; // the panel's notice or "Loading …" while it stands (WP14 F8)
         std::vector<juce::Component*> named;
 
         struct FilterArea
@@ -1890,6 +1979,8 @@ namespace coolsynth::panel
         rating = Ratings::stars(s->ratingKey());
         cursor = s->id == plate.loadedSound();
         lit = s->id == plate.playing;
+        auditioned = s->id == plate.previewing;
+        marks = s->sample ? juce::String() : plate.marksOf(s->id);
         last = listIndex == static_cast<int>(plate.listed.size()) - 1;
         // WP12: the cursor's row is the list's Tab stop (with no cursor in the list, its first row); a pooled row rebound
         // to another sound under the focus says its new name
@@ -1917,8 +2008,8 @@ namespace coolsynth::panel
             setHelpText(n + dot + "click: choose" + dot + "double-click: choose and close");
         else
             setHelpText(n + dot + "click: load" + dot + "double-click: load and close" + dot + "right-click: menu");
-        play.setHelpText("Preview: " + n + dot + (lit ? "click: stop" : "click: play"));
-        play.setTitle(lit ? "Stop preview" : "Preview"); // WP12: the row's buttons named, reached by scan mode
+        play.setHelpText("Preview: " + n + dot + (lit || auditioned ? "click: stop" : "click: play"));
+        play.setTitle(lit || auditioned ? "Stop preview" : "Preview"); // WP12: the row's buttons named, reached by scan mode
         for (int k = 0; k < Ratings::maxStars; ++k)
         {
             starSpots[static_cast<std::size_t>(k)]->setHelpText(n + dot + "Rating: " + starWords(rating) + dot + "click: "
@@ -1943,8 +2034,13 @@ namespace coolsynth::panel
             return {};
         auto words = sound->sample ? heardWords({ sound->choice.styleName, sound->choice.family, sound->choice.source }, {}, rating)
                                    : heardWords({ sound->kind, sound->mine() ? juce::String() : sound->room }, sound->pills, rating);
-        if (lit)
-            words = words.isEmpty() ? juce::String("Playing") : words + ", Playing";
+        const auto add = [&words](const juce::String& w) { words = words.isEmpty() ? w : words + ", " + w; };
+        if (marks.isNotEmpty()) // WP14: which layers have it, as its mark shows
+            add(marks.length() == 2 ? juce::String("Loaded in A and B") : "Loaded in " + marks);
+        if (auditioned)
+            add("Auditioning");
+        else if (lit)
+            add("Playing");
         return words;
     }
 
@@ -2037,10 +2133,12 @@ namespace coolsynth::panel
         if (! sound->mine())
             s << ", " << sound->room;
         s << ", [" << sound->pills.joinIntoString(", ") << "], Rating: " << starWords(rating);
+        if (marks.isNotEmpty())
+            s << " [loaded in " << (marks.length() == 2 ? juce::String("A and B") : marks) << "]";
         if (cursor)
-            s << " (the cursor, loaded)";
-        if (sound->id == plate.previewing)
-            s << " (loaded for a preview)";
+            s << " (the cursor)";
+        if (auditioned)
+            s << " (auditioning: in for the moment, the sound loaded comes back on Escape or a second play)";
         if (lit)
             s << " (its phrase playing)";
         return s;
@@ -2064,11 +2162,16 @@ namespace coolsynth::panel
             g.setColour(p.line);
             g.fillRect(0.0f, rowHeight - 1.0f, w, 1.0f);
         }
-        kit::drawLens(g, skin, { c.lens + 3.5f, rowMiddle }, cursor);
-        // the play button (.cap2.sq.play: 20 high, padding 0 6, 8 px), lit while its phrase plays (.hot)
+        // a loaded sound's layers where its lens is (WP14), else the unlit lens
+        if (marks.isNotEmpty())
+            letterLayerMarks(g, skin, marks, c.lens, rowMiddle);
+        else
+            kit::drawLens(g, skin, { c.lens + 3.5f, rowMiddle }, false);
+        // the play button (.cap2.sq.play: 20 high, padding 0 6, 8 px), lit while its phrase plays or its audition runs
         const juce::Rectangle<float> cap { c.play, playCapTop, playWidth, playCapHeight };
-        kit::drawCap(g, skin, cap, lit);
-        drawPlayGlyph(g, lit ? p.hotInk : p.capInk, cap.getX() + edge + rowPlayPad, cap.getCentreY(), rowPlayEm, lit);
+        const bool hot = lit || auditioned;
+        kit::drawCap(g, skin, cap, hot);
+        drawPlayGlyph(g, hot ? p.hotInk : p.capInk, cap.getX() + edge + rowPlayPad, cap.getCentreY(), rowPlayEm, hot);
         {
             juce::Graphics::ScopedSaveState keep(g);
             g.reduceClipRegion(whole({ c.name, 0.0f, c.nameWidth, rowHeight }));
@@ -2156,7 +2259,7 @@ namespace coolsynth::panel
             return;
         first -= steps;
         place();
-        plate.owner.pointTo(plate.hovered.getComponent()); // another sound under the pointer: a preview's row is left
+        plate.owner.pointTo(plate.hovered.getComponent()); // another sound under the pointer: the hint line follows
     }
 
     void Browser::Table::paintOverChildren(juce::Graphics& g)
@@ -2191,7 +2294,7 @@ namespace coolsynth::panel
         else
         {
             id = plate.soundLoaded();
-            newName = plate.synth.layerSound(plate.shownLayer()).name;
+            newName = plate.synth.soundInWork(plate.shownLayer()).name; // an audition leaves it on the sound loaded (WP14)
             if (const auto* s = plate.soundById(id))
                 newKey = s->ratingKey();
         }
@@ -2225,7 +2328,7 @@ namespace coolsynth::panel
         if (sampleShown) // as a card's approved list setting (WP11)
             nameSpot.setHelpText(plate.cardName() + dot + "Sample: " + name);
         else // as the top bar's name (D412: the foot holds the loaded sound in full)
-            nameSpot.setHelpText("Sound: " + plate.synth.getPatchName() + (plate.synth.isPatchDirty() ? " (edited)" : ""));
+            nameSpot.setHelpText("Sound: " + plate.synth.nameInWork() + (plate.synth.dirtyInWork() ? " (edited)" : ""));
         stop.setHelpText("Preview: " + name + dot + (lit ? "click: stop" : "click: play"));
         stop.onClick = [this] { plate.playLoaded(); };
         // WP12: named for a screen reader
@@ -2410,7 +2513,7 @@ namespace coolsynth::panel
             return false;
         if (key == juce::KeyPress::escapeKey)
         {
-            hide();
+            escape();
             return true;
         }
         if (key == juce::KeyPress::returnKey)
@@ -2460,17 +2563,30 @@ namespace coolsynth::panel
     {
         auto& p = *plate;
         p.hovered = c;
-        p.hint = p.helpTextOf(c);
+        p.hint = p.notice.isNotEmpty() ? p.notice : p.helpTextOf(c);
         (void) p.hintLine.refresh();
-        // the preview ends when the pointer leaves its row (D390, the lead's answer)
-        if (p.previewing >= 0)
-        {
-            const TableRow* row = c == nullptr ? nullptr : dynamic_cast<const TableRow*>(c);
-            if (row == nullptr && c != nullptr)
-                row = c->findParentComponentOfClass<TableRow>();
-            if (row == nullptr || row->sound == nullptr || row->sound->id != p.previewing)
-                p.endPreview();
-        }
+        // an audition goes on when the pointer leaves its row (WP14: a player reaches for the keys after ▶)
+    }
+
+    juce::String Browser::layerLineText(int layer) const { return plate->layerLine(layer); }
+
+    void Browser::setNotice(const juce::String& text)
+    {
+        auto& p = *plate;
+        if (text == p.notice)
+            return;
+        p.notice = text;
+        p.hint = text.isNotEmpty() ? text : p.helpTextOf(p.hovered.getComponent());
+        (void) p.hintLine.refresh();
+    }
+
+    void Browser::escape()
+    {
+        // Escape ends a ▶ audition first (WP14), then closes
+        if (plate->previewing >= 0)
+            plate->endPreview();
+        else
+            hide();
     }
 
     int Browser::rowsInView() const { return juce::jmin(plate->table->wholeRows(), static_cast<int>(plate->listed.size())); }
@@ -2548,6 +2664,7 @@ namespace coolsynth::panel
             head << ", Made with: " << (p.filter[made].isEmpty() ? juce::String("Anything") : p.filter[made]);
         }
         out.add(head);
+        out.add("  layers: " + p.layerLine(0) + "; " + p.layerLine(1));
         if (p.emptyShown)
             out.add("  No saved sounds yet (Show folder)");
         else
@@ -2562,16 +2679,16 @@ namespace coolsynth::panel
         if (p.foot->sampleShown)
             out.add("  in " + p.cardName() + ": " + (p.foot->name.isEmpty() ? juce::String("nothing") : p.foot->name)
                     + (p.foot->key.isNotEmpty() ? ", Rating: " + starWords(p.foot->rating) : juce::String())
-                    + (p.previewing >= 0 ? " (in the slot for a preview; what it played comes back when the pointer leaves its row)" : ""));
+                    + (p.previewing >= 0 ? " (another sample in the slot for an audition; this one comes back on Escape or a second play)" : ""));
         else
             out.add("  loaded into layer " + juce::String(p.shownLayer() == 1 ? "B" : "A") + ": "
                     + (p.foot->name.isEmpty() ? juce::String("nothing") : p.foot->name)
                     + (p.foot->key.isNotEmpty() ? ", Rating: " + starWords(p.foot->rating) : juce::String())
-                    + (p.previewing >= 0 ? " (loaded for a preview; the sound in work comes back when the pointer leaves its row)" : ""));
+                    + (p.previewing >= 0 ? " (another sound in for an audition; this one comes back on Escape or a second play)" : ""));
         const auto* phrase = p.playing != -1 ? p.soundById(p.playing) : nullptr;
         out.add("  phrase playing: " + (phrase != nullptr ? phrase->title() : p.playing != -1 && p.playing == p.foot->sound ? p.foot->name : juce::String("none")));
-        const bool edited = synth.isPatchDirty();
-        out.add("  top bar: " + synth.getPatchName() + (edited ? " (edited), Revert shown" : ""));
+        const bool edited = synth.dirtyInWork();
+        out.add("  top bar: " + synth.nameInWork() + (edited ? " (edited), Revert shown" : ""));
         out.add("  hint line: " + (p.hint.isEmpty() ? juce::String("empty") : p.hint));
         return out.joinIntoString("\n");
     }

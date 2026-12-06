@@ -291,6 +291,28 @@ namespace coolsynth::ui
         return sound.program; // -1: none, or a sound the bank does not have (D193)
     }
 
+    juce::String InterfaceModel::layerMarksOf(int sound) const
+    {
+        if (sound < 0)
+            return {};
+        juce::String marks;
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            const auto& s = synth.soundInWork(layer);
+            int id = s.program;
+            if (s.mySound != juce::File())
+            {
+                id = -1;
+                for (std::size_t k = 0; k < mySoundFiles.size(); ++k)
+                    if (mySoundFiles[k] == s.mySound)
+                        id = mySoundBase + static_cast<int>(k);
+            }
+            if (id == sound)
+                marks << (layer == 1 ? "B" : "A");
+        }
+        return marks;
+    }
+
     juce::String InterfaceModel::soundName(int sound) const
     {
         if (sound >= mySoundBase)

@@ -664,8 +664,8 @@ namespace coolsynth::panel
         });
         map.add("play.revert", revert, [this]
         {
-            return "button, the sound back to " + synth.getPatchName() + " as loaded, both layers, the faders as they are (the list's "
-                   "Undo takes it back)" + (revertShown ? juce::String() : juce::String(", shown only while the sound reads (edited)"));
+            return "button, the sound back to " + synth.loadedName() + " as loaded, both layers, the faders as they are (Ctrl+Z "
+                   "takes it back)" + (revertShown ? juce::String() : juce::String(", shown only while the sound reads (edited)"));
         });
         map.add("sound.next", next, [] { return juce::String("button, the sound after"); });
         map.add("sound.room", room, [this] { return "display, " + room.text(); });
@@ -937,24 +937,28 @@ namespace coolsynth::panel
 
     juce::String PlayStrip::nameShown() const
     {
-        // an edited sound: "Supersaw (edited)", the words of the sound list's Undo row (D421)
-        return synth.getPatchName() + (synth.isPatchDirty() ? editedWords : juce::String());
+        // an edited sound: "Supersaw (edited)", the words of the sound list's Undo row (D421); a ▶ audition in the
+        // browser leaves it on the sound loaded (WP14)
+        return synth.nameInWork() + (synth.dirtyInWork() ? editedWords : juce::String());
     }
 
     juce::String PlayStrip::roomNow() const
     {
+        // A sampled instrument being read in: "Loading Glockenspiel…" until it is in (WP14), under the name it is for
+        if (const auto instrument = model.loadingInstrumentName(); instrument.isNotEmpty())
+            return "Loading " + instrument + juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6"));
         // The line ends with the layer mode (D406, the additions page's "Main Stage · Lead · Stack", "Velocity split
         // 64"). A sound of one layer has no mode to show: its line ends after its kind, "Workshop · Lead" (D414). An
         // edited sound says so after its name, not here (D421).
         juce::StringArray parts;
-        if (const int p = synth.playingFactoryProgram(); p >= 0 && p < coolsynth::presets::getFactoryPresetCount())
+        if (const int p = synth.soundInWork(0).program; p >= 0 && p < coolsynth::presets::getFactoryPresetCount())
         {
             const auto& preset = coolsynth::presets::getFactoryPreset(p);
             parts.add(preset.category);
             if (preset.kind.isNotEmpty())
                 parts.add(preset.kind);
         }
-        else if (synth.playingMySound() != juce::File())
+        else if (synth.soundInWork(0).mySound != juce::File())
             parts.add("My Sounds");
         const int layers = (model.layerEmpty(0) ? 0 : 1) + (model.layerEmpty(1) ? 0 : 1);
         if (layers == 2)
@@ -1375,10 +1379,11 @@ namespace coolsynth::panel
             remake();
         }
         lid.refresh();
-        // Revert while the sound reads "(edited)" (WP10 chunk 6, D430), its words with the sound's name (WP11)
-        showRevert(synth.isPatchDirty());
+        // Revert while the sound reads "(edited)" (WP10 chunk 6, D430), its words naming what it brings back, each
+        // layer as last loaded (WP14), which a Copy or Swap since may have made another name than the top bar's
+        showRevert(synth.dirtyInWork());
         if (revertShown)
-            if (const auto words = "Revert: back to " + synth.getPatchName() + " as loaded" + dot + "click"; words != revert.getHelpText())
+            if (const auto words = "Revert: back to " + synth.loadedName() + " as loaded" + dot + "click"; words != revert.getHelpText())
                 revert.setHelpText(words);
         // the Arp cap's lens and words follow the arp in view (WP11)
         arp.refresh();

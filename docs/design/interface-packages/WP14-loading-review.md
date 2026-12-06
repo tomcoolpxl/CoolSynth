@@ -2,7 +2,7 @@
 
 A review of how a player loads sounds in 0.9.0, after the user's first try.
 It changes nothing in the app.
-The faults are reproduced in `tests/LoadingReviewTests.cpp`, which runs only with `COOLSYNTH_LOADING_REVIEW=1`, so the suite stays green until they are fixed.
+The faults are reproduced in `tests/LoadingReviewTests.cpp`; it ran only with `COOLSYNTH_LOADING_REVIEW=1` until they were fixed, and runs in every run since bundle 3.
 MIDI learn and the controller's knobs 5 to 8 are parked (TODO 59) and not part of it.
 
 The user's report, in short:
@@ -383,3 +383,24 @@ Two rules now, each in one place.
 - writeValues in SynthAudioProcessor writes each slot's type before the rest; every load, Swap, Copy, Revert, the Undo row and a state go through it.
 - A type change, from anywhere, writes the slot's settings again as the new type reads them (followSlotType), so the knob and the engine agree.
 - The test "Loading (WP14): rooms, Revert's snapshot and 0.9.0's files" checks every list setting of a Kick, a Sample, a Grain and a Wavetable sound after each kind of load and edit; with followSlotType off it failed seven times on Succession 808.
+
+### Bundle 3, clicks and words
+
+F7: the closed list does nothing on a double-click's second click (JUCE counts it as the same click's second, wherever it lands), so a room double-clicked only opens.
+
+▶ is an audition now, still a real load underneath: the processor keeps the sound in work as before.
+- The top bar, the browser's head and foot and the rows' marks read the kept sound (soundInWork, nameInWork), so they stay on what is loaded.
+- An audition of a sound of both layers gave the notice "A and B replaced"; the board now drops the model's notice for an audition.
+
+F8: the board hands its notice and "Loading …" to the browser every frame; the browser's line shows it over the hover's words.
+
+The marks are the layers' letters where the lens was, in the panel's amber for readings, which each look keeps readable.
+- A room's row keeps its lens.
+
+The head's two lines sit between the search and Into, half the caps' height each.
+
+Revert's hint keeps WP11's words and names what Revert brings back (loadedName), not the top bar's name.
+
+"Loading …" on the top bar is on the room line under the name, so the name stays in view.
+
+The review's checks run in every run now, the design checks rewritten to the new rules; the new rules have their own test, "Loading (WP14): the click rule, the audition and the browser's head".
