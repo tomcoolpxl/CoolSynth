@@ -413,9 +413,9 @@ A locked setting keeps its value when a sound loads into its layer, from the lis
 - Locks are kept with the project. Reset sound… and loading the Init sound clear them; Clear on a layer keeps them.
 
 A card's slot menu, from a right click on its head; the Amp and Notes cards have none:
-- `Change type ›`: the types of its kind, Off last. A source's own file goes with its old type, except between Sample and Grain; the notice says so and Undo brings it back.
+- `Change type ›`: the types of its kind, Off last. A source's own file goes with its old type, except between Sample and Grain; the modulations that end in the slot go too, as with Paste of another type and Clear; the notice counts them and Undo brings them back.
 - `Copy` (Ctrl+C) and `Copy with modulation`; `Paste` (Ctrl+V), dim unless the clipboard holds a slot of the same kind.
-- `Swap with ›`: the slots of the same kind in both layers, each with what it holds; an effect swaps with the master's effects too. Modulations follow their slot.
+- `Swap with ›`: the slots of the same kind in both layers, each with what it holds; an effect swaps with the master's effects too. Modulations follow their slot; into the other layer only those whose source means the same there (a macro, the playing sources), the rest counted in the notice.
 - `Reset`: the type's own start. `Clear`: the slot empty.
 - A copied slot pastes into another CoolSynth too, in this or another DAW. Each Paste, Swap, Reset and Clear is one undo step.
 

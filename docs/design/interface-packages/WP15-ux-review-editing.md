@@ -328,3 +328,9 @@ Bundle 1 (E1, E4, E7, E8; E2 went with 0.9.1):
 - E7: `isLocked` asks by setting and type, as `keepLocked` did; `lockedOnType` names the type it waits for. The knob's hint says "locked on Ladder" and read_screen and the browser name it "Cutoff (Ladder)".
   - My call: a lock made on the Comb replaces the one waiting for the Ladder, one lock a setting. Not taken: a lock per type of the same setting; two padlocks to explain for one knob, and Serum 2's lock (xferrecords.com/web-manual/serum-2/locking-a-module) is one per parameter.
 - E8: every controller path (`stepParameter`, `scaleNumber`, the faders and the Master's boost) and Volume's wheel and keys join into one step while the moves come within 300 ms, through `runAsJoinedStep`, the wheel's own join.
+
+Bundle 2 (E3, E5, E6):
+- E3: Change type, Paste of another type and Clear take away the routings that end in the slot in the same undo step, and the notice counts them ("1 modulation removed"); P1 changed to a type that is no filter sets the fixed Env 2 and Velocity to P1 to 0 and says so. My call: zero the two amounts rather than gate them in the engine, so no factory sound renders differently.
+- E5: a routing crosses layers only with a source that means the same there (the playing sources, and a macro the other layer follows); an LFO, envelope, step sequencer or chaos row is left out and counted. A master effect's routes stay in their own layer, and a route equal to one there but for its amount is counted, not dropped unsaid. G2's and G3's Combine and Amount stay with the place in a swap.
+  - My call: a layer's Global LFOs and Global Env count as the layer's own, though the paper's fix names global LFOs sound-wide; each layer has its own (`pA.glfo1`, `pB.glfo1`), with its own rate and shape.
+- E6: after Copy to, Double, Octave and Paste into layer, a macro name stays only while a routing reads its knob, as emptyLayer gives names back; a pasted layer holds no macros.

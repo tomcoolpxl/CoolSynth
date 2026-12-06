@@ -1,5 +1,6 @@
 #include "SlotClipboard.h"
 
+#include <cmath>
 #include <map>
 
 #include "parameters/v3/PartParameters.h"
@@ -8,6 +9,7 @@
 #include "presets/PatchState.h"
 #include "synth/v3/EffectRoutes.h"
 #include "synth/v3/ModMatrix.h"
+#include "synth/v3/Part.h"
 
 namespace coolsynth::ui::clip
 {
@@ -149,8 +151,11 @@ namespace coolsynth::ui::clip
                 setPlainId(synth, r.id(field), 0.0f);
         }
 
-        /** Writes a held row into the slot, in a free row of the layer: false when it has none or the slot has no such
-            destination. A row the same as one there (source and destination) is there already: true, nothing made. */
+        /** Writes a held row into the slot, in a free row of the layer: false when it has none, the slot has no such
+            destination, or the row would cross into a layer where its source or "scaled by" means another thing (WP15
+            E5); a master effect's rows stay in their layer. A row the same as one there (source, destination and
+            amount) is there already: true, nothing made; one with the same source and destination but another amount
+            is not taken for it (WP15 E5: a B route equal to an A one was dropped unsaid), and is left out. */
         bool place(SynthAudioProcessor& synth, const Held& h, const Spot& to)
         {
             const bool matrix = reachedByMatrix(to);
@@ -158,12 +163,14 @@ namespace coolsynth::ui::clip
             if (destination <= 0)
                 return false;
             const int layer = to.kind == Kind::master ? h.layer : to.layer;
+            if (! sourceTravels(synth, h.src, h.layer, layer) || ! sourceTravels(synth, h.via, h.layer, layer))
+                return false;
             const int count = matrix ? sv3::matrixSlotCount : sv3::effectRouteCount;
             for (int i = 1; i <= count; ++i)
             {
                 const Row r { matrix, layer, i };
                 if (juce::roundToInt(plain(synth, r.id("src"))) == h.src && juce::roundToInt(plain(synth, r.id("dst"))) == destination)
-                    return true;
+                    return std::abs(plain(synth, r.id("amount")) - h.amount) < 1.0e-4f;
             }
             for (int i = 1; i <= count; ++i)
                 if (const Row r { matrix, layer, i }; rowFree(synth, r))
@@ -182,8 +189,23 @@ namespace coolsynth::ui::clip
         {
             if (count == 0)
                 return {};
-            return "; " + juce::String(count) + (count == 1 ? " modulation" : " modulations") + " left out: no free row";
+            return "; " + juce::String(count) + (count == 1 ? " modulation" : " modulations")
+                   + " left out: no free row, or a source of the other layer's own";
         }
+
+        /** "; 1 modulation removed; Env 2 no longer moves it", or nothing. */
+        juce::String alsoSaid(int removed, const juce::String& fixed)
+        {
+            juce::String out;
+            if (removed > 0)
+                out << "; " << removedWords(removed);
+            if (fixed.isNotEmpty())
+                out << "; " << fixed;
+            return out;
+        }
+
+        /** A source's link to the slot before it (G2's and G3's Combine and its Amount): the place's, not the slot's. */
+        bool linkOfPlace(const Spot& s, const juce::String& id) { return s.kind == Kind::source && (id == "combine" || id == "amount"); }
 
         // ---- a slot's settings as text and back -----------------------------------------------------------------------
 
@@ -230,8 +252,9 @@ namespace coolsynth::ui::clip
         }
 
         /** Sets the spot from a description: its type by name, each setting it names, the others to the type's start,
-            a source's file. Inside performUndoableEdit. */
-        void apply(SynthAudioProcessor& synth, const juce::XmlElement& x, const Spot& to)
+            a source's file. With `keepLink`, a source's Combine and Amount stay as the place has them (a swap). Inside
+            performUndoableEdit. */
+        void apply(SynthAudioProcessor& synth, const juce::XmlElement& x, const Spot& to, bool keepLink = false)
         {
             if (auto* type = typeOf(synth, to))
                 if (const int index = type->choices.indexOf(x.getStringAttribute("type")); index >= 0)
@@ -241,7 +264,7 @@ namespace coolsynth::ui::clip
                 values[e->getStringAttribute("id")] = static_cast<float>(e->getDoubleAttribute("value"));
             for (const auto& [id, p] : parametersUnder(synth, to.prefix() + "."))
             {
-                if (id == "type")
+                if (id == "type" || (keepLink && linkOfPlace(to, id)))
                     continue;
                 if (const auto found = values.find(id); found != values.end())
                     setPlain(*p, found->second);
@@ -367,6 +390,70 @@ namespace coolsynth::ui::clip
         return s;
     }
 
+    std::optional<Spot> Spot::ofPrefix(const juce::String& prefix)
+    {
+        if (prefix.length() == 2 && prefix[0] == 'f')
+            return ofCard("F" + prefix.substring(1), 0);
+        if (prefix.length() == 5 && (prefix.startsWith("pA.") || prefix.startsWith("pB.")) && juce::String("gpi").containsChar(prefix[3]))
+            return ofCard(prefix.substring(3).toUpperCase(), prefix.startsWith("pB.") ? 1 : 0);
+        return std::nullopt;
+    }
+
+    // ---- what a slot's routings become ----------------------------------------------------------------------------
+
+    int removeRoutingsEndingIn(SynthAudioProcessor& synth, const Spot& s)
+    {
+        const auto rows = rowsEndingIn(synth, s);
+        for (const auto& [row, held] : rows)
+            clearRow(synth, row);
+        return static_cast<int>(rows.size());
+    }
+
+    juce::String letFixedConnectionsGo(SynthAudioProcessor& synth, const Spot& s)
+    {
+        if (s.kind != Kind::filter || s.index != 1)
+            return {};
+        static const juce::StringArray filters { "Ladder", "SVF", "Formant", "Comb" };
+        if (filters.contains(typeNameOf(synth, s)))
+            return {};
+        juce::StringArray went;
+        for (const auto& [field, name] : { std::pair<const char*, const char*> { "env2ToP1", "Env 2" }, { "velToP1", "Velocity" } })
+            if (auto* p = synth.getValueTreeState().getParameter(pv::voiceParameterId(partOf(s.layer), field)))
+                if (std::abs(p->convertFrom0to1(p->getValue())) > 1.0e-6f)
+                {
+                    setPlain(*p, 0.0f);
+                    went.add(name);
+                }
+        if (went.isEmpty())
+            return {};
+        return went.joinIntoString(" and ") + (went.size() == 1 ? " no longer moves it" : " no longer move it");
+    }
+
+    juce::String removedWords(int count)
+    {
+        if (count <= 0)
+            return {};
+        return juce::String(count) + (count == 1 ? " modulation removed" : " modulations removed");
+    }
+
+    bool sourceTravels(SynthAudioProcessor& synth, int source, int fromLayer, int toLayer)
+    {
+        if (fromLayer == toLayer || source == 0)
+            return true;
+        using S = sv3::ModSource;
+        for (int m = 0; m < sv3::macroCount; ++m)
+            if (source == static_cast<int>(sv3::macroSource(m)))
+                return std::isnan(synth.heldMacro(toLayer, m)); // held at the layer's own value, the knob moves it not
+        switch (static_cast<S>(source))
+        {
+            case S::velocity: case S::releaseVelocity: case S::key: case S::noteRandom: case S::aftertouch:
+            case S::mpePressure: case S::mpeSlide: case S::drift: case S::wheel: case S::bend: case S::expression:
+                return true; // the player's hands and the notes: the same in both layers
+            default:
+                return false; // a layer's own envelope, LFO, global LFO, global envelope, step sequencer or chaos
+        }
+    }
+
     // ---- the clipboard --------------------------------------------------------------------------------------------
 
     void setText(const juce::String& t)
@@ -452,10 +539,15 @@ namespace coolsynth::ui::clip
                 said = "Paste: " + to.label() + " takes no " + x->getStringAttribute("type");
             return false;
         }
-        int dropped = 0;
+        int dropped = 0, removed = 0;
+        juce::String fixed;
         synth.performUndoableEdit("Paste " + to.label(), [&]
         {
+            // another type in the slot: the routings that ended in it meant the old type's settings (WP15 E3)
+            if (to.slot() && typeNameOf(synth, to) != x->getStringAttribute("type"))
+                removed = removeRoutingsEndingIn(synth, to);
             apply(synth, *x, to);
+            fixed = letFixedConnectionsGo(synth, to);
             if (to.slot())
                 for (const auto& held : routesOf(*x))
                     if (! place(synth, held, to))
@@ -463,7 +555,7 @@ namespace coolsynth::ui::clip
         });
         synth.structureChanged();
         said = "Pasted " + x->getStringAttribute("from") + (x->getStringAttribute("type").isNotEmpty() ? " " + x->getStringAttribute("type") : juce::String())
-               + " into " + to.label() + leftOut(dropped);
+               + " into " + to.label() + alsoSaid(removed, fixed) + leftOut(dropped);
         return true;
     }
 
@@ -505,7 +597,9 @@ namespace coolsynth::ui::clip
                 }
             const juce::File mySound = x->getStringAttribute("mySound").isNotEmpty() ? juce::File(x->getStringAttribute("mySound")) : juce::File();
             synth.setLayerSound(layer, x->getIntAttribute("program", -1), mySound.existsAsFile() ? mySound : juce::File(), x->getStringAttribute("name"));
+            synth.layerCopied(layer, -1); // its rows follow the knobs; a name no row reads goes (WP15 E6)
         });
+        synth.followMacroNames();
         synth.structureChanged();
         said = "Pasted " + (x->getStringAttribute("name").isNotEmpty() ? x->getStringAttribute("name") : juce::String("a layer")) + " into layer " + layerLetter(layer);
         return true;
@@ -556,12 +650,17 @@ namespace coolsynth::ui::clip
         }
         const auto namedA = named(synth, a), namedB = named(synth, b);
         int dropped = 0;
+        juce::String fixed;
         synth.performUndoableEdit("Swap " + a.label() + " and " + b.label(), [&]
         {
-            apply(synth, *db, a);
-            apply(synth, *da, b);
-            // each slot's modulations follow it: taken out of their rows, then written where the slot is now
+            // each slot's modulations follow it: read before the types move, taken out of their rows, then written
+            // where the slot is now
             const auto fromA = rowsEndingIn(synth, a), fromB = rowsEndingIn(synth, b);
+            apply(synth, *db, a, true);
+            apply(synth, *da, b, true);
+            for (const auto& s : { a, b })
+                if (const auto went = letFixedConnectionsGo(synth, s); went.isNotEmpty())
+                    fixed = s.label() + ": " + went;
             for (const auto& list : { fromA, fromB })
                 for (const auto& [row, held] : list)
                     clearRow(synth, row);
@@ -573,7 +672,7 @@ namespace coolsynth::ui::clip
                     ++dropped;
         });
         synth.structureChanged();
-        said = "Swapped " + namedA + " and " + namedB + leftOut(dropped);
+        said = "Swapped " + namedA + " and " + namedB + alsoSaid(0, fixed) + leftOut(dropped);
         return true;
     }
 
@@ -590,10 +689,12 @@ namespace coolsynth::ui::clip
         synth.structureChanged();
     }
 
-    void clear(SynthAudioProcessor& synth, const Spot& s)
+    juce::String clear(SynthAudioProcessor& synth, const Spot& s)
     {
         if (! s.slot())
-            return;
+            return {};
+        int removed = 0;
+        juce::String fixed;
         synth.performUndoableEdit("Clear " + s.label(), [&]
         {
             if (auto* type = typeOf(synth, s))
@@ -603,7 +704,11 @@ namespace coolsynth::ui::clip
                     setNormalised(*p, startOf(*p));
             if (s.kind == Kind::source)
                 synth.setUserFile(s.layer, s.index, {});
+            // its routings go with it, so no next type wakes them on its own settings (WP15 E3)
+            removed = removeRoutingsEndingIn(synth, s);
+            fixed = letFixedConnectionsGo(synth, s);
         });
         synth.structureChanged();
+        return alsoSaid(removed, fixed).substring(2);
     }
 }

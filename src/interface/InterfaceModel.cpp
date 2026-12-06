@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "SlotClipboard.h"
 #include "midi/ControllerSetup.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
@@ -1577,6 +1578,9 @@ namespace coolsynth::ui
         const bool fileGoes = source && synth.getUserFile(part, sourceSlot).isNotEmpty()
                               && ! (playsFiles(type->getCurrentChoiceName()) && playsFiles(type->choices[typeIndex]));
         typeChangeSaid.clear();
+        const auto spot = clip::Spot::ofPrefix(prefix);
+        int removed = 0;
+        juce::String fixed;
         synth.performUndoableEdit(stepName, [&]
         {
             setNormalised(*type, type->convertTo0to1(static_cast<float>(typeIndex)));
@@ -1587,9 +1591,21 @@ namespace coolsynth::ui
             // a file chosen for a sampler is rarely a wavetable, and no other type shows it: let go, Undo brings it back
             if (fileGoes)
                 synth.setUserFile(part, sourceSlot, {});
+            // a routing's destination is the slot's setting by number: on another type it would move another thing,
+            // so the routings that end in the slot go with the old type, as Surge's do (WP15 E3)
+            if (spot.has_value())
+            {
+                removed = clip::removeRoutingsEndingIn(synth, *spot);
+                fixed = clip::letFixedConnectionsGo(synth, *spot);
+            }
         });
+        juce::StringArray said;
         if (fileGoes)
-            typeChangeSaid = "your file let go";
+            said.add("your file let go");
+        said.add(clip::removedWords(removed));
+        said.add(fixed);
+        said.removeEmptyStrings();
+        typeChangeSaid = said.joinIntoString("; ");
         return true;
     }
 

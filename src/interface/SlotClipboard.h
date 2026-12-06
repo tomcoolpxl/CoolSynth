@@ -46,7 +46,24 @@ namespace coolsynth::ui::clip
         /** A source strip's key ("env1", "genv", "lfo2", "glfo1", "step") on a layer; none for a source with no settings
             of its own to copy (the hands, chaos). */
         [[nodiscard]] static std::optional<Spot> ofSource(const juce::String& key, int layer);
+        /** A slot from its parameters' start ("pA.g1", "pB.p2", "pA.i3", "f2"); none for anything else. */
+        [[nodiscard]] static std::optional<Spot> ofPrefix(const juce::String& prefix);
     };
+
+    /** The routings that end in a slot (matrix rows, or effect routes in both layers for a master effect) taken away,
+        inside performUndoableEdit; how many (WP15 E3: a row's destination is a number, so a new type would take it on
+        its own setting of that number). */
+    int removeRoutingsEndingIn(SynthAudioProcessor&, const Spot&);
+    /** A layer's P1 that is no filter now (Ladder, SVF, Formant, Comb are): the engine's fixed Env 2 and Velocity to
+        P1 set to 0, inside performUndoableEdit, so the filter envelope does not sweep a Drive (WP15 E3). The words of
+        what went ("Env 2 and Velocity no longer move it"), or nothing. */
+    juce::String letFixedConnectionsGo(SynthAudioProcessor&, const Spot&);
+    /** "1 modulation removed", "3 modulations removed", or nothing. */
+    [[nodiscard]] juce::String removedWords(int count);
+    /** Whether a routing's source means the same thing in another layer (WP15 E5): the playing sources and the macros
+        a layer follows do; a layer's own envelopes, LFOs, global LFOs, global envelope, step sequencer and chaos, and
+        a macro the target layer holds at its own value (D390), do not. Always within one layer. */
+    [[nodiscard]] bool sourceTravels(SynthAudioProcessor&, int source, int fromLayer, int toLayer);
 
     /** The clipboard: the system's; for tests, a text kept in this program, so a test never touches the computer's. */
     void setText(const juce::String&);
@@ -62,7 +79,9 @@ namespace coolsynth::ui::clip
     /** Whether the text pastes into the spot: the same family, and a slot's type is one the spot takes. */
     [[nodiscard]] bool fits(SynthAudioProcessor&, const juce::String& text, const Spot&);
     /** Pastes it, one undo step; `said` the notice's words, as "Pasted A · P2 Ladder into B · P1" or why not. Modulations
-        go into the layer's free rows; any left over for want of a row are counted in `said`. */
+        go into the layer's free rows; any left over for want of a row, or whose source means another thing in this
+        layer, are counted in `said`. A slot of another type than the one pasted loses the routings that ended in it,
+        counted too (WP15 E3). A pasted layer holds no macros: its rows follow the knobs (WP15 E6). */
     bool paste(SynthAudioProcessor&, const juce::String& text, const Spot&, juce::String& said);
     bool pasteLayer(SynthAudioProcessor&, const juce::String& text, int layer, juce::String& said);
 
@@ -70,11 +89,14 @@ namespace coolsynth::ui::clip
         with theirs, effects with effects (a layer's and the master's), itself left out; none for a modulator. */
     [[nodiscard]] std::vector<Spot> swapPartners(const Spot&);
     /** Swaps two slots' types, settings and files, one undo step; the modulations follow their slot (a row moving to
-        the other layer takes a free row there; `said` counts any left out). False, with `said`, when a type does not fit. */
+        the other layer takes a free row there, and only with a source that means the same there; a master effect's
+        rows stay in their layer; `said` counts any left out). A source's Combine and Amount, the link to the slot
+        before it, stay with the place (WP15 E5). False, with `said`, when a type does not fit. */
     bool swap(SynthAudioProcessor&, const Spot&, const Spot&, juce::String& said);
     /** Its type's defaults, the type kept; a source's own file let go. One undo step. */
     void reset(SynthAudioProcessor&, const Spot&);
-    /** The slot empty (type Off) at its defaults. One undo step. Its modulations stay, as the Matrix's rows of a
-        slot turned Off do. */
-    void clear(SynthAudioProcessor&, const Spot&);
+    /** The slot empty (type Off) at its defaults, the routings that end in it taken away with it (WP15 E3: no next
+        type wakes them on its own settings). One undo step. Returns what it did beside that for its notice ("1
+        modulation removed"), or nothing. */
+    juce::String clear(SynthAudioProcessor&, const Spot&);
 }
