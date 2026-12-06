@@ -67,6 +67,7 @@ namespace coolsynth::kit
         p.ink = C(0xffe9e4d8);        // --text, --print
         p.dim = C(0xff9a917f);        // --dim
         p.number = C(0xffe8a15c);     // .kv, .bar em; --amber
+        p.numberOnKnob = p.number;
         p.screen = C(0xff0e0e0f);     // --screen
         p.barGround = C(0xff0e0e0f);  // .bar: --screen
         p.barFill = C(0xff4a4438);    // --barfill
@@ -110,6 +111,11 @@ namespace coolsynth::kit
         p.stripe = juce::Colours::white.withAlpha(0.03f); // --stripe
         p.barFill2 = C(0xff6a6253);   // --barfill2
         p.screenInk = C(0xffe9e4d8);  // --scrink
+        p.cellNumber = C(0xffee7a30); // WP16's --pnum (--gen, #e8742a) a touch lighter: 4.5:1 on the etched stripe too
+        p.cellRing = C(0xffb9ad94);   // --psel: --printdim
+        p.cellDot = C(0xffb9ad94);    // --pdot: --printdim
+        p.cellDotRim = C(0xff050505); // --pdotrim: --knobedge
+        p.socket = juce::Colours::black.withAlpha(0.3f); // .sock
         return p;
     }
 
@@ -126,7 +132,8 @@ namespace coolsynth::kit
         p.line = C(0xff8a8f95);       // --line (and --track, the same)
         p.ink = C(0xff16181b);        // --text, --print
         p.dim = C(0xff41464d);        // --dim
-        p.number = C(0xff9a4a06);     // .kv, .bar em
+        p.number = C(0xff7a3a04);     // .kv, .bar em: darker for 4.5 to 1 on the light ground (D465; was #9a4a06)
+        p.numberOnKnob = C(0xff9a4a06); // the old one on a dark knob, where the new would drop to 2.30 to 1 (D465)
         p.screen = C(0xff0e0e0f);     // --screen, unchanged on silver
         p.barGround = C(0xfff1f2f3);  // .bar background
         p.barFill = C(0xffbcc0c5);    // --barfill
@@ -170,6 +177,11 @@ namespace coolsynth::kit
         p.stripe = juce::Colours::black.withAlpha(0.045f); // --stripe
         p.barFill2 = C(0xff9aa0a8);   // .lt --barfill2
         p.screenInk = C(0xffe9e4d8);  // --scrink, not changed by .lt
+        p.cellNumber = C(0xff7a3a04); // WP16's .lt --pnum: a darker orange, new
+        p.cellRing = C(0xff16181b);   // --psel: --text
+        p.cellDot = C(0xff16181b);    // --pdot: --text
+        p.cellDotRim = C(0xffe2e4e6); // --pdotrim: --card
+        p.socket = juce::Colours::black.withAlpha(0.12f); // .lt .sock
         return p;
     }
 }

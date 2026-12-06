@@ -74,9 +74,10 @@ public:
             constexpr int masterSlotParameterCount = 6 * 13;
             constexpr int slotSwitchCount = 2 * (3 + 3 + 6) + 6; // every slot's on and off (WP10), last in the list
             constexpr int normalizeCount = 2 * 3;                // each source slot's Normalize (D446), after the switches
+            constexpr int bypassCount = 2 * (24 + 8);            // each matrix row's and effect route's Bypass (WP16), last
             expectEquals(registeredIds.size(),
                          static_cast<int>(coolsynth::parameters::allParameterIds.size()) + partParameterCount + masterSlotParameterCount
-                             + slotSwitchCount + normalizeCount);
+                             + slotSwitchCount + normalizeCount + bypassCount);
             for (const auto* slotId : { "f1.type", "f1.p1", "f6.type", "f6.p12" })
                 expect(registeredIds.contains(slotId), juce::String("missing ") + slotId);
             // The switches come after every parameter there was before, A's slots, B's, then the master's, so none of
@@ -93,13 +94,20 @@ public:
             for (int i = 1; i <= 6; ++i)
                 switches.add("f" + juce::String(i) + ".on");
             expectEquals(switches.size(), slotSwitchCount);
-            const int firstSwitch = registeredIds.size() - slotSwitchCount - normalizeCount;
+            const int firstSwitch = registeredIds.size() - slotSwitchCount - normalizeCount - bypassCount;
             for (int i = 0; i < slotSwitchCount; ++i)
                 expectEquals(registeredIds[firstSwitch + i], switches[i]);
             expectEquals(registeredIds[firstSwitch - 1], juce::String("pB.genv.times"), "after the last parameter there was before");
             for (int i = 0; i < normalizeCount; ++i)
                 expectEquals(registeredIds[firstSwitch + slotSwitchCount + i],
-                             juce::String(i < 3 ? "pA.g" : "pB.g") + juce::String(i % 3 + 1) + ".norm", "Normalize last");
+                             juce::String(i < 3 ? "pA.g" : "pB.g") + juce::String(i % 3 + 1) + ".norm", "Normalize after the switches");
+            // then the routings' Bypass switches (WP16), so none of those moved either: A's 24 rows and 8 routes, then B's
+            const int firstBypass = registeredIds.size() - bypassCount;
+            expectEquals(registeredIds[firstBypass], juce::String("pA.mod1.bypass"), "Bypass last");
+            expectEquals(registeredIds[firstBypass + 24], juce::String("pA.fx1.bypass"));
+            expectEquals(registeredIds[firstBypass + 32], juce::String("pB.mod1.bypass"));
+            expectEquals(registeredIds[registeredIds.size() - 1], juce::String("pB.fx8.bypass"));
+            expectEquals(registeredIds.indexOf("pA.mod1.curve") + 1, registeredIds.indexOf("pA.mod2.src"), "a matrix row's own five as before");
             for (const auto& id : switches)
                 expectEquals(processor.getValueTreeState().getParameter(id)->getCurrentValueAsText(), juce::String("On"), id + " is on");
 
@@ -541,7 +549,7 @@ public:
             auto source = makeSource();
             const auto block = stateOf(*source, 0);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            expectEquals(root->getIntAttribute("formatVersion"), 21);
+            expectEquals(root->getIntAttribute("formatVersion"), 22);
             auto* parameters = root->getChildByName(source->getParameterStateTypeName());
             int named = 0;
             for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -577,7 +585,7 @@ public:
         beginTest("a_state_of_version_20_is_refused_and_changes_nothing");
         {
             auto source = makeSource();
-            for (const int version : { 20, 9, 22 })
+            for (const int version : { 20, 9, 23 })
             {
                 const auto old = stateOf(*source, version);
                 auto target = std::make_unique<SynthAudioProcessor>();
@@ -601,7 +609,7 @@ public:
             auto source = makeSource();
             auto stateXml = source->createParameterStateXml();
             auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            expectEquals(patchXml->getIntAttribute("formatVersion"), 20);
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 21);
             juce::StringArray names;
             for (const auto& n : source->macroNames())
                 names.add(n);

@@ -58,7 +58,7 @@ namespace coolsynth::ui
         bool effectsFolded = false, modulatorRowFolded = false, keysFolded = false;
         std::set<juce::String> compactCards;      // by slot code: "A.G1", "B.P2", "M.F1"
         juce::String selectedModulator { "env1" };
-        bool matrixAsGrid = false;
+        bool matrixAsGrid = true;                 // WP16: the knob grid first, the list a click away
         // The Matrix list's connections the engine always makes, per layer: folded to one line, or open (D378). Kept
         // per computer with the other folds.
         std::array<bool, 2> fixedRowsOpen {};

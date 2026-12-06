@@ -711,6 +711,24 @@ namespace coolsynth::parameters::v3
         return group;
     }
 
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeRoutingBypassGroup()
+    {
+        // WP16 (D464): each matrix row and effect route kept but moving nothing; a state without them (0.9.0's) loads
+        // them off. Last, so no parameter before them moves in the host's list (as D382, D390, D446)
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>("routingsBypass", "Bypass", "|");
+        for (const auto part : { Part::a, Part::b })
+        {
+            const juce::String layer = part == Part::a ? "A " : "B ";
+            for (int i = 1; i <= sv3::matrixSlotCount; ++i)
+                group->addChild(std::make_unique<juce::AudioParameterBool>(makeId(matrixParameterId(part, i, "bypass")),
+                                                                           layer + "Mod " + juce::String(i) + " Bypass", false));
+            for (int i = 1; i <= sv3::effectRouteCount; ++i)
+                group->addChild(std::make_unique<juce::AudioParameterBool>(makeId(effectRouteParameterId(part, i, "bypass")),
+                                                                           layer + "FX Route " + juce::String(i) + " Bypass", false));
+        }
+        return group;
+    }
+
     PartParameterPointers bindPartPointers(juce::AudioProcessorValueTreeState& state, Part part)
     {
         PartParameterPointers p;
@@ -783,6 +801,7 @@ namespace coolsynth::parameters::v3
             m.amount = get("amount");
             m.via = get("via");
             m.curve = get("curve");
+            m.bypass = get("bypass");
         }
 
         for (int i = 0; i < sv3::effectRouteCount; ++i)
@@ -794,6 +813,7 @@ namespace coolsynth::parameters::v3
             m.amount = get("amount");
             m.via = get("via");
             m.curve = get("curve");
+            m.bypass = get("bypass");
         }
 
         p.env2ToP1 = state.getRawParameterValue(voiceParameterId(part, "env2ToP1"));
@@ -926,7 +946,7 @@ namespace coolsynth::parameters::v3
             sv3::MatrixSlot slot;
             slot.source = static_cast<sv3::ModSource>(juce::jlimit(0, sv3::ModSources::count - 1, loadInt(m.source, 0)));
             slot.destination = juce::jlimit(0, sv3::modDestination::count - 1, loadInt(m.destination, 0));
-            slot.amount = load(m.amount, 0.0f);
+            slot.amount = load(m.bypass, 0.0f) >= 0.5f ? 0.0f : load(m.amount, 0.0f); // bypassed: it moves nothing (WP16)
             slot.via = static_cast<sv3::ModSource>(juce::jlimit(0, sv3::ModSources::count - 1, loadInt(m.via, 0)));
             slot.curve = static_cast<sv3::ModCurve>(juce::jlimit(0, sv3::modCurveCount - 1, loadInt(m.curve, 0)));
             settings.voice.matrix.add(slot);
@@ -938,7 +958,7 @@ namespace coolsynth::parameters::v3
             auto& route = settings.effectRoutes[i];
             route.source = static_cast<sv3::ModSource>(juce::jlimit(0, sv3::ModSources::count - 1, loadInt(m.source, 0)));
             route.destination = juce::jlimit(0, sv3::effectDestination::count - 1, loadInt(m.destination, 0));
-            route.amount = load(m.amount, 0.0f);
+            route.amount = load(m.bypass, 0.0f) >= 0.5f ? 0.0f : load(m.amount, 0.0f); // bypassed: it moves nothing (WP16)
             route.via = static_cast<sv3::ModSource>(juce::jlimit(0, sv3::ModSources::count - 1, loadInt(m.via, 0)));
             route.curve = static_cast<sv3::ModCurve>(juce::jlimit(0, sv3::modCurveCount - 1, loadInt(m.curve, 0)));
         }

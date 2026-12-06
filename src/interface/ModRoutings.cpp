@@ -290,7 +290,8 @@ namespace coolsynth::ui
                     continue; // a free row
                 const auto target = kind == Kind::matrix ? matrixTarget(state, layer, destination) : effectTarget(state, layer, destination);
                 cache.push_back({ kind, layer, i, source, choiceOf(state, id("via")), amount, choiceOf(state, id("curve")),
-                                  target.id, target.name, target.stale, target.tag, target.type, target.setting });
+                                  target.id, target.name, target.stale, target.tag, target.type, target.setting,
+                                  plainOf(state, id("bypass")) >= 0.5f });
             }
         };
         auto addBuiltIn = [&](int layer)
@@ -452,7 +453,7 @@ namespace coolsynth::ui
                 row = i;
         if (row < 0)
             return -1;
-        // All five in one edit, so the audio sees the row whole (D157).
+        // All six in one edit, so the audio sees the row whole (D157).
         synth.performUndoableEdit("Add modulation", [&]
         {
             setPlain(state, id(row, "src"), static_cast<float>(juce::jlimit(0, sv3::ModSources::count - 1, source)));
@@ -460,6 +461,7 @@ namespace coolsynth::ui
             setPlain(state, id(row, "amount"), juce::jlimit(-1.0f, 1.0f, amount));
             setPlain(state, id(row, "via"), 0.0f);
             setPlain(state, id(row, "curve"), 0.0f);
+            setPlain(state, id(row, "bypass"), 0.0f);
         });
         return row;
     }
@@ -528,13 +530,23 @@ namespace coolsynth::ui
         });
     }
 
+    void ModRoutings::setBypass(const RoutingRow& row, bool bypassed)
+    {
+        if (row.kind == Kind::builtIn)
+            return;
+        synth.performUndoableEdit(bypassed ? "Bypass modulation" : "Turn modulation on", [&]
+        {
+            setPlain(synth.getValueTreeState(), rowParameterId(row, "bypass"), bypassed ? 1.0f : 0.0f);
+        });
+    }
+
     void ModRoutings::remove(const RoutingRow& row)
     {
         if (row.kind == Kind::builtIn)
             return;
         synth.performUndoableEdit("Remove modulation", [&]
         {
-            for (const char* field : { "src", "dst", "amount", "via", "curve" })
+            for (const char* field : { "src", "dst", "amount", "via", "curve", "bypass" })
                 setPlain(synth.getValueTreeState(), rowParameterId(row, field), 0.0f);
         });
     }

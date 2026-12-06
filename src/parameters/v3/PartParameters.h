@@ -113,6 +113,9 @@ namespace coolsynth::parameters::v3
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeSlotSwitchesGroup();
     /** Every source slot's Normalize (D446), "pA.g1.norm" .. "pB.g3.norm": one group after the switches. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeNormalizeGroup();
+    /** Every matrix row's and effect route's Bypass (WP16), "pA.mod1.bypass", "pA.fx1.bypass": layer A's 24 rows and 8
+        routes, then layer B's; one group after the Normalize switches, so nothing before them moves. */
+    [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeRoutingBypassGroup();
 
     /** A macro whose host name is the playing sound's name for it, "1 Bite" (D248), or "Macro 1" without one. The
         processor sets the name on the message thread and tells the host (JUCE's parameter-info notice, as D228). */
@@ -193,6 +196,7 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* amount = nullptr;
         std::atomic<float>* via = nullptr;
         std::atomic<float>* curve = nullptr;
+        std::atomic<float>* bypass = nullptr; // WP16: on, the row reaches the engine with no amount
     };
 
     struct GlobalModulatorPointers

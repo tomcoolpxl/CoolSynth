@@ -31,6 +31,7 @@ namespace coolsynth::ui
         // "Cutoff"). A whole layer's pitch, level or pan is "AMP" with no type; an envelope's times "ENV", "Env 1",
         // "Times"; an LFO's rate or depth "LFO", "LFO 1", "Rate". All empty for a row with no destination.
         juce::String targetTag {}, targetType {}, targetSetting {};
+        bool bypassed = false;  // kept but moving nothing (WP16); built-in rows never are
     };
 
     class ModRoutings
@@ -69,6 +70,8 @@ namespace coolsynth::ui
         void setSource(const RoutingRow&, int source);
         void setVia(const RoutingRow&, int via);
         void setCurve(const RoutingRow&, int curve);
+        /** A matrix row or effect route on or off (WP16): bypassed, it stays but the engine gets no amount. */
+        void setBypass(const RoutingRow&, bool bypassed);
         void remove(const RoutingRow&);
         [[nodiscard]] juce::StringArray sourceNames() const;
         /** A source's name as a player reads it on a layer: a macro by the name its sound gives it ("Warmth"), the

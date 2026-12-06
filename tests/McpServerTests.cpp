@@ -456,6 +456,7 @@ public:
 
             // the Matrix's curve: "Exp" where "Exponential" does not fit (D442 view 1), read_screen saying what is printed
             expect(firstText(call(R"({"name":"click","arguments":{"name":"tab.matrix"}})")).startsWith("Clicked tab.matrix"));
+            (void) call(R"({"name":"click","arguments":{"name":"matrix.list"}})"); // WP16: the grid shows first
             panel->frameNow();
             const auto curveSet = firstText(call(R"({"name":"click","arguments":{"name":"matrix.row.1.curve","choice":"Exponential"}})"));
             expect(curveSet.startsWith("Clicked matrix.row.1.curve"), curveSet.substring(0, 160));
@@ -912,13 +913,15 @@ private:
             const auto described = firstText(access("card.A.P2.knob.1"));
             expect(described.contains("(Modulated by ") && described.contains("LFO 1 25 %"), described);
             (void) click("tab.matrix");
+            (void) click("matrix.list"); // WP16: the grid shows first
             const auto rows = firstText(access("matrix.rows"));
             expect(rows.contains("list \"") && rows.contains("routing") && rows.contains("listItem \"LFO 1 ") && rows.contains(", 1 of "), rows);
             answer = keys({ "Down" }, "matrix.row.1");
             expect(answer.contains("Down: matrix.row.") && answer.contains(": listItem"), answer);
             (void) click("matrix.grid");
-            const auto lenses = firstText(access("matrix.lenses"));
-            expect(lenses.contains("group \"") && lenses.contains(" %\""), lenses);
+            // WP16: the grid's knobs sliders with their amounts, its empty sockets buttons "Add …"
+            const auto cells = firstText(access("matrix.cells"));
+            expect(cells.contains("group \"") && cells.contains("slider \"") && cells.contains(" %\"") && cells.contains("button \"Add "), cells);
             (void) click("matrix.list");
             // a menu's columns: groups named by their heads (TODO 56), the Source menu's as the screen reader reads them
             answer = keys({ "Return" }, "matrix.row.1.source");

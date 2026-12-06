@@ -829,7 +829,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
                 + (away ? " (not shown now)" : ""));
     }
     out.add("  (a knob takes a value from 0 to 1 with click, set as one drag; so does a routing's matrix.row.N.amount, 0.5 its "
-            "middle, none, and a lens's matrix.cell.* name; matrix.row.N.source, .via and .curve take a choice by its name; a row, a lens, a "
+            "middle, none, and a grid knob's matrix.cell.* name; matrix.row.N.source, .via and .curve, and the knob's box's matrix.box.via and "
+            ".curve, take a choice by its name; a row, a grid knob (it opens its box), an empty socket (it adds the routing at +25 %), a "
             "tab, a fold (matrix.fixed.A), a button or keys.fold is clicked; on a layer's tab a card's .knob.N and .bar.N and the box's "
             "box.row.N.amount take a value, a card's .type a type by name, and a card, its .compact, .more, .knob.N.name, a row's "
             "rack.A.sources, .filters, .effects and box.close, box.matrix, box.reset are clicked; a knob's .ring.1 and .ring.2 (its two "
@@ -1041,8 +1042,30 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         panelBoard->catchUp();
         return "Clicked " + name + extra + ".";
     };
+    // WP16: a knob or a ring of the grid clicked selects its routing (the knob's box opens); the box's Scaled by and
+    // Curve take a choice by name as a row's do
+    if (name.startsWith("matrix.cell.") && ! value.has_value())
+    {
+        auto& matrix = panelBoard->matrix();
+        if (const int line = matrix.lineOfCell(panelBoard->map().find(name)); line >= 0)
+        {
+            matrix.select(line);
+            return clicked(matrix.boxOpen() ? juce::String(" (selected: its box open, matrix.box)") : juce::String(" (selected)"));
+        }
+    }
+    if ((name == "matrix.box.via" || name == "matrix.box.curve") && choice.isNotEmpty())
+    {
+        using Matrix = coolsynth::panel::Matrix;
+        auto& matrix = panelBoard->matrix();
+        juce::String error;
+        if (! matrix.boxOpen())
+            return "Not set: the knob's box is closed; click a knob of the grid first.";
+        if (! matrix.choose(matrix.selection(), name.endsWith(".via") ? Matrix::Menu::via : Matrix::Menu::curve, choice, error))
+            return "Not set: " + name + ": " + error + ".";
+        return clicked(" to " + choice.trim());
+    }
     // A routing's parts (WP05, D378): its row comes into view first; its amount takes a value, its source, "scaled by"
-    // and its curve a choice by name. A lens of the grid takes a value as its row's amount does.
+    // and its curve a choice by name. A knob of the grid takes a value as its row's amount does.
     if (name.startsWith("matrix.row.") || (name.startsWith("matrix.cell.") && value.has_value()))
     {
         using Matrix = coolsynth::panel::Matrix;

@@ -178,7 +178,7 @@ public:
         beginTest("D394: a held key in the panel's orange, the key under the mouse with its foot line; the typing box, a well as wide as its text over the neighbours");
         smallStates(*synth, *panel);
 
-        beginTest("D396: the Matrix's chosen row, a wash and an orange bar; its chosen lens, a ring and its two lines in the ink");
+        beginTest("D396: the Matrix's chosen row, a wash and an orange bar; its chosen grid knob, a ring round it (WP16) and its box");
         matrixChosen(*synth, *panel);
 
         beginTest("A saved sound of another version clicked in the list: its words on the hint line, the sound in work untouched");
@@ -202,7 +202,7 @@ public:
             }
         }
 
-        beginTest("A Matrix row's line and a lens's line follow its amount, as its bar does");
+        beginTest("A Matrix row's line and a grid knob's line follow its amount, as its bar does");
         {
             auto& map = panel->board().map();
             auto& routings = synth->getModRoutings();
@@ -221,13 +221,18 @@ public:
                 panel->frameNow();
                 bool found = false;
                 for (const auto& e : map.all())
-                    if (e.component != nullptr && e.component->getHelpText().contains(warmth.targetName) && e.component->getHelpText().contains("click: select")
-                        && (grid ? e.component->getHelpText().contains("Shift: fine") : e.name.startsWith("matrix.row.") && ! e.name.contains(".amount")))
+                {
+                    // WP16: the grid's knob says it as every knob of the panel does (its hint, read as the board reads it)
+                    auto* knob = grid && e.name.startsWith("matrix.cell.") ? dynamic_cast<coolsynth::controls::Knob*>(e.component) : nullptr;
+                    const auto line = knob != nullptr ? knob->hint() : e.component != nullptr ? e.component->getHelpText() : juce::String();
+                    if (line.contains(warmth.targetName) && (grid ? knob != nullptr && line.contains("Shift: fine")
+                                                                  : line.contains("click: select") && e.name.startsWith("matrix.row.") && ! e.name.contains(".amount")))
                     {
                         found = true;
-                        expect(e.component->getHelpText().contains("-60 %"), juce::String(grid ? "the lens's" : "the row's") + " line: " + e.component->getHelpText());
+                        expect(line.contains("-60 %"), juce::String(grid ? "the knob's" : "the row's") + " line: " + line);
                     }
-                expect(found, grid ? "the lens" : "the row");
+                }
+                expect(found, grid ? "the knob" : "the row");
                 expect(synth->undo(), "one undo step");
             }
             expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
@@ -857,9 +862,9 @@ public:
             const auto before = picture();
             matrix.select(grid ? 1 : 0); // a load keeps the list's choice: the grid chooses another
             const auto after = picture();
-            if (grid)
-                expect(changedOf(before, after, board.skin().colours.ink) > 40, "the grid: the ring and the two lines in the ink: "
-                       + juce::String(changedOf(before, after, board.skin().colours.ink)));
+            if (grid) // WP16: a ring of 20 round the chosen knob, open at the bottom, and its box
+                expect(changedOf(before, after, board.skin().colours.cellRing) > 40 && matrix.boxOpen(), "the grid: the ring round the chosen knob: "
+                       + juce::String(changedOf(before, after, board.skin().colours.cellRing)));
             else
                 expect(changedOf(before, after, board.skin().colours.source) >= 3 * 20, "the list: the orange bar at the row's left edge: "
                        + juce::String(changedOf(before, after, board.skin().colours.source)));
@@ -923,9 +928,10 @@ public:
         const auto state = synth.getValueTreeState().copyState().createXml();
         for (const int offset : { -1, 1 })
         {
-            // a saved sound as this version writes it, its format one older or one newer
+            // a saved sound as this version writes it, its format one older than the oldest loadable or one newer
             auto patch = coolsynth::presets::createWrappedPatchXml(*state, synth.getParameterStateTypeName());
-            patch->setAttribute("formatVersion", coolsynth::presets::patchFormatVersion + offset);
+            patch->setAttribute("formatVersion", offset < 0 ? coolsynth::presets::oldestLoadablePatchVersion - 1
+                                                            : coolsynth::presets::patchFormatVersion + 1);
             const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-refused.cspatch");
             expect(patch->writeTo(file));
             expect(! synth.loadMySoundIntoLayer(file, 0), "refused");

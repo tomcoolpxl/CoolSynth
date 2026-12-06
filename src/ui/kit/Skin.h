@@ -16,6 +16,7 @@ namespace coolsynth::kit
     {
         juce::Colour desk, panel, panelEdge, plate, plateEdge, line;            // the board and its plates
         juce::Colour ink, dim, number;                                            // lettering, small lettering, the amber numbers
+        juce::Colour numberOnKnob;                                                // a choice's name drawn in a knob's dark round place (D465)
         juce::Colour screen, barGround, barFill;                                  // the little screens, a bar's ground and fill
         juce::Colour knobLit, knobMid, knobDark, knobEdge, pointer, tick, paleLine, trace;
         juce::Colour lampOn, lampOff, onTag;                                      // the red lamp lit and off, lettering on a coloured tag
@@ -59,6 +60,10 @@ namespace coolsynth::kit
         // A compact card's bar fill (D414): the panel's orange at 30 % over the bar's ground, the same in both themes
         // (coolsynth-etched-questions-1.html, view 1, way A2).
         juce::Colour barTint;
+
+        // The Matrix's knob grid (WP16, D464/D465, the user on the drawing's Picked: "make orange darker and white light
+        // grey"): a cell's number, the selected knob's ring, the dot at its band's end and its rim, an empty cell's socket.
+        juce::Colour cellNumber, cellRing, cellDot, cellDotRim, socket;
     };
 
     struct Skin

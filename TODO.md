@@ -1123,10 +1123,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         near the top; effect cards shrinking under the pointer; 9 px names; a drag split by Ctrl+Z, Ctrl+V or a
         load; a host gesture opened inside another; a second file chosen while the first is measured; the
         Sample's instrument kept as a fraction of a list that can grow.
-      - The Matrix (the user, 2026-12-06): the grid is the default view, not the list; the grid itself is "quite
+      - ~~The Matrix (the user, 2026-12-06): the grid is the default view, not the list; the grid itself is "quite
         bad" and its round lenses ("the weird circles") are to be rethought. Three proposals are being drawn from
         what other synths do (`docs/design/interface-packages/WP16-matrix-proposals.md`,
-        `docs/design/mockups/coolsynth-etched-matrix-proposals.html`); the user picks, then it is built here.
+        `docs/design/mockups/coolsynth-etched-matrix-proposals.html`); the user picks, then it is built here~~:
+        built as picked (D464, D465) with Silver's darker numbers; "Matrix (WP16)" holds it.
     - The controllers builder, after that:
       - U1 and K9 (MIDI inputs off on a fresh install, "detected and mapped" said anyway), K8 (the MiniLab
         cannot be learned or set up while its driver is on), K5 (a learned knob still numbered on the card,
@@ -1148,6 +1149,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         Arp box over it).
       - The keeping paper's other polish: Ctrl+Z and Ctrl+Y always taken; arrows loading sounds with the lid
         closed; the window, lid, tab not kept with the project; the host's preset field not told about a load.
+62. Found by the editing builder on the way to 0.9.2, not built:
+    - A card's knob still shows the band of a routing bypassed in the Matrix.
+    - The Matrix grid cuts long setting names before x 207; where two knobs stand in one column, the upper one's
+      number nearly touches the lower one's tick marks (as drawn).
+    - The grid's knob is added only by a double-click on a socket; the paper's "drag up from a socket to add and
+      turn in one move" is not built.
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),

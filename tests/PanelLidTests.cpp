@@ -24,6 +24,7 @@
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
+#include "ui/controls/Knob.h"
 #include "ui/kit/Draw.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Modulation.h"
@@ -156,6 +157,10 @@ public:
             expectEquals(view.tab, 2);
             expect(matrix.isVisible() && board.editor().isVisible(), "the Matrix shows under the tabs");
             expectEquals(matrix.getBottom(), board.editor().getBottom(), "down to the hint line");
+            // WP16: the grid shows first, its button lit; the list's tests below run on the list
+            expect(view.matrixAsGrid && matrix.showsGrid(), "the grid first (WP16)");
+            expect(clickOn(*panel, "matrix.list").startsWith("Clicked"));
+            expect(! view.matrixAsGrid && ! matrix.showsGrid(), "the list a click away");
         }
 
         auto& routings = synth->getModRoutings();
@@ -474,7 +479,7 @@ public:
             repaints.forget();
             frame();
             expect(repaints.since().empty(), "and nothing on the next frame");
-            // the grid: the lens of that routing
+            // the grid: the knob of that routing (its dot and number, in the layer over the cells, repaint with it)
             (void) clickOn(*panel, "matrix.grid");
             frame();
             repaints.forget();
@@ -485,114 +490,133 @@ public:
             frame();
             expectEquals(static_cast<int>(repaints.since().size()), 1, "the grid: one repaint");
             expect(! repaints.since().empty() && map.nameOf(*repaints.since().front()).startsWith("matrix.cell."),
-                   "a lens: " + (repaints.since().empty() ? juce::String() : map.nameOf(*repaints.since().front())));
+                   "a knob: " + (repaints.since().empty() ? juce::String() : map.nameOf(*repaints.since().front())));
             (void) clickOn(*panel, "matrix.list");
             frame();
         }
 
-        beginTest("The grid edits (D378): a drag up or down on a lens is one undo step and repaints only it; a ring is not "
-                  "dragged; a double-click on an empty square makes a routing at 50 %, or says why not");
+        beginTest("The grid edits (WP16): a drag on a knob is one undo step and repaints only it; a click selects it and opens "
+                  "its box; a fixed ring is not dragged; a double-click on a socket makes a routing at +25 %, or says why not");
         {
             synth->setCurrentProgram(presetIndex("Supersaw"));
             (void) clickOn(*panel, "matrix.grid");
             frame();
-            auto* lens = map.find("matrix.cell.Warmth.A.P2.Ladder.Cutoff");
-            expect(lens != nullptr, "Warmth's lens");
+            auto* knob = map.find("matrix.cell.Warmth.A.P2.Ladder.Cutoff");
+            expect(dynamic_cast<coolsynth::controls::Knob*>(knob) != nullptr, "Warmth's knob");
             auto* amount = synth->getValueTreeState().getParameter("pA.mod1.amount");
             const auto plain = [amount] { return amount->convertFrom0to1(amount->getValue()); };
-            if (lens != nullptr)
+            if (knob != nullptr)
             {
                 const float before = plain();
-                const juce::Point<float> at { 17.0f, 17.0f };
+                const juce::Point<float> at { 22.0f, 22.0f };
                 repaints.forget();
-                lens->mouseDown(mouseAt(*lens, at, juce::ModifierKeys::leftButtonModifier));
+                knob->mouseDown(mouseAt(*knob, at, juce::ModifierKeys::leftButtonModifier));
                 for (int i = 1; i <= 30; ++i) // 90 design pixels up: half the knob's 180, a whole unit of the -1 to 1
-                    lens->mouseDrag(mouseAt(*lens, at.translated(0.0f, -3.0f * static_cast<float>(i)), juce::ModifierKeys::leftButtonModifier, 1, true));
-                lens->mouseUp(mouseAt(*lens, at.translated(0.0f, -90.0f), {}, 1, true));
-                expectWithinAbsoluteError(plain(), before + 1.0f, 0.002f, "90 pixels up: a whole unit");
-                bool onlyLens = ! repaints.since().empty();
+                    knob->mouseDrag(mouseAt(*knob, at.translated(0.0f, -3.0f * static_cast<float>(i)), juce::ModifierKeys::leftButtonModifier, 1, true));
+                knob->mouseUp(mouseAt(*knob, at.translated(0.0f, -90.0f), {}, 1, true));
+                expectWithinAbsoluteError(plain(), juce::jmin(1.0f, before + 1.0f), 0.002f, "90 pixels up: a whole unit");
+                bool onlyKnob = ! repaints.since().empty();
                 for (auto* c : repaints.since())
-                    onlyLens = onlyLens && c == lens;
-                expect(onlyLens, "only the lens repainted");
+                    onlyKnob = onlyKnob && c == knob;
+                expect(onlyKnob, "only the knob repainted");
                 expectEquals(matrix.selection(), -1, "a drag selects nothing");
+                expect(! matrix.boxOpen(), "and opens no box");
                 expect(synth->undo(), "one undo step");
                 expectWithinAbsoluteError(plain(), before, 1.0e-4f, "puts it back");
                 // Shift: 800 pixels for the whole travel
-                lens->mouseDown(mouseAt(*lens, at, juce::ModifierKeys::leftButtonModifier));
-                lens->mouseDrag(mouseAt(*lens, at.translated(0.0f, -80.0f), juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier), 1, true));
-                lens->mouseUp(mouseAt(*lens, at.translated(0.0f, -80.0f), {}, 1, true));
+                knob->mouseDown(mouseAt(*knob, at, juce::ModifierKeys::leftButtonModifier));
+                knob->mouseDrag(mouseAt(*knob, at.translated(0.0f, -80.0f), juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier), 1, true));
+                knob->mouseUp(mouseAt(*knob, at.translated(0.0f, -80.0f), {}, 1, true));
                 expectWithinAbsoluteError(plain(), before + 0.2f, 0.002f, "with Shift, 80 pixels are a tenth of the travel");
                 expect(synth->undo());
-                // a click selects
-                lens->mouseDown(mouseAt(*lens, at, juce::ModifierKeys::leftButtonModifier));
-                lens->mouseUp(mouseAt(*lens, at, {}));
+                // a click selects, and the knob's box opens beside the grid
+                knob->mouseDown(mouseAt(*knob, at, juce::ModifierKeys::leftButtonModifier));
+                knob->mouseUp(mouseAt(*knob, at, {}));
                 expectEquals(matrix.selection(), 0, "a click selects Warmth's routing");
+                expect(matrix.boxOpen(), "its box open");
+                matrix.deselect();
+                expect(! matrix.boxOpen(), "and closed");
             }
-            // a ring: a connection the engine always makes has no amount to drag
+            // a ring: a connection the engine always makes, in the grid while its fold is open, has nothing to drag
+            matrix.toggleFixed(0);
+            panel->frameNow();
             if (auto* ring = map.find("matrix.cell.Env1.A.AMP.Level"); ring != nullptr)
             {
                 std::vector<float> values;
                 for (auto* p : synth->getParameters())
                     values.push_back(p->getValue());
-                ring->mouseDown(mouseAt(*ring, { 17.0f, 17.0f }, juce::ModifierKeys::leftButtonModifier));
-                ring->mouseDrag(mouseAt(*ring, { 17.0f, -60.0f }, juce::ModifierKeys::leftButtonModifier, 1, true));
-                ring->mouseUp(mouseAt(*ring, { 17.0f, -60.0f }, {}, 1, true));
+                ring->mouseDown(mouseAt(*ring, { 22.0f, 22.0f }, juce::ModifierKeys::leftButtonModifier));
+                ring->mouseDrag(mouseAt(*ring, { 22.0f, -60.0f }, juce::ModifierKeys::leftButtonModifier, 1, true));
+                ring->mouseUp(mouseAt(*ring, { 22.0f, -60.0f }, {}, 1, true));
                 std::vector<float> after;
                 for (auto* p : synth->getParameters())
                     after.push_back(p->getValue());
                 expect(after == values, "nothing changed");
             }
             else
-                expect(false, "Env 1's ring on A's level");
-            // a double-click on an empty square: Thickness (the grid's second source) onto P2's cutoff (its first target)
-            const auto square = [&matrix](int source, int target)
-            {
-                return juce::Point<float>(17.0f + 170.0f + 48.0f * static_cast<float>(target) + 24.0f, 38.0f + 158.0f + 40.0f * static_cast<float>(source) + 20.0f);
-            };
+                expect(false, "Env 1's ring on A's level, its fold open");
+            matrix.toggleFixed(0);
+            panel->frameNow();
+            // a double-click on a socket: Thickness onto P2's cutoff
             const int before = matrix.groupCount(0);
-            matrix.mouseDoubleClick(mouseAt(matrix, square(1, 0), juce::ModifierKeys::leftButtonModifier, 2));
-            panel->frameNow();
-            expectEquals(matrix.groupCount(0), before + 1, "a routing made");
-            bool made = false;
-            for (const auto& l : matrix.lines())
-                made = made || (l.source == "Thickness" && l.row.targetId == "pA.p2.p1" && std::abs(l.row.amount - 0.5f) < 1.0e-4f);
-            expect(made, "Thickness on P2's cutoff at 50 %");
-            expect(synth->undo(), "one undo step");
-            panel->frameNow();
-            expectEquals(matrix.groupCount(0), before, "undone");
-            // a whole layer's pitch has no one setting: nothing made, and the hint line says why
-            // (the grid's targets in the order the rows first name them, as the grid lays them out)
-            int pitch = -1;
+            auto* socket = map.find("matrix.cell.Thickness.A.P2.Ladder.Cutoff");
+            expect(socket != nullptr && matrix.lineOfCell(socket) < 0, "Thickness's socket on P2's cutoff");
+            if (socket != nullptr)
             {
-                juce::StringArray targets;
+                socket->mouseDoubleClick(mouseAt(*socket, { 22.0f, 22.0f }, juce::ModifierKeys::leftButtonModifier, 2));
+                panel->frameNow();
+                expectEquals(matrix.groupCount(0), before + 1, "a routing made");
+                bool made = false;
                 for (const auto& l : matrix.lines())
-                {
-                    const auto key = l.owner + "|" + l.row.targetTag + "|" + l.target();
-                    if (! targets.contains(key))
-                        targets.add(key);
-                    if (pitch < 0 && l.row.targetId.isEmpty() && ! l.fixed && l.source != "Warmth")
-                        pitch = targets.indexOf(key);
-                }
+                    made = made || (l.source == "Thickness" && l.row.targetId == "pA.p2.p1" && std::abs(l.row.amount - 0.25f) < 1.0e-4f);
+                expect(made, "Thickness on P2's cutoff at +25 %");
+                expect(matrix.boxOpen() && matrix.selection() >= 0, "the new knob selected, its box open");
+                expect(synth->undo(), "one undo step");
+                panel->frameNow();
+                expectEquals(matrix.groupCount(0), before, "undone");
             }
-            expect(pitch >= 0, "a whole layer's target in the grid");
-            if (pitch >= 0)
+            // a whole layer's pitch has no one setting: nothing made, and the hint line says why
+            int pitchCell = -1;
+            for (std::size_t i = 0; i < matrix.gridCells().size() && pitchCell < 0; ++i)
             {
+                const auto& c = matrix.gridCells()[i];
+                if (c.kind == Matrix::GridCell::Kind::socket
+                    && matrix.lines()[static_cast<std::size_t>(matrix.gridRows()[static_cast<std::size_t>(c.row)].line)].row.targetId.isEmpty())
+                    pitchCell = static_cast<int>(i);
+            }
+            expect(pitchCell >= 0, "a whole layer's target in the grid, with a socket");
+            if (pitchCell >= 0)
+            {
+                const auto c = matrix.gridCells()[static_cast<std::size_t>(pitchCell)];
                 juce::String why;
-                expect(! matrix.makeAt(0, pitch, why) && why.contains("can't be a destination here."), why);
-            }
-            if (pitch >= 0)
-            {
-                matrix.mouseDoubleClick(mouseAt(matrix, square(0, pitch), juce::ModifierKeys::leftButtonModifier, 2));
+                expect(! matrix.makeAt(c.column, c.row, why) && why.contains("can't be a destination here."), why);
+                c.part->mouseDoubleClick(mouseAt(*c.part, { 22.0f, 22.0f }, juce::ModifierKeys::leftButtonModifier, 2));
                 expect(board.hintLine().says().contains("can't be a destination here."), board.hintLine().says());
                 expectEquals(matrix.groupCount(0), before, "nothing made");
             }
-            // a layer with no free row left: nothing made, and the hint line says why
+            // a layer with no free row left: its sockets fade and take nothing, and the hint line says why
             for (int n = 0; routings.freeRows(0, RoutingRow::Kind::matrix) > 0 && n < 200; ++n) // one row a source and setting
                 (void) routings.add(0, 1 + n % 29, "pA.g1.p" + juce::String(1 + n / 29), 0.1f);
             panel->frameNow();
             const auto rows = routings.rows().size();
-            juce::String why;
-            expect(! matrix.makeAt(1, 0, why) && why.contains("all 24 mod slots in use."), why);
+            int fullSocket = -1;
+            for (std::size_t i = 0; i < matrix.gridCells().size() && fullSocket < 0; ++i)
+            {
+                const auto& c = matrix.gridCells()[i];
+                const auto& line = matrix.lines()[static_cast<std::size_t>(matrix.gridRows()[static_cast<std::size_t>(c.row)].line)];
+                if (c.kind == Matrix::GridCell::Kind::socket && line.group == 0 && line.row.targetId.isNotEmpty())
+                    fullSocket = static_cast<int>(i);
+            }
+            expect(fullSocket >= 0, "a socket of layer A");
+            if (fullSocket >= 0)
+            {
+                const auto c = matrix.gridCells()[static_cast<std::size_t>(fullSocket)];
+                expect(c.full, "faded: the layer is full");
+                juce::String why;
+                expect(! matrix.makeAt(c.column, c.row, why) && why.contains("Layer A: all 24 mod slots in use."), why);
+                c.part->mouseDoubleClick(mouseAt(*c.part, { 22.0f, 22.0f }, juce::ModifierKeys::leftButtonModifier, 2));
+                expect(board.hintLine().says().contains("Layer A: all 24 mod slots in use."), board.hintLine().says());
+            }
             expectEquals(routings.rows().size(), rows);
             synth->setCurrentProgram(presetIndex("Supersaw"));
             (void) clickOn(*panel, "matrix.list");
@@ -754,6 +778,14 @@ public:
         }
         expect(click(R"({"name":"tab.matrix"})").startsWith("Clicked tab.matrix"));
         auto screen = readScreen();
+        // WP16: the grid first; its holder, its buttons and the knob's box by name; the list a click away
+        expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("the lid open on the Matrix as a grid"), screen.upToFirstOccurrenceOf("\n", false, false));
+        for (const char* said : { "matrix.cells: grid, ", "matrix.grid: button, lit", "matrix.list: button, unlit", "matrix.box: section, the knob's box, closed",
+                                  "matrix.cell.Thickness.A.P2.Ladder.Cutoff: socket, empty" })
+            expect(screen.contains("  " + juce::String(said)), juce::String("read_screen lacks ") + said);
+        expect(screen.contains("the grid: ") && screen.contains("sockets"), "the grid as text");
+        expect(click(R"({"name":"matrix.list"})").startsWith("Clicked matrix.list"));
+        screen = readScreen();
         expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("the lid open on the Matrix as a list"), screen.upToFirstOccurrenceOf("\n", false, false));
         expect(screen.contains("MATRIX: "), "the routings as text");
         expect(screen.contains(juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff   -35 %"))), "Warmth's row: the setting's own text");
@@ -794,7 +826,7 @@ public:
         expect(click(R"({"name":"matrix.fixed.A"})").startsWith("Clicked matrix.fixed.A"));
         expect(readScreen().contains("matrix.fixed.A: fold, open: 6"));
         expect(click(R"({"name":"matrix.fixed.A"})").startsWith("Clicked"));
-        // a lens takes a value as its row's amount does
+        // a grid knob takes a value as its row's amount does
         expect(click(R"({"name":"matrix.cell.Warmth.A.P2.Ladder.Cutoff","value":0.75})").startsWith("Clicked matrix.cell.Warmth.A.P2.Ladder.Cutoff to 0.750 (50 %)"));
         expectWithinAbsoluteError(amount->convertFrom0to1(amount->getValue()), 0.5f, 1.0e-4f);
         expect(synth->undo());
@@ -807,11 +839,38 @@ public:
         panel->frameNow();
         expectEquals(static_cast<int>(matrix.lines().size()), static_cast<int>(count));
 
-        // list and grid; a lens selected
+        // list and grid (WP16): a knob clicked selects it and opens its box; the box's parts by name; a socket adds
         expect(click(R"({"name":"matrix.grid"})").startsWith("Clicked"));
         expect(firstLine().contains("the Matrix as a grid"), firstLine());
-        expect(click(R"({"name":"matrix.cell.Warmth.A.P2.Ladder.Cutoff"})").startsWith("Clicked"));
+        {
+            const auto picked = click(R"({"name":"matrix.cell.Warmth.A.P2.Ladder.Cutoff"})");
+            expect(picked.startsWith("Clicked") && picked.contains("its box open"), picked.substring(0, 120));
+        }
         expectEquals(matrix.selection(), 0, "Warmth's routing selected");
+        expect(matrix.boxOpen(), "its box open");
+        expect(readScreen().contains(juce::String(juce::CharPointer_UTF8("matrix.box: section, the knob's box of Warmth \xe2\x86\x92 A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff: -35 %"))),
+               "the box read");
+        expect(click(R"({"name":"matrix.box.via","choice":"Vibrato"})").startsWith("Clicked matrix.box.via to Vibrato"));
+        panel->frameNow();
+        expectEquals(matrix.lines().front().via, juce::String("Vibrato"), "Scaled by from the box");
+        expect(synth->undo());
+        panel->frameNow();
+        expect(click(R"({"name":"matrix.box.bypass"})").startsWith("Clicked"));
+        panel->frameNow();
+        expect(matrix.lines().front().row.bypassed, "bypassed from the box");
+        expect(readScreen().contains("matrix.box.bypass: switch, Bypass, on"), "the switch read");
+        expect(synth->undo(), "one undo step");
+        panel->frameNow();
+        expect(! matrix.lines().front().row.bypassed, "undone");
+        {
+            const auto groupA = matrix.groupCount(0);
+            expect(click(R"({"name":"matrix.cell.Thickness.A.P2.Ladder.Cutoff"})").startsWith("Clicked"), "a socket clicked");
+            panel->frameNow();
+            expectEquals(matrix.groupCount(0), groupA + 1, "a routing added at the socket");
+            expect(synth->undo());
+            panel->frameNow();
+            expectEquals(matrix.groupCount(0), groupA, "undone");
+        }
         expect(click(R"({"name":"matrix.list"})").startsWith("Clicked"));
         expect(! synth->getViewState().matrixAsGrid);
 

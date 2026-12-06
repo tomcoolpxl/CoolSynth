@@ -1123,7 +1123,7 @@ namespace coolsynth::panel
         void paint(juce::Graphics& g) override
         {
             // the choice's name in the knob's round place, two lines at most
-            g.setColour(rack.skin().colours.number);
+            g.setColour(rack.skin().colours.numberOnKnob); // on the dark round place: the colour that reads there (D465)
             g.setFont(Knob::numberFont());
             g.drawFittedText(shown, juce::Rectangle<int>(0, 8, getWidth(), 28), juce::Justification::centred, 2, 0.8f);
         }

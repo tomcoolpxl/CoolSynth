@@ -313,3 +313,45 @@ What players complain about:
 - The grid draws one routing per square: a second routing with the same source and destination gets no lens (`Matrix::rebuild`, the `none_of` over `pins`). The panel's own adds refuse it (`reach`, "already"), but a sound file holding both, or a matrix row on a fixed connection's pair, loses one from the grid; not checked whether a bank file can. A knob grid has the same question: one knob per cell.
 - The header says `matrix.row.N` counts from 0; the map names them from 1 (`Matrix.cpp` 996).
 - In `panel-matrix-list.png` the hint line reads "Modulation added: LFO 1 → A · Amp · Level: +25 %" while no such row is listed; probably an earlier step of the snapshot test that was undone with the notice left standing; not checked.
+
+## Found out, by the builder
+
+The pick as built: the grid first, the panel's own card knob in each modulation's cell, sockets, the knob's box, Bypass, the keys and names. My own calls, each with what I did not take:
+
+- The keys follow the APG grid pattern: one Tab stop, the arrows cell to cell, Enter into the knob, Escape back out (w3.org/WAI/ARIA/apg/patterns/grid).
+  - Not taken: a Tab stop per knob, 30 or more stops on a full sound.
+- An arrow onto a knob selects it and opens its box; onto a socket the box closes.
+  - Not taken: the box opening only on Enter, which leaves the box showing a knob the keys have left.
+- The box closes with its ×, with Escape, or when the arrows move onto a socket.
+  - Not taken: closing on a click anywhere outside it, which a drag on a neighbouring knob would trip.
+- Columns are keyed by the source's name, in the order of the sources' list.
+  - Not taken: one column per source slot, which splits a macro used on both layers into two columns.
+- A second routing of the same source and setting gets a second row of that setting; that row has knobs only, no sockets, so a double-click never adds a third.
+  - Not taken: two knobs in one cell, or a badge "×2", which hides the second amount.
+- With `▸ N fixed` open, the fixed connections are cells of their own: a ring on the setting's row, which takes no drag or keys.
+  - Not taken: a separate block of rows under the grid, which repeats settings already listed.
+- A layer is full by its own kind of slot: the 24 matrix rows for A and B, the 8 effect routes for the master effects group.
+  - Not taken: one count for all, which faded the effects' sockets when a layer was full.
+- The knob's printed line follows the value-marks preference, as the cards' knobs do.
+  - Not taken: always printed, which would make the grid the one place the preference does nothing.
+- A setting's name in the grid's left column is cut before x 207, short of the first column.
+  - Not taken: a smaller font or two lines, which breaks the shared row lines.
+- The Bypass switches are host parameters at the end of the host's list, "A Mod 1 Bypass" .. "B FX Route 8 Bypass", ids `pA.mod1.bypass` and `pA.fx1.bypass`, so no parameter before them moves, as D382, D390 and D446 did.
+  - Not taken: inside each row's own group beside its five, which moves every later parameter's place; Logic keeps automation when new parameters are appended, not when they are inserted (forum.juce.com, "Adding parameters post launch to a plugin?").
+- A bypassed row reaches the engine with amount 0; the engine is unchanged.
+  - Not taken: a flag in the engine's slot, which changes the engine.
+- The slot clipboard reads copies of the new format and of the one before, so an older copy still pastes.
+  - Not taken: refusing the older copy, which loses a copy made before the update.
+- The grid's number in Graphite is `#ee7a30`, a touch lighter than the drawing's `#e8742a`: on the panel's etched ground the drawing's colour reads 4.44 to 1 on a striped row (4.31 on its lightest pixels), under 4.5; the new one reads 4.76 (4.55) there and 5.24 on a plain row. Silver's `#7a3a04` reads 4.67 (4.58) and 5.13 as drawn.
+  - Not taken: the drawing's colour as it is, under 4.5; a lighter stripe, which changes the list too. WCAG measures against the ground the text is drawn on (w3.org/WAI/WCAG21/Understanding/contrast-minimum).
+- The cells' window is a named group for a screen reader, "Knobs and sockets", inside the grid's group.
+  - Not taken: an ignored role, under which JUCE shows only the window's first cell; hiding it, which hides every cell.
+- The grid's knobs read their settings only while the grid shows; switching back reads them once.
+  - Not taken: reading them behind the list as well, a repaint per change for nothing on screen.
+
+- Silver's `number` is #7a3a04 on the whole panel (D465); a choice's name drawn in a knob's dark round place keeps #9a4a06 (`numberOnKnob`), where the new one would drop to 2.30 to 1.
+
+Seen, not built:
+- A card's own knob still shows the band of a bypassed row on its rings.
+- Dragging up from a socket to add and turn in one move.
+- Where two knobs stand one above the other in a column, the upper one's number nearly touches the lower one's tick marks (rows 40 apart, the number 36 down the 44 box, as drawn); seen in `panel-matrix-grid.png`, Reverb Size over Delay Feedback.

@@ -574,8 +574,9 @@ private:
         if (auto* boxAmount = rig.named("box.row.1.amount"))
             expect(boxAmount->getTitle() == "LFO 1 amount", "its name: " + boxAmount->getTitle());
         (void) rig.panel->clickForMcp("box.close");
-        // the Matrix's
+        // the Matrix's (its list: WP16 shows the grid first)
         rig.board().showTab(2);
+        rig.board().matrix().showGrid(false);
         rig.panel->frameNow();
         juce::String row;
         for (int n = 1; n <= 40 && row.isEmpty(); ++n)
@@ -1293,10 +1294,12 @@ private:
 
     KEYS_TEST_APART void matrix(Rig& rig)
     {
-        beginTest("The Matrix: a list of routings, one Tab stop on the cursor's row and then its own parts in order; the arrows move it; the grid's lenses named with their amounts, the arrows between them");
+        beginTest("The Matrix: a list of routings, one Tab stop on the cursor's row and then its own parts in order; the arrows move it; the grid's knobs sliders with their amounts, the arrows between its cells");
         addRouting(rig, "LFO 1");
         addRouting(rig, "Env 2");
         rig.openLid(2);
+        (void) rig.panel->clickForMcp("matrix.list"); // WP16: the grid shows first
+        rig.panel->frameNow();
         auto stops = matrixStops(rig);
         int items = 0;
         for (auto* c : stops)
@@ -1343,13 +1346,15 @@ private:
                 lens = c;
                 ++lenses;
             }
-        expectEquals(lenses, 1, "one lens a Tab stop");
-        if (auto* group = rig.named("matrix.lenses"))
-            expect(AccessTree::elementOf(*group).role == juce::AccessibilityRole::group && AccessTree::elementOf(*group).name.endsWith("routings"),
-                   "matrix.lenses: " + AccessTree::line(AccessTree::elementOf(*group)));
+        expectEquals(lenses, 1, "one cell a Tab stop (the APG's grid)");
+        auto* group = rig.named("matrix.cells");
+        expect(group != nullptr && AccessTree::elementOf(*group).role == juce::AccessibilityRole::group && AccessTree::elementOf(*group).name.endsWith("routings"),
+               "matrix.cells: " + (group != nullptr ? AccessTree::line(AccessTree::elementOf(*group)) : juce::String("none")));
         if (lens != nullptr)
         {
-            expect(lens->getTitle().contains(" → ") && lens->getTitle().contains(", "), "a lens named with its amount: " + lens->getTitle());
+            const auto e = AccessTree::elementOf(*lens);
+            expect(e.role == juce::AccessibilityRole::slider && e.name.contains(" → ") && e.value.endsWith(" %"),
+                   "a knob, a slider named by its routing, its amount its value: " + AccessTree::line(e));
             focus::moveTo(*lens, focus::How::keys);
             rig.panel->frameNow();
             bool moved = false;
@@ -1651,6 +1656,8 @@ private:
             (void) rig.press("Escape");
             rig.openLid(2);
         }
+        rig.board().matrix().showGrid(false); // WP16: the grid shows first; the list's Source menu
+        rig.panel->frameNow();
         rig.focusOn("matrix.row.1.source");
         (void) rig.press("Return");
         expect(menu.showing(), "Return on a routing's Source: its menu");

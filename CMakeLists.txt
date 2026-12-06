@@ -249,6 +249,7 @@ if(BUILD_TESTING)
             tests/LoadingReviewTests.cpp
             tests/EditingReviewTests.cpp
             tests/EditingModulationTests.cpp
+            tests/MatrixPickTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

@@ -68,7 +68,10 @@ namespace coolsynth::ui::clip
         std::unique_ptr<juce::XmlElement> parse(const juce::String& text)
         {
             auto x = juce::parseXML(text);
-            if (x == nullptr || ! x->hasTagName(copyTag) || x->getIntAttribute("version", -1) != coolsynth::presets::patchFormatVersion)
+            // A copy from 0.9.0 on still pastes: what it does not name (a routing's bypass, WP16) is off
+            const int version = x != nullptr ? x->getIntAttribute("version", -1) : -1;
+            if (x == nullptr || ! x->hasTagName(copyTag) || version < coolsynth::presets::oldestLoadablePatchVersion
+                || version > coolsynth::presets::patchFormatVersion)
                 return nullptr;
             return x;
         }
@@ -93,6 +96,7 @@ namespace coolsynth::ui::clip
             float amount = 0.0f;
             juce::String within;
             int layer = 0; // the row's layer
+            bool bypassed = false; // WP16
         };
 
         const juce::StringArray& destinationNames(bool matrix) { return matrix ? pv::modDestinationNames() : pv::effectDestinationNames(); }
@@ -135,7 +139,8 @@ namespace coolsynth::ui::clip
                     if (! dst.startsWith(start))
                         continue;
                     out.push_back({ r, { juce::roundToInt(plain(synth, r.id("src"))), juce::roundToInt(plain(synth, r.id("via"))),
-                                         juce::roundToInt(plain(synth, r.id("curve"))), plain(synth, r.id("amount")), dst.substring(start.length()), layer } });
+                                         juce::roundToInt(plain(synth, r.id("curve"))), plain(synth, r.id("amount")), dst.substring(start.length()), layer,
+                                         plain(synth, r.id("bypass")) >= 0.5f } });
                 }
             return out;
         }
@@ -147,7 +152,7 @@ namespace coolsynth::ui::clip
 
         void clearRow(SynthAudioProcessor& synth, const Row& r)
         {
-            for (const char* field : { "src", "dst", "amount", "via", "curve" })
+            for (const char* field : { "src", "dst", "amount", "via", "curve", "bypass" })
                 setPlainId(synth, r.id(field), 0.0f);
         }
 
@@ -180,6 +185,7 @@ namespace coolsynth::ui::clip
                     setPlainId(synth, r.id("amount"), h.amount);
                     setPlainId(synth, r.id("via"), static_cast<float>(h.via));
                     setPlainId(synth, r.id("curve"), static_cast<float>(h.curve));
+                    setPlainId(synth, r.id("bypass"), h.bypassed ? 1.0f : 0.0f);
                     return true;
                 }
             return false;
@@ -247,6 +253,8 @@ namespace coolsynth::ui::clip
                     e->setAttribute("via", held.via);
                     e->setAttribute("curve", held.curve);
                     e->setAttribute("layer", held.layer);
+                    if (held.bypassed)
+                        e->setAttribute("bypass", 1);
                 }
             return x;
         }
@@ -286,7 +294,7 @@ namespace coolsynth::ui::clip
             for (auto* e : x.getChildWithTagNameIterator("ROUTE"))
                 out.push_back({ e->getIntAttribute("src"), e->getIntAttribute("via"), e->getIntAttribute("curve"),
                                 static_cast<float>(e->getDoubleAttribute("amount")), e->getStringAttribute("dst"),
-                                juce::jlimit(0, 1, e->getIntAttribute("layer")) });
+                                juce::jlimit(0, 1, e->getIntAttribute("layer")), e->getIntAttribute("bypass", 0) != 0 });
             return out;
         }
 
