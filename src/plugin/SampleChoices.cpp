@@ -9,6 +9,7 @@
 #include "presets/Ratings.h"
 #include "synth/v3/InstrumentCatalogue.h"
 #include "synth/v3/Modulation.h"
+#include "synth/v3/SampleLibrary.h"
 #include "synth/v3/Samples.h"
 #include "synth/v3/UserLibrary.h"
 
@@ -189,12 +190,15 @@ namespace coolsynth::samples
             list.push_back(madeChoice(i));
         if (card == Card::sample)
         {
-            // Grain plays the made samples and the player's files only (D442's answers): the instruments are Sample's.
+            // Grain plays the made samples and the player's files only (D442's answers): the instruments are Sample's,
+            // each style only when it is installed (D446): one not on disk would play nothing.
             const auto& catalogue = sv3::InstrumentCatalogue::instance();
+            const auto& library = sv3::SampleLibrary::instance();
             std::vector<Choice> instruments;
             for (int i = 0; i < catalogue.count(); ++i)
                 for (int s = 0; s < static_cast<int>(catalogue.at(i).styles.size()); ++s)
-                    instruments.push_back(instrumentChoice(i, s));
+                    if (library.installed(i, s))
+                        instruments.push_back(instrumentChoice(i, s));
             std::stable_sort(instruments.begin(), instruments.end(), [](const Choice& a, const Choice& b)
             {
                 return familyRank(a.family) < familyRank(b.family);
@@ -204,6 +208,27 @@ namespace coolsynth::samples
         const auto files = userFiles(card);
         list.insert(list.end(), files.begin(), files.end());
         return list;
+    }
+
+    juce::StringArray installedFamilies()
+    {
+        const auto& catalogue = sv3::InstrumentCatalogue::instance();
+        const auto& library = sv3::SampleLibrary::instance();
+        juce::StringArray found;
+        for (int i = 0; i < catalogue.count(); ++i)
+            for (int s = 0; s < static_cast<int>(catalogue.at(i).styles.size()); ++s)
+                if (library.installed(i, s))
+                {
+                    found.addIfNotAlreadyThere(juce::String(catalogue.at(i).family));
+                    break;
+                }
+        juce::StringArray out;
+        for (const auto& family : familyOrder)
+            if (found.contains(family))
+                out.add(family);
+        for (const auto& family : found)
+            out.addIfNotAlreadyThere(family);
+        return out;
     }
 
     std::vector<Choice> recentFor(Card card)

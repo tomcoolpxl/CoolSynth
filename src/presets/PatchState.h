@@ -10,8 +10,9 @@ namespace coolsynth::presets
     // 16: the SVF's modes (D233). 17: the sound's 8 macros and its own arp and chord, each layer's Own arp (D375, D380).
     // 18: each envelope's Times (D382). 19: each slot's switch, the sound's kind ("kind", empty when not known) and a
     // user file's levelling gain (with the file in USER_FILES, "pA_g1_gainDb", 0 dB when absent) (WP10, D415). Only this
-    // version loads: an older or newer sound is refused, with no migration (D375).
-    inline constexpr int patchFormatVersion = 19;
+    // version loads: an older or newer sound is refused, with no migration (D375). 20: each source slot's Normalize
+    // (D446).
+    inline constexpr int patchFormatVersion = 20;
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 
     enum class PatchStateError : uint8_t

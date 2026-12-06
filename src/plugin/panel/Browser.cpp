@@ -595,9 +595,10 @@ namespace coolsynth::panel
             filters[rooms] = std::make_unique<FilterColumn>(*this, rooms, "All rooms", factoryRooms());
             filters[kinds] = std::make_unique<FilterColumn>(*this, kinds, "All kinds", coolsynth::presets::soundKinds());
             filters[made] = std::make_unique<FilterColumn>(*this, made, "Anything", madeWithNames());
-            // the Samples tab's (questions-10.html): Source without an "All" row, Instruments chosen; Family's seven
+            // the Samples tab's (questions-10.html): Source without an "All" row, Instruments chosen; Family's seven,
+            // those with an installed instrument only (D446)
             filters[sources] = std::make_unique<FilterColumn>(*this, sources, juce::String(), coolsynth::samples::sources);
-            filters[families] = std::make_unique<FilterColumn>(*this, families, "All families", coolsynth::samples::familyOrder);
+            filters[families] = std::make_unique<FilterColumn>(*this, families, "All families", coolsynth::samples::installedFamilies());
             filter[sources] = coolsynth::samples::sources[0];
             filters[sources]->choose(filter[sources]);
             table = std::make_unique<Table>(*this);
@@ -1089,7 +1090,7 @@ namespace coolsynth::panel
             if (board == nullptr)
                 return;
             const int sound = row.sound->id;
-            const bool mine = Model::soundIsMine(sound), both = model.soundFillsBothLayers(sound);
+            const bool saved = Model::soundIsMine(sound), both = model.soundFillsBothLayers(sound);
             const auto name = row.sound->name;
             const auto item = [](const juce::String& text, int id, bool enabled)
             {
@@ -1106,7 +1107,7 @@ namespace coolsynth::panel
             spec.mapName = "browser.row." + juce::String(row.slot + 1) + ".menu";
             Menu::Column column;
             column.items = { item("Load into layer A", 1, ! both), item("Load into layer B", 2, ! both), rule,
-                             item("Rename" + ellipsis, 3, mine), item("Delete" + ellipsis, 4, mine), item("Show in folder", 5, mine) };
+                             item("Rename" + ellipsis, 3, saved), item("Delete" + ellipsis, 4, saved), item("Show in folder", 5, saved) };
             spec.columns.push_back(std::move(column));
             const auto at = board->getLocalPoint(&row, juce::Point<float>(row.nameEnd() + 16.0f, static_cast<float>(row.getHeight()) * 0.5f));
             // the Rename box under its row, its left 13 before the name, 4 below the row (questions-3.html ?q=7)

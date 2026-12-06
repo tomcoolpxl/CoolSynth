@@ -521,12 +521,12 @@ private:
 
         // the head: the caps 26 high at 13 in the plate (the page's 12.5 on a whole pixel), the search's well on their middle
         juce::StringArray headSaid;
-        for (const char* name : { "browser.tab.sounds", "browser.tab.mine", "browser.tab.samples", "browser.intoA", "browser.intoB", "browser.close" })
+        for (const char* what : { "browser.tab.sounds", "browser.tab.mine", "browser.tab.samples", "browser.intoA", "browser.intoB", "browser.close" })
         {
-            const auto at = onBoard(panel, map.find(name));
-            headSaid.add(juce::String(name).fromFirstOccurrenceOf("browser.", false, false) + " " + at.toString());
-            expectEquals(static_cast<float>(at.getY()) - plate.getY(), 13.0f, juce::String(name) + ": 13 in the plate");
-            expectEquals(at.getHeight(), 26, juce::String(name) + ": 26 high");
+            const auto at = onBoard(panel, map.find(what));
+            headSaid.add(juce::String(what).fromFirstOccurrenceOf("browser.", false, false) + " " + at.toString());
+            expectEquals(static_cast<float>(at.getY()) - plate.getY(), 13.0f, juce::String(what) + ": 13 in the plate");
+            expectEquals(at.getHeight(), 26, juce::String(what) + ": 26 high");
         }
         const auto search = onBoard(panel, map.find("browser.search"));
         const auto close = onBoard(panel, map.find("browser.close"));
@@ -621,12 +621,12 @@ private:
 
         // the table's heads, and a row's cells under them
         juce::StringArray said;
-        float name = -1.0f, style = -1.0f, family = -1.0f, rating = -1.0f;
+        float what = -1.0f, style = -1.0f, family = -1.0f, rating = -1.0f;
         for (const auto& [word, x] : browser.headColumns())
         {
             said.add(word + " " + juce::String(x, 1));
             if (word == "NAME")
-                name = x;
+                what = x;
             else if (word == "STYLE")
                 style = x;
             else if (word == "FAMILY")
@@ -636,7 +636,7 @@ private:
         }
         logMessage("the Samples table's heads: " + said.joinIntoString(", "));
         expectEquals(said.size(), 4, "NAME, STYLE, FAMILY, RATING: " + said.joinIntoString(", "));
-        expect(name < style && style < family && family < rating, "in the drawing's order");
+        expect(what < style && style < family && family < rating, "in the drawing's order");
         expectEquals(family - style, 120.0f, "Style 110 wide and the cells' gap of 10 (questions-10.html)");
         expectEquals(rating - family, 140.0f, "Family 130 wide and the gap");
         const auto play = onBoard(panel, map.find(rowName(0) + ".play"));
@@ -645,11 +645,11 @@ private:
                    + soundsStar.toString() + "), RATING at " + juce::String(rating, 1) + ": offset " + juce::String(static_cast<float>(star.getX()) - rating, 1));
         expectEquals(star.getX(), juce::roundToInt(rating), "a row's first star under RATING");
         expectEquals(star.getX(), soundsStar.getX(), "Rating where the Sounds tab has it");
-        logMessage("the play button before NAME: " + juce::String(name - static_cast<float>(play.getX()), 1) + " (Sounds "
+        logMessage("the play button before NAME: " + juce::String(what - static_cast<float>(play.getX()), 1) + " (Sounds "
                    + juce::String(soundsName - static_cast<float>(soundsPlay.getX()), 1) + ")");
-        expectWithinAbsoluteError(name - static_cast<float>(play.getX()), soundsName - static_cast<float>(soundsPlay.getX()), 0.5f,
+        expectWithinAbsoluteError(what - static_cast<float>(play.getX()), soundsName - static_cast<float>(soundsPlay.getX()), 0.5f,
                                   "the play button as far before the name as on the Sounds tab");
-        expect(static_cast<float>(play.getRight()) < name, "the name after the play button");
+        expect(static_cast<float>(play.getRight()) < what, "the name after the play button");
 
         // Source's three and Family's rows on the table's row lines
         const auto offsets = [&](const juce::String& prefix, const juce::StringArray& words)
@@ -691,14 +691,14 @@ private:
         expectEquals(browser.listSize(), total, "every factory sound on Sounds");
         expect(browser.namesShown().contains("Supersaw"), "the loaded sound's row in view: " + browser.namesShown().joinIntoString(", "));
         const int slot = otherRow(browser, "Supersaw");
-        const auto name = browser.namesShown()[slot];
+        const auto what = browser.namesShown()[slot];
         if (auto* row = map.find(rowName(slot)))
-            expectEquals(row->getHelpText(), name + dot + "click: load" + dot + "double-click: load and close" + dot + "right-click: menu", "WP11's hint");
+            expectEquals(row->getHelpText(), what + dot + "click: load" + dot + "double-click: load and close" + dot + "right-click: menu", "WP11's hint");
         expect(panel.clickForMcp(rowName(slot)).startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(synth.layerSound(0).name, name, "loaded into layer A");
+        expectEquals(synth.layerSound(0).name, what, "loaded into layer A");
         expect(browser.showing(), "the browser stays open");
-        expect(browser.says().contains("> " + name), "the cursor on its row: " + browser.says());
+        expect(browser.says().contains("> " + what), "the cursor on its row: " + browser.says());
         expect(synth.undo(), "one undo step");
         panel.frameNow();
 
@@ -709,7 +709,7 @@ private:
         if (auto* clear = map.find("browser.clear"))
             expectEquals(clear->getHelpText(), "Clear layer B" + dot + "click");
         expect(panel.clickForMcp(rowName(slot)).startsWith("Clicked"));
-        expectEquals(synth.layerSound(1).name, name, "loaded into layer B");
+        expectEquals(synth.layerSound(1).name, what, "loaded into layer B");
         expect(synth.undo());
         expect(panel.clickForMcp("browser.intoA").startsWith("Clicked"));
         panel.frameNow();
@@ -807,12 +807,12 @@ private:
         expect(editor.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! browser.showing(), "Escape closes");
         open(panel);
         const int slot = otherRow(browser, "Supersaw");
-        const auto name = browser.namesShown()[slot];
+        const auto what = browser.namesShown()[slot];
         if (auto* row = map.find(rowName(slot)))
         {
             row->mouseDoubleClick(mouseAt(*row, { 200.0f, 14.0f }, {}, 2));
             expect(! browser.showing(), "a double-click closes");
-            expectEquals(synth.layerSound(0).name, name, "and loads");
+            expectEquals(synth.layerSound(0).name, what, "and loads");
             expect(synth.undo());
             synth.setCurrentProgram(saw);
         }
@@ -831,7 +831,7 @@ private:
             return;
         row->mouseDown(mouseAt(*row, { 200.0f, 14.0f }, juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier)));
         expect(menu.showing(), "open");
-        expectEquals(menu.spec().head, name, "the sound's name as its head");
+        expectEquals(menu.spec().head, what, "the sound's name as its head");
         juce::StringArray texts;
         for (const auto& r : menu.rows())
             if (r.text.isNotEmpty())
@@ -839,7 +839,7 @@ private:
         expectEquals(texts.joinIntoString("|"), "Load into layer A|Load into layer B|Rename" + dots + " (dim)|Delete" + dots + " (dim)|Show in folder (dim)",
                      "a factory sound of one layer: no Back, Rename, Delete and Show in folder dim");
         const auto rowAt = onBoard(panel, row);
-        const float nameEnd = 12.0f + 14.0f + 10.0f + 26.0f + 10.0f + coolsynth::panel::widthOf(coolsynth::panel::type::item(), name);
+        const float nameEnd = 12.0f + 14.0f + 10.0f + 26.0f + 10.0f + coolsynth::panel::widthOf(coolsynth::panel::type::item(), what);
         const auto plate = menu.plateArea();
         const float middle = std::round(static_cast<float>(rowAt.getY()) + 14.0f);
         const bool upward = middle + plate.getHeight() > static_cast<float>(board.getHeight()) - 8.0f;
@@ -1032,13 +1032,13 @@ private:
         synth.setCurrentProgram(saw);
         open(panel);
         const int slot = otherRow(browser, "Supersaw");
-        const auto name = browser.namesShown()[slot];
-        const auto key = Ratings::factoryKey(coolsynth::presets::getFactoryPreset(presetIndex(name)).category, name);
+        const auto what = browser.namesShown()[slot];
+        const auto key = Ratings::factoryKey(coolsynth::presets::getFactoryPreset(presetIndex(what)).category, what);
         expectEquals(Ratings::stars(key), 0, "no rating yet");
         expect(panel.clickForMcp(rowName(slot) + ".star.4").startsWith("Clicked"));
         expectEquals(Ratings::stars(key), 4);
         if (auto* star = map.find(rowName(slot) + ".star.4"))
-            expectEquals(star->getHelpText(), name + dot + "Rating: 4 stars" + dot + "click: clear", "WP11's hint");
+            expectEquals(star->getHelpText(), what + dot + "Rating: 4 stars" + dot + "click: clear", "WP11's hint");
         expect(panel.clickForMcp(rowName(slot) + ".star.2").startsWith("Clicked"));
         expectEquals(Ratings::stars(key), 2, "another star: that many");
         expect(panel.clickForMcp(rowName(slot) + ".star.2").startsWith("Clicked"));

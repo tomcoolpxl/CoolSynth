@@ -211,18 +211,18 @@ public:
         const int latchWhenOff = latch->getX();
         same(static_cast<float>(latch->getX() - on->getRight()), 8.0f, "Latch 8 after \"Off\"");
 
-        for (const char* name : { "play.arp", "arp.on" })
+        for (const char* what : { "play.arp", "arp.on" })
         {
-            expect(panel.clickForMcp(name).startsWith("Clicked"), name);
+            expect(panel.clickForMcp(what).startsWith("Clicked"), what);
             panel.frameNow();
-            expect(valueOf(synth, sound) > 0.5f, juce::String(name) + " switched the sound's arp on");
-            expect(on->text() == "On" && on->isLit() && cap->isLit(), juce::String(name) + ": \"On\", both lenses lit");
+            expect(valueOf(synth, sound) > 0.5f, juce::String(what) + " switched the sound's arp on");
+            expect(on->text() == "On" && on->isLit() && cap->isLit(), juce::String(what) + ": \"On\", both lenses lit");
             expectEquals(cap->getHelpText(), "Arp: on" + dot + "click: off");
             same(static_cast<float>(latch->getX() - on->getRight()), 8.0f, "Latch 8 after \"On\"");
             expect(latch->getX() != latchWhenOff, "Latch moves with the switch's width");
             expect(synth.undo(), "one undo");
             panel.frameNow();
-            expect(valueOf(synth, sound) < 0.5f && on->text() == "Off", juce::String(name) + ": undone");
+            expect(valueOf(synth, sound) < 0.5f && on->text() == "Off", juce::String(what) + ": undone");
         }
 
         // a layer's own arp: the cap switches that layer's, the sound's stays
@@ -299,28 +299,28 @@ public:
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         const juce::String onId(ids::arpOfLayer(ids::soundArp, ids::arpEnabled)), rhythmId(ids::arpOfLayer(ids::soundArp, ids::arpRhythm));
         const float onWas = valueOf(synth, onId), rhythmWas = valueOf(synth, rhythmId);
-        const auto knob = [&map](const char* name) { return dynamic_cast<Knob*>(map.find(name)); };
-        const auto euclidean = [](const juce::String& name) { return name == "arp.pulses" || name == "arp.steps" || name == "arp.rotation"; };
+        const auto knob = [&map](const char* what) { return dynamic_cast<Knob*>(map.find(what)); };
+        const auto euclidean = [](const juce::String& what) { return what == "arp.pulses" || what == "arp.steps" || what == "arp.rotation"; };
 
         set(synth, onId, 0.0f);
         panel.frameNow();
-        for (const auto& [name, id] : arpNames())
-            if (auto* k = knob(name))
-                expect(k->idle() && k->idleReason() == "arp off" && k->hint().endsWith("idle: arp off"), juce::String(name) + ": " + k->hint());
-        for (const char* name : { "chord.type", "chord.strum" })
-            if (auto* k = knob(name))
-                expect(! k->idle(), juce::String(name) + " is the chord's, not the arp's");
+        for (const auto& [what, id] : arpNames())
+            if (auto* k = knob(what))
+                expect(k->idle() && k->idleReason() == "arp off" && k->hint().endsWith("idle: arp off"), juce::String(what) + ": " + k->hint());
+        for (const char* what : { "chord.type", "chord.strum" })
+            if (auto* k = knob(what))
+                expect(! k->idle(), juce::String(what) + " is the chord's, not the arp's");
 
         set(synth, onId, 1.0f);
         set(synth, rhythmId, 0.0f); // Straight
         panel.frameNow();
-        for (const auto& [name, id] : arpNames())
-            if (auto* k = knob(name))
+        for (const auto& [what, id] : arpNames())
+            if (auto* k = knob(what))
             {
-                if (euclidean(name))
-                    expect(k->idle() && k->hint().endsWith(dot + "idle: rhythm straight"), juce::String(name) + ": " + k->hint());
+                if (euclidean(what))
+                    expect(k->idle() && k->hint().endsWith(dot + "idle: rhythm straight"), juce::String(what) + ": " + k->hint());
                 else
-                    expect(! k->idle(), juce::String(name) + " plays");
+                    expect(! k->idle(), juce::String(what) + " plays");
             }
         if (auto* pulses = knob("arp.pulses"))
             expect(pulses->hint().startsWith("Arp" + dot + "Pulses: "), pulses->hint());
@@ -331,9 +331,9 @@ public:
 
         set(synth, rhythmId, 1.0f); // Euclidean
         panel.frameNow();
-        for (const char* name : { "arp.pulses", "arp.steps", "arp.rotation" })
-            if (auto* k = knob(name))
-                expect(! k->idle(), juce::String(name) + " plays with Rhythm Euclidean");
+        for (const char* what : { "arp.pulses", "arp.steps", "arp.rotation" })
+            if (auto* k = knob(what))
+                expect(! k->idle(), juce::String(what) + " plays with Rhythm Euclidean");
         set(synth, rhythmId, rhythmWas);
         set(synth, onId, onWas);
         panel.frameNow();
@@ -349,10 +349,10 @@ public:
                                                                              { "arp.ratchetChance", "Arp" + dot + "Ratchet Chance" },
                                                                              { "chord.type", "Chord" },
                                                                              { "chord.strum", "Chord" + dot + "Strum" } }};
-        for (const auto& [name, head] : learned)
+        for (const auto& [what, head] : learned)
         {
-            auto* k = dynamic_cast<Knob*>(board.map().find(name));
-            expect(k != nullptr && k->onMenu != nullptr, juce::String(name) + " has a right-click menu");
+            auto* k = dynamic_cast<Knob*>(board.map().find(what));
+            expect(k != nullptr && k->onMenu != nullptr, juce::String(what) + " has a right-click menu");
             if (k == nullptr || k->onMenu == nullptr)
                 continue;
             k->onMenu();
@@ -425,12 +425,12 @@ public:
     void insideSections(PanelEditor& panel, const juce::String& state)
     {
         auto& board = panel.board();
-        for (const char* name : { "play.arp", "arp.on", "arp.latch", "arp.newPatterns", "arp.more", "arp.rate", "arp.pattern", "arp.octaves",
+        for (const char* what : { "play.arp", "arp.on", "arp.latch", "arp.newPatterns", "arp.more", "arp.rate", "arp.pattern", "arp.octaves",
                                   "arp.gate", "arp.swing", "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent",
                                   "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation", "chord.type", "chord.strum", "chord.learn" })
         {
-            auto* c = board.map().find(name);
-            expect(c != nullptr, juce::String(name) + " in the map");
+            auto* c = board.map().find(what);
+            expect(c != nullptr, juce::String(what) + " in the map");
             if (c == nullptr)
                 continue;
             bool shown = true;
@@ -441,11 +441,11 @@ public:
             const coolsynth::panel::Section* section = nullptr;
             for (auto* at = c->getParentComponent(); at != nullptr && section == nullptr; at = at->getParentComponent())
                 section = dynamic_cast<const coolsynth::panel::Section*>(at);
-            expect(section != nullptr, juce::String(name) + " in a section");
+            expect(section != nullptr, juce::String(what) + " in a section");
             if (section == nullptr)
                 continue;
             const auto area = board.getLocalArea(c, c->getLocalBounds());
-            expect(! area.isEmpty() && section->getBounds().contains(area), state + ": " + name + " " + area.toString() + " inside " + section->getBounds().toString());
+            expect(! area.isEmpty() && section->getBounds().contains(area), state + ": " + what + " " + area.toString() + " inside " + section->getBounds().toString());
         }
     }
 

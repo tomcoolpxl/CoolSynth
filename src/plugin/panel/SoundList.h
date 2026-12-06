@@ -12,7 +12,7 @@ namespace coolsynth::ui { class InterfaceModel; struct ListView; }
     The sound list (D375, WP04): the search, the switch between rooms and kinds, and InterfaceModel's list as it is
     (browserList(), clickBrowserRow, setSearch): the rooms, a room's sounds, the kinds, what a search found, whatever a
     controller's knobs are on (D404). Each row is a
-    component and in the map ("row.1" is the list's first row). Up and down, the wheel and a right click work it as
+    component and in the map ("list.row.1" is the list's first row, "row.1" too). Up and down, the wheel and a right click work it as
     the old screen did. "Into A / B" beside By room and By kind shows and sets the layer a single-layer sound loads
     into (D406). The Arp and Chord plates beside it are ArpBox (WP10 chunk 7).
 */

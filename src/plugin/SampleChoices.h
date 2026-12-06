@@ -55,6 +55,9 @@ namespace coolsynth::samples
         by the drawing's family order, then the catalogue's), the player's files and kits in natural order, a folder
         before its files (at most 2000, as the MiniLab's list). Message thread: reads the User folder. */
     [[nodiscard]] std::vector<Choice> choicesFor(Card card);
+    /** The Family column's rows: familyOrder's families with an installed style, then any other with one (D446: a
+        family with nothing installed is not offered). */
+    [[nodiscard]] juce::StringArray installedFamilies();
     /** The player's files and kits alone (a Grain card: files only). */
     [[nodiscard]] std::vector<Choice> userFiles(Card card);
     /** Recent's rows for the card, newest first: what it can take of the last 20 chosen, gone files left out. */

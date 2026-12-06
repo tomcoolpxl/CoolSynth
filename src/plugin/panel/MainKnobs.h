@@ -55,7 +55,8 @@ namespace coolsynth::panel::mainKnobs
 
     /** What a card shows: its four (an empty id leaves a place empty) and the rest, in the order the unfolded card
         stands them (the type's other settings in the type's own order; for a source then Level when it is not among
-        the four, Pan, Octave, Fine, Semitone, Key Track, and on G2 and G3 Combine and Amount). */
+        the four, Pan, Octave, Fine, Semitone, Key Track, Normalize on a Sample or Grain card (D446), and on G2 and G3
+        Combine and Amount). */
     struct Settings
     {
         std::array<Setting, 4> main;

@@ -343,6 +343,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout coolsynth::parameters::creat
                coolsynth::parameters::v3::makeGlobalEnvelopeTimesGroup(coolsynth::parameters::v3::Part::a),
                coolsynth::parameters::v3::makeGlobalEnvelopeTimesGroup(coolsynth::parameters::v3::Part::b),
                // and every slot's switch (WP10, D390), last
-               coolsynth::parameters::v3::makeSlotSwitchesGroup());
+               coolsynth::parameters::v3::makeSlotSwitchesGroup(),
+               // and every source slot's Normalize (D446), after them
+               coolsynth::parameters::v3::makeNormalizeGroup());
     return layout;
 }

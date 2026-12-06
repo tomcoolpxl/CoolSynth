@@ -7,7 +7,7 @@
 
 /*
     The map of names (D375, WP04; docs/design/INTERFACE_ARCHITECTURE.md "Reaching every control by name"): every
-    control of the new panel registers a name as it is built ("macro.1", "prefs", "row.3"). The MCP's read_screen
+    control of the new panel registers a name as it is built ("macro.1", "prefs", "list.row.3"). The MCP's read_screen
     prints it with values, click and screenshot find a component by name, and tests find controls through it, never by
     position among siblings. No paint is needed first. Message thread.
 */

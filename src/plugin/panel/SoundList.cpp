@@ -420,11 +420,13 @@ namespace coolsynth::panel
             row->setHelpText(rowHint(list, i));
             addChildComponent(*row);
             auto& r = *row;
-            map.add("row." + juce::String(i + 1), r, [&r]
+            // WP10's name, list.row.N; row.N, the name it was built with, stays as a second (TODO 51)
+            map.add("list.row." + juce::String(i + 1), r, [&r]
             {
                 return "row, " + r.text + (r.pills.isEmpty() ? juce::String() : " [" + r.pills.joinIntoString(", ") + "]")
                        + (r.used ? " (playing or in use)" : "") + (r.cursor ? " (the cursor)" : "") + (r.isVisible() ? "" : " (scrolled out of view)");
             });
+            map.addAlias("row." + juce::String(i + 1), "list.row." + juce::String(i + 1));
             r.menuSpot.sound = model.browserRowSound(i) >= 0; // a sound's row has its menu (WP10 chunk 6)
             rows.push_back(std::move(row));
         }

@@ -237,6 +237,7 @@ public:
             using coolsynth::panel::Board;
             auto* search = board.map().find("search");
             expect(search != nullptr);
+            expect(board.map().find("list.row.1") != nullptr && board.map().find("list.row.1") == board.map().find("row.1"), "list.row.1, row.1 its second name (WP10)");
             for (const char* name : { "row.1", "list.byRoom", "sound.next", "prefs", "lid", "keys.fold", "keyboard", "soundList", "playStrip", "hintLine", "keysRow" })
             {
                 auto* c = board.map().find(name);
