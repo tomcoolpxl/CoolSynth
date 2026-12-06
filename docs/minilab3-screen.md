@@ -75,8 +75,10 @@ replaced the icon menu of D146):
 With the lid open (D448):
 
 - Line 1: the card the knobs hold, `A - Ladder`, with `1/2` when it has two pages of 8.
-- Line 2: while a knob turns, its setting and value, `Cutoff 1.20 kHz`; otherwise the slot,
-  `P2 Ladder`. The longest names are cut at 18 and 16 characters.
+  Also `A - Amp`, `A - Notes`, `Master - Reverb`, or `Macros` when no card is open.
+- Line 2: for 1.5 s after a knob turns, its setting and value, `Cutoff 1.20 kHz`; otherwise
+  the slot, `P2 Ladder`. The longest names are cut at 18 and 16 characters.
+- A pending instrument choice shows `Press to load` on line 1, as with the lid closed.
 - Turning a knob or moving a fader also sends the pop-up with its graphic.
 
 The pads do nothing in CoolSynth and their lights are dark (D404, D406).

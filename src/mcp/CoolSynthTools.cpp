@@ -6,7 +6,9 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "diagnostics/FlightRecorder.h"
+#include "interface/ControllerInput.h"
 #include "interface/InterfaceModel.h"
+#include "midi/ControllerSetup.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/PanelEditor.h"
@@ -523,6 +525,87 @@ namespace coolsynth::mcp
                                   return textResult("Not a control: " + control + " " + juce::String(number) + " " + action, true);
                               return textResult("Done: " + control + (control != "knob" ? juce::String() : " " + juce::String(number)) + " " + action
                                                 + (action == "turn" ? " " + juce::String(steps) : juce::String()) + ".");
+                          } });
+
+        tools.push_back({ "controller",
+                          "Sends one message of a MIDI controller into CoolSynth's controller input, as a real controller's arrives "
+                          "(TODO 28): a CC with a value, a note (its velocity; 0 lets it go) or a relative step of an endless knob, on any "
+                          "channel. Answers with the place or setting it reached by this computer's mapping (the setup card's), what moved "
+                          "and to what, and the card and page the knobs follow then. Nothing of it reaches the sound; a message the "
+                          "mapping does not have reaches nothing, unless a learn is listening.",
+                          objectSchema({ { "kind", typeSchema("string", "'cc' (the default) or 'note'") },
+                                         { "channel", typeSchema("integer", "1-16; 1 by default") },
+                                         { "number", typeSchema("integer", "The controller or note number, 0-127") },
+                                         { "value", typeSchema("integer", "0-127: a CC's value, or a note's velocity (0 lets it go)") },
+                                         { "steps", typeSchema("integer", "In place of value: a turn of an endless knob by that many steps (negative: left), "
+                                                                          "sent in the way the mapping says the control turns") } },
+                                       { "number" }),
+                          [&synth](const juce::var& args)
+                          {
+                              namespace cm = coolsynth::midi;
+                              auto& model = synth.getInterfaceModel();
+                              auto& setup = cm::ControllerSetup::instance();
+                              cm::ControllerEvent event;
+                              event.note = args["kind"].toString() == "note";
+                              event.control.kind = event.note ? cm::ControlId::Kind::note : cm::ControlId::Kind::cc;
+                              event.control.channel = args.hasProperty("channel") ? static_cast<int>(args["channel"]) : 1;
+                              event.control.number = static_cast<int>(args["number"]);
+                              if (! event.control.isValid())
+                                  return textResult("Not a control: channel 1-16 and number 0-127.", true);
+                              const auto& map = setup.map();
+                              const auto* place = map.placeFor(event.control);
+                              const auto* setting = place == nullptr ? map.settingFor(event.control) : nullptr;
+                              const auto encoding = place != nullptr ? place->encoding : setting != nullptr ? setting->encoding : cm::Encoding::binaryOffset;
+                              if (args.hasProperty("steps"))
+                              {
+                                  if (event.note || encoding == cm::Encoding::absolute)
+                                      return textResult("Not sent: " + event.control.describe() + " is mapped as a knob or fader with end stops; give it a value.", true);
+                                  const int steps = juce::jlimit(-63, 63, static_cast<int>(args["steps"]));
+                                  switch (encoding)
+                                  {
+                                      case cm::Encoding::twosComplement: event.value = steps < 0 ? 128 + steps : steps; break;
+                                      case cm::Encoding::signBit:        event.value = steps < 0 ? 64 - steps : steps; break;
+                                      case cm::Encoding::offsetGap:      event.value = steps < 0 ? 63 + steps : 64 + steps; break;
+                                      case cm::Encoding::binaryOffset:
+                                      case cm::Encoding::absolute:
+                                      default:                           event.value = 64 + steps; break;
+                                  }
+                              }
+                              else if (args.hasProperty("value"))
+                                  event.value = juce::jlimit(0, 127, static_cast<int>(args["value"]));
+                              else
+                                  return textResult("Not sent: give a value or steps.", true);
+
+                              const bool learning = setup.isLearning();
+                              const int serial = model.popup().serial;
+                              const auto where = [&model]
+                              {
+                                  const int pages = model.controllerPageCount();
+                                  juce::StringArray knobs;
+                                  for (int k = 1; k <= coolsynth::ui::InterfaceModel::knobsPerPage; ++k)
+                                      if (auto* p = model.controllerKnobParameter(k))
+                                          knobs.add("knob " + juce::String(k) + " " + model.controllerKnob(k).name + " (" + p->getParameterID() + ")");
+                                  return model.cardWhere(model.controllerCard()) + ", page " + juce::String(model.controllerPageIndex() + 1) + " of "
+                                         + juce::String(juce::jmax(1, pages)) + (knobs.isEmpty() ? juce::String() : ": " + knobs.joinIntoString(", "));
+                              };
+                              const auto before = where();
+                              synth.getControllerInput().handle(event);
+                              juce::String out = "Sent " + event.control.describe() + (event.note ? ", velocity " : ", value ") + juce::String(event.value) + ". ";
+                              if (learning)
+                                  out << "A learn was listening: it heard it.";
+                              else if (place != nullptr)
+                                  out << "It reached " + cm::placeName(place->place) + " (as " + (encoding == cm::Encoding::absolute ? "a " : "an ") + cm::encodingName(encoding) + ").";
+                              else if (setting != nullptr)
+                                  out << "It reached the setting " + model.settingName(setting->parameterId) + " (" + setting->parameterId + ").";
+                              else
+                                  out << "It reached nothing: this computer's mapping does not have it.";
+                              if (model.popup().serial != serial)
+                                  out << " Moved: " + model.popup().name + " to " + model.popup().value + ".";
+                              else
+                                  out << " Nothing moved.";
+                              const auto after = where();
+                              out << (after == before ? " The knobs follow " : " The knobs follow now ") + after + ".";
+                              return textResult(out);
                           } });
 
         tools.push_back({ "screenshot",

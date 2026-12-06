@@ -958,16 +958,52 @@ public:
             expectEquals(model->octaveShift(), 0);
         }
 
-        beginTest("The MiniLab screen in a section: where small, the slot big, no counts");
+        beginTest("The MiniLab screen with the lid open: the card and its page small, the setting turning or the slot big (D448)");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            toSection(*model, 0); // the Sound section (CoolSynth opens in Home, D186)
-            const auto screen = model->deviceScreen();
-            expect(screen.line1.startsWith("Sound - "));
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            synth->getViewState().lidOpen = true;
+            model->openSlot(0, 0, 0); // G1, a VA of two pages
+            auto screen = model->deviceScreen();
+            expectEquals(screen.line1, "A" + dot + "VA 1/2");
             expectEquals(screen.line2, juce::String("G1 VA"));
-            expect(! screen.line1.containsChar('/'));
             expectEquals(screen.position, 0);
+            expect(! screen.line1.contains("Sound"), "no section name");
+            model->turnControllerKnob(1, 1, false);
+            screen = model->deviceScreen();
+            expectEquals(screen.line2, model->controllerKnob(1).name + " " + model->controllerKnob(1).value, "a knob turning: its setting and value");
+            model->forgetTurnForTesting();
+            expectEquals(model->deviceScreen().line2, juce::String("G1 VA"), "then the slot again");
+            model->stepControllerPage(1, false);
+            expectEquals(model->deviceScreen().line1, "A" + dot + "VA 2/2");
+            model->browseKnob(1); // the Amp card
+            expectEquals(model->deviceScreen().line1, "A" + dot + "Amp");
+            expectEquals(model->deviceScreen().line2, juce::String("Amp"));
+            // every type's lines inside their widths, a long name and value cut, the page kept
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g1.type"));
+            model->openSlot(0, 0, 0); // once: a click on the card it is on opens its type list
+            for (int t = 1; t < type->choices.size(); ++t)
+            {
+                type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(t)));
+                for (int k = 1; k <= 8; ++k)
+                {
+                    model->turnControllerKnob(k, 1, false);
+                    const auto lines = model->deviceScreen();
+                    expect(lines.line1.length() <= InterfaceModel::deviceLine1Chars && lines.line2.length() <= InterfaceModel::deviceLine2Chars,
+                           lines.line1 + " / " + lines.line2);
+                    if (model->choicePending()) // a knob that picks an instrument waits for the press
+                    {
+                        expectEquals(lines.line1, juce::String("Press to load"));
+                        model->back(); // a pending choice is all Back undoes
+                    }
+                    else if (model->controllerPageCount() > 1)
+                        expect(lines.line1.endsWith("/" + juce::String(model->controllerPageCount())), "the page kept: " + lines.line1);
+                }
+            }
+            synth->getViewState().lidOpen = false;
+            screen = model->deviceScreen();
+            expect(! screen.line1.contains(dot) && screen.line2.isNotEmpty(), "the lid closed: the sound list, " + screen.line1 + " / " + screen.line2);
         }
     }
 };

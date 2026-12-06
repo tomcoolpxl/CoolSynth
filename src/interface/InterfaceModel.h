@@ -379,7 +379,15 @@ namespace coolsynth::ui
         void standInLoadingForTesting(std::optional<juce::String> name) { loadingStandIn = std::move(name); }
         /** True while knob 1-4 shows an instrument that is chosen but not loaded (D156). */
         [[nodiscard]] bool choicePending() const noexcept { return pendingChoice.has_value(); }
+        /** The MiniLab's screen (D147, D448): with the lid closed the sound list as built; with it open line 1 the card
+            the knobs hold ("A · Ladder", "1/2" after it when it has two pages) and line 2, while a knob turns, its
+            setting and value ("Cutoff 1.20 kHz"), else the slot ("P2 Ladder"); cut at 18 and 16 characters. */
         [[nodiscard]] DeviceScreen deviceScreen() const;
+        static constexpr int deviceLine1Chars = 18, deviceLine2Chars = 16;
+        /** How long line 2 says the setting a knob turned, after the last turn. */
+        static constexpr juce::uint32 turnShownMs = 1500;
+        /** Tests: the last knob turn long past, so line 2 says the slot again. */
+        void forgetTurnForTesting() noexcept { popupAt = 0; }
         /** A controller's pads, the MiniLab 3's included, do nothing in CoolSynth (D404, D406): no pad has a call here. */
         /** After a reset: Home, layer A, its first live page (D199). */
         void resetView();
@@ -547,6 +555,7 @@ namespace coolsynth::ui
         void doLayerAction(int action) { doLayerAction(action, currentPart); }
         std::int64_t mainTurns = 0, pageTurns = 0; // steps turned, for the screen's knobs (D193)
         Popup lastPopup;
+        juce::uint32 popupAt = 0; // when the last pop-up rose, for the MiniLab's line 2 (D448)
         int notices = 0;      // D373
         juce::String notice;
         int changeCount = 0;

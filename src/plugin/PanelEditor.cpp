@@ -730,6 +730,26 @@ juce::String PanelEditor::describeForMcp(bool withNames)
             "(nothing on this panel shows it yet)");
     const auto device = model.deviceScreen();
     out.add("MINILAB DISPLAY: \"" + device.line1 + "\" / \"" + device.line2 + "\"");
+    {
+        // WP11 bundle 5: the controller found, the card and page its knobs follow, each knob's setting, a learn listening
+        namespace cm = coolsynth::midi;
+        const auto& setup = cm::ControllerSetup::instance();
+        const auto& mapping = setup.map();
+        juce::String who = setup.origin() == cm::ControllerSetup::Origin::none ? juce::String("none set up")
+                         : mapping.name + (setup.origin() == cm::ControllerSetup::Origin::found ? " (detected)" : " (this computer's mapping)");
+        if (model.hardwareConnected())
+            who << ", the MiniLab 3 on its driver";
+        juce::StringArray knobs;
+        for (int k = 1; k <= coolsynth::ui::InterfaceModel::knobsPerPage; ++k)
+        {
+            const auto view = model.controllerKnob(k);
+            knobs.add("knob " + juce::String(k) + " " + (view.active ? view.name + " = " + view.value : juce::String("nothing")));
+        }
+        out.add("CONTROLLER: " + who + "; its knobs follow " + model.cardWhere(model.controllerCard()) + ", page "
+                + juce::String(model.controllerPageIndex() + 1) + " of " + juce::String(juce::jmax(1, model.controllerPageCount())) + ": "
+                + knobs.joinIntoString(", ") + "; faders Layer A, Layer B, Effects, Volume"
+                + (setup.isLearning() ? "; a learn is listening for a control" : juce::String()));
+    }
     return out.joinIntoString("\n");
 }
 
