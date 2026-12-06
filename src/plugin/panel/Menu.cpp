@@ -24,8 +24,9 @@ namespace coolsynth::panel
         float heightOf(const Menu::Item& item) { return item.kind == Menu::Item::Kind::separator ? separatorHeight : Menu::rowHeight; }
     }
 
-    /** The menu's plate (index -1) or one of its rows in the board's map (D443): read, clicked and pictured by the MCP.
-        It takes no mouse: the menu's own handling stays as it is. */
+    /** The menu's plate (index -1) or one of its rows: to a screen reader the popup menu and its menu items (WP12), and in
+        the board's map (D443) read, clicked and pictured by the MCP. Pooled: made as needed, never deleted while the menu
+        lives, so a row is never deleted inside its own click. It takes no mouse: the menu's own handling stays. */
     class Menu::Spot final : public juce::Component, public Clickable
     {
     public:
@@ -33,6 +34,42 @@ namespace coolsynth::panel
         {
             setInterceptsMouseClicks(false, false);
             setMouseClickGrabsKeyboardFocus(false);
+            if (i < 0)
+                setFocusContainerType(FocusContainerType::focusContainer); // a plate holds its rows in the tree
+        }
+
+        /** The row it stands for now, or null (the plate). */
+        [[nodiscard]] const Item* item() const
+        {
+            const auto& list = sub ? owner.subPlaced : owner.placed;
+            if (index < 0 || ! juce::isPositiveAndBelow(index, static_cast<int>(list.size())))
+                return nullptr;
+            return list[static_cast<std::size_t>(index)].item;
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            if (index < 0)
+                return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::popupMenu);
+            // a menu item: press picks it (or opens its rows); a tick or a lens checkable, checked when ticked; a row with
+            // rows of its own expandable, expanded while they are open; a dim row disabled (setEnabled, in nameParts)
+            const auto press = [this] { click(); };
+            return std::make_unique<focus::StateHandler>(*this, juce::AccessibilityRole::menuItem,
+                                                         juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, press)
+                                                                                     .addAction(juce::AccessibilityActionType::showMenu, press),
+                                                         [this](juce::AccessibleState s)
+                                                         {
+                                                             const auto* it = item();
+                                                             if (it == nullptr)
+                                                                 return s;
+                                                             if ((sub ? owner.subChoice : owner.shownSpec.choice) || it->lens || it->ticked)
+                                                                 s = s.withCheckable();
+                                                             if (it->ticked)
+                                                                 s = s.withChecked();
+                                                             if (! sub && ! it->children.empty())
+                                                                 s = owner.subOf == index ? s.withExpandable().withExpanded() : s.withExpandable().withCollapsed();
+                                                             return s;
+                                                         });
         }
 
         void click() override
@@ -113,38 +150,44 @@ namespace coolsynth::panel
         subPlaced.clear();
         subPlate = {};
         downInside = false;
+        typed = {};
         setBounds(parent->getLocalBounds());
         place();
         setVisible(true);
         toFront(false);
-        grabKeyboardFocus();
+        // the keys' focus into the menu, kept to go back to on closing (WP12); opened by the keys, the current choice or the
+        // first row lit at once, as the first key would
+        const bool byKeys = focus::cameByKeys();
+        if (auto* before = focus::current(); before != this)
+            focusBefore = before;
+        focus::moveTo(*this, byKeys ? focus::How::keys : focus::How::program);
         nameParts();
+        if (byKeys)
+            moveLight(1, false);
+        else if (! rowSpots.empty() && rowSpots.front()->isVisible())
+            if (auto* h = rowSpots.front()->getAccessibilityHandler())
+                h->grabFocus(); // the first row to a screen reader, nothing lit
         repaint();
     }
 
     void Menu::nameParts()
     {
-        if (shownSpec.mapName.isEmpty())
-            return;
         auto* board = dynamic_cast<Board*>(getParentComponent());
-        if (board == nullptr)
-            return;
-        namedIn = &board->map();
+        namedIn = shownSpec.mapName.isNotEmpty() && board != nullptr ? &board->map() : nullptr;
         if (plateSpot == nullptr)
         {
             plateSpot = std::make_unique<Spot>(*this, -1);
             addChildComponent(*plateSpot);
         }
         plateSpot->setBounds(plate.getSmallestIntegerContainer());
+        // named by its head (WP12), else its first column's
+        juce::String title = shownSpec.head;
+        for (const auto& c : shownSpec.columns)
+            if (title.isEmpty())
+                title = c.head;
+        plateSpot->setTitle(title.isNotEmpty() ? title : juce::String("Menu"));
         plateSpot->setVisible(true);
-        namedIn->add(shownSpec.mapName, *plateSpot, [this]
-        {
-            juce::StringArray words;
-            for (const auto& r : rows())
-                words.add(r.text + (r.enabled ? juce::String() : juce::String(" (dim)")));
-            return "menu, open" + (shownSpec.head.isNotEmpty() ? ", \"" + shownSpec.head + "\"" : juce::String()) + ": " + words.joinIntoString(", ")
-                   + " (click " + shownSpec.mapName + ".<row> picks a row; escape closes it)";
-        });
+        // the rows, children of the plate (the popup menu's items)
         std::size_t n = 0;
         for (std::size_t i = 0; i < placed.size(); ++i)
         {
@@ -154,12 +197,32 @@ namespace coolsynth::panel
             if (rowSpots.size() <= n)
             {
                 rowSpots.push_back(std::make_unique<Spot>(*this, 0));
-                addChildComponent(*rowSpots.back());
+                plateSpot->addChildComponent(*rowSpots.back());
             }
             auto& spot = *rowSpots[n++];
             spot.index = static_cast<int>(i);
-            spot.setBounds((at.area + plate.getPosition()).getSmallestIntegerContainer());
+            spot.setBounds(at.area.getSmallestIntegerContainer());
+            spot.setTitle(at.item->text);
+            spot.setDescription(at.item->right == juce::String(juce::CharPointer_UTF8("\xe2\x80\xba")) ? juce::String() : at.item->right); // "Ctrl+C"
+            spot.setEnabled(at.item->enabled); // read "unavailable"
             spot.setVisible(true);
+        }
+        for (; n < rowSpots.size(); ++n)
+            rowSpots[n]->setVisible(false);
+        if (namedIn == nullptr)
+            return;
+        namedIn->add(shownSpec.mapName, *plateSpot, [this]
+        {
+            juce::StringArray words;
+            for (const auto& r : rows())
+                words.add(r.text + (r.enabled ? juce::String() : juce::String(" (dim)")));
+            return "menu, open" + (shownSpec.head.isNotEmpty() ? ", \"" + shownSpec.head + "\"" : juce::String()) + ": " + words.joinIntoString(", ")
+                   + " (click " + shownSpec.mapName + ".<row> picks a row; escape closes it)";
+        });
+        for (std::size_t k = 0; k < rowSpots.size() && rowSpots[k]->isVisible(); ++k)
+        {
+            auto& spot = *rowSpots[k];
+            const auto& at = placed[static_cast<std::size_t>(spot.index)];
             const auto text = at.item->text;
             const bool enabled = at.item->enabled;
             const bool holds = ! at.item->children.empty();
@@ -175,16 +238,16 @@ namespace coolsynth::panel
 
     void Menu::unnameParts()
     {
-        if (namedIn == nullptr)
-            return;
         if (plateSpot != nullptr)
         {
-            namedIn->remove(*plateSpot);
+            if (namedIn != nullptr)
+                namedIn->remove(*plateSpot);
             plateSpot->setVisible(false);
         }
         for (auto& spot : rowSpots)
         {
-            namedIn->remove(*spot);
+            if (namedIn != nullptr)
+                namedIn->remove(*spot);
             spot->setVisible(false);
         }
         namedIn = nullptr;
@@ -194,6 +257,9 @@ namespace coolsynth::panel
     {
         if (! isVisible())
             return;
+        // the keys' focus back to where it was (the opener, WP12) before the pick acts, so what the pick opens may take
+        // it on; not when the window lost the keys to another (focusLost), where it would take them back
+        const bool hadKeys = hasKeyboardFocus(true) || getPeer() == nullptr;
         setVisible(false);
         unnameSubParts();
         unnameParts();
@@ -204,6 +270,10 @@ namespace coolsynth::panel
         subPlaced.clear();
         subPlate = {};
         placed.clear();
+        const auto back = focusBefore;
+        focusBefore = nullptr;
+        if (auto* to = back.getComponent(); to != nullptr && hadKeys)
+            focus::moveTo(*to, focus::cameByKeys() ? focus::How::keys : focus::How::program);
         if (callback)
             callback(id);
     }
@@ -386,7 +456,7 @@ namespace coolsynth::panel
                 g.fillRect(r.getX(), r.getY() + pad, r.getWidth(), 1.0f);
                 continue;
             }
-            if (static_cast<int>(n) == subLit && item.enabled)
+            if (static_cast<int>(n) == subLit) // a dim row lit by the keys too (WP12)
             {
                 g.setColour(p.selection);
                 g.fillRect(r);
@@ -464,7 +534,7 @@ namespace coolsynth::panel
                 g.fillRect(r.getX(), r.getY() + pad, r.getWidth(), 1.0f);
                 continue;
             }
-            if ((static_cast<int>(n) == lit || static_cast<int>(n) == subOf) && item.enabled)
+            if (static_cast<int>(n) == lit || (static_cast<int>(n) == subOf && item.enabled)) // a dim row lit by the keys too (WP12)
             {
                 g.setColour(p.selection); // the list's wash; the open row's while its rows are open beside it
                 g.fillRect(r);
@@ -512,6 +582,50 @@ namespace coolsynth::panel
         repaint(rowRepaintArea(lit));
         lit = index;
         repaint(rowRepaintArea(lit));
+        sayLit();
+    }
+
+    void Menu::sayLit()
+    {
+        Spot* spot = nullptr;
+        if (subOf >= 0 && subLit >= 0)
+            for (auto& s : subSpots)
+                if (s->isVisible() && s->index == subLit)
+                    spot = s.get();
+        if (spot == nullptr && lit >= 0)
+            for (auto& s : rowSpots)
+                if (s->isVisible() && s->index == lit)
+                    spot = s.get();
+        if (spot != nullptr)
+            if (auto* h = spot->getAccessibilityHandler()) // none without a window
+                h->grabFocus();
+    }
+
+    bool Menu::jumpTo(juce::juce_wchar c)
+    {
+        const auto now = juce::Time::getMillisecondCounter();
+        const bool more = typed.isNotEmpty() && now - typedAt < 500;
+        typed = (more ? typed : juce::String()) + juce::String::charToString(c);
+        typedAt = now;
+        const bool inSub = subOf >= 0 && subLit >= 0;
+        const auto& list = inSub ? subPlaced : placed;
+        const int count = static_cast<int>(list.size());
+        const int from = inSub ? subLit : lit;
+        // the next row from the lit one starting with the letters (a search of several letters may stay on it), round
+        for (int i = more ? 0 : 1; i <= count; ++i)
+        {
+            const int n = ((from + i) % count + count) % count;
+            const auto* item = list[static_cast<std::size_t>(n)].item;
+            if (item->kind == Item::Kind::row && item->text.startsWithIgnoreCase(typed))
+            {
+                if (inSub)
+                    lightSub(n);
+                else
+                    light(n);
+                return true;
+            }
+        }
+        return false;
     }
 
     void Menu::mouseMove(const juce::MouseEvent& e)
@@ -563,7 +677,10 @@ namespace coolsynth::panel
     void Menu::moveLight(int step, bool acrossColumns)
     {
         const int count = static_cast<int>(placed.size());
-        const auto usable = [this](int n) { return placed[static_cast<std::size_t>(n)].item->kind == Item::Kind::row && placed[static_cast<std::size_t>(n)].item->enabled; };
+        // a dim row is reached by the keys too (WP12: it says "unavailable" and does nothing); the first key still lights
+        // the current choice, else the first row that applies
+        const auto isRow = [this](int n) { return placed[static_cast<std::size_t>(n)].item->kind == Item::Kind::row; };
+        const auto usable = [this, &isRow](int n) { return isRow(n) && placed[static_cast<std::size_t>(n)].item->enabled; };
         if (count == 0)
             return;
         if (lit < 0)
@@ -598,20 +715,42 @@ namespace coolsynth::panel
         for (int i = 1; i <= count; ++i)
         {
             const int n = ((lit + step * i) % count + count) % count; // round, as JUCE's menus go
-            if (usable(n))
+            if (isRow(n))
                 return light(n);
         }
     }
 
     bool Menu::keyPressed(const juce::KeyPress& key)
     {
+        // Tab closes it, nothing picked, the focus back to its opener (WP12, as Escape)
+        if (key.getKeyCode() == juce::KeyPress::tabKey)
+        {
+            close(0);
+            return true;
+        }
+        // a letter or a figure: the next row starting with it (WP12)
+        if (const auto c = key.getTextCharacter(); c > ' ' && ! key.getModifiers().isCommandDown() && ! key.getModifiers().isAltDown())
+        {
+            (void) jumpTo(c);
+            return true;
+        }
         if (subOf >= 0 && subLit >= 0)
         {
-            // the keys in the open row's own rows: up and down, Left or Escape back to the row, Enter picks
+            // the keys in the open row's own rows: up and down, Home and End, Left or Escape back to the row, Enter picks
             if (key == juce::KeyPress::downKey)
                 moveSubLight(1);
             else if (key == juce::KeyPress::upKey)
                 moveSubLight(-1);
+            else if (key == juce::KeyPress::homeKey)
+            {
+                subLit = -1;
+                moveSubLight(1);
+            }
+            else if (key == juce::KeyPress::endKey)
+            {
+                subLit = 0;
+                moveSubLight(-1);
+            }
             else if (key == juce::KeyPress::leftKey || key == juce::KeyPress::escapeKey)
             {
                 const int back = subOf;
@@ -625,7 +764,7 @@ namespace coolsynth::panel
             }
             return true;
         }
-        const bool holds = lit >= 0 && ! placed[static_cast<std::size_t>(lit)].item->children.empty();
+        const bool holds = lit >= 0 && placed[static_cast<std::size_t>(lit)].item->enabled && ! placed[static_cast<std::size_t>(lit)].item->children.empty();
         if (holds && (key == juce::KeyPress::rightKey || key == juce::KeyPress::returnKey || key.getTextCharacter() == ' '))
         {
             openSub(lit, true);
@@ -639,6 +778,18 @@ namespace coolsynth::panel
             moveLight(1, false);
         else if (key == juce::KeyPress::upKey)
             moveLight(-1, false);
+        else if (key == juce::KeyPress::homeKey || key == juce::KeyPress::endKey)
+        {
+            // the first or the last row, dim ones included (WP12)
+            const int count = static_cast<int>(placed.size());
+            const bool home = key == juce::KeyPress::homeKey;
+            for (int i = 0; i < count; ++i)
+                if (const int n = home ? i : count - 1 - i; placed[static_cast<std::size_t>(n)].item->kind == Item::Kind::row)
+                {
+                    light(n);
+                    break;
+                }
+        }
         else if (key == juce::KeyPress::rightKey)
             moveLight(1, true);
         else if (key == juce::KeyPress::leftKey)
@@ -685,6 +836,20 @@ namespace coolsynth::panel
 
     juce::Rectangle<float> Menu::plateArea() const { return plate; }
 
+    juce::Component* Menu::litPart() const
+    {
+        if (subOf >= 0 && subLit >= 0)
+            for (const auto& s : subSpots)
+                if (s->isVisible() && s->index == subLit)
+                    return s.get();
+        for (const auto& s : rowSpots)
+            if (s->isVisible() && s->index == lit)
+                return s.get();
+        return nullptr;
+    }
+
+    juce::Component* Menu::platePart() const { return plateSpot != nullptr && plateSpot->isVisible() ? plateSpot.get() : nullptr; }
+
     juce::Rectangle<float> Menu::subPlateArea() const { return subOf >= 0 ? subPlate : juce::Rectangle<float>(); }
 
     int Menu::subRowAt(juce::Point<float> inBoard) const
@@ -704,6 +869,7 @@ namespace coolsynth::panel
             return;
         subLit = index;
         repaint(subPlate.getSmallestIntegerContainer());
+        sayLit();
     }
 
     void Menu::moveSubLight(int step)
@@ -713,7 +879,7 @@ namespace coolsynth::panel
         {
             const int n = ((subLit + step * i) % count + count) % count;
             const auto* item = subPlaced[static_cast<std::size_t>(n)].item;
-            if (item->kind == Item::Kind::row && item->enabled)
+            if (item->kind == Item::Kind::row) // a dim row too (WP12)
                 return lightSub(n);
         }
     }
@@ -771,13 +937,24 @@ namespace coolsynth::panel
         if (lightFirst)
             moveSubLight(1);
         nameSubParts();
+        sayLit(); // the lit row of theirs, else the row they open from (WP12)
         repaint();
     }
 
     void Menu::nameSubParts()
     {
-        if (namedIn == nullptr || subOf < 0)
+        if (subOf < 0)
             return;
+        // their plate, a popup menu of its own named by its row (WP12), their rows its items
+        if (subPlateSpot == nullptr)
+        {
+            subPlateSpot = std::make_unique<Spot>(*this, -1);
+            subPlateSpot->sub = true;
+            addChildComponent(*subPlateSpot);
+        }
+        subPlateSpot->setBounds(subPlate.getSmallestIntegerContainer());
+        subPlateSpot->setTitle(placed[static_cast<std::size_t>(subOf)].item->text);
+        subPlateSpot->setVisible(true);
         const auto base = shownSpec.mapName + "." + placed[static_cast<std::size_t>(subOf)].item->text;
         std::size_t n = 0;
         for (std::size_t i = 0; i < subPlaced.size(); ++i)
@@ -789,12 +966,17 @@ namespace coolsynth::panel
             {
                 subSpots.push_back(std::make_unique<Spot>(*this, 0));
                 subSpots.back()->sub = true;
-                addChildComponent(*subSpots.back());
+                subPlateSpot->addChildComponent(*subSpots.back());
             }
             auto& spot = *subSpots[n++];
             spot.index = static_cast<int>(i);
-            spot.setBounds((subPlaced[i].area + subPlate.getPosition()).getSmallestIntegerContainer());
+            spot.setBounds(subPlaced[i].area.getSmallestIntegerContainer());
+            spot.setTitle(item->text);
+            spot.setDescription(item->right);
+            spot.setEnabled(item->enabled);
             spot.setVisible(true);
+            if (namedIn == nullptr)
+                continue;
             const auto text = item->text;
             const bool enabled = item->enabled, ticked = item->ticked;
             namedIn->add(base + "." + text, spot, [text, enabled, ticked]
@@ -813,6 +995,8 @@ namespace coolsynth::panel
                 namedIn->remove(*spot);
             spot->setVisible(false);
         }
+        if (subPlateSpot != nullptr)
+            subPlateSpot->setVisible(false);
     }
 
     std::vector<Menu::Shown> Menu::subRows() const

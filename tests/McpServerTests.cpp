@@ -852,6 +852,14 @@ private:
         expect(regions.size() > 1 && answer.contains("F6: " + panel.board().map().nameOf(*regions[(macros + 1) % regions.size()].controls.front())), answer);
         answer = keys({ "Shift+Tab", "Nope+Q" }, {});
         expect(answer.contains("Not a key: 'Nope+Q'"), answer);
+        // bundle 4: Shift+F10 on a focused card's type opens the slot menu; the answers name the menu and its lit row
+        (void) panel.clickForMcp("lid");
+        panel.frameNow();
+        answer = keys({ "Shift+F10", "Down", "Escape" }, "card.A.P2.type");
+        expect(answer.contains("Shift+F10: the menu card.A.P2.menu") && answer.contains("lit: menuItem"), answer);
+        expect(answer.contains("Escape: card.A.P2.type"), answer);
+        (void) panel.clickForMcp("lid");
+        panel.frameNow();
         coolsynth::panel::focus::moveTo(panel, coolsynth::panel::focus::How::mouse);
         panel.frameNow();
 

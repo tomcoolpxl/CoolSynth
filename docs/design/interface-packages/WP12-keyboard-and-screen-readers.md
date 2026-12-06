@@ -170,6 +170,27 @@ Bundle 3, regions, names, roles and states:
   yet.
 - MCP: `read_access` prints the tree of the panel or of one named part.
 
+Bundle 4, menus and lists:
+- The menu's MCP spots became its screen reader parts: the plate a `popupMenu` named by its head, each row a
+  `menuItem` inside it, a submenu a popup menu of its own named by its row. They are pooled, so a row is never deleted
+  inside its own click.
+- JUCE 9.0.5's `FocusTraverser` keeps disabled components (`SkipDisabledComponents::no` by default), so a dim row is a
+  disabled item that Narrator still finds and reads as unavailable.
+- The keys reach dim rows; a dim row lit by the keys gets the wash, which the mouse never gave it.
+  Home, End, a typed letter and Tab are new; Tab closes the menu with nothing picked.
+- A menu takes the keys' focus when it opens and gives it back to where it was before the pick acts, so what the pick
+  opens can take it on. It does not take it back when the window has lost the keys to another.
+- Opened by the keys, a menu lights the current choice or the first row at once; opened by the mouse, nothing is lit.
+- Shift+F10 and the Menu key open the focused control's menu: its own `showMenu` (a knob, a sound row, a step), else
+  a right click at its middle (a card's head, a tab). A list row without a menu has none: the right click there goes
+  back a level. With the editor's own focus, the pointer's rule of package 11 stays.
+- The sound list's rows sit in a `list` named with its count (`Main Stage, 14 sounds`). Only the cursor's row takes
+  Tab; the list's keys work on it and the focus follows the cursor as the rows are made anew. Page keys move by the 5
+  rows in view (the editor's own Page keys still move by 5).
+- A step has a menu with Slide (`modrow.step.N.menu`); the controller list is a chooser on the keys.
+- Not done here: the Matrix's list and grid as lists, the browser's list and filter columns (with the dialogs, bundle 5),
+  each menu column as a group named by its head.
+
 ## The focus order and the regions
 
 Tab and Shift+Tab walk every control in reading order, across regions; F6 and Shift+F6 jump to the next and the

@@ -10,6 +10,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Drag.h"
+#include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/Screens.h"
 #include "synth/v3/Lfo.h"
@@ -1056,9 +1057,35 @@ namespace coolsynth::panel
             {
                 if (dragged && value != nullptr)
                     steps.row.rack.model().endDrag(*value);
+                else if (e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                    openMenu(); // WP12: its menu, Slide
                 else if (! e.mods.isPopupMenu() && e.position.y <= 8.0f && getLocalBounds().contains(e.getPosition()))
                     click(); // its top line
                 dragged = false;
+            }
+
+            /** Its menu (WP12, "modrow.step.N.menu"): Slide, ticked while the step slides; the same as a click on its top. */
+            void openMenu()
+            {
+                if (slide == nullptr)
+                    return;
+                Menu::Spec spec;
+                spec.head = "Step " + juce::String(index + 1);
+                spec.mapName = "modrow.step." + juce::String(index + 1) + ".menu";
+                Menu::Item item;
+                item.text = "Slide";
+                item.id = 1;
+                item.lens = true;
+                item.ticked = shownSlide;
+                Menu::Column column;
+                column.items.push_back(item);
+                spec.columns.push_back(std::move(column));
+                juce::Component::SafePointer<Bar> self(this);
+                Menu::showFor(*this, std::move(spec), [self](int id)
+                {
+                    if (self != nullptr && id == 1)
+                        self->click();
+                });
             }
 
             std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
@@ -1069,7 +1096,8 @@ namespace coolsynth::panel
                 source.number = [this] { return value != nullptr ? static_cast<double>(value->getValue()) : 0.0; };
                 source.set = [this](double v) { setTo(static_cast<float>(v)); };
                 source.readOnly = [this] { return value == nullptr; };
-                return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+                return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider,
+                                                                    juce::AccessibilityActions().addAction(juce::AccessibilityActionType::showMenu, [this] { openMenu(); }),
                                                                     juce::AccessibilityHandler::Interfaces { std::make_unique<controls::SettingValue>(std::move(source)) });
             }
 

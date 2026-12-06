@@ -81,6 +81,8 @@ namespace coolsynth::panel
         void mouseUp(const juce::MouseEvent&) override;
         bool keyPressed(const juce::KeyPress&) override;
         void focusLost(FocusChangeType) override;
+        /** The board-wide catcher is no element to a screen reader (WP12): its plate is the popup menu. */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return createIgnoredAccessibilityHandler(*this); }
 
         // ---- For tests ----
         struct Shown
@@ -101,6 +103,10 @@ namespace coolsynth::panel
         [[nodiscard]] juce::StringArray heads() const;
         [[nodiscard]] juce::Rectangle<float> plateArea() const; // in the board
         [[nodiscard]] const Spec& spec() const noexcept { return shownSpec; }
+        /** The lit row's component (its own rows' first when they are open and lit), else null; and the plate's: what a
+            screen reader gets (WP12). */
+        [[nodiscard]] juce::Component* litPart() const;
+        [[nodiscard]] juce::Component* platePart() const;
 
         static constexpr float rowHeight = 22.0f;
         /** A column never holds more rows (D405): a longer list stands in columns side by side (a Sample's list). */
@@ -117,9 +123,14 @@ namespace coolsynth::panel
         void paintMain(juce::Graphics&);
         /** show() and showAt()'s shared work, with the place worked out by layOut. */
         void open(Spec spec, std::function<void(int)> picked, const std::function<void()>& place);
-        /** The names in the board's map while open (Spec::mapName): the plate's and each row's; taken out on close. */
+        /** The plate's and each row's components (WP12: the screen reader's popup menu and its menu items, and the MCP's
+            names while open, Spec::mapName); hidden and their names taken out on close. */
         void nameParts();
         void unnameParts();
+        /** The lit row's component given the screen reader's focus (WP12), as JUCE's PopupMenu does. */
+        void sayLit();
+        /** A printable key: the next row starting with what was typed (several within 500 ms make one search). */
+        bool jumpTo(juce::juce_wchar typedCharacter);
         int rowAt(juce::Point<float> inBoard) const;
         int subRowAt(juce::Point<float> inBoard) const;
         void light(int index);
@@ -155,6 +166,11 @@ namespace coolsynth::panel
         std::unique_ptr<Spot> plateSpot;
         std::vector<std::unique_ptr<Spot>> rowSpots;
         std::vector<std::unique_ptr<Spot>> subSpots; // the open row's own rows' spots
+        std::unique_ptr<Spot> subPlateSpot;           // their plate (WP12: a popup menu of its own)
         UiMap* namedIn = nullptr;
+        // WP12: where the keys' focus was when it opened (it goes back there on closing); the letters typed
+        juce::Component::SafePointer<juce::Component> focusBefore;
+        juce::String typed;
+        juce::uint32 typedAt = 0;
     };
 }

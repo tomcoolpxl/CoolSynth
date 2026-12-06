@@ -323,9 +323,9 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         panelBoard->showTab((view.tab + (mods.isShiftDown() ? 2 : 1)) % 3);
         return true;
     }
-    // Shift+F10: the menu of the control under the pointer, as the Menu key (WP11, D447)
+    // Shift+F10: the focused control's menu, else the one under the pointer, as the Menu key (WP11, D447, WP12)
     if (key == juce::KeyPress(juce::KeyPress::F10Key, juce::ModifierKeys::shiftModifier, 0) && ! panelBoard->menu().showing())
-        return openMenuUnderPointer();
+        return openMenuForKeys();
     if (auto& box = panelBoard->smallBox(); box.showing()) // an open small box takes the keys, Enter its main action (D425)
     {
         if (key == juce::KeyPress::returnKey)
@@ -615,7 +615,7 @@ bool PanelEditor::keyStateChanged(bool isKeyDown)
     const bool fresh = down && ! menuKeyHeld;
     menuKeyHeld = down;
     if (fresh && ! panelBoard->menu().showing())
-        return openMenuUnderPointer();
+        return openMenuForKeys();
     if (isKeyDown)
         panelBoard->placeFocusMark();
     return false;
@@ -793,6 +793,16 @@ juce::String PanelEditor::focusSays()
         return "nothing on the panel (the keys go to the host or another window; Tab starts at the first control)";
     if (f == this || f == panelBoard.get())
         return "the panel itself (the sound list's keys work; Tab goes to the first control)";
+    // an open menu (WP12): its name and the lit row, as a screen reader hears them
+    if (auto& menu = panelBoard->menu(); f == &menu && menu.showing())
+    {
+        const auto& spec = menu.spec();
+        auto* lit = menu.litPart();
+        return "the menu " + (spec.mapName.isNotEmpty() ? spec.mapName : juce::String("(no name)"))
+               + (spec.head.isNotEmpty() ? " \"" + spec.head + "\"" : juce::String()) + ", "
+               + (lit != nullptr ? "lit: " + coolsynth::panel::AccessTree::line(coolsynth::panel::AccessTree::elementOf(*lit)).trim()
+                                 : juce::String("no row lit (Down lights the first)"));
+    }
     auto& map = panelBoard->map();
     juce::String name = map.nameOf(*f);
     if (name.isEmpty())
@@ -805,7 +815,28 @@ juce::String PanelEditor::focusSays()
            + (panelBoard->focusMark().isVisible() ? "; the mark round it" : "; no mark (a mouse press moved or followed it)");
 }
 
-bool PanelEditor::pressMenuKey() { return ! panelBoard->menu().showing() && openMenuUnderPointer(); }
+bool PanelEditor::pressMenuKey() { return ! panelBoard->menu().showing() && openMenuForKeys(); }
+
+bool PanelEditor::openMenuForKeys()
+{
+    // WP12 (Microsoft's rule): the menu of the control with the keys' focus, beside it; with the editor's own focus, the
+    // menu under the pointer as package 11 built it
+    namespace focus = coolsynth::panel::focus;
+    using coolsynth::panel::AccessTree;
+    auto* f = focus::current();
+    const bool control = f != nullptr && f != this && f != panelBoard.get() && panelBoard->isParentOf(f)
+                         && dynamic_cast<coolsynth::panel::Section*>(f) == nullptr && focus::shownWithin(f, panelBoard.get());
+    if (! control)
+        return openMenuUnderPointer();
+    // its own showMenu first (a list row's menu, a step's); a knob's menu; a list row without one has none (a right
+    // click there goes back a level); else a right click at its middle, as the mouse would
+    const auto element = AccessTree::elementOf(*f);
+    if (element.actions.contains("showMenu") && element.role != juce::AccessibilityRole::comboBox && ! element.state.isExpandable())
+        return AccessTree::act(*f, juce::AccessibilityActionType::showMenu);
+    if (element.role == juce::AccessibilityRole::listItem)
+        return false;
+    return openMenuOf(f);
+}
 
 juce::String PanelEditor::accessForMcp(const juce::String& name)
 {
@@ -997,9 +1028,9 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
         return clicked(drag ? " (the drag put back, nothing added)" : box ? " (the menu or box closed)" : card ? " (the card closed)" : " (back one level)");
     }
-    if (name == "shiftF10" || name == "menuKey") // the keys that open the menu under the pointer (WP11)
+    if (name == "shiftF10" || name == "menuKey") // the keys that open the focused control's menu, else the pointer's (WP11, WP12)
     {
-        if (! openMenuUnderPointer())
+        if (! openMenuForKeys())
             return "Not clicked: nothing under the pointer has a menu.";
         return clicked(panelBoard->menu().showing() ? " (" + panelBoard->menu().spec().mapName + " open)" : juce::String());
     }

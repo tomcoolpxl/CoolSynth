@@ -21,7 +21,9 @@
 #include "plugin/panel/KeyRouter.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
+#include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/SoundList.h"
 #include "parameters/v3/PartParameters.h"
 #include "synth/v3/Modulation.h"
 #include "presets/FactoryPresets.h"
@@ -592,3 +594,296 @@ private:
 };
 
 static PanelSettingKeysTests panelSettingKeysTests;
+
+/** WP12 bundle 4: the menus and the sound list from the keys, and what a screen reader gets of them. */
+class PanelMenuKeysTests final : public juce::UnitTest
+{
+public:
+    PanelMenuKeysTests() : juce::UnitTest("Panel: menus and lists by keys", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A panel on Supersaw, the lid closed");
+        auto rig = std::make_unique<Rig>();
+        expect(rig->panel != nullptr);
+        if (rig->panel == nullptr)
+            return;
+        knobMenu(*rig);
+        slotMenu(*rig);
+        listKeys(*rig);
+        stepMenu(*rig);
+        pictures(*rig);
+        focus::moveTo(*rig->panel, focus::How::mouse);
+        rig = nullptr;
+    }
+
+private:
+    static int litIndex(const coolsynth::panel::Menu& menu)
+    {
+        const auto rows = menu.rows();
+        for (std::size_t i = 0; i < rows.size(); ++i)
+            if (rows[i].lit)
+                return static_cast<int>(i);
+        return -1;
+    }
+
+    KEYS_TEST_APART void knobMenu(Rig& rig)
+    {
+        beginTest("Shift+F10 and the Menu key on a focused knob open its menu beside it: a popup menu of menu items; Down, End, Home, a letter; Escape and Tab back to the knob");
+        rig.openLid(0);
+        auto& menu = rig.board().menu();
+        auto* knob = rig.named("card.A.P2.knob.1");
+        expect(knob != nullptr, "card.A.P2.knob.1");
+        if (knob == nullptr)
+            return;
+        focus::moveTo(*knob, focus::How::keys);
+        rig.panel->frameNow();
+        expect(rig.press("Shift+F10") && menu.showing(), "Shift+F10 opens the knob's menu");
+        expect(focus::current() == &menu, "the keys in the menu");
+        const auto knobArea = rig.board().getLocalArea(knob, knob->getLocalBounds()).toFloat();
+        const auto plate = menu.plateArea();
+        expect(plate.getX() <= knobArea.getRight() && plate.getRight() >= knobArea.getX()
+                   && std::min(std::abs(plate.getY() - knobArea.getBottom()), std::abs(plate.getBottom() - knobArea.getY())) <= 40.0f,
+               "beside the knob: " + plate.toString() + " by " + knobArea.toString());
+        if (auto* p = menu.platePart())
+        {
+            const auto e = AccessTree::elementOf(*p);
+            expect(e.role == juce::AccessibilityRole::popupMenu && e.name == menu.spec().head, "the plate: " + AccessTree::line(e));
+        }
+        else
+            expect(false, "the plate's part");
+        auto* lit = menu.litPart();
+        expect(lit != nullptr && AccessTree::elementOf(*lit).role == juce::AccessibilityRole::menuItem, "opened by the keys: a row lit, a menu item");
+        const auto rows = menu.rows();
+        const int count = static_cast<int>(rows.size());
+        const int first = litIndex(menu);
+        (void) rig.press("Down");
+        expectEquals(litIndex(menu), (first + 1) % count, "Down: the next row, dim ones too");
+        (void) rig.press("End");
+        expectEquals(litIndex(menu), count - 1, "End: the last row");
+        (void) rig.press("Home");
+        expectEquals(litIndex(menu), 0, "Home: the first row");
+        for (int i = 1; i < count; ++i)
+        {
+            const auto letter = rows[static_cast<std::size_t>(i)].text.substring(0, 1);
+            if (! juce::CharacterFunctions::isLetter(letter[0]) || rows.front().text.startsWithIgnoreCase(letter))
+                continue;
+            (void) rig.press(letter.toLowerCase());
+            const int now = litIndex(menu);
+            expect(now >= 0 && menu.rows()[static_cast<std::size_t>(now)].text.startsWithIgnoreCase(letter), "'" + letter + "': the next row starting with it");
+            break;
+        }
+        // a dim row: lit, said unavailable, Return does nothing
+        for (int i = 0; i < count; ++i)
+            if (! rows[static_cast<std::size_t>(i)].enabled)
+            {
+                (void) rig.press("Home");
+                for (int k = 0; k < i; ++k)
+                    (void) rig.press("Down");
+                if (auto* dim = menu.litPart())
+                    expect(! AccessTree::elementOf(*dim).enabled, "a dim row lit by the keys is disabled to a screen reader");
+                (void) rig.press("Return");
+                expect(menu.showing(), "Return on a dim row does nothing");
+                break;
+            }
+        (void) rig.press("Escape");
+        expect(! menu.showing() && focus::current() == knob, "Escape: closed, the focus back on the knob");
+        expect(rig.press("Shift+F10") && menu.showing(), "again");
+        (void) rig.press("Tab");
+        expect(! menu.showing() && focus::current() == knob, "Tab: closed, nothing picked, the focus back on the knob");
+        expect(rig.keys->press("Menu") && menu.showing(), "the Menu key opens it too");
+        (void) rig.press("Escape");
+        rig.closeLid();
+    }
+
+    KEYS_TEST_APART void slotMenu(Rig& rig)
+    {
+        beginTest("A card head's menu from the keys: a row with rows of its own expandable, Right opens them lit, Left back; a tab's menu");
+        rig.openLid(0);
+        auto& menu = rig.board().menu();
+        rig.focusOn("card.A.P2.type");
+        expect(rig.press("Shift+F10") && menu.showing(), "Shift+F10 on the card's type opens the slot menu");
+        int holder = -1;
+        const auto rows = menu.rows();
+        for (std::size_t i = 0; i < rows.size() && holder < 0; ++i)
+            if (rows[i].enabled && rows[i].right == juce::String(juce::CharPointer_UTF8("\xe2\x80\xba")))
+                holder = static_cast<int>(i);
+        expect(holder >= 0, "a row with rows of its own");
+        if (holder >= 0)
+        {
+            (void) rig.press("Home");
+            for (int k = 0; k < holder; ++k)
+                (void) rig.press("Down");
+            if (auto* row = menu.litPart())
+            {
+                const auto e = AccessTree::elementOf(*row);
+                expect(e.state.isExpandable() && e.state.isCollapsed(), "expandable, collapsed: " + AccessTree::line(e));
+            }
+            (void) rig.press("Right");
+            expect(menu.openRow().isNotEmpty() && ! menu.subRows().empty(), "Right opens its rows");
+            if (auto* sub = menu.litPart())
+                expectEquals(AccessTree::elementOf(*sub).name, menu.subRows().front().text, "their first lit, a menu item to a screen reader");
+            (void) rig.press("Left");
+            expect(menu.openRow().isEmpty() && menu.showing(), "Left closes them back to the row");
+        }
+        (void) rig.press("Escape");
+        expect(! menu.showing() && focus::current() == rig.named("card.A.P2.type"), "Escape: the focus back on the type");
+        rig.focusOn("tab.layerA");
+        expect(rig.press("Shift+F10") && menu.showing() && menu.spec().mapName == "tab.layerA.menu", "Shift+F10 on the tab: its menu");
+        (void) rig.press("Escape");
+        rig.closeLid();
+    }
+
+    KEYS_TEST_APART void listKeys(Rig& rig)
+    {
+        beginTest("The sound list from the keys: a list of list items, the cursor's selected and focused; the keys move it and the focus follows; a letter; Backspace up; Shift+F10 its menu");
+        auto& model = rig.synth->getInterfaceModel();
+        auto& board = rig.board();
+        rig.closeLid();
+        juce::Component* row = nullptr;
+        for (const auto& r : board.regions())
+            if (r.name == "Sound list" && ! r.controls.empty())
+                row = r.controls.back();
+        expect(row != nullptr && AccessTree::elementOf(*row).role == juce::AccessibilityRole::listItem, "the list's one stop: a row");
+        if (row == nullptr)
+            return;
+        if (auto* box = row->getParentComponent())
+        {
+            const auto e = AccessTree::elementOf(*box);
+            expect(e.role == juce::AccessibilityRole::list && e.name.isNotEmpty(), "the rows' list: " + AccessTree::line(e));
+        }
+        focus::moveTo(*row, focus::How::keys);
+        rig.panel->frameNow();
+        // into a room of sounds
+        if (model.browserList().title == "CATEGORIES" || model.browserRowSound(model.browserList().cursor) < 0)
+        {
+            const auto list = model.browserList();
+            const int at = list.rows.indexOf("Main Stage");
+            if (at >= 0)
+                model.cursorBrowser(at - list.cursor);
+            rig.panel->frameNow();
+            if (auto* r = focus::current())
+                expect(r->getTitle() == "Main Stage", "the focus followed the cursor: " + r->getTitle());
+            (void) rig.press("Return");
+        }
+        const auto focusedTitle = [] { auto* f = focus::current(); return f != nullptr ? f->getTitle() : juce::String("none"); };
+        auto list = model.browserList();
+        expect(model.browserRowSound(list.cursor) >= 0 || list.rows.size() > 1, "in a room: " + list.title);
+        if (auto* box = focus::current() != nullptr ? focus::current()->getParentComponent() : nullptr)
+            expect(box->getTitle().contains("sound"), "the list named with its count: " + box->getTitle());
+        (void) rig.press("Home");
+        list = model.browserList();
+        const int top = list.cursor;
+        expectEquals(focusedTitle(), list.rows[top], "Home: the focus on the cursor's row");
+        if (auto* f = focus::current())
+        {
+            const auto e = AccessTree::elementOf(*f);
+            expect(e.role == juce::AccessibilityRole::listItem && e.state.isSelected(), "the cursor's row selected: " + AccessTree::line(e));
+        }
+        (void) rig.press("Down");
+        list = model.browserList();
+        expectEquals(list.cursor, top + 1, "Down: one row");
+        expectEquals(focusedTitle(), list.rows[list.cursor], "the focus followed");
+        (void) rig.press("Page Down");
+        expectEquals(model.browserList().cursor, juce::jmin(list.rows.size() - 1, top + 1 + coolsynth::panel::SoundList::visibleRows), "Page Down: the rows in view");
+        (void) rig.press("End");
+        list = model.browserList();
+        expectEquals(list.cursor, list.rows.size() - 1, "End: the last row");
+        // a letter: the next row starting with it
+        for (int i = 0; i < list.rows.size(); ++i)
+            if (const auto letter = list.rows[i].substring(0, 1); juce::CharacterFunctions::isLetter(letter[0]) && i != list.cursor)
+            {
+                (void) rig.press(letter.toLowerCase());
+                const auto now = model.browserList();
+                expect(now.rows[now.cursor].startsWithIgnoreCase(letter), "'" + letter + "': " + now.rows[now.cursor]);
+                expectEquals(focusedTitle(), now.rows[now.cursor], "the focus followed the letter");
+                break;
+            }
+        // Shift+F10 on a sound's row: its menu, the focus back on Escape
+        list = model.browserList();
+        if (model.browserRowSound(list.cursor) >= 0)
+        {
+            auto& menu = board.menu();
+            expect(rig.press("Shift+F10") && menu.showing() && menu.spec().head == model.soundNameOf(model.browserRowSound(list.cursor)), "Shift+F10: the row's menu");
+            (void) rig.press("Escape");
+            expect(! menu.showing() && focusedTitle() == list.rows[list.cursor], "Escape: back on the row");
+        }
+        const auto title = list.title;
+        (void) rig.press("Backspace");
+        expect(model.browserList().title != title, "Backspace: up a level, " + model.browserList().title);
+        expect(focus::current() != nullptr && AccessTree::elementOf(*focus::current()).role == juce::AccessibilityRole::listItem, "the focus still on a row");
+    }
+
+    KEYS_TEST_APART void stepMenu(Rig& rig)
+    {
+        beginTest("A step bar's menu: Slide, from the keys and the MCP's name");
+        rig.openLid(0);
+        (void) rig.panel->clickForMcp("source.step");
+        rig.panel->frameNow();
+        auto& menu = rig.board().menu();
+        rig.focusOn("modrow.step.5");
+        expect(rig.press("Shift+F10") && menu.showing() && menu.spec().mapName == "modrow.step.5.menu", "Shift+F10 on step 5: its menu");
+        const auto before = rig.valueOf("modrow.step.5");
+        expect(rig.panel->clickForMcp("modrow.step.5.menu.Slide").startsWith("Clicked"), "modrow.step.5.menu.Slide");
+        rig.panel->frameNow();
+        expect(rig.valueOf("modrow.step.5") != before, "Slide switched: " + rig.valueOf("modrow.step.5"));
+        expect(focus::current() == rig.named("modrow.step.5"), "the focus back on the step");
+        synthUndo(rig); // Slide back
+        rig.closeLid();
+    }
+
+    static void synthUndo(Rig& rig) { rig.synth->undo(); rig.panel->frameNow(); }
+
+    KEYS_TEST_APART void pictures(Rig& rig)
+    {
+        beginTest("Pictures: the list's focused row with its mark, a menu opened by the keys with a dim row lit, in both looks");
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        auto& board = rig.board();
+        const auto save = [&](juce::Rectangle<int> area, const juce::String& file, int theme)
+        {
+            auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
+            const auto out = folder.getChildFile(file + (theme == 1 ? "-silver" : "") + ".png");
+            out.deleteFile();
+            juce::FileOutputStream stream(out);
+            juce::PNGImageFormat().writeImageToStream(image, stream);
+            expect(image.isValid(), file);
+        };
+        for (int t = 0; t < 2; ++t)
+        {
+            board.setSkin(t, true);
+            rig.closeLid();
+            juce::Component* row = nullptr;
+            for (const auto& r : board.regions())
+                if (r.name == "Sound list" && ! r.controls.empty())
+                    row = r.controls.back();
+            if (row != nullptr)
+            {
+                focus::moveTo(*row, focus::How::keys);
+                rig.panel->frameNow();
+                expect(board.focusMark().isVisible(), "the mark on the list's row");
+                if (auto* list = rig.named("soundList"))
+                    save(board.getLocalArea(list, list->getLocalBounds()).expanded(4), "panel-focus-list-row", t);
+            }
+            rig.openLid(0);
+            rig.focusOn("card.A.P2.type");
+            auto& menu = board.menu();
+            (void) rig.press("Shift+F10");
+            const auto rows = menu.rows();
+            int dim = -1;
+            for (std::size_t i = 0; i < rows.size() && dim < 0; ++i)
+                if (! rows[i].enabled)
+                    dim = static_cast<int>(i);
+            (void) rig.press("Home");
+            for (int k = 0; k < juce::jmax(1, dim); ++k)
+                (void) rig.press("Down");
+            logMessage(dim >= 0 ? "a dim row lit: " + rows[static_cast<std::size_t>(dim)].text : juce::String("no dim row in the slot menu: the second row lit"));
+            save(menu.plateArea().toNearestInt().expanded(16), "panel-menu-keys", t);
+            (void) rig.press("Escape");
+        }
+        board.setSkin(0, true);
+        rig.closeLid();
+    }
+};
+
+static PanelMenuKeysTests panelMenuKeysTests;

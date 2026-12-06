@@ -15,6 +15,7 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/KeyRouter.h"
+#include "plugin/panel/Menu.h"
 #include "presets/FactoryPresets.h"
 
 #if JUCE_MSVC
@@ -122,6 +123,16 @@ private:
         board.toggleLid();
         board.showTab(0);
         judge(panel, "layer A");
+        // bundle 4: an open menu, a popup menu of menu items
+        if (auto* knob = board.map().find("card.A.P2.knob.1"))
+        {
+            KeyRouter keys(panel, [&panel] { return panel.pressMenuKey(); });
+            focus::moveTo(*knob, focus::How::keys);
+            (void) keys.press("Shift+F10");
+            expect(board.menu().showing(), "the knob's menu open");
+            judge(panel, "a knob's menu open");
+            (void) keys.press("Escape");
+        }
         board.showTab(2);
         judge(panel, "the Matrix as a list");
         synth.getViewState().matrixAsGrid = true;
