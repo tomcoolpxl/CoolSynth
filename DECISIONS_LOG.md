@@ -10517,3 +10517,34 @@ them and dictated.
 - Left open for the controllers builder: the mark for pads and for a single learned setting is described in the
   paper, not drawn.
 - Built by the controllers builder, after the editing builder (TODO 61's controllers block, TODO 59).
+
+## D468. 0.9.1 stopped before it was public; 0.9.2 goes out quickly with a fixed list, the click work parked; by the user (2026-12-06)
+
+- 0.9.1: the user said to push the tag, saw the editing work being built beside it, and stopped it.
+  - Their words: "stop it. we'll release v0.9.2 with the fixes".
+  - The Release run (47702565637) was cancelled while it built; nothing was published.
+  - The tag `v0.9.1` (on e6b812b) was removed from GitHub and from the checkout. No release 0.9.1 exists.
+  - The tree's version still says 0.9.1; it becomes 0.9.2 with the last builder, and `docs/releases/v0.9.1.md`
+    becomes 0.9.2's notes.
+- The 0.9.1 bundle's results (927bebb), kept for 0.9.2:
+  - Succession 808 plays the 808, proved by a render; the levelling tool asks for no change on any of 209 sounds.
+  - A save during a load no longer writes torn bytes (20 of 24 did without the lock).
+  - Loading tests: 43, 0 failures.
+- The click work is set apart and parked, by the user.
+  - Their words: "no need for full audio tests. only ui work", then "separate off click work because that takes
+    so long, and park it for now, and concentrate on the UI UX stuff we're fixing".
+  - No click run over every sound, bank-wide guard, determinism run or engine suite for the UI and UX repairs.
+  - What is known and open is in TODO 63: Succession 808's 10 clicks at its note starts, the determinism group
+    without a result.
+- 0.9.2's list is fixed, by the user: "get this 0.9.2 with the UX UI repairs out fairly quickly ... this is
+  fanning out usually into more and more ... park the more and more into the stuff for later".
+  - In: loading (built); E1 to E8; the Matrix as picked (D464, D465); of the controllers U1 and K9, K8, K10 and
+    K11 as picked (D467), TODO 59's MIDI learn and the guided setup's selector step.
+  - The cut is mine, from the user's rule: what they hit themselves and what loses work or shows something untrue.
+  - After 0.9.2, still tracked (TODO 61, TODO 63): E9 to E16, the 28 polish points, K5, K13, K14, the playing
+    block, the postponed sound work (TODO 58).
+  - A builder's new finding goes onto TODO 63 as a line and is not built.
+  - Not taken: everything of TODO 61 before a release (days more with 0.9.0 public as it is).
+  - Not taken: loading alone as 0.9.1 (stopped by the user).
+- The running builder was told: finish E3, E5, E6, build the Matrix, stop. Then one controllers builder, then the
+  version, the notes and the tag on the user's word. The pipeline builds and packages only (D457).
