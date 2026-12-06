@@ -326,6 +326,16 @@ SynthAudioProcessor::SynthAudioProcessor()
         for (int i = 0; i < all.size(); ++i)
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[i]))
                 indexOfId.emplace(withId->paramID, i);
+        slotSettingsOf.resize(static_cast<std::size_t>(all.size()));
+        rawValueOf.resize(static_cast<std::size_t>(all.size()), nullptr);
+        for (const auto& [id, i] : indexOfId)
+        {
+            rawValueOf[static_cast<std::size_t>(i)] = parameters.getRawParameterValue(id);
+            if (id.endsWith(".type"))
+                for (int k = 1; k <= 12; ++k)
+                    if (const auto own = indexOfId.find(id.dropLastCharacters(5) + ".p" + juce::String(k)); own != indexOfId.end())
+                        slotSettingsOf[static_cast<std::size_t>(i)].push_back(own->second);
+        }
         otherLayerIndex.assign(static_cast<std::size_t>(all.size()), -1);
         for (const auto& [id, i] : indexOfId)
             if (id.startsWith("pA."))
@@ -1723,10 +1733,7 @@ bool SynthAudioProcessor::revertToLoaded()
         const NewSoundScope newSound(*this);
         const juce::ScopedValueSetter<bool> loading(loadingSound, true);
         const auto held = lockedValues();
-        for (int i = 0; i < all.size(); ++i)
-            if (const float value = loaded.values[static_cast<std::size_t>(i)];
-                parameterPart[static_cast<std::size_t>(i)] != 0u && all[i]->getValue() != value)
-                all[i]->setValueNotifyingHost(value);
+        writeValues(loaded.values, [this](std::size_t i) { return parameterPart[i] != 0u; });
         restoreUserFiles(loaded.userFiles);
         layerSounds = loaded.sounds;
         soundMacroNames = loaded.macroNames;
@@ -1894,12 +1901,9 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
         }
     keptMacrosOnLoad = keepAMacros;
 
-    // In the order of the parameters, so a slot's type is in place before its own settings: written in the order of
-    // their ids, a kept layer's first setting came before its type, and under a Kick the load had put there it snapped
-    // (WP14 F9: Glockenspiel played Timpani).
-    for (std::size_t i = 0; i < target.size(); ++i)
-        if (auto* p = ranged(i); p != nullptr && p->getValue() != target[i])
-            p->setValueNotifyingHost(target[i]);
+    // Each slot's type before its own settings: written in the order of their ids, a kept layer's first setting came
+    // before its type, and under a Kick the load had put there it snapped (WP14 F9: Glockenspiel played Timpani).
+    writeValues(target);
     // Each layer's own files (WP14 F2): the other layer keeps its own, and the sound's own (its layer A's) go to this layer.
     restoreUserFiles(filesMoved(filesBefore, userFilesText(), "pA_", layer == 1 ? "pB_" : "pA_"));
 
@@ -2070,14 +2074,14 @@ bool SynthAudioProcessor::loadMySoundIntoLayer(const juce::File& file, int layer
 
 void SynthAudioProcessor::copyLayerValues(int from, int to)
 {
-    // In the order of the parameters: a slot's type before its own settings, or a first setting written under the type
-    // still there snaps (WP14 F9: a Kick's)
+    // a slot's type before its own settings, or a first setting written under the type still there snaps (WP14 F9)
     const unsigned source = from == 1 ? static_cast<unsigned>(editedB) : static_cast<unsigned>(editedA);
-    const auto& all = getParameters();
-    for (int i = 0; i < all.size(); ++i)
-        if (const int twin = otherLayerIndex[static_cast<std::size_t>(i)]; twin >= 0 && parameterPart[static_cast<std::size_t>(i)] == source)
-            if (all[twin]->getValue() != all[i]->getValue())
-                all[twin]->setValueNotifyingHost(all[i]->getValue());
+    auto target = captureNormalisedValues();
+    const auto now = target;
+    for (std::size_t i = 0; i < now.size(); ++i)
+        if (const int twin = otherLayerIndex[i]; twin >= 0 && parameterPart[i] == source)
+            target[static_cast<std::size_t>(twin)] = now[i];
+    writeValues(target);
     // and its own files (WP14 F2)
     restoreUserFiles(filesMoved(userFilesText(), userFilesText(), from == 1 ? "pB_" : "pA_", to == 1 ? "pB_" : "pA_"));
 }
@@ -2196,16 +2200,13 @@ void SynthAudioProcessor::swapLayers()
     performUndoableEdit("Swap layers", [&]
     {
         const BulkEdit whole(*this);
-        const auto files = userFilesText();
-        std::vector<std::pair<juce::RangedAudioParameter*, float>> keepA; // in the order of the parameters (WP14 F9)
-        for (auto* base : getParameters())
-            if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(base); ranged != nullptr && ranged->paramID.startsWith("pA."))
-                keepA.emplace_back(ranged, ranged->getValue());
-        copyLayerValues(1, 0);
-        for (const auto& [a, value] : keepA)
-            if (auto* b = parameters.getParameter("pB." + a->paramID.substring(3)); b != nullptr && b->getValue() != value)
-                b->setValueNotifyingHost(value);
-        restoreUserFiles(filesSwapped(files)); // each layer's own files go with it (WP14 F2)
+        const auto now = captureNormalisedValues();
+        auto target = now;
+        for (std::size_t i = 0; i < now.size(); ++i)
+            if (const int twin = otherLayerIndex[i]; twin >= 0)
+                target[i] = now[static_cast<std::size_t>(twin)];
+        writeValues(target); // each slot's type before its settings (WP14 F9)
+        restoreUserFiles(filesSwapped(userFilesText())); // each layer's own files go with it (WP14 F2)
         std::swap(layerSounds[0], layerSounds[1]);
         layerSounds[0].combination = layerSounds[1].combination = false;
         for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k) // what each layer holds goes with it (D390)
@@ -2858,14 +2859,17 @@ bool SynthAudioProcessor::applyParameterStateXml(const juce::XmlElement& stateXm
         return false;
     const BulkEdit whole(*this); // the state arrives whole (D157)
 
-    // Each slot's type first (WP14 F9): JUCE writes a state's values in the order of its children, which is the order of
-    // their ids, so a slot's first setting came before its type and snapped under the type still there (a Kick's): the
-    // end of a preview, the list's Undo row and a project could give back Timpani for a Glockenspiel.
+    // Written here first, each slot's type before its settings (WP14 F9): JUCE writes a state's values in the order of its
+    // children, which is the order of their ids, so a slot's first setting came before its type and snapped under the
+    // type still there (a Kick's): the end of a preview, the list's Undo row and a project could give back Timpani for a
+    // Glockenspiel. The state then finds every value in place.
+    auto target = captureNormalisedValues();
     for (const auto& child : sanitizedTree)
-        if (const auto id = child.getProperty(apvtsParameterIdProperty).toString(); id.endsWith(".type"))
-            if (auto* p = parameters.getParameter(id))
-                if (const float v = p->convertTo0to1(static_cast<float>(child.getProperty(apvtsParameterValueProperty))); p->getValue() != v)
-                    p->setValueNotifyingHost(v);
+        if (const auto at = indexOfId.find(child.getProperty(apvtsParameterIdProperty).toString()); at != indexOfId.end())
+            if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(getParameters()[at->second]))
+                target[static_cast<std::size_t>(at->second)]
+                    = p->getNormalisableRange().convertTo0to1(static_cast<float>(child.getProperty(apvtsParameterValueProperty)));
+    writeValues(target);
     parameters.replaceState(sanitizedTree);
     return true;
 }
@@ -2971,6 +2975,7 @@ void SynthAudioProcessor::parameterValueChanged(int parameterIndex, float newVal
     {
         parameterNamesChanged.store(true, std::memory_order_release);
         structureChanged();
+        followSlotType(parameterIndex);
     }
     else if (parameterIndex >= 0 && static_cast<std::size_t>(parameterIndex) < structureParameter.size()
              && structureParameter[static_cast<std::size_t>(parameterIndex)])
@@ -2992,6 +2997,38 @@ void SynthAudioProcessor::parameterValueChanged(int parameterIndex, float newVal
             editedMarks.fetch_or(part, std::memory_order_relaxed);
             patchDirty.store(true, std::memory_order_relaxed);
         }
+}
+
+void SynthAudioProcessor::followSlotType(int typeIndex)
+{
+    // A slot's setting whose range depends on its type (the Kick's Model snaps to 808 or Modern, D365) keeps the value it
+    // had under the type before; the knob reads it through the new type, the engine read the stored number: Succession
+    // 808 showed 808 and played the 909 (WP15 E2). Written again as the new type reads it, the two agree.
+    if (typeIndex < 0 || static_cast<std::size_t>(typeIndex) >= slotSettingsOf.size())
+        return;
+    const auto& all = getParameters();
+    for (const int i : slotSettingsOf[static_cast<std::size_t>(typeIndex)])
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(all[i]); p != nullptr && rawValueOf[static_cast<std::size_t>(i)] != nullptr)
+            if (const float shown = p->getValue();
+                p->getNormalisableRange().convertTo0to1(rawValueOf[static_cast<std::size_t>(i)]->load(std::memory_order_relaxed)) != shown)
+                p->setValueNotifyingHost(shown);
+}
+
+void SynthAudioProcessor::writeValues(const std::vector<float>& target, const std::function<bool(std::size_t)>& wanted, bool gestures)
+{
+    const auto& all = getParameters();
+    const auto count = std::min(target.size(), static_cast<std::size_t>(all.size()));
+    for (int pass = 0; pass < 2; ++pass) // each slot's type, then the rest
+        for (std::size_t i = 0; i < count; ++i)
+            if (slotTypeParameter[i] == (pass == 0) && (! wanted || wanted(i)) && all[static_cast<int>(i)]->getValue() != target[i])
+            {
+                auto* p = all[static_cast<int>(i)];
+                if (gestures)
+                    p->beginChangeGesture();
+                p->setValueNotifyingHost(target[i]);
+                if (gestures)
+                    p->endChangeGesture();
+            }
 }
 
 void SynthAudioProcessor::parameterGestureChanged(int parameterIndex, bool gestureIsStarting)
@@ -3084,18 +3121,7 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
     const BulkEdit whole(*this);
 
-    const auto& allParameters = getParameters();
-    for (int i = 0; i < allParameters.size() && i < static_cast<int>(snapshot.normalisedValues.size()); ++i)
-    {
-        auto* parameter = allParameters[i];
-        const float value = snapshot.normalisedValues[static_cast<size_t>(i)];
-        if (! juce::approximatelyEqual(parameter->getValue(), value))
-        {
-            parameter->beginChangeGesture();
-            parameter->setValueNotifyingHost(value);
-            parameter->endChangeGesture();
-        }
-    }
+    writeValues(snapshot.normalisedValues, {}, true); // each slot's type first (WP14 F9, WP15 E2)
 
     setPatchIdentity(snapshot.patchName, snapshot.patchDirty);
     if (const auto sound = juce::parseXML(snapshot.sound))

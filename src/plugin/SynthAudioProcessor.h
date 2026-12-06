@@ -706,6 +706,14 @@ private:
     /** A 0.9.0 state's record of loads (its "loaded"), replayed once to make the snapshot; false when it cannot be. */
     bool loadedFromSteps(const juce::String& text);
     std::vector<int> otherLayerIndex;          // by index: the same setting in the other layer, -1 for none
+    std::vector<std::vector<int>> slotSettingsOf; // by a slot type's index: its slot's own settings (p1 to p12)
+    std::vector<std::atomic<float>*> rawValueOf;  // by index: the value the engine reads
+    /** Every write-back of many settings goes through here (WP14 F9, WP15 E2): each slot's type first, then the rest in
+        the order of the parameters, so no setting is written before the type its range depends on. `wanted` null: all. */
+    void writeValues(const std::vector<float>& target, const std::function<bool(std::size_t)>& wanted = {}, bool gestures = false);
+    /** A slot's type changed (any writer, any thread): each of its settings whose stored value its new type reads as
+        another choice is written as the type reads it, so the engine plays what the knob shows (WP15 E2). */
+    void followSlotType(int typeIndex);
     std::map<juce::String, int> indexOfId;     // every parameter's index by its id
     // 0.9.0's record of loads (D430), read from its states only
     struct LoadStep

@@ -12,7 +12,9 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
+#include "interface/SlotClipboard.h"
 #include "parameters/ParameterIDs.h"
+#include "parameters/v3/SlotParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
@@ -681,6 +683,7 @@ public:
         oldSavedSound();
         newState();
         stateTypesFirst();
+        listsPlayWhatTheyShow();
         reference.reset();
     }
 
@@ -820,6 +823,110 @@ private:
         synth->setCurrentProgram(kick);
         synth->endPreview();
         expectEquals(textOf(*synth, "pA.g1.p1"), plays, "the end of a preview of a Kick");
+    }
+
+    /** Every list setting of every slot (a Kick's Model, a Sample's instrument, a Wavetable's table...) in `layer`, as it
+        shows, by its id without the layer. */
+    static std::map<juce::String, juce::String> listsShown(SynthAudioProcessor& synth, int layer)
+    {
+        std::map<juce::String, juce::String> out;
+        const juce::String prefix = layer == 1 ? "pB." : "pA.";
+        for (auto* base : synth.getParameters())
+            if (auto* g = dynamic_cast<coolsynth::parameters::v3::GenericSlotParameter*>(base); g != nullptr && g->paramID.startsWith(prefix)
+                && g->isUsedByCurrentType())
+                if (const int k = g->paramID.fromLastOccurrenceOf(".p", false, false).getIntValue() - 1;
+                    k >= 0 && g->currentDescriptor().params[static_cast<std::size_t>(k)].unit == coolsynth::synth::v3::Unit::choice)
+                    out[g->paramID.substring(3)] = g->getCurrentValueAsText();
+        return out;
+    }
+
+    /** Where a list setting shows one choice and the engine reads another (its raw value): "id shows X, plays Y". */
+    static juce::StringArray disagreements(SynthAudioProcessor& synth)
+    {
+        juce::StringArray out;
+        for (int layer = 0; layer < 2; ++layer)
+            for (const auto& [id, shown] : listsShown(synth, layer))
+            {
+                const auto full = juce::String(layer == 1 ? "pB." : "pA.") + id;
+                auto* p = synth.getValueTreeState().getParameter(full);
+                const auto plays = p->getText(synth.getValueTreeState().getRawParameterValue(full)->load(), 64);
+                if (plays != shown)
+                    out.add(full + " shows " + shown + ", plays " + plays);
+            }
+        return out;
+    }
+
+    REVIEW_TEST_APART void listsPlayWhatTheyShow()
+    {
+        beginTest("Every list setting plays the choice it shows and keeps the source's, after each way a sound arrives (WP15 E2)");
+        namespace clip = coolsynth::ui::clip;
+        using Spot = clip::Spot;
+        clip::keepInProgramForTesting();
+        const int reese = presetIndex("Reese");
+        for (const juce::String name : { "Succession 808", "Glockenspiel", "Basic Grain", "Basic Wavetable" })
+        {
+            const int s = presetIndex(name);
+            expect(s >= 0, name);
+            if (s < 0)
+                continue;
+            auto source = std::make_unique<SynthAudioProcessor>();
+            source->setCurrentProgram(s);
+            const auto want = listsShown(*source, 0);
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            const auto check = [&](const juce::String& after, int layer, const std::map<juce::String, juce::String>& expected)
+            {
+                const auto wrong = disagreements(*synth);
+                expect(wrong.isEmpty(), name + ", " + after + ": " + wrong.joinIntoString("; "));
+                const auto shown = listsShown(*synth, layer);
+                juce::StringArray lost;
+                for (const auto& [id, text] : expected)
+                    if (const auto at = shown.find(id); at == shown.end() || at->second != text)
+                        lost.add(id + " " + text + " now " + (at == shown.end() ? juce::String("(none)") : at->second));
+                expect(lost.isEmpty(), name + ", " + after + ", as the source: " + lost.joinIntoString("; "));
+            };
+            expect(disagreements(*source).isEmpty(), name + " loaded whole into a new CoolSynth: " + disagreements(*source).joinIntoString("; "));
+
+            synth->setCurrentProgram(reese);
+            synth->loadSound(s);
+            check("a whole load", 0, want);
+            expect(synth->undo(), "undo");
+            check("undo", 0, listsShown(*synth, 0));
+            expect(synth->redo(), "redo");
+            check("redo", 0, want);
+
+            synth->setCurrentProgram(reese);
+            synth->loadSoundIntoLayer(s, 1);
+            check("a load into B", 1, want);
+            synth->swapLayers();
+            check("Swap", 0, want);
+            synth->copyLayer(0, 1);
+            check("Copy A to B", 1, want);
+            gestured(*synth, "pA.mix.level", 0.3f);
+            expect(synth->revertToLoaded(), "Revert");
+            check("Revert", 0, want);
+            synth->clearLayer(1);
+            check("Clear", 0, want);
+
+            synth->setCurrentProgram(reese);
+            juce::String said;
+            const auto copied = clip::copy(*source, Spot { Spot::Kind::source, 0, 1 }, false);
+            expect(clip::paste(*synth, copied, Spot { Spot::Kind::source, 1, 1 }, said), "Paste: " + said);
+            std::map<juce::String, juce::String> g1;
+            for (const auto& [id, text] : want)
+                if (id.startsWith("g1."))
+                    g1[id] = text;
+            check("Paste of G1 into B", 1, g1);
+            clip::reset(*synth, Spot { Spot::Kind::source, 1, 1 });
+            check("the slot's Reset", 1, {});
+
+            juce::MemoryBlock state;
+            source->getStateInformation(state);
+            synth->setCurrentProgram(reese);
+            synth->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+            check("a host's state restore", 0, want);
+            synth->resetSound();
+            check("Reset sound", 0, listsShown(*synth, 0));
+        }
     }
 };
 
