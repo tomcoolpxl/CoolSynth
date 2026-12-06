@@ -286,6 +286,9 @@ public:
     [[nodiscard]] const LayerSound& loadedSound(int layer) const noexcept { return loaded.sounds[layer == 1 ? 1u : 0u]; }
     /** A factory sound's room, empty for none. */
     [[nodiscard]] static juce::String roomOf(int program);
+    /** The first library instrument a factory sound plays that is not installed ("Steinway Grand"), empty when every
+        one is (WP14: the browser greys such a sound and says why). Reads the disk: call it per row shown, not per frame. */
+    [[nodiscard]] static juce::String missingInstrumentOf(int program);
     /** A preset that fills both layers: it loads whole, wherever it is picked (D194). */
     [[nodiscard]] static bool isCombination(int program);
     /** Picks a factory sound for one layer (D194). A combination loads whole. A single sound fills `layer` and leaves

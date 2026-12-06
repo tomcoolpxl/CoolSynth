@@ -590,6 +590,7 @@ namespace coolsynth::panel
         bool cursor = false, lit = false, last = false;
         bool auditioned = false; // its ▶ audition runs (WP14): the ▶ shows a stop
         juce::String marks;      // the layers that have its sound loaded: "A", "B", "AB" (WP14)
+        juce::String missing;    // the library instrument its sound plays that is not installed, greyed (WP14)
         Spot play, menuSpot;
         std::array<std::unique_ptr<Spot>, Ratings::maxStars> starSpots;
     };
@@ -680,7 +681,7 @@ namespace coolsynth::panel
         Plate(Context c, Browser& o)
             : Section(std::move(c)), owner(o), synth(o.synth), model(o.model), map(o.map),
               tabSounds(skin(), repaints(), "Sounds", false), tabMine(skin(), repaints(), "My sounds", false),
-              tabSamples(skin(), repaints(), "Samples", false), intoA(skin(), repaints(), "A", true), intoB(skin(), repaints(), "B", true),
+              tabSamples(skin(), repaints(), "Samples", false), intoWhole(skin(), repaints(), "Whole", true), intoA(skin(), repaints(), "A", true), intoB(skin(), repaints(), "B", true),
               close(skin(), repaints(), "Close", false), undo(skin(), repaints(), "Undo", false), clear(skin(), repaints(), "Clear layer A", false),
               showFolder(skin(), repaints(), "Show folder", false), forSpot(true),
               hintLine(repaints(), [this] { return hint; }, [this](juce::Graphics& g, const juce::String& t)
@@ -691,7 +692,14 @@ namespace coolsynth::panel
                          static_cast<float>(hintLine.getHeight()) * 0.5f, static_cast<float>(hintLine.getWidth()));
               }),
               lineA(repaints(), [this] { return layerLine(0); }, [this](juce::Graphics& g, const juce::String& t) { paintLayerLine(g, lineA, t); }),
-              lineB(repaints(), [this] { return layerLine(1); }, [this](juce::Graphics& g, const juce::String& t) { paintLayerLine(g, lineB, t); })
+              lineB(repaints(), [this] { return layerLine(1); }, [this](juce::Graphics& g, const juce::String& t) { paintLayerLine(g, lineB, t); }),
+              locksLine(repaints(), [this] { return lockWords(); }, [this](juce::Graphics& g, const juce::String& t)
+              {
+                  // the silk lettering in the dim ink, on the foot caps' middle, cut to its room
+                  const auto font = type::silk();
+                  const float w = static_cast<float>(locksLine.getWidth());
+                  letterCaps(g, font, skin().colours.dim, HintLine::fitted(t.toUpperCase(), font, w), 0.0f, static_cast<float>(locksLine.getHeight()) * 0.5f);
+              })
         {
             makeSeeThrough();
             const auto& p = skin().colours;
@@ -719,12 +727,17 @@ namespace coolsynth::panel
             tabSounds.setHelpText("Sounds" + dot + "click");
             tabMine.setHelpText("My sounds" + dot + "click");
             tabSamples.setHelpText("Samples" + dot + "click");
-            intoA.lit = [this] { return model.loadLayer() == 0; };
-            intoB.lit = [this] { return model.loadLayer() == 1; };
+            // Load into (WP14): the whole sound by default, back to it when the browser closes; on Samples the layer
+            // whose slot a sample goes into, A for Whole
+            intoWhole.lit = [this] { return model.loadTarget() < 0; };
+            intoA.lit = [this] { return model.loadTarget() == 0 || (tab == Tab::samples && model.loadTarget() < 0); };
+            intoB.lit = [this] { return model.loadTarget() == 1; };
+            intoWhole.onClick = [this] { setInto(-1); };
             intoA.onClick = [this] { setInto(0); };
             intoB.onClick = [this] { setInto(1); };
-            intoA.setHelpText("Into layer A" + dot + "click");
-            intoB.setHelpText("Into layer B" + dot + "click");
+            intoWhole.setHelpText("Load into the whole sound, both layers" + dot + "click");
+            intoA.setHelpText("Load into layer A, layer B kept" + dot + "click");
+            intoB.setHelpText("Load into layer B, layer A kept" + dot + "click");
             close.onClick = [this] { owner.hide(); };
             close.setHelpText("Close" + dot + "click" + dot + "Esc");
             undo.onClick = [this]
@@ -744,7 +757,7 @@ namespace coolsynth::panel
             clear.onClick = [this]
             {
                 endPreview();
-                model.clearLayer(model.loadLayer()); // as the list's "Clear layer" row (D194, D404)
+                model.clearLayer(clearLayerNow()); // as the list's "Clear layer" row (D194, WP14)
                 changed();
             };
             showFolder.onClick = [this] { if (owner.actions.showFolder) owner.actions.showFolder(); };
@@ -768,15 +781,16 @@ namespace coolsynth::panel
             forSpot.setMouseCursor(juce::MouseCursor::NormalCursor);
             forSpot.text = true; // WP12: static text to a screen reader
             // WP12: Show (the tabs) and Into as choices, radio buttons, as the sound list's
-            for (auto* b : { &tabSounds, &tabMine, &tabSamples, &intoA, &intoB })
+            for (auto* b : { &tabSounds, &tabMine, &tabSamples, &intoWhole, &intoA, &intoB })
                 b->kind = CapButton::Kind::radio;
             tabSounds.lit = [this] { return tab == Tab::sounds; };
             tabMine.lit = [this] { return tab == Tab::mine; };
             tabSamples.lit = [this] { return tab == Tab::samples; };
-            intoA.speakAs("Into layer A");
-            intoB.speakAs("Into layer B");
+            intoWhole.speakAs("Load into the whole sound");
+            intoA.speakAs("Load into layer A");
+            intoB.speakAs("Load into layer B");
 
-            for (auto* b : { &tabSounds, &tabMine, &tabSamples, &intoA, &intoB, &close })
+            for (auto* b : { &tabSounds, &tabMine, &tabSamples, &intoWhole, &intoA, &intoB, &close })
                 addAndMakeVisible(*b);
             addChildComponent(forSpot);
             addAndMakeVisible(field);
@@ -794,6 +808,9 @@ namespace coolsynth::panel
                 line->setHint([line] { return "Layer " + line->text().substring(0, 1) + ": " + line->text().substring(1).trim(); });
                 addAndMakeVisible(*line);
             }
+            // the locks (WP14): read as text, their whole list and what they do on the hint line
+            locksLine.setHint([this] { return locksLine.text() + dot + "a load keeps their values"; });
+            addChildComponent(locksLine);
         }
 
         // ---- What it lists ----
@@ -844,14 +861,35 @@ namespace coolsynth::panel
             return id;
         }
 
-        /** The layer the foot and the cursor follow: the card's while the browser is a card's, else the Into layer. */
-        [[nodiscard]] int shownLayer() const { return forCard.has_value() ? forCard->layer : model.loadLayer(); }
+        /** The layer the foot and the cursor follow: the card's while the browser is a card's, else Load into's layer, A
+            for the whole sound. */
+        [[nodiscard]] int shownLayer() const { return forCard.has_value() ? forCard->layer : model.loadTarget() == 1 ? 1 : 0; }
+
+        /** The layer Clear layer clears: Load into's, or on Whole B while it has a sound, else A (WP14); on Samples, where
+            A stands for Whole, the lit layer. */
+        [[nodiscard]] int clearLayerNow() const
+        {
+            if (model.loadTarget() >= 0)
+                return model.loadTarget();
+            return tab == Tab::samples ? 0 : model.clearTarget();
+        }
+
+        /** Whether a click on sound `id`'s row would load what is loaded already, so it does nothing (WP14): into a layer,
+            that layer has it; whole, layer A has it and layer B has it too (a sound of both layers) or is empty. */
+        [[nodiscard]] bool loadsNothingNew(int id) const
+        {
+            if (model.loadTarget() >= 0)
+                return id == idOf(synth.soundInWork(model.loadTarget()));
+            if (id != idOf(synth.soundInWork(0)))
+                return false;
+            return model.soundFillsBothLayers(id) ? id == idOf(synth.soundInWork(1)) : model.layerEmpty(1);
+        }
 
         /** Where a click on a sample goes: the card's slot from a card, else the Into layer's first Sample or Grain
             card, else its first empty slot (D442); none, and the click changes nothing. */
         [[nodiscard]] std::optional<coolsynth::samples::Target> sampleTarget() const
         {
-            return forCard.has_value() ? coolsynth::samples::targetOfCard(synth, *forCard) : coolsynth::samples::targetFor(synth, model.loadLayer());
+            return forCard.has_value() ? coolsynth::samples::targetOfCard(synth, *forCard) : coolsynth::samples::targetFor(synth, shownLayer());
         }
 
         /** The card whose samples the tab lists: the card's, or the one a click would fill, else a Sample card's. */
@@ -1098,17 +1136,23 @@ namespace coolsynth::panel
             endPreview(); // the sound in work back first, so the load keeps it for Undo as any load does (D225)
             if (forCard.has_value())
             {
-                model.setLoadLayer(forCard->layer);
+                // into the card's layer (D442); the browser is the sound's again, Load into on that layer
+                const int layer = forCard->layer;
+                model.setLoadTarget(layer);
                 leaveCard();
                 layOut();
+                model.loadSoundInto(id, layer);
+                changed();
+                namePartsIfShown();
+                return;
             }
-            else if (id == soundLoaded())
+            if (loadsNothingNew(id))
             {
                 // the loaded sound's row: nothing, as in the closed list, so a click never drops an edit (WP14)
                 changed();
                 return;
             }
-            model.loadSoundInto(id, model.loadLayer());
+            model.loadSoundTargeted(id); // whole, or into Load into's layer (WP14)
             changed();
             namePartsIfShown(); // Into, Undo and Clear named again
         }
@@ -1305,7 +1349,8 @@ namespace coolsynth::panel
         void setInto(int layer)
         {
             endPreview();
-            model.setLoadLayer(layer);
+            model.setLoadTarget(layer);
+            layOut(); // the Samples tab's words name the slot a click fills
             changed();
         }
 
@@ -1447,22 +1492,62 @@ namespace coolsynth::panel
             return tab == Tab::samples ? sampleColumnsFor(width) : columnsFor(width, tab == Tab::sounds);
         }
 
-        /** The For label's words as drawn (the silk lettering is upper case). */
-        [[nodiscard]] juce::String forWords() const { return ("For " + cardName()).toUpperCase(); }
+        /** The For label's words as drawn (the silk lettering is upper case): the card's; on the Samples tab from the
+            sound's name, the slot a click fills, so the tab reads as an edit of the sound and not a load (WP14). */
+        [[nodiscard]] juce::String forWords() const { return forTitle().toUpperCase(); }
+
+        /** The For label's words as a screen reader hears them: "For A · G1 Sample", "No Sample slot free in A". */
+        [[nodiscard]] juce::String forTitle() const
+        {
+            if (forCard.has_value())
+                return "For " + cardName();
+            if (tab != Tab::samples)
+                return {};
+            const juce::String layer = shownLayer() == 1 ? "B" : "A";
+            const auto target = sampleTarget();
+            if (! target.has_value())
+                return "No Sample slot free in " + layer;
+            return "For " + layer + dot + "G" + juce::String(target->slot.slot) + " "
+                   + (target->becomesSample ? juce::String("(empty)") : target->card == coolsynth::samples::Card::grain ? juce::String("Grain") : juce::String("Sample"));
+        }
+
+        /** The Samples tab's own words (WP14): what a click there does, on the For label and the hint line. */
+        [[nodiscard]] juce::String samplesWords() const
+        {
+            const auto target = sampleTarget();
+            const juce::String layer = shownLayer() == 1 ? "B" : "A";
+            if (! target.has_value())
+                return "Layer " + layer + " has no Sample or Grain card and no empty slot: a click changes nothing";
+            return "A click puts the sample into " + layer + dot + "G" + juce::String(target->slot.slot)
+                   + (target->becomesSample ? ", made a Sample" : juce::String()) + ": an edit of the sound, Revert takes it out";
+        }
+
+        /** Load into's label: "LOAD INTO" before Whole, A and B; on the Samples tab "INTO" before A and B (WP14). */
+        [[nodiscard]] juce::String intoWords() const { return tab == Tab::samples ? "INTO" : "LOAD INTO"; }
+
+        /** Whether the For label shows: from a card, and on the Samples tab. */
+        [[nodiscard]] bool forShown() const { return forCard.has_value() || tab == Tab::samples; }
 
         /** Its hint (WP11): "For A · G1 Sample: Steinway Grand, Grand". */
         void updateForHint()
         {
             const auto plays = cardPlays();
-            forSpot.setTitle(forCard.has_value() ? "For " + cardName() : juce::String());
-            forSpot.setHelpText(forCard.has_value() ? "For " + cardName() + ": " + (plays.has_value() ? plays->title() : juce::String()) : juce::String());
+            if (! forCard.has_value())
+            {
+                forSpot.setTitle(forShown() ? forTitle() : juce::String());
+                forSpot.setHelpText(forShown() ? samplesWords() : juce::String());
+                return;
+            }
+            forSpot.setTitle("For " + cardName());
+            forSpot.setHelpText("For " + cardName() + ": " + (plays.has_value() ? plays->title() : juce::String()));
         }
 
         void layOut()
         {
             const float w = static_cast<float>(getWidth()), h = height;
-            // the head: the tabs, the search, then at the right "Into" A B and Close; from a card, "For A · G1 Sample"
-            // after the tabs and no Into (questions-10.html's cardSamples and cardOn)
+            // the head: the tabs, the search, then at the right "Load into" Whole A B and Close; from a card, "For A · G1
+            // Sample" after the tabs and no Load into (questions-10.html's cardSamples and cardOn); on Samples from the
+            // sound's name, "For A · G1 Sample" too and "Into" A B, no Whole (WP14)
             float x = edge + padX;
             for (auto* b : { &tabSounds, &tabMine, &tabSamples })
             {
@@ -1471,22 +1556,24 @@ namespace coolsynth::panel
                 x += cw + gap;
             }
             forArea = {};
-            if (forCard.has_value())
+            if (forShown())
             {
                 forArea = { x, headCapTop, std::ceil(widthOf(type::silk(), forWords())), capHeight };
                 x = forArea.getRight() + gap;
             }
             forSpot.setBounds(whole(forArea));
-            forSpot.setVisible(forCard.has_value());
+            forSpot.setVisible(forShown());
             updateForHint();
             intoA.setVisible(! forCard.has_value());
             intoB.setVisible(! forCard.has_value());
+            intoWhole.setVisible(! forCard.has_value() && tab != Tab::samples);
             wellArea = { x, headCapTop, wellWidth, capHeight };
             const float closeWidth = capWidth(close.text(), false);
             capAreas[&close] = { w - edge - padX - closeWidth, headCapTop, closeWidth, capHeight };
             capAreas[&intoB] = { capAreas[&close].getX() - gap - capWidth("B", true), headCapTop, capWidth("B", true), capHeight };
             capAreas[&intoA] = { capAreas[&intoB].getX() - intoGap - capWidth("A", true), headCapTop, capWidth("A", true), capHeight };
-            intoX = capAreas[&intoA].getX() - intoGap - widthOf(type::silk(), "INTO");
+            capAreas[&intoWhole] = { capAreas[&intoA].getX() - intoGap - capWidth("Whole", true), headCapTop, capWidth("Whole", true), capHeight };
+            intoX = (intoWhole.isVisible() ? capAreas[&intoWhole] : capAreas[&intoA]).getX() - intoGap - widthOf(type::silk(), intoWords());
             // the layers' names between the search and Into (from a card, and Close), on the caps' height (WP14)
             {
                 const float left = wellArea.getRight() + layerLinesGap;
@@ -1540,7 +1627,7 @@ namespace coolsynth::panel
             foot->setBounds(whole({ 0.0f, footTop, w, footHeight }));
             layOutFoot();
 
-            for (auto* b : { &tabSounds, &tabMine, &tabSamples, &intoA, &intoB, &close, &showFolder })
+            for (auto* b : { &tabSounds, &tabMine, &tabSamples, &intoWhole, &intoA, &intoB, &close, &showFolder })
                 b->setBounds(whole(capAreas[b]));
             search->setBounds(whole(wellArea.reduced(edge)));
             remake();
@@ -1563,7 +1650,7 @@ namespace coolsynth::panel
         /** Clear's words; empty from a card, which has none (questions-10.html). */
         [[nodiscard]] juce::String clearWords() const
         {
-            return forCard.has_value() ? juce::String() : "Clear layer " + juce::String(model.loadLayer() == 1 ? "B" : "A");
+            return forCard.has_value() ? juce::String() : "Clear layer " + juce::String(clearLayerNow() == 1 ? "B" : "A");
         }
 
         /** Undo and Clear at the foot's right, Clear last (D417); Undo only while an edit is kept (D225). From a card,
@@ -1591,6 +1678,7 @@ namespace coolsynth::panel
             clear.setVisible(clearShown);
             shownUndo = undoNow;
             shownClear = clearNow;
+            placeLocks();
         }
 
         // ---- Painting ----
@@ -1615,14 +1703,15 @@ namespace coolsynth::panel
                 else
                     b->paintStill(g, area);
             }
-            if (forCard.has_value()) // silk(…, 1): the silk lettering in the ink, on the caps' middle
+            if (forShown()) // silk(…, 1): the silk lettering in the ink, on the caps' middle
                 letterCaps(g, type::silk(), p.ink, forWords(), forArea.getX(), headMiddle);
             kit::drawWell(g, skin(), wellArea);
             if (! forCard.has_value())
             {
-                letterCaps(g, type::silk(), p.dim, "INTO", intoX, headMiddle);
-                for (auto* b : { &intoA, &intoB })
-                    b->paintStill(g, capAreas[b]);
+                letterCaps(g, type::silk(), p.dim, intoWords(), intoX, headMiddle);
+                for (auto* b : { &intoWhole, &intoA, &intoB })
+                    if (b->isVisible())
+                        b->paintStill(g, capAreas[b]);
             }
             close.paintStill(g, capAreas[&close]);
             g.setColour(p.line);
@@ -1678,6 +1767,7 @@ namespace coolsynth::panel
 
         void poll() override
         {
+            intoWhole.refresh();
             intoA.refresh();
             intoB.refresh();
             if (forCard.has_value())
@@ -1706,6 +1796,8 @@ namespace coolsynth::panel
             }
             (void) lineA.refresh();
             (void) lineB.refresh();
+            if (locksLine.refresh())
+                placeLocks();
             if (notice.isNotEmpty())
                 hint = notice; // the panel's notice, which the browser would cover (WP14 F8), over the hover's words
             else if (hovered != nullptr)
@@ -1746,6 +1838,10 @@ namespace coolsynth::panel
             // the head's names of both layers with their rooms (WP14)
             add("browser.layerA", lineA, [this] { return "display, " + layerLine(0); });
             add("browser.layerB", lineB, [this] { return "display, " + layerLine(1); });
+            add("browser.locks", locksLine, [this]
+            {
+                return "display, " + (locksLine.text().isEmpty() ? juce::String("nothing locked (hidden)") : locksLine.text() + " (a load keeps them)");
+            });
             if (forCard.has_value())
                 add("browser.for", forSpot, [this]
                 {
@@ -1755,8 +1851,13 @@ namespace coolsynth::panel
                 });
             else
             {
-                add("browser.intoA", intoA, [this] { return juce::String("button, a single-layer sound loads into layer A: ") + (intoA.isLit() ? "lit" : "unlit"); });
-                add("browser.intoB", intoB, [this] { return juce::String("button, a single-layer sound loads into layer B: ") + (intoB.isLit() ? "lit" : "unlit"); });
+                // Load into (WP14): Whole by default and again after closing; on Samples the layer a sample goes into
+                if (intoWhole.isVisible())
+                    add("browser.intoWhole", intoWhole, [this] { return juce::String("button, a click on a sound loads the whole sound, both layers: ") + (intoWhole.isLit() ? "lit" : "unlit"); });
+                add("browser.intoA", intoA, [this] { return juce::String("button, a click on a sound loads it into layer A, B kept: ") + (intoA.isLit() ? "lit" : "unlit"); });
+                add("browser.intoB", intoB, [this] { return juce::String("button, a click on a sound loads it into layer B, A kept: ") + (intoB.isLit() ? "lit" : "unlit"); });
+                if (tab == Tab::samples)
+                    add("browser.for", forSpot, [this] { return "label, " + forTitle() + " (" + samplesWords() + ")"; });
             }
             static const juce::StringArray prefixes { "browser.room.", "browser.kind.", "browser.madeWith.", "browser.source.", "browser.family." };
             for (int c : shownColumns())
@@ -1827,7 +1928,7 @@ namespace coolsynth::panel
         SynthAudioProcessor& synth;
         Model& model;
         UiMap& map;
-        CapButton tabSounds, tabMine, tabSamples, intoA, intoB, close, undo, clear, showFolder;
+        CapButton tabSounds, tabMine, tabSamples, intoWhole, intoA, intoB, close, undo, clear, showFolder;
         Spot forSpot; // "For A · G1 Sample", from a card: only read
         std::unique_ptr<SearchField> search;
         std::array<std::unique_ptr<FilterColumn>, filterColumns> filters;
@@ -1835,6 +1936,31 @@ namespace coolsynth::panel
         std::unique_ptr<Foot> foot;
         Readout hintLine;
         Readout lineA, lineB; // the head's names of both layers with their rooms (WP14)
+        Readout locksLine;    // the locked settings, which a load keeps (WP14), in the foot before Undo and Clear
+
+        /** "Locked: Cutoff, Glide", empty with nothing locked (WP14: locks shown in the browser). */
+        [[nodiscard]] juce::String lockWords() const
+        {
+            juce::StringArray names;
+            for (const auto& id : synth.lockedSettings())
+                if (auto* parameter = synth.getValueTreeState().getParameter(id))
+                    names.add(parameter->getName(64));
+            return names.isEmpty() ? juce::String() : "Locked: " + names.joinIntoString(", ");
+        }
+
+        /** The locks' line at the foot's right, before Undo or Clear, not over the foot's name, play and stars. */
+        void placeLocks()
+        {
+            if (foot == nullptr)
+                return;
+            const auto words = locksLine.text().toUpperCase();
+            const float w = static_cast<float>(getWidth());
+            const float right = (undoShown ? capAreas[&undo].getX() : clearShown ? capAreas[&clear].getX() : w - edge - padX) - 3.0f * gap;
+            const float left = foot->starsX + (starAdvance * footStarEm + footStarSpacing) * static_cast<float>(Ratings::maxStars) + 3.0f * gap;
+            const float width = juce::jmin(std::ceil(widthOf(type::silk(), words)), juce::jmax(0.0f, std::floor(right - left)));
+            locksLine.setBounds(whole({ std::round(right - width), height - edge - footHeight + footCapTop, width, capHeight }));
+            locksLine.setVisible(words.isNotEmpty() && width > 0.0f);
+        }
 
         /** A layer's line in the head: its letter in the marks' amber, then its sound in the silk lettering, cut to fit. */
         void paintLayerLine(juce::Graphics& g, const Readout& line, const juce::String& text)
@@ -1981,6 +2107,7 @@ namespace coolsynth::panel
         lit = s->id == plate.playing;
         auditioned = s->id == plate.previewing;
         marks = s->sample ? juce::String() : plate.marksOf(s->id);
+        missing = s->sample || s->mine() ? juce::String() : SynthAudioProcessor::missingInstrumentOf(s->id);
         last = listIndex == static_cast<int>(plate.listed.size()) - 1;
         // WP12: the cursor's row is the list's Tab stop (with no cursor in the list, its first row); a pooled row rebound
         // to another sound under the focus says its new name
@@ -2006,6 +2133,8 @@ namespace coolsynth::panel
         // a row keeps its own tab's line in either browser (D442): a sound's, a sample's (WP11)
         if (sound->sample)
             setHelpText(n + dot + "click: choose" + dot + "double-click: choose and close");
+        else if (missing.isNotEmpty()) // greyed (WP14): why it would play nothing, and what to do
+            setHelpText(n + ": " + missing + " is not installed" + dot + "run the installer again and select it");
         else
             setHelpText(n + dot + "click: load" + dot + "double-click: load and close" + dot + "right-click: menu");
         play.setHelpText("Preview: " + n + dot + (lit || auditioned ? "click: stop" : "click: play"));
@@ -2037,6 +2166,8 @@ namespace coolsynth::panel
         const auto add = [&words](const juce::String& w) { words = words.isEmpty() ? w : words + ", " + w; };
         if (marks.isNotEmpty()) // WP14: which layers have it, as its mark shows
             add(marks.length() == 2 ? juce::String("Loaded in A and B") : "Loaded in " + marks);
+        if (missing.isNotEmpty())
+            add("Not installed: " + missing);
         if (auditioned)
             add("Auditioning");
         else if (lit)
@@ -2088,8 +2219,8 @@ namespace coolsynth::panel
     {
         if (e.mods.isPopupMenu() || sound == nullptr)
             return;
-        if (sound->id != plate.loadedSound() || plate.previewing >= 0)
-            plate.load(sound->id);
+        if (! sound->sample || sound->id != plate.loadedSound() || plate.previewing >= 0)
+            plate.load(sound->id); // a sound: load() leaves the loaded one as it is (WP14)
         plate.owner.hide(); // load and close (D415)
     }
 
@@ -2135,6 +2266,8 @@ namespace coolsynth::panel
         s << ", [" << sound->pills.joinIntoString(", ") << "], Rating: " << starWords(rating);
         if (marks.isNotEmpty())
             s << " [loaded in " << (marks.length() == 2 ? juce::String("A and B") : marks) << "]";
+        if (missing.isNotEmpty())
+            s << " (greyed: " << missing << " is not installed)";
         if (cursor)
             s << " (the cursor)";
         if (auditioned)
@@ -2175,7 +2308,7 @@ namespace coolsynth::panel
         {
             juce::Graphics::ScopedSaveState keep(g);
             g.reduceClipRegion(whole({ c.name, 0.0f, c.nameWidth, rowHeight }));
-            letterCaps(g, type::item(), p.ink, sound->name, c.name, rowMiddle);
+            letterCaps(g, type::item(), missing.isNotEmpty() ? p.dim : p.ink, sound->name, c.name, rowMiddle); // greyed: not installed (WP14)
         }
         if (sound->sample)
         {
@@ -2342,6 +2475,7 @@ namespace coolsynth::panel
                                                             + (k + 1 == rating ? juce::String("clear") : starWords(k + 1)));
             stars[static_cast<std::size_t>(k)]->onClick = [this, k] { plate.rate(key, k + 1); };
         }
+        plate.placeLocks(); // the locks' line starts after the stars
         repaint();
     }
 
@@ -2444,6 +2578,7 @@ namespace coolsynth::panel
         if (actions.stopPhrase && actions.phrasePlaying && actions.phrasePlaying())
             actions.stopPhrase();
         plate->phraseOf = -1;
+        model.setLoadTarget(-1); // Load into goes back to Whole (WP14): a layer target never outlives the browser
         const bool hadKeys = hasKeyboardFocus(true);
         setVisible(false);
         plate->setVisible(false);
@@ -2663,8 +2798,12 @@ namespace coolsynth::panel
             head << ", Kind: " << (p.filter[kinds].isEmpty() ? juce::String("All kinds") : p.filter[kinds]);
             head << ", Made with: " << (p.filter[made].isEmpty() ? juce::String("Anything") : p.filter[made]);
         }
+        if (! p.forCard.has_value()) // WP14: where a click loads, Whole by default and again after closing
+            head << ", Load into: " << (samples ? (model.loadTarget() == 1 ? "B" : "A") : model.loadTarget() < 0 ? "Whole" : model.loadTarget() == 1 ? "B" : "A");
         out.add(head);
         out.add("  layers: " + p.layerLine(0) + "; " + p.layerLine(1));
+        if (const auto locks = p.lockWords(); locks.isNotEmpty())
+            out.add("  " + locks + " (a load keeps them)");
         if (p.emptyShown)
             out.add("  No saved sounds yet (Show folder)");
         else

@@ -310,7 +310,7 @@ private:
         model.clickBrowserRow(room);
         expect(model.inCategory(), "in the room");
         const auto under = [&] { const auto l = model.browserList(); return l.rows[l.cursor]; };
-        const auto plays = [&] { return synth->layerSound(model.loadLayer()).name; }; // the layer the list loads into
+        const auto plays = [&] { return synth->layerSound(0).name; }; // the list loads the whole sound (WP14): layer A
         model.cursorBrowser(1);
         expectEquals(plays(), under(), "the row under the cursor plays");
         model.cursorBrowser(1);

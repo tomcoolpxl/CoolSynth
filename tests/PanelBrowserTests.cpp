@@ -522,7 +522,7 @@ private:
 
         // the head: the caps 26 high at 13 in the plate (the page's 12.5 on a whole pixel), the search's well on their middle
         juce::StringArray headSaid;
-        for (const char* what : { "browser.tab.sounds", "browser.tab.mine", "browser.tab.samples", "browser.intoA", "browser.intoB", "browser.close" })
+        for (const char* what : { "browser.tab.sounds", "browser.tab.mine", "browser.tab.samples", "browser.intoWhole", "browser.intoA", "browser.intoB", "browser.close" })
         {
             const auto at = onBoard(panel, map.find(what));
             headSaid.add(juce::String(what).fromFirstOccurrenceOf("browser.", false, false) + " " + at.toString());
@@ -618,7 +618,7 @@ private:
         expectEquals(forAt.getX() - tab.getRight(), tabsGap, "after the tabs by their own gap");
         expectEquals(search.getX() - forAt.getRight(), searchAfterTabs, "the search after it as after the tabs in the sound's browser");
         expectEquals(search.getCentreY(), tab.getCentreY(), "the search's well on the same middle");
-        expect(map.find("browser.intoA") == nullptr && map.find("browser.intoB") == nullptr, "no Into from a card");
+        expect(map.find("browser.intoA") == nullptr && map.find("browser.intoB") == nullptr && map.find("browser.intoWhole") == nullptr, "no Load into from a card");
 
         // the table's heads, and a row's cells under them
         juce::StringArray said;
@@ -703,18 +703,18 @@ private:
         expect(synth.undo(), "one undo step");
         panel.frameNow();
 
-        beginTest("Into B: a sound of one layer loads into layer B; Clear layer follows the Into layer");
+        beginTest("Load into B: a sound of one layer loads into layer B; Clear layer follows Load into (WP14)");
         expect(panel.clickForMcp("browser.intoB").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(model.loadLayer(), 1);
+        expectEquals(model.loadTarget(), 1);
         if (auto* clear = map.find("browser.clear"))
             expectEquals(clear->getHelpText(), "Clear layer B" + dot + "click");
         expect(panel.clickForMcp(rowName(slot)).startsWith("Clicked"));
         expectEquals(synth.layerSound(1).name, what, "loaded into layer B");
         expect(synth.undo());
-        expect(panel.clickForMcp("browser.intoA").startsWith("Clicked"));
+        expect(panel.clickForMcp("browser.intoWhole").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(model.loadLayer(), 0);
+        expectEquals(model.loadTarget(), -1);
 
         beginTest("The filters: each Room, Kind and Made with row leaves its sounds; its \"All\" row all of them");
         const auto countWhere = [&](const std::function<bool(int)>& passes)
@@ -1065,12 +1065,16 @@ private:
         expectEquals(Ratings::stars(sawKey), 0);
         expect(Ratings::file().existsAsFile(), "kept in the test's own file");
 
-        beginTest("Clear layer empties the Into layer; Undo shows only while an edit is kept and takes it back (D225, D417)");
+        beginTest("Clear layer empties the Load into layer, on Whole B while B plays; Undo shows only while an edit is kept and takes it back (D225, D417, WP14)");
         expect((map.find("browser.undo") != nullptr) == synth.hasEditRecall(), "Undo named exactly while an edit is kept");
+        if (auto* clear = map.find("browser.clear"))
+            expect(clear->getHelpText().startsWith("Clear layer B"), "on Whole, Supersaw filling B: " + clear->getHelpText());
+        expect(panel.clickForMcp("browser.intoA").startsWith("Clicked"));
         expect(panel.clickForMcp("browser.clear").startsWith("Clicked"));
         panel.frameNow();
         expect(synth.layerSound(0).name.isEmpty(), "layer A empty");
         expect(browser.says().contains("loaded into layer A: nothing"), browser.says());
+        expect(panel.clickForMcp("browser.intoWhole").startsWith("Clicked"));
         synth.setCurrentProgram(saw);
         gestured(synth, "pA.g1.p1", otherThan(valueOf(synth, "pA.g1.p1")));
         const float edited = valueOf(synth, "pA.g1.p1");

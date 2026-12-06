@@ -20,11 +20,14 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/AccessTree.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Parts.h"
 #include "plugin/panel/Browser.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
+#include "synth/v3/InstrumentCatalogue.h"
+#include "synth/v3/SampleLibrary.h"
 
 #if JUCE_MSVC
  #define REVIEW_TEST_APART __declspec(noinline)
@@ -600,6 +603,7 @@ private:
         synth.setCurrentProgram(presetIndex("Reese"));
         model.setLoadLayer(0);
         board.openBrowser();
+        model.setLoadTarget(0); // Load into A: a sound of both layers takes B too, and says so (a whole load asked for both)
         browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);
         for (int c = 0; c < 3; ++c)
             browser.chooseFilter(c, {});
@@ -615,14 +619,14 @@ private:
 
         beginTest("Into B over an empty layer B: the head says \"B  empty\" beside A's sound and room (WP14)");
         synth.setCurrentProgram(presetIndex("Reese"));
-        model.setLoadLayer(1);
+        model.setLoadTarget(1);
         browser.lookAgain();
         panel.frameNow();
         const auto says = browser.says();
         logMessage(says.fromFirstOccurrenceOf("layers:", true, false).upToFirstOccurrenceOf("\n", false, false) + "; top bar: " + synth.getPatchName());
         expect(says.contains("layers: A  Reese" + dot + "Main Stage; B  empty"), "the head names both layers");
-        model.setLoadLayer(0);
         browser.hide();
+        expectEquals(model.loadTarget(), -1, "closing: Load into back to Whole");
     }
 
     REVIEW_TEST_APART void sameGesture(PanelEditor& panel, SynthAudioProcessor& synth)
@@ -1130,3 +1134,269 @@ private:
 };
 
 static LoadingClickTests loadingClickTests;
+
+/** WP14 bundle 4's rules: a load replaces the whole sound unless the browser's Load into says A or B, and Load into goes
+    back to Whole when the browser closes; the list, the arrows and the MiniLab load whole; each layer reads its own room;
+    the Samples tab names the slot a click fills; a sound whose library instrument is missing is greyed and says why; the
+    locks show in the browser. On the heap (MSVC Debug). */
+class LoadingTargetTests final : public juce::UnitTest
+{
+public:
+    LoadingTargetTests() : juce::UnitTest("Loading (WP14): Load into, each layer's room, missing instruments and locks", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Reese"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        beginTest("The panel opens");
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        if (synth->getViewState().lidOpen)
+            (void) panel->clickForMcp("lid");
+        synth->getInterfaceModel().setLoadLayer(0);
+        panel->frameNow();
+        wholeByDefault(*panel, *synth);
+        roomsPerLayer(*panel, *synth);
+        samplesTab(*panel, *synth);
+        missingInstrument(*panel, *synth);
+        locks(*panel, *synth);
+    }
+
+private:
+    static juce::String valueOfName(coolsynth::panel::Board& board, const juce::String& name)
+    {
+        for (const auto& e : board.map().all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String();
+        return "(not in the map)";
+    }
+
+    static juce::String rowOf(coolsynth::panel::Browser& browser, const juce::String& name)
+    {
+        const int at = browser.namesShown().indexOf(name);
+        return at < 0 ? juce::String() : "browser.row." + juce::String(at + 1);
+    }
+
+    static void twoLayers(SynthAudioProcessor& synth)
+    {
+        synth.setCurrentProgram(presetIndex("Reese"));
+        synth.loadSoundIntoLayer(presetIndex("Glass Bell"), 1);
+    }
+
+    REVIEW_TEST_APART void wholeByDefault(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("A load replaces the whole sound; Load into A or B keeps the other layer; closing the browser goes back to Whole");
+        auto& board = panel.board();
+        auto& browser = board.browser();
+        auto& model = synth.getInterfaceModel();
+        twoLayers(synth);
+        board.openBrowser();
+        browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);
+        panel.frameNow();
+        expectEquals(model.loadTarget(), -1, "Whole at the opening");
+        expect(valueOfName(board, "browser.intoWhole").endsWith(": lit"), valueOfName(board, "browser.intoWhole"));
+        expect(browser.says().contains("Load into: Whole"), browser.says().upToFirstOccurrenceOf("\n", false, false));
+        browser.typeSearch("Moog Bass");
+        panel.frameNow();
+        expect(panel.clickForMcp(rowOf(browser, "Moog Bass")).startsWith("Clicked"), "Moog Bass's row");
+        panel.frameNow();
+        expectEquals(synth.layerSound(0).name, juce::String("Moog Bass"), "the whole sound: Moog Bass");
+        expect(synth.layerSound(1).name.isEmpty() && model.layerEmpty(1), "and Glass Bell gone from B: " + synth.layerSound(1).name);
+        expect(synth.undo() && synth.layerSound(0).name == "Reese" && synth.layerSound(1).name == "Glass Bell", "one undo step back to both");
+        panel.frameNow();
+
+        expect(panel.clickForMcp("browser.intoB").startsWith("Clicked"));
+        panel.frameNow();
+        expect(panel.clickForMcp(rowOf(browser, "Moog Bass")).startsWith("Clicked"));
+        panel.frameNow();
+        expect(synth.layerSound(0).name == "Reese" && synth.layerSound(1).name == "Moog Bass", "Load into B: B replaced, A kept: "
+               + synth.layerSound(0).name + " + " + synth.layerSound(1).name);
+        expect(synth.undo(), "undone");
+        expect(panel.clickForMcp("browser.intoA").startsWith("Clicked"));
+        panel.frameNow();
+        expect(panel.clickForMcp(rowOf(browser, "Moog Bass")).startsWith("Clicked"));
+        panel.frameNow();
+        expect(synth.layerSound(0).name == "Moog Bass" && synth.layerSound(1).name == "Glass Bell", "Load into A: A replaced, B kept");
+        expect(synth.undo(), "undone");
+        browser.typeSearch({});
+        browser.hide();
+        expectEquals(model.loadTarget(), -1, "closing goes back to Whole");
+        board.openBrowser();
+        panel.frameNow();
+        expect(valueOfName(board, "browser.intoWhole").endsWith(": lit"), "Whole lit at the next opening");
+        browser.hide();
+
+        beginTest("The top bar's arrows, the list's arrows and the MiniLab's browse knob load the whole sound (WP14)");
+        twoLayers(synth);
+        model.stepSound(1);
+        panel.frameNow();
+        expect(synth.layerSound(0).name != "Reese", "the next sound: " + synth.layerSound(0).name);
+        expect(synth.layerSound(1).name != "Glass Bell" && (synth.layerSound(1).name.isEmpty() || synth.layerSound(1).combinedWith(synth.layerSound(0))),
+               "layer B is the new sound's: " + synth.layerSound(1).name);
+        expect(synth.undo() && synth.layerSound(1).name == "Glass Bell", "one undo step");
+        while (model.inCategory())
+            model.browserBack();
+        model.clickBrowserRow(model.browserList().rows.indexOf("Main Stage"));
+        model.cursorBrowser(1);
+        expect(synth.layerSound(1).name != "Glass Bell", "the list's cursor loads whole: B " + synth.layerSound(1).name);
+        while (model.inCategory())
+            model.browserBack();
+
+        beginTest("A host's program change loads the whole sound, as it did (WP14 names it)");
+        twoLayers(synth);
+        synth.setCurrentProgram(presetIndex("Moog Bass"));
+        expect(synth.layerSound(0).name == "Moog Bass" && synth.layerSound(1).name.isEmpty(), "whole");
+    }
+
+    REVIEW_TEST_APART void roomsPerLayer(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("Each layer reads its own room on the top bar's room line; one sound, its room and kind (WP14)");
+        auto& board = panel.board();
+        twoLayers(synth);
+        panel.frameNow();
+        const auto bellRoom = SynthAudioProcessor::roomOf(presetIndex("Glass Bell"));
+        const auto line = valueOfName(board, "sound.room");
+        expect(line.contains("A Main Stage" + dot + "B " + bellRoom), "two sounds, two rooms: " + line);
+        synth.setCurrentProgram(presetIndex("Reese"));
+        panel.frameNow();
+        expect(valueOfName(board, "sound.room").contains("Main Stage" + dot + "Bass") && ! valueOfName(board, "sound.room").contains("A Main"),
+               "one sound: its room and kind: " + valueOfName(board, "sound.room"));
+        synth.emptyLayer(0);
+        synth.loadSoundIntoLayer(presetIndex("Glass Bell"), 1);
+        panel.frameNow();
+        expect(valueOfName(board, "sound.room").contains(bellRoom), "layer B alone names its own room: " + valueOfName(board, "sound.room"));
+
+        // the worst case measured against the line's room: the two longest rooms and the longest layer mode (D406)
+        juce::String longestRoom;
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (const auto r = coolsynth::presets::getFactoryPreset(i).category;
+                coolsynth::panel::widthOf(coolsynth::panel::type::silk(), r.toUpperCase()) > coolsynth::panel::widthOf(coolsynth::panel::type::silk(), longestRoom.toUpperCase()))
+                longestRoom = r;
+        const auto worst = ("A " + longestRoom + dot + "B " + longestRoom + dot + "Velocity split 127").toUpperCase();
+        if (auto* room = board.map().find("sound.room"))
+        {
+            const float words = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), worst);
+            logMessage("the room line's worst case \"" + worst + "\": " + juce::String(words, 1) + " in a room of " + juce::String(room->getWidth()));
+            expect(words <= static_cast<float>(room->getWidth()), "the worst room line fits: " + juce::String(words, 1) + " of " + juce::String(room->getWidth()));
+        }
+        synth.setCurrentProgram(presetIndex("Reese"));
+        panel.frameNow();
+    }
+
+    REVIEW_TEST_APART void samplesTab(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("The Samples tab from the sound's name: its own words, the slot a click fills, Into A or B and no Whole (WP14)");
+        auto& board = panel.board();
+        auto& browser = board.browser();
+        auto& model = synth.getInterfaceModel();
+        synth.setCurrentProgram(presetIndex("Reese"));
+        board.openBrowser();
+        browser.chooseTab(coolsynth::panel::Browser::Tab::samples);
+        panel.frameNow();
+        const auto label = valueOfName(board, "browser.for");
+        expect(label.startsWith("label, For A" + dot + "G") || label.startsWith("label, No Sample slot free in A"), label);
+        expect(label.contains("an edit of the sound, Revert takes it out") || label.contains("a click changes nothing"), label);
+        expectEquals(valueOfName(board, "browser.intoWhole"), juce::String("(not in the map)"), "no Whole on Samples");
+        expect(valueOfName(board, "browser.intoA").endsWith(": lit"), "A lit for Whole: " + valueOfName(board, "browser.intoA"));
+        expect(panel.clickForMcp("browser.intoB").startsWith("Clicked"));
+        panel.frameNow();
+        expect(valueOfName(board, "browser.for").startsWith("label, For B") || valueOfName(board, "browser.for").startsWith("label, No Sample slot free in B"),
+               valueOfName(board, "browser.for"));
+        expectEquals(model.loadTarget(), 1);
+        browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);
+        panel.frameNow();
+        expect(valueOfName(board, "browser.intoWhole").endsWith(": unlit") && valueOfName(board, "browser.for") == "(not in the map)",
+               "Sounds again: Whole back in the head, B kept");
+        browser.hide();
+    }
+
+    REVIEW_TEST_APART void missingInstrument(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("A sound whose library instrument is not installed is greyed and says why (WP14)");
+        auto& board = panel.board();
+        auto& browser = board.browser();
+        namespace sv3 = coolsynth::synth::v3;
+        auto& library = sv3::SampleLibrary::instance();
+        const auto root = library.root();
+        const auto nowhere = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth no library");
+        (void) nowhere.createDirectory();
+        library.setRoot(nowhere);
+        const int steinway = presetIndex("Steinway Grand");
+        expectEquals(SynthAudioProcessor::missingInstrumentOf(steinway), juce::String("Steinway Grand"), "the instrument named");
+        expectEquals(SynthAudioProcessor::missingInstrumentOf(presetIndex("Reese")), juce::String(), "a sound with no instrument");
+        board.openBrowser();
+        browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);
+        browser.typeSearch("Steinway Grand");
+        panel.frameNow();
+        const auto row = rowOf(browser, "Steinway Grand");
+        expect(valueOfName(board, row).contains("(greyed: Steinway Grand is not installed)"), valueOfName(board, row));
+        if (auto* r = board.map().find(row))
+        {
+            expect(r->getHelpText().contains("Steinway Grand is not installed" + dot + "run the installer again and select it"), r->getHelpText());
+            expect(r->getDescription().contains("Not installed: Steinway Grand"), "a screen reader hears it: " + r->getDescription());
+        }
+        browser.typeSearch({});
+        browser.hide();
+        library.setRoot(root);
+        (void) nowhere.deleteRecursively();
+        if (library.installed(sv3::InstrumentCatalogue::instance().find("steinway-grand"), 0))
+            expectEquals(SynthAudioProcessor::missingInstrumentOf(steinway), juce::String(), "installed: nothing missing");
+    }
+
+    REVIEW_TEST_APART void locks(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("The browser shows the locked settings, which a load keeps (WP14)");
+        auto& board = panel.board();
+        auto& browser = board.browser();
+        synth.setCurrentProgram(presetIndex("Reese"));
+        board.openBrowser();
+        panel.frameNow();
+        expect(valueOfName(board, "browser.locks").contains("nothing locked"), valueOfName(board, "browser.locks"));
+        const juce::String id = "pA.g1.p1";
+        synth.setLocked(id, true);
+        panel.frameNow();
+        const auto name = synth.getValueTreeState().getParameter(id)->getName(64);
+        expectEquals(valueOfName(board, "browser.locks"), "display, Locked: " + name + " (a load keeps them)");
+        expect(browser.says().contains("Locked: " + name), "read_screen's browser says it");
+        if (auto* line = board.map().find("browser.locks"))
+        {
+            expect(line->isVisible() && line->getWidth() > 0, "shown");
+            expect(line->getHelpText().contains("a load keeps their values"), line->getHelpText());
+            if (auto* undoOrClear = board.map().find("browser.clear"))
+                expect(line->getRight() <= undoOrClear->getX() - 24, "before Clear by three gaps");
+            // the words against their room (D406): one lock fits; more are cut at the room's end
+            const float words = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), ("Locked: " + name).toUpperCase());
+            logMessage("the locks line \"LOCKED: " + name.toUpperCase() + "\": " + juce::String(words, 1) + " in a room of " + juce::String(line->getWidth()));
+            expect(words <= static_cast<float>(line->getWidth()), "one lock fits");
+        }
+        // the head's layer lines, narrower by LOAD INTO's Whole: the longest name edited and the longest room, logged
+        if (auto* lineA = board.map().find("browser.layerA"))
+        {
+            juce::String longestName, longestRoom;
+            const auto font = coolsynth::panel::type::silk();
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            {
+                const auto& p = coolsynth::presets::getFactoryPreset(i);
+                if (coolsynth::panel::widthOf(font, p.name.toUpperCase()) > coolsynth::panel::widthOf(font, longestName.toUpperCase()))
+                    longestName = p.name;
+                if (coolsynth::panel::widthOf(font, p.category.toUpperCase()) > coolsynth::panel::widthOf(font, longestRoom.toUpperCase()))
+                    longestRoom = p.category;
+            }
+            const auto worst = ("A  " + longestName + " (edited)" + dot + longestRoom).toUpperCase();
+            const auto usual = ("A  Supersaw (edited)" + dot + "Main Stage").toUpperCase();
+            logMessage("the head's layer line: worst \"" + worst + "\" " + juce::String(coolsynth::panel::widthOf(font, worst), 1) + ", \"" + usual + "\" "
+                       + juce::String(coolsynth::panel::widthOf(font, usual), 1) + ", in a room of " + juce::String(lineA->getWidth()) + " (cut with an ellipsis past it)");
+            expect(coolsynth::panel::widthOf(font, usual) <= static_cast<float>(lineA->getWidth()), "a usual line fits whole");
+        }
+        synth.setLocked(id, false);
+        panel.frameNow();
+        expect(valueOfName(board, "browser.locks").contains("nothing locked"), "let go: hidden");
+        browser.hide();
+    }
+};
+
+static LoadingTargetTests loadingTargetTests;

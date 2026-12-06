@@ -252,8 +252,23 @@ namespace coolsynth::ui
         [[nodiscard]] juce::File soundFile(int sound) const;
         /** A sound of both layers, which loads whole (D194, D415): the row menu's two loads are dim for it. */
         [[nodiscard]] bool soundFillsBothLayers(int sound) const;
-        /** The row menu's "Load into layer A / B": as a click on its row, into that layer. */
+        /** The row menu's "Load into layer A / B", the browser's Load into A or B: into that layer. */
         void loadSoundInto(int sound, int layer);
+        /** A sound loaded whole (WP14: a load replaces the whole sound): the list's click, its arrows, the top bar's
+            arrows, the MiniLab's browse knob, the browser's Load into Whole. A factory sound as a host loads it, a saved
+            sound whole; one undo step; the edit kept for the Undo row (D225). */
+        void loadSoundWhole(int sound);
+        /** Where the browser loads (WP14): -1 the whole sound, 0 layer A, 1 layer B. Whole at the start and each time
+            the browser closes; nothing else loads into a layer unless the player picks it there or in a row menu. */
+        [[nodiscard]] int loadTarget() const noexcept { return loadInto; }
+        void setLoadTarget(int layer);
+        /** A sound loaded as the browser's Load into says: whole, or into its layer. */
+        void loadSoundTargeted(int sound);
+        /** The layer "Clear layer" clears from the list and from the browser on Whole (WP14): B while B has a sound,
+            else A, so a sound of one layer is cleared and a second layer goes first. */
+        [[nodiscard]] int clearTarget() const;
+        /** The layer whose sound the list lights and the arrows step from (WP14): A, or B when only B plays. */
+        [[nodiscard]] int soundLayer() const;
         /** The row menu's Rename… (D427): `taken` when another saved sound has the name and replace is false; with
             replace, that one goes to the Recycle Bin. The list follows. */
         enum class FileResult { done, taken, failed };
@@ -289,12 +304,10 @@ namespace coolsynth::ui
         [[nodiscard]] View view() const noexcept { return currentView; }
         [[nodiscard]] int section() const noexcept { return currentSection; }
         [[nodiscard]] int part() const noexcept { return currentPart; }
-        /** Where a single-layer sound loads, and the layer the list's "Clear layer" and its lens are about (D404): the
-            layer whose tab was last in view (ViewState::lastLayerTab), A at the start and after a reset. A click on a
-            card, or a MiniLab's Home pad, moves part() and not this. */
+        /** The layer whose tab was last in view (ViewState::lastLayerTab, D404), A at the start and after a reset: the
+            Arp box's and the keys' layer. Sounds no longer load by it (WP14: the hidden Into is gone). */
         [[nodiscard]] int loadLayer() const noexcept;
-        /** The list's "Into A / B" (D406): that layer's tab becomes the one last in view, so a single-layer sound loads
-            there and the lid opens on it. */
+        /** That layer's tab becomes the one last in view, and the lid opens on it. */
         void setLoadLayer(int layer);
         /** The layer the sections edit has every generator and processor slot Off: it is left out (D190). */
         [[nodiscard]] bool currentLayerEmpty() const;
@@ -515,6 +528,7 @@ namespace coolsynth::ui
         View currentView = View::section;
         int currentSection = 0;
         int currentPart = 0;
+        int loadInto = -1; // the browser's Load into: -1 whole, 0 A, 1 B (WP14)
         int currentLivePage = 0;
         std::array<int, sectionCount> slotCursor {};
         std::map<juce::String, int> pageOfSlot;

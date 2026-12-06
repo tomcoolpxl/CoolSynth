@@ -196,14 +196,14 @@ public:
             expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::upKey)));
             expectEquals(model.browserList().cursor, before);
             expect(model.view() == coolsynth::ui::InterfaceModel::View::section);
-            // up landed on Supersaw again and loaded it: a sound of both layers says so on the hint line (D373), for its
-            // six seconds; let them pass, so the hint line's later tests start from no notice, as before D389
+            // up landed on Supersaw again and loaded it whole (WP14): the whole sound was asked for, no notice of
+            // both layers replaced
             panel->frameNow();
-            expect(board.hintLine().says().contains("uses both layers"), board.hintLine().says());
+            expect(! board.hintLine().says().contains("uses both layers"), board.hintLine().says());
             board.setNotice({}, 0);
         }
 
-        beginTest("A single-layer sound loads into the layer whose tab was last in view; a card's click does not change it (D404)");
+        beginTest("The closed list loads the whole sound, whichever layer tab was last in view; it has no Into (WP14, was D404)");
         {
             const auto loadFromList = [&](const juce::String& sound)
             {
@@ -217,63 +217,31 @@ public:
             };
             for (const char* single : { "Moog Bass", "Glass Bell" })
                 expect(presetNamed(single) >= 0 && ! SynthAudioProcessor::isCombination(presetNamed(single)), juce::String(single) + " is one layer's sound");
-            expectEquals(model.loadLayer(), 0, "layer A at the start");
-            const auto aBefore = synth->layerSound(0).name;
+            synth->loadSoundIntoLayer(presetNamed("Glass Bell"), 1); // two layers playing
+            expect(! model.layerEmpty(1), "layer B plays");
             expect(panel->clickForMcp("lid").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
             expectEquals(model.loadLayer(), 1, "layer B's tab in view");
-            expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
-            expectEquals(model.loadLayer(), 1, "the Matrix is no layer: still the last layer tab's");
             expect(panel->clickForMcp("lid").startsWith("Clicked"));
             loadFromList("Moog Bass");
-            expectEquals(synth->layerSound(1).name, juce::String("Moog Bass"), "into layer B");
-            expectEquals(synth->layerSound(0).name, aBefore, "layer A plays on");
-            expect(board.soundList().says().contains("Clear layer B") || model.inCategory(), "the list is about layer B");
+            expectEquals(synth->layerSound(0).name, juce::String("Moog Bass"), "the whole sound: Moog Bass in layer A");
+            expect(model.layerEmpty(1) && synth->layerSound(1).name.isEmpty(), "and layer B empty, as Moog Bass is saved");
+            expectEquals(model.loadLayer(), 1, "the tab in view is the tab in view: it does not decide where sounds load");
+            panel->frameNow();
+            const auto screen = panel->describeForMcp();
+            expect(! screen.contains("list.intoA") && ! screen.contains("list.intoB"), "no Into on the list");
 
-            // a card of layer A clicked, as the rack does it: the sounds still load into B
-            model.openSlot(0, 0, 0);
-            expectEquals(model.part(), 0, "the controller's knobs on layer A's card");
-            expectEquals(model.loadLayer(), 1, "a card's click does not move where sounds load");
-            loadFromList("Glass Bell");
-            expectEquals(synth->layerSound(1).name, juce::String("Glass Bell"), "into layer B again");
-            expectEquals(synth->layerSound(0).name, aBefore);
-
-            // layer A's tab: into A, and a click on one of its cards keeps it there
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
-            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
-            expect(panel->clickForMcp("card.A.G1").startsWith("Clicked"));
-            expectEquals(model.loadLayer(), 0);
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
-            loadFromList("Moog Bass");
-            expectEquals(synth->layerSound(0).name, juce::String("Moog Bass"), "into layer A");
-            expectEquals(synth->layerSound(1).name, juce::String("Glass Bell"), "layer B plays on");
-
-            // the search field's empty text whole beside By room, By kind and Into A / B (D414): the list has one width
-            // (the window scales as a whole), and JUCE letters the text in the field less its left indent, cut with an
-            // ellipsis where it would not fit
+            // the search field's empty text whole beside By room and By kind (D414)
             {
                 auto& field = board.soundList().searchField();
                 expectEquals(field.getTextToShowWhenEmpty(), juce::String("Search sounds"));
                 const float words = juce::GlyphArrangement::getStringWidth(field.getFont(), field.getTextToShowWhenEmpty());
                 const float room = static_cast<float>(field.getWidth() - field.getLeftIndent());
-                logMessage("the search field's empty text: " + juce::String(words, 1) + " of " + juce::String(room, 1) + " (the old \"Search every sound\" "
-                           + juce::String(juce::GlyphArrangement::getStringWidth(field.getFont(), "Search every sound"), 1) + ")");
+                logMessage("the search field's empty text: " + juce::String(words, 1) + " of " + juce::String(room, 1));
                 expect(words <= room, "\"Search sounds\" is never cut: " + juce::String(words, 1) + " of " + juce::String(room, 1));
             }
-            // Into A / B beside By room and By kind (D406): shows where it loads, and a click sets it
-            panel->frameNow();
-            expect(panel->describeForMcp().contains("list.intoA: button, a single-layer sound loads into layer A: lit"), "Into A lit");
-            expect(panel->clickForMcp("list.intoB").startsWith("Clicked"));
-            panel->frameNow();
-            expectEquals(model.loadLayer(), 1, "Into B: layer B");
-            expect(panel->describeForMcp().contains("list.intoB: button, a single-layer sound loads into layer B: lit"), "Into B lit");
-            expect(board.soundList().says().contains("Clear layer B") || model.inCategory(), "the list is about layer B");
-            loadFromList("Moog Bass");
-            expectEquals(synth->layerSound(1).name, juce::String("Moog Bass"), "into layer B");
-            expect(panel->clickForMcp("list.intoA").startsWith("Clicked"));
-            expectEquals(model.loadLayer(), 0, "Into A: layer A");
 
-            // a reset: layer A again
+            // a reset: layer A's tab again
             synth->getViewState().showTab(1);
             expectEquals(model.loadLayer(), 1);
             model.resetView();

@@ -125,7 +125,7 @@ namespace coolsynth::panel
             // the sound in work kept once, the row's sound loaded with no undo step left behind, its kind's phrase (D390)
             synth.stopPhrase();
             synth.keepSoundForPreview();
-            model.loadSoundInto(sound, model.loadLayer());
+            model.loadSoundTargeted(sound); // as a click would load it: whole, or into Load into's layer (WP14)
             seenModelNotice = model.noticeSerial(); // an audition replaces nothing: no "A and B replaced" (WP14)
             synth.playPhrase(kind);
             catchUp();
