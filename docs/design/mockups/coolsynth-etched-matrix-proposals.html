@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth etched panel: the Matrix tab, three proposals</title>
+<!-- The Matrix tab under the lid (WP16, docs/design/interface-packages/WP16-matrix-proposals.md): the tab as built
+     (src/plugin/panel/Matrix.cpp, its grid and its list, drawn from the code's own measures), then three proposals, each
+     the whole tab at true size with the same sound, Supersaw from resources/presets/09-main-stage.csbank, and a worst case
+     of 24 routings in layer A with the longest names. The frame (the bar, the ways, the facts, the fit) is copied from
+     coolsynth-etched-questions-13.html; the kit (caps, silk lettering, tags, wells, the amount bar, plates, folds) is the
+     window drawing's own (coolsynth-etched-window.html) through the same loader. What is this page's own is marked so.
+     window.__test() returns { ok, fails }; window.__measures() the measured offsets the paper prints. -->
+<style>
+  /* ---- copied from coolsynth-etched-questions-13.html: the page, a scene, the question and its ways ---- */
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #holder { padding: 14px; overflow-x: auto; }
+  #win.frame { width: auto; box-sizing: border-box; padding: 14px 16px 18px; }
+  #win .scene { margin: 0 -16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; overflow: hidden; }
+  #win .qhead { font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 10px; }
+  #win .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .way .wt { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.fact { margin: 6px 0 0; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); overflow-wrap: anywhere; }
+  #win p.fact.rec { color: var(--text); }
+  #win p.fact.src { font-size: 12px; }
+  #win .piece { position: relative; overflow: hidden; isolation: isolate; }
+  #win .piece > .board { position: absolute; left: 0; top: 0; width: 1280px; transform-origin: 0 0; }
+  #win .when { margin: 12px 0 6px; font: 600 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win .when b { color: var(--text); font-weight: 600; }
+  #win p.lead { margin: 6px 0 0; font: 400 15px/1.35 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.wline { margin: 4px 0 0; font: 400 14px/1.35 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win p.wline[data-wline="drawn"] { color: var(--dim); }
+  #win .bghead { margin: 30px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); font: 600 16px/1.2 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .legend { margin: 12px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+  #win .legend .lg { display: flex; align-items: center; gap: 10px; font: 400 13px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .legend .lg > .sw { flex: none; width: 112px; display: flex; align-items: center; justify-content: center; position: relative; height: 26px; }
+  #win .legend[data-legend] .lg > .sw { height: 54px; }
+
+  /* ---- this page's own ---- */
+  /* the answer to the user's question, two lines */
+  #win .answer { margin: 14px 0 4px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+  #win .answer p { margin: 0; font: 400 15px/1.4 system-ui, "Segoe UI", sans-serif; color: var(--text); }
+  #win .answer p + p { margin-top: 4px; }
+  #win .rec-badge { display: inline-block; margin-left: 10px; padding: 3px 8px; border-radius: 3px; background: #e8742a; color: #14110c; font: 700 12px/1 system-ui, sans-serif; vertical-align: 3px; }
+  #win ul.settled { margin: 8px 0 0; padding-left: 18px; font: 400 13px/1.35 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win ul.settled li { margin: 2px 0; }
+  #win ul.settled b { color: var(--text); font-weight: 600; }
+  /* the Matrix section: the tab row as built, then the Matrix component, 1280 by 627 design pixels (Matrix.cpp: its
+     rows from 17 to 1263; the tab as tall as the layer tab, D377) */
+  #win .mxsec { position: relative; width: 1280px; height: 662px; }
+  #win .mtabs { position: absolute; left: 17px; top: 8px; height: 26px; display: flex; align-items: center; gap: 8px; }
+  #win .mtabs .well { height: 22px; font-size: 11px; padding: 0 12px; }
+  #win .mtabs .silk.ink { margin-left: 12px; }
+  #win .comp { position: absolute; left: 0; top: 34px; width: 1280px; height: 627px; }
+  #win .ab { position: absolute; }
+  #win .vp { position: absolute; overflow: hidden; }
+  #win .thumb { position: absolute; width: 4px; border-radius: 2px; background: var(--dash); }
+  #win .num { font: 500 10px/1 'PlexMono', ui-monospace, monospace; color: var(--amber); white-space: nowrap; }
+  #win .num.dim { color: var(--dim); }
+  #win .dot9 { position: absolute; width: 9px; height: 9px; border-radius: 50%; }
+  #win .ring9 { position: absolute; width: 9px; height: 9px; border-radius: 50%; border: 2px solid; box-sizing: border-box; }
+  #win .tools { position: absolute; left: 17px; top: 10px; width: 1246px; height: 26px; display: flex; align-items: center; gap: 8px; }
+  #win .tools .sp { flex: 1; }
+  /* a list row as Matrix.cpp places it: 32 high, its parts at the row's own x */
+  #win .lrow { position: absolute; left: 17px; width: 1246px; border-radius: 4px; }
+  #win .lrow.st { background: var(--stripe); }
+  #win .lrow.sel { background: var(--sel); }
+  #win .lrow .p { position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; }
+  #win .amt.p { position: absolute; flex: none; }
+  #win .lrow .cap2.sq { height: 20px; padding: 0 7px; }
+  #win .mhd { position: absolute; left: 17px; width: 1246px; height: 10px; display: flex; align-items: center; gap: 10px; }
+  #win .mhd .no { font: 500 10px/1 'PlexMono', ui-monospace, monospace; color: var(--gen); }
+  #win .mhd .ln { flex: 1; height: 1px; background: var(--line); }
+  #win .mfold { position: absolute; left: 17px; width: 1246px; height: 24px; box-sizing: border-box; border: 1px dashed var(--dash); border-radius: 4px; display: flex; align-items: center; padding: 0 10px; }
+  #win .addrow { position: absolute; left: 17px; width: 1246px; height: 24px; box-sizing: border-box; border: 1px dashed var(--dash); border-radius: 4px; display: flex; align-items: center; gap: 12px; padding: 0 10px; }
+  #win .addrow.full { opacity: .55; }
+  #win .curveg { position: absolute; top: 50%; transform: translateY(-50%); }
+  /* A: the grid with numbers. A cell is a small well, as the kit's .well (dark glass in both looks), the number in its
+     amber; a bar from its middle along its foot in the source's colour; a dot at its corner for what scales it */
+  #win .cw { position: absolute; width: 52px; height: 20px; box-sizing: border-box; border-radius: 3px; background: var(--screen); border: 1px solid #050506; box-shadow: inset 0 2px 4px rgba(0,0,0,.7);
+    display: flex; align-items: center; justify-content: center; font: 500 11px/1 'PlexMono', ui-monospace, Consolas, monospace; color: #ffb35c; white-space: nowrap; }
+  #win .cw i { position: absolute; bottom: 2px; height: 2px; border-radius: 1px; }
+  #win .cw u { position: absolute; bottom: 1px; left: 25px; width: 1px; height: 4px; background: rgba(255,255,255,.28); }
+  #win .cw s { position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; }
+  #win .cw.sel { outline: 2px solid var(--text); outline-offset: 2px; }
+  #win .hole { position: absolute; width: 7px; height: 7px; box-sizing: border-box; border-radius: 50%; background: var(--screen); border: 1px solid var(--dash); }
+  #win .chd { position: absolute; width: 70px; height: 32px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  #win .chd .silk { white-space: normal; text-align: center; line-height: 11px; max-width: 68px; }
+  #win .chd b { display: block; width: 50px; height: 3px; border-radius: 2px; margin-top: 4px; }
+  #win .trow { position: absolute; left: 17px; height: 24px; border-radius: 4px; }
+  #win .trow.st { background: var(--stripe); }
+  #win .trow .p { position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; }
+  /* C: a plate per source, in three columns */
+  #win .cards { position: absolute; columns: 3; column-gap: 8px; }
+  #win .mcard { break-inside: avoid; margin: 0 0 8px; padding: 4px 10px 6px; }
+  #win .mcard .mch { display: flex; align-items: center; gap: 8px; height: 24px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+  #win .mcard .mch .dotc { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  #win .mcard .mch .sp { flex: 1; }
+  #win .mcl { display: grid; grid-template-columns: 7px 9px auto minmax(0, 1fr) 64px 44px 20px; column-gap: 7px; align-items: center; min-height: 24px; }
+  #win .mcl .lens { justify-self: center; }
+  #win .mcl > [data-p] { display: flex; align-items: center; }
+  #win .mcl .amt { height: 10px; flex: none; }
+  #win .mcl .amt b { top: -3px; height: 16px; }
+  #win .mcl .amt i { top: 2px; bottom: 2px; }
+  #win .mcl .sub { grid-column: 4 / 8; margin: -3px 0 4px; }
+  #win .mcl .cap2.sq { height: 18px; padding: 0 5px; }
+  /* the knob grids: a cell holds the kit's card knob (knob(44), its band from the top in the source's colour), or the
+     arc alone in a carved track; an empty cell is carved in the panel. The knob's box (the window drawing's .box) opens
+     beside the selected knob with what the cell cannot show */
+  #win .kcell { position: absolute; }
+  #win .kcell svg { display: block; overflow: visible; }
+  #win .kcell.sel::after { content: ''; position: absolute; top: calc(var(--cy) - 19px); left: 50%; width: 38px; height: 38px; margin-left: -19px; border-radius: 50%; box-shadow: 0 0 0 2px var(--text); }
+  #win .kcell .num { position: absolute; left: 50%; transform: translateX(-50%); }
+  #win .kcell s { position: absolute; width: 5px; height: 5px; border-radius: 50%; }
+  #win .kcell.off { opacity: .4; }
+  #win .sock { fill: rgba(0,0,0,.3); }
+  .lt #win .sock { fill: rgba(0,0,0,.12); }
+  #win .mhd .fx { flex: none; }
+  #win .box.kbox { width: 300px; z-index: 30; }
+  #win .kbox .bxr { display: flex; align-items: center; gap: 10px; height: 26px; }
+  #win .kbox .bxr > .silk:first-child { width: 72px; }
+  #win .kbox .cap2 { height: 20px; padding: 0 8px; }
+  #win .kbox .foot { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+  #win .kbox .foot .sp { flex: 1; }
+  #win .divider { margin: 40px 0 0; padding: 14px 0 0; border-top: 3px double var(--line); font: 600 18px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); }
+  #win .mcard.fixedfold { padding: 0; border: 1px dashed var(--dash); background: none; box-shadow: none; height: 24px; display: flex; align-items: center; padding: 0 10px; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · the Matrix tab, three proposals</b>
+  <span class="gap"></span><span class="tab" data-s="saw">Supersaw, 10 routings</span><span class="tab" data-s="worst">Worst case, 24 of 24</span>
+  <span class="gap"></span><span class="tab" data-t="dark">Graphite</span><span class="tab" data-t="silver">Silver</span></div>
+<div id="main" style="display:none"></div>
+<div id="holder"><section class="look sk-etched" id="skin" style="margin:0"><div class="frame" id="win"></div></section></div>
+<script>
+(async () => {
+// ---- the loader, copied verbatim from coolsynth-etched-questions-13.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const sheet = document.createElement('style'); sheet.textContent = stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.insertBefore(sheet, document.head.querySelector('style'));
+const winSheet = document.createElement('style'); winSheet.textContent = winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body \{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '');
+document.head.insertBefore(winSheet, document.head.querySelector('style:last-of-type'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, arc, pt, clamp };')();
+const theme = document.createElement('style'); document.head.appendChild(theme);
+// this page's own: macros 5 to 8 as the panel colours them (src/ui/kit/Skin.cpp, D380), graphite and silver
+const MACROS58 = { dark: '.sk-etched{--m5:#ff8496;--m6:#ffb890;--m7:#f2ea6a;--m8:#7ef0b4}', silver: '.sk-etched{--m5:#d8304e;--m6:#96582a;--m7:#7d7d00;--m8:#008f66}' };
+
+// ---- the window drawing's own parts, copied verbatim from coolsynth-etched-window.html ----
+const tag = (code, col) => `<span class="tag" style="background:var(${col})${col === '--text' ? ';color:var(--bg)' : col === '--scrink' ? ';color:#14110c' : ''}">${code}</span>`;
+const cap = (text, o = {}) => `<span class="cap2 ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}">${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink) => `<span class="silk ${ink ? 'ink' : ''}">${t}</span>`;
+const pct = a => (Math.abs(a) < .05 ? (a * 100).toFixed(1) : Math.round(a * 100)) + '%';
+
+// ---- copied from coolsynth-etched-questions-13.html: a way, a fact, a label ----
+const way = (L, label) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${label}</span></div>`;
+const fact = (t, cls = '') => `<p class="fact ${cls}">${t}</p>`;
+const wayBlock = (L, title, drawn, then, badge) => way(L, title + (badge ? `<span class="rec-badge">Recommended</span>` : '')) + `<p class="wline" data-wline="drawn">${drawn}</p><p class="wline" data-wline="then">${then}</p>`;
+const fitLabel = (t, id) => `<div class="when" data-fit="${id}"><b>${t}<span data-fitsay></span></b></div>`;
+const BG = '<h3 class="bghead">Background</h3>';
+const px = v => (Math.round(v * 100) / 100).toFixed(2);
+const RB = el => el.getBoundingClientRect();
+const M = {};
+
+// ===================================================================================================================
+// ---- the routings ----
+// The source menu's order and colours (Matrix.cpp showMenu and sourceColour): the macros their own, the envelopes
+// --env, the LFOs, step sequencer, chaos and drift --lfo, the rest --text
+const SRC = { Warmth: '--m1', Thickness: '--m2', Tail: '--m3', Vibrato: '--m4', Brilliance: '--m5', Variation: '--m6', Tremulant: '--m7', 'Macro 8': '--m8',
+  'Env 1': '--env', 'Env 2': '--env', 'Env 3': '--env', 'Global Env': '--env', 'LFO 1': '--lfo', 'LFO 2': '--lfo', 'Global LFO 1': '--lfo', 'Global LFO 2': '--lfo', 'Step Seq': '--lfo', Random: '--text',
+  Velocity: '--text', 'Rel Velocity': '--text', Key: '--text', Aftertouch: '--text', 'Mod Wheel': '--text', 'Pitch Bend': '--text', Expression: '--text' };
+const ORDER = Object.keys(SRC);
+const TAGC = tg => /^G/.test(tg) ? '--gen' : /^P/.test(tg) ? '--shp' : /^[FI]/.test(tg) ? '--fx' : '--text';
+// L: A, B or M (the master effects); a: -1 to 1, null for a connection the engine always makes; t: "Ladder · Cutoff"
+const R = (L, s, a, tg, t, via = '', curve = 'Linear') => ({ L, s, a, tg, t, via, curve });
+const FIXED_A = [R('A', 'Env 1', null, 'AMP', 'Level'), R('A', 'Env 2', null, 'P1', 'SVF · Cutoff'), R('A', 'Velocity', null, 'AMP', 'Level'), R('A', 'Velocity', null, 'P1', 'SVF · Cutoff'), R('A', 'Mod Wheel', null, 'LFO', 'LFO 1 · Depth'), R('A', 'Pitch Bend', null, 'AMP', 'Pitch')];
+const FIXED_B = [R('B', 'Env 1', null, 'AMP', 'Level'), R('B', 'Velocity', null, 'AMP', 'Level'), R('B', 'Mod Wheel', null, 'LFO', 'LFO 1 · Depth'), R('B', 'Pitch Bend', null, 'AMP', 'Pitch')];
+// Supersaw, resources/presets/09-main-stage.csbank, lines 49-59, as ModRoutings::rows() orders them
+const SAW = [R('A', 'Warmth', -.35, 'P2', 'Ladder · Cutoff'), R('A', 'Thickness', .15, 'G1', 'VA · Detune'), R('A', 'Tail', .5, 'ENV', 'Env 1 · Times'), R('A', 'LFO 1', .006, 'AMP', 'Pitch', 'Vibrato'), R('A', 'Vibrato', .36, 'LFO', 'LFO 1 · Rate'),
+  ...FIXED_A, R('B', 'Thickness', .1, 'G1', 'VA · Shape'), R('B', 'Tail', .5, 'ENV', 'Env 1 · Times'), ...FIXED_B,
+  R('M', 'Warmth', .2, 'F2', 'Reverb · Damping'), R('M', 'Tail', .1, 'F2', 'Reverb · Size'), R('M', 'Tail', .2, 'F1', 'Delay · Feedback')];
+// The worst case, made up: layer A's 24 slots all in use with 20 sources, the longest type (808 Snare & Clap, 16
+// letters) and setting (Pick Position) names, the longest macro name in the factory banks (Brilliance) and Scaled by's
+// longest (Global LFO 2), every curve; layer B 4 and the master effects 4
+const WORST = [R('A', 'Brilliance', .42, 'G3', '808 Snare & Clap · Snappy', 'Global LFO 2', 'Logarithmic'), R('A', 'Brilliance', -.18, 'P1', 'Formant · Vowel'),
+  R('A', 'Variation', .66, 'G1', 'String · Pick Position', 'Rel Velocity', 'Exponential'), R('A', 'Variation', -.25, 'G2', 'Wavetable · Position'),
+  R('A', 'Tremulant', .08, 'AMP', 'Level', 'Mod Wheel', 'S-Curve'), R('A', 'Tremulant', .3, 'LFO', 'LFO 2 · Rate'), R('A', 'Warmth', -.35, 'P2', 'Ladder · Cutoff'), R('A', 'Warmth', .12, 'P2', 'Ladder · Resonance'),
+  R('A', 'Thickness', .15, 'G2', 'Wavetable · Detune'), R('A', 'Tail', .5, 'ENV', 'Env 1 · Times'), R('A', 'Vibrato', .36, 'LFO', 'LFO 1 · Rate'), R('A', 'Macro 8', -1, 'AMP', 'Pan', '', 'Quantized'),
+  R('A', 'Env 2', .65, 'P1', 'Formant · Shift', 'Aftertouch', 'Unipolar'), R('A', 'Env 3', -.04, 'AMP', 'Pitch'), R('A', 'Global Env', .25, 'G3', '808 Snare & Clap · Tone'), R('A', 'LFO 1', .006, 'AMP', 'Pitch', 'Vibrato'),
+  R('A', 'LFO 2', -.2, 'G1', 'String · Damping'), R('A', 'Global LFO 1', .33, 'P2', 'Ladder · Drive', 'Global LFO 2', 'Logarithmic'), R('A', 'Step Seq', 1, 'G2', 'Wavetable · Position'), R('A', 'Random', .1, 'AMP', 'Pan'),
+  R('A', 'Rel Velocity', -.5, 'ENV', 'Env 2 · Times'), R('A', 'Aftertouch', .45, 'P2', 'Ladder · Cutoff', 'Mod Wheel'), R('A', 'Mod Wheel', .75, 'LFO', 'LFO 2 · Rate'), R('A', 'Velocity', .2, 'G3', '808 Snare & Clap · Level'),
+  ...FIXED_A.map(r => r.tg === 'P1' ? { ...r, t: 'Formant · Vowel' } : r),
+  R('B', 'Thickness', .1, 'G1', 'VA · Shape'), R('B', 'Tail', .5, 'ENV', 'Env 1 · Times'), R('B', 'Brilliance', -.6, 'P1', 'Ladder · Cutoff', 'Global LFO 2', 'Exponential'), R('B', 'Variation', .05, 'G1', 'VA · Pulse Width'), ...FIXED_B,
+  R('M', 'Warmth', .2, 'F2', 'Reverb · Damping'), R('M', 'Tail', .1, 'F2', 'Reverb · Size'), R('M', 'Brilliance', .35, 'F3', 'Chorus · Depth'), R('M', 'Global LFO 2', -.4, 'F1', 'Delay · Feedback')];
+const SETS = { saw: SAW, worst: WORST };
+const GROUPS = [['A', '01', 'Layer A', 24], ['B', '02', 'Layer B', 24], ['M', '03', 'Master effects', 0]];
+const used = (rows, L) => rows.filter(r => r.L === L && r.a !== null).length;
+const groupWords = (rows, L, of) => used(rows, L) + (of ? ' of ' + of : '');
+const amountText = a => pct(a).replace('%', ' %');          // the setting's own text, "-35 %" (D378)
+const cellText = a => (a < 0 ? '−' : a > 0 ? '+' : '') + (Math.abs(a) < .05 ? (Math.abs(a) * 100).toFixed(1) : Math.round(Math.abs(a) * 100));
+
+// ---- parts shared by every drawing of the tab ----
+const tabRow = () => `<div class="mtabs">${cap('Layer A')}${cap('Layer B')}${cap('Matrix', { hot: 1 })}${silk('Balance', 1)}<span class="well">A = B</span>${silk('Detune', 1)}<span class="well">0.0 ct</span>${silk('Spread', 1)}<span class="well">0 %</span></div>`;
+const section = inner => `<div class="mxsec">${tabRow()}<div class="comp" data-comp>${inner}</div></div>`;
+const thumb = (x, top, len, view, content) => { if (content <= view) return ''; const track = len - 8, t = Math.max(20, track * view / content);
+  return `<span class="thumb" data-thumb style="left:${x}px;top:${top + 4}px;height:${t}px"></span>`; };
+const hthumb = (y, left, len, view, content) => { if (content <= view) return ''; const track = len - 8, t = Math.max(20, track * view / content);
+  return `<span class="thumb" data-thumb style="top:${y}px;left:${left + 4}px;width:${t}px;height:4px"></span>`; };
+const curveGlyph = (c, x) => { const d = { Linear: 'M2 12 L18 2', Unipolar: 'M2 12 L18 2', Exponential: 'M2 12 C12 12 16 8 18 2', Logarithmic: 'M2 12 C4 6 8 2 18 2', 'S-Curve': 'M2 12 C10 12 10 2 18 2', Quantized: 'M2 12 H6 V9 H10 V6 H14 V2 H18' }[c];
+  return `<svg class="curveg" style="left:${x}px" width="20" height="14"><path d="${d}" style="fill:none;stroke:var(--text);stroke-width:1.5"/></svg>`; };
+const arrowSvg = x => `<svg class="wire p" style="left:${x}px" width="20" height="10"><path d="M1 5 H18 M13 1 L18 5 L13 9"/></svg>`;
+// the amount bar as the list draws it (.amt): a ground from the middle, its fill in the source's colour, its handle
+const amtBar = (a, c, x, w, o = {}) => `<div class="amt p" data-p="amount" style="left:${x}px;width:${w}px${o.h ? `;height:${o.h}px` : ''}"><u></u><i style="left:${Math.min(50, 50 + a * 50)}%;width:${Math.abs(a) * 50}%;background:var(${c})"></i><b style="left:${50 + a * 50}%"></b></div>`;
+
+// ===================================================================================================================
+// ---- now, as built: Matrix.cpp's list and grid, at their own measures ----
+// The list (Matrix.cpp 37-47): List and Grid at 17 and 87, the heads at 52, rows 32 high from 62 + 12, the columns at the
+// row's 10 (lens), 27 (source), 182 (the bar, its ground 2 in and 238 wide, its number ending at 472), 484 (arrow),
+// 516 (target), 936 (Scaled by), 1118 and 1146 (curve), 1206 (remove)
+function builtRow(r, top, i, o = {}) { const c = SRC[r.s], fixed = r.a === null;
+  return `<div class="lrow ${o.sel ? 'sel' : i % 2 ? '' : 'st'}" data-row style="top:${top}px;height:32px${fixed ? ';opacity:.62' : ''}">
+    ${fixed ? `<span class="ring9 p" style="left:10px;border-color:var(${c})"></span>` : `<span class="dot9 p" style="left:10px;background:var(${c})"></span>`}<span class="p" data-p="source" style="left:27px">${silk(r.s, 1)}</span>
+    ${fixed ? `<span class="p" data-p="amount" style="left:184px">${silk('Always made by the engine')}</span>` : amtBar(r.a, c, 184, 238) + `<span class="num p" data-p="number" style="right:${1246 - 472}px">${amountText(r.a)}</span>`}
+    ${arrowSvg(484)}<span class="p" data-p="target" style="left:516px;display:flex;align-items:center;gap:8px">${tag(r.tg, TAGC(r.tg))}${silk(r.t, 1)}</span>
+    ${r.via ? `<span class="dot9 p" style="left:936px;background:var(${SRC[r.via]})"></span><span class="p" data-p="via" style="left:953px">${silk('× ' + r.via, 1)}</span>` : ''}
+    ${fixed ? '' : curveGlyph(r.curve, 1118) + `<span class="p" data-p="curve" style="left:1146px">${silk(r.curve === 'Exponential' ? 'Exp' : r.curve === 'Logarithmic' ? 'Log' : r.curve)}</span><span class="p" data-p="remove" style="left:1206px">${cap('×', { sq: 1 })}</span>`}</div>`; }
+function builtList(rows) {
+  let h = `<div class="tools">${cap('List', { lens: 1 })}${cap('Grid', { lens: 0 })}<span class="sp"></span>${silk('New modulation: drag a source onto a knob')}</div>`;
+  h += ['Source', 'Amount', 'Moves', 'Scaled by', 'Curve'].map((w, i) => `<span class="ab" data-head style="left:${[27, 199, 533, 953, 1135][i]}px;top:47px">${silk(w)}</span>`).join('');
+  let y = 62, inner = '';
+  GROUPS.forEach(([L, no, name, of]) => { const rs = rows.filter(r => r.L === L && r.a !== null), fx = rows.filter(r => r.L === L && r.a === null);
+    y += 12; inner += `<div class="mhd" style="top:${y - 62}px"><span class="no">${no}</span>${silk(name, 1)}${silk(groupWords(rows, L, of))}<span class="ln"></span></div>`; y += 14;
+    rs.forEach((r, i) => { inner += builtRow(r, y - 62, i); y += 32; });
+    if (fx.length) { y += 8; inner += `<div class="mfold" style="top:${y - 62}px">${silk('▸ ' + fx.length + ' fixed')}</div>`; y += 24; } });
+  const view = 627 - 62 - 17, content = y - 62 + 6;
+  return h + `<div class="vp" style="left:0;top:62px;width:1280px;height:${view}px">${inner}</div>` + thumb(1256, 62, view, view, content); }
+// The grid (Matrix.cpp 50-51, 432-478; the drawing's svg .pins): sources 40 apart from 158, targets 48 apart from 170,
+// a lens of radius 6 + 7 √|amount| with its number beside it in PlexMono 9 px, a ring of 7 for a fixed connection
+function builtGrid(rows) {
+  const srcs = [...new Map(rows.map(r => [r.s, SRC[r.s]]))], key = r => r.L + r.tg + r.t, dsts = [...new Map(rows.map(r => [key(r), r])).values()];
+  const x0 = 170, y0 = 158, cw = 48, rh = 40, w = x0 + dsts.length * cw + 110, h = y0 + srcs.length * rh + 8;
+  let s = `<svg class="pins" data-pins width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
+  srcs.forEach(([n, c], i) => { const y = y0 + i * rh + rh / 2; s += `<line class="ln" x1="${x0 - 14}" y1="${y}" x2="${x0 + dsts.length * cw - cw / 2 + 12}" y2="${y}"/><circle cx="14" cy="${y}" r="5" style="fill:var(${c})"/><text x="28" y="${y + 3.5}">${n}</text>`; });
+  dsts.forEach((d, j) => { const x = x0 + j * cw + cw / 2, tw = d.tg.length * 6 + 7, plain = TAGC(d.tg) === '--text';
+    s += `<line class="ln" x1="${x}" y1="${y0 - 6}" x2="${x}" y2="${y0 + srcs.length * rh - rh / 2 + 12}"/><g transform="translate(${x - 3} ${y0 - 14}) rotate(-52)"><text x="0" y="0" style="fill:var(--dim)">${d.L}</text>
+      <rect x="14" y="-9" width="${tw}" height="11" rx="2" style="fill:var(${TAGC(d.tg)})"/><text x="17.5" y="-0.5" style="font:700 8px system-ui;letter-spacing:0;fill:${plain ? 'var(--bg)' : '#1a120c'}">${d.tg}</text><text x="${tw + 20}" y="0">${d.t}</text></g>`; });
+  let lenses = 0, rings = 0;
+  srcs.forEach(([n, c], i) => dsts.forEach((d, j) => { const x = x0 + j * cw + cw / 2, y = y0 + i * rh + rh / 2, r = rows.find(q => q.s === n && key(q) === key(d));
+    if (!r) s += `<circle class="hole" cx="${x}" cy="${y}" r="3.5"/>`;
+    else if (r.a === null) { rings++; s += `<circle data-ring cx="${x}" cy="${y}" r="7" style="fill:var(--bg);stroke:var(${c});stroke-width:2"/>`; }
+    else { lenses++; const rad = 6 + 7 * Math.sqrt(Math.abs(r.a)); s += `<circle cx="${x}" cy="${y}" r="${rad + 2.5}" style="fill:var(--screen)"/><circle data-lens cx="${x}" cy="${y}" r="${rad}" style="fill:var(${c})"/><circle cx="${x - rad * .3}" cy="${y - rad * .32}" r="${rad * .28}" style="fill:#fff;opacity:.4"/><text class="val" data-val x="${x + rad + 4}" y="${y + rad + 3}">${pct(r.a).replace('%', '')}</text>`; } }));
+  const view = 627 - 38 - 11, gridH = h + 2 + 9.5 + 8;
+  M.built = { sources: srcs.length, targets: dsts.length, squares: srcs.length * dsts.length, lenses, rings, width: w, height: gridH, viewW: 1246, viewH: view,
+    lensMin: 12, lensMax: 26, lens15: 2 * (6 + 7 * Math.sqrt(.15)), lens50: 2 * (6 + 7 * Math.sqrt(.5)) };
+  return `<div class="tools">${cap('List', { lens: 0 })}${cap('Grid', { lens: 1 })}<span class="sp"></span>${silk('New modulation: drag a source onto a knob')}</div>
+    <div class="vp" style="left:17px;top:38px;width:1246px;height:${view}px">${s}</svg></div>${thumb(1256, 38, view, view, gridH)}${hthumb(38 + view - 6, 17, 1246, 1246, w)}
+    <div class="ab" style="left:17px;top:606px;display:flex;align-items:center;gap:16px">${silk('Lens: modulation, larger for a larger amount')}${silk('·')}${silk('Ring: fixed')}</div>`; }
+
+// ===================================================================================================================
+// ---- A, this page's own: a grid with numbers. Destinations down the side in their layer's group, sources across the
+// top (Ableton Wavetable's way round, so the long names read across); a number in each cell; the selected routing in
+// full in the list's own row at the foot ----
+const A_TX = 213, A_CW = 70, A_TOP = 82, A_BOTTOM = 573;
+function gridA(rows) {
+  const shown = rows.filter(r => r.a !== null);
+  const srcs = ORDER.filter(s => shown.some(r => r.s === s));
+  const sel = shown[0];
+  let h = `<div class="tools">${cap('Grid', { lens: 1 })}${cap('List', { lens: 0 })}<span class="sp"></span>${silk('New modulation: drag a source onto a knob')}</div>`;
+  // the column heads: the source's name, two lines at most, over a bar in its colour
+  let heads = '';
+  srcs.forEach((s, j) => { heads += `<div class="chd" data-chead style="left:${j * A_CW}px;top:0">${silk(s.replace(/ (\d)$/, '&nbsp;$1'), 1)}<b style="background:var(${SRC[s]})"></b></div>`; });
+  const colsW = srcs.length * A_CW, viewW = 1263 - A_TX;
+  h += `<div class="vp" style="left:${A_TX}px;top:42px;width:${viewW}px;height:39px">${heads}</div>`;
+  // the rows: the group heads as the list's, a destination's row 24 high, the fixed connections folded
+  // the rows (their stripes and the destination's words) and the cells are kept apart: the cells sit in a window of
+  // their own, cut at the tab's right edge, so a source past the fifteenth is out of view and scrolls sideways
+  let y = 0, inner = '', cellsHtml = '', rowsIn = 0, cells = 0, holes = 0;
+  GROUPS.forEach(([L, no, name, of]) => {
+    const rs = shown.filter(r => r.L === L), fx = rows.filter(r => r.L === L && r.a === null);
+    const dsts = [...new Map(rs.map(r => [r.tg + r.t, r])).values()];
+    y += 8; inner += `<div class="mhd" style="top:${y}px"><span class="no">${no}</span>${silk(name, 1)}${silk(groupWords(rows, L, of))}<span class="ln"></span></div>`; y += 14;
+    dsts.forEach((d, i) => {
+      inner += `<div class="trow ${i % 2 ? '' : 'st'}" data-row style="top:${y}px;width:1246px"><span class="p" data-p="target" style="left:10px;display:flex;align-items:center;gap:8px">${tag(d.tg, TAGC(d.tg))}${silk(d.t, 1)}</span></div>`;
+      srcs.forEach((s, j) => { const r = rs.find(q => q.s === s && q.tg + q.t === d.tg + d.t), cx = j * A_CW + A_CW / 2;
+        if (!r) { holes++; cellsHtml += `<span class="hole" style="left:${cx - 3.5}px;top:${y + 8.5}px"></span>`; return; }
+        cells++; const c = SRC[r.s], w = Math.abs(r.a) * 23;
+        cellsHtml += `<span class="cw ${r === sel ? 'sel' : ''}" data-cell style="left:${cx - 26}px;top:${y + 2}px"><span data-p="number">${cellText(r.a)}</span><u></u><i style="left:${r.a < 0 ? 25 - w : 26}px;width:${w}px;background:var(${c})"></i>${r.via ? `<s data-via style="background:var(${SRC[r.via]})"></s>` : ''}</span>`; });
+      rowsIn++; y += 24; });
+    if (fx.length) { y += 8; inner += `<div class="mfold" style="top:${y}px">${silk('▸ ' + fx.length + ' fixed')}</div>`; y += 24; } });
+  const view = A_BOTTOM - A_TOP;
+  h += `<div class="vp" data-gridvp style="left:0;top:${A_TOP}px;width:1280px;height:${view}px">${inner}<div class="vp" data-cellsvp style="left:${A_TX}px;top:0;width:${viewW}px;height:${Math.max(view, y + 8)}px"><div class="ab" data-cells style="left:0;top:0;width:${colsW}px;height:${y + 8}px">${cellsHtml}</div></div></div>`;
+  h += thumb(1256, A_TOP, view, view, y + 8) + hthumb(A_BOTTOM - 4, A_TX, viewW, viewW, colsW);
+  // the selected routing in full: the list's own row, lit as the list lights its chosen row, 8 under the grid's last
+  // row, or at the tab's foot when the grid fills it
+  h += builtRow(sel, Math.min(581, A_TOP + y + 16), 0, { sel: 1 }).replace('data-row', 'data-row data-strip');
+  M.A = M.A || {}; M.A[state.set] = { sources: srcs.length, columnsInView: Math.floor(viewW / A_CW), rows: rowsIn, cells, squares: cells + holes, holes, content: y + 8, view };
+  return h; }
+
+// ===================================================================================================================
+// ---- the knob grids, this page's own: the grid as built in its idea (a source meets a destination in a cell), a
+// connection a knob of the panel's own kit in place of the lens that grows ----
+// The card knob as the kit draws it, knob(44): body 11, tick marks to 16.5, the printed line and the band 2.7 outside
+// the body, the band 3.4 wide (coolsynth-etched-window.html bands()). An amount is a setting with a middle, so the
+// pointer stands at the amount and the band runs from the top, right for plus and left for minus, in the source's colour.
+const knobSvg = (a, col) => { const n = .5 + a / 2, c = 22, rr = c - 11 + 2.7;
+  const band = `<path d="${K.arc(c, rr, 0, 1)}" style="fill:none;stroke:var(--printdim);stroke-width:1;opacity:.55"/>` + (Math.abs(a) > .002 ? `<path data-band d="${K.arc(c, rr, .5, n)}" style="fill:none;stroke:var(${col});stroke-width:3.4"/>` : '');
+  return K.knob(44, n, '', '').match(/<svg[\s\S]*?<\/svg>/)[0].replace('<line class="ktick"', band + '<line class="ktick"'); };
+// C: no body; a track carved in the panel (a dark groove, its lower edge lit) and the amount a lit arc in it from the
+// top, with the knob's live dot at its end
+const carved = (c, R) => `<path d="${K.arc(c, R, 0, 1)}" transform="translate(0 .8)" style="fill:none;stroke:var(--caplit);stroke-width:4.4;stroke-linecap:round;opacity:.6"/><path data-groove d="${K.arc(c, R, 0, 1)}" style="fill:none;stroke:rgba(0,0,0,.42);stroke-width:4.4;stroke-linecap:round"/>`;
+const arcSvg = (a, col) => { const c = 16, R = 11, n = .5 + a / 2; let g = carved(c, R);
+  if (a !== undefined) { if (Math.abs(a) > .002) g += `<path data-band d="${K.arc(c, R, .5, n)}" style="fill:none;stroke:var(${col});stroke-width:3;stroke-linecap:round"/>`; const [x, y] = K.pt(c, R, n); g += `<circle class="klive" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="2.2"/>`; }
+  return `<svg width="32" height="32">${g}</svg>`; };
+// an empty cell, four ways of carving it: a sunk socket the knob's body's size, its lower rim lit; the knob's printed
+// line alone, etched; the dot of the grid as built; C's carved track
+const EMPTY = {
+  socket: () => `<svg width="44" height="44" data-empty><circle class="sock" cx="22" cy="22" r="11"/><path d="M11.6 24 A11 11 0 0 0 32.4 24" style="fill:none;stroke:var(--caplit);stroke-width:1"/></svg>`,
+  etched: () => `<svg width="44" height="44" data-empty><path d="${K.arc(22, 13.7, 0, 1)}" style="fill:none;stroke:var(--printdim);stroke-width:1;opacity:.55"/></svg>`,
+  dot: () => `<svg width="44" height="44" data-empty><circle cx="22" cy="22" r="3.5" style="fill:var(--screen);stroke:var(--dash);stroke-width:1"/></svg>`,
+  track: () => `<svg width="32" height="32" data-empty>${carved(16, 11)}</svg>` };
+const fixedSvg = col => `<svg width="44" height="44"><circle cx="22" cy="22" r="7" style="fill:var(--bg);stroke:var(${col});stroke-width:2;opacity:.62"/></svg>`;
+// the three: row height, where the knob's middle stands in its row, the empty cell, whether the number shows
+const KG = { num: { rh: 48, cy: 22, empty: 'socket', number: true, w: 44 }, ring: { rh: 40, cy: 20, empty: 'etched', number: false, w: 44 }, arc: { rh: 32, cy: 16, empty: 'track', number: false, w: 32 } };
+const KG_TX = 213, KG_CW = 70, KG_TOP = 82, KG_BOTTOM = 617;
+// the knob's box, as a card knob's (the window drawing's .box): the routing, its amount, Scaled by and Curve, Bypass, Remove
+const kbox = (r, left, top) => { const [type, set] = r.t.includes(' · ') ? r.t.split(' · ') : ['', r.t];
+  return `<div class="box kbox" data-box style="left:${left}px;top:${top}px"><div style="display:flex;align-items:baseline;gap:8px">${silk(r.s + ' → ' + set, 1)}${silk(r.L + ' · ' + r.tg + (type ? ' ' + type : ''))}<span style="flex:1"></span>${silk('×')}</div>
+    <div class="num" style="margin:7px 0 5px;font-size:12px">${amountText(r.a)}</div>
+    <div class="bxr">${silk('Scaled by')}${cap((r.via || 'None') + ' ▾')}</div><div class="bxr">${silk('Curve')}${cap(r.curve + ' ▾')}</div>
+    <div class="foot">${cap('Bypass', { lens: 0 })}<span class="sp"></span>${silk('Show in the list ›', 1)}${cap('Remove')}</div></div>`; };
+function knobGrid(rows, kind) {
+  const G = KG[kind], shown = rows.filter(r => r.a !== null), srcs = ORDER.filter(s => shown.some(r => r.s === s)), sel = shown[0];
+  let h = `<div class="tools">${cap('Grid', { lens: 1 })}${cap('List', { lens: 0 })}<span class="sp"></span>${silk('New modulation: drag a source onto a knob')}</div>`;
+  const colsW = srcs.length * KG_CW, viewW = 1263 - KG_TX;
+  h += `<div class="vp" style="left:${KG_TX}px;top:42px;width:${viewW}px;height:39px">${srcs.map((s, j) => `<div class="chd" data-chead style="left:${j * KG_CW}px;top:0">${silk(s.replace(/ (\d)$/, '&nbsp;$1'), 1)}<b style="background:var(${SRC[s]})"></b></div>`).join('')}</div>`;
+  let y = 0, inner = '', cellsHtml = '', rowsIn = 0, knobs = 0, empties = 0, selTop = 0;
+  GROUPS.forEach(([L, no, name, of]) => {
+    const rs = shown.filter(r => r.L === L), fx = rows.filter(r => r.L === L && r.a === null), full = of && rs.length >= of;
+    const dsts = [...new Map(rs.map(r => [r.tg + r.t, r])).values()];
+    // the group's head as the list's, its fixed connections folded into its right end
+    y += 8; inner += `<div class="mhd" style="top:${y}px"><span class="no">${no}</span>${silk(name, 1)}${silk(groupWords(rows, L, of))}<span class="ln"></span>${fx.length ? `<span class="fx">${silk('▸ ' + fx.length + ' fixed')}</span>` : ''}</div>`; y += 14;
+    dsts.forEach((d, i) => {
+      inner += `<div class="trow ${i % 2 ? '' : 'st'}" data-row style="top:${y}px;height:${G.rh}px;width:1246px"><span class="p" data-p="target" style="left:10px;top:${G.cy + .75}px;display:flex;align-items:center;gap:8px">${tag(d.tg, TAGC(d.tg))}${silk(d.t, 1)}</span></div>`;
+      srcs.forEach((s, j) => { const r = rs.find(q => q.s === s && q.tg + q.t === d.tg + d.t), cx = j * KG_CW + KG_CW / 2, top = y + G.cy - G.w / 2;
+        if (!r) { empties++; cellsHtml += `<span class="kcell" data-kempty style="left:${cx - G.w / 2}px;top:${top}px;width:${G.w}px;height:${G.w}px${full ? ';opacity:.35' : ''}">${EMPTY[G.empty]()}</span>`; return; }
+        knobs++; if (r === sel) selTop = y;
+        cellsHtml += `<span class="kcell ${r === sel ? 'sel' : ''}" data-kcell style="left:${cx - G.w / 2}px;top:${top}px;width:${G.w}px;height:${G.w}px;--cy:${G.w / 2}px">${kind === 'arc' ? arcSvg(r.a, SRC[r.s]) : knobSvg(r.a, SRC[r.s])}`
+          + (G.number ? `<span class="num" data-p="number" style="top:36px">${amountText(r.a)}</span>` : '')
+          + (r.via ? `<s data-via style="left:${G.w - 6}px;top:1px;background:var(${SRC[r.via]})"></s>` : '') + '</span>'; });
+      rowsIn++; y += G.rh; }); });
+  const view = KG_BOTTOM - KG_TOP;
+  h += `<div class="vp" style="left:0;top:${KG_TOP}px;width:1280px;height:${view}px">${inner}<div class="vp" style="left:${KG_TX}px;top:0;width:${viewW}px;height:${Math.max(view, y + 8)}px"><div class="ab" style="left:0;top:0;width:${colsW}px;height:${y + 8}px">${cellsHtml}</div></div></div>`;
+  h += thumb(1256, KG_TOP, view, view, y + 8) + hthumb(KG_BOTTOM - 4, KG_TX, viewW, viewW, colsW);
+  // the knob's box, open on the selected knob: beside the grid where it has room, else just right of the knob's column
+  const sx = KG_TX + srcs.indexOf(sel.s) * KG_CW, bl = KG_TX + colsW + 16 + 300 <= 1263 ? KG_TX + colsW + 16 : sx + KG_CW + 300 <= 1263 ? sx + KG_CW : Math.max(17, sx - 300);
+  h += kbox(sel, bl, KG_TOP + selTop);
+  M.K = M.K || {}; M.K[kind] = M.K[kind] || {}; M.K[kind][state.set] = { sources: srcs.length, columnsInView: Math.floor(viewW / KG_CW), rows: rowsIn, rowH: G.rh, knobs, empties, content: y + 8, view };
+  return h; }
+
+// ---- B, this page's own: one table, as Serum 2's and Vital's Matrix: a row a routing with every field in view, a
+// switch at its left (Vital's numbered bypass), an Add row under each layer, the heads sort ----
+const B_X = { lens: 10, no: 22, dot: 46, src: 62, amt: 196, amtW: 180, numEnd: 432, arrow: 444, tgt: 476, via: 836, viaW: 853, curve: 1010, curveW: 1036, rm: 1212 };
+function tableRow(r, top, i, no) { const c = SRC[r.s], fixed = r.a === null;
+  return `<div class="lrow ${i % 2 ? '' : 'st'}" data-row style="top:${top}px;height:26px${fixed ? ';opacity:.62' : ''}">
+    ${fixed ? '' : `<span class="lens on p" style="left:${B_X.lens}px"></span><span class="num dim p" data-p="slot" style="left:${B_X.no}px">${String(no).padStart(2, '0')}</span>`}
+    ${fixed ? `<span class="ring9 p" style="left:${B_X.dot}px;border-color:var(${c})"></span>` : `<span class="dot9 p" style="left:${B_X.dot}px;background:var(${c})"></span>`}<span class="p" data-p="source" style="left:${B_X.src}px">${silk(r.s, 1)}</span>
+    ${fixed ? `<span class="p" data-p="amount" style="left:${B_X.amt}px">${silk('Always made by the engine')}</span>` : amtBar(r.a, c, B_X.amt, B_X.amtW) + `<span class="num p" data-p="number" style="right:${1246 - B_X.numEnd}px">${amountText(r.a)}</span>`}
+    ${arrowSvg(B_X.arrow)}<span class="p" data-p="target" style="left:${B_X.tgt}px;display:flex;align-items:center;gap:8px">${tag(r.tg, TAGC(r.tg))}${silk(r.t, 1)}</span>
+    ${r.via ? `<span class="dot9 p" style="left:${B_X.via}px;background:var(${SRC[r.via]})"></span><span class="p" data-p="via" style="left:${B_X.viaW}px">${silk('× ' + r.via, 1)}</span>` : ''}
+    ${fixed ? '' : curveGlyph(r.curve, B_X.curve) + `<span class="p" data-p="curve" style="left:${B_X.curveW}px">${silk(r.curve)}</span><span class="p" data-p="remove" style="left:${B_X.rm}px">${cap('×', { sq: 1 })}</span>`}</div>`; }
+function tableB(rows) {
+  let h = ['Source', 'Amount', 'Destination', 'Scaled by', 'Curve'].map((w, i) => `<span class="ab" data-head style="left:${17 + [B_X.src, B_X.amt, B_X.tgt, B_X.viaW, B_X.curveW][i]}px;top:18px">${silk(w)}</span>`).join('');
+  let y = 0, inner = '', rowsN = 0;
+  GROUPS.forEach(([L, no, name, of]) => { const rs = rows.filter(r => r.L === L && r.a !== null), fx = rows.filter(r => r.L === L && r.a === null);
+    y += 10; inner += `<div class="mhd" style="top:${y}px"><span class="no">${no}</span>${silk(name, 1)}${silk(groupWords(rows, L, of))}<span class="ln"></span></div>`; y += 14;
+    rs.forEach((r, i) => { inner += tableRow(r, y, i, i + 1); y += 26; rowsN++; });
+    const full = of && rs.length >= of;
+    y += 4; inner += `<div class="addrow ${full ? 'full' : ''}" data-add style="top:${y}px">${full ? silk('All 24 in use') : silk('+ Add modulation', 1) + silk('or drag a source onto a knob')}</div>`; y += 24;
+    if (fx.length) { y += 6; inner += `<div class="mfold" style="top:${y}px">${silk('▸ ' + fx.length + ' fixed')}</div>`; y += 24; } });
+  const top = 36, view = 617 - top;
+  M.B = M.B || {}; M.B[state.set] = { rows: rowsN, content: y + 6, view, rowsInView: Math.floor((view - 24) / 26) };
+  return h + `<div class="vp" style="left:0;top:${top}px;width:1280px;height:${view}px">${inner}</div>` + thumb(1256, top, view, view, y + 6); }
+
+// ---- C, this page's own: by source, as Pigments' and Bitwig's overviews: a plate per source with what it moves, by
+// how much; By destination turns it round ----
+function bySourceC(rows) {
+  const shown = rows.filter(r => r.a !== null), srcs = ORDER.filter(s => shown.some(r => r.s === s)), fixedN = rows.filter(r => r.a === null).length;
+  let h = `<div class="tools">${cap('By source', { lens: 1 })}${cap('By destination', { lens: 0 })}<span class="sp"></span>${silk('New modulation: drag a source onto a knob')}</div>`;
+  let cards = '';
+  srcs.forEach(s => { const rs = shown.filter(r => r.s === s), c = SRC[s];
+    cards += `<div class="plate mcard" data-card><div class="mch"><span class="dotc" style="background:var(${c})"></span>${silk(s, 1)}${silk(String(rs.length))}<span class="sp"></span>${silk('+ Add', 1)}</div>
+      ${rs.map(r => `<div class="mcl" data-row><span class="lens on"></span><span data-p="layer">${silk(r.L)}</span><span data-p="tag">${tag(r.tg, TAGC(r.tg))}</span><span data-p="target" class="fitbox" style="overflow:hidden">${silk(r.t, 1)}</span>${amtBar(r.a, c, 0, 64).replace('amt p', 'amt').replace('left:0px;', '')}<span class="num" data-p="number" style="justify-self:end">${amountText(r.a)}</span>${cap('×', { sq: 1 })}
+        ${r.via || r.curve !== 'Linear' ? `<span class="sub" data-p="sub">${silk([r.via ? '× ' + r.via : '', r.curve !== 'Linear' ? r.curve : ''].filter(Boolean).join(' · '))}</span>` : ''}</div>`).join('')}</div>`; });
+  cards += `<div class="mcard fixedfold" data-card>${silk('▸ ' + fixedN + ' fixed')}</div>`;
+  const top = 44, view = 617 - top;
+  M.C = M.C || {}; M.C[state.set] = { cards: srcs.length, view };
+  return h + `<div class="vp" data-cvp style="left:17px;top:${top}px;width:1246px;height:${view}px"><div class="cards" data-cards style="left:0;top:0;width:1238px">${cards}</div></div><span data-cthumb></span>`; }
+// C's scroll mark needs the plates' height, known once they are laid out
+const thumbC = win => win.querySelectorAll('[data-cvp]').forEach(vp => { const c = vp.querySelector('[data-cards]'), hgt = c.scrollHeight, view = vp.clientHeight;
+  M.C[state.set].content = hgt; const t = vp.parentElement.querySelector('[data-cthumb]'); t.outerHTML = thumb(1256, 44, view, view, hgt); });
+
+// ===================================================================================================================
+// ---- the page ----
+const piece = (html, id) => `<div class="scene" data-scene><div class="piece" data-pic="${id}" style="height:662px"><div class="board" data-board>${html}</div></div></div>`;
+function fitAll(win) { win.querySelectorAll('.piece').forEach(p => { const room = p.parentElement.clientWidth, s = Math.min(1, Math.floor(room / 1280 * 100) / 100), b = p.querySelector('.board');
+  p.dataset.scale = s; b.style.transform = s < 1 ? `scale(${s})` : ''; p.style.width = Math.ceil(1280 * s) + 'px'; p.style.height = Math.ceil(662 * s) + 'px'; });
+  win.querySelectorAll('[data-fit]').forEach(l => { const s = +win.querySelector(`[data-pic="${l.dataset.fit}"]`).dataset.scale;
+    l.querySelector('[data-fitsay]').textContent = s < 1 ? `, drawn at ${Math.round(s * 100)} % to fit this window; widen it for true size.` : ', at true size.'; }); }
+const settled = items => `<ul class="settled">${items.map(([k, v]) => `<li><b>${k}:</b> ${v}</li>`).join('')}</ul>`;
+const lg = (sw, t) => `<div class="lg"><span class="sw kcell" style="position:relative">${sw}</span><span>${t}</span></div>`;
+const legend = items => `<div class="legend" data-legend>${items.join('')}</div>`;
+const state = { set: 'saw', silver: false };
+
+function page() {
+  const rows = SETS[state.set], worst = state.set === 'worst';
+  const setWords = worst ? 'the worst case: layer A\'s 24 slots in use with 20 sources and the longest names, layer B 4, the master effects 4 (made up, not a factory sound)' : 'Supersaw from Main Stage: 10 routings and the engine\'s 10 fixed connections';
+  return `<div class="qhead">The Matrix tab: knobs in place of circles, three options</div>
+  <div class="answer" data-answer><p><b>"Nobody does it like this, right?"</b> Right: no synth found draws its mod matrix as circles sized by the amount.</p>
+    <p>The nearest grids put a number in the cell (Ableton Wavetable and Meld) or light an LED with the amount on a screen (Arturia MiniFreak, MatrixBrute, PolyBrute); almost every other synth uses a list of rows (Serum, Vital, Zebra, Hydrasynth, Prophet, Peak).</p></div>
+  <p class="lead">Every picture shows ${setWords}. Switch at the top: Supersaw or the worst case, Graphite or Silver.</p>
+
+  <div class="way" data-way="now"><span class="wl">Now</span><span class="wt">The grid and the list as built</span></div>
+  ${fitLabel('The grid (Matrix.cpp, the user\'s "mod matrix"), as the panel draws it', 'now-grid')}${piece(section(builtGrid(rows)), 'now-grid')}
+  <p class="fact" data-m="now"></p>
+  ${fitLabel('The list, today\'s default', 'now-list')}${piece(section(builtList(rows)), 'now-list')}
+
+  <h3 class="bghead">Knobs in place of circles: three options</h3>
+  <p class="lead">All three keep the grid as built in its idea, a source meets a destination in a cell, and open on it; List stays as the second view. Each connection is a knob you turn as any other on the panel. Destinations run down the side (names read across, not slanted), sources across the top.</p>
+  ${legend([lg(knobSvg(.36, '--m4'), 'A connection: the cards\' own knob; its band from the top, right for plus, left for minus, in the source\'s colour.'),
+    lg(knobSvg(-.35, '--m1') + '<span class="num" style="position:absolute;top:39px;left:50%;transform:translateX(-50%)">-35 %</span>', 'In A, its amount under it, as under every card knob.'),
+    lg(arcSvg(.5, '--m3'), 'In C, the arc alone in a carved track, its dot at the amount.'),
+    lg('<span style="opacity:.4;display:block">' + knobSvg(.2, '--m2') + '</span>', 'Bypassed: the knob dimmed; it keeps its amount.'),
+    lg(fixedSvg('--env'), 'Fixed: a connection the engine always makes; no knob, cannot be removed (behind "▸ 6 fixed").'),
+    lg(EMPTY.socket(), 'Empty, a sunk socket the knob\'s size (A). Recommended: it says "a knob goes here" and stays quiet.'),
+    lg(EMPTY.etched(), 'Empty, the knob\'s printed line etched alone (B).'),
+    lg(EMPTY.track(), 'Empty, the carved track (C): an empty and a connected cell share it.'),
+    lg(EMPTY.dot(), 'Empty, a dot, as built: quietest, but it does not say a knob goes there.'),
+    lg('<span style="opacity:.35;display:block">' + EMPTY.socket() + '</span>', 'A layer with all 24 in use: its sockets fade and take nothing.')])}
+
+  ${wayBlock('A', 'Knob with its number', 'Drawn: the grid as the default; in each connected cell the cards\' knob, its band in the source\'s colour, its amount under it; empty cells sunk sockets; the knob\'s box open on the selected knob, the first.', 'Recommended: it reads like every other knob on the panel, a knob and its value, so the amount is known without hovering. Side effect: rows of 48 px, so a long sound scrolls sooner.', 1)}
+  ${fact('What sets it apart: the number under every knob.', 'rec')}
+  ${fitLabel('A, the whole Matrix tab', 'A')}${piece(section(knobGrid(rows, 'num')), 'A')}
+  ${fact('You gain, against the grid as built: a real knob with the panel\'s own band and pointer, sign by side, the number readable, names across; against D (the number grid): the same number with a knob you already know how to turn.')}
+  ${fact('You lose: rows of 48 px against 24 in D, so 9 or 10 destination rows in view, and Supersaw\'s last row already scrolls; past 15 sources the grid scrolls sideways.')}
+  ${fact('Cost: medium. Each cell is the panel\'s own Knob bound to the row\'s amount (drag, Shift, wheel, typing, menu and undo come with it); new are the turned axes, the sockets in the kept image, the box opened from a cell, the keys over the cells.')}
+  <p class="fact" data-m="kA"></p>
+
+  ${wayBlock('B', 'Knob and band only', 'Drawn: the same knob without a number, rows of 40; empty cells the knob\'s printed line etched alone; the box open on the selected knob, the first.', 'Closest to the grid as built: knobs where the lenses were. Side effect: the amount is read from the band, its number only in the box, the hint line and the screen reader.')}
+  ${fact('What sets it apart: no numbers, more rows in view.', 'rec')}
+  ${fitLabel('B, the whole Matrix tab', 'B')}${piece(section(knobGrid(rows, 'ring')), 'B')}
+  ${fact('You gain: a calmer grid, 12 destination rows in view; the band shows sign and size at a glance.')}
+  ${fact('You lose: the number; small amounts (0.6 %) show as a knob at the top with no visible band.')}
+  ${fact('Cost: medium, as A less the number.')}
+  <p class="fact" data-m="kB"></p>
+
+  ${wayBlock('C', 'Arcs in carved tracks', 'Drawn: no knob body; every cell carries the same carved track, a connection lights an arc in it from the top with the knob\'s dot at its end; rows of 32; the box open on the selected knob, the first.', 'The calmest grid, nearest to "rings or arcs". Side effect: it is a new control, not the cards\' knob, and the number is only in the box.')}
+  ${fact('What sets it apart: no knob bodies; empty and connected cells share one carving.', 'rec')}
+  ${fitLabel('C, the whole Matrix tab', 'C')}${piece(section(knobGrid(rows, 'arc')), 'C')}
+  ${fact('You gain: the most in view (16 destination rows), and the grid stays quiet with 3 or 24 connections.')}
+  ${fact('You lose: no pointer or body, so it looks less like something to turn; no number in the cell.')}
+  ${fact('Cost: medium to large. A new control with its own drawing, drag, keys and screen-reader handling, since the cards\' Knob is not used.')}
+  <p class="fact" data-m="kC"></p>
+
+  <h3 class="bghead">Settled for A, B and C alike</h3>
+  ${settled([['Default', 'the grid; List is the second view, the two buttons switch, Grid first'], ['Add', 'double-click a socket: a knob at +25 %, as a drop on a card knob makes; or drag up from a socket, which adds and sets in one gesture; or drag a source onto a card knob'],
+    ['Change', 'drag the knob up or down, Shift fine, the wheel, double-click on A\'s number to type; Scaled by and Curve in the knob\'s box, opened by a click on the knob, as a card knob\'s box opens from its name'],
+    ['Remove', 'right-click › Remove, Delete on the selected knob, or Remove in the box; a double-click sets 0 and leaves the knob at 0 (A reads "0 %"), as every knob\'s double-click does'],
+    ['Bypass', 'in the box and the right-click menu; the knob dims and keeps its amount; needs a saved on/off per slot, new'],
+    ['Scaled by', 'a dot in the cell\'s top right corner in the scaling source\'s colour; named in the box'], ['Fixed', 'folded into the group\'s head, "▸ 6 fixed"; opened, a ring in the cell, no knob, nothing to turn or remove'],
+    ['24 of 24', 'the group head reads 24 of 24, that layer\'s sockets fade, a double-click says "Layer A: all 24 mod slots in use."'],
+    ['Heads', 'a source\'s name over a bar in its colour, two lines at most in 70 px; the widest, Aftertouch, 67.7 px; a destination\'s tag and name, the longest 173 px in a 196 px column'],
+    ['Keys and screen reader', 'the arrows move from cell to cell, empty ones too; Enter takes the knob (then Up and Down turn it, as package 12\'s knob, Shift fine), Escape lets go; a knob is a slider named "Warmth → A · P2 Ladder · Cutoff", its value "-35 %"; a socket a button "Add Warmth → A · P2 Ladder · Cutoff"; names stay matrix.cell.&lt;source&gt;.&lt;destination&gt;']])}
+  ${fact('Who does a grid of knobs: no plugin or keyboard synth found puts a knob in every cell of its mod matrix. The nearest are modular matrix mixers: Doepfer\'s A-138m has one knob for each of its 16 crosspoints, a switch per column for unipolar or bipolar; Arturia\'s MatrixBrute keeps an amount for each of its 256 crossings but turns them with one shared Mod Amount knob.', 'rec')}
+
+  <div class="divider">The first three proposals, which the user did not like</div>
+
+  ${wayBlock('D', 'Grid with numbers', 'Drawn: the Matrix opens on the grid; a destination a row, in its layer\'s group; a source a column; a number in each cell with a bar from its middle; the selected routing in full at the foot.', 'The grid stays the default, every amount read as a number, as Ableton\'s Wavetable shows it. Side effect: Scaled by and Curve only for the selected cell.')}
+  ${fitLabel('D, the whole Matrix tab', 'D')}${piece(section(gridA(rows)), 'D')}
+  ${fact('Who does it: Ableton Wavetable and Meld (a number in each cell, destinations down the side); the hardware grids of Arturia MiniFreak and MatrixBrute light the cell and show its amount on a screen.', 'rec')}
+  ${fact('You gain: one look tells what moves what and by how much, sign included; the long names read across, never slanted; empty cells shrink to the sources and destinations in use.')}
+  ${fact('You lose: Scaled by and Curve only for the selected cell (a dot marks a cell that is scaled); past 15 sources the grid scrolls sideways (the worst case has 20).')}
+  ${fact('Cost: medium. A new cell (well, number, bar) and the axes turned round; the strip is the list\'s own row; the keys walk every cell, not only the lenses.')}
+  ${settled([['Default', 'the grid; List stays as the second view, switched with the two buttons'], ['A cell', 'the amount as a number with its sign and a bar from the middle in the source\'s colour; a dot in the corner when something scales it; empty, a hole'],
+    ['Add', 'drag a source onto a knob; double-click an empty cell; a source not in the grid comes from the knob'], ['Change', 'drag a cell up or down, Shift fine, double-click to type; Scaled by and Curve in the strip'], ['Remove, bypass', 'Delete on the selected cell or × in the strip; bypass a lens in the strip'],
+    ['24 of 24', 'the head reads 24 of 24; a double-click says "Layer A: all 24 mod slots in use"'], ['Keys and screen reader', 'arrows move cell to cell, empty ones too; Enter types; each cell named "Warmth → A · P2 Ladder · Cutoff, -35 %" as now']])}
+
+  ${wayBlock('E', 'One table, every field', 'Drawn: no grid; a row a routing: its switch and slot number, source, amount bar and number, destination, Scaled by, Curve, remove; an Add row under each layer.', 'What almost every synth calls its mod matrix; the List you have, made tighter and complete. Side effect: the grid goes, so "what moves what" is read row by row.')}
+  ${fitLabel('E, the whole Matrix tab', 'E')}${piece(section(tableB(rows)), 'E')}
+  ${fact('Who does it: Serum 2 and Vital (rows with a bypass switch, source, amount, destination, curve, aux source), u-he Zebra 3 (32 slots), Surge XT, Omnisphere, Hydrasynth, Prophet, Peak and Summit, Moog One.', 'rec')}
+  ${fact('You gain: every field in view without hovering; rows sort by source or destination; adding from the Matrix itself; the most rows at once (20 in view).')}
+  ${fact('You lose: no picture of the whole: a source\'s reach is read row by row; the view you asked to be the default goes.')}
+  ${fact('Cost: small for the table (the list exists); medium with Add, whose destination menu is new.')}
+  ${settled([['Default', 'the table; no second view, the List and Grid buttons go'], ['A row', 'switch, slot number, source, amount bar and number, destination, Scaled by, Curve and remove, all at once'],
+    ['Add', '+ Add modulation picks a source, then a destination from a menu by card; or drag a source onto a knob'], ['Change', 'the bar as now; the source, Scaled by and Curve from their menus; a click on a head sorts'], ['Remove, bypass', '× on the row; the lens at its left'],
+    ['24 of 24', 'the Add row reads "All 24 in use", dimmed'], ['Keys and screen reader', 'the list\'s keys and names as now (matrix.row.N with .amount, .source, .via, .curve, .remove), plus .on and matrix.add']])}
+
+  ${wayBlock('F', 'By source, plates', 'Drawn: a plate for each source in use, in three columns, listing what it moves, its layer, the amount as a bar and number, Scaled by and the curve under it when set.', 'Answers "what does this macro do?" at a glance. Side effect: the most work, and a destination moved by several sources is spread over their plates.')}
+  ${fitLabel('F, the whole Matrix tab', 'F')}${piece(section(bySourceC(rows)), 'F')}
+  ${fact('Who does it: Arturia Pigments (pick a source, see its destinations), Bitwig (routings listed by source and by destination), Arturia Matrix-12 V (a page per destination), Ultra (source and target views).', 'rec')}
+  ${fact('You gain: a macro\'s whole job on one plate; By destination answers "what moves this knob?" for every knob at once.')}
+  ${fact('You lose: no single order to scan; a long sound fills the plates unevenly; a routing appears under its source only.')}
+  ${fact('Cost: large. A new layout that flows in columns, two groupings, a new path for the keys and new names for the screen reader.')}
+  ${settled([['Default', 'By source; By destination is the second view, the two buttons switch'], ['A line', 'switch, layer, destination, amount bar and number, remove; Scaled by and a curve other than Linear on a line under it'],
+    ['Add', '+ Add on a plate picks a destination; a new source from the knob'], ['Change', 'the bar and number as the list\'s; the menus from a right-click on the line'], ['Remove, bypass', '× on the line; the lens at its left'],
+    ['24 of 24', '+ Add dims on every plate of that layer, and says why'], ['Keys and screen reader', 'a plate is a group named by its source and count; Up and Down walk its lines, Tab the next plate']])}
+
+  ${BG}
+  ${fact('As built (Matrix.cpp): List and Grid, the list first (ViewState::matrixAsGrid false). The grid shows only the sources and destinations in use, a destination once per layer; a lit lens of radius 6 + 7 √|amount| with its number beside it, a ring of radius 7 for a fixed connection; a click selects, a drag up or down changes the amount, a double-click on an empty square adds one at 50 %. The grid has no remove, no Scaled by and no curve; the list has them all.')}
+  ${fact('The worst case is made up so that every column meets its longest word: 808 Snare & Clap (16 letters, the longest type), Pick Position (the longest setting), Brilliance (the longest macro name in the banks), Global LFO 2 and Rel Velocity (the longest sources), Logarithmic (the longest curve).')}
+  <p class="fact" data-m="measures"></p>
+  ${fact('Sources: Ableton Live manual, Wavetable (ableton.com/en/manual/live-instrument-reference); Sound On Sound, Wavetable (soundonsound.com/node/4920424); Sound On Sound and MusicRadar, MiniFreak reviews; Arturia Matrix-12 V manual pp. 62-63; Xfer, Serum 2 What\'s New, p. 15 (static.xferrecords.com); Vital source, modulation_matrix.cpp (github.com/mtytel/vital); u-he Zebra 3 user guide pp. 92-93; Surge XT manual (surge-synthesizer.github.io/manual-xt); Spectrasonics Omnisphere mod matrix (support.spectrasonics.net); NI Massive X manual, modulation; Kilohearts, modulation (kilohearts.com/docs/modulation); Bitwig user guide, the unified modulation system; Sound On Sound reviews of Pigments, Hydrasynth, Summit, Moog One; Erica Synths Matrix Mixer (soundonsound.com); Doepfer A-138m (doepfer.de/A138m.htm); Sound On Sound, MatrixBrute (soundonsound.com/node/4915691); ICSC 2022, modulation matrices in Csound and Cabbage (csound.com). Full list in WP16.', 'src')}`; }
+
+// ---- measures and the check, this page's own ----
+const mid = r => (r.top + r.bottom) / 2;
+const textRect = el => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); };
+function measure(win) {
+  const b = M.built, s = state.set;
+  // design pixels: a box measured on screen, divided by the page's zoom (the pane's 1 / device pixel ratio when
+  // measuring) and the picture's own fit
+  const Z = pic => (parseFloat(getComputedStyle(document.documentElement).zoom) || 1) * (+win.querySelector(`[data-pic="${pic}"]`).dataset.scale || 1);
+  const empty = 100 * (b.squares - b.lenses - b.rings) / b.squares;
+  const pins = win.querySelector('[data-pic="now-grid"] [data-pins]'), val = pins && pins.querySelector('[data-val]');
+  const valH = val ? textRect(val).height / Z('now-grid') : 0;
+  win.querySelector('[data-m="now"]').textContent = `Measured, the grid as built with this sound: ${b.sources} sources by ${b.targets} destinations, ${b.squares} squares, ${b.lenses} lenses and ${b.rings} rings: ${Math.round(empty)} % of the squares are empty holes. A lens is 12 px across at 0 % and 26 px at 100 %; 15 % is ${px(b.lens15)} px and 50 % ${px(b.lens50)} px, so three times the amount reads as ${px(b.lens50 - b.lens15)} px more. The sign is not in the lens, only in its number: PlexMono 9 px in the dim ink, beside the lens, with no unit. The destinations stand at 52° in ArchivoSC 9.5 px. The grid is ${b.width} by ${Math.round(b.height)} px in a window of ${b.viewW} by ${b.viewH}${b.width > b.viewW || b.height > b.viewH ? ', so it scrolls' : ''}. Scaled by and Curve are not shown at all (LFO 1 → Pitch is scaled by Vibrato).`;
+  // A: the number's middle against its row's words; B: every part's middle against the row's; C: the line's parts
+  const offs = (sel, part) => { const out = []; win.querySelectorAll(sel).forEach(row => { const rm = mid(RB(row)); row.querySelectorAll(part).forEach(p => { const t = p.querySelector('.silk, .tag') || p; if (RB(t).height) out.push(mid(textRect(t)) - rm); }); }); return out; };
+  const span = a => a.length ? `${px(Math.min(...a))} to ${px(Math.max(...a))}` : 'none';
+  const aRow = win.querySelector('[data-pic="D"] .trow'), aCell = win.querySelector('[data-pic="D"] [data-cell] [data-p="number"]');
+  const aOff = aRow && aCell ? (mid(textRect(aCell)) - mid(textRect(aRow.querySelector('.silk')))) / Z('D') : 0;
+  const aHead = win.querySelector('[data-pic="D"] [data-chead] .silk'), aHeadBottom = aHead ? (RB(win.querySelector('[data-pic="D"] [data-chead] b')).top - textRect(aHead).bottom) / Z('D') : 0;
+  const bOffs = offs('[data-pic="E"] .lrow', '[data-p]').map(v => v / Z('E')), cOffs = [];
+  // C's line may carry a second line under it, so its parts are measured against its destination's words
+  win.querySelectorAll('[data-pic="F"] .mcl').forEach(l => { const ref = mid(textRect(l.querySelector('[data-p="target"] .silk')));
+    l.querySelectorAll('[data-p="layer"] .silk, [data-p="tag"] .tag, [data-p="number"], .lens, .amt').forEach(e => cOffs.push((mid(e.matches('.lens, .amt') ? RB(e) : textRect(e)) - ref) / Z('F'))); });
+  const builtNum = win.querySelector('[data-pic="now-list"] .num'), bNum = win.querySelector('[data-pic="E"] .num[data-p="number"]');
+  const st = (e, k) => e ? getComputedStyle(e)[k] : '';
+  const same = (a, b2, keys) => keys.filter(k => st(a, k) !== st(b2, k));
+  const builtSilk = win.querySelector('[data-pic="now-list"] [data-p="source"] .silk'), newSilks = ['D', 'E', 'F'].map(L => win.querySelector(`[data-pic="${L}"] [data-p="target"] .silk`));
+  const keys = ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'color', 'textTransform'];
+  const silkDiff = newSilks.map(n => same(builtSilk, n, keys)), numDiff = same(builtNum, bNum, keys);
+  M.offsets = { set: s, A: { numberToTargetMiddle: aOff, headWordsToBar: aHeadBottom }, B: { partsToRowMiddle: bOffs }, C: { partsToLineMiddle: cOffs }, silkDiff, numDiff };
+  const A = M.A[s], B = M.B[s], C = M.C[s];
+  // the knob grids: rows and columns wholly in view, the target's words against the knob's middle, A's number against
+  // the tick marks over it and the row's foot, the number's lettering against the list's
+  [['A', 'num'], ['B', 'ring'], ['C', 'arc']].forEach(([L, kind]) => { const p = win.querySelector(`[data-pic="${L}"]`), z = Z(L), G = KG[kind], k = M.K[kind][s];
+    const vp = p.querySelector('.vp[style*="top:82px"]'), v = RB(vp);
+    const rowsInView = [...p.querySelectorAll('[data-row]')].filter(r => { const q = RB(r); return q.top >= v.top - .5 && q.bottom <= v.bottom + .5; }).length;
+    const row = p.querySelector('[data-row]'), cell = p.querySelector('[data-kcell], [data-kempty]');
+    const labelOff = (mid(textRect(row.querySelector('[data-p="target"] .silk'))) - (RB(cell).top + G.w / 2 * z)) / z;
+    let numGap = null, numFoot = null, numDiff2 = [];
+    if (G.number) { const n = p.querySelector('[data-kcell] .num'), c = RB(n.parentElement), t = textRect(n);
+      numGap = (t.top - c.top) / z - 33.7;
+      numFoot = G.rh - (t.bottom - c.top) / z; numDiff2 = same(builtNum, n, keys); }
+    k.rowsInView = rowsInView; k.labelOff = labelOff; k.numGap = numGap; k.numFoot = numFoot;
+    win.querySelector(`[data-m="k${L}"]`).textContent = `Measured with this sound, at true size: ${k.sources} sources (${k.columnsInView} columns of 70 px in view${k.sources > k.columnsInView ? ', so it scrolls sideways' : ''}), ${k.rows} destination rows of ${k.rowH} px, ${rowsInView} wholly in view; ${k.knobs} knobs and ${k.empties} empty cells. A destination's words stand ${px(labelOff)} px from the knob's middle by their middles.` + (G.number ? ` The number's top is ${px(numGap)} px under the tick marks' ends (33.7 px down the knob), its foot ${px(numFoot)} px over the row's; by computed style it is the list's number (${numDiff2.length ? 'differs in ' + numDiff2.join(', ') : 'no difference'}).` : ''); });
+  win.querySelector('[data-m="measures"]').textContent = `Measured with this sound, at true size: D shows ${A.sources} sources (${A.columnsInView} columns in view, 70 px each) and ${A.rows} destination rows of 24 px; ${A.cells} of its ${A.squares} cells hold a number (${Math.round(100 * A.holes / A.squares)} % empty); a cell's number stands ${px(aOff)} px from its row's words by their middles, and a head's words end ${px(aHeadBottom)} px over its colour bar. E lists ${B.rows} routings in rows of 26 px, about ${B.rowsInView} in view; every part's middle is ${span(bOffs)} px from its row's. F draws ${C.cards} plates; on a line, the layer, tag, bar, number and switch stand ${span(cOffs)} px from the destination's words by their middles. By computed style the new words are the list's own lettering (${silkDiff.every(d => !d.length) ? 'no difference in font, size, weight, spacing, colour or case' : 'differ in ' + silkDiff.map(d => d.join(', ')).join('; ')}) and E's numbers the list's (${numDiff.length ? 'differ in ' + numDiff.join(', ') : 'the same'}).`;
+}
+function check(win) { const fails = [];
+  // no picture wider than its frame; the label says the scale
+  win.querySelectorAll('.scene').forEach(sc => { const p = sc.querySelector('.piece'); if (p.offsetWidth > sc.clientWidth + .5) fails.push(`${p.dataset.pic}: ${p.offsetWidth} px wide in a frame of ${sc.clientWidth}`); });
+  win.querySelectorAll('[data-fit]').forEach(l => { const s = +win.querySelector(`[data-pic="${l.dataset.fit}"]`).dataset.scale; if (!l.textContent.includes(s < 1 ? `${Math.round(s * 100)} %` : 'true size')) fails.push(`${l.dataset.fit}: the label does not give the scale`); });
+  // in each picture, every part of a row fully in its window: inside the board, its words not cut by their own box, and
+  // no two parts of one row overlapping
+  win.querySelectorAll('.piece').forEach(p => { const id = p.dataset.pic, board = RB(p.querySelector('.mxsec'));
+    const vpOf = e => { let b = { left: -1e9, right: 1e9, top: -1e9, bottom: 1e9 }; for (let a = e.parentElement; a && a !== p; a = a.parentElement) if (a.classList.contains('vp')) { const r = RB(a); b = { left: Math.max(b.left, r.left), right: Math.min(b.right, r.right), top: Math.max(b.top, r.top), bottom: Math.min(b.bottom, r.bottom) }; } return b; };
+    const inside = (r, b) => r.left >= b.left - .5 && r.right <= b.right + .5 && r.top >= b.top - .5 && r.bottom <= b.bottom + .5;
+    p.querySelectorAll('[data-row]').forEach((row, n) => { const v = vpOf(row), rr = RB(row); if (!inside(rr, v) && !(rr.right <= v.left || rr.left >= v.right || rr.bottom <= v.top || rr.top >= v.bottom)) return; if (!inside(rr, v)) return;
+      const parts = [...row.querySelectorAll('[data-p]')].filter(e => RB(e).width);
+      parts.forEach(e => { const t = textRect(e), r = RB(e); if (!inside(t, board)) fails.push(`${id}: "${e.textContent.trim()}" runs past the tab`);
+        if (e.classList.contains('fitbox') && t.width > r.width + .5) fails.push(`${id}: "${e.textContent.trim()}" is cut, ${px(t.width)} px in ${px(r.width)}`); });
+      for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = textRect(parts[i]), b = textRect(parts[j]);
+        if (a.left < b.right - .5 && b.left < a.right - .5 && a.top < b.bottom - .5 && b.top < a.bottom - .5) fails.push(`${id}: "${parts[i].textContent.trim()}" overlaps "${parts[j].textContent.trim()}"`); } });
+    // A: a cell's number inside its well
+    p.querySelectorAll('[data-cell]').forEach(c => { const t = textRect(c.querySelector('[data-p="number"]')), r = RB(c); if (t.left < r.left || t.right > r.right) fails.push(`${id}: the number ${c.textContent} is wider than its cell`); });
+    // A: a source's head within its column
+    p.querySelectorAll('[data-chead]').forEach(h => { const t = textRect(h.querySelector('.silk')), r = RB(h); if (t.left < r.left - .5 || t.right > r.right + .5) fails.push(`${id}: the head ${h.textContent} is wider than its column`); if (t.top < r.top - .5) fails.push(`${id}: the head ${h.textContent} takes more than two lines`); });
+    // the tab's own words and buttons not cut by the tab's edge
+    p.querySelectorAll('.tools > *, .mtabs > *, [data-head]').forEach(e => { if (!inside(RB(e), board)) fails.push(`${id}: "${e.textContent.trim()}" runs past the tab`); });
+    p.querySelectorAll('.mhd .silk').forEach(e => { const r = RB(e); if (inside(r, vpOf(e)) && !inside(r, board)) fails.push(`${id}: "${e.textContent.trim()}" runs past the tab`); });
+    // the knob grids: A's number within its 70 px column, under the tick marks, over the row's foot; the destination's
+    // words clear of the first column; the knob's box inside the tab
+    p.querySelectorAll('[data-kcell] .num').forEach(n => { const c = RB(n.parentElement), t = textRect(n), z = (c.width / 44), cx = (c.left + c.right) / 2;
+      if (t.left < cx - 35 * z || t.right > cx + 35 * z) fails.push(`${id}: the number ${n.textContent} is wider than its column`);
+      if ((t.top - c.top) / z < 33.7 - .05) fails.push(`${id}: the number ${n.textContent} runs into the tick marks`);
+      if ((t.bottom - c.top) / z > KG.num.rh + .05) fails.push(`${id}: the number ${n.textContent} runs past its row`); });
+    const kv = p.querySelector('[data-kcell], [data-kempty]'); if (kv) { const colLeft = RB(kv.closest('.vp')).left;
+      p.querySelectorAll('[data-row] [data-p="target"]').forEach(t => { if (textRect(t).right > colLeft - 4) fails.push(`${id}: "${t.textContent.trim()}" runs into the knobs`); }); }
+    p.querySelectorAll('[data-box]').forEach(bx => { if (!inside(RB(bx), board)) fails.push(`${id}: the knob's box runs past the tab`); });
+    // the heads of B do not touch each other
+    const hs = [...p.querySelectorAll('[data-head]')].map(textRect); for (let i = 1; i < hs.length; i++) if (hs[i].left < hs[i - 1].right + 8) fails.push(`${id}: column heads ${i} and ${i + 1} closer than 8 px`); });
+  // the ways: a title of 2 to 6 words, a Drawn line, a consequence line; the recommended one first
+  const order = [...win.querySelectorAll('.way[data-way]')].map(w => w.dataset.way).join(''); if (order !== 'nowABCDEF') fails.push(`the ways stand in the order ${order}, not Now, A to F`);
+  const dv = win.querySelector('.divider'), dw = win.querySelector('.way[data-way="D"]'); if (!dv || !(dv.compareDocumentPosition(dw) & Node.DOCUMENT_POSITION_FOLLOWING)) fails.push('the line over the first three is missing or after them');
+  win.querySelectorAll('.way[data-way]').forEach(w => { const L = w.dataset.way; if (L === 'now') return; const t = w.querySelector('.wt').firstChild.textContent.trim().split(/\s+/).length, d = w.nextElementSibling, th = d && d.nextElementSibling;
+    if (t < 2 || t > 6) fails.push(`way ${L}: its title has ${t} words`);
+    if (!d || d.dataset.wline !== 'drawn' || !d.textContent.startsWith('Drawn:')) fails.push(`way ${L}: no Drawn line`);
+    if (!th || th.dataset.wline !== 'then') fails.push(`way ${L}: no consequence line`);
+    else if ((L === 'A') !== th.textContent.startsWith('Recommended:')) fails.push(`way ${L}: "Recommended:" ${L === 'A' ? 'missing' : 'on a way not first'}`); });
+  const W = document.documentElement.clientWidth; if (document.documentElement.scrollWidth > W) fails.push(`the page scrolls sideways: ${document.documentElement.scrollWidth} in ${W}`);
+  return fails; }
+
+let lastW = 0;
+function render() {
+  lastW = document.documentElement.clientWidth;
+  theme.textContent = (state.silver ? SILVER : DARK) + (state.silver ? MACROS58.silver : MACROS58.dark);
+  document.getElementById('skin').className = 'look sk-etched sh-crisp' + (state.silver ? ' lt' : '');
+  const win = document.getElementById('win');
+  win.innerHTML = page();
+  thumbC(win); fitAll(win); measure(win);
+  document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.t === (state.silver ? 'silver' : 'dark') || t.dataset.s === state.set));
+}
+const fitNow = () => { if (document.documentElement.clientWidth !== lastW) render(); };
+addEventListener('resize', () => setTimeout(fitNow, 150));
+setInterval(fitNow, 300);
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => { if (t.dataset.t) state.silver = t.dataset.t === 'silver'; if (t.dataset.s) state.set = t.dataset.s; render(); }));
+// the test, in both looks and both sounds; it leaves the page as it found it
+window.__test = () => { const was = { ...state }, fails = [];
+  for (const silver of [false, true]) for (const set of ['saw', 'worst']) { state.silver = silver; state.set = set; render();
+    check(document.getElementById('win')).forEach(f => fails.push(`${silver ? 'silver' : 'graphite'}, ${set}: ${f}`)); }
+  Object.assign(state, was); render(); return { ok: !fails.length, fails }; };
+window.__measures = () => { const out = {}; const was = { ...state };
+  for (const set of ['saw', 'worst']) { state.set = set; render(); out[set] = JSON.parse(JSON.stringify(M)); }
+  Object.assign(state, was); render(); return out; };
+await document.fonts.load('700 12px ArchivoSC'); await document.fonts.load('500 9px PlexMono'); await document.fonts.ready;
+render();
+window.__ready = true;
+})();
+</script>
+</body>
+</html>
