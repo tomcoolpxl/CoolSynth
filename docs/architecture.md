@@ -281,7 +281,7 @@ and read it back:
   Since WP10 the closed lid has the sound list's row menu with its Rename and Delete boxes (`SmallBox.h`), the
   Arp and Chord box (`ArpBox.h`), and the top bar's Revert, which replays the loads the sound was made from;
   "(edited)" is kept per layer, so a load into one layer keeps the other's. The sound's name opens the browser
-  (`Browser.h`) over the board, with Save sound (`SaveSound.h`); a row's preview loads the sound and plays its
+  (`Browser.h`) over the board, and Preferences opens Save sound (`SaveSound.h`); a row's preview loads the sound and plays its
   kind's phrase (`PreviewPhrases.h`) on the audio thread, the sound in work kept and given back after; the stars
   live in `ratings.json` beside My Sounds (`src/presets/Ratings.h`).
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
@@ -300,7 +300,7 @@ and read it back:
   publishes remote control pages that follow the panel's page (`src/plugin/RemoteControlPages.h`). The macros'
   host names follow the playing sound (`MacroParameter`, D248).
 
-The interface is specified in [interface-v3.md](interface-v3.md), and the MiniLab 3 protocol, as tested on the
+The panel as a player sees it is described in [interface-v3.md](interface-v3.md), and the MiniLab 3 protocol, as tested on the
 device, in [minilab3-screen.md](minilab3-screen.md). `AuditionEditor` is an older editor that is still in the
 sources but no longer used.
 
@@ -331,7 +331,7 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 | `src/synth` | Code from before V3 that V3 still uses: the arpeggiator, Euclidean rhythms, the effects of the master rack, the 2× half-band filter |
 | `src/parameters` | The parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters |
 | `src/presets` | Bank files, the factory presets, patch files, My Sounds |
-| `src/interface` | `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller on the panel; the new interface's models (D375, WP03, not on screen yet): `ModRoutings`, `ViewState`, `Binding` |
+| `src/interface` | `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller on the panel; the new interface's models (D375, WP03): `ModRoutings`, `ViewState`, `Binding` |
 | `src/ui/kit` | The new interface's kit (D375, WP01): fonts, shaped text, kept images, the skin's two palettes, one drawing function per primitive |
 | `src/ui/controls` | The new interface's controls (D375, WP04): the knob |
 | `src/midi` | The controller map, ready setups and the computer's setup; the MiniLab 3 protocol; V2's mapping and the MIDI monitor, still used by the app's settings store |

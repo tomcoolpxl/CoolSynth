@@ -23,5 +23,5 @@ in **Options > MIDI settings**, set the MiniLab's controller type to CoolSynth M
 
 ## As an ordinary MIDI controller
 
-Turn off **Prefs > Controller setup > MiniLab 3 driver** in CoolSynth. The MiniLab then works in its Arturia program
+Turn off **PREFS > MIDI CONTROLLER > SET UP… > MINILAB 3 DRIVER** in CoolSynth. The MiniLab then works in its Arturia program
 and in its DAW program as usual.

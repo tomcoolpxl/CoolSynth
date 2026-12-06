@@ -60,30 +60,26 @@ Every message: `F0 00 20 6B 7F 42 <body> F7`.
   note the previous note's velocity. The flight recorder (D150) logs every note with its velocity,
   and each fixed note, in `%LOCALAPPDATA%\CoolSynth\logs\session-*.log`.
 
-## The screen in CoolSynth (navigation E; D143-D146)
+## The screen in CoolSynth (D147, D448)
 
-**Lists** (categories, a category's sounds, the type list) use the **scroll screen**, the user's
-choice after trying it live (D147; it replaced the icon menu of D146):
+The sound list uses the **scroll screen**, the user's choice after trying it live (D147; it
+replaced the icon menu of D146):
 
-- Line 2 (big): the selected item between the device's `<` `>` arrows, with ` *` after it when it
-  is the sound playing (or the slot's current type).
-- Line 1 (small): where you are, `Outrun`, and nothing else (a count like `2/6` was tried and
-  dropped by the user as confusing).
+- Line 2 (big): the row under the main knob between the device's `<` `>` arrows, with ` *` after
+  the sound playing.
+- Line 1 (small): where you are, `Categories` or the room, `Outrun`, and nothing else (a count like
+  `2/6` was tried and dropped by the user as confusing).
 - The marker slides with position/length; the app redraws the screen on every turn.
-- Inside a category the first row is `< Back`; pressing it returns to the categories.
+- Inside a room the first row is `< Back`; pressing it returns to the rooms.
 
-| Where | Line 1 | Line 2 |
-|---|---|---|
-| Category list (scroll) | `Categories`, small | `< Outrun >`, big |
-| A category (scroll) | `Outrun`, small | `< Gated Pad >`, big (`*` if playing) |
-| Its first row (scroll) | `Outrun`, small | `< < Back >`, big |
-| The type list (scroll) | `Type P1`, small | `< SVF >`, big |
-| A section (scroll; the main knob moves between its slots) | `Shape · Filter`, small (section and page) | `< P1 Ladder >`, big |
-| Turning knob 1-4 or 6-8 | parameter name | value with unit, plus the knob graphic |
-| Moving a fader | `Part A` | `80%`, plus the bar graphic |
+With the lid open (D448):
 
-Pads take the colours of the screen: the open section bright, the others dim, Home (pad 8)
-teal, the recorder pads dim until the recorder exists.
+- Line 1: the card the knobs hold, `A - Ladder`, with `1/2` when it has two pages of 8.
+- Line 2: while a knob turns, its setting and value, `Cutoff 1.20 kHz`; otherwise the slot,
+  `P2 Ladder`. The longest names are cut at 18 and 16 characters.
+- Turning a knob or moving a fader also sends the pop-up with its graphic.
+
+The pads do nothing in CoolSynth and their lights are dark (D404, D406).
 
 ## Test tools
 
