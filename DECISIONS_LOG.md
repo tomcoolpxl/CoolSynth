@@ -10397,3 +10397,31 @@ them and dictated.
   recommended option, logged); a question is asked where the user's own expectation decides it and a wrong guess
   costs a build, and then with a picture.
   - Expected: what a controller's knobs 5 to 8 hold with the lid closed (K10), when the controllers build starts.
+
+## D464. The Matrix: the grid first, a knob in each cell; the user's pick (2026-12-06)
+
+- The user, after trying 0.9.0: "the mod matrix should be the default, not the list view", the grid "is quite
+  bad and we need to rethink it", and of its round lenses: "the weird circles, I think nobody does it like this".
+- The research (`docs/design/interface-packages/WP16-matrix-proposals.md`, 18878a2): no synth found draws its
+  matrix as circles that grow with the amount. The nearest grids put a number in the cell (Ableton Wavetable and
+  Meld) or light an LED and show the amount on a screen (Arturia MiniFreak, MatrixBrute); almost every other
+  synth uses a list of rows (Serum, Vital, Zebra, Hydrasynth). No plugin found puts a knob in every cell;
+  Doepfer's A-138m matrix mixer does.
+- Three first proposals (a number grid, a table, a view by destination; now D, E and F on the page) were not
+  liked. The user asked for the grid with "proper knobs like for all the others", then for three such options.
+- Asked from `docs/design/mockups/coolsynth-etched-matrix-proposals.html`, options A (knob with its number,
+  rows of 48), B (knob and band only, rows of 40), C (arcs in carved tracks). The user's answers:
+  - The grid: "B with white dots like C and also draw percentage below (make sure it's on top of circle(s)".
+  - The empty cell: the sunk socket.
+    - Not picked: the knob's line etched alone; the carved track; the dot as built.
+- So: the grid is the default view and List the second. A connection is the cards' own knob with its band in the
+  source's colour (right for plus, left for minus), a white dot at the amount, and its percentage under it, drawn
+  on top of whatever circle it runs over. Rows of 40 px. An empty cell is a sunk socket.
+  - Settled with it, as drawn for all three: destinations down the side with their names across, sources along
+    the top; a fixed connection has no knob and sits behind "▸ N fixed"; Scaled by, Curve, Bypass and Remove
+    in the knob's box; at 24 of 24 a layer's sockets fade and take nothing.
+  - Bypass needs a saved on and off per routing: a new field, added so that 0.9.0's files load without it.
+- The pick is being drawn once more as the builder's reference ("Picked" on the page, "The pick" in the paper).
+  It is built with the editing repairs (TODO 61).
+- Found in the Matrix as built, to fix with it: the grid draws one routing per cell, so a second routing with
+  the same source and destination is lost from it; `Matrix.h`'s comment counts rows from 0, the code from 1.
