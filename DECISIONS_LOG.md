@@ -10338,3 +10338,50 @@ them and dictated.
 - Not known without the user: which of four proved paths gave them the wrong instrument after Revert, and
   which double-click felt unclear.
 - 0.9.0 is out with these faults. A 0.9.1 follows the build; its tag is named to the user first.
+
+## D462. The rest of the app reviewed after the user's first try: three papers, and the order of the repairs (2026-12-06)
+
+- The user, after the loading faults: "What other major UX design problems do we have, and actually UX and UI
+  implementation problems?" Then on the controller: the first four hardware knobs moved settings, "not always
+  clear to what they're mapped"; the knobs 5 to 8 "were not mapped"; MIDI learn did nothing; the guided setup's
+  selector knob step did not react.
+- Why the tests did not see any of it: they hold the app to its papers, and nobody had tried the app by hand
+  since package 5. The MCP's tools feed notes and controller turns in past the MIDI input and the driver.
+- Three reviews, read from the code and the panel's pictures, nothing run:
+  `WP15-ux-review-first-minutes.md` (d819982), `WP15-ux-review-keeping-and-controllers.md` (58972c7),
+  `WP15-ux-review-editing.md` (8d752e3), all in `docs/design/interface-packages/`. Each finding has its code
+  place, a test that would prove it and a recommended repair.
+- The user's controller session, explained: the MiniLab's own driver is on by default and takes the knobs, the
+  faders and the browse knob itself, so MIDI learn and the guided setup never hear them (K8). With the lid closed
+  the eight knobs hold the eight macros, and macros 5 to 8 are free in 147 of the 209 factory sounds (K10).
+  Nothing on the panel shows what each hardware knob holds.
+- Faults that lose work or show something untrue, all bugs:
+  - K1: an older project is refused, and the host's next save writes the default sound over it. K2: closing
+    during a ▶ audition keeps the auditioned sound. K4: a saved sound named "Init" reopens as Reese. K6: a stale
+    Undo row after a host's restore. K7: a saved sound whose file is gone taken for a factory sound by name.
+  - E1: Reset (double-click, the menu, the box, Delete) sends most card knobs to the bottom of their range, not
+    to the type's starting value. E2: a Kick can play another model than its knob shows. E3: Change type and
+    Paste move a slot's modulation onto another setting. E4: a Sample slot changed to Wavetable keeps the
+    player's file hidden. E5: Swap and Copy with modulation move modulation by number. E6: layer copies leave
+    macro names on knobs that move nothing. E7: a padlock on a setting the lock did not hold. E8: a controller's
+    knob makes one undo step per MIDI message.
+  - First minutes: a MIDI keyboard plays nothing on a fresh install while the app says "detected and mapped"
+    (K9); no audio device gives silence with no message; a soloed layer stays muted after the lid closes; the
+    window comes back smaller and can sit under the taskbar.
+- Missing rather than broken: the computer keyboard does not play notes and the panel has no Hold or octave
+  (TODO 34 was parked), so no chord and no real arp without a MIDI keyboard; Save sound only in Preferences;
+  no Undo and Redo buttons (TODO 53); no tempo in the app (D235, never built); a view of the controller's mapping.
+- The order, the lead's call under D449, one builder at a time; each repair is the paper's recommended one
+  unless its builder finds a reason, which is then reported with the option not taken:
+  - Now, the loading builder of D461: its four bundles, then K1, K2, K4, K6, K7, and E2 with its own F9 fix.
+  - Then a 0.9.1 with those: 0.9.0 is out and K1 destroys 0.8.0 projects on the host's next save.
+    - Not taken: waiting for everything below before any release.
+  - Then editing: E1, E3 to E8, and the confusing ones that are cheap beside them (Ctrl+Z shown on screen, a
+    switched-off slot that looks off, removing a modulation in one step).
+  - Then playing and controllers: MIDI inputs on at first start, the no-device message, the MiniLab's driver
+    against MIDI learn and the setup, the view of what each hardware knob holds, the lid-closed knobs 5 to 8,
+    the computer keyboard playing notes with Hold and octave, Save and Undo and Redo on the panel, the window's
+    size, solo.
+    - D448's pick that with the lid closed the eight knobs hold the eight macros is taken back where a sound
+      has free macros: what 5 to 8 hold then is settled in that build, with the user's report as the measure.
+- The polish items (7, 7 and 14) stay in the papers.
