@@ -23,6 +23,7 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Browser.h"
 #include "plugin/panel/Controller.h"
+#include "plugin/panel/Focus.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Prefs.h"
 #include "plugin/panel/Rack.h"
@@ -122,7 +123,7 @@ public:
                     expectEquals(t["inputSchema"]["type"].toString(), juce::String("object"));
                 }
             for (const char* wanted : { "get_sound", "list_parameters", "set_values", "set_slot_type", "list_presets", "load_preset",
-                                        "list_files", "set_file", "play", "panel", "controller", "screenshot", "read_log", "read_screen", "click", "drag" })
+                                        "list_files", "set_file", "play", "panel", "controller", "screenshot", "read_log", "read_screen", "click", "drag", "keys" })
                 expect(names.contains(wanted), juce::String("missing tool ") + wanted);
             expectEquals(static_cast<int>(server.handleMessage(request(4, "no/such"))["error"]["code"]), -32601);
             expectEquals(static_cast<int>(server.handleMessage(request(5, "tools/call", json(R"({"name":"nope"})")))["error"]["code"]), -32602);
@@ -800,10 +801,57 @@ public:
             slotMenuByMcp(*synth, *panel, panelServer);
             // WP11 bundle 5: the controller tool, the setup card's names, read_screen's controller line (controllerByMcp)
             controllerByMcp(*synth, *panel, panelServer);
+            // WP12: the keys tool, read_screen's FOCUS line, the focus mark pictured (keysByMcp)
+            keysByMcp(*synth, *panel, panelServer);
         }
     }
 
 private:
+    /** WP12 bundle 1 (D443): the `keys` tool walks Tab from macro.1 to macro.2 and F6 to the next region, answering with
+        the focus after each key; read_screen's FOCUS line; `focus.mark` pictured after a Tab. */
+    MCP_TEST_APART void keysByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
+    {
+        const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)
+        {
+            auto* params = new juce::DynamicObject();
+            params->setProperty("name", toolName);
+            params->setProperty("arguments", juce::var(arguments));
+            return server.handleMessage(request(27, "tools/call", juce::var(params)));
+        };
+        const auto keys = [&](const juce::StringArray& presses, const juce::String& from)
+        {
+            auto* arguments = new juce::DynamicObject();
+            juce::Array<juce::var> list;
+            for (const auto& k : presses)
+                list.add(k);
+            arguments->setProperty("keys", list);
+            if (from.isNotEmpty())
+                arguments->setProperty("from", from);
+            return firstText(tool("keys", arguments));
+        };
+        beginTest("MCP: the keys tool walks Tab and F6 and says the focus; read_screen's FOCUS line; the mark pictured (WP12)");
+        if (synth.getViewState().lidOpen)
+            (void) panel.clickForMcp("lid");
+        panel.frameNow();
+        auto answer = keys({ "Tab" }, "macro.1");
+        expect(answer.contains("From macro.1: macro.1: slider"), answer);
+        expect(answer.contains("Tab: macro.2: slider"), answer);
+        const auto screen = firstText(tool("read_screen", new juce::DynamicObject()));
+        expect(screen.contains("FOCUS: macro.2: slider") && screen.contains("the mark round it"), screen.fromFirstOccurrenceOf("FOCUS: ", false, false).upToFirstOccurrenceOf("\n", false, false));
+        expect(screen.contains("  focus.mark: the keys' focus mark round macro.2"), "focus.mark in the names");
+        auto* arguments = new juce::DynamicObject();
+        arguments->setProperty("area", "focus.mark");
+        arguments->setProperty("zoom", 2);
+        expectEquals(tool("screenshot", arguments)["result"]["content"][0]["type"].toString(), juce::String("image"), "focus.mark pictured");
+        const auto regions = panel.board().regions();
+        answer = keys({ "F6" }, "macro.1");
+        expect(regions.size() > 1 && answer.contains("F6: " + panel.board().map().nameOf(*regions[1].controls.front())), answer);
+        answer = keys({ "Shift+Tab", "Nope+Q" }, {});
+        expect(answer.contains("Not a key: 'Nope+Q'"), answer);
+        coolsynth::panel::focus::moveTo(panel, coolsynth::panel::focus::How::mouse);
+        panel.frameNow();
+    }
+
     /** WP11 bundle 5 (D443, TODO 28): the `controller` tool sends a CC, a note and a relative step into the controller
         input and says what it reached, landing on the knob the open card's page says; the setup card's rows by name, its
         driver row read and never clicked; read_screen's CONTROLLER line. */

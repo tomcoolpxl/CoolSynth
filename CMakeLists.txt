@@ -134,6 +134,9 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/SmallBox.cpp
     src/plugin/panel/Browser.cpp
     src/plugin/panel/SaveSound.cpp
+    src/plugin/panel/Focus.cpp
+    src/plugin/panel/AccessTree.cpp
+    src/plugin/panel/KeyRouter.cpp
     src/ui/controls/Knob.cpp
     ${COOLSYNTH_KIT_SOURCES}
     src/plugin/RemoteControlPages.cpp
@@ -239,6 +242,7 @@ if(BUILD_TESTING)
             tests/PanelSoundListTests.cpp
             tests/PanelBrowserTests.cpp
             tests/PanelSamplesTests.cpp
+            tests/PanelKeysTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

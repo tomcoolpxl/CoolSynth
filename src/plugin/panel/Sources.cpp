@@ -706,8 +706,10 @@ namespace coolsynth::panel
     class ModulatorRow::Spot final : public juce::Component, public Clickable
     {
     public:
-        Spot()
+        /** `keys`: the fold and the folded line are stops of the keys (WP12); a knob's name is not. */
+        explicit Spot(bool keys = false)
         {
+            setWantsKeyboardFocus(keys);
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
@@ -717,6 +719,7 @@ namespace coolsynth::panel
             if (onClick)
                 onClick();
         }
+        bool keyPressed(const juce::KeyPress& key) override { return getWantsKeyboardFocus() && focus::isPressKey(key) && (click(), true); }
         void mouseUp(const juce::MouseEvent& e) override
         {
             if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
@@ -970,8 +973,8 @@ namespace coolsynth::panel
         addChildComponent(*picture);
         steps = std::make_unique<Steps>(*this);
         addChildComponent(*steps);
-        arrow = std::make_unique<Spot>();
-        foldLine = std::make_unique<Spot>();
+        arrow = std::make_unique<Spot>(true);
+        foldLine = std::make_unique<Spot>(true);
         for (auto* s : { arrow.get(), foldLine.get() })
         {
             addChildComponent(*s);

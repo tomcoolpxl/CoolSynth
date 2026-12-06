@@ -299,10 +299,21 @@ namespace coolsynth::panel
     class RackSpot final : public juce::Component, public Clickable, public Choosable
     {
     public:
-        RackSpot()
+        /** `keys`: a stop of the keys (WP12: the compact arrow, the type, "N more", the pin, a remove); a knob's or a bar's
+            name and its count are not (the knob's menu opens its box). */
+        explicit RackSpot(bool keys = true)
         {
+            setWantsKeyboardFocus(keys);
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (! getWantsKeyboardFocus() || ! focus::isPressKey(key))
+                return false;
+            click();
+            return true;
         }
 
         std::function<void()> onClick;
@@ -1073,9 +1084,9 @@ namespace coolsynth::panel
                 smallKnobs[k]->wearRings();
                 bars[k] = std::make_unique<RackBar>(rack);
                 choosers[k] = std::make_unique<RackChooser>(rack);
-                knobNames[k] = std::make_unique<RackSpot>();
-                barNames[k] = std::make_unique<RackSpot>();
-                countSpots[k] = std::make_unique<RackSpot>();
+                knobNames[k] = std::make_unique<RackSpot>(false);
+                barNames[k] = std::make_unique<RackSpot>(false);
+                countSpots[k] = std::make_unique<RackSpot>(false);
                 for (auto* c : std::initializer_list<juce::Component*> { knobs[k].get(), smallKnobs[k].get(), bars[k].get(), knobNames[k].get(), barNames[k].get(), choosers[k].get(), countSpots[k].get() })
                 {
                     addChildComponent(*c);
@@ -2298,13 +2309,13 @@ namespace coolsynth::panel
             pool.back()->showsIdle = true; // D404
             pool.back()->wearRings(); // WP09
             addChildComponent(*pool.back());
-            auto spot = std::make_unique<RackSpot>();
+            auto spot = std::make_unique<RackSpot>(false); // a knob's name: not a stop of the keys (WP12)
             addChildComponent(*spot);
             names.push_back(std::move(spot));
             auto picker = std::make_unique<RackChooser>(rack);
             addChildComponent(*picker);
             pickers.push_back(std::move(picker));
-            auto count = std::make_unique<RackSpot>();
+            auto count = std::make_unique<RackSpot>(false);
             addChildComponent(*count);
             counts.push_back(std::move(count));
             countAt.emplace_back();
@@ -2692,6 +2703,7 @@ namespace coolsynth::panel
     public:
         Link()
         {
+            setWantsKeyboardFocus(true); // WP12: Return and Space press it
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
@@ -2700,6 +2712,13 @@ namespace coolsynth::panel
         {
             if (onClick)
                 onClick();
+        }
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (! focus::isPressKey(key))
+                return false;
+            click();
+            return true;
         }
         void mouseUp(const juce::MouseEvent& e) override
         {

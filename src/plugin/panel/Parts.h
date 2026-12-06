@@ -5,6 +5,8 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "plugin/panel/Focus.h"
+#include "ui/controls/FocusOutline.h"
 #include "ui/controls/Repaints.h"
 #include "ui/kit/Draw.h"
 #include "ui/kit/Fonts.h"
@@ -190,17 +192,30 @@ namespace coolsynth::panel
         virtual bool clickWithoutChoice() { return false; }
     };
 
-    /** A button of the drawing (.cap2): its body and lettering are in its section's kept image; it paints only its lens. */
-    class CapButton final : public juce::Component, public Clickable
+    /** A button of the drawing (.cap2): its body and lettering are in its section's kept image; it paints only its lens.
+        The keys reach it (WP12): Return and Space press it; a click never gives it the keys. */
+    class CapButton final : public juce::Component, public Clickable, public coolsynth::controls::HasFocusOutline
     {
     public:
         CapButton(const kit::Skin& s, Repaints& r, const juce::String& text, bool withLens, bool big = false)
             : skin(s), repaints(r), label(text), lens(withLens), large(big)
         {
             setTitle(text);
+            setWantsKeyboardFocus(true);
             setMouseClickGrabsKeyboardFocus(false); // the board gives the keys to the editor (Board::mouseDown)
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
+
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (! focus::isPressKey(key))
+                return false;
+            click();
+            return true;
+        }
+
+        /** Its body, the cap's 2 round corners (kit::drawCap). */
+        [[nodiscard]] coolsynth::controls::FocusOutline focusOutline() const override { return { getLocalBounds().toFloat(), 2.0f, false }; }
 
         std::function<void()> onClick;
         std::function<bool()> lit;   // the lens's state, read on a frame
@@ -308,12 +323,21 @@ namespace coolsynth::panel
         {
             onClick = std::move(action);
             setMouseCursor(onClick ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+            setWantsKeyboardFocus(onClick != nullptr); // WP12: one that clicks is a button on the keys too
         }
 
         void click() override
         {
             if (onClick)
                 onClick();
+        }
+
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (onClick == nullptr || ! focus::isPressKey(key))
+                return false;
+            click();
+            return true;
         }
         /** False for a read-out that only shows (the MCP's click says so). */
         [[nodiscard]] bool clickable() const noexcept { return onClick != nullptr; }

@@ -271,6 +271,16 @@ namespace coolsynth::panel
                     onClick();
             }
 
+            /** WP12: the foot's spots are buttons on the keys; a row's play and stars are reached by the screen reader's
+                scan mode, not by Tab (they want no keys). */
+            bool keyPressed(const juce::KeyPress& key) override
+            {
+                if (! getWantsKeyboardFocus() || onClick == nullptr || ! focus::isPressKey(key))
+                    return false;
+                click();
+                return true;
+            }
+
             void mouseDown(const juce::MouseEvent& e) override
             {
                 if (e.mods.isPopupMenu())
@@ -485,9 +495,11 @@ namespace coolsynth::panel
             nameSpot.setMouseCursor(juce::MouseCursor::NormalCursor);
             addChildComponent(nameSpot);
             addChildComponent(stop);
+            stop.setWantsKeyboardFocus(true); // WP12: the foot's play and stars on the keys
             for (auto& s : stars)
             {
                 s = std::make_unique<Spot>();
+                s->setWantsKeyboardFocus(true);
                 addChildComponent(*s);
             }
         }

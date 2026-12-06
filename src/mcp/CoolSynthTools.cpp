@@ -791,6 +791,32 @@ namespace coolsynth::mcp
                               return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing") || result.startsWith("Not "));
                           } });
 
+        tools.push_back({ "keys",
+                          "Presses keys on the panel as the computer's keyboard does (WP12), never sent to the system: each goes to the "
+                          "control with the keys' focus and up to the panel. Tab and Shift+Tab walk every control, F6 and Shift+F6 jump "
+                          "between regions, Return and Space press a button, Shift+F10 or Menu open the focused control's menu, Escape "
+                          "closes; letters, arrows, Page Up, Page Down, Home, End, Delete, Backspace, Ctrl+Z. Answers with the focus after "
+                          "each key: its name and what a screen reader hears (role, name, value, states). read_screen's FOCUS line says "
+                          "where it is; 'focus.mark' pictures the mark round it.",
+                          objectSchema({ { "keys", juce::var(object({ { "type", "array" }, { "items", object({ { "type", "string" } }) },
+                                                                      { "description", "Key presses in order, e.g. [\"Tab\", \"Shift+Tab\", \"F6\", \"Return\", \"Shift+F10\"]" } })) },
+                                         { "from", typeSchema("string", "Optional: a name read_screen lists, given the focus first (as a Tab to it would)") } },
+                                       { "keys" }),
+                          [window](const juce::var& args)
+                          {
+                              auto* panel = findPanel(window ? window() : nullptr);
+                              if (panel == nullptr)
+                                  return textResult("No panel to press keys on: the app's window is closed or shows something else.", true);
+                              juce::StringArray keys;
+                              if (const auto* list = args["keys"].getArray())
+                                  for (const auto& k : *list)
+                                      keys.add(k.toString());
+                              else if (args["keys"].isString())
+                                  keys.addTokens(args["keys"].toString(), ",", {});
+                              const auto result = panel->keysForMcp(keys, args["from"].toString());
+                              return textResult(result, result.startsWith("Nothing") || result.contains("Not a key"));
+                          } });
+
         tools.push_back({ "read_log",
                           "The latest lines of this session's flight log: notes, knob changes ('set id value'), file choices, "
                           "presets, MiniLab events, and each second's voices and loudest level.",

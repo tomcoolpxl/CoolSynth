@@ -128,6 +128,19 @@ From JUCE 9.0.5's source (`external/JUCE/modules/juce_gui_basics`), which shapes
 Could not be found without Narrator, a host or a screen: see "Left for a run with Narrator" under "Not in this
 package".
 
+## Found out, by the builder
+
+Bundle 1, the focus and its mark:
+- `AccessTree` and `KeyRouter` live in `src/plugin/panel/`, not `tests/support/`: the MCP's `keys` tool and `FOCUS:` line
+  use them, and the MCP is part of the app.
+- Tab and F6 are the editor's own keys over `Board::regions()`, the paper's order kept as lists, not JUCE's traverser:
+  with no window `grabKeyboardFocus` does nothing, and one path for the app and the tests keeps them alike.
+  - Tab and Shift+Tab wrap round the whole panel; JUCE's `KeyboardFocusTraverser` does not wrap.
+- The mark on a small knob (18 px, 2 px from the next) sits inside its dial box, as the paper's "nearer than 4 px" says;
+  on every other kind it is outside. Pictures: `panel-focus-{cap,macro,glass,card-knob,small-knob}[-silver].png`.
+- A press on a knob still gives it the focus without the mark; the next key shows it.
+- The focus after its control goes (`nearestAfterLoss`) comes with the regions, in bundle 3.
+
 ## The focus order and the regions
 
 Tab and Shift+Tab walk every control in reading order, across regions; F6 and Shift+F6 jump to the next and the
