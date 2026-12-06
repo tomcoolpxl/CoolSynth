@@ -1005,7 +1005,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - The end runs (app c7cd58c and 0a2a011's test change; the engine unchanged, its suite not run): the app's suite
       without the bank-wide guard 750 groups, 1 failure, 1882 s ("Interface kit": the slice from a kept image 6.33 ms
       against its 5 ms limit; alone it passes at 3.61 ms, a timing limit under the full run's load, kit code
-      untouched); the click detector over every sound 16 groups, 0 failures, 1307 s.
+      untouched); the click detector over every sound 16 groups, 0 failures, 1307 s. ~~The timings held to a limit
+      take one median of nine~~ Done: they take the best of five such medians (`tests/PaintTiming.h`), the limits
+      unchanged.
 57. Left by the run after package 12 (2026-12-06, TODO 51 to 56), not done:
     - `Modulate with ›` separates its sources with rules, not heads, so a screen reader hears one flat list of
       sources there; the Matrix's Source and Scaled by menus have their heads as groups.
