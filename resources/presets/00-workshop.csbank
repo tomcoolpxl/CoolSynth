@@ -1,5 +1,7 @@
 # Workshop: starting points. One generator, the filter wide open, short envelopes, no effects.
 # Basic Noise (noise generator, phase 3.1), Basic FM (FM generator, 3.2) and Basic Wavetable (3.4) follow.
+# Then an init for each other generator, a two-layer init and a kit init (D454): each generator at its own
+# defaults, no effects and no macros.
 
 [Basic Saw]
 room = Workshop
@@ -122,3 +124,102 @@ mod = src=macro2 dst=p1.drive amount=0.35
 mod = src=macro3 dst=env1.time amount=0.75
 mod = src=lfo1 dst=g1.pos amount=0.08 via=macro4
 mod = src=macro4 dst=lfo1.rate amount=-0.25
+
+[Basic String]
+room = Workshop
+kind = Pluck & Bell
+# The plucked-string model at its defaults: a noise burst into a tuned delay line.
+g1 = String level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=2 decay=300 sustain=1 release=300
+voice = env2ToP1=0
+mix = level=1
+master = 0
+
+[Basic Modal]
+room = Workshop
+kind = Pluck & Bell
+# The struck-bar model at its defaults: a wooden bar.
+g1 = Modal level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=2 decay=300 sustain=1 release=600
+voice = env2ToP1=0
+mix = level=-2.5
+master = 0
+
+[Basic Sample]
+room = Workshop
+kind = Keys
+# A recorded instrument, the grand piano, with nothing after it but the open filter. Needs the instruments.
+g1 = Sample sample=steinway-grand style=grand loop=on level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=2 decay=1 sustain=1 release=400 velocity=0
+voice = env2ToP1=0
+mix = level=-2
+master = 0
+
+[Basic Grain]
+room = Workshop
+kind = Texture & FX
+# The grain cloud at its defaults, over the built-in glass recording.
+g1 = Grain level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=2 decay=300 sustain=1 release=300
+voice = env2ToP1=0
+mix = level=-2.5
+master = 0
+
+[Basic FM4]
+room = Workshop
+kind = Keys
+# The four-operator FM generator at its defaults: two pairs, the first one sounding, a light index.
+g1 = FM4 level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=7 decay=300 sustain=1 release=150
+voice = env2ToP1=0
+mix = level=-11
+master = 0
+
+[Basic Chip]
+room = Workshop
+kind = Lead
+# The chip generator at its defaults: the NES's square wave.
+g1 = Chip level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=2 decay=300 sustain=1 release=150
+voice = env2ToP1=0
+mix = level=-11
+master = 0
+
+[Basic Layers]
+room = Workshop
+kind = Lead
+# Both layers on, stacked: a saw on A and a square on B, each with its filter wide open.
+parts = stack
+g1 = VA shape=saw level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=2 decay=300 sustain=1 release=150
+voice = env2ToP1=0
+mix = level=-19.5
+b.g1 = VA shape=pulse pw=0.5 level=0.8
+b.p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+b.env1 = attack=2 decay=300 sustain=1 release=150
+b.voice = env2ToP1=0
+b.mix = level=-19.5
+master = 0
+
+[Basic Kit]
+room = Workshop
+kind = Drums & Hits
+# The TR-808 in the Kit mode with every knob at its default, one drum per key (General MIDI): bass drum 36 and 35,
+# rim shot 37, snare 38 and 40, clap 39, closed hat 42, open hat 46, cymbal 49, cowbell 56, toms 41 to 50,
+# congas 64, 63, 62, maracas 70, claves 75. Dry.
+g1 = 808Drums level=0.8
+g2 = 808Snare&Clap level=0.8
+g3 = 808Metal level=0.8
+p1 = Off
+env1 = attack=0 decay=1 sustain=1 release=10 velocity=0
+voice = env2ToP1=0
+play = mode=kit
+mix = level=6
+master = 3

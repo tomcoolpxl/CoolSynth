@@ -35,6 +35,8 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 - Basic Saw (Workshop)
 - Basic Pulse (Workshop)
 - Basic Sine (Workshop)
+- Basic Chip (Workshop)
+- Basic Layers (Workshop)
 - Arcade Choir (Atelier)
 - Chip Choir Lead (Atelier)
 - Comb Whistle (Atelier)
@@ -94,6 +96,8 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 ## Keys
 
 - Basic FM (Workshop)
+- Basic Sample (Workshop)
+- Basic FM4 (Workshop)
 - Bells Over Reeds (Atelier)
 - Choir Bellows (Atelier)
 - Comb Clav (Atelier)
@@ -129,6 +133,8 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 
 ## Pluck & Bell
 
+- Basic String (Workshop)
+- Basic Modal (Workshop)
 - Cartridge Balafon (Atelier)
 - Folded Wood (Atelier)
 - Hollow Bloom (Atelier)
@@ -198,6 +204,7 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 
 ## Drums & Hits
 
+- Basic Kit (Workshop)
 - Static Hit (Arcade)
 - Metal Hit (Basement)
 - 808 Kit (Studio 1982)
@@ -223,6 +230,7 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 ## Texture & FX
 
 - Basic Noise (Workshop)
+- Basic Grain (Workshop)
 - Bending Bowls (Atelier)
 - Iron Choir (Atelier)
 - Rolling Tines (Atelier)

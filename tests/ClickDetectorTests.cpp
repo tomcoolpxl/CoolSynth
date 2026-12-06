@@ -962,6 +962,11 @@ public:
                 { "Basic Pulse", 0, -300.0, 2.9 },
                 { "Basic Sine", 0, -300.0, 5.4 },
                 { "Basic Arp", 1, -26.7, 0.0 },
+                // the Workshop's inits (D454): the stand-in grand's starts as Steinway Grand's, a saw and a square
+                // starting together, the 808's strikes as 808 Kit's
+                { "Basic Sample", 2, -81.9, 0.0 },
+                { "Basic Layers", 0, -300.0, 2.2 },
+                { "Basic Kit", 3, -36.6, 2.1 },
                 { "Chip Bounce", 0, -300.0, 3.2 },
                 { "Pressure Reese", 0, -300.0, 3.3 },
                 { "SID Squelch", 0, -300.0, 4.4 },

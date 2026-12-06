@@ -33,7 +33,7 @@ the current state.
   needs presets or the plugin, the determinism and click tests among them, stays in this repository.
 - The V3 engine (`src/synth/v3/`): two layers, each with three generator slots, three processor slots, the sound's
   arpeggiator and chord or, with its Own arp on, its own (D380), and six effect slots (I1-I6); 8 macros for the whole
-  sound; six master effect slots (F1-F6) at the end, any of 14 effect types. 201 presets in 15 rooms
+  sound; six master effect slots (F1-F6) at the end, any of 14 effect types. 209 presets in 15 rooms
   (`resources/presets/*.csbank`), including the recorded instruments of the Conservatory and the Museum's rebuilt
   classic synths.
 - The panel (`src/plugin/PanelEditor`, `src/plugin/panel/`) is the new interface (D375, TODO 42), described for the

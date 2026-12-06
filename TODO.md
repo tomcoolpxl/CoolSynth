@@ -1041,6 +1041,36 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       1943 s; the click run (`COOLSYNTH_CLICK_ALL=1`, the guard included) 16 tests, 0 failures, 1427 s; the engine's
       suite 416 tests, 0 failures, 227 s. The CRT's leak dump at exit is still there. CoolSynth 303 and 808 are not
       rebuilt against engine e66ea2e (a local's name only).
+58. The sound work of D454 postponed after the init sounds (the user, 2026-12-06: "only init now ... postpone stuff
+    that will take extensive testing"). The eight inits are in (Workshop, 209 sounds). Not done, nothing of it in
+    the bank or the code:
+    - The inits' runs (2026-12-06): "V3 bank files" 82 s, "Determinism" 601 s, the click run over all 209 sounds
+      1418 s, 0 failures; the app's full suite and the engine's were not run (the scope's cut).
+    - Pure Sub's second knob, named "-" (D454, D424's rule; `factory-bank-fixes.md` "Not repaired"). Measured, not
+      applied: Punch, a pitch envelope through env3 (`build/sound-work/macros/patches.py`, `final.txt`).
+    - The eight knobs `factory-bank-fixes.md` left unrepaired (near 262 to 281) and the weak ones of "Other knobs
+      that do almost nothing" (near 295 to 302), D454. Measured by an agent, not applied: 17 repairs, each 0 samples
+      different at rest, within 4 dB at 1, no new click; ten of the weak ones work already (figures in
+      `build/sound-work/macros/final.txt`). The paper's Drive insert for Basic Wavetable's Grit is never sample-exact
+      at rest (its 2x filters run at mix 0); Buzz Drop's Glide would need glide time as a modulation destination
+      (an engine change), else Scoop. Some old lines occur in several sounds of a file: apply block by block.
+    - Acid's comment: a note at velocity 100 or more is always accented, so Decay is not heard
+      (`factory-bank-faults.md` near 156 to 159).
+    - Grain's first grain (D423, `REVISIT.md` "Latency"): D423 kept it as built and parked a faster one for the
+      user's ear; not looked at again.
+    - TODO 43's two: a host's bounce waits for a library instrument still loading or short of memory, by the option
+      that leaves D155 and D162 as they are (`factory-bank-faults.md` near 176 to 186); the renderer prints
+      `memoryReport().problem` instead of "not installed" (`tools/RenderPreset.cpp` near 260).
+    - The library's channels and loud one-shot ends (D426, D454; `factory-bank-faults.md` 72 to 110, TODO 48's
+      last-but-two bullet). An agent's rules, ready to port to `tools/PackLibrary.cpp`, measured, nothing packed:
+      `build/sound-work/library/` (`align_rule.py`, `align_results.txt`, `zone_fade2.py`,
+      `zone_fade_guard12.txt`). Its findings: the 1.0 to 1.5 ms of Recorders and Wine Glasses are a period, not a
+      delay (each note needs 0.1 to 1.3 ms); Tuba's mono loss median 4.3 to 0.5 dB, worst 7.8 to 1.5; measured as
+      played (with the manifest gains) 389 one-shots end above -60 dBFS, not 90; 51 other styles show the same
+      channel delay (Old Upright, Yamaha Upright, Steinway, Folk Harp worst). Then pack, measure, keep the old
+      packs aside, and an upload by the user (`tools/release/package_library.py`).
+    - Asides from that agent: the equal-power loop crossfade swells +1 to +2.4 dB through Tuba's loop seams
+      (correlated material); Old Upright's 005.flac is in two manifest rows and is packed twice.
 
 ## Standing notes
 

@@ -368,7 +368,7 @@ loudness-normalised):
 
 | Room | Shipped | Waiting for |
 | --- | --- | --- |
-| Workshop | Basic Saw, Basic Pulse, Basic Sine, Basic Arp, Basic Noise, Basic FM, Basic Wavetable | none |
+| Workshop | Basic Saw, Basic Pulse, Basic Sine, Basic Arp, Basic Noise, Basic FM, Basic Wavetable; the inits of the other generators (D454): Basic String, Basic Modal, Basic Sample, Basic Grain, Basic FM4, Basic Chip, Basic Layers (two layers), Basic Kit (the 808 in the Kit mode) | none |
 | Atelier | 62 sounds kept from the sound-design study, the second room (D421, D428; `docs/research/atelier-room.md`) | none |
 | Basement | Acid, Rust Bass, Metal Hit, Furnace Drone, Concrete Pad, Siren | none |
 | Studio 1982 | Juno Pad (two layers), Prophet Brass, OB Strings, Moog Bass, Clav Keys, Sync Lead, Ladder Chords (the user's pick from the listening pass, 2026-11-21), 808 Kit (the stock TR-808 in the Kit mode, D260) | none |
