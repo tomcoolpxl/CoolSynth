@@ -32,10 +32,12 @@ namespace coolsynth::panel
         struct Actions
         {
             std::function<void()> showPrefs;
-            std::function<void(int knob, juce::Component&)> learnMenu; // the old panel's knob 1 to 8, 9 the Master fader, 10 to 12 faders 1 to 3
+            // a knob's menu (WP11) whose MIDI learn takes a controller's place: 9 the Master fader, 10 to 12 faders 1 to 3
+            std::function<void(int knob, juce::Component&)> learnMenu;
             std::function<void()> changed;                             // a click changed the model: look again now
             std::function<void()> toggleLid;                           // the lid's button (WP05)
-            // macros 5 to 8 (D380): no old panel's knob stands there, so their menu learns the setting itself
+            // a knob's menu (WP11) whose MIDI learn takes its setting: the macros (D448), Glide, Brightness, Space; `label`
+            // is the menu's head, the knob's place
             std::function<void(const juce::String& parameterId, const juce::String& label, juce::Component&)> learnSettingMenu;
             // a click on a block of the glass (D415): the lid open on the layer's tab, the block's card unfolded. `card`
             // is the card's name after "card.": "A.G1", "B.AMP", "M.F2"; a master effect's layer is 0, layer A

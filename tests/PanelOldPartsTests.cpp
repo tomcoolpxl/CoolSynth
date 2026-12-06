@@ -94,7 +94,7 @@ public:
             auto* k = dynamic_cast<Knob*>(map.find(name));
             expect(k != nullptr && k->name == words && k->hasSetting(), juce::String(name) + ": " + words);
             if (k != nullptr)
-                expect(k->onMenu != nullptr && k->hint().contains("right-click: MIDI learn"), juce::String(name) + " has MIDI learn");
+                expect(k->onMenu != nullptr && k->hint().contains("right-click: menu"), juce::String(name) + " has its menu");
         }
         const auto boundTo = [&map](const char* name) { auto* k = dynamic_cast<Knob*>(map.find(name)); return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String(); };
         expectEquals(boundTo("volumeA"), juce::String(ids::volumeA));

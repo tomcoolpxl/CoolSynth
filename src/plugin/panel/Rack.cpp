@@ -3274,8 +3274,12 @@ namespace coolsynth::panel
         }
         knob.band = skin().colours.valueBand;
         knob.describe = [this, place] { return describe(place); };
-        // GAP (WP06 question): a card's knob's right click; the Play strip's learns, here nothing
-        knob.onMenu = nullptr;
+        // the knob menu (WP11, D402): its head the place, "A · P2 Ladder · Cutoff" (D448)
+        knob.onMenu = [this, k = &knob, head = place.where + dot + place.setting.name]
+        {
+            if (actions.knobMenu)
+                actions.knobMenu(*k, head);
+        };
         knob.bind(p);
         knob.setTitle(place.setting.name);
         // a drawn ring dragged sets its modulation's amount (WP09: D389, D425), one undo step through its amount's

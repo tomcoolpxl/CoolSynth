@@ -19,6 +19,10 @@
     stays inside the window, and is drawn with the kit's lettering and shadows. It works as JUCE's menus did: the
     arrows move the lit row (left and right to the next column), Enter or Return picks it, Escape or a click outside
     closes it with nothing picked, a mouse button let go on a row picks it. Message thread.
+
+    A row may hold rows of its own (WP11's Host ›, Change type ›, Swap with ›; WP12 asks for it so): pointed at,
+    clicked, or Right or Enter on it, they open on a plate beside it, the menu staying open; Left or Escape closes
+    them again. A row of theirs picked hands its id back as any row's.
 */
 namespace coolsynth::panel
 {
@@ -33,6 +37,8 @@ namespace coolsynth::panel
             int id = 0;               // handed back when picked; 0 is never a row's
             bool enabled = true, ticked = false;
             bool lens = false;        // a lens before its words, lit while ticked, in a menu that is not a choice (D404: Solo)
+            std::vector<Item> children; // rows of its own, opened beside it (its right-hand words "›" when it has none)
+            bool choice = false;        // its rows a choice: each with a lens, the ticked one lit (Change type ›)
         };
 
         struct Column
@@ -65,6 +71,8 @@ namespace coolsynth::panel
         void showAt(Spec spec, juce::Point<float> at, std::function<void(int)> picked);
         void close(int id = 0);
         [[nodiscard]] bool showing() const noexcept { return isVisible(); }
+        /** What opened it (`show`'s `near`), for the focus to go back to when it closes (WP12); null after showAt. */
+        [[nodiscard]] juce::Component* opener() const noexcept { return openedBy.getComponent(); }
 
         void paint(juce::Graphics&) override;
         void mouseMove(const juce::MouseEvent&) override;
@@ -83,6 +91,13 @@ namespace coolsynth::panel
             juce::Rectangle<float> area; // in the board
         };
         [[nodiscard]] std::vector<Shown> rows() const;
+        /** The open row's own rows, beside it; empty while none is open. */
+        [[nodiscard]] std::vector<Shown> subRows() const;
+        /** The row whose own rows are open, by its words; empty for none. */
+        [[nodiscard]] juce::String openRow() const;
+        /** Opens the own rows of the row with these words, as pointing at it does; false when it has none. */
+        bool openRowNamed(const juce::String& text);
+        [[nodiscard]] juce::Rectangle<float> subPlateArea() const; // in the board; empty while none is open
         [[nodiscard]] juce::StringArray heads() const;
         [[nodiscard]] juce::Rectangle<float> plateArea() const; // in the board
         [[nodiscard]] const Spec& spec() const noexcept { return shownSpec; }
@@ -99,13 +114,21 @@ namespace coolsynth::panel
             juce::Rectangle<float> area; // in the plate
         };
         void layOut(juce::Rectangle<float> near);
+        void paintMain(juce::Graphics&);
         /** show() and showAt()'s shared work, with the place worked out by layOut. */
         void open(Spec spec, std::function<void(int)> picked, const std::function<void()>& place);
         /** The names in the board's map while open (Spec::mapName): the plate's and each row's; taken out on close. */
         void nameParts();
         void unnameParts();
         int rowAt(juce::Point<float> inBoard) const;
+        int subRowAt(juce::Point<float> inBoard) const;
         void light(int index);
+        void lightSub(int index);
+        /** Opens the own rows of the placed row `index` beside it (-1 closes them); `lightFirst` lights their first. */
+        void openSub(int index, bool lightFirst);
+        void moveSubLight(int step);
+        void nameSubParts();
+        void unnameSubParts();
         void moveLight(int step, bool acrossColumns);
         juce::Rectangle<int> rowRepaintArea(int index) const;
 
@@ -120,11 +143,18 @@ namespace coolsynth::panel
         float aboveBottom = 0.0f;                         // where the rows above the groups end, in the plate; 0: none
         int lit = -1;
         bool downInside = false;
+        juce::Component::SafePointer<juce::Component> openedBy;
+        // the open row's own rows: which placed row, theirs placed in the board, the lit one
+        int subOf = -1, subLit = -1;
+        std::vector<Placed> subPlaced; // areas in the sub plate
+        juce::Rectangle<float> subPlate;
+        bool subChoice = false;
         std::optional<juce::Point<float>> openedAt; // showAt's point, else none
         // the map's parts (made as needed, kept, never deleted while open): the plate, and a spot on each row
         class Spot;
         std::unique_ptr<Spot> plateSpot;
         std::vector<std::unique_ptr<Spot>> rowSpots;
+        std::vector<std::unique_ptr<Spot>> subSpots; // the open row's own rows' spots
         UiMap* namedIn = nullptr;
     };
 }

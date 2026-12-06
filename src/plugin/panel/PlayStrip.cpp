@@ -572,17 +572,14 @@ namespace coolsynth::panel
             knob->showsIdle = true; // D404
             knob->band = skin().colours.macro[static_cast<std::size_t>(i)];
             knob->setBounds(whole(Knob::boxOf({ macroX + macroStep * static_cast<float>(i), macroY }, macroSize)));
-            // 1 to 4 stand where the old panel's knobs 1 to 4 did; 5 to 8 have no such place, so their menu learns
-            // the macro itself (D380)
-            if (i < 4)
-                knob->onMenu = [this, i] { if (actions.learnMenu) actions.learnMenu(i + 1, *macros[static_cast<std::size_t>(i)]); };
-            else
-                knob->onMenu = [this, i]
-                {
-                    auto& k = *macros[static_cast<std::size_t>(i)];
-                    if (actions.learnSettingMenu && k.parameter() != nullptr)
-                        actions.learnSettingMenu(k.parameter()->getParameterID(), k.name, k);
-                };
+            // the knob menu (WP11): its one learn row learns the macro itself (D448), its head the place, "Macro 3 · Warmth"
+            knob->onMenu = [this, i]
+            {
+                auto& k = *macros[static_cast<std::size_t>(i)];
+                const auto place = "Macro " + juce::String(i + 1);
+                if (actions.learnSettingMenu && k.parameter() != nullptr)
+                    actions.learnSettingMenu(k.parameter()->getParameterID(), k.name == place ? place : place + dot + k.name, k);
+            };
             addAndMakeVisible(*knob);
             macros[static_cast<std::size_t>(i)] = std::move(knob);
             auto spot = std::make_unique<MacroName>();
@@ -606,7 +603,19 @@ namespace coolsynth::panel
             knob->name = alwaysNames[j];
             knob->bandFrom = j == 1 || j == 2 ? 0.5f : 0.0f; // Brightness and Space have a middle (the drawing's bi)
             knob->setBounds(whole(Knob::boxOf({ alwaysX + alwaysStep * static_cast<float>(j), alwaysY }, alwaysSize)));
-            knob->onMenu = [this, j] { if (actions.learnMenu) actions.learnMenu(learnPlaces[j], *always[static_cast<std::size_t>(j)]); };
+            // the knob menu (WP11): Glide, Brightness and Space learn their setting, now that knobs 6 to 8 follow the card
+            // (D448); Layer A, Layer B, Effects and Volume their fader, as the faders stay
+            knob->onMenu = [this, j]
+            {
+                auto& k = *always[static_cast<std::size_t>(j)];
+                if (j < 3)
+                {
+                    if (actions.learnSettingMenu && k.parameter() != nullptr)
+                        actions.learnSettingMenu(k.parameter()->getParameterID(), k.name, k);
+                }
+                else if (actions.learnMenu)
+                    actions.learnMenu(learnPlaces[j], k);
+            };
             addAndMakeVisible(*knob);
             always[static_cast<std::size_t>(j)] = std::move(knob);
         }
