@@ -1344,7 +1344,7 @@ void SynthAudioProcessor::applyProgram(int index)
 {
     if (index < 0 || index >= getNumPrograms())
         return;
-    refusedState.reset(); // a sound chosen: a refused project is no longer kept (K1)
+    dropRefusedState(); // a sound chosen: a refused project is no longer kept (K1)
     currentProgram = index;
     playingFactorySound = true;
     const auto& preset = coolsynth::presets::getFactoryPreset(index);
@@ -2577,11 +2577,15 @@ void SynthAudioProcessor::followRemoteControls()
 void SynthAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     // A refused project stays as it came until the player loads or edits (K1): a host's next save, or its autosave,
-    // would otherwise write the start sound over it.
-    if (refusedState.getSize() > 0)
+    // would otherwise write the start sound over it. A save on another thread copies them under the lock a load on the
+    // message thread lets them go under (TODO 60).
     {
-        destData = refusedState;
-        return;
+        const juce::ScopedLock hold(refusedStateLock);
+        if (refusedState.getSize() > 0)
+        {
+            destData = refusedState;
+            return;
+        }
     }
     // An audition is never saved (K2): on the message thread it ends first; elsewhere the sound in work it keeps is
     // what is written, as the end of the audition gives it back.
@@ -2597,6 +2601,17 @@ void SynthAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
     }
     writeOwnState(destData);
 }
+
+void SynthAudioProcessor::dropRefusedState() noexcept
+{
+    juce::MemoryBlock gone;
+    {
+        const juce::ScopedLock hold(refusedStateLock);
+        if (refusedState.getSize() == 0)
+            return;
+        refusedState.swapWith(gone);
+    }
+} // gone is freed here, outside the lock
 
 void SynthAudioProcessor::writeOwnState(juce::MemoryBlock& destData)
 {
@@ -2658,7 +2673,11 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
         const auto refuse = [&](const juce::String& why)
         {
             if (! restoringOwnState)
-                refusedState = juce::MemoryBlock(data, static_cast<std::size_t>(sizeInBytes));
+            {
+                juce::MemoryBlock kept(data, static_cast<std::size_t>(sizeInBytes));
+                const juce::ScopedLock hold(refusedStateLock);
+                refusedState.swapWith(kept); // the bytes before, if any, go when kept leaves, after the lock
+            }
             stateNotice = why;
         };
         // This version's state, or an older one from 0.9.0's on (K1); older than 0.9.0 (before WP07) or newer refused.
@@ -2699,7 +2718,7 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 
         if (applied)
         {
-            refusedState.reset();
+            dropRefusedState();
             // A state's own learned controls (before D211) are not read: the controller setup is the computer's now.
             setPatchIdentity(xml->getStringAttribute(processorStatePatchNameProperty, "Init"),
                              xml->getBoolAttribute(processorStatePatchDirtyProperty, false));
@@ -3259,7 +3278,7 @@ void SynthAudioProcessor::parameterGestureChanged(int parameterIndex, bool gestu
 
     if (gestureIsStarting)
     {
-        refusedState.reset(); // an edit on purpose: the sound played is the player's now, not a refused project's (K1)
+        dropRefusedState(); // an edit on purpose: the sound played is the player's now, not a refused project's (K1)
         if (activeGestureCount++ == 0)
         {
             if (joinNextGesture && ! undoHistory.isEditPending())
@@ -3378,7 +3397,7 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
 void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const std::function<void()>& edit)
 {
     jassert(juce::MessageManager::existsAndIsCurrentThread());
-    refusedState.reset(); // a load or an edit on purpose ends the keeping of a refused project (K1)
+    dropRefusedState(); // a load or an edit on purpose ends the keeping of a refused project (K1)
 
     // A gesture that is still open would otherwise swallow this edit into its step.
     if (undoHistory.isEditPending())

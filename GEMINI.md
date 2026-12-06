@@ -24,9 +24,10 @@ the current state.
   first for the Mac, with its .pkg; the 808 drums in the Kit mode, D255 to D262, D272), 0.7.0 on 2026-11-25 (the
   808 circuits faster, the 303 and 808 apps beside it, D367) and 0.8.0 on 2026-11-28 (a player's list, D373: a
   search box and kinds in Home, the Mixer page, the Pitch and Mod strips, the latched arp line, the reverbs' Size
-  in seconds, a layer never emptied by a pick for the other). 0.9.0 is set for 2026-12-06, Windows only (D376): the
+  in seconds, a layer never emptied by a pick for the other). 0.9.0 followed on 2026-12-06, Windows only (D376): the
   new panel (D375, packages 1 to 12), the Atelier and the Workshop's inits, 209 sounds; sounds and projects of
-  0.8.0 and older do not load. The instruments are still the 0.3.0 zips.
+  0.8.0 and older do not load. 0.9.1 is the loading repairs (D461, D466) and Succession 808 playing the 808; its
+  tag waits for the user. The instruments are still the 0.3.0 zips.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
   `external/coolsynth-engine` (D265), shared with the planned CoolSynth 808. Its `src/synth`, `src/diagnostics`,
   circuit netlists (`tools/tr808`, `tools/kick808`, `tools/kick909`) and its own tests are there; paths below
@@ -67,9 +68,9 @@ the current state.
 - Output is deterministic (D224): every random source restarts from its seed at a reset and when the host's
   transport starts, a bounce waits for sounds to load, and a voice cap by measured cost (`src/synth/v3/VoiceCost.h`)
   keeps a sound within half a block; `tests/DeterminismTests.cpp` holds every preset to it bit for bit.
-- A state must name every parameter (`buildSanitizedParameterStateTree`): a new parameter always raises
-  `processorStateFormatVersion` and `patchFormatVersion`, or older states are refused (D225). Since WP07 (state 18,
-  saved sound 17) only the current version loads, with no migration (D375). The Master Boost
+- A state of this version must name every parameter (`buildSanitizedParameterStateTree`): a new parameter always
+  raises `processorStateFormatVersion` and `patchFormatVersion` (D225). Older states from 0.9.0's on (state 21,
+  saved sound 20) load, a setting they do not name at its default (D466); older ones are refused. The Master Boost
   (`masterBoost`, 0 to +12 dB) sits above the Master fader's top; presets stay at -20 LUFS (D153). A controller's
   fader 4 runs along the Master's whole travel, 0 dB at four fifths (D228).
 - Plugin checks (D228): `tests/HostedPluginTests.cpp` hosts the built VST3; pluginval and clap-validator live in

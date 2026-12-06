@@ -6,9 +6,13 @@
 // Group "Interface". The processors and the editor live on the heap (MSVC Debug frames); the saved sounds go to a
 // folder of the test's own.
 
+#include <atomic>
 #include <cmath>
+#include <cstring>
 #include <map>
 #include <memory>
+#include <thread>
+#include <vector>
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -1718,3 +1722,187 @@ private:
 };
 
 static LoadingKeepingTests loadingKeepingTests;
+
+/** The 0.9.1 bundle: Succession 808 plays the 808 its Model knob shows, by a render (it played the 909's circuit up
+    to 0.9.0, D466); a project of 0.9.0 holding it plays the 808 too; a host's save on another thread while a load on
+    the message thread lets a refused project's bytes go (TODO 60). */
+class LoadingReleaseTests final : public juce::UnitTest
+{
+public:
+    LoadingReleaseTests() : juce::UnitTest("Loading (0.9.1): Succession 808's model, a save during a load", "Interface") {}
+
+    void runTest() override
+    {
+        successionPlays808();
+        saveDuringLoad();
+    }
+
+private:
+    static constexpr double rate = 48000.0;
+    static constexpr int block = 256;
+
+    static std::unique_ptr<SynthAudioProcessor> prepared()
+    {
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setNonRealtime(true);
+        synth->ignoreLoadForTesting(true);
+        synth->setPlayConfigDetails(0, 2, rate, block);
+        synth->prepareToPlay(rate, block);
+        return synth;
+    }
+
+    /** One C4 at velocity 110, held 0.6 s, then 0.4 s let go; both channels. */
+    static std::vector<float> hit(SynthAudioProcessor& synth)
+    {
+        std::vector<float> out;
+        juce::AudioBuffer<float> buffer(2, block);
+        juce::MidiBuffer midi;
+        const int blocks = static_cast<int>(rate / block), release = static_cast<int>(0.6 * rate / block);
+        for (int b = 0; b < blocks; ++b)
+        {
+            midi.clear();
+            if (b == 0)
+                midi.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(110)), 17);
+            else if (b == release)
+                midi.addEvent(juce::MidiMessage::noteOff(1, 60), 5);
+            buffer.clear();
+            synth.processBlock(buffer, midi);
+            for (int ch = 0; ch < 2; ++ch)
+                out.insert(out.end(), buffer.getReadPointer(ch), buffer.getReadPointer(ch) + block);
+        }
+        return out;
+    }
+
+    static bool same(const std::vector<float>& a, const std::vector<float>& b)
+    {
+        return a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size() * sizeof(float)) == 0;
+    }
+
+    static double largestDifference(const std::vector<float>& a, const std::vector<float>& b)
+    {
+        double largest = 0.0;
+        for (std::size_t i = 0; i < std::min(a.size(), b.size()); ++i)
+            largest = std::max(largest, static_cast<double>(std::abs(a[i] - b[i])));
+        return largest;
+    }
+
+    REVIEW_TEST_APART void successionPlays808()
+    {
+        beginTest("Succession 808 plays the 808 its Model knob shows, by a render (D466)");
+        const int succession = presetIndex("Succession 808");
+        expect(succession >= 0);
+        const juce::String model = "pA.g1.p1";
+
+        // As a host or the list loads it.
+        auto loaded = prepared();
+        loaded->setCurrentProgram(succession);
+        const float raw = loaded->getValueTreeState().getRawParameterValue(model)->load();
+        expectEquals(textOf(*loaded, "pA.g1.type"), juce::String("Kick"));
+        expectEquals(textOf(*loaded, model), juce::String("808"), "the knob shows the 808");
+        expectEquals(raw, 0.0f, "the engine reads the 808 (0.9.0 kept VA's Shape, 2/3, which rounds to the 909)");
+        const auto asLoaded = hit(*loaded);
+
+        // The model written on purpose: Modern, then the 808 again.
+        auto chosen = prepared();
+        chosen->setCurrentProgram(succession);
+        gestured(*chosen, model, 1.0f);
+        gestured(*chosen, model, 0.0f);
+        const auto as808 = hit(*chosen);
+        expect(same(asLoaded, as808), "the load plays what the 808 chosen by hand plays; largest difference "
+                                          + juce::String(largestDifference(asLoaded, as808)));
+
+        // The 909, as 0.9.0 played it: the stored number put back under the knob, which still reads 808.
+        auto old = prepared();
+        old->setCurrentProgram(succession);
+        old->getValueTreeState().getRawParameterValue(model)->store(2.0f / 3.0f);
+        const auto as909 = hit(*old);
+        expectEquals(textOf(*old, model), juce::String("808"));
+        const auto apart = largestDifference(asLoaded, as909);
+        expect(apart > 0.01, "the render tells the 909 apart from the 808: largest difference " + juce::String(apart));
+        logMessage("Succession 808, the 808 against 0.9.0's 909: largest sample difference " + juce::String(apart, 4));
+
+        // A project 0.9.0 saved with it holds the stored number, 2/3: it opens on the 808.
+        juce::MemoryBlock state;
+        loaded->getStateInformation(state);
+        auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), static_cast<int>(state.getSize()));
+        expect(xml != nullptr);
+        if (xml == nullptr)
+            return;
+        xml->setAttribute("formatVersion", 21);
+        bool written = false;
+        for (auto* parameters : xml->getChildIterator())
+            for (auto* param : parameters->getChildWithTagNameIterator("PARAM"))
+                if (param->getStringAttribute("id") == model)
+                {
+                    param->setAttribute("value", 2.0 / 3.0);
+                    written = true;
+                }
+        expect(written, "the project names the model");
+        juce::MemoryBlock project;
+        juce::AudioProcessor::copyXmlToBinary(*xml, project);
+        auto reopened = prepared();
+        reopened->setCurrentProgram(presetIndex("Reese"));
+        reopened->setStateInformation(project.getData(), static_cast<int>(project.getSize()));
+        expectEquals(reopened->takeStateNotice(), juce::String(), "0.9.0's project loads");
+        expectEquals(reopened->getValueTreeState().getRawParameterValue(model)->load(), 0.0f, "and its Kick reads the 808");
+        expect(same(asLoaded, hit(*reopened)), "and plays it");
+    }
+
+    REVIEW_TEST_APART void saveDuringLoad()
+    {
+        beginTest("A host's save on another thread while a load lets a refused project's bytes go (TODO 60)");
+        auto source = std::make_unique<SynthAudioProcessor>();
+        source->setCurrentProgram(presetIndex("Glass Bell"));
+        juce::MemoryBlock sourceState;
+        source->getStateInformation(sourceState);
+        auto xml = juce::AudioProcessor::getXmlFromBinary(sourceState.getData(), static_cast<int>(sourceState.getSize()));
+        expect(xml != nullptr);
+        if (xml == nullptr)
+            return;
+        xml->setAttribute("formatVersion", 9);
+        // Large, so a copy takes long enough for a free on the other thread to land inside it.
+        xml->setAttribute("padding", juce::String::repeatedString("x", 4 << 20));
+        juce::MemoryBlock refused;
+        juce::AudioProcessor::copyXmlToBinary(*xml, refused);
+
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        std::atomic<bool> stop { false };
+        std::atomic<int> saves { 0 }, empty { 0 }, torn { 0 };
+        std::thread host([&]
+        {
+            while (! stop.load())
+            {
+                juce::MemoryBlock saved;
+                synth->getStateInformation(saved);
+                if (saved.getSize() == 0)
+                    ++empty;
+                else if (saved.getSize() == refused.getSize() && saved != refused)
+                    ++torn; // read while the bytes were let go: freed memory, not the project
+                ++saves;
+            }
+        });
+        int kept = 0;
+        for (int i = 0; i < 24; ++i)
+        {
+            synth->setStateInformation(refused.getData(), static_cast<int>(refused.getSize()));
+            (void) synth->takeStateNotice();
+            kept += synth->keepsRefusedState() ? 1 : 0;
+            // the host's thread copying the kept bytes again and again: the load below lets them go in the middle of a copy
+            const int seen = saves.load();
+            const auto until = juce::Time::getMillisecondCounter() + 2000;
+            while (saves.load() < seen + 3 && juce::Time::getMillisecondCounter() < until)
+                std::this_thread::yield();
+            synth->setCurrentProgram(presetIndex(i % 2 == 0 ? "Supersaw" : "Reese")); // a load lets the bytes go
+        }
+        stop.store(true);
+        host.join();
+        expectEquals(kept, 24, "each refused project kept until the load");
+        expect(! synth->keepsRefusedState(), "and let go by it");
+        expect(saves.load() > 0, "the host saved meanwhile");
+        expectEquals(empty.load(), 0, "every save wrote a whole state");
+        expectEquals(torn.load(), 0, "no save wrote the refused project's bytes half let go");
+        logMessage("saves during the loads: " + juce::String(saves.load()));
+    }
+};
+
+static LoadingReleaseTests loadingReleaseTests;
