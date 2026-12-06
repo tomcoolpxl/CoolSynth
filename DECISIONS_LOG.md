@@ -9866,3 +9866,44 @@ them and dictated.
   - What a Sample card shows when its sound names an instrument that is not installed is not drawn: the builder
     reports what it does today, and nothing changes there until asked.
   - The three picks go to one builder after package 9's, with TODO 51's leftovers.
+
+## D447. Package 11 has its paper; the lead's calls on seven of its open points (2026-12-06)
+
+- `docs/design/interface-packages/WP11-controllers.md` (7a550aa), written from the code at 019ec5b and from how
+  other synths and hosts do it, its sources named in it. Five bundles: one knob menu for every knob; the slot menu
+  with Copy, Paste and Swap; Lock; pages for the CLAP remote controls and learned controllers; the MiniLab from
+  the same model, with the MCP for controllers (TODO 28).
+- Built already, though the plan lists it for package 11: Preferences in the new look, the setup card and its
+  guided setup (D411), the outlined card the knobs follow, the tab's layer menu (D404), the row menu (WP10), MIDI
+  learn of a single setting (D429).
+- Stale lines it met, corrected by package 11's builder with the code they describe: `INTERFACE_PLAN.md` 65,
+  `OPEN-POINTS.md` on what a learn names, WP09's and WP10's line on the D421 edge, the learn words in
+  `WP11-hint-words-as-built.md`, `GEMINI.md`'s `src/midi/ControllerSetup`, `InterfaceModel::hint`'s pads, the
+  old section names in the CLAP pages and on the MiniLab's screen, the hosts named without a source in
+  `RemoteControlPages.cpp`.
+- The lead's calls, each a behaviour with a source in the paper, each overrulable:
+  - The DAW's pages (CLAP): every filled card of both layers, then the master's effects, the Macros page first;
+    a section named by its place (`A · P2 Ladder`), its pages `Ladder 1`, `Ladder 2`; the open card suggested.
+    Surge XT lists both scenes always. Only Bitwig is known to read them, and Bitwig waits (D380).
+  - Swap with offers the slots of the same kind in both layers, as Surge swaps within a kind.
+  - Copy layer and Paste into layer A or B sit in the tab's right-click menu, where D404 put a layer's actions;
+    D235 asked for the copy.
+  - The modulator row's cards get Copy, Paste and Reset only; Swap and Clear mean little where the row is fixed.
+  - Shift+F10 and the Menu key act on the control under the pointer until package 12 gives keyboard focus, then
+    on the focused one (Microsoft's rule).
+  - A Novation Circuit ready profile is built from Novation's own guides (macros on CC 80 to 87, Synth 1 on
+    channel 1, Synth 2 on channel 2), picked from the setup card's list; untried until a Circuit plays it, and
+    `REVISIT.md` says so.
+  - What the paper lists under "By convention" is built as written.
+- For the user, by pick list with a view each (the first three hang together and are asked in this order):
+  - Pages: 8 of the open card, or 4 of it and four fixed as built. D375 says "8 knobs follow the open card";
+    D411's approved guided setup keeps the page knob and Glide, Brightness and Space. Both are the user's.
+  - How a controller steps a card's pages, if the pages become 8.
+  - What the knobs hold with the lid closed.
+  - The macro knobs' two learn rows.
+  - The knob menu's head: the place as D402's drawing has it, or the name and mapping as D403's words have it.
+  - Where locks are kept, and their mark on a knob.
+  - The MiniLab's screen.
+  - Undo for the menus' changes (D235: "each change one undo step"): a history with Ctrl+Z, an Undo in the notice,
+    or parked.
+- Bundles 1 to 3 wait for the head, the lock and the undo answers; bundle 4 for the pages; bundle 5 for the screen.
