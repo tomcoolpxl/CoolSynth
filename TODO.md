@@ -1091,10 +1091,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     `WP15-ux-review-*.md`: first minutes (U), keeping and controllers (K), editing (E). A builder strikes an
     item here when its test holds it; nothing is done until then.
     - The loading builder, running (D461):
-      - ~~F1 to F9~~; the loading paper's designs that confuse: a one-layer load keeps the other layer, Into as a
-        hidden mode, ~~▶ looking like a load~~, ~~a click on the loaded row~~, ~~the browser and the list differing~~, the
-        room line naming layer A only, the Samples tab looking like Sounds, missing instruments listed and
-        silent, locks not shown in the browser, a host's program change making no undo step.
+      - ~~F1 to F9~~; the loading paper's designs that confuse: ~~a one-layer load keeps the other layer~~, ~~Into as a
+        hidden mode~~, ~~▶ looking like a load~~, ~~a click on the loaded row~~, ~~the browser and the list differing~~, ~~the
+        room line naming layer A only~~, ~~the Samples tab looking like Sounds~~, ~~missing instruments listed and
+        silent~~, ~~locks not shown in the browser~~, a host's program change making no undo step.
       - K1 (a refused project overwritten by the host's next save), K2 (closing during ▶), ~~K3~~, K4 ("Init"
         reopens as Reese), K6 (a stale Undo row after a restore), K7 (a saved sound taken for a factory one by
         name), K17 (factory indices in Revert and the host's program numbers), ~~E2 (a Kick's model)~~.
