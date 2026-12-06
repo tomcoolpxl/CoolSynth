@@ -1300,7 +1300,10 @@ namespace coolsynth::panel
                                 numbers[k] = static_cast<int>(n) + 1;
             }
             for (std::size_t k = 0; k < 4; ++k)
+            {
                 bars[k]->setNumber(numbers[k]);
+                knobs[k]->setControllerKnob(numbers[k]); // WP12: its description says it
+            }
             if (on == shownOnKnobs && numbers == shownNumbers)
                 return false;
             shownOnKnobs = on;
@@ -2581,6 +2584,8 @@ namespace coolsynth::panel
                         if (page.ids[n] == p->getParameterID())
                             numbers[static_cast<std::size_t>(i)] = static_cast<int>(n) + 1;
         }
+        for (int i = 0; i < used; ++i) // WP12: each knob's description says its number
+            pool[static_cast<std::size_t>(i)]->setControllerKnob(numbers[static_cast<std::size_t>(i)]);
         if (numbers == numbersShown)
             return false;
         numbersShown = std::move(numbers);
@@ -3728,12 +3733,31 @@ namespace coolsynth::panel
                 for (const auto& row : shown.rings)
                     rings.push_back(ringOf(row, v));
             count = static_cast<int>(shown.counted.size());
+            // its description (WP12): what moves it, largest first, three named and the rest counted
+            juce::StringArray moves;
+            int more = 0;
+            for (const auto* list : { &shown.rings, &shown.counted })
+                for (const auto& row : *list)
+                {
+                    if (moves.size() == 3)
+                    {
+                        ++more;
+                        continue;
+                    }
+                    moves.add(modRoutings.sourceName(row.layer, row.source) + " "
+                              + (row.kind == RoutingRow::Kind::builtIn ? juce::String("fixed") : percent(row.amount)));
+                }
+            if (more > 0)
+                moves.add("and " + juce::String(more) + " more");
+            knob.setMovedBy(moves.isEmpty() ? juce::String() : "Modulated by " + moves.joinIntoString(", "));
             if (knob.look().size < 30.0f && rings.size() > 1) // the small knob: its largest alone (D444 view 2, way C)
             {
                 count += static_cast<int>(rings.size()) - 1;
                 rings.resize(1);
             }
         }
+        else
+            knob.setMovedBy({});
         const bool same = count == knob.count && rings.size() == knob.rings.size()
                           && std::equal(rings.begin(), rings.end(), knob.rings.begin(),
                                         [](const kit::Ring& a, const kit::Ring& b) { return a.colour == b.colour && a.from == b.from && a.to == b.to; });

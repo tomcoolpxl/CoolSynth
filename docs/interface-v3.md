@@ -296,9 +296,10 @@ The sound list's and the layer tab's menus are under their parts above.
 - Shift+F10 or the Menu key: the focused control's menu.
 - Escape: closes what is open, the last first (a learn, a drag, a menu, a Rename or Delete box, the knob's box, Save sound, the browser, the controller card, Preferences), and the focus goes back where it was; with nothing open, back one level in the sound list.
 - In the sound list: Up and Down, Page Up and Page Down, Home and End, Enter to load, Backspace back.
+- In the browser's list, its filter columns and the Matrix's list: Up and Down, Page Up and Page Down, Home and End, a letter; the row follows. In the Matrix's grid the arrows go to the next lens that way.
 - In a menu: the arrows, Home and End, a letter for the next row starting with it, Enter or Space to choose; Right opens a `›` row, Left goes back; Escape or Tab closes it.
 
-Narrator and other screen readers hear each control's name and value, and the notices.
+Narrator and other screen readers hear each control's name and value, and the notices; a knob also says what modulates it and which controller knob is on it.
 
 Some DAWs keep Ctrl+Z for themselves.
 In REAPER a plug-in window gets the keys only with "Send all keyboard input to plug-in" on: right-click the plug-in window's title bar.

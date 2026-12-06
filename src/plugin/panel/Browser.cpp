@@ -294,10 +294,69 @@ namespace coolsynth::panel
                     click();
             }
 
+            /** A spot that only shows words (the foot's sound name, "For A · G1 Sample"): static text to a screen reader. */
+            bool text = false;
+
             std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
             {
+                if (text)
+                    return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::staticText);
                 return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
                                                                     juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+            }
+        };
+
+        /** "Lead, Main Stage, VA and Wavetable, 3 stars": a row's description to a screen reader (WP12). */
+        juce::String heardWords(juce::StringArray parts, const juce::StringArray& pills, int rating)
+        {
+            if (pills.size() > 0)
+            {
+                auto joined = pills.size() == 1 ? pills[0] : pills.joinIntoString(", ", 0, pills.size() - 1) + " and " + pills[pills.size() - 1];
+                parts.add(joined);
+            }
+            if (rating > 0)
+                parts.add(starWords(rating));
+            parts.removeEmptyStrings();
+            return parts.joinIntoString(", ");
+        }
+
+        /** "Rate 3 stars", "Rate 1 star": a star's name to a screen reader (WP12). */
+        juce::String rateWords(int k) { return "Rate " + starWords(k); }
+
+        /** Typing to jump in a list (WP12, the APG's listbox): letters typed within 500 ms make one search. */
+        struct TypeAhead
+        {
+            juce::String typed;
+            juce::uint32 at = 0;
+
+            /** The words to look for after `key`, or empty when it is no printable character. */
+            juce::String add(const juce::KeyPress& key)
+            {
+                const auto c = key.getTextCharacter();
+                if (c < ' ' || key.getModifiers().isCommandDown() || key.getModifiers().isAltDown())
+                    return {};
+                const auto now = juce::Time::getMillisecondCounter();
+                if (now - at > 500)
+                    typed.clear();
+                at = now;
+                typed += juce::String::charToString(c);
+                return typed;
+            }
+
+            /** The next of `count` rows from `from` (wrapping, `from` itself last unless the search grew) whose words
+                start with what was typed; -1 for none. */
+            int find(int count, int from, const std::function<juce::String(int)>& wordsOf) const
+            {
+                if (count <= 0 || typed.isEmpty())
+                    return -1;
+                const int start = typed.length() > 1 ? from : from + 1; // a longer search may stay on its row
+                for (int n = 0; n < count; ++n)
+                {
+                    const int i = ((start + n) % count + count) % count;
+                    if (wordsOf(i).startsWithIgnoreCase(typed))
+                        return i;
+                }
+                return -1;
             }
         };
     }
@@ -315,7 +374,7 @@ namespace coolsynth::panel
     };
 
     /** A filter column's row (.it): its lens and wash while chosen, a line under all but the list's last. */
-    class Browser::FilterRow final : public juce::Component, public Clickable
+    class Browser::FilterRow final : public juce::Component, public Clickable, public coolsynth::controls::HasFocusOutline
     {
     public:
         FilterRow(FilterColumn& c, juce::String words, juce::String v) : column(c), text(std::move(words)), value(std::move(v))
@@ -333,6 +392,18 @@ namespace coolsynth::panel
                 click();
         }
         void paint(juce::Graphics&) override;
+        /** The column's keys on its chosen row (WP12): moving chooses, the focus follows. */
+        bool keyPressed(const juce::KeyPress& key) override;
+        /** Its outline for the keys' mark: the row, the next touching it (the mark inside). */
+        [[nodiscard]] coolsynth::controls::FocusOutline focusOutline() const override { return { getLocalBounds().toFloat(), 0.0f, true }; }
+
+        /** A list item to a screen reader (WP12): selected while chosen; press chooses it. */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<focus::StateHandler>(*this, juce::AccessibilityRole::listItem,
+                                                         juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }),
+                                                         [this](juce::AccessibleState s) { s = s.withSelectable(); return chosen ? s.withSelected() : s; });
+        }
 
         FilterColumn& column;
         const juce::String text, value; // value: empty for the "All" row
@@ -354,7 +425,30 @@ namespace coolsynth::panel
             rows.back()->last = true;
             for (auto& r : rows)
                 addChildComponent(*r);
+            // WP12: a list to a screen reader, named by its head; its chosen row the one Tab stop
+            static const juce::StringArray heads { "Room", "Kind", "Made with", "Source", "Family" };
+            setTitle(heads[which]);
+            setFocusContainerType(FocusContainerType::focusContainer);
+            rows.front()->setWantsKeyboardFocus(true);
         }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::list);
+        }
+
+        /** The chosen row's place, or 0. */
+        [[nodiscard]] int chosenIndex() const
+        {
+            for (int i = 0; i < static_cast<int>(rows.size()); ++i)
+                if (rows[static_cast<std::size_t>(i)]->chosen)
+                    return i;
+            return 0;
+        }
+
+        /** The keys on its chosen row (WP12, the APG's listbox): Up, Down, Page keys, Home, End and a typed letter choose
+            another row, which takes the focus and comes into view. */
+        bool key(const juce::KeyPress& k);
 
         [[nodiscard]] int wholeRows() const { return juce::jmax(1, static_cast<int>(static_cast<float>(getHeight()) / rowHeight)); }
         [[nodiscard]] int maxFirst() const { return juce::jmax(0, static_cast<int>(rows.size()) - wholeRows()); }
@@ -376,13 +470,33 @@ namespace coolsynth::panel
 
         void choose(const juce::String& value)
         {
+            bool any = false;
             for (auto& r : rows)
+            {
                 if (r->chosen != (r->value == value))
                 {
                     r->chosen = r->value == value;
                     r->repaint();
                 }
+                r->setWantsKeyboardFocus(r->chosen); // WP12: the chosen row is the column's Tab stop
+                any = any || r->chosen;
+            }
+            if (! any)
+                rows.front()->setWantsKeyboardFocus(true);
         }
+
+        /** Row `i` in view, scrolled only as far as needed. */
+        void keepInView(int i)
+        {
+            const int whole = wholeRows();
+            if (i < first)
+                first = i;
+            else if (i >= first + whole)
+                first = i - whole + 1;
+            place();
+        }
+
+        TypeAhead typing;
 
         void resized() override { place(); }
 
@@ -426,13 +540,14 @@ namespace coolsynth::panel
     /** A row of the table (.bt): the cursor's row lit (.bt.is) with its lens; the play button, lit while its phrase
         plays (D412); the name, kind, room, pills and stars. Pooled: a row in view shows whichever sound the scroll puts
         there, and is never deleted. */
-    class Browser::TableRow final : public juce::Component, public Clickable
+    class Browser::TableRow final : public juce::Component, public Clickable, public coolsynth::controls::HasFocusOutline
     {
     public:
         TableRow(Plate& p, int s) : plate(p), slot(s), menuSpot(false)
         {
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            menuSpot.setAccessible(false); // the MCP's spot only: the row's menu is Shift+F10 on the row (WP12)
             addAndMakeVisible(menuSpot); // first, under the rest: it takes no mouse
             addAndMakeVisible(play);
             for (auto& s2 : starSpots)
@@ -454,6 +569,16 @@ namespace coolsynth::panel
         /** Where the name's lettering ends, in the row (the menu opens 16 after it, as the list's). */
         [[nodiscard]] float nameEnd() const;
         [[nodiscard]] juce::String describe() const;
+        /** What a screen reader hears after its name (WP12): "Lead, Main Stage, VA and Wavetable, 3 stars, Playing". */
+        [[nodiscard]] juce::String heard() const;
+
+        /** The list's keys on the cursor's row (WP12): the plate's, which may rebind this row to another sound. */
+        bool keyPressed(const juce::KeyPress& key) override;
+        /** Its outline for the keys' mark: the row, the next touching it (the mark inside). */
+        [[nodiscard]] coolsynth::controls::FocusOutline focusOutline() const override { return { getLocalBounds().toFloat(), 0.0f, true }; }
+        /** A list item to a screen reader (WP12): selected on the cursor; press loads it as a click; a sound's row its menu
+            by showMenu. Pooled as JUCE's own ListBox rows: the rows in view only. */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
         Plate& plate;
         const int slot;
@@ -469,7 +594,21 @@ namespace coolsynth::panel
     class Browser::Table final : public juce::Component
     {
     public:
-        explicit Table(Plate& p) : plate(p) { setMouseClickGrabsKeyboardFocus(false); }
+        explicit Table(Plate& p) : plate(p)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setFocusContainerType(FocusContainerType::focusContainer); // WP12: its rows' list to a screen reader
+        }
+
+        /** A list to a screen reader (WP12), named with its count ("214 sounds"); the rows in view its direct children, as
+            UI Automation's selection wants. */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::list);
+        }
+
+        /** The row showing the cursor's sound, or none (scrolled out, or no sound of the list loaded). */
+        [[nodiscard]] TableRow* cursorRow() const;
 
         [[nodiscard]] int wholeRows() const { return juce::jmax(1, static_cast<int>(static_cast<float>(getHeight()) / rowHeight)); }
         void place();
@@ -479,7 +618,7 @@ namespace coolsynth::panel
 
         Plate& plate;
         std::vector<std::unique_ptr<TableRow>> rows;
-        int first = 0;
+        int first = 0, shownFirst = -1;
         float wheelSum = 0.0f;
     };
 
@@ -492,6 +631,7 @@ namespace coolsynth::panel
         {
             setInterceptsMouseClicks(false, true);
             setMouseClickGrabsKeyboardFocus(false);
+            nameSpot.text = true; // WP12: the loaded sound's name, static text to a screen reader
             nameSpot.setMouseCursor(juce::MouseCursor::NormalCursor);
             addChildComponent(nameSpot);
             addChildComponent(stop);
@@ -612,11 +752,23 @@ namespace coolsynth::panel
             filters[sources] = std::make_unique<FilterColumn>(*this, sources, juce::String(), coolsynth::samples::sources);
             filters[families] = std::make_unique<FilterColumn>(*this, families, "All families", coolsynth::samples::installedFamilies());
             filter[sources] = coolsynth::samples::sources[0];
-            filters[sources]->choose(filter[sources]);
+            // each column's choice lit from the start, its "All" row while nothing is chosen (the drawing's 'All kinds'),
+            // and so the selected list item a screen reader hears (WP12)
+            for (std::size_t c = 0; c < filters.size(); ++c)
+                filters[c]->choose(filter[c]);
             table = std::make_unique<Table>(*this);
             foot = std::make_unique<Foot>(*this);
             // opened from a card (D442): "For A · G1 Sample" after the tabs, in the silk lettering, only read
             forSpot.setMouseCursor(juce::MouseCursor::NormalCursor);
+            forSpot.text = true; // WP12: static text to a screen reader
+            // WP12: Show (the tabs) and Into as choices, radio buttons, as the sound list's
+            for (auto* b : { &tabSounds, &tabMine, &tabSamples, &intoA, &intoB })
+                b->kind = CapButton::Kind::radio;
+            tabSounds.lit = [this] { return tab == Tab::sounds; };
+            tabMine.lit = [this] { return tab == Tab::mine; };
+            tabSamples.lit = [this] { return tab == Tab::samples; };
+            intoA.speakAs("Into layer A");
+            intoB.speakAs("Into layer B");
 
             for (auto* b : { &tabSounds, &tabMine, &tabSamples, &intoA, &intoB, &close })
                 addAndMakeVisible(*b);
@@ -840,6 +992,16 @@ namespace coolsynth::panel
                 layOut();
             }
             table->place();
+            // the list's name with its count (WP12): "214 sounds", "No samples found"
+            const int n = static_cast<int>(listed.size());
+            const juce::String what = tab == Tab::samples ? "sample" : "sound";
+            const auto title = n == 0 ? "No " + what + "s found" : juce::String(n) + " " + what + (n == 1 ? "" : "s");
+            if (title != table->getTitle())
+            {
+                table->setTitle(title);
+                if (auto* h = table->getAccessibilityHandler())
+                    h->notifyAccessibilityEvent(juce::AccessibilityEvent::titleChanged);
+            }
             namePartsIfShown();
         }
 
@@ -944,11 +1106,55 @@ namespace coolsynth::panel
             const int now = cursorRow();
             const int to = now < 0 ? (step > 0 ? 0 : static_cast<int>(listed.size()) - 1)
                                    : juce::jlimit(0, static_cast<int>(listed.size()) - 1, now + step);
-            if (to == now)
+            moveCursorTo(to);
+        }
+
+        /** The cursor to row `to` of the list: its sound loaded (D389), in view, the focus following. */
+        void moveCursorTo(int to)
+        {
+            if (! juce::isPositiveAndBelow(to, static_cast<int>(listed.size())) || to == cursorRow())
                 return;
             load(listed[static_cast<std::size_t>(to)]->id);
             keepInView(to);
+            followCursor();
         }
+
+        /** The keys' focus onto the cursor's row when it was on the list or the browser itself (WP12: the focus follows
+            the cursor); from the search field it stays there. */
+        void followCursor()
+        {
+            auto* f = focus::current();
+            if (f != &owner && (f == nullptr || f->getParentComponent() != table.get()))
+                return;
+            if (auto* row = table->cursorRow())
+                focus::moveTo(*row, focus::cameByKeys() ? focus::How::keys : focus::How::program);
+        }
+
+        /** The list's keys (WP12, the APG's listbox): Up and Down a row, Page keys the rows in view, Home and End the
+            ends, a typed letter the next row starting with it; each loads as the arrows do (D389). Return closes. */
+        bool listKey(const juce::KeyPress& key)
+        {
+            const int n = static_cast<int>(listed.size());
+            const int whole = juce::jmax(1, juce::jmin(table->wholeRows(), n));
+            if (key == juce::KeyPress::upKey || key == juce::KeyPress::downKey)
+                moveCursor(key == juce::KeyPress::upKey ? -1 : 1);
+            else if (key == juce::KeyPress::pageUpKey || key == juce::KeyPress::pageDownKey)
+                moveCursor(key == juce::KeyPress::pageUpKey ? -whole : whole);
+            else if (key == juce::KeyPress::homeKey || key == juce::KeyPress::endKey)
+                moveCursor(key == juce::KeyPress::homeKey ? -n : n);
+            else if (key == juce::KeyPress::returnKey)
+                pressEnter();
+            else if (typing.add(key).isNotEmpty())
+            {
+                const int at = typing.find(n, cursorRow(), [this](int i) { return listed[static_cast<std::size_t>(i)]->title(); });
+                moveCursorTo(at);
+            }
+            else
+                return false;
+            return true;
+        }
+
+        TypeAhead typing;
 
         /** A row's play button (D390, D412): the sound loaded for a preview and its kind's phrase; on the sound the
             layer plays already, the phrase alone; while it plays, a stop. */
@@ -1054,6 +1260,13 @@ namespace coolsynth::panel
             searchText = wanted;
             table->first = 0;
             relist();
+            // the count said 600 ms after the last key (WP12), as the list's name reads then
+            if (auto* board = findParentComponentOfClass<Board>())
+            {
+                juce::Component::SafePointer<Browser> browser(&owner);
+                juce::Component::SafePointer<Table> list(table.get());
+                board->sayLater("search", [browser, list] { return browser != nullptr && browser->isVisible() && list != nullptr ? list->getTitle() : juce::String(); }, 600);
+            }
         }
 
         void chooseFilter(int column, const juce::String& value)
@@ -1183,6 +1396,7 @@ namespace coolsynth::panel
         void updateForHint()
         {
             const auto plays = cardPlays();
+            forSpot.setTitle(forCard.has_value() ? "For " + cardName() : juce::String());
             forSpot.setHelpText(forCard.has_value() ? "For " + cardName() + ": " + (plays.has_value() ? plays->title() : juce::String()) : juce::String());
         }
 
@@ -1481,6 +1695,8 @@ namespace coolsynth::panel
                         return "filter row, " + row->text + (row->chosen ? " (chosen)" : "") + (row->isVisible() ? "" : " (scrolled out of view)");
                     });
                 }
+            // the rows' list as a screen reader names it (WP12): its count
+            add("browser.list", *table, [this] { return "list, " + table->getTitle(); });
             for (auto& r : table->rows)
             {
                 auto* row = r.get();
@@ -1585,12 +1801,50 @@ namespace coolsynth::panel
         if (key == juce::KeyPress::upKey || key == juce::KeyPress::downKey)
         {
             plate.moveCursor(key == juce::KeyPress::upKey ? -1 : 1);
+            // WP12: the focus stays in the field, so the row is said; a sound's name the board says as it loads
+            if (plate.tab == Tab::samples)
+                if (auto* row = plate.table->cursorRow(); row != nullptr && row->sound != nullptr)
+                    if (auto* board = findParentComponentOfClass<Board>())
+                        board->announcer().say(row->sound->title());
             return true;
         }
         return juce::TextEditor::keyPressed(key);
     }
 
     void Browser::FilterRow::click() { column.plate.chooseFilter(column.index, value); }
+
+    bool Browser::FilterRow::keyPressed(const juce::KeyPress& key) { return column.key(key); }
+
+    bool Browser::FilterColumn::key(const juce::KeyPress& k)
+    {
+        const int n = static_cast<int>(rows.size());
+        const int now = chosenIndex();
+        int to = -1;
+        if (k == juce::KeyPress::upKey || k == juce::KeyPress::downKey)
+            to = now + (k == juce::KeyPress::upKey ? -1 : 1);
+        else if (k == juce::KeyPress::pageUpKey || k == juce::KeyPress::pageDownKey)
+            to = now + (k == juce::KeyPress::pageUpKey ? -wholeRows() : wholeRows());
+        else if (k == juce::KeyPress::homeKey || k == juce::KeyPress::endKey)
+            to = k == juce::KeyPress::homeKey ? 0 : n - 1;
+        else if (focus::isPressKey(k))
+            return true; // the chosen row is chosen already
+        else if (typing.add(k).isNotEmpty())
+        {
+            to = typing.find(n, now, [this](int i) { return rows[static_cast<std::size_t>(i)]->text; });
+            if (to < 0)
+                return true; // no row starts so
+        }
+        else
+            return false;
+        to = juce::jlimit(0, n - 1, to);
+        if (to == now)
+            return true;
+        auto* row = rows[static_cast<std::size_t>(to)].get();
+        plate.chooseFilter(index, row->value); // moving chooses (the APG's single-select listbox)
+        keepInView(to);
+        focus::moveTo(*row, focus::How::keys);
+        return true;
+    }
 
     void Browser::FilterRow::paint(juce::Graphics& g)
     {
@@ -1637,7 +1891,17 @@ namespace coolsynth::panel
         cursor = s->id == plate.loadedSound();
         lit = s->id == plate.playing;
         last = listIndex == static_cast<int>(plate.listed.size()) - 1;
-        setTitle(s->title());
+        // WP12: the cursor's row is the list's Tab stop (with no cursor in the list, its first row); a pooled row rebound
+        // to another sound under the focus says its new name
+        setWantsKeyboardFocus(cursor || (plate.cursorRow() < 0 && listIndex == plate.table->first));
+        if (s->title() != getTitle())
+        {
+            setTitle(s->title());
+            if (auto* h = getAccessibilityHandler())
+                h->notifyAccessibilityEvent(juce::AccessibilityEvent::titleChanged);
+        }
+        if (const auto words = heard(); words != getDescription())
+            setDescription(words);
         updateWords();
         resized();
         repaint();
@@ -1654,9 +1918,13 @@ namespace coolsynth::panel
         else
             setHelpText(n + dot + "click: load" + dot + "double-click: load and close" + dot + "right-click: menu");
         play.setHelpText("Preview: " + n + dot + (lit ? "click: stop" : "click: play"));
+        play.setTitle(lit ? "Stop preview" : "Preview"); // WP12: the row's buttons named, reached by scan mode
         for (int k = 0; k < Ratings::maxStars; ++k)
+        {
             starSpots[static_cast<std::size_t>(k)]->setHelpText(n + dot + "Rating: " + starWords(rating) + dot + "click: "
                                                                 + (k + 1 == rating ? juce::String("clear") : starWords(k + 1)));
+            starSpots[static_cast<std::size_t>(k)]->setTitle(rateWords(k + 1));
+        }
         const auto* s = sound;
         auto& p = plate;
         play.onClick = [&p, s] { p.playRow(*s); };
@@ -1667,6 +1935,37 @@ namespace coolsynth::panel
             menuSpot.onClick = nullptr; // no menu on a sample's row
         else
             menuSpot.onClick = [this] { plate.openMenu(*this); };
+    }
+
+    juce::String Browser::TableRow::heard() const
+    {
+        if (sound == nullptr)
+            return {};
+        auto words = sound->sample ? heardWords({ sound->choice.styleName, sound->choice.family, sound->choice.source }, {}, rating)
+                                   : heardWords({ sound->kind, sound->mine() ? juce::String() : sound->room }, sound->pills, rating);
+        if (lit)
+            words = words.isEmpty() ? juce::String("Playing") : words + ", Playing";
+        return words;
+    }
+
+    bool Browser::TableRow::keyPressed(const juce::KeyPress& key) { return plate.listKey(key); }
+
+    std::unique_ptr<juce::AccessibilityHandler> Browser::TableRow::createAccessibilityHandler()
+    {
+        juce::AccessibilityActions offered;
+        offered.addAction(juce::AccessibilityActionType::press, [this] { click(); });
+        // pooled, so always offered: a sample's row has no menu and openMenu does nothing there
+        offered.addAction(juce::AccessibilityActionType::showMenu, [this] { plate.openMenu(*this); });
+        return std::make_unique<focus::StateHandler>(*this, juce::AccessibilityRole::listItem, std::move(offered),
+                                                     [this](juce::AccessibleState s) { s = s.withSelectable(); return cursor ? s.withSelected() : s; });
+    }
+
+    Browser::TableRow* Browser::Table::cursorRow() const
+    {
+        for (const auto& r : rows)
+            if (r->isVisible() && r->sound != nullptr && r->cursor)
+                return r.get();
+        return nullptr;
     }
 
     void Browser::TableRow::click()
@@ -1810,7 +2109,15 @@ namespace coolsynth::panel
     {
         const int whole = wholeRows();
         const int n = static_cast<int>(plate.listed.size());
+        const int firstBefore = first;
         first = juce::jlimit(0, juce::jmax(0, n - whole), first);
+        // scrolled: the rows in view are others now, as JUCE's ListBox tells a screen reader (juce_ListBox.cpp)
+        if (first != firstBefore || first != shownFirst)
+        {
+            shownFirst = first;
+            if (auto* h = getAccessibilityHandler())
+                h->notifyAccessibilityEvent(juce::AccessibilityEvent::structureChanged);
+        }
         // as many rows as show, the last cut by the list's edge; made as needed and kept
         const int needed = static_cast<int>(std::ceil(static_cast<float>(getHeight()) / rowHeight));
         while (static_cast<int>(rows.size()) < needed)
@@ -1921,6 +2228,11 @@ namespace coolsynth::panel
             nameSpot.setHelpText("Sound: " + plate.synth.getPatchName() + (plate.synth.isPatchDirty() ? " (edited)" : ""));
         stop.setHelpText("Preview: " + name + dot + (lit ? "click: stop" : "click: play"));
         stop.onClick = [this] { plate.playLoaded(); };
+        // WP12: named for a screen reader
+        nameSpot.setTitle(name);
+        stop.setTitle(lit ? "Stop preview" : "Preview");
+        for (int k = 0; k < Ratings::maxStars; ++k)
+            stars[static_cast<std::size_t>(k)]->setTitle(rateWords(k + 1));
         for (int k = 0; k < Ratings::maxStars; ++k)
         {
             stars[static_cast<std::size_t>(k)]->setHelpText(name + dot + "Rating: " + starWords(rating) + dot + "click: "
@@ -2015,7 +2327,8 @@ namespace coolsynth::panel
         plate->foot->update();
         plate->poll();
         plate->nameParts();
-        grabKeyboardFocus();
+        // WP12: the focus on the list's cursor row (the APG's listbox: Narrator reads the sound at once)
+        focus::moveTo(focusTarget(), focus::cameByKeys() ? focus::How::keys : focus::How::program);
         repaint();
     }
 
@@ -2105,17 +2418,23 @@ namespace coolsynth::panel
             plate->pressEnter(); // the cursor's sound is loaded already: Enter closes (D415)
             return true;
         }
-        if (key == juce::KeyPress::upKey || key == juce::KeyPress::downKey)
-        {
-            plate->moveCursor(key == juce::KeyPress::upKey ? -1 : 1);
-            return true;
-        }
         if (key == juce::KeyPress('f', juce::ModifierKeys::commandModifier, 0) || key == juce::KeyPress('F', juce::ModifierKeys::commandModifier, 0))
         {
             focusSearch(); // Ctrl+F reaches the browser's search while it is open (D429)
             return true;
         }
-        return false;
+        // the list's keys with the browser's own focus (WP12): the focus then goes onto the cursor's row
+        return plate->listKey(key);
+    }
+
+    juce::Component& Browser::focusTarget()
+    {
+        if (auto* row = plate->table->cursorRow())
+            return *row;
+        for (auto& r : plate->table->rows)
+            if (r->isVisible() && r->getWantsKeyboardFocus())
+                return *r;
+        return *this;
     }
 
     void Browser::focusSearch() { plate->search->grabKeyboardFocus(); }

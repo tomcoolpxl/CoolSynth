@@ -166,8 +166,8 @@ Bundle 3, regions, names, roles and states:
   left out of the tree; the arp plate's ground and the Matrix's two holders are ignored, their children kept.
 - When the focused control goes (its card compact, its row folded, its tab changed), the focus moves to the control now
   in its place in the same region, or that region's last; with the region gone it stays where JUCE leaves it.
-- The knob's description holds the idle reason and `Locked`; `Modulated by…` and the controller's number are not in it
-  yet.
+- The knob's description holds the idle reason and `Locked`; `Modulated by…` and the controller's number came after
+  the package (below).
 - MCP: `read_access` prints the tree of the panel or of one named part.
 
 Bundle 4, menus and lists:
@@ -212,6 +212,22 @@ Bundle 5, dialogs, the knob's box, modulation from the keys, what is said:
 - Not done here: the painted lines of the dialogs as text elements (the guided setup's step, `Current:`, `Waiting for
   input…`, Save sound's warning), the search count, the controller's page line and the guided setup's lines as
   announcements, `Layer B: Supersaw` for a sound loaded into one layer.
+
+After package 12, the lists (TODO 56):
+- The browser's rows are its list items: the pooled row components that already take the clicks got the handlers,
+  so nothing new lies over them and the row-click path (D358) is the same. The table is a `list` named with its count
+  (`138 sounds`, `No sounds found`); only the cursor's row takes Tab, the arrows, Page keys, Home, End and typed letters
+  move it and the focus follows. The browser opens with the focus on that row.
+- Each filter column is a `list` named by its head; its chosen row is its one stop and moving chooses. Each column's
+  `All` row is now lit from the start, as the drawing has it, not only after a click.
+- The Matrix's list is a `list` named `N routings`, each row a list item named `Warmth → A · P2 Ladder · Cutoff`,
+  described `Layer A, 5 of 24`. Only the selected row takes Tab, then its Source, amount, Scaled by, Curve, Remove;
+  the arrows select and move. The grid is a `group`, its lenses named with their amounts; one lens takes Tab and
+  the arrows go to the nearest lens that way.
+- A knob's description adds `Modulated by LFO 1 25 %, Env 2 -10 %` (three named, the rest counted) and
+  `Controller knob 3`.
+- Said now: a search's count when the typing rests (600 ms), `Knobs: A · P2 Ladder, page 2 of 3` when a controller's
+  knobs move, `Layer B: Basic Saw` for a sound loaded into one layer beside the other's.
 
 ## The focus order and the regions
 

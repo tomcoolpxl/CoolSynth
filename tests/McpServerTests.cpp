@@ -907,6 +907,20 @@ private:
             const auto screen = firstText(tool("read_screen", new juce::DynamicObject()));
             expect(screen.contains("SAID (the last") && screen.contains("Modulation added: LFO 1"), screen.fromFirstOccurrenceOf("SAID", true, false).substring(0, 240));
             (void) keys({ "Escape" }, {});
+            // TODO 56: the knob's description names what moves it; the Matrix's rows a list of list items, the arrows by
+            // the keys tool, its lenses named with their amounts
+            const auto described = firstText(access("card.A.P2.knob.1"));
+            expect(described.contains("(Modulated by ") && described.contains("LFO 1 25 %"), described);
+            (void) click("tab.matrix");
+            const auto rows = firstText(access("matrix.rows"));
+            expect(rows.contains("list \"") && rows.contains("routing") && rows.contains("listItem \"LFO 1 ") && rows.contains(", 1 of "), rows);
+            answer = keys({ "Down" }, "matrix.row.1");
+            expect(answer.contains("Down: matrix.row.") && answer.contains(": listItem"), answer);
+            (void) click("matrix.grid");
+            const auto lenses = firstText(access("matrix.lenses"));
+            expect(lenses.contains("group \"") && lenses.contains(" %\""), lenses);
+            (void) click("matrix.list");
+            (void) click("tab.layerA");
             synth.undo();
             panel.frameNow();
         }

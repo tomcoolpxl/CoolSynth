@@ -1217,7 +1217,8 @@ public:
         expect(board.hintLine().says().contains("locked"), board.hintLine().says());
         const auto text = knob->valueText();
         expect(text.isNotEmpty() && ! text.containsIgnoreCase("lock"), "its value text stays its value (WP12): " + text);
-        expectEquals(knob->getDescription(), juce::String("Locked"), "locked as a state");
+        // Locked first (no idle reason here), what modulates it after (TODO 56)
+        expect(knob->getDescription().upToFirstOccurrenceOf(", ", false, false) == "Locked", "locked as a state: " + knob->getDescription());
         expect(knob->hint().contains(dot + "locked" + dot + "drag"), knob->hint());
         expect(panel.describeForMcp().contains("LOCKED through sound changes: "), "read_screen lists it");
         knob->onMenu();
@@ -1262,7 +1263,7 @@ public:
         if (narrowed.has_value())
             rack.openWhole(*narrowed);
         panel.frameNow();
-        expect(! knob->locked() && ! macro->locked() && knob->getDescription().isEmpty(), "let go");
+        expect(! knob->locked() && ! macro->locked() && ! knob->getDescription().contains("Locked"), "let go: " + knob->getDescription());
     }
 
     juce::AudioProcessorEditor& editor() { return *shownEditor; }

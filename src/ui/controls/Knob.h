@@ -163,6 +163,10 @@ namespace coolsynth::controls
         /** Where its padlock is drawn, in its own pixels: its number's place, or a small knob's middle. */
         [[nodiscard]] juce::Rectangle<float> padlockArea() const;
         [[nodiscard]] const juce::String& idleReason() const noexcept { return idleWhy; }
+        /** What its section knows of it and paints only (WP12), for its description: what moves it ("Modulated by LFO 1
+            25 %, Warmth -10 %"), empty for nothing; and the controller's knob on it, 1 to 8, 0 for none. */
+        void setMovedBy(const juce::String& words);
+        void setControllerKnob(int number);
         /** True once after the reason came, went or changed: its section makes its kept image (the still part) again. */
         bool takeIdleChange() noexcept { return std::exchange(idleChanged, false); }
         /** How pale: the unused macro knob's opacity (PlayStrip, the drawing's free knob). */
@@ -218,6 +222,8 @@ namespace coolsynth::controls
         int pressSerial = 0; // a long press's: moved on by every press, let go and drag
         float ringAmount = 0.0f;
         juce::String idleWhy;
+        juce::String movedBy;     // its description's "Modulated by …" (WP12)
+        int controllerKnob = 0;   // its description's "Controller knob 3" (WP12)
         float lastY = 0.0f, dragValue = 0.0f, wheelSum = 0.0f;
         int roomAbove = 0, roomSide = 0, roomBelow = 0;
         bool wearsRings = false;
