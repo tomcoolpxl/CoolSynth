@@ -9839,3 +9839,30 @@ them and dictated.
   that are not installed, listed, hidden or marked; the Amp and Notes cards' lamps, which have no switch behind
   them and stay lit.
 - Left: TODO 51. CoolSynth 303 and 808 rebuild against c8344a3 in their own sessions.
+
+## D446. Package 10's three open points, the user's picks (2026-12-06)
+
+- Asked from `docs/design/mockups/coolsynth-etched-questions-12.html` (9b5b36e, 4db60b9, ed81023), one view each.
+- View 1, the user file's levelling switch: A. "Normalize", Off or On, on the Sample card as the 15th setting under
+  the fold, after Key Track; the Grain card gets the same.
+  - It is the slot's and is saved with the sound; a host can automate it.
+  - Side effects the user took with it: a new setting raises both save formats, and only the current one loads
+    (D375); the gain itself is not shown.
+  - Not picked: B, a button and the gain in the browser's foot; C, a right-click menu on the file's row.
+- View 2, instruments that are not installed: A, hidden. Their rows leave the sample list and their family leaves
+  Family.
+  - Side effect the user took with it: nothing in the app tells the player that more instruments exist.
+  - Not picked: B listed as now, C dimmed, D a "Not installed" tag, E dimmed with the download size.
+- View 3, the Amp and Notes cards' lamps: A, no lamp on either. Every other card keeps its lamp.
+  - Side effect the user took with it: it differs from the approved window drawing, which has a lamp on every card.
+  - Not picked: B kept as built, C the Amp lamp as the layer's mute.
+- How they were asked: view 3 from a picture sent into the conversation, since the session was open in no window
+  (the view rendered without a window by Edge, `build\questions\`); views 1 and 2 answered by the user in words
+  ("1A 2A.") from the page, before the lead had put them.
+  - Views 1 and 2 were being corrected in that hour: in the version before ed81023 the browser pictures scrolled
+    sideways, and way B of view 1 had its Normalize button cut at the right edge. The pictures of the two ways
+    picked are the same in both versions; the user is told.
+- The lead's calls, each overrulable:
+  - What a Sample card shows when its sound names an instrument that is not installed is not drawn: the builder
+    reports what it does today, and nothing changes there until asked.
+  - The three picks go to one builder after package 9's, with TODO 51's leftovers.
