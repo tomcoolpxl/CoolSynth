@@ -930,6 +930,25 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     host may keep those keys for itself (Live does; FL and Reaper have a setting for it). Serum 2, Vital, Surge XT,
     Pigments and Phase Plant put Undo and Redo buttons in their own window. Not drawn, not placed: a look to choose
     by D449 when package 11's menus are in.
+54. Left by package 13's first pass over the papers (2026-12-06; 75bd55d, 7852e18, cfbb0b5), written ahead of the
+    build in places.
+    - To confirm against the code once D446's picks and package 11 are built, and correct where the build differs:
+      - `docs/interface-v3.md`: "Cards" (no lamp on Amp and Notes, NORMALIZE), "The browser" (instruments not
+        installed hidden), "What a modulated knob shows" (the padlock), "Right-click menus" (all of it), "The lid
+        open: tabs" (Copy layer, Paste into layer; no words quoted yet), "Controllers", "The MiniLab 3", "In a DAW",
+        "Keys on the computer keyboard" (the 200 undo steps).
+      - `README.md`: the right-click paragraph of "The panel", NORMALIZE in "Your own samples", "Controllers",
+        "Arturia MiniLab 3".
+      - `docs/minilab3-screen.md`, "The screen in CoolSynth"; `docs/design/CONTROLLERS.md`, "In a DAW".
+    - The README's `screenshot.png` (2026-11-20) shows the old panel. To replace with a picture of the closed window
+      on an unedited sound and one of the open lid, taken after D446's build (no lamp on Amp and Notes).
+    - Where the code differs from the plan, for the builder of package 11 to look at:
+      - Escape does not close the knob's box; only a click outside does.
+      - The window opens at its design size, not the largest that fits the screen; the open lid is 1082 high, the
+        plan says 1075.
+      - Save sound opens only from Preferences.
+      - `WP11-hint-words-as-built.md` is behind the code's hint words.
+    - The README's Download chapter and its Mac lines wait for the release (D376).
 
 ## Standing notes
 
