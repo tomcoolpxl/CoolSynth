@@ -78,7 +78,9 @@ With the lid closed the sound list sits under the knobs.
 The rows at the top level: `Undo: back to <sound> (edited)` while an edit can be called back, `Clear layer A` (or B), `Show by kind` or `Show by room`, then the rooms or the kinds.
 - Inside a room: `‹ Back`, then its sounds, each with the boxes of what makes its sound (VA, FM, WT, Sample and so on) and A+B where it fills both layers.
 - A search lists every sound whose name holds the words, each with its room beside it.
-- A click loads a sound; the wheel and the arrow keys move through the list and load as they go.
+- A click loads a sound; a click on a sound already loaded does nothing, so an edit stays; the second click of a double-click does nothing.
+- The arrow keys move through the list and load as they go; the wheel only moves through it.
+- A loaded sound's row shows the layers that have it, A, B or AB, where the other rows have a lens.
 
 A right click on a sound opens its menu: `Load into layer A`, `Load into layer B`, `Rename…`, `Delete…`, `Show in folder`, `Back`.
 - Rename, Delete and Show in folder work on your own sounds only; a deleted sound goes to the Recycle Bin.
@@ -222,15 +224,17 @@ As a grid: only the sources and targets in use, with a lens for each modulation,
 ## The browser
 
 A click on the sound's name opens the browser over the whole window.
-- Tabs: SOUNDS, MY SOUNDS and SAMPLES; a search field; INTO A and B; CLOSE.
+- Tabs: SOUNDS, MY SOUNDS and SAMPLES; a search field; two lines naming each layer's sound and room, as `A  REESE · MAIN STAGE` and `B  EMPTY`, with (EDITED) on an edited layer; INTO A and B; CLOSE.
 - Filters in columns: ROOM, KIND and MADE WITH on Sounds (My sounds has no Room); SOURCE and FAMILY on Samples.
-- The table: NAME, KIND, ROOM, MADE WITH and RATING, each row with a play button and five stars.
-- A click loads a sound and a double-click loads it and closes the browser; the arrow keys load the row above or below.
-- The play button loads the sound and plays a short phrase that suits its kind; closing gives back the sound you were working on.
+- The table: NAME, KIND, ROOM, MADE WITH and RATING, each row with a play button and five stars; a loaded sound's row shows A, B or AB where the lens is.
+- A click loads a sound and a double-click loads it and closes the browser; a click on the loaded sound does nothing; the arrow keys load the row above or below; the wheel only scrolls.
+- The play button auditions a sound with a short phrase that suits its kind; the names and the marks stay on the sound loaded.
+- The audition ends on a second click of its play button, another play button, Escape, a click on a row (which loads it) or closing; moving the pointer away does not end it.
+- The line above the foot shows the panel's notices too, as `Supersaw uses both layers: A and B replaced.` and `Loading <instrument>…`.
 - A click on a star rates the sound; a click on its own star again clears the rating.
 - A right click on a sound gives the sound list's menu without Back.
 - At its foot: the sound loaded with its play button and stars, `UNDO: BACK TO <SOUND> (EDITED)` and `CLEAR LAYER A`.
-- Escape, CLOSE or a click on the dimmed panel closes it.
+- Escape, CLOSE or a click on the dimmed panel closes it; during an audition, Escape ends the audition first.
 
 The Samples tab picks what a Sample or Grain card plays; it opens from the card, its head naming the card, as `FOR A · G1 SAMPLE`.
 - SOURCE: Instruments (the built-in samples and the installed library instruments, each style its own row), Your files (WAV, AIFF and FLAC files and folders in the library's User folder; a folder plays as a kit, one file per key) and Recent.
@@ -252,7 +256,7 @@ PREFS › SAVE SOUND… opens the Save sound box over the panel.
 Under the panel, the hint line says what the control under the pointer is, its value and how to work it, as `A · P2 Ladder · Cutoff: 12.0 kHz · drag · Shift: fine · double-click: reset`.
 - With nothing under the pointer: `Point at a control to see what it does.`
 - A notice stands in its place for a few seconds after something happened, as `Modulation added: Env 2 → A · P2 Ladder · Cutoff: +25 %` or a project from another CoolSynth version that cannot be opened.
-- While a library instrument loads: `Loading <instrument>…`.
+- While a library instrument loads: `Loading <instrument>…`, which the top bar's room line shows too.
 
 The keys: five octaves from C2, played with the mouse; held keys turn orange.
 - PITCH springs back when let go, MOD stays where it is left.

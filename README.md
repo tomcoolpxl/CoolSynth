@@ -98,7 +98,7 @@ Under it, a dark glass draws each layer as its chain of blocks, sources, filters
 
 With the lid closed:
 
-- the sound list: **BY ROOM**, **BY KIND**, the search field (Ctrl+F), **INTO A** or **B**; the arrow keys and the wheel load as they move
+- the sound list: **BY ROOM**, **BY KIND**, the search field (Ctrl+F), **INTO A** or **B**; a click or the arrow keys load, the wheel only scrolls, and a loaded sound's row shows **A**, **B** or **AB**
 - right-click a sound to load it into one layer, or to rename or delete one of your own (a deleted sound goes to the Recycle Bin)
 - the Arp and Chord box: the sound's arp and chord, which both layers play, with **10 MORE** for the rest of its settings
 

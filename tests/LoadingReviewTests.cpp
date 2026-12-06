@@ -1,9 +1,10 @@
 // The loading review (WP14, docs/design/interface-packages/WP14-loading-review.md): reproductions of what the review
 // found in how a player loads, steps, previews, reverts and undoes sounds. Each check states what a player expects;
-// a check that fails is one of the paper's faults, and its message names it (F1, F2, ...). They change nothing in the
-// app. They run only with COOLSYNTH_LOADING_REVIEW=1, as V3BankTests' CPU report runs only when asked, so the suite
-// stays green until the faults are fixed; a fix then turns its checks on for good. Group "Interface". The processors
-// and the editor live on the heap (MSVC Debug frames); the saved sounds go to a folder of the test's own.
+// its message names the paper's fault it holds (F1, F2, ...). Written to fail until the faults were fixed (they ran
+// only with COOLSYNTH_LOADING_REVIEW=1 then); since WP14's bundles 1 to 3 they run in every run. Then the repairs'
+// own tests: the rooms, Revert's snapshot and 0.9.0's files; the click rule, the audition and the browser's head.
+// Group "Interface". The processors and the editor live on the heap (MSVC Debug frames); the saved sounds go to a
+// folder of the test's own.
 
 #include <cmath>
 #include <map>
@@ -17,8 +18,10 @@
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/AccessTree.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Browser.h"
+#include "plugin/panel/SoundList.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
@@ -160,12 +163,7 @@ public:
 
     void runTest() override
     {
-        if (juce::SystemStats::getEnvironmentVariable("COOLSYNTH_LOADING_REVIEW", {}) != "1")
-        {
-            beginTest("The loading review's reproductions");
-            logMessage("skipped: set COOLSYNTH_LOADING_REVIEW=1 to run them (WP14)");
-            return;
-        }
+        // every fault fixed (WP14 bundles 1 to 3): the reproductions now hold the repairs, in every run
         const juce::ScopedJuceInitialiser_GUI gui;
         folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth loading review test");
         (void) folder.deleteRecursively();
@@ -615,21 +613,21 @@ private:
         expect(browser.hintText().contains("both layers"), "F8: the browser's line says both layers were replaced");
         browser.typeSearch({});
 
-        beginTest("Into B over an empty layer B: the browser shows no loaded row and its foot \"nothing\" while layer A plays (design)");
+        beginTest("Into B over an empty layer B: the head says \"B  empty\" beside A's sound and room (WP14)");
         synth.setCurrentProgram(presetIndex("Reese"));
         model.setLoadLayer(1);
         browser.lookAgain();
         panel.frameNow();
         const auto says = browser.says();
-        logMessage(says.fromFirstOccurrenceOf("loaded into", true, false).upToFirstOccurrenceOf("\n", false, false) + "; top bar: " + synth.getPatchName());
-        expect(says.contains("loaded into layer B: nothing"), "as built");
+        logMessage(says.fromFirstOccurrenceOf("layers:", true, false).upToFirstOccurrenceOf("\n", false, false) + "; top bar: " + synth.getPatchName());
+        expect(says.contains("layers: A  Reese" + dot + "Main Stage; B  empty"), "the head names both layers");
         model.setLoadLayer(0);
         browser.hide();
     }
 
     REVIEW_TEST_APART void sameGesture(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("One click on the loaded sound's row: the browser loads it again and drops the edit, the closed window's list does nothing (design)");
+        beginTest("One click on the loaded sound's row does nothing, in the browser and the closed window's list alike: the edit stays (WP14)");
         auto& board = panel.board();
         auto& browser = board.browser();
         auto& model = synth.getInterfaceModel();
@@ -660,7 +658,7 @@ private:
         const bool listKept = synth.isPatchDirty();
         logMessage("the edit after a click on the loaded row: browser " + juce::String(browserKept ? "kept" : "dropped (kept for Undo)") + ", list "
                    + juce::String(listKept ? "kept" : "dropped"));
-        expect(! browserKept && listKept, "as built");
+        expect(browserKept && listKept, "the click rule: the loaded row's click does nothing in both");
         while (model.inCategory())
             model.browserBack();
     }
@@ -931,3 +929,204 @@ private:
 };
 
 static LoadingStateTests loadingStateTests;
+
+/** WP14 bundle 3's rules, in every run: one click loads and a click on the loaded row does nothing, in the browser and
+    the closed list alike; a double-click loads and closes the browser; the list's wheel loads nothing; ▶ auditions and
+    leaves the names and the marks on the sound loaded; the browser's head names both layers with their rooms; "Loading …"
+    stands on the browser's line and the top bar; Revert's hint names what it brings back. On the heap (MSVC Debug). */
+class LoadingClickTests final : public juce::UnitTest
+{
+public:
+    LoadingClickTests() : juce::UnitTest("Loading (WP14): the click rule, the audition and the browser's head", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Reese"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        beginTest("The panel opens");
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        if (synth->getViewState().lidOpen)
+            (void) panel->clickForMcp("lid");
+        synth->getInterfaceModel().setLoadLayer(0);
+        panel->frameNow();
+        headAndMarks(*panel, *synth);
+        audition(*panel, *synth);
+        clicks(*panel, *synth);
+        loadingWords(*panel, *synth);
+    }
+
+private:
+    static juce::String valueOfName(coolsynth::panel::Board& board, const juce::String& name)
+    {
+        for (const auto& e : board.map().all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String();
+        return "(not in the map)";
+    }
+
+    /** The browser's row of `name` in view, as its map name, "browser.row.N"; empty when not in view. */
+    static juce::String rowOf(coolsynth::panel::Browser& browser, const juce::String& name)
+    {
+        const int at = browser.namesShown().indexOf(name);
+        return at < 0 ? juce::String() : "browser.row." + juce::String(at + 1);
+    }
+
+    REVIEW_TEST_APART void headAndMarks(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("The browser's head names both layers with their rooms; each loaded row carries its layers' letter, in the browser and the list");
+        auto& board = panel.board();
+        auto& browser = board.browser();
+        auto& model = synth.getInterfaceModel();
+        const int bell = presetIndex("Glass Bell");
+        model.loadSoundInto(bell, 1);
+        board.openBrowser();
+        browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);
+        panel.frameNow();
+        const auto bellRoom = SynthAudioProcessor::roomOf(bell);
+        expectEquals(browser.layerLineText(0), "A  Reese" + dot + "Main Stage");
+        expectEquals(browser.layerLineText(1), "B  Glass Bell" + dot + bellRoom);
+        expectEquals(valueOfName(board, "browser.layerB"), "display, B  Glass Bell" + dot + bellRoom, "the MCP reads it");
+        if (auto* line = board.map().find("browser.layerA"))
+        {
+            expectEquals(line->getTitle(), "A  Reese" + dot + "Main Stage", "a screen reader's text");
+            expect(coolsynth::panel::AccessTree::elementOf(*line).role == juce::AccessibilityRole::staticText, "static text");
+        }
+        gestured(synth, "pB.g1.p2", otherThan(valueOf(synth, "pB.g1.p2")));
+        panel.frameNow();
+        expect(browser.layerLineText(1).endsWith("(edited)") && ! browser.layerLineText(0).endsWith("(edited)"), "an edit of B marks B's line only: "
+               + browser.layerLineText(1));
+
+        for (const auto& [name, mark] : { std::pair<juce::String, juce::String> { "Reese", "[loaded in A]" }, { "Glass Bell", "[loaded in B]" } })
+        {
+            browser.typeSearch(name);
+            panel.frameNow();
+            const auto row = rowOf(browser, name);
+            expect(row.isNotEmpty(), name + "'s row");
+            expect(valueOfName(board, row).contains(mark), name + ": " + valueOfName(board, row));
+            if (auto* r = board.map().find(row))
+                expect(r->getDescription().contains(mark == "[loaded in A]" ? "Loaded in A" : "Loaded in B"), "a screen reader hears it: " + r->getDescription());
+        }
+        browser.typeSearch({});
+        browser.hide();
+
+        // the closed window's list, in Main Stage
+        while (model.inCategory())
+            model.browserBack();
+        model.clickBrowserRow(model.browserList().rows.indexOf("Main Stage"));
+        board.soundList().lookAgain();
+        panel.frameNow();
+        expect(board.soundList().says().contains("Reese   [loaded in A]"), board.soundList().says());
+        expect(synth.revertToLoaded(), "Revert the edit");
+    }
+
+    REVIEW_TEST_APART void audition(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("▶ auditions: the top bar, the head, the foot and the loaded marks stay on the sound loaded; the pointer leaving goes on; Escape ends it");
+        auto& board = panel.board();
+        auto& browser = board.browser();
+        board.openBrowser();
+        browser.typeSearch("Supersaw");
+        panel.frameNow();
+        const auto row = rowOf(browser, "Supersaw");
+        expect(row.isNotEmpty(), "Supersaw's row");
+        const auto loadedName = synth.getPatchName();
+        expect(panel.clickForMcp(row + ".play").startsWith("Clicked"));
+        panel.frameNow();
+        expect(synth.previewKeeps() && browser.previewSound() == presetIndex("Supersaw"), "Supersaw auditioned");
+        expect(! browser.hintText().contains("replaced"), "an audition replaces nothing and says nothing of it: " + browser.hintText());
+        expectEquals(synth.layerSound(0).name, juce::String("Supersaw"), "it is what sounds");
+        expectEquals(synth.nameInWork(), loadedName, "the top bar's name stays");
+        expect(valueOfName(board, "sound.name").contains(loadedName), "the top bar shows it: " + valueOfName(board, "sound.name"));
+        expect(browser.layerLineText(0).startsWith("A  Reese"), "the head stays: " + browser.layerLineText(0));
+        expect(! valueOfName(board, row).contains("[loaded in"), "the auditioned row carries no mark: " + valueOfName(board, row));
+        expect(valueOfName(board, row).contains("(auditioning"), valueOfName(board, row));
+        browser.pointTo(nullptr);
+        panel.frameNow();
+        expect(synth.previewKeeps(), "the pointer left: the audition goes on");
+        browser.escape();
+        panel.frameNow();
+        expect(! synth.previewKeeps() && browser.showing(), "Escape ended the audition, the browser open");
+        expectEquals(synth.layerSound(0).name, juce::String("Reese"), "the sound loaded back");
+        browser.typeSearch({});
+        browser.hide();
+    }
+
+    REVIEW_TEST_APART void clicks(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("A double-click on a row loads it and closes the browser; the closed list's wheel moves the cursor and loads nothing");
+        auto& board = panel.board();
+        auto& browser = board.browser();
+        auto& model = synth.getInterfaceModel();
+        board.openBrowser();
+        browser.typeSearch("Moog Bass");
+        panel.frameNow();
+        if (auto* r = board.map().find(rowOf(browser, "Moog Bass")))
+        {
+            const auto at = r->getLocalBounds().getCentre().toFloat();
+            r->mouseDown(mouseAt(*r, at, 1));
+            r->mouseUp(mouseAt(*r, at, 1));
+            r->mouseDown(mouseAt(*r, at, 2));
+            r->mouseUp(mouseAt(*r, at, 2));
+            r->mouseDoubleClick(mouseAt(*r, at, 2));
+        }
+        else
+            expect(false, "Moog Bass's row");
+        panel.frameNow();
+        expectEquals(synth.layerSound(0).name, juce::String("Moog Bass"), "loaded");
+        expect(! browser.showing(), "and closed");
+        expect(synth.undo() && synth.layerSound(0).name == "Reese", "one undo step: " + synth.layerSound(0).name);
+
+        while (model.inCategory())
+            model.browserBack();
+        model.clickBrowserRow(model.browserList().rows.indexOf("Main Stage"));
+        panel.frameNow();
+        const auto before = synth.getPatchName();
+        const int cursor = model.browserList().cursor;
+        if (auto* row = board.map().find("list.row.2"))
+        {
+            juce::MouseWheelDetails down {};
+            down.deltaY = -0.35f;
+            row->mouseWheelMove(mouseAt(*row, row->getLocalBounds().getCentre().toFloat(), 0), down);
+        }
+        panel.frameNow();
+        expect(model.browserList().cursor != cursor, "the cursor moved");
+        expectEquals(synth.getPatchName(), before, "nothing loaded");
+        while (model.inCategory())
+            model.browserBack();
+    }
+
+    REVIEW_TEST_APART void loadingWords(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("\"Loading …\" stands on the open browser's line and the top bar's room line; Revert's hint names what it brings back");
+        auto& board = panel.board();
+        auto& browser = board.browser();
+        auto& model = synth.getInterfaceModel();
+        const juce::String loading = "Loading Grand Piano" + juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+        board.openBrowser();
+        board.setNotice({}, 0); // an earlier load's notice stands over "Loading …" for its 6 seconds
+        model.standInLoadingForTesting(juce::String("Grand Piano"));
+        panel.frameNow();
+        expect(browser.hintText().startsWith("Loading Grand Piano"), "the browser's line: " + browser.hintText());
+        expectEquals(valueOfName(board, "sound.room"), "display, " + loading, "the top bar");
+        model.standInLoadingForTesting(std::nullopt);
+        panel.frameNow();
+        expect(! browser.hintText().startsWith("Loading"), "gone when it is in: " + browser.hintText());
+        browser.hide();
+
+        synth.setCurrentProgram(presetIndex("Reese"));
+        model.loadSoundInto(presetIndex("Glass Bell"), 1);
+        gestured(synth, "pA.g1.p1", otherThan(valueOf(synth, "pA.g1.p1")));
+        panel.frameNow();
+        if (auto* revert = board.map().find("play.revert"))
+            expectEquals(revert->getHelpText(), "Revert: back to Reese + Glass Bell as loaded" + dot + "click");
+        else
+            expect(false, "play.revert");
+    }
+};
+
+static LoadingClickTests loadingClickTests;

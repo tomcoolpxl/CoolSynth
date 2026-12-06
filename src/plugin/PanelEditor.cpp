@@ -284,7 +284,7 @@ bool PanelEditor::closeCards()
     }
     if (auto& browser = panelBoard->browser(); browser.showing())
     {
-        browser.hide(); // the sound in work back from a preview (D425)
+        browser.escape(); // a ▶ audition ends first, a second Escape closes (WP14)
         return true;
     }
     if (auto& card = panelBoard->controllerCard(); card.showing())

@@ -73,6 +73,7 @@ namespace coolsynth::panel
 
         juce::String text;
         juce::StringArray pills;
+        juce::String marks; // a sound's row: the layers that have it loaded, "A", "B", "AB" (WP14)
         bool back = false, cursor = false, used = false, lastShown = false;
 
         void resized() override { menuSpot.setBounds(getLocalBounds()); }
@@ -120,7 +121,9 @@ namespace coolsynth::panel
 
         void mouseUp(const juce::MouseEvent& e) override
         {
-            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+            // one click does it (WP14's click rule); a double-click's second click lands on whatever row the first one
+            // brought under the pointer, a room's sound (F7), and does nothing
+            if (! e.mods.isPopupMenu() && e.getNumberOfClicks() < 2 && getLocalBounds().contains(e.getPosition()))
                 click();
         }
 
@@ -149,7 +152,11 @@ namespace coolsynth::panel
             float x = 12.0f;
             if (! back)
             {
-                kit::drawLens(g, owner.skin(), { x + 3.5f, middle }, used);
+                // a loaded sound's layers where the lens is (WP14); a room's lens lit while it holds the sound playing
+                if (marks.isNotEmpty())
+                    letterLayerMarks(g, owner.skin(), marks, x, middle);
+                else
+                    kit::drawLens(g, owner.skin(), { x + 3.5f, middle }, used && ! menuSpot.sound);
                 x += 7.0f + 10.0f;
             }
             float right = w - 12.0f;
@@ -181,8 +188,11 @@ namespace coolsynth::panel
         void describe()
         {
             auto words = pills.joinIntoString(", ");
-            if (used)
-                words = words.isEmpty() ? juce::String("Playing") : words + ", Playing";
+            const auto add = [&words](const juce::String& w) { words = words.isEmpty() ? w : words + ", " + w; };
+            if (marks.isNotEmpty()) // WP14: which layers have it, as its mark shows
+                add(marks.length() == 2 ? juce::String("Loaded in A and B") : "Loaded in " + marks);
+            else if (used && ! menuSpot.sound)
+                add("Playing");
             if (words != getDescription())
                 setDescription(words);
         }
@@ -483,6 +493,8 @@ namespace coolsynth::panel
             if (static_cast<std::size_t>(i) < list.pills.size())
                 row->pills = list.pills[static_cast<std::size_t>(i)];
             row->back = list.firstRowIsBack && i == 0;
+            row->marks = model.layerMarksOf(model.browserRowSound(i));
+            row->menuSpot.sound = model.browserRowSound(i) >= 0;
             row->setTitle(row->text);
             row->setHelpText(rowHint(list, i));
             row->describe();
@@ -492,6 +504,7 @@ namespace coolsynth::panel
             map.add("list.row." + juce::String(i + 1), r, [&r]
             {
                 return "row, " + r.text + (r.pills.isEmpty() ? juce::String() : " [" + r.pills.joinIntoString(", ") + "]")
+                       + (r.marks.isNotEmpty() ? " [loaded in " + (r.marks.length() == 2 ? juce::String("A and B") : r.marks) + "]" : juce::String())
                        + (r.used ? " (playing or in use)" : "") + (r.cursor ? " (the cursor)" : "") + (r.isVisible() ? "" : " (scrolled out of view)");
             });
             map.addAlias("row." + juce::String(i + 1), "list.row." + juce::String(i + 1));
@@ -573,6 +586,18 @@ namespace coolsynth::panel
             rove();
             if (focusHere && juce::isPositiveAndBelow(list.cursor, static_cast<int>(rows.size())))
                 focus::moveTo(*rows[static_cast<std::size_t>(list.cursor)], focus::cameByKeys() ? focus::How::keys : focus::How::program);
+        }
+        // the layers' marks follow every load, into either layer (WP14)
+        for (int i = 0; i < static_cast<int>(rows.size()); ++i)
+        {
+            auto& row = *rows[static_cast<std::size_t>(i)];
+            if (const auto marks = model.layerMarksOf(model.browserRowSound(i)); marks != row.marks)
+            {
+                row.marks = marks;
+                row.describe();
+                if (row.isVisible())
+                    repaints().ask(row);
+            }
         }
         // the field follows the model: emptied when the search ended some other way (Home, back from the list)
         if (search->getText().trim() != model.searchText() && (model.searchText().isEmpty() || ! search->hasKeyboardFocus(true)))
@@ -665,13 +690,15 @@ namespace coolsynth::panel
         out.add("the list " + shownTitle + (model.searchText().isNotEmpty() ? ", searched for \"" + model.searchText() + "\"" : juce::String())
                 + (model.listedByKind() ? ", by kind" : ", by room") + ":");
         for (const auto& r : rows)
-            out.add("  " + juce::String(r->cursor ? "> " : "  ") + r->text + (r->used ? "   (playing or in use)" : ""));
+            out.add("  " + juce::String(r->cursor ? "> " : "  ") + r->text + (r->marks.isNotEmpty() ? "   [loaded in " + r->marks + "]" : juce::String())
+                    + (r->used ? "   (playing or in use)" : ""));
         return out.joinIntoString("\n");
     }
 
     void SoundList::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
     {
-        // The wheel moves the list's cursor, as the old screen did (D181): down goes down the list
+        // The wheel moves the list's cursor, as the old screen did (D181): down goes down the list. It loads nothing
+        // (WP14): a player reads a room with it; a click, Return or the arrow keys load.
         if (wheel.isSmooth)
             wheelSum += wheel.deltaY * 8.5f;
         else
@@ -686,7 +713,7 @@ namespace coolsynth::panel
         wheelSum -= static_cast<float>(steps);
         if (steps == 0)
             return;
-        model.cursorBrowser(-steps); // the cursor loads where it lands (D389)
+        model.turnBrowser(-steps);
         if (changed)
             changed();
     }

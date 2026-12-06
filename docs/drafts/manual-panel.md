@@ -26,7 +26,7 @@ A place on a card starts with the card's tag: "A · P2 Ladder · Cutoff: 12.0 kH
 A knob that does nothing at the moment ends its line with the reason: "idle: arp off", "idle: layer empty", "idle: solo". A locked one adds "locked".
 
 Notices stand on the same line for a while:
-- "Loading Grand Piano…", until a library instrument is read in.
+- "Loading Grand Piano…", until a library instrument is read in; the top bar's room line says it too.
 - "Juno Pad uses both layers: A and B replaced."
 - "Modulation added: LFO 1 → A · P2 Ladder · Cutoff: +25 %" after a drop.
 - "Copied A · P2 Ladder", "Pasted A · P2 Ladder into B · P1", "Swapped …", "Reset …", "Cleared …".
@@ -110,7 +110,9 @@ The list shows five rows at a time.
 - In a room, "‹ Back" first, then its sounds. Each row ends with small boxes naming what makes it (VA, WT, FM, Sample, Grain and so on), and A+B for a sound of both layers.
 
 The mouse and keys on the list:
-- A click loads a sound. The wheel, Up and Down move the cursor and load the sound it lands on; Page Up and Page Down move five rows; Home and End to the ends.
+- A click loads a sound; a click on the sound already loaded does nothing, so an edit stays. A double-click on a room only opens it.
+- Up and Down move the cursor and load the sound it lands on; Page Up and Page Down move five rows; Home and End to the ends. The wheel only moves the cursor.
+- A loaded sound's row shows the layers that have it, A, B or AB, where the lens is.
 - Enter loads the row or opens the room.
 - Escape, Backspace, or a right click away from a sound go back one level.
 
@@ -129,15 +131,17 @@ Beside the sound list: one arp and one chord.
 ## The browser
 
 A click on the sound's name opens the browser over the whole window.
-- Tabs: Sounds, My sounds and Samples; a search field; Into A and B; Close.
+- Tabs: Sounds, My sounds and Samples; a search field; two lines naming each layer's sound and room, "A  Reese · Main Stage" and "B  empty", with "(edited)" on an edited layer; Into A and B; Close.
 - Filter columns: Room, Kind and Made with on Sounds (My sounds has no Room); Source and Family on Samples.
-- The table: Name, Kind, Room, Made with and Rating, each row with a play button and five stars.
-- A click loads a sound, a double-click loads it and closes the browser; Up and Down load the row above or below.
-- The play button loads the sound and plays a short phrase that suits its kind; closing gives back the sound you were working on.
+- The table: Name, Kind, Room, Made with and Rating, each row with a play button and five stars; a loaded sound's row shows A, B or AB where the lens is.
+- A click loads a sound, a double-click loads it and closes the browser; a click on the loaded sound does nothing; Up and Down load the row above or below; the wheel only scrolls.
+- The play button auditions a sound with a short phrase that suits its kind, while every name and mark stays on your sound.
+- The audition ends on a second click of its play button, another play button, Escape, a click on a row (which loads it) or closing, not when the pointer moves away.
+- The line above the foot shows the panel's notices and "Loading Grand Piano…" too.
 - A click on a star rates the sound; a click on its own star again clears it.
 - A right click on a sound: the sound list's menu without Back.
 - At its foot: the sound loaded with its play button and stars, the Undo row and "Clear layer A".
-- Escape, Close or a click on the dimmed panel closes it.
+- Escape, Close or a click on the dimmed panel closes it; during an audition, Escape ends the audition first.
 
 The Samples tab picks what a Sample or Grain card plays; from the card it opens with its head naming the card, "For A · G1 Sample".
 - Source: Instruments (the built-in samples and the installed library instruments), Your files (WAV, AIFF and FLAC files and folders in the library's User folder, `C:\ProgramData\CoolSynth\Library\User`; a folder plays as a kit, one file per key) and Recent.

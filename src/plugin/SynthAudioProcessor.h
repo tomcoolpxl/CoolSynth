@@ -324,6 +324,16 @@ public:
         stopped. False when none was kept. */
     bool endPreview();
     [[nodiscard]] bool previewKeeps() const noexcept { return previewState.getSize() > 0; }
+    /** The sound in work (WP14): while a ▶ audition runs, the one kept for it, which the name, the browser's foot and
+        the loaded marks go on showing; else what plays. */
+    [[nodiscard]] const LayerSound& soundInWork(int layer) const noexcept;
+    [[nodiscard]] juce::String nameInWork() const;
+    [[nodiscard]] bool dirtyInWork() const noexcept;
+    /** Whether a layer of the sound in work reads "(edited)": its own settings, or the sound's (the macros, the master)
+        on its first layer that plays. */
+    [[nodiscard]] bool layerEditedInWork(int layer) const noexcept;
+    /** What Revert brings back, as the top bar names it: "Reese + Glass Bell" (WP14: Revert's hint). */
+    [[nodiscard]] juce::String loadedName() const;
     /** The phrase of `kind` (plugin/PreviewPhrases.h) from its start on the sound as it is: at the host's tempo while
         the host plays, 120 otherwise (D415). */
     void playPhrase(const juce::String& kind) { phrases.play(coolsynth::preview::phraseIndexFor(kind)); }
@@ -779,6 +789,10 @@ private:
     juce::String previewRecallName;
     coolsynth::plugin::ParameterUndoHistory previewUndo;
     bool previewKeptMacros = false;
+    // what the sound in work showed when the audition began (WP14): its layers, its name and its edit marks
+    std::array<LayerSound, 2> previewSounds {};
+    juce::String previewName;
+    unsigned previewMarks = 0u;
     juce::String patchName { "Init" };
     mutable juce::CriticalSection patchIdentityLock;
     static juce::PropertiesFile& pluginOptions(); // the plugin's per-computer choices (D174)

@@ -14,7 +14,7 @@ Each line says what to do, then what should happen.
 
 The top bar:
 - ‹ and ›: the sound before or after in its room; at the room's ends nothing happens.
-- Turn any knob: the name reads "(edited)" and REVERT shows. Click REVERT: the sound as it was loaded, without a question, and REVERT goes.
+- Turn any knob: the name reads "(edited)" and REVERT shows; its hint names what it brings back, "Revert: back to <sound> as loaded". Click REVERT: the sound as it was loaded, without a question, and REVERT goes.
 - ARP: its lamp lights and held notes arpeggiate; a second click stops it.
 - Play some notes: the voice count moves. PANIC: everything stops at once, tails too.
 - Click the CPU reading: Preferences opens, two columns, CoolSynth's version in its head.
@@ -32,7 +32,9 @@ Macros and Always:
 
 The sound list:
 - BY ROOM, BY KIND, the search field (Ctrl+F), INTO A and B.
-- Move through a room with the arrows or the wheel: each sound loads as the cursor lands on it, into the layer INTO shows.
+- Move through a room with the arrows: each sound loads as the cursor lands on it, into the layer INTO shows. The wheel only scrolls: nothing loads.
+- Double-click a room: it opens, and nothing loads under the pointer.
+- Edit a sound, then click its own row: nothing happens, the edit stays. The loaded rows show A, B or AB where the lens is.
 - Edit a sound, then load another: the top row reads "Undo: back to <the sound> (edited)"; a click brings the edit back.
 - Right-click a sound: a menu headed by its name, `Load into layer A`, `Load into layer B`, `Rename…`, `Delete…`, `Show in folder`, `Back`.
   - On a factory sound, Rename, Delete and Show in folder are dim; on an A+B sound, the two Load rows.
@@ -55,9 +57,19 @@ The keys:
 ## The browser and Save sound
 
 - Click the sound's name: the browser over the whole window, with SOUNDS, MY SOUNDS and SAMPLES.
+  - Its head names both layers after the search, as "A  REESE · MAIN STAGE" over "B  EMPTY". Edit layer B: (EDITED) on B's line only.
   - Pick in the ROOM, KIND and MADE WITH columns, type in the search: the table follows.
-  - A click loads a sound; a double-click loads it and closes the browser; Up and Down load the row above or below.
-  - A row's play button: the sound plays a short phrase that suits its kind. Close after it: the sound you had comes back.
+  - A click loads a sound; a double-click loads it and closes the browser; Up and Down load the row above or below; the wheel only scrolls.
+  - Edit the sound, then click its own row: nothing happens, the edit stays.
+  - The loaded rows show A, B or AB where the other rows have a lens.
+- The play button auditions:
+  - Click a row's play button: a short phrase of that sound. The head, the foot, the top bar's name and the A or B marks stay on your sound.
+  - Move the pointer away, play a few keys: you hear the auditioned sound, it goes on.
+  - Click the same play button again, or press Escape: your sound is back, the browser stays open. A second Escape closes it.
+  - Audition one, then click its row: it loads.
+- Load Supersaw: the line above the foot says "Supersaw uses both layers: A and B replaced."
+- Load a sound with a library instrument: "Loading <instrument>…" on the browser's line and under the top bar's name until it plays.
+- Stars, the menu, closing:
   - Click a star: the rating. Click the same star again: no rating.
   - Right-click a row: the sound list's menu without Back.
   - Escape, CLOSE or a click on the dimmed panel closes it.

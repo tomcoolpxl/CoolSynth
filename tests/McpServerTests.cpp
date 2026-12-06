@@ -1446,7 +1446,7 @@ private:
         const auto row = "browser.row." + juce::String(slot + 1);
         expect(lineOf(readScreen(), "  " + row + ": ").contains("row, " + other), lineOf(readScreen(), "  " + row + ": "));
         (void) clickNamed(row);
-        expect(lineOf(readScreen(), "  " + row + ": ").contains("(the cursor, loaded)"), "a click loads it: " + lineOf(readScreen(), "  " + row + ": "));
+        expect(lineOf(readScreen(), "  " + row + ": ").contains("[loaded in A] (the cursor)"), "a click loads it: " + lineOf(readScreen(), "  " + row + ": "));
         expectEquals(synth.layerSound(0).name, other);
         expect(synth.undo(), "one undo");
         panel.frameNow();
@@ -1454,15 +1454,17 @@ private:
 
         (void) clickNamed(row + ".play");
         screen = readScreen();
-        expect(lineOf(screen, "  " + row + ": ").contains("(loaded for a preview)"), lineOf(screen, "  " + row + ": "));
+        expect(lineOf(screen, "  " + row + ": ").contains("(auditioning"), lineOf(screen, "  " + row + ": "));
         expect(lineOf(screen, "  " + row + ".play: ").contains("stop (lit)"), lineOf(screen, "  " + row + ".play: "));
         expect(lineOf(screen, "BROWSER (").isNotEmpty() && screen.contains("phrase playing: " + other), "the phrase said");
+        expect(lineOf(screen, "  browser.layerA: ").contains("display, A  Supersaw"), "the head stays on the sound loaded: " + lineOf(screen, "  browser.layerA: "));
         (void) isPicture(row + ".play");
+        browser.pointTo(nullptr); // the pointer leaves the row: the audition goes on (WP14)
+        expect(browser.previewSound() >= 0, "the audition goes on");
         (void) clickNamed(row + ".play");
-        expect(! synth.phrasePlaying(), "a click on the lit button stops it");
-        browser.pointTo(nullptr); // the pointer leaves the row: the preview ends
         panel.frameNow();
-        expect(browser.previewSound() < 0 && ! synth.previewKeeps(), "the preview ended");
+        expect(! synth.phrasePlaying(), "a click on the lit button stops it");
+        expect(browser.previewSound() < 0 && ! synth.previewKeeps(), "and ends the audition");
         expectEquals(synth.layerSound(0).name, juce::String("Supersaw"), "the sound in work back");
 
         (void) clickNamed(row + ".star.3");
@@ -1502,7 +1504,9 @@ private:
         (void) clickNamed("browser.foot.star.2");
         expect(lineOf(readScreen(), "  browser.foot.star.2: ").contains("(Rating: none)"), "cleared");
 
-        // the hint line follows the pointer and is only read
+        // the hint line follows the pointer and is only read; a standing notice is over it for its seconds (WP14 F8)
+        panel.board().setNotice({}, 0);
+        panel.frameNow();
         browser.pointTo(map.find(row));
         expect(lineOf(readScreen(), "  browser.hint: ").contains("click: load"), lineOf(readScreen(), "  browser.hint: "));
         (void) isPicture("browser.hint");
@@ -1802,7 +1806,7 @@ private:
         (void) clickNamed("browser.undo");
         expect(plays().has_value() && plays()->name == before->name, "the card's Undo: back to " + before->name);
 
-        // a sample's play button: in the slot for a preview, C3 for a second; given back when the pointer leaves
+        // a sample's play button: in the slot for an audition, C3 for a second; given back on a second play (WP14)
         (void) clickNamed(row + ".play");
         screen = readScreen();
         expect(lineOf(screen, "  " + row + ": ").contains("(in the slot for a preview)"), lineOf(screen, "  " + row + ": "));

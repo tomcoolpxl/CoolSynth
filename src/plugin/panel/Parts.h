@@ -96,6 +96,13 @@ namespace coolsynth::panel
         noteText(font, text, x, width, centreY, just);
     }
 
+    /** A loaded row's mark where its lens is (WP14): the layers that have the row's sound, "A", "B" or "AB", from the
+        lens's left, in the readings' amber, which each look keeps readable on its plate. */
+    inline void letterLayerMarks(juce::Graphics& g, const kit::Skin& skin, const juce::String& marks, float x, float centreY)
+    {
+        letterCaps(g, type::silk(), skin.colours.number, marks, x, centreY);
+    }
+
     /** How far right of its origin a text's first ink lies (the first letter's side bearing), kept per font and letter. */
     inline float inkLeftOf(const juce::Font& font, const juce::String& text)
     {

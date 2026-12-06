@@ -2008,6 +2008,39 @@ void SynthAudioProcessor::keepSoundForPreview()
     previewUndo = undoHistory;
     previewKeptMacros = keptMacrosOnLoad;
     levelPendingKept = levelPending; // a file still being measured for the sound in work, measured again after
+    previewSounds = layerSounds;
+    previewName = getPatchName();
+    previewMarks = editedParts();
+}
+
+const SynthAudioProcessor::LayerSound& SynthAudioProcessor::soundInWork(int layer) const noexcept
+{
+    const auto at = layer == 1 ? 1u : 0u;
+    return previewKeeps() ? previewSounds[at] : layerSounds[at];
+}
+
+juce::String SynthAudioProcessor::nameInWork() const { return previewKeeps() ? previewName : getPatchName(); }
+
+bool SynthAudioProcessor::dirtyInWork() const noexcept { return previewKeeps() ? previewMarks != 0u : isPatchDirty(); }
+
+bool SynthAudioProcessor::layerEditedInWork(int layer) const noexcept
+{
+    const unsigned marks = previewKeeps() ? previewMarks : editedParts();
+    if ((marks & (layer == 1 ? static_cast<unsigned>(editedB) : static_cast<unsigned>(editedA))) != 0u)
+        return true;
+    // the sound's own settings (the macros, the master, its arp) on the first layer that has a sound
+    const int first = soundInWork(0).name.isNotEmpty() || soundInWork(1).name.isEmpty() ? 0 : 1;
+    return (marks & static_cast<unsigned>(editedGlobal)) != 0u && layer == first;
+}
+
+juce::String SynthAudioProcessor::loadedName() const
+{
+    // as updatePatchName joins the layers' names
+    const auto& a = loaded.sounds[0];
+    const auto& b = loaded.sounds[1];
+    if (a.name.isNotEmpty() && b.name.isNotEmpty() && ! a.combinedWith(b))
+        return a.name + " + " + b.name;
+    return a.name.isNotEmpty() ? a.name : b.name;
 }
 
 bool SynthAudioProcessor::endPreview()

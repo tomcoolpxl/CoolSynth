@@ -126,6 +126,7 @@ namespace coolsynth::panel
             synth.stopPhrase();
             synth.keepSoundForPreview();
             model.loadSoundInto(sound, model.loadLayer());
+            seenModelNotice = model.noticeSerial(); // an audition replaces nothing: no "A and B replaced" (WP14)
             synth.playPhrase(kind);
             catchUp();
         };
@@ -365,6 +366,8 @@ namespace coolsynth::panel
         }
         // a sampled instrument being read in: said until it is ready (D404)
         hint->setLoading(model.loadingInstrumentName());
+        // the open browser covers the hint line: its own line shows the notice and "Loading …" too (WP14 F8)
+        sounds->setNotice(hint->noticeNow());
         // a project's state refused (D375: saves from before WP07 do not load), said once
         if (const auto refused = synth.takeStateNotice(); refused.isNotEmpty())
             setNotice(refused, 9000);
