@@ -132,7 +132,7 @@ On a knob:
 
 Lock:
 - Lock through sound changes on a filter's Cutoff: a padlock in place of its value, the hint line adds "locked", and the notice ends ": locked, it keeps its value when a sound loads".
-- Load another sound into that layer, with the same filter type in that slot: Cutoff keeps its value. With another type there, the lock does not hold.
+- Load another sound into that layer, with the same filter type in that slot: Cutoff keeps its value. With another type there, the lock does not hold: no padlock, and the knob's hint says "locked on Ladder".
 - The row now reads `Unlock`.
 - Save the project in a DAW, close it, open it: the padlock is still there. Prefs > RESET SOUND… clears every lock.
 

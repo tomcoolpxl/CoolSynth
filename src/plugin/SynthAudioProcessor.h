@@ -381,6 +381,9 @@ public:
         sound; Reset and the Init sound let go of every lock, as Serum 2's Init Preset does. Not an undo step, as Serum's
         lock is not. Message thread. */
     [[nodiscard]] bool isLocked(const juce::String& parameterId) const;
+    /** The type a slot's setting was locked on ("Ladder"), whatever the slot holds now; empty when it is not locked or
+        is not a slot's own setting (WP15 E7). */
+    [[nodiscard]] juce::String lockedOnType(const juce::String& parameterId) const;
     void setLocked(const juce::String& parameterId, bool locked);
     [[nodiscard]] juce::StringArray lockedSettings() const;
     void clearLocks();
@@ -458,6 +461,8 @@ public:
         step before it was made this way on the same parameter less than `joinMilliseconds` ago and nothing made,
         undid or redid a step since (InterfaceModel::nudge). Message thread. */
     void setAsJoinedStep(juce::RangedAudioParameter& parameter, float normalised, double joinMilliseconds);
+    /** The same for an edit of its own gestures (a turn of several parameters, Volume's: WP15 E8), joined by `key`. */
+    void runAsJoinedStep(const void* key, double joinMilliseconds, const std::function<void()>& edit);
 
     coolsynth::synth::v3::Part& getPartForTesting() noexcept { return synthEngine.partForTesting(); }
 
@@ -801,7 +806,7 @@ private:
     // A run of joined steps (setAsJoinedStep): the step it made last, and whether the next gesture joins it.
     struct JoinedStep
     {
-        juce::RangedAudioParameter* parameter = nullptr;
+        const void* parameter = nullptr; // the parameter, or runAsJoinedStep's key
         double milliseconds = 0.0;
         std::uint32_t revision = 0;
     };

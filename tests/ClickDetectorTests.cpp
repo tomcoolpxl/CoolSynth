@@ -1015,7 +1015,9 @@ public:
                 { "Wobble", 0, -300.0, 6.6 },
                 { "FM Knock", 2, -64.8, 19.0 },
                 { "Donk", 1, -28.8, 5.5 },
-                { "Succession 808", 8, -59.6, 6.3 },
+                // 0.9.1 made it play the 808 it names: its ten strikes flag as 808 Kit's do, the kick's first swing
+                // off centre
+                { "Succession 808", 10, -44.6, 16.6 },
                 { "Step Filter", 0, -300.0, 2.0 },
                 { "Steinway Grand", 2, -82.3, 0.0 },
                 { "Yamaha Upright", 2, -81.8, 0.0 },

@@ -172,10 +172,24 @@ namespace coolsynth::ui
         static constexpr double nudgeJoinMilliseconds = 300.0;
         /** Back to the parameter's default, one undo step. */
         void resetToDefault(juce::RangedAudioParameter&);
-        /** Locked through sound changes (WP11 bundle 3): its knob shows a padlock in place of its value. */
+        /** Locked through sound changes (WP11 bundle 3): its knob shows a padlock in place of its value; a slot's
+            setting only while the slot holds the type it was locked on (WP15 E7). */
         [[nodiscard]] bool isLocked(const juce::RangedAudioParameter&) const;
+        /** "locked on Ladder" when a lock on this setting waits for another type than the slot holds; else empty. */
+        [[nodiscard]] juce::String lockElsewhere(const juce::RangedAudioParameter&) const;
+        /** A locked setting's name as its lock means it: "Cutoff", or "Cutoff (Ladder)" while the slot holds another type. */
+        [[nodiscard]] juce::String lockedName(const juce::String& parameterId) const;
+        /** Runs an edit of its own gestures as one undo step joined with the last one made under the same key within
+            300 ms (a turn of its own, Volume's, by the wheel or the keys: WP15 E8). */
+        void asJoinedStep(const void* key, const std::function<void()>& edit);
         /** Sets the type of a slot and its values to that type's defaults, as one undo step. */
         void setSlotType(int layer, int section, int slot, int typeIndex);
+        /** Change type by the slot's type parameter ("pA.p1.type"), as the type list, the MCP and setSlotType do: the
+            new type's own starts, the slot's own file let go where the new type plays none (WP15 E4), one undo step
+            named `stepName`. False when it has no such type or already is it. */
+        bool changeType(const juce::String& typeId, int typeIndex, const juce::String& stepName);
+        /** What the last change of type did beside the type, for its notice ("2 modulations removed"); empty for none. */
+        [[nodiscard]] const juce::String& typeChangeWords() const noexcept { return typeChangeSaid; }
 
         // ---- The mouse on the screen ----------------------------------------------------------
         /** A click on a row of the list in view: moves there and presses (opens, loads, goes back, sets the type). */
@@ -503,6 +517,8 @@ namespace coolsynth::ui
 
         juce::RangedAudioParameter* parameter(const juce::String& id) const;
         void stepParameter(juce::RangedAudioParameter& parameter, int steps, bool fine);
+        /** A controller's move of a setting (WP15 E8): moves of one setting within 300 ms of each other share an undo step. */
+        void setFromController(juce::RangedAudioParameter& parameter, float normalised);
         void setNormalised(juce::RangedAudioParameter& parameter, float value);
         void raisePopup(const juce::String& name, const juce::String& value, float normalised, bool fader, int control);
         void openHome();
@@ -569,6 +585,7 @@ namespace coolsynth::ui
         bool scaleNumber(ScaledPlace& place, juce::RangedAudioParameter& p, float h0, float h1);
         void doLayerAction(int action) { doLayerAction(action, currentPart); }
         std::int64_t mainTurns = 0, pageTurns = 0; // steps turned, for the screen's knobs (D193)
+        juce::String typeChangeSaid; // what the last change of type did beside the type (WP15 E3, E4)
         Popup lastPopup;
         juce::uint32 popupAt = 0; // when the last pop-up rose, for the MiniLab's line 2 (D448)
         int notices = 0;      // D373

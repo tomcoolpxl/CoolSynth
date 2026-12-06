@@ -250,6 +250,21 @@ namespace coolsynth::parameters::v3
         return coolsynth::synth::v3::unitsToNormalised(d, d.def);
     }
 
+    float GenericSlotParameter::getDefaultValue() const
+    {
+        // the current type's start (WP15 E1): a reset by the panel or a host puts a Ladder's Cutoff at Ladder's start,
+        // not at the bottom of the range (the start of the type the slot had when the plugin was made)
+        return currentTypeDefault();
+    }
+
+    juce::String GenericSlotParameter::nameForType(int typeIndex) const
+    {
+        if (typeIndex < 0 || typeIndex >= table.count)
+            return {};
+        const auto& d = table.descriptor(typeIndex);
+        return index < d.usedParams ? juce::String(d.params[static_cast<std::size_t>(index)].name) : juce::String();
+    }
+
     juce::String GenericSlotParameter::getName(int maximumStringLength) const
     {
         if (! isUsedByCurrentType())

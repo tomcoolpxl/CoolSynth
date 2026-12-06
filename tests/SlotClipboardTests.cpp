@@ -274,7 +274,9 @@ public:
         expectWithinAbsoluteError(plainOf(*synth, "macro1"), 0.77f, 1.0e-4f, "the macro kept through a load into the layer");
         expect(std::abs(plainOf(*synth, "pA.p1.p1") - 0.123f) > 1.0e-4f || typeName(*synth, aP1) == startType,
                "another type in P1: its first setting is another thing, not kept");
-        expect(synth->isLocked("pA.p1.p1"), "the lock stays for when the type comes back");
+        // the lock waits for its type (WP15 E7): no padlock on the other type's setting, the lock kept for the Ladder's return
+        expect(typeName(*synth, aP1) == startType ? synth->isLocked("pA.p1.p1") : synth->lockedOnType("pA.p1.p1") == startType,
+               "the lock stays for when the type comes back");
         expect(synth->undo(), "the load is one undo step");
         expectWithinAbsoluteError(plainOf(*synth, "macro1"), 0.77f, 1.0e-4f);
 

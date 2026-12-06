@@ -180,7 +180,7 @@ A knob moved by modulation draws a ring outside its band for each of its two lar
 
 While a note plays, the value in use shows as a moving arc from the set value to where the sound is now, with a dot at its tip.
 On a very narrow effect card the small knob shows its band, one ring (its largest modulation), the moving arc and the dot; a second modulation shows only in its box and the Matrix.
-A knob whose setting is locked shows a padlock in place of its value, a small knob on its cap, and the hint line adds `locked` (see Right-click menus).
+A knob whose setting is locked shows a padlock in place of its value, a small knob on its cap, and the hint line adds `locked` (see Right-click menus). A slot's setting locked on another type shows no padlock; its hint adds `locked on Ladder`.
 
 ## The knob's box
 

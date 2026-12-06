@@ -330,6 +330,8 @@ namespace coolsynth::panel
         bool pasteAt(const juce::Component*);
         [[nodiscard]] juce::StringArray typeChoices(const CardView&) const;
         bool chooseType(const CardView&, const juce::String& type, juce::String& said);
+        /** The notice of what a change of type did beside the type (WP15 E3, E4), if anything. */
+        void sayTypeChange(const CardView&);
         void toggleCompact(const CardView&);
         /** The Notes card's Own arp switch (D380), one undo step. */
         void toggleOwnArp(const CardView&);

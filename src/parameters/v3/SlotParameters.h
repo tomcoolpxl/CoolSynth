@@ -86,6 +86,11 @@ namespace coolsynth::parameters::v3
 
         /** The current type's default for this parameter, normalised; 0 when the type does not use it. */
         [[nodiscard]] float currentTypeDefault() const noexcept;
+        /** The start a reset goes to, for the panel and a host alike (WP15 E1): the current type's, not the type the
+            slot had when the plugin was made. */
+        float getDefaultValue() const override;
+        /** Its name were the slot of type `typeIndex` ("Cutoff" for a Ladder), empty when that type does not use it. */
+        [[nodiscard]] juce::String nameForType(int typeIndex) const;
 
     private:
         const int index;

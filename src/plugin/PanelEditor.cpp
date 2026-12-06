@@ -771,8 +771,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     {
         juce::StringArray names;
         for (const auto& id : locked)
-            if (auto* p = synth.getValueTreeState().getParameter(id))
-                names.add(p->getName(64) + " (" + id + ")");
+            if (const auto name = model.lockedName(id); name.isNotEmpty())
+                names.add(name + " (" + id + ")");
         out.add("LOCKED through sound changes: " + names.joinIntoString(", ") + ".");
     }
     out.add("PLAY STRIP: " + board.playStrip().says());

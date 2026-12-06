@@ -1050,7 +1050,7 @@ namespace coolsynth::ui
         }
         else
             value += static_cast<float>(steps) * (fine ? 0.001f : 0.01f);
-        setNormalised(p, value);
+        setFromController(p, value); // a controller's steps of one setting join into one undo step (WP15 E8)
     }
 
     void InterfaceModel::turnKnob(int knobNumber, int steps, bool fine)
@@ -1320,7 +1320,7 @@ namespace coolsynth::ui
     void InterfaceModel::setMasterBoost(float db)
     {
         if (auto* p = parameter(coolsynth::parameters::ids::masterBoost))
-            setNormalised(*p, p->convertTo0to1(juce::jlimit(0.0f, 12.0f, db)));
+            setFromController(*p, p->convertTo0to1(juce::jlimit(0.0f, 12.0f, db)));
         raisePopup("Master boost", "+" + juce::String(masterBoostDb(), 1) + " dB", masterBoostDb() / 12.0f, true, 3);
         touched();
     }
@@ -1337,7 +1337,7 @@ namespace coolsynth::ui
         {
             if (masterBoostDb() > 0.0f) // at its top or below: no boost
                 if (auto* p = parameter(coolsynth::parameters::ids::masterBoost))
-                    setNormalised(*p, 0.0f);
+                    setFromController(*p, 0.0f);
             moveFader(3, travel, false);
             return;
         }
@@ -1367,14 +1367,14 @@ namespace coolsynth::ui
         // show is what plays, the MiniLab's fader too.
         if (fader == 3 && value01 < 0.999f && masterBoostDb() > 0.0f)
             if (auto* p = parameter(coolsynth::parameters::ids::masterBoost))
-                setNormalised(*p, 0.0f);
+                setFromController(*p, 0.0f);
         const auto f = static_cast<std::size_t>(fader);
         // The faders are volumes the player keeps across sounds (D184): a position means the same whatever plays,
         // so the MiniLab's faders are taken as they are, with no catching up.
         juce::ignoreUnused(pickup, f);
         for (const auto& id : faderParameterIds(fader))
             if (auto* p = parameter(id))
-                setNormalised(*p, value01);
+                setFromController(*p, value01); // a fader's sweep is one undo step (WP15 E8)
         juce::String text;
         if (auto* p = parameter(faderParameterIds(fader).front()))
             text = p->getCurrentValueAsText();
@@ -1420,7 +1420,7 @@ namespace coolsynth::ui
         if (place.target == id && std::abs(position - place.seenValue) < 1.0e-5f)
             position = place.position;
         position = valueScaled(position, h0, h1);
-        setNormalised(p, position);
+        setFromController(p, position);
         place.target = id;
         place.position = position;
         place.seenValue = p.getValue();
@@ -1559,20 +1559,37 @@ namespace coolsynth::ui
 
     bool InterfaceModel::applyType(const Slot& slot, int typeIndex)
     {
-        auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter(slot.typeId));
+        return changeType(slot.typeId, typeIndex, "Type " + slot.code);
+    }
+
+    bool InterfaceModel::changeType(const juce::String& typeId, int typeIndex, const juce::String& stepName)
+    {
+        auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter(typeId));
         if (type == nullptr)
             return false;
         if (typeIndex == type->getIndex())
             return false;
-        const auto prefix = slot.typeId.upToLastOccurrenceOf(".", false, false);
-        synth.performUndoableEdit("Type " + slot.code, [&]
+        const auto prefix = typeId.upToLastOccurrenceOf(".", false, false);
+        // a source slot ("pA.g2"): its own file goes unless both types play files (WP15 E4)
+        const bool source = prefix.length() == 5 && (prefix.startsWith("pA.g") || prefix.startsWith("pB.g"));
+        const int part = prefix.startsWith("pB.") ? 1 : 0, sourceSlot = source ? prefix.getTrailingIntValue() : 0;
+        const auto playsFiles = [](const juce::String& name) { return name == "Sample" || name == "Grain"; };
+        const bool fileGoes = source && synth.getUserFile(part, sourceSlot).isNotEmpty()
+                              && ! (playsFiles(type->getCurrentChoiceName()) && playsFiles(type->choices[typeIndex]));
+        typeChangeSaid.clear();
+        synth.performUndoableEdit(stepName, [&]
         {
             setNormalised(*type, type->convertTo0to1(static_cast<float>(typeIndex)));
             // the new type starts from its own defaults, as a preset would set it
             for (int i = 1; i <= pv::genericParameterCount; ++i)
                 if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(parameter(prefix + ".p" + juce::String(i))))
                     setNormalised(*generic, generic->currentTypeDefault());
+            // a file chosen for a sampler is rarely a wavetable, and no other type shows it: let go, Undo brings it back
+            if (fileGoes)
+                synth.setUserFile(part, sourceSlot, {});
         });
+        if (fileGoes)
+            typeChangeSaid = "your file let go";
         return true;
     }
 
@@ -1605,10 +1622,46 @@ namespace coolsynth::ui
 
     void InterfaceModel::resetToDefault(juce::RangedAudioParameter& p)
     {
+        // a slot's setting answers its type's start (GenericSlotParameter::getDefaultValue, WP15 E1)
         setNormalised(p, p.getDefaultValue());
     }
 
     bool InterfaceModel::isLocked(const juce::RangedAudioParameter& p) const { return synth.isLocked(p.paramID); }
+
+    juce::String InterfaceModel::lockElsewhere(const juce::RangedAudioParameter& p) const
+    {
+        // WP15 E7: a lock that waits for another type than the slot holds
+        if (synth.isLocked(p.paramID))
+            return {};
+        const auto type = synth.lockedOnType(p.paramID);
+        return type.isNotEmpty() ? "locked on " + type : juce::String();
+    }
+
+    juce::String InterfaceModel::lockedName(const juce::String& id) const
+    {
+        auto* p = parameter(id);
+        if (p == nullptr)
+            return {};
+        const auto type = synth.lockedOnType(id);
+        if (synth.isLocked(id) || type.isEmpty())
+            return p->getName(64);
+        if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p))
+            if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(parameter(id.upToLastOccurrenceOf(".", false, false) + ".type")))
+                if (const auto name = generic->nameForType(choice->choices.indexOf(type)); name.isNotEmpty())
+                    return name + " (" + type + ")";
+        return p->getName(64);
+    }
+
+    void InterfaceModel::asJoinedStep(const void* key, const std::function<void()>& edit)
+    {
+        synth.runAsJoinedStep(key, nudgeJoinMilliseconds, edit);
+    }
+
+    void InterfaceModel::setFromController(juce::RangedAudioParameter& p, float value)
+    {
+        // WP15 E8: a controller's moves of one setting within 300 ms of each other are one undo step, as the wheel's
+        synth.setAsJoinedStep(p, juce::jlimit(0.0f, 1.0f, value), nudgeJoinMilliseconds);
+    }
 
     void InterfaceModel::touched() noexcept
     {
