@@ -1001,7 +1001,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       `Effects row open` and the like (the lid alone is said).
     - The scripted session of the paper's "The check at the end" as one exact list: the parts are tested one by one
       in "Panel: dialogs and announcements".
-    - End runs: see the last line of this item once they are in.
+    - The end runs (app c7cd58c and 0a2a011's test change; the engine unchanged, its suite not run): the app's suite
+      without the bank-wide guard 750 groups, 1 failure, 1882 s ("Interface kit": the slice from a kept image 6.33 ms
+      against its 5 ms limit; alone it passes at 3.61 ms, a timing limit under the full run's load, kit code
+      untouched); the click detector over every sound 16 groups, 0 failures, 1307 s.
 
 ## Standing notes
 
