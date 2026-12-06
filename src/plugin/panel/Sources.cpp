@@ -805,10 +805,22 @@ namespace coolsynth::panel
     class ModulatorRow::Steps final : public juce::Component
     {
     public:
-        class Bar final : public juce::Component, public Settable, public Clickable
+        class Bar final : public juce::Component, public Settable, public Clickable, public controls::HasFocusOutline
         {
         public:
-            Bar(Steps& s, int i) : steps(s), index(i) { setMouseCursor(juce::MouseCursor::UpDownResizeCursor); }
+            Bar(Steps& s, int i) : steps(s), index(i)
+            {
+                setMouseCursor(juce::MouseCursor::UpDownResizeCursor);
+                setTitle("Step " + juce::String(index + 1));
+                setWantsKeyboardFocus(true); // WP12: a setting's keys
+                setMouseClickGrabsKeyboardFocus(false);
+            }
+
+            /** The mark inside its plate (WP12): the next bar is 3 px away. */
+            [[nodiscard]] controls::FocusOutline focusOutline() const override
+            {
+                return { getLocalBounds().toFloat().withHeight(92.0f), 3.0f, true };
+            }
 
             Steps& steps;
             const int index;
@@ -821,6 +833,7 @@ namespace coolsynth::panel
             {
                 const float v = value != nullptr ? value->convertFrom0to1(value->getValue()) : 0.0f;
                 const bool s = slide != nullptr && slide->getValue() >= 0.5f;
+                events.changed(*this, v != shownValue || s != shownSlide);
                 if (v == shownValue && s == shownSlide)
                     return false;
                 shownValue = v;
@@ -843,20 +856,67 @@ namespace coolsynth::panel
             {
                 if (value == nullptr)
                     return false;
+                setTo(travel);
+                said = value->getCurrentValueAsText();
+                return true;
+            }
+
+            /** To `travel` (0 to 1), one undo step: the MCP's click, the screen reader's value, Home and End. */
+            void setTo(float travel)
+            {
+                if (value == nullptr)
+                    return;
                 auto& model = steps.row.rack.model();
+                events.byPlayer();
                 model.beginDrag(*value);
                 model.dragTo(*value, juce::jlimit(0.0f, 1.0f, travel));
                 model.endDrag(*value);
                 (void) refresh();
-                said = value->getCurrentValueAsText();
-                return true;
             }
+
+            /** Its value as a screen reader hears it (WP12): "40 %", ", slide" when it slides. */
+            [[nodiscard]] juce::String valueWords() const
+            {
+                auto text = value != nullptr ? value->getCurrentValueAsText().trim() : juce::String();
+                if (text.endsWith("%") && ! text.endsWith(" %"))
+                    text = text.dropLastCharacters(1).trimEnd() + " %";
+                return text + (shownSlide ? ", slide" : "");
+            }
+
+            /** A setting's keys (WP12): the arrows, Page keys, Home, End, Delete. */
+            bool keyPressed(const juce::KeyPress& key) override
+            {
+                if (value == nullptr)
+                    return false;
+                const auto step = controls::keyStep(key);
+                using K = controls::KeyStep::Kind;
+                switch (step.kind)
+                {
+                    case K::none: return false;
+                    case K::by:
+                        events.byPlayer();
+                        steps.row.rack.model().nudge(*value, step.by);
+                        (void) refresh();
+                        return true;
+                    case K::minimum: setTo(0.0f); return true;
+                    case K::maximum: setTo(1.0f); return true;
+                    case K::reset:
+                        events.byPlayer();
+                        steps.row.rack.model().resetToDefault(*value);
+                        (void) refresh();
+                        return true;
+                }
+                return false;
+            }
+
+            [[nodiscard]] int valueEventsRaised() const noexcept { return events.raised; }
 
             /** A click: the step slides, or not, one undo step. */
             void click() override
             {
                 if (slide == nullptr)
                     return;
+                events.byPlayer();
                 auto& model = steps.row.rack.model();
                 model.beginDrag(*slide);
                 model.dragTo(*slide, slide->getValue() >= 0.5f ? 0.0f : 1.0f);
@@ -909,6 +969,7 @@ namespace coolsynth::panel
                 }
                 // the bar's inside for the whole travel, from -1 at its foot to 1 at its top
                 steps.row.rack.model().dragTo(*value, juce::jlimit(0.0f, 1.0f, startValue - (e.position.y - startY) / 90.0f));
+                events.byPlayer();
                 (void) refresh();
             }
 
@@ -923,12 +984,20 @@ namespace coolsynth::panel
 
             std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
             {
-                return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider);
+                // "Step 5", "40 %, slide", its place 0 to 1 (WP12)
+                controls::SettingValue::Source source;
+                source.text = [this] { return valueWords(); };
+                source.number = [this] { return value != nullptr ? static_cast<double>(value->getValue()) : 0.0; };
+                source.set = [this](double v) { setTo(static_cast<float>(v)); };
+                source.readOnly = [this] { return value == nullptr; };
+                return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+                                                                    juce::AccessibilityHandler::Interfaces { std::make_unique<controls::SettingValue>(std::move(source)) });
             }
 
         private:
             bool dragged = false;
             float startY = 0.0f, startValue = 0.0f;
+            controls::ValueEvents events;
         };
 
         explicit Steps(ModulatorRow& r) : row(r)

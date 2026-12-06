@@ -446,6 +446,8 @@ namespace coolsynth::panel
 
     void Matrix::AmountBar::show(float amount, juce::Colour c)
     {
+        // the value event only after the player's own change (WP12)
+        events.changed(*this, painted && amount != value);
         if (painted && amount == value && c == colour)
             return;
         painted = true;
@@ -460,8 +462,6 @@ namespace coolsynth::panel
         }
         if (visibleWithin(*this))
             owner.repaints().ask(*this);
-        if (auto* handler = getAccessibilityHandler())
-            handler->notifyAccessibilityEvent(juce::AccessibilityEvent::valueChanged);
     }
 
     juce::String Matrix::AmountBar::text() const { return owner.amountText(owner.lineAt(index)); }
@@ -519,6 +519,7 @@ namespace coolsynth::panel
         // the bar's width is the whole travel, -1 to 1; with Shift a quarter as fast (the two-faces mock-up's bars)
         dragStart = juce::jlimit(-1.0f, 1.0f, dragStart + dx * 2.0f / groundWidth / (e.mods.isShiftDown() ? fineDivisor : 1.0f));
         owner.routings.setAmount(owner.shown[static_cast<std::size_t>(owner.lineAt(index))].row, dragStart);
+        events.byPlayer();
         owner.refresh();
     }
 
@@ -538,6 +539,7 @@ namespace coolsynth::panel
             openTyping();
         else
         {
+            events.byPlayer();
             owner.routings.setAmount(owner.shown[static_cast<std::size_t>(owner.lineAt(index))].row, 0.0f); // one undo step
             owner.refresh();
         }
@@ -550,6 +552,7 @@ namespace coolsynth::panel
             return;
         if (const int steps = wheelSteps(wheel, wheelSum); steps != 0)
         {
+            events.byPlayer();
             owner.synth.getInterfaceModel().nudge(*p, static_cast<float>(steps) * wheelStep);
             owner.refresh();
         }
@@ -557,12 +560,50 @@ namespace coolsynth::panel
 
     bool Matrix::AmountBar::keyPressed(const juce::KeyPress& key)
     {
-        if (key == juce::KeyPress::returnKey && owner.amountParameter(owner.lineAt(index)) != nullptr)
+        auto* p = owner.amountParameter(owner.lineAt(index));
+        if (p == nullptr)
+            return false;
+        if (key == juce::KeyPress::returnKey)
         {
             openTyping();
             return true;
         }
+        // the amount's keys (WP12): 1 % an arrow, 0.1 % with Shift, 10 % a Page key, the ends on Home and End, Delete 0 %
+        const auto step = controls::keyStep(key, 0, true);
+        using K = controls::KeyStep::Kind;
+        switch (step.kind)
+        {
+            case K::none: return false;
+            case K::by:
+            {
+                events.byPlayer();
+                const float now = p->convertFrom0to1(p->getValue());
+                owner.synth.getInterfaceModel().nudge(*p, p->convertTo0to1(juce::jlimit(-1.0f, 1.0f, now + step.by)) - p->getValue());
+                owner.refresh();
+                return true;
+            }
+            case K::minimum: setAmountTo(-1.0f); return true;
+            case K::maximum: setAmountTo(1.0f); return true;
+            case K::reset:
+                events.byPlayer();
+                owner.routings.setAmount(owner.shown[static_cast<std::size_t>(owner.lineAt(index))].row, 0.0f); // the double-click's
+                owner.refresh();
+                return true;
+        }
         return false;
+    }
+
+    void Matrix::AmountBar::setAmountTo(float amount)
+    {
+        auto* p = owner.amountParameter(owner.lineAt(index));
+        if (p == nullptr)
+            return;
+        auto& model = owner.synth.getInterfaceModel();
+        events.byPlayer();
+        model.beginDrag(*p);
+        owner.routings.setAmount(owner.shown[static_cast<std::size_t>(owner.lineAt(index))].row, juce::jlimit(-1.0f, 1.0f, amount));
+        model.endDrag(*p);
+        owner.refresh();
     }
 
     void Matrix::AmountBar::focusGained(FocusChangeType) { owner.bringIntoView(owner.lineAt(index)); }
@@ -574,6 +615,7 @@ namespace coolsynth::panel
         const auto t = typed.trim().removeCharacters("% ");
         if (p == nullptr || t.isEmpty() || ! t.containsOnly("+-.0123456789"))
             return false;
+        events.byPlayer();
         owner.routings.setAmount(owner.shown[static_cast<std::size_t>(owner.lineAt(index))].row, p->convertFrom0to1(p->getValueForText(typed)));
         owner.refresh();
         return true;
@@ -593,6 +635,7 @@ namespace coolsynth::panel
             const float w = kit::shapedWidth(numberFont(), typingBox->getText()) + 6.0f + 2.0f + 2.0f;
             typingBox->setBounds(juce::Rectangle<float>(static_cast<float>(getWidth()) - w, numberArea().getCentreY() - 7.5f, w, 15.0f).toNearestInt());
         };
+        box.setTitle(getTitle() + " value"); // its name to a screen reader (WP12)
         box.setText(text(), false);
         box.onTextChange = place;
         box.setSelectAllWhenFocused(true);
@@ -624,16 +667,18 @@ namespace coolsynth::panel
 
     std::unique_ptr<juce::AccessibilityHandler> Matrix::AmountBar::createAccessibilityHandler()
     {
-        struct Value final : juce::AccessibilityTextValueInterface
-        {
-            explicit Value(AmountBar& b) : bar(b) {}
-            bool isReadOnly() const override { return bar.owner.amountParameter(bar.owner.lineAt(bar.index)) == nullptr; }
-            juce::String getCurrentValueAsString() const override { return bar.text(); }
-            void setValueAsString(const juce::String& text) override { (void) bar.setTypedText(text); }
-            AmountBar& bar;
-        };
+        // a slider from -100 % to +100 % by 1 % (WP12), its text the amount's own, typed as the box types it
+        controls::SettingValue::Source source;
+        source.text = [this] { return text(); };
+        source.number = [this] { return static_cast<double>(value); };
+        source.set = [this](double v) { setAmountTo(static_cast<float>(v)); };
+        source.type = [this](const juce::String& t) { return setTypedText(t); };
+        source.readOnly = [this] { return owner.amountParameter(owner.lineAt(index)) == nullptr; };
+        source.minimum = -1.0;
+        source.maximum = 1.0;
+        source.interval = 0.01;
         return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
-                                                            juce::AccessibilityHandler::Interfaces { std::make_unique<Value>(*this) });
+                                                            juce::AccessibilityHandler::Interfaces { std::make_unique<controls::SettingValue>(std::move(source)) });
     }
 
     // ---- The section -----------------------------------------------------------------------------------------------

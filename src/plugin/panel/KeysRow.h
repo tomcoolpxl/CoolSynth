@@ -8,6 +8,7 @@
 
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/UiMap.h"
+#include "ui/controls/SettingValue.h"
 
 namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
 
@@ -97,7 +98,12 @@ namespace coolsynth::panel
             void mouseDrag(const juce::MouseEvent&) override;
             void mouseUp(const juce::MouseEvent&) override;
             void paint(juce::Graphics&) override;
+            /** A setting's keys (WP12): the arrows, Page keys, Home, End; Delete back to rest (Pitch's middle, Mod's foot). */
+            bool keyPressed(const juce::KeyPress&) override;
+            /** Pitch springs back when the keys leave it, as when the mouse lets go. */
+            void focusLost(FocusChangeType) override;
             std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+            [[nodiscard]] int valueEventsRaised() const noexcept { return events.raised; }
 
         private:
             [[nodiscard]] float handleCentre() const;
@@ -108,6 +114,7 @@ namespace coolsynth::panel
             std::function<void(const juce::MidiMessage&)> send;
             float shown = 0.0f;
             bool sent = false;
+            controls::ValueEvents events;
         };
         [[nodiscard]] Strip& pitchStrip() noexcept { return *strips[0]; }
         [[nodiscard]] Strip& modStrip() noexcept { return *strips[1]; }

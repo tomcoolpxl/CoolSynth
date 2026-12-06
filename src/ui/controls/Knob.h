@@ -9,6 +9,7 @@
 #include "interface/Binding.h"
 #include "ui/controls/FocusOutline.h"
 #include "ui/controls/Repaints.h"
+#include "ui/controls/SettingValue.h"
 #include "ui/kit/Draw.h"
 
 namespace coolsynth::ui { class InterfaceModel; }
@@ -173,8 +174,14 @@ namespace coolsynth::controls
         void mouseUp(const juce::MouseEvent&) override;
         void mouseDoubleClick(const juce::MouseEvent&) override;
         void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+        /** The keys (WP12): Return types a value, the arrows, Page keys, Home, End and Delete step it (keyStep). */
         bool keyPressed(const juce::KeyPress&) override;
+        /** One key's step: an arrow or a Page key nudges (one undo step within 300 ms), Home and End its ends, Delete
+            its reset. True when it was one. */
+        bool stepByKey(const KeyStep& step);
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+        /** The value events raised so far (WP12: only after the player's own change): for tests. */
+        [[nodiscard]] int valueEventsRaised() const noexcept { return events.raised; }
 
         /** The design pixels for the whole range: 180, or 800 with Shift. */
         static constexpr float dragPixels = 180.0f, fineDragPixels = 800.0f;
@@ -213,5 +220,6 @@ namespace coolsynth::controls
         int roomAbove = 0, roomSide = 0, roomBelow = 0;
         bool wearsRings = false;
         std::unique_ptr<juce::TextEditor> typingBox, retiredBox;
+        ValueEvents events;
     };
 }
