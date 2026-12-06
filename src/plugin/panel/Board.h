@@ -77,6 +77,8 @@ namespace coolsynth::panel
         [[nodiscard]] bool resizing() const noexcept { return isTimerRunning(); }
 
         void setNotice(const juce::String& text, int milliseconds);
+        /** The hint line while a source is dragged (WP09): what a drop does where it is; none when no drag is on. */
+        void hintDrag();
         void focusSearch();
         void typeSearch(const juce::String& text);
         void toggleKeys();
@@ -134,6 +136,7 @@ namespace coolsynth::panel
         void mouseEnter(const juce::MouseEvent&) override;
         void mouseExit(const juce::MouseEvent&) override;
         void mouseDrag(const juce::MouseEvent&) override;
+        void mouseUp(const juce::MouseEvent&) override;
 
     private:
         void timerCallback() override;
@@ -164,6 +167,7 @@ namespace coolsynth::panel
         std::unique_ptr<Menu> menus;        // over Preferences too
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it
         juce::String hoverShown;
+        bool dragHinted = false; // the hint line shows a drag's words (WP09)
         std::uint32_t seenStructure = 0, seenParameters = 0;
         int seenModelNotice = 0;
         bool showingForTesting = false, wanted = false;

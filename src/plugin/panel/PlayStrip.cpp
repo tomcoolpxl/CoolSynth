@@ -11,8 +11,10 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/ArpBox.h"
+#include "plugin/panel/Drag.h"
 #include "plugin/panel/Trace.h"
 #include "synth/v3/LiveTap.h"
+#include "synth/v3/Part.h"
 #include "presets/FactoryPresets.h"
 
 /*
@@ -416,6 +418,26 @@ namespace coolsynth::panel
     };
 
     /** A layer's letter on the glass: its words on the hint line (WP11), nothing drawn (the letter is printed). */
+    /** A macro's name and its grip (WP09): a press that moves 5 drags the macro onto a knob, as a chip is dragged. It
+        paints nothing: the name and the grip are in the strip's kept image. */
+    class PlayStrip::MacroName final : public juce::Component
+    {
+    public:
+        MacroName()
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+        }
+        PressDrag press;
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu())
+                press.down();
+        }
+        void mouseDrag(const juce::MouseEvent& e) override { (void) press.drag(e); }
+        void mouseUp(const juce::MouseEvent& e) override { (void) press.up(e); }
+    };
+
     class PlayStrip::LetterSpot final : public juce::Component
     {
     public:
@@ -563,6 +585,14 @@ namespace coolsynth::panel
                 };
             addAndMakeVisible(*knob);
             macros[static_cast<std::size_t>(i)] = std::move(knob);
+            auto spot = std::make_unique<MacroName>();
+            const int source = static_cast<int>(coolsynth::synth::v3::macroSource(i));
+            auto* at = spot.get();
+            spot->press.begin = [this, source, at] { if (actions.startDrag) actions.startDrag(source, *at); };
+            spot->press.move = [this](const juce::MouseEvent& e) { if (actions.moveDrag) actions.moveDrag(e); };
+            spot->press.drop = [this](const juce::MouseEvent& e) { if (actions.dropDrag) actions.dropDrag(e); };
+            addAndMakeVisible(*spot);
+            macroNames[static_cast<std::size_t>(i)] = std::move(spot);
         }
         // Always (D404, D406): Glide, Brightness, Space, then the three volumes a controller's faders 1 to 3 move and
         // Volume, the Master fader with its boost above 0 dB
@@ -613,6 +643,9 @@ namespace coolsynth::panel
         {
             auto& k = *macros[static_cast<std::size_t>(i)];
             map.add("macro." + juce::String(i + 1), k, [&k] { return "knob, " + k.name + (k.hasSetting() ? " = " + k.valueText() : juce::String(" (no setting)")); });
+            // its name and grip, dragged onto a knob (WP09, D443): the MCP's drag takes it
+            map.add("macro." + juce::String(i + 1) + ".name", *macroNames[static_cast<std::size_t>(i)],
+                    [&k] { return "macro name, " + k.name + " with its grip (drag it onto a knob: the drag tool)"; });
         }
         static const char* const alwaysIds[] { "glide", "brightness", "space", "volumeA", "volumeB", "volumeFx", "volume" };
         for (int j = 0; j < alwaysCount; ++j)
@@ -756,12 +789,13 @@ namespace coolsynth::panel
             auto* p = free ? nullptr : state.getParameter(page.ids[static_cast<std::size_t>(i % 4)]);
             const auto& label = page.labels[static_cast<std::size_t>(i % 4)];
             k.name = p == nullptr ? juce::String("Free") : (label.isNotEmpty() ? label : "Macro " + juce::String(i + 1));
-            if (p == nullptr)
-                k.describe = [i] { return "Macro " + juce::String(i + 1) + ": not assigned"; };
+            if (p == nullptr) // D444: the Free knob's line starts with its printed word, "Free · Macro 6: not assigned"
+                k.describe = [i] { return "Free" + dot + "Macro " + juce::String(i + 1) + ": not assigned"; };
             else
                 k.describe = nullptr;
             k.bind(p);
         }
+        placeMacroNames();
         const auto part = model.part() == 1 ? pv::Part::b : pv::Part::a;
         always[0]->bind(state.getParameter(pv::voiceParameterId(part, "glide")));
         always[1]->bind(state.getParameter(coolsynth::parameters::ids::brightness));
@@ -776,6 +810,46 @@ namespace coolsynth::panel
         {
             k->setTitle(k->name);
             k->setHelpText(k->hint());
+        }
+    }
+
+    juce::Rectangle<float> PlayStrip::gripArea(int macro) const
+    {
+        const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
+        const auto label = k.nameArea() + k.getPosition().toFloat();
+        const float w = kit::shapedWidth(Knob::nameFont(), k.name.toUpperCase());
+        const float left = label.getCentreX() - w * 0.5f;
+        return { left - 4.0f - 5.0f, macroNameMiddle(macro) - 3.5f, 5.0f, 7.0f };
+    }
+
+    float PlayStrip::macroNameMiddle(int macro) const
+    {
+        // the name's capitals' middle: shapedText centres the line's ascent and descent in the name's box
+        const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
+        const auto label = k.nameArea() + k.getPosition().toFloat();
+        const auto& shaped = kit::detail::shapedOf(Knob::nameFont(), k.name.toUpperCase());
+        const float baseline = label.getCentreY() - shaped.box.getHeight() * 0.5f - shaped.box.getY();
+        return baseline - capHeightOf(Knob::nameFont()) * 0.5f;
+    }
+
+    juce::Rectangle<float> PlayStrip::macroNameArea(int macro) const
+    {
+        const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
+        const auto label = k.nameArea() + k.getPosition().toFloat();
+        const float w = kit::shapedWidth(Knob::nameFont(), k.name.toUpperCase());
+        const auto grip = gripArea(macro);
+        return { grip.getX(), label.getY(), label.getCentreX() + w * 0.5f - grip.getX(), label.getHeight() };
+    }
+
+    void PlayStrip::placeMacroNames()
+    {
+        for (int i = 0; i < 8; ++i)
+        {
+            auto& spot = *macroNames[static_cast<std::size_t>(i)];
+            const auto& k = *macros[static_cast<std::size_t>(i)];
+            spot.setBounds(whole(macroNameArea(i)));
+            // WP11 (D429): "Warmth · drag onto a knob: modulate", a Free one "Free · drag onto a knob: modulate"
+            spot.setHelpText(k.name + dot + "drag onto a knob: modulate");
         }
     }
 
@@ -1309,6 +1383,20 @@ namespace coolsynth::panel
                 g.setFont(Knob::nameFont());
                 // centred under the knob, past its box when longer (CSS lets .kn run over: "Brightness")
                 kit::shapedText(g, k->name.toUpperCase(), (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+                // a macro's grip (D420, questions-2.html?q=2 way B): six dots of 0.8 at x 1 and 4, y 1, 3.5 and 6, in the
+                // dim lettering, on every macro, a Free one's at 40 % with its knob
+                for (int m = 0; m < 8; ++m)
+                    if (macros[static_cast<std::size_t>(m)].get() == k)
+                    {
+                        const auto nameBox = (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f);
+                        noteText(Knob::nameFont(), k->name.toUpperCase(), nameBox.getX(), nameBox.getWidth(), macroNameMiddle(m), juce::Justification::centred);
+                        const auto grip = gripArea(m);
+                        kit::noteDrawn("grip", grip);
+                        g.setColour(p.dim);
+                        for (const float gx : { 1.0f, 4.0f })
+                            for (const float gy : { 1.0f, 3.5f, 6.0f })
+                                g.fillEllipse(grip.getX() + gx - 0.8f, grip.getY() + gy - 0.8f, 1.6f, 1.6f);
+                    }
             };
             if (k->hasSetting() && k->idle())
             {

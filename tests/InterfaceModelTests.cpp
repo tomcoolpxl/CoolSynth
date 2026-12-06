@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 #include <juce_core/juce_core.h>
@@ -20,6 +21,7 @@
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Browser.h"
+#include "plugin/panel/Drag.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Menu.h"
@@ -1172,6 +1174,20 @@ public:
             });
             drawnSound();
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            // WP09 bundle 2: a source dragged onto a knob, in its own block (dragStates)
+            dragStates(*synth, *panel, shoot, [&](const juce::String& name, juce::Rectangle<int> area)
+            {
+                panel->frameNow();
+                auto& board = panel->board();
+                auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
+                const auto file = folder.getChildFile("panel-" + name + theme + ".png");
+                file.deleteFile();
+                juce::FileOutputStream out(file);
+                juce::PNGImageFormat().writeImageToStream(image, out);
+                expect(image.isValid());
+            });
+            drawnSound();
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
             {
                 auto& view = synth->getViewState();
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
@@ -2015,6 +2031,151 @@ public:
         (void) panel.clickForMcp("card.M.F2"); // whole again
         clear();
         panel.frameNow();
+    }
+
+    /** WP09 bundle 2: a source dragged onto a knob (D420, D427, D444), as the drawings place the pointer:
+          drag-env2        Env 2 in the air, lid open, the pointer 0.3 of the way from the chip to P2's Cutoff across and 0.55
+                           down (questions-2.html?q=1 way A, questions-6.html?q=1 way A), the whole board
+          drag-step-seq    Step Seq over the filters compact, Chorus in I2, the master's Delay very narrow and Reverb whole
+                           with two rings on Damping, the pointer at the top of the empty F3 (questions-6.html?q=2), the whole board
+          drag-macro       macro 4's name in the air, the pointer at the top of G2 (questions-6.html?q=4 way A), the whole board
+          play-grips       the Macros plate with each name's grip, twice its size (questions-2.html?q=2 way B)
+          drop-box         LFO 1 dropped on P2's Cutoff: its box beside it, twice its size (questions-2.html?q=7 way A)
+          drop-amp-level   LFO 1 dropped on the Amp's Level: its box at its left (questions-6.html?q=5 way A), twice its size
+        The lid open on layer A; the sound is the caller's to load again. */
+    void dragStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot,
+                    const std::function<void(const juce::String&, juce::Rectangle<int>)>& shootArea)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        auto& board = panel.board();
+        auto& rack = board.rack();
+        auto& map = board.map();
+        auto& model = synth.getInterfaceModel();
+        auto& state = synth.getValueTreeState();
+        auto& routings = synth.getModRoutings();
+        const auto src = [](sv3::ModSource s) { return static_cast<int>(s); };
+        const auto onBoard = [&](const juce::String& name) -> juce::Rectangle<float>
+        {
+            auto* c = map.find(name);
+            expect(c != nullptr, "no " + name);
+            return c != nullptr ? board.getLocalArea(c->getParentComponent(), c->getBounds()).toFloat() : juce::Rectangle<float>();
+        };
+        const auto centreOf = [&](const juce::String& name) -> juce::Point<float>
+        {
+            if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(name)))
+                return board.getLocalPoint(k, k->centre());
+            return onBoard(name).getCentre();
+        };
+        const auto inAir = [&](int source, const juce::String& from, juce::Point<float> tip, const juce::String& picture)
+        {
+            auto* start = map.find(from);
+            expect(start != nullptr, "no " + from);
+            if (start == nullptr)
+                return;
+            rack.startDrag(source, *start);
+            rack.moveDrag(tip);
+            board.hintDrag();
+            panel.frameNow();
+            logMessage(picture + ": " + rack.dragSays() + "; the hint line: " + board.hintLine().says() + "; the copy " + rack.dragLayer().copyArea().toString());
+            shoot(picture);
+            rack.cancelDrag();
+            board.hintDrag();
+        };
+        const auto put = [&](int layer, int section, int slot, const juce::String& type)
+        {
+            const auto slots = model.slotsOf(section, layer);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
+            const int index = choice == nullptr ? -1 : type.isEmpty() ? 0 : choice->choices.indexOf(type); // none: the empty slot
+            expect(index >= 0, "the type " + type);
+            if (choice != nullptr)
+                model.setSlotType(layer, section, slot, std::max(0, index));
+        };
+        panel.frameNow();
+        // Env 2 heading for P2's Cutoff
+        {
+            const auto chip = onBoard("source.env2");
+            const auto target = centreOf("card.A.P2.knob.1");
+            const juce::Point<float> tip { std::round(chip.getCentreX() + 0.3f * (target.x - chip.getCentreX())), std::round(chip.getY() + 0.55f * (target.y - chip.getY())) };
+            inAir(src(sv3::ModSource::env2), "source.env2", tip, "drag-env2");
+        }
+        // Step Seq over compact filters and the drawing's effects row
+        {
+            put(0, 3, 1, "Chorus");
+            (void) panel.clickForMcp("rack.A.filters");
+            (void) panel.clickForMcp("card.M.F1.compact");
+            (void) panel.clickForMcp("card.M.F1.compact");
+            panel.frameNow();
+            const auto knobNamed = [&](const juce::String& card, const juce::String& name) -> juce::String
+            {
+                for (int k = 1; k <= 4; ++k)
+                    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(k))); knob != nullptr && knob->name == name)
+                        return knob->parameter() != nullptr ? knob->parameter()->getParameterID() : juce::String();
+                return {};
+            };
+            const auto damping = knobNamed("card.M.F2", "Damping"), size = knobNamed("card.M.F2", "Size");
+            expect(damping.isNotEmpty() && size.isNotEmpty(), "Reverb's Damping and Size");
+            // the drawing's three rings on Reverb (macros 1 and 2 on Damping, 3 on Size), each unless it is there already
+            juce::StringArray reaches;
+            for (const auto& [m, id, amount] : { std::tuple<sv3::ModSource, juce::String, float> { sv3::ModSource::macro1, damping, 0.2f },
+                                                 std::tuple<sv3::ModSource, juce::String, float> { sv3::ModSource::macro2, damping, 0.1f },
+                                                 std::tuple<sv3::ModSource, juce::String, float> { sv3::ModSource::macro3, size, 0.1f } })
+            {
+                const auto reach = routings.reach(0, src(m), id);
+                reaches.add(juce::String(static_cast<int>(reach)));
+                if (reach == coolsynth::ui::ModRoutings::Reach::yes)
+                    expect(routings.add(0, src(m), id, amount) >= 0, "a ring on Reverb");
+                else
+                    expect(reach == coolsynth::ui::ModRoutings::Reach::already, "a ring on Reverb: reach " + juce::String(static_cast<int>(reach)) + " for " + id);
+            }
+            logMessage("drag-step-seq: Reverb's rings, reach " + reaches.joinIntoString(", ") + " (0 yes, 1 already)");
+            panel.frameNow();
+            auto f3 = onBoard("card.M.F3");
+            if (f3.isEmpty())
+                f3 = onBoard("card.M.F2").translated(onBoard("card.M.F2").getWidth() + 8.0f, 0.0f);
+            inAir(src(sv3::ModSource::step), "source.step", { std::round(f3.getX() + 10.0f), std::round(f3.getY() + 4.0f) }, "drag-step-seq");
+            for (const auto& id : { damping, size })
+                for (const auto& r : routings.movers(id))
+                    if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                        routings.remove(r);
+            (void) panel.clickForMcp("card.M.F1"); // whole again
+            (void) panel.clickForMcp("rack.A.filters");
+            put(0, 3, 1, {}); // empty again
+            panel.frameNow();
+        }
+        // macro 4's name heading for the rack
+        {
+            const auto g2 = onBoard("card.A.G2");
+            inAir(src(sv3::ModSource::macro4), "macro.4.name", { std::round(g2.getX() + 30.0f), std::round(g2.getY() + 6.0f) }, "drag-macro");
+        }
+        // the Macros plate with its grips
+        shootArea("play-grips", board.getLocalArea(&board.playStrip(), board.playStrip().macroNameArea(0).getUnion(board.playStrip().macroNameArea(7))
+                                                                            .expanded(14.0f, 60.0f).withBottom(board.playStrip().macroNameArea(0).getBottom() + 12.0f)).getSmallestIntegerContainer());
+        // LFO 1 dropped on P2's Cutoff, and on the Amp's Level
+        for (const auto& [target, card, picture] : { std::tuple<juce::String, juce::String, juce::String> { "card.A.P2.knob.1", "card.A.P2", "drop-box" },
+                                                     std::tuple<juce::String, juce::String, juce::String> { "", "card.A.AMP", "drop-amp-level" } })
+        {
+            auto name = target;
+            if (name.isEmpty())
+                for (int n = 1; n <= 8; ++n)
+                    if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(n))); k != nullptr && k->parameter() != nullptr
+                                                                                                                      && k->parameter()->getParameterID() == "pA.mix.level")
+                        name = card + ".knob." + juce::String(n);
+            auto* chip = map.find("source.lfo1");
+            expect(chip != nullptr && name.isNotEmpty(), picture + ": the chip and the knob");
+            if (chip == nullptr || name.isEmpty())
+                continue;
+            rack.startDrag(src(sv3::ModSource::lfo1), *chip);
+            const auto said = rack.dropDrag(centreOf(name));
+            board.hintDrag();
+            panel.frameNow();
+            expect(rack.box().isOpen(), picture + ": the box open");
+            const auto box = board.getLocalArea(rack.box().getParentComponent(), rack.box().getBounds());
+            logMessage(picture + ": " + said + "; the box at " + box.toString() + ", the card at " + onBoard(card).toString());
+            shootArea(picture, box.getUnion(onBoard(card).getSmallestIntegerContainer()).expanded(12));
+            expect(synth.undo(), picture + ": one undo step");
+            (void) panel.clickForMcp("box.close");
+            panel.frameNow();
+        }
     }
 
     /** WP10 chunks 2 and 3, the glass laid out with each block's trace from a made-up record: the live picture page's

@@ -1413,7 +1413,7 @@ namespace coolsynth::panel
     juce::String Matrix::says() const
     {
         juce::StringArray out;
-        out.add(juce::String("the Matrix as a ") + (shownGrid ? "grid" : "list") + "; new modulation: drag a source onto a knob (in a later version)");
+        out.add(juce::String("the Matrix as a ") + (shownGrid ? "grid" : "list") + "; new modulation: drag a source onto a knob (the drag tool)");
         static const char* const groupNames[] { "Layer A", "Layer B", "Master effects" };
         for (int g = 0; g < 3; ++g)
         {

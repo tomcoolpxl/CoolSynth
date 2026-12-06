@@ -1,0 +1,116 @@
+#pragma once
+
+#include <functional>
+#include <optional>
+#include <vector>
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "plugin/panel/Parts.h"
+
+/*
+    A source dragged onto a knob (WP09: D389, D420, D427, D444), what floats over the board while it is on: the
+    chip's copy under the pointer, the dotted line from the chip to the pointer's tip, and what lights for the source:
+    a full ring outside a knob's own, a compact bar's edge, a very narrow card's outline. Laid over every section,
+    taking no mouse; the rack runs the drag and tells it what to draw. Board coordinates. Message thread.
+*/
+namespace coolsynth::panel
+{
+    /** A press that becomes a drag after 5 px of movement (the two-faces mock-up); one that does not move stays a
+        click (D420: a chip is still chosen by a click). For a chip and a macro's name. */
+    struct PressDrag
+    {
+        std::function<void()> begin;
+        std::function<void(const juce::MouseEvent&)> move, drop;
+        static constexpr int threshold = 5;
+
+        void down() { pressed = true; dragging = false; }
+        /** True while it drags. */
+        bool drag(const juce::MouseEvent& e)
+        {
+            if (! pressed)
+                return false;
+            if (! dragging && e.getDistanceFromDragStart() >= threshold)
+            {
+                dragging = true;
+                if (begin)
+                    begin();
+            }
+            if (dragging && move)
+                move(e);
+            return dragging;
+        }
+        /** True when the press was a drag (its drop done), false for a click. */
+        bool up(const juce::MouseEvent& e)
+        {
+            const bool was = dragging;
+            pressed = dragging = false;
+            if (was && drop)
+                drop(e);
+            return was;
+        }
+
+    private:
+        bool pressed = false, dragging = false;
+    };
+
+    class DragLayer final : public juce::Component
+    {
+    public:
+        DragLayer(const kit::Skin&, Repaints&);
+
+        /** What lights for the dragged source (questions-6.html?q=2 way A). */
+        struct Lit
+        {
+            enum class Kind { ring, bar, card };
+            Kind kind = Kind::ring;
+            juce::Rectangle<float> area;  // a bar's or a card's plate; a ring's circle (its track's middle)
+        };
+
+        /** The copy's words and colour, where the line starts (the middle of the chip's top, or of the macro's name),
+            and what lights. */
+        void start(const juce::String& name, juce::Colour colour, juce::Point<float> from, std::vector<Lit> lit);
+        /** The pointer's tip moved. */
+        void moveTo(juce::Point<float> tip);
+        /** The drag is over: nothing floats or lights. */
+        void stop();
+        [[nodiscard]] bool on() const noexcept { return shown; }
+
+        /** The copy (questions-2.html?q=1 way A): 22 high, 12 right of and 14 under the tip; 74 wide at least, wider to
+            hold a longer name (D427). Its plate, without the shadow. */
+        [[nodiscard]] juce::Rectangle<float> copyArea() const;
+        /** The dotted line's dots' box, with the dots' radius. */
+        [[nodiscard]] juce::Rectangle<float> lineArea() const;
+        [[nodiscard]] const std::vector<Lit>& litParts() const noexcept { return lit; }
+        /** What lights, each part with its ring's width around it: what the drag's start and end repaint. */
+        [[nodiscard]] juce::RectangleList<int> litRegion() const;
+        [[nodiscard]] juce::Point<float> tip() const noexcept { return at; }
+        [[nodiscard]] juce::Point<float> lineStart() const noexcept { return from; }
+        /** The copy's width for a name. */
+        [[nodiscard]] static float copyWidthFor(const juce::String& name);
+
+        /** The copy and the line as parts of their own, for the MCP's names and pictures (drag.copy, drag.line). */
+        [[nodiscard]] juce::Component& copyPart() noexcept { return copySpot; }
+        [[nodiscard]] juce::Component& linePart() noexcept { return lineSpot; }
+
+        void paint(juce::Graphics&) override;
+
+        static constexpr float copyHeight = 22.0f, copyMinWidth = 74.0f, copyRight = 12.0f, copyDown = 14.0f;
+        static constexpr float dotAcross = 2.0f, dotStep = 6.0f; // the page's stroke 2, round caps, dashes "0 6"
+
+    private:
+        /** Everything the drag draws now, with the copy's shadow: what a move repaints. */
+        [[nodiscard]] juce::Rectangle<int> movingArea() const;
+        void askLit();
+        void placeSpots();
+
+        const kit::Skin& skin;
+        Repaints& repaints;
+        bool shown = false;
+        juce::String words;
+        juce::Colour colour;
+        juce::Point<float> from, at;
+        std::vector<Lit> lit;
+        juce::Component copySpot, lineSpot;
+    };
+}

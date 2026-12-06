@@ -45,6 +45,10 @@ public:
     [[nodiscard]] juce::String describeForMcp(bool withNames = true);
     [[nodiscard]] juce::String clickForMcp(const juce::String& name, std::optional<double> value = {}, const juce::String& choice = {});
     [[nodiscard]] juce::Image pictureForMcp(const juce::String& area, float zoom, juce::String& error);
+    /** A source dragged onto a knob (WP09, D443): `from` a chip (source.env2) or a macro's name (macro.1.name), `onto`
+        a knob's or a bar's name or "nothing"; `drop` false leaves it in the air over its target (read_screen and
+        screenshot show it; the next drag or "escape" ends it). */
+    [[nodiscard]] juce::String dragForMcp(const juce::String& from, const juce::String& onto, bool drop = true);
     /** The board's frame work now, without waiting for the screen: a value set a moment ago is drawn in a picture. */
     void frameNow();
 

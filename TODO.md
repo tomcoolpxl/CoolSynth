@@ -472,6 +472,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       the LFOs' rate), the small knob's one ring with its arc at 10.5; a modulation made only where it reaches (one
       row a source and setting, no voice's source on an effect route, no dead setting; the Amp's Level and Pan
       take one); "modulation" in the undo names and the Matrix; their MCP names (D443). Open points in `OPEN-POINTS.md`.
+    - WP09's run, bundle 2: a chip or a macro's name (with its grip) dragged onto a knob or a compact bar, from 5 px;
+      what can take it lights (a ring outside the knob's, a bar's edge, a very narrow card's outline), the copy and the
+      dotted line follow, the hint line says what a drop does; a drop adds +25 % in one undo step and opens the box
+      beside the knob (D444 view 1), already there opens the box, a full layer or no reach says why; Escape puts it
+      back; a Free macro's line "Free · Macro 6: not assigned"; the MCP's drag tool, macro.N.name, drag.copy, drag.line
+      and read_screen's DRAG line (D443).
     - The builder's round of 2026-12-04 (D421, D423, D426 and the re-attack): the reported latency is the heard one
       (2 samples at every rate), the tap copies its traces only at their tick (21.7 us a block), the box edge on
       dialogs and boxes, "(edited)" in the top bar, FM4's and the main output's DC blockers, Rust Bass's fold, env1's

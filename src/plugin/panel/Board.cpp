@@ -3,6 +3,7 @@
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Browser.h"
 #include "plugin/panel/Controller.h"
+#include "plugin/panel/Drag.h"
 #include "plugin/panel/SaveSound.h"
 #include "presets/MySounds.h"
 #include "interface/InterfaceModel.h"
@@ -39,7 +40,11 @@ namespace coolsynth::panel
                                                                 [this](const juce::String& id, const juce::String& label, juce::Component& near)
                                                                 { if (host.learnSettingMenu) host.learnSettingMenu(id, label, near); },
                                                                 [this](int layer, const juce::String& card) { openCard(layer, card); },
-                                                                [this] { openBrowser(); } });
+                                                                [this] { openBrowser(); },
+                                                                // a macro's name dragged onto a knob (WP09): the rack runs it
+                                                                [this](int source, const juce::Component& from) { cards->startDrag(source, from); },
+                                                                [this](const juce::MouseEvent& e) { cards->moveDrag(e); },
+                                                                [this](const juce::MouseEvent& e) { (void) cards->dropDrag(e); } });
         list = std::make_unique<SoundList>(context, model, names, changed);
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); }, changed);
         routings = std::make_unique<Matrix>(context, synth, names, changed);
@@ -65,7 +70,8 @@ namespace coolsynth::panel
                                                                }
                                                            }
                                                        },
-                                                       [this](int layer, int slot) { openSamples(layer, slot); } });
+                                                       [this](int layer, int slot) { openSamples(layer, slot); },
+                                                       [this](const juce::String& text) { setNotice(text, 5000); } });
         cards->noteFilled();
         hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names,
@@ -87,7 +93,9 @@ namespace coolsynth::panel
                                                           changed });
         for (auto* section : sections())
             addChildComponent(*section);
-        preferences = std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
+        // a source dragged onto a knob (WP09): its copy, line and lit targets over every section, under the boxes
+        addAndMakeVisible(cards->dragLayer());
+        preferences =std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
         addChildComponent(*preferences);
         // the sound browser (WP10 chunks 8 to 10), over Preferences, under the small boxes it opens and the menus
         sounds = std::make_unique<Browser>(context, synth, names);
@@ -222,6 +230,7 @@ namespace coolsynth::panel
         show(*lidFace, open);
         show(*routings, open && view.tab == 2);
         show(*keys, ! folded);
+        cards->dragLayer().setBounds(getLocalBounds());
         preferences->setBounds(getLocalBounds());
         controllerSetup->setBounds(getLocalBounds());
         sounds->setBounds(getLocalBounds()); // 16 in from the window's edges, at whatever height it has (D417)
@@ -316,7 +325,9 @@ namespace coolsynth::panel
             setNotice(refused, 9000);
         if (host.onFrame)
             host.onFrame();
-        if (hovered != nullptr || hoverShown.isNotEmpty())
+        if (cards->dragOn())
+            hintDrag(); // a source in the air (WP09): what a drop does, not what the pressed chip is
+        else if (hovered != nullptr || hoverShown.isNotEmpty())
             hoverOver(hovered.getComponent()); // a value that changed under the mouse; a row made anew under it
     }
 
@@ -494,11 +505,34 @@ namespace coolsynth::panel
 
     void Board::mouseMove(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }
     void Board::mouseEnter(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }
-    void Board::mouseDrag(const juce::MouseEvent& e) { hoverOver(e.eventComponent); }
+    void Board::mouseDrag(const juce::MouseEvent& e)
+    {
+        // a source dragged onto a knob (WP09): the hint line says what a drop does where the pointer is (WP11)
+        if (cards->dragOn())
+            hintDrag();
+        else
+            hoverOver(e.eventComponent);
+    }
+
+    void Board::mouseUp(const juce::MouseEvent& e)
+    {
+        // a drag let go (WP09): the hint line goes back to what lies under the pointer
+        if (! dragHinted || cards->dragOn())
+            return;
+        dragHinted = false;
+        hoverOver(getComponentAt(e.getEventRelativeTo(this).getPosition()));
+    }
+
+    void Board::hintDrag()
+    {
+        dragHinted = cards->dragOn();
+        hoverShown = dragHinted ? cards->dragLine() : juce::String();
+        hint->setHover(hoverShown);
+    }
 
     void Board::mouseExit(const juce::MouseEvent& e)
     {
-        if (e.eventComponent == hovered.getComponent())
+        if (e.eventComponent == hovered.getComponent() && ! cards->dragOn())
             hoverOver(nullptr);
     }
 }

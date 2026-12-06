@@ -38,6 +38,8 @@ namespace coolsynth::kit
     void drawBar(juce::Graphics&, const Skin&, juce::Rectangle<float>, float value, std::optional<Ring> ring,
                  std::optional<juce::Colour> fill = {});
     void drawChip(juce::Graphics&, const Skin&, juce::Rectangle<float>, juce::Colour, bool inUse);
+    /** A chip's copy under the pointer while it is dragged (WP09): its edge in the source's colour, floating. */
+    void drawChipCopy(juce::Graphics&, const Skin&, juce::Rectangle<float>, juce::Colour);
 
     void drawPlateShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // under a plate: 2 down, then 4 down, fainter
     void drawSetInEdge(juce::Graphics&, const Skin&, juce::Rectangle<float> glass, float cornerRadius);      // a display: hard dark edge 2 deep at the top, a light line under it

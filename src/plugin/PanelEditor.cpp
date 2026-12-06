@@ -19,7 +19,9 @@
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SmallBox.h"
 #include "plugin/panel/SoundList.h"
+#include "plugin/panel/Sources.h"
 #include "synth/v3/AudioWorkers.h"
+#include "synth/v3/Part.h"
 #include "ui/controls/Knob.h"
 
 // ---- The editor round the board (D375, WP04) ---------------------------------------------------------------
@@ -252,6 +254,12 @@ bool PanelEditor::closeCards()
     // menu, then a small box (D425, WP10 chunk 6)
     if (cancelLearning())
         return true;
+    if (auto& rack = panelBoard->rack(); rack.dragOn()) // a source dragged onto a knob (WP09): put back, nothing added
+    {
+        rack.cancelDrag();
+        panelBoard->hintDrag();
+        return true;
+    }
     if (auto& menu = panelBoard->menu(); menu.showing())
     {
         menu.close(0);
@@ -548,6 +556,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         else
             out.add("RACK: " + board.rack().says()); // WP06: each card with its type and its four values
     }
+    if (board.rack().dragOn()) // WP09: a source in the air, what it is over and what lights for it
+        out.add("DRAG: " + board.rack().dragSays());
     out.add("HINT LINE: " + board.hintLine().says());
     if (! view.keysFolded)
         out.add("KEYS: " + board.keysRow().says());
@@ -589,6 +599,59 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     const auto device = model.deviceScreen();
     out.add("MINILAB DISPLAY: \"" + device.line1 + "\" / \"" + device.line2 + "\"");
     return out.joinIntoString("\n");
+}
+
+juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::String& onto, bool drop)
+{
+    panelBoard->catchUp();
+    auto& rack = panelBoard->rack();
+    rack.cancelDrag();
+    // shown on the board, whether or not the window is on the screen (a test's is not)
+    const auto shownOnBoard = [this](const juce::Component* c)
+    {
+        for (auto* at = c; at != nullptr && at != panelBoard.get(); at = at->getParentComponent())
+            if (! at->isVisible())
+                return false;
+        return c != nullptr;
+    };
+    auto* start = panelBoard->map().find(from);
+    int source = 0;
+    if (from.startsWith("source."))
+        if (const auto* s = coolsynth::panel::sources::find(from.fromFirstOccurrenceOf("source.", false, false)))
+            source = s->id;
+    if (from.startsWith("macro.") && from.endsWith(".name"))
+    {
+        const int macro = from.fromFirstOccurrenceOf("macro.", false, false).getIntValue();
+        if (macro >= 1 && macro <= 8)
+            source = static_cast<int>(coolsynth::synth::v3::macroSource(macro - 1));
+    }
+    if (start == nullptr || source == 0 || ! shownOnBoard(start))
+        return "Nothing called '" + from + "' to drag: a chip (source.env2, on a layer's tab) or a macro's name (macro.1.name); read_screen lists them.";
+    // the pointer's tip: the middle of the knob's travel or of the bar; "nothing": over the Play strip's empty top left
+    juce::Point<float> tip { 2.0f, 2.0f };
+    if (onto.isNotEmpty() && onto != "nothing")
+    {
+        auto* target = panelBoard->map().find(onto);
+        if (target == nullptr || ! shownOnBoard(target))
+            return "Nothing called '" + onto + "' to drop onto; a knob's or a bar's name, or 'nothing'.";
+        if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(target))
+            tip = panelBoard->getLocalPoint(knob, knob->centre());
+        else
+            tip = panelBoard->getLocalArea(target, target->getLocalBounds()).toFloat().getCentre();
+    }
+    rack.startDrag(source, *start);
+    rack.moveDrag(tip);
+    panelBoard->hintDrag();
+    if (! drop)
+    {
+        frameNow();
+        return "In the air: " + rack.dragSays() + ". The hint line: " + rack.dragLine();
+    }
+    const auto said = rack.dropDrag(tip);
+    panelBoard->hintDrag();
+    panelBoard->catchUp();
+    frameNow();
+    return "Dragged " + from + " onto " + (onto.isEmpty() ? juce::String("nothing") : onto) + ": " + said;
 }
 
 juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<double> value, const juce::String& choice)
@@ -661,8 +724,9 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     {
         const bool box = panelBoard->menu().showing() || panelBoard->smallBox().showing() || panelBoard->saveSound().showing();
         const bool card = panelBoard->prefs().showing() || panelBoard->controllerCard().showing() || panelBoard->browser().showing();
+        const bool drag = panelBoard->rack().dragOn();
         keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
-        return clicked(box ? " (the menu or box closed)" : card ? " (the card closed)" : " (back one level)");
+        return clicked(drag ? " (the drag put back, nothing added)" : box ? " (the menu or box closed)" : card ? " (the card closed)" : " (back one level)");
     }
     auto* c = panelBoard->map().find(name);
     if (c == nullptr)

@@ -585,8 +585,9 @@ namespace coolsynth::mcp
                           "strip (the sound's name, room and kind, tempo, load; the glass's blocks as printed, a filter's mode after its "
                           "name, and the slots switched off and left out), the sound list with its "
                           "cursor and what plays and the Arp and Chord box beside it (lid closed) or the tabs and, on a layer's tab, each card with its type and four values, on the Matrix, every routing under its group (lid open), "
+                          "while a source is dragged its DRAG line (what it is over, what lights), "
                           "the hint line, the keys, and every name in the panel's map with what it is and its value (macro.1 to "
-                          "macro.8, glide, brightness, space, volume, sound.previous, sound.next, prefs, lid, play.arp, the Arp and Chord "
+                          "macro.8, their names with the grip macro.1.name to macro.8.name (the drag tool takes them), glide, brightness, space, volume, sound.previous, sound.next, prefs, lid, play.arp, the Arp and Chord "
                           "box arpBox with arp.on, arp.latch, arp.newPatterns, arp.more, the knobs arp.rate, arp.pattern, arp.octaves, "
                           "arp.gate, arp.swing, arp.chance, arp.ratchet, arp.ratchetChance, arp.accentEvery, arp.accent, arp.rhythm, "
                           "arp.pulses, arp.steps, arp.rotation, chord.type, chord.strum and chord.learn, the glass's blocks "
@@ -604,7 +605,7 @@ namespace coolsynth::mcp
                           "browser.clear (not from a card), browser.hint, browser.showFolder (My sounds empty); Save sound while open (prefs.saveSound "
                           "opens it): saveSound, saveSound.close, saveSound.name, saveSound.kind (its menu saveSound.kind.menu and its "
                           "rows by their words), saveSound.save, saveSound.replace in its Replace step, saveSound.cancel; keys.fold, tab.layerA, tab.layerB, tab.matrix, matrix.list, matrix.grid, "
-                          "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .more, .compact, .lamp, .knob.N (with each modulation, its rings, its count and its value in use), .knob.N.name, .knob.N.ring.1 and .ring.2 (its two largest modulations), .knob.N.count (the rest, \"+2\"), .bar.N, an effect's .pin, rack.A.sources, .filters, .effects, box.* for a knob's box, the sections), then the MiniLab's display. "
+                          "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .more, .compact, .lamp, .knob.N (with each modulation, its rings, its count and its value in use), .knob.N.name, .knob.N.ring.1 and .ring.2 (its two largest modulations), .knob.N.count (the rest, \"+2\"), .bar.N, an effect's .pin, rack.A.sources, .filters, .effects, the chips source.env1, source.lfo1 and so on, drag.copy and drag.line while a source is dragged, box.* for a knob's box, the sections), then the MiniLab's display. "
                           "Use it instead of a screenshot to see what the panel says.",
                           objectSchema({}),
                           [window](const juce::var&)
@@ -671,6 +672,29 @@ namespace coolsynth::mcp
                                                                                                  : std::nullopt,
                                                                      args["choice"].toString());
                               return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing") || result.startsWith("Not "));
+                          } });
+
+        tools.push_back({ "drag",
+                          "Drags a modulation source onto a knob, as the mouse does (WP09): 'from' a chip of a layer's tab "
+                          "('source.env2', 'source.lfo1', 'source.velocity') or a macro's name with its grip ('macro.1.name'), 'onto' a "
+                          "knob or a compact card's bar by the name read_screen gives it ('card.A.P2.knob.1', 'card.A.G1.bar.2') or "
+                          "'nothing'. A knob that can take the source gets a routing at +25 % (one undo step) and its box opens beside it; "
+                          "one the source modulates already opens its box; one that cannot, or nothing, adds nothing. With drop false the "
+                          "source stays in the air over its target: read_screen's DRAG line says what it is over and what lights, "
+                          "screenshot shows the copy, the dotted line and the lit rings (drag.copy and drag.line are their names); the "
+                          "next drag or click 'escape' puts it back. Answers with what the panel says afterwards.",
+                          objectSchema({ { "from", typeSchema("string", "A chip ('source.env2') or a macro's name ('macro.3.name')") },
+                                         { "onto", typeSchema("string", "A knob's or a bar's name, e.g. 'card.A.P2.knob.1', or 'nothing'") },
+                                         { "drop", typeSchema("boolean", "Let go (true by default); false keeps the drag on over its target") } },
+                                       { "from", "onto" }),
+                          [window](const juce::var& args)
+                          {
+                              auto* panel = findPanel(window ? window() : nullptr);
+                              if (panel == nullptr)
+                                  return textResult("No panel to drag on: the app's window is closed or shows something else.", true);
+                              const bool drop = ! args.hasProperty("drop") || static_cast<bool>(args["drop"]);
+                              const auto result = panel->dragForMcp(args["from"].toString(), args["onto"].toString(), drop);
+                              return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing"));
                           } });
 
         tools.push_back({ "read_log",
