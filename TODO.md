@@ -1080,6 +1080,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       follow the open card. To look at with MIDI learn; D448's pick may need to be taken back.
     - The loading itself (what a click and a double-click do, a load that does not replace, which bank or room a
       sound is from, Revert followed by another instrument on the keys) is not parked: it is under review.
+    - More from the user the same hour, on the controller: the first four hardware knobs moved settings, "not
+      always clear to what they're mapped" (they ask for a view of what is mapped now); the knobs 5 to 8 "were not
+      mapped" and moved nothing; MIDI learn did nothing; the guided setup's step for the selector knob did not
+      react to turning it. So the earlier reading is wrong in part: they did not expect fixed knobs, they found
+      four dead ones. Traced by the review `WP15-ux-review-keeping-and-controllers.md`.
 
 ## Standing notes
 
