@@ -242,6 +242,8 @@ After package 12, the dialogs and the folds (TODO 56):
   random`, `Playing`); a menu without heads keeps its rows on the plate.
 - The scripted session above is one test ("Panel: the scripted session"). A sound the list's cursor loads is not
   said, its notice included (`Supersaw uses both layers`): its focused row says it, and the notice still shows.
+- With the lid open, Up, Down, the Page keys, Home, End, Enter, Escape and Backspace at the editor itself do nothing
+  now; they turned the old screen's hidden main knob (TODO 55, "Panel: the open lid's list keys").
 
 ## The focus order and the regions
 

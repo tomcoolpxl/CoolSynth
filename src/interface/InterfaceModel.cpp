@@ -1375,23 +1375,6 @@ namespace coolsynth::ui
         return true;
     }
 
-    juce::RangedAudioParameter* InterfaceModel::knobParameter(int knobNumber) const
-    {
-        juce::RangedAudioParameter* p = nullptr;
-        if (knobNumber >= 1 && knobNumber <= 4)
-        {
-            if (! typeList.open)
-                p = parameter(currentPage().ids[static_cast<std::size_t>(knobNumber - 1)]);
-        }
-        else if (knobNumber == 6)
-            p = parameter(pv::voiceParameterId(currentPart == 0 ? pv::Part::a : pv::Part::b, "glide"));
-        else if (knobNumber == 7 || knobNumber == 8)
-            p = parameter(knobNumber == 7 ? coolsynth::parameters::ids::brightness : coolsynth::parameters::ids::space);
-        if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p); generic != nullptr && ! generic->isUsedByCurrentType())
-            return nullptr;
-        return p;
-    }
-
     juce::String InterfaceModel::settingName(const juce::String& parameterId) const
     {
         for (int k = 1; k <= knobsPerPage; ++k)

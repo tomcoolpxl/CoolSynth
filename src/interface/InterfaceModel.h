@@ -159,8 +159,6 @@ namespace coolsynth::ui
         /** A controller's control tied to one sound setting: moved by value scaling, or turned by steps. */
         void moveSettingFromController(const juce::String& parameterId, int from, int to);
         void turnSettingFromController(const juce::String& parameterId, int steps, bool fine);
-        /** The old screen's knob 1-4 or 6-8, or null; the tests and the old parts only. */
-        [[nodiscard]] juce::RangedAudioParameter* knobParameter(int knob) const;
         /** A setting's name as the panel shows it ("Cutoff"). */
         [[nodiscard]] juce::String settingName(const juce::String& parameterId) const;
 
