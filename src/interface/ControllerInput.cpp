@@ -86,6 +86,7 @@ namespace coolsynth::ui
                 case Place::mainRight: model.browseKnob(1); break;
                 case Place::mainPress: model.pressMain(); break;
                 case Place::back:      model.back(); break;
+                case Place::page:      model.stepControllerPage(1, true); break; // the next page of the card, round (WP11)
                 default:               break; // a pad: nothing in CoolSynth (D404); its link only keeps its note off the sound
             }
             return;

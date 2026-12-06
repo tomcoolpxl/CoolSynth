@@ -488,12 +488,12 @@ namespace coolsynth::mcp
                           true });
 
         tools.push_back({ "panel",
-                          "Works CoolSynth as the MiniLab's knobs do, on the model the MiniLab drives: turn a knob (1-8; 5 turns the "
-                          "pages) or the main knob by steps, or press a knob or the main knob. The pads do nothing in CoolSynth (D406). "
-                          "What it moves is heard, and a setting it turns shows on the panel's knobs; the pages it moves to show on the "
-                          "MiniLab's own screen only (read "
-                          "in read_screen's MINILAB DISPLAY line). The panel's sound list shows the rooms and sounds whatever they are on (D404).",
-                          objectSchema({ { "control", typeSchema("string", "'knob', 'main' (the big knob under the screen)") },
+                          "Works CoolSynth as a controller's knobs do, on the model they drive: turn a knob (1-8: the settings of the "
+                          "card the knobs follow, eight a page, or the 8 macros with the lid closed) or the main knob (the browse knob) by "
+                          "steps, press a knob or the main knob, or 'page': press steps to the card's next page and round, turn steps "
+                          "and stops at the ends. The pads do nothing in CoolSynth (D406). What it moves is heard and shows on the "
+                          "panel's knobs; the card and page show in read_screen's MINILAB DISPLAY line and its outline's numbers.",
+                          objectSchema({ { "control", typeSchema("string", "'knob', 'main' (the big knob under the screen), 'page' (the Page button)") },
                                          { "number", typeSchema("integer", "The knob (1-8); not for 'main'") },
                                          { "action", typeSchema("string", "'press' or 'turn'") },
                                          { "steps", typeSchema("integer", "For 'turn': steps, negative turns left; 1 by default") } },
@@ -507,10 +507,12 @@ namespace coolsynth::mcp
                               const int steps = args.hasProperty("steps") ? static_cast<int>(args["steps"]) : 1;
                               if (control == "pad")
                                   return textResult("The pads do nothing in CoolSynth (D406).", true);
-                              if (control == "knob" && action == "turn" && number == 5)
-                                  model.turnPageKnob(steps);
+                              if (control == "page" && action == "press")
+                                  model.stepControllerPage(1, true);
+                              else if (control == "page" && action == "turn")
+                                  model.stepControllerPage(steps, false);
                               else if (control == "knob" && action == "turn" && number >= 1 && number <= 8)
-                                  model.turnKnob(number, steps, false);
+                                  model.turnControllerKnob(number, steps, false); // the controller's page (WP11 bundle 4)
                               else if (control == "knob" && action == "press" && number >= 1 && number <= 8)
                                   model.pressKnob(number);
                               else if (control == "main" && action == "turn")
@@ -519,7 +521,7 @@ namespace coolsynth::mcp
                                   model.pressMain();
                               else
                                   return textResult("Not a control: " + control + " " + juce::String(number) + " " + action, true);
-                              return textResult("Done: " + control + (control == "main" ? juce::String() : " " + juce::String(number)) + " " + action
+                              return textResult("Done: " + control + (control != "knob" ? juce::String() : " " + juce::String(number)) + " " + action
                                                 + (action == "turn" ? " " + juce::String(steps) : juce::String()) + ".");
                           } });
 

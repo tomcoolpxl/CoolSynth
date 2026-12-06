@@ -12,7 +12,7 @@
     wide, its 1 px edge, 16 above and 20 at the sides inside it, 14 under the columns; the head 26 high, 16 above the
     columns; two columns 345 and 346 wide, 28 apart with a 1 px line at the right one's left edge, as Preferences. A row:
     its name, 16 under its top its caps (26 high, 6 apart) or none, 6 under them its words (11.5 px, lines of 15, at most
-    330 wide); rows 16 apart. A step: "Step 1 of 16" 48 under the head's top, its place (22 px) under it, what to do
+    330 wide); rows 16 apart. A step: "Step 1 of 17" 48 under the head's top, its place (22 px) under it, what to do
     (13 px, lines of 18.2, 560 wide), the current mapping and what was heard, a line, and Back, Skip, the steps' dots,
     Done.
 */
@@ -75,20 +75,15 @@ namespace coolsynth::panel
         juce::String stepName(cm::Place place)
         {
             using cm::Place;
+            if (place >= Place::knob1 && place <= Place::knob8)
+                return "Knob " + juce::String(cm::knobOf(place)); // the card's settings, eight a page (WP11 bundle 4)
             switch (place)
             {
                 case Place::mainTurn:  return "Browse knob";
                 case Place::mainLeft:  return "Browse left";
                 case Place::mainRight: return "Browse right";
                 case Place::mainPress: return "Browse knob press";
-                case Place::knob5:     return "Page knob";
-                case Place::knob1:     return "Knob 1";
-                case Place::knob2:     return "Knob 2";
-                case Place::knob3:     return "Knob 3";
-                case Place::knob4:     return "Knob 4";
-                case Place::knob6:     return "Glide";
-                case Place::knob7:     return "Brightness";
-                case Place::knob8:     return "Space";
+                case Place::page:      return "Page button";
                 case Place::fader1:    return "Layer A";
                 case Place::fader2:    return "Layer B";
                 case Place::fader3:    return "Effects";
@@ -110,7 +105,7 @@ namespace coolsynth::panel
                            "steps left, and the next step asks for the button that steps right.";
                 case Place::mainRight: return "Press the button that steps right.";
                 case Place::mainPress: return "Press the control that opens and loads: the browse knob's push, a button or a pad.";
-                case Place::knob5:     return "Turn the knob for changing pages a little right, then left, and release.";
+                case Place::page:      return "Press the button for the next page of a card's settings. None spare? Press Skip: Shift with the browse knob changes pages too.";
                 case Place::shift:     return "Press the button to hold for fine adjustment.";
                 case Place::back:      return "Press the button for Back.";
                 default:               break;
@@ -134,6 +129,18 @@ namespace coolsynth::panel
             return progress;
         }
     }
+
+    std::vector<cm::Place> guidedSteps()
+    {
+        // D411's steps with pages of 8 (WP11 bundle 4, D448): the Page button in the page knob's place, skippable as
+        // every step is; knobs 1 to 8; no pads, as they do nothing in CoolSynth (D404)
+        using cm::Place;
+        return { Place::mainTurn, Place::mainPress, Place::page, Place::knob1, Place::knob2, Place::knob3, Place::knob4,
+                 Place::knob5, Place::knob6, Place::knob7, Place::knob8, Place::fader1, Place::fader2, Place::fader3,
+                 Place::fader4, Place::shift, Place::back };
+    }
+
+    juce::StringArray guidedStepLines(cm::Place place) { return { stepName(place), stepHow(place) }; }
 
     /** The list of known controllers (.well.drop): the chosen one's name, a click opens the menu of them. */
     class ControllerDrop final : public juce::Component, public Clickable
@@ -438,9 +445,7 @@ namespace coolsynth::panel
         void beginSteps()
         {
             using cm::Place;
-            steps = { Place::mainTurn, Place::mainPress, Place::knob5, Place::knob1, Place::knob2, Place::knob3, Place::knob4,
-                      Place::knob6, Place::knob7, Place::knob8, Place::fader1, Place::fader2, Place::fader3, Place::fader4,
-                      Place::shift, Place::back }; // no pads: they do nothing in CoolSynth (D404)
+            steps = guidedSteps();
             stepping = true;
             confirming = false;
             goToStep(0);

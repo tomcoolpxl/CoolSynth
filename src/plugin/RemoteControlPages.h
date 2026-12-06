@@ -12,23 +12,25 @@ namespace coolsynth::ui
 }
 
 /*
-    The panel's pages as CLAP remote control pages (D216, TODO C5): a controller's eight knobs follow the page the panel
-    shows, in the hosts that read the pages (Bitwig, Reaper, FL Studio, Studio One). Each page holds the panel page's
-    knobs 1-4, then the knobs that are the same on every page: Glide, Brightness, Space and, in the page knob's place,
-    the master volume, as the first eight parameters do (D216). The pages are those of the layer the panel edits;
-    they change when it changes layer or a slot changes type. Message thread.
+    The cards' pages of 8 as CLAP remote control pages (D216, D447, WP11 bundle 4): the same pages a learned
+    controller's eight knobs hold (InterfaceModel::knobPagesOf). The Macros page first, then every filled card of both
+    layers in the rack's order, then the master's effects; each card a section named as the panel heads it
+    ("A · P2 Ladder"), its pages "Ladder 1", "Ladder 2"; a knob a page leaves blank is nullptr to the host. The page of
+    the card the knobs follow is suggested. Bitwig reads the pages (5.0 Beta 5's notes, "CLAP Plug-ins: Can now share
+    their remote control banks with Bitwig"); no other host is confirmed to. The list changes when a slot's type or a
+    load changes it, and the host is told each time. Message thread.
 */
 namespace coolsynth::plugin
 {
     struct RemotePage
     {
-        juce::String section;                     // "Home", "Sound", "Shape", "Motion", "Effects"
-        juce::String name;                        // "Macros", "Gen 1 Osc"
+        juce::String section;                     // "Macros", "A · P2 Ladder", "Master · F2 Reverb"
+        juce::String name;                        // "Macros", "Ladder 1"
         std::uint32_t id = 0;                     // stable for as long as the page exists
         std::array<juce::String, 8> parameterIds; // empty: no parameter on that knob
     };
 
-    /** Every page of the panel, in the panel's order: Home's live pages, then each section's slots and their pages. */
+    /** Every page: the Macros page, each filled card of layer A, then of layer B, then the master's effects. */
     [[nodiscard]] std::vector<RemotePage> remotePages(const coolsynth::ui::InterfaceModel& model);
 
     /** The page the panel shows now, as an index into `pages`, or -1. */

@@ -158,6 +158,8 @@ namespace coolsynth::panel
         void showLive(const coolsynth::synth::v3::LiveFrame&);
         [[nodiscard]] RackRow::Card* source() const noexcept { return from; }
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
+        /** Each of its knobs' controller number, 1 to 8, or 0 (WP11 bundle 4), as drawn. */
+        [[nodiscard]] const std::vector<int>& controllerNumbers() const noexcept { return numbersShown; }
         [[nodiscard]] float cardHeight() const noexcept { return height; }
 
         class Header;
@@ -182,6 +184,9 @@ namespace coolsynth::panel
         bool lampOff = false;
         /** Reads the slot's switch; true when it changed. */
         bool readLamp();
+        /** Reads which of its knobs a controller's knobs 1 to 8 move now (WP11 bundle 4); true when that changed. */
+        bool readNumbers();
+        std::vector<int> numbersShown; // each knob's controller number, 0 none
     };
 
     /** A knob's box (state "A card unfolded, a knob's box"): the setting's name and slot, its value, a row per routing

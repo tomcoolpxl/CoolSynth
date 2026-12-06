@@ -10,6 +10,8 @@
 #include "midi/DuplicateNoteFilter.h"
 #include "parameters/ParameterIDs.h"
 #include "plugin/RemoteControlPages.h"
+#include "plugin/panel/Controller.h"
+#include "plugin/panel/MainKnobs.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 
@@ -252,20 +254,21 @@ public:
 
         beginTest("value_scaling_moves_the_way_the_knob_does_and_meets_at_the_ends");
         {
+            // the lid closed: a controller's knobs hold the sound's 8 macros (WP11 bundle 4)
             auto processor = std::make_unique<SynthAudioProcessor>();
             auto& model = processor->getInterfaceModel();
-            auto* brightness = processor->getValueTreeState().getParameter(coolsynth::parameters::ids::brightness);
-            expect(brightness != nullptr);
-            brightness->setValueNotifyingHost(0.2f);
+            auto* seventh = processor->getValueTreeState().getParameter("macro7");
+            expect(seventh != nullptr);
+            seventh->setValueNotifyingHost(0.2f);
             model.moveKnobFromController(7, 100, 101); // the knob far above the value
-            const float after = brightness->getValue();
+            const float after = seventh->getValue();
             expect(after > 0.2f && after < 0.25f, "a small move, no jump: " + juce::String(after));
             model.moveKnobFromController(7, 101, 127);
-            expectWithinAbsoluteError(brightness->getValue(), 1.0f, 1.0e-4f);
+            expectWithinAbsoluteError(seventh->getValue(), 1.0f, 1.0e-4f);
             model.moveKnobFromController(7, 127, 0);
-            expectWithinAbsoluteError(brightness->getValue(), 0.0f, 1.0e-4f);
+            expectWithinAbsoluteError(seventh->getValue(), 0.0f, 1.0e-4f);
             model.moveKnobFromController(7, 0, 64);
-            expectWithinAbsoluteError(brightness->getValue(), 64.0f / 127.0f, 1.0e-3f);
+            expectWithinAbsoluteError(seventh->getValue(), 64.0f / 127.0f, 1.0e-3f);
         }
 
         beginTest("a_linked_controller_plays_the_panel_and_not_the_sound");
@@ -279,7 +282,7 @@ public:
 
             auto processor = std::make_unique<SynthAudioProcessor>();
             processor->prepareToPlay(48000.0, 128);
-            auto* brightness = processor->getValueTreeState().getParameter(coolsynth::parameters::ids::brightness);
+            auto* seventh = processor->getValueTreeState().getParameter("macro7");
             juce::AudioBuffer<float> buffer(2, 128);
             auto play = [&](const juce::MidiMessage& m)
             {
@@ -293,21 +296,21 @@ public:
 
             play(juce::MidiMessage::controllerEvent(1, 21, 0));
             play(juce::MidiMessage::controllerEvent(1, 21, 127));
-            expectWithinAbsoluteError(brightness->getValue(), 1.0f, 1.0e-4f);
+            expectWithinAbsoluteError(seventh->getValue(), 1.0f, 1.0e-4f);
 
             // An endless knob a ready profile took for one with end stops: the same step value three times turns it.
-            auto* space = processor->getValueTreeState().getParameter(coolsynth::parameters::ids::space);
-            expect(space != nullptr);
-            space->setValueNotifyingHost(0.5f);
+            auto* eighth = processor->getValueTreeState().getParameter("macro8");
+            expect(eighth != nullptr);
+            eighth->setValueNotifyingHost(0.5f);
             play(juce::MidiMessage::controllerEvent(1, 22, 65)); // first: a position as far as anyone knows
             play(juce::MidiMessage::controllerEvent(1, 22, 65)); // again: could be a resend
-            expectWithinAbsoluteError(space->getValue(), 0.5f, 1.0e-4f, "not yet taken for a turn");
+            expectWithinAbsoluteError(eighth->getValue(), 0.5f, 1.0e-4f, "not yet taken for a turn");
             play(juce::MidiMessage::controllerEvent(1, 22, 65)); // a third time: a turn, one step right
-            expect(space->getValue() > 0.5f && space->getValue() < 0.55f, "turned a step: " + juce::String(space->getValue()));
+            expect(eighth->getValue() > 0.5f && eighth->getValue() < 0.55f, "turned a step: " + juce::String(eighth->getValue()));
 
             // A knob with end stops that sends the same value again (a resend, a fader's coarse half): no turn.
             auto& model = processor->getInterfaceModel();
-            auto* sixth = model.knobParameter(6);
+            auto* sixth = model.controllerKnobParameter(6);
             expect(sixth != nullptr);
             if (sixth != nullptr)
             {
@@ -387,8 +390,8 @@ public:
 
             auto processor = std::make_unique<SynthAudioProcessor>();
             processor->prepareToPlay(48000.0, 512);
-            auto* brightness = processor->getValueTreeState().getParameter(coolsynth::parameters::ids::brightness);
-            brightness->setValueNotifyingHost(0.0f);
+            auto* seventh = processor->getValueTreeState().getParameter("macro7");
+            seventh->setValueNotifyingHost(0.0f);
             juce::AudioBuffer<float> buffer(2, 512);
 
             // 200 moves in one block, up to the end stop: every one is there in order, so the knob ends at the top.
@@ -399,7 +402,7 @@ public:
             buffer.clear();
             processor->processBlock(buffer, sweep);
             processor->flushMappedControllerEventsSync();
-            expectWithinAbsoluteError(brightness->getValue(), 1.0f, 1.0e-4f);
+            expectWithinAbsoluteError(seventh->getValue(), 1.0f, 1.0e-4f);
             expect(processor->getDroppedControllerEventCount() == droppedBefore, "nothing lost");
 
             // More than the queue holds (255) before the panel looks: the rest are counted, nothing breaks.
@@ -416,7 +419,7 @@ public:
             buffer.clear();
             processor->processBlock(buffer, next);
             processor->flushMappedControllerEventsSync();
-            expectWithinAbsoluteError(brightness->getValue(), 0.0f, 1.0e-4f, "the queue works on after an overflow");
+            expectWithinAbsoluteError(seventh->getValue(), 0.0f, 1.0e-4f, "the queue works on after an overflow");
             ControllerSetup::instance().useForTesting({});
         }
     }
@@ -595,7 +598,8 @@ public:
 static ControllerRouteTests controllerRouteTests;
 
 /*
-    D216, C5: the panel's pages as CLAP remote control pages, which a CLAP host puts on a controller's eight knobs.
+    D216, D447 (WP11 bundle 4): the cards' pages of 8 as CLAP remote control pages, which a CLAP host puts on a
+    controller's eight knobs: the Macros page, every filled card of both layers, the master's effects.
 */
 class RemoteControlPageTests final : public juce::UnitTest
 {
@@ -607,80 +611,102 @@ public:
         using coolsynth::ui::InterfaceModel;
         auto processor = std::make_unique<SynthAudioProcessor>();
         auto& model = processor->getInterfaceModel();
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
-        beginTest("every panel page, eight knobs each, the last four the same everywhere");
+        beginTest("the Macros page first, then each filled card of both layers in the rack's order, then the master's effects; 8 a page");
         {
+            // layer B with a source, so both layers have cards
+            auto* bSource = dynamic_cast<juce::AudioParameterChoice*>(processor->getValueTreeState().getParameter("pB.g1.type"));
+            expect(bSource != nullptr);
+            if (bSource == nullptr)
+                return;
+            bSource->setValueNotifyingHost(bSource->convertTo0to1(1.0f));
             const auto pages = coolsynth::plugin::remotePages(model);
-            expect(pages.size() > 7, "Home's seven pages and the sections' pages: " + juce::String(static_cast<int>(pages.size())));
-            const auto live = model.livePageNames();
-            for (int i = 0; i < live.size() && i < static_cast<int>(pages.size()); ++i)
-                expect(pages[static_cast<std::size_t>(i)].section == "Home" && pages[static_cast<std::size_t>(i)].name == live[i]);
-            expectEquals(pages[0].parameterIds[0], juce::String("macro1"), "Home's Macros page: the sound's macro 1 first");
-            // GAP (WP07 question): the CLAP's page for macros 5 to 8, after the first, as Home's second Macros page
-            expectEquals(pages[1].name, juce::String("Macros 5-8"));
-            for (std::size_t knob = 0; knob < 4; ++knob)
-                expectEquals(pages[1].parameterIds[knob], "macro" + juce::String(static_cast<int>(knob) + 5));
+            expect(! pages.empty());
+            if (pages.empty())
+                return;
+            expectEquals(pages[0].section, juce::String("Macros"));
+            expectEquals(pages[0].name, juce::String("Macros"));
+            for (std::size_t knob = 0; knob < 8; ++knob)
+                expectEquals(pages[0].parameterIds[knob], "macro" + juce::String(static_cast<int>(knob) + 1));
+            // the expected list, card by card, from the model's own pages
+            juce::StringArray expected { "Macros/Macros" };
+            for (int layer = 0; layer < 2; ++layer)
+                for (const auto& card : model.cardsOf(layer))
+                    for (const auto& page : model.knobPagesOf(card))
+                        expected.add(model.cardWhere(card) + "/" + page.name);
+            for (const auto& card : model.masterCards())
+                for (const auto& page : model.knobPagesOf(card))
+                    expected.add(model.cardWhere(card) + "/" + page.name);
+            juce::StringArray got;
             juce::Array<std::uint32_t> ids;
+            bool blank = false, bothLayers[2] { false, false }, numbered = true;
             for (const auto& page : pages)
             {
-                expectEquals(page.parameterIds[4], juce::String("pA.voice.glide"));
-                expectEquals(page.parameterIds[5], juce::String(coolsynth::parameters::ids::brightness));
-                expectEquals(page.parameterIds[6], juce::String(coolsynth::parameters::ids::space));
-                expectEquals(page.parameterIds[7], juce::String(coolsynth::parameters::ids::volumeMaster));
+                got.add(page.section + "/" + page.name);
                 for (const auto& id : page.parameterIds)
-                    expect(id.isEmpty() || processor->getValueTreeState().getParameter(id) != nullptr,
-                           page.section + " / " + page.name + ": " + id);
-                expect(! ids.contains(page.id), "a page id once: " + page.name);
-                ids.add(page.id);
-            }
-            // An envelope's Times page, after its Timing page (D388), as the model has it.
-            for (const auto* env : { "Amp env", "Filter env", "Mod env" })
-            {
-                int timing = -1, times = -1;
-                for (std::size_t i = 0; i < pages.size(); ++i)
                 {
-                    if (pages[i].name == juce::String(env) + " Timing")
-                        timing = static_cast<int>(i);
-                    if (pages[i].name == juce::String(env) + " Times")
-                        times = static_cast<int>(i);
+                    expect(id.isEmpty() || processor->getValueTreeState().getParameter(id) != nullptr, page.section + " / " + page.name + ": " + id);
+                    blank = blank || id.isEmpty();
                 }
-                expect(timing >= 0 && times == timing + 1, juce::String(env) + ": Times right after Timing");
-                if (times >= 0)
-                    expect(pages[static_cast<std::size_t>(times)].parameterIds[0].endsWith(".times")
-                               && pages[static_cast<std::size_t>(times)].parameterIds[1].isEmpty(),
-                           "Times alone on it");
+                expect(! ids.contains(page.id), "a page id once: " + page.section + " / " + page.name);
+                ids.add(page.id);
+                bothLayers[0] = bothLayers[0] || page.section.startsWith("A" + dot);
+                bothLayers[1] = bothLayers[1] || page.section.startsWith("B" + dot);
+                if (page.section != "Macros")
+                    numbered = numbered && page.name.getTrailingIntValue() >= 1;
             }
+            expectEquals(got.joinIntoString(" | "), expected.joinIntoString(" | "));
+            expect(bothLayers[0] && bothLayers[1], "both layers' cards, whichever is in view");
+            expect(numbered, "each card's pages by its type and number: Ladder 1, Ladder 2");
+            expect(got.contains("A" + dot + "Amp/Amp 1") && got.contains("B" + dot + "Notes/Notes 1"), got.joinIntoString(" | "));
+            expect(blank, "a knob a page leaves blank is empty");
+            logMessage(juce::String(static_cast<int>(pages.size())) + " pages: " + got.joinIntoString(" | ").substring(0, 400));
         }
 
-        beginTest("the page the panel shows is the one the host is told");
+        beginTest("the page of the card the knobs follow is the one the host is told; the Macros page with the lid closed");
         {
             auto pages = coolsynth::plugin::remotePages(model);
-            // A new panel is on Home with layer A (pressing Home there would switch to layer B, which is empty).
-            expect(model.view() == InterfaceModel::View::home && model.part() == 0);
-            expectEquals(coolsynth::plugin::openRemotePage(model, pages), model.livePage(), "Home's live page");
-            model.openSlot(model.part(), 0, 0); // Sound, as a card's click puts it there
-            const int open = coolsynth::plugin::openRemotePage(model, pages);
-            expect(open >= 0, "a Sound page: " + InterfaceModel::sectionName(model.section()) + " / " + model.currentSlot().label + " / " + model.currentPage().name
-                                  + ", view " + juce::String(static_cast<int>(model.view())));
-            if (open >= 0)
+            processor->getViewState().lidOpen = false;
+            expectEquals(coolsynth::plugin::openRemotePage(model, pages), 0, "the lid closed: Macros");
+            processor->getViewState().lidOpen = true;
+            // a card of more than one page
+            InterfaceModel::KnobsCard longCard;
+            for (const auto& card : model.cardsOf(0))
+                if (longCard.none() && model.knobPagesOf(card).size() > 1 && ! card.amp && ! card.notes)
+                    longCard = card;
+            expect(! longCard.none(), "a card of two pages in the sound");
+            if (! longCard.none())
             {
-                const auto page = model.currentPage();
-                for (std::size_t knob = 0; knob < 4; ++knob)
-                    expectEquals(pages[static_cast<std::size_t>(open)].parameterIds[knob], page.ids[knob]);
+                model.openSlot(longCard.layer, longCard.section, longCard.slot);
+                int open = coolsynth::plugin::openRemotePage(model, pages);
+                expect(open >= 0 && pages[static_cast<std::size_t>(open)].section == model.cardWhere(longCard)
+                           && pages[static_cast<std::size_t>(open)].parameterIds == model.controllerPage().ids,
+                       "its first page");
+                model.stepControllerPage(1, true);
+                const int second = coolsynth::plugin::openRemotePage(model, pages);
+                expect(second == open + 1 && pages[static_cast<std::size_t>(second)].name.endsWith(" 2"), "its second page");
             }
+            processor->getViewState().lidOpen = false;
         }
 
-        beginTest("the host's fill gives the parameters themselves");
+        beginTest("the host's fill gives the parameters themselves, and nullptr in a blank");
         {
             juce::String section, name;
             std::uint32_t id = 0;
             std::array<juce::AudioProcessorParameter*, CLAP_REMOTE_CONTROLS_COUNT> knobs {};
-            expect(processor->remoteControlsPageCount() > 7);
+            const auto count = processor->remoteControlsPageCount();
+            expect(count > 1);
             expect(processor->remoteControlsPageFill(0, section, id, name, knobs));
-            expect(section == "Home" && name == "Macros");
+            expect(section == "Macros" && name == "Macros");
             auto* macro1 = dynamic_cast<juce::RangedAudioParameter*>(knobs[0]);
-            expect(macro1 != nullptr && macro1->getParameterID() == "macro1",
-                   (knobs[0] == nullptr ? juce::String("no parameter") : knobs[0]->getName(100)) + ", layer " + juce::String(model.part()));
+            expect(macro1 != nullptr && macro1->getParameterID() == "macro1");
+            bool sawBlank = false;
+            for (std::uint32_t page = 0; page < count && ! sawBlank; ++page)
+                if (processor->remoteControlsPageFill(page, section, id, name, knobs))
+                    for (auto* knob : knobs)
+                        sawBlank = sawBlank || knob == nullptr;
+            expect(sawBlank, "a blank is nullptr");
             expect(! processor->remoteControlsPageFill(100000, section, id, name, knobs), "no such page");
             expect(! processor->madeByHostOrApp(), "a test is a test, not a CLAP plugin");
         }
@@ -688,3 +714,181 @@ public:
 };
 
 static RemoteControlPageTests remoteControlPageTests;
+
+/*
+    WP11 bundle 4 (D447, D448): a controller's eight knobs hold the open card's settings eight a page, or the macros with
+    the lid closed; the Page button and Shift with the browse knob page; the ready profiles and the guided setup's steps.
+*/
+class ControllerPagesTests final : public juce::UnitTest
+{
+public:
+    ControllerPagesTests() : juce::UnitTest("Controller pages of 8", "CoolSynth") {}
+
+    void runTest() override
+    {
+        using coolsynth::midi::ControllerMap;
+        using coolsynth::midi::ControllerSetup;
+        using coolsynth::midi::ControlId;
+        using coolsynth::midi::Encoding;
+        using coolsynth::midi::Place;
+        using coolsynth::ui::InterfaceModel;
+        namespace mk = coolsynth::panel::mainKnobs;
+        auto processor = std::make_unique<SynthAudioProcessor>();
+        auto& model = processor->getInterfaceModel();
+        auto& state = processor->getValueTreeState();
+
+        beginTest("Pages of 8 for every type: the four main knobs on knobs 1-4, the rest after, blanks past the last");
+        {
+            struct Slot { const char* prefix; mk::Kind kind; InterfaceModel::KnobsCard card; };
+            const Slot slots[] { { "pA.g1", mk::Kind::source, { 0, 0, 0, false, false } },
+                                 { "pA.p1", mk::Kind::filter, { 0, 1, 0, false, false } },
+                                 { "pA.i1", mk::Kind::effect, { 0, 3, 0, false, false } },
+                                 { "f1", mk::Kind::effect, { 0, 3, 6, false, false } } };
+            int types = 0, twoPages = 0;
+            for (const auto& slot : slots)
+            {
+                auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(juce::String(slot.prefix) + ".type"));
+                expect(type != nullptr, slot.prefix);
+                if (type == nullptr)
+                    continue;
+                for (int t = 1; t < type->choices.size(); ++t)
+                {
+                    type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(t)));
+                    const auto settings = mk::settingsOf(state, slot.kind, slot.prefix, type->getCurrentChoiceName());
+                    std::vector<mk::Setting> order(settings.main.begin(), settings.main.end());
+                    order.insert(order.end(), settings.rest.begin(), settings.rest.end());
+                    const auto pages = model.knobPagesOf(slot.card);
+                    const auto where = juce::String(slot.prefix) + " " + type->getCurrentChoiceName();
+                    expect(! pages.empty(), where);
+                    expectEquals(static_cast<int>(pages.size()), static_cast<int>((order.size() + 7) / 8), where + ": pages");
+                    for (std::size_t i = 0; i < pages.size() * 8; ++i)
+                    {
+                        const auto& id = pages[i / 8].ids[i % 8];
+                        expectEquals(id, i < order.size() ? order[i].id : juce::String(), where + " knob " + juce::String(static_cast<int>(i % 8) + 1)
+                                                                                            + " of page " + juce::String(static_cast<int>(i / 8) + 1));
+                    }
+                    for (std::size_t n = 0; n < pages.size(); ++n)
+                        expectEquals(pages[n].name, type->getCurrentChoiceName() + " " + juce::String(static_cast<int>(n) + 1));
+                    ++types;
+                    twoPages += pages.size() > 1 ? 1 : 0;
+                }
+                type->setValueNotifyingHost(static_cast<juce::RangedAudioParameter*>(type)->getDefaultValue());
+            }
+            logMessage(juce::String(types) + " types paged, " + juce::String(twoPages) + " of them on more than one page");
+            expect(types > 30 && twoPages > 0);
+            const auto amp = model.knobPagesOf({ 0, -1, -1, true, false });
+            expect(amp.size() == 1 && amp[0].ids[4].isEmpty(), "the Amp card: its four, then blanks");
+            const auto notes = model.knobPagesOf({ 0, -1, -1, false, true });
+            expectEquals(static_cast<int>(notes.size()), 2, "the Notes card: 4 and 7 more, two pages");
+        }
+
+        beginTest("The lid closed, the knobs hold the 8 macros; open, the open card's page");
+        {
+            processor->getViewState().lidOpen = false;
+            model.openSlot(0, 1, 0);
+            expect(model.controllerCard().none());
+            for (int k = 1; k <= 8; ++k)
+                expectEquals(model.controllerPage().ids[static_cast<std::size_t>(k - 1)], "macro" + juce::String(k));
+            auto* macro3 = state.getParameter("macro3");
+            macro3->setValueNotifyingHost(0.5f);
+            model.turnKnobFromDevice(3, 2, false);
+            expect(macro3->getValue() > 0.5f, "knob 3 turns macro 3");
+            processor->getViewState().lidOpen = true;
+            expect(model.controllerCard() == model.knobsCard() && ! model.controllerCard().none(), "the card");
+            expectEquals(model.cardWhere(model.controllerCard()).upToFirstOccurrenceOf(" ", false, false), juce::String("A"));
+        }
+
+        beginTest("Paging inside a card: the Page button steps on and round; Shift with the browse knob steps and stops");
+        {
+            // a source with more than eight settings
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g1.type"));
+            int longType = -1;
+            for (int t = 1; t < type->choices.size() && longType < 0; ++t)
+            {
+                type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(t)));
+                if (model.knobPagesOf({ 0, 0, 0, false, false }).size() >= 2)
+                    longType = t;
+            }
+            expect(longType > 0, "a source of two pages");
+            ControllerMap map;
+            const auto cc = [](int number) { return ControlId { ControlId::Kind::cc, 1, number }; };
+            map.link(Place::page, cc(20), Encoding::absolute);
+            map.link(Place::mainTurn, cc(114), Encoding::binaryOffset);
+            map.link(Place::shift, cc(27), Encoding::absolute);
+            map.link(Place::knob5, cc(75), Encoding::binaryOffset);
+            ControllerSetup::instance().useForTesting(map);
+            auto& input = processor->getControllerInput();
+            const auto send = [&](int number, int value) { input.handle({ cc(number), value, false }); };
+            processor->getViewState().lidOpen = true;
+            model.openSlot(0, 0, 0);
+            const int count = model.controllerPageCount();
+            expectEquals(model.controllerPageIndex(), 0);
+            send(20, 127);
+            expectEquals(model.controllerPageIndex(), 1, "the Page button: the next page");
+            for (int i = 1; i < count; ++i)
+                send(20, 127);
+            expectEquals(model.controllerPageIndex(), 0, "and round to the first");
+            send(27, 127); // Shift held
+            send(114, 65);
+            expectEquals(model.controllerPageIndex(), 1, "Shift with the browse knob: the next page");
+            for (int i = 0; i < count + 2; ++i)
+                send(114, 65);
+            expectEquals(model.controllerPageIndex(), count - 1, "and it stops at the last");
+            expect(model.knobsCard() == InterfaceModel::KnobsCard { 0, 0, 0, false, false }, "the card stayed");
+            send(27, 0);
+            // knob 5 on the page moves the page's fifth setting
+            const auto page = model.controllerPage();
+            if (auto* fifth = page.ids[4].isNotEmpty() ? state.getParameter(page.ids[4]) : nullptr)
+            {
+                const float before = fifth->getValue();
+                for (int i = 0; i < 12; ++i)
+                    send(75, 65);
+                expect(fifth->getValue() != before, "knob 5: " + page.ids[4]);
+            }
+            send(114, 65); // Shift let go: the browse knob steps the card again
+            expect(! (model.knobsCard() == InterfaceModel::KnobsCard { 0, 0, 0, false, false }), "the next card");
+            model.openSlot(0, 0, 0);
+            expectEquals(model.controllerPageIndex(), count - 1, "each card keeps its page");
+            ControllerSetup::instance().useForTesting({});
+            type->setValueNotifyingHost(static_cast<juce::RangedAudioParameter*>(type)->getDefaultValue());
+        }
+
+        beginTest("The ready profiles: knobs 1-8 are the page's; the Circuit's macros CC 80-87 on channels 1 and 2");
+        {
+            expectEquals(coolsynth::midi::placeName(Place::knob5), juce::String("Knob 5"));
+            expectEquals(coolsynth::midi::placeName(Place::knob8), juce::String("Knob 8"));
+            expectEquals(coolsynth::midi::placeName(Place::page), juce::String("Page button"));
+            expect(coolsynth::midi::isButtonPlace(Place::page));
+            expect(coolsynth::midi::placeFromKey("page") == Place::page);
+            const auto* circuit = coolsynth::midi::readyProfile("novation.circuit");
+            expect(circuit != nullptr, "a Circuit profile");
+            if (circuit != nullptr)
+            {
+                for (int channel : { 1, 2 })
+                    for (int k = 1; k <= 8; ++k)
+                    {
+                        const auto* link = circuit->map.placeFor({ ControlId::Kind::cc, channel, 79 + k });
+                        expect(link != nullptr && link->place == coolsynth::midi::knobPlace(k) && link->encoding == Encoding::absolute,
+                               "CC " + juce::String(79 + k) + " ch " + juce::String(channel));
+                    }
+                expect(circuit->map.placeFor({ ControlId::Kind::cc, 3, 80 }) == nullptr, "not on channel 3");
+                expect(coolsynth::midi::readyProfileForPorts({ "Circuit Tracks" }) == circuit);
+                expect(coolsynth::midi::readyProfileForPorts({ "Circuit Rhythm" }) == nullptr, "not another Circuit");
+            }
+        }
+
+        beginTest("The guided setup's 17 steps: the Page button in the page knob's place, then Knob 1 to 8");
+        {
+            const auto steps = coolsynth::panel::guidedSteps();
+            expectEquals(static_cast<int>(steps.size()), 17);
+            juce::StringArray names;
+            for (auto place : steps)
+                names.add(coolsynth::panel::guidedStepLines(place)[0]);
+            expectEquals(names.joinIntoString(", "), juce::String("Browse knob, Browse knob press, Page button, Knob 1, Knob 2, Knob 3, Knob 4, Knob 5, Knob 6, "
+                                                                  "Knob 7, Knob 8, Layer A, Layer B, Effects, Volume, Shift, Back"));
+            expect(coolsynth::panel::guidedStepLines(Place::page)[1].contains("Skip"), "the Page button step says it may be skipped");
+        }
+    }
+};
+
+static ControllerPagesTests controllerPagesTests;

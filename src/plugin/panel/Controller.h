@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 
+#include "midi/ControllerMap.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/UiMap.h"
 
@@ -13,13 +14,19 @@ class SynthAudioProcessor;
     draws it, measured at one CSS pixel on one device pixel (build/mockup-check/controller.py): the board dimmed and
     over it the kit's plate with the unfolded card's shadow, 760 wide, two columns as Preferences has. Left: Status,
     Controller presets (a list of known controllers and Load), Guided setup (Start…); right: MiniLab 3 driver On and
-    Off, Single control, Reset (Remove all mappings…, then Remove and Cancel). The guided setup asks for 16 places one
-    by one (no pads, D404, D406), each step showing its place, what to do, the current mapping and what was heard, with
+    Off, Single control, Reset (Remove all mappings…, then Remove and Cancel). The guided setup asks for 17 places one
+    by one (no pads, D404, D406; the Page button and knobs 5 to 8 since WP11 bundle 4), each step showing its place, what to do, the current mapping and what was heard, with
     Back, Skip and Done. Every function of the old card is kept (D211): every control heard is saved at once, for this
     computer. On whole pixels (D406). Message thread.
 */
 namespace coolsynth::panel
 {
+    /** The guided setup's places in order: Browse knob, its press, the Page button, Knob 1 to 8, the four faders (Layer A,
+        Layer B, Effects, Volume), Shift, Back. */
+    [[nodiscard]] std::vector<coolsynth::midi::Place> guidedSteps();
+    /** A step's two lines as the card letters them, its place and what to do: words a screen reader can say (WP12). */
+    [[nodiscard]] juce::StringArray guidedStepLines(coolsynth::midi::Place);
+
     class ControllerCard final : public juce::Component, private juce::Timer
     {
     public:
@@ -53,7 +60,7 @@ namespace coolsynth::panel
         [[nodiscard]] std::vector<Row> rows() const;
         [[nodiscard]] juce::Rectangle<float> plateArea() const;      // in the board
         [[nodiscard]] juce::Rectangle<float> columnArea(int c) const; // in the board
-        /** A step's words as lettered: "Step 1 of 16", its place, what to do (its lines), "Current: …", what was heard. */
+        /** A step's words as lettered: "Step 1 of 17", its place, what to do (its lines), "Current: …", what was heard. */
         [[nodiscard]] juce::StringArray stepWords() const;
         /** Its visible button lettered `text`, or none. */
         [[nodiscard]] CapButton* capCalled(const juce::String& text) const;
@@ -63,7 +70,7 @@ namespace coolsynth::panel
         bool chooseController(const juce::String& name);
         /** As a control heard by the current step, for tests without a controller. */
         void hearForTesting(const juce::String& progress);
-        static constexpr int stepCount = 16;
+        static constexpr int stepCount = 17;
 
         class Plate;
 

@@ -75,6 +75,20 @@ namespace coolsynth::panel
         constexpr float outlineRoom = 4.0f;
         juce::Font knobNumberFont() { return kit::cssFont(kit::Face::labelBold, 8.0f); } // .kno
 
+        /** A controller's knob number on a knob's box (D406; 1 to 8 since WP11 bundle 4): 11 high, at the box's top left,
+            in the lettering's ink with the panel's colour on it. `box` in the coordinates painted in. */
+        void paintKnobNumber(juce::Graphics& g, const kit::Skin& skin, juce::Rectangle<float> box, int number)
+        {
+            const auto& p = skin.colours;
+            const auto words = juce::String(number);
+            const float w = std::max(11.0f, std::ceil(widthOf(knobNumberFont(), words) + 4.0f));
+            const juce::Rectangle<float> badge { box.getCentreX() - 24.0f, box.getY(), w, 11.0f };
+            kit::noteDrawn("tag", badge, words);
+            g.setColour(p.ink);
+            g.fillRoundedRectangle(badge, 2.0f);
+            letterCaps(g, knobNumberFont(), p.panel, words, badge.getX(), badge.getCentreY(), badge.getWidth(), juce::Justification::centred);
+        }
+
         /** A card's knob: the drawing's .kb (48 wide) about the same middle, 56 wide so that a number as long as
             "12.00 kHz" is not cut off (the drawing's lets it run over, as CSS does); 2 over each neighbour. */
         juce::Rectangle<float> cardKnobBox(juce::Point<float> knobTopLeft)
@@ -1100,8 +1114,8 @@ namespace coolsynth::panel
         juce::Rectangle<float> area; // in its row
         effectsRow::Size size = effectsRow::Size::whole; // an effect's card: whole, narrow or very narrow
         bool shownPinned = false;
-        // A controller's knobs on this card (D406): its outline, and the controller's knob 1 to 4 (0 none) each of its
-        // main knobs has
+        // A controller's knobs on this card (D406): its outline, and the controller's knob 1 to 8 (0 none) each of its
+        // main knobs has (WP11 bundle 4: pages of 8, the rest's numbers on the unfolded card)
         bool shownOnKnobs = false;
         std::array<int, 4> shownNumbers {};
         // The slot's switch (WP10), its lamp's: none for an empty slot, the Amp and Notes cards; off: the lamp unlit and
@@ -1151,20 +1165,23 @@ namespace coolsynth::panel
         bool readKnobs()
         {
             auto& model = rack.model();
-            const auto at = model.knobsCard();
+            const auto at = model.controllerCard();
             bool on = model.controllerSetUp() && ! view.empty && ! at.none() && at.layer == view.layer;
             if (on)
                 on = view.kind == mainKnobs::Kind::amp ? at.amp
                    : view.kind == mainKnobs::Kind::notes ? at.notes
                    : at.section == view.section && at.slot == view.slot;
-            // a hidden knob too: a compact card's bars carry its knobs' numbers (D431)
+            // a hidden knob too: a compact card's bars carry its knobs' numbers (D431); the page's, 1 to 8 (WP11 bundle 4)
             std::array<int, 4> numbers {};
             if (on)
+            {
+                const auto page = model.controllerPage();
                 for (std::size_t k = 0; k < 4; ++k)
                     if (auto* p = knobs[k]->parameter(); p != nullptr)
-                        for (int n = 1; n <= 4; ++n)
-                            if (model.knobParameter(n) == p)
-                                numbers[k] = n;
+                        for (std::size_t n = 0; n < page.ids.size(); ++n)
+                            if (page.ids[n] == p->getParameterID())
+                                numbers[k] = static_cast<int>(n) + 1;
+            }
             for (std::size_t k = 0; k < 4; ++k)
                 bars[k]->setNumber(numbers[k]);
             if (on == shownOnKnobs && numbers == shownNumbers)
@@ -1191,16 +1208,7 @@ namespace coolsynth::panel
             const auto o = getPosition().toFloat();
             for (std::size_t k = 0; k < 4; ++k)
                 if (shownNumbers[k] > 0 && knobs[k]->isVisible())
-                {
-                    const auto box = knobs[k]->box().toFloat() + o;
-                    const auto words = juce::String(shownNumbers[k]);
-                    const float w = std::max(11.0f, std::ceil(widthOf(knobNumberFont(), words) + 4.0f));
-                    const juce::Rectangle<float> badge { box.getCentreX() - 24.0f, box.getY(), w, 11.0f };
-                    kit::noteDrawn("tag", badge, words);
-                    g.setColour(p.ink);
-                    g.fillRoundedRectangle(badge, 2.0f);
-                    letterCaps(g, knobNumberFont(), p.panel, words, badge.getX(), badge.getCentreY(), badge.getWidth(), juce::Justification::centred);
-                }
+                    paintKnobNumber(g, rack.skin(), knobs[k]->box().toFloat() + o, shownNumbers[k]);
         }
 
         [[nodiscard]] bool effect() const noexcept { return row.which == 2 && ! view.empty; }
@@ -2417,11 +2425,31 @@ namespace coolsynth::panel
         }
         (void) static_cast<RackScreen&>(*screen).refresh();
         bool idleMoved = readLamp(); // WP10: the lamp and the name, in the kept image; D404: an idle knob's still part is pale, there too
+        idleMoved = readNumbers() || idleMoved; // WP11 bundle 4: the controller's knob numbers, 1 to 8, in the kept image
         for (auto& k : pool)
             idleMoved = k->takeIdleChange() || idleMoved;
         idleMoved = placeCounts() || idleMoved; // WP09: the counts are in the kept image too
         if (idleMoved)
             remake();
+    }
+
+    bool Unfolded::readNumbers()
+    {
+        // the card the controller's knobs follow, unfolded: each knob of the page its number (D406, WP11 bundle 4)
+        std::vector<int> numbers(static_cast<std::size_t>(used), 0);
+        if (from != nullptr && from->shownOnKnobs)
+        {
+            const auto page = rack.model().controllerPage();
+            for (int i = 0; i < used; ++i)
+                if (auto* p = pool[static_cast<std::size_t>(i)]->parameter())
+                    for (std::size_t n = 0; n < page.ids.size(); ++n)
+                        if (page.ids[n] == p->getParameterID())
+                            numbers[static_cast<std::size_t>(i)] = static_cast<int>(n) + 1;
+        }
+        if (numbers == numbersShown)
+            return false;
+        numbersShown = std::move(numbers);
+        return true;
     }
 
     bool Unfolded::placeCounts()
@@ -2478,6 +2506,8 @@ namespace coolsynth::panel
                 RackRow::Card::paintKnobStill(g, rack, *pool[static_cast<std::size_t>(i)], {});
                 if (const auto& at = countAt[static_cast<std::size_t>(i)]; at.has_value())
                     RackRow::Card::paintCount(g, rack, *pool[static_cast<std::size_t>(i)], *at);
+                if (static_cast<std::size_t>(i) < numbersShown.size() && numbersShown[static_cast<std::size_t>(i)] > 0)
+                    paintKnobNumber(g, skin, pool[static_cast<std::size_t>(i)]->box().toFloat(), numbersShown[static_cast<std::size_t>(i)]);
             }
             else if (pickers[static_cast<std::size_t>(i)]->isVisible())
                 RackRow::Card::paintKnobName(g, rack, *pool[static_cast<std::size_t>(i)], {});
@@ -3172,7 +3202,15 @@ namespace coolsynth::panel
         for (const auto& r : rows)
             out.add("  " + r->says());
         if (auto* card = floating->source())
-            out.add("  unfolded: " + card->view.nameBase() + ", " + juce::String(static_cast<int>(card->view.settings.rest.size())) + " more settings (its knobs .knob.5 and on)");
+        {
+            // WP11 bundle 4: the controller's knob numbers on its knobs, as drawn
+            juce::StringArray numbers;
+            for (std::size_t i = 0; i < floating->controllerNumbers().size(); ++i)
+                if (const int n = floating->controllerNumbers()[i]; n > 0)
+                    numbers.add(".knob." + juce::String(static_cast<int>(i) + 1) + " is the controller's knob " + juce::String(n));
+            out.add("  unfolded: " + card->view.nameBase() + ", " + juce::String(static_cast<int>(card->view.settings.rest.size())) + " more settings (its knobs .knob.5 and on)"
+                    + (numbers.isEmpty() ? juce::String() : "; " + numbers.joinIntoString(", ")));
+        }
         out.add("  the knob's box: " + knobBox->says());
         out.add("  " + sourceStrip->says());
         out.add("  " + (inEffects ? "in the effects' place: " + modRowFx->says() : modRow->says()));
