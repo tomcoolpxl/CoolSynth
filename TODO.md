@@ -1148,6 +1148,25 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         Arp box over it).
       - The keeping paper's other polish: Ctrl+Z and Ctrl+Y always taken; arrows loading sounds with the lid
         closed; the window, lid, tab not kept with the project; the host's preset field not told about a load.
+63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
+    the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
+    - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8, the Matrix as picked (D464, D465), and of
+      the controllers U1 and K9, K8, K10 and K11 as picked (D467), item 59's MIDI learn and the guided setup's
+      selector step.
+    - After 0.9.2, each still tracked in item 61: E9 to E16, the editing paper's fourteen polish points, K5, K13,
+      K14, the controllers' polish, the whole playing block (U2 to U15, K12, K15, K16, TODO 53, 34, 25) and the
+      keeping paper's other polish.
+    - Anything a builder finds on the way to 0.9.2 goes onto this list as a line and is not built.
+    - The click work, set apart and parked by the user ("separate off click work because that takes so long, and
+      park it for now"; before that: "no need for full audio tests. only ui work"):
+      - No click run over every sound, no bank-wide guard, no engine suite and no determinism run for the UI and
+        UX repairs; a bundle runs the groups it touches.
+      - Succession 808 since it plays the 808 (D466): 10 clicks, one at each note start, loudest -44.6 dBFS above
+        3 kHz, low band 16.6 %. Read as the strike's own attack (808 Kit: 3 at -39.9), not checked by ear or
+        against the engine's own 808. The test's table entry is updated to these numbers, which only records them.
+      - The determinism group was stopped mid-run on the 0.9.1 bundle and has no result.
+      - To do when the click work is taken up: the click run over all 209 sounds, the bank-wide guard, the
+        determinism group and the engine's suite, once, on the tree of that day; a look at Succession 808's strike.
 
 ## Standing notes
 
