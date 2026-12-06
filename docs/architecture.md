@@ -309,15 +309,18 @@ sources but no longer used.
 - **Parameters** are a JUCE `AudioProcessorValueTreeState`, laid out in `src/parameters`
   (`ParameterLayout`, and in `src/parameters/v3` the per-layer and per-slot parameters).
 - **The processor state**, which a host saves in its project, is XML with the root `COOLSYNTH_PROCESSOR_STATE`,
-  at format version 20. It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8
+  at format version 21. It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8
   names and the player's files a slot uses with their levelling gains. The controller setup is not in it: it is the
   computer's (D211).
-- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 19, with its 8
+- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 20, with its 8
   macro names and its kind. The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
 - **The factory presets** are text bank files, `resources/presets/*.csbank`, one per room, read by
-  `src/presets/BankFile` and compiled into the binary.
-- **Other formats** are refused, with no migration (D375, since WP07): a refused project's state leaves CoolSynth
-  on its sound and the hint line says so once.
+  `src/presets/BankFile` and compiled into the binary. 0.9.0's 209 sounds keep their places in the list, which are the
+  host's program numbers (`src/presets/ProgramOrder090.inc`, K17); a sound added later goes after them.
+- **Older formats from 0.9.0's on** (state 21, patch 20) load in a later version, a setting they do not name at its
+  default (K1); a state of this version names every setting. Older ones and newer ones are refused, with no migration
+  (D375, since WP07): a refused project's state is kept as it came and handed back to the host's next save until the
+  player loads or edits, and the hint line says so.
 
 ## Source map
 

@@ -1212,8 +1212,8 @@ private:
         openSaveSound(panel);
         expect(save.showing(), "Preferences' Save sound opens the box");
         expect(! board.prefs().showing(), "and closes Preferences (Prefs.cpp)");
-        expectEquals(save.nameText(), juce::String("Supersaw"));
-        expectEquals(save.nameField().getHighlightedRegion().getLength(), juce::String("Supersaw").length(), "the name selected");
+        expectEquals(save.nameText(), juce::String("Supersaw 2"), "a factory name with a number (K7)");
+        expectEquals(save.nameField().getHighlightedRegion().getLength(), juce::String("Supersaw 2").length(), "the name selected");
         const auto sawKind = coolsynth::presets::getFactoryPreset(saw).kind;
         expectEquals(save.kindShown(), sawKind.isEmpty() ? juce::String("No kind") : sawKind, "the sound's kind (D427)");
         save.mouseDown(mouseAt(save, { 2.0f, 2.0f }, {}));

@@ -62,6 +62,8 @@ public:
         beginTest("random settings come back the same in a new CoolSynth, and save the same bytes");
         {
             auto first = std::make_unique<SynthAudioProcessor>();
+            // on a sound first, as in a host or the app, so Revert's snapshot (WP14) is in both states
+            first->setCurrentProgram(SynthAudioProcessor::startSoundIndex());
             juce::Random random(20261120);
             // As a host sends them: a switch or a choice on one of its steps, anything else anywhere.
             for (auto* p : first->getParameters())

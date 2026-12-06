@@ -83,10 +83,13 @@ namespace
     // 17: the SVF's seven modes, Morph and Character (D233). 18: the sound's 8 macros and its own arp and chord, each
     // layer's Own arp (D375, D380). 19: each envelope's Times (D382). 20: each slot's switch, the sound's kind and a
     // user file's levelling gain (WP10, D415). 21: each source slot's Normalize (D446), and the locked settings ("locks",
-    // WP11; none when absent). A state
-    // must name every parameter, so a new one always raises the version; a state of another version is refused (D375:
-    // no migration since WP07).
+    // WP11; none when absent). A state of this version must name every parameter. One of an older version from 21 on
+    // (0.9.0's) loads, a setting it does not name at its default (K1): a version that adds a setting raises the number
+    // and still opens 0.9.0's projects. Older than 21 or newer is refused, and kept as it came (D375: no migration of
+    // the versions before WP07's).
     inline constexpr int processorStateFormatVersion = 21;
+    inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
+    int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
     inline constexpr char processorStateLocksProperty[] = "locks";   // the locked settings (WP11): "id=type;id=;..."
     inline constexpr char mySoundKindProperty[] = "kind";            // the same in a saved sound's file
@@ -384,7 +387,7 @@ SynthAudioProcessor::SynthAudioProcessor()
     // parameters' own defaults. A host's saved project, and the app's state from last time, are loaded after this.
     if (madeByHostOrApp())
         if (const int start = startSoundIndex(); start >= 0)
-            setCurrentProgram(start);
+            applyProgram(start);
     // A host reads the names as soon as the plugin is made: the start sound's macro names are there from the start.
     followMacroNames();
     parameterNamesChanged.store(false, std::memory_order_release);
@@ -1326,6 +1329,22 @@ void SynthAudioProcessor::setCurrentProgram(int index)
 {
     if (index < 0 || index >= getNumPrograms())
         return;
+    // A host's program change is one undo step, as every other load (WP14). JUCE's VST3 wrapper calls this from the
+    // edit controller (ProgramChangeParameter::setNormalized), which a VST3 host calls on its UI thread; anywhere else
+    // it loads with no step, as the undo history is the message thread's.
+    if (replayingLoads || ! juce::MessageManager::existsAndIsCurrentThread())
+    {
+        applyProgram(index);
+        return;
+    }
+    performUndoableEdit("Load " + coolsynth::presets::getFactoryPreset(index).name, [&] { applyProgram(index); });
+}
+
+void SynthAudioProcessor::applyProgram(int index)
+{
+    if (index < 0 || index >= getNumPrograms())
+        return;
+    refusedState.reset(); // a sound chosen: a refused project is no longer kept (K1)
     currentProgram = index;
     playingFactorySound = true;
     const auto& preset = coolsynth::presets::getFactoryPreset(index);
@@ -1393,6 +1412,12 @@ juce::String SynthAudioProcessor::missingInstrumentOf(int program)
     return {};
 }
 
+juce::String SynthAudioProcessor::withFileMissing(const juce::String& name)
+{
+    static const juce::String mark = " (file missing)";
+    return name.endsWith(mark) ? name : name + mark;
+}
+
 int SynthAudioProcessor::programNamed(const juce::String& name, const juce::String& room, int layer, bool combination) const
 {
     // By name and room (WP14 F1). A 0.9.0 state names no room: of the sounds with the name, the one whose slots (each
@@ -1446,10 +1471,10 @@ void SynthAudioProcessor::loadSound(int program)
         return;
     if (replayingLoads)
     {
-        setCurrentProgram(program);
+        applyProgram(program);
         return;
     }
-    performUndoableEdit("Load " + coolsynth::presets::getFactoryPreset(program).name, [&] { setCurrentProgram(program); });
+    performUndoableEdit("Load " + coolsynth::presets::getFactoryPreset(program).name, [&] { applyProgram(program); });
 }
 
 void SynthAudioProcessor::clearLayer(int layer)
@@ -1654,9 +1679,10 @@ bool SynthAudioProcessor::readLoadedXml(const juce::XmlElement* xml, const std::
         LayerSound s;
         s.name = xml->getStringAttribute(key);
         s.combination = xml->getBoolAttribute(key + "Combination", false);
-        if (const auto path = xml->getStringAttribute(key + "File"); path.isNotEmpty() && coolsynth::isFullPathHere(path))
+        const auto path = xml->getStringAttribute(key + "File");
+        if (path.isNotEmpty() && coolsynth::isFullPathHere(path))
             s.mySound = juce::File(path);
-        if (s.mySound == juce::File() && s.name.isNotEmpty())
+        if (path.isEmpty() && s.name.isNotEmpty()) // a saved sound is never taken for a factory one by its name (K7)
             s.program = programNamed(s.name, xml->getStringAttribute(key + "Room"), -1, s.combination);
         loaded.sounds[static_cast<std::size_t>(layer)] = s;
         loaded.heldMacros[static_cast<std::size_t>(layer)] = xml->getStringAttribute(layer == 0 ? "heldMacrosA" : "heldMacrosB");
@@ -1720,7 +1746,7 @@ bool SynthAudioProcessor::loadedFromSteps(const juce::String& text)
             if (s.layer < 0)
             {
                 if (s.program >= 0)
-                    setCurrentProgram(s.program);
+                    applyProgram(s.program);
                 else
                     played = loadMySound(s.file) && played;
             }
@@ -2003,7 +2029,7 @@ void SynthAudioProcessor::keepEditForRecall()
     if (! isPatchDirty())
         return;
     editRecall.reset();
-    getStateInformation(editRecall);
+    writeOwnState(editRecall);
     editRecallSound = getPatchName();
 }
 
@@ -2021,7 +2047,10 @@ bool SynthAudioProcessor::restoreEditRecall()
     activeGestureCount = 0;
     auto history = undoHistory;
     auto before = captureSnapshot("Undo: back to " + name);
-    setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    {
+        const juce::ScopedValueSetter<bool> own(restoringOwnState, true);
+        setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    }
     setEditedParts(editedParts() != 0u ? editedParts() : static_cast<unsigned>(editedGlobal)); // it is the edit again
     undoHistory = std::move(history);
     lastJoinedStep = {};
@@ -2036,7 +2065,7 @@ void SynthAudioProcessor::keepSoundForPreview()
         return; // previews in a row: the sound in work is kept already
     // the state holds the name, "(edited)" per layer, each layer's sound, Revert's record of loads, the held macros
     // and the kind (createProcessorStateXml); what it does not hold is kept beside it
-    getStateInformation(previewState);
+    writeOwnState(previewState);
     previewRecall = editRecall;
     previewRecallName = editRecallSound;
     previewUndo = undoHistory;
@@ -2084,7 +2113,10 @@ bool SynthAudioProcessor::endPreview()
         return false;
     const auto state = previewState;
     previewState.reset();
-    setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    {
+        const juce::ScopedValueSetter<bool> own(restoringOwnState, true);
+        setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    }
     undoHistory = previewUndo; // setStateInformation cleared the steps: the preview leaves none of its own
     previewUndo = {};
     lastJoinedStep = {};       // the next nudge starts a step of its own
@@ -2136,7 +2168,8 @@ bool SynthAudioProcessor::loadMySoundIntoLayer(const juce::File& file, int layer
     const auto name = root != nullptr ? root->getStringAttribute("name", file.getFileNameWithoutExtension()) : file.getFileNameWithoutExtension();
     const auto macros = splitNames(root != nullptr ? root->getStringAttribute(mySoundMacrosProperty) : juce::String());
     auto state = std::move(result.parameterStateXml);
-    return loadIntoLayer(layer, [&] { return applyParameterStateXml(*state); }, { -1, file, name }, macros);
+    const bool older = result.olderVersion; // an older version's sound: what it does not name at its default (K1)
+    return loadIntoLayer(layer, [&] { return applyParameterStateXml(*state, older); }, { -1, file, name }, macros);
 }
 
 void SynthAudioProcessor::copyLayerValues(int from, int to)
@@ -2343,7 +2376,7 @@ void SynthAudioProcessor::resetSound()
     clearLocks(); // Reset lets go of every lock (WP11)
     setSoloLayer(-1);
     if (const int start = startSoundIndex(); start >= 0)
-        setCurrentProgram(start); // every parameter to its default first, then the sound: layer B empty, all centred
+        applyProgram(start); // every parameter to its default first, then the sound: layer B empty, all centred
     const BulkEdit whole(*this);
     for (const char* id : { coolsynth::parameters::ids::volumeA, coolsynth::parameters::ids::volumeB,
                             coolsynth::parameters::ids::volumeFx, coolsynth::parameters::ids::volumeMaster })
@@ -2543,8 +2576,46 @@ void SynthAudioProcessor::followRemoteControls()
 
 void SynthAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
+    // A refused project stays as it came until the player loads or edits (K1): a host's next save, or its autosave,
+    // would otherwise write the start sound over it.
+    if (refusedState.getSize() > 0)
+    {
+        destData = refusedState;
+        return;
+    }
+    // An audition is never saved (K2): on the message thread it ends first; elsewhere the sound in work it keeps is
+    // what is written, as the end of the audition gives it back.
+    if (previewKeeps())
+    {
+        if (juce::MessageManager::existsAndIsCurrentThread())
+            (void) endPreview();
+        else
+        {
+            destData = previewState;
+            return;
+        }
+    }
+    writeOwnState(destData);
+}
+
+void SynthAudioProcessor::writeOwnState(juce::MemoryBlock& destData)
+{
     if (auto xml = createProcessorStateXml())
         copyXmlToBinary(*xml, destData);
+}
+
+int SynthAudioProcessor::stateFormatVersion() noexcept { return stateVersionNow; }
+
+void SynthAudioProcessor::setStateFormatVersionForTesting(int version) noexcept
+{
+    stateVersionNow = version > 0 ? version : processorStateFormatVersion;
+}
+
+bool SynthAudioProcessor::isOldDefaultState(const juce::XmlElement& root)
+{
+    return ! root.hasAttribute("layerA") && root.getStringAttribute(processorStateMySoundProperty).isEmpty()
+           && isUntouchedDefault(root.getStringAttribute(processorStatePatchNameProperty, "Init"),
+                                 root.getBoolAttribute(processorStatePatchDirtyProperty, false));
 }
 
 void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
@@ -2562,28 +2633,57 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
             && parameterNamesChanged.exchange(false, std::memory_order_acq_rel))
             updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withParameterInfoChanged(true));
     } };
+    // A host's restore is a new start (K6): the Undo row's kept edit and an audition's kept sound are of the sound
+    // before it. The Undo row and the end of an audition restore their own state and keep both.
+    if (! restoringOwnState)
+    {
+        editRecall.reset();
+        editRecallSound.clear();
+        if (previewState.getSize() > 0)
+        {
+            phrases.stop();
+            previewState.reset();
+            previewRecall.reset();
+            previewRecallName.clear();
+            previewUndo = {};
+        }
+    }
     if (auto xml = getXmlFromBinary(data, sizeInBytes))
     {
         if (! xml->hasTagName(processorStateRootTag))
             return;
 
-        // Only this version's state loads (D375): one from before WP07 (17 or older) is refused, with no migration. CoolSynth
-        // stays on the sound it has, and the hint line says so once.
-        const int version = xml->getIntAttribute(processorStateVersionProperty, 0);
-        if (version != processorStateFormatVersion)
+        // A state this CoolSynth cannot read is kept as it came and handed back by getStateInformation until the player
+        // loads or edits (K1); CoolSynth stays on the sound it has, and says so.
+        const auto refuse = [&](const juce::String& why)
         {
-            stateNotice = juce::String("Project from ") + (version > processorStateFormatVersion ? "a newer" : "an older")
-                          + " CoolSynth version: sound not loaded.";
+            if (! restoringOwnState)
+                refusedState = juce::MemoryBlock(data, static_cast<std::size_t>(sizeInBytes));
+            stateNotice = why;
+        };
+        // This version's state, or an older one from 0.9.0's on (K1); older than 0.9.0 (before WP07) or newer refused.
+        const int version = xml->getIntAttribute(processorStateVersionProperty, 0);
+        if (version < oldestLoadableStateVersion || version > stateFormatVersion())
+        {
+            refuse(juce::String("Project made with ") + (version > stateFormatVersion() ? "a newer" : "an older")
+                   + " CoolSynth version: not loaded, kept untouched.");
             return;
         }
 
         const auto expectedStateType = getParameterStateTypeName();
+        const juce::String unreadable = "Project's sound could not be read: not loaded, kept untouched.";
         if (xml->getStringAttribute(processorStateStateTypeProperty) != expectedStateType)
+        {
+            refuse(unreadable);
             return;
+        }
 
         auto* found = findSingleMatchingChild(*xml, expectedStateType);
         if (found == nullptr)
+        {
+            refuse(unreadable);
             return;
+        }
         const juce::XmlElement parameterStateXml(*found);
 
         const AtomicFlagScope applying(applyingPatch, true);
@@ -2592,29 +2692,53 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
         const NewSoundScope newSound(*this);
         const juce::ScopedValueSetter<bool> loading(loadingSound, true);
         suppressGestureSnapshots = true;
-        const bool applied = applyParameterStateXml(parameterStateXml);
+        const bool applied = applyParameterStateXml(parameterStateXml, version < stateFormatVersion());
         suppressGestureSnapshots = false;
+        if (! applied)
+            refuse(unreadable);
 
         if (applied)
         {
+            refusedState.reset();
             // A state's own learned controls (before D211) are not read: the controller setup is the computer's now.
             setPatchIdentity(xml->getStringAttribute(processorStatePatchNameProperty, "Init"),
                              xml->getBoolAttribute(processorStatePatchDirtyProperty, false));
             restorePlayingSound(getPatchName(), xml->getStringAttribute("layerARoom"), xml->getStringAttribute(processorStateMySoundProperty));
             if (xml->hasAttribute("layerA")) // each layer's own sound (D194), by its name and room (WP14 F1)
+            {
+                bool missing = false;
                 for (int layer = 0; layer < 2; ++layer)
                 {
                     const juce::String key = layer == 0 ? "layerA" : "layerB";
                     LayerSound sound;
                     sound.name = xml->getStringAttribute(key);
-                    if (const auto path = xml->getStringAttribute(key + "File"); path.isNotEmpty() && coolsynth::isFullPathHere(path))
+                    const auto path = xml->getStringAttribute(key + "File");
+                    if (path.isNotEmpty() && coolsynth::isFullPathHere(path))
                         if (const juce::File file(path); file.existsAsFile())
                             sound.mySound = file;
                     sound.combination = xml->getBoolAttribute(key + "Combination", false);
-                    if (sound.mySound == juce::File() && sound.name.isNotEmpty())
+                    if (path.isNotEmpty() && sound.mySound == juce::File() && sound.name.isNotEmpty())
+                    {
+                        // a saved sound whose file is not here is never taken for a factory sound of its name (K7)
+                        sound.name = withFileMissing(sound.name);
+                        missing = true;
+                    }
+                    else if (sound.mySound == juce::File() && sound.name.isNotEmpty())
                         sound.program = programNamed(sound.name, xml->getStringAttribute(key + "Room"), layer, sound.combination);
                     layerSounds[static_cast<std::size_t>(layer)] = sound;
                 }
+                if (missing)
+                {
+                    // the whole sound's name as updatePatchName joins it, its edit marks as they are
+                    const auto& sa = layerSounds[0];
+                    const auto& sb = layerSounds[1];
+                    const bool a = sa.name.isNotEmpty(), b = sb.name.isNotEmpty();
+                    const bool one = sa.combinedWith(sb) || (sa.combination && sb.combination && sa.name == sb.name); // a saved sound of both layers
+                    setPatchIdentity(a && b && ! one ? sa.name + " + " + sb.name : a ? sa.name : sb.name, isPatchDirty());
+                    if (! layerSounds[0].mySound.existsAsFile() && layerSounds[0].program < 0)
+                        playingFactorySound = false;
+                }
+            }
             if (const int program = layerSounds[0].program; program >= 0 && playingFactorySound)
                 currentProgram = program; // the host's program and the arrows follow layer A's room too
             soundMacroNames = splitNames(xml->getStringAttribute(processorStateMacrosProperty)); // the sound's 8 (D380)
@@ -2639,10 +2763,11 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
                 if (! isPatchDirty() || ! loadedFromSteps(xml->getStringAttribute("loaded")))
                     noteLoadedNow();
             undoHistory.clear();
-            // Never "Init" (D198): the untouched default an older version saved gives way to the start sound.
-            if (madeByHostOrApp() && isUntouchedDefault(getPatchName(), isPatchDirty()))
+            // Never "Init" (D198): the untouched default an older version saved gives way to the start sound; a saved
+            // sound the player named "Init" stays (K4).
+            if ((madeByHostOrApp() || oldDefaultSwapForTesting) && isOldDefaultState(*xml))
                 if (const int start = startSoundIndex(); start >= 0)
-                    setCurrentProgram(start);
+                    applyProgram(start);
         }
     }
 }
@@ -2797,7 +2922,7 @@ bool SynthAudioProcessor::loadMySoundWhole(const juce::File& file)
     const juce::ScopedValueSetter<bool> loading(loadingSound, true);
     const auto held = lockedValues();
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
-    if (! applyParameterStateXml(*result.parameterStateXml))
+    if (! applyParameterStateXml(*result.parameterStateXml, result.olderVersion)) // K1
         return false;
     for (const auto& [p, value] : faders)
         p->setValueNotifyingHost(value);
@@ -2841,15 +2966,27 @@ void SynthAudioProcessor::restorePlayingSound(const juce::String& name, const ju
     playingMySoundFile = juce::File();
     layerSounds = {};
     const bool bPlays = layerHasSound(1);
-    if (mySoundPath.isNotEmpty() && coolsynth::isFullPathHere(mySoundPath))
-        if (const juce::File file(mySoundPath); file.existsAsFile())
-        {
-            playingMySoundFile = file;
-            layerSounds[0] = { -1, file, name, bPlays };
-            if (bPlays)
-                layerSounds[1] = { -1, file, name, true };
-            return;
-        }
+    if (mySoundPath.isNotEmpty())
+    {
+        if (coolsynth::isFullPathHere(mySoundPath))
+            if (const juce::File file(mySoundPath); file.existsAsFile())
+            {
+                playingMySoundFile = file;
+                layerSounds[0] = { -1, file, name, bPlays };
+                if (bPlays)
+                    layerSounds[1] = { -1, file, name, true };
+                return;
+            }
+        // A saved sound whose file is not here (another computer, renamed in Explorer) is named as saved, with "(file
+        // missing)", and never taken for the factory sound of the same name (K7): its settings are the state's.
+        playingFactorySound = false;
+        const auto shown = withFileMissing(name);
+        setPatchIdentity(shown, isPatchDirty());
+        layerSounds[0] = { -1, {}, shown, bPlays };
+        if (bPlays)
+            layerSounds[1] = { -1, {}, shown, true };
+        return;
+    }
 
     auto wanted = name;
     if (wanted.startsWith("Init ")) // the Workshop's plain sounds were Init until D193
@@ -2872,7 +3009,7 @@ void SynthAudioProcessor::restorePlayingSound(const juce::String& name, const ju
 std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml() const
 {
     auto root = std::make_unique<juce::XmlElement>(processorStateRootTag);
-    root->setAttribute(processorStateVersionProperty, processorStateFormatVersion);
+    root->setAttribute(processorStateVersionProperty, stateFormatVersion());
     root->setAttribute(processorStateProductProperty, "CoolSynth");
     root->setAttribute(processorStateStateTypeProperty, parameters.state.getType().toString());
     root->setAttribute(processorStatePatchNameProperty, getPatchName());
@@ -2912,7 +3049,7 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
     return root;
 }
 
-bool SynthAudioProcessor::applyParameterStateXml(const juce::XmlElement& stateXml)
+bool SynthAudioProcessor::applyParameterStateXml(const juce::XmlElement& stateXml, bool missingAtDefault)
 {
     if (!stateXml.hasTagName(parameters.state.getType()))
         return false;
@@ -2922,7 +3059,7 @@ bool SynthAudioProcessor::applyParameterStateXml(const juce::XmlElement& stateXm
         return false;
 
     juce::ValueTree sanitizedTree;
-    if (!buildSanitizedParameterStateTree(tree, sanitizedTree))
+    if (!buildSanitizedParameterStateTree(tree, sanitizedTree, missingAtDefault))
         return false;
     const BulkEdit whole(*this); // the state arrives whole (D157)
 
@@ -2942,7 +3079,7 @@ bool SynthAudioProcessor::applyParameterStateXml(const juce::XmlElement& stateXm
 }
 
 bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree& incomingState,
-                                                           juce::ValueTree& sanitizedState)
+                                                           juce::ValueTree& sanitizedState, bool missingAtDefault)
 {
     if (!incomingState.isValid() || !incomingState.hasType(parameters.state.getType()))
         return false;
@@ -2991,13 +3128,28 @@ bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree
         }
     }
 
-    if (appliedParameterCount != knownParameterIds.size())
-        return false;
-
-    for (const auto seen : seenKnownParameters)
+    // A state of this version names every setting. One of an older version may not name those added since (K1): they
+    // take their defaults; it must still name most of them, or it is not CoolSynth's.
+    if (missingAtDefault)
     {
-        if (! seen)
+        if (appliedParameterCount * 2 < knownParameterIds.size())
             return false;
+        for (int i = 0; i < knownParameterIds.size(); ++i)
+            if (! seenKnownParameters[static_cast<size_t>(i)])
+                if (auto* p = parameters.getParameter(knownParameterIds[i]))
+                    if (auto child = sanitizedChildById.find(knownParameterIds[i]); child != sanitizedChildById.end())
+                        child->second.setProperty(apvtsParameterValueProperty, p->convertFrom0to1(p->getDefaultValue()), nullptr);
+    }
+    else
+    {
+        if (appliedParameterCount != knownParameterIds.size())
+            return false;
+
+        for (const auto seen : seenKnownParameters)
+        {
+            if (! seen)
+                return false;
+        }
     }
 
     // The user's own files the state names come with it (a state without them names none).
@@ -3107,6 +3259,7 @@ void SynthAudioProcessor::parameterGestureChanged(int parameterIndex, bool gestu
 
     if (gestureIsStarting)
     {
+        refusedState.reset(); // an edit on purpose: the sound played is the player's now, not a refused project's (K1)
         if (activeGestureCount++ == 0)
         {
             if (joinNextGesture && ! undoHistory.isEditPending())
@@ -3203,6 +3356,9 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
             s.mySound = path.isNotEmpty() && coolsynth::isFullPathHere(path) ? juce::File(path) : juce::File();
             s.combination = sound->getBoolAttribute(key + "Combination");
         }
+        // the host's program and the arrows follow the sound the step gives back (a program change undone, WP14)
+        if (const int program = layerSounds[0].program; program >= 0)
+            currentProgram = program;
         soundMacroNames = splitNames(sound->getStringAttribute(processorStateMacrosProperty));
         const auto playing = sound->getStringAttribute(processorStateMySoundProperty);
         playingMySoundFile = playing.isNotEmpty() && coolsynth::isFullPathHere(playing) ? juce::File(playing) : juce::File();
@@ -3222,6 +3378,7 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
 void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const std::function<void()>& edit)
 {
     jassert(juce::MessageManager::existsAndIsCurrentThread());
+    refusedState.reset(); // a load or an edit on purpose ends the keeping of a refused project (K1)
 
     // A gesture that is still open would otherwise swallow this edit into its step.
     if (undoHistory.isEditPending())

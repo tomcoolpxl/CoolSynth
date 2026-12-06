@@ -25,6 +25,10 @@ namespace coolsynth::presets
         [[nodiscard]] static juce::String cleanName(const juce::String& name);
         /** The file a sound of this (clean) name lives in. */
         [[nodiscard]] static juce::File fileFor(const juce::String& name);
+        /** The name Save sound proposes for a sound named `name` (K7): itself, or when a factory sound has that name
+            "Supersaw 2", the first number no factory sound and no saved sound has, so a saved sound is never taken for a
+            factory one when its file is missing. */
+        [[nodiscard]] static juce::String proposedName(const juce::String& name);
 
         /** Renames a saved sound (WP10 chunk 6, D417): the name inside the file becomes `name`, then the file moves to
             `to` (a change of case alone included). A file already at `to` is replaced: move it to the Bin first. */

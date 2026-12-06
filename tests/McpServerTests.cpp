@@ -1591,7 +1591,8 @@ private:
         };
         screen = readScreen();
         const auto kind = synth.soundKind().isEmpty() ? juce::String("No kind") : synth.soundKind();
-        expect(lineOf(screen, "SAVE SOUND (").contains("Save sound box: Sound name \"Supersaw\", Kind " + kind + " (Save, Cancel)"), lineOf(screen, "SAVE SOUND ("));
+        // a factory sound's name proposed with a number, so the saved sound never passes for it (K7)
+        expect(lineOf(screen, "SAVE SOUND (").contains("Save sound box: Sound name \"Supersaw 2\", Kind " + kind + " (Save, Cancel)"), lineOf(screen, "SAVE SOUND ("));
         for (const char* name : { "saveSound", "saveSound.close", "saveSound.name", "saveSound.kind", "saveSound.save", "saveSound.cancel" })
         {
             expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);

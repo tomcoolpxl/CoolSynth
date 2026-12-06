@@ -1085,6 +1085,16 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       mapped" and moved nothing; MIDI learn did nothing; the guided setup's step for the selector knob did not
       react to turning it. So the earlier reading is wrong in part: they did not expect fixed knobs, they found
       four dead ones. Traced by the review `WP15-ux-review-keeping-and-controllers.md`.
+60. Left by the loading builder (WP14's bundles 1 to 4 and the K bundle, 2026-12-06), not done:
+    - Saved sounds whose library instrument is not installed are not greyed in My sounds; only factory sounds are
+      checked. The check is made when the rows are listed, so an instrument installed while the app runs shows on
+      the next listing.
+    - A project's saved sound whose file is gone loads as "<name> (file missing)" and drops the file's path: saving
+      the project again no longer points at the file, should it come back.
+    - The refused project's bytes (K1) are read by a save on another thread while the message thread may let them
+      go on a load; a lock if a host is found that saves from another thread during a load.
+    - A 0.9.0 sound must never leave the bank (K17's order): taking one out would move every later program number.
+      If one has to go, keep its place with a stand-in.
 61. Every finding of the four reviews after the user's first try of 0.9.0, the minor ones too (the user,
     2026-12-06: "are there minor problems that you disregarded? don't"). The papers hold each finding's code
     place, test and repair: `docs/design/interface-packages/WP14-loading-review.md` (F), and the three
@@ -1094,10 +1104,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - ~~F1 to F9~~; the loading paper's designs that confuse: ~~a one-layer load keeps the other layer~~, ~~Into as a
         hidden mode~~, ~~▶ looking like a load~~, ~~a click on the loaded row~~, ~~the browser and the list differing~~, ~~the
         room line naming layer A only~~, ~~the Samples tab looking like Sounds~~, ~~missing instruments listed and
-        silent~~, ~~locks not shown in the browser~~, a host's program change making no undo step.
-      - K1 (a refused project overwritten by the host's next save), K2 (closing during ▶), ~~K3~~, K4 ("Init"
-        reopens as Reese), K6 (a stale Undo row after a restore), K7 (a saved sound taken for a factory one by
-        name), K17 (factory indices in Revert and the host's program numbers), ~~E2 (a Kick's model)~~.
+        silent~~, ~~locks not shown in the browser~~, ~~a host's program change making no undo step~~.
+      - ~~K1 (a refused project overwritten by the host's next save)~~, ~~K2 (closing during ▶)~~, ~~K3~~, ~~K4 ("Init"
+        reopens as Reese)~~, ~~K6 (a stale Undo row after a restore)~~, ~~K7 (a saved sound taken for a factory one by
+        name)~~, ~~K17 (factory indices in Revert and the host's program numbers)~~, ~~E2 (a Kick's model)~~.
     - The editing builder, next:
       - E1 (Reset goes to the bottom of the range), E3 (modulation stays on the place, not the setting), E4 (a
         player's file hidden after Change type), E5 (Swap and Copy with modulation by number), E6 (macro names

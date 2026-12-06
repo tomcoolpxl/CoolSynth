@@ -368,7 +368,7 @@ F2 reached Copy and Swap too: a copied layer played its sample slot without the 
 ### Bundle 2, undo
 
 A load of both layers, a saved sound, Clear layer and the list's Undo row are each one step now; a saved sound no longer clears the steps.
-- The host's own program change stays without a step: hosts may send it from the audio thread, and they keep their own record.
+- The host's own program change stayed without a step then; the K bundle below made it one.
 - The Undo row keeps the steps around the state it reloads and puts its own on top, so Ctrl+Z takes it back.
 - A step is also kept when only the names change, as a load does when two sounds share their settings.
 
@@ -439,3 +439,35 @@ The head's layer lines are narrower by WHOLE: a usual line ("A  SUPERSAW (EDITED
 The Load into pick shows in the head only: the open browser covers the layer tabs, and the pick ends when it closes, so a mark on the tab would never be seen.
 
 Not done here: saved sounds whose instrument is missing are not greyed.
+
+### The K bundle, keeping a project (WP15's K1, K2, K4, K6, K7, K17) and the host's program change
+
+A host's program change is one undo step, as every other load.
+- JUCE's VST3 wrapper calls setCurrentProgram from its edit controller (ProgramChangeParameter::setNormalized), and a VST3 host calls the edit controller on its UI thread, the message thread here.
+- Called from any other thread it loads with no step, as the history is the message thread's.
+- The processor's own loads (the start, Reset, a replay, a state's old default) go through applyProgram and make no step of their own.
+
+K1: a refused project is kept as it came.
+- getStateInformation hands its bytes back until the player loads or edits on purpose, so the host's next save, or its autosave, no longer writes Reese over it.
+- The notice says "Project made with an older CoolSynth version: not loaded, kept untouched."; a state of another kind or one that cannot be applied says it could not be read, and is kept too.
+- The cause of "the next version refuses every 0.9.0 project": setStateInformation took only its own format version (21), and buildSanitizedParameterStateTree refused a state that did not name every known setting.
+- Now a state of an older version from 21 on loads, a setting it does not name at its default; the same for saved sounds from 20 on. A state of this version must still name every setting.
+- So a version that adds a setting raises the number and still opens 0.9.0's projects and sounds; the test does it with the version raised to 22 and 0.9.0's own files.
+
+K2: a ▶ audition is never saved.
+- The editor's destructor ends it, and so does a state save on the message thread; a save from another thread writes the sound in work the audition keeps.
+- The processor's own keeping (the Undo row, the audition) writes the state through writeOwnState, which ends nothing.
+
+K4: only a state with no layerA attribute and no saved-sound path is the old "Init" default (isOldDefaultState).
+
+K6: a host's restore drops the Undo row's kept edit and an audition's kept sound; the Undo row and the end of an audition restore their own state and keep them.
+
+K7: a saved sound whose file is gone is named as saved with "(file missing)", in the project and in each layer, and never matched to a factory sound by name, Revert's record included.
+- Save sound proposes "Supersaw 2" when the name is a factory sound's, the first number no factory sound and no saved sound has.
+
+K17: the factory list keeps 0.9.0's 209 sounds in their places, in its order (src/presets/ProgramOrder090.inc, made from the v0.9.0 tag's bank), and a sound added since goes after them.
+- The host's program numbers, and any index kept elsewhere, keep naming the same sound when sounds are added.
+- A 0.9.0 sound taken out of the bank would move the later ones; the test fails then, naming it.
+- Within a room, a sound added later is listed after that room's 0.9.0 sounds.
+
+The tests: "Loading (WP15 K): keeping a project, a host's program change".
