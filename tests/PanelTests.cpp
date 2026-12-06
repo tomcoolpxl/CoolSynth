@@ -578,13 +578,21 @@ public:
     using Prefs = coolsynth::panel::Prefs;
     using CapButton = coolsynth::panel::CapButton;
 
-    static CapButton* capCalled(Prefs& prefs, const juce::String& text)
+    /** A cap on the plate, in its row's group or not (the rows are groups since TODO 56). */
+    static CapButton* capIn(juce::Component& holder, const juce::String& text)
     {
-        for (auto* c : prefs.plateSection().getChildren())
+        for (auto* c : holder.getChildren())
+        {
             if (auto* b = dynamic_cast<CapButton*>(c); b != nullptr && b->isVisible() && b->text() == text)
                 return b;
+            if (c->isVisible())
+                if (auto* inside = capIn(*c, text))
+                    return inside;
+        }
         return nullptr;
     }
+
+    static CapButton* capCalled(Prefs& prefs, const juce::String& text) { return capIn(prefs.plateSection(), text); }
 
     HINT_TEST_APART void shoot(PanelEditor& panel, const juce::String& state)
     {
@@ -759,9 +767,10 @@ public:
         expectEquals(audioOpened, 1, "Audio and MIDI settings opened");
         expect(prefs.showing(), "Preferences stays open behind them");
         // "On": the arcs' (on already) and the MCP server's
-        for (auto* c : prefs.plateSection().getChildren())
-            if (auto* b = dynamic_cast<CapButton*>(c); b != nullptr && b->isVisible() && b->text() == "On")
-                b->click();
+        for (auto* row : prefs.plateSection().getChildren()) // the rows' groups (TODO 56)
+            for (auto* c : row->getChildren())
+                if (auto* b = dynamic_cast<CapButton*>(c); b != nullptr && b->isVisible() && b->text() == "On")
+                    b->click();
         expect(mcpOn, "the MCP server on");
         // Reset: it asks, Cancel goes back, Reset resets and closes
         synth.setCurrentProgram(presetIndex("Supersaw"));

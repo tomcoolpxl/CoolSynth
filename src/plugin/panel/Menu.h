@@ -165,6 +165,7 @@ namespace coolsynth::panel
         class Spot;
         std::unique_ptr<Spot> plateSpot;
         std::vector<std::unique_ptr<Spot>> rowSpots;
+        std::vector<std::unique_ptr<RowGroup>> columnSpots; // WP12: each column with a head a group of its rows
         std::vector<std::unique_ptr<Spot>> subSpots; // the open row's own rows' spots
         std::unique_ptr<Spot> subPlateSpot;           // their plate (WP12: a popup menu of its own)
         UiMap* namedIn = nullptr;

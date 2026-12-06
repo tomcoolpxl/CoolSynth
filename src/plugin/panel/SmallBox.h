@@ -91,7 +91,7 @@ namespace coolsynth::panel
         std::optional<juce::Point<float>> placedAt; // showRenameAt's top left, else centred on centreOn
         std::unique_ptr<Field> text;
         std::unique_ptr<CapButton> main, cancelCap;
-        std::unique_ptr<Spot> plateSpot, warnSpot;
+        std::unique_ptr<Spot> plateSpot, warnSpot, nameSpot;
         bool warnShown = false;
     };
 }

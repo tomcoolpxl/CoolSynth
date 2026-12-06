@@ -5,10 +5,12 @@
 // frames), each part in its own function.
 
 #include <memory>
+#include <set>
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
+#include "interface/SlotClipboard.h"
 #include "interface/ViewState.h"
 #include "midi/ControllerSetup.h"
 #include "plugin/PanelEditor.h"
@@ -32,6 +34,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "synth/v3/Modulation.h"
 #include "presets/FactoryPresets.h"
+#include "presets/MySounds.h"
 #include "ui/controls/Knob.h"
 
 #if JUCE_MSVC
@@ -1415,3 +1418,450 @@ private:
 };
 
 static PanelListTests panelListTests;
+
+/** What package 12 left, part two (TODO 56): the dialogs' painted lines as text elements, their rows as groups, the
+    guided setup and the folds said, a menu's columns as groups named by their heads. */
+class PanelWordsTests final : public juce::UnitTest
+{
+public:
+    PanelWordsTests() : juce::UnitTest("Panel: dialogs' words, folds and menu columns", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A panel on Supersaw, the lid closed");
+        auto rig = std::make_unique<Rig>();
+        expect(rig->panel != nullptr);
+        if (rig->panel == nullptr)
+            return;
+        prefsAndController(*rig);
+        guided(*rig);
+        boxes(*rig);
+        folds(*rig);
+        menuColumns(*rig);
+        focus::moveTo(*rig->panel, focus::How::mouse);
+        rig = nullptr;
+    }
+
+private:
+    juce::String lastSaid(Rig& rig)
+    {
+        const auto& lines = rig.board().announcer().lines();
+        return lines.empty() ? juce::String() : lines.back().text;
+    }
+
+    /** The group a control sits in, as a screen reader gets it. */
+    AccessTree::Element groupOf(juce::Component& c)
+    {
+        for (auto* at = c.getParentComponent(); at != nullptr; at = at->getParentComponent())
+            if (const auto e = AccessTree::elementOf(*at); e.role == juce::AccessibilityRole::group)
+                return e;
+        return {};
+    }
+
+    KEYS_TEST_APART void prefsAndController(Rig& rig)
+    {
+        beginTest("Preferences' and the controller card's rows are groups named by their labels; their words text elements; the clicks and Tab as before");
+        auto& board = rig.board();
+        rig.panel->showPreferences();
+        rig.panel->frameNow();
+        for (const auto& [name, row] : { std::pair<const char*, const char*> { "prefs.theme.silver", "Theme" }, { "prefs.velocity.hard", "Velocity curve" },
+                                         { "prefs.keyboard.off", "Keyboard size" }, { "prefs.controller", "MIDI controller" } })
+            if (auto* c = rig.named(name))
+                expectEquals(groupOf(*c).name, juce::String(row), juce::String(name) + "'s group");
+            else
+                expect(false, name);
+        if (auto* row = rig.named("prefs.row.Velocity curve"))
+        {
+            const AccessTree tree(*row);
+            bool words = false;
+            for (const auto& e : tree.elements())
+                words = words || (e.role == juce::AccessibilityRole::staticText && e.name.isNotEmpty());
+            expect(words, "the row's words inside it: " + tree.print());
+        }
+        else
+            expect(false, "prefs.row.Velocity curve");
+        // a click by name still reaches a cap inside its group (the curve already chosen: nothing of the player's changed)
+        const int curve = rig.synth->velocityCurve();
+        const juce::String chosen = curve == 0 ? "soft" : curve == 2 ? "hard" : "normal";
+        expect(rig.panel->clickForMcp("prefs.velocity." + chosen).startsWith("Clicked"), "prefs.velocity." + chosen + " clicked");
+        expectEquals(rig.synth->velocityCurve(), curve, "the same curve");
+        (void) rig.press("Escape");
+        expect(! board.prefs().showing(), "Escape closes Preferences");
+
+        rig.panel->showControllerSetup();
+        rig.panel->frameNow();
+        if (auto* load = rig.named("controller.load"))
+            expectEquals(groupOf(*load).name, juce::String("Controller presets"), "Load's group");
+        if (auto* row = rig.named("controller.row.Status"))
+        {
+            const AccessTree tree(*row);
+            bool status = false;
+            for (const auto& e : tree.elements())
+                status = status || (e.role == juce::AccessibilityRole::staticText && e.name.contains("Shared by the app and the plugin"));
+            expect(status, "the status words in the Status group: " + tree.print());
+        }
+        else
+            expect(false, "controller.row.Status");
+        (void) rig.press("Escape");
+    }
+
+    KEYS_TEST_APART void guided(Rig& rig)
+    {
+        beginTest("The guided setup: its step, place, what to move, Current and what was heard as text elements; the step said, a skip says the next");
+        auto& board = rig.board();
+        rig.panel->showControllerSetup(true);
+        rig.panel->frameNow();
+        board.sayWaitingNow();
+        const auto line = [&](const char* name) { auto* c = rig.named("controller.step." + juce::String(name)); return c != nullptr && c->isVisible() ? c->getTitle() : juce::String("none"); };
+        expectEquals(line("number"), juce::String("Step 1 of 17"));
+        expectEquals(line("place"), juce::String("Browse knob"));
+        expect(line("how").startsWith("Turn the knob for browsing"), line("how"));
+        expect(line("current").startsWith("Current: "), line("current"));
+        expect(line("heard").startsWith("Waiting for input"), line("heard"));
+        if (auto* c = rig.named("controller.step.place"))
+            expect(AccessTree::elementOf(*c).role == juce::AccessibilityRole::staticText, "a text element");
+        expect(lastSaid(rig).startsWith("Step 1 of 17. Browse knob: Turn the knob for browsing"), "the step said: " + lastSaid(rig));
+        auto& card = board.controllerCard();
+        if (auto* skip = card.capCalled("Skip"))
+            skip->click();
+        rig.panel->frameNow();
+        board.sayWaitingNow();
+        expect(lastSaid(rig).startsWith("Step 2 of 17. Browse knob press: "), "the next step said: " + lastSaid(rig));
+        expectEquals(line("number"), juce::String("Step 2 of 17"));
+        // what was heard: on its line and said
+        card.hearForTesting("Heard CC 74, channel 1. Now the other way, then let go.");
+        rig.panel->frameNow();
+        board.sayWaitingNow();
+        expectEquals(line("heard"), juce::String("CC 74 ch 1 received. Turn the other way, then release."));
+        expectEquals(lastSaid(rig), line("heard"), "and said");
+        card.hide();
+        rig.panel->frameNow();
+        expectEquals(line("number"), juce::String("none"), "the lines gone with the card");
+        coolsynth::midi::ControllerSetup::instance().stopAllLearning();
+        coolsynth::midi::ControllerSetup::instance().useForTesting({});
+    }
+
+    KEYS_TEST_APART void boxes(Rig& rig)
+    {
+        beginTest("Save sound's \"Name already in use\" and Replace's question, a small box's sound name and question: text elements");
+        auto& board = rig.board();
+        rig.focusOn("sound.name");
+        board.smallBox().showDelete("Supersaw", board.getLocalBounds().toFloat().withSizeKeepingCentre(200.0f, 40.0f), [] {});
+        rig.panel->frameNow();
+        if (auto* name = rig.named("delete.name"))
+            expect(AccessTree::elementOf(*name).role == juce::AccessibilityRole::staticText && name->getTitle() == "Supersaw",
+                   "the Delete box's sound name: " + AccessTree::line(AccessTree::elementOf(*name)));
+        else
+            expect(false, "delete.name");
+        (void) rig.press("Escape");
+        // Save sound with a name in use: a sound in My Sounds (a folder of the test's), its name typed again
+        using coolsynth::presets::MySounds;
+        const juce::TemporaryFile temp;
+        const auto folder = temp.getFile();
+        (void) folder.createDirectory();
+        MySounds::setFolderForTesting(folder);
+        board.saveSound().show();
+        rig.panel->frameNow();
+        if (rig.named("saveSound.name") != nullptr)
+        {
+            const juce::String taken("Words test");
+            const auto file = MySounds::fileFor(taken);
+            (void) file.replaceWithText("<CoolSynthPatch name=\"Words test\"/>");
+            expect(rig.panel->clickForMcp("saveSound.name", std::nullopt, taken).startsWith("Clicked"), "the name typed");
+            rig.panel->frameNow();
+            auto* warning = rig.named("saveSound.warning");
+            expect(warning != nullptr && warning->isVisible() && AccessTree::elementOf(*warning).role == juce::AccessibilityRole::staticText
+                       && warning->getTitle() == "Name already in use",
+                   "the warning a text element: " + rig.valueOf("saveSound.warning"));
+            board.saveSound().pressSave(); // the Replace step
+            rig.panel->frameNow();
+            auto* question = rig.named("saveSound.question");
+            expect(question != nullptr && question->isVisible() && question->getTitle() == "Replace \"" + taken + "\"?",
+                   "Replace's question a text element: " + rig.valueOf("saveSound.question"));
+            if (auto* replace = rig.named("saveSound.replace"))
+                expectEquals(replace->getDescription(), "Replace \"" + taken + "\"?", "and Replace's description");
+        }
+        else
+            expect(false, "saveSound.name");
+        if (board.saveSound().showing())
+            board.saveSound().hide();
+        rig.panel->frameNow();
+        MySounds::setFolderForTesting({});
+        (void) folder.deleteRecursively();
+    }
+
+    KEYS_TEST_APART void folds(Rig& rig)
+    {
+        beginTest("A fold opened or closed by the player is said: the keys, the effects row, a card's More settings; nothing said for a fold the player did not touch");
+        auto& board = rig.board();
+        rig.closeLid();
+        focus::noteKeys();
+        board.toggleKeys();
+        rig.panel->frameNow();
+        expectEquals(lastSaid(rig), juce::String("Keys hidden"));
+        focus::noteKeys();
+        board.toggleKeys();
+        rig.panel->frameNow();
+        expectEquals(lastSaid(rig), juce::String("Keys shown"));
+        rig.openLid(0);
+        focus::noteKeys();
+        board.rack().toggleEffects();
+        rig.panel->frameNow();
+        const auto effects = lastSaid(rig);
+        expect(effects == "Effects row closed" || effects == "Effects row open", effects);
+        focus::noteKeys();
+        board.rack().toggleEffects();
+        rig.panel->frameNow();
+        expect(lastSaid(rig) != effects && lastSaid(rig).startsWith("Effects row "), lastSaid(rig));
+        focus::noteKeys();
+        expect(rig.panel->clickForMcp("card.A.P2.more").startsWith("Clicked"), "card.A.P2.more");
+        rig.panel->frameNow();
+        expect(lastSaid(rig).endsWith("P2 Ladder more settings open"), lastSaid(rig));
+        rig.closeLid();
+        // the view restored by a sound or a project: not the player's, not said
+        const int count = board.announcer().count();
+        focus::noteMouse();
+        rig.synth->getViewState().keysFolded = ! rig.synth->getViewState().keysFolded;
+        juce::Thread::sleep(2100);
+        board.viewChanged();
+        rig.panel->frameNow();
+        expectEquals(board.announcer().count(), count, "nothing said");
+        rig.synth->getViewState().keysFolded = ! rig.synth->getViewState().keysFolded;
+        board.viewChanged();
+        rig.panel->frameNow();
+    }
+
+    KEYS_TEST_APART void menuColumns(Rig& rig)
+    {
+        beginTest("A menu's columns with heads are groups named by them, their rows menu items inside; a menu without heads keeps its rows on the plate");
+        auto& board = rig.board();
+        auto& menu = board.menu();
+        rig.openLid(2);
+        if (rig.named("matrix.row.1.source") == nullptr)
+        {
+            rig.openLid(0);
+            rig.focusOn("card.A.P2.knob.1");
+            (void) rig.press("Shift+F10");
+            (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with");
+            (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with.LFO 1");
+            rig.panel->frameNow();
+            (void) rig.press("Escape");
+            rig.openLid(2);
+        }
+        rig.focusOn("matrix.row.1.source");
+        (void) rig.press("Return");
+        expect(menu.showing(), "Return on a routing's Source: its menu");
+        if (auto* plate = menu.platePart(); plate != nullptr && menu.showing())
+        {
+            const AccessTree tree(*plate);
+            const auto& all = tree.elements();
+            juce::StringArray groups;
+            bool itemsInside = false;
+            for (std::size_t i = 0; i < all.size(); ++i)
+                if (all[i].role == juce::AccessibilityRole::group)
+                {
+                    groups.add(all[i].name);
+                    itemsInside = itemsInside || (i + 1 < all.size() && all[i + 1].role == juce::AccessibilityRole::menuItem && all[i + 1].depth == all[i].depth + 1);
+                }
+            expect(groups.contains("Macros") && groups.contains("Envelopes") && groups.contains("LFOs and random") && groups.contains("Playing"),
+                   "the four heads: " + groups.joinIntoString(", "));
+            expect(itemsInside, "their rows inside them: " + tree.print().substring(0, 400));
+            (void) rig.press("Down");
+            expect(menu.litPart() != nullptr && AccessTree::elementOf(*menu.litPart()).role == juce::AccessibilityRole::menuItem, "the keys still light a row");
+        }
+        (void) rig.press("Escape");
+        // the slot menu: no heads, its rows on the plate
+        rig.openLid(0);
+        rig.focusOn("card.A.P2.type");
+        (void) rig.press("Shift+F10");
+        if (auto* plate = menu.platePart(); plate != nullptr && menu.showing())
+        {
+            const AccessTree tree(*plate);
+            bool group = false, heads = false;
+            for (const auto& e : tree.elements())
+                group = group || e.role == juce::AccessibilityRole::group;
+            for (const auto& c : menu.spec().columns)
+                heads = heads || c.head.isNotEmpty();
+            expect(! heads, "the slot menu has no heads");
+            expect(! group, "no heads, no groups: " + tree.print().substring(0, 300));
+        }
+        (void) rig.press("Escape");
+        rig.closeLid();
+    }
+};
+
+static PanelWordsTests panelWordsTests;
+
+/** WP12's "The check at the end": the scripted session, its announcements one exact list (TODO 56). */
+class PanelSessionTests final : public juce::UnitTest
+{
+public:
+    PanelSessionTests() : juce::UnitTest("Panel: the scripted session", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The paper's session: a sound loaded, ten Downs, Next sound, twenty arrows, the host's 8 settings for 120 frames, a search, the lid, Modulate with, a refused paste, Ctrl+Z; the lines said are exactly the list");
+        auto rig = std::make_unique<Rig>();
+        expect(rig->panel != nullptr);
+        if (rig->panel != nullptr)
+            session(*rig);
+        if (rig->panel != nullptr)
+            focus::moveTo(*rig->panel, focus::How::mouse);
+        rig = nullptr;
+    }
+
+private:
+    /** Every named knob's value events, each knob once. */
+    static int allValueEvents(Rig& rig)
+    {
+        std::set<coolsynth::controls::Knob*> knobs;
+        for (const auto& e : rig.board().map().all())
+            if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(e.component))
+                knobs.insert(k);
+        int n = 0;
+        for (auto* k : knobs)
+            n += k->valueEventsRaised();
+        return n;
+    }
+
+    KEYS_TEST_APART void session(Rig& rig)
+    {
+        auto& board = rig.board();
+        auto& announcer = board.announcer();
+        juce::StringArray expected;
+        const auto saidSince = [&](int from)
+        {
+            juce::StringArray out;
+            const auto& lines = announcer.lines();
+            for (std::size_t i = lines.size() - static_cast<std::size_t>(juce::jmin(static_cast<int>(lines.size()), announcer.count() - from)); i < lines.size(); ++i)
+                out.add(lines[i].text);
+            return out;
+        };
+        // opened with a sound loaded: nothing said
+        const int start = announcer.count();
+        expectEquals(start, 0, "the window opening says nothing");
+
+        // ten Downs in the sound list, the focus on its rows: ten focus moves (as many as the rows allow), nothing said
+        auto& model = rig.synth->getInterfaceModel();
+        juce::Component* row = nullptr;
+        for (const auto& r : board.regions())
+            if (r.name == "Sound list" && ! r.controls.empty())
+                row = r.controls.back();
+        expect(row != nullptr && AccessTree::elementOf(*row).role == juce::AccessibilityRole::listItem, "the list's row");
+        if (row == nullptr)
+            return;
+        focus::moveTo(*row, focus::How::keys);
+        rig.panel->frameNow();
+        (void) rig.press("Home");
+        const int room = model.browserList().rows.size() - 1 - model.browserList().cursor;
+        int moves = 0;
+        for (int i = 0; i < 10; ++i)
+        {
+            auto* before = focus::current();
+            const auto title = before != nullptr ? before->getTitle() : juce::String();
+            (void) rig.press("Down");
+            moves += focus::current() != nullptr && (focus::current() != before || focus::current()->getTitle() != title) ? 1 : 0;
+        }
+        expectEquals(moves, juce::jmin(10, room), "a focus move each Down");
+        expectEquals(announcer.count(), start, "nothing said by the list's keys");
+        // the cursor loaded where it landed (D389): Supersaw again by the host's program change, two seconds after the
+        // last key, so not said (the cards below are Supersaw's)
+        juce::Thread::sleep(2100);
+        rig.synth->setCurrentProgram(presetIndex("Supersaw"));
+        rig.panel->frameNow();
+        expectEquals(announcer.count(), start, "the host's program change says nothing");
+
+        // twenty arrows on a focused knob: no line, twenty value events from that knob alone
+        auto* macro = dynamic_cast<coolsynth::controls::Knob*>(rig.named("macro.1"));
+        expect(macro != nullptr, "macro.1");
+        if (macro != nullptr)
+        {
+            const int all = allValueEvents(rig), own = macro->valueEventsRaised();
+            rig.focusOn("macro.1");
+            for (int i = 0; i < 20; ++i)
+                (void) rig.press(i < 10 ? "Up" : "Down");
+            expectEquals(macro->valueEventsRaised() - own, 20, "twenty value events from the knob");
+            expectEquals(allValueEvents(rig) - all, 20, "none from any other");
+        }
+
+        // the host moves eight settings for 120 frames: nothing said, no value event
+        {
+            std::vector<juce::RangedAudioParameter*> moved;
+            for (auto* p : rig.synth->getParameters())
+                if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(p); ranged != nullptr && moved.size() < 8
+                    && ranged->getParameterID().contains("cutoff"))
+                    moved.push_back(ranged);
+            for (auto* p : rig.synth->getParameters())
+                if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(p); ranged != nullptr && moved.size() < 8
+                    && std::find(moved.begin(), moved.end(), ranged) == moved.end() && ! ranged->getParameterID().startsWith("macro"))
+                    moved.push_back(ranged);
+            const int all = allValueEvents(rig), said = announcer.count();
+            for (int f = 0; f < 120; ++f)
+            {
+                for (std::size_t k = 0; k < moved.size(); ++k)
+                    moved[k]->setValueNotifyingHost(0.5f + 0.3f * std::sin(0.1f * static_cast<float>(f + 7 * static_cast<int>(k))));
+                rig.panel->frameNow();
+            }
+            expectEquals(allValueEvents(rig), all, "no value event from the host's changes");
+            expectEquals(announcer.count(), said, "nothing said");
+        }
+
+        // a search typed: one count
+        board.typeSearch("lead");
+        board.sayWaitingNow();
+        {
+            const auto list = rig.synth->getInterfaceModel().browserList();
+            int n = 0;
+            for (int i = 0; i < list.rows.size(); ++i)
+                n += rig.synth->getInterfaceModel().browserRowSound(i) >= 0 ? 1 : 0;
+            expected.add(n == 0 ? juce::String("No sounds found") : juce::String(n) + (n == 1 ? " sound" : " sounds"));
+        }
+        board.typeSearch({});
+        board.sayWaitingNow();
+
+        // the lid opened; Modulate with: one notice; a refused paste: one important line; the lid closed; Ctrl+Z
+        // (a line ending in "*" is matched by its start: the notice names the knob, the undo its step)
+        rig.focusOn("lid");
+        (void) rig.press("Return");
+        expected.add("Lid open");
+        if (rig.synth->getViewState().tab != 0)
+            board.showTab(0);
+        rig.panel->frameNow();
+        rig.focusOn("card.A.P2.knob.1");
+        (void) rig.press("Shift+F10");
+        (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with");
+        (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with.LFO 1");
+        rig.panel->frameNow();
+        expected.add("Modulation added: LFO 1*");
+        (void) rig.press("Escape"); // the knob's box closed, the focus back on the knob
+        coolsynth::ui::clip::setText("not a CoolSynth copy");
+        (void) rig.press("Ctrl+V");
+        expected.add("Paste: the clipboard holds no CoolSynth copy");
+        const bool refusedImportant = ! announcer.lines().empty() && announcer.lines().back().important
+                                      && announcer.lines().back().text.startsWith("Paste: ");
+        rig.focusOn("lid");
+        (void) rig.press("Return");
+        expected.add("Lid closed");
+        (void) rig.press("Ctrl+Z");
+        expected.add("Undo: *");
+
+        // Next sound: its name once
+        rig.focusOn("sound.next");
+        (void) rig.press("Return");
+        rig.panel->frameNow();
+        expected.add(rig.synth->layerSound(1).name.isEmpty() || rig.synth->layerSound(0).combination ? rig.synth->getPatchName()
+                                                                                                     : "Layer A: " + rig.synth->layerSound(0).name);
+
+        const auto said = saidSince(start);
+        bool same = said.size() == expected.size();
+        for (int i = 0; same && i < said.size(); ++i)
+            same = expected[i].endsWith("*") ? said[i].startsWith(expected[i].dropLastCharacters(1)) : said[i] == expected[i];
+        expect(same, "the lines said, exactly: " + said.joinIntoString(" | ") + "; the list: " + expected.joinIntoString(" | "));
+        logMessage("said: " + said.joinIntoString(" | "));
+        expect(refusedImportant, "the refused paste said as important");
+    }
+};
+
+static PanelSessionTests panelSessionTests;

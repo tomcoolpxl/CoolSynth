@@ -264,6 +264,8 @@ namespace coolsynth::panel
             std::function<void(const juce::String&)> notice;
             /** A card knob's menu (WP11): the knob, its place and setting as the head, "A · P2 Ladder · Cutoff". */
             std::function<void(juce::Component& knob, const juce::String& head)> knobMenu;
+            /** A refusal (Ctrl+V with a copy that does not fit): a notice a screen reader hears as important (WP12). */
+            std::function<void(const juce::String&)> refused;
         };
 
         Rack(Section::Context, SynthAudioProcessor&, UiMap&, Actions);
@@ -295,6 +297,8 @@ namespace coolsynth::panel
         /** The live pass (WP08): the newest record; the marks, the live dots and the little screens move. */
         void showLive(const coolsynth::synth::v3::LiveFrame&);
         [[nodiscard]] Unfolded& unfolded() { return *floating; }
+        /** The card whose More settings are open, as a screen reader names it ("A · P2 Ladder"); empty with none. */
+        [[nodiscard]] juce::String unfoldedTitle() const;
         [[nodiscard]] KnobBox& box() { return *knobBox; }
         /** The layer whose cards show: the layer tab in view, else the one last in view. */
         [[nodiscard]] int layer() const;

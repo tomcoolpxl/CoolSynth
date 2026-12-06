@@ -5,6 +5,7 @@
 #include "interface/InterfaceModel.h"
 #include "midi/ControllerSetup.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Board.h"
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/Menu.h"
 
@@ -242,10 +243,13 @@ namespace coolsynth::panel
             for (auto* b : allCaps())
                 addChildComponent(*b);
             addChildComponent(drop);
+            for (auto& line : stepLines)
+                addChildComponent(line);
             // two rows a tool reads and never clicks (WP11 bundle 5): Single control's words, the MiniLab driver's state
             for (auto* spot : { &singleSpot, &driverSpot })
             {
                 spot->setInterceptsMouseClicks(false, false);
+                spot->setAccessible(false); // a screen reader hears the row's group and its words (TODO 56)
                 addChildComponent(*spot);
             }
         }
@@ -335,6 +339,9 @@ namespace coolsynth::panel
             };
             const float closeWidth = capWidth(close);
             place(close, { contentX + contentWidth - closeWidth, contentTop, closeWidth, headHeight });
+            for (auto& g : groups)
+                g->box.setVisible(false);
+            showStepLines();
             if (stepping)
             {
                 // Back and Skip from the left, Done at the right, under the line
@@ -353,29 +360,49 @@ namespace coolsynth::panel
             shown = items();
             const float colsTop = contentTop + headHeight + headGap;
             std::array<float, 2> y { colsTop, colsTop };
-            for (auto& item : shown)
+            // each row a group named by its label to a screen reader (WP12, TODO 56): its list, caps and words inside it
+            while (groups.size() < shown.size())
             {
+                groups.push_back(std::make_unique<Group>());
+                addChildComponent(groups.back()->box);
+            }
+            for (std::size_t i = 0; i < shown.size(); ++i)
+            {
+                auto& item = shown[i];
                 auto& at = y[static_cast<std::size_t>(item.column)];
                 item.top = at;
                 float x = contentXOf(item.column), bottom = at + capsDown;
+                // the row's height first: the group holds it all
+                if (item.list || ! item.caps.empty())
+                    bottom = at + capsDown + capHeight;
+                if (! item.says.isEmpty())
+                    bottom += saysGap + saysLine * static_cast<float>(item.says.size());
+                auto& group = *groups[i];
+                group.box.setTitle(item.label);
+                group.box.setBounds(whole({ contentXOf(item.column), at, contentWidthOf(item.column), bottom - at }));
+                group.box.setVisible(true);
+                const auto origin = group.box.getPosition();
                 if (item.list)
                 {
                     // the list takes the row's room before its Load
                     const float listWidth = contentWidthOf(item.column) - capGap - capWidth(load);
                     dropArea = { x, at + capsDown, listWidth, capHeight };
-                    drop.setBounds(whole(dropArea));
+                    group.box.addChildComponent(drop);
+                    drop.setBounds(whole(dropArea) - origin);
                     drop.setVisible(true);
                     x += listWidth + capGap;
                 }
                 for (auto* b : item.caps)
                 {
                     place(*b, { x, at + capsDown, capWidth(*b), capHeight });
+                    group.box.addChildComponent(*b);
+                    b->setBounds(b->getBounds() - origin);
                     x += capWidth(*b) + capGap;
                 }
-                if (item.list || ! item.caps.empty())
-                    bottom = at + capsDown + capHeight;
-                if (! item.says.isEmpty())
-                    bottom += saysGap + saysLine * static_cast<float>(item.says.size());
+                const bool hasControl = item.list || ! item.caps.empty();
+                const float saysTop = at + capsDown + (hasControl ? capHeight : 0.0f) + saysGap;
+                group.says.say(item.says.joinIntoString(" "));
+                group.says.setBounds(whole({ contentXOf(item.column), saysTop, contentWidthOf(item.column), saysLine * static_cast<float>(item.says.size()) }) - origin);
                 if (item.label == "Single control" || item.label == "MiniLab 3 driver")
                 {
                     auto& spot = item.label == "Single control" ? singleSpot : driverSpot;
@@ -460,6 +487,35 @@ namespace coolsynth::panel
             }
         }
 
+        /** The guided setup's painted lines as text elements over them (WP12, TODO 56), shown while it steps. */
+        void showStepLines()
+        {
+            const auto words = stepTexts();
+            const int lines = linesOf(howFont(), words[2], howWidth).size();
+            const juce::Rectangle<float> areas[] {
+                { contentX, stepNumberMiddle - 5.0f, contentWidth, 10.0f },
+                { contentX, placeTop, contentWidth, placeHeight },
+                { contentX, howTop, howWidth, howLine * static_cast<float>(juce::jmax(1, lines)) },
+                { contentX, currentMiddle - 5.0f, contentWidth, 10.0f },
+                { contentX, heardTop, contentWidth, heardHeight } };
+            for (std::size_t i = 0; i < stepLines.size(); ++i)
+            {
+                stepLines[i].say(stepping ? words[static_cast<int>(i)] : juce::String());
+                stepLines[i].setBounds(whole(areas[i]));
+            }
+        }
+
+        /** What was heard, on the page, on its text element, and said (WP12, TODO 56). */
+        void setHeard(const juce::String& words)
+        {
+            heard = words;
+            remake();
+            showStepLines();
+            if (words.isNotEmpty())
+                if (auto* board = findParentComponentOfClass<Board>())
+                    board->sayLater("setup.heard", [words] { return words; }, 0);
+        }
+
         juce::StringArray stepTexts() const
         {
             if (steps.empty())
@@ -526,6 +582,13 @@ namespace coolsynth::panel
             layOut();
             owner.resized();
             listen();
+            // the step said (WP12, TODO 56): "Step 4 of 17. Knob 1: Turn the knob a little right, then left, and release."
+            if (auto* board = findParentComponentOfClass<Board>())
+            {
+                const auto words = stepTexts();
+                board->sayLater("setup.heard", {}, 0); // what the last step heard is no longer news
+                board->sayLater("setup", [words] { return words[0] + ". " + words[1] + ": " + words[2]; }, 0);
+            }
         }
 
         void listen()
@@ -545,10 +608,7 @@ namespace coolsynth::panel
                                      [self](const juce::String& progress)
                                      {
                                          if (self != nullptr)
-                                         {
-                                             self->heard = progressWords(progress);
-                                             self->remake();
-                                         }
+                                             self->setHeard(progressWords(progress));
                                      });
         }
 
@@ -570,8 +630,7 @@ namespace coolsynth::panel
             {
                 if (place != Place::mainTurn)
                 {
-                    heard = "That was a button, but this needs a knob. Turn a knob, or press Skip.";
-                    remake();
+                    setHeard("That was a button, but this needs a knob. Turn a knob, or press Skip.");
                     listen();
                     return;
                 }
@@ -587,9 +646,8 @@ namespace coolsynth::panel
             if (map.name.isEmpty() || setup.origin() == cm::ControllerSetup::Origin::none)
                 map.name = "Your controller";
             setup.setMap(std::move(map));
-            heard = "Got it: " + shortControl(h.control) + ".";
             advanceAt = juce::Time::getMillisecondCounter() + 900; // a moment to read it, then the next step
-            remake();
+            setHeard("Got it: " + shortControl(h.control) + ".");
         }
 
         void tick()
@@ -600,15 +658,13 @@ namespace coolsynth::panel
             {
                 listening = false;
                 waitingForOther = true;
-                heard = "Another CoolSynth window is learning: this step waits for it.";
-                remake();
+                setHeard("Another CoolSynth window is learning: this step waits for it.");
             }
             if (waitingForOther && stepping && ! setup.isLearning())
             {
                 waitingForOther = false;
-                heard = {};
+                setHeard({});
                 listen();
-                remake();
             }
             if (advanceAt != 0 && static_cast<juce::int32>(juce::Time::getMillisecondCounter() - advanceAt) >= 0)
             {
@@ -627,10 +683,20 @@ namespace coolsynth::panel
             }
         }
 
+        /** A row to a screen reader: its group, its words as one text element. */
+        struct Group
+        {
+            Group() { box.addChildComponent(says); }
+            RowGroup box;
+            TextLine says;
+        };
+
         ControllerCard& owner;
         SynthAudioProcessor& synth;
         CapButton close, load, start, driverOn, driverOff, removeAll, removeYes, removeNo, back, skip, done;
         ControllerDrop drop;
+        std::vector<std::unique_ptr<Group>> groups;  // pooled, one a row shown
+        std::array<TextLine, 5> stepLines;           // the guided setup's step, place, how, Current, what was heard
         juce::Component singleSpot, driverSpot; // read by name, never clicked (WP11 bundle 5)
         std::map<const CapButton*, juce::Rectangle<float>> capAreas;
         std::vector<Item> shown;
@@ -664,6 +730,10 @@ namespace coolsynth::panel
         map.remove(plate->drop);
         map.remove(plate->singleSpot);
         map.remove(plate->driverSpot);
+        for (auto& line : plate->stepLines)
+            map.remove(line);
+        for (auto& group : plate->groups)
+            map.remove(group->box);
     }
 
     Section& ControllerCard::plateSection() noexcept { return *plate; }
@@ -708,6 +778,20 @@ namespace coolsynth::panel
             return "read only, the MiniLab 3 driver: " + juce::String(cm::ControllerSetup::instance().miniLabDriverOn() ? "On" : "Off")
                    + " (a tool does not switch it)";
         });
+        // its rows as a screen reader's groups (TODO 56): controller.row.<label>
+        for (std::size_t i = 0; i < p->shown.size() && i < p->groups.size(); ++i)
+        {
+            auto& group = p->groups[i]->box;
+            map.add("controller.row." + p->shown[i].label, group, [&group] { return "group, " + group.getTitle() + (group.isVisible() ? "" : " (not shown)"); });
+        }
+        // the guided setup's lines as a screen reader hears them (TODO 56): its step, place, what to move, Current, what was heard
+        static const char* const lineNames[] { "number", "place", "how", "current", "heard" };
+        for (std::size_t i = 0; i < p->stepLines.size(); ++i)
+        {
+            auto& line = p->stepLines[i];
+            map.add("controller.step." + juce::String(lineNames[i]), line,
+                    [&line] { return "text, " + (line.isVisible() ? "\"" + line.getTitle() + "\"" : juce::String("not shown")); });
+        }
         repaint();
     }
 
@@ -825,7 +909,6 @@ namespace coolsynth::panel
 
     void ControllerCard::hearForTesting(const juce::String& progress)
     {
-        plate->heard = progressWords(progress);
-        plate->remake();
+        plate->setHeard(progressWords(progress)); // as the learning's progress does: shown, on its text element, said
     }
 }
