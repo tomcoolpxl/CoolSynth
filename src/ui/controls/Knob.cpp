@@ -234,10 +234,27 @@ namespace coolsynth::controls
             model.dragTo(*binding.parameter, onStop(juce::jlimit(0.0f, 1.0f, normalised), steps));
     }
 
+    bool Knob::readLocked()
+    {
+        const bool now = binding.parameter != nullptr && model.isLocked(*binding.parameter);
+        if (now == lockedNow)
+            return false;
+        lockedNow = now;
+        setDescription(now ? "Locked" : ""); // its value stays its value (WP12); locked is a state
+        return true;
+    }
+
+    juce::Rectangle<float> Knob::padlockArea() const
+    {
+        if (isSmall(size))
+            return juce::Rectangle<float>(7.0f, 9.0f).withCentre(centre());
+        return juce::Rectangle<float>(7.0f, 9.0f).withCentre(numberArea().getCentre());
+    }
+
     bool Knob::refresh()
     {
         // another setting can make this one idle (the arp switched off, a layer emptied): read on every refresh
-        const bool idleMoved = readIdle();
+        const bool idleMoved = readIdle() | readLocked();
         if (! readValue())
         {
             if (idleMoved)
@@ -291,7 +308,7 @@ namespace coolsynth::controls
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         if (binding.parameter == nullptr)
             return describe ? describe() : name + ": not assigned";
-        auto text = (describe ? describe() : name + ": " + binding.text) + dot + "drag" + dot + "Shift: fine" + dot
+        auto text = (describe ? describe() : name + ": " + binding.text) + (lockedNow ? dot + "locked" : juce::String()) + dot + "drag" + dot + "Shift: fine" + dot
                     + (overNumber && ! isSmall(size) ? "double-click: type a value" : "double-click: reset");
         if (onMenu)
             text << dot << "right-click: menu";
@@ -328,19 +345,39 @@ namespace coolsynth::controls
         if (idle())
             g.beginTransparencyLayer(idleOpacity);
         const auto endPale = [&] { if (idle()) g.endTransparencyLayer(); };
+        // the padlock (WP11 bundle 3, D447): 7 by 9, a shackle over a body, in the number's ink
+        const auto padlock = [&](juce::Rectangle<float> at, juce::Colour ink)
+        {
+            const auto body = at.withTrimmedTop(4.0f);
+            g.setColour(ink);
+            g.fillRoundedRectangle(body, 1.0f);
+            juce::Path shackle;
+            shackle.addCentredArc(at.getCentreX(), at.getY() + 3.5f, 2.2f, 2.6f, 0.0f, -juce::MathConstants<float>::halfPi, juce::MathConstants<float>::halfPi, true);
+            shackle.lineTo(at.getCentreX() + 2.2f, body.getY() + 0.5f);
+            shackle.startNewSubPath(at.getCentreX() - 2.2f, at.getY() + 3.5f);
+            shackle.lineTo(at.getCentreX() - 2.2f, body.getY() + 0.5f);
+            g.strokePath(shackle, juce::PathStrokeType(1.2f));
+        };
         if (isSmall(size))
         {
-            // its one ring, the arc and dot (D422, D444); no number
+            // its one ring, the arc and dot (D422, D444); no number; locked, the padlock on its cap
             coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
+            if (lockedNow)
+                padlock(padlockArea(), skin.colours.number);
             endPale();
             return;
         }
         coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
         if (typingBox == nullptr)
         {
-            g.setColour(skin.colours.number);
-            g.setFont(numberFont());
-            coolsynth::kit::shapedText(g, binding.text, numberArea(), juce::Justification::centred, false);
+            if (lockedNow)
+                padlock(padlockArea(), skin.colours.number);
+            else
+            {
+                g.setColour(skin.colours.number);
+                g.setFont(numberFont());
+                coolsynth::kit::shapedText(g, binding.text, numberArea(), juce::Justification::centred, false);
+            }
         }
         endPale();
     }

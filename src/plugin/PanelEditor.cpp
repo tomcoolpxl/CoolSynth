@@ -426,7 +426,8 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     column.items = { row(knobRowReset, "Reset", "Double-click", parameter != nullptr), row(knobRowType, "Enter value" + ellipsis, {}, knob->canType()), rule,
                      row(knobRowLearn, "MIDI learn", mapped.has_value() ? mappingWords(*mapped) : juce::String(), learnable),
                      row(knobRowForget, "Remove MIDI mapping", {}, mapped.has_value()), row(knobRowSetup, "MIDI controller setup" + ellipsis), rule,
-                     row(knobRowLock, "Lock through sound changes", {}, false) }; // GAP until bundle 3 (WP11): drawn dim
+                     // Lock through sound changes (WP11 bundle 3, D447): "Unlock" while locked
+                     row(knobRowLock, parameterId.isNotEmpty() && synth.isLocked(parameterId) ? "Unlock" : "Lock through sound changes", {}, parameterId.isNotEmpty()) };
     if (parameter != nullptr)
         if (auto hosts = hostRows(*parameter); ! hosts.empty())
         {
@@ -444,7 +445,7 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     juce::Component::SafePointer<PanelEditor> self(this);
     juce::Component::SafePointer<coolsynth::controls::Knob> safeKnob(knob);
     const auto label = knob->name;
-    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, byPlace, place, parameterId, label](int chosen)
+    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, byPlace, place, parameterId, label, head](int chosen)
     {
         if (self == nullptr || chosen == 0)
             return;
@@ -471,6 +472,14 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
                     changed.forget(parameterId);
                 break;
             case knobRowSetup: self->showControllerSetup(false); return;
+            case knobRowLock:
+            {
+                const bool lock = ! self->synth.isLocked(parameterId);
+                self->synth.setLocked(parameterId, lock);
+                self->panelBoard->setNotice(head + (lock ? ": locked, it keeps its value when a sound loads" : ": unlocked"), 4000);
+                self->panelBoard->catchUp();
+                return;
+            }
             default:
                 if (chosen >= knobRowHostFirst && chosen - knobRowHostFirst < static_cast<int>(self->hostActions.size()))
                     if (const auto action = self->hostActions[static_cast<std::size_t>(chosen - knobRowHostFirst)])
@@ -655,6 +664,15 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     if (panelBoard->browser().showing())
         out.add("BROWSER (over the panel; its names are browser.*, click 'escape' closes it; the panel below is as follows): "
                 + panelBoard->browser().says());
+    // the locked settings (WP11 bundle 3): each by its host name and id
+    if (const auto locked = synth.lockedSettings(); ! locked.isEmpty())
+    {
+        juce::StringArray names;
+        for (const auto& id : locked)
+            if (auto* p = synth.getValueTreeState().getParameter(id))
+                names.add(p->getName(64) + " (" + id + ")");
+        out.add("LOCKED through sound changes: " + names.joinIntoString(", ") + ".");
+    }
     out.add("PLAY STRIP: " + board.playStrip().says());
     out.add("  the live picture: " + board.playStrip().pictureSays());
     if (! view.lidOpen)

@@ -81,11 +81,13 @@ namespace
     inline constexpr char processorStateVersionProperty[] = "formatVersion";
     // 17: the SVF's seven modes, Morph and Character (D233). 18: the sound's 8 macros and its own arp and chord, each
     // layer's Own arp (D375, D380). 19: each envelope's Times (D382). 20: each slot's switch, the sound's kind and a
-    // user file's levelling gain (WP10, D415). 21: each source slot's Normalize (D446). A state
+    // user file's levelling gain (WP10, D415). 21: each source slot's Normalize (D446), and the locked settings ("locks",
+    // WP11; none when absent). A state
     // must name every parameter, so a new one always raises the version; a state of another version is refused (D375:
     // no migration since WP07).
     inline constexpr int processorStateFormatVersion = 21;
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
+    inline constexpr char processorStateLocksProperty[] = "locks";   // the locked settings (WP11): "id=type;id=;..."
     inline constexpr char mySoundKindProperty[] = "kind";            // the same in a saved sound's file
     inline constexpr char processorStateMacrosProperty[] = "macros"; // the sound's 8 macro names, comma-separated
     inline constexpr char mySoundMacrosProperty[] = "macros";        // the same in a saved sound's file
@@ -1246,7 +1248,12 @@ void SynthAudioProcessor::setCurrentProgram(int index)
     const BulkEdit whole(*this); // the audio thread sees the old preset or the new one, never a mix (D157)
     const NewSoundScope newSound(*this); // notes ringing now keep the old sound, if it changed (D158, D194)
     const juce::ScopedValueSetter<bool> loading(loadingSound, true);
+    const auto held = lockedValues();
     coolsynth::presets::applyFactoryPreset(parameters, preset);
+    if (preset.name == "Init")
+        clearLocks(); // Init lets go of every lock, as Serum 2's Init Preset does (WP11)
+    else
+        keepLocked(held);
     playingMySoundFile = juce::File(); // a factory sound again (D180)
     setPatchIdentity(preset.name, false);
     // Each layer's sound (D194): a combination fills both, a single sound layer A. Its macro names are the sound's (D380).
@@ -1495,6 +1502,7 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     }
     const unsigned marksBefore = editedParts();
     const auto before = captureNormalisedValues();
+    const auto held = lockedValues();
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
     const BulkEdit whole(*this);
     const NewSoundScope newSound(*this);
@@ -1644,6 +1652,7 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     // "(edited)" stays for what the other layer kept (D427): this layer's mark goes, and the rest's when it came too
     updatePatchName(marksBefore & ~(layer == 1 ? static_cast<unsigned>(editedB) : static_cast<unsigned>(editedA))
                     & (takeGlobals ? static_cast<unsigned>(editedA | editedB) : ~0u));
+    keepLocked(held); // a locked setting keeps its value (WP11), inside the load's one step
     if (ownStep)
     {
         undoHistory.commitEdit(captureNormalisedValues(), shownNames() != namesBefore);
@@ -1798,6 +1807,85 @@ void SynthAudioProcessor::copyLayer(int from, int to)
     });
 }
 
+// ---- Lock through sound changes (WP11 bundle 3) -------------------------------------------------------------------------
+
+namespace
+{
+    /** A slot's own setting whose meaning is its type's (p1 to p12): its slot's type parameter, else empty. */
+    juce::String typeIdOfGeneric(const juce::String& id)
+    {
+        const auto last = id.fromLastOccurrenceOf(".", false, false);
+        if (! last.startsWithChar('p') || ! last.substring(1).containsOnly("0123456789") || last.length() < 2)
+            return {};
+        const auto slot = id.upToLastOccurrenceOf(".", false, false);
+        const auto code = slot.fromLastOccurrenceOf(".", false, false);
+        if (code.length() < 2 || ! juce::String("gpif").containsChar(code[0]) || ! code.substring(1).containsOnly("0123456789"))
+            return {};
+        return slot + ".type";
+    }
+}
+
+juce::String SynthAudioProcessor::lockTypeOf(const juce::String& id) const
+{
+    if (const auto typeId = typeIdOfGeneric(id); typeId.isNotEmpty())
+        if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameters.getParameter(typeId)))
+            return type->getCurrentChoiceName();
+    return {};
+}
+
+bool SynthAudioProcessor::isLocked(const juce::String& parameterId) const
+{
+    return locks.find(parameterId) != locks.end();
+}
+
+void SynthAudioProcessor::setLocked(const juce::String& parameterId, bool locked)
+{
+    if (parameters.getParameter(parameterId) == nullptr || locked == isLocked(parameterId))
+        return;
+    if (locked)
+        locks[parameterId] = lockTypeOf(parameterId);
+    else
+        locks.erase(parameterId);
+    ++lockRevision;
+    parameterChanges.fetch_add(1, std::memory_order_relaxed); // the panel reads its values again: the padlock with them
+}
+
+juce::StringArray SynthAudioProcessor::lockedSettings() const
+{
+    juce::StringArray ids;
+    for (const auto& entry : locks)
+        ids.add(entry.first);
+    return ids;
+}
+
+void SynthAudioProcessor::clearLocks()
+{
+    if (locks.empty())
+        return;
+    locks.clear();
+    ++lockRevision;
+    parameterChanges.fetch_add(1, std::memory_order_relaxed);
+}
+
+std::map<juce::String, float> SynthAudioProcessor::lockedValues() const
+{
+    std::map<juce::String, float> values;
+    for (const auto& entry : locks)
+        if (auto* p = parameters.getParameter(entry.first))
+            values[entry.first] = p->getValue();
+    return values;
+}
+
+void SynthAudioProcessor::keepLocked(const std::map<juce::String, float>& before)
+{
+    // each locked setting back to its value before the load; a slot's own setting only where the slot holds the type it
+    // was locked on (Cutoff is Ladder's: another type's first setting is another thing)
+    for (const auto& [id, type] : locks)
+        if (const auto value = before.find(id); value != before.end())
+            if (auto* p = parameters.getParameter(id); p != nullptr && (type.isEmpty() || lockTypeOf(id) == type) && p->getValue() != value->second)
+                p->setValueNotifyingHost(value->second);
+}
+
 void SynthAudioProcessor::setLayerSound(int layer, int program, const juce::File& mySound, const juce::String& name)
 {
     auto& sound = layerSounds[layer == 1 ? 1u : 0u];
@@ -1889,6 +1977,7 @@ void SynthAudioProcessor::octaveLayer(int from, int semitones)
 
 void SynthAudioProcessor::resetSound()
 {
+    clearLocks(); // Reset lets go of every lock (WP11)
     setSoloLayer(-1);
     if (const int start = startSoundIndex(); start >= 0)
         setCurrentProgram(start); // every parameter to its default first, then the sound: layer B empty, all centred
@@ -2165,6 +2254,12 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
                 }
             soundMacroNames = splitNames(xml->getStringAttribute(processorStateMacrosProperty)); // the sound's 8 (D380)
             currentSoundKind = xml->getStringAttribute(processorStateKindProperty);            // its kind (D415)
+            // the project's locked settings (WP11): those it names, none when it names none
+            locks.clear();
+            for (const auto& entry : juce::StringArray::fromTokens(xml->getStringAttribute(processorStateLocksProperty), ";", ""))
+                if (const auto id = entry.upToFirstOccurrenceOf("=", false, false); parameters.getParameter(id) != nullptr)
+                    locks[id] = entry.fromFirstOccurrenceOf("=", false, false);
+            ++lockRevision;
             // WP10 chunk 6: what is edited (D425), what was loaded for Revert (D430), a layer's held macros (D390); a
             // state without them: all edited as one, the loads from what the layers play, no macro held
             if (isPatchDirty() && xml->hasAttribute("editedParts"))
@@ -2310,6 +2405,7 @@ bool SynthAudioProcessor::loadMySound(const juce::File& file)
     const BulkEdit whole(*this);
     const NewSoundScope newSound(*this); // notes ringing keep the sound before, if it changed (D158, D194)
     const juce::ScopedValueSetter<bool> loading(loadingSound, true);
+    const auto held = lockedValues();
     suppressGestureSnapshots = true;
     const bool applied = applyParameterStateXml(*result.parameterStateXml);
     suppressGestureSnapshots = false;
@@ -2317,6 +2413,7 @@ bool SynthAudioProcessor::loadMySound(const juce::File& file)
         return false;
     for (const auto& [p, value] : faders)
         p->setValueNotifyingHost(value);
+    keepLocked(held); // a locked setting keeps its value (WP11)
 
     playingMySoundFile = file;
     soundMacroNames = splitNames(root != nullptr ? root->getStringAttribute(mySoundMacrosProperty) : juce::String()); // its 8 (D380)
@@ -2409,6 +2506,13 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
     }
     root->setAttribute(processorStateMacrosProperty, joinNames(soundMacroNames)); // the sound's 8 (D380)
     root->setAttribute(processorStateKindProperty, currentSoundKind);            // its kind (D415)
+    if (! locks.empty())                                                        // the locked settings (WP11)
+    {
+        juce::StringArray entries;
+        for (const auto& [id, type] : locks)
+            entries.add(id + "=" + type);
+        root->setAttribute(processorStateLocksProperty, entries.joinIntoString(";"));
+    }
     root->setAttribute("editedParts", static_cast<int>(editedParts()));         // D425
     root->setAttribute("loaded", loadedStepsText());                            // for Revert (D430)
     for (int layer = 0; layer < 2; ++layer)                                     // D390

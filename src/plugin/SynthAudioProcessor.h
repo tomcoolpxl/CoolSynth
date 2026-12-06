@@ -328,6 +328,18 @@ public:
     /** What a layer plays as a pasted layer names it (WP11, SlotClipboard.h): its factory sound or saved sound, if this
         computer has it, and its name. Inside performUndoableEdit, as copyLayer's own. */
     void setLayerSound(int layer, int program, const juce::File& mySound, const juce::String& name);
+
+    /** Lock through sound changes (WP11 bundle 3, D447, D448): a locked setting keeps its value when a sound loads, into
+        its layer or whole (the list, the browser, the DAW's program, load_preset); a slot's own setting (p1 to p12) only
+        while its slot holds the type it was locked on. Kept with the project (the state's "locks"), not with a saved
+        sound; Reset and the Init sound let go of every lock, as Serum 2's Init Preset does. Not an undo step, as Serum's
+        lock is not. Message thread. */
+    [[nodiscard]] bool isLocked(const juce::String& parameterId) const;
+    void setLocked(const juce::String& parameterId, bool locked);
+    [[nodiscard]] juce::StringArray lockedSettings() const;
+    void clearLocks();
+    /** Grows with every lock set or let go: the panel draws its padlocks again. */
+    [[nodiscard]] int lockChanges() const noexcept { return lockRevision; }
     /** Copies `from` onto the other layer and pulls the two apart: 14 cents of detune, half the stereo spread, each
         layer 3 dB down so the pair is as loud as one. */
     void doubleLayer(int from);
@@ -641,6 +653,11 @@ private:
     juce::File playingMySoundFile;                                  // D180: a saved sound playing, else none
     bool playingFactorySound = true;                                // D193: currentProgram is the sound playing
     std::array<LayerSound, 2> layerSounds {};                       // D194: what each layer plays
+    std::map<juce::String, juce::String> locks;                     // WP11: each locked setting, with its slot's type then
+    int lockRevision = 0;
+    [[nodiscard]] juce::String lockTypeOf(const juce::String& parameterId) const;
+    [[nodiscard]] std::map<juce::String, float> lockedValues() const; // the locked settings' values now
+    void keepLocked(const std::map<juce::String, float>& before);     // after a load: each back as it was
     /** Loads a whole sound with `applyWhole`, then keeps only its layer A, in `layer` (D194), with its macro names
         `names` placed as loadSoundIntoLayer says (D380). */
     bool loadIntoLayer(int layer, const std::function<bool()>& applyWhole, LayerSound sound,

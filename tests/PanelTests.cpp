@@ -900,6 +900,7 @@ public:
             learn(*panel);
             knobMenus(*panel, *synth);
             slotMenus(*panel, *synth);
+            locks(*panel, *synth);
             types(*panel, *synth);
             matrix(*panel, *synth);
             sample(*panel, *synth);
@@ -931,8 +932,8 @@ public:
         macro->onMenu();
         expect(menu.showing(), "a right click opens it");
         const auto rows = "Reset | Enter value" + ellipsis + " | MIDI learn | Remove MIDI mapping (dim) | MIDI controller setup" + ellipsis
-                          + " | Lock through sound changes (dim)";
-        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows, "D402's rows; nothing mapped; Lock until bundle 3; no host in a test");
+                          + " | Lock through sound changes";
+        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows, "D402's rows; nothing mapped; no host in a test");
         expectEquals(rowCalled(menu, "Reset")->right, juce::String("Double-click"));
         expectEquals(menu.heads().joinIntoString(" | "), "Macro 1" + dot + macro->name, "the place as its head (D448)");
         expectEquals(menu.spec().mapName, juce::String("macro.1.menu"), "its name for the MCP");
@@ -1188,6 +1189,80 @@ public:
         expect(board.hintLine().says().startsWith("Pasted"), board.hintLine().says());
         expect(synth.undo(), "one step");
         panel.frameNow();
+    }
+
+    HINT_TEST_APART void locks(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        auto& board = panel.board();
+        auto& menu = board.menu();
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        beginTest("Lock through sound changes from the knob menu (WP11 bundle 3): a padlock in place of the number, its value text kept");
+        if (! panel.describeForMcp(false).contains("the lid open"))
+            (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("tab.layerA");
+        panel.frameNow();
+        auto* knob = dynamic_cast<Knob*>(board.map().find("card.A.P2.knob.1"));
+        auto* macro = dynamic_cast<Knob*>(board.map().find("macro.1"));
+        expect(knob != nullptr && knob->parameter() != nullptr && macro != nullptr);
+        if (knob == nullptr || knob->parameter() == nullptr || macro == nullptr)
+            return;
+        const auto id = knob->parameter()->getParameterID();
+        synth.clearLocks();
+        panel.frameNow();
+        knob->onMenu();
+        expect(rowCalled(menu, "Lock through sound changes") != nullptr && rowCalled(menu, "Lock through sound changes")->enabled, "lit since bundle 3");
+        pickByMouse(menu, "Lock through sound changes");
+        panel.frameNow();
+        expect(synth.isLocked(id) && knob->locked(), "locked");
+        expect(board.hintLine().says().contains("locked"), board.hintLine().says());
+        const auto text = knob->valueText();
+        expect(text.isNotEmpty() && ! text.containsIgnoreCase("lock"), "its value text stays its value (WP12): " + text);
+        expectEquals(knob->getDescription(), juce::String("Locked"), "locked as a state");
+        expect(knob->hint().contains(dot + "locked" + dot + "drag"), knob->hint());
+        expect(panel.describeForMcp().contains("LOCKED through sound changes: "), "read_screen lists it");
+        knob->onMenu();
+        expect(rowCalled(menu, "Unlock") != nullptr, "the row reads Unlock while locked");
+        menu.close();
+        // the macro and, where the effects row has one, a very narrow card's small knob
+        macro->onMenu();
+        pickByMouse(menu, "Lock through sound changes");
+        // a filled effect's card made very narrow by its arrow twice, as the mouse would: its knobs the 18 small ones
+        auto& rack = board.rack();
+        std::optional<coolsynth::panel::CardView> narrowed;
+        for (int i = 0; i < 12 && ! narrowed.has_value(); ++i)
+            if (const auto v = rack.viewOf(2, i); ! v.empty && (v.code.startsWith("I") || v.code.startsWith("F")))
+                narrowed = v;
+        if (narrowed.has_value())
+        {
+            rack.stepDown(*narrowed, coolsynth::panel::effectsRow::Size::whole);
+            rack.stepDown(*narrowed, coolsynth::panel::effectsRow::Size::narrow);
+            panel.frameNow();
+        }
+        Knob* small = nullptr;
+        for (const auto& line : juce::StringArray::fromLines(panel.describeForMcp()))
+            if (const auto name = line.trim().upToFirstOccurrenceOf(": ", false, false);
+                small == nullptr && name.startsWith("card.") && name.contains(".knob.") && line.contains("small knob, "))
+                if (auto* k = dynamic_cast<Knob*>(board.map().find(name)); k != nullptr && k->parameter() != nullptr)
+                {
+                    small = k;
+                    synth.setLocked(k->parameter()->getParameterID(), true);
+                }
+        panel.frameNow();
+        expect(macro->locked(), "the macro locked");
+        if (small != nullptr)
+        {
+            expect(small->locked(), "a small knob locked");
+            logMessage("a small knob locked: " + board.map().nameOf(*small) + ", its padlock at " + small->padlockArea().toString());
+        }
+        else
+            expect(false, "no very narrow card in view: the small knob's padlock not pictured");
+        logMessage("the card knob's padlock at " + knob->padlockArea().toString() + " in a knob " + knob->getLocalBounds().toString());
+        shoot(panel, "lock");
+        synth.clearLocks();
+        if (narrowed.has_value())
+            rack.openWhole(*narrowed);
+        panel.frameNow();
+        expect(! knob->locked() && ! macro->locked() && knob->getDescription().isEmpty(), "let go");
     }
 
     juce::AudioProcessorEditor& editor() { return *shownEditor; }

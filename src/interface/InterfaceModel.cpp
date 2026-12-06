@@ -1577,6 +1577,8 @@ namespace coolsynth::ui
         setNormalised(p, p.getDefaultValue());
     }
 
+    bool InterfaceModel::isLocked(const juce::RangedAudioParameter& p) const { return synth.isLocked(p.paramID); }
+
     void InterfaceModel::touched() noexcept
     {
         ++changeCount;

@@ -3523,6 +3523,8 @@ namespace coolsynth::panel
     {
         // each modulation with its amount, which have rings, the count, and the value in use the arc ends on (D443)
         juce::String text = (k.look().size < 30.0f ? "small knob, " : "knob, ") + k.name + " = " + k.valueText();
+        if (synth.isLocked(place.setting.id))
+            text << ", locked (a padlock in place of its number)"; // WP11 bundle 3
         if (auto* p = k.parameter())
         {
             const auto shown = shownOn(place.setting.id);
