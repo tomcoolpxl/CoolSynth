@@ -10263,3 +10263,21 @@ them and dictated.
     found to be a repeat of the note's own period, not a delay.
 - Next: one dry run of the pipeline's build and packaging on this tree, without tests; then the tag, named to
   the user first.
+
+## D459. The pipeline's dry runs: the build and the packages come out; the tag waits for the user (2026-12-06)
+
+- Two runs of the validation workflow on `main`, Release, without tests, with packaging; neither publishes.
+  - 47651270402 on fdc2179: the build passed in 24 minutes; packaging stopped at once on the missing
+    `ctest-results.xml`, which `Get-CoolSynthArtifactPaths` still asked for.
+  - 37f1bb1: the packaging no longer asks for that file (`scripts/ci/Common.ps1`).
+  - 47653811213 on 37f1bb1: passed in 22 minutes. Built 21 minutes, packaged 13 s. It made the installer, the
+    standalone, VST3 and CLAP zips, the checksums and the manifest.
+  - Two runs where the user asked for one: the first never reached the installer.
+- The files of the dry run were not downloaded and not tried; the installer was not run.
+- What the release rests on: the local runs of D455 (all three suites, 0 failures, optimised Debug), the groups
+  the init sounds and the 0.9.0 commit touch, and the click run over all 209 sounds (D458). The Release build is
+  tested nowhere (D457). Nobody has tried the app by hand, with Narrator, on a controller or in a host since
+  package 5 (`docs/try-checklist.md`).
+- Left: the annotated tag `v0.9.0` on `main`'s head, which makes `release.yml` build, package and publish the
+  Windows files with `docs/releases/v0.9.0.md`. It goes out to others, so it is named to the user and waits for
+  their word (D449).
