@@ -590,7 +590,7 @@ public:
         auto* bar = map.find("card.A.P1.bar.1"); // the Cutoff's bar
         auto* small = dynamic_cast<Knob*>(map.find("card.M.F1.knob.3")); // Delay's Mix, small
         expect(bar != nullptr && shownWithin(bar, &board), "P1's Cutoff as a compact bar");
-        expect(small != nullptr && shownWithin(small, &board) && small->getWidth() == 18, "F1's Mix as a small knob");
+        expect(small != nullptr && shownWithin(small, &board) && small->box().getWidth() == 18, "F1's Mix as a small knob");
         if (bar == nullptr || small == nullptr)
             return;
         // the bar's dot: 4.4 across at its place along the inside (0.8, or 0.2 where the Cutoff is past the middle), its

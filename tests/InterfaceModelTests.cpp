@@ -30,12 +30,17 @@
 #include "plugin/panel/Sources.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
+#include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/BankFile.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "presets/Ratings.h"
 #include "synth/v3/Inserts.h"
+#include "synth/v3/LiveTap.h"
+#include "synth/v3/Modulation.h"
+#include "ui/controls/Knob.h"
+#include "ui/kit/Text.h"
 #include "synth/v3/UserLibrary.h"
 
 namespace
@@ -1149,6 +1154,24 @@ public:
             shoot("knob-box");
             expect(panel->clickForMcp("box.close").startsWith("Clicked"));
             expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+            // WP09: modulated knobs, in their own block (modulationStates); each a card, twice its size
+            modulationStates(*synth, *panel, [&](const juce::String& name, juce::Component* part)
+            {
+                panel->frameNow();
+                auto& board = panel->board();
+                expect(part != nullptr, name + ": its part");
+                if (part == nullptr)
+                    return;
+                const auto area = board.getLocalArea(part, part->getLocalBounds()).expanded(10);
+                auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
+                const auto file = folder.getChildFile("panel-" + name + theme + ".png");
+                file.deleteFile();
+                juce::FileOutputStream out(file);
+                juce::PNGImageFormat().writeImageToStream(image, out);
+                expect(image.isValid());
+            });
+            drawnSound();
+            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
             {
                 auto& view = synth->getViewState();
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
@@ -1729,6 +1752,268 @@ public:
         setTo(learnId, learnWas);
         setTo(soundOn, soundWas);
         synth.getInterfaceModel().setLoadLayer(layerWas);
+        panel.frameNow();
+    }
+
+    /** WP09: what a modulated knob shows (D420, D422, D425, D427, D444), each card shot twice its size:
+          mod-ladder        P2 Ladder: LFO 1 on Cutoff both ways at 0.6 by 15 %, the macro 4 on Resonance at 0.3 by +30 %,
+                            playing (the arc and dot), as modulation-explained.html?q=6's left card
+          mod-reverb-slim   a very narrow Reverb card: Global LFO 1 on Damping at 0.6 by 15 %, playing, as ?q=6's right card
+          mod-count         G1 with one, two and four modulations on its first three knobs, the last "+2" (questions-2.html?q=4)
+          mod-two-rings     the same playing: the arc on the first track (questions-6.html?q=3 way A)
+          mod-compact-bar   G1 compact, its bars' strips the largest modulation each
+        The lid open on layer A; the sound is the caller's to load again. */
+    void modulationStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&, juce::Component*)>& shootPart)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        namespace pv = coolsynth::parameters::v3;
+        auto& model = synth.getInterfaceModel();
+        auto& state = synth.getValueTreeState();
+        auto& routings = synth.getModRoutings();
+        auto& map = panel.board().map();
+        const auto src = [](sv3::ModSource s) { return static_cast<int>(s); };
+        const auto put = [&](int layer, int section, int slot, const juce::String& type)
+        {
+            const auto slots = model.slotsOf(section, layer);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
+            expect(choice != nullptr && choice->choices.indexOf(type) >= 0, "the type " + type);
+            if (choice != nullptr)
+                model.setSlotType(layer, section, slot, std::max(0, choice->choices.indexOf(type)));
+        };
+        const auto clear = [&]
+        {
+            for (const auto& r : routings.rows())
+                if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                    routings.remove(r);
+        };
+        const auto set = [&](const juce::String& id, float normalised)
+        {
+            if (auto* p = state.getParameter(id))
+                p->setValueNotifyingHost(normalised);
+        };
+        // a knob's value in its slot's units, as the record carries it
+        const auto units = [&](const juce::String& id, float normalised)
+        {
+            auto* p = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter(id));
+            const int n = id.fromLastOccurrenceOf(".p", false, false).getIntValue();
+            return p != nullptr ? sv3::descriptorToUnits(p->currentDescriptor().params[static_cast<std::size_t>(n - 1)], normalised) : 0.0f;
+        };
+        const auto knobOn = [&](const juce::String& card, const juce::String& name) -> juce::String
+        {
+            for (int k = 1; k <= 4; ++k)
+                if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(k))); knob != nullptr && knob->name == name)
+                    return knob->parameter() != nullptr ? knob->parameter()->getParameterID() : juce::String();
+            expect(false, card + ": no " + name);
+            return {};
+        };
+        // a row added, or what stopped it (the reach: 1 already, 2 full, 3 cannot)
+        const auto adds = [&](int source, const juce::String& id, float amount)
+        {
+            const auto why = static_cast<int>(routings.reach(0, source, id));
+            expect(routings.add(0, source, id, amount) >= 0, "source " + juce::String(source) + " on " + id + ": reach " + juce::String(why));
+        };
+        double now = 500.0;
+        const auto live = [&](const sv3::LiveFrame& f)
+        {
+            panel.frameNow();
+            now += 0.04;
+            panel.board().showLive(f, now);
+        };
+        // each knob's marks (rings, count, the value in use), the count against its name (line, baseline, 3 after it,
+        // whole pixels), and the room mark to mark between neighbours, every one carrying its most
+        const auto marks = [&](const juce::String& picture, const juce::String& card)
+        {
+            auto* whole = map.find(card);
+            juce::StringArray said;
+            juce::Array<juce::Point<float>> middles;
+            juce::Array<bool> smalls;
+            juce::Array<float> bodies;
+            for (int k = 1; k <= 4; ++k)
+            {
+                const auto name = card + ".knob." + juce::String(k);
+                auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(name));
+                if (knob == nullptr || ! knob->isVisible())
+                    continue;
+                const bool small = knob->look().size < 30.0f;
+                auto line = knob->name + ": band, " + juce::String(static_cast<int>(knob->rings.size())) + " ring(s), "
+                            + (knob->liveShown().has_value() ? "arc and dot" : "no arc") + ", count " + juce::String(knob->count);
+                if (auto* count = map.find(name + ".count"); count != nullptr && count->isVisible() && whole != nullptr)
+                {
+                    const auto at = whole->getLocalArea(count->getParentComponent(), count->getBounds().toFloat()).reduced(2.0f, 0.0f);
+                    const auto text = whole->getLocalArea(knob->getParentComponent(), coolsynth::panel::Rack::nameTextArea(*knob));
+                    // its click spot, on whole pixels; the drawn count's line and baseline are "Panel: alignment"'s
+                    line << " shown, its spot " << juce::String(at.getX() - text.getRight(), 2) << " after the name, its middle "
+                         << juce::String(at.getCentreY() - text.getCentreY(), 2) << " from the name's";
+                    expectWithinAbsoluteError(at.getCentreY(), text.getCentreY(), 0.5f, picture + ": the count's spot on its name's line");
+                }
+                else if (knob->count > 0)
+                    line << " left out (no room)";
+                if (! small && whole != nullptr)
+                {
+                    // the room "+2" would have here: 3 after the name, then 3 clear of the next name or 4 inside the card
+                    const auto text = coolsynth::panel::Rack::nameTextArea(*knob);
+                    const float needs = std::round(text.getRight() + 3.0f) + coolsynth::kit::shapedWidth(coolsynth::controls::Knob::nameFont(), "+2");
+                    float limit = static_cast<float>(whole->getWidth()) - 4.0f; // the card's own: its knobs are its children
+                    if (auto* next = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(k + 1))); next != nullptr && next->isVisible())
+                        limit = coolsynth::panel::Rack::nameTextArea(*next).getX() - 3.0f;
+                    expect(knob->getParentComponent() == whole, picture + ": " + knob->name + " on its card");
+                    line << ", room for +2: " << juce::String(limit - needs, 2);
+                }
+                said.add(line);
+                if (whole != nullptr)
+                {
+                    middles.add(whole->getLocalPoint(knob, knob->centre()));
+                    smalls.add(small);
+                    bodies.add(knob->look().size * 0.5f - 11.0f);
+                }
+            }
+            // the tracks a knob's marks can lie on over its whole travel (-135 to +135 degrees), each with the half width
+            // of its widest mark: the band; the first ring with the dot of the value in use (2.2, small 1.3); the second
+            struct Track { float radius, half; };
+            const auto tracksOf = [&](int i) -> std::vector<Track>
+            {
+                if (smalls[i])
+                    return { { 7.0f, 1.1f }, { 10.5f, 1.3f } };
+                const float r = bodies[i];
+                return { { r + 2.7f, 1.7f }, { r + 7.5f, 2.2f }, { r + 10.5f, 1.3f } };
+            };
+            const auto apart = [&](int a, int b)
+            {
+                float least = 1.0e9f;
+                for (const auto& ta : tracksOf(a))
+                    for (const auto& tb : tracksOf(b))
+                        for (int s = 0; s <= 270; ++s)
+                            for (int t = 0; t <= 270; ++t)
+                            {
+                                const float u = juce::degreesToRadians(-135.0f + static_cast<float>(s)), v = juce::degreesToRadians(-135.0f + static_cast<float>(t));
+                                const juce::Point<float> p { middles[a].x + ta.radius * std::sin(u), middles[a].y - ta.radius * std::cos(u) };
+                                const juce::Point<float> q { middles[b].x + tb.radius * std::sin(v), middles[b].y - tb.radius * std::cos(v) };
+                                least = std::min(least, p.getDistanceFrom(q) - ta.half - tb.half);
+                            }
+                return least;
+            };
+            for (int i = 1; i < middles.size(); ++i)
+            {
+                const float room = apart(i - 1, i);
+                said.add("knobs " + juce::String(i) + " and " + juce::String(i + 1) + ": " + juce::String(room, 2) + " mark to mark");
+                expect(room >= 0.0f, picture + ": knobs " + juce::String(i) + " and " + juce::String(i + 1) + " clear, " + juce::String(room, 2));
+            }
+            logMessage(picture + ": " + said.joinIntoString("; "));
+        };
+        // a record with every value in use where its knob is set: only the values a test moves then differ (a made-up
+        // record's zeros would put an arc on every other knob)
+        const auto asSet = [&]
+        {
+            sv3::LiveFrame f {};
+            f.layers[0].voices = 1;
+            for (int s = 0; s < 6; ++s)
+            {
+                const auto slot = "pA." + (s < 3 ? "g" + juce::String(s + 1) : "p" + juce::String(s - 2)) + ".";
+                auto& live = f.layers[0].slots[static_cast<std::size_t>(s)];
+                for (int n = 1; n <= 12; ++n)
+                    if (auto* p = state.getParameter(slot + "p" + juce::String(n)))
+                        live.value[static_cast<std::size_t>(n - 1)] = units(slot + "p" + juce::String(n), p->getValue());
+                const auto plain = [&](const char* field, float& to)
+                {
+                    if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(slot + field)))
+                        to = p->convertFrom0to1(p->getValue());
+                };
+                plain("level", live.level);
+                plain("pan", live.pan);
+                plain("amount", live.amount);
+            }
+            for (int s = 0; s < 6; ++s)
+                for (int n = 1; n <= 12; ++n)
+                {
+                    if (auto* p = state.getParameter("f" + juce::String(s + 1) + ".p" + juce::String(n)))
+                        f.master[static_cast<std::size_t>(s)][static_cast<std::size_t>(n - 1)] = p->getValue();
+                    if (auto* p = state.getParameter("pA.i" + juce::String(s + 1) + ".p" + juce::String(n)))
+                        f.layers[0].inserts[static_cast<std::size_t>(s)][static_cast<std::size_t>(n - 1)] = p->getValue();
+                }
+            return f;
+        };
+
+        clear();
+        put(0, 1, 1, "Ladder");
+        put(0, 3, 7, "Reverb");
+        panel.frameNow();
+        // P2 Ladder: Cutoff at 0.6, LFO 1 by 15 % both ways; Resonance at 0.3, the macro 4 by +30 %
+        const auto cutoff = knobOn("card.A.P2", "Cutoff"), resonance = knobOn("card.A.P2", "Resonance");
+        set(cutoff, 0.6f);
+        set(resonance, 0.3f);
+        adds(src(sv3::ModSource::lfo1), cutoff, 0.15f);
+        adds(src(sv3::ModSource::macro4), resonance, 0.3f);
+        // the very narrow Reverb card (two steps down): Damping at 0.6, Global LFO 1 by 15 %
+        (void) panel.clickForMcp("card.M.F2.compact");
+        (void) panel.clickForMcp("card.M.F2.compact");
+        panel.frameNow();
+        const auto damping = knobOn("card.M.F2", "Damping");
+        set(damping, 0.6f);
+        adds(src(sv3::ModSource::glfo1), damping, 0.15f);
+        auto f = asSet();
+        f.layers[0].slots[4].value[0] = units(cutoff, 0.72f);   // P2's cutoff in use: 0.72 of its travel
+        f.layers[0].slots[4].value[1] = units(resonance, 0.39f); // its resonance: 0.39
+        f.master[1][static_cast<std::size_t>(damping.fromLastOccurrenceOf(".p", false, false).getIntValue() - 1)] = 0.69f;
+        live(f);
+        shootPart("mod-ladder", map.find("card.A.P2"));
+        marks("mod-ladder", "card.A.P2");
+        shootPart("mod-reverb-slim", map.find("card.M.F2"));
+        marks("mod-reverb-slim", "card.M.F2");
+
+        // G1 with one, two and four modulations on its first three knobs
+        clear();
+        live({});
+        juce::StringArray ids;
+        // the first three a source can reach (a setting that does not move, as a voice count, takes none: WP09)
+        for (int k = 1; k <= 4 && ids.size() < 3; ++k)
+            if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find("card.A.G1.knob." + juce::String(k)));
+                knob != nullptr && knob->parameter() != nullptr
+                && routings.reach(0, src(sv3::ModSource::env1), knob->parameter()->getParameterID()) == coolsynth::ui::ModRoutings::Reach::yes)
+            {
+                ids.add(knob->parameter()->getParameterID());
+                knob->parameter()->setValueNotifyingHost(0.45f);
+            }
+        expectEquals(ids.size(), 3, "G1's first three knobs");
+        logMessage("mod-count: " + ids.joinIntoString(", "));
+        if (ids.size() == 3)
+        {
+            // the drawing's four on Detune (questions-2.html q4): Env 2 +40 %, LFO 1 +25 %, a macro +15 %, Velocity +10 %;
+            // beside the next knob's name, where "+2" has room
+            adds(src(sv3::ModSource::env1), ids[0], 0.25f);
+            adds(src(sv3::ModSource::env2), ids[1], 0.4f);
+            adds(src(sv3::ModSource::lfo1), ids[1], 0.25f);
+            adds(src(sv3::ModSource::macro1), ids[1], 0.15f);
+            adds(src(sv3::ModSource::velocity), ids[1], 0.1f);
+            adds(src(sv3::ModSource::env1), ids[2], 0.25f);
+            adds(src(sv3::ModSource::lfo1), ids[2], 0.15f);
+        }
+        panel.frameNow();
+        shootPart("mod-count", map.find("card.A.G1"));
+        marks("mod-count", "card.A.G1");
+        auto two = asSet();
+        for (int k = 0; k < 3 && k < ids.size(); ++k)
+        {
+            // a slot's value in its units; a generator's level, pan or amount as its setting's own number
+            auto& slot = two.layers[0].slots[0];
+            const auto field = ids[k].fromLastOccurrenceOf(".", false, false);
+            auto* p = dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(ids[k]));
+            if (field.startsWith("p") && field.substring(1).containsOnly("0123456789"))
+                slot.value[static_cast<std::size_t>(juce::jlimit(1, 12, field.substring(1).getIntValue()) - 1)] = units(ids[k], 0.62f);
+            else if (p != nullptr && (field == "level" || field == "pan" || field == "amount"))
+                (field == "level" ? slot.level : field == "pan" ? slot.pan : slot.amount) = p->convertFrom0to1(0.62f);
+            else
+                expect(false, ids[k] + ": no value in use in the record");
+        }
+        live(two);
+        shootPart("mod-two-rings", map.find("card.A.G1"));
+        marks("mod-two-rings", "card.A.G1");
+        live({});
+        (void) panel.clickForMcp("card.A.G1.compact");
+        panel.frameNow();
+        shootPart("mod-compact-bar", map.find("card.A.G1"));
+        (void) panel.clickForMcp("card.A.G1.compact");
+        (void) panel.clickForMcp("card.M.F2"); // whole again
+        clear();
         panel.frameNow();
     }
 

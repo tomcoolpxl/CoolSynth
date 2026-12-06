@@ -13,8 +13,8 @@
 */
 namespace coolsynth::kit
 {
-    /** size 58 on the Play strip, 44 on a card, 18 on a very narrow effect card (its own small measures, no rings, a
-        smaller live dot (D431); WP06 effects row). bandFrom: where the value band starts; a setting with a middle
+    /** size 58 on the Play strip, 44 on a card, 18 on a very narrow effect card (its own small measures, one ring at
+        10.5 with the arc and dot on it, D422, D444; WP06 effects row). bandFrom: where the value band starts; a setting with a middle
         (Brightness, Space, a pan) starts it there, 0.5 (the window drawing's data-bi, WP04). */
     struct KnobLook { float size; float value; juce::Colour band; bool macro; float bandFrom = 0.0f; };
     struct Ring { juce::Colour colour; float from; float to; };                             // one modulation ring, in 0 to 1
@@ -30,7 +30,7 @@ namespace coolsynth::kit
     void drawScreen(juce::Graphics&, const Skin&, juce::Rectangle<float>);                  // a little screen's dark glass
     void drawKnobStill(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&);   // ticks, pale line, shadow, body
     void drawKnobMoving(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&,
-                        juce::Span<const Ring> rings, std::optional<float> liveValue);                 // band, rings, pointer, dot
+                        juce::Span<const Ring> rings, std::optional<float> liveValue);                 // band, rings, pointer, the value in use: arc and dot (D422)
     /** A mark on a knob's ring at `at` of its turn, outside the tick marks (coolsynth-etched-additions.html section 2,
         Volume's 0 dB at four fifths): a line from 7.5 to 11.5 past the body, 2 wide, round, in the lettering's ink. */
     void drawKnobMark(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&, float at);

@@ -14,6 +14,7 @@
 
 #include "mcp/CoolSynthTools.h"
 #include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
 #include "mcp/McpServer.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
@@ -22,6 +23,7 @@
 #include "plugin/panel/Browser.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Prefs.h"
+#include "plugin/panel/Rack.h"
 #include "plugin/panel/SaveSound.h"
 #include "plugin/panel/SmallBox.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -29,6 +31,7 @@
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "presets/Ratings.h"
+#include "synth/v3/Modulation.h"
 #include "synth/v3/UserLibrary.h"
 #include "ui/controls/Knob.h"
 
@@ -761,10 +764,77 @@ public:
             browserByMcp(*synth, *panel, panelServer);
             // WP10 chunk 11: the Samples tab and the browser opened from a card (samplesByMcp)
             samplesByMcp(*synth, *panel, panelServer);
+            // WP09: a knob's rings and count (modulationByMcp)
+            modulationByMcp(*synth, *panel, panelServer);
         }
     }
 
 private:
+    /** D443, WP09: a modulated knob through the MCP. `<knob>.ring.1`, `.ring.2` and `.count` read, the count clicked
+        (it opens the knob's box), each pictured; the knob's own line says each modulation, its rings and its count. */
+    MCP_TEST_APART void modulationByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        auto& board = panel.board();
+        auto& routings = synth.getModRoutings();
+        const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)
+        {
+            auto* params = new juce::DynamicObject();
+            params->setProperty("name", toolName);
+            params->setProperty("arguments", juce::var(arguments));
+            return server.handleMessage(request(24, "tools/call", juce::var(params)));
+        };
+        const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf("  " + start + ": ", false, false).upToFirstOccurrenceOf("\n", false, false); };
+        const auto isPicture = [&](const juce::String& area)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("area", area);
+            arguments->setProperty("zoom", 1);
+            const auto answer = tool("screenshot", arguments);
+            const bool image = answer["result"]["content"][0]["type"].toString() == "image";
+            expect(image, "a picture of " + area + ": " + answer["result"]["content"][0]["text"].toString());
+            return image;
+        };
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", "Supersaw");
+            expect(firstText(tool("load_preset", arguments)).contains("Supersaw"));
+        }
+        if (! synth.getViewState().lidOpen)
+            (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("tab.layerA");
+        panel.frameNow();
+        const juce::String id = "pA.g1.p4", knob = "card.A.G1.knob.3";
+        for (const auto& r : routings.movers(id))
+            routings.remove(r);
+        expect(routings.add(0, static_cast<int>(sv3::ModSource::lfo1), id, 0.4f) >= 0);
+        expect(routings.add(0, static_cast<int>(sv3::ModSource::env1), id, 0.3f) >= 0);
+        expect(routings.add(0, static_cast<int>(sv3::ModSource::key), id, 0.2f) >= 0);
+        panel.frameNow();
+        const auto screen = readScreen();
+        expect(lineOf(screen, knob).contains("LFO 1") && lineOf(screen, knob).contains("(ring 1, both ways)") && lineOf(screen, knob).contains("count +1"),
+               lineOf(screen, knob));
+        expect(lineOf(screen, knob + ".ring.1").startsWith("ring, LFO 1"), lineOf(screen, knob + ".ring.1"));
+        expect(lineOf(screen, knob + ".ring.2").startsWith("ring, Env 1"), lineOf(screen, knob + ".ring.2"));
+        expect(lineOf(screen, knob + ".count").contains("+1") && lineOf(screen, knob + ".count").contains("Key"), lineOf(screen, knob + ".count"));
+        for (const auto& name : { knob + ".ring.1", knob + ".ring.2", knob + ".count" })
+            (void) isPicture(name);
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", knob + ".count");
+            const auto answer = firstText(tool("click", arguments));
+            expect(answer.startsWith("Clicked " + knob + ".count"), answer);
+        }
+        panel.frameNow();
+        expect(board.rack().box().isOpen() && board.rack().box().place().setting.id == id, "the count opens the knob's box");
+        (void) panel.clickForMcp("box.close");
+        for (const auto& r : routings.movers(id))
+            routings.remove(r);
+        panel.frameNow();
+    }
+
     /** D443, WP10 chunks 8 to 10: the browser and Save sound through the MCP. Each browser.* and saveSound.* name read,
         clicked and pictured, what a click changed undone; the picture of `browser` (and of `saveSound`) is the dialog's,
         not the panel's behind it; Save sound to its end with a name and a kind. The saved sounds, the Bin and the ratings

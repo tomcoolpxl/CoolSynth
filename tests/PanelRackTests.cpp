@@ -26,7 +26,11 @@
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/Screens.h"
+#include "plugin/panel/Sources.h"
 #include "presets/FactoryPresets.h"
+#include "synth/v3/LiveTap.h"
+#include "synth/v3/ModMatrix.h"
+#include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
 
 namespace
@@ -836,11 +840,15 @@ public:
             {
                 const auto movers = routings.movers("pA.p2.p1");
                 expect(! movers.empty(), "Warmth moves P2's cutoff");
-                expectEquals(static_cast<int>(cutoff->rings.size()), static_cast<int>(movers.size()), "a ring each");
-                for (std::size_t i = 0; i < movers.size() && i < cutoff->rings.size(); ++i)
+                // WP09: the two largest by size, sign ignored, as rings (Rack::shownOn); one at 0 % none
+                const auto shownRings = rack.shownOn("pA.p2.p1").rings;
+                expectEquals(static_cast<int>(cutoff->rings.size()), static_cast<int>(shownRings.size()), "a ring each of the two largest");
+                for (std::size_t i = 0; i < shownRings.size() && i < cutoff->rings.size(); ++i)
                 {
-                    expect(cutoff->rings[i].colour == rack.sourceColour(movers[i].source), "in its source's colour");
-                    expectWithinAbsoluteError(cutoff->rings[i].to - cutoff->rings[i].from, juce::jlimit(0.0f, 1.0f, cutoff->value() + movers[i].amount) - cutoff->value(), 1.0e-5f);
+                    expect(cutoff->rings[i].colour == rack.sourceColour(shownRings[i].source), "in its source's colour");
+                    const auto ring = rack.ringOf(shownRings[i], cutoff->value());
+                    expectWithinAbsoluteError(cutoff->rings[i].to, ring.to, 1.0e-5f);
+                    expectWithinAbsoluteError(cutoff->rings[i].from, ring.from, 1.0e-5f);
                 }
                 // Drift takes the LFOs' colour, aftertouch the lettering's (D382; the Matrix's sourceColour is the same)
                 const int drift = static_cast<int>(coolsynth::synth::v3::ModSource::drift), touch = static_cast<int>(coolsynth::synth::v3::ModSource::aftertouch);
@@ -887,7 +895,13 @@ public:
                 expect(panel->clickForMcp("box.row.1.remove").startsWith("Clicked"), "remove");
                 expectEquals(lines(), before - 1, "gone");
                 panel->frameNow();
-                expectEquals(static_cast<int>(cutoff->rings.size()), static_cast<int>(movers.size()) - 1, "and it went");
+                expectEquals(static_cast<int>(cutoff->rings.size()), static_cast<int>(rack.shownOn("pA.p2.p1").rings.size()), "and it went");
+                {
+                    bool warmth = false;
+                    for (const auto& r : rack.shownOn("pA.p2.p1").rings)
+                        warmth = warmth || routings.sourceName(r.layer, r.source) == "Warmth";
+                    expect(! warmth, "Warmth's ring went");
+                }
                 expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
                 bool listed = false;
                 for (const auto& l : board.matrix().lines())
@@ -925,6 +939,151 @@ public:
                 expect(panel->clickForMcp("box.close").startsWith("Clicked"));
                 expect(! rack.box().isOpen());
             }
+        }
+
+        beginTest("WP09: the two largest by size as rings, equal ones in the Matrix's order, 0 % left out; the count \"+N\" and its click; both ways; the small knob's one ring");
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            using Row = coolsynth::ui::RoutingRow;
+            const auto src = [](sv3::ModSource s) { return static_cast<int>(s); };
+            const juce::String id = "pA.g1.p4"; // G1 VA's Detune, the card's third knob
+            for (const auto& r : routings.movers(id))
+                routings.remove(r);
+            auto* detune = dynamic_cast<Knob*>(map.find("card.A.G1.knob.3"));
+            expect(detune != nullptr);
+            const auto rowOf = [&](sv3::ModSource s)
+            {
+                for (const auto& r : routings.movers(id))
+                    if (r.source == src(s))
+                        return r;
+                return Row {};
+            };
+            expect(routings.add(0, src(sv3::ModSource::lfo1), id, 0.3f) >= 0);
+            expect(routings.add(0, src(sv3::ModSource::env1), id, 0.3f) >= 0);   // equal to LFO 1: after it, as the Matrix lists it
+            expect(routings.add(0, src(sv3::ModSource::velocity), id, -0.5f) >= 0); // the largest by size, sign ignored
+            expect(routings.add(0, src(sv3::ModSource::key), id, 0.2f) >= 0);
+            expect(routings.add(0, src(sv3::ModSource::aftertouch), id, 0.0f) >= 0); // 0 %: no ring, no count
+            panel->frameNow();
+            const auto shown = rack.shownOn(id);
+            expectEquals(static_cast<int>(shown.rings.size()), 2);
+            expectEquals(static_cast<int>(shown.counted.size()), 2, "LFO's equal Env 1 and Key counted; aftertouch at 0 % neither");
+            if (shown.rings.size() == 2 && shown.counted.size() == 2)
+            {
+                expectEquals(shown.rings[0].source, src(sv3::ModSource::velocity), "the largest first");
+                expectEquals(shown.rings[1].source, src(sv3::ModSource::lfo1), "of two equal, the Matrix's first");
+                expectEquals(shown.counted[0].source, src(sv3::ModSource::env1));
+                expectEquals(shown.counted[1].source, src(sv3::ModSource::key));
+            }
+            if (detune != nullptr)
+            {
+                expectEquals(detune->count, 2, "+2");
+                expectEquals(static_cast<int>(detune->rings.size()), 2);
+                // both ways: LFO 1 runs both ways; Velocity one way, down from the set value
+                if (detune->rings.size() == 2)
+                {
+                    const float v = detune->value();
+                    expectWithinAbsoluteError(detune->rings[0].from, v, 1.0e-5f, "Velocity one way, from the set value");
+                    expectWithinAbsoluteError(detune->rings[0].to, juce::jlimit(0.0f, 1.0f, v - 0.5f), 1.0e-5f, "down by 50 %");
+                    expectWithinAbsoluteError(detune->rings[1].from, juce::jlimit(0.0f, 1.0f, v - 0.3f), 1.0e-5f, "LFO 1 both ways");
+                    expectWithinAbsoluteError(detune->rings[1].to, juce::jlimit(0.0f, 1.0f, v + 0.3f), 1.0e-5f);
+                }
+                // the count is named and lettered where its name has room; its click opens the box as the name's does
+                auto* count = map.find("card.A.G1.knob.3.count");
+                expect(count != nullptr && count->isVisible(), "Detune's +2 is lettered");
+                expect(valueOf(map, "card.A.G1.knob.3.count").contains("+2") && valueOf(map, "card.A.G1.knob.3.count").contains("click: modulation"),
+                       valueOf(map, "card.A.G1.knob.3.count"));
+                expect(valueOf(map, "card.A.G1.knob.3.ring.1").contains("Velocity"), valueOf(map, "card.A.G1.knob.3.ring.1"));
+                expect(valueOf(map, "card.A.G1.knob.3.ring.2").contains("both ways"), valueOf(map, "card.A.G1.knob.3.ring.2"));
+                expect(valueOf(map, "card.A.G1.knob.3").contains("(ring 1)") && valueOf(map, "card.A.G1.knob.3").contains("count +2"),
+                       valueOf(map, "card.A.G1.knob.3"));
+                expect(panel->clickForMcp("card.A.G1.knob.3.count").startsWith("Clicked"));
+                expect(rack.box().isOpen() && rack.box().place().setting.id == id, "the count opens Detune's box");
+                expect(panel->clickForMcp("box.close").startsWith("Clicked"));
+            }
+            // a Unipolar curve makes an LFO's ring one way; a Via that runs both ways makes an envelope's both ways
+            routings.setCurve(rowOf(sv3::ModSource::lfo1), static_cast<int>(sv3::ModCurve::unipolar));
+            expect(! Rack::runsBothWays(rowOf(sv3::ModSource::lfo1)), "LFO 1 on Unipolar: one way");
+            routings.setVia(rowOf(sv3::ModSource::env1), src(sv3::ModSource::lfo2));
+            expect(Rack::runsBothWays(rowOf(sv3::ModSource::env1)), "Env 1 via LFO 2: both ways");
+            for (const auto* key : { "lfo1", "lfo2", "glfo1", "glfo2", "step", "chaos", "drift", "key", "random", "bend" })
+            {
+                Row r {};
+                r.source = coolsynth::panel::sources::find(key)->id;
+                expect(Rack::runsBothWays(r), juce::String(key) + " runs both ways");
+            }
+            for (const auto* key : { "env1", "env2", "env3", "genv", "velocity", "releaseVelocity", "aftertouch", "wheel", "expression" })
+            {
+                Row r {};
+                r.source = coolsynth::panel::sources::find(key)->id;
+                expect(! Rack::runsBothWays(r), juce::String(key) + " runs one way");
+            }
+            {
+                Row r {};
+                r.source = src(sv3::ModSource::macro3);
+                expect(! Rack::runsBothWays(r), "a macro runs one way");
+            }
+            // the small knob of a very narrow card: its largest ring alone, the rest counted (D444 view 2)
+            {
+                auto smallOne = std::make_unique<Knob>(rack.skin(), model, rack.repaints(), 18.0f, false);
+                auto& small = *smallOne;
+                rack.bindKnob(small, { { id, "Detune" }, "A · G1 VA" });
+                expectEquals(static_cast<int>(small.rings.size()), 1, "one ring");
+                expectEquals(small.count, 3);
+            }
+            for (const auto& r : routings.movers(id))
+                routings.remove(r);
+            panel->frameNow();
+            if (detune != nullptr)
+            {
+                expect(detune->rings.empty() && detune->count == 0);
+                auto* count = map.find("card.A.G1.knob.3.count");
+                expect(count == nullptr || ! count->isVisible(), "no count");
+            }
+        }
+
+        beginTest("WP09: the value in use the arc ends on: a generator's level, pan, amount and pitch, the Amp's Level and Pan, LFO 1 Rate, none on a silent layer or with Sync");
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            sv3::LiveFrame frame {};
+            auto& layer = frame.layers[0];
+            const auto in = [&](const char* id) { return rack.liveValueOf(*state.getParameter(id), frame); };
+            expect(! in("pA.g1.level").has_value() && ! in("pA.mix.level").has_value() && ! in("pA.lfo1.rate").has_value(), "a silent layer: none");
+            layer.voices = 1;
+            layer.slots[1].level = 0.5f;
+            layer.slots[1].pan = -0.5f;
+            layer.slots[1].amount = 0.25f;
+            expectWithinAbsoluteError(in("pA.g2.level").value_or(-1.0f), 0.5f, 1.0e-5f);
+            expectWithinAbsoluteError(in("pA.g2.pan").value_or(-1.0f), 0.25f, 1.0e-5f);
+            expectWithinAbsoluteError(in("pA.g2.amount").value_or(-1.0f), 0.25f, 1.0e-5f);
+            // the pitch on Semitone (D444 view 3): the set semitone moved by the difference, held at the knob's end
+            auto* semi = state.getParameter("pA.g2.semi");
+            const auto plain = [&](const char* p) { auto* q = state.getParameter(p); return q->convertFrom0to1(q->getValue()); };
+            layer.slots[1].pitch = plain("pA.g2.oct") * 12.0f + plain("pA.g2.semi") + plain("pA.g2.fine") / 100.0f + 3.0f;
+            expectWithinAbsoluteError(in("pA.g2.semi").value_or(-1.0f), semi->convertTo0to1(plain("pA.g2.semi") + 3.0f), 1.0e-4f, "three semitones up");
+            layer.slots[1].pitch += 40.0f;
+            expectWithinAbsoluteError(in("pA.g2.semi").value_or(-1.0f), 1.0f, 1.0e-5f, "beyond the knob's end: at its end");
+            layer.ampLevelDb = -6.0f;
+            layer.ampPan = 0.5f;
+            auto* level = state.getParameter("pA.mix.level");
+            expectWithinAbsoluteError(in("pA.mix.level").value_or(-1.0f), level->convertTo0to1(-6.0f), 1.0e-5f);
+            expectWithinAbsoluteError(in("pA.mix.pan").value_or(-1.0f), 0.75f, 1.0e-5f);
+            // LFO 1 Rate: the knob's rate times 2 to the octaves; none with Sync on
+            auto* rate = state.getParameter("pA.lfo1.rate");
+            auto* sync = state.getParameter("pA.lfo1.sync");
+            const float wasSync = sync->getValue();
+            sync->setValueNotifyingHost(0.0f);
+            layer.lfoRateOctaves[0] = 1.0f;
+            expectWithinAbsoluteError(in("pA.lfo1.rate").value_or(-1.0f), rate->convertTo0to1(juce::jlimit(0.01f, 50.0f, rate->convertFrom0to1(rate->getValue()) * 2.0f)), 1.0e-4f, "an octave up");
+            sync->setValueNotifyingHost(1.0f);
+            expect(! in("pA.lfo1.rate").has_value(), "with Sync the knob's rate is not used");
+            sync->setValueNotifyingHost(wasSync);
+            // the knob draws it only where it differs by more than a pixel of travel (D387): the 18 knob's at 10.5
+            auto smallOne = std::make_unique<Knob>(rack.skin(), model, rack.repaints(), 18.0f, false);
+            auto& small = *smallOne;
+            small.bind(state.getParameter("pA.g2.level"));
+            const float travel = 10.5f * juce::MathConstants<float>::pi * 1.5f;
+            expect(! small.setLive(small.value() + 0.9f / travel), "under a pixel: none");
+            expect(small.setLive(juce::jlimit(0.0f, 1.0f, small.value() + 1.5f / travel)) || small.liveShown().has_value(), "over a pixel: shown");
         }
 
         beginTest("Unfold and Less; compact and open; a row compact when its filled cards are; the effects row folded: each with the board's height as ViewState gives it");
@@ -1871,8 +2030,9 @@ public:
                 if (auto* knob = dynamic_cast<Knob*>(map.find("card.M.F1.knob." + juce::String(k))))
                 {
                     ++knobs;
-                    const auto at = card->getLocalArea(knob, knob->getLocalBounds());
-                    expect(knob->isVisible() && knob->getWidth() == 18 && knob->getHeight() == 18, type + ": a small knob of 18");
+                    // its box: the room around it is for its ring (WP09), measured mark to mark in the pictures
+                    const auto at = card->getLocalArea(knob->getParentComponent(), knob->box());
+                    expect(knob->isVisible() && at.getWidth() == 18 && at.getHeight() == 18, type + ": a small knob of 18");
                     expect(box.contains(at), type + ": knob " + juce::String(k) + " " + at.toString() + " in its card");
                     expect(at.getX() >= 24, type + ": knob " + juce::String(k) + " clear of the name");
                     for (const auto& other : parts)
@@ -1907,7 +2067,7 @@ public:
         if (auto* knob = dynamic_cast<Knob*>(map.find("card.A.I1.knob.1")))
         {
             auto* p = knob->parameter();
-            expect(p != nullptr && knob->getWidth() == 18, "Drive's first knob, small");
+            expect(p != nullptr && knob->box().getWidth() == 18, "Drive's first knob, small");
             if (p != nullptr)
             {
                 const float before = p->getValue();

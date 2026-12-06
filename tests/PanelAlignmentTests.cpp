@@ -15,6 +15,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
 #include "interface/ViewState.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -29,6 +30,7 @@
 #include "plugin/panel/Sources.h"
 #include "midi/ControllerSetup.h"
 #include "presets/FactoryPresets.h"
+#include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
 #include "ui/kit/Draw.h"
 
@@ -634,6 +636,91 @@ public:
         }
     }
 
+    /** WP09 (D406): a knob's count on its name's line and baseline, 3 after the name on a whole pixel; the second ring
+        3 outside the first; the moving arc on the first ring's track. From the laid-out and drawn parts. */
+    ALIGN_TEST_APART void modulatedKnob(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        using Reach = coolsynth::ui::ModRoutings::Reach;
+        beginTest("A modulated knob: its count on its name's line and baseline, the second ring 3 outside, the arc on the first track");
+        auto& board = panel.board();
+        auto& map = board.map();
+        auto& routings = synth.getModRoutings();
+        const auto src = [](sv3::ModSource s) { return static_cast<int>(s); };
+        Knob* knob = nullptr;
+        for (int k = 1; k <= 3 && knob == nullptr; ++k) // not the last: the count needs the room before the next name
+            if (auto* c = dynamic_cast<Knob*>(map.find("card.A.G1.knob." + juce::String(k)));
+                c != nullptr && c->isVisible() && c->parameter() != nullptr && routings.reach(0, src(sv3::ModSource::env1), c->parameter()->getParameterID()) == Reach::yes)
+                knob = c;
+        expect(knob != nullptr, "a G1 knob a source can reach");
+        if (knob == nullptr)
+            return;
+        const auto id = knob->parameter()->getParameterID();
+        const auto before = routings.rows().size();
+        expect(routings.add(0, src(sv3::ModSource::env1), id, 0.4f) >= 0);
+        expect(routings.add(0, src(sv3::ModSource::lfo1), id, 0.25f) >= 0);
+        expect(routings.add(0, src(sv3::ModSource::macro1), id, 0.15f) >= 0);
+        expect(routings.add(0, src(sv3::ModSource::velocity), id, 0.1f) >= 0);
+        panel.frameNow();
+        knob->parameter()->setValueNotifyingHost(0.4f);
+        panel.frameNow();
+        (void) knob->setLive(0.55f);
+        expectEquals(static_cast<int>(knob->rings.size()), 2, "two rings");
+        expectEquals(knob->count, 2, "the count");
+        auto* card = map.find("card.A.G1");
+        if (card != nullptr)
+        {
+            // the count is in its row's kept image: the parts of the section the card is on, those by this knob
+            juce::Component* section = card;
+            while (section != nullptr && dynamic_cast<Section*>(section) == nullptr)
+                section = section->getParentComponent();
+            const auto around = board.getLocalArea(knob->getParentComponent(), knob->getBounds()).toFloat().expanded(8.0f, 0.0f); // not the next knob, 56 on
+            std::vector<Part> parts;
+            for (const auto& p : partsOf(board, section != nullptr ? section : card))
+                if (around.contains(p.area.getCentre()))
+                    parts.push_back(p);
+            const auto counts = ofKind(parts, { "text" }, [](const Part& p) { return p.text == "+2"; });
+            expectEquals(static_cast<int>(counts.size()), 1, "the count drawn");
+            const auto name = knob->nameArea() + board.getLocalPoint(knob, juce::Point<int>()).toFloat();
+            const auto nameText = coolsynth::panel::Rack::nameTextArea(*knob) + board.getLocalPoint(knob->getParentComponent(), juce::Point<int>()).toFloat();
+            if (! counts.empty())
+            {
+                const auto& c = counts.front().area;
+                // one font, both centred up and down in boxes of one top and height: one baseline
+                same(c.getY(), name.getY(), "the count's box top on the name's");
+                same(c.getHeight(), name.getHeight(), "the count's box as high as the name's");
+                expect(std::abs(c.getY() - name.getY()) < 0.01f && std::abs(c.getHeight() - name.getHeight()) < 0.01f,
+                       "one baseline: " + juce::String(c.getY() - name.getY(), 3) + " and " + juce::String(c.getHeight() - name.getHeight(), 3) + " off");
+                expect(onWhole(c.getX()), "the count on a whole pixel: " + juce::String(c.getX(), 2));
+                const float after = c.getX() - nameText.getRight();
+                expect(after >= 3.0f - 0.01f && after < 4.0f, "the count 3 after the name, on the next whole pixel: " + juce::String(after, 2));
+                logMessage("the count: " + juce::String(after, 2) + " after the name, top and height "
+                           + juce::String(c.getY() - name.getY(), 2) + " and " + juce::String(c.getHeight() - name.getHeight(), 2) + " from the name's");
+            }
+            const auto rings = ofKind(parts, { "ring" });
+            const auto arcs = ofKind(parts, { "arc" });
+            expect(rings.size() == 2 && arcs.size() == 1, "two rings' tracks and the arc's drawn: " + juce::String(static_cast<int>(rings.size())) + " and " + juce::String(static_cast<int>(arcs.size())));
+            if (rings.size() == 2 && arcs.size() == 1)
+            {
+                const auto first = rings[0].area.getWidth() < rings[1].area.getWidth() ? rings[0].area : rings[1].area;
+                const auto second = rings[0].area.getWidth() < rings[1].area.getWidth() ? rings[1].area : rings[0].area;
+                same(second.getWidth() * 0.5f - first.getWidth() * 0.5f, 3.0f, "the second ring's radius 3 past the first's");
+                expect(std::abs(second.getWidth() * 0.5f - first.getWidth() * 0.5f - 3.0f) < 0.01f, "the second ring 3 outside");
+                expect(first.getCentre().getDistanceFrom(second.getCentre()) < 0.01f, "the rings on one middle");
+                expect(arcs[0].area.getCentre().getDistanceFrom(first.getCentre()) < 0.01f && std::abs(arcs[0].area.getWidth() - first.getWidth()) < 0.01f,
+                       "the moving arc on the first ring's track: " + arcs[0].area.toString() + " and " + first.toString());
+                logMessage("the rings: radii " + juce::String(first.getWidth() * 0.5f, 2) + " and " + juce::String(second.getWidth() * 0.5f, 2)
+                           + ", the arc's " + juce::String(arcs[0].area.getWidth() * 0.5f, 2));
+            }
+        }
+        (void) knob->setLive(std::nullopt);
+        for (const auto& r : routings.rows())
+            if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn && r.targetId == id)
+                routings.remove(r);
+        expectEquals(routings.rows().size(), before, "the rows as they were");
+        panel.frameNow();
+    }
+
     ALIGN_TEST_APART void openLid(PanelEditor& panel, SynthAudioProcessor& synth)
     {
         auto& board = panel.board();
@@ -699,6 +786,7 @@ public:
         }
         expect(panel.clickForMcp("box.close").startsWith("Clicked"));
         expect(panel.clickForMcp("card.A.G1.more").startsWith("Clicked"));
+        modulatedKnob(panel, synth);
 
         beginTest("Both rows compact: one top, the head tags on the bars' middle, the rows 8 apart");
         expect(panel.clickForMcp("rack.A.sources").startsWith("Clicked"));

@@ -394,8 +394,10 @@ public:
         beginTest("A sound with more routings than fit: the wheel scrolls, and every row can be reached");
         {
             // Layer A's matrix full: 24 rows
-            for (int free = routings.freeRows(0, RoutingRow::Kind::matrix); free > 0; --free)
-                expect(routings.add(0, static_cast<int>(sv3::ModSource::lfo2), "pA.g1.p" + juce::String(1 + free % 4), 0.05f * static_cast<float>(free % 10)) >= 0);
+            // (one row a source and setting, WP09: each source in turn, then the next setting)
+            for (int n = 0; routings.freeRows(0, RoutingRow::Kind::matrix) > 0 && n < 200; ++n)
+                (void) routings.add(0, 1 + n % 29, "pA.g1.p" + juce::String(1 + n / 29), 0.05f * static_cast<float>(1 + n % 10));
+            expectEquals(routings.freeRows(0, RoutingRow::Kind::matrix), 0);
             panel->frameNow();
             const int n = matrix.rowsListed();
             expect(matrix.maxScroll() > 0, "more rows than fit: " + juce::String(n));
@@ -599,8 +601,8 @@ public:
                 expectEquals(matrix.groupCount(0), before, "nothing made");
             }
             // a layer with no free row left: nothing made, and the hint line says why
-            for (int free = routings.freeRows(0, RoutingRow::Kind::matrix); free > 0; --free)
-                (void) routings.add(0, static_cast<int>(sv3::ModSource::lfo2), "pA.g1.p1", 0.1f);
+            for (int n = 0; routings.freeRows(0, RoutingRow::Kind::matrix) > 0 && n < 200; ++n) // one row a source and setting
+                (void) routings.add(0, 1 + n % 29, "pA.g1.p" + juce::String(1 + n / 29), 0.1f);
             panel->frameNow();
             const auto rows = routings.rows().size();
             juce::String why;

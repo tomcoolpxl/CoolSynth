@@ -13,6 +13,7 @@
 #include "interface/ModRoutings.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
+#include "synth/v3/Inserts.h"
 #include "synth/v3/Modulation.h"
 
 namespace
@@ -267,12 +268,13 @@ public:
             expectEquals(undoSteps(*synth), 1);
             expect(allValues(*synth) == before, "every parameter back");
 
-            for (int i = 0; i < 24; ++i)
-                expectEquals(routings.add(0, src(sv3::ModSource::lfo1), "pA.g1.p1", 0.1f), i);
+            for (int i = 0; i < 24; ++i) // 24 sources: one row a source and setting (WP09)
+                expectEquals(routings.add(0, 1 + i, "pA.g1.p1", 0.1f), i);
             expectEquals(routings.freeRows(0, RoutingRow::Kind::matrix), 0);
             expectEquals(routings.add(0, src(sv3::ModSource::lfo1), "pA.g1.p2", 0.1f), -1);
             expectEquals(routings.freeRows(1, RoutingRow::Kind::matrix), 24);
-            expectEquals(routings.add(1, src(sv3::ModSource::lfo1), "pB.g1.p2", 0.1f), 0); // the other layer has its own
+            // the other layer has its own; its G1 is empty in a new sound, so its Amp's Pan (WP09: a dead setting takes no row)
+            expectEquals(routings.add(1, src(sv3::ModSource::lfo1), "pB.mix.pan", 0.1f), 0);
 
             // remove clears all five; built-in rows cannot be removed
             const auto rows = routings.rows();
@@ -286,6 +288,53 @@ public:
                     break;
                 }
             expectEquals(routings.rows().size(), count);
+        }
+
+        beginTest("Reach (WP09, D415): a voice's source on an effect route, a doubled row, a dead setting make no row; the Amp's Level and Pan take one");
+        {
+            using Reach = coolsynth::ui::ModRoutings::Reach;
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            auto& routings = synth->getModRoutings();
+            auto& state = synth->getValueTreeState();
+            auto* insertType = state.getParameter("pA.i1.type");
+            insertType->setValueNotifyingHost(insertType->getValueForText("Pitch"));
+            auto* masterType = state.getParameter("f1.type");
+            masterType->setValueNotifyingHost(masterType->convertTo0to1(static_cast<float>(sv3::insertType::reverb)));
+            const auto rowsNow = [&] { return routings.rows().size(); };
+
+            // an effect route takes only a part-wide source: Env 1 and LFO 1 never, Global LFO 1 and the macros do
+            expect(routings.reach(0, src(sv3::ModSource::env1), "pA.i1.p1") == Reach::cannot, "Env 1 on an insert");
+            expect(routings.reach(0, src(sv3::ModSource::lfo1), "f1.p1") == Reach::cannot, "LFO 1 on a master effect");
+            expect(routings.reach(0, src(sv3::ModSource::glfo1), "pA.i1.p1") == Reach::yes, "Global LFO 1 on an insert");
+            expect(routings.reach(1, src(sv3::ModSource::macro2), "f1.p1") == Reach::yes, "a macro on a master effect from B");
+            const auto before = rowsNow();
+            expectEquals(routings.add(0, src(sv3::ModSource::env1), "pA.i1.p1", 0.25f), -1);
+            expectEquals(rowsNow(), before, "no dead row");
+            // a matrix setting takes every source; none is no source
+            expect(routings.reach(0, src(sv3::ModSource::env1), "pA.g1.p1") == Reach::yes);
+            expect(routings.reach(0, 0, "pA.g1.p1") == Reach::cannot, "no source");
+            expect(routings.reach(0, src(sv3::ModSource::lfo1), "pA.env1.attack") == Reach::cannot, "a setting no row reaches");
+            expect(routings.reach(0, src(sv3::ModSource::lfo1), "pB.g1.p1") == Reach::cannot, "another layer's setting");
+            // the same source on the same setting: already, no second row; a master effect's in either layer
+            expect(routings.add(0, src(sv3::ModSource::lfo1), "pA.g1.p1", 0.25f) >= 0);
+            expect(routings.reach(0, src(sv3::ModSource::lfo1), "pA.g1.p1") == Reach::already);
+            expectEquals(routings.add(0, src(sv3::ModSource::lfo1), "pA.g1.p1", 0.25f), -1);
+            expect(routings.add(0, src(sv3::ModSource::glfo2), "f1.p1", 0.25f) >= 0);
+            expect(routings.reach(1, src(sv3::ModSource::glfo2), "f1.p1") == Reach::already, "the master's routes are both layers'");
+            // a fixed connection counts: Env 2 already moves P1's first value
+            expect(routings.reach(0, src(sv3::ModSource::env2), "pA.p1.p1") == Reach::already, "Env 2 to Cutoff is fixed");
+            // the Amp card's Level and Pan (D427): "A · Amp · Level"; its Pitch takes none
+            expect(routings.canBeMoved("pA.mix.level") && routings.canBeMoved("pA.mix.pan") && ! routings.canBeMoved("pA.mix.transpose"));
+            expect(routings.add(0, src(sv3::ModSource::lfo1), "pA.mix.level", 0.25f) >= 0);
+            const auto onLevel = routings.movers("pA.mix.level");
+            expectEquals(static_cast<int>(onLevel.size()), 1, "the fixed Env 1 and Velocity to loudness ring no knob (D425)");
+            if (! onLevel.empty())
+                expectEquals(onLevel.front().targetName, juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Amp \xc2\xb7 Level")));
+            // a full layer is full, for a setting it could otherwise take
+            for (int n = 0; routings.freeRows(0, RoutingRow::Kind::matrix) > 0 && n < 120; ++n)
+                (void) routings.add(0, 1 + n % 29, "pA.g1.p" + juce::String(2 + n / 29), 0.1f);
+            expectEquals(routings.freeRows(0, RoutingRow::Kind::matrix), 0);
+            expect(routings.reach(0, src(sv3::ModSource::env3), "pA.p1.p2") == Reach::full);
         }
 
         beginTest("A slot whose type changes turns the rows on its settings stale, kept, when the new type has no such setting");

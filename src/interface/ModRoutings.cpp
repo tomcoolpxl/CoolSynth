@@ -111,7 +111,11 @@ namespace coolsynth::ui
         Target wholeLayerTarget(int layer, int destination)
         {
             const juce::String what = destination == md::pitch ? "Pitch" : destination == md::vca ? "Level" : "Pan";
-            return { {}, layerLetter(layer) + dot() + "Amp" + dot() + what, false, "AMP", {}, what };
+            // the Amp card's Level and Pan take a modulation of the layer's loudness or pan (D427, WP09): those rows
+            // name the knob; the pitch has none (Pitch is the layer's transpose, not what the row moves)
+            const juce::String id = destination == md::vca ? pv::mixParameterId(partOf(layer), "level")
+                                  : destination == md::pan ? pv::mixParameterId(partOf(layer), "pan") : juce::String();
+            return { id, layerLetter(layer) + dot() + "Amp" + dot() + what, false, "AMP", {}, what };
         }
 
         Target lfoDepthTarget(int layer) { return { {}, layerLetter(layer) + dot() + "LFO 1" + dot() + "Depth", false, "LFO", "LFO 1", "Depth" }; }
@@ -235,6 +239,11 @@ namespace coolsynth::ui
             found = { Kind::matrix, rest == "lfo1.rate" ? md::lfo1Rate : md::lfo2Rate };
             return true;
         }
+        if (rest == "mix.level" || rest == "mix.pan") // the Amp card's Level and Pan (D427)
+        {
+            found = { Kind::matrix, rest == "mix.level" ? md::vca : md::pan };
+            return true;
+        }
         const auto kind = rest[0];
         const int slots = kind == 'g' ? md::generatorSlots : kind == 'p' ? md::processorSlots : kind == 'i' ? ed::insertSlots : 0;
         const int slot = slots > 0 ? slotDigit(rest, 1, slots) : 0;
@@ -294,7 +303,9 @@ namespace coolsynth::ui
                 return;
             const auto part = partOf(layer);
             const auto p1 = genericTarget(state, { part, pv::SlotKind::processor, 1 }, 0);
-            const auto loudness = wholeLayerTarget(layer, md::vca);
+            // Env 1 and Velocity to the layer's loudness have no knob to ring (D425's correction): not the Amp's Level
+            auto loudness = wholeLayerTarget(layer, md::vca);
+            loudness.id.clear();
             const auto pitch = wholeLayerTarget(layer, md::pitch);
             const auto depth = lfoDepthTarget(layer);
             auto row = [&](sv3::ModSource source, float amount, const Target& target)
@@ -381,9 +392,40 @@ namespace coolsynth::ui
         return free;
     }
 
+    bool ModRoutings::rowKindFor(int layer, const juce::String& parameterId, RoutingRow::Kind& kind) const
+    {
+        Destination d;
+        if (! destinationOf(juce::jlimit(0, 1, layer), parameterId, d))
+            return false;
+        kind = d.kind;
+        return true;
+    }
+
+    ModRoutings::Reach ModRoutings::reach(int layer, int source, const juce::String& parameterId)
+    {
+        layer = juce::jlimit(0, 1, layer);
+        Destination d;
+        if (source <= 0 || source >= sv3::ModSources::count || ! destinationOf(layer, parameterId, d))
+            return Reach::cannot;
+        const auto& state = synth.getValueTreeState();
+        if ((d.kind == Kind::matrix ? matrixTarget(state, layer, d.number) : effectTarget(state, layer, d.number)).stale)
+            return Reach::cannot;
+        // an effect route moves its setting only with a part-wide source (EffectRoutes.h): a voice's would be ignored
+        if (d.kind == Kind::effectRoute && ! sv3::isPartWideSource(static_cast<sv3::ModSource>(source)))
+            return Reach::cannot;
+        // one row a source and setting: a master effect's routes are in both layers
+        const bool master = parameterId.startsWith("f");
+        for (const auto& row : rows())
+            if (row.source == source && row.targetId == parameterId && (row.layer == layer || master))
+                return Reach::already;
+        return freeRows(layer, d.kind) == 0 ? Reach::full : Reach::yes;
+    }
+
     int ModRoutings::add(int layer, int source, const juce::String& parameterId, float amount)
     {
         layer = juce::jlimit(0, 1, layer);
+        if (reach(layer, source, parameterId) != Reach::yes)
+            return -1;
         Destination d;
         if (! destinationOf(layer, parameterId, d))
             return -1;
@@ -401,7 +443,7 @@ namespace coolsynth::ui
         if (row < 0)
             return -1;
         // All five in one edit, so the audio sees the row whole (D157).
-        synth.performUndoableEdit("Add routing", [&]
+        synth.performUndoableEdit("Add modulation", [&]
         {
             setPlain(state, id(row, "src"), static_cast<float>(juce::jlimit(0, sv3::ModSources::count - 1, source)));
             setPlain(state, id(row, "dst"), static_cast<float>(d.number));
@@ -450,7 +492,7 @@ namespace coolsynth::ui
     {
         if (row.kind == Kind::builtIn)
             return;
-        synth.performUndoableEdit("Routing source", [&]
+        synth.performUndoableEdit("Modulation source", [&]
         {
             setPlain(synth.getValueTreeState(), rowParameterId(row, "src"), static_cast<float>(juce::jlimit(0, sv3::ModSources::count - 1, source)));
         });
@@ -460,7 +502,7 @@ namespace coolsynth::ui
     {
         if (row.kind == Kind::builtIn)
             return;
-        synth.performUndoableEdit("Routing via", [&]
+        synth.performUndoableEdit("Modulation via", [&]
         {
             setPlain(synth.getValueTreeState(), rowParameterId(row, "via"), static_cast<float>(juce::jlimit(0, sv3::ModSources::count - 1, via)));
         });
@@ -470,7 +512,7 @@ namespace coolsynth::ui
     {
         if (row.kind == Kind::builtIn)
             return;
-        synth.performUndoableEdit("Routing curve", [&]
+        synth.performUndoableEdit("Modulation curve", [&]
         {
             setPlain(synth.getValueTreeState(), rowParameterId(row, "curve"), static_cast<float>(juce::jlimit(0, sv3::modCurveCount - 1, curve)));
         });
@@ -480,7 +522,7 @@ namespace coolsynth::ui
     {
         if (row.kind == Kind::builtIn)
             return;
-        synth.performUndoableEdit("Remove routing", [&]
+        synth.performUndoableEdit("Remove modulation", [&]
         {
             for (const char* field : { "src", "dst", "amount", "via", "curve" })
                 setPlain(synth.getValueTreeState(), rowParameterId(row, field), 0.0f);

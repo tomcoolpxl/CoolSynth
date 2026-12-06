@@ -63,14 +63,41 @@ namespace coolsynth::controls
         return { knobTopLeft.x - (w - size) * 0.5f, knobTopLeft.y, w, size + gap + nameLine + gap + numberLine };
     }
 
-    juce::Point<float> Knob::centre() const noexcept { return { static_cast<float>(getWidth()) * 0.5f, size * 0.5f }; }
+    void Knob::wearRings() { wearsRings = true; }
+
+    void Knob::place(juce::Rectangle<int> b)
+    {
+        if (wearsRings)
+        {
+            if (isSmall(size))
+                roomAbove = roomSide = roomBelow = 3; // its ring's outer edge 11.25 from the middle of its 18
+            else
+            {
+                // the lit third track's outer edge: the body, 7.5, two tracks of 3 and half a ring's 2.6
+                const float reach = size * 0.5f - 11.0f + 7.5f + 6.0f + 1.3f;
+                roomAbove = static_cast<int>(std::ceil(reach - size * 0.5f));
+                roomSide = juce::jmax(0, static_cast<int>(std::ceil(reach - static_cast<float>(b.getWidth()) * 0.5f)));
+                roomBelow = 0; // the rings open downward, over its name
+            }
+        }
+        setBounds(b.getX() - roomSide, b.getY() - roomAbove, b.getWidth() + 2 * roomSide, b.getHeight() + roomAbove + roomBelow);
+    }
+
+    bool Knob::hitTest(int x, int y)
+    {
+        return x >= roomSide && x < getWidth() - roomSide && y >= roomAbove && y < getHeight() - roomBelow;
+    }
+
+    juce::Point<float> Knob::centre() const noexcept { return { static_cast<float>(getWidth()) * 0.5f, static_cast<float>(roomAbove) + size * 0.5f }; }
     juce::Rectangle<float> Knob::nameArea() const noexcept
     {
-        return isSmall(size) ? juce::Rectangle<float>() : juce::Rectangle<float>(0.0f, size + gap, static_cast<float>(getWidth()), nameLine);
+        const float x = static_cast<float>(roomSide), w = static_cast<float>(getWidth() - 2 * roomSide), y = static_cast<float>(roomAbove);
+        return isSmall(size) ? juce::Rectangle<float>() : juce::Rectangle<float>(x, y + size + gap, w, nameLine);
     }
     juce::Rectangle<float> Knob::numberArea() const noexcept
     {
-        return isSmall(size) ? juce::Rectangle<float>() : juce::Rectangle<float>(0.0f, size + gap + nameLine + gap, static_cast<float>(getWidth()), numberLine);
+        const float x = static_cast<float>(roomSide), w = static_cast<float>(getWidth() - 2 * roomSide), y = static_cast<float>(roomAbove);
+        return isSmall(size) ? juce::Rectangle<float>() : juce::Rectangle<float>(x, y + size + gap + nameLine + gap, w, numberLine);
     }
 
     coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom }; }
@@ -225,9 +252,9 @@ namespace coolsynth::controls
 
     bool Knob::setLive(std::optional<float> live)
     {
-        // the dot runs on the rings' radius (drawKnobMoving), a small knob's on its band's, 7 (D431): a pixel of travel
-        // is 1 / (radius * 1.5 pi) of the range
-        const float travel = (isSmall(size) ? 7.0f : size * 0.5f - 11.0f + 7.5f) * juce::MathConstants<float>::pi * 1.5f;
+        // the dot runs on the first ring's track (drawKnobMoving), a small knob's on its ring's, 10.5 (D422, D444): a pixel
+        // of travel is 1 / (radius * 1.5 pi) of the range
+        const float travel = (isSmall(size) ? 10.5f : size * 0.5f - 11.0f + 7.5f) * juce::MathConstants<float>::pi * 1.5f;
         std::optional<float> now;
         if (live.has_value() && binding.parameter != nullptr)
         {
@@ -253,7 +280,8 @@ namespace coolsynth::controls
         const auto endPale = [&] { if (idle()) g.endTransparencyLayer(); };
         if (isSmall(size))
         {
-            coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), {}, shownLive); // no rings, no number; its live dot (D431)
+            // its one ring, the arc and dot (D422, D444); no number
+            coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
             endPale();
             return;
         }

@@ -201,5 +201,14 @@ namespace coolsynth::panel
         std::unique_ptr<Steps> steps;
         std::unique_ptr<Spot> arrow, foldLine;
         int used = 0;
+        // WP09: each knob's count "+N", its spot and where it is lettered
+        std::vector<std::unique_ptr<Spot>> counts;
+        std::vector<std::optional<juce::Rectangle<float>>> countAt;
+        std::vector<int> countShown;
+        bool placeCounts();
+
+    public:
+        /** The live pass on its knobs (WP09): LFO 1 and 2 Rate's value in use, from the frame. */
+        void showKnobsLive(const coolsynth::synth::v3::LiveFrame&);
     };
 }

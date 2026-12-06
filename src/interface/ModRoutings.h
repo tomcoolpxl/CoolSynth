@@ -47,7 +47,19 @@ namespace coolsynth::ui
         [[nodiscard]] bool canBeMoved(const juce::String& parameterId) const;
         /** Rows with no source, destination or amount; built-in rows are never free. */
         [[nodiscard]] int freeRows(int layer, RoutingRow::Kind) const;
-        /** Each is one undo step. `add` returns the new row's index, or -1 when the layer has none free. */
+
+        /** Whether a modulation from `source` can be made on a setting in a layer (D389, D415; WP09 "The model"):
+            yes; already, a row of any kind has that source on that setting (a master effect's: in either layer);
+            full, the layer has no free row of the kind the setting takes; cannot, the setting cannot be moved now
+            (canBeMoved), the source is none, or the setting takes only an effect route and the source is a voice's
+            (EffectRoutes.h, isPartWideSource: the engine would ignore it). */
+        enum class Reach { yes, already, full, cannot };
+        [[nodiscard]] Reach reach(int layer, int source, const juce::String& parameterId);
+        /** The kind of row a setting takes in a layer (a matrix row or an effect route); false when none reaches it. */
+        [[nodiscard]] bool rowKindFor(int layer, const juce::String& parameterId, RoutingRow::Kind& kind) const;
+
+        /** Each is one undo step. `add` returns the new row's index, or -1 when reach() is not yes: a drop or the
+            Matrix's grid never makes a dead or a doubled row. */
         int add(int layer, int source, const juce::String& parameterId, float amount);
         /** One undo step alone; inside an open drag of the row's amount parameter (InterfaceModel::beginDrag) the
             whole drag is one. A built-in row sets the parameter that holds its amount, where one does. */

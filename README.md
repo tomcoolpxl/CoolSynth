@@ -65,6 +65,7 @@ What the engine has:
   - envelopes and LFOs
   - a 16-step mod sequencer
   - a 24-slot modulation matrix
+  - a modulated knob shows its two largest modulations as coloured rings, "+2" by its name for the rest, and while a note plays the value in use as an arc and a dot
   - eight macros per sound, shared by both layers
 - Arpeggiator and chords
   - Euclidean rhythms, ratchets and chance

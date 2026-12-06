@@ -261,6 +261,18 @@ The Samples tab and a player's file levelled (D390, D441, D442). Needs a pick wh
 - Opened from the sound's name, a click on Samples goes into the layer's first Sample or Grain card, or its first empty slot made a Sample card, and the browser becomes that card's.
 - The MCP server's texts for the Samples tab, `browser.for`, `browser.source.<name>` and `browser.family.<name>`: not in WP11; built from the hint line's words.
 
+## Left open by WP09's build, bundle 1 (what a modulated knob shows)
+
+Built nearest the drawings and D444; none blocks the drag.
+- The count's room: "+2" is left out where it would come within 3 of the next knob's name or 4 of the card's edge.
+  - The drawing put it 0.5 from RESONANCE and called that no room; the 3 is the builder's.
+  - Measured in the PanelSnapshot log ("room for +2"): Ladder's Cutoff 8.93 short, Resonance 4.63 short, Drive 0.34 to spare at the card's edge; VA's Level 0.66 short, Detune 3.76 to spare.
+- A small knob has no name line, so no count: it shows its largest modulation's ring, and its box lists the rest.
+- A source already on a setting through one of the engine's fixed connections counts as "already there", even at 0 %: Velocity dropped on Cutoff will open the box on the fixed row, not make a new one.
+- The engine's fixed connections to a layer's loudness (Env 1 and Velocity) ring no knob: they move the voice's level, not the Amp's Level (D425). Their Matrix grid line still reads "can't be a destination here" on a double-click, where the Amp's Level knob itself takes a modulation.
+- A setting that does not move under modulation (Unison's voice count, a choice) takes none: no ring, no row, and it will not light during a drag.
+- The value in use of the Amp's Level and Pan shows only while the layer has a voice; an LFO's Rate in use shows only with Sync off (a synced rate follows the tempo, not drawn).
+
 ## For the builder
 
 A brief for one agent, after the WP10 engine builder has committed chunk 1: it holds the build folder and edits the parameter files now.

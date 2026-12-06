@@ -466,6 +466,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - WP10's run, bundle 4 (chunk 11, D442's views 3 and 4): the browser's Samples tab, from a Sample or Grain card or
       from the sound's name, a user's file levelled when a slot takes it (-20 LUFS, D153's measure), a file's choice
       one undo step; their MCP names (D443).
+    - WP09's run (2026-12-06, D444, D445), bundle 1: a modulated knob's two largest modulations as rings, "+2" by its
+      name for the rest (a click opens the box), the compact bar's strip by the same rule, the value in use as an arc
+      on the first ring's track (a generator's level, pan, amount and its pitch on Semitone, the Amp's Level and Pan,
+      the LFOs' rate), the small knob's one ring with its arc at 10.5; a modulation made only where it reaches (one
+      row a source and setting, no voice's source on an effect route, no dead setting; the Amp's Level and Pan
+      take one); "modulation" in the undo names and the Matrix; their MCP names (D443). Open points in `OPEN-POINTS.md`.
     - The builder's round of 2026-12-04 (D421, D423, D426 and the re-attack): the reported latency is the heard one
       (2 samples at every rate), the tap copies its traces only at their tick (21.7 us a block), the box edge on
       dialogs and boxes, "(edited)" in the top bar, FM4's and the main output's DC blockers, Rust Bass's fold, env1's
