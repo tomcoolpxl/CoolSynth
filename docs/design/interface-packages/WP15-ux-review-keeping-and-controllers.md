@@ -144,6 +144,8 @@ The player previews a sound in the browser and closes the window, or quits the a
 
 ### K3, bug, shows something untrue: a host's restore writes the settings in id order, WP14's F9 again
 
+Fixed by WP14 bundle 1 (a61983d), which landed while this was written: `applyParameterStateXml` now writes each slot's type first. Kept here for its test.
+
 `setStateInformation` goes through `applyParameterStateXml` and JUCE's `replaceState` (2543–2553), which writes each child in the tree's order, built from a `std::map` by id (`juce_AudioProcessorValueTreeState.cpp` 421–436).
 - `pA.g1.p1` is written before `pA.g1.type`; while the slot is still a Kick, its P1 snaps to 0 or 1 (`SlotParameters.cpp` 212–216).
 - Paths: a host's undo or preset into an instance playing Succession 808; leaving a ▶ preview of Succession 808 (`endPreview`, 1717–1724); the list's Undo row (1698); a whole saved sound (`loadMySound`, 2412).
@@ -183,7 +185,7 @@ The player learns Cutoff, or Macro 1, by turning hardware knob 1 of a ready prof
 ### K7, bug, shows something untrue: a saved sound whose file is gone is taken for the factory sound of the same name
 
 - A project keeps a saved sound by its full path (2498–2506); when the path is not there (another computer, a rename in Explorer), `restorePlayingSound` and the per-layer lookup fall back to a factory sound by name (2470–2487, 2250–2253).
-- Save sound fills the name field with the sound's own name (`SaveSound.cpp` 353), so an edited Supersaw is saved as "Supersaw" unless the player types over it, and later reopens as Main Stage's Supersaw: the room line, the browser's mark and ‹ › follow the factory sound, and Revert silently does nothing (1432–1434).
+- Save sound fills the name field with the sound's own name (`SaveSound.cpp` 353), so an edited Supersaw is saved as "Supersaw" unless the player types over it, and later reopens as Main Stage's Supersaw: the room line, the browser's mark and ‹ › follow the factory sound, and Revert silently did nothing (1432–1434; a61983d changed Revert, not the lookup by name for a saved sound).
 - Same family as WP14 F1; fix with it: a saved sound is never matched to a factory one, it is named as saved with "(file missing)"; Save sound proposes "Supersaw 2" when the name is a factory sound's.
 
 ### K8, bug, blocks a common task: the MiniLab 3 cannot be learned or set up while its driver is On
@@ -251,7 +253,7 @@ The user asked for "a better visual view of what is now mapped".
 
 - The record keeps `program` (1391–1398) and the host's programs are the bank's order (1181–1190); the state version does not rise when sounds are added.
 - The first release that adds a factory sound makes old projects' Revert and stored program numbers pick other sounds.
-- WP14's snapshot Revert removes the first; the second needs the room and name in place of the index.
+- WP14 bundle 1 (a61983d) replaced the record with snapshots, which removes the first; the second needs the room and name in place of the index.
 
 ### Polish
 
