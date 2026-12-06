@@ -41,6 +41,9 @@ namespace coolsynth::panel
             // is the card's name after "card.": "A.G1", "B.AMP", "M.F2"; a master effect's layer is 0, layer A
             std::function<void(int layer, const juce::String& card)> openCard;
             std::function<void()> openBrowser; // a click on the sound's name: the sound browser (D427, WP10 chunk 8)
+            // a macro's name dragged onto a knob (WP09, D389, D420): the drag started from it, moved, let go
+            std::function<void(int source, const juce::Component& from)> startDrag;
+            std::function<void(const juce::MouseEvent&)> moveDrag, dropDrag;
         };
 
         PlayStrip(Context, SynthAudioProcessor&, coolsynth::ui::InterfaceModel&, UiMap&, Actions);
@@ -64,6 +67,13 @@ namespace coolsynth::panel
         [[nodiscard]] bool meterClipLit() const;
 
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
+        /** A macro's name with its grip, as something to drag (WP09, macro.N.name): its box in the strip. */
+        [[nodiscard]] juce::Rectangle<float> macroNameArea(int macro) const;
+        /** The grip before a macro's name (D420, questions-2.html?q=2 way B): 5 wide, 7 high, its right edge 4 before
+            the name, on the name's middle. In the strip. */
+        [[nodiscard]] juce::Rectangle<float> gripArea(int macro) const;
+        /** A macro's name's capitals' middle, in the strip. */
+        [[nodiscard]] float macroNameMiddle(int macro) const;
         /** The CPU reading's colour (D406): the lettering's ink, yellow from 60 %, red from 90 %, darker on silver. */
         [[nodiscard]] static juce::Colour cpuColour(const kit::Palette&, int percent);
         [[nodiscard]] juce::String says() const;           // the top bar as text: name, room and kind, tempo, load
@@ -180,6 +190,9 @@ namespace coolsynth::panel
         void showRevert(bool shown);
         Readout name, room, tempo, voices, load;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 8> macros;
+        class MacroName;
+        std::array<std::unique_ptr<MacroName>, 8> macroNames; // a macro's name and grip, dragged onto a knob (WP09)
+        void placeMacroNames();
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 7> always;
         Picture picture;
         Glass laid;

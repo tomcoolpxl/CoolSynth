@@ -11,6 +11,7 @@
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Drag.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
@@ -2456,10 +2457,10 @@ namespace coolsynth::panel
     {
         // .box at the drawing's (393, 439): 320 wide, 1 px edge, padding 10 by 12. Its parts in its own coordinates.
         constexpr float boxPad = 13.0f, boxHeaderMiddle = 16.0f, boxValueY = 26.5f, boxRowsTop = 46.0f, boxRowHeight = 26.0f;
-        // The drawing's box beside the knob of its setting (P2's Cutoff, whose .kb is at 454, 528.42). GAP (WP06 question):
-        // where the box goes for another knob; here the same offset from it, kept inside the editor (the two-faces
-        // mock-up puts it under the knob)
+        // The drawing's box beside the knob of its setting (P2's Cutoff, whose .kb is at 454, 528.42). Opened by a click on
+        // a name, every knob's box has the same offset from it, kept inside the editor (D444 view 1, way C)
         constexpr float boxFromKnobX = -85.0f, boxFromKnobY = -89.42f; // from the knob's middle (the .kb is 48 wide) and its top
+        constexpr float besideGap = 8.0f, knobColumn = 48.0f;           // after a drop (D420): 8 beside the knob's .kb
         // A row (.brow): a dot of 9, the source in 84, the amount's bar 150 wide, remove in 26; 8 apart
         constexpr float rowNameX = 18.0f, rowBarX = 110.0f, rowBarWidth = 150.0f, rowRemoveX = 268.0f;
     }
@@ -2709,8 +2710,16 @@ namespace coolsynth::panel
         shown = p;
         resetLink->setHelpText("Reset " + p.setting.name + dot + "click");
         anchor = at;
+        besideTop.reset();
         movers.clear();
         setVisible(true);
+        refresh(true);
+    }
+
+    void KnobBox::openBeside(const Place& p, juce::Rectangle<float> at, float cardTop)
+    {
+        open(p, at);
+        besideTop = cardTop;
         refresh(true);
     }
 
@@ -2742,9 +2751,22 @@ namespace coolsynth::panel
         if (still)
         {
             // beside the knob as the drawing has it, kept inside the editor under its tabs
-            const float x = juce::jlimit(rowLeft, rowRight - width, anchor.getCentreX() + boxFromKnobX);
-            const float y = juce::jlimit(static_cast<float>(rack.editorTop()) + 36.0f, juce::jmax(static_cast<float>(rack.editorTop()) + 36.0f, static_cast<float>(rack.editorBottom()) - height - 12.0f),
-                                         anchor.getY() + boxFromKnobY);
+            float x = juce::jlimit(rowLeft, rowRight - width, anchor.getCentreX() + boxFromKnobX);
+            float y = juce::jlimit(static_cast<float>(rack.editorTop()) + 36.0f, juce::jmax(static_cast<float>(rack.editorTop()) + 36.0f, static_cast<float>(rack.editorBottom()) - height - 12.0f),
+                                   anchor.getY() + boxFromKnobY);
+            if (besideTop.has_value())
+            {
+                // after a drop (D420): right of the knob, 8 after its edge, else left of it, 8 before; its top on the card's;
+                // moved in to stay inside the window (questions-2.html?q=7, questions-6.html?q=5, way A)
+                const auto* board = getParentComponent();
+                const float right = board != nullptr ? static_cast<float>(board->getWidth()) : rowRight;
+                const float bottom = board != nullptr ? static_cast<float>(board->getHeight()) : static_cast<float>(rack.editorBottom());
+                x = anchor.getRight() + besideGap;
+                if (x + width > right)
+                    x = anchor.getX() - besideGap - width;
+                x = juce::jlimit(0.0f, juce::jmax(0.0f, right - width), x);
+                y = juce::jlimit(0.0f, juce::jmax(0.0f, bottom - height), *besideTop);
+            }
             setBounds(whole({ x, y, width, height + 12.0f }));
             closeLink->setBounds(whole({ width - boxPad - 10.0f, 7.0f, 14.0f, 17.0f }));
             const auto silk = type::silk();
@@ -2904,6 +2926,9 @@ namespace coolsynth::panel
         floating = std::make_unique<Unfolded>(context, *this);
         floating->setVisible(false);
         knobBox = std::make_unique<KnobBox>(context, *this);
+        dragging = std::make_unique<DragLayer>(context.skin, context.repaints);
+        names.add("drag.copy", dragging->copyPart(), [this] { return dragOn() ? "the dragged source's copy, " + modRoutings.sourceName(dragLayerIndex, dragSource) : juce::String("no drag on"); });
+        names.add("drag.line", dragging->linePart(), [this] { return dragOn() ? juce::String("the dotted line from the source to the pointer") : juce::String("no drag on"); });
         names.add("rack", *rows[0], [this] { return "the rack of layer " + juce::String(layer() == 1 ? "B" : "A"); });
         // the effects' slots whose settings changing from outside touch their cards (D384)
         auto& state = synth.getValueTreeState();
@@ -2929,6 +2954,9 @@ namespace coolsynth::panel
     Rack::~Rack()
     {
         names.remove(*rows[0]);
+        names.remove(dragging->copyPart());
+        names.remove(dragging->linePart());
+        dragging.reset();
         knobBox.reset();
         floating.reset();
         modRowFx.reset();
@@ -3209,6 +3237,7 @@ namespace coolsynth::panel
 
     void Rack::bindKnob(Knob& knob, const Place& place)
     {
+        knobPlaces[&knob] = place; // what a drop on it modulates (WP09)
         auto* p = parameter(place.setting.id);
         knob.name = place.setting.name;
         knob.lettered = place.setting.lettered;
@@ -3637,8 +3666,11 @@ namespace coolsynth::panel
 
     void Rack::openBox(const Place& place, const juce::Component& at)
     {
+        // a knob's own box, not the room around it for its rings (WP09): the box opens where it did (D444 view 1)
         auto* board = rows[0]->getParentComponent();
-        const auto area = board != nullptr ? board->getLocalArea(&at, at.getLocalBounds()).toFloat() : at.getBounds().toFloat();
+        const auto* knob = dynamic_cast<const Knob*>(&at);
+        const auto own = knob != nullptr ? knob->box() : at.getBounds();
+        const auto area = board != nullptr && at.getParentComponent() != nullptr ? board->getLocalArea(at.getParentComponent(), own).toFloat() : own.toFloat();
         knobBox->open(place, area);
     }
 
@@ -3919,5 +3951,286 @@ namespace coolsynth::panel
         }
         if (changed || (fitWaits && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown()))
             fitEffects(false);
+    }
+
+    // ---- A source dragged onto a knob (WP09: D389, D420, D425, D427, D429, D444) ------------------------------------
+
+    namespace
+    {
+        const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
+
+        /** WP11's amount in a drag's words: signed, "+25 %" (the Matrix's own words have no plus). */
+        juce::String signedPercent(float a) { return (a > 0.0f ? "+" : "") + percent(a); }
+
+        /** The component's section: the board's child it lies in. */
+        const juce::Component* sectionOf(const juce::Component* c, const juce::Component* board)
+        {
+            for (auto* at = c; at != nullptr; at = at->getParentComponent())
+                if (at->getParentComponent() == board)
+                    return at;
+            return nullptr;
+        }
+
+        bool showsOn(const juce::Component& c, const juce::Component* board)
+        {
+            for (auto* at = &c; at != nullptr && at != board; at = at->getParentComponent())
+                if (! at->isVisible())
+                    return false;
+            return true;
+        }
+
+        /** A knob's or a bar's setting, and its name as printed. */
+        juce::RangedAudioParameter* settingOf(juce::Component* control, juce::String& name)
+        {
+            if (auto* k = dynamic_cast<Knob*>(control))
+            {
+                name = k->name;
+                return k->parameter();
+            }
+            if (auto* b = dynamic_cast<RackBar*>(control))
+            {
+                name = b->place.setting.name;
+                return b->parameterOf();
+            }
+            return nullptr;
+        }
+    }
+
+    bool Rack::dragOn() const { return dragging != nullptr && dragging->on(); }
+
+    std::optional<Place> Rack::placeOf(const juce::Component& c) const
+    {
+        if (auto* bar = dynamic_cast<const RackBar*>(&c))
+            return bar->place;
+        if (const auto found = knobPlaces.find(&c); found != knobPlaces.end())
+            return found->second;
+        return std::nullopt;
+    }
+
+    juce::Component* Rack::dropTargetAt(juce::Point<float> tip) const
+    {
+        auto* board = dragging->getParentComponent();
+        if (board == nullptr || ! board->getLocalBounds().toFloat().contains(tip))
+            return nullptr;
+        auto* under = board->getComponentAt(tip.roundToInt());
+        for (auto* at = under; at != nullptr && at != board; at = at->getParentComponent())
+        {
+            if (dynamic_cast<Knob*>(at) != nullptr || dynamic_cast<RackBar*>(at) != nullptr)
+                return at;
+            // a knob's name, its count or a bar's name lie over it: the knob or bar under them
+            if (auto* parent = at->getParentComponent(); parent != nullptr && parent != board)
+                for (auto* sibling : parent->getChildren())
+                    if (sibling != at && sibling->isVisible() && (dynamic_cast<Knob*>(sibling) != nullptr || dynamic_cast<RackBar*>(sibling) != nullptr))
+                    {
+                        const auto here = parent->getLocalPoint(board, tip);
+                        const auto* knob = dynamic_cast<Knob*>(sibling);
+                        const auto box = knob != nullptr ? knob->box() : sibling->getBounds();
+                        if (box.toFloat().contains(here))
+                            return sibling;
+                    }
+        }
+        return nullptr;
+    }
+
+    juce::String Rack::dragWordsOver(int source, juce::Component* control)
+    {
+        // WP11's words for packages 9 and 10, "While dragging"
+        const int l = layer();
+        const auto from = modRoutings.sourceName(l, source);
+        if (control == nullptr)
+            return from + dot + "drop onto a highlighted knob: modulate";
+        juce::String name;
+        auto* p = settingOf(control, name);
+        const auto id = p != nullptr ? p->getParameterID() : juce::String();
+        const auto target = id.isNotEmpty() ? modRoutings.targetName(l, id) : juce::String();
+        if (target.isEmpty()) // Always, Balance, Detune, Spread, the macros
+            return from + " can't modulate " + name + ".";
+        using Reach = coolsynth::ui::ModRoutings::Reach;
+        switch (modRoutings.reach(l, source, id))
+        {
+            case Reach::yes:
+                return from + arrow + target + dot + "drop: modulate";
+            case Reach::already:
+                for (const auto& row : modRoutings.rows())
+                    if (row.source == source && row.targetId == id && (row.layer == l || id.startsWith("f")))
+                        return from + arrow + target + ": " + signedPercent(row.amount) + dot + "drop: modulation";
+                return from + arrow + target + dot + "drop: modulation";
+            case Reach::full:
+            {
+                RoutingRow::Kind kind = RoutingRow::Kind::matrix;
+                (void) modRoutings.rowKindFor(l, id, kind);
+                return "Layer " + juce::String(l == 1 ? "B" : "A") + ": all "
+                       + (kind == RoutingRow::Kind::effectRoute ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
+            }
+            case Reach::cannot:
+                break;
+        }
+        return from + " can't modulate " + target + ".";
+    }
+
+    void Rack::startDrag(int source, const juce::Component& from)
+    {
+        auto* board = dragging->getParentComponent();
+        if (board == nullptr)
+            return;
+        knobBox->close();
+        dragSource = source;
+        dragLayerIndex = layer();
+        lit.clear();
+        // what can take the source (D420, D427, questions-6.html?q=2 way A): a knob a full ring on its next track, a
+        // compact bar its edge, a very narrow card its outline (D444 view 2, way C: its small knobs unchanged); only
+        // what shows, and not what an unfolded card or the box lies over. A very narrow card where some knob cannot
+        // take the source is not drawn (D444): it does not light.
+        using Reach = coolsynth::ui::ModRoutings::Reach;
+        std::vector<DragLayer::Lit> parts;
+        std::map<RackRow::Card*, std::pair<int, int>> slimCards; // its small knobs shown, and those that take it
+        const auto takes = [&](juce::Component& c)
+        {
+            juce::String name;
+            auto* p = settingOf(&c, name);
+            return p != nullptr && modRoutings.reach(dragLayerIndex, source, p->getParameterID()) == Reach::yes;
+        };
+        const auto uncovered = [&](juce::Component& c, juce::Point<float> at)
+        {
+            return sectionOf(board->getComponentAt(at.roundToInt()), board) == sectionOf(&c, board);
+        };
+        std::function<void(juce::Component&)> visit = [&](juce::Component& c)
+        {
+            if (! c.isVisible())
+                return;
+            if (auto* k = dynamic_cast<Knob*>(&c))
+            {
+                if (k->look().size < 30.0f) // a very narrow card's small knob
+                {
+                    if (auto* card = dynamic_cast<RackRow::Card*>(k->getParentComponent()))
+                    {
+                        auto& count = slimCards[card];
+                        ++count.first;
+                        count.second += takes(*k) ? 1 : 0;
+                    }
+                    return;
+                }
+                const auto middle = board->getLocalPoint(k, k->centre());
+                if (takes(*k) && uncovered(*k, middle))
+                {
+                    const float r = k->look().size * 0.5f - 11.0f + 7.5f + 3.0f * static_cast<float>(juce::jmin<std::size_t>(k->rings.size(), 2));
+                    parts.push_back({ DragLayer::Lit::Kind::ring, juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(middle) });
+                    lit.add(names.nameOf(*k));
+                }
+                return;
+            }
+            if (auto* b = dynamic_cast<RackBar*>(&c))
+            {
+                const auto area = board->getLocalArea(b, b->getLocalBounds()).toFloat();
+                if (takes(*b) && uncovered(*b, area.getCentre()))
+                {
+                    parts.push_back({ DragLayer::Lit::Kind::bar, area });
+                    lit.add(names.nameOf(*b));
+                }
+                return;
+            }
+            for (auto* child : c.getChildren())
+                visit(*child);
+        };
+        for (auto* section : sections())
+            if (section != knobBox.get() && showsOn(*section, board))
+                visit(*section);
+        for (const auto& [card, count] : slimCards)
+            if (count.first > 0 && count.second == count.first && card->getParentComponent() != nullptr)
+            {
+                const auto area = board->getLocalArea(card->getParentComponent(), card->area);
+                if (uncovered(*card, area.getCentre()))
+                {
+                    parts.push_back({ DragLayer::Lit::Kind::card, area });
+                    lit.add(names.nameOf(*card));
+                }
+            }
+        const auto chip = board->getLocalArea(&from, from.getLocalBounds()).toFloat();
+        dragging->start(modRoutings.sourceName(dragLayerIndex, source), sourceColour(source), { chip.getCentreX(), chip.getY() }, std::move(parts));
+        dragWords = dragWordsOver(source, nullptr);
+    }
+
+    void Rack::moveDrag(juce::Point<float> tip)
+    {
+        if (! dragOn())
+            return;
+        dragging->moveTo(tip);
+        dragWords = dragWordsOver(dragSource, dropTargetAt(tip));
+    }
+
+    void Rack::moveDrag(const juce::MouseEvent& e) { moveDrag(e.getEventRelativeTo(dragging.get()).position); }
+
+    juce::String Rack::dropDrag(const juce::MouseEvent& e) { return dropDrag(e.getEventRelativeTo(dragging.get()).position); }
+
+    juce::String Rack::dropDrag(juce::Point<float> tip)
+    {
+        if (! dragOn())
+            return {};
+        dragging->moveTo(tip);
+        auto* control = dropTargetAt(tip);
+        const int source = dragSource, l = dragLayerIndex;
+        dragging->stop();
+        lit.clear();
+        dragWords.clear();
+        const auto notice = [this](const juce::String& text)
+        {
+            if (actions.notice)
+                actions.notice(text);
+            return text;
+        };
+        const auto from = modRoutings.sourceName(l, source);
+        if (control == nullptr)
+            return notice("No modulation added.");
+        juce::String name;
+        auto* p = settingOf(control, name);
+        const auto id = p != nullptr ? p->getParameterID() : juce::String();
+        const auto target = id.isNotEmpty() ? modRoutings.targetName(l, id) : juce::String();
+        const auto place = placeOf(*control);
+        using Reach = coolsynth::ui::ModRoutings::Reach;
+        const auto reach = target.isNotEmpty() ? modRoutings.reach(l, source, id) : Reach::cannot;
+        if (reach == Reach::cannot || ! place.has_value())
+            return notice(from + " can't modulate " + (target.isNotEmpty() ? target : name) + ".");
+        if (reach == Reach::full)
+            return notice(dragWordsOver(source, control));
+        if (reach == Reach::yes && modRoutings.add(l, source, id, 0.25f) < 0) // one undo step
+            return notice(from + " can't modulate " + target + ".");
+        // the box beside the knob, its top on the card's (D420); a knob's .kb is 48 wide, a bar its own
+        auto* board = dragging->getParentComponent();
+        auto own = control->getBounds().toFloat();
+        if (auto* k = dynamic_cast<Knob*>(control))
+            own = k->box().toFloat();
+        auto anchor = board->getLocalArea(control->getParentComponent(), own);
+        if (auto* k = dynamic_cast<Knob*>(control); k != nullptr && k->look().size >= 30.0f)
+            anchor = anchor.withSizeKeepingCentre(knobColumn, anchor.getHeight());
+        float cardTop = anchor.getY();
+        if (auto* card = dynamic_cast<RackRow::Card*>(control->getParentComponent()); card != nullptr && card->getParentComponent() != nullptr)
+            cardTop = board->getLocalArea(card->getParentComponent(), card->area).getY();
+        else if (auto* section = sectionOf(control, board))
+            cardTop = static_cast<float>(section->getY());
+        if (actions.changed)
+            actions.changed();
+        knobBox->openBeside(*place, anchor, cardTop);
+        if (reach == Reach::already)
+            return "The box of " + target + " opened: " + from + " modulates it already.";
+        return notice("Modulation added: " + from + arrow + target + ": " + signedPercent(0.25f));
+    }
+
+    void Rack::cancelDrag()
+    {
+        if (! dragOn())
+            return;
+        dragging->stop();
+        lit.clear();
+        dragWords.clear();
+    }
+
+    juce::String Rack::dragSays() const
+    {
+        if (! dragOn())
+            return "no drag on";
+        auto* control = dropTargetAt(dragging->tip());
+        return "dragging " + modRoutings.sourceName(dragLayerIndex, dragSource) + ", over "
+               + (control != nullptr ? names.nameOf(*control) : juce::String("nothing")) + "; lit: "
+               + (lit.isEmpty() ? juce::String("nothing") : lit.joinIntoString(", "));
     }
 }

@@ -421,6 +421,16 @@ namespace coolsynth::ui
         return freeRows(layer, d.kind) == 0 ? Reach::full : Reach::yes;
     }
 
+    juce::String ModRoutings::targetName(int layer, const juce::String& parameterId) const
+    {
+        layer = juce::jlimit(0, 1, layer);
+        Destination d;
+        if (! destinationOf(layer, parameterId, d))
+            return {};
+        const auto& state = synth.getValueTreeState();
+        return (d.kind == Kind::matrix ? matrixTarget(state, layer, d.number) : effectTarget(state, layer, d.number)).name;
+    }
+
     int ModRoutings::add(int layer, int source, const juce::String& parameterId, float amount)
     {
         layer = juce::jlimit(0, 1, layer);

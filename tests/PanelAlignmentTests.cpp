@@ -539,7 +539,28 @@ public:
         if (labels.size() == 2)
             same(labels[0].area.getCentreY(), labels[1].area.getCentreY(), what + ": one label line");
         knobLines(board, board.playStrip(), what + ", the Play strip");
-        const auto lid = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getHeight() > 30.0f && p.area.getY() > 180.0f && p.area.getBottom() < 324.0f; });
+        // WP09: each macro's grip, its right edge 4 before its name's capitals, on their middle (D420, questions-2.html?q=2 way B)
+        {
+            const auto grips = ofKind(parts, { "grip" });
+            expectEquals(static_cast<int>(grips.size()), 8, what + ": eight grips");
+            juce::StringArray offsets;
+            for (const auto& grip : grips)
+            {
+                std::optional<Part> name;
+                for (const auto& t : ofKind(parts, { "text" }, [&](const Part& q) { return std::abs(q.area.getCentreY() - grip.area.getCentreY()) < 4.0f && q.area.getX() > grip.area.getRight() - 1.0f; }))
+                    if (! name.has_value() || t.area.getX() < name->area.getX())
+                        name = t;
+                expect(name.has_value(), what + ": a name after the grip at " + grip.area.toString());
+                if (! name.has_value())
+                    continue;
+                same(name->area.getX() - grip.area.getRight(), 4.0f, what + ": " + name->text + "'s grip 4 before it");
+                same(name->area.getCentreY(), grip.area.getCentreY(), what + ": " + name->text + "'s grip on its middle");
+                offsets.add(name->text + " " + juce::String(name->area.getX() - grip.area.getRight() - 4.0f, 2) + " / "
+                            + juce::String(name->area.getCentreY() - grip.area.getCentreY(), 2));
+            }
+            logMessage(what + ": grip to name less 4 / middle offset: " + offsets.joinIntoString(", "));
+        }
+        const auto lid =ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getHeight() > 30.0f && p.area.getY() > 180.0f && p.area.getBottom() < 324.0f; });
         expectEquals(static_cast<int>(lid.size()), 1, what + ": the lid's button");
         if (lid.size() == 1)
         {

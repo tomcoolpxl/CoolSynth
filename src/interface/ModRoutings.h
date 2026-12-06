@@ -57,6 +57,8 @@ namespace coolsynth::ui
         [[nodiscard]] Reach reach(int layer, int source, const juce::String& parameterId);
         /** The kind of row a setting takes in a layer (a matrix row or an effect route); false when none reaches it. */
         [[nodiscard]] bool rowKindFor(int layer, const juce::String& parameterId, RoutingRow::Kind& kind) const;
+        /** A setting's name as the Matrix names a target, "A · P2 Ladder · Cutoff"; empty when no row reaches it. */
+        [[nodiscard]] juce::String targetName(int layer, const juce::String& parameterId) const;
 
         /** Each is one undo step. `add` returns the new row's index, or -1 when reach() is not yes: a drop or the
             Matrix's grid never makes a dead or a doubled row. */

@@ -2,6 +2,7 @@
 
 #include <array>
 #include <atomic>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -37,6 +38,7 @@ namespace coolsynth::panel
     class Rack;
     class SourceStrip;
     class ModulatorRow;
+    class DragLayer;
 
     /** A crowded effects row (D382, D384, docs/design/interface-packages/WP06-effects-row.md): an effect's card in three
         sizes, and the rule that fits the row, as coolsynth-etched-effects-row.html's fit() has it. */
@@ -196,6 +198,10 @@ namespace coolsynth::panel
 
         /** Opens the box of a setting, beside the knob or bar whose box in the board is `anchor`. */
         void open(const Place&, juce::Rectangle<float> anchor);
+        /** Opens it after a drop (D420, questions-2.html?q=7 and questions-6.html?q=5, way A): its left 8 after the
+            knob's right edge, else its right 8 before the knob's left; its top on the card's top; inside the window.
+            The anchor is the knob's (48 wide for a card's knob, the .kb) or the bar's box in the board. */
+        void openBeside(const Place&, juce::Rectangle<float> anchor, float cardTop);
         void close();
         [[nodiscard]] bool isOpen() const noexcept { return isVisible(); }
         [[nodiscard]] const Place& place() const noexcept { return shown; }
@@ -213,6 +219,7 @@ namespace coolsynth::panel
         Rack& rack;
         Place shown;
         juce::Rectangle<float> anchor;
+        std::optional<float> besideTop; // opened after a drop: beside its knob, its top on the card's
         std::vector<coolsynth::ui::RoutingRow> movers;
         std::vector<std::unique_ptr<Row>> pool;
         std::unique_ptr<Link> closeLink, matrixLink, resetLink;
@@ -234,6 +241,8 @@ namespace coolsynth::panel
             /** A Sample or Grain card's sample (its knob 1) clicked: the browser on Samples as that card's (D442, WP10
                 chunk 11); layer 0 A or 1 B, slot 1 to 3. */
             std::function<void(int layer, int slot)> openSamples;
+            /** A notice on the hint line (WP09: a drop's "Modulation added: ...", a full layer). */
+            std::function<void(const juce::String&)> notice;
         };
 
         Rack(Section::Context, SynthAudioProcessor&, UiMap&, Actions);
@@ -378,6 +387,34 @@ namespace coolsynth::panel
         };
         [[nodiscard]] Measures measures() const;
 
+        // A source dragged onto a knob (WP09: D389, D420, D425, D427, D429, D444)
+        /** A press on a chip or a macro's name moved 5: the copy follows the pointer from the top middle of the
+            chip or name, and every knob and bar that can take the source (ModRoutings::reach, the layer in view) lights. */
+        void startDrag(int source, const juce::Component& from);
+        /** The pointer's tip, in the board: the hint line says what a drop there would do. */
+        void moveDrag(juce::Point<float> tip);
+        void moveDrag(const juce::MouseEvent&);
+        /** Let go at the tip: a new modulation at +25 %, one undo step, and the knob's box beside it; the box of the one
+            there already; or a notice. Returns what it did, in the notice's words. */
+        juce::String dropDrag(juce::Point<float> tip);
+        juce::String dropDrag(const juce::MouseEvent&);
+        /** Esc (D429): nothing made, nothing stays lit. */
+        void cancelDrag();
+        [[nodiscard]] bool dragOn() const;
+        /** The hint line while a drag is on (WP11's words for packages 9 and 10). */
+        [[nodiscard]] juce::String dragLine() const { return dragWords; }
+        /** read_screen's words while a drag is on: the source, the names of what is lit, where the pointer is. */
+        [[nodiscard]] juce::String dragSays() const;
+        /** The names of what lights for the dragged source ("card.A.P2.knob.1", "card.M.F2" for a very narrow card). */
+        [[nodiscard]] const juce::StringArray& litNames() const noexcept { return lit; }
+        [[nodiscard]] DragLayer& dragLayer() noexcept { return *dragging; }
+        /** What a drop at the tip lands on: a knob or a bar of the rack, any other knob, or none. */
+        [[nodiscard]] juce::Component* dropTargetAt(juce::Point<float> tip) const;
+        /** A knob's or bar's setting where the rack placed it (bindKnob, a bar's bind); none for any other control. */
+        [[nodiscard]] std::optional<Place> placeOf(const juce::Component&) const;
+        /** The words a drag of a source says over a control (null: over nothing). */
+        [[nodiscard]] juce::String dragWordsOver(int source, juce::Component* control);
+
     private:
         /** The effects row laid out again if its sizes changed; while a mouse button is held, after it is let go. */
         void fitEffects(bool remember);
@@ -394,6 +431,11 @@ namespace coolsynth::panel
         std::unique_ptr<ModulatorRow> modRow, modRowFx;
         std::unique_ptr<Unfolded> floating;
         std::unique_ptr<KnobBox> knobBox;
+        std::unique_ptr<DragLayer> dragging;
+        int dragSource = 0, dragLayerIndex = 0;
+        juce::String dragWords;
+        juce::StringArray lit;
+        std::map<const juce::Component*, Place> knobPlaces; // every rack knob's setting, from bindKnob
         int top = 324, bottom = 979;
         bool shownNow = false;
         bool inEffects = false; // the modulator row folded, a chip clicked: its settings where the effects are (D397)

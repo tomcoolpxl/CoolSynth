@@ -326,7 +326,7 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 
 | Folder | What is in it |
 | --- | --- |
-| `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), `PanelEditor`, the undo history; `panel/`: the new panel (D375, WP04): the board, its frame clock and live pass, the map of names, the Play strip with the Out meter, the sound list, the rack (a modulated knob's rings, count and value in use from `ModRoutings` and the live record, WP09), the source strip and the modulator row (WP08), the hint line and keys |
+| `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), `PanelEditor`, the undo history; `panel/`: the new panel (D375, WP04): the board, its frame clock and live pass, the map of names, the Play strip with the Out meter, the sound list, the rack (a modulated knob's rings, count and value in use from `ModRoutings` and the live record, WP09; a source dragged onto a knob, its copy, line and lit targets on `Drag`'s layer over the board), the source strip and the modulator row (WP08), the hint line and keys |
 | `src/synth/v3` | The V3 engine: `EngineV3`, `SoundUnit`, `Part` (a layer), `Voice`, every generator and processor, the modulators and matrix, the insert effects, the sample and user libraries, `AudioWorkers` |
 | `src/synth` | Code from before V3 that V3 still uses: the arpeggiator, Euclidean rhythms, the effects of the master rack, the 2× half-band filter |
 | `src/parameters` | The parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters |

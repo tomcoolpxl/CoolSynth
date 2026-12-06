@@ -273,6 +273,18 @@ Built nearest the drawings and D444; none blocks the drag.
 - A setting that does not move under modulation (Unison's voice count, a choice) takes none: no ring, no row, and it will not light during a drag.
 - The value in use of the Amp's Level and Pan shows only while the layer has a voice; an LFO's Rate in use shows only with Sync off (a synced rate follows the tempo, not drawn).
 
+## Left open by WP09's build, bundle 2 (the drag)
+
+Built nearest the drawings, D420, D427 and D444.
+- A knob the source already moves does not light: its own ring shows it. A drop on it still opens its box (D425). No drawing has the case.
+- A very narrow card where some small knob cannot take the source lights nothing (D444: not drawn). Seen in the drag-step-seq picture: Step Seq and the master's Delay very narrow, whose Mode takes nothing.
+- The copy's name has 4 of room each side inside its 1 px edge, the builder's measure; "Global LFO 1" makes it 83 wide, "Env 2" keeps the 74.
+- questions-6.html?q=4 draws a macro's name dragged with no dotted line; built with q1's line, from the top middle of the name and its grip.
+- After a drop the box comes 8 beside the knob's 48 column, its top on the card's, kept inside the window, not under the tabs (D420). The box's own rows still read "25 %" where questions-2.html?q=7 writes "+25 %" in the bar: the box's words are WP06's (D401).
+- The hint line's "+25 %" in "Modulation added: ..." and "...: +40 % · drop: modulation" is signed as WP11 writes it; the Matrix's own amounts stay unsigned.
+- A press that moves under 5 px is a click; 5 is the two-faces mock-up's, as the drawings give no number.
+- Escape during a drag puts the source back; the press still ends with nothing added.
+
 ## For the builder
 
 A brief for one agent, after the WP10 engine builder has committed chunk 1: it holds the build folder and edits the parameter files now.

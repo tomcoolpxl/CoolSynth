@@ -20,7 +20,9 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Browser.h"
+#include "plugin/panel/Drag.h"
 #include "plugin/panel/Editor.h"
+#include "plugin/panel/KeysRow.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Parts.h"
@@ -1086,6 +1088,325 @@ public:
             expect(small.setLive(juce::jlimit(0.0f, 1.0f, small.value() + 1.5f / travel)) || small.liveShown().has_value(), "over a pixel: shown");
         }
 
+        beginTest("WP09: a source dragged onto a knob: a press that does not move chooses the chip; what lights; the hint line; +25 % in one undo step and the box beside the knob");
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            using Reach = coolsynth::ui::ModRoutings::Reach;
+            const auto src = [](sv3::ModSource s) { return static_cast<int>(s); };
+            const juce::String id = "pA.g1.p4"; // G1 VA's Detune
+            for (const auto& r : routings.movers(id))
+                routings.remove(r);
+            panel->frameNow();
+            auto* chip = map.find("source.env2");
+            auto* detune = dynamic_cast<Knob*>(map.find("card.A.G1.knob.3"));
+            expect(chip != nullptr && detune != nullptr, "Env 2's chip and Detune");
+            const int env2 = src(sv3::ModSource::env2);
+            const auto env2Name = routings.sourceName(0, env2);
+            const auto press = [](juce::Component& c, juce::Point<float> at, juce::Point<float> down, bool dragged)
+            {
+                auto mouse = juce::Desktop::getInstance().getMainMouseSource();
+                const auto now = juce::Time::getCurrentTime();
+                return juce::MouseEvent(mouse, at, dragged ? juce::ModifierKeys::leftButtonModifier : juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                        &c, &c, now, down, now, 1, dragged);
+            };
+            const auto envRowOn = [&](const juce::String& on, int source) -> std::optional<coolsynth::ui::RoutingRow>
+            {
+                for (const auto& r : routings.movers(on))
+                    if (r.source == source)
+                        return r;
+                return std::nullopt;
+            };
+            const auto onBoard = [&](Knob& k) { return board.getLocalPoint(&k, k.centre()); };
+            const auto boxSide = [&](Knob& k, const juce::String& what)
+            {
+                // D420, D444 view 1: right of the knob's 48 column, 8 after it, else left, 8 before; the top on the card's
+                const auto anchor = board.getLocalArea(k.getParentComponent(), k.box().toFloat()).withSizeKeepingCentre(48.0f, static_cast<float>(k.box().getHeight()));
+                const auto box = board.getLocalArea(rack.box().getParentComponent(), rack.box().getBounds()).toFloat();
+                const bool right = std::abs(box.getX() - (anchor.getRight() + 8.0f)) < 1.0f;
+                const bool left = std::abs(box.getRight() - (anchor.getX() - 8.0f)) < 1.0f;
+                expect(right || left, what + ": the box 8 beside the knob, at " + box.toString() + ", the knob's column " + anchor.toString());
+                expect(box.getX() >= 0.0f && box.getRight() <= static_cast<float>(board.getWidth()), what + ": inside the window");
+                logMessage(what + ": the box " + (right ? "right" : left ? "left" : "elsewhere") + " of the knob, at " + box.toString()
+                           + "; the knob's column " + anchor.toString());
+                return box;
+            };
+            if (chip != nullptr && detune != nullptr)
+            {
+                const auto start = chip->getLocalBounds().toFloat().getCentre();
+                const auto onDetune = chip->getLocalPoint(detune, detune->centre());
+                // a press that does not move is a click: the chip chosen (D420)
+                view.selectedModulator = "env1";
+                chip->mouseDown(press(*chip, start, start, false));
+                chip->mouseUp(press(*chip, start, start, false));
+                expect(! rack.dragOn(), "a click, no drag");
+                expectEquals(view.selectedModulator, juce::String("env2"), "the click chose Env 2");
+                // a drag from 5 px (the two-faces mock-up)
+                chip->mouseDown(press(*chip, start, start, false));
+                chip->mouseDrag(press(*chip, start.translated(0.0f, -4.0f), start, true));
+                expect(! rack.dragOn(), "4 px: still a press");
+                chip->mouseDrag(press(*chip, start.translated(0.0f, -6.0f), start, true));
+                expect(rack.dragOn(), "6 px: a drag");
+                const auto lit = rack.litNames();
+                expect(lit.contains("card.A.G1.knob.3"), "Detune lights for Env 2: " + lit.joinIntoString(", "));
+                for (const auto& n : lit)
+                {
+                    expect(n.startsWith("card."), n + ": only the rack's knobs and bars light, never a macro");
+                    juce::RangedAudioParameter* p = nullptr;
+                    if (auto* k = dynamic_cast<Knob*>(map.find(n)))
+                        p = k->parameter();
+                    expect(p == nullptr || routings.reach(0, env2, p->getParameterID()) == Reach::yes, n + " lights and can take Env 2");
+                }
+                logMessage("Env 2 lights " + juce::String(lit.size()) + ": " + lit.joinIntoString(", "));
+                expect(valueOf(map, "drag.copy").contains(env2Name), valueOf(map, "drag.copy"));
+                expect(rack.dragLine() == env2Name + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "drop onto a highlighted knob: modulate", rack.dragLine());
+                chip->mouseDrag(press(*chip, onDetune, start, true));
+                const auto over = env2Name + juce::String(juce::CharPointer_UTF8(" \xe2\x86\x92 ")) + routings.targetName(0, id)
+                                  + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "drop: modulate";
+                expect(rack.dragLine() == over, rack.dragLine() + " / " + over);
+                expect(rack.dragSays().contains("over card.A.G1.knob.3"), rack.dragSays());
+                panel->frameNow(); // a frame keeps the drag's words on the hint line
+                expect(board.hintLine().says() == over, "the hint line: " + board.hintLine().says());
+                const auto rowsBefore = routings.rows().size();
+                chip->mouseUp(press(*chip, onDetune, start, true));
+                expect(! rack.dragOn(), "let go");
+                expectEquals(static_cast<int>(routings.rows().size()), static_cast<int>(rowsBefore) + 1, "one routing more");
+                const auto added = envRowOn(id, env2);
+                expect(added.has_value() && std::abs(added->amount - 0.25f) < 1.0e-5f, "Env 2 on Detune at +25 %");
+                expect(board.hintLine().says().contains("Modulation added: " + env2Name), board.hintLine().says());
+                expect(rack.box().isOpen() && rack.box().place().setting.id == id, "Detune's box open");
+                if (rack.box().isOpen())
+                {
+                    const auto box = boxSide(*detune, "Detune");
+                    if (auto* card = map.find("card.A.G1"))
+                    {
+                        const auto cardTop = board.getLocalArea(card->getParentComponent(), card->getBounds()).toFloat().getY();
+                        expect(std::abs(box.getY() - cardTop) < 1.0f, "the box's top on G1's: " + juce::String(box.getY(), 2) + " and " + juce::String(cardTop, 2));
+                    }
+                }
+                expect(synth->undo(), "one undo step");
+                panel->frameNow();
+                expect(! envRowOn(id, env2).has_value(), "the drop undone at once");
+                expect(panel->clickForMcp("box.close").startsWith("Clicked") || ! rack.box().isOpen());
+            }
+            if (chip != nullptr && detune != nullptr)
+            {
+                // a source that modulates the knob already: no second routing, its box opens
+                expect(routings.add(0, env2, id, 0.4f) >= 0);
+                panel->frameNow();
+                const auto rowsBefore = routings.rows().size();
+                rack.startDrag(env2, *chip);
+                rack.moveDrag(onBoard(*detune));
+                expect(rack.dragLine().contains("+40 %") && rack.dragLine().endsWith("drop: modulation"), rack.dragLine());
+                expect(! rack.litNames().contains("card.A.G1.knob.3"), "a knob it modulates already does not light");
+                const auto said = rack.dropDrag(onBoard(*detune));
+                expect(said.contains("already"), said);
+                expectEquals(static_cast<int>(routings.rows().size()), static_cast<int>(rowsBefore), "no routing more");
+                expect(envRowOn(id, env2).has_value() && std::abs(envRowOn(id, env2)->amount - 0.4f) < 1.0e-5f, "its amount kept");
+                expect(rack.box().isOpen() && rack.box().place().setting.id == id, "its box open");
+                // nothing under the tip: nothing added
+                rack.startDrag(env2, *chip);
+                expectEquals(rack.dropDrag({ 2.0f, 2.0f }), juce::String("No modulation added."));
+                expectEquals(static_cast<int>(routings.rows().size()), static_cast<int>(rowsBefore), "nothing added");
+                expect(! rack.box().isOpen(), "a drag closes the box first");
+                for (const auto& r : routings.movers(id))
+                    routings.remove(r);
+                panel->frameNow();
+            }
+            // what lights for each kind of source: only knobs and bars that can take it; a voice source never an effect of the master
+            for (const auto s : { sv3::ModSource::env1, sv3::ModSource::lfo1, sv3::ModSource::glfo1, sv3::ModSource::velocity, sv3::ModSource::macro1 })
+            {
+                if (chip == nullptr)
+                    break;
+                rack.startDrag(src(s), *chip);
+                const auto lit = rack.litNames();
+                int checked = 0;
+                for (const auto& n : lit)
+                    if (auto* k = dynamic_cast<Knob*>(map.find(n)); k != nullptr && k->parameter() != nullptr)
+                    {
+                        ++checked;
+                        expect(routings.reach(0, src(s), k->parameter()->getParameterID()) == Reach::yes, routings.sourceName(0, src(s)) + " lights " + n);
+                    }
+                expect(! lit.isEmpty(), routings.sourceName(0, src(s)) + " lights something");
+                if (auto* delayTime = dynamic_cast<Knob*>(map.find("card.M.F1.knob.1")); delayTime != nullptr && delayTime->parameter() != nullptr)
+                {
+                    const bool can = routings.reach(0, src(s), delayTime->parameter()->getParameterID()) == Reach::yes;
+                    expect(lit.contains("card.M.F1.knob.1") == can, routings.sourceName(0, src(s)) + " and the master's Delay Time: lit as it can take it");
+                    if (s == sv3::ModSource::velocity)
+                        expect(! can, "Velocity, a voice's source, cannot reach a master effect");
+                }
+                logMessage(routings.sourceName(0, src(s)) + " lights " + juce::String(lit.size()) + " (" + juce::String(checked) + " knobs)");
+                rack.cancelDrag();
+            }
+            // Velocity dropped on the master's Delay Time: no routing, the reason on the hint line
+            if (auto* delayTime = dynamic_cast<Knob*>(map.find("card.M.F1.knob.1")); delayTime != nullptr && chip != nullptr)
+            {
+                const auto rowsBefore = routings.rows().size();
+                rack.startDrag(src(sv3::ModSource::velocity), *chip);
+                rack.moveDrag(onBoard(*delayTime));
+                expect(rack.dragLine().contains("can't modulate"), rack.dragLine());
+                const auto said = rack.dropDrag(onBoard(*delayTime));
+                expect(said.contains("can't modulate"), said);
+                expectEquals(static_cast<int>(routings.rows().size()), static_cast<int>(rowsBefore), "no routing");
+            }
+            // a macro's name dragged by the mouse, as a chip (D420)
+            if (auto* macroName = map.find("macro.1.name"); macroName != nullptr && detune != nullptr)
+            {
+                expect(macroName->isVisible() && macroName->getWidth() > 0, "macro 1's name is there to drag");
+                const auto start = macroName->getLocalBounds().toFloat().getCentre();
+                const auto onDetune = macroName->getLocalPoint(detune, detune->centre());
+                macroName->mouseDown(press(*macroName, start, start, false));
+                macroName->mouseDrag(press(*macroName, start.translated(0.0f, 8.0f), start, true));
+                expect(rack.dragOn(), "a macro's name drags");
+                macroName->mouseDrag(press(*macroName, onDetune, start, true));
+                macroName->mouseUp(press(*macroName, onDetune, start, true));
+                const auto row = envRowOn(id, src(sv3::ModSource::macro1));
+                expect(row.has_value() && std::abs(row->amount - 0.25f) < 1.0e-5f, "Macro 1 on Detune at +25 %");
+                expect(synth->undo(), "one undo step");
+                panel->frameNow();
+                if (rack.box().isOpen())
+                    expect(panel->clickForMcp("box.close").startsWith("Clicked"));
+                logMessage("macro.1.name: " + valueOf(map, "macro.1.name") + "; its hint line: " + macroName->getHelpText());
+                expect(macroName->getHelpText().endsWith(juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "drag onto a knob: modulate"), macroName->getHelpText());
+            }
+            // Escape puts the source back
+            if (chip != nullptr)
+            {
+                rack.startDrag(env2, *chip);
+                expect(panel->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape taken");
+                expect(! rack.dragOn(), "Escape ends the drag");
+            }
+            // the Amp's Level (questions-6.html?q=5): its box headed "A · Amp" and "Level"
+            {
+                Knob* level = nullptr;
+                for (int n = 1; n <= 8 && level == nullptr; ++n)
+                    if (auto* k = dynamic_cast<Knob*>(map.find("card.A.AMP.knob." + juce::String(n))); k != nullptr && k->parameter() != nullptr
+                                                                                                       && k->parameter()->getParameterID() == "pA.mix.level")
+                        level = k;
+                expect(level != nullptr, "the Amp's Level knob");
+                if (level != nullptr && chip != nullptr)
+                {
+                    rack.startDrag(env2, *chip);
+                    expect(rack.litNames().contains(map.nameOf(*level)), "the Amp's Level lights");
+                    const auto said = rack.dropDrag(onBoard(*level));
+                    expect(said.startsWith("Modulation added: " + env2Name), said);
+                    expect(rack.box().isOpen(), "its box");
+                    expectEquals(rack.box().place().where, juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Amp")));
+                    expectEquals(rack.box().place().setting.name, juce::String("Level"));
+                    if (rack.box().isOpen())
+                        (void) boxSide(*level, "the Amp's Level");
+                    expect(synth->undo());
+                    panel->frameNow();
+                    if (rack.box().isOpen())
+                        expect(panel->clickForMcp("box.close").startsWith("Clicked"));
+                }
+            }
+            // the copy holds a long name whole (D427)
+            {
+                using coolsynth::panel::DragLayer;
+                const float longOne = DragLayer::copyWidthFor("Global LFO 1"), shortOne = DragLayer::copyWidthFor("Env 2");
+                expect(shortOne >= 74.0f && longOne >= shortOne, "the copy 74 wide at least");
+                logMessage("the copy: " + juce::String(shortOne, 1) + " wide for Env 2, " + juce::String(longOne, 1) + " for Global LFO 1");
+            }
+            // what one move of the drag costs to draw: the board under the copy and the line, at 175 % with the software
+            // renderer (WP08's numbers: 3.8 ms a live pass with a note on three LFOs, 4.2 ms every slot filled)
+            if (chip != nullptr)
+            {
+                auto& layerOver = rack.dragLayer();
+                rack.startDrag(env2, *chip);
+                auto tip = board.getLocalPoint(chip, chip->getLocalBounds().toFloat().getCentre());
+                juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(board.getWidth()) * 1.75f), juce::roundToInt(static_cast<float>(board.getHeight()) * 1.75f),
+                                  true, juce::SoftwareImageType());
+                const auto paintRegion = [&](const juce::RectangleList<int>& region)
+                {
+                    juce::Graphics g(image);
+                    g.addTransform(juce::AffineTransform::scale(1.75f));
+                    g.reduceClipRegion(region);
+                    const double t0 = juce::Time::getMillisecondCounterHiRes();
+                    board.paintEntireComponent(g, true);
+                    return juce::Time::getMillisecondCounterHiRes() - t0;
+                };
+                const auto paintArea = [&](juce::Rectangle<int> area) { return paintRegion(juce::RectangleList<int>(area)); };
+                const auto medianOf = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return v[v.size() / 2]; };
+                (void) paintArea(board.getLocalBounds()); // the kept images made
+                std::vector<double> whole, parts, union_;
+                for (int i = 0; i < 5; ++i)
+                {
+                    whole.push_back(paintArea(board.getLocalBounds()));
+                    parts.push_back(paintRegion(layerOver.litRegion()));
+                    union_.push_back(paintArea(layerOver.litRegion().getBounds()));
+                }
+                const double first = medianOf(parts);
+                logMessage("the lit parts at the drag's start and end, " + juce::String(layerOver.litRegion().getNumRectangles()) + " of them: each its own "
+                           + juce::String(first, 2) + " ms, as one rectangle " + juce::String(medianOf(union_), 2) + " ms; the whole board "
+                           + juce::String(medianOf(whole), 2) + " ms (medians of five)");
+                std::vector<double> ms;
+                for (int i = 0; i < 9; ++i)
+                {
+                    const auto before = layerOver.copyArea().getUnion(layerOver.lineArea());
+                    tip = tip.translated(-6.0f, -4.0f);
+                    rack.moveDrag(tip);
+                    const auto area = before.getUnion(layerOver.copyArea().getUnion(layerOver.lineArea())).withTrimmedBottom(-14.0f).expanded(2.0f);
+                    ms.push_back(paintArea(area.getSmallestIntegerContainer()));
+                }
+                std::sort(ms.begin(), ms.end());
+                {
+                    // the last move's area, split: the board under it without the drag, and the drag's own drawing
+                    const auto area = layerOver.copyArea().getUnion(layerOver.lineArea()).withTrimmedBottom(-14.0f).expanded(8.0f).getSmallestIntegerContainer();
+                    std::vector<double> under, own;
+                    for (int i = 0; i < 5; ++i)
+                    {
+                        layerOver.setVisible(false);
+                        under.push_back(paintArea(area));
+                        layerOver.setVisible(true);
+                        juce::Graphics g(image);
+                        g.addTransform(juce::AffineTransform::scale(1.75f));
+                        g.reduceClipRegion(area);
+                        const double t0 = juce::Time::getMillisecondCounterHiRes();
+                        layerOver.paintEntireComponent(g, true);
+                        own.push_back(juce::Time::getMillisecondCounterHiRes() - t0);
+                    }
+                    logMessage("a move's area " + area.toString() + ": the board under it " + juce::String(medianOf(under), 2) + " ms, the drag's own drawing "
+                               + juce::String(medianOf(own), 2) + " ms");
+                }
+                rack.cancelDrag();
+                logMessage("a drag's first frame (every lit part, the copy at the chip): " + juce::String(first, 2) + " ms; a move's frame, median of nine: " + juce::String(ms[4], 2)
+                           + " ms, worst " + juce::String(ms.back(), 2) + " ms (WP08: 3.8 and 4.2 ms, the budget 3)");
+            }
+            // a layer whose 24 mod slots are full: nothing added, the reason on the hint line
+            if (chip != nullptr)
+            {
+                const juce::StringArray targets { "pA.g1.p1", "pA.g1.p2", "pA.g1.p3", "pA.g1.p4", "pA.g1.level", "pA.g1.pan", "pA.g2.level", "pA.g2.pan" };
+                std::vector<std::pair<int, juce::String>> filled;
+                for (const auto s : { sv3::ModSource::env1, sv3::ModSource::env3, sv3::ModSource::lfo1, sv3::ModSource::lfo2, sv3::ModSource::velocity, sv3::ModSource::key })
+                    for (const auto& t : targets)
+                        if (routings.reach(0, src(s), t) == Reach::yes && routings.add(0, src(s), t, 0.1f) >= 0)
+                            filled.emplace_back(src(s), t);
+                auto* cutoff = dynamic_cast<Knob*>(map.find("card.A.P2.knob.1"));
+                expect(cutoff != nullptr && cutoff->parameter() != nullptr && routings.reach(0, env2, cutoff->parameter()->getParameterID()) == Reach::full,
+                       "the layer's slots are full");
+                if (cutoff != nullptr)
+                {
+                    panel->frameNow();
+                    const auto rowsBefore = routings.rows().size();
+                    rack.startDrag(env2, *chip);
+                    expect(! rack.litNames().contains("card.A.P2.knob.1"), "nothing lights on a full layer");
+                    const auto said = rack.dropDrag(onBoard(*cutoff));
+                    expectEquals(said, juce::String("Layer A: all 24 mod slots in use."));
+                    expectEquals(static_cast<int>(routings.rows().size()), static_cast<int>(rowsBefore), "nothing added");
+                }
+                // the routings taken out again (a sound loaded anew would change what later tests start from)
+                for (const auto& [s, t] : filled)
+                    for (const auto& r : routings.movers(t))
+                        if (r.source == s && r.kind == coolsynth::ui::RoutingRow::Kind::matrix)
+                        {
+                            routings.remove(r);
+                            break;
+                        }
+                panel->frameNow();
+                expect(routings.reach(0, env2, "pA.p2.p1") != Reach::full, "room again");
+            }
+        }
+
         beginTest("Unfold and Less; compact and open; a row compact when its filled cards are; the effects row folded: each with the board's height as ViewState gives it");
         {
             const auto heightIs = [&](int wanted, const juce::String& state)
@@ -1176,7 +1497,10 @@ public:
             repaints.forget();
             drive->setValueNotifyingHost(0.4f);
             frame();
-            expectEquals(static_cast<int>(repaints.since().size()), 1, "one repaint");
+            juce::StringArray repainted;
+            for (auto* c : repaints.since())
+                repainted.add(c != nullptr ? map.nameOf(*c) + " (" + c->getName() + ", " + c->getBounds().toString() + ")" : juce::String("none"));
+            expectEquals(static_cast<int>(repaints.since().size()), 1, "one repaint: " + repainted.joinIntoString("; "));
             expect(! repaints.since().empty() && repaints.since().front() == knob, "its knob");
             repaints.forget();
             frame();
@@ -1730,6 +2054,35 @@ public:
         const auto before = pictureOf("card.A.P1.knob.4");
         expect(firstTextOf(call(R"({"name":"set_values","arguments":{"values":{"pA.p1.p3":"12 dB"}}})")).contains("pA.p1.p3"));
         expect(pictureOf("card.A.P1.knob.4") != before, "a value set from outside is in a picture taken at once");
+
+        // WP09 (D443): the drag tool, a source in the air over its target, the names of the copy, the line and a macro's name
+        {
+            auto drag = [&](const juce::String& args) { return call(R"({"name":"drag","arguments":)" + args + "}"); };
+            screen = readScreen();
+            for (const char* name : { "macro.1.name", "macro.8.name", "source.env2", "source.glfo1" })
+                expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+            auto answer = drag(R"({"from":"source.env2","onto":"card.A.G1.knob.3","drop":false})");
+            expect(firstTextOf(answer).startsWith("In the air: dragging") && firstTextOf(answer).contains("over card.A.G1.knob.3"), firstTextOf(answer));
+            screen = readScreen();
+            expect(screen.contains("DRAG: dragging") && screen.contains("lit: "), "read_screen's DRAG line");
+            expect(screen.contains("  drag.copy: ") && screen.contains("  drag.line: "), "the copy and the line by name");
+            const auto copy = call(R"({"name":"screenshot","arguments":{"area":"drag.copy","zoom":1}})");
+            expectEquals(copy["result"]["content"][0]["type"].toString(), juce::String("image"), "a picture of the copy");
+            expect(click(R"({"name":"escape"})").contains("the drag put back"), "escape puts it back");
+            expect(! readScreen().contains("DRAG: dragging"), "no drag after escape");
+            const int rowsBefore = static_cast<int>(synth->getModRoutings().rows().size());
+            answer = drag(R"({"from":"source.env2","onto":"card.A.G1.knob.3"})");
+            expect(firstTextOf(answer).contains("Modulation added: "), firstTextOf(answer));
+            expectEquals(static_cast<int>(synth->getModRoutings().rows().size()), rowsBefore + 1, "one routing more");
+            expect(firstTextOf(answer).contains("the knob's box: A"), "its box open in the answer");
+            expect(synth->undo(), "one undo step");
+            expect(click(R"({"name":"box.close"})").startsWith("Clicked"));
+            answer = drag(R"({"from":"macro.2.name","onto":"nothing"})");
+            expect(firstTextOf(answer).contains("No modulation added."), firstTextOf(answer));
+            answer = drag(R"({"from":"source.nothing","onto":"card.A.G1.knob.3"})");
+            expect(firstTextOf(answer).startsWith("Nothing called") && static_cast<bool>(answer["result"]["isError"]), firstTextOf(answer));
+            expectEquals(static_cast<int>(synth->getModRoutings().rows().size()), rowsBefore, "nothing added");
+        }
         expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
         editor.reset();
     }

@@ -125,6 +125,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/Rack.cpp
     src/plugin/panel/Screens.cpp
     src/plugin/panel/Sources.cpp
+    src/plugin/panel/Drag.cpp
     src/plugin/panel/Prefs.cpp
     src/plugin/panel/Controller.cpp
     src/plugin/panel/Menu.cpp

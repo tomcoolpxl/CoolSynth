@@ -451,6 +451,21 @@ namespace coolsynth::kit
         insetTop(g, area.reduced(1.0f), corner - 1.0f, 1.0f, white.withAlpha(p.plateLit));
     }
 
+    void drawChipCopy(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, juce::Colour colour)
+    {
+        // .chip.ghost (questions-2.html?q=1 way A): the chip, its edge in the source's colour, with the shadow of what
+        // floats (--f) in place of the plate's
+        const auto& p = skin.colours;
+        constexpr float corner = 6.0f;
+        noteDrawn("chip", area);
+        drawFloatShadow(g, skin, area, corner);
+        g.setColour(p.strip);
+        g.fillRoundedRectangle(area, corner);
+        g.setColour(colour);
+        g.drawRoundedRectangle(area.reduced(0.5f), corner - 0.5f, 1.0f);
+        insetTop(g, area.reduced(1.0f), corner - 1.0f, 1.0f, white.withAlpha(p.plateLit));
+    }
+
     void drawCap(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, bool hot)
     {
         // The low bevel (D407, coolsynth-etched-buttons.html look 1, "1. Low bevel"): almost flat, the drawing's two

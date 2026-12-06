@@ -7,6 +7,7 @@
 #include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Drag.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/Screens.h"
 #include "synth/v3/Lfo.h"
@@ -479,9 +480,14 @@ namespace coolsynth::panel
             marker.fill = [this] { return strip.skin().colours.ink; };
             marker.edge = [this] { return strip.skin().colours.strip; };
             marker.lineColour = [this] { return used ? familyColour(strip.skin(), source.family) : strip.skin().colours.line; };
+            // a press that moves 5 drags the source onto a knob (WP09); one that does not stays a click
+            press.begin = [this] { strip.rack.startDrag(source.id, *this); };
+            press.move = [this](const juce::MouseEvent& e) { strip.rack.moveDrag(e); };
+            press.drop = [this](const juce::MouseEvent& e) { (void) strip.rack.dropDrag(e); };
         }
 
         SourceStrip& strip;
+        PressDrag press;
         const sources::Source& source;
         juce::Rectangle<float> area; // in the strip
         sources::Settings settings;
@@ -547,8 +553,18 @@ namespace coolsynth::panel
 
         void click() override { strip.rack.chooseSource(source.key); }
 
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu())
+                press.down();
+        }
+
+        void mouseDrag(const juce::MouseEvent& e) override { (void) press.drag(e); }
+
         void mouseUp(const juce::MouseEvent& e) override
         {
+            if (press.up(e))
+                return; // a drag, dropped
             if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
                 click();
         }
@@ -571,7 +587,7 @@ namespace coolsynth::panel
             {
                 const auto& view = rack.view();
                 return "chip, " + chip.source.name + (chip.used ? ", used by layer " : ", not used by layer ") + juce::String(rack.layer() == 1 ? "B" : "A")
-                       + (view.selectedModulator == chip.source.key ? ", chosen" : "") + " (a click chooses it)";
+                       + (view.selectedModulator == chip.source.key ? ", chosen" : "") + " (a click chooses it; the drag tool drags it onto a knob)";
             });
             chip.setHelpText(chip.hint());
         }
