@@ -10093,3 +10093,38 @@ them and dictated.
   - Save sound opens from Preferences only. `PanelEditor::showOptions` still holds it and nothing calls it: to
     remove, TODO 55.
 - Next: package 12 from its paper (D451), one builder.
+
+## D453. Package 12 is built: the keyboard and screen readers; packages 9 to 12 are in (2026-12-06)
+
+- On `main`: 782abc5 (the focus and its mark), 0b0385e (every setting from the keys), e019089 (regions, names,
+  roles and states), 344044c (menus and lists), c7cd58c (dialogs, the knob's box, Modulate with, what is said),
+  0a2a011 (papers: TODO 54 confirmed against the code, the keys, the README's two pictures), 3544037 (TODO 56).
+- The end runs, by the builder: the app's suite without the bank-wide guard 750 groups, 1 failure; the click
+  detector over every sound 16 groups, 0 failures. The engine did not change. `build\try\CoolSynth.exe` is replaced.
+  - The failure is a timing limit in "Interface kit" (a slice from a kept image, 6.33 ms against 5), in code this
+    package did not touch; alone the group passes at 3.61 ms.
+    - The lead's call: the timing tests take the best of several runs, so that the full run does not fail on
+      load. To the next builder. Not taken: a higher limit; leaving a full run that can fail falsely.
+- Nothing has run with Narrator, in a host or on the Mac; `tools/uia-check.ps1` was not run. In `REVISIT.md`.
+- Package 11's five points for package 12 (D451) were all in package 11's build already.
+- TODO 31 is closed; TODO 54 is down to the README's Download chapter, which waits for the release.
+- The README shows the closed window and the open lid, both Supersaw as it loads.
+- The builder's calls under D449, kept by the lead, each overrulable:
+  - What is said goes out as a UI Automation notification of our own, from a hidden child window (Microsoft's
+    page on the notification event). Not taken: JUCE's `postAnnouncement`, which speaks through another voice.
+  - The announcer keeps its last 32 lines and the tests and `read_screen`'s SAID block read those. Not taken: the
+    paper's separate recorder.
+  - A loaded sound is said only after a key or a click in the last 2 s, so a host's own changes stay silent.
+  - `Modulate with ›` groups its sources with rules between them. Not taken: the paper's headed columns, which a
+    submenu does not have.
+  - When the layer's slots are full, a dim first row carries the notice's words.
+  - The knob's box takes the focus only when opened from the keys or from Modulate with; a click on a knob's
+    name leaves the focus where it was. In the box Tab stays inside, F6 leaves.
+  - The browser keeps the focus itself, as built. Not taken: an element per row, since its rows are painted.
+    - The lead's call: this is the largest gap left (Narrator hears the dialog, not the row under the cursor)
+      and goes to the next builder with TODO 56's other points. Not taken: leaving it for after the release.
+  - REAPER's "Send all keyboard input to plug-in" is on the plug-in window's title bar menu, as Cockos's own
+    guide says. Not taken: the forum posts' FX menu.
+- Next, one builder for what the packages left: TODO 56 (the browser's and the Matrix's rows heard, the
+  descriptions, the announcements not built), the timing tests, the lettering's weight on silver
+  (`INTERFACE_PLAN.md`, WP13), and the old panel's parts that nothing calls (TODO 55). Then the sounds.
