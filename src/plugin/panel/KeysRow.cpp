@@ -279,6 +279,7 @@ namespace coolsynth::panel
         : owner(o), pitch(isPitch), send(std::move(sendIt))
     {
         setTitle(pitch ? "Pitch" : "Mod");
+        setWantsKeyboardFocus(true); // WP12: a setting's keys
         setMouseClickGrabsKeyboardFocus(false);
         setMouseCursor(juce::MouseCursor::UpDownResizeCursor);
         updateWords();
@@ -287,6 +288,9 @@ namespace coolsynth::panel
     void KeysRow::Strip::set(float v)
     {
         v = pitch ? juce::jlimit(-1.0f, 1.0f, v) : juce::jlimit(0.0f, 1.0f, v);
+        // only the player moves it (the mouse, the keys, the MCP, a screen reader): each move its value event (WP12)
+        events.byPlayer();
+        events.changed(*this, v != shown);
         if (v != shown || ! sent)
         {
             shown = v;
@@ -353,21 +357,41 @@ namespace coolsynth::panel
         g.fillRoundedRectangle(grip, 2.0f);
     }
 
+    bool KeysRow::Strip::keyPressed(const juce::KeyPress& key)
+    {
+        // the travel's steps (1/50 an arrow), over Pitch's -1 to 1 twice as far in its own units
+        const auto step = controls::keyStep(key);
+        const float span = pitch ? 2.0f : 1.0f, low = pitch ? -1.0f : 0.0f;
+        using K = controls::KeyStep::Kind;
+        switch (step.kind)
+        {
+            case K::none:    return false;
+            case K::by:      set(shown + step.by * span); return true;
+            case K::minimum: set(low); return true;
+            case K::maximum: set(1.0f); return true;
+            case K::reset:   set(0.0f); return true;
+        }
+        return false;
+    }
+
+    void KeysRow::Strip::focusLost(FocusChangeType)
+    {
+        if (pitch && shown != 0.0f)
+            set(0.0f);
+    }
+
     std::unique_ptr<juce::AccessibilityHandler> KeysRow::Strip::createAccessibilityHandler()
     {
-        struct Value final : juce::AccessibilityValueInterface
-        {
-            explicit Value(Strip& s) : strip(s) {}
-            bool isReadOnly() const override { return false; }
-            double getCurrentValue() const override { return strip.value(); }
-            juce::String getCurrentValueAsString() const override { return strip.getHelpText(); }
-            void setValue(double v) override { strip.set(static_cast<float>(v)); }
-            void setValueAsString(const juce::String&) override {}
-            AccessibleValueRange getRange() const override { return { { strip.isPitch() ? -1.0 : 0.0, 1.0 }, 0.01 }; }
-            Strip& strip;
-        };
+        // its words as the hint line has them, its place -1 to 1 (Pitch) or 0 to 1 (Mod) by the arrow's step (WP12)
+        controls::SettingValue::Source source;
+        source.text = [this] { return getHelpText(); };
+        source.number = [this] { return static_cast<double>(shown); };
+        source.set = [this](double v) { set(static_cast<float>(v)); };
+        source.minimum = pitch ? -1.0 : 0.0;
+        source.maximum = 1.0;
+        source.interval = pitch ? 2.0 / 50.0 : 1.0 / 50.0;
         return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
-                                                            juce::AccessibilityHandler::Interfaces { std::make_unique<Value>(*this) });
+                                                            juce::AccessibilityHandler::Interfaces { std::make_unique<controls::SettingValue>(std::move(source)) });
     }
 
     float KeysRow::Strip::handleCentre() const

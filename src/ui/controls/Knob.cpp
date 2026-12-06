@@ -259,13 +259,14 @@ namespace coolsynth::controls
         const bool idleMoved = readIdle() | readLocked();
         if (! readValue())
         {
+            events.changed(*this, false);
             if (idleMoved)
                 repaints.ask(*this);
             return idleMoved;
         }
         repaints.ask(*this);
-        if (auto* handler = getAccessibilityHandler())
-            handler->notifyAccessibilityEvent(juce::AccessibilityEvent::valueChanged);
+        // the value event only after the player's own change (WP12): a host, a controller, a sound load raise none
+        events.changed(*this, true);
         return true;
     }
 
@@ -471,6 +472,7 @@ namespace coolsynth::controls
         }
         dragValue = juce::jlimit(0.0f, 1.0f, dragValue + dy / (e.mods.isShiftDown() ? fineDragPixels : dragPixels));
         moveTo(dragValue);
+        events.byPlayer();
         changed();
     }
 
@@ -506,7 +508,10 @@ namespace coolsynth::controls
         if (numberArea().contains(e.position))
             openTyping();
         else
+        {
+            events.byPlayer();
             reset();
+        }
     }
 
     void Knob::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
@@ -515,6 +520,7 @@ namespace coolsynth::controls
             return;
         if (const int notches = wheelSteps(wheel, wheelSum); notches != 0)
         {
+            events.byPlayer();
             if (travel.has_value())
                 setFromOutside(value() + static_cast<float>(notches) * wheelStep);
             else if (steps >= 2) // a choice: one stop a notch
@@ -533,7 +539,34 @@ namespace coolsynth::controls
             openTyping();
             return true;
         }
-        return false;
+        return binding.parameter != nullptr && stepByKey(keyStep(key, travel.has_value() ? 0 : steps));
+    }
+
+    bool Knob::stepByKey(const KeyStep& step)
+    {
+        auto* p = binding.parameter;
+        if (p == nullptr || step.kind == KeyStep::Kind::none)
+            return false;
+        events.byPlayer();
+        switch (step.kind)
+        {
+            case KeyStep::Kind::by:
+                // as the wheel: steps within 300 ms one undo step (InterfaceModel::nudge); a turn of its own (Volume) as
+                // a value from outside
+                if (travel.has_value())
+                    setFromOutside(value() + step.by);
+                else
+                {
+                    model.nudge(*p, onStop(p->getValue() + step.by, steps) - p->getValue());
+                    changed();
+                }
+                break;
+            case KeyStep::Kind::minimum: setFromOutside(0.0f); break;
+            case KeyStep::Kind::maximum: setFromOutside(1.0f); break;
+            case KeyStep::Kind::reset:   reset(); break;
+            case KeyStep::Kind::none:    break;
+        }
+        return true;
     }
 
     std::unique_ptr<juce::TextEditor> Knob::makeTypingBox(const coolsynth::kit::Skin& skin)
@@ -576,6 +609,7 @@ namespace coolsynth::controls
         // neighbours' values, so it sits on the knob's section, not inside the knob.
         typingBox = makeTypingBox(skin);
         auto& box = *typingBox;
+        box.setTitle(name + " value"); // its name to a screen reader (WP12): "Cutoff value"
         box.setText(binding.text, false);
         box.onTextChange = [this] { placeTyping(); };
         box.setSelectAllWhenFocused(true);
@@ -583,6 +617,7 @@ namespace coolsynth::controls
         {
             const auto text = typingBox->getText();
             closeTyping();
+            events.byPlayer();
             (void) setTypedText(text);
         };
         box.onEscapeKey = [this] { closeTyping(); };
@@ -625,16 +660,31 @@ namespace coolsynth::controls
 
     std::unique_ptr<juce::AccessibilityHandler> Knob::createAccessibilityHandler()
     {
-        // A slider with its value as text, so Narrator and UI Automation read "Warmth, 42%" and can type a value
-        struct Value final : juce::AccessibilityTextValueInterface
+        // A slider with its value as text and as its place (WP12): Narrator and UI Automation read "Warmth, 42%", get
+        // RangeValue as well as Value, and can set or type a value
+        SettingValue::Source source;
+        source.text = [this] { return binding.text; };
+        source.number = [this] { return static_cast<double>(value()); };
+        source.set = [this](double v)
         {
-            explicit Value(Knob& k) : knob(k) {}
-            bool isReadOnly() const override { return knob.binding.parameter == nullptr; }
-            juce::String getCurrentValueAsString() const override { return knob.binding.text; }
-            void setValueAsString(const juce::String& text) override { (void) knob.setTypedText(text); }
-            Knob& knob;
+            events.byPlayer();
+            setFromOutside(static_cast<float>(v));
         };
-        return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
-                                                            juce::AccessibilityHandler::Interfaces { std::make_unique<Value>(*this) });
+        source.type = [this](const juce::String& t)
+        {
+            events.byPlayer();
+            return setTypedText(t);
+        };
+        source.readOnly = [this] { return binding.parameter == nullptr; };
+        source.step = [this] { return static_cast<double>(arrowStep(travel.has_value() ? 0 : steps, false)); };
+        juce::AccessibilityActions actions;
+        if (onMenu)
+            actions.addAction(juce::AccessibilityActionType::showMenu, [safe = juce::Component::SafePointer<Knob>(this)]
+            {
+                if (safe != nullptr && safe->onMenu)
+                    safe->onMenu();
+            });
+        return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, std::move(actions),
+                                                            juce::AccessibilityHandler::Interfaces { std::make_unique<SettingValue>(std::move(source)) });
     }
 }

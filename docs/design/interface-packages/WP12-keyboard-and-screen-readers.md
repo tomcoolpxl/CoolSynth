@@ -141,6 +141,17 @@ Bundle 1, the focus and its mark:
 - A press on a knob still gives it the focus without the mark; the next key shows it.
 - The focus after its control goes (`nearestAfterLoss`) comes with the regions, in bundle 3.
 
+Bundle 2, every setting from the keys:
+- `SettingValue.h` holds the steps (`keyStep`), the one value interface and the value event rule; every setting kind
+  uses them: the knob, the compact bar, the box's and the Matrix's amounts, a step bar, Balance, Detune, Spread,
+  Pitch and Mod.
+- A value event is raised once, after a change the player made (keys, mouse, typing, UI Automation, the MCP's
+  click); a host, a controller, a sound load or an undo raises none. Counted on each control for the tests.
+- A turn of its own (Volume) steps through its own travel; its arrows are not joined into one undo step, each is one.
+- Pitch stays where the keys put it until Delete or the focus leaves it, then springs back, as on letting go.
+- A step bar's mark is inside its plate (the next bar 3 px away); a compact bar's outside (4 px apart).
+- The arrows on a focused knob no longer move the sound list: the list's keys act from the editor only (bundle 1).
+
 ## The focus order and the regions
 
 Tab and Shift+Tab walk every control in reading order, across regions; F6 and Shift+F6 jump to the next and the

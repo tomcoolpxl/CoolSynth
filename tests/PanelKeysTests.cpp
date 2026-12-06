@@ -20,7 +20,10 @@
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/KeyRouter.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Matrix.h"
 #include "plugin/panel/Rack.h"
+#include "parameters/v3/PartParameters.h"
+#include "synth/v3/Modulation.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
 
@@ -33,6 +36,7 @@
 namespace
 {
     namespace focus = coolsynth::panel::focus;
+    using coolsynth::panel::AccessTree;
     using coolsynth::panel::KeyRouter;
 
     int presetIndex(const juce::String& name)
@@ -308,3 +312,283 @@ private:
 };
 
 static PanelKeysTests panelKeysTests;
+
+/** Bundle 2: every setting from the keys, its value to a screen reader, its value event only after the player's own
+    change. */
+class PanelSettingKeysTests final : public juce::UnitTest
+{
+public:
+    PanelSettingKeysTests() : juce::UnitTest("Panel: keys and focus, settings", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A panel on Supersaw, the lid open on layer A");
+        auto rig = std::make_unique<Rig>();
+        expect(rig->panel != nullptr);
+        if (rig->panel == nullptr)
+            return;
+        rig->openLid(0);
+        knobKeys(*rig);
+        knobValueAndEvents(*rig);
+        choiceKeys(*rig);
+        otherSettings(*rig);
+        amounts(*rig);
+        focus::moveTo(*rig->panel, focus::How::mouse);
+        rig = nullptr;
+    }
+
+private:
+    using Knob = coolsynth::controls::Knob;
+
+    static float near(float a, float b) { return std::abs(a - b); }
+
+    /** A card knob with a setting and no stops. */
+    static juce::String plainKnob(Rig& rig)
+    {
+        for (int k = 1; k <= 8; ++k)
+            if (auto* knob = dynamic_cast<Knob*>(rig.named("card.A.P1.knob." + juce::String(k))); knob != nullptr && knob->hasSetting() && knob->steps < 2 && ! knob->travel.has_value())
+                return "card.A.P1.knob." + juce::String(k);
+        return {};
+    }
+
+    KEYS_TEST_APART void knobKeys(Rig& rig)
+    {
+        beginTest("A knob: an arrow 1/50, Shift 1/500, a Page key 1/10, Home and End its ends, Delete its default");
+        const auto name = plainKnob(rig);
+        auto* knob = dynamic_cast<Knob*>(rig.named(name));
+        expect(knob != nullptr, "a plain knob on P1");
+        if (knob == nullptr)
+            return;
+        auto* p = knob->parameter();
+        rig.focusOn(name);
+        expect(rig.press("Home") && p->getValue() == 0.0f, "Home: its minimum");
+        expect(rig.press("Up") && near(p->getValue(), 0.02f) < 1.0e-4f, "Up: 1/50, " + juce::String(p->getValue()));
+        expect(rig.press("Right") && near(p->getValue(), 0.04f) < 1.0e-4f, "Right raises too");
+        expect(rig.press("Shift+Up") && near(p->getValue(), 0.042f) < 1.0e-4f, "Shift+Up: 1/500, " + juce::String(p->getValue()));
+        expect(rig.press("Shift+Down") && rig.press("Left") && near(p->getValue(), 0.02f) < 1.0e-4f, "Shift+Down and Left lower");
+        expect(rig.press("PageUp") && near(p->getValue(), 0.12f) < 1.0e-4f, "Page Up: 1/10, " + juce::String(p->getValue()));
+        expect(rig.press("PageDown") && near(p->getValue(), 0.02f) < 1.0e-4f, "Page Down");
+        expect(rig.press("End") && p->getValue() == 1.0f, "End: its maximum");
+        expect(rig.press("Delete") && near(p->getValue(), p->getDefaultValue()) < 1.0e-4f, "Delete: its default");
+        expect(! rig.press("Ctrl+Up") && ! rig.press("a"), "Ctrl+Up and a letter are not its keys");
+
+        beginTest("Ten quick arrows are one undo step");
+        rig.focusOn(name);
+        const float from = p->getValue();
+        for (int i = 0; i < 10; ++i)
+            (void) rig.keys->press(*KeyRouter::parse(from > 0.5f ? "Down" : "Up"));
+        rig.panel->frameNow();
+        expect(near(p->getValue(), from) > 0.15f, "ten steps moved it");
+        expect(rig.synth->undo(), "one undo");
+        expect(near(p->getValue(), from) < 1.0e-4f, "one undo takes all ten back: " + juce::String(p->getValue()) + " from " + juce::String(from));
+    }
+
+    KEYS_TEST_APART void knobValueAndEvents(Rig& rig)
+    {
+        beginTest("A knob to a screen reader: its text, its place, range 0 to 1 by the arrow's step; settable; one value event per key, none from the host");
+        const auto name = plainKnob(rig);
+        auto* knob = dynamic_cast<Knob*>(rig.named(name));
+        if (knob == nullptr)
+            return;
+        auto* p = knob->parameter();
+        auto handler = knob->createAccessibilityHandler();
+        auto* value = handler->getValueInterface();
+        expect(value != nullptr, "a value interface");
+        if (value == nullptr)
+            return;
+        const auto range = value->getRange();
+        expect(range.isValid() && range.getMinimumValue() == 0.0 && range.getMaximumValue() == 1.0 && std::abs(range.getInterval() - 0.02) < 1.0e-9,
+               "range 0 to 1 by 0.02");
+        expectEquals(value->getCurrentValueAsString(), knob->valueText());
+        value->setValue(0.25);
+        rig.panel->frameNow();
+        expect(near(p->getValue(), 0.25f) < 1.0e-4f, "setValue sets it: " + juce::String(p->getValue()));
+        expect(std::abs(value->getCurrentValue() - 0.25) < 1.0e-4, "and reads back its place");
+        expect(rig.synth->undo() && near(p->getValue(), 0.25f) > 1.0e-4f, "one undo step");
+        // the host moves it: no event; a key: one
+        const int before = knob->valueEventsRaised();
+        p->setValueNotifyingHost(0.7f);
+        rig.panel->frameNow();
+        expectEquals(knob->valueEventsRaised(), before, "a host's change raises no value event");
+        rig.focusOn(name);
+        expect(rig.press("Up"));
+        expectEquals(knob->valueEventsRaised(), before + 1, "a key's change raises one");
+        rig.panel->frameNow();
+        expectEquals(knob->valueEventsRaised(), before + 1, "and the next frame none");
+        (void) rig.synth->undo();
+        // the AccessTree line carries the range
+        const auto line = AccessTree::line(AccessTree::elementOf(*knob, 0));
+        expect(line.startsWith("slider") && line.contains("0 to 1"), line);
+    }
+
+    KEYS_TEST_APART void choiceKeys(Rig& rig)
+    {
+        beginTest("A choice: one stop an arrow, Shift alike, a tenth of its stops a Page key; its interval one stop");
+        Knob* choice = nullptr;
+        for (const auto& e : rig.board().map().all())
+            if (auto* k = dynamic_cast<Knob*>(e.component); choice == nullptr && k != nullptr && k->hasSetting() && k->steps >= 3
+                                                             && ! k->travel.has_value() && focus::shownWithin(k, &rig.board()))
+                choice = k;
+        expect(choice != nullptr, "a knob with stops on the lid");
+        if (choice == nullptr)
+            return;
+        auto* p = choice->parameter();
+        const float stop = 1.0f / static_cast<float>(choice->steps - 1);
+        focus::moveTo(*choice, focus::How::keys);
+        expect(rig.press("Home") && p->getValue() == 0.0f, "Home: the first");
+        expect(rig.press("Up") && near(p->getValue(), stop) < 1.0e-3f, "Up: one stop of " + juce::String(choice->steps) + ", " + juce::String(p->getValue()));
+        expect(rig.press("Shift+Up") && near(p->getValue(), 2.0f * stop) < 1.0e-3f, "Shift+Up: one stop too");
+        const int page = std::max(1, juce::roundToInt(static_cast<float>(choice->steps) / 10.0f));
+        expect(rig.press("PageDown") && near(p->getValue(), juce::jmax(0.0f, 2.0f - static_cast<float>(page)) * stop) < 1.0e-3f, "Page Down: a tenth of its stops");
+        auto handler = choice->createAccessibilityHandler();
+        expect(std::abs(handler->getValueInterface()->getRange().getInterval() - static_cast<double>(stop)) < 1.0e-6, "its interval one stop");
+        (void) rig.press("Delete");
+    }
+
+    KEYS_TEST_APART void otherSettings(Rig& rig)
+    {
+        beginTest("A compact bar, Balance, a step bar, Pitch and Mod take the keys and give their value as a knob does");
+        auto& state = rig.synth->getValueTreeState();
+        const auto keyed = [&](const juce::String& name, juce::RangedAudioParameter* p, float step)
+        {
+            auto* c = rig.named(name);
+            expect(c != nullptr && c->getWantsKeyboardFocus(), name + " takes the keys");
+            if (c == nullptr || p == nullptr)
+                return;
+            focus::moveTo(*c, focus::How::keys);
+            expect(rig.press("Home") && p->getValue() == 0.0f, name + ": Home");
+            expect(rig.press("Up") && near(p->getValue(), step) < 1.0e-3f, name + ": Up, " + juce::String(p->getValue()));
+            expect(rig.press("End") && p->getValue() == 1.0f, name + ": End");
+            expect(rig.press("Delete") && near(p->getValue(), p->getDefaultValue()) < 1.0e-3f, name + ": Delete");
+            auto handler = c->createAccessibilityHandler();
+            auto* value = handler != nullptr ? handler->getValueInterface() : nullptr;
+            expect(value != nullptr && ! value->isReadOnly() && value->getRange().isValid(), name + ": a settable range");
+            if (value != nullptr)
+            {
+                value->setValue(1.0);
+                expect(p->getValue() == 1.0f, name + ": setValue");
+                (void) rig.press("Delete");
+            }
+        };
+        // a compact bar: P1 compact
+        (void) rig.panel->clickForMcp("card.A.P1.compact");
+        rig.panel->frameNow();
+        if (auto* knob = dynamic_cast<Knob*>(rig.named("card.A.P1.knob.1")); knob != nullptr && rig.named("card.A.P1.bar.1") != nullptr)
+            keyed("card.A.P1.bar.1", knob->parameter(), knob->steps >= 2 ? 1.0f / static_cast<float>(knob->steps - 1) : 0.02f);
+        else
+            expect(rig.named("card.A.P1.bar.1") != nullptr, "P1's first bar");
+        (void) rig.panel->clickForMcp("card.A.P1.compact");
+        rig.panel->frameNow();
+        // Balance
+        keyed("tab.balance", dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(coolsynth::parameters::v3::layerBalanceParameterId)), 0.02f);
+        // a step bar
+        (void) rig.panel->clickForMcp("source.step");
+        rig.panel->frameNow();
+        keyed("modrow.step.3", dynamic_cast<juce::RangedAudioParameter*>(state.getParameter("pA.step.s3")), 0.02f);
+        if (auto* bar = rig.named("modrow.step.3"))
+        {
+            const auto line = AccessTree::line(AccessTree::elementOf(*bar, 0));
+            expect(line.contains("Step 3"), line);
+        }
+        // Mod: its own rest at the foot; Pitch springs from the middle
+        if (auto* mod = rig.named("keys.mod"))
+        {
+            focus::moveTo(*mod, focus::How::keys);
+            expect(rig.press("Up") && rig.press("Up"), "Mod takes Up");
+            expect(near(rig.board().keysRow().modStrip().value(), 0.04f) < 1.0e-4f, "Mod: two arrows, 2/50");
+            expect(rig.press("Delete") && rig.board().keysRow().modStrip().value() == 0.0f, "Delete: Mod at rest");
+        }
+        if (auto* pitch = rig.named("keys.pitch"))
+        {
+            focus::moveTo(*pitch, focus::How::keys);
+            expect(rig.press("Down") && near(rig.board().keysRow().pitchStrip().value(), -0.04f) < 1.0e-4f, "Pitch: an arrow is 1/50 of its travel");
+            expect(rig.press("Delete") && rig.board().keysRow().pitchStrip().value() == 0.0f, "Delete: Pitch at rest");
+        }
+    }
+
+    KEYS_TEST_APART void amounts(Rig& rig)
+    {
+        beginTest("An amount: 1 % an arrow, 0.1 % with Shift, 10 % a Page key, -100 % and +100 %, Delete 0 %; range -1 to 1");
+        namespace sv3 = coolsynth::synth::v3;
+        const auto name = plainKnob(rig);
+        auto* knob = dynamic_cast<Knob*>(rig.named(name));
+        if (knob == nullptr)
+            return;
+        auto& routings = rig.synth->getModRoutings();
+        const auto id = knob->parameter()->getParameterID();
+        for (const auto& r : routings.movers(id))
+            routings.remove(r);
+        expect(routings.add(0, static_cast<int>(sv3::ModSource::lfo1), id, 0.25f) >= 0, "LFO 1 on " + id);
+        rig.panel->frameNow();
+        const auto stepped = [&](const juce::String& where)
+        {
+            auto* c = rig.named(where);
+            expect(c != nullptr && c->getWantsKeyboardFocus(), where + " takes the keys");
+            if (c == nullptr)
+                return;
+            const auto amount = [&]
+            {
+                for (const auto& r : routings.movers(id))
+                    if (r.source == static_cast<int>(sv3::ModSource::lfo1))
+                        return r.amount;
+                return -9.0f;
+            };
+            focus::moveTo(*c, focus::How::keys);
+            expect(rig.press("Delete") && near(amount(), 0.0f) < 1.0e-4f, where + ": Delete 0 %");
+            expect(rig.press("Up") && near(amount(), 0.01f) < 1.0e-3f, where + ": Up 1 %, " + juce::String(amount()));
+            expect(rig.press("Shift+Up") && near(amount(), 0.011f) < 1.0e-3f, where + ": Shift+Up 0.1 %");
+            expect(rig.press("PageDown") && near(amount(), -0.089f) < 1.0e-3f, where + ": Page Down 10 %, " + juce::String(amount()));
+            expect(rig.press("Home") && near(amount(), -1.0f) < 1.0e-4f, where + ": Home -100 %");
+            expect(rig.press("End") && near(amount(), 1.0f) < 1.0e-4f, where + ": End +100 %");
+            auto handler = c->createAccessibilityHandler();
+            auto* value = handler != nullptr ? handler->getValueInterface() : nullptr;
+            expect(value != nullptr && value->getRange().getMinimumValue() == -1.0 && value->getRange().getMaximumValue() == 1.0
+                       && std::abs(value->getRange().getInterval() - 0.01) < 1.0e-9, where + ": range -1 to 1 by 1 %");
+            if (value != nullptr)
+            {
+                value->setValue(0.25);
+                rig.panel->frameNow();
+                expect(near(amount(), 0.25f) < 1.0e-3f, where + ": setValue, " + juce::String(amount()));
+                expect(value->getCurrentValueAsString().contains("25"), where + ": " + value->getCurrentValueAsString());
+            }
+        };
+        // the knob's box
+        if (auto* knobName = dynamic_cast<coolsynth::panel::Clickable*>(rig.named(name + ".name")))
+            knobName->click();
+        rig.panel->frameNow();
+        expect(rig.board().rack().box().isOpen(), "the knob's box open");
+        stepped("box.row.1.amount");
+        if (auto* boxAmount = rig.named("box.row.1.amount"))
+            expect(boxAmount->getTitle() == "LFO 1 amount", "its name: " + boxAmount->getTitle());
+        (void) rig.panel->clickForMcp("box.close");
+        // the Matrix's
+        rig.board().showTab(2);
+        rig.panel->frameNow();
+        juce::String row;
+        for (int n = 1; n <= 40 && row.isEmpty(); ++n)
+            if (auto* bar = dynamic_cast<coolsynth::panel::Matrix::AmountBar*>(rig.named("matrix.row." + juce::String(n) + ".amount"));
+                bar != nullptr && bar->getTitle().startsWith("LFO 1") && bar->getTitle().contains("P1") && bar->getTitle().endsWith(knob->name))
+                row = "matrix.row." + juce::String(n) + ".amount";
+        expect(row.isNotEmpty(), "the routing's row in the Matrix");
+        if (row.isNotEmpty())
+        {
+            auto* bar = dynamic_cast<coolsynth::panel::Matrix::AmountBar*>(rig.named(row));
+            const int before = bar->valueEventsRaised();
+            stepped(row);
+            expect(bar->valueEventsRaised() > before, "the keys raise its value events");
+            const int keyed = bar->valueEventsRaised();
+            for (const auto& r : routings.movers(id))
+                if (r.source == static_cast<int>(sv3::ModSource::lfo1))
+                    routings.setAmount(r, -0.5f); // as a host or an undo would
+            rig.panel->frameNow();
+            expectEquals(bar->valueEventsRaised(), keyed, "a change from elsewhere raises none");
+        }
+        for (const auto& r : routings.movers(id))
+            routings.remove(r);
+        rig.board().showTab(0);
+        rig.panel->frameNow();
+    }
+};
+
+static PanelSettingKeysTests panelSettingKeysTests;

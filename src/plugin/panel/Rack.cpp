@@ -362,7 +362,9 @@ namespace coolsynth::panel
     public:
         explicit RackBar(Rack& r) : rack(r)
         {
-            setWantsKeyboardFocus(false);
+            // the keys as a knob's (WP12); a click hands the keys to the editor, as before
+            setWantsKeyboardFocus(true);
+            setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
         }
 
@@ -391,6 +393,7 @@ namespace coolsynth::panel
             const bool same = v == shownValue && text == shownText
                               && line.has_value() == ring.has_value()
                               && (! line.has_value() || (line->from == ring->from && line->to == ring->to && line->colour == ring->colour));
+            events.changed(*this, v != shownValue || text != shownText);
             if (same)
                 return false;
             shownValue = v;
@@ -522,14 +525,60 @@ namespace coolsynth::panel
                 said = parameter == nullptr ? "it has no setting" : "a file or a sample is chosen by name, on the card's knob in its place";
                 return false;
             }
+            setTo(travel);
+            said = shownText;
+            return true;
+        }
+
+        /** To `travel` (0 to 1, on its stop), one undo step: the MCP's click, the screen reader's value, Home and End. */
+        void setTo(float travel)
+        {
+            if (parameter == nullptr || place.setting.chooser)
+                return;
             auto& model = rack.model();
+            events.byPlayer();
             model.beginDrag(*parameter);
             model.dragTo(*parameter, onStop(juce::jlimit(0.0f, 1.0f, travel)));
             model.endDrag(*parameter);
             (void) refresh();
-            said = shownText;
-            return true;
         }
+
+        /** The keys as a knob's (WP12): the arrows, Page keys, Home, End, Delete; a file's bar opens its list on Return
+            and Space. */
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (parameter == nullptr)
+                return false;
+            if (place.setting.chooser)
+            {
+                if (! focus::isPressKey(key))
+                    return false;
+                rack.showChooser(place, *this);
+                return true;
+            }
+            const auto step = controls::keyStep(key, stops);
+            using K = controls::KeyStep::Kind;
+            switch (step.kind)
+            {
+                case K::none: return false;
+                case K::by:
+                    events.byPlayer();
+                    rack.model().nudge(*parameter, onStop(parameter->getValue() + step.by) - parameter->getValue());
+                    (void) refresh();
+                    return true;
+                case K::minimum: setTo(0.0f); return true;
+                case K::maximum: setTo(1.0f); return true;
+                case K::reset:
+                    events.byPlayer();
+                    rack.model().resetToDefault(*parameter);
+                    (void) refresh();
+                    return true;
+            }
+            return false;
+        }
+
+        /** The value events raised (WP12): for tests. */
+        [[nodiscard]] int valueEventsRaised() const noexcept { return events.raised; }
 
         void paint(juce::Graphics& g) override
         {
@@ -602,6 +651,7 @@ namespace coolsynth::panel
             const float inside = juce::jmax(1.0f, static_cast<float>(getWidth()) - 2.0f);
             dragAt = juce::jlimit(0.0f, 1.0f, dragAt + dx / inside / (e.mods.isShiftDown() ? 4.0f : 1.0f));
             rack.model().dragTo(*parameter, onStop(dragAt));
+            events.byPlayer();
             (void) refresh();
         }
 
@@ -618,6 +668,7 @@ namespace coolsynth::panel
         {
             if (parameter == nullptr || e.mods.isPopupMenu() || place.setting.chooser)
                 return;
+            events.byPlayer();
             rack.model().resetToDefault(*parameter);
             (void) refresh();
         }
@@ -629,6 +680,7 @@ namespace coolsynth::panel
             const float step = stops >= 2 ? 1.0f / static_cast<float>(stops - 1) : Knob::wheelStep;
             if (wheel.deltaY != 0.0f)
             {
+                events.byPlayer();
                 rack.model().nudge(*parameter, wheel.deltaY > 0.0f ? step : -step);
                 (void) refresh();
             }
@@ -636,16 +688,15 @@ namespace coolsynth::panel
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
-            struct Value final : juce::AccessibilityTextValueInterface
-            {
-                explicit Value(RackBar& b) : bar(b) {}
-                bool isReadOnly() const override { return true; }
-                juce::String getCurrentValueAsString() const override { return bar.shownText; }
-                void setValueAsString(const juce::String&) override {}
-                RackBar& bar;
-            };
+            // as a knob (WP12): its text and its place, settable; a file's bar is read as it is, chosen from its list
+            controls::SettingValue::Source source;
+            source.text = [this] { return shownText; };
+            source.number = [this] { return static_cast<double>(value()); };
+            source.set = [this](double v) { setTo(static_cast<float>(v)); };
+            source.readOnly = [this] { return parameter == nullptr || place.setting.chooser; };
+            source.step = [this] { return static_cast<double>(controls::arrowStep(stops, false)); };
             return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
-                                                                juce::AccessibilityHandler::Interfaces { std::make_unique<Value>(*this) });
+                                                                juce::AccessibilityHandler::Interfaces { std::make_unique<controls::SettingValue>(std::move(source)) });
         }
 
     private:
@@ -663,6 +714,7 @@ namespace coolsynth::panel
         float shownValue = -1.0f, lastX = 0.0f, dragAt = 0.0f;
         juce::String shownText;
         std::optional<kit::Ring> ring;
+        controls::ValueEvents events;
         std::optional<float> shownLive;
         bool dragging = false;
     };
@@ -2544,7 +2596,12 @@ namespace coolsynth::panel
     class BoxAmount final : public juce::Component, public Settable
     {
     public:
-        explicit BoxAmount(Rack& r) : rack(r) { setMouseCursor(juce::MouseCursor::LeftRightResizeCursor); }
+        explicit BoxAmount(Rack& r) : rack(r)
+        {
+            setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
+            setWantsKeyboardFocus(true); // WP12: the amount's keys
+            setMouseClickGrabsKeyboardFocus(false);
+        }
 
         RoutingRow row {};
 
@@ -2562,6 +2619,10 @@ namespace coolsynth::panel
         {
             row = r;
             const auto text = parameter() != nullptr ? parameter()->getCurrentValueAsText() : juce::String();
+            // its name to a screen reader (WP12): "LFO 1 amount"
+            if (const auto title = rack.routings().sourceName(r.layer, r.source) + " amount"; title != getTitle())
+                setTitle(title);
+            events.changed(*this, r.amount != shownAmount || text != shownText);
             if (r.amount == shownAmount && text == shownText)
                 return;
             shownAmount = r.amount;
@@ -2583,13 +2644,72 @@ namespace coolsynth::panel
                 said = "it has no amount to set (a connection the engine always makes)";
                 return false;
             }
-            rack.model().beginDrag(*p);
-            rack.routings().setAmount(row, juce::jlimit(-1.0f, 1.0f, juce::jlimit(0.0f, 1.0f, travel) * 2.0f - 1.0f));
-            rack.model().endDrag(*p);
-            show(row.kind == RoutingRow::Kind::matrix || row.kind == RoutingRow::Kind::effectRoute ? withAmount(p) : row);
+            setAmountTo(juce::jlimit(0.0f, 1.0f, travel) * 2.0f - 1.0f);
             said = shownText;
             return true;
         }
+
+        /** To `amount` (-1 to 1), one undo step: the MCP's click, the screen reader's value, Home and End. */
+        void setAmountTo(float amount)
+        {
+            auto* p = parameter();
+            if (p == nullptr)
+                return;
+            events.byPlayer();
+            rack.model().beginDrag(*p);
+            rack.routings().setAmount(row, juce::jlimit(-1.0f, 1.0f, amount));
+            rack.model().endDrag(*p);
+            show(row.kind == RoutingRow::Kind::matrix || row.kind == RoutingRow::Kind::effectRoute ? withAmount(p) : row);
+        }
+
+        /** The amount's keys (WP12): 1 % an arrow, 0.1 % with Shift, 10 % a Page key, -100 % and +100 % on Home and End,
+            Delete 0 % (the double-click's). Steps within 300 ms are one undo step. */
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            auto* p = parameter();
+            if (p == nullptr)
+                return false;
+            const auto step = controls::keyStep(key, 0, true);
+            using K = controls::KeyStep::Kind;
+            switch (step.kind)
+            {
+                case K::none: return false;
+                case K::by:
+                {
+                    events.byPlayer();
+                    const float now = p->convertFrom0to1(p->getValue());
+                    rack.model().nudge(*p, p->convertTo0to1(juce::jlimit(-1.0f, 1.0f, now + step.by)) - p->getValue());
+                    show(withAmount(p));
+                    return true;
+                }
+                case K::minimum: setAmountTo(-1.0f); return true;
+                case K::maximum: setAmountTo(1.0f); return true;
+                case K::reset:
+                    events.byPlayer();
+                    rack.routings().setAmount(row, 0.0f); // one undo step, as the double-click
+                    show(withAmount(p));
+                    return true;
+            }
+            return false;
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            // a slider from -100 % to +100 % by 1 % (WP12), its text the amount's own
+            controls::SettingValue::Source source;
+            source.text = [this] { return shownText; };
+            source.number = [this] { return static_cast<double>(shownAmount < -1.0f ? 0.0f : shownAmount); };
+            source.set = [this](double v) { setAmountTo(static_cast<float>(v)); };
+            source.readOnly = [this] { return parameter() == nullptr; };
+            source.minimum = -1.0;
+            source.maximum = 1.0;
+            source.interval = 0.01;
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+                                                                juce::AccessibilityHandler::Interfaces { std::make_unique<controls::SettingValue>(std::move(source)) });
+        }
+
+        /** The value events raised (WP12): for tests. */
+        [[nodiscard]] int valueEventsRaised() const noexcept { return events.raised; }
 
         void paint(juce::Graphics& g) override
         {
@@ -2636,6 +2756,7 @@ namespace coolsynth::panel
             }
             start = juce::jlimit(-1.0f, 1.0f, start + dx * 2.0f / juce::jmax(1.0f, static_cast<float>(getWidth()) - 2.0f) / (e.mods.isShiftDown() ? 4.0f : 1.0f));
             rack.routings().setAmount(row, start);
+            events.byPlayer();
             show(withAmount(p));
         }
 
@@ -2652,6 +2773,7 @@ namespace coolsynth::panel
             auto* p = parameter();
             if (p == nullptr || e.mods.isPopupMenu())
                 return;
+            events.byPlayer();
             rack.routings().setAmount(row, 0.0f); // one undo step
             show(withAmount(p));
         }
@@ -2661,6 +2783,7 @@ namespace coolsynth::panel
             auto* p = parameter();
             if (p == nullptr || wheel.deltaY == 0.0f)
                 return;
+            events.byPlayer();
             rack.model().nudge(*p, wheel.deltaY > 0.0f ? Knob::wheelStep : -Knob::wheelStep);
             show(withAmount(p));
         }
@@ -2677,6 +2800,7 @@ namespace coolsynth::panel
         float shownAmount = -9.0f, downX = 0.0f, start = 0.0f;
         juce::String shownText;
         bool dragging = false;
+        controls::ValueEvents events;
     };
 
     /** A row of the box: its dot, its source and "fixed" are in the box's kept image; its amount and remove are

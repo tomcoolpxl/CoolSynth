@@ -7,6 +7,7 @@
 #include "interface/ModRoutings.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/UiMap.h"
+#include "ui/controls/SettingValue.h"
 
 class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
@@ -220,5 +221,12 @@ namespace coolsynth::panel
         juce::Colour colour;
         bool dragging = false, painted = false;
         std::unique_ptr<juce::TextEditor> typingBox, retiredBox;
+        controls::ValueEvents events;
+
+    public:
+        /** To `amount` (-1 to 1), one undo step: the screen reader's value, Home and End (WP12). */
+        void setAmountTo(float amount);
+        /** The value events raised (WP12): for tests. */
+        [[nodiscard]] int valueEventsRaised() const noexcept { return events.raised; }
     };
 }

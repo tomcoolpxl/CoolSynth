@@ -7,6 +7,7 @@
 #include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/panel/Menu.h"
+#include "ui/controls/SettingValue.h"
 
 /*
     Layout: coolsynth-etched-window.html, states "Lid open" and "Matrix, list", width 1280, measured with one CSS pixel
@@ -135,6 +136,7 @@ namespace coolsynth::panel
         LayerSetting(Editor& o, int i) : owner(o), index(i), parameter(o.state.getParameter(settingIds[i]))
         {
             setTitle(settingWords[i]);
+            setWantsKeyboardFocus(true); // WP12: a setting's keys
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
             if (parameter != nullptr) // as wide as its widest value over its travel, so the row never moves
@@ -158,6 +160,7 @@ namespace coolsynth::panel
             if (parameter == nullptr)
                 return false;
             const float v = parameter->getValue();
+            events.changed(*this, v != shownValue);
             if (v == shownValue)
                 return false;
             shownValue = v;
@@ -175,13 +178,50 @@ namespace coolsynth::panel
                 said = "it has no setting";
                 return false;
             }
+            setTo(travel);
+            said = shownText;
+            return true;
+        }
+
+        /** To `travel` (0 to 1), one undo step: the MCP's click, the screen reader's value, Home and End. */
+        void setTo(float travel)
+        {
+            if (parameter == nullptr)
+                return;
+            events.byPlayer();
             owner.model.beginDrag(*parameter);
             owner.model.dragTo(*parameter, juce::jlimit(0.0f, 1.0f, travel));
             owner.model.endDrag(*parameter);
             (void) refresh();
-            said = shownText;
-            return true;
         }
+
+        /** A setting's keys (WP12): the arrows, Page keys, Home, End, Delete. */
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (parameter == nullptr)
+                return false;
+            const auto step = controls::keyStep(key);
+            using K = controls::KeyStep::Kind;
+            switch (step.kind)
+            {
+                case K::none: return false;
+                case K::by:
+                    events.byPlayer();
+                    owner.model.nudge(*parameter, step.by);
+                    (void) refresh();
+                    return true;
+                case K::minimum: setTo(0.0f); return true;
+                case K::maximum: setTo(1.0f); return true;
+                case K::reset:
+                    events.byPlayer();
+                    owner.model.resetToDefault(*parameter);
+                    (void) refresh();
+                    return true;
+            }
+            return false;
+        }
+
+        [[nodiscard]] int valueEventsRaised() const noexcept { return events.raised; }
 
         void paint(juce::Graphics& g) override
         {
@@ -226,6 +266,7 @@ namespace coolsynth::panel
             }
             dragValue = juce::jlimit(0.0f, 1.0f, dragValue + dx / (e.mods.isShiftDown() ? 720.0f : 180.0f));
             owner.model.dragTo(*parameter, dragValue);
+            events.byPlayer();
             (void) refresh();
         }
 
@@ -240,6 +281,7 @@ namespace coolsynth::panel
         {
             if (parameter == nullptr)
                 return;
+            events.byPlayer();
             owner.model.resetToDefault(*parameter);
             (void) refresh();
         }
@@ -248,25 +290,20 @@ namespace coolsynth::panel
         {
             if (parameter == nullptr || wheel.deltaY == 0.0f)
                 return;
+            events.byPlayer();
             owner.model.nudge(*parameter, (wheel.deltaY > 0.0f ? 1.0f : -1.0f) / 50.0f);
             (void) refresh();
         }
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
-            struct Value final : juce::AccessibilityValueInterface
-            {
-                explicit Value(LayerSetting& s) : setting(s) {}
-                bool isReadOnly() const override { return setting.parameter == nullptr; }
-                double getCurrentValue() const override { return setting.value(); }
-                juce::String getCurrentValueAsString() const override { return setting.shownText; }
-                void setValue(double v) override { juce::String said; (void) setting.setFromOutside(static_cast<float>(v), said); }
-                void setValueAsString(const juce::String&) override {}
-                AccessibleValueRange getRange() const override { return { { 0.0, 1.0 }, 0.02 }; }
-                LayerSetting& setting;
-            };
+            controls::SettingValue::Source source;
+            source.text = [this] { return shownText; };
+            source.number = [this] { return static_cast<double>(value()); };
+            source.set = [this](double v) { setTo(static_cast<float>(v)); };
+            source.readOnly = [this] { return parameter == nullptr; };
             return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
-                                                                juce::AccessibilityHandler::Interfaces { std::make_unique<Value>(*this) });
+                                                                juce::AccessibilityHandler::Interfaces { std::make_unique<controls::SettingValue>(std::move(source)) });
         }
 
     private:
@@ -276,6 +313,7 @@ namespace coolsynth::panel
         float valueWidth = 0.0f, shownValue = -1.0f, dragValue = 0.0f, lastX = 0.0f;
         juce::String shownText;
         bool dragging = false;
+        controls::ValueEvents events;
     };
 
     /** The other layer as a thin box (.other): its name, its blocks, "click to edit". Drawn into the section's kept
