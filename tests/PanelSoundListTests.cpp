@@ -252,7 +252,7 @@ private:
         expect(MySounds::fileFor("Lead Three").existsAsFile() && MySounds::fileFor("Lead Four").existsAsFile(), "both kept");
 
         model.setSearch("Lead T");
-        auto soundOf = [&](const juce::String& name) { return model.browserRowSound(model.browserList().rows.indexOf(name)); };
+        auto soundOf = [&](const juce::String& what) { return model.browserRowSound(model.browserList().rows.indexOf(what)); };
         const int three = soundOf("Lead Three");
         expect(three >= 0, model.browserList().rows.joinIntoString(", "));
         expect(model.nameTakenFor(three, "Lead Four"), "Name already in use");
@@ -432,13 +432,13 @@ private:
         if (whole >= 0)
         {
             openRoomOf(panel, model, whole);
-            const auto name = coolsynth::presets::getFactoryPreset(whole).name;
-            const int wholeAt = model.browserList().rows.indexOf(name);
+            const auto what = coolsynth::presets::getFactoryPreset(whole).name;
+            const int wholeAt = model.browserList().rows.indexOf(what);
             expect(panel.clickForMcp("list.row." + juce::String(wholeAt + 1) + ".menu").startsWith("Clicked"));
             expect(menu.showing());
             for (const auto& r : menu.rows())
                 if (r.text.startsWith("Load into"))
-                    expect(! r.enabled, r.text + " dim for " + name);
+                    expect(! r.enabled, r.text + " dim for " + what);
             expect(panel.clickForMcp("list.row." + juce::String(wholeAt + 1) + ".menu.Back").startsWith("Clicked"));
             expect(! menu.showing() && ! model.inCategory(), "Back: the rooms");
         }

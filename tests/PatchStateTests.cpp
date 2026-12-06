@@ -73,12 +73,14 @@ public:
             constexpr int partParameterCount = 2 * onePart + 6; // mode, velocity split and fade; balance, detune, spread (D196)
             constexpr int masterSlotParameterCount = 6 * 13;
             constexpr int slotSwitchCount = 2 * (3 + 3 + 6) + 6; // every slot's on and off (WP10), last in the list
+            constexpr int normalizeCount = 2 * 3;                // each source slot's Normalize (D446), after the switches
             expectEquals(registeredIds.size(),
                          static_cast<int>(coolsynth::parameters::allParameterIds.size()) + partParameterCount + masterSlotParameterCount
-                             + slotSwitchCount);
+                             + slotSwitchCount + normalizeCount);
             for (const auto* slotId : { "f1.type", "f1.p1", "f6.type", "f6.p12" })
                 expect(registeredIds.contains(slotId), juce::String("missing ") + slotId);
-            // The switches end the list, A's slots, B's, then the master's, so no parameter before them moved (WP10).
+            // The switches come after every parameter there was before, A's slots, B's, then the master's, so none of
+            // those moved (WP10); then the six Normalize switches (D446), so none of those moved either.
             juce::StringArray switches;
             for (const auto part : { "pA.", "pB." })
             {
@@ -91,10 +93,13 @@ public:
             for (int i = 1; i <= 6; ++i)
                 switches.add("f" + juce::String(i) + ".on");
             expectEquals(switches.size(), slotSwitchCount);
-            const int firstSwitch = registeredIds.size() - slotSwitchCount;
+            const int firstSwitch = registeredIds.size() - slotSwitchCount - normalizeCount;
             for (int i = 0; i < slotSwitchCount; ++i)
                 expectEquals(registeredIds[firstSwitch + i], switches[i]);
             expectEquals(registeredIds[firstSwitch - 1], juce::String("pB.genv.times"), "after the last parameter there was before");
+            for (int i = 0; i < normalizeCount; ++i)
+                expectEquals(registeredIds[firstSwitch + slotSwitchCount + i],
+                             juce::String(i < 3 ? "pA.g" : "pB.g") + juce::String(i % 3 + 1) + ".norm", "Normalize last");
             for (const auto& id : switches)
                 expectEquals(processor.getValueTreeState().getParameter(id)->getCurrentValueAsText(), juce::String("On"), id + " is on");
 
@@ -512,6 +517,7 @@ public:
             set(*source, "pA.genv.times", "400 %"); // the global envelope's (D388)
             set(*source, "pA.p1.on", "Off");      // a slot switched off (WP10)
             set(*source, "f2.on", "Off");
+            set(*source, "pB.g3.norm", "Off"); // a file at its own level (D446)
             source->setSoundKind("Pad");          // its kind, and a file's levelling gain (D415)
             source->setUserFile(1, 2, "Pads/Glass.wav");
             source->setUserFileGain(1, 2, -4.5f);
@@ -534,7 +540,7 @@ public:
             auto source = makeSource();
             const auto block = stateOf(*source, 0);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            expectEquals(root->getIntAttribute("formatVersion"), 20);
+            expectEquals(root->getIntAttribute("formatVersion"), 21);
             auto* parameters = root->getChildByName(source->getParameterStateTypeName());
             int named = 0;
             for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -558,6 +564,8 @@ public:
             expectEquals(target->getValueTreeState().getParameter("pA.p1.on")->getCurrentValueAsText(), juce::String("Off"), "a slot off kept");
             expectEquals(target->getValueTreeState().getParameter("f2.on")->getCurrentValueAsText(), juce::String("Off"));
             expectEquals(target->getValueTreeState().getParameter("pA.g1.on")->getCurrentValueAsText(), juce::String("On"));
+            expectEquals(target->getValueTreeState().getParameter("pB.g3.norm")->getCurrentValueAsText(), juce::String("Off"), "Normalize off kept");
+            expectEquals(target->getValueTreeState().getParameter("pA.g1.norm")->getCurrentValueAsText(), juce::String("On"), "on by default");
             expectEquals(target->soundKind(), juce::String("Pad"), "the kind kept");
             expectEquals(target->getUserFile(1, 2), juce::String("Pads/Glass.wav"));
             expectEquals(target->getUserFileGain(1, 2), -4.5f, "the levelling gain kept");
@@ -565,10 +573,10 @@ public:
             expect(target->takeStateNotice().isEmpty(), "nothing to say");
         }
 
-        beginTest("a_state_of_version_19_is_refused_and_changes_nothing");
+        beginTest("a_state_of_version_20_is_refused_and_changes_nothing");
         {
             auto source = makeSource();
-            for (const int version : { 19, 9, 21 })
+            for (const int version : { 20, 9, 22 })
             {
                 const auto old = stateOf(*source, version);
                 auto target = std::make_unique<SynthAudioProcessor>();
@@ -580,19 +588,19 @@ public:
                 expect(target->macroNames() == namesBefore && target->getPatchName() == nameBefore, "nor the names");
                 const auto said = target->takeStateNotice();
                 logMessage("version " + juce::String(version) + ": \"" + said + "\"");
-                expect(said.contains(version < 20 ? "older" : "newer"), said);
+                expect(said.contains(version < 21 ? "older" : "newer"), said);
                 expect(target->takeStateNotice().isEmpty(), "said once");
             }
         }
 
-        beginTest("a_saved_sound_of_this_version_goes_round_and_one_of_18_is_refused");
+        beginTest("a_saved_sound_of_this_version_goes_round_and_one_of_19_is_refused");
         {
             const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynthSavedFormat");
             folder.createDirectory();
             auto source = makeSource();
             auto stateXml = source->createParameterStateXml();
             auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            expectEquals(patchXml->getIntAttribute("formatVersion"), 19);
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 20);
             juce::StringArray names;
             for (const auto& n : source->macroNames())
                 names.add(n);
@@ -611,15 +619,16 @@ public:
             expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.genv.times")->load(), 4.0f);
             expectEquals(target->getValueTreeState().getParameter("pA.p1.on")->getCurrentValueAsText(), juce::String("Off"), "the saved sound keeps a slot off");
+            expectEquals(target->getValueTreeState().getParameter("pB.g3.norm")->getCurrentValueAsText(), juce::String("Off"), "and Normalize");
             expectEquals(target->soundKind(), juce::String("Pad"), "and its kind");
             expectEquals(target->getUserFileGain(1, 2), -4.5f, "and the file's levelling gain");
 
-            patchXml->setAttribute("formatVersion", 18);
+            patchXml->setAttribute("formatVersion", 19);
             const auto old = folder.getChildFile("old.cspatch");
             expect(coolsynth::presets::writePatchFile(old, *patchXml).succeeded());
             const auto parsed = coolsynth::presets::readPatchFile(old, source->getParameterStateTypeName());
             expect(! parsed.succeeded() && parsed.error == coolsynth::presets::PatchStateError::unsupportedFormatVersion);
-            logMessage("a saved sound of 18: \"" + parsed.message + "\"");
+            logMessage("a saved sound of 19: \"" + parsed.message + "\"");
             expect(parsed.message.contains("older"), parsed.message);
             auto fresh = std::make_unique<SynthAudioProcessor>();
             const auto before = fresh->createParameterStateXml()->toString();

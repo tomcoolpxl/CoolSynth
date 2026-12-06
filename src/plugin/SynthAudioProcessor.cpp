@@ -81,9 +81,10 @@ namespace
     inline constexpr char processorStateVersionProperty[] = "formatVersion";
     // 17: the SVF's seven modes, Morph and Character (D233). 18: the sound's 8 macros and its own arp and chord, each
     // layer's Own arp (D375, D380). 19: each envelope's Times (D382). 20: each slot's switch, the sound's kind and a
-    // user file's levelling gain (WP10, D415). A state must name every parameter, so a new one always raises the
-    // version; a state of another version is refused (D375: no migration since WP07).
-    inline constexpr int processorStateFormatVersion = 20;
+    // user file's levelling gain (WP10, D415). 21: each source slot's Normalize (D446). A state
+    // must name every parameter, so a new one always raises the version; a state of another version is refused (D375:
+    // no migration since WP07).
+    inline constexpr int processorStateFormatVersion = 21;
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
     inline constexpr char mySoundKindProperty[] = "kind";            // the same in a saved sound's file
     inline constexpr char processorStateMacrosProperty[] = "macros"; // the sound's 8 macro names, comma-separated
@@ -397,6 +398,7 @@ void SynthAudioProcessor::setUserFile(int part, int slot, const juce::String& na
     if (files.getProperty(key).toString() != before)
     {
         files.removeProperty(key + "_gainDb", nullptr); // another file: its levelling is not known (D415)
+        parameterChanges.fetch_add(1, std::memory_order_relaxed); // the panel reads again: a card says the file's name
         if (! applyingPatch.load(std::memory_order_relaxed))
         {
             setEditedParts(editedParts() | (part == 0 ? editedA : editedB)); // a file's choice is an edit of its layer (D425)
@@ -1373,6 +1375,12 @@ std::vector<SynthAudioProcessor::LoadStep> SynthAudioProcessor::stepsFromLayers(
     return steps;
 }
 
+juce::String SynthAudioProcessor::shownNames() const
+{
+    // what the panel names: the sound, each layer's sound and the macros
+    return getPatchName() + "\n" + layerSounds[0].name + "\n" + layerSounds[1].name + "\n" + joinNames(soundMacroNames);
+}
+
 juce::String SynthAudioProcessor::loadedStepsText() const
 {
     // one line each: layer|program|clear|fresh|file
@@ -1476,11 +1484,13 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     // One undo step, which puts the layer, its macros' names and the sounds' names back whole (D380). Revert's own loads
     // are inside its one step (D442).
     const bool ownStep = ! replayingLoads;
+    juce::String namesBefore; // the sound's name and what is kept beside the values: a load that changes only them is a step too (TODO 51)
     if (ownStep)
     {
         if (undoHistory.isEditPending())
             undoHistory.commitEdit(captureNormalisedValues());
         activeGestureCount = 0;
+        namesBefore = shownNames();
         undoHistory.beginEdit(captureSnapshot("Load " + sound.name));
     }
     const unsigned marksBefore = editedParts();
@@ -1635,7 +1645,9 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     updatePatchName(marksBefore & ~(layer == 1 ? static_cast<unsigned>(editedB) : static_cast<unsigned>(editedA))
                     & (takeGlobals ? static_cast<unsigned>(editedA | editedB) : ~0u));
     if (ownStep)
-        undoHistory.commitEdit(captureNormalisedValues());
+    {
+        undoHistory.commitEdit(captureNormalisedValues(), shownNames() != namesBefore);
+    }
     return true;
 }
 
@@ -2971,7 +2983,10 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
             auto& generator = settings.parts[static_cast<std::size_t>(part)].voice.generators[static_cast<std::size_t>(slot)];
             const auto index = static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot);
             generator.userSound = userSoundHandles[index].load(std::memory_order_relaxed);
-            generator.userGainDb = userSoundGains[index].load(std::memory_order_relaxed);
+            // the file's levelling gain, while the slot's Normalize is on (D446); off, the file at its own level
+            const auto* normalize = partParameterValues[static_cast<std::size_t>(part)].generators[static_cast<std::size_t>(slot)].normalize;
+            generator.userGainDb = normalize == nullptr || normalize->load(std::memory_order_relaxed) >= 0.5f
+                                     ? userSoundGains[index].load(std::memory_order_relaxed) : 0.0f;
         }
 
     settings.masterGainLinear = juce::Decibels::decibelsToGain(v.masterGainDb->load());

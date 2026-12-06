@@ -498,15 +498,15 @@ public:
                     if (k == nullptr || k->parameter() == nullptr)
                         continue;
                     auto* p = k->parameter();
-                    const float was = p->getValue();
-                    const double to = was > 0.5f ? 0.0 : 1.0;
-                    const auto set = firstText(call(R"({"name":"click","arguments":{"name":")" + name + R"(","value":)" + juce::String(to, 1) + "}}"));
-                    expect(set.startsWith("Clicked " + name), set.substring(0, 120));
+                    const float valueBefore = p->getValue();
+                    const double to = valueBefore > 0.5f ? 0.0 : 1.0;
+                    const auto answer = firstText(call(R"({"name":"click","arguments":{"name":")" + name + R"(","value":)" + juce::String(to, 1) + "}}"));
+                    expect(answer.startsWith("Clicked " + name), answer.substring(0, 120));
                     expectWithinAbsoluteError(p->getValue(), static_cast<float>(to), 1.0e-4f, name + " set as one drag");
                     panel->frameNow();
                     expect(lineOf(readScreen(), "  " + name + ": ").contains("= " + p->getCurrentValueAsText()), lineOf(readScreen(), "  " + name + ": "));
                     expect(synth->undo(), name + ": one undo");
-                    expectWithinAbsoluteError(p->getValue(), was, 1.0e-4f, name + " back");
+                    expectWithinAbsoluteError(p->getValue(), valueBefore, 1.0e-4f, name + " back");
                     panel->frameNow();
                 }
                 for (const char* name : { "arpBox", "arp.more", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "chord.type", "chord.strum" })
@@ -1522,6 +1522,41 @@ private:
         panel.frameNow();
         (void) clickNamed("browser.tab.sounds");
         (void) clickNamed("browser.close");
+
+        // D446 on the card: its Sample says the player's file by name; unfolded, Normalize after Key Track, set by value
+        if (! synth.getViewState().lidOpen)
+            (void) clickNamed("lid");
+        (void) clickNamed("tab.layerA");
+        if (const auto file = samples::findChoice(samples::Card::sample, "file/Mcp Loud.wav"); file.has_value())
+        {
+            const auto target = samples::targetOfCard(synth, { 0, 1 });
+            expect(target.has_value() && samples::apply(synth, *target, *file, false), "the file into A G1");
+            panel.frameNow();
+            screen = readScreen();
+            expect(lineOf(screen, "  card.A.G1.knob.1: ").contains("Sample = Mcp Loud"), "the file's name: " + lineOf(screen, "  card.A.G1.knob.1: "));
+            (void) clickNamed("card.A.G1.more");
+            screen = readScreen();
+            juce::String normalize;
+            for (int k = 1; k <= 24 && normalize.isEmpty(); ++k)
+                if (lineOf(screen, "  card.A.G1.knob." + juce::String(k) + ": ").contains("Normalize"))
+                    normalize = "card.A.G1.knob." + juce::String(k);
+            expect(normalize.isNotEmpty(), "Normalize on the unfolded Sample card");
+            if (normalize.isNotEmpty())
+            {
+                logMessage(normalize + ": " + lineOf(screen, "  " + normalize + ": "));
+                expect(lineOf(screen, "  " + normalize + ": ").contains("On"), lineOf(screen, "  " + normalize + ": "));
+                (void) isPicture(normalize);
+                auto* arguments = new juce::DynamicObject();
+                arguments->setProperty("name", normalize);
+                arguments->setProperty("value", 0.0);
+                expect(firstText(tool("click", arguments)).startsWith("Clicked " + normalize));
+                panel.frameNow();
+                expectEquals(synth.getValueTreeState().getParameter("pA.g1.norm")->getCurrentValueAsText(), juce::String("Off"), "Normalize off by MCP");
+                expect(synth.undo(), "one undo step");
+            }
+        }
+        else
+            expect(false, "Mcp Loud.wav listed");
 
         loadSupersaw();
         coolsynth::synth::v3::UserLibrary::instance().setFolder(juce::File());

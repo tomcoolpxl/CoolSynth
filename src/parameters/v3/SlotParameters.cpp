@@ -351,6 +351,18 @@ namespace coolsynth::parameters::v3
         return std::make_unique<juce::AudioParameterBool>(makeId(onParameterId(path)), layer + kind + juce::String(path.index) + " On", true);
     }
 
+    juce::String normalizeParameterId(const SlotPath& path)
+    {
+        return fixedParameterId(path, "norm");
+    }
+
+    std::unique_ptr<juce::AudioParameterBool> makeSlotNormalize(const SlotPath& path)
+    {
+        // "A G1 Normalize", as "A G1 On" (D391); on by default (D235: a player's file levelled)
+        return std::make_unique<juce::AudioParameterBool>(makeId(normalizeParameterId(path)),
+                                                          juce::String(path.part == Part::a ? "A G" : "B G") + juce::String(path.index) + " Normalize", true);
+    }
+
     int parameterCountForKind(SlotKind kind) noexcept
     {
         constexpr int common = 1 + genericParameterCount;
@@ -375,6 +387,7 @@ namespace coolsynth::parameters::v3
             pointers.keyTrack = state.getRawParameterValue(fixedParameterId(path, "key"));
             pointers.combine = state.getRawParameterValue(fixedParameterId(path, "combine"));
             pointers.amount = state.getRawParameterValue(fixedParameterId(path, "amount"));
+            pointers.normalize = state.getRawParameterValue(normalizeParameterId(path));
         }
         return pointers;
     }

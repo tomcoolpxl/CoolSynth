@@ -234,7 +234,7 @@ A click on the sound's name opens the browser over the whole window.
 
 The Samples tab picks what a Sample or Grain card plays; it opens from the card, its head naming the card, as `FOR A · G1 SAMPLE`.
 - SOURCE: Instruments (the built-in samples and the installed library instruments, each style its own row), Your files (WAV, AIFF and FLAC files and folders in the library's User folder; a folder plays as a kit, one file per key) and Recent.
-- FAMILY: Keys, Strings, Brass, Winds, Mallets and Bells, Organs, Plucked.
+- FAMILY: Keys, Strings, Brass, Winds, Mallets and Bells, Organs, Plucked; a family with nothing installed is left out.
 - Library instruments that are not installed are not listed.
 - A Grain card lists the built-in samples and your files.
 - Choosing a sample is one undo step.

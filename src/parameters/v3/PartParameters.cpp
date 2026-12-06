@@ -702,6 +702,15 @@ namespace coolsynth::parameters::v3
         return group;
     }
 
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeNormalizeGroup()
+    {
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>("slotsNorm", "Normalize", "|");
+        for (const auto part : { Part::a, Part::b })
+            for (int i = 1; i <= partGeneratorSlots; ++i)
+                group->addChild(makeSlotNormalize({ part, SlotKind::generator, i }));
+        return group;
+    }
+
     PartParameterPointers bindPartPointers(juce::AudioProcessorValueTreeState& state, Part part)
     {
         PartParameterPointers p;

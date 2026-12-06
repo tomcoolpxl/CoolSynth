@@ -660,6 +660,8 @@ private:
     bool replayingLoads = false; // Revert's own loads: they note nothing and make no undo step of their own
     void noteLoad(const LoadStep& step);
     [[nodiscard]] std::vector<LoadStep> stepsFromLayers() const;
+    /** The names the panel shows: the sound's, each layer's and the macros'; a load that changes only them is a step. */
+    [[nodiscard]] juce::String shownNames() const;
     [[nodiscard]] juce::String loadedStepsText() const;
     void readLoadedSteps(const juce::String& text);
     // D390: a layer's macros held at its sound's own starting values while knobs 5 to 8 stay layer A's (NaN: the knob)

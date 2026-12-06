@@ -3008,6 +3008,15 @@ public:
             expect(map.find(name) != nullptr && shownWithin(map.find(name), &board), juce::String(name) + " shown");
         for (const char* name : { "card.A.AMP.lamp", "card.A.NOTES.lamp", "card.A.G2.lamp" })
             expect(map.find(name) == nullptr, juce::String(name) + ": none (no switch, or an empty slot)");
+        for (const char* name : { "card.A.AMP", "card.A.NOTES" })
+            if (auto* card = map.find(name))
+            {
+                // D446: no lamp drawn in the head either (the Notes card's Own arp lens is off on Supersaw)
+                const int lampPixels = pixelsLike(board, *card, card->getLocalBounds().withHeight(26), colours.lampOn);
+                expectEquals(lampPixels, 0, juce::String(name) + ": no lit lamp in its head");
+            }
+            else
+                expect(false, juce::String(name) + " shown");
 
         // one card's lamp: on, a click off, its look, its words, undone; two clicks two undo steps
         const auto lampOf = [&](const juce::String& card) { return map.find(card + ".lamp"); };

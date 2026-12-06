@@ -193,9 +193,11 @@ namespace coolsynth::panel::mainKnobs
             for (const auto& f : fixedSettings)
             {
                 const juce::String name(f.name);
-                if (fixedTaken.contains(name) || (! linked && (name == "Combine" || name == "Amount")))
-                    continue;
-                out.rest.push_back({ prefix + "." + f.suffix, name });
+                if (! fixedTaken.contains(name) && (linked || (name != "Combine" && name != "Amount")))
+                    out.rest.push_back({ prefix + "." + f.suffix, name });
+                // a player's file levelled or not (D446): on the Sample and Grain cards, after Key Track
+                if (name == "Key Track" && (type == "Sample" || type == "Grain"))
+                    out.rest.push_back({ prefix + ".norm", "Normalize" });
             }
         }
         for (auto& s : out.main)

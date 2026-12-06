@@ -116,7 +116,14 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* combine = nullptr;
         std::atomic<float>* amount = nullptr;
         std::atomic<float>* on = nullptr; // the slot's switch (WP10, D390): "pA.g1.on", at the end of the host's list
+        std::atomic<float>* normalize = nullptr; // a source slot's Normalize (D446): "pA.g1.norm", after the switches
     };
+
+    /** A source slot's Normalize (D446), "pA.g1.norm" .. "pB.g3.norm", "A G1 Normalize" in a host: on by default; off, a
+        player's own file plays at its own level, without the levelling gain the slot measured for it. The Sample and Grain
+        cards show it after Key Track. In one group after the switches, so no parameter before it moves. */
+    [[nodiscard]] juce::String normalizeParameterId(const SlotPath& path);
+    [[nodiscard]] std::unique_ptr<juce::AudioParameterBool> makeSlotNormalize(const SlotPath& path);
 
     /** A slot's on and off switch (WP10, D390, D415), "pA.g1.on" .. "f6.on": on by default; off, a source is silent
         and a filter, shaper or effect is passed by, its settings kept. Not in the slot's group: every switch is in one

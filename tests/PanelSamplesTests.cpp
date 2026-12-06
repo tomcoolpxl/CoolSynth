@@ -19,6 +19,7 @@
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/MainKnobs.h"
 #include "plugin/UserFileLevel.h"
 #include "presets/Ratings.h"
 #include "synth/v3/InstrumentCatalogue.h"
@@ -255,11 +256,17 @@ private:
 
         beginTest("A Sample card: the made samples, the instruments by family, the player's files and kits");
         const auto& catalogue = sv3::InstrumentCatalogue::instance();
-        int styles = 0;
+        auto& library = sv3::SampleLibrary::instance();
+        int styles = 0, everyStyle = 0;
         for (int i = 0; i < catalogue.count(); ++i)
-            styles += static_cast<int>(catalogue.at(i).styles.size());
+            for (int s = 0; s < static_cast<int>(catalogue.at(i).styles.size()); ++s)
+            {
+                ++everyStyle;
+                styles += library.installed(i, s) ? 1 : 0;
+            }
+        logMessage(juce::String(styles) + " of the catalogue's " + juce::String(everyStyle) + " styles installed");
         const auto all = coolsynth::samples::choicesFor(Card::sample);
-        expectEquals(static_cast<int>(all.size()), 5 + styles + 6, "5 made, every style, 5 files and a kit");
+        expectEquals(static_cast<int>(all.size()), 5 + styles + 6, "5 made, every installed style, 5 files and a kit");
         const juce::StringArray made { "Glass", "Choir", "Strings", "Air", "Harp" };
         for (int i = 0; i < 5; ++i)
         {
@@ -293,6 +300,30 @@ private:
         expectEquals(files[3].name, juce::String("Drums"));
         expectEquals(files[4].name, juce::String("Kick"), "a file's name without its extension");
         expectEquals(files[4].source, juce::String("Your files"));
+
+        beginTest("D446: a style not installed is not listed; a family with none installed is not offered");
+        if (catalogue.count() > 1)
+        {
+            // a library of one style: the catalogue's first instrument's first, its folder with a manifest alone
+            const auto shown = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynthOneStyle");
+            (void) shown.deleteRecursively();
+            const auto folder = shown.getChildFile(catalogue.at(0).styles.front().folder);
+            expect(folder.createDirectory() && folder.getChildFile("manifest.txt").replaceWithText("x"));
+            const auto before = library.root();
+            library.setRoot(shown);
+            int instruments = 0;
+            for (const auto& c : coolsynth::samples::choicesFor(Card::sample))
+                if (c.kind == Choice::Kind::instrument)
+                {
+                    ++instruments;
+                    expect(c.instrument == 0 && c.style == 0, "only the installed one: " + c.title());
+                }
+            expectEquals(instruments, 1, "one style listed");
+            expectEquals(coolsynth::samples::installedFamilies().joinIntoString(","), juce::String(catalogue.at(0).family), "its family alone");
+            library.setRoot(before);
+            (void) shown.deleteRecursively();
+            expect(coolsynth::samples::installedFamilies().size() >= 1, "the real library's families back");
+        }
 
         beginTest("A Grain card: the made samples and the player's files, no instruments, no kits");
         const auto grain = coolsynth::samples::choicesFor(Card::grain);
@@ -552,6 +583,29 @@ private:
         synth->followUserFileForms();
         synth->levelUserFilesNow();
         expectWithinAbsoluteError(synth->getUserFileGain(0, 2), 1.5f, 0.01f, "its own gain kept");
+
+        beginTest("Normalize (D446): on, the engine plays the file at its gain; off, at its own level, the gain kept");
+        auto playedGain = [&] { return synth->engineSettingsForTesting().parts[0].voice.generators[1].userGainDb; };
+        auto* normalize = synth->getValueTreeState().getParameter("pA.g2.norm");
+        expect(normalize != nullptr && normalize->getValue() > 0.5f, "on by default");
+        expectWithinAbsoluteError(playedGain(), 1.5f, 0.01f, "on: levelled");
+        normalize->setValueNotifyingHost(0.0f);
+        expectEquals(playedGain(), 0.0f, "off: the file as recorded");
+        expectWithinAbsoluteError(synth->getUserFileGain(0, 2), 1.5f, 0.01f, "the gain kept for when it is on again");
+        normalize->setValueNotifyingHost(1.0f);
+        expectWithinAbsoluteError(playedGain(), 1.5f, 0.01f, "on again");
+        const auto settings = coolsynth::panel::mainKnobs::settingsOf(synth->getValueTreeState(), coolsynth::panel::mainKnobs::Kind::source,
+                                                                      "pA.g2", "Sample");
+        juce::StringArray names;
+        for (const auto& s : settings.rest)
+            names.add(s.name);
+        logMessage("the Sample card's other settings: " + names.joinIntoString(", "));
+        expectEquals(names.indexOf("Normalize"), names.indexOf("Key Track") + 1, "Normalize after Key Track");
+        int shown = names.size();
+        for (const auto& s : settings.main)
+            shown += s.id.isNotEmpty() ? 1 : 0;
+        // G2 has Combine and Amount beside G1's 19, three pages of 8 either way (D448)
+        expectEquals(shown, 21, "the G2 Sample card's settings with Normalize, Combine and Amount");
     }
 
     /** D445, on request only (COOLSYNTH_MEASURE_LIBRARY=1): the loudness one loud note of every installed library

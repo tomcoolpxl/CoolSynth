@@ -526,7 +526,7 @@ namespace coolsynth::mcp
                                                                         "open too, floating over the hint line), 'editor', 'matrix', "
                                                                         "'hintLine', 'keysRow'; the lid open shows 'editor' and on its Matrix tab 'matrix'), "
                                                                         "'browser' and 'saveSound' while open, "
-                                                                        "any name read_screen lists ('macro.1', 'row.3', 'card.A.G1', 'prefs', a card's 'prefs.theme.silver'), or 'x,y,w,h' in the "
+                                                                        "any name read_screen lists ('macro.1', 'list.row.3', 'card.A.G1', 'prefs', a card's 'prefs.theme.silver'), or 'x,y,w,h' in the "
                                                                         "panel's design pixels (1280 wide, as high as read_screen's first line says); "
                                                                         "empty: the whole window") },
                                          { "zoom", typeSchema("number", "With an area: 1 to 3 times its size, 2 by default") },
@@ -592,7 +592,7 @@ namespace coolsynth::mcp
                           "arp.gate, arp.swing, arp.chance, arp.ratchet, arp.ratchetChance, arp.accentEvery, arp.accent, arp.rhythm, "
                           "arp.pulses, arp.steps, arp.rotation, chord.type, chord.strum and chord.learn, the glass's blocks "
                           "glass.A.G1, glass.A.amp, glass.B.P1, glass.master.F1 and so on, search, list.byRoom, "
-                          "list.byKind, row.1 and on, a sound row's menu list.row.N.menu (while open its rows by their words, "
+                          "list.byKind, list.row.1 and on (row.1 too), a sound row's menu list.row.N.menu (while open its rows by their words, "
                           "list.row.N.menu.Load into layer A and so on), the top bar's play.revert while the sound reads (edited) and "
                           "sound.name with (edited) and Revert, the small boxes rename, rename.field, rename.Rename, rename.Cancel, "
                           "rename.Name already in use, replace, replace.Replace, replace.Cancel, delete, delete.Delete, delete.Cancel "
@@ -655,7 +655,7 @@ namespace coolsynth::mcp
                           "layer.A and layer.B open Home on that layer; "
                           "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
                           "(the theme, the value marks, your keyboard...); 'escape' closes a menu, a small box or a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",
-                          objectSchema({ { "name", typeSchema("string", "e.g. 'row.3', 'sound.next', 'list.byKind', 'keys.fold', 'macro.1', "
+                          objectSchema({ { "name", typeSchema("string", "e.g. 'list.row.3' (or 'row.3'), 'sound.next', 'list.byKind', 'keys.fold', 'macro.1', "
                                                                         "'volume', 'lid', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
                                          { "value", typeSchema("number", "For a knob, a card's bar or a routing's amount: 0 to 1 of its travel") },
                                          { "choice", typeSchema("string", "For matrix.row.N.source, .via or .curve, or a card's .type: the choice's name, e.g. 'Vibrato', 'Wavetable', "

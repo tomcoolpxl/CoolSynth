@@ -970,7 +970,15 @@ namespace coolsynth::panel
         bool refresh()
         {
             auto* p = rack.parameter(place.setting.id);
-            const auto now = p != nullptr ? p->getCurrentValueAsText() : juce::String();
+            auto now = p != nullptr ? p->getCurrentValueAsText() : juce::String();
+            // a Sample or Grain card's Sample playing the player's file: the file's name, not the setting's (TODO 51)
+            if (place.setting.name == "Sample" && place.setting.id.startsWith("p") && place.setting.id.substring(2, 4) == ".g")
+            {
+                const coolsynth::samples::SlotRef slot { place.setting.id[1] == 'B' ? 1 : 0, place.setting.id.substring(4, 5).getIntValue() };
+                if (rack.processor().getUserFile(slot.layer, slot.slot).isNotEmpty())
+                    if (const auto file = coolsynth::samples::playing(rack.processor(), slot); file.has_value() && file->isUserFile())
+                        now = file->title();
+            }
             if (now == shown)
                 return false;
             shown = now;
@@ -1115,9 +1123,11 @@ namespace coolsynth::panel
 
         /** Where a whole, narrow or unfolded card's lamp is (`area` in its row's coordinates, or the unfolded card's): 7
             after the type's name, on the header's middle; none where it would reach "N more", "Less" or Own arp, where it
-            is left out. */
+            is left out. None on the Amp and Notes cards (D446): they have no switch. */
         [[nodiscard]] static std::optional<juce::Point<float>> lampCentre(const CardView& view, juce::Rectangle<float> area, const juce::String& moreText, bool less)
         {
+            if (view.kind == mainKnobs::Kind::amp || view.kind == mainKnobs::Kind::notes)
+                return std::nullopt;
             const float nameX = area.getX() + tagX + tagWidth(view.code) + 7.0f;
             const auto words = (less ? juce::String("Less") : moreText).toUpperCase();
             float moreX = less || moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), words) : area.getRight() - 9.0f;
@@ -1591,7 +1601,7 @@ namespace coolsynth::panel
                 g.reduceClipRegion(whole({ nameX, y, juce::jmax(0.0f, moreX - 6.0f - nameX), 26.0f }));
                 letter(g, typeFont(), off ? p.dim : p.ink, name, nameX, y + headerMiddle);
             }
-            // lit while the slot plays (WP10); the Amp and Notes cards have no switch, theirs always lit as the drawing's
+            // lit while the slot plays (WP10); the Amp and Notes cards have no switch and no lamp (D446)
             if (const auto lampAt = lampCentre(view, area, moreText, less))
                 kit::drawLamp(g, skin, *lampAt, ! off);
             if (pinShown.has_value())
