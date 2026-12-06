@@ -10001,3 +10001,56 @@ them and dictated.
     - Not taken: a drawing and a build for that one case now.
 - Next, one builder: D446's three picks and TODO 51's leftovers, then package 11 (D447, D448), so that the save
   formats rise once.
+
+## D451. Package 12 has its paper: the keyboard and screen readers (2026-12-06)
+
+- `docs/design/interface-packages/WP12-keyboard-and-screen-readers.md` (199f115), written by an agent from the
+  code at a5e22e9, JUCE 9.0.5's source and `WP12-screen-reader-check.md`. Not built. It is built after package 11.
+- Five bundles: focus, its mark and buttons on the keys, with the test helpers; every setting from the keys;
+  regions, names, roles and states; menus and lists; dialogs, the knob's box, modulation from the keys and
+  announcements.
+- Open points were settled by the writer under D449, each with its source in the paper's "Decided by the writer".
+  The lead keeps them; each can be overruled.
+  - Moving between parts: Tab walks every control, F6 jumps between regions, a composite is one Tab stop
+    (Microsoft's keyboard guidance).
+    - Not taken: one stop per region with arrows inside; Surge XT's Alt+comma and Alt+period.
+  - A knob's name is the setting's name alone, inside a region named by its place.
+    - Not taken: `A · P2 Ladder · Cutoff` on every knob. The knob menu's head keeps the place (D448).
+  - A value is the text as shown and a 0 to 1 range, stepped as the arrows step.
+    - Not taken: text only, as built; the setting's own units.
+  - Home is the minimum, End the maximum (the ARIA practices' slider).
+    - Not taken: Surge XT's reverse.
+  - Tabs and lit choices are radio buttons in a named group.
+    - Not taken: buttons with a selected state; toggle buttons.
+  - In a list the keyboard focus sits on the cursor's row; in a menu only the screen reader's focus moves, as
+    JUCE's own popup menu does.
+  - Dim menu rows are reached by the arrows and heard as unavailable.
+    - Not taken: skipped, as built.
+  - Announcements go out as a UI Automation notification event of our own, whenever a screen reader listens, as
+    Surge XT does now. JUCE's `postAnnouncement` on Windows speaks through a separate voice, not through Narrator.
+    - Not taken: JUCE's own; a switch that is off by default; no announcements.
+  - A value's change is said only for the focused control and only when made by keys, typing, the mouse or UI
+    Automation.
+    - Not taken: every change, as built; a controller's turns said (for `REVISIT.md`, a run with a controller).
+  - Behind a dialog the panel's sections leave the tree while it shows.
+  - The focus mark is the skin's amber `number` colour, measured at 3.08 to 1 or better on every ground of both
+    looks.
+    - Not taken, each below 3 to 1 or clashing: the ink, the lit lens amber, JUCE's yellow, Windows' accent.
+  - A routing without a mouse: a `Modulate with ›` row in the knob's menu, which opens the box on the new amount
+    (Surge XT's "Add Modulation from").
+    - Not taken: a drag from the keys; an Add row in the Matrix.
+  - A step's slide: a `Slide` row in the step bar's menu. Not taken: Space.
+  - A list's count goes into the list's name; JUCE has no "3 of 12".
+    - Not taken: a change to JUCE; the position in every row's name.
+  - The browser's first focus is the cursor's row. Not taken: the search field.
+  - The note keys stay out of the tree and off the Tab path. Not taken: one element per note.
+  - The proof at the end is the handlers' tests (`createAccessibilityHandler()` works with no window). No free
+    tool reads the UI Automation tree without a window on the screen.
+    - Not taken: a hidden desktop window in the tests; Axe.Windows in the run.
+- What the paper asks of package 11's build, passed to its builder the same hour: submenus as rows that hold
+  their own items; Ctrl+C and Ctrl+V on the focused card first; the padlock on screen only, the knob's value text
+  stays the value; the guided setup's step lines as words from a function; a menu remembers what opened it.
+- Not found out, for a run with Narrator after the build; the paper lists them and its builder puts them in
+  `REVISIT.md`: whether Narrator reads the middle dot, reads descriptions at its default setting, miscounts pooled
+  list rows, takes JUCE's popup menu role as a menu, is heard inside each host, and follows the panel's scale.
+- Two pages refused the writer: the JUCE forum and Ableton's help.
