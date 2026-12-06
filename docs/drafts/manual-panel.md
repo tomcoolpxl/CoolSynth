@@ -41,7 +41,7 @@ From the left:
 - COOLSYNTH.
 - ‹ and ›: the sound before or after this one in its room. They stop at the room's ends.
 - The sound's name with a small ▾; a click opens the browser. An edited sound reads "(edited)" after its name.
-- Revert, only while the sound is edited: the sound again as it was loaded, without asking.
+- Revert, only while the sound is edited: each layer again as it was right after its last load, without asking. Ctrl+Z takes it back.
 - Its room, its kind and how the layers play: "Main Stage · Lead · Stack", "Split", "Velocity split" with the split point. A one-layer sound ends after its kind; one of your own reads "My Sounds" in the room's place.
 - Arp, with a lamp lit while the arp is on: a click switches the arp the Arp and Chord box shows.
 - The tempo in BPM: the host's, or the app's.

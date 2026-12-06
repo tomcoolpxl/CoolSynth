@@ -304,6 +304,7 @@ public:
             synth->setCurrentProgram(presetIndex("Supersaw"));
             std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
             auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+            beginTest("The panel opens"); // a result to count in when this class runs alone (COOLSYNTH_TEST_ONLY)
             expect(panel != nullptr);
             if (panel != nullptr)
             {

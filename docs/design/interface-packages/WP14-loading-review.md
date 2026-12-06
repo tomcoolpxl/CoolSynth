@@ -341,3 +341,26 @@ Whether the whole-sound default suits how the user layers.
 Whether all instruments are installed on the user's machine; missing ones play silently.
 
 How it all sounds: the tests compare settings, not audio.
+
+## Found out, by the builder
+
+### Bundle 1, the wrong instrument plays
+
+F9 had a third path: every whole state load.
+- JUCE writes a state's values in the order of its children, which the parameter tree keeps in id order, so p1 came before its type there too.
+- A project, the list's Undo row and the end of a preview all go that way: a preview of an 808 into B gave back Deep Field's B with Sine for Triangle (the Revert walk found it).
+- Each slot's type is now written first, then the state.
+
+Revert keeps a snapshot, not a list of loads.
+- A whole load takes all of it; a load into a layer, or its Clear, takes that layer and what the load moved beside it (the macros, a kept layer's routings moved to 5 to 8).
+- Copy, Swap, Double and Octave move the layers' parts of it with the layers, so each layer reverts to what its name says.
+- In a project it is a REVERT child holding only the settings that differ from the sound now, each layer's room and file, the macro names, the held macros, the files and the kind.
+- A saved sound's file deleted since no longer stops Revert.
+
+0.9.0's projects still load, at format 21.
+- The rooms (layerARoom, layerBRoom) and REVERT are optional; 0.9.0 reads its one parameter child and passes over REVERT.
+- A 0.9.0 project names no room: of the sounds with that name, the one whose slots match the layer is taken, so Kalimba of Conservatory stays Conservatory's.
+- An edited 0.9.0 project's record of loads is played once on opening to make the snapshot, then the sound in work is put back.
+- Four files 0.9.0 wrote are in tests/data/loading-0.9.0, loaded by the test "Loading (WP14): rooms, Revert's snapshot and 0.9.0's files".
+
+F2 reached Copy and Swap too: a copied layer played its sample slot without the file. Copy now takes the source layer's files, Swap swaps them.

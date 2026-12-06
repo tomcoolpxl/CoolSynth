@@ -220,17 +220,20 @@ private:
         expectWithinAbsoluteError(valueOf(*synth, "pA.g1.p1"), aEdited, 1.0e-4f, "layer A's edit");
         expectWithinAbsoluteError(valueOf(*synth, "pB.g1.p1"), bEdited, 1.0e-4f, "layer B's edit");
 
-        beginTest("Revert: one undo takes it back; a file it came from gone, it does nothing");
+        beginTest("Revert: one undo takes it back; a file it came from gone, it still goes back, from the snapshot taken at the load (WP14)");
         expect(synth->revertToLoaded());
         expect(synth->undo(), "Revert's one step");
         expectWithinAbsoluteError(valueOf(*synth, "pA.g1.p1"), aEdited, 1.0e-4f);
         expectWithinAbsoluteError(valueOf(*synth, "pB.g1.p1"), bEdited, 1.0e-4f);
         synth->setCurrentProgram(keys);
         expect(synth->saveMySound("Revert Gone", false) == SynthAudioProcessor::SaveResult::saved);
-        gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));
+        const float saved = valueOf(*synth, "pA.g1.p1");
+        gestured(*synth, "pA.g1.p1", otherThan(saved));
         expect(MySounds::fileFor("Revert Gone").deleteFile());
-        expect(! synth->revertToLoaded(), "its file is gone");
-        expect(synth->isPatchDirty(), "the edit stays");
+        expect(synth->revertToLoaded(), "its file is gone: Revert goes back all the same");
+        expect(! synth->isPatchDirty());
+        expectWithinAbsoluteError(valueOf(*synth, "pA.g1.p1"), saved, 1.0e-4f, "as saved");
+        expectEquals(synth->getPatchName(), juce::String("Revert Gone"));
     }
 
     LIST_TEST_APART void files()
