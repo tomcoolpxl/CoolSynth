@@ -1112,6 +1112,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         near the top; effect cards shrinking under the pointer; 9 px names; a drag split by Ctrl+Z, Ctrl+V or a
         load; a host gesture opened inside another; a second file chosen while the first is measured; the
         Sample's instrument kept as a fraction of a list that can grow.
+      - The Matrix (the user, 2026-12-06): the grid is the default view, not the list; the grid itself is "quite
+        bad" and its round lenses ("the weird circles") are to be rethought. Three proposals are being drawn from
+        what other synths do (`docs/design/interface-packages/WP16-matrix-proposals.md`,
+        `docs/design/mockups/coolsynth-etched-matrix-proposals.html`); the user picks, then it is built here.
     - The controllers builder, after that:
       - U1 and K9 (MIDI inputs off on a fresh install, "detected and mapped" said anyway), K8 (the MiniLab
         cannot be learned or set up while its driver is on), K5 (a learned knob still numbered on the card,
