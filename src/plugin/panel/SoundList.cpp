@@ -41,9 +41,27 @@ namespace coolsynth::panel
         bool sound = false; // the row is a sound's: it has a menu
     };
 
+    /** The rows' parent (WP12): a list to a screen reader, named with its count ("Main Stage, 14 sounds"), the rows its
+        direct children as UI Automation's selection wants. It takes no clicks of its own: the list's ground stays the
+        list's (a right click goes back a level). */
+    class SoundList::RowsBox final : public juce::Component
+    {
+    public:
+        RowsBox()
+        {
+            setInterceptsMouseClicks(false, true);
+            setFocusContainerType(FocusContainerType::focusContainer);
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::list);
+        }
+    };
+
     /** One row of the list (.it): the cursor's row lit (.it.is), a lens for what plays or is in use, the name, and
         what makes the sound in small boxes at its right (.eng). */
-    class SoundList::Row final : public juce::Component, public Clickable
+    class SoundList::Row final : public juce::Component, public Clickable, public coolsynth::controls::HasFocusOutline
     {
     public:
         Row(SoundList& o, int i) : owner(o), index(i), menuSpot(o, i)
@@ -106,6 +124,12 @@ namespace coolsynth::panel
                 click();
         }
 
+        /** The list's keys on the focused row (WP12): it may be made anew by them, so nothing of it is touched after. */
+        bool keyPressed(const juce::KeyPress& key) override { return owner.rowKey(key); }
+
+        /** Its outline for the keys' mark: the row inside the plate, the next row touching it (the mark inside). */
+        [[nodiscard]] coolsynth::controls::FocusOutline focusOutline() const override { return { getLocalBounds().toFloat(), 0.0f, true }; }
+
         void paint(juce::Graphics& g) override
         {
             const auto& p = owner.skin().colours;
@@ -142,10 +166,25 @@ namespace coolsynth::panel
             letter(g, type::item(), back ? p.dim : p.ink, text, x, middle, right - x);
         }
 
+        /** A list item to a screen reader (WP12): selected on the cursor; press as Return; a sound's row its menu by showMenu;
+            its description what makes it and "Playing". */
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
-            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::listItem,
-                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+            juce::AccessibilityActions actions;
+            actions.addAction(juce::AccessibilityActionType::press, [this] { click(); });
+            if (menuSpot.sound)
+                actions.addAction(juce::AccessibilityActionType::showMenu, [this] { owner.openMenu(index); });
+            return std::make_unique<focus::StateHandler>(*this, juce::AccessibilityRole::listItem, std::move(actions),
+                                                         [this](juce::AccessibleState s) { s = s.withSelectable(); return cursor ? s.withSelected() : s; });
+        }
+
+        void describe()
+        {
+            auto words = pills.joinIntoString(", ");
+            if (used)
+                words = words.isEmpty() ? juce::String("Playing") : words + ", Playing";
+            if (words != getDescription())
+                setDescription(words);
         }
 
         SoundList& owner;
@@ -242,6 +281,15 @@ namespace coolsynth::panel
         intoB.setBounds(intoBArea.getSmallestIntegerContainer());
         addAndMakeVisible(intoA);
         addAndMakeVisible(intoB);
+
+        // WP12: the rows in a list of their own; Sort and Load into as choices (radio buttons) to a screen reader
+        box = std::make_unique<RowsBox>();
+        box->setBounds(listArea.reduced(1.0f).getSmallestIntegerContainer());
+        addAndMakeVisible(*box);
+        for (auto* b : { &byRoom, &byKind, &intoA, &intoB })
+            b->kind = CapButton::Kind::radio;
+        intoA.speakAs("Into layer A");
+        intoB.speakAs("Into layer B");
 
         map.add("soundList", *this);
         map.add("search", field, [this] { return "text field, " + (search->isEmpty() ? juce::String("empty") : "\"" + search->getText() + "\""); });
@@ -407,7 +455,7 @@ namespace coolsynth::panel
         {
             map.remove(*r);
             map.remove(r->menuSpot);
-            removeChildComponent(r.get());
+            box->removeChildComponent(r.get());
         }
         rows.clear();
         for (int i = 0; i < list.rows.size(); ++i)
@@ -419,7 +467,8 @@ namespace coolsynth::panel
             row->back = list.firstRowIsBack && i == 0;
             row->setTitle(row->text);
             row->setHelpText(rowHint(list, i));
-            addChildComponent(*row);
+            row->describe();
+            box->addChildComponent(*row);
             auto& r = *row;
             // WP10's name, list.row.N; row.N, the name it was built with, stays as a second (TODO 51)
             map.add("list.row." + juce::String(i + 1), r, [&r]
@@ -432,6 +481,15 @@ namespace coolsynth::panel
             rows.push_back(std::move(row));
         }
         nameOpeners();
+        // the list's name with its count (WP12): "Main Stage, 14 sounds"; rows that are not sounds counted as rows
+        int sounds = 0;
+        for (int i = 0; i < list.rows.size(); ++i)
+            sounds += model.browserRowSound(i) >= 0 ? 1 : 0;
+        const auto count = sounds > 0 ? juce::String(sounds) + (sounds == 1 ? " sound" : " sounds")
+                                      : juce::String(list.rows.size()) + (list.rows.size() == 1 ? " row" : " rows");
+        box->setTitle(list.title.isNotEmpty() ? list.title + ", " + count : count);
+        if (auto* h = box->getAccessibilityHandler())
+            h->notifyAccessibilityEvent(juce::AccessibilityEvent::titleChanged);
     }
 
     void SoundList::placeRows()
@@ -444,9 +502,9 @@ namespace coolsynth::panel
             auto& row = *rows[static_cast<std::size_t>(i)];
             const bool shown = i >= first && i < first + visibleRows;
             const bool last = i == juce::jmin(n, first + visibleRows) - 1;
-            if (shown)
-                row.setBounds(juce::Rectangle<float>(listArea.getX() + 1.0f, listArea.getY() + 1.0f + rowHeight * static_cast<float>(i - first),
-                                                     listArea.getWidth() - 2.0f, rowHeight).getSmallestIntegerContainer());
+            if (shown) // in the rows' box, which starts 1 inside the plate
+                row.setBounds(juce::Rectangle<float>(0.0f, rowHeight * static_cast<float>(i - first), listArea.getWidth() - 2.0f, rowHeight)
+                                  .getSmallestIntegerContainer());
             if (row.isVisible() != shown || row.lastShown != last)
             {
                 row.lastShown = last;
@@ -462,6 +520,7 @@ namespace coolsynth::panel
         // Look again: the rows are made anew only when the list's rows changed; the cursor and what plays only
         // move the lit row and the lens
         const auto list = model.browserList();
+        const bool focusHere = focusInRows(); // WP12: the keys' focus follows the cursor, as the rows are made anew too
         bool same = static_cast<int>(rows.size()) == list.rows.size() && shownTitle == list.title;
         for (int i = 0; same && i < list.rows.size(); ++i)
         {
@@ -487,16 +546,91 @@ namespace coolsynth::panel
                 {
                     row.cursor = onCursor;
                     row.used = playing;
+                    row.describe();
                     if (row.isVisible())
                         repaints().ask(row);
                 }
             }
             placeRows();
+            rove();
+            if (focusHere && juce::isPositiveAndBelow(list.cursor, static_cast<int>(rows.size())))
+                focus::moveTo(*rows[static_cast<std::size_t>(list.cursor)], focus::cameByKeys() ? focus::How::keys : focus::How::program);
         }
         // the field follows the model: emptied when the search ended some other way (Home, back from the list)
         if (search->getText().trim() != model.searchText() && (model.searchText().isEmpty() || ! search->hasKeyboardFocus(true)))
             search->setText(model.searchText(), false);
         poll();
+    }
+
+    bool SoundList::focusInRows() const
+    {
+        auto* f = focus::current();
+        for (const auto& r : rows)
+            if (r.get() == f)
+                return true;
+        return false;
+    }
+
+    void SoundList::rove()
+    {
+        // one stop of the keys: the cursor's row, else the first row shown
+        Row* stop = nullptr;
+        for (auto& r : rows)
+            if (r->cursor && r->isVisible())
+                stop = r.get();
+        for (auto& r : rows)
+            if (stop == nullptr && r->isVisible())
+                stop = r.get();
+        for (auto& r : rows)
+            r->setWantsKeyboardFocus(r.get() == stop);
+    }
+
+    bool SoundList::rowKey(const juce::KeyPress& key)
+    {
+        // the keys of "Keys, by kind" for a list (WP12): Up and Down a row, Page Up and Down the rows in view, Home and
+        // End the ends, Return presses the row, Backspace up a level, a letter to the next row starting with it; the cursor
+        // loads where it lands, as built (D389)
+        const auto mods = key.getModifiers();
+        if (mods.isCommandDown() || mods.isAltDown())
+            return false;
+        const int code = key.getKeyCode();
+        int steps = 0;
+        if (code == juce::KeyPress::upKey) steps = -1;
+        else if (code == juce::KeyPress::downKey) steps = 1;
+        else if (code == juce::KeyPress::pageUpKey) steps = -visibleRows;
+        else if (code == juce::KeyPress::pageDownKey) steps = visibleRows;
+        else if (code == juce::KeyPress::homeKey) steps = -10000;
+        else if (code == juce::KeyPress::endKey) steps = 10000;
+        if (steps != 0)
+            model.cursorBrowser(steps);
+        else if (code == juce::KeyPress::returnKey)
+            model.pressBrowser();
+        else if (code == juce::KeyPress::backspaceKey)
+            model.browserBack();
+        else if (const auto c = key.getTextCharacter(); c > ' ')
+        {
+            const auto now = juce::Time::getMillisecondCounter();
+            const bool more = typed.isNotEmpty() && now - typedAt < 500;
+            typed = (more ? typed : juce::String()) + juce::String::charToString(c);
+            typedAt = now;
+            const auto list = model.browserList();
+            const int n = list.rows.size();
+            for (int i = more ? 0 : 1; i <= n && n > 0; ++i)
+            {
+                const int at = ((list.cursor + i) % n + n) % n;
+                if (! (list.firstRowIsBack && at == 0) && list.rows[at].startsWithIgnoreCase(typed))
+                {
+                    if (at != list.cursor)
+                        model.cursorBrowser(at - list.cursor);
+                    break;
+                }
+            }
+        }
+        else
+            return false;
+        if (changed)
+            changed();
+        return true;
     }
 
     void SoundList::poll()

@@ -45,6 +45,7 @@ namespace coolsynth::panel
         class Row;
         class SearchField;
         class MenuSpot;
+        class RowsBox;
 
         /** A sound row's menu (WP10 chunk 6, D402 look B): opened by a right-click on the row, or the MCP's click on
             "list.row.N.menu"; at the row's middle, 16 after its name's end (coolsynth-etched-questions-7.html?q=6). */
@@ -60,6 +61,12 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String rowHint(const coolsynth::ui::ListView&, int row) const;
         void placeRows();
         void chooseKinds(bool byKind);
+        /** WP12: the list's keys on a focused row; a letter jumps to the next row starting with what was typed. */
+        bool rowKey(const juce::KeyPress&);
+        /** True while the keys' focus is on one of the rows (it follows the cursor as the rows are made anew). */
+        [[nodiscard]] bool focusInRows() const;
+        /** Only the cursor's row takes Tab (a list is one stop of the keys). */
+        void rove();
 
         coolsynth::ui::InterfaceModel& model;
         UiMap& map;
@@ -72,6 +79,9 @@ namespace coolsynth::panel
         juce::Rectangle<float> searchArea, byRoomArea, byKindArea, intoAArea, intoBArea;
         float intoX = 0.0f;
         std::vector<std::unique_ptr<Row>> rows;
+        std::unique_ptr<RowsBox> box; // the rows' parent, a list to a screen reader (WP12)
+        juce::String typed;
+        juce::uint32 typedAt = 0;
         juce::String shownTitle;
         int shownCursor = -2, shownUsed = -2;
         float wheelSum = 0.0f;

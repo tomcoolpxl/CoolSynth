@@ -5,6 +5,7 @@
 #include "interface/InterfaceModel.h"
 #include "midi/ControllerSetup.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Focus.h"
 #include "plugin/panel/Menu.h"
 
 /*
@@ -146,12 +147,47 @@ namespace coolsynth::panel
     class ControllerDrop final : public juce::Component, public Clickable
     {
     public:
+        ControllerDrop()
+        {
+            setWantsKeyboardFocus(true); // WP12: a chooser on the keys
+            setMouseClickGrabsKeyboardFocus(false);
+        }
+
         std::function<void()> onClick;
+        std::function<juce::String()> valueText; // the chosen controller's name
         void click() override { if (onClick) onClick(); }
         void mouseUp(const juce::MouseEvent& e) override
         {
             if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
                 click();
+        }
+
+        /** Return, Space and Alt+Down open the list (WP12, a chooser). */
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (! focus::isPressKey(key) && key != juce::KeyPress(juce::KeyPress::downKey, juce::ModifierKeys::altModifier, 0))
+                return false;
+            click();
+            return true;
+        }
+
+        /** A chooser to a screen reader (WP12): "Controller presets", its value the chosen one's name. */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            struct Text final : juce::AccessibilityTextValueInterface
+            {
+                explicit Text(ControllerDrop& d) : drop(d) {}
+                bool isReadOnly() const override { return true; }
+                juce::String getCurrentValueAsString() const override { return drop.valueText ? drop.valueText() : juce::String(); }
+                void setValueAsString(const juce::String&) override {}
+                ControllerDrop& drop;
+            };
+            const auto press = [this] { click(); };
+            return std::make_unique<focus::StateHandler>(*this, juce::AccessibilityRole::comboBox,
+                                                         juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, press)
+                                                                                     .addAction(juce::AccessibilityActionType::showMenu, press),
+                                                         [](juce::AccessibleState s) { return s.withExpandable().withCollapsed(); },
+                                                         juce::AccessibilityHandler::Interfaces { std::make_unique<Text>(*this) });
         }
     };
 
@@ -199,6 +235,7 @@ namespace coolsynth::panel
             skip.onClick = [this] { goToStep(step + 1); };
             done.onClick = [this] { endSteps(); };
             drop.onClick = [this] { openList(); };
+            drop.valueText = [this] { const auto* p = chosenProfile(); return p != nullptr ? p->name : juce::String("none chosen"); };
             drop.setMouseCursor(juce::MouseCursor::PointingHandCursor);
             drop.setTitle("Controller presets");
             drop.setHelpText("Controller presets: choose a controller");

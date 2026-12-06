@@ -75,6 +75,9 @@ public:
     void showKnobMenu(juce::Component& knob, const juce::String& head, int place);
     /** Shift+F10 and the Menu key (WP11, D447): the menu of the control under the pointer; false when none has one. */
     bool openMenuUnderPointer();
+    /** Shift+F10 and the Menu key (WP12): the focused control's menu beside it; with the editor's own focus, the
+        pointer's (openMenuUnderPointer). */
+    bool openMenuForKeys();
     /** A control's menu, as its right click opens it (a knob's straight away); false when it is not on the board. */
     bool openMenuOf(juce::Component* control);
     bool keyStateChanged(bool isKeyDown) override;
