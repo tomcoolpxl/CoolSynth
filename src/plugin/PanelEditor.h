@@ -47,8 +47,9 @@ public:
     [[nodiscard]] juce::Image pictureForMcp(const juce::String& area, float zoom, juce::String& error);
     /** A source dragged onto a knob (WP09, D443): `from` a chip (source.env2) or a macro's name (macro.1.name), `onto`
         a knob's or a bar's name or "nothing"; `drop` false leaves it in the air over its target (read_screen and
-        screenshot show it; the next drag or "escape" ends it). */
-    [[nodiscard]] juce::String dragForMcp(const juce::String& from, const juce::String& onto, bool drop = true);
+        screenshot show it; the next drag or "escape" ends it). `from` a knob's ring (card.A.P2.knob.1.ring.1) with
+        `amount` (-1 to 1): its modulation dragged to that amount, one undo step. */
+    [[nodiscard]] juce::String dragForMcp(const juce::String& from, const juce::String& onto, bool drop = true, std::optional<double> amount = {});
     /** The board's frame work now, without waiting for the screen: a value set a moment ago is drawn in a picture. */
     void frameNow();
 

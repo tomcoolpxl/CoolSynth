@@ -1326,7 +1326,7 @@ private:
         };
         const auto plays = [&synth] { return samples::playing(synth, { 0, 1 }); };
 
-        // the test's own User folder: one mono file, a 997 Hz sine at 0.4, 12 dB over -20 LUFS
+        // the test's own User folder: one mono file, a 997 Hz sine at 0.4, -7.96 LUFS, 3.54 dB over the target
         const auto temp = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth MCP samples test");
         (void) temp.deleteRecursively();
         const auto user = temp.getChildFile("User");
@@ -1459,7 +1459,7 @@ private:
         synth.levelUserFilesNow(); // the background's measure, here and now
         const float gain = synth.getUserFileGain(0, 1);
         logMessage("Mcp Loud.wav in A G1: levelled by " + juce::String(gain, 2) + " dB");
-        expectWithinAbsoluteError(gain, -12.04f, 0.1f, "levelled: its loudest 400 ms to -20 LUFS");
+        expectWithinAbsoluteError(gain, -3.54f, 0.1f, "levelled: its loudest 400 ms to -11.5 LUFS (D445)");
         (void) clickNamed("browser.source.Recent");
         expect(browser.namesShown().size() > 0 && browser.namesShown()[0] == "Mcp Loud", "newest first in Recent: " + browser.namesShown().joinIntoString(", "));
         (void) isPicture("browser.source.Recent");

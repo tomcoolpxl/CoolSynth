@@ -478,6 +478,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       beside the knob (D444 view 1), already there opens the box, a full layer or no reach says why; Escape puts it
       back; a Free macro's line "Free · Macro 6: not assigned"; the MCP's drag tool, macro.N.name, drag.copy, drag.line
       and read_screen's DRAG line (D443).
+    - WP09's run, bundle 3: a drawn ring dragged sets its modulation's amount (Shift fine, a double-click 0, one undo
+      step, the rings' order held until let go, a fixed one not dragged), its hint line; the drag tool on a ring; a
+      user's file levelled to -11.5 LUFS, the library's median loud note (D445, 76 styles measured); WP09's "Found
+      out, by the builder".
     - The builder's round of 2026-12-04 (D421, D423, D426 and the re-attack): the reported latency is the heard one
       (2 samples at every rate), the tap copies its traces only at their tick (21.7 us a block), the box edge on
       dialogs and boxes, "(edited)" in the top bar, FM4's and the main output's DC blockers, Rust Bass's fold, env1's

@@ -11,8 +11,10 @@
 /*
     The levelling of the player's own files (D235, D425; WP10 chunk 11): when a Sample or Grain slot takes one of the
     player's files, the file is measured as that slot plays it, and the slot's levelling gain (the "_gainDb" beside the
-    file in the state, which the engine plays) set so the file's loudest 400 ms sits at -20 LUFS, the bank's measure
-    (D153): BS.1770's K-weighting designed at the file's own rate (libebur128's two filters), 400 ms blocks every
+    file in the state, which the engine plays) set so the file's loudest 400 ms sits at -11.5 LUFS, where one loud note
+    of the library's instruments sits (D445: the median of its 76 styles, middle C at full velocity held three seconds,
+    -11.52 LUFS by this same measure; the quietest -21.09, the loudest -1.42): BS.1770's K-weighting designed at the
+    file's own rate (libebur128's two filters), 400 ms blocks every
     100 ms, the loudest block's momentary loudness. The file itself is never changed.
 
         a Sample slot   the whole file as it is recorded, at its own rate: a mono file plays on both sides, so it is
@@ -25,7 +27,7 @@
 */
 namespace coolsynth::samples
 {
-    inline constexpr double targetLufs = -20.0;     // D153's level, the bank's
+    inline constexpr double targetLufs = -11.5;     // D445: the library's median loud note, so a file sits among them
     inline constexpr double silentBelowLufs = -70.0; // BS.1770's absolute gate
     inline constexpr float maxGainDb = 48.0f;
     inline constexpr double longestSampleSeconds = 300.0; // as the engine reads a file: five minutes at most

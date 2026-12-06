@@ -78,6 +78,41 @@ Before building, read the code and write a short "Found out, by the builder" sec
 - How the LFO rate in use is worked out from `lfoRateOctaves` (the knob's rate times 2 to that power, `Voice.cpp` 592 to 593), and when Sync makes the knob's own rate unused.
 - What a frame costs while a drag is on with every slot filled: every target lit at once is a repaint of every knob; and with the moving arc on every modulated knob in view.
 
+## Found out, by the builder (2026-12-06, bundles 1 to 3)
+
+The drag mechanism.
+- The board's own mouse handling, with one overlay over the board (`DragLayer`, `src/plugin/panel/Drag.h`), not JUCE's `DragAndDropContainer`.
+- The container draws its drag image as a snapshot of the source in a component of its own, outside the board's one scale transform, and finds targets by `DragAndDropTarget` on each component (docs.juce.com, `DragAndDropContainer`). Here the lit rings, the copy and the dotted line all have to be drawn at the board's scale, and the targets are knobs that already exist.
+- So a chip or a macro's name runs a small press tracker (`PressDrag`, 5 px), the rack finds the target under the tip itself (`Rack::dropTargetAt`), and the overlay draws the copy, the line and the lit marks. The overlay takes no mouse.
+
+What each kind of source reaches (`ModRoutings::reach`, measured on Supersaw's layer A).
+- A voice's source (the envelopes, LFO 1 and 2, Velocity, Key, Random, Drift): a matrix row in its own layer. Every movable knob and bar on the layer's cards, the Amp's Level and Pan, and the modulator row's LFO Rates. Never an effect: Env 1 lit 11, LFO 1 11, Velocity 10.
+- A part-wide source (Global LFO 1 and 2, Global Env, Step Seq, Chaos, the macros, Mod Wheel, Pitch Bend, Aftertouch, Expression): the same, plus the layer's insert effects and the master effects through the layer's effect routes. Global LFO 1 lit 18 (seven of them the master's Delay and Reverb), Warmth (macro 1) 16, fewer as it already moves two.
+- A macro dragged while a layer's tab is in view reaches that layer and the master effects. The other layer is not on screen and is not lit.
+- A setting already moved by the source does not light; a drop on it opens its box.
+
+A ring press against a body press.
+- The 44 knob: body r = 11. The body takes a press out to r + 5.3 (16.3 from the middle), the band included. The first ring from 16.3 to 20, the second from 20 to 23.
+- Rings only within 143 degrees either side of the top (the travel's 135 and 8 more), so the open gap under the knob stays the body's.
+- The 18 knob: the body to 8.9 from the middle; the ring from 8.9 to 12, where no neighbouring small knob's middle is nearer.
+- Before, a press anywhere in the knob's box turned the knob; the box outside the body had no other use. `hitTest` now also takes a drawn ring outside the box.
+
+The box after a drop, by knob.
+- The box is 320 wide. Right of the knob's 48 column, 8 after it, its top on the card's top: every lit knob on G1, P1 and P2, and the master's Delay and the Reverb's first two knobs, measured for Global LFO 1 and Env 1 on Supersaw.
+- Left of it, 8 before, where the window has no room on the right: the Amp's Level and Pan, and the Reverb's Mix and Shimmer (the drop-amp-level picture: its right edge at 1044, the knob's column at 1052).
+- None had to be moved in further. The list per knob is in the "Panel: the rack, worked" log.
+
+The LFO rate in use.
+- The engine scales each voice LFO's rate by 2 to the power of `lfoRateOctaves`, held within 8 octaves (`Voice.cpp` 676). The knob's Hz times that factor is the rate in use.
+- With Sync on the knob's Hz is not used: the rate follows the tempo, and no arc or dot is drawn (`Rack.cpp` 176).
+
+A frame during a drag (Debug, 175 %, software renderer; WP08: 3.8 ms a live pass with a note on three LFOs, 4.2 ms every slot filled; budget 3).
+- Measured on Supersaw, over three runs; not with every slot filled.
+- One move: 6.0 to 7.6 ms median, 6.5 to 9.3 worst. The board under the copy costs 1.9 to 2.4 ms; the drag's own drawing 0.3 to 0.4 ms.
+- The first frame, every lit part asked on its own: 12 to 21 ms; as one rectangle 15 to 21 ms; the whole board 55 to 86 ms.
+- One step of a ring drag repaints the knob, 0.53 ms (worst 0.58), and the hint line, 0.91 ms: within the budget.
+- Over WP08's budget in Debug. The cost is the board under the copy, not the drag. Noted in `REVISIT.md`.
+
 ## What to build
 
 The model (D389, D415).
@@ -94,6 +129,7 @@ What is dragged (D389, D420, D427, the two-faces mock-up).
 - Any chip of the source strip, used or not, and a macro's name on the Play strip, a "Free" macro's too.
 - A press becomes a drag after 5 px of movement; a press that does not move stays a click, so a chip is still chosen by a click (WP08).
 - A "Free" macro dropped on a knob makes that macro read by the layer; the strip then binds its knob as WP07 built it.
+- A Free macro's knob reads `Free · Macro 6: not assigned` (D444).
 - A macro's name shows that it can be dragged by a grip, six small dots before the name (D420, `questions-2.html?q=2` way B).
   - The grip is 5 wide and 7 high, its right edge 4 before the name, on the name's middle; dots of radius 0.8 at x 1 and 4, y 1, 3.5 and 6, in the dim lettering (`--dim`).
   - The view draws it on every macro, the four "Free" ones too (drawn at 40 %, as the Free knob is).
@@ -104,7 +140,8 @@ While dragging (D420, D427).
   - A macro's name dragged gets the same copy, with the macro's name, its edge in the macro's colour (D427, `questions-6.html?q=4` way A).
 - A dotted line runs from the middle of the chip's top, on the strip, to the pointer's tip: round dots 2 across, 4 apart (the page's stroke 2 with round caps, dashes "0 6"), in the dragged source's colour (D427, `questions-6.html?q=1` way A).
 - Every knob that can take the dragged source gets a full ring, 0 to 1, in the source's colour, as the next ring outside those it has (the kit's ring, 2.6 wide, r + 7.5 + 3 for each ring it already draws); a knob that already draws two rings gets it on the third track, outside them (D420, D427, `questions-6.html?q=2` way A, "added outside").
-- A very narrow card's small knob that can take it gets a full ring on its own track, the body's radius plus 5.5, 1.5 wide (`questions-6.html?q=2` way A).
+- A very narrow card's small knobs do not change while a source is dragged; the card's outline is lit instead, 1 px, radius 6, in the source's colour (D444 view 2, pick C).
+  - A very narrow card where one small knob can take the source and another cannot is not drawn: nothing is built for it, and such a card does not light.
 - A compact bar that can take it lights its whole edge in the source's colour; its strip stays (`questions-6.html?q=2` way A).
 - Nothing is dimmed (over way B's dot with the rest dimmed, and way C's line with rings and dimming).
 - "Can take" is the model's check above, for that source, not the setting's own flag alone.
@@ -119,7 +156,7 @@ A drop (D389, D420, D425, the two-faces mock-up).
 - The box after a drop opens beside its knob, so the knob and its new ring stay in view and the box stays inside the window (D420).
   - Right of the knob: its left 8 after the knob's right edge, its top on the card's top (`questions-2.html?q=7` way A).
   - Left of it where the window has no room on the right: its right edge 8 before the knob's left edge, its top on the card's top (`questions-6.html?q=5` way A, after the drop on the Amp's Level); moved in to stay inside the window.
-- The box opened by a click on a knob's name, as built in WP06, keeps its own place; D420 and D425 speak only of the box after a drop (see "Not decided").
+- The box opened by a click on a knob's name opens where it opens today, as built in WP06; only a box opened by a drop takes D420's place (D444 view 1, pick C).
 
 What a modulated knob shows (D420, D422, D425, D427; `modulation-explained.html?q=5` and `?q=6`, approved: "That's all good").
 - The band: where the knob is set, as built (3.4 wide at r + 2.7 on the 58 and 44 knobs).
@@ -134,9 +171,11 @@ What a modulated knob shows (D420, D422, D425, D427; `modulation-explained.html?
   - The dot at the arc's tip, in the same colour, radius 2.2 on the 58 and 44 knobs, as built.
 - The band then always means where the knob is set, also when the value swings below it (D422).
 - On the 18 knob of a very narrow card, all four marks (D422): the ring at the body's radius plus 5.5 (10.5 from the middle), 1.5 wide; the arc the ring's full width, 1.5; the dot radius 1.3; the band as built (2.2 wide at r + 2). This replaces "no ring and no dot under 30".
+  - The 18 knob draws ONE ring, its largest modulation's; the box lists the rest (D444 view 2, pick C). The live dot sits at 10.5 with the arc.
 - The arc and the dot show only while the record gives a value in use that differs from the knob's own (D387, D425); the page's arc shrinks to its round end where they meet.
   - A setting with no value in use shows band and rings, no arc and no dot: a silent layer's knobs, an LFO Rate with Sync on (D425).
-- Owner of the live dots that were missing: this part also draws the arc and dot for a generator's level, pan and pitch and its Amount, each Amp's Level and Pan, and LFO 1 and 2 Rate (for the pitch see "Not decided"), by reading the record's D423 fields in `Rack::liveValueOf` and working the rate in use out from its offset (D382, D387, D423, D425). WP10 draws none of them.
+- Owner of the live dots that were missing: this part also draws the arc and dot for a generator's level, pan and pitch and its Amount, each Amp's Level and Pan, and LFO 1 and 2 Rate, by reading the record's D423 fields in `Rack::liveValueOf` and working the rate in use out from its offset (D382, D387, D423, D425). WP10 draws none of them.
+  - A generator's pitch in use draws its arc and dot on the Semitone knob, with no ring: the set semitone moved by what the pitch in use differs from the set octave, semitone and fine (D444 view 3, pick A).
 - Contrast, measured on the page: every mark at least 3 against its ground but the orange band on silver, 2.37, the approved band colour, kept (D422).
 - Where the arc sits so the four marks stay apart, and what gives way on the 18 knob, was left to the builder's measure (D422); the approved views are that measure. Check the built marks against them at real size, both looks.
 - The 58 measure has no modulated knob today: the macros take no drop (D425).
@@ -213,16 +252,11 @@ Printed on the approved drawings, kept as printed.
 
 ## Not decided
 
-Only gaps the decisions and drawings leave; the lead settles each or asks the user, one question at a time with a view of its options (D414).
-
-- A Free macro's knob: D429 starts an unused macro's line with the printed word, and the list gives the name's line `Free · …`; the knob's own built line `Macro 6: not assigned` is not said to change. Blocks nothing; the knob keeps its built line.
-- The box opened by a click on a knob's name: D420 places the box after a drop and D425 says a drop on a knob the source already moves opens it; neither says where a click on the name puts it, which today is the drawing's Cutoff place (`Rack.cpp` 1949). Does not block the drag; the click keeps its built place until settled.
-- A very narrow card's small knob with two modulations: D427 lights "the next free track outside", but no drawing gives the 18 knob a second track or its spacing (the kit's 3 is drawn for the 58 and 44 knobs only). Blocks a second ring and a lit ring on a small knob that already has one.
-- A generator's pitch in use: the record gives octave, semitone and fine summed as one value in semitones (`LiveSlot.pitch`), and the card has a knob for each; which knob draws its arc and dot is not said. Blocks only the pitch's arc and dot; the other live dots go ahead.
-- D421's edge on Preferences, the controller card and the menus already built: neither this package nor WP10 owns them. Blocks nothing here.
+None left. D444 answered the four points drawn in `coolsynth-etched-questions-11.html`; they now stand in the sections above. The builder's own calls are in `OPEN-POINTS.md` under WP09's build.
 
 ## Not in this package
 
+- D421's edge on Preferences, the controller card and the menus already built: neither this package nor WP10 owns them.
 - Dragging a source onto the Matrix, or from the Matrix onto a knob.
 - A knob's right-click menu (TODO 29, D402), which stays as it is.
 - The Matrix's grid making a first modulation to a setting no row uses yet (its grid shows only targets in use).

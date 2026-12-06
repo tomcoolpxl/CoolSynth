@@ -1234,7 +1234,32 @@ public:
                     if (s == sv3::ModSource::velocity)
                         expect(! can, "Velocity, a voice's source, cannot reach a master effect");
                 }
-                logMessage(routings.sourceName(0, src(s)) + " lights " + juce::String(lit.size()) + " (" + juce::String(checked) + " knobs)");
+                logMessage(routings.sourceName(0, src(s)) + " lights " + juce::String(lit.size()) + " (" + juce::String(checked) + " knobs): " + lit.joinIntoString(", "));
+                // where a drop would put the box for each knob lit (D420, as dropDrag places it): right of the knob's
+                // 48 column, else left; moved in to stay inside the window; its top on the card's
+                if (s == sv3::ModSource::glfo1 || s == sv3::ModSource::env1)
+                {
+                    const float boxWidth = static_cast<float>(rack.box().getWidth());
+                    juce::StringArray places;
+                    for (const auto& n : lit)
+                        if (auto* k = dynamic_cast<Knob*>(map.find(n)))
+                        {
+                            auto anchor = board.getLocalArea(k->getParentComponent(), k->box().toFloat());
+                            if (k->look().size >= 30.0f)
+                                anchor = anchor.withSizeKeepingCentre(48.0f, anchor.getHeight());
+                            float x = anchor.getRight() + 8.0f;
+                            juce::String side = "right";
+                            if (x + boxWidth > static_cast<float>(board.getWidth()))
+                            {
+                                x = anchor.getX() - 8.0f - boxWidth;
+                                side = "left";
+                            }
+                            if (x < 0.0f)
+                                side += ", moved in";
+                            places.add(n + " " + side);
+                        }
+                    logMessage("the box after a drop (" + juce::String(boxWidth, 0) + " wide): " + places.joinIntoString("; "));
+                }
                 rack.cancelDrag();
             }
             // Velocity dropped on the master's Delay Time: no routing, the reason on the hint line
@@ -1405,6 +1430,183 @@ public:
                 panel->frameNow();
                 expect(routings.reach(0, env2, "pA.p2.p1") != Reach::full, "room again");
             }
+        }
+
+        beginTest("WP09: a ring dragged sets its modulation's amount, one undo step, Shift fine, a double-click 0, its order kept until let go; the body still turns the knob; a fixed ring is not dragged");
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            const auto src = [](sv3::ModSource s) { return static_cast<int>(s); };
+            const juce::String id = "pA.g1.p4"; // G1 VA's Detune
+            for (const auto& r : routings.movers(id))
+                routings.remove(r);
+            expect(routings.add(0, src(sv3::ModSource::env2), id, 0.4f) >= 0 && routings.add(0, src(sv3::ModSource::lfo1), id, 0.25f) >= 0);
+            panel->frameNow();
+            auto* detune = dynamic_cast<Knob*>(map.find("card.A.G1.knob.3"));
+            expect(detune != nullptr && detune->rings.size() == 2, "Detune with two rings");
+            const auto amountOf = [&](sv3::ModSource s)
+            {
+                for (const auto& r : routings.movers(id))
+                    if (r.source == src(s))
+                        return r.amount;
+                return -9.0f;
+            };
+            const auto at = [](Knob& k, float radius, float degrees)
+            {
+                const auto c = k.centre();
+                const float a = juce::degreesToRadians(degrees);
+                return juce::Point<float>(c.x + radius * std::sin(a), c.y - radius * std::cos(a));
+            };
+            const auto press = [](Knob& k, juce::Point<float> p, juce::Point<float> down, bool dragged, juce::ModifierKeys mods = {}, int clicks = 1)
+            {
+                auto mouse = juce::Desktop::getInstance().getMainMouseSource();
+                const auto now = juce::Time::getCurrentTime();
+                return juce::MouseEvent(mouse, p, mods.withFlags(dragged ? juce::ModifierKeys::leftButtonModifier : 0), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &k, &k, now, down, now, clicks, dragged);
+            };
+            if (detune != nullptr && detune->rings.size() == 2)
+            {
+                auto& k = *detune;
+                const float r = k.look().size * 0.5f - 11.0f;
+                // where a press lands (D425 leaves the line to the builder): the body inside r + 5.3, the first ring to r + 9,
+                // the second to r + 12, only within the travel's 270 degrees
+                expectEquals(k.ringAt(at(k, r + 7.5f, 0.0f)), 0, "on the first ring's track");
+                expectEquals(k.ringAt(at(k, r + 10.5f, 90.0f)), 1, "on the second's");
+                expectEquals(k.ringAt(at(k, r + 5.0f, 0.0f)), -1, "the band: the body");
+                expectEquals(k.ringAt(at(k, r + 7.5f, 180.0f)), -1, "under the knob, where no track runs");
+                expect(k.hitTest(juce::roundToInt(at(k, r + 10.5f, 0.0f).x), juce::roundToInt(at(k, r + 10.5f, 0.0f).y)), "the second ring's top takes the mouse");
+                const auto env2Words = routings.sourceName(0, src(sv3::ModSource::env2)) + juce::String(juce::CharPointer_UTF8(" \xe2\x86\x92 ")) + routings.targetName(0, id)
+                                       + ": +40 %" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "drag" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))
+                                       + "Shift: fine" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "double-click: 0";
+                expectEquals(k.hintAt(at(k, r + 7.5f, -30.0f)), env2Words, "the ring's hint line");
+                // a drag on the first ring: 18 up is +10 %
+                const auto ring0 = at(k, r + 7.5f, 20.0f);
+                const float set = k.value();
+                k.mouseDown(press(k, ring0, ring0, false));
+                for (int i = 1; i <= 6; ++i)
+                    k.mouseDrag(press(k, ring0.translated(0.0f, -3.0f * static_cast<float>(i)), ring0, true));
+                expectEquals(k.hintAt({ 0.0f, 0.0f }), env2Words.replace("+40 %", "+50 %"), "while dragged, the ring's line with its new amount");
+                k.mouseUp(press(k, ring0.translated(0.0f, -18.0f), ring0, true));
+                expectWithinAbsoluteError(amountOf(sv3::ModSource::env2), 0.5f, 0.003f, "18 up: +10 %");
+                expectWithinAbsoluteError(k.value(), set, 1.0e-6f, "the knob's own value unmoved");
+                expect(synth->undo(), "one undo step");
+                expectWithinAbsoluteError(amountOf(sv3::ModSource::env2), 0.4f, 1.0e-4f, "the drag undone at once");
+                panel->frameNow();
+                // Shift: 80 up is +10 %
+                k.mouseDown(press(k, ring0, ring0, false));
+                k.mouseDrag(press(k, ring0.translated(0.0f, -80.0f), ring0, true, juce::ModifierKeys::shiftModifier));
+                k.mouseUp(press(k, ring0.translated(0.0f, -80.0f), ring0, true));
+                expectWithinAbsoluteError(amountOf(sv3::ModSource::env2), 0.5f, 0.003f, "Shift: 80 up is +10 %");
+                expect(synth->undo());
+                panel->frameNow();
+                // the second ring dragged past the first: the order holds until the mouse is let go (D425)
+                const auto ring1 = at(k, r + 10.5f, 20.0f);
+                k.mouseDown(press(k, ring1, ring1, false));
+                k.mouseDrag(press(k, ring1.translated(0.0f, -45.0f), ring1, true));
+                panel->frameNow();
+                expect(rack.ringRow(k, 1).has_value() && rack.ringRow(k, 1)->source == src(sv3::ModSource::lfo1), "LFO 1 still the second ring while held");
+                expectWithinAbsoluteError(amountOf(sv3::ModSource::lfo1), 0.5f, 0.003f, "45 up: +25 %");
+                k.mouseUp(press(k, ring1.translated(0.0f, -45.0f), ring1, true));
+                panel->frameNow();
+                expect(rack.ringRow(k, 0).has_value() && rack.ringRow(k, 0)->source == src(sv3::ModSource::lfo1), "let go: LFO 1, now the larger, the first ring");
+                expect(synth->undo());
+                panel->frameNow();
+                // a double-click sets 0, one undo step; the ring goes (0 % has none)
+                k.mouseDoubleClick(press(k, ring0, ring0, false, {}, 2));
+                expectWithinAbsoluteError(amountOf(sv3::ModSource::env2), 0.0f, 1.0e-6f, "a double-click: 0");
+                panel->frameNow();
+                expectEquals(static_cast<int>(k.rings.size()), 1, "the 0 % one has no ring");
+                expect(synth->undo());
+                panel->frameNow();
+                expectWithinAbsoluteError(amountOf(sv3::ModSource::env2), 0.4f, 1.0e-4f);
+                // what one step of a ring drag costs to draw: the knob's own area and the hint line, at 175 % with the
+                // software renderer (WP08's numbers: 3.8 ms a live pass with a note on three LFOs, 4.2 ms every slot filled)
+                {
+                    juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(board.getWidth()) * 1.75f),
+                                      juce::roundToInt(static_cast<float>(board.getHeight()) * 1.75f), true, juce::SoftwareImageType());
+                    const auto paintArea = [&](juce::Rectangle<int> area)
+                    {
+                        juce::Graphics g(image);
+                        g.addTransform(juce::AffineTransform::scale(1.75f));
+                        g.reduceClipRegion(area);
+                        const double t0 = juce::Time::getMillisecondCounterHiRes();
+                        board.paintEntireComponent(g, true);
+                        return juce::Time::getMillisecondCounterHiRes() - t0;
+                    };
+                    (void) paintArea(board.getLocalBounds()); // the kept images made
+                    const auto knobArea = board.getLocalArea(&k, k.getLocalBounds());
+                    const auto hintArea = board.getLocalArea(&board.hintLine(), board.hintLine().getLocalBounds());
+                    std::vector<double> knobMs, hintMs;
+                    k.mouseDown(press(k, ring0, ring0, false));
+                    for (int i = 1; i <= 9; ++i)
+                    {
+                        k.mouseDrag(press(k, ring0.translated(0.0f, -2.0f * static_cast<float>(i)), ring0, true));
+                        knobMs.push_back(paintArea(knobArea));
+                        hintMs.push_back(paintArea(hintArea));
+                    }
+                    k.mouseUp(press(k, ring0.translated(0.0f, -18.0f), ring0, true));
+                    std::sort(knobMs.begin(), knobMs.end());
+                    std::sort(hintMs.begin(), hintMs.end());
+                    logMessage("a ring dragged, one step's frame (median of nine): the knob " + juce::String(knobMs[4], 2) + " ms, worst "
+                               + juce::String(knobMs.back(), 2) + "; the hint line " + juce::String(hintMs[4], 2) + " ms (WP08: 3.8 and 4.2 ms, the budget 3)");
+                    expect(synth->undo(), "the measured drag: one undo step");
+                    panel->frameNow();
+                }
+                // the body still turns the knob, the rings' amounts kept
+                const auto body = at(k, r - 2.0f, 0.0f);
+                k.mouseDown(press(k, body, body, false));
+                k.mouseDrag(press(k, body.translated(0.0f, -18.0f), body, true));
+                k.mouseUp(press(k, body.translated(0.0f, -18.0f), body, true));
+                expectWithinAbsoluteError(k.value(), juce::jmin(1.0f, set + 0.1f), 0.003f, "the body turned");
+                expectWithinAbsoluteError(amountOf(sv3::ModSource::env2), 0.4f, 1.0e-4f, "the ring's amount kept");
+                expect(synth->undo());
+                panel->frameNow();
+            }
+            // a fixed connection's ring (Env 2 to P1's Cutoff, the engine's own, at its 20 %) is not dragged
+            auto* env2ToP1 = state.getParameter(coolsynth::parameters::v3::voiceParameterId(coolsynth::parameters::v3::Part::a, "env2ToP1"));
+            const float env2ToP1Was = env2ToP1 != nullptr ? env2ToP1->getValue() : 0.0f;
+            if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(env2ToP1))
+                ranged->setValueNotifyingHost(ranged->convertTo0to1(0.2f));
+            panel->frameNow();
+            if (auto* cutoff = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1")))
+            {
+                int fixedRing = -1;
+                for (int i = 0; i < static_cast<int>(cutoff->rings.size()); ++i)
+                    if (const auto row = rack.ringRow(*cutoff, i); row.has_value() && row->kind == coolsynth::ui::RoutingRow::Kind::builtIn)
+                        fixedRing = i;
+                logMessage("P1's Cutoff: " + juce::String(static_cast<int>(cutoff->rings.size())) + " ring(s), the fixed one " + juce::String(fixedRing + 1));
+                if (fixedRing >= 0)
+                {
+                    const float r = cutoff->look().size * 0.5f - 11.0f;
+                    const auto p = at(*cutoff, r + 7.5f + 3.0f * static_cast<float>(fixedRing), 20.0f);
+                    const auto row = *rack.ringRow(*cutoff, fixedRing);
+                    expect(! cutoff->ringHandler.draggable(fixedRing), "not draggable");
+                    expect(cutoff->hintAt(p).endsWith(": fixed"), cutoff->hintAt(p));
+                    cutoff->mouseDown(press(*cutoff, p, p, false));
+                    cutoff->mouseDrag(press(*cutoff, p.translated(0.0f, -30.0f), p, true));
+                    cutoff->mouseUp(press(*cutoff, p.translated(0.0f, -30.0f), p, true));
+                    const auto after = rack.ringRow(*cutoff, fixedRing);
+                    expect(after.has_value() && std::abs(after->amount - row.amount) < 1.0e-6f, "its amount unmoved");
+                    juce::String said;
+                    expect(! rack.setRingFromOutside(*cutoff, fixedRing, 0.5f, said) && said.contains("fixed"), said);
+                }
+                expect(fixedRing >= 0, "P1's Cutoff draws the fixed ring at 20 %");
+            }
+            if (env2ToP1 != nullptr)
+                env2ToP1->setValueNotifyingHost(env2ToP1Was);
+            panel->frameNow();
+            // the small knob's one ring: from 8.9 to 12 from its middle, the band inside
+            {
+                auto smallOne = std::make_unique<Knob>(rack.skin(), model, rack.repaints(), 18.0f, false);
+                auto& small = *smallOne;
+                small.wearRings();
+                small.place({ 0, 0, 18, 18 });
+                rack.bindKnob(small, { { id, "Detune" }, "A · G1 VA" });
+                expectEquals(static_cast<int>(small.rings.size()), 1);
+                expectEquals(small.ringAt(at(small, 10.5f, 30.0f)), 0, "the small knob's ring");
+                expectEquals(small.ringAt(at(small, 7.0f, 30.0f)), -1, "its band: the body");
+            }
+            for (const auto& r : routings.movers(id))
+                routings.remove(r);
+            panel->frameNow();
         }
 
         beginTest("Unfold and Less; compact and open; a row compact when its filled cards are; the effects row folded: each with the board's height as ViewState gives it");
@@ -2082,6 +2284,17 @@ public:
             answer = drag(R"({"from":"source.nothing","onto":"card.A.G1.knob.3"})");
             expect(firstTextOf(answer).startsWith("Nothing called") && static_cast<bool>(answer["result"]["isError"]), firstTextOf(answer));
             expectEquals(static_cast<int>(synth->getModRoutings().rows().size()), rowsBefore, "nothing added");
+            // a ring dragged to an amount, one undo step; one without an amount, and a fixed one, not
+            answer = drag(R"({"from":"source.lfo1","onto":"card.A.G1.knob.3"})");
+            expect(click(R"({"name":"box.close"})").startsWith("Clicked"));
+            answer = drag(R"({"from":"card.A.G1.knob.3.ring.1","amount":0.5})");
+            expect(firstTextOf(answer).startsWith("Dragged card.A.G1.knob.3.ring.1 to "), firstTextOf(answer));
+            expect(readScreen().contains("card.A.G1.knob.3.ring.1: ring, LFO 1 50 %"), "the ring at +50 %");
+            expect(synth->undo(), "the ring's drag one undo step");
+            expect(readScreen().contains("card.A.G1.knob.3.ring.1: ring, LFO 1 25 %"), "back to +25 %");
+            answer = drag(R"({"from":"card.A.G1.knob.3.ring.1"})");
+            expect(firstTextOf(answer).startsWith("Not dragged") && static_cast<bool>(answer["result"]["isError"]), firstTextOf(answer));
+            expect(synth->undo(), "the drop undone");
         }
         expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
         editor.reset();

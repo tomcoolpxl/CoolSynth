@@ -463,7 +463,7 @@ namespace coolsynth::panel
         for (auto* at = c; at != nullptr && at != this && text.isEmpty(); at = at->getParentComponent())
         {
             if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(at))
-                text = knob->hint(knob->numberArea().contains(knob->getMouseXYRelative().toFloat()));
+                text = knob->hintAt(knob->getMouseXYRelative().toFloat()); // a ring's line on a drawn ring (WP09)
             else
                 text = at->getHelpText();
         }

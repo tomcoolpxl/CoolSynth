@@ -1,5 +1,5 @@
 // The browser's Samples tab without a window (WP10 chunk 11; D235, D390, D415, D425, D442): a user file's levelling,
-// BS.1770's K-weighting at 44.1, 48 and 96 kHz (a 997 Hz sine at 0.1 on both sides is -20 LUFS, so 0 dB), a mono file
+// BS.1770's K-weighting at 44.1, 48 and 96 kHz (a 997 Hz sine at 0.1 on both sides is -20 LUFS, so 8.5 dB up to D445's -11.5), a mono file
 // heard on both sides, a sound shorter than 400 ms measured with the silence after it, a Grain slot's mono minute, a
 // kit by its loudest file, silence and unreadable files at 0 dB, the 48 dB limit, the file never changed, a measure kept
 // until the file changes; the lists a Sample and a Grain card show, in the drawing's family order, the player's files in
@@ -22,6 +22,7 @@
 #include "plugin/UserFileLevel.h"
 #include "presets/Ratings.h"
 #include "synth/v3/InstrumentCatalogue.h"
+#include "synth/v3/SampleLibrary.h"
 #include "synth/v3/UserLibrary.h"
 
 #if JUCE_MSVC
@@ -33,6 +34,8 @@
 namespace
 {
     constexpr double testPi = 3.14159265358979323846;
+    /** The test tone (997 Hz at 0.1 on both sides) is -20 LUFS; the target sits this far above it (D445). */
+    constexpr float lift = static_cast<float>(coolsynth::samples::targetLufs + 20.0);
 
     /** A sine of `amplitude` at `hz`, `seconds` long, starting after `silence` seconds of nothing. */
     std::vector<float> sine(double rate, double seconds, double hz = 997.0, double amplitude = 0.1, double silence = 0.0)
@@ -93,6 +96,7 @@ public:
         slots();
         levelling(user);
         note();
+        libraryLoudness();
 
         coolsynth::synth::v3::UserLibrary::instance().setFolder(juce::File());
         coolsynth::presets::Ratings::setFileForTesting(juce::File());
@@ -112,16 +116,17 @@ private:
             both.copyFrom(1, 0, s.data(), static_cast<int>(s.size()));
             const double lufs = coolsynth::samples::loudestLufs(both, rate);
             expectWithinAbsoluteError(lufs, -20.0, 0.05, "at " + juce::String(rate) + " Hz");
-            expectWithinAbsoluteError(coolsynth::samples::gainForLoudness(lufs), 0.0f, 0.05f, "so no gain");
+            expectWithinAbsoluteError(coolsynth::samples::gainForLoudness(lufs), lift, 0.05f, "so the lift to the target");
 
             juce::AudioBuffer<float> one(1, static_cast<int>(s.size()));
             one.copyFrom(0, 0, s.data(), static_cast<int>(s.size()));
             expectWithinAbsoluteError(coolsynth::samples::loudestLufs(one, rate), -23.01, 0.05, "one side alone: 3 dB less");
         }
 
-        beginTest("The gain: to -20 LUFS, within 48 dB, 0 for silence");
-        expectWithinAbsoluteError(coolsynth::samples::gainForLoudness(-30.0), 10.0f, 1.0e-4f);
-        expectWithinAbsoluteError(coolsynth::samples::gainForLoudness(-8.5), -11.5f, 1.0e-4f);
+        beginTest("The gain: to the target (D445, the library's median note), within 48 dB, 0 for silence");
+        expectEquals(coolsynth::samples::targetLufs, -11.5, "D445: the median of the library's 76 styles, -11.52 LUFS");
+        expectWithinAbsoluteError(coolsynth::samples::gainForLoudness(-30.0), 18.5f, 1.0e-4f);
+        expectWithinAbsoluteError(coolsynth::samples::gainForLoudness(-8.5), -3.0f, 1.0e-4f);
         expectEquals(coolsynth::samples::gainForLoudness(-69.0), 48.0f, "a very quiet sound: the limit");
         expectEquals(coolsynth::samples::gainForLoudness(40.0), -48.0f, "the limit the other way");
         expectEquals(coolsynth::samples::gainForLoudness(-71.0), 0.0f, "below -70 LUFS: silence");
@@ -144,7 +149,7 @@ private:
         auto m = measure(mono, Form::sample);
         expect(m.read, m.problem);
         expectWithinAbsoluteError(m.lufs, -20.0, 0.05, "a mono file plays on both sides");
-        expectWithinAbsoluteError(m.gainDb, 0.0f, 0.05f);
+        expectWithinAbsoluteError(m.gainDb, lift, 0.05f);
         juce::MemoryBlock after;
         mono.loadFileAsData(after);
         expect(before == after, "the file is never changed");
@@ -154,7 +159,7 @@ private:
         const auto s = sine(48000.0, 2.0);
         writeWav(left, 48000.0, s, &nothing);
         m = measure(left, Form::sample);
-        expectWithinAbsoluteError(m.gainDb, 3.01f, 0.05f, "the left side alone: 3 dB up");
+        expectWithinAbsoluteError(m.gainDb, lift + 3.01f, 0.05f, "the left side alone: 3 dB up");
 
         beginTest("A Grain slot hears half of left plus right, the first minute");
         const auto opposite = user.getChildFile("Opposite.wav");
@@ -165,7 +170,7 @@ private:
         m = measure(opposite, Form::grain);
         expect(m.read);
         expectEquals(m.gainDb, 0.0f, "in mono they cancel: silence, 0 dB");
-        expectWithinAbsoluteError(measure(mono, Form::grain).gainDb, 0.0f, 0.05f, "a mono file's grains as its sample");
+        expectWithinAbsoluteError(measure(mono, Form::grain).gainDb, lift, 0.05f, "a mono file's grains as its sample");
 
         const auto late = user.getChildFile("Late.wav"); // 8 kHz keeps a minute small
         writeWav(late, 8000.0, sine(8000.0, 1.0, 997.0, 0.1, 61.0));
@@ -178,7 +183,7 @@ private:
         beginTest("A sound shorter than 400 ms, silence, a missing and an unreadable file");
         const auto shortOne = user.getChildFile("Short.wav");
         writeWav(shortOne, 48000.0, sine(48000.0, 0.2));
-        expectWithinAbsoluteError(measure(shortOne, Form::sample).gainDb, 3.01f, 0.1f, "200 ms and the silence after it");
+        expectWithinAbsoluteError(measure(shortOne, Form::sample).gainDb, lift + 3.01f, 0.1f, "200 ms and the silence after it");
 
         const auto quiet = user.getChildFile("Quiet.wav");
         writeWav(quiet, 48000.0, std::vector<float>(48000, 0.0f));
@@ -202,7 +207,7 @@ private:
         writeWav(kit.getChildFile("2 loud.wav"), 48000.0, sine(48000.0, 1.0, 997.0, 0.2));
         m = measure(kit, Form::sample);
         expect(m.read);
-        expectWithinAbsoluteError(m.gainDb, -6.02f, 0.1f, "the loudest file, 6 dB over -20 LUFS");
+        expectWithinAbsoluteError(m.gainDb, lift - 6.02f, 0.1f, "the loudest file, 6 dB over the test tone");
         m = measure(kit, Form::grain);
         expect(! m.read);
         expectEquals(m.gainDb, 0.0f);
@@ -220,7 +225,7 @@ private:
         const int start = Leveller::filesMeasured();
         auto m = Leveller::measureKept(file, Form::sample);
         expectEquals(Leveller::filesMeasured(), start + 1);
-        expectWithinAbsoluteError(m.gainDb, 0.0f, 0.05f);
+        expectWithinAbsoluteError(m.gainDb, lift, 0.05f);
         m = Leveller::measureKept(file, Form::sample);
         expectEquals(Leveller::filesMeasured(), start + 1, "the second time: the kept measure");
         (void) Leveller::measureKept(file, Form::grain);
@@ -229,7 +234,7 @@ private:
         writeWav(file, 48000.0, sine(48000.0, 1.5, 997.0, 0.05)); // another size
         m = Leveller::measureKept(file, Form::sample);
         expectEquals(Leveller::filesMeasured(), start + 3, "a changed file is measured again");
-        expectWithinAbsoluteError(m.gainDb, 6.02f, 0.1f);
+        expectWithinAbsoluteError(m.gainDb, lift + 6.02f, 0.1f);
         file.deleteFile();
     }
 
@@ -470,13 +475,13 @@ private:
         // the left side alone: as recorded -23 LUFS (+3 dB); in a Grain slot's mono, half of it on both sides (+6 dB)
         const std::vector<float> nothing(48000, 0.0f);
         writeWav(user.getChildFile("Lefty.wav"), 48000.0, sine(48000.0, 1.0), &nothing);
-        writeWav(user.getChildFile("Loud.wav"), 48000.0, sine(48000.0, 1.0, 997.0, 0.4)); // +12 dB over -20 LUFS
+        writeWav(user.getChildFile("Loud.wav"), 48000.0, sine(48000.0, 1.0, 997.0, 0.4)); // 12 dB over the test tone
         const auto sampleGain = Leveller::measureKept(user.getChildFile("Lefty.wav"), Form::sample).gainDb;
         const auto grainGain = Leveller::measureKept(user.getChildFile("Lefty.wav"), Form::grain).gainDb;
         const auto loudGain = Leveller::measureKept(user.getChildFile("Loud.wav"), Form::sample).gainDb;
-        expectWithinAbsoluteError(sampleGain, 3.01f, 0.1f);
-        expectWithinAbsoluteError(grainGain, 6.02f, 0.1f);
-        expectWithinAbsoluteError(loudGain, -12.04f, 0.1f);
+        expectWithinAbsoluteError(sampleGain, lift + 3.01f, 0.1f);
+        expectWithinAbsoluteError(grainGain, lift + 6.02f, 0.1f);
+        expectWithinAbsoluteError(loudGain, lift - 12.04f, 0.1f);
         logMessage("Lefty.wav: " + juce::String(sampleGain, 2) + " dB as a sample, " + juce::String(grainGain, 2) + " dB as grains; Loud.wav "
                    + juce::String(loudGain, 2) + " dB");
 
@@ -547,6 +552,64 @@ private:
         synth->followUserFileForms();
         synth->levelUserFilesNow();
         expectWithinAbsoluteError(synth->getUserFileGain(0, 2), 1.5f, 0.01f, "its own gain kept");
+    }
+
+    /** D445, on request only (COOLSYNTH_MEASURE_LIBRARY=1): the loudness one loud note of every installed library
+        style leaves the slot with, by the measure a user file is levelled with (the loudest 400 ms, BS.1770): middle C
+        at full velocity, three seconds held, a looped recording going round its loop. Logs each style and the median. */
+    SAMPLES_TEST_APART void libraryLoudness()
+    {
+        if (juce::SystemStats::getEnvironmentVariable("COOLSYNTH_MEASURE_LIBRARY", {}).isEmpty())
+            return;
+        namespace sv3 = coolsynth::synth::v3;
+        beginTest("D445: one loud note of every library style, by the user file's measure");
+        const auto& catalogue = sv3::InstrumentCatalogue::instance();
+        const auto root = sv3::SampleLibrary::defaultRoot();
+        std::vector<double> all;
+        for (int i = 0; i < catalogue.count(); ++i)
+            for (const auto& style : catalogue.at(i).styles)
+            {
+                const auto styleName = juce::String(catalogue.at(i).name) + " / " + juce::String(style.name);
+                const auto loaded = sv3::SampleLibrary::readStyle(root.getChildFile(juce::String(style.folder)));
+                const sv3::SampleZone* z = loaded != nullptr ? loaded->pick(60.0f, 1.0f, 0) : nullptr;
+                if (z == nullptr || z->frames <= 0)
+                {
+                    logMessage("LIBRARY " + styleName + ": not installed");
+                    continue;
+                }
+                const int length = static_cast<int>(std::lround(3.0 * z->rate));
+                juce::AudioBuffer<float> out(2, length);
+                out.clear();
+                const float gain = loaded->velocityGain(1.0f);
+                const bool loops = z->loopEnd > z->loopStart && z->loopEnd <= z->frames;
+                int at = 0;
+                for (int n = 0; n < length; ++n)
+                {
+                    if (at >= z->frames)
+                    {
+                        if (!loops)
+                            break;
+                        at = z->loopStart;
+                    }
+                    for (int ch = 0; ch < 2; ++ch)
+                        out.setSample(ch, n, gain * z->at(at, ch));
+                    ++at;
+                    if (loops && at >= z->loopEnd)
+                        at = z->loopStart;
+                }
+                const double lufs = coolsynth::samples::loudestLufs(out, z->rate);
+                all.push_back(lufs);
+                logMessage("LIBRARY " + styleName + ": " + juce::String(lufs, 2) + " LUFS"
+                           + (loops ? " (looped)" : ""));
+            }
+        expect(!all.empty(), "the library is installed");
+        if (all.empty())
+            return;
+        std::sort(all.begin(), all.end());
+        const std::size_t n = all.size();
+        const double median = n % 2 == 1 ? all[n / 2] : 0.5 * (all[n / 2 - 1] + all[n / 2]);
+        logMessage("LIBRARY styles " + juce::String(static_cast<int>(n)) + ", quietest " + juce::String(all.front(), 2)
+                   + ", loudest " + juce::String(all.back(), 2) + ", median " + juce::String(median, 2) + " LUFS");
     }
 
     SAMPLES_TEST_APART void note()

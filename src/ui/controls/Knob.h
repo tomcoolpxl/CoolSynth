@@ -73,6 +73,33 @@ namespace coolsynth::controls
 
         /** What the hint line says while the mouse is on it, or on its number. */
         [[nodiscard]] juce::String hint(bool overNumber = false) const;
+        /** What the hint line says with the mouse at `local` (its own coordinates): a ring's line on a drawn ring and
+            while one is dragged, else hint(). */
+        [[nodiscard]] juce::String hintAt(juce::Point<float> local) const;
+
+        /** A drawn ring dragged sets its modulation's amount (WP09: D389, D425): up toward +100 %, down through 0 to
+            -100 %, 180 design pixels for 100 %, 800 with Shift; a double-click sets 0; one undo step a drag. Its section
+            fills these; without them no ring takes the mouse. A ring that is not draggable (a fixed connection) takes
+            the press and does nothing. */
+        struct RingHandler
+        {
+            std::function<bool(int ring)> draggable;
+            std::function<float(int ring)> amountOf;
+            std::function<void(int ring)> begin, end, zero;
+            std::function<void(int ring, float amount)> set;
+            std::function<juce::String(int ring)> hint;
+        };
+        RingHandler ringHandler;
+        /** The drawn ring under `local` (its own coordinates), or -1: on its track, within the travel's 270 degrees and
+            8 more at each end. On the 58 and 44 knobs the first ring's from r + 5.3 to r + 9 (r the body's radius), the
+            second's to r + 12; inside r + 5.3 is the body (the band ends at r + 4.4, the ring starts at r + 6.2). On the
+            18 knob its ring's from 8.9 to 12, where no neighbouring small knob's middle is nearer. */
+        [[nodiscard]] int ringAt(juce::Point<float> local) const;
+        /** The ring a press holds now, or -1. */
+        [[nodiscard]] int ringHeld() const noexcept { return heldRing; }
+        /** Where a press on the body ends and a ring's track starts, from the middle; and the zones' outer edges. */
+        static constexpr float ringFrom = 5.3f, secondRingFrom = 9.0f, ringsTo = 12.0f; // past the body's radius
+        static constexpr float smallRingFrom = 8.9f, smallRingTo = 12.0f;             // from the 18 knob's middle
         [[nodiscard]] const juce::String& valueText() const noexcept { return binding.text; }
         [[nodiscard]] float value() const noexcept { return binding.shown < 0.0f ? 0.0f : binding.shown; }
         [[nodiscard]] bool hasSetting() const noexcept { return binding.parameter != nullptr; }
@@ -156,7 +183,9 @@ namespace coolsynth::controls
         const bool macro;
         coolsynth::ui::Binding binding;
         std::optional<float> shownLive;
-        bool menuClick = false, dragging = false, bound = false, idleChanged = false;
+        bool menuClick = false, dragging = false, bound = false, idleChanged = false, ringMoved = false;
+        int heldRing = -1;
+        float ringAmount = 0.0f;
         juce::String idleWhy;
         float lastY = 0.0f, dragValue = 0.0f, wheelSum = 0.0f;
         int roomAbove = 0, roomSide = 0, roomBelow = 0;

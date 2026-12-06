@@ -285,6 +285,15 @@ Built nearest the drawings, D420, D427 and D444.
 - A press that moves under 5 px is a click; 5 is the two-faces mock-up's, as the drawings give no number.
 - Escape during a drag puts the source back; the press still ends with nothing added.
 
+## Left open by WP09's build, bundle 3 (a ring dragged, D445's level)
+
+Built nearest D425 and the paper, by the builder's measure (D449: built, not waiting).
+- Where a ring press starts: the 44 knob's body and band to r + 5.3, the first ring to r + 9, the second to r + 12, within 143 degrees of the top. Not taken: the ring's drawn width alone (2.6, too thin to catch), or the whole box outside the body (no room left for the second ring).
+- The small knob's ring from 8.9 to 12 from its middle, unless a neighbour's middle is nearer (the small knobs are 20 apart).
+- A ring drag moves 180 px for 100 %, 800 with Shift: the kit's own knob rates. A drag that does not move makes no undo step.
+- A double-click on a fixed connection's ring does nothing, as a drag does not (D425: its row has no amount).
+- D445's target is -11.5 LUFS, the median of 76 styles rounded to 0.1 dB (-11.52). Measured on middle C at full velocity held three seconds, a looped recording going round its loop without its crossfade. The mean is -11.49, so the two agree. Not taken: a note at each instrument's own middle.
+
 ## For the builder
 
 A brief for one agent, after the WP10 engine builder has committed chunk 1: it holds the build folder and edits the parameter files now.
