@@ -10616,3 +10616,44 @@ them and dictated.
   paper's polish, the bypassed band; then version 0.9.2, the notes (`docs/releases/v0.9.2.md`, 0.9.1 was never
   released) and a part "With a MiniLab 3" in the try checklist, since no test can turn a real knob. The tag
   waits for the user's word.
+
+## D471. The controller repairs are built and the tree is 0.9.2; the tag waits for the user (2026-12-07)
+
+- Built by one builder in four bundles, each one build, its touched groups and one push.
+  - 585e9cf: MIDI learn and the guided setup hear the MiniLab 3 on its driver (K8, TODO 59); a keyboard plays on
+    a fresh install (U1, K9); Preferences and the status words; the browse knob's guess.
+  - 45183a8: knobs 5 to 8 on free macros (K10) and the controller's numbers on the panel (K11), both as picked
+    (D467); a bypassed routing's band drawn pale.
+  - 8a8e75a: the keeping paper's other polish (keys a host gets, the window kept, the preset field).
+  - 49bbec5: version 0.9.2, `docs/releases/v0.9.2.md`, the papers, a part "With a MiniLab 3" in the try checklist.
+- The true cause of K8: a learn and the setup heard only what the MIDI input fed through
+  `ControllerInput::handle`; the MiniLab's driver owns its DAW port and called the model directly, and in a
+  plugin `take` dropped the MiniLab's controls while the driver drove. The driver now hands each message to a
+  learn or a learned setting first.
+- Every item was seen failing before its repair. The last run of every touched group on the final build:
+  0 failures (Controller 43, MIDI learn 6, MiniLab3Protocol 4, InterfaceModel 28, Panel 290, Matrix 8, MCP
+  server 22, screen-reader names 5, CLAP pages 3, Editing 50, Loading 5, 6, 5, 8 and 8, Saved format 3,
+  PatchState 14, Browsing with the mouse 6, Stop and the layer menu 4, App and host never click 4).
+  - No click run, no audio suite, no full suite (D468).
+- Saved state: the formats stay 22 and 23; a project's new `panelLid`, `panelTab` and `panelScale` are
+  optional; 0.9.0's projects load with the lid closed and the scale at 1.
+- Measured in the pictures, both looks: every badge 0.00 px from its place; FREE and "→ GLIDE" at 5.22 and 6.72
+  to 1 (3.14 and 2.30 before); badge lettering at 10.68 and 9.30.
+- The builder's calls, kept, each overrulable:
+  - Inputs: every input not seen before is opened, as Vital's app and Logic do; an input switched off stays off.
+    Not taken: JUCE's own auto-open, which turns a switched-off input back on. The MiniLab's DAW port with the
+    driver on and Mackie or HUI ports are left alone.
+  - A learned setting's mark is its own, as "CC74", "P3", "N60"; pads get no mark. Not taken: a plain dot.
+  - The browse knob: 62 seen with no 63 is read as offset-gap. Not taken: keeping binary offset.
+  - Ctrl+Z and Ctrl+Y go to the host only with nothing to undo or redo. Not taken: always; never.
+  - In a host the arrows work the closed list only after a click on it. Not taken: only while a row has focus.
+  - The lid and the tab are kept with a host's project only, the scale in the app too (D375 keeps the lid out).
+  - The host's preset field is told by a timer through `withProgramChanged`. Not taken: from inside setState.
+- Left, parked in TODO 62 (D468's rule): a learn or a forget is no undo step; with the lid open and no card
+  open, knobs 5 to 8 stay on the macros; a browse knob turned only left and fast can be guessed wrongly; the
+  first start after an upgrade opens every input once; after a saved sound the host's program names the last
+  factory sound; "Into" is not kept with the project; Escape, Backspace and Enter on the closed list in a host.
+- Not tried: anything on a real controller or in a host. No test can turn a real knob; the try checklist's
+  "With a MiniLab 3" and "In the hosts" list what the user's hands must try.
+- 0.9.2 holds: loading (D466), editing, the Matrix and Atelier first (D470), the controllers (this entry).
+  The tag goes on 49bbec5 or a later commit that changes only papers, on the user's word.
