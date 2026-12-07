@@ -1,6 +1,7 @@
 #include "MiniLab3Driver.h"
 
 #include "diagnostics/FlightRecorder.h"
+#include "interface/ControllerInput.h"
 #include "interface/InterfaceModel.h"
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
@@ -9,6 +10,7 @@
 namespace coolsynth::ui
 {
     namespace ml = coolsynth::midi::minilab3;
+    namespace cm = coolsynth::midi;
 
     juce::InterProcessLock& MiniLab3Driver::programLock()
     {
@@ -28,6 +30,32 @@ namespace coolsynth::ui
         if (owner == nullptr && devicePresent && takeDevice())
             tryOpen();
         startTimerHz(30);
+    }
+
+    MiniLab3Driver::MiniLab3Driver(InterfaceModel& m, SynthAudioProcessor& processor, ForTesting)
+        : model(m), synth(processor), devices(nullptr), inPlugin(true)
+    {
+        devicesChanged.store(false, std::memory_order_relaxed);
+    }
+
+    void MiniLab3Driver::feedForTesting(const juce::MidiMessage& message)
+    {
+        handleIncomingMidiMessage(nullptr, message);
+        std::vector<juce::MidiMessage> pending;
+        {
+            const juce::ScopedLock lock(queueLock);
+            pending.swap(queue);
+        }
+        for (const auto& m : pending)
+            apply(m);
+    }
+
+    juce::String MiniLab3Driver::busyWords(bool plugin)
+    {
+        // Windows gives a MIDI port to one program: in the app the keys' port is taken with the DAW port, so nothing
+        // arrives; in a plugin the host still brings the keys (0.9.2: "notes only" was untrue in the app).
+        return plugin ? juce::String("MiniLab 3 is in use by another app: keys only.")
+                      : juce::String("MiniLab 3 is in use by another app: close it to play the MiniLab here.");
     }
 
     bool MiniLab3Driver::miniLabPresent()
@@ -132,8 +160,7 @@ namespace coolsynth::ui
             if (! busyAnnounced)
             {
                 busyAnnounced = true;
-                coolsynth::midi::ControllerSetup::instance().announce(
-                    "MiniLab 3 is in use by another app: notes only.");
+                coolsynth::midi::ControllerSetup::instance().announce(busyWords(inPlugin));
             }
             return;
         }
@@ -272,6 +299,24 @@ namespace coolsynth::ui
         }
         const auto control = ml::decode(message);
         using Kind = ml::Control::Kind;
+        if (control.kind != Kind::other && control.kind != Kind::shift)
+        {
+            // The driver holds the port, so the MiniLab's controls reach no MIDI input: a learn, the guided setup
+            // and a learned setting hear them here, before the driver plays its own places (K8, TODO 59).
+            if (const auto event = cm::toControllerEvent(message))
+            {
+                auto& setup = cm::ControllerSetup::instance();
+                const bool learning = setup.isLearning();
+                if (learning || synth.getControllerInput().handleSetting(*event))
+                {
+                    if (control.kind == Kind::knob)
+                        lastKnobValue[static_cast<std::size_t>(control.index)] = control.value; // no jump afterwards
+                    if (learning)
+                        setup.hearFromDevice(*event);
+                    return;
+                }
+            }
+        }
         switch (control.kind)
         {
             case Kind::knob:

@@ -286,16 +286,20 @@ namespace coolsynth::panel
             const auto& links = setup.map();
             juce::String text;
             const int controls = static_cast<int>(links.places.size() + links.settings.size());
+            // The MiniLab on its driver is set up and mapped: "None" said otherwise while it drove the panel (0.9.2).
+            const bool miniLab = synth.getInterfaceModel().hardwareConnected();
             switch (setup.origin())
             {
                 case cm::ControllerSetup::Origin::found: text = links.name + " (detected)."; break;
                 case cm::ControllerSetup::Origin::saved: text = "Custom mapping: " + juce::String(controls) + (controls == 1 ? " control." : " controls."); break;
                 case cm::ControllerSetup::Origin::none:
-                default: text = "None. Keys play notes; knobs and faders are not mapped."; break;
+                default:
+                    text = miniLab ? juce::String() : juce::String("None. Keys play notes; knobs and faders are not mapped.");
+                    break;
             }
+            if (miniLab)
+                text += juce::String(text.isEmpty() ? "" : " ") + "MiniLab 3 on its driver: knobs, faders and browse knob mapped; MIDI learn hears it too.";
             text += " Shared by the app and the plugin, in every project.";
-            if (synth.getInterfaceModel().hardwareConnected())
-                text += " MiniLab 3: handled by its driver, no setup needed.";
             return text;
         }
 

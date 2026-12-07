@@ -1636,6 +1636,24 @@ public:
         card.hide();
         setup.stopAllLearning();
         setup.useForTesting({});
+
+        beginTest("With the MiniLab 3 on its driver: Preferences names it, the card says learn and the setup hear it (0.9.2)");
+        {
+            synth->getInterfaceModel().setHardwareConnected(true);
+            const auto prefsWords = board.prefs().words.controller ? board.prefs().words.controller() : juce::String();
+            expect(prefsWords != "None" && prefsWords.contains("MiniLab 3"), "Preferences: " + prefsWords);
+            panel->showControllerSetup();
+            panel->frameNow();
+            juce::String status;
+            for (const auto& row : card.rows())
+                if (row.label == "Status")
+                    status = row.says.joinIntoString(" ");
+            expect(! status.contains("no setup needed"), "the card: " + status);
+            expect(status.contains("MiniLab 3"), "the card names it: " + status);
+            checkLayout(*panel, "the MiniLab on its driver");
+            card.hide();
+            synth->getInterfaceModel().setHardwareConnected(false);
+        }
     }
 };
 

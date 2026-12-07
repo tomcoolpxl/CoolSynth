@@ -5,9 +5,12 @@
 
 #include "interface/ControllerInput.h"
 #include "interface/InterfaceModel.h"
+#include "interface/MiniLab3Driver.h"
 #include "midi/ControllerMap.h"
 #include "midi/ControllerSetup.h"
 #include "midi/DuplicateNoteFilter.h"
+#include "midi/MidiInputsOnStart.h"
+#include "midi/MiniLab3Protocol.h"
 #include "parameters/ParameterIDs.h"
 #include "plugin/RemoteControlPages.h"
 #include "plugin/panel/Controller.h"
@@ -892,3 +895,177 @@ public:
 };
 
 static ControllerPagesTests controllerPagesTests;
+
+/*
+    K8 and TODO 59 (0.9.2): MIDI learn and the guided setup hear the MiniLab 3 while its own driver drives it. Every
+    message enters where the device's do, the driver's MIDI callback (a driver made for tests, which opens no port), with
+    what the MiniLab sends in its DAW program (midi/MiniLab3Protocol.h, tested on the device: knobs CC 86 to 117 counting
+    0-127, the browse knob CC 28 65 right and 62 left, its press CC 118). The MCP's `controller` tool goes round the
+    driver, which is why the old tests passed while the MiniLab did nothing.
+*/
+class ControllerMiniLabLearnTests final : public juce::UnitTest
+{
+public:
+    ControllerMiniLabLearnTests() : juce::UnitTest("Controller: the MiniLab 3 driver, MIDI learn and the guided setup (K8)", "CoolSynth") {}
+
+    void runTest() override
+    {
+        using namespace coolsynth::midi;
+        namespace ml = coolsynth::midi::minilab3;
+        auto cc = [](int number, int channel = 1) { return ControlId { ControlId::Kind::cc, channel, number }; };
+        auto& setup = ControllerSetup::instance();
+        setup.useForTesting({});
+        auto processor = std::make_unique<SynthAudioProcessor>();
+        auto& model = processor->getInterfaceModel();
+        auto& state = processor->getValueTreeState();
+        processor->getViewState().lidOpen = false;
+        auto driver = std::make_unique<coolsynth::ui::MiniLab3Driver>(model, *processor, coolsynth::ui::MiniLab3Driver::ForTesting {});
+        const auto send = [&driver](int number, int value) { driver->feedForTesting(juce::MidiMessage::controllerEvent(1, number, value)); };
+        std::optional<ControllerSetup::Heard> heard;
+        const auto keep = [&heard](const ControllerSetup::Heard& h) { heard = h; };
+
+        beginTest("MIDI learn hears the MiniLab's knob 1 (CC 86) through its driver, and the knob moves nothing meanwhile");
+        {
+            auto* macro1 = state.getParameter("macro1");
+            macro1->setValueNotifyingHost(0.5f);
+            setup.learn(&processor->getControllerInput(), ControllerSetup::Expect::turn, keep);
+            for (int v : { 64, 65, 66, 67, 68, 67, 66, 65 })
+                send(ml::knobControllers[0], v);
+            setup.finishLearningNow();
+            expect(heard.has_value() && heard->control == cc(86) && ! heard->button,
+                   "heard: " + (heard.has_value() ? heard->control.describe() : juce::String("nothing")));
+            expectWithinAbsoluteError(macro1->getValue(), 0.5f, 1.0e-6f, "knob 1's macro did not move while the learn listened");
+            setup.stopAllLearning();
+        }
+
+        beginTest("The guided setup's first step hears the browse knob (CC 28) as the MiniLab sends it, and the list does not move");
+        {
+            heard.reset();
+            const int before = model.revision();
+            setup.learn(&processor->getControllerInput(), ControllerSetup::Expect::turn, keep);
+            for (int v : { 65, 65, 65, 62, 62, 62 })
+                send(ml::mainTurnController, v);
+            setup.finishLearningNow();
+            expect(heard.has_value() && heard->control == cc(28), "heard: " + (heard.has_value() ? heard->control.describe() : juce::String("nothing")));
+            expect(heard.has_value() && heard->encoding == Encoding::offsetGap, "learned as 65 right, 62 left (one step each), not 64 +/- steps");
+            expectEquals(model.revision(), before, "the list's cursor did not move under the setup");
+            setup.stopAllLearning();
+        }
+
+        beginTest("The second step hears the browse knob's press (CC 118), and no sound loads");
+        {
+            heard.reset();
+            const auto soundBefore = processor->nameInWork();
+            setup.learn(&processor->getControllerInput(), ControllerSetup::Expect::press, keep);
+            send(ml::mainPressController, 127);
+            send(ml::mainPressController, 0);
+            setup.finishLearningNow();
+            expect(heard.has_value() && heard->control == cc(118) && heard->button, "heard the press");
+            expectEquals(processor->nameInWork(), soundBefore, "the sound stayed");
+            setup.stopAllLearning();
+        }
+
+        beginTest("A learned setting on the MiniLab's knob 1 acts while the driver drives it; knob 1's own place waits");
+        {
+            ControllerMap map;
+            map.name = "Your controller";
+            map.link(coolsynth::parameters::ids::brightness, cc(86), Encoding::absolute);
+            setup.useForTesting(map);
+            auto* brightness = state.getParameter(coolsynth::parameters::ids::brightness);
+            auto* macro1 = state.getParameter("macro1");
+            brightness->setValueNotifyingHost(0.5f);
+            macro1->setValueNotifyingHost(0.5f);
+            send(ml::knobControllers[0], 60);
+            send(ml::knobControllers[0], 90);
+            expect(brightness->getValue() > 0.5f, "Brightness moved: " + juce::String(brightness->getValue()));
+            expectWithinAbsoluteError(macro1->getValue(), 0.5f, 1.0e-6f, "macro 1 did not");
+            // knob 2, not learned, still turns what it holds (macro 2 with the lid closed)
+            auto* macro2 = state.getParameter("macro2");
+            macro2->setValueNotifyingHost(0.5f);
+            send(ml::knobControllers[1], 60);
+            send(ml::knobControllers[1], 64);
+            expect(macro2->getValue() > 0.5f, "knob 2 still the driver's: " + juce::String(macro2->getValue()));
+            setup.useForTesting({});
+        }
+
+        beginTest("The browse knob learned with the driver off: 62 is one step left, so left turns go one at a time");
+        {
+            expect(guessEncoding({ 65, 65, 65, 62, 62, 62 }) == Encoding::offsetGap);
+            expect(guessEncoding({ 65, 65, 66, 62, 62, 61 }) == Encoding::offsetGap, "a faster turn too");
+            expect(guessEncoding({ 65, 65, 66, 65, 63, 63, 62 }) == Encoding::binaryOffset, "a knob that sends 63 is 64 +/- steps");
+            expectEquals(relativeSteps(Encoding::offsetGap, 62), -1);
+        }
+
+        beginTest("Another program has the MiniLab's port: the app says nothing arrives, a plugin that keys still play");
+        {
+            const auto app = coolsynth::ui::MiniLab3Driver::busyWords(false);
+            const auto plugin = coolsynth::ui::MiniLab3Driver::busyWords(true);
+            expect(! app.containsIgnoreCase("notes only"), "the app: " + app);
+            expect(app.containsIgnoreCase("another app"), app);
+            expect(plugin.containsIgnoreCase("keys"), "a plugin: " + plugin);
+        }
+        driver.reset();
+        setup.useForTesting({});
+    }
+};
+
+static ControllerMiniLabLearnTests controllerMiniLabLearnTests;
+
+/*
+    U1 and K9 (0.9.2): on a fresh install every MIDI input is opened, as Vital's standalone and Logic do, and each newly
+    plugged one; an input the player switched off stays off. A known controller is announced "detected and mapped" only
+    while its input is open. No device is opened here: the decision is pure, and the setup is told the open inputs by
+    name as the app tells it.
+*/
+class ControllerInputsTests final : public juce::UnitTest
+{
+public:
+    ControllerInputsTests() : juce::UnitTest("Controller: MIDI inputs on a fresh install (U1, K9)", "CoolSynth") {}
+
+    void runTest() override
+    {
+        using namespace coolsynth::midi;
+        namespace ml = coolsynth::midi::minilab3;
+        const auto info = [](const char* portName, const char* id) { return juce::MidiDeviceInfo(portName, id); };
+
+        beginTest("A fresh install opens every input but the MiniLab's port its driver takes and a Mackie port");
+        {
+            const juce::Array<juce::MidiDeviceInfo> plugged { info("MPK mini 3", "a"), info("loopMIDI Port", "b"),
+                                                              info("Minilab3 MIDI", "c"), info("MIDIIN3 (Minilab3 MCU/HUI)", "d") };
+            const auto leave = [](const juce::MidiDeviceInfo& d) { return ml::isDawPort(d.name) || isControlSurfacePort(d.name); };
+            const auto first = inputsToOpen(plugged, {}, leave);
+            expectEquals(first.open.joinIntoString(","), juce::String("a,b"));
+            expectEquals(first.known.joinIntoString(","), juce::String("MPK mini 3,loopMIDI Port"));
+
+            beginTest("The next start: only a newly plugged input opens; one switched off stays off");
+            const juce::Array<juce::MidiDeviceInfo> later { info("MPK mini 3", "a"), info("loopMIDI Port", "b"), info("Launchkey Mini MK3 MIDI", "e") };
+            const auto next = inputsToOpen(later, first.known, leave);
+            expectEquals(next.open.joinIntoString(","), juce::String("e"), "the Launchkey alone; the MPK and loopMIDI keep the player's choice");
+            expect(next.known.contains("Launchkey Mini MK3 MIDI") && next.known.contains("MPK mini 3"));
+            const auto unplugged = inputsToOpen({ info("loopMIDI Port", "b") }, next.known, leave);
+            expect(unplugged.open.isEmpty() && unplugged.known.contains("MPK mini 3"), "an unplugged input is still known: plugged back, it keeps its choice");
+        }
+
+        beginTest("A known controller listed but not open is not announced; open, it is detected and mapped");
+        {
+            auto& setup = ControllerSetup::instance();
+            setup.useForTesting({});
+            setup.setOpenInputs({});
+            const int notices = setup.noticeSerial();
+            setup.lookAmongForTesting({ "MPK mini 3" });
+            expect(setup.origin() == ControllerSetup::Origin::none, "not mapped while its input is closed");
+            expectEquals(setup.noticeSerial(), notices, "and nothing said");
+            expect(! setup.anyInputOpen(), "no input open in the app");
+            setup.setOpenInputs({ "MPK mini 3" });
+            setup.lookAmongForTesting({ "MPK mini 3" });
+            expect(setup.origin() == ControllerSetup::Origin::found, "found once open");
+            expect(setup.noticeSerial() > notices && setup.noticeText().contains("detected and mapped"), setup.noticeText());
+            expect(setup.anyInputOpen());
+            setup.forgetOpenInputsForTesting();
+            setup.useForTesting({});
+            expect(setup.anyInputOpen(), "a plugin: the host routes, so true");
+        }
+    }
+};
+
+static ControllerInputsTests controllerInputsTests;

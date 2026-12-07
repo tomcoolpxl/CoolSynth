@@ -43,6 +43,15 @@ namespace coolsynth::ui
             the host passes on are not the sound's (D211). */
         [[nodiscard]] static bool drivenInPlugin() noexcept { return pluginDriving.load(std::memory_order_relaxed); }
 
+        /** Tests: a driver that looks for no device, opens no port and runs no timer, as in a plugin; feedForTesting
+            hands it a message as the MiniLab's port does (its MIDI callback), then does what its timer does with it. */
+        struct ForTesting {};
+        MiniLab3Driver(InterfaceModel& model, SynthAudioProcessor& synth, ForTesting);
+        void feedForTesting(const juce::MidiMessage& message);
+
+        /** The notice when another program holds the MiniLab's port: in a plugin the host still brings its keys; in the
+            app nothing of it arrives. */
+        [[nodiscard]] static juce::String busyWords(bool inPlugin);
 
     private:
         void handleIncomingMidiMessage(juce::MidiInput* source, const juce::MidiMessage& message) override;

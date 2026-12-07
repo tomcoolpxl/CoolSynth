@@ -5,6 +5,9 @@
 #include "mcp/CoolSynthTools.h"
 #include "SettingsStore.h"
 #include "interface/MiniLab3Driver.h"
+#include "midi/ControllerSetup.h"
+#include "midi/MidiInputsOnStart.h"
+#include "midi/MiniLab3Protocol.h"
 #include "parameters/ParameterIDs.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -77,6 +80,7 @@ public:
                 if (auto* store = coolsynth::standalone::getStandaloneSettingsStore(); store != nullptr && store->getMcpServer())
                     switchMcp(*synth, true);
             }
+        followMidiInputs();
         startTimer(1000);
     }
 
@@ -96,6 +100,7 @@ public:
         auto* synth = holder != nullptr ? dynamic_cast<SynthAudioProcessor*>(holder->processor.get()) : nullptr;
         if (synth == nullptr)
             return;
+        followMidiInputs();
         std::array<float, 4> now {};
         std::size_t i = 0;
         for (const char* id : { coolsynth::parameters::ids::volumeA, coolsynth::parameters::ids::volumeB,
@@ -112,6 +117,47 @@ public:
 
 
 private:
+    // A keyboard plays without a visit to Preferences (U1): every MIDI input not seen before opens, on a fresh install
+    // and when plugged in; one seen before keeps the player's choice (Vital's standalone and Logic open every port;
+    // JUCE's own auto-open is not used, it turns back on an input the player switched off). The controller setup
+    // learns which inputs are open, so a known controller switched off is not "detected and mapped" (K9).
+    void followMidiInputs()
+    {
+        auto* holder = getPluginHolder();
+        if (holder == nullptr)
+            return;
+        auto& devices = holder->deviceManager;
+        const auto available = juce::MidiInput::getAvailableDevices();
+        auto& setup = coolsynth::midi::ControllerSetup::instance();
+        if (available != seenMidiInputs)
+        {
+            seenMidiInputs = available;
+            if (auto* store = coolsynth::standalone::getStandaloneSettingsStore())
+            {
+                const bool driverOn = setup.miniLabDriverOn();
+                const auto toOpen = coolsynth::midi::inputsToOpen(available, store->getKnownMidiInputs(),
+                    [driverOn](const juce::MidiDeviceInfo& d)
+                    {
+                        return (driverOn && coolsynth::midi::minilab3::isDawPort(d.name)) || coolsynth::midi::isControlSurfacePort(d.name);
+                    });
+                for (const auto& id : toOpen.open)
+                    devices.setMidiInputDeviceEnabled(id, true);
+                store->setKnownMidiInputs(toOpen.known);
+                if (! toOpen.open.isEmpty())
+                {
+                    holder->saveAudioDeviceState(); // kept even if the app does not close cleanly
+                    if (auto* file = dynamic_cast<juce::PropertiesFile*>(holder->settings.get()))
+                        file->saveIfNeeded();
+                }
+            }
+        }
+        juce::StringArray open;
+        for (const auto& d : available)
+            if (devices.isMidiInputDeviceEnabled(d.identifier))
+                open.add(d.name);
+        setup.setOpenInputs(open);
+    }
+
     void switchMcp(SynthAudioProcessor& synth, bool on)
     {
         mcp = nullptr;
@@ -157,6 +203,7 @@ private:
     juce::String mcpStatus = "Off";
     std::unique_ptr<coolsynth::ui::MiniLab3Driver> miniLab; // destroyed before the holder
     std::array<float, 4> savedVolumes { -1.0f, -1.0f, -1.0f, -1.0f }; // the faders as last saved (D187)
+    juce::Array<juce::MidiDeviceInfo> seenMidiInputs; // the inputs as last looked at (U1)
 };
 
 class CoolSynthStandaloneApp final : public juce::JUCEApplication

@@ -21,22 +21,61 @@ namespace coolsynth::ui
             setup.hear(event, this);
             return;
         }
-        // A changed setup starts every control afresh: what was guessed of it belonged to the old one.
-        if (setup.revision() != seenRevision)
-        {
-            seenRevision = setup.revision();
-            lastValues.clear();
-        }
+        followSetup();
         const auto& map = setup.map();
         const auto* place = map.placeFor(event.control);
         const auto* setting = place == nullptr ? map.settingFor(event.control) : nullptr;
         if (place == nullptr && setting == nullptr)
             return;
 
+        int previous = -1;
+        const auto encoding = encodingOf(event, place != nullptr ? place->encoding : setting->encoding, previous);
+        if (place != nullptr)
+        {
+            play(*place, event, encoding, previous);
+            return;
+        }
+        moveSetting(*setting, event, encoding, previous);
+    }
+
+    bool ControllerInput::handleSetting(const cm::ControllerEvent& event)
+    {
+        // The MiniLab's driver plays its places itself; a setting learned on one of its controls plays here (K8).
+        followSetup();
+        const auto* setting = cm::ControllerSetup::instance().map().settingFor(event.control);
+        if (setting == nullptr)
+            return false;
+        int previous = -1;
+        const auto encoding = encodingOf(event, setting->encoding, previous);
+        moveSetting(*setting, event, encoding, previous);
+        return true;
+    }
+
+    void ControllerInput::followSetup()
+    {
+        // A changed setup starts every control afresh: what was guessed of it belonged to the old one.
+        const auto revision = cm::ControllerSetup::instance().revision();
+        if (revision != seenRevision)
+        {
+            seenRevision = revision;
+            lastValues.clear();
+        }
+    }
+
+    void ControllerInput::moveSetting(const cm::SettingLink& setting, const cm::ControllerEvent& event, cm::Encoding encoding,
+                                      int previous)
+    {
+        if (encoding == cm::Encoding::absolute)
+            model.moveSettingFromController(setting.parameterId, previous, event.value);
+        else
+            model.turnSettingFromController(setting.parameterId, cm::relativeSteps(encoding, event.value), model.hardwareShiftHeld());
+    }
+
+    cm::Encoding ControllerInput::encodingOf(const cm::ControllerEvent& event, cm::Encoding encoding, int& previous)
+    {
         auto& last = lastValues[keyOf(event.control)];
-        const int previous = last.value;
+        previous = last.value;
         last.value = event.value;
-        auto encoding = place != nullptr ? place->encoding : setting->encoding;
         if (encoding == cm::Encoding::absolute && ! event.note)
         {
             // Three times the same value an endless knob sends for one step (63-65, 1-3, 125-126): this control turns.
@@ -50,16 +89,7 @@ namespace coolsynth::ui
             if (last.turns)
                 encoding = *last.turns;
         }
-
-        if (place != nullptr)
-        {
-            play(*place, event, encoding, previous);
-            return;
-        }
-        if (encoding == cm::Encoding::absolute)
-            model.moveSettingFromController(setting->parameterId, previous, event.value);
-        else
-            model.turnSettingFromController(setting->parameterId, cm::relativeSteps(encoding, event.value), model.hardwareShiftHeld());
+        return encoding;
     }
 
     void ControllerInput::play(const cm::PlaceLink& link, const cm::ControllerEvent& event, cm::Encoding encoding, int previous)
