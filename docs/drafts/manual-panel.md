@@ -12,6 +12,7 @@ With the lid closed, from the top: the top bar, the live picture, the macros and
 With the lid open, the window grows downward and the sound list and the Arp box give way to the editor: the tab row, the cards of a layer, the effects row, the source strip and the modulator row.
 
 The window opens at its design size, 1280 wide, made smaller to fit the screen. The corner resizes it and keeps its shape. In the app it moves up when the lid would push it past the screen's bottom.
+A DAW's project keeps the window's size, the lid and the tab; the app keeps its size and opens with the lid closed.
 
 Two themes, Graphite and Silver, in Preferences.
 
@@ -333,7 +334,7 @@ Prefs in the top bar, or a click on the CPU reading. ×, Escape or a click besid
 Left column:
 - Sound: Save sound… opens the Save sound box: a Sound name and a Kind; Save or Enter, Cancel or Escape. A name in use shows "Name already in use" and Save asks before replacing; the old one goes to the Recycle Bin. Your sounds are kept in `Documents\CoolSynth\My Sounds`.
 - Audio and MIDI (the app only): Audio and MIDI settings…, see "The app".
-- MIDI controller: Set up…, the controller setup card, with the current setup under it ("None", "Akai MPK mini mk3 (detected)", "Custom mapping").
+- MIDI controller: Set up…, the controller setup card, with the current setup under it ("None", "Akai MPK mini mk3 (detected)", "Custom mapping", "MiniLab 3 (driver)").
 - Keyboard size: Off, 25, 37, 49, 61, 88, for the line over the keys.
 - Reset: Reset sound… asks "Loads the default sound and clears layer B. Continue?", with Reset and Cancel. It also clears every lock.
 
@@ -357,11 +358,12 @@ On a first start, with no audio setup saved, the app takes "Windows Audio (Low L
 ## A MIDI controller
 
 Any MIDI keyboard plays CoolSynth; its bend, mod wheel, pressure, sustain and expression reach the sound. Its knobs and faders do something once they are set up; the setup is kept on this computer, shared by the app and the plugins, in every project.
+In the app a keyboard plugged in plays at once: every MIDI input not seen before opens by itself, and one switched off stays off.
 
 A known controller sets itself up when plugged in, while no setup of your own is saved: Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Native Instruments Komplete Kontrol M32 and A series, Novation Circuit Tracks. The hint line says so once: "Akai MPK mini mk3 detected and mapped. Change: Prefs > MIDI controller."
 
 The controller setup card, from Prefs > MIDI controller > Set up…, or "MIDI controller setup…" in a knob's menu:
-- Status: what is set up now, "None. Keys play notes; knobs and faders are not mapped.", "<name> (detected).", "Custom mapping: 12 controls."
+- Status: what is set up now, "None. Keys play notes; knobs and faders are not mapped.", "<name> (detected).", "Custom mapping: 12 controls.", "MiniLab 3 on its driver: knobs, faders and browse knob mapped; MIDI learn hears it too."
 - Controller presets: choose a controller, then Load. Each has a note on what to do on the keyboard itself. The list adds the Arturia MiniLab 3 (for its driver switched off) and "Novation Circuit / Circuit Tracks", which a first Circuit takes from here.
 - Guided setup: Start… maps the controls one by one.
 - MiniLab 3 driver: On, CoolSynth drives the MiniLab's screen and knobs; Off, the MiniLab is a keyboard like any other.
@@ -377,12 +379,13 @@ The guided setup has 17 steps: Browse knob, Browse knob press, Page button, Knob
 - No pads: they do nothing in CoolSynth.
 
 What a set-up controller does:
-- With the lid closed: knobs 1 to 8 hold the 8 macros; the browse knob scrolls the sound list and its press loads the row or opens a room; Back goes up one level.
+- With the lid closed: knobs 1 to 8 hold the 8 macros, and of macros 5 to 8 one reading FREE hands its knob on, 5 to Glide, 6 to Brightness, 7 to Space, 8 to Volume, its value line reading "→ GLIDE"; the browse knob scrolls the sound list and its press loads the row or opens a room; Back goes up one level.
 - With the lid open: knobs 1 to 8 hold the settings of the card a press or the browse knob chose, eight at a time, the main four first. That card is outlined and its knobs numbered 1 to 8. The browse knob steps from card to card.
 - The Page button steps through the card's pages of eight, round from the last to the first; Shift with the browse knob does too and stops at the ends. Without either, the first page only.
 - Faders 1 to 4: Layer A, Layer B, Effects and Volume; Volume's top fifth is the boost up to +12 dB.
 - Shift, held: the knobs turn finely.
 - Pads: nothing.
+- Small badges on the panel show what each control holds now: 1 to 8 on knobs, F1 to F4 on the four volumes, "CC74" on a learned setting. They hide with no controller set up.
 
 A Novation Circuit's knobs send only once MIDI CC out is on in its Setup view (Shift + Save); either synth's eight macro knobs turn knobs 1 to 8.
 
@@ -393,6 +396,7 @@ With its driver on, CoolSynth drives the MiniLab's screen and knobs in the app a
 - With the lid open its screen names the card on its first line, "A - Ladder", with "1/2" when the card has two pages; for 1.5 s after a knob turns, its second line shows the setting and value, "Cutoff 1.20 kHz", and else the slot, "P2 Ladder".
 - With the lid closed it shows the sound list, " *" after the sound playing.
 - Its pads do nothing and stay dark.
+- MIDI learn and the guided setup hear it with its driver on.
 
 ## MIDI learn
 
@@ -439,7 +443,7 @@ The other menus:
 
 ## The computer's keys
 
-- Ctrl+Z and Ctrl+Y: undo and redo. Some DAWs keep Ctrl+Z for themselves.
+- Ctrl+Z and Ctrl+Y: undo and redo. Some DAWs keep Ctrl+Z for themselves; with nothing to undo or redo, CoolSynth hands the key to the DAW.
   - The hint line says what was undone and where, "Undo: B · P1 Ladder · Cutoff (in layer B)".
   - While you hold a knob, they wait until you let go.
 - Ctrl+F: the search box, or the browser's while it is open.
@@ -450,7 +454,7 @@ The other menus:
 - Return and Space press a button or a switch; the arrows move through tabs and other choices.
 - Shift+F10 or the Menu key: the menu of the control with the keys, else of the one under the pointer.
 - In a menu: the arrows, Home and End, a letter for the next row starting with it, Enter or Space to choose; Right opens a "›" row, Left goes back; Escape or Tab closes it.
-- In the sound list: Up and Down, Page Up and Page Down, Home and End move the cursor and load; Enter opens a room; Backspace goes back.
+- In the sound list: Up and Down, Page Up and Page Down, Home and End move the cursor and load; Enter opens a room; Backspace goes back. In a DAW only after a click on the list; else the keys are the DAW's.
 - Escape: closes what is open, the last first (a learn, a drag, a menu, a Rename or Delete box, the knob's box, Save sound, the browser, the controller card, Preferences), and the keys go back where they were.
 
 An amber mark shows the control with the keys, after a key only, never after a click.
