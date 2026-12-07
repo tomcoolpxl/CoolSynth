@@ -863,6 +863,31 @@ namespace coolsynth::ui
         touched(); // the panel looks again: Solo makes the other layer's knobs idle (D404)
     }
 
+    juce::String InterfaceModel::layerActionNotice(int action, int layer) const
+    {
+        // what a layer action did, once done, with the layer it went to (WP15 bundle 7): the other layer may be out of
+        // sight; Double and Octave also say what they set beside the copy
+        const int x = clampInt(layer, 0, 1);
+        const juce::String a = x == 0 ? "A" : "B", b = x == 0 ? "B" : "A";
+        const auto text = [this](const char* id) { auto* p = parameter(id); return p != nullptr ? p->getCurrentValueAsText() : juce::String(); };
+        switch (action)
+        {
+            case 0: return "Copied layer " + a + " to layer " + b;
+            case 1: return "Copied layer " + b + " to layer " + a;
+            case 2: return "Swapped layers A and B";
+            case 3:
+            {
+                // Spread as the lid's knob shows it, "50 %"
+                auto* spread = parameter(pv::layerSpreadParameterId);
+                const auto spreadText = spread != nullptr ? juce::String(juce::roundToInt(100.0f * spread->convertFrom0to1(spread->getValue()))) + " %" : juce::String();
+                return "Doubled " + a + " onto " + b + ": Detune " + text(pv::layerDetuneParameterId) + ", Spread " + spreadText + ", both levels 3 dB down";
+            }
+            case 4: return "Copied " + a + " to " + b + " an octave down, its level 6 dB down";
+            case 5: return "Copied " + a + " to " + b + " an octave up, its level 6 dB down";
+            default: return {};
+        }
+    }
+
     int InterfaceModel::soloLayer() const noexcept { return synth.soloLayer(); }
 
     void InterfaceModel::clearLayer(int layer)
@@ -1053,6 +1078,10 @@ namespace coolsynth::ui
             if (slotLike && field.isNotEmpty() && field != "on" && field != "type")
                 if (auto* on = parameter(id.substring(0, id.length() - field.length()) + "on"); on != nullptr && on->getValue() < 0.5f)
                     return "slot off";
+            // a source slot's Normalize (D446) levels only the player's own file: nothing on a built-in instrument (WP15
+            // bundle 7)
+            if (slotLike && layer >= 0 && slot[0] == 'g' && field == "norm" && synth.getUserFile(layer, slot.substring(1).getIntValue()).isEmpty())
+                return "built-in instrument";
         }
         // a Free macro (D401, WP15 E16): no name and no routing reads it; it turns, and moves nothing until one does.
         // Read once per structure change, as the Play strip names it then (layerReadsMacro walks every setting).

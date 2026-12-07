@@ -108,6 +108,7 @@ The tabs LAYER A, LAYER B and MATRIX.
 
 A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`.
 - Then `Copy layer`, `Paste into layer A` and `Paste into layer B`: the whole layer through the clipboard, from this or another CoolSynth. The Paste rows are dim until a layer is copied.
+- Each action says on the hint line what it did and to which layer; Double what it sets (WP15 bundle 7).
 
 A layer's tab has three rows of cards, then the source strip and the modulator row.
 - SOURCES: G1 to G3 and the Amp card.
@@ -139,12 +140,14 @@ The Notes card: NOTES with VOICES, the knobs MODE, VOICES, GLIDE and BEND (the b
 
 On a Sample or Grain card the sample's name stands in the first knob's place. A click opens the browser's Samples tab for that card.
 - The Sample and Grain cards have NORMALIZE, Off or On, right after KEY TRACK (on G2 and G3 COMBINE and AMOUNT follow it). It starts On, which levels a file of your own; Off plays the file at its own level.
+  - Its hint and the file's name say the gain the file was levelled by; on a library instrument it is idle, "built-in instrument". A Sample's instrument is saved by name.
 
 ## The effects row
 
 An effect card is whole (with its screen), narrow (knobs only) or very narrow (its name upright and small knobs in a column).
 - The arrow makes a card one size smaller; a click on a very narrow card makes it whole again.
 - When the row is too full, the card touched longest ago shrinks first.
+- While the pointer rests on the row, a touch from automation or a controller waits: nothing moves under it until it leaves.
 - The pin keeps a card at its size; pinned cards shrink last.
 - Loading a sound makes every card whole again.
 

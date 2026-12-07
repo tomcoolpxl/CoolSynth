@@ -156,3 +156,6 @@ Add a line whenever something is settled for now; take it out when it has been l
 - Fixed connections and bypassed rows give no dot by N MORE. Look again if players miss Env 2's sweep of P1 on a folded card.
 - An off slot's knobs and a Free macro's are drawn at the idle 40 %: about 3.2 to 1 dark and 2.4 to 1 Silver for their names, under 4.5 to 1, though they still turn. Look again if an off slot's settings are hard to read.
 - The modulator row's in-effects view (`modRowFx`, `showEffectsAgain` in Rack.cpp) is no longer reached since a chip unfolds the row. Look again when Rack.cpp is next cleaned.
+- Knob names went from 9 to 9.25 px only (9.5 px meets FM4's Algorithm against the screen) and values stay 10 px ("12.00 kHz" fills 54 of its 56 line). Look again when the user approves a short name for Algorithm, or values get fewer digits.
+- A Sample setting is still a fraction of the instrument list for the host: a lane recorded now would shift if an instrument were added in the list's middle (saved sounds and projects would not). Look again before the engine's catalogue grows anywhere but its end.
+- An effects-row touch from outside waits while the pointer rests on the row, however long. Look again if players miss a card opening under automation they watch.

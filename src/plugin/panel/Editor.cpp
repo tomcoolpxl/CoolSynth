@@ -675,16 +675,24 @@ namespace coolsynth::panel
             }
             auto& m = self->model;
             // the model's actions of the Layers page (D196), for this layer
+            int action = -1;
             switch (chosen)
             {
-                case copyToOther: m.doLayerAction(0, layer); break;
-                case swap:        m.doLayerAction(2, layer); break;
-                case doubleLayer: m.doLayerAction(3, layer); break;
-                case octaveDown:  m.doLayerAction(4, layer); break;
-                case octaveUp:    m.doLayerAction(5, layer); break;
-                case solo:        m.doLayerAction(6, layer); break;
+                case copyToOther: action = 0; break;
+                case swap:        action = 2; break;
+                case doubleLayer: action = 3; break;
+                case octaveDown:  action = 4; break;
+                case octaveUp:    action = 5; break;
+                case solo:        action = 6; break;
                 case clear:       m.clearLayer(layer); break;
                 default:          return;
+            }
+            if (action >= 0)
+            {
+                m.doLayerAction(action, layer);
+                // what it did and to which layer, on the hint line and said (WP15 bundle 7): the other layer is out of sight
+                if (const auto said = m.layerActionNotice(action, layer); said.isNotEmpty() && self->notice)
+                    self->notice(said);
             }
             if (self->changed)
                 self->changed();

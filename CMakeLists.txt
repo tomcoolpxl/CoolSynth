@@ -253,6 +253,7 @@ if(BUILD_TESTING)
             tests/EditingModKnobTests.cpp
             tests/EditingSeeingTests.cpp
             tests/EditingKnobPolishTests.cpp
+            tests/EditingLastPolishTests.cpp
             tests/MatrixPickTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 

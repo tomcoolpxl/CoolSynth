@@ -1117,10 +1117,12 @@ namespace coolsynth::panel
                     if (const auto file = coolsynth::samples::playing(rack.processor(), slot); file.has_value() && file->isUserFile())
                         now = file->title();
             }
+            // the file's gain (WP15 bundle 7) comes after its name, when it is measured: the words read again apart
+            if (const auto help = rack.describe(place) + dot + "click: choose"; help != getHelpText())
+                setHelpText(help);
             if (now == shown)
                 return false;
             shown = now;
-            setHelpText(rack.describe(place) + dot + "click: choose");
             if (inView(*this))
                 rack.repaints().ask(*this);
             return true;
@@ -1133,7 +1135,8 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String says() const
         {
             const bool browser = coolsynth::samples::slotOfSampleSetting(rack.processor(), place.setting.id).has_value();
-            return "a file's list, " + place.setting.name + " = " + shown + " (a choice by name"
+            const auto gain = rack.gainWords(place);
+            return "a file's list, " + place.setting.name + " = " + shown + (gain.isNotEmpty() ? ", " + gain : juce::String()) + " (a choice by name"
                    + (browser ? juce::String("; a click opens the browser on Samples for the card)") : juce::String(")"));
         }
 
@@ -2312,6 +2315,7 @@ namespace coolsynth::panel
             for (auto& card : cards)
                 views.push_back(card->view);
             const auto sizes = rack.effectSizes(views);
+            rack.noteEffectsLaidOut();
             changed = changed || sizes != shownSizes;
             shownSizes = sizes;
             for (std::size_t i = 0; i < cards.size(); ++i)
@@ -4024,7 +4028,7 @@ namespace coolsynth::panel
         // in the name's own lettering, 3 after it, on its line (questions-2.html?q=4 way A); on whole pixels (D406)
         const auto name = nameTextArea(k);
         const float w = kit::shapedWidth(Knob::nameFont(), countText(k.count));
-        const juce::Rectangle<float> area { std::round(name.getRight() + 3.0f), name.getY(), w, name.getHeight() };
+        const juce::Rectangle<float> area { std::ceil(name.getRight() + 3.0f), name.getY(), w, name.getHeight() }; // at least 3
         if (area.getRight() > right || (nextName.has_value() && area.getRight() + 3.0f > nextName->getX()))
             return std::nullopt; // no room beside the name: left out, the box lists them all
         return area;
@@ -4068,6 +4072,8 @@ namespace coolsynth::panel
         }
         if (const auto wide = soundWideWords(place.setting.id); wide.isNotEmpty())
             text << "; " << wide; // WP15 E10
+        if (const auto gain = gainWords(place); gain.isNotEmpty())
+            text << "; " << gain; // WP15 bundle 7: Normalize's gain on the player's file
         if (k.idle())
             text << "; idle: " << k.idleReason(); // drawn pale (D404); WP15 E11's "slot off" among them
         return text;
@@ -4139,7 +4145,31 @@ namespace coolsynth::panel
             text << dot << "mod: " << by.joinIntoString(", ");
         if (const auto wide = soundWideWords(place.setting.id); wide.isNotEmpty())
             text << dot << wide; // WP15 E10: the Notes card's arp with Own arp off plays both layers
+        if (const auto gain = gainWords(place); gain.isNotEmpty())
+            text << dot << gain; // WP15 bundle 7: what Normalize levelled the player's file by
         return text;
+    }
+
+    juce::String Rack::gainWords(const Place& place) const
+    {
+        // a source slot's Normalize ("pA.g1.norm") or its Sample (the chooser of a Sample or Grain card) with the player's
+        // file in it: the gain the file was levelled by (D446 showed none; WP15 bundle 7)
+        const auto& id = place.setting.id;
+        const bool normalize = id.endsWith(".norm");
+        const bool sample = place.setting.name == "Sample" && place.setting.chooser;
+        if (! (normalize || sample) || ! id.startsWith("p") || id.length() < 6 || id.substring(2, 4) != ".g")
+            return {};
+        const int layer = id[1] == 'B' ? 1 : 0, slot = id.substring(4, 5).getIntValue();
+        if (slot < 1 || slot > 3 || synth.getUserFile(layer, slot).isEmpty())
+            return {};
+        if (! coolsynth::samples::cardOf(synth, { layer, slot }).has_value())
+            return {}; // levelled only as a Sample or Grain card plays it (a Wavetable's file is not)
+        if (synth.userFileMeasuring(layer, slot))
+            return "gain: measuring";
+        const float db = synth.getUserFileGain(layer, slot);
+        const auto amount = (std::abs(db) < 0.05f ? juce::String("0.0") : (db > 0.0f ? "+" : "") + juce::String(db, 1)) + " dB";
+        auto* on = parameter(id.upToLastOccurrenceOf(".", true, false) + "norm");
+        return "gain " + amount + (on != nullptr && on->getValue() < 0.5f ? " when on" : "");
     }
 
     juce::Colour Rack::sourceColour(int source) const
@@ -4761,7 +4791,8 @@ namespace coolsynth::panel
             }
             cells.push_back(c);
         }
-        return effectsRow::fit(cells, viewState.touchedCards);
+        // held, the row keeps the order of touching it was placed with: a card filled or emptied meanwhile still fits
+        return effectsRow::fit(cells, holdsEffects() ? laidOutOrder : viewState.touchedCards);
     }
 
     void Rack::fitEffects(bool remember)
@@ -4770,7 +4801,10 @@ namespace coolsynth::panel
             synth.rememberViewState();
         // a card touched while a mouse button is held is laid out again when it is let go, so nothing moves under a
         // drag (the user's pick, D391, over waiting until the mouse leaves the row)
-        if (juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown() && ! remember)
+        // A touch from outside (the host's automation, a controller) waits while the pointer rests on the row, so no
+        // card moves or changes size under it; it is laid out when the pointer leaves (WP15 bundle 7)
+        const bool button = juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown();
+        if ((button || holdsEffects()) && ! remember)
         {
             fitWaits = true;
             return;
@@ -4784,15 +4818,41 @@ namespace coolsynth::panel
             views.push_back(effects.card(i).view);
         if (effectSizes(views) != effects.shownSizes) // the cards as they are, placed again
             effects.place(outlineRoom, measures().effectsHeight, false, viewState.effectsFolded);
+        if (! button)
+            ownPress = false; // the let-go laid out: later touches from outside wait again while the pointer rests
         // an unfolded card that is no longer whole folds (only a whole card has "N more")
         if (auto* card = floating->source(); card != nullptr && card->effect() && card->size != effectsRow::Size::whole)
             fold();
+    }
+
+    void Rack::pointerOn(const juce::Component* c)
+    {
+        // the pointer on the effects row: its cards or the row between them (WP15 bundle 7). Nothing in the rack moves by
+        // itself under a resting pointer: the sources and filters keep their columns (D406), the effects row waits
+        auto& effects = *rows[2];
+        pointerOnEffects = c != nullptr && effects.isVisible() && (c == &effects || effects.isParentOf(c));
+        if (! pointerOnEffects)
+            ownPress = false; // the pointer gone, a touch waiting is laid out at once (noteTouches)
+    }
+
+    bool Rack::holdsEffects() const
+    {
+        // held while the pointer rests on the row, except after the player's own press or click there, which lays the
+        // row out at its let-go (D391, the user's pick over waiting until the mouse leaves the row)
+        return pointerOnEffects && ! ownPress;
+    }
+
+    void Rack::noteEffectsLaidOut()
+    {
+        if (! holdsEffects())
+            laidOutOrder = viewState.touchedCards;
     }
 
     void Rack::touchCard(const CardView& v)
     {
         if (v.kind != mainKnobs::Kind::effect || v.empty)
             return;
+        ownPress = true; // the player's own: the row is laid out at its let-go, the pointer on it or not (D391)
         if (viewState.touch(v.owner + "." + v.code))
         {
             synth.rememberViewState(false);
@@ -4805,6 +4865,7 @@ namespace coolsynth::panel
         if (v.kind != mainKnobs::Kind::effect || v.empty || shown == effectsRow::Size::slim)
             return;
         const auto key = v.owner + "." + v.code;
+        ownPress = true; // the player's own click: laid out now
         viewState.cardSizes[key] = static_cast<int>(shown) + 1;
         if (auto* card = floating->source(); card != nullptr && card->view.nameBase() == v.nameBase())
             fold();
@@ -4816,6 +4877,7 @@ namespace coolsynth::panel
         if (v.kind != mainKnobs::Kind::effect || v.empty)
             return;
         const auto key = v.owner + "." + v.code;
+        ownPress = true; // the player's own click: laid out now
         viewState.cardSizes.erase(key);
         viewState.touch(key);
         fitEffects(true);
@@ -4826,6 +4888,7 @@ namespace coolsynth::panel
         if (v.kind != mainKnobs::Kind::effect || v.empty)
             return;
         const auto key = v.owner + "." + v.code;
+        ownPress = true; // the player's own click: laid out now
         if (viewState.pinnedCards.erase(key) == 0)
         {
             // held at the size it has
@@ -4882,7 +4945,7 @@ namespace coolsynth::panel
             if (changed)
                 synth.rememberViewState(false);
         }
-        if (changed || (fitWaits && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown()))
+        if (changed || (fitWaits && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown() && ! holdsEffects()))
             fitEffects(false);
     }
 

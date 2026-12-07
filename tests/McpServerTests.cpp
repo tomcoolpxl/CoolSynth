@@ -826,6 +826,8 @@ public:
             seeingByMcp(*synth, *panel, panelServer);
             // WP15 bundle 6: a refused typed value on the hint line, a locked knob's value, the lid's settings' menu (knobPolishByMcp)
             knobPolishByMcp(*synth, *panel, panelServer);
+            // WP15 bundle 7: Normalize's idle reason and its file's gain, the tab menu's notices (lastPolishByMcp)
+            lastPolishByMcp(*synth, *panel, panelServer);
         }
     }
 
@@ -1198,6 +1200,77 @@ private:
             expect(lineOf(readScreen(), n).contains("locked"), lineOf(readScreen(), n));
         }
         synth.clearLocks();
+        panel.frameNow();
+    }
+
+    /** WP15 bundle 7 (D443): Normalize's line says "idle: built-in instrument" on a built-in instrument and the gain a
+        player's file was levelled by, the file chooser's line too; the tab menu's Double, clicked by name, says on
+        read_screen's HINT LINE what it did and to which layer. */
+    MCP_TEST_APART void lastPolishByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
+    {
+        const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)
+        {
+            auto* params = new juce::DynamicObject();
+            params->setProperty("name", toolName);
+            params->setProperty("arguments", juce::var(arguments));
+            return server.handleMessage(request(29, "tools/call", juce::var(params)));
+        };
+        const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf("  " + start + ": ", false, false).upToFirstOccurrenceOf("\n", false, false); };
+        const auto lineWith = [](const juce::String& screen, const juce::String& words)
+        {
+            for (const auto& line : juce::StringArray::fromLines(screen))
+                if (line.contains(words))
+                    return line;
+            return juce::String();
+        };
+        const auto clickNamed = [&](const juce::String& name)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", name);
+            const auto answer = firstText(tool("click", arguments));
+            panel.frameNow();
+            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            return answer;
+        };
+        beginTest("MCP: Normalize's idle reason and its file's gain in read_screen; the tab menu's Double said on the HINT LINE (WP15 bundle 7)");
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", "Supersaw");
+            expect(firstText(tool("load_preset", arguments)).contains("Supersaw"));
+        }
+        if (! synth.getViewState().lidOpen)
+            (void) clickNamed("lid");
+        (void) clickNamed("tab.layerA");
+        auto& state = synth.getValueTreeState();
+        if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g1.type")))
+            type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Sample"))));
+        panel.frameNow();
+        (void) clickNamed("card.A.G1.more");
+        auto line = lineWith(readScreen(), "Normalize");
+        expect(line.contains("idle: built-in instrument"), "a built-in instrument: " + line);
+        synth.setUserFile(0, 1, "McpLastPolish/Mine.wav");
+        synth.levelUserFilesNow();
+        synth.setUserFileGain(0, 1, 3.3f);
+        panel.frameNow();
+        auto screen = readScreen();
+        line = lineWith(screen, "Normalize");
+        expect(! line.contains("idle") && line.contains("gain +3.3 dB"), "the player's file: " + line);
+        expect(lineOf(screen, "card.A.G1.knob.1").contains("gain +3.3 dB"), "the chooser: " + lineOf(screen, "card.A.G1.knob.1"));
+        synth.setUserFile(0, 1, {});
+        panel.frameNow();
+
+        // the tab menu's Double by name: what it did, on the hint line
+        (void) clickNamed("tab.layerA.menu");
+        (void) clickNamed("tab.layerA.menu.Double");
+        const auto hintLine = readScreen().fromFirstOccurrenceOf("HINT LINE: ", false, false).upToFirstOccurrenceOf("\n", false, false);
+        expect(hintLine.contains("Doubled A onto B") && hintLine.contains("Detune 14.0 ct"), "Double said: " + hintLine);
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", "Supersaw");
+            (void) tool("load_preset", arguments);
+        }
         panel.frameNow();
     }
 

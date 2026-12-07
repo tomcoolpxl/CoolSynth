@@ -361,6 +361,14 @@ namespace coolsynth::panel
             its card; a sound loaded starts every card whole. The row is laid out again only when the sizes change. */
         void noteTouches(bool parametersMoved);
         [[nodiscard]] bool pinned(const CardView& v) const;
+        /** Where the pointer rests (the board's hovered part, every frame), not the keys' focus: on the effects row, no
+            card moves or changes size by itself until it leaves (WP15 bundle 7); the player's own press is laid out
+            when it is let go (D391). */
+        void pointerOn(const juce::Component*);
+        /** True while the pointer rests on the effects row and the row keeps its layout. */
+        [[nodiscard]] bool holdsEffects() const;
+        /** The effects row was placed: the order of touching it used is the one it keeps while held. */
+        void noteEffectsLaidOut();
         void unfold(RackRow::Card&);
         void fold();
         void openBox(const Place&, juce::Component& at);
@@ -416,6 +424,9 @@ namespace coolsynth::panel
         /** The knob's own line for read_screen. */
         [[nodiscard]] juce::String knobSays(const coolsynth::controls::Knob&, const Place&);
         [[nodiscard]] juce::String describe(const Place&) const;
+        /** A source slot's Normalize, or a Sample or Grain card's Sample, with the player's file: the gain it was levelled
+            by, "gain +3.3 dB", "gain +3.3 dB when on" with Normalize off, "gain: measuring"; empty for anything else. */
+        [[nodiscard]] juce::String gainWords(const Place&) const;
         [[nodiscard]] juce::Colour sourceColour(int source) const;
         [[nodiscard]] juce::Colour tagColour(const juce::String& code) const;
         [[nodiscard]] juce::RangedAudioParameter* parameter(const juce::String& id) const;
@@ -550,6 +561,9 @@ namespace coolsynth::panel
         };
         std::vector<Watched> watched;
         std::uint32_t seenLoads = 0;
-        bool fitWaits = false; // a touch while a mouse button was held
+        bool fitWaits = false; // a touch while a mouse button was held, or while the pointer rested on the row
+        bool pointerOnEffects = false; // the pointer rests on the effects row (pointerOn)
+        bool ownPress = false;         // a card of the row pressed by the player: laid out at the let-go (D391)
+        juce::StringArray laidOutOrder; // the order of touching the row was last placed with
     };
 }

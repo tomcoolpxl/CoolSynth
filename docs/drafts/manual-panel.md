@@ -172,6 +172,7 @@ Layer A, Layer B and Matrix. Switching tabs never resizes the window. Ctrl+Tab a
 
 Right-click Layer A or Layer B for the layer's menu:
 - `Copy to layer B` (or A), `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`.
+  - Each says on the hint line what it did and to which layer; Double sets Detune 14 ct, Spread 50 % and both levels 3 dB down.
 - `Solo`, lit while on; `Clear`.
 - `Copy layer`, `Paste into layer A`, `Paste into layer B`: the whole layer through the clipboard, into this CoolSynth or another. The Paste rows are dim until a layer is copied.
 
@@ -218,6 +219,8 @@ A press anywhere on a card puts a set-up controller's knobs on it (see "A MIDI c
 
 A Sample or Grain card shows its sample's name in the first knob's place; a click opens the browser's Samples tab for that card. A file of your own shows its own name.
 - Normalize, Off or On, under "N more" after Key Track: On, as it starts, levels a file of your own to sit with the library's instruments; Off plays it at its own level.
+  - Its hint names the gain your file was levelled by, as "gain +3.3 dB"; on a library instrument it is pale, "built-in instrument".
+- A Sample card keeps its instrument by name in saved sounds and projects.
 
 ### The knob's box
 

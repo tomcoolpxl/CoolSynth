@@ -93,6 +93,7 @@ The keys:
 - Right-click a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`, `Copy layer`, `Paste into layer A`, `Paste into layer B`.
   - Solo: the tab gets a SOLO tag and the other a MUTED tag.
   - The Paste rows are dim until `Copy layer`. Copy layer A, Paste into layer B: layer B plays as A did; "Pasted <name> into layer B".
+  - Double: the hint line reads "Doubled A onto B: Detune 14.0 ct, Spread 50 %, both levels 3 dB down"; Copy to, Swap and the octaves say what they did too.
 - BALANCE, DETUNE and SPREAD: drag each left and right, the wheel, a double-click resets, Ctrl-click types ("A 20" on Balance), right-click for the knob's menu with MIDI learn and Lock. Do the bars read as settings to turn?
 - A card: turn its knobs, double-click one anywhere: it resets; Ctrl-click a knob to type a value, click a knob's name for its box.
   - Type "abc" and Enter: the hint line says `"abc" is not a value` and the box stays open; Escape keeps the old value.
@@ -101,6 +102,7 @@ The keys:
   - "N MORE" unfolds the card over the rows below; LESS or a click outside folds it. Modulate a hidden setting: a dot shows by N MORE; is it seen?
   - The type's name: the list of types, Off last.
 - The effects row: fill more than two effects and watch the cards shrink, the one touched longest ago first; pin one and it holds its size. Load a sound: every card whole again.
+  - With automation moving an effect, rest the pointer on the row: nothing moves until it leaves. Are the knob names (now 9.25 px) easier to read?
 - The source strip: click a chip, its settings show in the row under it.
   - Fold that row and click a chip: the row unfolds with its settings.
 - The Matrix: it opens on GRID; drag a knob, click it for its box (Scaled by, Curve, Bypass, Remove), double-click a socket: a modulation at +25 %, open ▸ 6 FIXED. Arrows move cell to cell, Enter takes a knob, Escape lets go. In LIST, drag an amount and open a row's source menu.
@@ -159,7 +161,7 @@ On a card's head:
 - Set G1 to Sample and click the sample's name: the browser's SAMPLES tab opens, its head reading FOR A · G1 SAMPLE.
   - In the SOURCE column, Your files: your file. Pick it: the card shows your file's name. Ctrl+Z goes back to the sample before.
 - Play it next to a factory sound: with NORMALIZE On, as it starts, it should sit at the library instruments' level.
-  - Under the card's N MORE, NORMALIZE after KEY TRACK: Off plays the file at its own level.
+  - Under the card's N MORE, NORMALIZE after KEY TRACK: Off plays the file at its own level. Its hint says the gain, "gain +3.3 dB"; on a library instrument it is pale, "built-in instrument".
   - Does a file of yours sit too loud or too quiet against the presets?
 - A folder of WAVs in the User folder: it plays as a kit, one file per key.
 - The Grain card has NORMALIZE too.

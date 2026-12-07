@@ -30,6 +30,7 @@
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "presets/PatchState.h"
+#include "presets/SampleKeys.h"
 #include "synth/v3/AudioWorkers.h"
 #include "synth/v3/UserLibrary.h"
 
@@ -78,6 +79,49 @@ namespace
     inline constexpr char apvtsParameterChildType[] = "PARAM";
     inline constexpr char apvtsParameterIdProperty[] = "id";
     inline constexpr char apvtsParameterValueProperty[] = "value";
+
+    // A Sample slot's instrument by name (WP15 bundle 7): "pA.g1" and on, each slot's type and first setting
+    struct SampleSlot
+    {
+        bool layerB = false;
+        int slot = 0;
+        juce::String prefix;
+        juce::AudioParameterChoice* type = nullptr;
+        juce::RangedAudioParameter* first = nullptr;
+        [[nodiscard]] bool isSample(int choice) const { return type != nullptr && type->choices[choice] == "Sample"; }
+    };
+
+    std::vector<SampleSlot> sampleSlots(const juce::AudioProcessorValueTreeState& apvts)
+    {
+        std::vector<SampleSlot> slots;
+        for (const bool b : { false, true })
+            for (int slot = 1;; ++slot)
+            {
+                SampleSlot s { b, slot, juce::String(b ? "pB.g" : "pA.g") + juce::String(slot), nullptr, nullptr };
+                s.type = dynamic_cast<juce::AudioParameterChoice*>(apvts.getParameter(s.prefix + ".type"));
+                s.first = apvts.getParameter(s.prefix + ".p1");
+                if (s.type == nullptr || s.first == nullptr)
+                    break;
+                slots.push_back(s);
+            }
+        return slots;
+    }
+
+    /** The parameter state with its Sample slots' instruments by name beside the fractions: a SAMPLES child, none when
+        no slot plays a Sample. */
+    void addSampleNames(const juce::AudioProcessorValueTreeState& apvts, juce::XmlElement& state)
+    {
+        namespace keys = coolsynth::presets::sampleKeys;
+        juce::XmlElement* names = nullptr;
+        for (const auto& s : sampleSlots(apvts))
+            if (s.isSample(s.type->getIndex()))
+            {
+                if (names == nullptr)
+                    names = state.createNewChildElement(keys::tag);
+                names->setAttribute(keys::keyOf(s.layerB, s.slot), keys::nameAt(s.first->getValue()));
+            }
+    }
+
     inline constexpr char processorStateRootTag[] = "COOLSYNTH_PROCESSOR_STATE";
     inline constexpr char processorStateVersionProperty[] = "formatVersion";
     // 17: the SVF's seven modes, Morph and Character (D233). 18: the sound's 8 macros and its own arp and chord, each
@@ -87,7 +131,9 @@ namespace
     // (0.9.0's) loads, a setting it does not name at its default (K1): a version that adds a setting raises the number
     // and still opens 0.9.0's projects. Older than 21 or newer is refused, and kept as it came (D375: no migration of
     // the versions before WP07's).
-    inline constexpr int processorStateFormatVersion = 22; // 22: a routing's bypass (WP16), optional on load
+    // 22: a routing's bypass (WP16), optional on load. 23: a Sample slot's choice by name beside its fraction (SAMPLES in
+    // the parameter state, REVERT's "sample"; WP15 bundle 7), optional on load: a fraction without one reads 0.9.0's list.
+    inline constexpr int processorStateFormatVersion = 23;
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
@@ -620,10 +666,13 @@ void SynthAudioProcessor::setUserFileGain(int part, int slot, float decibels)
     namespace pv3 = coolsynth::parameters::v3;
     const auto key = pv3::userFileKey(part == 0 ? pv3::Part::a : pv3::Part::b, juce::jlimit(1, pv3::partGeneratorSlots, slot));
     auto files = parameters.state.getOrCreateChildWithName(pv3::userFilesTag, nullptr);
+    const auto before = files.getProperty(key + "_gainDb");
     if (decibels == 0.0f)
         files.removeProperty(key + "_gainDb", nullptr);
     else
         files.setProperty(key + "_gainDb", decibels, nullptr);
+    if (files.getProperty(key + "_gainDb") != before)
+        parameterChanges.fetch_add(1, std::memory_order_relaxed); // the panel reads again: Normalize's words give the gain (WP15 bundle 7)
 }
 
 float SynthAudioProcessor::getUserFileGain(int part, int slot) const
@@ -631,6 +680,13 @@ float SynthAudioProcessor::getUserFileGain(int part, int slot) const
     namespace pv3 = coolsynth::parameters::v3;
     const auto key = pv3::userFileKey(part == 0 ? pv3::Part::a : pv3::Part::b, juce::jlimit(1, pv3::partGeneratorSlots, slot));
     return static_cast<float>(parameters.state.getChildWithName(pv3::userFilesTag).getProperty(key + "_gainDb", 0.0));
+}
+
+bool SynthAudioProcessor::userFileMeasuring(int part, int slot) const
+{
+    const int s = juce::jlimit(1, coolsynth::parameters::v3::partGeneratorSlots, slot);
+    const auto& pending = levelPending[static_cast<std::size_t>(juce::jlimit(0, 1, part) * coolsynth::parameters::v3::partGeneratorSlots + s - 1)];
+    return pending.isNotEmpty() && pending == getUserFile(part, s);
 }
 
 juce::String SynthAudioProcessor::getUserFile(int part, int slot) const
@@ -1676,6 +1732,14 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::loadedXml(const std::vect
                 v->setAttribute("id", withId->paramID);
                 v->setAttribute("v", exactText(loaded.values[i]));
             }
+    // a Sample slot's instrument by name beside its fraction (WP15 bundle 7)
+    for (auto* v : xml->getChildWithTagNameIterator("V"))
+        for (const auto& s : sampleSlots(parameters))
+            if (v->getStringAttribute("id") == s.prefix + ".p1")
+                if (const auto type = indexOfId.find(s.prefix + ".type"); type != indexOfId.end()
+                    && static_cast<std::size_t>(type->second) < loaded.values.size()
+                    && s.isSample(juce::roundToInt(s.type->convertFrom0to1(loaded.values[static_cast<std::size_t>(type->second)]))))
+                    v->setAttribute("sample", coolsynth::presets::sampleKeys::nameAt(exactValue(v->getStringAttribute("v"))));
     return xml;
 }
 
@@ -1688,6 +1752,18 @@ bool SynthAudioProcessor::readLoadedXml(const juce::XmlElement* xml, const std::
         if (const auto at = indexOfId.find(v->getStringAttribute("id")); at != indexOfId.end()
             && static_cast<std::size_t>(at->second) < loaded.values.size())
             loaded.values[static_cast<std::size_t>(at->second)] = juce::jlimit(0.0f, 1.0f, exactValue(v->getStringAttribute("v")));
+    // a Sample slot's instrument by the name beside its fraction; none: 0.9.0's list's (WP15 bundle 7)
+    for (auto* v : xml->getChildWithTagNameIterator("V"))
+        for (const auto& slot : sampleSlots(parameters))
+            if (v->getStringAttribute("id") == slot.prefix + ".p1")
+                if (const auto type = indexOfId.find(slot.prefix + ".type"), first = indexOfId.find(slot.prefix + ".p1");
+                    type != indexOfId.end() && first != indexOfId.end()
+                    && static_cast<std::size_t>(juce::jmax(type->second, first->second)) < loaded.values.size()
+                    && slot.isSample(juce::roundToInt(slot.type->convertFrom0to1(loaded.values[static_cast<std::size_t>(type->second)]))))
+                {
+                    auto& value = loaded.values[static_cast<std::size_t>(first->second)];
+                    value = coolsynth::presets::sampleKeys::fractionFor(value, v->getStringAttribute("sample"));
+                }
     for (int layer = 0; layer < 2; ++layer)
     {
         const juce::String key = layer == 0 ? "layerA" : "layerB";
@@ -3034,7 +3110,10 @@ juce::StringArray SynthAudioProcessor::mySoundPills(const juce::File& file)
 std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createParameterStateXml()
 {
     auto state = parameters.copyState();
-    return state.createXml();
+    auto xml = state.createXml();
+    if (xml != nullptr)
+        addSampleNames(parameters, *xml); // a Sample slot's instrument by name (WP15 bundle 7)
+    return xml;
 }
 
 void SynthAudioProcessor::restorePlayingSound(const juce::String& name, const juce::String& room, const juce::String& mySoundPath)
@@ -3122,7 +3201,11 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
             root->setAttribute(layer == 0 ? "heldMacrosA" : "heldMacrosB", held);
 
     auto parameterState = const_cast<SynthAudioProcessor*> (this)->parameters.copyState();
-    root->addChildElement(parameterState.createXml().release());
+    if (auto xml = parameterState.createXml())
+    {
+        addSampleNames(parameters, *xml); // a Sample slot's instrument by name (WP15 bundle 7)
+        root->addChildElement(xml.release());
+    }
     // What Revert goes back to (WP14): a child of its own, which 0.9.0 passes over (it reads its one parameter child)
     if (auto revert = loadedXml(captureNormalisedValues()))
         root->addChildElement(revert.release());
@@ -3229,6 +3312,26 @@ bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree
         {
             if (! seen)
                 return false;
+        }
+    }
+
+    // A Sample slot's instrument by the name saved beside its fraction (WP15 bundle 7): an instrument added to the list
+    // moves no saved choice. A fraction saved without a name (before 22 for a sound, 23 for a project) is 0.9.0's list's.
+    {
+        namespace keys = coolsynth::presets::sampleKeys;
+        const auto names = incomingState.getChildWithName(keys::tag);
+        for (const auto& s : sampleSlots(parameters))
+        {
+            const auto type = sanitizedChildById.find(s.prefix + ".type");
+            const auto first = sanitizedChildById.find(s.prefix + ".p1");
+            if (type == sanitizedChildById.end() || first == sanitizedChildById.end() || seenParameterIds.count(s.prefix + ".p1") == 0
+                || ! s.isSample(juce::roundToInt(static_cast<double>(type->second.getProperty(apvtsParameterValueProperty)))))
+                continue;
+            // the first setting's range is 0 to 1 as it is (its snap follows the type of now, a Kick's: not used here)
+            const float saved = juce::jlimit(0.0f, 1.0f, static_cast<float>(first->second.getProperty(apvtsParameterValueProperty)));
+            const auto name = names.isValid() ? names.getProperty(keys::keyOf(s.layerB, s.slot)).toString() : juce::String();
+            if (const float now = keys::fractionFor(saved, name); now != saved)
+                first->second.setProperty(apvtsParameterValueProperty, now, nullptr);
         }
     }
 

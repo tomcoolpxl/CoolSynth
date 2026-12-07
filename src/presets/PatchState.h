@@ -12,7 +12,9 @@ namespace coolsynth::presets
     // user file's levelling gain (with the file in USER_FILES, "pA_g1_gainDb", 0 dB when absent) (WP10, D415). 20: each
     // source slot's Normalize (D446). This version and older ones from 20 on (0.9.0's) load, a setting an older one does
     // not name at its default (K1); older than 20 or newer is refused, with no migration (D375).
-    inline constexpr int patchFormatVersion = 21;          // 21: a routing's bypass (WP16), optional on load
+    // 21: a routing's bypass (WP16), optional on load. 22: a Sample slot's choice by name beside its fraction (SAMPLES in
+    // the parameter state, SampleKeys.h; WP15 bundle 7), optional on load.
+    inline constexpr int patchFormatVersion = 22;
     inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 

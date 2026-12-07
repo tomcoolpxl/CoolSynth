@@ -121,6 +121,10 @@ namespace coolsynth::ui
         [[nodiscard]] juce::StringArray layerActionNames(int layer) const;
         /** One of those actions, for that layer (an index into layerActionNames). */
         void doLayerAction(int action, int layer);
+        /** The notice for one of those actions once done (WP15 bundle 7): "Copied layer A to layer B", "Swapped layers A and
+            B", "Doubled A onto B: Detune 14.0 ct, Spread 50%, both levels 3 dB down", "Copied A to B an octave down, its
+            level 6 dB down"; empty for Solo and Empty layer, which show themselves. */
+        [[nodiscard]] juce::String layerActionNotice(int action, int layer) const;
         /** The layer heard alone, or -1 (D196): the tabs' menu lights its Solo (D404). */
         [[nodiscard]] int soloLayer() const noexcept;
         /** Empties that layer, its edit kept to go back to, as the list's "Clear layer" row does (D194; the tab's menu, D404). */
