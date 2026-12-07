@@ -164,6 +164,21 @@ namespace coolsynth::presets
         return keys;
     }
 
+    const std::vector<int>& factoryShownOrder()
+    {
+        // The Atelier first, by the user (D469); the rest as the bank has them, the Workshop's inits next. The bank's own
+        // order, and so the host's program numbers, stay 0.9.0's (K17).
+        static const std::vector<int> order = []
+        {
+            std::vector<int> out;
+            for (int i = 0; i < getFactoryPresetCount(); ++i)
+                out.push_back(i);
+            std::stable_partition(out.begin(), out.end(), [](int i) { return getFactoryPreset(i).category == "Atelier"; });
+            return out;
+        }();
+        return order;
+    }
+
     juce::StringArray applyFactoryPreset(juce::AudioProcessorValueTreeState& apvts, const FactoryPreset& preset)
     {
         juce::StringArray problems;

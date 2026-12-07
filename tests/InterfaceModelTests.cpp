@@ -468,10 +468,16 @@ public:
             model->pressMain();
             expect(! model->inCategory());
             expectEquals(model->deviceScreen().line1, juce::String("Categories"));
+            // the cursor on the playing sound's room, the Workshop, second since the Atelier went first (D469)
+            int workshop = -1;
+            for (int c = 0; c < static_cast<int>(model->categories().size()); ++c)
+                if (model->categories()[static_cast<std::size_t>(c)].name == "Workshop")
+                    workshop = c;
+            expectEquals(workshop, 1, "the Workshop second");
             model->turnMain(3);
             model->pressMain();
             expect(model->inCategory());
-            expectEquals(model->list().title, model->categories()[3].name.toUpperCase());
+            expectEquals(model->list().title, model->categories()[static_cast<std::size_t>(juce::jmax(0, workshop) + 3)].name.toUpperCase());
         }
 
         beginTest("Home's knob 5 turns the live pages: macros 1 to 4, 5 to 8, then the arpeggiator");
@@ -825,7 +831,9 @@ public:
             const int other = room.used == 1 ? 2 : 1;
             model->clickListRow(other);
             expect(synth->hasEditRecall(), "the edit is kept");
-            expectEquals(mode->getCurrentValueAsText(), juce::String("Poly"), "another sound plays");
+            // the first room is the Atelier's since D469, whose first sounds are Mono: the row's sound plays, not the edit
+            expectEquals(synth->getPatchName(), room.rows[other], "another sound plays");
+            expect(! synth->isPatchDirty(), "as it comes");
             // Back to the rooms: the edit is the first row.
             model->clickListRow(0); // "Back to categories"
             const auto rooms = model->list();
@@ -835,6 +843,7 @@ public:
             expectEquals(model->mainPressRole(), juce::String("Restore"));
             model->pressMain();
             expectEquals(mode->getCurrentValueAsText(), juce::String("Mono"), "the edit is back");
+            expect(synth->getPatchName() == edited && synth->isPatchDirty(), "the edited sound, edited: " + synth->getPatchName());
             expect(! synth->hasEditRecall(), "and no longer kept");
             expect(! model->list().rows[0].startsWith("Undo: back to"), "the row is gone");
         }

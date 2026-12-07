@@ -221,9 +221,11 @@ no corner where a fade begins or ends.
 
 ## Sounds, and how they are checked
 
-There are 209 factory presets in 15 rooms: Workshop, Atelier, Bedroom, Arcade, Outrun, Observatory, Greenhouse,
-Basement, Studio 1982, Main Stage, Engine Room, Clock Tower, Conservatory, Museum and Night Bus. The player's
-own sounds appear as one more room, My Sounds, first in the browser.
+There are 209 factory presets in 15 rooms, as the panel lists them: Atelier, Workshop, Bedroom, Arcade, Outrun,
+Observatory, Greenhouse, Basement, Studio 1982, Main Stage, Engine Room, Clock Tower, Conservatory, Museum and
+Night Bus. The player's own sounds appear as one more room, My Sounds, first in the browser.
+The host's program list keeps the bank's order, the Workshop first, so 0.9.0's program numbers never move
+(`factoryShownOrder` in `FactoryPresets.h` is the panel's order).
 
 - **The Conservatory** holds 40 recorded acoustic instruments in seven families, from free (CC0) sample
   libraries: 2,213 lossless recordings, every recorded pitch, dynamic layer and take, at full length, in stereo.

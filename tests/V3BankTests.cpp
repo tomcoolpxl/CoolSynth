@@ -289,9 +289,10 @@ genv = attack=4000 times=8
             expectEquals(processor->getValueTreeState().getParameter("pA.genv.times")->getName(32), juce::String("GEnv Times"));
 
             // At the end of the host's list, so no parameter before them moved: the six of D382, then the global
-            // envelopes'; only the slots' 30 switches of WP10 and the source slots' 6 Normalize (D446) come after them.
+            // envelopes'; only the slots' 30 switches of WP10, the source slots' 6 Normalize (D446) and the routings'
+            // 64 Bypass switches (WP16: 24 rows and 8 routes a layer) come after them.
             const auto& all = processor->getParameters();
-            constexpr int switches = 30 + 6;
+            constexpr int switches = 30 + 6 + 2 * (24 + 8);
             juce::StringArray last;
             for (int i = all.size() - switches - 8; i < all.size() - switches; ++i)
                 if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[i]))

@@ -137,13 +137,14 @@ namespace coolsynth::panel
             [[nodiscard]] juce::String title() const { return sample ? choice.title() : name; }
         };
 
-        /** The factory's sounds in bank order, made once. */
+        /** The factory's sounds in the order shown, the Atelier's first (D469), made once; each keeps its bank index as
+            its id (K17). */
         const std::vector<Sound>& factorySounds()
         {
             static const std::vector<Sound> all = []
             {
                 std::vector<Sound> out;
-                for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                for (int i : coolsynth::presets::factoryShownOrder())
                 {
                     const auto& p = coolsynth::presets::getFactoryPreset(i);
                     Sound s;
@@ -161,7 +162,7 @@ namespace coolsynth::panel
             return all;
         }
 
-        /** The bank's rooms in its order (15 since Atelier came, D428). */
+        /** The bank's rooms in the order shown (15 since Atelier came, D428; the Atelier first, D469). */
         juce::StringArray factoryRooms()
         {
             juce::StringArray out;
@@ -978,8 +979,10 @@ namespace coolsynth::panel
                         return &s;
                 return nullptr;
             }
-            const auto& all = factorySounds();
-            return id < static_cast<int>(all.size()) ? &all[static_cast<std::size_t>(id)] : nullptr;
+            for (const auto& s : factorySounds()) // listed in the order shown, not by id
+                if (s.id == id)
+                    return &s;
+            return nullptr;
         }
 
         /** The sound the Into layer plays (InterfaceModel's id), -1 for none or one the bank does not have. On Samples,

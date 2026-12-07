@@ -183,12 +183,13 @@ namespace coolsynth::ui
 
     void InterfaceModel::refreshMySounds()
     {
-        // The rooms: My Sounds first when it holds anything (D180), then the factory's in bank order.
+        // The rooms: My Sounds first when it holds anything (D180), then the factory's in the order shown, the Atelier
+        // first (D469; the bank's indices, the host's program numbers, stay 0.9.0's, K17).
         mySoundFiles.clear();
         for (const auto& file : coolsynth::presets::MySounds::list())
             mySoundFiles.push_back(file);
         bank.clear();
-        const int factoryCount = coolsynth::presets::getFactoryPresetCount();
+        const auto& shown = coolsynth::presets::factoryShownOrder();
         if (search.isNotEmpty())
         {
             // A search (D373): one list of every sound whose name holds the text, My Sounds first.
@@ -196,7 +197,7 @@ namespace coolsynth::ui
             for (int k = 0; k < static_cast<int>(mySoundFiles.size()); ++k)
                 if (soundName(mySoundBase + k).containsIgnoreCase(search))
                     bank.back().presets.push_back(mySoundBase + k);
-            for (int i = 0; i < factoryCount; ++i)
+            for (int i : shown)
                 if (coolsynth::presets::getFactoryPreset(i).name.containsIgnoreCase(search))
                     bank.back().presets.push_back(i);
             browser.category = 0;
@@ -212,11 +213,11 @@ namespace coolsynth::ui
         }
         if (browser.byKind)
         {
-            // By what they are (D373): the kinds in their own order, each with its sounds in bank order.
+            // By what they are (D373): the kinds in their own order, each with its sounds in the order shown.
             for (const auto& kind : coolsynth::presets::soundKinds())
             {
                 Category group { kind, {} };
-                for (int i = 0; i < factoryCount; ++i)
+                for (int i : shown)
                     if (coolsynth::presets::getFactoryPreset(i).kind == kind)
                         group.presets.push_back(i);
                 if (! group.presets.empty())
@@ -225,7 +226,7 @@ namespace coolsynth::ui
         }
         else
         {
-            for (int i = 0; i < factoryCount; ++i)
+            for (int i : shown)
             {
                 const auto& preset = coolsynth::presets::getFactoryPreset(i);
                 if (bank.empty() || bank.back().name != preset.category)
