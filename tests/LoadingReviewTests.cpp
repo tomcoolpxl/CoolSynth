@@ -1906,3 +1906,170 @@ private:
 };
 
 static LoadingReleaseTests loadingReleaseTests;
+
+/** The 0.9.2 polish of the keeping paper: the window, the lid and the tab kept with the project; Ctrl+Z, Ctrl+Y and
+    the list's keys handed to a host when CoolSynth does not use them; the host's preset field told of a load. Entered
+    where a host's keys and states enter: the editor's keyPressed, setStateInformation, the host's listener. */
+class LoadingHostPolishTests final : public juce::UnitTest
+{
+public:
+    LoadingHostPolishTests() : juce::UnitTest("Loading (0.9.2): the window kept, keys a host gets, its preset field", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        keysToTheHost();
+        windowKept();
+        presetField();
+    }
+
+private:
+    static juce::MemoryBlock stateOf(SynthAudioProcessor& synth)
+    {
+        juce::MemoryBlock block;
+        synth.getStateInformation(block);
+        return block;
+    }
+
+    static void restore(SynthAudioProcessor& synth, const juce::MemoryBlock& block)
+    {
+        synth.setStateInformation(block.getData(), static_cast<int>(block.getSize()));
+    }
+
+    REVIEW_TEST_APART void keysToTheHost()
+    {
+        beginTest("In a host, Ctrl+Z and Ctrl+Y with nothing to undo or redo are the host's; with a step, CoolSynth's");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        const juce::KeyPress ctrlZ('z', juce::ModifierKeys::commandModifier, 0), ctrlY('y', juce::ModifierKeys::commandModifier, 0);
+        expect(! synth->canUndo() && ! synth->canRedo(), "a new CoolSynth has no steps");
+        expect(panel->keyPressed(ctrlZ), "the app takes Ctrl+Z with nothing to undo: it says so");
+        panel->inHostForTesting = true;
+        expect(! panel->keyPressed(ctrlZ), "in a host, Ctrl+Z with nothing to undo goes to the host");
+        expect(! panel->keyPressed(ctrlY), "and Ctrl+Y with nothing to redo");
+        synth->loadSound(presetIndex("Reese")); // one undo step
+        expect(synth->canUndo(), "a load is a step");
+        expect(panel->keyPressed(ctrlZ), "a step to undo: CoolSynth's");
+        expect(synth->canRedo() && panel->keyPressed(ctrlY), "and one to redo");
+        expect(! panel->keyPressed(ctrlY), "nothing more to redo: the host's again");
+
+        beginTest("In a host, the closed lid's list takes the arrows only once it was clicked");
+        auto& model = synth->getInterfaceModel();
+        auto& board = panel->board();
+        panel->frameNow();
+        expect(! synth->getViewState().lidOpen, "the lid closed");
+        const int before = model.list().cursor;
+        const juce::KeyPress down(juce::KeyPress::downKey);
+        expect(! panel->keyPressed(down), "Down goes to the host");
+        expectEquals(model.list().cursor, before, "and loads nothing");
+        auto* row = board.map().find("row.1");
+        expect(row != nullptr, "a row of the list");
+        if (row == nullptr)
+            return;
+        static_cast<juce::Component&>(board).mouseDown(mouseAt(*row, row->getLocalBounds().toFloat().getCentre(), 1));
+        expect(panel->keyPressed(down), "the list clicked: Down works it");
+        expectEquals(model.list().cursor, before + 1, "one row down");
+        auto* knob = board.map().find("brightness");
+        expect(knob != nullptr, "a knob of the Play strip");
+        if (knob != nullptr)
+            static_cast<juce::Component&>(board).mouseDown(mouseAt(*knob, knob->getLocalBounds().toFloat().getCentre(), 1));
+        expect(! panel->keyPressed(down), "a knob clicked after: Down is the host's again");
+        expectEquals(model.list().cursor, before + 1, "the list stays");
+        panel->inHostForTesting = false;
+        expect(panel->keyPressed(down), "the app: the arrows always work the closed lid's list (D404)");
+    }
+
+    REVIEW_TEST_APART void windowKept()
+    {
+        beginTest("The lid, the tab and the window's scale are kept with the project, and the window opens so");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        juce::MemoryBlock saved;
+        {
+            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+            expect(panel != nullptr);
+            if (panel == nullptr)
+                return;
+            panel->board().toggleLid();
+            panel->board().showTab(1);
+            panel->setSize(960, juce::roundToInt(0.75 * panel->designHeight())); // three quarters
+            saved = stateOf(*synth);
+        }
+        if (const auto xml = juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize())))
+        {
+            expect(xml->getBoolAttribute("panelLid", false), "the lid open in the project");
+            expectEquals(xml->getIntAttribute("panelTab", -1), 1, "on layer B");
+            expectWithinAbsoluteError(xml->getDoubleAttribute("panelScale", 0.0), 0.75, 0.01, "at three quarters");
+            expectEquals(xml->getIntAttribute("formatVersion"), 23, "the project's format unchanged");
+        }
+        else
+            expect(false, "the state reads");
+
+        auto opened = std::make_unique<SynthAudioProcessor>();
+        restore(*opened, saved);
+        expect(opened->getViewState().lidOpen, "the project opens with the lid open");
+        expectEquals(opened->getViewState().tab, 1, "on layer B");
+        {
+            std::unique_ptr<juce::AudioProcessorEditor> editor(opened->createEditorAndMakeActive());
+            expect(editor != nullptr);
+            if (editor != nullptr)
+            {
+                logMessage("the window opens " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
+                expectWithinAbsoluteError(editor->getWidth(), 960, 2, "at the scale kept");
+            }
+        }
+
+        beginTest("An open window keeps what it shows; 0.9.0's projects open as before");
+        auto shown = std::make_unique<SynthAudioProcessor>();
+        {
+            std::unique_ptr<juce::AudioProcessorEditor> editor(shown->createEditorAndMakeActive());
+            restore(*shown, saved);
+            expect(! shown->getViewState().lidOpen, "an open window's lid stays as the player has it");
+        }
+        for (const juce::String name : { "kalimba-conservatory.xml", "reese-glass-bell-edited.xml" })
+            if (const auto file = juce::parseXML(juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0").getChildFile(name)))
+            {
+                auto old = std::make_unique<SynthAudioProcessor>();
+                juce::MemoryBlock block;
+                juce::AudioProcessor::copyXmlToBinary(*file, block);
+                restore(*old, block);
+                expect(old->takeStateNotice().isEmpty() && old->getPatchName().isNotEmpty(), name + " loads: " + old->getPatchName());
+                expect(! old->getViewState().lidOpen, name + ": the lid closed, as 0.9.0 opened it");
+                expectWithinAbsoluteError(old->keptEditorScale(), 1.0, 1.0e-9, name + ": scale 1");
+            }
+    }
+
+    REVIEW_TEST_APART void presetField()
+    {
+        beginTest("A load from the panel tells the host's preset field; nothing changed, nothing told");
+        struct Host final : juce::AudioProcessorListener
+        {
+            int programs = 0;
+            void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override {}
+            void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails& details) override
+            {
+                if (details.programChanged)
+                    ++programs;
+            }
+        };
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        Host host;
+        synth->addListener(&host);
+        expect(! synth->tellHostOfProgram(), "nothing loaded: nothing told");
+        synth->loadSound(presetIndex("Reese"));
+        expect(synth->tellHostOfProgram(), "a load: told");
+        expectEquals(host.programs, 1, "the host heard the program changed");
+        expectEquals(synth->getCurrentProgram(), presetIndex("Reese"), "and reads Reese's");
+        expect(! synth->tellHostOfProgram(), "once");
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        (void) synth->tellHostOfProgram(); // the host's own change, told back: the VST3 wrapper sends nothing when equal
+        expectEquals(host.programs, 2);
+        synth->removeListener(&host);
+    }
+};
+
+static LoadingHostPolishTests loadingHostPolishTests;

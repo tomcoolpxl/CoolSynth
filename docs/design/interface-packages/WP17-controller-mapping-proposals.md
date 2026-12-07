@@ -221,3 +221,17 @@ Overlaps: no new word or badge touches another word, a knob's body, its tick mar
 - How Push 2 and Push 3 show a Rack's macros: the forum answers disagree.
 - How u-he and Akai VIP show the map on screen: no free page found.
 - Nothing was tried on a MiniLab, a plain keyboard or in a host.
+
+## Found out, by the builder
+
+- Built as picked (D467): Part 1 A and Part 2 B, nothing of the others.
+- Part 1 A: with the lid closed, a macro that moves nothing hands its knob on; an assigned macro keeps it, and nothing saved or heard changes.
+  - FREE now shows at full strength in the dim colour: 5.22 to 1 in Graphite, 6.72 in Silver (3.14 and 2.30 before).
+  - The value line reads "→ GLIDE" on the value's own baseline; the arrow is drawn, the faces have no arrow sign.
+- Part 2 B: the badges are 11 high, at least 11 wide, 2 apart, at y 220 on the Play strip: a macro's 7 left of its centre, an Always knob's 2.
+  - Measured on the PanelSnapshot pictures: every badge 0.00 from its place in x and y, in both looks; lettering 10.68 to 1 in Graphite, 9.30 in Silver.
+  - A learned setting's mark reads "CC74", a MiniLab pad "P3", a note "N60"; pads get no mark on the panel, MCP says "pads: not used".
+  - The badges hide with no controller set up, follow the lid and the card, and a learned mark shows on any card.
+- A routing bypassed in the Matrix now draws its band pale on the card's knob too.
+- Tests: "Controller: knobs 5 to 8 on a free macro (K10)", "MCP server" (the marks), "Matrix (WP16)" (the pale band), "PanelSnapshot" (panel-minilab-closed and panel-minilab-lid).
+- Still not tried on a MiniLab: `docs/try-checklist.md`, "With a MiniLab 3".

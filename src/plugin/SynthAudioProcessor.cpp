@@ -437,6 +437,7 @@ SynthAudioProcessor::SynthAudioProcessor()
     // A host reads the names as soon as the plugin is made: the start sound's macro names are there from the start.
     followMacroNames();
     parameterNamesChanged.store(false, std::memory_order_release);
+    programToldToHost = currentProgram; // the host reads the program as it makes the plugin
 }
 
 int SynthAudioProcessor::startSoundIndex()
@@ -2684,6 +2685,17 @@ void SynthAudioProcessor::followMacroNames()
     }
 }
 
+bool SynthAudioProcessor::tellHostOfProgram()
+{
+    // A load from the panel moves the program; the host's preset field reads it again only when told (JUCE's VST3
+    // wrapper then sets its program list's value; one the host set itself is equal and nothing is sent).
+    if (currentProgram == programToldToHost)
+        return false;
+    programToldToHost = currentProgram;
+    updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withProgramChanged(true));
+    return true;
+}
+
 void SynthAudioProcessor::followRemoteControls()
 {
     // Only a CLAP host reads the pages; and only when the panel changed (it counts its changes).
@@ -2913,6 +2925,20 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
                 setEditedParts(editedGlobal);
             readHeldMacros(0, xml->getStringAttribute("heldMacrosA"));
             readHeldMacros(1, xml->getStringAttribute("heldMacrosB"));
+            // The window as the project left it, when the state says (the keeping paper) and no window is open: an open
+            // one keeps what the player sees. The app opens with the lid closed as ever (D375); its scale is kept.
+            if (! restoringOwnState && getActiveEditor() == nullptr)
+            {
+                if (xml->hasAttribute("panelScale"))
+                    keepEditorScale(xml->getDoubleAttribute("panelScale", 1.0));
+                if (wrapperType != wrapperType_Standalone && xml->hasAttribute("panelLid"))
+                {
+                    viewState.lidOpen = xml->getBoolAttribute("panelLid", false);
+                    viewState.showTab(xml->getIntAttribute("panelTab", 0));
+                    if (viewState.tab < 2)
+                        getInterfaceModel().followTab(viewState.tab); // as a click on the tab: one layer in view
+                }
+            }
             // What Revert goes back to (WP14): the state's snapshot; a 0.9.0 state's record of loads played once to make
             // it; else, or not edited, the sound as it is
             if (! readLoadedXml(xml->getChildByName("REVERT"), captureNormalisedValues()))
@@ -3199,6 +3225,10 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
     for (int layer = 0; layer < 2; ++layer)                                     // D390
         if (const auto held = heldMacrosText(layer); held.isNotEmpty())
             root->setAttribute(layer == 0 ? "heldMacrosA" : "heldMacrosB", held);
+    // The window as the project left it (the keeping paper): the lid, the tab and the scale; optional, 0.9.0 has none
+    root->setAttribute("panelLid", viewState.lidOpen);
+    root->setAttribute("panelTab", viewState.tab);
+    root->setAttribute("panelScale", editorScale);
 
     auto parameterState = const_cast<SynthAudioProcessor*> (this)->parameters.copyState();
     if (auto xml = parameterState.createXml())

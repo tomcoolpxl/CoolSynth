@@ -302,3 +302,17 @@ The user asked for "a better visual view of what is now mapped".
 - Whether a host re-sends the program number after restoring a project (with the stale `currentProgram` it would load a factory sound over it).
 - Narrator in the setup card and Save sound.
 - Every finding here is from the code; none was tried on a device or in a host.
+
+## Found out, by the builder
+
+- K8, the true cause: the learn and the setup's steps hear only what reaches `ControllerSetup::hear` through `ControllerInput::handle`, which only the MIDI input feeds.
+  - The MiniLab 3 driver holds the DAW port and calls the model's actions itself; in a plugin `take` drops its controls while the driver drives it.
+  - So nothing the MiniLab sent on its driver ever reached a learn or the setup; the driver now hands a learn, and a learned setting, each message first.
+- U1 and K9: the app opens every MIDI input it has not seen before, as Vital's app and Logic do; one switched off stays off, the MiniLab's DAW port with the driver on and Mackie or HUI ports are left alone.
+  - The setup learns which inputs are open, so a known controller switched off is no longer "detected and mapped".
+- The browse knob guess: 62 seen with no 63 is offset-gap, the DAW program's own code; one left step is one step now.
+- In a host, Ctrl+Z and Ctrl+Y with nothing to undo or redo go to the host, and the closed lid's list takes the arrows only after a click on it; the app keeps both as they were.
+- The lid, the tab and the window's scale go with the project as three optional attributes; the format stays 23 and 0.9.0's projects open as before. The app keeps the scale, never the lid (D375).
+- The preset field: a timer tells the host when the program moved (JUCE's `withProgramChanged`); a saved sound has no place in a VST3 program list and still shows the last factory one.
+- Tests: "Controller: the MiniLab 3 driver, MIDI learn and the guided setup (K8)", "Controller: MIDI inputs on a fresh install (U1, K9)", "Loading (0.9.2): the window kept, keys a host gets, its preset field"; each was seen failing first.
+- Still not tried on a MiniLab or in a host: the list in `docs/try-checklist.md`, "With a MiniLab 3".

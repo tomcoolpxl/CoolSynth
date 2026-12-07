@@ -116,7 +116,9 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     shownHeight = designHeight();
     coolsynth::panel::trace("editor made, of processor " + juce::String::toHexString(reinterpret_cast<juce::pointer_sized_int>(&synth)) + ", the lid "
                             + (synth.getViewState().lidOpen ? "open" : "closed") + ", design height " + juce::String(shownHeight));
-    setSize(designWidth, shownHeight);
+    // at the scale the project kept (the keeping paper), 1 for a new one; the screen still limits it
+    const double kept = synth.keptEditorScale();
+    setSize(juce::roundToInt(designWidth * kept), juce::roundToInt(shownHeight * kept));
     fitToDesign();
 }
 
@@ -210,6 +212,8 @@ void PanelEditor::resized()
     // A host may refuse or undo the size asked for: the board then scales to fit what it was given, centred
     const float w = static_cast<float>(designWidth), h = static_cast<float>(designHeight());
     const float scale = juce::jmin(static_cast<float>(getWidth()) / w, static_cast<float>(getHeight()) / h);
+    if (scale > 0.0f)
+        synth.keepEditorScale(scale); // kept with the project: the window opens at it again (the keeping paper)
     // Centred on whole pixels: a window a pixel off the shape (the app's window at 175 % comes out 1281 wide, and JUCE's
     // standalone holder hands the editor that width with the height kept) leaves a pixel of edge, not a board half a
     // pixel over, whose kept images would all be resampled
@@ -304,6 +308,8 @@ bool PanelEditor::closeCards()
     return true;
 }
 
+bool PanelEditor::inHost() const noexcept { return synth.inDaw() || inHostForTesting; }
+
 bool PanelEditor::keyPressed(const juce::KeyPress& key)
 {
     namespace focus = coolsynth::panel::focus;
@@ -372,7 +378,12 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     // drag is held, refused until the mouse is let go
     if (key == juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0) || key == juce::KeyPress('y', juce::ModifierKeys::commandModifier, 0))
     {
-        panelBoard->undoStep(key.getKeyCode() == 'y' || key.getKeyCode() == 'Y');
+        // In a host, a key with nothing to undo or redo is the host's, its own undo (the keeping paper; a plugin hands
+        // back the keys it does not use, JUCE forum "Cmd+Z is intercepted by plugin host")
+        const bool redo = key.getKeyCode() == 'y' || key.getKeyCode() == 'Y';
+        if (inHost() && ! synth.gestureHeld() && ! (redo ? synth.canRedo() : synth.canUndo()))
+            return false;
+        panelBoard->undoStep(redo);
         return true;
     }
     // The sound list: up and down move through it, Page Up and Down five rows, Home and End to its ends, Enter loads
@@ -384,6 +395,9 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
                                      && dynamic_cast<coolsynth::panel::Section*>(f) == nullptr)
         return false;
     if (synth.getViewState().lidOpen)
+        return false;
+    // In a host, only once the list was clicked: an arrow meant for the host never loads a sound (the keeping paper)
+    if (inHost() && ! panelBoard->listHasKeys())
         return false;
     // the list's cursor loads where it lands (D389, WP10 chunk 6); not while a drag is held (WP15)
     if (synth.gestureHeld()
