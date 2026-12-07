@@ -10568,3 +10568,51 @@ them and dictated.
 - A nice opening is parked in TODO 63: what the app shows and plays when it first opens. The sound the app
   opens with is not changed for 0.9.2.
 - The click work stays parked (D468).
+
+## D470. The editing repairs, the Matrix as picked and Atelier first are built; the controllers builder runs (2026-12-07)
+
+- Built by one builder in eight bundles and the Matrix, each one build, its touched groups and one push.
+  - a371109: E1, E4, E7, E8. 5d27481: E3, E5, E6. 8b4f5fe: the Matrix as picked (D464, D465), Bypass per routing.
+  - a9a5982: E9, Undo and Redo on the top bar (TODO 53), three polish points. bde88fc: E12, E13, E14, two polish.
+  - ca01a26: E10, E11, E15, E16. 484bdbb and 5de619f: the other nine polish points.
+  - 197c5de: Atelier first, and the "V3 bank" test the Matrix commit had left failing (the test counted the host's
+    settings from the end and did not know the 64 Bypass switches; the code was right).
+- The last run of every touched group on the final build: 0 failures (Editing 50, Panel 289, MCP server 21,
+  InterfaceModel 28, Matrix 7, Routings 8, Loading 43, Controller 31, PatchState 14, Saved 4, Samples 25,
+  Hosted 4, Parameter 8, Lock 20, V3 bank 12, V3 chord 14, Modulation 13, CLAP 3, Eight macros 5, ProcessorUx 2).
+  - No click run, no audio suite, no full suite: parked by the user (D468).
+  - Four checks were not seen failing before their repair: the Matrix bar drag in bundle 3, the padlock on the
+    cap, bundle 6's last MCP test, bundle 4's REMOVE ALL wording.
+- Saved state: a sound is format 22, a project 23; 0.9.0's files load. A Sample's instrument is kept by name
+  beside its fraction, so a list that grows moves nothing saved and a host's automation is unchanged.
+- The Matrix against the drawing: knob centre and socket on the drawing; the number 0.75 px low and 1 px right;
+  ring radius 20, open at the bottom; Graphite's number #ee7a30 at 4.76 to 1 on the striped ground, Silver's
+  #7a3a04 at 4.67.
+- Atelier: first in the sound list, in searches, in each kind and in the browser. All 209 program numbers of
+  0.9.0 are unchanged; the host's program list keeps the Workshop first; the app still opens on Reese.
+  - Where the user could have seen it lower: in a search and in every kind both rooms share, the Workshop's
+    sounds came first; in the browser's All rooms it started at row 16.
+- The builder's calls, kept, each overrulable (sources in the editing paper's "Found out" notes):
+  - Undo and Redo are curved arrows before Panic, as Serum 2 and Surge XT draw them. Not taken: words; beside Revert.
+  - Ctrl+Z, Ctrl+Y and Ctrl+V during a held drag are refused with a word. Not taken: ending the drag.
+  - A double-click resets, Ctrl-click or Return types, as Vital, Phase Plant and Bitwig. Not taken: Serum 2's way.
+  - A typed value that does not parse keeps its box open, as Surge XT.
+  - RESET resets the value only, REMOVE ALL beside it, as Serum 2 and Surge XT.
+  - A drop with less than 25 % room above goes in downward. Not taken: Vital's rule, which runs past the top.
+  - A ring takes a press 6 degrees past each end of its arc; a source's outline shows while hovered only.
+  - Rename takes 12 characters and the host's name follows.
+  - The padlock sits on the knob's cap. Not taken: beside the value, which cut 2,246 of the values measured.
+  - BALANCE, DETUNE and SPREAD are compact bars with the knob's menu, wheel and typing.
+  - Normalize's gain is in the hint. The effects row holds still under the pointer. Not taken: fixed widths.
+  - Knob names are 9.25 px, the most every row holds. Not taken: shortening "Algorithm", which is the user's word.
+- Left, parked in TODO 62 (D468's rule): the Matrix grid cuts long names and an upper number nearly touches the
+  lower knob's ticks; no drag up from a socket; a notice staying over a new drag's words; dead code of the old
+  modulator view; the Matrix list's bar still types on a double-click; "20.00 kHz" at the screen's edge; a pasted
+  Sample slot keeps the fraction only; a sound added after 0.9.0 outside Atelier shows its room twice.
+  - One of them goes to the controllers builder, since it shows something untrue in a part 0.9.2 adds: a card's
+    knob still draws the band of a routing bypassed in the Matrix.
+- Not checked by me: the pictures. The builder's own check is the check (D449).
+- Now: one controllers builder, on K8 with TODO 59, U1 and K9, K10 and K11 as picked (D467), the keeping
+  paper's polish, the bypassed band; then version 0.9.2, the notes (`docs/releases/v0.9.2.md`, 0.9.1 was never
+  released) and a part "With a MiniLab 3" in the try checklist, since no test can turn a real knob. The tag
+  waits for the user's word.
