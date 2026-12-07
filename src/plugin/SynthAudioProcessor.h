@@ -137,6 +137,8 @@ public:
         takes it from the panel (WP10 chunk 11, UserFileLevel.h). Message thread. */
     void setUserFileGain(int part, int slot, float decibels);
     [[nodiscard]] float getUserFileGain(int part, int slot) const;
+    /** True while the slot's file is still being measured: its gain is not known yet (WP15 bundle 7, the panel's words). */
+    [[nodiscard]] bool userFileMeasuring(int part, int slot) const;
     /** Offline use (tools, tests): every file still being measured measured here and now, its gain set. */
     void levelUserFilesNow();
     /** A slot whose file plays another way now (its type turned from Sample to Grain or back) is measured again. The

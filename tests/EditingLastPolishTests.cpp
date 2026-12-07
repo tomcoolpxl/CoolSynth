@@ -1,0 +1,589 @@
+// The editing review's bundle 7 (WP15, docs/design/interface-packages/WP15-ux-review-editing.md, "Polish"): its last five
+// points. Normalize idle with its reason on a built-in instrument and a player's file's gain shown; the tab menu's Copy
+// to, Swap, Double and Octave say what they did on the hint line; no effect card moves under the resting pointer; the
+// knobs' names and values measured and raised where the cards hold them; a Sample slot's instrument kept by name in saved
+// sounds and projects. Group "Interface". The processors and the editor live on the heap (MSVC Debug frames).
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <memory>
+#include <optional>
+#include <set>
+#include <vector>
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "interface/InterfaceModel.h"
+#include "parameters/v3/PartParameters.h"
+#include "parameters/v3/SlotParameters.h"
+#include "plugin/PanelEditor.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Announcer.h"
+#include "plugin/panel/Board.h"
+#include "plugin/panel/KeysRow.h"
+#include "plugin/panel/MainKnobs.h"
+#include "plugin/panel/Menu.h"
+#include "plugin/panel/Rack.h"
+#include "plugin/panel/UiMap.h"
+#include "presets/FactoryPresets.h"
+#include "presets/PatchState.h"
+#include "presets/SampleKeys.h"
+#include "ui/controls/Knob.h"
+#include "ui/kit/Fonts.h"
+#include "ui/kit/Text.h"
+
+#if JUCE_MSVC
+ #define LAST_POLISH_APART __declspec(noinline)
+#else
+ #define LAST_POLISH_APART
+#endif
+
+namespace
+{
+    namespace kit = coolsynth::kit;
+    namespace keys = coolsynth::presets::sampleKeys;
+    using coolsynth::controls::Knob;
+
+    int presetNamed(const juce::String& wanted)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == wanted)
+                return i;
+        return -1;
+    }
+
+    int typeIndexOf(SynthAudioProcessor& synth, const juce::String& typeId, const juce::String& type)
+    {
+        auto* c = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(typeId));
+        return c != nullptr ? c->choices.indexOf(type) : -1;
+    }
+
+    struct Open
+    {
+        std::unique_ptr<SynthAudioProcessor> synth;
+        std::unique_ptr<juce::AudioProcessorEditor> editor;
+        PanelEditor* panel = nullptr;
+    };
+
+    /** The editor on a sound with the lid open on layer A; null when it is no panel. */
+    Open openOnLayerA(const juce::String& sound = "Supersaw")
+    {
+        Open o;
+        o.synth = std::make_unique<SynthAudioProcessor>();
+        o.synth->setCurrentProgram(juce::jmax(0, presetNamed(sound)));
+        o.editor.reset(o.synth->createEditorAndMakeActive());
+        o.panel = dynamic_cast<PanelEditor*>(o.editor.get());
+        if (o.panel != nullptr)
+        {
+            o.panel->board().setShowingForTesting(true);
+            if (! o.panel->describeForMcp(false).contains("the lid open"))
+                (void) o.panel->clickForMcp("lid");
+            (void) o.panel->clickForMcp("tab.layerA");
+            o.panel->frameNow();
+        }
+        return o;
+    }
+
+    juce::String lineOf(const coolsynth::panel::UiMap& map, const juce::String& name)
+    {
+        for (const auto& e : map.all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String();
+        return {};
+    }
+
+    /** The name of the visible knob bound to `id`, and the knob; empty when none shows. */
+    std::pair<juce::String, Knob*> knobOf(coolsynth::panel::UiMap& map, const juce::String& id)
+    {
+        for (const auto& e : map.all())
+            if (auto* k = dynamic_cast<Knob*>(e.component); k != nullptr && k->isVisible() && k->parameter() != nullptr && k->parameter()->getParameterID() == id)
+                return { e.name, k };
+        return { {}, nullptr };
+    }
+
+    /** A part of the board pictured at 200 %, both looks, as panel-<name>.png and panel-<name>-silver.png. */
+    bool picture(coolsynth::panel::Board& board, PanelEditor& panel, juce::Rectangle<int> area, const juce::String& name)
+    {
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        bool ok = true;
+        for (int t = 0; t < 2; ++t)
+        {
+            board.setSkin(t, true);
+            panel.frameNow();
+            auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
+            const auto file = folder.getChildFile("panel-" + name + (t == 1 ? "-silver" : "") + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            ok = juce::PNGImageFormat().writeImageToStream(image, out) && ok;
+        }
+        board.setSkin(0, true);
+        panel.frameNow();
+        return ok;
+    }
+
+    juce::Rectangle<int> onBoard(coolsynth::panel::Board& board, juce::Component& c) { return board.getLocalArea(&c, c.getLocalBounds()); }
+
+    juce::MemoryBlock blockOf(const juce::XmlElement& xml)
+    {
+        juce::MemoryBlock block;
+        juce::AudioProcessor::copyXmlToBinary(xml, block);
+        return block;
+    }
+
+    void restore(SynthAudioProcessor& synth, const juce::MemoryBlock& block) { synth.setStateInformation(block.getData(), static_cast<int>(block.getSize())); }
+
+    /** The list of now with one instrument put in its middle, before Kalimba and Cellos: what a later version could ship. */
+    juce::StringArray listWithOneInTheMiddle()
+    {
+        auto list = keys::listNow();
+        list.insert(list.indexOf("Steinway Grand") + 1, "Test Celesta");
+        return list;
+    }
+}
+
+class EditingLastPolishTests final : public juce::UnitTest
+{
+public:
+    EditingLastPolishTests() : juce::UnitTest("Editing (WP15 bundle 7): Normalize's reason and gain, the layer notices, the effects held, the knobs' lettering, the Sample by name", "Interface") {}
+
+    LAST_POLISH_APART void normalize()
+    {
+        beginTest("Normalize: idle with its reason on a built-in instrument; with a player's file the gain it was levelled by, on its hint and the file's");
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto o = openOnLayerA();
+        expect(o.panel != nullptr);
+        if (o.panel == nullptr)
+            return;
+        auto& synth = *o.synth;
+        auto& board = o.panel->board();
+        auto& map = board.map();
+        auto& model = synth.getInterfaceModel();
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        model.setSlotType(0, 0, 0, typeIndexOf(synth, "pA.g1.type", "Sample"));
+        o.panel->frameNow();
+        expectEquals(model.idleReason("pA.g1.norm"), juce::String("built-in instrument"), "a built-in instrument: Normalize does nothing");
+        expectEquals(model.idleReason("pA.g1.p2"), juce::String(), "the card's other settings stay lit");
+        expect(o.panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "unfolded");
+        o.panel->frameNow();
+        auto [name, k] = knobOf(map, "pA.g1.norm");
+        expect(k != nullptr, "Normalize's knob on the unfolded card");
+        if (k == nullptr)
+            return;
+        expect(k->idle() && k->idleReason() == "built-in instrument", "drawn idle: " + k->idleReason());
+        expect(k->hint().contains(dot + "idle: built-in instrument"), k->hint());
+        expect(lineOf(map, name).contains("idle: built-in instrument"), lineOf(map, name));
+        expect(picture(board, *o.panel, onBoard(board, *k).expanded(60, 10), "normalize-idle"));
+
+        // the player's file: lit, and the gain it was levelled by on its hint and its line, On or Off
+        synth.setUserFile(0, 1, "Lastpolish/Mine.wav");
+        o.panel->frameNow();
+        if (auto [n, measuring] = knobOf(map, "pA.g1.norm"); measuring != nullptr)
+            expect(measuring->hint().contains("Normalize: On" + dot + "gain: measuring"), "while it is measured: " + measuring->hint());
+        synth.levelUserFilesNow(); // measured (no such file: nothing to level), then a gain as a sound would bring it
+        synth.setUserFileGain(0, 1, 3.3f);
+        o.panel->frameNow();
+        expectEquals(model.idleReason("pA.g1.norm"), juce::String(), "the player's file: Normalize works");
+        std::tie(name, k) = knobOf(map, "pA.g1.norm");
+        expect(k != nullptr && ! k->idle(), "lit");
+        if (k == nullptr)
+            return;
+        expect(k->hint().startsWith("A" + dot + "G1 Sample" + dot + "Normalize: On" + dot + "gain +3.3 dB"), k->hint());
+        expect(lineOf(map, name).contains("gain +3.3 dB"), lineOf(map, name));
+        auto* norm = synth.getValueTreeState().getParameter("pA.g1.norm");
+        norm->setValueNotifyingHost(0.0f);
+        o.panel->frameNow();
+        expect(k->hint().contains("Normalize: Off" + dot + "gain +3.3 dB when on"), k->hint());
+        norm->setValueNotifyingHost(1.0f);
+        synth.setUserFileGain(0, 1, -12.0f);
+        o.panel->frameNow();
+        expect(k->hint().contains("gain -12.0 dB"), k->hint());
+        // the file's own hint and line: its name, then the gain
+        if (auto* file = map.find("card.A.G1.knob.1"))
+        {
+            expect(file->getHelpText().contains("gain -12.0 dB"), file->getHelpText());
+            expect(lineOf(map, "card.A.G1.knob.1").contains("gain -12.0 dB"), lineOf(map, "card.A.G1.knob.1"));
+        }
+        else
+            expect(false, "card.A.G1.knob.1");
+        expect(picture(board, *o.panel, onBoard(board, *k).expanded(60, 10), "normalize-gain"));
+        o.editor.reset();
+    }
+
+    /** Opens layer A's tab menu and clicks `row` by name; the hint line's words after it. */
+    juce::String fromTabMenu(Open& o, const juce::String& row)
+    {
+        expect(o.panel->clickForMcp("tab.layerA.menu").startsWith("Clicked"), "the tab's menu");
+        const auto clicked = o.panel->clickForMcp("tab.layerA.menu." + row);
+        expect(clicked.startsWith("Clicked"), row + ": " + clicked);
+        o.panel->frameNow();
+        return o.panel->board().hintLine().says();
+    }
+
+    LAST_POLISH_APART void layerNotices()
+    {
+        beginTest("The tab menu's Copy to, Swap, Double and Octave say on the hint line what they did and to which layer; Double what it sets");
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto o = openOnLayerA();
+        expect(o.panel != nullptr);
+        if (o.panel == nullptr)
+            return;
+        auto& board = o.panel->board();
+        auto said = fromTabMenu(o, "Copy to layer B");
+        expect(said.startsWith("Copied layer A to layer B"), said);
+        said = fromTabMenu(o, "Swap A and B");
+        expect(said.startsWith("Swapped layers A and B"), said);
+        said = fromTabMenu(o, "Double");
+        expect(said.startsWith("Doubled A onto B") && said.contains("Detune 14.0 ct") && said.contains("Spread 50 %") && said.contains("both levels 3 dB down"), said);
+        said = fromTabMenu(o, "Other layer: octave down");
+        expect(said.startsWith("Copied A to B an octave down") && said.contains("6 dB down"), said);
+        said = fromTabMenu(o, "Other layer: octave up");
+        expect(said.startsWith("Copied A to B an octave up"), said);
+        bool heard = false;
+        for (const auto& line : board.announcer().recent(12))
+            heard = heard || line.contains("Doubled A onto B");
+        expect(heard, "said: " + board.announcer().recent(12).joinIntoString(" | "));
+        // the words picture: the hint line after Double
+        (void) fromTabMenu(o, "Double");
+        expect(picture(board, *o.panel, onBoard(board, board.hintLine()), "layer-notice"));
+        o.editor.reset();
+    }
+
+    LAST_POLISH_APART void effectsHeld()
+    {
+        beginTest("No effect card moves or changes size under the resting pointer; the row fits itself again when it leaves; the player's own press at its let-go (D391)");
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto o = openOnLayerA();
+        expect(o.panel != nullptr);
+        if (o.panel == nullptr)
+            return;
+        auto& synth = *o.synth;
+        auto& board = o.panel->board();
+        auto& map = board.map();
+        auto& view = synth.getViewState();
+        auto& model = synth.getInterfaceModel();
+        // twelve effects: Reverb whole, the rest very narrow (the effects row's page, row "twelve")
+        const std::vector<std::pair<const char*, const char*>> twelve { { "I1", "Drive" }, { "I2", "LoFi" }, { "I3", "Phaser" }, { "I4", "Flanger" }, { "I5", "Chorus" },
+                                                                         { "I6", "Compressor" }, { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" }, { "F4", "Room" },
+                                                                         { "F5", "Pitch" }, { "F6", "Stutter" } };
+        for (int i = 0; i < 12; ++i)
+        {
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(model.slotsOf(3, 0)[static_cast<std::size_t>(i)].typeId));
+            model.setSlotType(0, 3, i, choice == nullptr ? 0 : choice->choices.indexOf(twelve[static_cast<std::size_t>(i)].second));
+        }
+        o.panel->frameNow();
+        view.touchedCards.clear();
+        for (const auto* c : { "F2", "F1", "I5", "F3", "F4", "I3", "I6", "I1", "I2", "I4", "F5", "F6" })
+            view.touchedCards.add((juce::String(c).startsWith("F") ? "M." : "A.") + juce::String(c));
+        view.pinnedCards.clear();
+        view.cardSizes.clear();
+        board.rack().row(2).lookAgain();
+        double now = 300.0;
+        const auto frame = [&] { now += 1.0 / 60.0; board.frame(now); };
+        frame();
+        auto* reverb = map.find("card.M.F2");
+        auto* stutter = map.find("card.M.F6");
+        expect(reverb != nullptr && stutter != nullptr);
+        if (reverb == nullptr || stutter == nullptr)
+            return;
+        const auto sizeOf = [&](const juce::String& card)
+        {
+            const auto said = lineOf(map, card);
+            for (const auto* word : { "very narrow", "narrow", "whole" })
+                if (said.contains(juce::String("(") + word))
+                    return juce::String(word);
+            return "none: " + said;
+        };
+        expectEquals(sizeOf("card.M.F2"), juce::String("whole"), "Reverb whole");
+        expectEquals(sizeOf("card.M.F6"), juce::String("very narrow"), "Stutter very narrow");
+
+        // the pointer rests on Reverb; the host moves Stutter's setting: touched, but nothing moves until the pointer leaves
+        board.pointAtForTesting(reverb);
+        frame();
+        const auto reverbAt = reverb->getBounds(), stutterAt = stutter->getBounds();
+        auto* p = synth.getValueTreeState().getParameter("f6.p1");
+        p->setValueNotifyingHost(p->getValue() < 0.5f ? 0.8f : 0.2f);
+        frame();
+        frame();
+        expectEquals(view.touchedCards[0], juce::String("M.F6"), "Stutter touched");
+        expect(reverb->getBounds() == reverbAt && stutter->getBounds() == stutterAt,
+               "nothing moved under the pointer: Reverb " + reverb->getBounds().toString() + " was " + reverbAt.toString());
+        expectEquals(sizeOf("card.M.F2"), juce::String("whole"), "Reverb still whole under the pointer");
+        // a structure change while the pointer rests (a type changed by the host on another card): still held
+        model.setSlotType(0, 3, 3, typeIndexOf(synth, model.slotsOf(3, 0)[3].typeId, "Phaser"));
+        frame();
+        expectEquals(sizeOf("card.M.F2"), juce::String("whole"), "Reverb still whole after a type changed elsewhere");
+        expect(reverb->getBounds() == reverbAt, "Reverb in its place");
+        // a pointer on the sources row is off the effects row: it fits itself again, the card touched last whole (the type
+        // changed touched I4)
+        board.pointAtForTesting(map.find("card.A.G1"));
+        frame();
+        const auto newest = "card." + view.touchedCards[0];
+        expectEquals(sizeOf(newest), juce::String("whole"), "the pointer gone: " + newest + ", touched last, opens");
+        expectEquals(sizeOf("card.M.F2"), juce::String("very narrow"), "and Reverb gives way");
+
+        // the player's own press on a card (D391): laid out once it is let go, the pointer still on the row
+        board.pointAtForTesting(map.find("card.M.F3"));
+        frame();
+        board.rack().touchCard(board.rack().viewOf(2, 8)); // F3 EQ pressed, the button already up in a test
+        frame();
+        expectEquals(sizeOf("card.M.F3"), juce::String("whole"), "EQ, pressed, opens at the let-go");
+        board.pointAtForTesting(nullptr);
+        frame();
+        view.touchedCards.clear();
+        view.cardSizes.clear();
+        o.editor.reset();
+    }
+
+    /** A font's width of `text` at `size` (the knob name's face and tracking, or the number's). */
+    static float nameWidth(const juce::String& text, float size, float tracking) { return kit::shapedWidth(kit::cssFont(kit::Face::labelBold, size, tracking), text); }
+    static float numberWidth(const juce::String& text, float size) { return kit::shapedWidth(kit::cssFont(kit::Face::mono, size), text); }
+
+    LAST_POLISH_APART void lettering()
+    {
+        beginTest("Knob names and values: their size on a 1080p screen measured; every card's names and values at each size tried; the raise the cards hold");
+        const juce::ScopedJuceInitialiser_GUI gui;
+        namespace mk = coolsynth::panel::mainKnobs;
+        auto o = openOnLayerA();
+        expect(o.panel != nullptr);
+        if (o.panel == nullptr)
+            return;
+        auto& synth = *o.synth;
+        auto& model = synth.getInterfaceModel();
+        auto& state = synth.getValueTreeState();
+
+        // the window on a 1080p screen: the work area is the screen less the taskbar (48 at 100 %, 48 logical at 125 % and
+        // 150 %); the editor is never taller than the work area (PanelEditor::fitToDesign), so the board's scale is the
+        // work area over the design height, in device pixels the same at every Windows scale
+        const int lidOpen = o.panel->designHeight();
+        for (const float windowsScale : { 1.0f, 1.25f, 1.5f })
+        {
+            const float workArea = 1080.0f / windowsScale - 48.0f;
+            const float scale = juce::jmin(1.0f, workArea / static_cast<float>(lidOpen));
+            logMessage("1080p at " + juce::String(windowsScale * 100.0f, 0) + " %: the work area " + juce::String(workArea, 0) + " of " + juce::String(lidOpen)
+                       + ", the board at " + juce::String(scale, 3) + "; a 9 px name " + juce::String(9.0f * scale * windowsScale, 2) + " device pixels, a 10 px value "
+                       + juce::String(10.0f * scale * windowsScale, 2) + "; now " + juce::String(Knob::nameSize * scale * windowsScale, 2) + " and "
+                       + juce::String(Knob::numberSize * scale * windowsScale, 2));
+        }
+
+        // every card's knob names, as PanelRackTests measures them (Rack.cpp's measures): main four 52 apart from 105, the
+        // screen's edge at 77; the unfolded rest 51.33 apart from 104.67; each centred under its knob; a name meets its
+        // neighbour when it comes within 1.95 of it or of the card's edge
+        constexpr float cardRight = 292.0f, clear = 1.95f;
+        // the sizes tried, each with its letter spacing (em): the drawing's 9 at 0.03 first, the size chosen last
+        const std::vector<std::pair<float, float>> tries { { 9.0f, 0.03f }, { 9.25f, 0.03f }, { 9.5f, 0.03f }, { 10.0f, 0.03f }, { 10.5f, 0.03f },
+                                                           { 9.25f, 0.015f }, { 9.25f, 0.0f }, { 9.5f, 0.0f }, { 9.75f, 0.0f }, { 10.0f, 0.0f },
+                                                           { Knob::nameSize, Knob::nameTracking } };
+        const int chosen = static_cast<int>(tries.size()) - 1;
+        std::map<int, juce::StringArray> mainMeets, restMeets;
+        const auto look = [&](const juce::String& type, const mk::Settings& settings)
+        {
+            for (int t = 0; t < static_cast<int>(tries.size()); ++t)
+            {
+                const auto [size, tracking] = tries[static_cast<std::size_t>(t)];
+                const auto widthOf = [&](const mk::Setting& s) { return nameWidth((s.lettered.isNotEmpty() ? s.lettered : s.name).toUpperCase(), size, tracking); };
+                const auto row = [&](const std::vector<mk::Setting>& knobs, float firstMiddle, float step, float leftEdge, bool main)
+                {
+                    for (std::size_t i = 0; i < knobs.size(); ++i)
+                    {
+                        const auto& s = knobs[i];
+                        if (s.id.isEmpty())
+                            continue;
+                        const auto place = i % 4;
+                        const float middle = firstMiddle + step * static_cast<float>(place);
+                        float left = leftEdge + clear, right = cardRight - clear;
+                        if (place > 0 && knobs[i - 1].id.isNotEmpty())
+                            left = middle - step + 0.5f * widthOf(knobs[i - 1]) + clear;
+                        if (place < 3 && i + 1 < knobs.size() && knobs[i + 1].id.isNotEmpty())
+                            right = middle + step - 0.5f * widthOf(knobs[i + 1]) - clear;
+                        if (widthOf(s) > 2.0f * juce::jmin(middle - left, right - middle))
+                            (main ? mainMeets : restMeets)[t].addIfNotAlreadyThere(type + " " + (s.lettered.isNotEmpty() ? s.lettered : s.name));
+                    }
+                };
+                row(std::vector<mk::Setting>(settings.main.begin(), settings.main.end()), 105.0f, 52.0f, 77.0f, true);
+                row(settings.rest, 104.67f, 51.33f, 9.0f, false);
+            }
+        };
+        const std::array<std::pair<int, mk::Kind>, 3> places { std::pair { 0, mk::Kind::source }, std::pair { 1, mk::Kind::filter }, std::pair { 3, mk::Kind::effect } };
+        for (const auto& [section, kind] : places)
+        {
+            const auto slot = model.slotsOf(section, 0)[1];
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slot.typeId));
+            for (int t = 1; type != nullptr && t < type->choices.size(); ++t)
+            {
+                model.setSlotType(0, section, 1, t);
+                look(type->choices[t], mk::settingsOf(state, kind, slot.typeId.upToLastOccurrenceOf(".", false, false), type->choices[t]));
+            }
+            model.setSlotType(0, section, 1, 0);
+        }
+        look("Amp", mk::ampSettings(0));
+        look("Notes", mk::notesSettings(0, false));
+        look("Notes (own arp)", mk::notesSettings(0, true));
+        for (int t = 0; t < static_cast<int>(tries.size()); ++t)
+        {
+            juce::StringArray added; // the unfolded names that meet at this size and not at the drawing's
+            for (const auto& n : restMeets[t])
+                if (! restMeets[0].contains(n))
+                    added.add(n);
+            logMessage("names at " + juce::String(tries[static_cast<std::size_t>(t)].first, 2) + " px, spacing " + juce::String(tries[static_cast<std::size_t>(t)].second, 3)
+                       + (t == chosen ? " em (chosen): " : " em: ") + juce::String(mainMeets[t].size()) + " main names meet a neighbour (" + mainMeets[t].joinIntoString(", ")
+                       + "); " + juce::String(restMeets[t].size()) + " unfolded, " + juce::String(added.size()) + " more than at 9 (" + added.joinIntoString(", ") + ")");
+        }
+
+        // every value of every slot type on the card knob's number line, at each size tried
+        float line = 56.0f;
+        if (auto* k = dynamic_cast<Knob*>(o.panel->board().map().find("card.A.P2.knob.1")))
+            line = k->numberArea().getWidth();
+        const std::set<float> numberSizes { 10.0f, 10.25f, 10.5f, 11.0f, Knob::numberSize }; // each once, counted once
+        std::map<float, int> overLine;
+        std::map<float, juce::String> widest, widestIn;
+        std::map<float, float> widestWidth, widestInWidth; // widestIn: the widest within the line
+        int values = 0;
+        {
+            auto measure = std::make_unique<SynthAudioProcessor>();
+            juce::StringArray tables;
+            for (auto* param : measure->getParameters())
+            {
+                auto* type = dynamic_cast<juce::AudioParameterChoice*>(param);
+                if (type == nullptr || ! type->getParameterID().endsWith(".type"))
+                    continue;
+                const auto prefix = type->getParameterID().upToLastOccurrenceOf(".", false, false);
+                if (dynamic_cast<coolsynth::parameters::v3::GenericSlotParameter*>(measure->getValueTreeState().getParameter(prefix + ".p1")) == nullptr)
+                    continue;
+                const auto key = type->choices.joinIntoString(",");
+                if (tables.contains(key))
+                    continue;
+                tables.add(key);
+                for (int t = 0; t < type->choices.size(); ++t)
+                {
+                    type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(t)));
+                    for (int i = 1; i <= 12; ++i)
+                        if (auto* g = dynamic_cast<coolsynth::parameters::v3::GenericSlotParameter*>(measure->getValueTreeState().getParameter(prefix + ".p" + juce::String(i)));
+                            g != nullptr && g->isUsedByCurrentType() && g->currentDescriptor().params[static_cast<std::size_t>(i - 1)].unit != coolsynth::synth::v3::Unit::choice)
+                            for (int s = 0; s <= 40; ++s)
+                            {
+                                const auto text = g->getText(static_cast<float>(s) / 40.0f, 1024);
+                                ++values;
+                                for (const float size : numberSizes)
+                                {
+                                    const float w = numberWidth(text, size);
+                                    if (w > line)
+                                        ++overLine[size];
+                                    else if (numberWidth(text, 10.0f) <= line && w > widestInWidth[size])
+                                    {
+                                        widestInWidth[size] = w;
+                                        widestIn[size] = text;
+                                    }
+                                    if (w > widestWidth[size])
+                                    {
+                                        widestWidth[size] = w;
+                                        widest[size] = type->choices[t] + " " + g->getName(64) + " \"" + text + "\"";
+                                    }
+                                }
+                            }
+                }
+            }
+        }
+        for (const float size : numberSizes)
+            logMessage("values at " + juce::String(size, 1) + " px on the " + juce::String(line, 1) + " line: " + juce::String(overLine[size]) + " of " + juce::String(values)
+                       + " (lists left out, a card letters them by name) wider; the widest " + juce::String(widestWidth[size], 1) + ", " + widest[size]
+                       + "; the widest within it \"" + widestIn[size] + "\" " + juce::String(widestInWidth[size], 2) + ", "
+                       + juce::String(0.5f * (line - widestInWidth[size]), 2) + " clear of each end (the first knob's: the screen's edge)");
+
+        // the raise held: no main name meets a neighbour at the sizes chosen, no more unfolded names than at 9 px, no
+        // number past its line that fitted at 10 px
+        expectGreaterThan(Knob::nameSize, 9.0f, "the names raised");
+        // the numbers stay: the widest within the line clear of the screen's edge by at least the pixel it had at 10 px
+        expectEquals(Knob::numberSize, 10.0f, "the values as drawn");
+        expect(0.5f * (line - widestInWidth[Knob::numberSize]) >= 0.5f * (line - widestInWidth[10.0f]) - 0.01f, "no value nearer the screen than at 10 px");
+        expect(mainMeets[chosen].isEmpty(), "a main name meets its neighbour: " + mainMeets[chosen].joinIntoString(", "));
+        for (const auto& n : restMeets[chosen])
+            expect(restMeets[0].contains(n), "an unfolded name that met none at 9 px meets one: " + n);
+        expect(overLine[Knob::numberSize] <= overLine[10.0f], "no value past its line that fitted before");
+        synth.setCurrentProgram(presetNamed("Supersaw"));
+        o.panel->frameNow();
+        auto& board = o.panel->board();
+        if (auto* card = board.map().find("card.A.P2"))
+            expect(picture(board, *o.panel, onBoard(board, *card).expanded(8), "knob-lettering"));
+        o.editor.reset();
+    }
+
+    LAST_POLISH_APART void sampleByName()
+    {
+        beginTest("A Sample slot's instrument by name: 0.9.0's fraction loads to the same instrument; one added in the list's middle shifts nothing saved");
+        const juce::ScopedJuceInitialiser_GUI gui;
+        // the frozen list is 0.9.0's: every name in it is in the list of now
+        const auto now = keys::listNow();
+        for (const auto& name : keys::listOf090())
+            expect(now.contains(name), name + " in the list of now");
+        expectEquals(keys::listOf090().size(), 45, "0.9.0's 45");
+
+        // 0.9.0's own project, Kalimba in A's G1 at the fraction 18/44
+        const auto file = juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0/kalimba-conservatory.xml");
+        const auto xml = juce::parseXML(file);
+        expect(xml != nullptr, file.getFullPathName());
+        if (xml == nullptr)
+            return;
+        const auto sampleOf = [](SynthAudioProcessor& synth, const juce::String& prefix) { return keys::nameAt(synth.getValueTreeState().getParameter(prefix + ".p1")->getValue()); };
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            restore(*synth, blockOf(*xml));
+            expectEquals(sampleOf(*synth, "pA.g1"), juce::String("Kalimba"), "0.9.0's project: Kalimba");
+        }
+        keys::useListForTesting(listWithOneInTheMiddle());
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            restore(*synth, blockOf(*xml));
+            expectEquals(sampleOf(*synth, "pA.g1"), juce::String("Kalimba"), "0.9.0's project with an instrument added in the middle: still Kalimba");
+        }
+        keys::useListForTesting(std::nullopt);
+
+        // a project and a sound saved now: the name beside the fraction; loaded where an instrument was added in the middle
+        auto source = std::make_unique<SynthAudioProcessor>();
+        source->setCurrentProgram(juce::jmax(0, presetNamed("Supersaw")));
+        auto& model = source->getInterfaceModel();
+        model.setSlotType(1, 0, 1, typeIndexOf(*source, "pB.g2.type", "Sample"));
+        model.setSlotType(0, 0, 0, typeIndexOf(*source, "pA.g1.type", "Sample"));
+        source->getValueTreeState().getParameter("pA.g1.p1")->setValueNotifyingHost(keys::fractionOf("Cellos").value_or(0.0f));
+        source->getValueTreeState().getParameter("pB.g2.p1")->setValueNotifyingHost(keys::fractionOf("Timpani").value_or(0.0f));
+        expectEquals(sampleOf(*source, "pA.g1"), juce::String("Cellos"));
+        expectEquals(source->getValueTreeState().getParameter("pA.g1.p1")->getCurrentValueAsText(), juce::String("Cellos"), "the host's text the same");
+        juce::MemoryBlock project;
+        source->getStateInformation(project);
+        const auto projectXml = juce::AudioProcessor::getXmlFromBinary(project.getData(), static_cast<int>(project.getSize()));
+        expect(projectXml != nullptr && projectXml->toString().contains("<SAMPLES") && projectXml->toString().contains("pA_g1=\"Cellos\"")
+                   && projectXml->toString().contains("pB_g2=\"Timpani\""), "the project names them");
+        const auto soundXml = source->createParameterStateXml();
+        expect(soundXml != nullptr && soundXml->getChildByName(keys::tag) != nullptr && soundXml->getChildByName(keys::tag)->getStringAttribute("pA_g1") == "Cellos",
+               "a saved sound names it");
+        keys::useListForTesting(listWithOneInTheMiddle());
+        {
+            auto target = std::make_unique<SynthAudioProcessor>();
+            restore(*target, project);
+            expectEquals(sampleOf(*target, "pA.g1"), juce::String("Cellos"), "the project: Cellos");
+            expectEquals(sampleOf(*target, "pB.g2"), juce::String("Timpani"), "and Timpani");
+            auto other = std::make_unique<SynthAudioProcessor>();
+            expect(other->applyParameterStateXml(*soundXml, false), "the sound applies");
+            expectEquals(sampleOf(*other, "pA.g1"), juce::String("Cellos"), "the saved sound: Cellos");
+        }
+        keys::useListForTesting(std::nullopt);
+        // the host's automation: the parameter as it was, a value the host sets plays what its text says
+        auto* p = source->getValueTreeState().getParameter("pA.g1.p1");
+        for (const auto* name : { "Glass", "Kalimba", "Timpani" })
+        {
+            p->setValueNotifyingHost(keys::fractionOf(name).value_or(0.0f));
+            expectEquals(p->getCurrentValueAsText(), juce::String(name), "the host sets it by value");
+        }
+    }
+
+    void runTest() override
+    {
+        normalize();
+        layerNotices();
+        effectsHeld();
+        lettering();
+        sampleByName();
+    }
+};
+
+static EditingLastPolishTests editingLastPolishTests;

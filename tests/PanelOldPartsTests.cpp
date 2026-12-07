@@ -780,6 +780,7 @@ public:
         {
             auto& hint = board.hintLine();
             const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+            hint.setNotice({}, 0); // the tab menu's last item said what it did (WP15 bundle 7): its notice gone
             expect(model.loadingInstrumentName().isEmpty(), "nothing loading at first");
             model.standInLoadingForTesting(juce::String("Grand Piano"));
             panel->frameNow();

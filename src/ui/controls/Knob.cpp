@@ -172,8 +172,8 @@ namespace coolsynth::controls
 
     coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom }; }
 
-    juce::Font Knob::nameFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 9.0f, 0.03f); }
-    juce::Font Knob::numberFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::mono, 10.0f); }
+    juce::Font Knob::nameFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, nameSize, nameTracking); }
+    juce::Font Knob::numberFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::mono, numberSize, 0.0f); }
 
     void Knob::bind(juce::RangedAudioParameter* p)
     {

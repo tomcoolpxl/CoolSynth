@@ -327,6 +327,8 @@ namespace coolsynth::panel
 
     void Board::catchUp()
     {
+        // where the pointer rests, before anything is laid out again: no effect card moves under it (WP15 bundle 7)
+        cards->pointerOn(hovered.getComponent());
         // Only the sections in view: one coming into view looks again then (layOut)
         if (const auto e = synth.structureEpoch(); e != seenStructure)
         {
