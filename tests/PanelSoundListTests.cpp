@@ -142,26 +142,26 @@ private:
             expect(! synth->isPatchDirty() && synth->editedParts() == 0u, juce::String(fader) + " marks nothing");
         }
         gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));
-        expectEquals(synth->editedParts(), static_cast<unsigned>(SynthAudioProcessor::editedA), "a knob of layer A");
+        expectEquals(static_cast<int>(synth->editedParts()), static_cast<int>(SynthAudioProcessor::editedA), "a knob of layer A");
         expect(synth->isPatchDirty());
         gestured(*synth, "pB.g1.p1", otherThan(valueOf(*synth, "pB.g1.p1")));
-        expectEquals(synth->editedParts(), static_cast<unsigned>(SynthAudioProcessor::editedA | SynthAudioProcessor::editedB), "and of layer B");
+        expectEquals(static_cast<int>(synth->editedParts()), static_cast<int>(SynthAudioProcessor::editedA | SynthAudioProcessor::editedB), "and of layer B");
         const auto macro = coolsynth::parameters::v3::macroParameterId(1);
         gestured(*synth, macro, otherThan(valueOf(*synth, macro)));
-        expectEquals(synth->editedParts(), static_cast<unsigned>(SynthAudioProcessor::editedA | SynthAudioProcessor::editedB | SynthAudioProcessor::editedGlobal),
+        expectEquals(static_cast<int>(synth->editedParts()), static_cast<int>(SynthAudioProcessor::editedA | SynthAudioProcessor::editedB | SynthAudioProcessor::editedGlobal),
                      "a macro: the sound's own part");
 
         beginTest("(edited): an undo takes its mark back, to none at the sound as loaded");
         expect(synth->undo());
-        expectEquals(synth->editedParts(), static_cast<unsigned>(SynthAudioProcessor::editedA | SynthAudioProcessor::editedB), "the macro undone");
+        expectEquals(static_cast<int>(synth->editedParts()), static_cast<int>(SynthAudioProcessor::editedA | SynthAudioProcessor::editedB), "the macro undone");
         expect(synth->undo());
-        expectEquals(synth->editedParts(), static_cast<unsigned>(SynthAudioProcessor::editedA), "layer B's knob undone");
+        expectEquals(static_cast<int>(synth->editedParts()), static_cast<int>(SynthAudioProcessor::editedA), "layer B's knob undone");
         expect(synth->undo());
         expect(! synth->isPatchDirty() && synth->editedParts() == 0u, "layer A's knob undone: as loaded");
 
         beginTest("(edited): a file's choice marks its layer");
         synth->setUserFile(1, 1, "Loops/Test loop.wav");
-        expectEquals(synth->editedParts(), static_cast<unsigned>(SynthAudioProcessor::editedB));
+        expectEquals(static_cast<int>(synth->editedParts()), static_cast<int>(SynthAudioProcessor::editedB));
         synth->setUserFile(1, 1, {});
 
         beginTest("(edited): a load into one layer keeps the other's mark, Clear layer too; a whole load and a save clear it (D427)");
@@ -169,11 +169,11 @@ private:
         gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));
         gestured(*synth, "pB.g1.p1", otherThan(valueOf(*synth, "pB.g1.p1")));
         synth->loadSoundIntoLayer(presetIndex("Moog Bass"), 1);
-        expectEquals(synth->editedParts(), static_cast<unsigned>(SynthAudioProcessor::editedA), "layer B loaded: A's edit stays");
+        expectEquals(static_cast<int>(synth->editedParts()), static_cast<int>(SynthAudioProcessor::editedA), "layer B loaded: A's edit stays");
         expect(synth->isPatchDirty(), "still edited: " + synth->getPatchName());
         gestured(*synth, "pB.g1.p1", otherThan(valueOf(*synth, "pB.g1.p1")));
         synth->getInterfaceModel().clearLayer(1);
-        expectEquals(synth->editedParts(), static_cast<unsigned>(SynthAudioProcessor::editedA), "layer B cleared: A's edit stays");
+        expectEquals(static_cast<int>(synth->editedParts()), static_cast<int>(SynthAudioProcessor::editedA), "layer B cleared: A's edit stays");
         synth->setCurrentProgram(presetIndex("Supersaw"));
         expect(! synth->isPatchDirty() && synth->editedParts() == 0u, "a whole load");
         gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));
