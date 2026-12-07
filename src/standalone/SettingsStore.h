@@ -84,6 +84,17 @@ namespace coolsynth::standalone
             propertySet.setValue("velocityCurve", juce::jlimit(0, 2, curve));
         }
 
+        /** The MIDI inputs' names seen so far (U1): a new one opens by itself, a known one keeps the player's choice. */
+        juce::StringArray getKnownMidiInputs() const
+        {
+            return juce::StringArray::fromLines(propertySet.getValue("knownMidiInputs"));
+        }
+
+        void setKnownMidiInputs(const juce::StringArray& names)
+        {
+            propertySet.setValue("knownMidiInputs", names.joinIntoString("\n"));
+        }
+
     private:
         juce::PropertySet& propertySet;
     };

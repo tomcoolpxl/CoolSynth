@@ -347,12 +347,16 @@ namespace coolsynth::panel
         plate = std::make_unique<Plate>(std::move(context), *this);
         addChildComponent(*plate);
         // the words that change, as the computer and the app have them (D400)
-        words.controller = []
+        words.controller = [this]
         {
             const auto& setup = coolsynth::midi::ControllerSetup::instance();
             using Origin = coolsynth::midi::ControllerSetup::Origin;
-            return setup.origin() == Origin::none ? juce::String("None")
-                 : setup.origin() == Origin::found ? setup.map().name + " (detected)" : juce::String("Custom mapping");
+            // the MiniLab on its driver is a controller too: "None" said otherwise while it drove the panel (0.9.2)
+            const juce::String miniLab = synth.getInterfaceModel().hardwareConnected() ? "MiniLab 3 (driver)" : "";
+            if (setup.origin() == Origin::none)
+                return miniLab.isNotEmpty() ? miniLab : juce::String("None");
+            return (setup.origin() == Origin::found ? setup.map().name + " (detected)" : juce::String("Custom mapping"))
+                 + (miniLab.isNotEmpty() ? ", " + miniLab : juce::String());
         };
         words.mcp = [this] { return synth.mcpServerStatus ? synth.mcpServerStatus() : juce::String(); };
         words.cpuLoad = [this]

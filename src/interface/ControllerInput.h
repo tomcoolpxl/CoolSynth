@@ -19,6 +19,8 @@ namespace coolsynth::ui
         explicit ControllerInput(InterfaceModel& model);
 
         void handle(const coolsynth::midi::ControllerEvent& event);
+        /** A control the MiniLab's driver decoded: moves the setting learned on it, if any (K8). True when one moved. */
+        bool handleSetting(const coolsynth::midi::ControllerEvent& event);
 
     private:
         struct Last
@@ -31,6 +33,12 @@ namespace coolsynth::ui
         };
         int seenRevision = -1;
         [[nodiscard]] static int keyOf(const coolsynth::midi::ControlId& c) noexcept;
+        void followSetup();
+        /** The control's encoding as played: an absolute one that repeats a turn's value turns (D211). */
+        coolsynth::midi::Encoding encodingOf(const coolsynth::midi::ControllerEvent& event, coolsynth::midi::Encoding encoding,
+                                             int& previous);
+        void moveSetting(const coolsynth::midi::SettingLink& setting, const coolsynth::midi::ControllerEvent& event,
+                         coolsynth::midi::Encoding encoding, int previous);
         void play(const coolsynth::midi::PlaceLink& link, const coolsynth::midi::ControllerEvent& event,
                   coolsynth::midi::Encoding encoding, int previous);
 

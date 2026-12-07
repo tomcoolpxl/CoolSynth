@@ -110,6 +110,21 @@ namespace coolsynth::midi
         [[nodiscard]] bool learningWith(int token) const noexcept { return isLearning() && token == currentToken; }
         /** Every CoolSynth passes on what its controller sent while learning goes on, with itself as the source. */
         void hear(const ControllerEvent& event, const void* source);
+        /** The MiniLab 3's driver passes on its controls while learning goes on (K8): one device, one driver in this
+            program, so whichever CoolSynth listens hears it. */
+        void hearFromDevice(const ControllerEvent& event);
+
+        // ---- Which MIDI inputs are open (K9) -------------------------------------------------------------------
+        /** The app says which of its MIDI inputs are open, by name, each time that changes: a known controller is
+            announced only when its port is open, and the panel's badges show only while one is. A plugin never says:
+            the host routes its MIDI. */
+        void setOpenInputs(const juce::StringArray& names);
+        /** True in a plugin; in the app, while any MIDI input is open. */
+        [[nodiscard]] bool anyInputOpen() const noexcept { return ! knowsOpenInputs || ! openInputs.isEmpty(); }
+        /** Tests: looks for a known controller among these inputs, as a device change does. */
+        void lookAmongForTesting(const juce::StringArray& inputNames) { lookAmong(inputNames); }
+        /** Tests: no word of open inputs, as in a plugin. */
+        void forgetOpenInputsForTesting() { knowsOpenInputs = false; openInputs.clear(); }
         /** Tests: judges what was heard now, as if the control had rested. */
         void finishLearningNow() { finishLearning(true); }
 
@@ -129,7 +144,10 @@ namespace coolsynth::midi
         void readFile();
         void save();
         void lookForKnownController();
+        void lookAmong(const juce::StringArray& inputNames);
         void finishLearning(bool rested = false);
+        bool knowsOpenInputs = false;
+        juce::StringArray openInputs;
 
         ControllerMap current;
         Origin currentOrigin = Origin::none;

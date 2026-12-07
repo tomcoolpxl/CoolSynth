@@ -301,6 +301,10 @@ namespace coolsynth::midi
             return Encoding::twosComplement; // turned right only: the commoner of the two
         if (all([](int v) { return v == 0 || v >= 97; }))
             return Encoding::twosComplement; // turned left only: 127, 126 are -1, -2
+        // Left turns that send 62 and never 63: 64 + steps right, 63 - steps left, as the MiniLab 3's browse knob in
+        // its DAW program (62 one click left, D216). Taken for 64 +/- steps, each left click went two.
+        if (any([](int v) { return v == 62; }) && ! any([](int v) { return v == 63; }))
+            return Encoding::offsetGap;
         return Encoding::binaryOffset;
     }
 

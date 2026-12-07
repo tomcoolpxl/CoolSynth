@@ -79,6 +79,9 @@ namespace coolsynth::midi
         fileTimer.reset();
         current = std::move(map);
         currentOrigin = current.empty() ? Origin::none : Origin::saved;
+        foundProfile = {};
+        knowsOpenInputs = false;
+        openInputs.clear();
         publish();
     }
 
@@ -202,14 +205,35 @@ namespace coolsynth::midi
 
     void ControllerSetup::lookForKnownController()
     {
+        juce::StringArray all;
+        for (const auto& input : juce::MidiInput::getAvailableDevices())
+            all.add(input.name);
+        lookAmong(all);
+    }
+
+    void ControllerSetup::setOpenInputs(const juce::StringArray& names)
+    {
+        if (knowsOpenInputs && names == openInputs)
+            return;
+        knowsOpenInputs = true;
+        openInputs = names;
+        lookAgain.store(true, std::memory_order_relaxed); // a known controller ticked or unticked in Prefs
+        ++changes;
+    }
+
+    void ControllerSetup::lookAmong(const juce::StringArray& inputNames)
+    {
         if (currentOrigin == Origin::saved)
             return;
         // The MiniLab 3 with CoolSynth's own driver needs no profile: the driver does more (D184).
         const bool driven = miniLabDriven.load(std::memory_order_relaxed);
         juce::StringArray names;
-        for (const auto& input : juce::MidiInput::getAvailableDevices())
-            if (! (driven && (input.name.containsIgnoreCase("minilab3") || input.name.containsIgnoreCase("minilab 3"))))
-                names.add(input.name);
+        for (const auto& name : inputNames)
+            if (! (driven && (name.containsIgnoreCase("minilab3") || name.containsIgnoreCase("minilab 3")))
+                // The app knows which inputs it listens to: a controller listed but switched off plays nothing, so
+                // it is not "detected and mapped" (K9). A plugin's host decides that, unseen: every port counts.
+                && (! knowsOpenInputs || openInputs.contains(name)))
+                names.add(name);
         const auto* profile = readyProfileForPorts(names);
         const juce::String id = profile != nullptr ? profile->id : juce::String();
         if (id == foundProfile)
@@ -353,6 +377,14 @@ namespace coolsynth::midi
         lastHeardMs = juce::Time::getMillisecondCounterHiRes();
         if (onProgress && expecting == Expect::turn)
             onProgress("Heard " + event.control.describe() + ". Now the other way, then let go.");
+    }
+
+    void ControllerSetup::hearFromDevice(const ControllerEvent& event)
+    {
+        // The MiniLab's own driver holds its port, so its controls never pass a CoolSynth's MIDI input: whichever
+        // CoolSynth listens hears them (0.9.2; before, a learn and the guided setup heard nothing of it).
+        if (isLearning())
+            hear(event, learningOwner);
     }
 
     void ControllerSetup::finishLearning(bool rested)
