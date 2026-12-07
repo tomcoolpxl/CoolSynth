@@ -70,12 +70,13 @@ The Out meter, two columns at the right: green, then amber up to -1 dB, red abov
 ## Macros and Always
 
 Macros: the sound's 8 macro knobs, shared by both layers, each in its own colour and with the sound's own name ("Warmth", "Bite").
-- A macro the sound neither names nor uses reads "Free" and is drawn faint.
+- A macro the sound neither names nor uses reads "Free" and is drawn faint; it still turns.
+- "Rename…" in a macro's menu, on its knob or its name: up to 12 characters, kept with the sound; empty gives the plain name back.
 - Six small dots before a macro's name: drag it by them onto a knob to modulate (see "Drag to modulate").
 - A sound loaded into layer B brings its macros onto knobs 5 to 8. When layer A's sound already uses 5 to 8, they stay layer A's, layer B plays its own macros at their starting values, and the hint line says so: "Juno Pad's macros stay at default: Supersaw uses macros 5 to 8."
 
 Always: seven knobs that are there whatever the sound.
-- Glide: the glide of the layer the model is on, which a press on a card sets.
+- Glide: the glide of the layer in view, which opening its tab or a press on a card sets.
 - Brightness: every filter cutoff of the sound together; "0 %" in the middle is the sound as designed.
 - Space: every reverb and delay wetter or drier; "0 %" in the middle is the sound as designed.
 - Layer A, Layer B, Effects: volumes over the sound as designed. They stay where they are when another sound loads.
@@ -189,7 +190,7 @@ Two rows of four cards, with an upright label at the left of each row:
 
 An empty slot is a dashed box, "+ Add a source" or "+ Add a filter or shaper"; a click opens the list of types.
 
-A click on a row's label makes every filled card of the row compact, and a second click opens them again.
+A click on a row's label makes every filled card of the row compact, and a second click opens them again. The label lights while the pointer is on it.
 
 Under them the effects row, the source strip and the modulator row.
 
@@ -199,7 +200,8 @@ Its head, from the left:
 - ▾: makes the card compact (▸ while compact: opens it).
 - Its tag in the kind's colour (G1, P2, I3, F1) and its type's name. A click on the name opens the list of types, Off last.
 - Its lamp: a click switches the slot off and on, keeping its settings. Off, a source is silent and a filter or effect is passed by. The Amp and Notes cards have no lamp.
-- "N more" at the right: unfolds the card.
+  - While off, its knobs and screen go pale and the hint says "slot off"; the knobs still turn.
+- "N more" at the right: unfolds the card. A dot by it, in the ring colour, means a hidden setting is modulated; pointing at it names the hidden settings changed from the start.
 
 A right click on the head opens the slot menu (see "The menus").
 
@@ -208,7 +210,7 @@ Under the head, a little screen drawn from the slot's settings (the wave, the fi
 The Amp card: the layer's Level, Pan, Pitch and envelope 1's Velocity, with envelope 1's shape on its screen and a dot along it while a note plays.
 
 The Notes card: Mode, Voices, Glide and Bend.
-- "Own arp" in its head: off, the layer plays the sound's arp and chord; on, its own.
+- "Own arp" in its head: off, the layer plays the sound's arp and chord, those knobs' names lettered dim ("Sound's arp, both layers" on the hint line); on, its own.
 - Its "7 more": Rate, Pattern, Octaves, Gate, Swing, Chord and Strum, of the arp the layer plays.
 
 A press anywhere on a card puts a set-up controller's knobs on it (see "A MIDI controller").
@@ -279,7 +281,7 @@ The modulator row, under the strip, shows the chosen source:
 - A source with nothing to set says so and lists what it moves.
 - A right click on the row: `Copy`, `Paste`, `Reset` of the source it shows.
 
-Its arrow folds it to one line, "Modulator: click a source to edit". Folded, a click on a chip shows that source's settings in the effects row's place; a second click on the chip gives the effects back.
+Its arrow folds it to one line, "Modulator: click a source to edit". Folded, a click on a chip unfolds it with that source's settings.
 
 ### Drag to modulate
 

@@ -523,6 +523,46 @@ namespace coolsynth::ui
         if (view.lastLayerTab == clampInt(layer, 0, 1) && view.tab == view.lastLayerTab)
             return;
         view.showTab(clampInt(layer, 0, 1));
+        followTab(layer); // WP15 E10
+        touched();
+    }
+
+    void InterfaceModel::followTab(int layer)
+    {
+        // One layer in view (WP15 E10): the card pressed last, and with it a controller's knobs, the MiniLab's screen and
+        // GLIDE, go to the tab opened. The same card there when it is filled (a slot by its code, the Amp, Notes); a
+        // master effect stays, as both layers share it; else the layer's first filled card; an empty layer keeps the view.
+        layer = clampInt(layer, 0, 1);
+        if (currentPart == layer)
+            return;
+        const auto now = knobsCard();
+        cancelPendingChoice();
+        typeList.open = false;
+        currentPart = layer;
+        const bool master = now.section == 3 && now.slot >= pv::partInsertSlots;
+        if (! now.none() && ! master)
+        {
+            const auto cards = cardsOf(layer);
+            const auto same = std::find_if(cards.begin(), cards.end(), [&now](const KnobsCard& c)
+            {
+                return c.amp == now.amp && c.notes == now.notes && c.section == now.section && c.slot == now.slot;
+            });
+            if (same == cards.end() && ! cards.empty())
+            {
+                const auto& first = cards.front();
+                if (first.amp || first.notes)
+                {
+                    openHome();
+                    currentLivePage = first.amp ? ampPage : voicePage;
+                }
+                else
+                {
+                    currentView = View::section;
+                    currentSection = first.section;
+                    slotCursor[static_cast<std::size_t>(first.section)] = first.slot;
+                }
+            }
+        }
         touched();
     }
 
@@ -1000,6 +1040,32 @@ namespace coolsynth::ui
             if (synth.soloLayer() == 1 - layer)
                 return "solo";
         }
+        // a slot's own setting while its switch is off (WP15 E11): "pA.g1.p3", "pB.p2.level", "f3.p1"; its type and
+        // its switch stay lit
+        {
+            const auto local = layer >= 0 ? id.substring(3) : id;
+            const auto slot = local.upToFirstOccurrenceOf(".", false, false);
+            const auto field = local.fromFirstOccurrenceOf(".", false, false);
+            const bool slotLike = slot.length() >= 2 && juce::String("gpif").containsChar(slot[0]) && slot.substring(1).containsOnly("0123456789");
+            if (slotLike && field.isNotEmpty() && field != "on" && field != "type")
+                if (auto* on = parameter(id.substring(0, id.length() - field.length()) + "on"); on != nullptr && on->getValue() < 0.5f)
+                    return "slot off";
+        }
+        // a Free macro (D401, WP15 E16): no name and no routing reads it; it turns, and moves nothing until one does.
+        // Read once per structure change, as the Play strip names it then (layerReadsMacro walks every setting).
+        if (id.startsWith("macro") && id.length() == 6)
+            if (const int m = id.getLastCharacter() - '1'; m >= 0 && m < static_cast<int>(macroFree.size()))
+            {
+                if (const auto epoch = synth.structureEpoch(); epoch != macroFreeEpoch)
+                {
+                    macroFreeEpoch = epoch;
+                    for (int i = 0; i < static_cast<int>(macroFree.size()); ++i)
+                        macroFree[static_cast<std::size_t>(i)] = synth.macroNames()[static_cast<std::size_t>(i)].isEmpty()
+                                                                 && ! synth.layerReadsMacro(0, i) && ! synth.layerReadsMacro(1, i);
+                }
+                if (macroFree[static_cast<std::size_t>(m)])
+                    return "not assigned";
+            }
         // what lies between the layers: nothing while one plays alone, or one is empty
         if (id == pv::layerBalanceParameterId || id == pv::layerDetuneParameterId || id == pv::layerSpreadParameterId)
         {

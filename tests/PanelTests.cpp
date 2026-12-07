@@ -944,7 +944,9 @@ public:
         expect(menu.showing(), "a right click opens it");
         const auto rows = "Reset | Enter value" + ellipsis + " | MIDI learn | Remove MIDI mapping (dim) | MIDI controller setup" + ellipsis
                           + " | Lock through sound changes";
-        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows, "D402's rows; nothing mapped; no host in a test");
+        // a macro's knob adds Rename… after Enter value… (WP15 E16)
+        const auto macroRows = rows.replace("Enter value" + ellipsis, "Enter value" + ellipsis + " | Rename" + ellipsis);
+        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), macroRows, "D402's rows; nothing mapped; no host in a test");
         expectEquals(rowCalled(menu, "Reset")->right, juce::String("Double-click"));
         expectEquals(menu.heads().joinIntoString(" | "), "Macro 1" + dot + macro->name, "the place as its head (D448)");
         expectEquals(menu.spec().mapName, juce::String("macro.1.menu"), "its name for the MCP");
@@ -955,7 +957,7 @@ public:
         board.toggleKeys();
         expectEquals(board.getHeight(), 546);
         glide->onMenu();
-        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows, "every knob the same menu");
+        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows, "every other knob the same menu, without Rename");
         expectEquals(menu.heads().joinIntoString(""), juce::String("Glide"));
         inside(panel, "learn, the window 546");
         menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
@@ -967,6 +969,7 @@ public:
         expect(menu.rows().front().lit, "the first key lights the first row");
         menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey));
         menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey)); // over Rename… (WP15 E16)
         expect(rowCalled(menu, "MIDI learn")->lit, "down over the rule to MIDI learn");
         menu.keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
         expect(! menu.showing() && board.hintLine().says().startsWith("MIDI learn " + macro->name), board.hintLine().says());

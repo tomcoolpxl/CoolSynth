@@ -33,6 +33,9 @@ namespace coolsynth::panel
         {
             std::function<bool(const juce::String& name)> taken;                  // another saved sound has it
             std::function<bool(const juce::String& name, bool replace)> rename;   // done: true; the box closes either way
+            juce::String subject { "sound" }; // what is renamed: "Rename sound", "Sound name"; a macro's (WP15 E16) "macro"
+            bool allowEmpty = false;          // an empty name renames too (a macro's: its plain name back)
+            int maxLength = 0;                // the most characters typed, 0 any
         };
         /** Rename… for `name`, the box's middle on `over`'s (the list, in the board). */
         void showRename(const juce::String& name, juce::Rectangle<float> over, Rename actions);
@@ -79,6 +82,8 @@ namespace coolsynth::panel
         void nameParts();
         void unnameParts();
         [[nodiscard]] juce::String typed() const;
+        /** What the box renames, capitalised: "Sound", "Macro". */
+        [[nodiscard]] juce::String subjectWord() const;
 
         const kit::Skin& skin;
         Repaints& repaints;

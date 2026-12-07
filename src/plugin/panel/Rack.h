@@ -435,6 +435,8 @@ namespace coolsynth::panel
         /** Where a card's little screen shows its mark now (the Amp card's envelope, WP10), in the card's own pixels;
             none when it shows none. For tests. */
         [[nodiscard]] std::optional<juce::Point<float>> screenMarkOf(int row, int place);
+        /** True when a card's little screen is drawn dim (WP15 E11: its slot switched off); for tests. */
+        [[nodiscard]] bool screenDimmedOf(int row, int place);
         [[nodiscard]] int editorTop() const noexcept { return top; }
         [[nodiscard]] int editorBottom() const noexcept { return bottom; }
         void setEditorBottom(int y) noexcept { bottom = y; }
@@ -481,6 +483,9 @@ namespace coolsynth::panel
             lights what could take it; 0 clears it. Read again on each call: cheap while nothing is outlined. */
         void outlineSource(int source);
         [[nodiscard]] int outlinedSource() const noexcept { return outlineFrom; }
+        /** Where the pointer or the keys' focus is (the board's): an upright row label or the folded effects' line under
+            it lights as a button (WP15 E15); null lights none. */
+        void pointAt(const juce::Component*);
         /** The names of what is outlined ("card.A.P2.knob.1"). */
         [[nodiscard]] const juce::StringArray& outlinedNames() const noexcept { return outlinedParts; }
         /** read_screen's OUTLINE line: the source and what it outlines; empty while nothing is. */

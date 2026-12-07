@@ -58,11 +58,12 @@ A click on a block opens the lid on its layer and unfolds the block's card. A ma
 ## Macros and Always
 
 MACROS: eight knobs for the whole sound, shared by both layers, each with its own colour.
-- A macro carries the sound's own name for it, as `WARMTH`. One that the sound neither names nor uses reads FREE and is drawn faint.
+- A macro carries the sound's own name for it, as `WARMTH`. One that the sound neither names nor uses reads FREE and is drawn faint, and still turns.
+- `Rename…` in a macro's menu, on its knob or its name, names it for this sound, up to 12 characters; an empty name gives the plain one back. One undo step.
 - Six small dots before a macro's name show it can be dragged onto a knob to modulate it (see Drag to modulate).
 
 ALWAYS: GLIDE, BRIGHTNESS, SPACE, LAYER A, LAYER B, EFFECTS and VOLUME.
-- Glide is the glide of the layer whose card was pressed last, layer A until one is; opening a layer's tab alone does not change it.
+- Glide is the glide of the layer in view: opening a layer's tab moves it, the card pressed last and a controller's knobs there too.
 - Brightness moves every filter's cutoff of the sound together and Space makes every reverb and delay wetter or drier; both read 0 % at their middle, where the sound is as designed.
 - LAYER A, LAYER B and EFFECTS are the volumes of the two layers and of the effects.
 - VOLUME is the master volume, with a 0 dB mark at four fifths of its turn and up to +12.0 dB above it.
@@ -112,7 +113,7 @@ A layer's tab has three rows of cards, then the source strip and the modulator r
 - SOURCES: G1 to G3 and the Amp card.
 - FILTERS: P1 to P3 and the Notes card.
 - LAYER A EFFECTS: I1 to I6, then MASTER EFFECTS: F1 to F6, shared by both layers.
-- A click on SOURCES or FILTERS makes the row's cards compact or opens them again; a click on the effects label folds the row to one line, as `EFFECTS: DELAY, REVERB`.
+- A click on SOURCES or FILTERS makes the row's cards compact or opens them again; a click on the effects label folds the row to one line, as `EFFECTS: DELAY, REVERB`. A label lights while the pointer is on it.
 
 ## Cards
 
@@ -120,6 +121,7 @@ A card is one slot.
 - Its head: an arrow, the slot's tag, its type's name, its lamp, and at the right "N MORE".
 - Under the head: a little screen drawn from the card's settings (a VA's wave, a filter's curve, a delay's taps, a reverb's tail, an envelope) and the card's four main knobs.
 - The lamp switches the slot on or off. The Amp and Notes cards have no lamp, nor has a compact card: its name goes pale while the slot is off.
+- An off slot's knobs and screen go pale, the hint says "slot off", and the knobs still turn.
 - A click on the type's name opens the list of types for that kind of slot.
   - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap, Off.
   - Filters and shapers: Ladder, SVF, Crusher, Folder, Drive, Formant, Comb, Off.
@@ -127,12 +129,13 @@ A card is one slot.
 - An empty slot reads `+ ADD A SOURCE` or `+ ADD A FILTER OR SHAPER`; an empty effect slot is a narrow tile with a `+`. A click opens the list of types.
 
 "N MORE" unfolds the card over the rows below with all its settings, four to a row; LESS or a click outside folds it. One card unfolds at a time.
+- A dot by "N MORE", in the ring colour, shows a hidden setting is modulated; its hint names the hidden settings changed from the type's start.
 The arrow makes a card compact: its four main settings become bars with name and value, dragged left or right. Compact cards and rows stay so until opened.
 
 The Amp card: AMP with ENV 1, the layer's LEVEL, PAN, PITCH and the envelope's VELOCITY; its screen draws envelope 1 with a dot moving along it while a note plays.
 The Notes card: NOTES with VOICES, the knobs MODE, VOICES, GLIDE and BEND (the bend range).
 - 7 MORE adds the arp's RATE, PATTERN, OCTAVES, GATE and SWING and the chord's CHORD and STRUM.
-- OWN ARP in its head gives the layer its own arp and chord; off, the layer plays the sound's.
+- OWN ARP in its head gives the layer its own arp and chord; off, the layer plays the sound's, and those knobs' names are lettered dim with "Sound's arp, both layers" in the hint.
 
 On a Sample or Grain card the sample's name stands in the first knob's place. A click opens the browser's Samples tab for that card.
 - The Sample and Grain cards have NORMALIZE, Off or On, right after KEY TRACK (on G2 and G3 COMBINE and AMOUNT follow it). It starts On, which levels a file of your own; Off plays the file at its own level.
@@ -156,7 +159,7 @@ The modulator row shows the chosen source: its name, how many settings it moves 
 - An LFO: SHAPE, RATE, DELAY, FADE, then SYNC, DIVISION, PHASE, RETRIGGER and ONE SHOT, and WHEEL on LFO 1.
 - The step sequencer: DIVISION, LENGTH, GLIDE and RETRIGGER, and 16 steps: drag a step up or down, click its top to slide into it.
 - CHAOS has RATE; the playing sources (VELOCITY, KEY, MOD WHEEL and the rest) have no settings.
-- The row folds to one line, `MODULATOR: CLICK A SOURCE TO EDIT`; folded, a click on a chip shows its settings in the effects row's place, and a second click gives the effects back.
+- The row folds to one line, `MODULATOR: CLICK A SOURCE TO EDIT`; folded, a click on a chip unfolds it with that source's settings.
 
 ## Knobs
 

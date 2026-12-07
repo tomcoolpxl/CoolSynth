@@ -811,20 +811,16 @@ public:
         expect(panel.clickForMcp("rack.A.filters").startsWith("Clicked"));
         expect(panel.clickForMcp("rack.A.sources").startsWith("Clicked"));
 
-        beginTest("The modulator row in the effects' place: as high as the effects row");
+        // WP15 E15: a chip no longer puts the modulator row in the effects' place (D397); it unfolds the row
+        beginTest("The modulator row folded, a chip clicked: the row unfolds in its own place, the effects stay");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
         panel.frameNow();
         {
             auto& inPlace = board.rack().modulatorRowInEffects();
-            expect(inPlace.isVisible());
-            const auto plate = inPlace.plateArea() + board.getLocalPoint(&inPlace, juce::Point<int>()).toFloat();
-            same(plate.getHeight(), 114.0f, "as high as the effects row");
-            const auto effectsTop = static_cast<float>(board.rack().row(1).getBottom());
-            same(plate.getY(), effectsTop, "in its place");
-            rack(board, "the modulator row in the effects' place");
+            expect(! inPlace.isVisible() && ! view.modulatorRowFolded && board.rack().row(2).isVisible(), "unfolded, the effects in their place");
+            rack(board, "the modulator row unfolded by a chip");
         }
-        expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
         view.modulatorRowFolded = false;
         board.viewChanged();
         panel.frameNow();

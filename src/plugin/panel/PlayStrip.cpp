@@ -455,13 +455,24 @@ namespace coolsynth::panel
             setAccessible(false); // the mouse's grip (WP12): the macro's knob carries its name
         }
         PressDrag press;
+        /** A right click: the macro's knob menu, Rename… in it (WP15 E16), as Surge XT's macro name has its menu. */
+        std::function<void()> onMenu;
         void mouseDown(const juce::MouseEvent& e) override
         {
             if (! e.mods.isPopupMenu())
                 press.down();
         }
         void mouseDrag(const juce::MouseEvent& e) override { (void) press.drag(e); }
-        void mouseUp(const juce::MouseEvent& e) override { (void) press.up(e); }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (e.mods.isPopupMenu())
+            {
+                if (onMenu && getLocalBounds().contains(e.getPosition()))
+                    onMenu();
+                return;
+            }
+            (void) press.up(e);
+        }
     };
 
     class PlayStrip::LetterSpot final : public juce::Component
@@ -646,6 +657,7 @@ namespace coolsynth::panel
             spot->press.begin = [this, source, at] { if (actions.startDrag) actions.startDrag(source, *at); };
             spot->press.move = [this](const juce::MouseEvent& e) { if (actions.moveDrag) actions.moveDrag(e); };
             spot->press.drop = [this](const juce::MouseEvent& e) { if (actions.dropDrag) actions.dropDrag(e); };
+            spot->onMenu = [this, i] { if (auto& k = *macros[static_cast<std::size_t>(i)]; k.onMenu) k.onMenu(); };
             addAndMakeVisible(*spot);
             macroNames[static_cast<std::size_t>(i)] = std::move(spot);
         }
@@ -720,10 +732,15 @@ namespace coolsynth::panel
         for (int i = 0; i < 8; ++i)
         {
             auto& k = *macros[static_cast<std::size_t>(i)];
-            map.add("macro." + juce::String(i + 1), k, [&k] { return "knob, " + k.name + (k.hasSetting() ? " = " + k.valueText() : juce::String(" (no setting)")); });
-            // its name and grip, dragged onto a knob (WP09, D443): the MCP's drag takes it
+            // idle with its reason (WP15 E16: a Free one turns, "not assigned"); Rename… in its menu
+            map.add("macro." + juce::String(i + 1), k, [&k]
+            {
+                return "knob, " + k.name + (k.hasSetting() ? " = " + k.valueText() : juce::String(" (no setting)"))
+                       + (k.idle() ? ", idle: " + k.idleReason() : juce::String());
+            });
+            // its name and grip, dragged onto a knob (WP09, D443): the MCP's drag takes it; its right click the knob's menu
             map.add("macro." + juce::String(i + 1) + ".name", *macroNames[static_cast<std::size_t>(i)],
-                    [&k] { return "macro name, " + k.name + " with its grip (drag it onto a knob: the drag tool)"; });
+                    [&k] { return "macro name, " + k.name + " with its grip (drag it onto a knob: the drag tool; .menu: the knob's menu, with Rename)"; });
         }
         static const char* const alwaysIds[] { "glide", "brightness", "space", "volumeA", "volumeB", "volumeFx", "volume" };
         for (int j = 0; j < alwaysCount; ++j)
@@ -867,11 +884,13 @@ namespace coolsynth::panel
             const auto& page = pages[static_cast<std::size_t>(i / 4)];
             const bool named = synth.macroNames()[static_cast<std::size_t>(i)].isNotEmpty();
             const bool free = ! named && ! synth.layerReadsMacro(0, i) && ! synth.layerReadsMacro(1, i);
-            auto* p = free ? nullptr : state.getParameter(page.ids[static_cast<std::size_t>(i % 4)]);
+            // WP15 E16: a Free knob turns like any other, its macro's value kept with the sound for when a routing reads
+            // it; it stays pale, idle with "not assigned" (InterfaceModel::idleReason)
+            auto* p = state.getParameter(page.ids[static_cast<std::size_t>(i % 4)]);
             const auto& label = page.labels[static_cast<std::size_t>(i % 4)];
-            k.name = p == nullptr ? juce::String("Free") : (label.isNotEmpty() ? label : "Macro " + juce::String(i + 1));
-            if (p == nullptr) // D444: the Free knob's line starts with its printed word, "Free · Macro 6: not assigned"
-                k.describe = [i] { return "Free" + dot + "Macro " + juce::String(i + 1) + ": not assigned"; };
+            k.name = free ? juce::String("Free") : (label.isNotEmpty() ? label : "Macro " + juce::String(i + 1));
+            if (free && p != nullptr) // D444: the Free knob's line starts with its printed word, "Free · Macro 6: 50 %"
+                k.describe = [i, p] { return "Free" + dot + "Macro " + juce::String(i + 1) + ": " + p->getCurrentValueAsText(); };
             else
                 k.describe = nullptr;
             k.bind(p);

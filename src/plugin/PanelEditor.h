@@ -89,6 +89,7 @@ public:
 
     /** The knob menu's rows' ids; the host's rows from knobRowHostFirst on. */
     enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowModulate, knobRowRemoveAll,
+                   knobRowRename /* a macro's Rename… (WP15 E16) */,
                    knobRowHostFirst = 100,
                    knobRowRemoveFirst = 200 /* a modulation's Remove (WP15 E13): 200 plus its place in the list */,
                    knobRowModFirst = 300 /* Modulate with ›'s rows: 300 plus the source (WP12) */ };
@@ -109,6 +110,9 @@ private:
     /** The host's rows for a setting, flat, their actions kept in hostActions. */
     std::vector<coolsynth::panel::Menu::Item> hostRows(juce::RangedAudioParameter&);
     void learn(int place, const juce::String& parameterId, const juce::String& settingLabel);
+    /** A macro's Rename… (WP15 E16): the Rename box under its knob's name, its name to start from; an empty name gives
+        its plain name back. `macro` 0 to 7. */
+    void renameMacro(int macro, juce::Component& knob);
     bool cancelLearning();
     bool closeCards();
     void everyFrame();

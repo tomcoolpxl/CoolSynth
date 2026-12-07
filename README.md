@@ -94,7 +94,7 @@ The top bar, left to right:
 
 Under it, a dark glass draws each layer as its chain of blocks, sources, filters, Amp and effects, with a trace of what each block plays and the OUT meter at the end. Click a block to open the lid on its card.
 
-**MACROS** are the sound's eight knobs, named by the sound, shared by both layers. **ALWAYS** has Glide, Brightness, Space, the volumes of Layer A, Layer B and the Effects, and the master Volume.
+**MACROS** are the sound's eight knobs, named by the sound, shared by both layers; right-click one and choose **Rename…** to name it yourself. **ALWAYS** has Glide, Brightness, Space, the volumes of Layer A, Layer B and the Effects, and the master Volume.
 
 With the lid closed:
 
@@ -108,7 +108,7 @@ With the lid closed:
 - the layer's six effects and the six master effects
 - a strip of modulation sources, envelopes, LFOs, the step sequencer, velocity, the wheels, and under it the settings of the one you click
 
-Each slot is a card with a small picture and its four main knobs. Click the type's name to change it, **N MORE** to unfold all its settings, the lamp to switch it off, the arrow to make it compact. Empty slots read **+ ADD A SOURCE** or **+ ADD A FILTER OR SHAPER**.
+Each slot is a card with a small picture and its four main knobs. Click the type's name to change it, **N MORE** to unfold all its settings, the lamp to switch it off (its knobs go pale), the arrow to make it compact. A dot by **N MORE** means a hidden setting is modulated. Empty slots read **+ ADD A SOURCE** or **+ ADD A FILTER OR SHAPER**.
 
 Knobs: drag up or down, Shift for fine, double-click to reset, the wheel for a step, double-click the number to type a value. Ctrl+Z undoes and Ctrl+Y redoes, as the two curved arrows at the top right do. The hint line under the panel names whatever the pointer is on and how to work it, and each step undone.
 

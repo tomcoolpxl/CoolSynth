@@ -1114,10 +1114,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         player's file hidden after Change type)~~, ~~E5 (Swap and Copy with modulation by number)~~, ~~E6 (macro names
         on knobs that move nothing)~~, ~~E7 (the padlock on the wrong setting)~~, ~~E8 (an undo step per MIDI
         message)~~: "Editing (WP15 bundle 1)" and "(WP15 bundle 2)" hold them.
-      - ~~E9 (undo shows nothing)~~: "Editing (WP15 bundle 3)" holds it. E10 (four hidden current layers), E11 (a switched-off slot looks live), ~~E12 (a
-        press near a modulated knob's rim)~~, ~~E13 (removing a modulation)~~, ~~E14 (what moves what)~~ ("Editing
-        (WP15 bundle 4)" holds the three), E15 (folds
-        hiding state), E16 (macros cannot be named, a Free one cannot be turned).
+      - ~~E9 (undo shows nothing)~~: "Editing (WP15 bundle 3)" holds it. ~~E10 (four hidden current layers)~~, ~~E11
+        (a switched-off slot looks live)~~, ~~E15 (folds hiding state)~~, ~~E16 (macros cannot be named, a Free one
+        cannot be turned)~~: "Editing (WP15 bundle 5)" holds them. ~~E12 (a press near a modulated knob's rim)~~,
+        ~~E13 (removing a modulation)~~, ~~E14 (what moves what)~~: "Editing (WP15 bundle 4)" holds them.
       - The editing paper's fourteen polish points: two meanings of a double-click on one knob; a typed value
         that does not parse says nothing; the padlock hiding the value; Normalize lit on a built-in instrument
         and the gain never shown; ~~the box's RESET against its modulations~~ (bundle 4); the tab menu's actions giving no
@@ -1160,6 +1160,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       turn in one move" is not built.
     - A notice from the last action ("Modulation added", a removal) stays on the hint line over a new drag's words
       until it times out; the box's × now gives one too, so it comes up more often.
+    - The modulator row's old view in the effects' place (`modRowFx`, `showEffectsAgain` in Rack.cpp) can no longer
+      be reached since a chip unfolds the row (E15); dead code to remove.
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),

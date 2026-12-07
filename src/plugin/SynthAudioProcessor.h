@@ -416,6 +416,10 @@ public:
     [[nodiscard]] int playingFactoryProgram() const noexcept { return layerSounds[0].program; }
     /** The sound's 8 macro names (D375, D380); empty where a knob has none. */
     [[nodiscard]] const std::array<juce::String, coolsynth::synth::v3::macroCount>& macroNames() const noexcept { return soundMacroNames; }
+    /** A macro's menu's Rename… (WP15 E16): macro `macro` (0 to 7) named, trimmed, a comma made a space (the saved list
+        is comma-separated); empty gives its plain name back. Kept with the sound as the loaded names are (the state, a
+        saved sound, the undo snapshot); one undo step, "Rename Macro 5"; the sound reads (edited). Message thread. */
+    void renameMacro(int macro, const juce::String& name);
     /** True when a routing of `layer` (a matrix row or an effect route, as its source or "scaled by") reads macro
         `macro` (0 to 7); never for an empty layer. */
     [[nodiscard]] bool layerReadsMacro(int layer, int macro) const;

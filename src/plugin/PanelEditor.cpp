@@ -462,6 +462,12 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     const bool learnable = byPlace || parameterId.isNotEmpty();
     coolsynth::panel::Menu::Column column;
     column.items = { row(knobRowReset, "Reset", "Double-click", parameter != nullptr), row(knobRowType, "Enter value" + ellipsis, {}, knob->canType()) };
+    // a macro's knob on the Play strip: Rename… (WP15 E16), as Surge XT and Phase Plant rename a macro from its menu
+    int macro = -1;
+    if (parameterId.startsWith("macro") && parameterId.length() == 6 && ! panelBoard->rack().placeOf(*knob).has_value())
+        macro = juce::jlimit(-1, coolsynth::synth::v3::macroCount - 1, static_cast<int>(parameterId.getLastCharacter() - '1'));
+    if (macro >= 0)
+        column.items.push_back(row(knobRowRename, "Rename" + ellipsis));
     // Modulate with › (WP12 "Making a routing without a mouse"), on a rack's knob or bar a source can reach: the source
     // strip's groups, then the macros by their names, a rule between; ticked when it moves the knob already, left out
     // when it cannot reach it; with the layer's slots in use, its rows dim under the notice's words
@@ -556,7 +562,7 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     juce::Component::SafePointer<PanelEditor> self(this);
     juce::Component::SafePointer<coolsynth::controls::Knob> safeKnob(knob);
     const auto label = knob->name;
-    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, byPlace, place, parameterId, label, head, modLayer, removable](int chosen)
+    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, byPlace, place, parameterId, label, head, modLayer, removable, macro](int chosen)
     {
         if (self == nullptr || chosen == 0)
             return;
@@ -572,6 +578,10 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
             case knobRowType:
                 if (safeKnob != nullptr)
                     safeKnob->startTyping();
+                return;
+            case knobRowRename:
+                if (safeKnob != nullptr && macro >= 0)
+                    self->renameMacro(macro, *safeKnob);
                 return;
             case knobRowLearn:
                 self->learn(static_cast<int>(byPlace ? place : cm::Place::knob1), byPlace ? juce::String() : parameterId, label);
@@ -623,6 +633,35 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
         setup.setMap(std::move(changed));
         self->panelBoard->setNotice("MIDI mapping removed.", 2500);
     });
+}
+
+void PanelEditor::renameMacro(int macro, juce::Component& knob)
+{
+    // The Rename box of the sound list's rows (D427), for a macro (WP15 E16): under the knob's name, its name selected to
+    // type over; a Free one starts from "Macro N". An empty name, or the plain one, gives the plain name back.
+    auto* k = dynamic_cast<coolsynth::controls::Knob*>(&knob);
+    if (k == nullptr || ! juce::isPositiveAndBelow(macro, coolsynth::synth::v3::macroCount))
+        return;
+    const auto plain = "Macro " + juce::String(macro + 1);
+    const auto own = synth.macroNames()[static_cast<std::size_t>(macro)];
+    const auto start = own.isNotEmpty() ? own : k->name == "Free" ? plain : k->name;
+    auto& board = *panelBoard;
+    const auto under = board.getLocalArea(k, k->getLocalBounds()).toFloat();
+    coolsynth::panel::SmallBox::Rename actions;
+    actions.subject = "macro";
+    actions.allowEmpty = true;
+    actions.maxLength = 12; // a name under its knob runs no further than the knobs beside it (78 apart)
+    juce::Component::SafePointer<PanelEditor> self(this);
+    actions.rename = [self, macro, plain](const juce::String& name, bool)
+    {
+        if (self == nullptr)
+            return false;
+        self->synth.renameMacro(macro, name == plain ? juce::String() : name);
+        self->panelBoard->setNotice(name.isEmpty() || name == plain ? plain + ": its plain name back" : plain + " renamed " + name, 4000);
+        self->panelBoard->catchUp();
+        return true;
+    };
+    board.smallBox().showRenameAt(start, { std::round(under.getX()), std::round(under.getBottom() + 4.0f) }, std::move(actions));
 }
 
 std::vector<coolsynth::panel::Menu::Item> PanelEditor::hostRows(juce::RangedAudioParameter& parameter)

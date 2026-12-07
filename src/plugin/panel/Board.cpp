@@ -404,6 +404,7 @@ namespace coolsynth::panel
             }
         }
         cards->outlineSource(source);
+        cards->pointAt(from); // a row label under it lights as a button (WP15 E15)
     }
 
     namespace
@@ -925,6 +926,8 @@ namespace coolsynth::panel
         cards->closeAll();
         const int before = designHeight();
         view.showTab(tab);
+        if (tab == 0 || tab == 1)
+            model.followTab(tab); // one layer in view (WP15 E10): the card pressed last, a controller's knobs, GLIDE
         layOut();
         lidFace->poll();
         if (designHeight() != before && host.heightChanged) // never as built (D377); kept should a layer's own height differ

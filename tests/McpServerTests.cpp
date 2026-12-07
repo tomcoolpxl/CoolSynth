@@ -685,7 +685,7 @@ public:
                 (void) clickNamed(opener + ".Rename" + dots);
                 expect(box.showing() && box.mode() == Mode::rename, "the Rename box");
                 screenNow = readScreen();
-                expect(lineOf(screenNow, "  rename: ").contains("small box, Rename \"Mcp Lead\""), lineOf(screenNow, "  rename: "));
+                expect(lineOf(screenNow, "  rename: ").contains("small box, Rename sound \"Mcp Lead\""), lineOf(screenNow, "  rename: ")); // WP15 E16: the box names its subject
                 expect(lineOf(screenNow, "  rename.field: ").contains("\"Mcp Lead\""), lineOf(screenNow, "  rename.field: "));
                 expect(lineOf(screenNow, "  rename.Name already in use: ").contains("not shown"), "its own name is not in use");
                 for (const char* name : { "rename", "rename.field", "rename.Rename", "rename.Cancel" })
@@ -822,6 +822,8 @@ public:
             controllerByMcp(*synth, *panel, panelServer);
             // WP12: the keys tool, read_screen's FOCUS line, the focus mark pictured (keysByMcp)
             keysByMcp(*synth, *panel, panelServer);
+            // WP15 bundle 5: an off slot's idle knobs, "N more"'s dot, a macro's Rename box, a Free macro (seeingByMcp)
+            seeingByMcp(*synth, *panel, panelServer);
         }
     }
 
@@ -1087,6 +1089,123 @@ private:
         expect(clickNamed("controller.close").startsWith("Clicked") && ! panel.board().controllerCard().showing(), "closed");
         expect(! readScreen().contains("controller.load:"), "its names gone with it");
         setup.useForTesting({});
+    }
+
+    /** WP15 bundle 5 (D443): what the panel holds, read and worked by name. An off slot's knobs say "idle: slot off" in
+        read_screen; a folded card's `.more.dot` is read and pictured; a macro's Rename… by `macro.1.menu`, its field filled
+        through the click tool's choice; a Free macro turned by the click tool, idle "not assigned"; a row label lit by the
+        hover tool. */
+    MCP_TEST_APART void seeingByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)
+        {
+            auto* params = new juce::DynamicObject();
+            params->setProperty("name", toolName);
+            params->setProperty("arguments", juce::var(arguments));
+            return server.handleMessage(request(27, "tools/call", juce::var(params)));
+        };
+        const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf("  " + start + ": ", false, false).upToFirstOccurrenceOf("\n", false, false); };
+        const auto clickNamed = [&](const juce::String& name, const juce::String& choice = {})
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", name);
+            if (choice.isNotEmpty())
+                arguments->setProperty("choice", choice);
+            const auto answer = firstText(tool("click", arguments));
+            panel.frameNow();
+            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            return answer;
+        };
+        const auto isPicture = [&](const juce::String& area)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("area", area);
+            arguments->setProperty("zoom", 2);
+            const auto answer = tool("screenshot", arguments);
+            const bool image = answer["result"]["content"][0]["type"].toString() == "image";
+            expect(image, "a picture of " + area + ": " + answer["result"]["content"][0]["text"].toString());
+            return image;
+        };
+        beginTest("MCP: an off slot's idle knobs, a folded card's dot, a macro renamed by name, a Free macro turned (WP15 bundle 5)");
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", "Supersaw");
+            expect(firstText(tool("load_preset", arguments)).contains("Supersaw"));
+        }
+        if (! synth.getViewState().lidOpen)
+            (void) clickNamed("lid");
+        (void) clickNamed("tab.layerA");
+
+        // E11: G1 off, its knobs idle in read_screen; on again
+        (void) clickNamed("card.A.G1.lamp");
+        auto screen = readScreen();
+        expect(lineOf(screen, "card.A.G1.knob.1").contains("idle: slot off"), lineOf(screen, "card.A.G1.knob.1"));
+        expect(lineOf(screen, "card.A.G1").contains(", off)"), lineOf(screen, "card.A.G1"));
+        (void) clickNamed("card.A.G1.lamp");
+        expect(! lineOf(readScreen(), "card.A.G1.knob.1").contains("idle:"), "on again");
+
+        // E15: a hidden setting of G1 modulated: "N more"'s dot read and pictured
+        auto& routings = synth.getModRoutings();
+        juce::String hidden;
+        for (const auto& s : panel.board().rack().viewOf(0, 0).settings.rest)
+            if (hidden.isEmpty() && s.id.isNotEmpty() && ! s.chooser
+                && routings.reach(0, static_cast<int>(sv3::ModSource::lfo1), s.id) == coolsynth::ui::ModRoutings::Reach::yes)
+                hidden = s.id;
+        expect(hidden.isNotEmpty() && routings.add(0, static_cast<int>(sv3::ModSource::lfo1), hidden, 0.25f) >= 0, "a hidden setting modulated");
+        panel.frameNow();
+        screen = readScreen();
+        expect(lineOf(screen, "card.A.G1.more.dot").startsWith("dot, in the ring colour of ") && lineOf(screen, "card.A.G1.more.dot").contains("LFO 1"),
+               lineOf(screen, "card.A.G1.more.dot"));
+        expect(lineOf(screen, "card.A.G1.more").contains("modulated: "), lineOf(screen, "card.A.G1.more"));
+        (void) isPicture("card.A.G1.more.dot");
+        for (const auto& r : routings.movers(hidden))
+            if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                routings.remove(r);
+        panel.frameNow();
+
+        // E15: a row label lit by the hover tool
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", "rack.A.sources");
+            const auto hovered = firstText(tool("hover", arguments));
+            expect(hovered.startsWith("Hovered rack.A.sources"), hovered.substring(0, 160));
+            expect(lineOf(readScreen(), "rack.A.sources").contains("lit"), lineOf(readScreen(), "rack.A.sources"));
+            auto* off = new juce::DynamicObject();
+            off->setProperty("name", "nothing");
+            (void) tool("hover", off);
+        }
+
+        // E16: Rename… by name, its field filled by the click tool's choice
+        const juce::String rename(juce::CharPointer_UTF8("macro.1.menu.Rename\xe2\x80\xa6"));
+        (void) clickNamed("macro.1.menu");
+        expect(readScreen().contains("  " + rename + ": "), "Rename in read_screen");
+        (void) clickNamed(rename);
+        screen = readScreen();
+        expect(lineOf(screen, "rename").startsWith("small box, Rename macro"), lineOf(screen, "rename"));
+        (void) clickNamed("rename.field", "Grit");
+        (void) isPicture("rename");
+        (void) clickNamed("rename.Rename");
+        expectEquals(synth.macroNames()[0], juce::String("Grit"), "renamed by name");
+        expect(lineOf(readScreen(), "macro.1").contains("Grit"), lineOf(readScreen(), "macro.1"));
+        expect(synth.undo(), "one step back");
+        panel.frameNow();
+
+        // E16: a Free macro turned by the click tool, its line idle
+        for (int m = 8; m >= 1; --m)
+            if (synth.macroNames()[static_cast<std::size_t>(m - 1)].isEmpty() && ! synth.layerReadsMacro(0, m - 1) && ! synth.layerReadsMacro(1, m - 1))
+            {
+                const auto name = "macro." + juce::String(m);
+                expect(lineOf(readScreen(), name).contains("idle: not assigned"), lineOf(readScreen(), name));
+                auto* arguments = new juce::DynamicObject();
+                arguments->setProperty("name", name);
+                arguments->setProperty("value", 0.6);
+                const auto answer = firstText(tool("click", arguments));
+                expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+                break;
+            }
     }
 
     /** WP11 bundle 2 (D443): a card's slot menu by `card.A.P2.menu`, its rows by their words and pictured, Change type
