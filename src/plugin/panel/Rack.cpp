@@ -5137,7 +5137,7 @@ namespace coolsynth::panel
                 const auto middle = board->getLocalPoint(k, k->centre());
                 if (passes(*k) && uncovered(*k, middle))
                 {
-                    const float r = k->look().size * 0.5f - 11.0f + 7.5f + 3.0f * static_cast<float>(juce::jmin<std::size_t>(k->rings.size(), 2));
+                    const float r = k->look().size * 0.5f - 11.0f + 7.5f + 3.0f * static_cast<float>(std::min(k->rings.size(), std::size_t { 2 }));
                     parts.push_back({ DragLayer::Lit::Kind::ring, juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(middle) });
                     found.add(names.nameOf(*k));
                 }

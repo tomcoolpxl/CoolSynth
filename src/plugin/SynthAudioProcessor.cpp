@@ -314,16 +314,27 @@ namespace
     juce::String exactText(float value)
     {
         std::array<char, 32> text {};
+       #if defined(__APPLE__)
+        // Apple's library has the float to_chars from macOS 13.3 and from_chars from 26 only: nine significant digits
+        // read back the same float too, and either form reads on either system.
+        const int length = std::snprintf(text.data(), text.size(), "%.9g", static_cast<double>(value));
+        return juce::String(text.data(), static_cast<std::size_t>(juce::jlimit(0, static_cast<int>(text.size()) - 1, length)));
+       #else
         const auto end = std::to_chars(text.data(), text.data() + text.size(), value).ptr;
         return juce::String(text.data(), static_cast<std::size_t>(end - text.data()));
+       #endif
     }
 
     float exactValue(const juce::String& text)
     {
         const auto s = text.trim().toStdString();
+       #if defined(__APPLE__)
+        return std::strtof(s.c_str(), nullptr);
+       #else
         float value = 0.0f;
         std::from_chars(s.data(), s.data() + s.size(), value);
         return value;
+       #endif
     }
 }
 
