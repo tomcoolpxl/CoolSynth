@@ -103,7 +103,7 @@ CHORD: the knobs CHORD and STRUM, and LEARN, which takes the next chord played.
 
 The tabs LAYER A, LAYER B and MATRIX.
 - A layer's tab shows SOLO or MUTED while a layer is soloed.
-- Beside them: BALANCE, DETUNE and SPREAD for the two layers, dragged left or right.
+- Beside them: BALANCE, DETUNE and SPREAD for the two layers, bars dragged left or right that work as knobs do: Shift, the wheel, a double-click to reset, Ctrl-click or Enter to type, the knob's right-click menu with MIDI learn and Lock.
 - At the right, on a layer's tab, a dashed box shows the other layer's blocks, as `LAYER B VA → AMP`, with CLICK TO EDIT.
 
 A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`.
@@ -166,8 +166,9 @@ The modulator row shows the chosen source: its name, how many settings it moves 
 Every knob on the panel works the same.
 - Drag up or down; with Shift held, finer.
 - The wheel moves it a step.
-- A double-click puts it back to its start.
-- A double-click on its number, or Enter on a knob that has the keyboard, types a value; Enter sets it, Escape leaves it.
+- A double-click anywhere on it puts it back to its start.
+- Ctrl-click (Cmd-click on a Mac), Enter on a knob that has the keyboard, or `Enter value…` in its menu types a value; Enter sets it, Escape leaves it.
+- A typed value that is not one is refused: the hint line says so, as `Cutoff: "abc" is not a value`, and the box stays open.
 - Its number follows while it moves, and the hint line names it with its value.
 - One drag is one undo step: Ctrl+Z undoes, Ctrl+Y redoes.
 
@@ -184,7 +185,7 @@ A knob moved by modulation draws a ring outside its band for each of its two lar
 
 While a note plays, the value in use shows as a moving arc from the set value to where the sound is now, with a dot at its tip.
 On a very narrow effect card the small knob shows its band, one ring (its largest modulation), the moving arc and the dot; a second modulation shows only in its box and the Matrix.
-A knob whose setting is locked shows a padlock in place of its value, a small knob on its cap, and the hint line adds `locked` (see Right-click menus). A slot's setting locked on another type shows no padlock; its hint adds `locked on Ladder`.
+A knob whose setting is locked shows a padlock on its cap, every size, its value lettered under it as unlocked; BALANCE, DETUNE and SPREAD show it inside their bar, left of the value; and the hint line adds `locked` (see Right-click menus). A slot's setting locked on another type shows no padlock; its hint adds `locked on Ladder`.
 
 ## The knob's box
 
@@ -278,9 +279,9 @@ The keys: five octaves from C2, played with the mouse; held keys turn orange.
 
 ## Right-click menus
 
-Every knob, on a card, a macro, an Always knob or in the Arp and Chord box, has one menu, headed by the knob's place, as `A · P2 Ladder · Cutoff`.
+Every knob, on a card, a macro, an Always knob, in the Arp and Chord box, and BALANCE, DETUNE and SPREAD, has one menu, headed by the knob's place, as `A · P2 Ladder · Cutoff`.
 - `Reset`, with `Double-click` at its right: the same as a double-click.
-- `Enter value…`, which opens the typing box on the knob's number; dim on a small knob, which has no number.
+- `Enter value…`, with `Ctrl-click` at its right, which opens the typing box on the knob's number; dim on a small knob, which has no number.
 - `Modulate with ›`, on a knob of the open lid's cards: the sources that can reach the setting, the envelopes, the LFOs, the other sources, then the macros by their names; one that moves it already is ticked.
   - Picking one adds it at +25 %, as a drop does, and opens the knob's box; picking a ticked one opens the box.
 - Under it, each modulation of the knob as `Remove LFO 1` with its amount at the right, and `Remove all modulation` with two or more.

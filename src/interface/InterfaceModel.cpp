@@ -395,12 +395,14 @@ namespace coolsynth::ui
         if (const auto& a = synth.layerSound(0); a.combination && a.combinedWith(synth.layerSound(1)))
         {
             notice = a.name + " uses both layers: A and B replaced.";
+            importantNotice = false;
             ++notices;
         }
         // Knobs 5 to 8 stayed layer A's, layer B plays its own macros where it starts (D390, WP11's words)
         else if (loaded && layer == 1 && synth.lastLoadKeptMacros())
         {
             notice = synth.layerSound(1).name + "'s macros stay at default: " + synth.layerSound(0).name + " uses macros 5 to 8.";
+            importantNotice = false;
             ++notices;
         }
         touched();
@@ -485,6 +487,7 @@ namespace coolsynth::ui
            #else
             notice = "Could not move \"" + soundName(sound) + "\" to the Recycle Bin.";
            #endif
+            importantNotice = false;
             ++notices;
             touched();
             return false;
@@ -1706,6 +1709,13 @@ namespace coolsynth::ui
     {
         // a slot's setting answers its type's start (GenericSlotParameter::getDefaultValue, WP15 E1)
         setNormalised(p, p.getDefaultValue());
+    }
+
+    void InterfaceModel::refuse(const juce::String& words)
+    {
+        notice = words;
+        importantNotice = true;
+        ++notices;
     }
 
     bool InterfaceModel::isLocked(const juce::RangedAudioParameter& p) const { return synth.isLocked(p.paramID); }

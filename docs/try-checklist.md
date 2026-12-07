@@ -93,8 +93,9 @@ The keys:
 - Right-click a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`, `Copy layer`, `Paste into layer A`, `Paste into layer B`.
   - Solo: the tab gets a SOLO tag and the other a MUTED tag.
   - The Paste rows are dim until `Copy layer`. Copy layer A, Paste into layer B: layer B plays as A did; "Pasted <name> into layer B".
-- BALANCE, DETUNE and SPREAD: drag each left and right.
-- A card: turn its knobs, double-click a number to type a value, click a knob's name for its box.
+- BALANCE, DETUNE and SPREAD: drag each left and right, the wheel, a double-click resets, Ctrl-click types ("A 20" on Balance), right-click for the knob's menu with MIDI learn and Lock. Do the bars read as settings to turn?
+- A card: turn its knobs, double-click one anywhere: it resets; Ctrl-click a knob to type a value, click a knob's name for its box.
+  - Type "abc" and Enter: the hint line says `"abc" is not a value` and the box stays open; Escape keeps the old value.
   - The lamp: the slot goes silent with no click, and starts fresh when switched on. The Amp and Notes cards have no lamp. Off, are its pale knobs and screen clear enough?
   - The arrow makes the card compact: the bars have an orange fill. Look at a Modal or VA blend and at Chip's and FM4's bars: do the short forms read ("Mtl>Glss 85%", "Tri+Saw+Pls")?
   - "N MORE" unfolds the card over the rows below; LESS or a click outside folds it. Modulate a hidden setting: a dot shows by N MORE; is it seen?
@@ -130,14 +131,14 @@ A modulated knob:
 ## The right-click menus
 
 On a knob:
-- Right-click a card's knob: its head is the place, as `A · P2 Ladder · Cutoff`; then `Reset` (`Double-click` at its right), `Enter value…`, `Modulate with ›`, `MIDI learn`, `Remove MIDI mapping`, `MIDI controller setup…`, `Lock through sound changes`.
+- Right-click a card's knob: its head is the place, as `A · P2 Ladder · Cutoff`; then `Reset` (`Double-click` at its right), `Enter value…` (`Ctrl-click` at its right), `Modulate with ›`, `MIDI learn`, `Remove MIDI mapping`, `MIDI controller setup…`, `Lock through sound changes`.
   - Modulate with ›: pick LFO 2; it is added at +25 % and the box opens on it. Open the menu again: LFO 2 is ticked, and picking it opens the box.
   - A modulated knob's menu lists `Remove LFO 2 +25 %` and so on, and `Remove all modulation` with two or more; each one Ctrl+Z.
-  - A macro, an Always knob and the Arp box's knobs have the same menu without Modulate with.
+  - A macro, an Always knob, the Arp box's knobs and BALANCE, DETUNE and SPREAD have the same menu without Modulate with.
   - In a DAW a `Host ›` row holds the DAW's own items.
 
 Lock:
-- Lock through sound changes on a filter's Cutoff: a padlock in place of its value, the hint line adds "locked", and the notice ends ": locked, it keeps its value when a sound loads".
+- Lock through sound changes on a filter's Cutoff: a padlock on its cap, its value still read under it, the hint line adds "locked", and the notice ends ": locked, it keeps its value when a sound loads".
 - Load another sound into that layer, with the same filter type in that slot: Cutoff keeps its value. With another type there, the lock does not hold: no padlock, and the knob's hint says "locked on Ladder".
 - The row now reads `Unlock`.
 - Save the project in a DAW, close it, open it: the padlock is still there. Prefs > RESET SOUND… clears every lock.

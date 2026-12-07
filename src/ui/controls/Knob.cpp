@@ -1,6 +1,7 @@
 #include "ui/controls/Knob.h"
 
 #include "interface/InterfaceModel.h"
+#include "parameters/TextToValue.h"
 #include "ui/kit/Fonts.h"
 #include "ui/kit/Text.h"
 
@@ -314,9 +315,9 @@ namespace coolsynth::controls
 
     juce::Rectangle<float> Knob::padlockArea() const
     {
-        if (isSmall(size))
-            return juce::Rectangle<float>(7.0f, 9.0f).withCentre(centre());
-        return juce::Rectangle<float>(7.0f, 9.0f).withCentre(numberArea().getCentre());
+        // on the cap's middle, every size (WP15 bundle 6): beside the value it cut 2,246 of 10,127 slot values on the
+        // card's 56 line, Cutoff's "12.00 kHz" among them; on the cap the value keeps its whole line
+        return juce::Rectangle<float>(padlockWidth, 9.0f).withCentre(centre());
     }
 
     bool Knob::refresh()
@@ -348,40 +349,79 @@ namespace coolsynth::controls
         changed();
     }
 
+    int Knob::wheelNotches(const juce::MouseWheelDetails& wheel, float& sum) { return wheelSteps(wheel, sum); }
+
+    std::optional<float> Knob::valueOfTyped(juce::RangedAudioParameter& p, const juce::String& typed)
+    {
+        // a text that says no value is refused, as Surge XT's type-in refuses it ("Invalid value!", its
+        // TypeinParamEditor), not read as the lowest value or the one there (WP15 bundle 6)
+        const auto text = typed.trim();
+        if (! coolsynth::parameters::saysAValue(text, [&p](float v) { return p.getText(v, 1024); }))
+            return std::nullopt;
+        // "50" on a setting shown in per cent is 50 %, as the player reads it (the package's check: a typed 50 sets
+        // a percentage knob to half); the parameter's own reading takes a bare number in its own units
+        auto wanted = text;
+        if (text.containsOnly("+-.0123456789") && p.getCurrentValueAsText().trim().endsWith("%"))
+            wanted = text + "%";
+        return juce::jlimit(0.0f, 1.0f, p.getValueForText(wanted));
+    }
+
+    juce::String Knob::refusalOf(const juce::String& settingName, const juce::String& typed)
+    {
+        return settingName + ": \"" + typed.trim() + "\" is not a value";
+    }
+
+    void Knob::drawPadlock(juce::Graphics& g, juce::Rectangle<float> at, juce::Colour ink)
+    {
+        // the padlock (WP11 bundle 3, D447): 7 by 9, a shackle over a body, in the number's ink
+        coolsynth::kit::noteDrawn("padlock", at);
+        const auto body = at.withTrimmedTop(4.0f);
+        g.setColour(ink);
+        g.fillRoundedRectangle(body, 1.0f);
+        juce::Path shackle;
+        shackle.addCentredArc(at.getCentreX(), at.getY() + 3.5f, 2.2f, 2.6f, 0.0f, -juce::MathConstants<float>::halfPi, juce::MathConstants<float>::halfPi, true);
+        shackle.lineTo(at.getCentreX() + 2.2f, body.getY() + 0.5f);
+        shackle.startNewSubPath(at.getCentreX() - 2.2f, at.getY() + 3.5f);
+        shackle.lineTo(at.getCentreX() - 2.2f, body.getY() + 0.5f);
+        g.strokePath(shackle, juce::PathStrokeType(1.2f));
+    }
+
     bool Knob::setTypedText(const juce::String& typed)
     {
         auto* p = binding.parameter;
         const auto text = typed.trim();
         if (p == nullptr || text.isEmpty())
             return false;
-        if (travel.has_value())
+        std::optional<float> at;
+        if (travel.has_value()) // its own turn (Volume): a text that says a value of its setting, then its turn's reading
         {
-            const auto at = travel->fromText ? travel->fromText(text) : std::nullopt;
-            if (at.has_value())
-                setFromOutside(*at);
-            return at.has_value();
+            if (coolsynth::parameters::saysAValue(text, [p](float v) { return p->getText(v, 1024); }) && travel->fromText)
+                at = travel->fromText(text);
         }
-        // "50" on a setting shown in per cent is 50 %, as the player reads it (the package's check: a typed 50 sets
-        // a percentage knob to half); the parameter's own reading takes a bare number in its own units
-        auto wanted = text;
-        if (text.containsOnly("+-.0123456789") && p->getCurrentValueAsText().trim().endsWith("%"))
-            wanted = text + "%";
-        setFromOutside(p->getValueForText(wanted));
+        else
+            at = valueOfTyped(*p, text);
+        if (! at.has_value())
+        {
+            model.refuse(refusalOf(name, text)); // the hint line, said as a refusal (WP15 bundle 6)
+            return false;
+        }
+        events.byPlayer();
+        setFromOutside(*at);
         return true;
     }
 
     juce::String Knob::hint(bool overNumber) const
     {
-        // WP11's grammar (D393, D400): name and value, then the mouse, every knob the same tail; on its number a
-        // double-click types a value
+        // WP11's grammar (D393, D400): name and value, then the mouse, every knob the same tail; a double-click resets
+        // all over it, its number too (WP15 bundle 6)
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         if (binding.parameter == nullptr)
             return describe ? describe() : name + ": not assigned";
         // a lock waiting for another type than the slot holds says where it is, and draws no padlock (WP15 E7)
         const auto waiting = lockedNow ? juce::String() : model.lockElsewhere(*binding.parameter);
         auto text = (describe ? describe() : name + ": " + binding.text) + (lockedNow ? dot + "locked" : waiting.isNotEmpty() ? dot + waiting : juce::String())
-                    + dot + "drag" + dot + "Shift: fine" + dot
-                    + (overNumber && ! isSmall(size) ? "double-click: type a value" : "double-click: reset");
+                    + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset";
+        juce::ignoreUnused(overNumber);
         if (onMenu)
             text << dot << "right-click: menu";
         if (idle())
@@ -417,39 +457,27 @@ namespace coolsynth::controls
         if (idle())
             g.beginTransparencyLayer(idleOpacity);
         const auto endPale = [&] { if (idle()) g.endTransparencyLayer(); };
-        // the padlock (WP11 bundle 3, D447): 7 by 9, a shackle over a body, in the number's ink
-        const auto padlock = [&](juce::Rectangle<float> at, juce::Colour ink)
-        {
-            const auto body = at.withTrimmedTop(4.0f);
-            g.setColour(ink);
-            g.fillRoundedRectangle(body, 1.0f);
-            juce::Path shackle;
-            shackle.addCentredArc(at.getCentreX(), at.getY() + 3.5f, 2.2f, 2.6f, 0.0f, -juce::MathConstants<float>::halfPi, juce::MathConstants<float>::halfPi, true);
-            shackle.lineTo(at.getCentreX() + 2.2f, body.getY() + 0.5f);
-            shackle.startNewSubPath(at.getCentreX() - 2.2f, at.getY() + 3.5f);
-            shackle.lineTo(at.getCentreX() - 2.2f, body.getY() + 0.5f);
-            g.strokePath(shackle, juce::PathStrokeType(1.2f));
-        };
         if (isSmall(size))
         {
             // its one ring, the arc and dot (D422, D444); no number; locked, the padlock on its cap
             coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
             if (lockedNow)
-                padlock(padlockArea(), skin.colours.number);
+                drawPadlock(g, padlockArea(), skin.colours.number);
             endPale();
             return;
         }
         coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
+        // locked, the padlock on its cap as a small knob's, its value lettered as unlocked: both read at once (WP15
+        // bundle 6; before, the padlock in the value's place)
+        if (lockedNow)
+            drawPadlock(g, padlockArea(), skin.colours.number);
         if (typingBox == nullptr && ! numberElsewhere.has_value())
         {
             if (lockedNow)
-                padlock(padlockArea(), skin.colours.number);
-            else
-            {
-                coolsynth::kit::wordInk(g, skin.colours.number);
-                g.setFont(numberFont());
-                coolsynth::kit::shapedText(g, binding.text, numberArea(), juce::Justification::centred, false);
-            }
+                coolsynth::kit::noteDrawn("text", numberArea(), binding.text);
+            coolsynth::kit::wordInk(g, skin.colours.number);
+            g.setFont(numberFont());
+            coolsynth::kit::shapedText(g, binding.text, numberArea(), juce::Justification::centred, false);
         }
         endPale();
     }
@@ -473,6 +501,20 @@ namespace coolsynth::controls
     {
         if (canType() && typingBox == nullptr)
             openTyping();
+    }
+
+    bool Knob::typeValue(const juce::String& text)
+    {
+        if (text.trim().isEmpty())
+            return false;
+        startTyping();
+        if (typingBox == nullptr)
+            return false;
+        typingBox->setText(text, false);
+        placeTyping();
+        if (typingBox->onReturnKey)
+            typingBox->onReturnKey();
+        return typingBox == nullptr; // closed: set; open: refused
     }
 
     void Knob::mouseDown(const juce::MouseEvent& e)
@@ -562,6 +604,11 @@ namespace coolsynth::controls
         dragging = false;
         menuClick = false;
         ++pressSerial;
+        if (clicked && e.mods.isCommandDown() && canType())
+        {
+            startTyping(); // Ctrl-click (Cmd-click on a Mac) types, as Bitwig's (WP15 bundle 6)
+            return;
+        }
         if (clicked && onClick)
             onClick();
     }
@@ -583,20 +630,17 @@ namespace coolsynth::controls
             }
             return;
         }
-        if (numberArea().contains(e.position))
-            openTyping();
-        else
-        {
-            events.byPlayer();
-            reset();
-        }
+        // one meaning all over it (WP15 bundle 6): reset, its number too, as Vital, Surge XT, Phase Plant and Bitwig;
+        // typing is Ctrl-click, Return and the menu's Enter value…
+        events.byPlayer();
+        reset();
     }
 
     void Knob::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
     {
         if (binding.parameter == nullptr)
             return;
-        if (const int notches = wheelSteps(wheel, wheelSum); notches != 0)
+        if (const int notches = wheelNotches(wheel, wheelSum); notches != 0)
         {
             events.byPlayer();
             if (travel.has_value()) // a turn of its own (Volume): its notches join as every other knob's (WP15 E8)
@@ -612,6 +656,11 @@ namespace coolsynth::controls
 
     bool Knob::keyPressed(const juce::KeyPress& key)
     {
+        if (key == juce::KeyPress::escapeKey && typingBox != nullptr) // its box open, the keys still on the knob
+        {
+            closeTyping();
+            return true;
+        }
         if (keysFirst && keysFirst(key))
             return true;
         if (key == juce::KeyPress::returnKey && binding.parameter != nullptr && ! isSmall(size)) // a small knob has no number to type in
@@ -696,9 +745,20 @@ namespace coolsynth::controls
         box.onReturnKey = [this]
         {
             const auto text = typingBox->getText();
+            if (text.trim().isEmpty())
+            {
+                closeTyping(); // nothing typed: nothing set, as Escape
+                return;
+            }
+            // a text that says no value: refused on the hint line, the box stays open with it selected to type over,
+            // as Surge XT's type-in stays (WP15 bundle 6); Escape or a click away gives the old value back
+            if (! setTypedText(text))
+            {
+                if (typingBox != nullptr)
+                    typingBox->selectAll();
+                return;
+            }
             closeTyping();
-            events.byPlayer();
-            (void) setTypedText(text);
         };
         box.onEscapeKey = [this] { closeTyping(); };
         box.onFocusLost = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<Knob>(this)] { if (safe != nullptr) safe->closeTyping(); }); };

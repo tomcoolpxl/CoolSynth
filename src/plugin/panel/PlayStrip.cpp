@@ -736,6 +736,7 @@ namespace coolsynth::panel
             map.add("macro." + juce::String(i + 1), k, [&k]
             {
                 return "knob, " + k.name + (k.hasSetting() ? " = " + k.valueText() : juce::String(" (no setting)"))
+                       + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String()) // WP15 bundle 6
                        + (k.idle() ? ", idle: " + k.idleReason() : juce::String());
             });
             // its name and grip, dragged onto a knob (WP09, D443): the MCP's drag takes it; its right click the knob's menu
@@ -746,7 +747,10 @@ namespace coolsynth::panel
         for (int j = 0; j < alwaysCount; ++j)
         {
             auto& k = *always[static_cast<std::size_t>(j)];
-            map.add(alwaysIds[j], k, [&k] { return "knob, " + k.name + " = " + k.valueText(); });
+            map.add(alwaysIds[j], k, [&k]
+            {
+                return "knob, " + k.name + " = " + k.valueText() + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String());
+            });
         }
         map.add("lid", lid, [this]
         {

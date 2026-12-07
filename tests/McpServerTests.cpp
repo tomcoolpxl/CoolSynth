@@ -824,6 +824,8 @@ public:
             keysByMcp(*synth, *panel, panelServer);
             // WP15 bundle 5: an off slot's idle knobs, "N more"'s dot, a macro's Rename box, a Free macro (seeingByMcp)
             seeingByMcp(*synth, *panel, panelServer);
+            // WP15 bundle 6: a refused typed value on the hint line, a locked knob's value, the lid's settings' menu (knobPolishByMcp)
+            knobPolishByMcp(*synth, *panel, panelServer);
         }
     }
 
@@ -1091,6 +1093,114 @@ private:
         setup.useForTesting({});
     }
 
+    /** WP15 bundle 6 (D443): a text typed through the keys tool that says no value is refused, its words in read_screen's
+        HINT LINE; a locked knob's line gives its value and the padlock on its cap; the lid's Balance, Detune and Spread
+        open the knob menu by '.menu', its rows by their words, Lock clicked by name. */
+    MCP_TEST_APART void knobPolishByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
+    {
+        const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)
+        {
+            auto* params = new juce::DynamicObject();
+            params->setProperty("name", toolName);
+            params->setProperty("arguments", juce::var(arguments));
+            return server.handleMessage(request(28, "tools/call", juce::var(params)));
+        };
+        const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf("  " + start + ": ", false, false).upToFirstOccurrenceOf("\n", false, false); };
+        const auto clickNamed = [&](const juce::String& name)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", name);
+            const auto answer = firstText(tool("click", arguments));
+            panel.frameNow();
+            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            return answer;
+        };
+        const auto keys = [&](const juce::StringArray& pressed, const juce::String& from)
+        {
+            auto* arguments = new juce::DynamicObject();
+            juce::Array<juce::var> list;
+            for (const auto& k : pressed)
+                list.add(k);
+            arguments->setProperty("keys", list);
+            if (from.isNotEmpty())
+                arguments->setProperty("from", from);
+            const auto answer = firstText(tool("keys", arguments));
+            panel.frameNow();
+            return answer;
+        };
+        beginTest("MCP: a refused typed value on the hint line, a locked knob's value beside its padlock, the lid's settings' knob menu (WP15 bundle 6)");
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", "Supersaw");
+            expect(firstText(tool("load_preset", arguments)).contains("Supersaw"));
+        }
+        synth.clearLocks();
+        if (! synth.getViewState().lidOpen)
+            (void) clickNamed("lid");
+        (void) clickNamed("tab.layerA");
+
+        // a text that says no value, typed by the click tool's choice (as Enter value… then Return): refused in words,
+        // the box open; the keys tool's Escape from the knob closes it and the value stays
+        const auto before = lineOf(readScreen(), "card.A.P2.knob.1");
+        const auto typeInto = [&](const juce::String& name, const juce::String& text)
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", name);
+            arguments->setProperty("choice", text);
+            const auto answer = firstText(tool("click", arguments));
+            panel.frameNow();
+            return answer;
+        };
+        const auto typed = typeInto("card.A.P2.knob.1", "abc");
+        expect(typed.startsWith("Refused: Cutoff: \"abc\" is not a value"), typed.substring(0, 200));
+        auto screen = readScreen();
+        const auto hintLine = screen.fromFirstOccurrenceOf("HINT LINE: ", false, false).upToFirstOccurrenceOf("\n", false, false);
+        expect(hintLine.contains("Cutoff: \"abc\" is not a value"), "the refusal in read_screen: " + hintLine);
+        auto* cutoffKnob = dynamic_cast<coolsynth::controls::Knob*>(panel.board().map().find("card.A.P2.knob.1"));
+        expect(cutoffKnob != nullptr && cutoffKnob->typing(), "the box stays open");
+        (void) keys({ "Escape" }, "card.A.P2.knob.1");
+        expect(cutoffKnob != nullptr && ! cutoffKnob->typing(), "Escape from the knob closed it");
+        expectEquals(lineOf(readScreen(), "card.A.P2.knob.1"), before, "the value kept");
+        // a value that reads: set, the box closed; the lid's Balance takes "A 20"
+        expect(typeInto("card.A.P2.knob.1", "1.2 kHz").startsWith("Clicked card.A.P2.knob.1"), "1.2 kHz typed");
+        expect(lineOf(readScreen(), "card.A.P2.knob.1").contains("1.20 kHz"), lineOf(readScreen(), "card.A.P2.knob.1"));
+        expect(typeInto("tab.balance", "A 20").startsWith("Clicked tab.balance"), "A 20 typed on Balance");
+        expect(lineOf(readScreen(), "tab.balance").contains("Balance = A 20 %"), lineOf(readScreen(), "tab.balance"));
+        expect(typeInto("tab.detune", "wide").startsWith("Refused: Detune: \"wide\" is not a value"), "Detune refuses a word");
+        (void) keys({ "Escape" }, "tab.detune");
+
+        // a locked knob: its value and its padlock in its line
+        (void) clickNamed("card.A.P2.knob.1.menu");
+        (void) clickNamed("card.A.P2.knob.1.menu.Lock through sound changes");
+        screen = readScreen();
+        const auto knobLine = lineOf(screen, "card.A.P2.knob.1");
+        expect(knobLine.contains(" = ") && knobLine.contains("locked (a padlock on its cap)"), knobLine);
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("area", "card.A.P2.knob.1");
+            arguments->setProperty("zoom", 2);
+            expect(tool("screenshot", arguments)["result"]["content"][0]["type"].toString() == "image", "the locked knob pictured");
+        }
+        synth.clearLocks();
+        panel.frameNow();
+
+        // the lid's settings: the knob menu by name, Lock and MIDI learn among its rows, Lock clicked
+        for (const auto* name : { "tab.balance", "tab.detune", "tab.spread" })
+        {
+            const juce::String n(name);
+            expect(lineOf(readScreen(), n).contains(".menu"), lineOf(readScreen(), n));
+            (void) clickNamed(n + ".menu");
+            screen = readScreen();
+            expect(screen.contains("  " + n + ".menu.MIDI learn: ") && screen.contains("  " + n + ".menu.Lock through sound changes: "), n + ": its rows in read_screen");
+            (void) clickNamed(n + ".menu.Lock through sound changes");
+            expect(lineOf(readScreen(), n).contains("locked"), lineOf(readScreen(), n));
+        }
+        synth.clearLocks();
+        panel.frameNow();
+    }
+
     /** WP15 bundle 5 (D443): what the panel holds, read and worked by name. An off slot's knobs say "idle: slot off" in
         read_screen; a folded card's `.more.dot` is read and pictured; a macro's Rename… by `macro.1.menu`, its field filled
         through the click tool's choice; a Free macro turned by the click tool, idle "not assigned"; a row label lit by the
@@ -1292,7 +1402,7 @@ private:
         (void) clickNamed("card.A.P1.knob.1.menu.Lock through sound changes");
         screen = readScreen();
         expect(screen.contains("LOCKED through sound changes: ") && screen.contains("(pA.p1.p1)"), "read_screen lists the lock");
-        expect(screen.contains("locked (a padlock in place of its number)"), "the knob's own line says it");
+        expect(screen.contains("locked (a padlock on its cap)"), "the knob's own line says it");
         expect(firstText(tool("get_sound", new juce::DynamicObject())).fromFirstOccurrenceOf("\"locked\"", false, false).upToFirstOccurrenceOf("]", false, false).contains("pA.p1.p1"), "get_sound lists it");
         (void) clickNamed("card.A.P1.knob.1.menu");
         (void) clickNamed("card.A.P1.knob.1.menu.Unlock");

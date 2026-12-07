@@ -274,7 +274,7 @@ public:
                 juce::String said;
                 expect(settable->setFromOutside(0.75f, said) && std::abs(p->getValue() - 0.75f) < 1.0e-4f, juce::String(name) + " set from outside: " + said);
                 panel->frameNow();
-                expect(c->getHelpText() == c->getTitle() + ": " + p->getCurrentValueAsText().replace("%", " %").replace("  %", " %") + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset",
+                expect(c->getHelpText() == c->getTitle() + ": " + p->getCurrentValueAsText().replace("%", " %").replace("  %", " %") + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu",
                        c->getHelpText());
                 expect(synth->undo(), "one undo step");
                 expect(std::abs(p->getValue() - p->getDefaultValue()) < 1.0e-4f, juce::String(name) + " back");

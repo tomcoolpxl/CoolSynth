@@ -945,8 +945,14 @@ namespace coolsynth::panel
         // A number, read as the setting reads it (D378): "-35", "-35%" or "-35 %" is -35 %; words are refused
         auto* p = owner.amountParameter(owner.lineAt(index));
         const auto t = typed.trim().removeCharacters("% ");
-        if (p == nullptr || t.isEmpty() || ! t.containsOnly("+-.0123456789"))
+        if (p == nullptr || t.isEmpty())
             return false;
+        if (! t.containsOnly("+-.0123456789"))
+        {
+            // said on the hint line as a refusal, as a knob's (WP15 bundle 6)
+            owner.synth.getInterfaceModel().refuse(controls::Knob::refusalOf(getTitle(), typed));
+            return false;
+        }
         events.byPlayer();
         owner.routings.setAmount(owner.shown[static_cast<std::size_t>(owner.lineAt(index))].row, p->convertFrom0to1(p->getValueForText(typed)));
         owner.refresh();
@@ -974,8 +980,14 @@ namespace coolsynth::panel
         editor.onReturnKey = [this]
         {
             const auto typed = typingBox->getText();
+            if (typed.trim().isNotEmpty() && ! setTypedText(typed))
+            {
+                // refused (WP15 bundle 6): the box stays open, its text selected to type over; Escape keeps the amount
+                if (typingBox != nullptr)
+                    typingBox->selectAll();
+                return;
+            }
             closeTyping();
-            (void) setTypedText(typed);
         };
         editor.onEscapeKey = [this] { closeTyping(); };
         editor.onFocusLost = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<AmountBar>(this)] { if (safe != nullptr) safe->closeTyping(); }); };

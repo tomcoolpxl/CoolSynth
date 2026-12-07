@@ -291,6 +291,7 @@ namespace coolsynth::panel
             map.add(name, k, [&k]
             {
                 return "knob, " + k.name + (k.lettered.isNotEmpty() ? " (printed " + k.lettered + ")" : juce::String()) + " = " + k.valueText()
+                       + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String()) // WP15 bundle 6
                        + (k.idle() ? " (idle: " + k.idleReason() + ")" : juce::String());
             });
         }

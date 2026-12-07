@@ -89,7 +89,7 @@ Always: seven knobs that are there whatever the sound.
 On every knob, here, on the cards and in the Arp box:
 - Drag up or down to turn it; hold Shift to turn it finely.
 - The wheel steps it; a knob of choices steps one choice a notch.
-- A double-click on the knob resets it; a double-click on its value opens a box to type one. A typed "50" on a percentage is 50 %.
+- A double-click resets it; Ctrl-click (Cmd-click on a Mac) opens a box to type a value. A typed "50" on a percentage is 50 %. A value that does not read as one is refused: the hint line says so and the box stays open.
 - One drag is one undo step. Ctrl+Z undoes, Ctrl+Y redoes, 200 steps.
 - A right click opens its menu (see "The menus").
 
@@ -97,7 +97,7 @@ The band round a knob shows its value, from the start or, for a setting with a m
 
 A knob that does nothing at the moment is drawn pale and still turns: the arp's settings while the arp is off, a setting of a layer that is empty or muted by the other's Solo.
 
-A locked knob shows a padlock in place of its value.
+A locked knob shows a padlock on its cap, its value still under it.
 
 ## The sound list (lid closed)
 
@@ -178,7 +178,8 @@ Right-click Layer A or Layer B for the layer's menu:
 A soloed layer's tab carries a small Solo tag, the other layer's a Muted tag.
 
 Balance, Detune and Spread, on every tab: the mix between the layers ("A = B" in the middle), the cents between them, and how far apart they stand, A left and B right.
-- Drag left or right; Shift for fine; a double-click resets; the wheel steps.
+- Drag left or right; Shift for fine; a double-click resets; the wheel steps; Ctrl-click types a value, as "A 20" or "B 35" on Balance.
+- A right click opens the knob's menu, with MIDI learn and Lock through sound changes.
 
 On a layer's tab, the box at the row's end names the other layer and its blocks, "Layer B VA → Amp"; a click shows that layer.
 
@@ -408,7 +409,7 @@ Every menu has the panel's look: a head, rows, the current choice lit; a dim row
 
 A knob's menu, headed by its place, "A · P2 Ladder · Cutoff":
 - `Reset`, with `Double-click` at its right.
-- `Enter value…`, which opens the typing box; dim on a small knob.
+- `Enter value…`, with `Ctrl-click` at its right, which opens the typing box; dim on a small knob.
 - `Modulate with ›`, on a card's knob: the sources that can reach the setting, the envelopes, the LFOs, the other sources, then the macros by their names, a rule between each group. One that moves it already is ticked. Picking one adds it at +25 %, as a drop does, and opens the knob's box; picking a ticked one opens the box. With the layer's 24 slots in use, a dim first row says so and the sources are dim.
 - Then each modulation of the knob, `Remove LFO 1` with its amount, and `Remove all modulation` with two or more; each is one undo step.
 - `MIDI learn`, `Remove MIDI mapping`, `MIDI controller setup…`.
