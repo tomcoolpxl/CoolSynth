@@ -1,6 +1,6 @@
 # Trying the app: what to look at
 
-The copy to try is `build\try\CoolSynth.exe`, the build of 6 December with packages 9 to 12: drag to modulate, the Play face, the right-click menus and controllers, the keyboard and screen readers.
+The copy to try is `build\try\CoolSynth.exe`, 0.9.2 of 7 December: the loading, editing, Matrix and controller repairs since 0.9.0.
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
 Each line says what to do, then what should happen.
 
@@ -239,6 +239,19 @@ The MiniLab 3, its driver On:
 - Lid closed: the screen shows the sound list, " *" after the sound playing.
 - The pads stay dark and do nothing.
 
+## With a MiniLab 3
+
+Its driver On, in Prefs > MIDI CONTROLLER > SET UP… > MINILAB 3 DRIVER.
+- Prefs shows "MiniLab 3 (driver)" under MIDI CONTROLLER, not "None".
+- Learn a knob: right-click Cutoff > MIDI learn, turn the MiniLab's knob 1 right, then left: the hint line names it, as "Cutoff: CC 86 ch 1"; that knob then turns Cutoff, and a badge "CC86" sits on the Cutoff knob.
+- The guided setup, START…: the Browse knob step takes a turn of the main knob, the press step its press, each knob step a turn of that knob.
+- A sound whose macros 5 to 8 read FREE: lid closed, knobs 5 to 8 turn Glide, Brightness, Space and Volume, and each free macro's value line reads "→ GLIDE" and so on. A macro that moves something keeps its knob.
+- The badges, lid closed: 1 to 8 on the knobs the MiniLab's knobs turn, F1 to F4 on LAYER A, LAYER B, EFFECTS, VOLUME.
+- The badges, lid open: click a card; 1 to 8 move to its knobs, the macros keep none; F1 to F4 stay.
+- Switch the driver Off and unplug the MiniLab with no other controller: the badges go.
+- A fresh start: quit the app, plug in the MiniLab (or any keyboard), start the app; the keys play at once, with no visit to AUDIO AND MIDI SETTINGS….
+- Switch that input off in AUDIO AND MIDI SETTINGS…, restart: it stays off, and the hint line does not say "detected and mapped".
+
 A Novation Circuit or Circuit Tracks (a colleague has one):
 - On the Circuit, its Setup view (Shift + Save): MIDI CC out on.
 - A Circuit Tracks sets itself up when plugged in. Any other Circuit: Controller presets > "Novation Circuit / Circuit Tracks" > LOAD.
@@ -250,10 +263,13 @@ A Novation Circuit or Circuit Tracks (a colleague has one):
 In FL Studio, Live and REAPER, the VST3 and the CLAP. Bitwig waits (D380); the Mac waits (D376).
 
 In each:
-- The window opens at its design size, made smaller to fit the screen; the lid grows it.
+- A new CoolSynth's window opens at its design size, made smaller to fit the screen; the lid grows it.
 - Click a knob and press Tab, F6, the arrows: do the keys reach the panel?
 - Space with no button focused: the DAW's transport starts.
-- Ctrl+Z: CoolSynth's undo or the DAW's?
+- Ctrl+Z: CoolSynth's undo after an edit; with nothing to undo, the DAW's.
+- Lid closed, click a knob, press Down: the DAW gets it and no sound loads. Click the sound list, press Down: the list moves.
+- Open the lid on layer B, make the window larger, save the project, close and open it: the lid open on layer B, the window at its size.
+- Load a factory sound from the panel: the DAW's preset field names it.
 - Right-click a knob: `Host ›` with the DAW's own items for that setting; pick one.
 - Lock a setting, save the project, open it again: still locked.
 - Pick a sound in the DAW's program list, then Ctrl+Z in CoolSynth: the sound before.

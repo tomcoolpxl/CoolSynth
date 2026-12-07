@@ -19,9 +19,9 @@ machine modelled on the TR-808's.
 
 Get the latest `CoolSynth-Setup` installer from the [Releases page](https://github.com/tomcoolpxl/CoolSynth/releases). The release also has the VST3, the CLAP and the standalone app each as a zip of its own, and a list of checksums.
 
-CoolSynth runs on 64-bit Windows 10 or 11. Version 0.9.1 is for Windows only; the Mac version comes back after it.
+CoolSynth runs on 64-bit Windows 10 or 11. Version 0.9.2 is for Windows only; the Mac version comes back after it.
 
-Sounds and projects saved with CoolSynth 0.8.0 or older do not load in 0.9.0 and later; those of 0.9.0 load in 0.9.1.
+Sounds and projects saved with CoolSynth 0.8.0 or older do not load in 0.9.0 and later; those of 0.9.0 load in 0.9.2.
 
 ### Windows
 
@@ -122,7 +122,7 @@ Right-click any knob for Reset, Enter value, MIDI learn and Lock through sound c
 
 The browser opens over the whole window from the sound's name: filter by room, kind or what the sound is made with, search, hear a short phrase from a row's play button, give a sound stars. Its **SAMPLES** tab, also opened by a click on a Sample or Grain card's sample, picks what the card plays: a built-in sample, a library instrument, or your own file. Save your own sound with **PREFS > SAVE SOUND…**, a name and a kind; it lands in My sounds. An edited factory sound is proposed as "Supersaw 2", so it never passes for the factory one; a project whose saved sound's file is gone names it "(file missing)" and still plays it.
 
-A project from a version of CoolSynth that cannot read it is not loaded and is kept untouched: saving the project in your DAW writes it back as it came, until you load or edit a sound. Later versions open 0.9.0's projects and sounds. Choosing a sound in your DAW's program list is one undo step, as every load.
+A project from a version of CoolSynth that cannot read it is not loaded and is kept untouched: saving the project in your DAW writes it back as it came, until you load or edit a sound. Later versions open 0.9.0's projects and sounds. Choosing a sound in your DAW's program list is one undo step, as every load. A project keeps the lid, the tab and the window's size. In a DAW, Ctrl+Z with nothing to undo is the DAW's, and the arrows work the sound list only after a click on it.
 
 Preferences also hold the theme, **GRAPHITE** or **SILVER**, and **KNOB VALUE ARCS** to switch off the bright band on every knob.
 
@@ -140,7 +140,7 @@ Set your keyboard's size in **PREFS > KEYBOARD SIZE** to see its keys marked on 
 
 In a DAW, the simplest way to put your controller's knobs on CoolSynth is the DAW's own mapping (MIDI Map in Live, Link to controller in FL Studio, Quick Controls in Cubase, learn in Bitwig or Reaper). CoolSynth lists its eight macros, Glide, Brightness, Space and the master volume first, and the macros carry the sound's own names, such as "1 Bite".
 
-CoolSynth can also learn your controller itself, the way the MiniLab works; its pads do nothing in CoolSynth. With the lid open, its eight knobs hold the open card's settings, eight at a time, the card outlined on the panel; its browse knob steps from card to card, and a Page button, if you set one up, or Shift with the browse knob, steps through a card's settings. With the lid closed the knobs hold the 8 macros and the browse knob scrolls the sound list. Faders 1 to 4 are the volumes of Layer A, Layer B, the Effects and the whole sound. The Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Native Instruments Komplete Kontrol M32 and A-series and the Novation Circuit Tracks set themselves up when plugged in, unless you saved a setup of your own; the first Novation Circuit is picked from the list in **PREFS > MIDI CONTROLLER > SET UP…**, and either Circuit sends its knobs once CC out is on in its Setup view. For anything else, open **PREFS > MIDI CONTROLLER > SET UP…** and **START…** for the guided setup, or right-click a knob and choose **MIDI learn**. In FL Studio this needs your keyboard on a numbered MIDI port, the same in FL's MIDI settings and in the plugin wrapper's **Settings** tab.
+CoolSynth can also learn your controller itself, the way the MiniLab works; its pads do nothing in CoolSynth. With the lid open, its eight knobs hold the open card's settings, eight at a time, the card outlined on the panel; its browse knob steps from card to card, and a Page button, if you set one up, or Shift with the browse knob, steps through a card's settings. With the lid closed the knobs hold the 8 macros and the browse knob scrolls the sound list; of macros 5 to 8, one marked FREE hands its knob on, 5 to Glide, 6 to Brightness, 7 to Space and 8 to Volume. Faders 1 to 4 are the volumes of Layer A, Layer B, the Effects and the whole sound. Small numbered badges on the panel show what each knob and fader holds now. The Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Native Instruments Komplete Kontrol M32 and A-series and the Novation Circuit Tracks set themselves up when plugged in, unless you saved a setup of your own; the first Novation Circuit is picked from the list in **PREFS > MIDI CONTROLLER > SET UP…**, and either Circuit sends its knobs once CC out is on in its Setup view. For anything else, open **PREFS > MIDI CONTROLLER > SET UP…** and **START…** for the guided setup, or right-click a knob and choose **MIDI learn**. In FL Studio this needs your keyboard on a numbered MIDI port, the same in FL's MIDI settings and in the plugin wrapper's **Settings** tab.
 
 In FL Studio your keys play the channel selected in the Channel Rack, and FL moves that selection by itself: when a hardware synth or groovebox sends a program change (a patch or project switched on it), and when you click a clip in the Playlist. If your keys start playing another instrument:
 
@@ -150,7 +150,7 @@ In FL Studio your keys play the channel selected in the Channel Rack, and FL mov
 
 ## The app
 
-**PREFS > AUDIO AND MIDI SETTINGS…** chooses the sound card, its buffer size and the MIDI inputs.
+**PREFS > AUDIO AND MIDI SETTINGS…** chooses the sound card, its buffer size and the MIDI inputs. A keyboard plugged in plays at once; an input you switch off there stays off.
 
 On its first start the app takes Windows Audio's low-latency mode at 128 samples where the sound card allows it, else its exclusive mode, else the shared mode, "Windows Audio". What you choose in the settings is kept. In the shared mode the buffer size has no effect.
 
@@ -158,7 +158,7 @@ On its first start the app takes Windows Audio's low-latency mode at 128 samples
 
 ## Arturia MiniLab 3
 
-CoolSynth takes over the MiniLab's screen and knobs, in the app and in a DAW: the screen shows the sound or the open card, and the setting you're turning. Its pads do nothing in CoolSynth. With CoolSynth on several tracks, the window you opened last gets it. In a DAW it needs Windows 11 24H2 or later; on a Mac it hasn't been tried yet.
+CoolSynth takes over the MiniLab's screen and knobs, in the app and in a DAW: the screen shows the sound or the open card, and the setting you're turning. Its pads do nothing in CoolSynth. MIDI learn and the guided setup hear it while CoolSynth drives it. With CoolSynth on several tracks, the window you opened last gets it. In a DAW it needs Windows 11 24H2 or later; on a Mac it hasn't been tried yet.
 
 The installer adds a MiniLab script to Ableton Live, Bitwig Studio and FL Studio, so the pads don't also play notes there. If your DAW already used another MiniLab setup, see [the MiniLab in a DAW](docs/minilab.md) for the one setting to change.
 

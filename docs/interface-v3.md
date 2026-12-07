@@ -17,11 +17,12 @@ It is 1280 wide at its design size.
 - The Matrix tab is as tall as the layer tab shown last, so changing tab never changes the window's height.
 
 The corner resizes the window and keeps its shape, from half the design size up to the screen's height.
-- A new window opens at the design size; the size chosen is not kept.
+- A window opens at the size it had when the project was saved, the design size for a new one; the app opens at its size from last time.
 - In the app the window moves up when the lid would push it past the bottom of the screen.
 
 Remembered on this computer, for every CoolSynth: the theme, the value arcs switch, folded rows, compact cards, folded keys, effect cards' sizes and pins, the source chosen in the modulator row.
-Kept while the plugin stays loaded, not saved: the lid, the tab, List or Grid in the Matrix.
+Saved with a DAW's project: the lid and the tab, with the window's size. The app always opens with the lid closed.
+Kept while the plugin stays loaded, not saved: List or Grid in the Matrix.
 
 ## The top bar
 
@@ -311,6 +312,7 @@ The sound list's and the layer tab's menus are under their parts above.
 - Ctrl+Z and Ctrl+Y: undo and redo, 200 steps. Every load, Clear layer and the list's Undo row is a step; only a project opened by the host starts the steps afresh.
   - The hint line names the step with its layer and slot, as "Undo: B · P1 Ladder · Cutoff", and adds "(in layer B)" when that layer is not in view; "Nothing to undo" with none. A learned chord is a step of its own.
   - While a knob is held, Ctrl+Z, Ctrl+Y and Ctrl+V wait: "Let go of the mouse first". A held drag is one step.
+  - In a DAW, Ctrl+Z and Ctrl+Y with nothing to undo or redo go to the DAW's own undo.
 - Ctrl+F: the search field, or the browser's while it is open.
 - Ctrl+C and Ctrl+V: copy and paste the slot or modulator with the focus, else the one under the pointer.
 - Tab and Shift+Tab: the next or previous control. F6 and Shift+F6: the next or previous region.
@@ -319,7 +321,7 @@ The sound list's and the layer tab's menus are under their parts above.
 - Return and Space press a focused button.
 - Shift+F10 or the Menu key: the focused control's menu.
 - Escape: closes what is open, the last first (a learn, a drag, a menu, a Rename or Delete box, the knob's box, Save sound, the browser, the controller card, Preferences), and the focus goes back where it was; with nothing open and the lid closed, back one level in the sound list.
-- In the sound list, with the lid closed: Up and Down, Page Up and Page Down, Home and End, Enter to load, Backspace back.
+- In the sound list, with the lid closed: Up and Down, Page Up and Page Down, Home and End, Enter to load, Backspace back. In a DAW only after a click on the list; else the keys go to the DAW.
 - In the browser's list, its filter columns and the Matrix's list: Up and Down, Page Up and Page Down, Home and End, a letter; the row follows. In the Matrix's grid the arrows go cell to cell, empty sockets too; Enter takes a knob, then Up and Down turn it (Shift fine) and Escape lets it go.
 - In a menu: the arrows, Home and End, a letter for the next row starting with it, Enter or Space to choose; Right opens a `›` row, Left goes back; Escape or Tab closes it.
 
@@ -333,7 +335,7 @@ In REAPER a plug-in window gets the keys only with "Send all keyboard input to p
 PREFS or a click on the CPU reading opens Preferences, two columns with CoolSynth's version in the head.
 - SOUND: SAVE SOUND….
 - AUDIO AND MIDI: AUDIO AND MIDI SETTINGS…, in the app only.
-- MIDI CONTROLLER: SET UP…, with the controller found under it, as `None` or `<name> (detected)`.
+- MIDI CONTROLLER: SET UP…, with the controller found under it, as `None`, `<name> (detected)` or `MiniLab 3 (driver)`.
 - KEYBOARD SIZE: OFF, 25, 37, 49, 61, 88.
 - RESET: RESET SOUND…, which loads the default sound and clears layer B after asking.
 - MULTICORE: AUTO or OFF (voices on several CPU cores, or everything on the audio thread).
@@ -353,9 +355,10 @@ GRAPHITE, dark, and SILVER, light.
 ## Controllers
 
 Any MIDI keyboard plays CoolSynth; its bend, mod wheel, pressure, sustain and expression reach the sound.
+In the app, a MIDI input not seen before opens by itself, on a fresh install too; one switched off in AUDIO AND MIDI SETTINGS… stays off.
 
 The controller setup card opens from PREFS › MIDI CONTROLLER › SET UP… or a knob's `MIDI controller setup…`.
-- STATUS: what is set up, as `None`, `<name> (detected)` or `Custom mapping: 12 controls`.
+- STATUS: what is set up, as `None`, `<name> (detected)`, `Custom mapping: 12 controls` or, for the MiniLab 3 on its driver, `MiniLab 3 on its driver: knobs, faders and browse knob mapped; MIDI learn hears it too.`
 - CONTROLLER PRESETS: a list of ready setups with LOAD: Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Arturia MiniLab 3, NI Komplete Kontrol M32 and A series, Novation Circuit and Circuit Tracks. A known controller sets itself up when it is plugged in (of the two Circuits, the Circuit Tracks) while no setup of your own is saved, and the hint line says so once.
 - The Circuit's knobs send only once CC out is switched on in its Setup view.
 - GUIDED SETUP: START… runs it: 17 steps, each with BACK, SKIP and DONE: the browse knob and its press, a Page button, knobs 1 to 8, the faders Layer A, Layer B, Effects and Volume, Shift and Back. Skip what your keyboard lacks.
@@ -367,15 +370,17 @@ What a set-up controller does.
 - With the lid open its knobs 1 to 8 hold the open card's settings, eight at a time, the main four first; the card has an outline numbered 1 to 8.
 - A learned Page button, or Shift with the browse knob, steps through a card's pages of eight; without either, its first page.
 - The browse knob steps from card to card with the lid open and through the sound list with it closed.
-- With the lid closed the knobs hold the 8 macros.
+- With the lid closed the knobs hold the 8 macros. Of macros 5 to 8, one that moves nothing (FREE) hands its knob on: knob 5 to Glide, 6 to Brightness, 7 to Space, 8 to Volume, and the macro's value line reads `→ GLIDE`.
 - Faders 1 to 4: Layer A, Layer B, Effects and Volume; fader 4 reaches +12 dB at the top.
 - Pads do nothing.
+- Small badges name what each control holds now: 1 to 8 on the knobs, F1 to F4 on Layer A, Layer B, Effects and Volume, and a learned setting's own, as `CC74`. They follow the lid and the open card, and hide with no controller set up.
 
 A single setting is learned from its knob's menu: `MIDI learn`, then move a control a little right, then left. Escape cancels.
 
 ## The MiniLab 3
 
 CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the window opened last has it.
+- MIDI learn and the guided setup hear it with its driver on.
 - Its knobs and faders work as any set-up controller's, its main knob browses and its press loads, Shift with the main knob turns the pages, Shift with a knob turns it in fine steps.
 - Its screen names the card on its first line, as `A - Ladder`, with `1/2` when the card has two pages; for a moment after a knob turns, its second line shows the setting and value, as `Cutoff 1.20 kHz`, and else the slot, as `P2 Ladder`.
 - In the sound list its screen shows where you are and the sound under the main knob, with ` *` after the one playing.
@@ -396,7 +401,7 @@ In the app, PREFS › MCP SERVER › ON lets Claude Code read and work the runni
 - `get_sound`, `list_parameters`, `set_values` (values as the screen writes them), `set_slot_type`, `list_presets`, `load_preset`, `list_files`, `set_file`.
 - `play` plays notes or a timed sequence, tells the loudest output and the voices, and with `file` writes what it played as a WAV.
 - `panel` turns the MiniLab's knobs and main knob and presses its Page button; `read_log` reads the flight log.
-- `controller` sends a CC, a note or an endless knob's step as a controller would, and says what it reached and moved; `read_screen`'s CONTROLLER line says which card and page the knobs follow.
+- `controller` sends a CC, a note or an endless knob's step as a controller would, and says what it reached and moved; `read_screen`'s CONTROLLER line says which card and page the knobs follow, its CONTROLLER MARKS line which badges show where.
 
 Names follow the panel: `macro.3`, `macro.3.name`, `macro.3.menu`, `glass.A.G1`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.G1.lamp`, `source.env2`, `box.reset`, `matrix.row.3.amount`, `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket's button), `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
 Out of its reach: AUDIO AND MIDI SETTINGS…, RESET SOUND…, the server's own switch, and the MiniLab 3 driver's switch, which it reads only.
