@@ -998,6 +998,7 @@ namespace coolsynth::panel
               + " at " + e.getEventRelativeTo(this).getPosition().toString());
         focus::noteMouse(); // the keys' mark hides until the next key (WP12)
         hintFollowsFocus = false;
+        listClicked = e.eventComponent != nullptr && (e.eventComponent == list.get() || list->isParentOf(e.eventComponent));
         if (! keepsKeys(e.eventComponent) && host.takeKeys)
             host.takeKeys();
         placeFocusMark();

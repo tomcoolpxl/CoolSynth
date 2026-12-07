@@ -8,7 +8,8 @@
 
 /*
     What the new panel has open and folded (D375, docs/design/INTERFACE_ARCHITECTURE.md "The window"). Owned by the
-    processor beside InterfaceModel. Folded rows and compact cards are kept per computer; the lid and the tab are not.
+    processor beside InterfaceModel. Folded rows and compact cards are kept per computer; the lid and the tab with a
+    host's project (0.9.2), never in the app.
     Message thread.
 */
 namespace coolsynth::ui

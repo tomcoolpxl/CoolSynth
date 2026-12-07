@@ -86,6 +86,9 @@ public:
     bool keyStateChanged(bool isKeyDown) override;
     /** Tests: a made-up host's menu for a setting, in place of the host's (the app has none). */
     std::function<juce::PopupMenu(const juce::RangedAudioParameter&)> hostMenuForTesting;
+    /** Tests: the keys as in a host (a test's processor has no wrapper): Ctrl+Z with nothing to undo and the list's
+        keys not meant for it go to the host. */
+    bool inHostForTesting = false;
 
     /** The knob menu's rows' ids; the host's rows from knobRowHostFirst on. */
     enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowModulate, knobRowRemoveAll,
@@ -118,6 +121,7 @@ private:
     void everyFrame();
     void fitToDesign();
     void keepOnScreen();
+    [[nodiscard]] bool inHost() const noexcept;
 
     SynthAudioProcessor& synth;
     coolsynth::ui::InterfaceModel& model;

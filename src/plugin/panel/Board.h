@@ -110,6 +110,9 @@ namespace coolsynth::panel
 
         [[nodiscard]] PlayStrip& playStrip() noexcept { return *play; }
         [[nodiscard]] SoundList& soundList() noexcept { return *list; }
+        /** The last click was on the sound list: in a host its keys work it (the keeping paper), else they go to the
+            host. */
+        [[nodiscard]] bool listHasKeys() const noexcept { return listClicked; }
         [[nodiscard]] Editor& editor() noexcept { return *lidFace; }
         [[nodiscard]] Matrix& matrix() noexcept { return *routings; }
         [[nodiscard]] HintLine& hintLine() noexcept { return *hint; }
@@ -261,6 +264,7 @@ namespace coolsynth::panel
         std::vector<OpenDialog> dialogsOpen; // the dialogs open, the lowest first, each with what held the focus before
         juce::Component::SafePointer<juce::Component> lastSeenFocus; // the focus at the last frame: a self-focusing dialog's opener
         bool sectionsHeard = true;
+        bool listClicked = false;          // the last click was on the sound list (listHasKeys)
         bool hintFollowsFocus = false;     // the hint line says the focused control's words (a key moved the focus last)
         juce::String hoverShown;
         bool dragHinted = false; // the hint line shows a drag's words (WP09)

@@ -462,6 +462,13 @@ public:
         saveNow false: into the options only, written with the next save (an effect card touched while automation
         runs, WP06 effects row, so the file is not written every frame). */
     void rememberViewState(bool saveNow = true);
+    /** The window's scale, kept with the project (the keeping paper): the editor opens at it and tells each new size.
+        A state without it keeps 1. Message thread. */
+    [[nodiscard]] double keptEditorScale() const noexcept { return editorScale; }
+    void keepEditorScale(double scale) noexcept { editorScale = juce::jlimit(0.25, 4.0, scale); }
+    /** Message thread, from the timer: tells the host that the program changed since it was last told, so its preset
+        field follows a load from the panel (JUCE's ChangeDetails::withProgramChanged). True when it told. */
+    bool tellHostOfProgram();
     /** The new panel's theme (0 graphite, 1 silver) and its value marks on knobs, Prefs' two rows (D375, WP04): this
         computer's, kept in the same options file when a host or the app made the CoolSynth. Message thread. */
     [[nodiscard]] int panelTheme() const noexcept { return panelThemeChosen; }
@@ -525,6 +532,7 @@ private:
             owner.followRemoteControls(); // CLAP: the pages follow the panel (D216)
             owner.followMacroNames();     // the macros' host names follow the sounds (D248)
             owner.followUserFileForms();  // a slot's file levelled again when its slot changes between Sample and Grain
+            owner.tellHostOfProgram();    // the host's preset field follows a load from the panel
             // A slot's type changed: its generic parameters have new names, which the host is told (D228; the VST3
             // wrapper sends the titles again, the CLAP's asks the host to rescan them).
             if (owner.parameterNamesChanged.exchange(false, std::memory_order_acq_rel))
@@ -909,6 +917,8 @@ private:
     std::unique_ptr<coolsynth::ui::InterfaceModel> interfaceModel; // last: it refers to the parameters
     std::unique_ptr<coolsynth::ui::ModRoutings> modRoutings;       // D375: refers to the parameters too
     coolsynth::ui::ViewState viewState;                            // D375
+    double editorScale = 1.0;                                      // the window's scale, with the project
+    int programToldToHost = -1;                                    // the program the host last heard of
     int panelThemeChosen = 0;                                      // D375, WP04: graphite
     bool panelValueMarksChosen = true;
     std::unique_ptr<coolsynth::ui::ControllerInput> controllerInput; // after it: it plays on the model (D211)

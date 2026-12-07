@@ -160,3 +160,9 @@ Add a line whenever something is settled for now; take it out when it has been l
 - A Sample setting is still a fraction of the instrument list for the host: a lane recorded now would shift if an instrument were added in the list's middle (saved sounds and projects would not). Look again before the engine's catalogue grows anywhere but its end.
 - The host's program list still starts with the Workshop, the panel with the Atelier (K17 keeps 0.9.0's numbers). Look again if players read the host's list and expect the panel's order.
 - An effects-row touch from outside waits while the pointer rests on the row, however long. Look again if players miss a card opening under automation they watch.
+- The panel counts a controller as set up when any MIDI input is open with mappings kept, not only the controller's own input (K9); in a host every input counts as open. Look again if the marks show for a device that is not plugged in.
+- The "→ GLIDE" arrow on a handed-over macro is drawn, 7 px long, head 2.5, stroke 1.2, because the panel's faces have no arrow sign. Look again if the faces change.
+- Pads get no mark on the panel: their notes play, nothing on the panel is theirs (MCP says "pads: not used"). Look again if pads are given panel actions.
+- The first start after an upgrade from 0.9.0 opens every MIDI input once, as a fresh install does. Look again if a player finds an input they had switched off turned on.
+- In a host, the closed lid's list takes the arrows only after a click on it; Tab onto a row works too. Look again if players in a host miss the arrows on the list.
+- The window's scale is kept with the project and with the app's last state; the lid and tab with a host's project only, never in the app (D375). Look again if players want the app to reopen as it closed.

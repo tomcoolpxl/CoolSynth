@@ -1074,11 +1074,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       (correlated material); Old Upright's 005.flac is in two manifest rows and is packed twice.
 59. Found by the user in the first try of 0.9.0 (2026-12-06, `build\try\CoolSynth.exe`), parked by them until the
     loading of sounds is reviewed:
-    - MIDI learn does not work. Not looked into: which knob, which controller, the app or a host are not known.
-      To reproduce through the MCP's `controller` tool and with a real device.
-    - "The fixed buttons, I thought that was fixed from 5 to 8." The lead's reading, not confirmed: the user
-      expected a controller's knobs 5 to 8 to stay fixed (Glide, Brightness, Space), where D448 made all eight
-      follow the open card. To look at with MIDI learn; D448's pick may need to be taken back.
+    - ~~MIDI learn does not work. Not looked into: which knob, which controller, the app or a host are not known.
+      To reproduce through the MCP's `controller` tool and with a real device.~~ The MiniLab 3 on its driver never
+      reached the learn; "Controller: the MiniLab 3 driver, MIDI learn and the guided setup (K8)" holds it (0.9.2
+      controller bundle 1).
+    - ~~"The fixed buttons, I thought that was fixed from 5 to 8."~~ Knobs 5 to 8 go to Glide, Brightness, Space and
+      Volume on a free macro with the lid closed (D467 A); "Controller: knobs 5 to 8 on a free macro (K10)" holds it.
     - The loading itself (what a click and a double-click do, a load that does not replace, which bank or room a
       sound is from, Revert followed by another instrument on the keys) is not parked: it is under review.
     - More from the user the same hour, on the controller: the first four hardware knobs moved settings, "not
@@ -1133,14 +1134,17 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         `docs/design/mockups/coolsynth-etched-matrix-proposals.html`); the user picks, then it is built here~~:
         built as picked (D464, D465) with Silver's darker numbers; "Matrix (WP16)" holds it.
     - The controllers builder, after that:
-      - U1 and K9 (MIDI inputs off on a fresh install, "detected and mapped" said anyway), K8 (the MiniLab
-        cannot be learned or set up while its driver is on), K5 (a learned knob still numbered on the card,
-        Remove leaves it dead), K10 (knobs 5 to 8 dead with the lid closed), K11 (a view of what each hardware
-        knob holds), K13 (a learn that hears nothing never says why), K14 (the setup takes a key for a button),
-        TODO 59's MIDI learn.
-      - The keeping paper's polish on controllers: Preferences saying "MIDI controller: None" while the driver
+      - ~~U1 and K9 (MIDI inputs off on a fresh install, "detected and mapped" said anyway)~~, ~~K8 (the MiniLab
+        cannot be learned or set up while its driver is on)~~, K5 (a learned knob still numbered on the card,
+        Remove leaves it dead), ~~K10 (knobs 5 to 8 dead with the lid closed)~~, ~~K11 (a view of what each hardware
+        knob holds)~~, K13 (a learn that hears nothing never says why), K14 (the setup takes a key for a button),
+        ~~TODO 59's MIDI learn~~: "Controller: the MiniLab 3 driver, MIDI learn and the guided setup (K8)",
+        "Controller: MIDI inputs on a fresh install (U1, K9)", "Controller: knobs 5 to 8 on a free macro (K10)" and
+        "MCP server" (the marks) hold them.
+        K5, K13 and K14 wait for after 0.9.2 (item 63).
+      - ~~The keeping paper's polish on controllers: Preferences saying "MIDI controller: None" while the driver
         drives it; "in use by another app: notes only" untrue in the app; the browse knob learned as binary
-        offset going two steps left.
+        offset going two steps left~~: held by "Controller" and "Panel: controller setup" (0.9.2 controller bundle 1).
     - The playing builder, last:
       - U2 (no sound device, no word), U3 (the computer keyboard does not play; Hold and octave not on the
         panel; TODO 34), U4 (the window's size and its foot under the taskbar), U5 (keys by an unseen focus), U6
@@ -1151,10 +1155,13 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         (lamp colours, a lamp on every list row, the arp's OFF), U13 (things that look like controls; the glass
         click growing the window), U14 (idle knobs too faint on silver), U15 (notices over the hint line, the
         Arp box over it).
-      - The keeping paper's other polish: Ctrl+Z and Ctrl+Y always taken; arrows loading sounds with the lid
-        closed; the window, lid, tab not kept with the project; the host's preset field not told about a load.
+      - ~~The keeping paper's other polish: Ctrl+Z and Ctrl+Y always taken; arrows loading sounds with the lid
+        closed; the window, lid, tab not kept with the project; the host's preset field not told about a load~~:
+        built by the controllers builder; "Loading (0.9.2): the window kept, keys a host gets, its preset field"
+        holds them.
 62. Found by the editing builder on the way to 0.9.2, not built:
-    - A card's knob still shows the band of a routing bypassed in the Matrix.
+    - ~~A card's knob still shows the band of a routing bypassed in the Matrix.~~ Drawn pale; "Matrix (WP16)" holds
+      it (0.9.2 controller bundle 2).
     - The Matrix grid cuts long setting names before x 207; where two knobs stand in one column, the upper one's
       number nearly touches the lower one's tick marks (as drawn).
     - The grid's knob is added only by a double-click on a socket; the paper's "drag up from a socket to add and
@@ -1171,6 +1178,16 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - The sound list starts a new room whenever the room name changes, so a sound added after 0.9.0 to any room
       but Atelier would show as a second copy of its room at the end (against WP14's K17 note: a later sound is
       listed inside its room). `src/plugin/AuditionEditor.cpp`, unused, still lists in bank order.
+    - Found by the controllers builder on the way to 0.9.2, not built:
+      - A learn or a forget is no undo step (the keeping paper); in a host that keeps Ctrl+Z it cannot be taken back.
+      - With the lid open and no card open, knobs 5 to 8 stay on the macros: the hand-off (K10) is for the closed lid.
+      - A browse knob learned while turned only left and fast (61 and 62, never 63) is taken for offset-gap.
+      - The first start after an upgrade from 0.9.0 opens every MIDI input once: 0.9.0 kept no list of inputs seen.
+      - After a saved sound loads, the host's program still names the last factory sound: a VST3 program list holds
+        factory sounds only (K17's numbers).
+      - The paper's "Into" (the browser's target for a card) is not kept with the project; the lid, tab and scale are.
+      - Escape, Backspace and Enter on the closed lid's list follow the arrows' rule in a host: only after a click on
+        the list.
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),
