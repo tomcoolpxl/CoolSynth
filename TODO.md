@@ -1118,10 +1118,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         (a switched-off slot looks live)~~, ~~E15 (folds hiding state)~~, ~~E16 (macros cannot be named, a Free one
         cannot be turned)~~: "Editing (WP15 bundle 5)" holds them. ~~E12 (a press near a modulated knob's rim)~~,
         ~~E13 (removing a modulation)~~, ~~E14 (what moves what)~~: "Editing (WP15 bundle 4)" holds them.
-      - The editing paper's fourteen polish points: two meanings of a double-click on one knob; a typed value
-        that does not parse says nothing; the padlock hiding the value; Normalize lit on a built-in instrument
+      - The editing paper's fourteen polish points: ~~two meanings of a double-click on one knob~~; ~~a typed value
+        that does not parse says nothing~~; ~~the padlock hiding the value~~ (bundle 6); Normalize lit on a built-in instrument
         and the gain never shown; ~~the box's RESET against its modulations~~ (bundle 4); the tab menu's actions giving no
-        notice and what Double really sets; BALANCE, DETUNE and SPREAD without a menu; ~~a drop's +25 % clipping
+        notice and what Double really sets; ~~BALANCE, DETUNE and SPREAD without a menu~~ (bundle 6); ~~a drop's +25 % clipping
         near the top~~ (bundle 4); effect cards shrinking under the pointer; 9 px names; ~~a drag split by Ctrl+Z, Ctrl+V or a
         load~~; ~~a host gesture opened inside another~~; ~~a second file chosen while the first is measured~~
         ("Editing (WP15 bundle 3)" holds the three); the Sample's instrument kept as a fraction of a list that can
@@ -1162,6 +1162,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       until it times out; the box's × now gives one too, so it comes up more often.
     - The modulator row's old view in the effects' place (`modRowFx`, `showEffectsAgain` in Rack.cpp) can no longer
       be reached since a chip unfolds the row (E15); dead code to remove.
+    - The Matrix list's amount bar still types on a double-click of its number and sets 0 on a double-click
+      elsewhere, where every knob now resets on a double-click and types on Ctrl-click (bundle 6).
+    - A card's "20.00 kHz" already touches the screen's edge beside it, unlocked too (older than bundle 6).
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),

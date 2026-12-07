@@ -427,10 +427,12 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     // rack's knob Modulate with › and its modulations, each with Remove, and Remove all modulation (WP15 E13).
     namespace cm = coolsynth::midi;
     using Item = coolsynth::panel::Menu::Item;
-    auto* knob = dynamic_cast<coolsynth::controls::Knob*>(&near);
-    if (knob == nullptr)
+    // a knob, or the lid's Balance, Detune and Spread (WP15 bundle 6): the same menu, the rack's rows on a rack's knob only
+    auto* control = dynamic_cast<coolsynth::controls::SettingControl*>(&near);
+    if (control == nullptr)
         return;
-    auto* parameter = knob->parameter();
+    auto* knob = &near;
+    auto* parameter = control->parameter();
     const auto parameterId = parameter != nullptr ? parameter->getParameterID() : juce::String();
     // a knob that learns a controller's place (the faders: Layer A, Layer B, Effects 10 to 12, Volume 9), else its setting
     const bool byPlace = placeNumber >= 9 && placeNumber <= 12;
@@ -461,7 +463,13 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
     const bool learnable = byPlace || parameterId.isNotEmpty();
     coolsynth::panel::Menu::Column column;
-    column.items = { row(knobRowReset, "Reset", "Double-click", parameter != nullptr), row(knobRowType, "Enter value" + ellipsis, {}, knob->canType()) };
+    // Enter value… names its click (WP15 bundle 6), as Reset names the double-click
+   #if JUCE_MAC
+    const juce::String typeClick("Cmd-click");
+   #else
+    const juce::String typeClick("Ctrl-click");
+   #endif
+    column.items = { row(knobRowReset, "Reset", "Double-click", parameter != nullptr), row(knobRowType, "Enter value" + ellipsis, typeClick, control->canType()) };
     // a macro's knob on the Play strip: Rename… (WP15 E16), as Surge XT and Phase Plant rename a macro from its menu
     int macro = -1;
     if (parameterId.startsWith("macro") && parameterId.length() == 6 && ! panelBoard->rack().placeOf(*knob).has_value())
@@ -560,9 +568,10 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
         spec.mapName = name + ".menu";
 
     juce::Component::SafePointer<PanelEditor> self(this);
-    juce::Component::SafePointer<coolsynth::controls::Knob> safeKnob(knob);
-    const auto label = knob->name;
-    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, byPlace, place, parameterId, label, head, modLayer, removable, macro](int chosen)
+    juce::Component::SafePointer<juce::Component> safeKnob(knob);
+    const auto controlOf = [](juce::Component* c) { return dynamic_cast<coolsynth::controls::SettingControl*>(c); };
+    const auto label = control->settingName();
+    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, controlOf, byPlace, place, parameterId, label, head, modLayer, removable, macro](int chosen)
     {
         if (self == nullptr || chosen == 0)
             return;
@@ -571,13 +580,13 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
         switch (chosen)
         {
             case knobRowReset:
-                if (safeKnob != nullptr)
-                    safeKnob->reset();
+                if (auto* c = controlOf(safeKnob.getComponent()))
+                    c->reset();
                 self->panelBoard->catchUp();
                 return;
             case knobRowType:
-                if (safeKnob != nullptr)
-                    safeKnob->startTyping();
+                if (auto* c = controlOf(safeKnob.getComponent()))
+                    c->startTyping();
                 return;
             case knobRowRename:
                 if (safeKnob != nullptr && macro >= 0)
@@ -1272,6 +1281,16 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         if (! choosable->choose(choice, said))
             return "Not set: " + name + ": " + said + ".";
         return clicked(" to " + said);
+    }
+    // WP15 bundle 6: a knob, or BALANCE, DETUNE and SPREAD, with a choice: the text typed into its box and Return pressed,
+    // as Enter value… then the keys; a text that says no value is refused on the hint line, the box left open
+    if (auto* control = dynamic_cast<coolsynth::controls::SettingControl*>(c); control != nullptr && choice.isNotEmpty() && ! value.has_value())
+    {
+        if (! control->canType())
+            return "Not set: " + name + " has no number to type in.";
+        if (! control->typeValue(choice))
+            return "Refused: " + model.noticeText() + " (the hint line says it; the box stays open; the keys tool's Escape from " + name + " closes it).";
+        return clicked(" (typed \"" + choice.trim() + "\")");
     }
     // WP06: a compact card's bar and an amount in the knob's box take a value from 0 to 1, as a knob
     if (auto* settable = dynamic_cast<coolsynth::panel::Settable*>(c))

@@ -110,10 +110,16 @@ public:
             expect(macroParameter->getCurrentValueAsText().endsWith("%"), "a percentage: " + macroParameter->getCurrentValueAsText());
             expect(macro->setTypedText("50"));
             expectWithinAbsoluteError(macroParameter->getValue(), 0.5f, 0.005f, "typed 50: " + macroParameter->getCurrentValueAsText());
-            // a double-click on the number, and Enter, open the small text box; Escape leaves it
+            // a double-click on the number resets as all over the knob (WP15 bundle 6); Ctrl-click and Enter open the
+            // small text box; Escape leaves it
             macro->mouseDoubleClick(mouseAt(*macro, macro->numberArea().getCentre(), juce::ModifierKeys::leftButtonModifier, 2));
-            expect(macro->typing(), "the text box over the number");
-            expectWithinAbsoluteError(macroParameter->getValue(), 0.5f, 0.005f, "a double-click on the number does not reset");
+            expect(! macro->typing(), "no text box from a double-click on the number");
+            expectWithinAbsoluteError(macroParameter->getValue(), macroParameter->getDefaultValue(), 1.0e-6f, "a double-click on the number resets");
+            expect(macro->setTypedText("50"));
+            macro->mouseDown(mouseAt(*macro, macro->numberArea().getCentre(), juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::commandModifier)));
+            macro->mouseUp(mouseAt(*macro, macro->numberArea().getCentre(), juce::ModifierKeys::commandModifier));
+            expect(macro->typing(), "Ctrl-click: the text box over the number");
+            expectWithinAbsoluteError(macroParameter->getValue(), 0.5f, 0.005f, "a Ctrl-click does not move it");
             // the text box tells of Escape and Enter by a message (JUCE posts them): their handlers are called here
             if (auto* box = macro->typingEditor(); box != nullptr && box->onEscapeKey)
                 box->onEscapeKey();
@@ -500,7 +506,7 @@ public:
             {
                 expectEquals(macro->hint(), macro->name + ": " + macro->valueText() + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot
                                                 + "right-click: menu");
-                expect(macro->hint(true).contains("double-click: type a value"), "its number: " + macro->hint(true));
+                expect(macro->hint(true).contains("double-click: reset") && ! macro->hint(true).contains("type a value"), "its number, one meaning since WP15 bundle 6: " + macro->hint(true));
             }
             if (auto* load = board.map().find("load"))
                 expect(load->getHelpText().startsWith("CPU load: ") && load->getHelpText().endsWith(" %" + dot + "click: Preferences"), load->getHelpText());
@@ -1210,7 +1216,7 @@ public:
         auto& board = panel.board();
         auto& menu = board.menu();
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        beginTest("Lock through sound changes from the knob menu (WP11 bundle 3): a padlock in place of the number, its value text kept");
+        beginTest("Lock through sound changes from the knob menu (WP11 bundle 3): a padlock on its cap (WP15 bundle 6), its value text kept");
         if (! panel.describeForMcp(false).contains("the lid open"))
             (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");

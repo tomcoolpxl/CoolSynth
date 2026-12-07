@@ -54,6 +54,7 @@ namespace coolsynth::panel
         list = std::make_unique<SoundList>(context, model, names, changed);
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); }, changed);
         lidFace->notice = [this](const juce::String& text) { setNotice(text, 5000); };
+        lidFace->knobMenu = [this](juce::Component& near, const juce::String& head) { if (host.knobMenu) host.knobMenu(near, head, 0); };
         routings = std::make_unique<Matrix>(context, synth, names, changed);
         routings->onNotice = [this](const juce::String& text) { setNotice(text, 5000); };
         cards = std::make_unique<Rack>(context, synth, names,
@@ -365,7 +366,8 @@ namespace coolsynth::panel
             // nothing more (WP12's scripted session)
             auto* f = focus::current();
             const bool rowSaysIt = f != nullptr && list->isParentOf(f) && (f->getTitle() == synth.getPatchName() || f->getTitle() == synth.layerSound(0).name);
-            hint->setNotice(model.noticeText(), 6000, false, ! rowSaysIt);
+            // a refusal (WP15 bundle 6: a typed text that says no value) said over what is being said
+            hint->setNotice(model.noticeText(), 6000, model.noticeImportant(), ! rowSaysIt || model.noticeImportant());
         }
         // a sampled instrument being read in: said until it is ready (D404)
         hint->setLoading(model.loadingInstrumentName());

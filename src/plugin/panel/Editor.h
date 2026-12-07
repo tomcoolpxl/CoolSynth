@@ -14,7 +14,8 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
     The lid's open face (D375, WP05): what stands in the sound list's place while the lid is open. Its top row holds
     the three tabs, Layer A, Layer B and Matrix (a right click on a layer's tab: its menu of layer actions, D404; Solo
     or Muted as a small tag on a layer's tab, D406), the layers' Balance, Detune and Spread as little wells with a
-    position line (D406, coolsynth-etched-additions.html section 3 "way 2"), and on a layer's tab the other layer as a
+    position line (D406, coolsynth-etched-additions.html section 3 "way 2"; since WP15 bundle 6 drawn as a compact card's
+    bar, worked as a knob: its menu, wheel and typing), and on a layer's tab the other layer as a
     thin box to click
     (coolsynth-etched-window.html, states "Lid open" and "Matrix, list"). Under the row: on a layer's tab the panel's
     ground, with the rack's rows (Rack.h, WP06) laid over it by the board; on the Matrix tab the Matrix section (Matrix.h), which the board lays over
@@ -49,6 +50,8 @@ namespace coolsynth::panel
         enum LayerItem { copyToOther = 1, swap, doubleLayer, octaveDown, octaveUp, solo, clear, copyLayer, pasteIntoA, pasteIntoB };
         /** A notice on the hint line: what Copy layer and Paste did (WP11). */
         std::function<void(const juce::String&)> notice;
+        /** The knob menu for Balance, Detune or Spread (WP15 bundle 6): the board's, with its head. */
+        std::function<void(juce::Component&, const juce::String& head)> knobMenu;
 
         class Tab;
         class Other;

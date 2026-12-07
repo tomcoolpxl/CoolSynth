@@ -84,6 +84,29 @@ namespace coolsynth::parameters::v3
             }
         };
 
+        /** The layers' Balance reads typed text as it shows it (WP15 bundle 6): "A = B" or 0 the middle, "A 20", "A 20 %"
+            or a bare "-20" a fifth toward A, "B 35" or "35" toward B; it showed "A 20%" but read "A 20" as the middle. */
+        class BalanceParameter final : public coolsynth::parameters::FloatParameter
+        {
+        public:
+            using coolsynth::parameters::FloatParameter::FloatParameter;
+
+            float getValueForText(const juce::String& text) const override
+            {
+                const auto bare = text.trim().toUpperCase().removeCharacters(" %");
+                const auto& travel = getNormalisableRange();
+                const auto at = [&travel](float v) { return travel.convertTo0to1(juce::jlimit(travel.start, travel.end, v)); };
+                if (bare == "A=B")
+                    return at(0.0f);
+                const bool a = bare.startsWithChar('A'), b = bare.startsWithChar('B');
+                const auto number = a || b ? bare.substring(1) : bare;
+                if (number.isEmpty() || ! number.containsOnly("+-.0123456789"))
+                    return FloatParameter::getValueForText(text);
+                const float amount = std::abs(number.getFloatValue()) / 100.0f;
+                return at(a || (! b && number.startsWithChar('-')) ? -amount : amount);
+            }
+        };
+
         struct EnvelopeDefaults
         {
             float attackMs, decayMs, sustain, releaseMs, velocity;
@@ -343,7 +366,7 @@ namespace coolsynth::parameters::v3
         group->addChild(std::make_unique<juce::AudioParameterInt>(makeId(velocitySplitParameterId), "Velocity Split", 2, 127, 64));
         group->addChild(std::make_unique<juce::AudioParameterInt>(makeId(velocityFadeParameterId), "Velocity Fade", 0, 64, 16));
         // The Layers page (D196): balance, detune and stereo spread between the layers.
-        group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
+        group->addChild(std::make_unique<BalanceParameter>(
             makeId(layerBalanceParameterId), "Layer Balance", juce::NormalisableRange<float>(-1.0f, 1.0f), 0.0f,
             juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
             {

@@ -19,14 +19,32 @@ namespace coolsynth::ui { class InterfaceModel; }
     band, its rings, the pointer) and its number. Its still part (tick marks, pale line, shadow, body) and its name
     are drawn by its section into the section's kept image.
 
-    The mouse: drag up and down, 180 design pixels for the whole range, 800 with Shift; a double-click resets it, on
-    its number it opens a small text box (as Enter does; Enter sets, Escape leaves); the wheel nudges by a fiftieth.
+    The mouse: drag up and down, 180 design pixels for the whole range, 800 with Shift; a double-click resets it,
+    anywhere on it (WP15 bundle 6, as Vital, Surge XT, Phase Plant and Bitwig); Ctrl-click (Cmd-click on a Mac, as
+    Bitwig) opens a small text box on its number, as Return and the menu's Enter value… do (Return sets, Escape
+    leaves; a text that says no value is refused with words and the box stays open); the wheel nudges by a fiftieth.
     All of it goes through InterfaceModel's gestures, so a drag is one undo step. It repaints straight from its mouse
     events, and from a frame only when its Binding says the value changed. Message thread.
 */
 namespace coolsynth::controls
 {
-    class Knob final : public juce::Component, public HasFocusOutline
+    /** A control the one knob menu serves (WP11, D448): a knob, and since WP15 bundle 6 the lid's Balance, Detune and
+        Spread. Its setting, its reset (the double-click's), its typing (Enter value…) and the name a MIDI learn shows. */
+    class SettingControl
+    {
+    public:
+        virtual ~SettingControl() = default;
+        [[nodiscard]] virtual juce::RangedAudioParameter* parameter() const noexcept = 0;
+        virtual void reset() = 0;
+        [[nodiscard]] virtual bool canType() const noexcept = 0;
+        virtual void startTyping() = 0;
+        /** `text` typed into its box and Return pressed, as Enter value… then the keys (the MCP's click with a choice):
+            true when it set the value; refused, false, the box left open and the words on the hint line. */
+        virtual bool typeValue(const juce::String& text) = 0;
+        [[nodiscard]] virtual juce::String settingName() const = 0;
+    };
+
+    class Knob final : public juce::Component, public HasFocusOutline, public SettingControl
     {
     public:
         /** size: 58 on the Play strip's macro strip, 44 elsewhere (the drawing's knob(s, ...)); 18 the small knob of a
@@ -36,7 +54,8 @@ namespace coolsynth::controls
 
         /** The setting it shows, or none: a knob without a setting is drawn faint and does nothing. */
         void bind(juce::RangedAudioParameter* parameter);
-        [[nodiscard]] juce::RangedAudioParameter* parameter() const noexcept { return binding.parameter; }
+        [[nodiscard]] juce::RangedAudioParameter* parameter() const noexcept override { return binding.parameter; }
+        [[nodiscard]] juce::String settingName() const override { return name; }
 
         /** Reads its parameter (a frame, after the parameter epoch moved); repaints when the value changed. */
         bool refresh();
@@ -47,8 +66,19 @@ namespace coolsynth::controls
         [[nodiscard]] std::optional<float> liveShown() const noexcept { return shownLive; }
         /** Sets it from outside as a drag would, one undo step (the MCP's click with a value, a typed value). */
         void setFromOutside(float normalised);
-        /** A typed value, read as the parameter shows its values; a bare number on a percentage is a percentage. */
+        /** A typed value, read as the parameter shows its values; a bare number on a percentage is a percentage. A text
+            that says no value ("abc", a name the setting never shows) sets nothing: false, and the hint line says so
+            (refusalOf, WP15 bundle 6). */
         bool setTypedText(const juce::String& text);
+        /** A typed text's place on `p`'s travel (0 to 1), as a knob reads it: a bare number on a setting shown in per
+            cent is a percentage; none when it says no value: neither a number (with its unit, "off", "-inf") nor a
+            text the setting shows somewhere on its travel (WP15 bundle 6). */
+        [[nodiscard]] static std::optional<float> valueOfTyped(juce::RangedAudioParameter& p, const juce::String& typed);
+        /** The hint line's words for a typed text refused: "Cutoff: \"abc\" is not a value". */
+        [[nodiscard]] static juce::String refusalOf(const juce::String& settingName, const juce::String& typed);
+        /** A wheel's notches (D193): a notch is a step, a smooth wheel's deltas add up in `sum`; the knobs' and the
+            lid's Balance, Detune and Spread (WP15 bundle 6). */
+        static int wheelNotches(const juce::MouseWheelDetails& wheel, float& sum);
 
         /** The design's measures: the box is the drawing's .kb (the knob, its name and its number). */
         [[nodiscard]] static juce::Rectangle<float> boxOf(juce::Point<float> knobTopLeftInDrawing, float size);
@@ -76,7 +106,8 @@ namespace coolsynth::controls
             Matrix's amounts type in it too. */
         [[nodiscard]] static std::unique_ptr<juce::TextEditor> makeTypingBox(const coolsynth::kit::Skin& skin);
 
-        /** What the hint line says while the mouse is on it, or on its number. */
+        /** What the hint line says while the mouse is on it; on its number the same since a double-click means reset
+            all over it (WP15 bundle 6). */
         [[nodiscard]] juce::String hint(bool overNumber = false) const;
         /** What the hint line says with the mouse at `local` (its own coordinates): a ring's line on a drawn ring and
             while one is dragged, else hint(). */
@@ -137,12 +168,13 @@ namespace coolsynth::controls
         /** Its number's place when its section letters it elsewhere (WP16: the Matrix's layer over its cells), in its own
             coordinates: the knob paints no number, and its typing box opens there. */
         std::optional<juce::Rectangle<float>> numberElsewhere;
-        /** What the menu's Reset does: a double-click's on its body (its travel's place, or its setting's default). */
-        void reset();
+        /** What the menu's Reset does: a double-click's (its travel's place, or its setting's default). */
+        void reset() override;
         /** True when its number can be typed (D394): a knob with a setting and a number, not the 18 small one. */
-        [[nodiscard]] bool canType() const noexcept;
-        /** The menu's Enter value…: its typing box open, its number selected (D394). */
-        void startTyping();
+        [[nodiscard]] bool canType() const noexcept override;
+        /** The menu's Enter value…, Ctrl-click and Return: its typing box open, its number selected (D394). */
+        void startTyping() override;
+        bool typeValue(const juce::String& text) override;
         /** How long a touch is held for the menu, as Android's long-press timeout (ViewConfiguration, 500 ms). */
         static constexpr int longPressMilliseconds = 500;
         /** A choice's stops (WP06): with 2 or more, a drag, the wheel and a value from outside land on a stop, and
@@ -171,11 +203,17 @@ namespace coolsynth::controls
         };
         std::optional<Travel> travel;
         [[nodiscard]] bool idle() const noexcept { return idleWhy.isNotEmpty(); }
-        /** Locked through sound changes (WP11 bundle 3): a padlock in place of its number, on the screen only; its value
-            text stays its value, and its description says "Locked" (WP12). Read with its value. */
+        /** Locked through sound changes (WP11 bundle 3): a padlock on its cap, as a small knob's, its number lettered
+            as unlocked (WP15 bundle 6; before, the padlock in the number's place), on the screen only; its value text
+            stays its value, and its description says "Locked" (WP12). Read with its value. */
         [[nodiscard]] bool locked() const noexcept { return lockedNow; }
-        /** Where its padlock is drawn, in its own pixels: its number's place, or a small knob's middle. */
+        /** Where its padlock is drawn, in its own pixels: the middle of its cap, every size. */
         [[nodiscard]] juce::Rectangle<float> padlockArea() const;
+        /** The padlock's width; the lid's Balance, Detune and Spread leave the gap between it and their value. */
+        static constexpr float padlockWidth = 7.0f, padlockGap = 3.0f;
+        /** The padlock (WP11 bundle 3, D447): 7 by 9 in `at`, a shackle over a body, in `ink`; noted as "padlock". The
+            lid's Balance, Detune and Spread draw it too. */
+        static void drawPadlock(juce::Graphics&, juce::Rectangle<float> at, juce::Colour ink);
         [[nodiscard]] const juce::String& idleReason() const noexcept { return idleWhy; }
         /** What its section knows of it and paints only (WP12), for its description: what moves it ("Modulated by LFO 1
             25 %, Warmth -10 %"), empty for nothing; and the controller's knob on it, 1 to 8, 0 for none. */

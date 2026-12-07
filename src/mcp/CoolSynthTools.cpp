@@ -727,6 +727,8 @@ namespace coolsynth::mcp
                           "selects a routing and 'matrix.cell.<source>.<target>' its lens; 'matrix.row.N.amount' (or a lens's name) takes a value as a knob "
                           "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.source', '.via' and '.curve' take a choice by name; "
                           "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' and '.bar.N' take a value, '.type' a type by its choice, '.more' unfolds it, '.compact' makes it compact (an effect's: one size narrower; a very narrow one opens whole by its own name), '.pin' holds an effect's card at its size, '.lamp' switches the slot on or off (one undo step; an off slot's knobs read 'idle: slot off'), '.more.dot' is read only (a hidden setting modulated), '.knob.N.name' and '.knob.N.count' open its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources' and '.filters' make a row compact, 'rack.A.effects' folds the effects. "
+                          "The lid's 'tab.balance', 'tab.detune' and 'tab.spread' take a value, and their '.menu' (as every knob's '.menu') opens the knob menu: Reset, Enter value, MIDI learn, Lock through sound changes. "
+                          "A knob, a macro, an Always knob, an Arp box knob or tab.balance, .detune, .spread clicked with a choice (no value) takes it as typed text, as Enter value then Return: 'A 20' on Balance, '1.2 kHz' on a Cutoff; a text that says no value is refused, the answer and the hint line say '<name>: \"abc\" is not a value', and the box stays open until the keys tool's Escape from that name. "
                           "The sound list: 'list.row.N.menu' opens a sound row's menu as a right-click does, then "
                           "'list.row.N.menu.Load into layer A', '.Load into layer B', '.Rename' and '.Delete' (each with the menu's one-character "
                           "ellipsis U+2026 after it, as read_screen lists them), '.Show in folder' and '.Back' pick "
@@ -767,7 +769,7 @@ namespace coolsynth::mcp
                                          { "value", typeSchema("number", "For a knob, a card's bar or a routing's amount: 0 to 1 of its travel") },
                                          { "choice", typeSchema("string", "For matrix.row.N.source, .via or .curve, or a card's .type: the choice's name, e.g. 'Vibrato', 'Wavetable', "
                                                                           "'Off', 'Exponential'; saveSound.kind: a kind, e.g. 'Bass'; for a text field (rename.field, search, "
-                                                                          "browser.search, saveSound.name): the text it takes") } },
+                                                                          "browser.search, saveSound.name): the text it takes; for a knob or tab.balance, .detune, .spread: a value typed") } },
                                        { "name" }),
                           [window](const juce::var& args)
                           {

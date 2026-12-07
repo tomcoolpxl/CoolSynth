@@ -172,7 +172,12 @@ namespace coolsynth::ui
         static constexpr double nudgeJoinMilliseconds = 300.0;
         /** Back to the parameter's default, one undo step. */
         void resetToDefault(juce::RangedAudioParameter&);
-        /** Locked through sound changes (WP11 bundle 3): its knob shows a padlock in place of its value; a slot's
+        /** A refusal on the hint line, said over what is being said (WP15 bundle 6: a typed text that says no value):
+            the next notice, marked important. */
+        void refuse(const juce::String& words);
+        /** True when the last notice is a refusal. */
+        [[nodiscard]] bool noticeImportant() const noexcept { return importantNotice; }
+        /** Locked through sound changes (WP11 bundle 3): its knob shows a padlock on its cap, its value lettered as unlocked; a slot's
             setting only while the slot holds the type it was locked on (WP15 E7). */
         [[nodiscard]] bool isLocked(const juce::RangedAudioParameter&) const;
         /** "locked on Ladder" when a lock on this setting waits for another type than the slot holds; else empty. */
@@ -598,6 +603,7 @@ namespace coolsynth::ui
         juce::uint32 popupAt = 0; // when the last pop-up rose, for the MiniLab's line 2 (D448)
         int notices = 0;      // D373
         juce::String notice;
+        bool importantNotice = false; // the last notice a refusal (WP15 bundle 6)
         int changeCount = 0;
         bool hardwareShift = false;
         std::optional<PendingChoice> pendingChoice;

@@ -7,6 +7,7 @@
 #include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/panel/Menu.h"
+#include "ui/controls/Knob.h"
 #include "ui/controls/SettingValue.h"
 
 /*
@@ -158,22 +159,26 @@ namespace coolsynth::panel
         const int index;
     };
 
-    /** Balance, Detune or Spread (D406, way 2): its name, then its value in a small well with a line at the well's foot
-        showing where it stands. Dragged left or right as the Matrix's amounts are, the well's 180 for the whole travel,
-        Shift a quarter as fast, one undo step a drag; a double-click resets it; the wheel nudges. It paints all of
-        itself: it is small, and its value moves. */
-    class Editor::LayerSetting final : public juce::Component, public Settable
+    /** Balance, Detune or Spread (D406, way 2): its name, then its value in a bar where the well was, its place and size
+        kept. Since WP15 bundle 6 it is worked and drawn as the panel's other values: a compact card's bar (its ground, the
+        fill in the panel's orange at 30 % from where the setting starts to where it stands, from the middle for Balance,
+        the value in the knobs' ink), not a display's amber well. Dragged left or right as the Matrix's amounts are, the
+        bar's 180 for the whole travel, Shift a quarter as fast, one undo step a drag; a double-click resets it; the wheel
+        as a knob's (its notches, a smooth wheel adding up); Ctrl-click, Return and the menu's Enter value… type a value;
+        a right click opens the knob menu (Reset, Enter value…, MIDI learn, Lock through sound changes); locked, a padlock
+        beside its value. It paints all of itself: it is small, and its value moves. */
+    class Editor::LayerSetting final : public juce::Component, public Settable, public controls::SettingControl
     {
     public:
-        LayerSetting(Editor& o, int i) : owner(o), index(i), parameter(o.state.getParameter(settingIds[i]))
+        LayerSetting(Editor& o, int i) : owner(o), index(i), setting(o.state.getParameter(settingIds[i]))
         {
             setTitle(settingWords[i]);
             setWantsKeyboardFocus(true); // WP12: a setting's keys
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
-            if (parameter != nullptr) // as wide as its widest value over its travel, so the row never moves
+            if (setting != nullptr) // as wide as its widest value over its travel, so the row never moves
                 for (int k = 0; k <= 20; ++k)
-                    valueWidth = std::max(valueWidth, std::ceil(widthOf(settingValueFont(), spaced(parameter->getText(static_cast<float>(k) / 20.0f, 64)))));
+                    valueWidth = std::max(valueWidth, std::ceil(widthOf(settingValueFont(), spaced(setting->getText(static_cast<float>(k) / 20.0f, 64)))));
         }
 
         [[nodiscard]] float nameWidth() const { return std::ceil(widthOf(type::silk(), juce::String(settingWords[index]).toUpperCase())); }
@@ -185,27 +190,59 @@ namespace coolsynth::panel
         }
         [[nodiscard]] const juce::String& valueText() const noexcept { return shownText; }
         [[nodiscard]] float value() const noexcept { return shownValue < 0.0f ? 0.0f : shownValue; }
+        [[nodiscard]] bool locked() const noexcept { return shownLocked; }
 
-        /** Reads its setting; repaints when it moved. */
+        // the knob menu's (WP15 bundle 6)
+        [[nodiscard]] juce::RangedAudioParameter* parameter() const noexcept override { return setting; }
+        void reset() override
+        {
+            if (setting == nullptr)
+                return;
+            events.byPlayer();
+            owner.model.resetToDefault(*setting);
+            (void) refresh();
+        }
+        [[nodiscard]] bool canType() const noexcept override { return setting != nullptr; }
+        void startTyping() override { openTyping(); }
+        bool typeValue(const juce::String& text) override
+        {
+            if (text.trim().isEmpty())
+                return false;
+            openTyping();
+            if (typingBox == nullptr)
+                return false;
+            typingBox->setText(text, false);
+            placeTyping();
+            if (typingBox->onReturnKey)
+                typingBox->onReturnKey();
+            return typingBox == nullptr; // closed: set; open: refused
+        }
+        [[nodiscard]] juce::String settingName() const override { return settingWords[index]; }
+
+        /** Reads its setting and its lock; repaints when either moved. */
         bool refresh()
         {
-            if (parameter == nullptr)
+            if (setting == nullptr)
                 return false;
-            const float v = parameter->getValue();
+            const float v = setting->getValue();
+            const bool lockNow = owner.model.isLocked(*setting);
             events.changed(*this, v != shownValue);
-            if (v == shownValue)
+            if (v == shownValue && lockNow == shownLocked)
                 return false;
             shownValue = v;
-            shownText = spaced(parameter->getCurrentValueAsText());
-            // name and value, then the knob's tail (WP11)
-            setHelpText(juce::String(settingWords[index]) + ": " + shownText + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset");
+            shownLocked = lockNow;
+            shownText = spaced(setting->getCurrentValueAsText());
+            // name and value, then the knob's tail (WP11), its menu since WP15 bundle 6
+            setHelpText(juce::String(settingWords[index]) + ": " + shownText + (shownLocked ? dot + "locked" : juce::String()) + dot + "drag" + dot
+                        + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu");
+            setDescription(shownLocked ? juce::String("Locked") : juce::String());
             owner.repaints().ask(*this);
             return true;
         }
 
         bool setFromOutside(float travel, juce::String& said) override
         {
-            if (parameter == nullptr)
+            if (setting == nullptr)
             {
                 said = "it has no setting";
                 return false;
@@ -215,23 +252,49 @@ namespace coolsynth::panel
             return true;
         }
 
-        /** To `travel` (0 to 1), one undo step: the MCP's click, the screen reader's value, Home and End. */
+        /** To `travel` (0 to 1), one undo step: the MCP's click, the screen reader's value, Home and End, a typed value. */
         void setTo(float travel)
         {
-            if (parameter == nullptr)
+            if (setting == nullptr)
                 return;
             events.byPlayer();
-            owner.model.beginDrag(*parameter);
-            owner.model.dragTo(*parameter, juce::jlimit(0.0f, 1.0f, travel));
-            owner.model.endDrag(*parameter);
+            owner.model.beginDrag(*setting);
+            owner.model.dragTo(*setting, juce::jlimit(0.0f, 1.0f, travel));
+            owner.model.endDrag(*setting);
             (void) refresh();
         }
 
-        /** A setting's keys (WP12): the arrows, Page keys, Home, End, Delete. */
+        /** A typed value, read as a knob reads it (Knob::valueOfTyped); a text that says no value is refused on the hint
+            line and sets nothing. */
+        bool setTyped(const juce::String& text)
+        {
+            if (setting == nullptr)
+                return false;
+            const auto at = controls::Knob::valueOfTyped(*setting, text);
+            if (! at.has_value())
+            {
+                owner.model.refuse(controls::Knob::refusalOf(settingWords[index], text));
+                return false;
+            }
+            setTo(*at);
+            return true;
+        }
+
+        /** A setting's keys (WP12): the arrows, Page keys, Home, End, Delete; Return types a value, as on a knob. */
         bool keyPressed(const juce::KeyPress& key) override
         {
-            if (parameter == nullptr)
+            if (setting == nullptr)
                 return false;
+            if (key == juce::KeyPress::escapeKey && typingBox != nullptr) // its box open, the keys still on the setting
+            {
+                closeTyping();
+                return true;
+            }
+            if (key == juce::KeyPress::returnKey)
+            {
+                openTyping();
+                return true;
+            }
             const auto step = controls::keyStep(key);
             using K = controls::KeyStep::Kind;
             switch (step.kind)
@@ -239,16 +302,12 @@ namespace coolsynth::panel
                 case K::none: return false;
                 case K::by:
                     events.byPlayer();
-                    owner.model.nudge(*parameter, step.by);
+                    owner.model.nudge(*setting, step.by);
                     (void) refresh();
                     return true;
                 case K::minimum: setTo(0.0f); return true;
                 case K::maximum: setTo(1.0f); return true;
-                case K::reset:
-                    events.byPlayer();
-                    owner.model.resetToDefault(*parameter);
-                    (void) refresh();
-                    return true;
+                case K::reset: reset(); return true;
             }
             return false;
         }
@@ -260,32 +319,52 @@ namespace coolsynth::panel
             const auto& p = owner.skin().colours;
             const float middle = static_cast<float>(getHeight()) * 0.5f;
             letterCaps(g, type::silk(), p.ink, juce::String(settingWords[index]).toUpperCase(), 0.0f, middle);
-            const auto well = wellArea();
-            kit::drawWell(g, owner.skin(), well);
+            // a compact card's bar (WP15 bundle 6, D414's bar): its ground and edge, then the fill in the orange at 30 %
+            const auto bar = wellArea();
+            kit::drawBar(g, owner.skin(), bar, 0.0f, std::nullopt);
+            const auto inside = bar.reduced(1.0f);
             {
-                // the line at its foot: from the middle for Balance, from its start for the others
-                const auto inside = well.reduced(1.0f);
+                // from the middle for Balance, from its start for the others
                 const float n = value(), from = index == 0 ? std::min(0.5f, n) : 0.0f, length = index == 0 ? std::abs(n - 0.5f) : n;
                 juce::Graphics::ScopedSaveState s(g);
                 juce::Path round;
                 round.addRoundedRectangle(inside, 2.0f);
                 g.reduceClipRegion(round);
-                g.setColour(p.source);
-                g.fillRect(inside.getX() + inside.getWidth() * from, inside.getBottom() - 2.0f, inside.getWidth() * length, 2.0f);
+                g.setColour(p.barTint);
+                g.fillRect(inside.getX() + inside.getWidth() * from, inside.getY(), inside.getWidth() * length, inside.getHeight());
             }
-            letterCaps(g, settingValueFont(), p.wellInk, shownText, well.getX(), well.getCentreY(), well.getWidth(), juce::Justification::centred);
+            if (typingBox != nullptr)
+                return;
+            // the value in the knobs' ink on its middle; locked, the padlock 2 in from the left and the value centred
+            // in the rest, 3 after it (the bar is its widest value and 7 each side: the two fit at every value)
+            auto room = inside.reduced(2.0f, 0.0f);
+            if (shownLocked)
+            {
+                controls::Knob::drawPadlock(g, juce::Rectangle<float>(controls::Knob::padlockWidth, 9.0f)
+                                                   .withCentre({ room.getX() + controls::Knob::padlockWidth * 0.5f, bar.getCentreY() }), p.number);
+                room = room.withTrimmedLeft(controls::Knob::padlockWidth + controls::Knob::padlockGap);
+            }
+            letterCaps(g, settingValueFont(), p.number, shownText, room.getX(), bar.getCentreY(), room.getWidth(), juce::Justification::centred);
         }
 
         void mouseDown(const juce::MouseEvent& e) override
         {
             dragging = false;
+            menuClick = e.mods.isPopupMenu();
+            if (menuClick)
+            {
+                // the knob menu (WP15 bundle 6), its head the setting's name
+                if (owner.knobMenu)
+                    owner.knobMenu(*this, settingWords[index]);
+                return;
+            }
             lastX = e.position.x;
             dragValue = value();
         }
 
         void mouseDrag(const juce::MouseEvent& e) override
         {
-            if (parameter == nullptr || e.mods.isPopupMenu())
+            if (setting == nullptr || menuClick || e.mods.isPopupMenu())
                 return;
             const float dx = e.position.x - lastX;
             lastX = e.position.x;
@@ -293,38 +372,44 @@ namespace coolsynth::panel
                 return;
             if (! dragging)
             {
-                owner.model.beginDrag(*parameter); // at the first movement: a click alone is no undo step
+                owner.model.beginDrag(*setting); // at the first movement: a click alone is no undo step
                 dragging = true;
             }
             dragValue = juce::jlimit(0.0f, 1.0f, dragValue + dx / (e.mods.isShiftDown() ? 720.0f : 180.0f));
-            owner.model.dragTo(*parameter, dragValue);
+            owner.model.dragTo(*setting, dragValue);
             events.byPlayer();
             (void) refresh();
         }
 
-        void mouseUp(const juce::MouseEvent&) override
+        void mouseUp(const juce::MouseEvent& e) override
         {
-            if (dragging && parameter != nullptr)
-                owner.model.endDrag(*parameter);
+            if (dragging && setting != nullptr)
+                owner.model.endDrag(*setting);
+            const bool clicked = ! dragging && ! menuClick && getLocalBounds().contains(e.getPosition());
             dragging = false;
+            menuClick = false;
+            if (clicked && e.mods.isCommandDown())
+                openTyping(); // Ctrl-click (Cmd-click on a Mac) types, as on a knob
         }
 
-        void mouseDoubleClick(const juce::MouseEvent&) override
+        void mouseDoubleClick(const juce::MouseEvent& e) override
         {
-            if (parameter == nullptr)
+            if (setting == nullptr || e.mods.isPopupMenu())
                 return;
-            events.byPlayer();
-            owner.model.resetToDefault(*parameter);
-            (void) refresh();
+            reset();
         }
 
         void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override
         {
-            if (parameter == nullptr || wheel.deltaY == 0.0f)
+            // a knob's wheel (WP15 bundle 6): a notch a step, a smooth wheel's deltas adding up; before, a step an event
+            if (setting == nullptr)
                 return;
-            events.byPlayer();
-            owner.model.nudge(*parameter, (wheel.deltaY > 0.0f ? 1.0f : -1.0f) / 50.0f);
-            (void) refresh();
+            if (const int notches = controls::Knob::wheelNotches(wheel, wheelSum); notches != 0)
+            {
+                events.byPlayer();
+                owner.model.nudge(*setting, static_cast<float>(notches) * controls::Knob::wheelStep);
+                (void) refresh();
+            }
         }
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
@@ -333,19 +418,84 @@ namespace coolsynth::panel
             source.text = [this] { return shownText; };
             source.number = [this] { return static_cast<double>(value()); };
             source.set = [this](double v) { setTo(static_cast<float>(v)); };
-            source.readOnly = [this] { return parameter == nullptr; };
-            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+            source.type = [this](const juce::String& t) { return setTyped(t); };
+            source.readOnly = [this] { return setting == nullptr; };
+            juce::AccessibilityActions actions;
+            actions.addAction(juce::AccessibilityActionType::showMenu, [safe = juce::Component::SafePointer<LayerSetting>(this)]
+            {
+                if (safe != nullptr && safe->owner.knobMenu)
+                    safe->owner.knobMenu(*safe, settingWords[safe->index]);
+            });
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, std::move(actions),
                                                                 juce::AccessibilityHandler::Interfaces { std::make_unique<controls::SettingValue>(std::move(source)) });
         }
 
     private:
+        /** The knob's typing box (D394) on the bar's middle, as wide as its text needs, inside the bar. */
+        void openTyping()
+        {
+            if (setting == nullptr || typingBox != nullptr)
+                return;
+            retiredBox.reset();
+            typingBox = controls::Knob::makeTypingBox(owner.skin());
+            auto& box = *typingBox;
+            box.setTitle(juce::String(settingWords[index]) + " value"); // its name to a screen reader (WP12)
+            box.setText(shownText, false);
+            box.onTextChange = [this] { placeTyping(); };
+            box.setSelectAllWhenFocused(true);
+            box.onReturnKey = [this]
+            {
+                const auto text = typingBox->getText();
+                if (text.trim().isEmpty())
+                {
+                    closeTyping();
+                    return;
+                }
+                if (! setTyped(text)) // refused: the box stays open, its text selected to type over
+                {
+                    if (typingBox != nullptr)
+                        typingBox->selectAll();
+                    return;
+                }
+                closeTyping();
+            };
+            box.onEscapeKey = [this] { closeTyping(); };
+            box.onFocusLost = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<LayerSetting>(this)] { if (safe != nullptr) safe->closeTyping(); }); };
+            addAndMakeVisible(box);
+            placeTyping();
+            box.grabKeyboardFocus();
+            owner.repaints().ask(*this);
+        }
+
+        void placeTyping()
+        {
+            if (typingBox == nullptr)
+                return;
+            const auto bar = wellArea();
+            const float w = juce::jmin(bar.getWidth() - 2.0f, kit::shapedWidth(controls::Knob::numberFont(), typingBox->getText()) + 10.0f);
+            typingBox->setBounds(juce::Rectangle<float>(w, 15.0f).withCentre(bar.getCentre()).toNearestInt());
+        }
+
+        void closeTyping()
+        {
+            if (typingBox == nullptr)
+                return;
+            const bool hadKeys = typingBox->hasKeyboardFocus(true);
+            retiredBox = std::move(typingBox); // kept until the next box: this is called from the box's own key handling
+            removeChildComponent(retiredBox.get());
+            if (hadKeys)
+                grabKeyboardFocus();
+            owner.repaints().ask(*this);
+        }
+
         Editor& owner;
         const int index;
-        juce::RangedAudioParameter* parameter;
-        float valueWidth = 0.0f, shownValue = -1.0f, dragValue = 0.0f, lastX = 0.0f;
+        juce::RangedAudioParameter* setting;
+        float valueWidth = 0.0f, shownValue = -1.0f, dragValue = 0.0f, lastX = 0.0f, wheelSum = 0.0f;
         juce::String shownText;
-        bool dragging = false;
+        bool dragging = false, menuClick = false, shownLocked = false;
         controls::ValueEvents events;
+        std::unique_ptr<juce::TextEditor> typingBox, retiredBox;
     };
 
     /** The other layer as a thin box (.other): its name, its blocks, "click to edit". Drawn into the section's kept
@@ -400,7 +550,13 @@ namespace coolsynth::panel
             auto setting = std::make_unique<LayerSetting>(*this, i);
             addAndMakeVisible(*setting);
             auto& sv = *setting;
-            map.add(settingNames[i], sv, [&sv, i] { return juce::String("setting, ") + settingWords[i] + " = " + sv.valueText() + " (drag, or click with a value)"; });
+            // its menu by ".menu", the knob's (WP15 bundle 6); locked, its padlock beside its value
+            map.add(settingNames[i], sv, [&sv, i]
+            {
+                return juce::String("setting, ") + settingWords[i] + " = " + sv.valueText()
+                       + (sv.locked() ? juce::String(", locked (a padlock beside its value)") : juce::String())
+                       + " (drag, or click with a value, or with a choice typed as text; .menu: the knob menu, with Lock and MIDI learn)";
+            });
             settings[static_cast<std::size_t>(i)] = std::move(setting);
         }
         other = std::make_unique<Other>(*this);

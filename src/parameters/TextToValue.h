@@ -56,6 +56,24 @@ namespace coolsynth::parameters
         return true;
     }
 
+    /** True when a typed `text` says a value the display `show(value)` can mean (WP15 bundle 6): a number, with or
+        without its unit ("12", "1.2 kHz", "off", "-inf"), or a text the display shows somewhere on its travel, case and
+        spaces aside ("Saw", "a = b"). "abc", "" and a name the setting never shows say none: a typed box refuses them. */
+    inline bool saysAValue(const juce::String& text, const std::function<juce::String(float)>& show)
+    {
+        const auto wanted = text.trim();
+        if (wanted.isEmpty())
+            return false;
+        if (double amount = 0.0; amountOfText(wanted, amount))
+            return true;
+        const auto bare = wanted.removeCharacters(" ").toLowerCase();
+        constexpr int grid = 2000;
+        for (int i = 0; i <= grid; ++i)
+            if (show(static_cast<float>(i) / grid).removeCharacters(" ").toLowerCase() == bare)
+                return true;
+        return false;
+    }
+
     /** The normalised value (0 to 1) whose display, `show(value)`, says `text`; `fallback` when it says nothing
         that display ever shows. */
     inline float valueForText(const juce::String& text, const std::function<juce::String(float)>& show, float fallback)
