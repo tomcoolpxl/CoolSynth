@@ -522,6 +522,53 @@ public:
             }
         expectEquals(named, static_cast<int>(m.gridCells().size()), "a name for every cell");
     }
+    PICK_TEST_APART void bypassedBandPale()
+    {
+        beginTest("A card's knob draws a routing bypassed in the Matrix pale, as the Matrix draws it, and says so (TODO 62)");
+        Rig rig("Supersaw");
+        if (rig.panel == nullptr)
+            return;
+        auto& m = rig.matrix();
+        int warmth = -1;
+        for (std::size_t n = 0; n < m.lines().size(); ++n)
+            if (m.lines()[n].row.kind == RowKind::matrix && m.lines()[n].row.layer == 0 && m.lines()[n].row.index == 0)
+                warmth = static_cast<int>(n);
+        expect(warmth >= 0, "Warmth's row");
+        if (warmth < 0)
+            return;
+        (void) rig.panel->clickForMcp("tab.layerA");
+        rig.panel->frameNow();
+        // layer A's card knobs with a ring at 40 %
+        const auto paleKnobs = [&rig]
+        {
+            std::vector<coolsynth::controls::Knob*> found;
+            int ringed = 0;
+            for (const auto& e : rig.map().all())
+                if (e.name.startsWith("card.A."))
+                    if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(e.component); k != nullptr && ! k->rings.empty())
+                    {
+                        ++ringed;
+                        for (const auto& ring : k->rings)
+                            if (std::abs(ring.colour.getFloatAlpha() - 0.4f) < 1.0e-3f)
+                            {
+                                found.push_back(k);
+                                break;
+                            }
+                    }
+            return std::make_pair(found, ringed);
+        };
+        const auto before = paleKnobs();
+        expect(before.second > 0 && before.first.empty(), "ringed knobs, none pale before: " + juce::String(before.second));
+        m.setBypass(warmth, true);
+        rig.panel->frameNow();
+        rig.panel->frameNow();
+        const auto after = paleKnobs();
+        expect(! after.first.empty(), "Warmth's band at 40 % once bypassed");
+        for (auto* k : after.first)
+            expect(k->getDescription().contains("bypassed"), "its description: " + k->getDescription());
+        expect(rig.synth->undo());
+    }
+
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
@@ -532,6 +579,7 @@ public:
         bypassSavedAndCopied();
         oldFilesNotBypassed();
         keysAndNames();
+        bypassedBandPale();
     }
 };
 

@@ -1163,6 +1163,27 @@ public:
             model.openHomeFor(0);
             shoot("play"); // as it opens: the Play strip, the sound's room in the list
             {
+                // 0.9.2, K10 and K11 (D467): the MiniLab on its driver; the lid closed, its badges on the macros and the
+                // Always knobs, FREE at full strength and "→ GLIDE"; the lid open, the card numbered and F1 to F4 kept
+                model.setHardwareConnected(true);
+                shoot("minilab-closed");
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+                expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+                expect(panel->clickForMcp("card.A.P2").startsWith("Clicked"));
+                {
+                    // a learned single setting's mark (WP17's missing one): Space learned on CC 74
+                    namespace cm = coolsynth::midi;
+                    cm::ControllerMap learned;
+                    learned.link(juce::String(coolsynth::parameters::ids::space), { cm::ControlId::Kind::cc, 1, 74 }, cm::Encoding::absolute);
+                    cm::ControllerSetup::instance().useForTesting(learned);
+                    shoot("minilab-lid");
+                    cm::ControllerSetup::instance().useForTesting({});
+                }
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+                model.setHardwareConnected(false);
+                model.openHomeFor(0);
+            }
+            {
                 // D421: an edited sound in the top bar, "Supersaw (edited)", and the longest factory name, cut by the bar's
                 // rule with "(edited)" whole
                 const auto nameBefore = synth->getPatchName();

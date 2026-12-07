@@ -75,18 +75,38 @@ namespace coolsynth::panel
         constexpr float outlineRoom = 4.0f;
         juce::Font knobNumberFont() { return kit::cssFont(kit::Face::labelBold, 8.0f); } // .kno
 
-        /** A controller's knob number on a knob's box (D406; 1 to 8 since WP11 bundle 4): 11 high, at the box's top left,
-            in the lettering's ink with the panel's colour on it. `box` in the coordinates painted in. */
-        void paintKnobNumber(juce::Graphics& g, const kit::Skin& skin, juce::Rectangle<float> box, int number)
+        /** A controller's marks on a knob's box (D406; 1 to 8 since WP11 bundle 4; a learned control's own, K11): 11
+            high, from the box's top left, in the lettering's ink with the panel's colour on it. `box` in the coordinates
+            painted in. */
+        void paintKnobMarks(juce::Graphics& g, const kit::Skin& skin, juce::Rectangle<float> box, const juce::StringArray& marks)
         {
-            const auto& p = skin.colours;
-            const auto words = juce::String(number);
-            const float w = std::max(11.0f, std::ceil(widthOf(knobNumberFont(), words) + 4.0f));
-            const juce::Rectangle<float> badge { box.getCentreX() - 24.0f, box.getY(), w, 11.0f };
-            kit::noteDrawn("tag", badge, words);
-            g.setColour(p.ink);
-            g.fillRoundedRectangle(badge, 2.0f);
-            letterCaps(g, knobNumberFont(), p.panel, words, badge.getX(), badge.getCentreY(), badge.getWidth(), juce::Justification::centred);
+            paintControllerBadges(g, skin, box.getCentreX() - 24.0f, box.getY(), marks);
+        }
+
+        /** A card knob's marks: the controller's knob number it holds on the page (0 for none), then a control learned on
+            its setting (K11; the faders' marks are the Always knobs'). */
+        juce::StringArray marksOf(int number, const juce::StringArray& badges)
+        {
+            juce::StringArray marks;
+            if (number > 0)
+                marks.add(juce::String(number));
+            for (const auto& m : badges)
+                if (! m.containsOnly("0123456789") && ! m.startsWith("F") && ! marks.contains(m))
+                    marks.add(m);
+            return marks;
+        }
+
+        /** Each knob's setting, "" for none, to ask the model for their badges at once. */
+        template <typename Knobs>
+        juce::StringArray idsOf(const Knobs& knobs, int count)
+        {
+            juce::StringArray ids;
+            for (int i = 0; i < count; ++i)
+            {
+                auto* p = knobs[static_cast<std::size_t>(i)]->parameter();
+                ids.add(p != nullptr ? p->getParameterID() : juce::String());
+            }
+            return ids;
         }
 
         /** A card's knob: the drawing's .kb (48 wide) about the same middle, 56 wide so that a number as long as
@@ -1268,6 +1288,7 @@ namespace coolsynth::panel
         // main knobs has (WP11 bundle 4: pages of 8, the rest's numbers on the unfolded card)
         bool shownOnKnobs = false;
         std::array<int, 4> shownNumbers {};
+        std::array<juce::StringArray, 4> shownMarks; // each knob's marks as painted: its number, a learned control (K11)
         // The slot's switch (WP10), its lamp's: none for an empty slot, the Amp and Notes cards; off: the lamp unlit and
         // the name pale (look B of coolsynth-etched-states.html)
         juce::RangedAudioParameter* lampParameter = nullptr;
@@ -1382,18 +1403,22 @@ namespace coolsynth::panel
                 for (std::size_t k = 0; k < 4; ++k)
                     if (auto* p = knobs[k]->parameter(); p != nullptr)
                         for (std::size_t n = 0; n < page.ids.size(); ++n)
-                            if (page.ids[n] == p->getParameterID())
+                            if (page.ids[n] == p->getParameterID() && model.controllerHasKnob(static_cast<int>(n) + 1))
                                 numbers[k] = static_cast<int>(n) + 1;
             }
+            std::array<juce::StringArray, 4> marks;
+            const auto badges = model.controllerBadgesOf(idsOf(knobs, 4));
             for (std::size_t k = 0; k < 4; ++k)
             {
                 bars[k]->setNumber(numbers[k]);
-                knobs[k]->setControllerKnob(numbers[k]); // WP12: its description says it
+                marks[k] = marksOf(numbers[k], badges[k]);
+                knobs[k]->setControllerMarks(marks[k]); // WP12: its description says it
             }
-            if (on == shownOnKnobs && numbers == shownNumbers)
+            if (on == shownOnKnobs && numbers == shownNumbers && marks == shownMarks)
                 return false;
             shownOnKnobs = on;
             shownNumbers = numbers;
+            shownMarks = marks;
             return true;
         }
 
@@ -1403,18 +1428,20 @@ namespace coolsynth::panel
             themselves (RackBar); a very narrow card is outlined only. */
         void paintKnobsMark(juce::Graphics& g) const
         {
-            if (! shownOnKnobs)
-                return;
-            const auto& p = rack.skin().colours;
-            g.setColour(p.ink);
-            g.drawRoundedRectangle(area.expanded(2.0f), 8.0f, 2.0f);
-            kit::noteDrawn("outline", area.expanded(3.0f));
+            if (shownOnKnobs)
+            {
+                const auto& p = rack.skin().colours;
+                g.setColour(p.ink);
+                g.drawRoundedRectangle(area.expanded(2.0f), 8.0f, 2.0f);
+                kit::noteDrawn("outline", area.expanded(3.0f));
+            }
+            // a learned control's mark shows on any card (K11), the numbers only on the outlined one
             if (shownCompact || size == effectsRow::Size::slim)
                 return;
             const auto o = getPosition().toFloat();
             for (std::size_t k = 0; k < 4; ++k)
-                if (shownNumbers[k] > 0 && knobs[k]->isVisible())
-                    paintKnobNumber(g, rack.skin(), knobs[k]->box().toFloat() + o, shownNumbers[k]);
+                if (! shownMarks[k].isEmpty() && knobs[k]->isVisible())
+                    paintKnobMarks(g, rack.skin(), knobs[k]->box().toFloat() + o, shownMarks[k]);
         }
 
         [[nodiscard]] bool effect() const noexcept { return row.which == 2 && ! view.empty; }
@@ -2357,7 +2384,9 @@ namespace coolsynth::panel
             layout.add(card->area.toString() + "/" + juce::String(static_cast<int>(card->size)) + (card->shownPinned ? "p" : "")
                        + (card->tile ? "t" : "") + (card->shownCompact ? "c" : "") + (card->lowered ? "l" : "") + (card->isVisible() ? "" : "h")
                        + (card->shownOnKnobs ? "k" + juce::String(card->shownNumbers[0]) + juce::String(card->shownNumbers[1]) + juce::String(card->shownNumbers[2])
-                                                   + juce::String(card->shownNumbers[3]) : juce::String()));
+                                                   + juce::String(card->shownNumbers[3]) : juce::String())
+                       + "m" + card->shownMarks[0].joinIntoString(",") + "|" + card->shownMarks[1].joinIntoString(",") + "|"
+                       + card->shownMarks[2].joinIntoString(",") + "|" + card->shownMarks[3].joinIntoString(","));
         showLayout(layout.joinIntoString(";"), layoutsKept);
     }
 
@@ -2738,14 +2767,21 @@ namespace coolsynth::panel
             for (int i = 0; i < used; ++i)
                 if (auto* p = pool[static_cast<std::size_t>(i)]->parameter())
                     for (std::size_t n = 0; n < page.ids.size(); ++n)
-                        if (page.ids[n] == p->getParameterID())
+                        if (page.ids[n] == p->getParameterID() && rack.model().controllerHasKnob(static_cast<int>(n) + 1))
                             numbers[static_cast<std::size_t>(i)] = static_cast<int>(n) + 1;
         }
-        for (int i = 0; i < used; ++i) // WP12: each knob's description says its number
-            pool[static_cast<std::size_t>(i)]->setControllerKnob(numbers[static_cast<std::size_t>(i)]);
-        if (numbers == numbersShown)
+        std::vector<juce::StringArray> marks(static_cast<std::size_t>(used));
+        const auto badges = rack.model().controllerBadgesOf(idsOf(pool, used));
+        for (int i = 0; i < used; ++i) // WP12: each knob's description says its marks; K11: a learned control's too
+        {
+            const auto at = static_cast<std::size_t>(i);
+            marks[at] = marksOf(numbers[at], badges[at]);
+            pool[at]->setControllerMarks(marks[at]);
+        }
+        if (numbers == numbersShown && marks == marksShown)
             return false;
         numbersShown = std::move(numbers);
+        marksShown = std::move(marks);
         return true;
     }
 
@@ -2803,8 +2839,8 @@ namespace coolsynth::panel
                 RackRow::Card::paintKnobStill(g, rack, *pool[static_cast<std::size_t>(i)], {});
                 if (const auto& at = countAt[static_cast<std::size_t>(i)]; at.has_value())
                     RackRow::Card::paintCount(g, rack, *pool[static_cast<std::size_t>(i)], *at);
-                if (static_cast<std::size_t>(i) < numbersShown.size() && numbersShown[static_cast<std::size_t>(i)] > 0)
-                    paintKnobNumber(g, skin, pool[static_cast<std::size_t>(i)]->box().toFloat(), numbersShown[static_cast<std::size_t>(i)]);
+                if (static_cast<std::size_t>(i) < marksShown.size() && ! marksShown[static_cast<std::size_t>(i)].isEmpty())
+                    paintKnobMarks(g, skin, pool[static_cast<std::size_t>(i)]->box().toFloat(), marksShown[static_cast<std::size_t>(i)]);
             }
             else if (pickers[static_cast<std::size_t>(i)]->isVisible())
                 RackRow::Card::paintKnobName(g, rack, *pool[static_cast<std::size_t>(i)], {});
@@ -3951,7 +3987,8 @@ namespace coolsynth::panel
                         continue;
                     }
                     moves.add(modRoutings.sourceName(row.layer, row.source) + " "
-                              + (row.kind == RoutingRow::Kind::builtIn ? juce::String("fixed") : percent(row.amount)));
+                              + (row.kind == RoutingRow::Kind::builtIn ? juce::String("fixed") : percent(row.amount))
+                              + (row.bypassed ? " bypassed" : ""));
                 }
             if (more > 0)
                 moves.add("and " + juce::String(more) + " more");
@@ -4006,7 +4043,10 @@ namespace coolsynth::panel
     {
         const float to = juce::jlimit(0.0f, 1.0f, value + row.amount);
         const float from = runsBothWays(row) ? juce::jlimit(0.0f, 1.0f, value - row.amount) : value;
-        return { sourceColour(row.source), from, to };
+        // a routing bypassed in the Matrix draws pale, as the Matrix draws its bypassed line (its bypassedOpacity, 0.4;
+        // TODO 62): kept in view and in its place, but plainly not moving the knob
+        const auto colour = sourceColour(row.source);
+        return { row.bypassed ? colour.withMultipliedAlpha(0.4f) : colour, from, to };
     }
 
     std::optional<float> Rack::liveValueOf(const juce::RangedAudioParameter& p, const sv3::LiveFrame& frame) const

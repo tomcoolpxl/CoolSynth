@@ -83,6 +83,12 @@ namespace coolsynth::panel
         /** The CPU reading's colour (D406): the lettering's ink, yellow from 60 %, red from 90 %, darker on silver. */
         [[nodiscard]] static juce::Colour cpuColour(const kit::Palette&, int percent);
         [[nodiscard]] juce::String says() const;           // the top bar as text: name, room and kind, tempo, load
+        /** K11: each knob's controller marks as drawn, "Warmth 1, Glide 5, Layer A F1, Volume 8 F4" (none: "none"), and
+            K10's free macros' words, "Macro 5 → Glide"; for read_screen and the tests. */
+        [[nodiscard]] juce::String controllerMarksSay() const;
+        /** K11: where knob n's first mark is drawn, in the strip: a macro's (0-7) on its box's top left, an Always knob's
+            (8-14) 14 above its box (the drawing's x MX-7 and AX-2, y 220). */
+        [[nodiscard]] static juce::Point<float> marksOrigin(int knob);
         /** The glass as text: each layer's blocks with the name each shows, the master effects, the slots switched off
             and left out. */
         [[nodiscard]] juce::String pictureSays() const;
@@ -174,6 +180,14 @@ namespace coolsynth::panel
         /** The sound's name, and " (edited)" after it while it is edited (D421). */
         [[nodiscard]] juce::String nameShown() const;
         void bindKnobs();
+        /** K10, K11: the controller's marks on the macros and the Always knobs and each free macro's value-line words,
+            as the lid and the page hand the knobs out now; true when any changed (they are in the kept image). */
+        bool followController();
+        std::array<juce::StringArray, 15> marksShown; // the 8 macros', then the 7 Always knobs'
+        std::array<bool, 8> freeShown {};             // the macros drawn FREE
+        /** K10's words in a free macro's value line, at full strength on its value's baseline: an arrow drawn (the
+            kit's faces lack "→") and where its controller knob went, in the names' lettering, dim. */
+        void paintHandedWords(juce::Graphics&, const coolsynth::controls::Knob&) const;
         /** The voice count 8 before the CPU reading's first letter (D406). */
         void placeVoices();
         /** Volume's turn (D406): the master volume to its top at four fifths, then the boost to +12 dB, as the old

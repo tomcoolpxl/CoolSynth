@@ -188,6 +188,7 @@ namespace coolsynth::panel
         /** Reads which of its knobs a controller's knobs 1 to 8 move now (WP11 bundle 4); true when that changed. */
         bool readNumbers();
         std::vector<int> numbersShown; // each knob's controller number, 0 none
+        std::vector<juce::StringArray> marksShown; // each knob's marks as painted: its number, a learned control (K11)
     };
 
     /** A knob's box (state "A card unfolded, a knob's box"): the setting's name and slot, its value, a row per routing

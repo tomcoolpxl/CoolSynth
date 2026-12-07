@@ -224,6 +224,14 @@ namespace coolsynth::controls
             25 %, Warmth -10 %"), empty for nothing; and the controller's knob on it, 1 to 8, 0 for none. */
         void setMovedBy(const juce::String& words);
         void setControllerKnob(int number);
+        /** K11: every controller mark on it, as InterfaceModel::controllerBadgesOf gives them ("8", "F4", "CC74"): its
+            description says each ("Controller knob 8, Controller fader 4, Learned CC 74"). */
+        void setControllerMarks(const juce::StringArray& marks);
+        [[nodiscard]] const juce::StringArray& controllerMarksShown() const noexcept { return controllerMarks; }
+        /** K10: words in its value line instead of its value ("→ Glide": where a controller's knob went), lettered as
+            its name, dim and at full strength while the knob is pale; empty for its value. */
+        void setValueWords(const juce::String& words);
+        [[nodiscard]] const juce::String& valueWordsShown() const noexcept { return valueWords; }
         /** True once after the reason came, went or changed: its section makes its kept image (the still part) again. */
         bool takeIdleChange() noexcept { return std::exchange(idleChanged, false); }
         /** How pale: the unused macro knob's opacity (PlayStrip, the drawing's free knob). */
@@ -284,7 +292,8 @@ namespace coolsynth::controls
         float ringAmount = 0.0f;
         juce::String idleWhy;
         juce::String movedBy;     // its description's "Modulated by …" (WP12)
-        int controllerKnob = 0;   // its description's "Controller knob 3" (WP12)
+        juce::StringArray controllerMarks; // its description's "Controller knob 3" (WP12), "Controller fader 4" (K11)
+        juce::String valueWords;           // K10
         float lastY = 0.0f, dragValue = 0.0f, wheelSum = 0.0f;
         int roomAbove = 0, roomSide = 0, roomBelow = 0;
         bool wearsRings = false;

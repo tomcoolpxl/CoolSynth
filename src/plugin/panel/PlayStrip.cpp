@@ -872,6 +872,86 @@ namespace coolsynth::panel
         return all;
     }
 
+    bool PlayStrip::followController()
+    {
+        // K11 (D467 B): the controller's numbers on the knobs that hold its controls now, F1 to F4 on the faders' four;
+        // nothing with no controller. K10 (D467 A): a free macro's value line says where its knob went.
+        const auto all = knobs();
+        juce::StringArray ids;
+        for (auto* k : all)
+            ids.add(k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String());
+        const auto badges = model.controllerBadgesOf(ids);
+        bool changed = false;
+        for (std::size_t i = 0; i < all.size() && i < marksShown.size(); ++i)
+        {
+            changed = changed || badges[i] != marksShown[i];
+            marksShown[i] = badges[i];
+            all[i]->setControllerMarks(badges[i]); // WP12: its description says them
+        }
+        const bool connected = model.controllerSetUp();
+        for (int m = 0; m < 8; ++m)
+        {
+            const auto to = connected ? model.macroHandedTo(m) : juce::String();
+            const auto words = to.isEmpty() ? juce::String() : juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 ")) + to;
+            auto& k = *macros[static_cast<std::size_t>(m)];
+            if (words != k.valueWordsShown())
+            {
+                k.setValueWords(words);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    juce::Point<float> PlayStrip::marksOrigin(int knob)
+    {
+        if (knob < 8)
+            return { macroX + macroStep * static_cast<float>(knob) - 7.0f, macroY };
+        return { alwaysX + alwaysStep * static_cast<float>(knob - 8) - 2.0f, macroY };
+    }
+
+    juce::String PlayStrip::controllerMarksSay() const
+    {
+        juce::StringArray said;
+        const auto all = knobs();
+        for (std::size_t i = 0; i < all.size() && i < marksShown.size(); ++i)
+            if (! marksShown[i].isEmpty())
+                said.add((i < 8 ? "Macro " + juce::String(static_cast<int>(i) + 1) + " " + all[i]->name : all[i]->name) + " "
+                         + marksShown[i].joinIntoString(" "));
+        for (int m = 0; m < 8; ++m)
+            if (const auto& words = macros[static_cast<std::size_t>(m)]->valueWordsShown(); words.isNotEmpty())
+                said.add("Macro " + juce::String(m + 1) + " " + words);
+        return said.isEmpty() ? juce::String("none") : said.joinIntoString(", ");
+    }
+
+    void PlayStrip::paintHandedWords(juce::Graphics& g, const Knob& k) const
+    {
+        const auto& p = skin().colours;
+        const auto words = k.valueWordsShown().fromFirstOccurrenceOf(" ", false, false).toUpperCase();
+        const auto area = k.numberArea() + k.getPosition().toFloat();
+        // on the value's baseline: the number's font box centred in its line (kit::shapedText), its baseline at its ascent
+        const auto nf = Knob::numberFont();
+        const float baseline = area.getCentreY() - (nf.getAscent() + nf.getDescent()) * 0.5f + nf.getAscent();
+        const auto font = Knob::nameFont();
+        // the arrow drawn (the faces lack U+2192): 7 long, its head 2.5 each way, 1.2 thick, on the capitals' middle,
+        // a space before the word, as "→ " is set in the drawing
+        constexpr float arrowLength = 7.0f, head = 2.5f, stroke = 1.2f;
+        const float space = widthOf(font, " ");
+        const float total = arrowLength + space + widthOf(font, words);
+        const float x = area.getCentreX() - total * 0.5f;
+        const float y = baseline - capHeightOf(font) * 0.5f;
+        juce::Path arrow;
+        arrow.startNewSubPath(x, y);
+        arrow.lineTo(x + arrowLength, y);
+        arrow.startNewSubPath(x + arrowLength - head, y - head);
+        arrow.lineTo(x + arrowLength, y);
+        arrow.lineTo(x + arrowLength - head, y + head);
+        g.setColour(p.dim);
+        g.strokePath(arrow, juce::PathStrokeType(stroke, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
+        kit::noteDrawn("mark", arrow.getBounds().expanded(stroke * 0.5f), "arrow");
+        letterOnBaseline(g, font, p.dim, words, x + arrowLength + space, baseline);
+    }
+
     void PlayStrip::bindKnobs()
     {
         auto& state = synth.getValueTreeState();
@@ -893,6 +973,7 @@ namespace coolsynth::panel
             auto* p = state.getParameter(page.ids[static_cast<std::size_t>(i % 4)]);
             const auto& label = page.labels[static_cast<std::size_t>(i % 4)];
             k.name = free ? juce::String("Free") : (label.isNotEmpty() ? label : "Macro " + juce::String(i + 1));
+            freeShown[static_cast<std::size_t>(i)] = free;
             if (free && p != nullptr) // D444: the Free knob's line starts with its printed word, "Free · Macro 6: 50 %"
                 k.describe = [i, p] { return "Free" + dot + "Macro " + juce::String(i + 1) + ": " + p->getCurrentValueAsText(); };
             else
@@ -1484,6 +1565,8 @@ namespace coolsynth::panel
             showLid(synth.getViewState().lidOpen); // its words and width are in the kept image
             remake();
         }
+        if (followController()) // K10, K11: the marks and FREE's words are in the kept image
+            remake();
         lid.refresh();
         // Revert while the sound reads "(edited)" (WP10 chunk 6, D430), its words naming what it brings back, each
         // layer as last loaded (WP14), which a Copy or Swap since may have made another name than the top bar's
@@ -1531,29 +1614,37 @@ namespace coolsynth::panel
         for (auto* k : knobs())
         {
             const auto at = k->getBounds().toFloat();
+            int macro = -1;
+            for (int m = 0; m < 8; ++m)
+                if (macros[static_cast<std::size_t>(m)].get() == k)
+                    macro = m;
+            // K10 (WP17 A): FREE in the dim lettering at full strength, the knob still at 40 %, so it reads 4.5 to 1
+            const bool freeName = macro >= 0 && freeShown[static_cast<std::size_t>(macro)];
+            const auto nameBox = (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f);
             const auto stillPart = [&]
             {
                 kit::drawKnobStill(g, skin(), at.getPosition() + k->centre(), k->look());
                 if (k->travel.has_value() && k->travel->mark >= 0.0f) // Volume's 0 dB (D406)
                     kit::drawKnobMark(g, skin(), at.getPosition() + k->centre(), k->look(), k->travel->mark);
-                kit::wordInk(g, p.ink);
                 g.setFont(Knob::nameFont());
                 // centred under the knob, past its box when longer (CSS lets .kn run over: "Brightness")
-                kit::shapedText(g, k->name.toUpperCase(), (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+                if (! freeName)
+                {
+                    kit::wordInk(g, p.ink);
+                    kit::shapedText(g, k->name.toUpperCase(), nameBox, juce::Justification::centred, false);
+                }
                 // a macro's grip (D420, questions-2.html?q=2 way B): six dots of 0.8 at x 1 and 4, y 1, 3.5 and 6, in the
                 // dim lettering, on every macro, a Free one's at 40 % with its knob
-                for (int m = 0; m < 8; ++m)
-                    if (macros[static_cast<std::size_t>(m)].get() == k)
-                    {
-                        const auto nameBox = (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f);
-                        noteText(Knob::nameFont(), k->name.toUpperCase(), nameBox.getX(), nameBox.getWidth(), macroNameMiddle(m), juce::Justification::centred);
-                        const auto grip = gripArea(m);
-                        kit::noteDrawn("grip", grip);
-                        g.setColour(p.dim);
-                        for (const float gx : { 1.0f, 4.0f })
-                            for (const float gy : { 1.0f, 3.5f, 6.0f })
-                                g.fillEllipse(grip.getX() + gx - 0.8f, grip.getY() + gy - 0.8f, 1.6f, 1.6f);
-                    }
+                if (macro >= 0)
+                {
+                    noteText(Knob::nameFont(), k->name.toUpperCase(), nameBox.getX(), nameBox.getWidth(), macroNameMiddle(macro), juce::Justification::centred);
+                    const auto grip = gripArea(macro);
+                    kit::noteDrawn("grip", grip);
+                    g.setColour(p.dim);
+                    for (const float gx : { 1.0f, 4.0f })
+                        for (const float gy : { 1.0f, 3.5f, 6.0f })
+                            g.fillEllipse(grip.getX() + gx - 0.8f, grip.getY() + gy - 0.8f, 1.6f, 1.6f);
+                }
             };
             if (k->hasSetting() && k->idle())
             {
@@ -1572,7 +1663,22 @@ namespace coolsynth::panel
                 kit::drawKnobMoving(g, skin(), at.getPosition() + k->centre(), { k->look().size, 0.0f, k->band, true, 0.0f }, {}, {});
                 g.endTransparencyLayer();
             }
+            if (freeName)
+            {
+                kit::wordInk(g, p.dim);
+                g.setFont(Knob::nameFont());
+                kit::shapedText(g, k->name.toUpperCase(), nameBox, juce::Justification::centred, false);
+            }
+            if (macro >= 0 && k->valueWordsShown().isNotEmpty())
+                paintHandedWords(g, *k);
         }
+        // K11 (D467 B): the controller's marks, the open card's badge, over each knob that holds one of its controls
+        for (int i = 0; i < static_cast<int>(marksShown.size()); ++i)
+            if (const auto& marks = marksShown[static_cast<std::size_t>(i)]; ! marks.isEmpty())
+            {
+                const auto o = marksOrigin(i);
+                paintControllerBadges(g, skin(), o.x, o.y, marks);
+            }
         lid.paintStill(g, lidArea());
         paintRule(g, 323.0f);
     }

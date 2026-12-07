@@ -17,6 +17,7 @@
 #include "interface/ModRoutings.h"
 #include "midi/ControllerSetup.h"
 #include "mcp/McpServer.h"
+#include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SampleChoices.h"
@@ -830,6 +831,8 @@ public:
             lastPolishByMcp(*synth, *panel, panelServer);
             // WP15 bundle 8: the Atelier the first room in list_presets and read_screen, the numbers kept (atelierFirstByMcp)
             atelierFirstByMcp(*synth, *panel, panelServer);
+            // 0.9.2 K10, K11: the controller's marks and the free macros' hand-off (controllerMarksByMcp)
+            controllerMarksByMcp(*synth, *panel, panelServer);
         }
     }
 
@@ -1279,6 +1282,69 @@ private:
     /** WP15 bundle 8 (D443, D469): list_presets lists the Atelier's sounds first and the Workshop's after them, each
         with its own number, and load_preset loads by those numbers as 0.9.0 did (K17); read_screen's SOUND LIST names
         the Atelier the first room, the Workshop the second. */
+    /** 0.9.2, K10 and K11 (D467, D443): read_screen's CONTROLLER MARKS line says the badges the Play strip draws, the free
+        macros' hand-off and the learned settings; hidden with no controller; the CONTROLLER line names knobs 5 to 8 by
+        the Always knobs they turn. */
+    MCP_TEST_APART void controllerMarksByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
+    {
+        namespace cm = coolsynth::midi;
+        auto& model = synth.getInterfaceModel();
+        auto& setup = cm::ControllerSetup::instance();
+        const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)
+        {
+            auto* params = new juce::DynamicObject();
+            params->setProperty("name", toolName);
+            params->setProperty("arguments", juce::var(arguments));
+            return server.handleMessage(request(32, "tools/call", juce::var(params)));
+        };
+        const auto lineOf = [&](const juce::String& start)
+        {
+            panel.frameNow();
+            const auto screen = firstText(tool("read_screen", new juce::DynamicObject()));
+            return screen.fromFirstOccurrenceOf(start, false, false).upToFirstOccurrenceOf("\n", false, false);
+        };
+        beginTest("MCP: read_screen's CONTROLLER MARKS: the badges, the free macros' hand-off, a learned setting; none without a controller (0.9.2, K10, K11)");
+        setup.useForTesting({});
+        model.setHardwareConnected(false);
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", "Supersaw");
+            expect(firstText(tool("load_preset", arguments)).contains("Supersaw"), "Supersaw: Warmth, Thickness, Tail, Vibrato; macros 5 to 8 free");
+        }
+        if (synth.getViewState().lidOpen)
+            (void) panel.clickForMcp("lid");
+        auto marks = lineOf("CONTROLLER MARKS: ");
+        expect(marks.startsWith("hidden, no controller connected") && marks.contains("on the Play strip: none"), marks);
+
+        model.setHardwareConnected(true); // the MiniLab on its driver
+        marks = lineOf("CONTROLLER MARKS: ");
+        expect(marks.startsWith("shown"), marks);
+        for (const auto* wanted : { "Macro 1 Warmth 1", "Macro 4 Vibrato 4", "Glide 5", "Brightness 6", "Space 7", "Layer A F1", "Layer B F2",
+                                    "Effects F3", "Volume 8 F4", "pads: not used" })
+            expect(marks.contains(wanted), juce::String("lacks \"") + wanted + "\": " + marks);
+        expect(marks.contains(juce::String(juce::CharPointer_UTF8("Macro 5 \xe2\x86\x92 Glide"))) && marks.contains(juce::String(juce::CharPointer_UTF8("Macro 8 \xe2\x86\x92 Volume"))),
+               "the free macros' words: " + marks);
+        const auto controller = lineOf("CONTROLLER: ");
+        expect(controller.contains("knob 5 Glide = ") && controller.contains("knob 8 Volume = "), controller);
+
+        // a learned single setting: its mark, CC 74, beside knob 7's on Space
+        cm::ControllerMap map;
+        map.link(juce::String(coolsynth::parameters::ids::space), { cm::ControlId::Kind::cc, 1, 74 }, cm::Encoding::absolute);
+        setup.useForTesting(map);
+        marks = lineOf("CONTROLLER MARKS: ");
+        expect(marks.contains("Space 7 CC74") && marks.contains("learned settings: CC74 " + juce::String(coolsynth::parameters::ids::space)), marks);
+
+        // the lid open: the knobs on the card, the faders' four keep F1 to F4, no free macro's words
+        (void) panel.clickForMcp("lid");
+        marks = lineOf("CONTROLLER MARKS: ");
+        expect(marks.contains("Volume F4") && ! marks.contains("Glide 5") && ! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92"))), "the lid open: " + marks);
+        (void) panel.clickForMcp("lid");
+
+        setup.useForTesting({});
+        model.setHardwareConnected(false);
+        expect(lineOf("CONTROLLER MARKS: ").contains("on the Play strip: none"), "gone with the controller");
+    }
+
     MCP_TEST_APART void atelierFirstByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
     {
         const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)

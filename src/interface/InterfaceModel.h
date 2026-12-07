@@ -224,8 +224,24 @@ namespace coolsynth::ui
             bool operator==(const KnobsCard&) const = default;
         };
         [[nodiscard]] KnobsCard knobsCard() const;
-        /** A controller is set up: its mapping has links, or the MiniLab is there (D406: the card's outline shows then). */
+        /** A controller is there: the MiniLab on its driver, or a mapping with links while the app has a MIDI input open
+            (a plugin's host decides that, so there it is a mapping with links). D406's outline and K11's badges show
+            then; with none, the panel as without a controller. */
         [[nodiscard]] bool controllerSetUp() const;
+        /** The controller has knob 1-8 / fader 1-4: the MiniLab all; another controller the places its setup links. */
+        [[nodiscard]] bool controllerHasKnob(int knob) const;
+        [[nodiscard]] bool controllerHasFader(int fader) const;
+        /** K11: the controller's marks on the panel knob of this setting, as the controller holds it now: "1" to "8" for
+            its knobs (the lid's and the page's), "F1" to "F4" for its faders, a learned control's own ("CC74", a pad's
+            "P3", a key's "N60"). Empty with no controller. */
+        [[nodiscard]] juce::StringArray controllerBadgesOf(const juce::String& parameterId) const;
+        /** The same for several settings at once, in their order: the page worked out once. */
+        [[nodiscard]] std::vector<juce::StringArray> controllerBadgesOf(const juce::StringArray& parameterIds) const;
+        /** K10: a free macro (no name, no routing reads it), as the Play strip's "Free". */
+        [[nodiscard]] bool macroIsFree(int macroIndex) const;
+        /** K10: with the lid closed, where controller knob 5-8 went from its free macro (index 4-7): "Glide",
+            "Brightness", "Space", "Volume"; empty when the macro keeps its knob. */
+        [[nodiscard]] juce::String macroHandedTo(int macroIndex) const;
 
         // ---- A controller's eight knobs: pages of 8 (WP11 bundle 4, D447, D448) ---------------------------------
         /** Eight knobs' settings: a card's in its own order (its four main knobs on knobs 1-4, a place it leaves empty

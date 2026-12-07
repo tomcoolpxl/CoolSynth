@@ -1087,18 +1087,8 @@ namespace coolsynth::ui
         // a Free macro (D401, WP15 E16): no name and no routing reads it; it turns, and moves nothing until one does.
         // Read once per structure change, as the Play strip names it then (layerReadsMacro walks every setting).
         if (id.startsWith("macro") && id.length() == 6)
-            if (const int m = id.getLastCharacter() - '1'; m >= 0 && m < static_cast<int>(macroFree.size()))
-            {
-                if (const auto epoch = synth.structureEpoch(); epoch != macroFreeEpoch)
-                {
-                    macroFreeEpoch = epoch;
-                    for (int i = 0; i < static_cast<int>(macroFree.size()); ++i)
-                        macroFree[static_cast<std::size_t>(i)] = synth.macroNames()[static_cast<std::size_t>(i)].isEmpty()
-                                                                 && ! synth.layerReadsMacro(0, i) && ! synth.layerReadsMacro(1, i);
-                }
-                if (macroFree[static_cast<std::size_t>(m)])
-                    return "not assigned";
-            }
+            if (macroIsFree(id.getLastCharacter() - '1'))
+                return "not assigned";
         // what lies between the layers: nothing while one plays alone, or one is empty
         if (id == pv::layerBalanceParameterId || id == pv::layerDetuneParameterId || id == pv::layerSpreadParameterId)
         {
@@ -1929,7 +1919,98 @@ namespace coolsynth::ui
 
     bool InterfaceModel::controllerSetUp() const
     {
-        return hardware || ! coolsynth::midi::ControllerSetup::instance().map().empty();
+        // 0.9.2: a saved mapping with its keyboard unplugged, or every input off, showed the outline as if one were there
+        const auto& setup = coolsynth::midi::ControllerSetup::instance();
+        return hardware || (! setup.map().empty() && setup.anyInputOpen());
+    }
+
+    bool InterfaceModel::controllerHasKnob(int knob) const
+    {
+        if (knob < 1 || knob > knobsPerPage)
+            return false;
+        return hardware || coolsynth::midi::ControllerSetup::instance().map().linkOf(coolsynth::midi::knobPlace(knob)) != nullptr;
+    }
+
+    bool InterfaceModel::controllerHasFader(int fader) const
+    {
+        namespace cm = coolsynth::midi;
+        if (fader < 1 || fader > 4)
+            return false;
+        return hardware || cm::ControllerSetup::instance().map().linkOf(static_cast<cm::Place>(static_cast<int>(cm::Place::fader1) + fader - 1)) != nullptr;
+    }
+
+    juce::StringArray InterfaceModel::controllerBadgesOf(const juce::String& parameterId) const
+    {
+        return controllerBadgesOf(juce::StringArray(parameterId)).front();
+    }
+
+    std::vector<juce::StringArray> InterfaceModel::controllerBadgesOf(const juce::StringArray& parameterIds) const
+    {
+        namespace cm = coolsynth::midi;
+        std::vector<juce::StringArray> all(static_cast<std::size_t>(std::max(1, parameterIds.size())));
+        if (! controllerSetUp())
+            return all;
+        // its knobs, as the lid and the page hand them out now (K10's hand-off included)
+        std::array<juce::String, knobsPerPage> knobIds;
+        {
+            const auto page = controllerPage();
+            for (int k = 1; k <= knobsPerPage; ++k)
+                if (controllerHasKnob(k) && controllerKnobParameter(k) != nullptr)
+                    knobIds[static_cast<std::size_t>(k - 1)] = page.ids[static_cast<std::size_t>(k - 1)];
+        }
+        // its faders: the three volumes and the Master's (D184, D228)
+        static const char* const faderIds[] { coolsynth::parameters::ids::volumeA, coolsynth::parameters::ids::volumeB,
+                                              coolsynth::parameters::ids::volumeFx, coolsynth::parameters::ids::volumeMaster };
+        const auto& map = cm::ControllerSetup::instance().map();
+        for (int i = 0; i < parameterIds.size(); ++i)
+        {
+            const auto& id = parameterIds[i];
+            auto& badges = all[static_cast<std::size_t>(i)];
+            if (id.isEmpty())
+                continue;
+            for (int k = 1; k <= knobsPerPage; ++k)
+                if (knobIds[static_cast<std::size_t>(k - 1)] == id)
+                    badges.add(juce::String(k));
+            for (int f = 1; f <= 4; ++f)
+                if (id == faderIds[f - 1] && controllerHasFader(f))
+                    badges.add("F" + juce::String(f));
+            // a control learned on this one setting (WP17 B's missing mark): its own number, a MiniLab pad as the pad
+            if (const auto* learned = map.linkOf(id))
+            {
+                const auto& c = learned->control;
+                if (c.kind == cm::ControlId::Kind::cc)
+                    badges.add("CC" + juce::String(c.number));
+                else if (hardware && c.channel == 10 && c.number >= 36 && c.number <= 43)
+                    badges.add("P" + juce::String(c.number - 35)); // the MiniLab's pads 1-8 in its DAW program
+                else
+                    badges.add("N" + juce::String(c.number));
+            }
+        }
+        return all;
+    }
+
+    bool InterfaceModel::macroIsFree(int m) const
+    {
+        if (m < 0 || m >= static_cast<int>(macroFree.size()))
+            return false;
+        if (const auto epoch = synth.structureEpoch(); epoch != macroFreeEpoch)
+        {
+            macroFreeEpoch = epoch;
+            for (int i = 0; i < static_cast<int>(macroFree.size()); ++i)
+                macroFree[static_cast<std::size_t>(i)] = synth.macroNames()[static_cast<std::size_t>(i)].isEmpty()
+                                                         && ! synth.layerReadsMacro(0, i) && ! synth.layerReadsMacro(1, i);
+        }
+        return macroFree[static_cast<std::size_t>(m)];
+    }
+
+    juce::String InterfaceModel::macroHandedTo(int m) const
+    {
+        // K10 (D467 A): knob 5 Glide, 6 Brightness, 7 Space, 8 Volume, in the Always row's order, as Analog Lab gives
+        // the MiniLab's knobs 5 to 8 fixed jobs; only with the lid closed, only while the macro is free
+        static const char* const handed[] { "Glide", "Brightness", "Space", "Volume" };
+        if (m < 4 || m > 7 || synth.getViewState().lidOpen || ! macroIsFree(m))
+            return {};
+        return handed[m - 4];
     }
 
     // ---- A controller's eight knobs: pages of 8 (WP11 bundle 4, D447, D448) ---------------------------------------------
@@ -2066,10 +2147,25 @@ namespace coolsynth::ui
 
     InterfaceModel::KnobPage InterfaceModel::controllerPage() const
     {
-        const auto pages = knobPagesOf(controllerCard());
+        const auto card = controllerCard();
+        const auto pages = knobPagesOf(card);
         if (pages.empty())
             return {};
-        return pages[static_cast<std::size_t>(clampInt(controllerPageIndex(), 0, static_cast<int>(pages.size()) - 1))];
+        auto page = pages[static_cast<std::size_t>(clampInt(controllerPageIndex(), 0, static_cast<int>(pages.size()) - 1))];
+        if (card.none())
+        {
+            // K10: a free macro hands its knob to an Always knob; the host's own pages keep the macros (knobPagesOf)
+            const auto part = currentPart == 1 ? pv::Part::b : pv::Part::a;
+            const juce::String handedIds[] { pv::voiceParameterId(part, "glide"), coolsynth::parameters::ids::brightness,
+                                             coolsynth::parameters::ids::space, coolsynth::parameters::ids::volumeMaster };
+            for (int m = 4; m < 8; ++m)
+                if (const auto to = macroHandedTo(m); to.isNotEmpty())
+                {
+                    page.ids[static_cast<std::size_t>(m)] = handedIds[m - 4];
+                    page.labels[static_cast<std::size_t>(m)] = to;
+                }
+        }
+        return page;
     }
 
     void InterfaceModel::stepControllerPage(int steps, bool wrap)
