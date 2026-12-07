@@ -150,3 +150,8 @@ Add a line whenever something is settled for now; take it out when it has been l
 - A ring takes a press 6 degrees past its drawn ends; a short ring is hard to catch, and the knob takes the rest of the rim. Look again if players miss short rings.
 - A chosen source in the modulator row outlines its targets only while the pointer or the keys rest on it, not all the time. Look again if players want it to stay lit.
 - A drop near the top goes -25 % for one-way sources only; both-ways sources keep +25 % and swing past the top. Look again if a centred amount reads wrong there.
+- A macro's name holds 12 characters, about what its name line holds at the macro's width. Look again if names are cut short in use, or a wider macro strip comes.
+- The dot for a hidden modulation sits at the top right of N MORE, 5 px, 3 px from the words. Look again if it is missed on the user's screen.
+- Fixed connections and bypassed rows give no dot by N MORE. Look again if players miss Env 2's sweep of P1 on a folded card.
+- An off slot's knobs and a Free macro's are drawn at the idle 40 %: about 3.2 to 1 dark and 2.4 to 1 Silver for their names, under 4.5 to 1, though they still turn. Look again if an off slot's settings are hard to read.
+- The modulator row's in-effects view (`modRowFx`, `showEffectsAgain` in Rack.cpp) is no longer reached since a chip unfolds the row. Look again when Rack.cpp is next cleaned.

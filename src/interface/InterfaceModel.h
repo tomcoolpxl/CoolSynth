@@ -323,6 +323,11 @@ namespace coolsynth::ui
         [[nodiscard]] int loadLayer() const noexcept;
         /** That layer's tab becomes the one last in view, and the lid opens on it. */
         void setLoadLayer(int layer);
+        /** A layer's tab opened (WP15 E10, one layer in view): the card pressed last and a controller's knobs move to
+            that layer, onto the same card there (the same slot code, its Amp or Notes, a master effect as it is), else
+            onto its first filled card; GLIDE follows (PlayStrip binds the layer's). Nothing while that layer is already
+            the one; the Matrix tab moves nothing. */
+        void followTab(int layer);
         /** The layer the sections edit has every generator and processor slot Off: it is left out (D190). */
         [[nodiscard]] bool currentLayerEmpty() const;
         /** For the layer screen (D195): a layer is empty, what it plays, and the layer mode in words. */
@@ -549,6 +554,9 @@ namespace coolsynth::ui
         std::array<int, sectionCount> slotCursor {};
         std::map<juce::String, int> pageOfSlot;
         std::map<juce::String, int> controllerPageOf; // each card's controller page (WP11 bundle 4), by cardKey
+        // Which macros are Free (WP15 E16: no name, no routing reads them), read again when the structure epoch moves
+        mutable std::array<bool, 8> macroFree {};
+        mutable std::uint32_t macroFreeEpoch = 0xffffffffu;
         [[nodiscard]] static juce::String cardKey(const KnobsCard&);
         /** What a knob holding `p` shows, with the page's label when it has one. */
         [[nodiscard]] KnobView viewOf(juce::RangedAudioParameter* p, const juce::String& label) const;

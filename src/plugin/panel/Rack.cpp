@@ -102,7 +102,8 @@ namespace coolsynth::panel
 
         /** A label read from the bottom up, centred in `box` (.rowlab span: vertical-rl turned half round), with its
             arrow first: ▾ open, ▸ folded or compact. */
-        void verticalLabel(juce::Graphics& g, const kit::Skin& skin, const juce::String& words, bool open, juce::Rectangle<float> box)
+        void verticalLabel(juce::Graphics& g, const kit::Skin& skin, const juce::String& words, bool open, juce::Rectangle<float> box,
+                           std::optional<juce::Colour> ink = {})
         {
             const auto font = type::silk();
             const auto text = " " + words.toUpperCase();
@@ -110,8 +111,21 @@ namespace coolsynth::panel
             juce::Graphics::ScopedSaveState s(g);
             g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, box.getCentreX(), box.getCentreY()));
             const float x = box.getCentreX() - length * 0.5f, y = box.getCentreY();
-            triangle(g, skin.colours.dim, { x + arrowAdvance(em) * 0.5f, y }, em, open);
-            letter(g, font, skin.colours.dim, text, x + arrowAdvance(em), y);
+            triangle(g, ink.value_or(skin.colours.dim), { x + arrowAdvance(em) * 0.5f, y }, em, open);
+            letter(g, font, ink.value_or(skin.colours.dim), text, x + arrowAdvance(em), y);
+        }
+
+        /** The Notes card's knobs that are the sound's, not the layer's (WP15 E10): with Own arp off its arp and chord
+            settings play both layers; their hint says so and their names are lettered dim. Empty for any other. */
+        juce::String soundWideWords(const juce::String& id)
+        {
+            if (id.startsWith("pA.") || id.startsWith("pB."))
+                return {};
+            if (id.startsWith("arp"))
+                return "Sound's arp, both layers";
+            if (id.startsWith("chord."))
+                return "Sound's chord, both layers";
+            return {};
         }
 
         /** A dashed edge in --dash (.slot, .tile, .fold): 1 px, dashes of 3. */
@@ -972,12 +986,13 @@ namespace coolsynth::panel
             juce::Graphics::ScopedSaveState s(g);
             g.reduceClipRegion(getLocalBounds());
             const auto box = juce::AffineTransform::scale(static_cast<float>(getWidth()) / screens::boxWidth, static_cast<float>(getHeight()) / screens::boxHeight);
+            const float alpha = dim ? Knob::idleOpacity : 1.0f; // an off slot's picture pale (WP15 E11)
             if (fill)
             {
-                g.setColour(colour.withAlpha(0.18f));
+                g.setColour(colour.withAlpha(0.18f * alpha));
                 g.fillPath(screens::filled(line), box);
             }
-            g.setColour(colour);
+            g.setColour(colour.withMultipliedAlpha(alpha));
             g.strokePath(line, juce::PathStrokeType(2.0f), box);
         }
 
@@ -1001,6 +1016,16 @@ namespace coolsynth::panel
 
         /** Where the mark is now, in the screen's pixels; for tests. */
         [[nodiscard]] std::optional<juce::Point<float>> markNow() const { return mark.isVisible() ? mark.at : std::nullopt; }
+
+        /** Its slot switched off (WP15 E11): the picture drawn pale, as an idle knob (Knob::idleOpacity). */
+        void setDim(bool now)
+        {
+            if (now == dim)
+                return;
+            dim = now;
+            rack.repaints().ask(*this);
+        }
+        [[nodiscard]] bool dimmed() const noexcept { return dim; }
 
     private:
         static constexpr float envelopeX0 = 4.0f, envelopeX1 = 92.0f, envelopeTop = 8.0f, envelopeFoot = 64.0f;
@@ -1054,6 +1079,7 @@ namespace coolsynth::panel
         screens::Outline outline;
         screens::Picture picture;
         juce::Colour colour;
+        bool dim = false;
     };
 
     /** A file or sample a slot reads in, in its knob's place (Setting::chooser). GAP (WP06 question): no drawing has
@@ -1191,6 +1217,10 @@ namespace coolsynth::panel
                 addChildComponent(**s);
                 (*s)->addMouseListener(&watch, false);
             }
+            dotPart = std::make_unique<juce::Component>();
+            dotPart->setInterceptsMouseClicks(false, false); // "N more" under it takes the mouse
+            dotPart->setAccessible(false);                   // "N more" says it (WP12)
+            addChildComponent(*dotPart);
             own->onClick = [this] { rack.toggleOwnArp(view); };
             lamp->onClick = [this] { rack.toggleLamp(view); };
             // an effect's arrow steps its card down a size (WP06 effects row); elsewhere it makes the card compact
@@ -1239,6 +1269,56 @@ namespace coolsynth::panel
         // the name pale (look B of coolsynth-etched-states.html)
         juce::RangedAudioParameter* lampParameter = nullptr;
         bool shownOff = false;
+        // What "N more" hides (WP15 E15): the dot's colour while a hidden setting is modulated (the largest amount's
+        // source's), its words, and the hidden settings modulated and moved from their start, for the hint
+        std::optional<juce::Colour> shownDot;
+        juce::String dotWords;
+        juce::StringArray hiddenModulated, hiddenChanged;
+
+        /** Reads what "N more" hides: its dot and its hint; true when the dot came, went or changed colour (it is in the
+            row's kept image). The engine's fixed connections and bypassed rows do not count. */
+        bool readHidden()
+        {
+            std::optional<juce::Colour> colour;
+            juce::String words;
+            juce::StringArray modulated, changed;
+            float largest = 0.0f;
+            if (! view.empty)
+                for (const auto& s : view.settings.rest)
+                {
+                    if (s.id.isEmpty())
+                        continue;
+                    for (const auto& r : rack.routings().movers(s.id))
+                        if (r.kind != RoutingRow::Kind::builtIn && ! r.bypassed && std::abs(r.amount) > 1.0e-6f)
+                        {
+                            modulated.addIfNotAlreadyThere(s.name);
+                            if (std::abs(r.amount) > largest)
+                            {
+                                largest = std::abs(r.amount);
+                                colour = rack.sourceColour(r.source);
+                                words = s.name + " by " + rack.routings().sourceName(r.layer, r.source) + " " + Rack::amountWords(r.amount);
+                            }
+                        }
+                    if (auto* p = rack.parameter(s.id))
+                    {
+                        auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p);
+                        if ((generic == nullptr || generic->isUsedByCurrentType()) && std::abs(p->getValue() - p->getDefaultValue()) > 1.0e-4f)
+                            changed.add(s.name);
+                    }
+                }
+            hiddenModulated = modulated;
+            hiddenChanged = changed;
+            dotWords = words;
+            const auto hint = view.where() + (modulated.isEmpty() ? juce::String() : dot + "mod: " + modulated.joinIntoString(", "))
+                              + (changed.isEmpty() ? juce::String() : dot + "changed: " + changed.joinIntoString(", "))
+                              + dot + "click: show all " + juce::String(static_cast<int>(view.settings.rest.size())) + " more";
+            if (more->getHelpText() != hint)
+                more->setHelpText(hint);
+            const bool moved = colour != shownDot;
+            shownDot = colour;
+            dotPart->setVisible(shownDot.has_value() && more->isVisible());
+            return moved;
+        }
 
         /** Whether a slot switch reads off. */
         [[nodiscard]] static bool switchedOff(const juce::RangedAudioParameter* p) { return p != nullptr && p->getValue() < 0.5f; }
@@ -1257,8 +1337,11 @@ namespace coolsynth::panel
                 return false;
             shownOff = off;
             lamp->setHelpText(lampWords(view, shownOff));
+            screen->setDim(shownOff); // its picture pale with it (WP15 E11)
             return true;
         }
+
+        [[nodiscard]] bool screenDimmed() const noexcept { return screen->dimmed(); }
 
         /** Where a whole, narrow or unfolded card's lamp is (`area` in its row's coordinates, or the unfolded card's): 7
             after the type's name, on the header's middle; none where it would reach "N more", "Less" or Own arp, where it
@@ -1359,6 +1442,7 @@ namespace coolsynth::panel
             lampParameter = rack.lampOf(view);
             shownOff = switchedOff(lampParameter);
             lamp->setHelpText(lampWords(view, shownOff));
+            screen->setDim(shownOff);
             setHelpText(view.empty ? view.code + ": empty" + dot + "click: " + (row.which == 0 ? "add source" : row.which == 1 ? "add filter or shaper" : "add effect")
                                    : view.where());
             setTitle(view.empty ? view.code + ", empty" : view.where());
@@ -1498,6 +1582,8 @@ namespace coolsynth::panel
             arrow->setVisible(! view.empty && ! slim);
             type->setVisible(! view.empty && ! slim && view.typeId.isNotEmpty());
             more->setVisible(open && ! narrow && ! view.settings.rest.empty());
+            dotPart->setBounds(whole(moreDotArea(area.withPosition(0.0f, 0.0f)) + o));
+            dotPart->setVisible(shownDot.has_value() && more->isVisible());
             own->setVisible(open && view.ownArp >= 0);
             pin->setVisible(effect() && (slim || pinFits(view, area.withPosition(0.0f, 0.0f), narrow)));
             // chosen again here, where the compact state is set: show() chose them before it, and does not run while the
@@ -1639,7 +1725,7 @@ namespace coolsynth::panel
             g.reduceClipRegion(whole(area.withHeight(area.getHeight() + 6.0f)));
             const bool narrow = size == effectsRow::Size::narrow;
             paintHeader(g, rack, view, area, view.settings.rest.empty() || narrow ? juce::String() : moreWords(), false, narrow,
-                        pin->isVisible() ? std::optional<bool>(shownPinned) : std::nullopt, shownOff);
+                        pin->isVisible() ? std::optional<bool>(shownPinned) : std::nullopt, shownOff, shownDot);
             if (! narrow) // a narrow card has no screen
                 kit::drawScreen(g, skin, screenArea + area.getPosition());
             const auto o = getPosition().toFloat();
@@ -1711,7 +1797,7 @@ namespace coolsynth::panel
             right. `off`: its slot switched off (WP10, look B of coolsynth-etched-states.html): the lamp unlit, the name
             pale (--dim), the rest as it is. */
         static void paintHeader(juce::Graphics& g, Rack& rack, const CardView& view, juce::Rectangle<float> area, const juce::String& moreText, bool less,
-                                bool narrow = false, std::optional<bool> pinShown = {}, bool off = false)
+                                bool narrow = false, std::optional<bool> pinShown = {}, bool off = false, std::optional<juce::Colour> moreDot = {})
         {
             const auto& skin = rack.skin();
             const auto& p = skin.colours;
@@ -1744,6 +1830,20 @@ namespace coolsynth::panel
                 kit::drawPin(g, skin, pinArea(view, area), *pinShown);
             if (less || moreText.isNotEmpty())
                 letter(g, moreFont(), p.dim, words, wordsX, y + headerMiddle);
+            // a hidden setting modulated (WP15 E15): a dot in its ring's colour at the top right of "N MORE"
+            if (moreDot.has_value() && ! less && moreText.isNotEmpty())
+            {
+                g.setColour(*moreDot);
+                g.fillEllipse(moreDotArea(area));
+                kit::noteDrawn("dot", moreDotArea(area));
+            }
+        }
+
+        /** The "N more" dot (WP15 E15): 5 across, its middle on the capitals' top line, 1.5 past the words' end; in the
+            card's own coordinates when `area` is. */
+        [[nodiscard]] static juce::Rectangle<float> moreDotArea(juce::Rectangle<float> area)
+        {
+            return juce::Rectangle<float>(5.0f, 5.0f).withCentre({ area.getRight() - 9.0f + 4.0f, area.getY() + headerMiddle - 3.5f });
         }
 
         /** A knob's body, ticks and name, where the knob component is (`o`: its parent's place in the image). */
@@ -1753,7 +1853,10 @@ namespace coolsynth::panel
             if (k.idle()) // D404: pale, as the unused macro knob; the knob draws its moving part pale too
                 g.beginTransparencyLayer(Knob::idleOpacity);
             kit::drawKnobStill(g, rack.skin(), at.getPosition() + k.centre(), k.look());
-            kit::wordInk(g, rack.skin().colours.ink);
+            // the sound's arp and chord on a layer's Notes card: dim lettering (WP15 E10); an idle knob is pale already, and
+            // dim inside the pale layer would fall to 2:1, so it keeps the idle look alone
+            const bool soundWide = ! k.idle() && k.parameter() != nullptr && soundWideWords(k.parameter()->getParameterID()).isNotEmpty();
+            kit::wordInk(g, soundWide ? rack.skin().colours.dim : rack.skin().colours.ink);
             g.setFont(Knob::nameFont());
             kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
             if (k.idle())
@@ -1796,8 +1899,9 @@ namespace coolsynth::panel
             if (screen->isVisible())
                 (void) screen->refresh();
             // a knob that went idle or came back (D404): its still part, pale or not, is in the row's kept image; so is
-            // a knob's count (WP09)
-            bool idleMoved = placeCounts() || lampMoved;
+            // a knob's count (WP09) and "N more"'s dot (WP15 E15)
+            const bool hiddenMoved = readHidden();
+            bool idleMoved = placeCounts() || lampMoved || hiddenMoved;
             for (std::size_t k = 0; k < 4; ++k)
             {
                 idleMoved = knobs[k]->takeIdleChange() || idleMoved;
@@ -1911,7 +2015,20 @@ namespace coolsynth::panel
             if (view.typeId.isNotEmpty())
                 map.add(base + ".type", *type, [this] { return "button, the type " + view.typeName + " (a click opens the list; or a choice by name)"; });
             if (! view.settings.rest.empty())
-                map.add(base + ".more", *more, [this] { return "button, " + moreWords() + " (a click unfolds the card)"; });
+            {
+                // what it hides (WP15 E15): the settings modulated, with the dot, and those moved from the type's start
+                map.add(base + ".more", *more, [this]
+                {
+                    return "button, " + moreWords() + " (a click unfolds the card)"
+                           + (hiddenModulated.isEmpty() ? juce::String() : ", modulated: " + hiddenModulated.joinIntoString(", ") + " (its dot shown)")
+                           + (hiddenChanged.isEmpty() ? juce::String() : ", changed from the start: " + hiddenChanged.joinIntoString(", "));
+                });
+                map.add(base + ".more.dot", *dotPart, [this]
+                {
+                    return shownDot.has_value() ? "dot, in the ring colour of " + dotWords + " (a hidden setting modulated; read only)"
+                                                : juce::String("no dot (no hidden setting modulated)");
+                });
+            }
             if (effect())
                 map.add(base + ".pin", *pin, [this]
                 {
@@ -1979,6 +2096,7 @@ namespace coolsynth::panel
             }
             for (auto* s : { arrow.get(), type.get(), more.get(), own.get(), pin.get(), lamp.get() })
                 map.remove(*s);
+            map.remove(*dotPart);
         }
 
         [[nodiscard]] RackSpot& typeSpot() { return *type; }
@@ -2019,6 +2137,7 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<RackChooser>, 4> choosers;
         std::unique_ptr<RackScreen> screen;
         std::unique_ptr<RackSpot> arrow, type, more, own, pin, lamp;
+        std::unique_ptr<juce::Component> dotPart; // "N more"'s dot, for the map (WP15 E15): drawn in the kept image, no mouse
         bool named = false;
     };
 
@@ -2051,6 +2170,35 @@ namespace coolsynth::panel
                 click();
         }
 
+        /** Lit while the pointer or the keys' focus is on it (WP15 E15): its arrow and words in the lettering's ink over
+            the row's dim ones, as a button lights under the pointer; the board says where the pointer is (Rack::pointAt). */
+        void setLit(bool now)
+        {
+            if (now == lit)
+                return;
+            lit = now;
+            row.rack.repaints().ask(*this);
+        }
+        [[nodiscard]] bool isLit() const noexcept { return lit; }
+
+        void paint(juce::Graphics& g) override
+        {
+            if (! lit)
+                return;
+            const auto& skin = row.rack.skin();
+            const auto o = getPosition().toFloat();
+            if (row.which == 2 && row.shownFolded)
+            {
+                // the folded effects' line, as RackRow::paintStill letters it
+                const auto text = " " + row.shownFold.toUpperCase();
+                triangle(g, skin.colours.ink, juce::Point<float>(28.0f + arrowAdvance(9.5f) * 0.5f, row.rowTop + 12.0f) - o, 9.5f, false);
+                letter(g, type::silk(), skin.colours.ink, text, 28.0f + arrowAdvance(9.5f) - o.x, row.rowTop + 12.0f - o.y);
+                return;
+            }
+            verticalLabel(g, skin, row.shownLabel, ! (row.shownCompact && row.which < 2), juce::Rectangle<float>(rowLeft, row.rowTop, labelWidth, row.rowHeight) - o,
+                          skin.colours.ink);
+        }
+
         /** To a screen reader (WP12): the sources' and filters' "Compact all" a switch, the effects row's a fold. */
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
@@ -2062,6 +2210,7 @@ namespace coolsynth::panel
 
     private:
         RackRow& row;
+        bool lit = false;
     };
 
     // ---- A row -----------------------------------------------------------------------------------------------------
@@ -2117,9 +2266,11 @@ namespace coolsynth::panel
         rack.map().remove(*label); // the other layer's name goes
         rack.map().add("rack." + l + "." + names[which], *label, [this]
         {
+            // a button (WP15 E15): lit while the pointer or the keys' focus is on it
+            const auto litWords = label->isLit() ? juce::String(", lit (the pointer on it)") : juce::String();
             if (which == 2)
-                return juce::String("fold, the effects ") + (shownFolded ? "folded to a line: " + shownFold + " (a click shows them)" : "shown (a click folds them)");
-            return juce::String("row label, ") + (shownCompact ? "compact (a click opens the cards)" : "open (a click makes the cards compact)");
+                return juce::String("fold, a button: the effects ") + (shownFolded ? "folded to a line: " + shownFold + " (a click shows them)" : "shown (a click folds them)") + litWords;
+            return juce::String("row label, a button: ") + (shownCompact ? "compact (a click opens the cards)" : "open (a click makes the cards compact)") + litWords;
         });
 
         if (which == 2 && folded)
@@ -2349,6 +2500,7 @@ namespace coolsynth::panel
             return false;
         lampOff = off;
         header[4]->setHelpText(RackRow::Card::lampWords(shown, lampOff));
+        static_cast<RackScreen&>(*screen).setDim(lampOff); // WP15 E11
         return true;
     }
 
@@ -2514,6 +2666,7 @@ namespace coolsynth::panel
         // the lamp (WP10): the slot's switch, where the card's head has it before "Less"; the same words and name
         lampParameter = rack.lampOf(shown);
         lampOff = RackRow::Card::switchedOff(lampParameter);
+        static_cast<RackScreen&>(*screen).setDim(lampOff); // WP15 E11
         const auto lampAt = RackRow::Card::lampCentre(shown, wholeCard, {}, true);
         if (lampAt.has_value())
             header[4]->setBounds(whole({ lampAt->x - 6.5f, 4.0f, 13.0f, 19.0f }));
@@ -3439,6 +3592,19 @@ namespace coolsynth::panel
         return rows[static_cast<std::size_t>(row)]->card(place).screenMarkNow();
     }
 
+    void Rack::pointAt(const juce::Component* c)
+    {
+        for (auto& r : rows)
+            r->label->setLit(c != nullptr && c == r->label.get());
+    }
+
+    bool Rack::screenDimmedOf(int row, int place)
+    {
+        if (row < 0 || row >= static_cast<int>(rows.size()) || place < 0 || place >= rows[static_cast<std::size_t>(row)]->cardCount())
+            return false;
+        return rows[static_cast<std::size_t>(row)]->card(place).screenDimmed();
+    }
+
     CardView Rack::viewOf(int row, int place) const
     {
         CardView v;
@@ -3513,25 +3679,14 @@ namespace coolsynth::panel
     {
         if (sources::find(key) == nullptr)
             return;
-        const bool again = viewState.selectedModulator == key;
         viewState.selectedModulator = key;
         synth.rememberViewState(false);
         sourceStrip->lookAgain();
         modRow->lookAgain();
-        if (! viewState.modulatorRowFolded)
-            return;
-        // the row folded (D397): its settings take the effects row's place, a second click on the same chip gives it back;
-        // with the effects row folded too, the click unfolds the row
-        if (viewState.effectsFolded)
-        {
+        // the row folded: the click unfolds it (WP15 E15), the effects keep their place; D397 had its settings take the
+        // effects row's place until the same chip was clicked again
+        if (viewState.modulatorRowFolded)
             toggleModulatorRow();
-            return;
-        }
-        inEffects = ! (inEffects && again);
-        if (actions.viewChanged)
-            actions.viewChanged();
-        if (inEffects)
-            modRowFx->lookAgain();
     }
 
     void Rack::showEffectsAgain()
@@ -3911,6 +4066,10 @@ namespace coolsynth::panel
             if (const auto live = k.liveShown())
                 text << "; in use " << p->getText(*live, 64) << " (" << juce::String(*live, 3) << " of its travel)";
         }
+        if (const auto wide = soundWideWords(place.setting.id); wide.isNotEmpty())
+            text << "; " << wide; // WP15 E10
+        if (k.idle())
+            text << "; idle: " << k.idleReason(); // drawn pale (D404); WP15 E11's "slot off" among them
         return text;
     }
 
@@ -3978,6 +4137,8 @@ namespace coolsynth::panel
             by.add(modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? juce::String() : " " + percent(row.amount)));
         if (! by.isEmpty())
             text << dot << "mod: " << by.joinIntoString(", ");
+        if (const auto wide = soundWideWords(place.setting.id); wide.isNotEmpty())
+            text << dot << wide; // WP15 E10: the Notes card's arp with Own arp off plays both layers
         return text;
     }
 

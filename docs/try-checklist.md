@@ -28,7 +28,8 @@ The glass:
 Macros and Always:
 - Look along the rows: labels, plates and names should share their lines. A macro the sound does not use reads "Free", drawn faint. Is "Free" on the names' line?
 - Turn VOLUME past its 0 dB mark: up to +12.0 dB at the end.
-- GLIDE is the glide of the layer whose card was pressed last, not of the tab in view: open layer B's tab and GLIDE stays layer A's until you press a card of layer B. Is that what you expect?
+- GLIDE is the glide of the layer in view: open layer B's tab and GLIDE is layer B's at once. Is that what you expect?
+- Right-click a macro, Rename…, type a name: the knob takes it, Ctrl+Z gives the old one back; an empty name the plain one. Turn a Free macro: it moves.
 
 The sound list:
 - BY ROOM, BY KIND, the search field (Ctrl+F). No INTO any more.
@@ -94,13 +95,13 @@ The keys:
   - The Paste rows are dim until `Copy layer`. Copy layer A, Paste into layer B: layer B plays as A did; "Pasted <name> into layer B".
 - BALANCE, DETUNE and SPREAD: drag each left and right.
 - A card: turn its knobs, double-click a number to type a value, click a knob's name for its box.
-  - The lamp: the slot goes silent with no click, and starts fresh when switched on. The Amp and Notes cards have no lamp.
+  - The lamp: the slot goes silent with no click, and starts fresh when switched on. The Amp and Notes cards have no lamp. Off, are its pale knobs and screen clear enough?
   - The arrow makes the card compact: the bars have an orange fill. Look at a Modal or VA blend and at Chip's and FM4's bars: do the short forms read ("Mtl>Glss 85%", "Tri+Saw+Pls")?
-  - "N MORE" unfolds the card over the rows below; LESS or a click outside folds it.
+  - "N MORE" unfolds the card over the rows below; LESS or a click outside folds it. Modulate a hidden setting: a dot shows by N MORE; is it seen?
   - The type's name: the list of types, Off last.
 - The effects row: fill more than two effects and watch the cards shrink, the one touched longest ago first; pin one and it holds its size. Load a sound: every card whole again.
 - The source strip: click a chip, its settings show in the row under it.
-  - Fold that row and click a chip: its settings take the effects' place; a second click gives the effects back.
+  - Fold that row and click a chip: the row unfolds with its settings.
 - The Matrix: it opens on GRID; drag a knob, click it for its box (Scaled by, Curve, Bypass, Remove), double-click a socket: a modulation at +25 %, open ▸ 6 FIXED. Arrows move cell to cell, Enter takes a knob, Escape lets go. In LIST, drag an amount and open a row's source menu.
 
 ## Drag to modulate

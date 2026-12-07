@@ -172,7 +172,7 @@ public:
         beginTest("The meter's cells from a made-up record: up at once, down at its rate, red only with the clip's flag");
         meter(*synth, *panel);
 
-        beginTest("The modulator row folded: a chip's settings where the effects are, back by the same chip or the ×; with the effects folded too, the row unfolds");
+        beginTest("The modulator row folded: a chip clicked unfolds it, the effects keep their place (WP15 E15, in place of D397's swap)");
         foldedClicks(*synth, *panel);
 
         beginTest("D394: a held key in the panel's orange, the key under the mouse with its foot line; the typing box, a well as wide as its text over the neighbours");
@@ -693,56 +693,21 @@ public:
         const int height = board.getHeight();
         auto& effects = rack.row(2);
         auto& inPlace = rack.modulatorRowInEffects();
-        // a chip clicked: its settings take the effects row's place, the window as tall
+        // a chip clicked (WP15 E15): the row unfolds with its settings, the effects stay where they are; D397 put the
+        // settings in the effects' place until the same chip came again
         expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
-        expect(rack.settingsInEffects() && inPlace.isVisible() && ! effects.isVisible(), "LFO 1's settings where the effects are");
-        expectEquals(inPlace.getY(), effects.getY(), "in the effects row's place");
-        expectEquals(board.getHeight(), height, "the window keeps its height");
-        expect(view.modulatorRowFolded, "the row stays folded, its line as drawn");
+        expect(! view.modulatorRowFolded, "the row unfolds");
+        expect(! rack.settingsInEffects() && ! inPlace.isVisible() && effects.isVisible(), "the effects keep their place");
+        expectEquals(board.getHeight(), height + 86, "the window grows by the row");
         expectEquals(boundTo("modrow.shape"), juce::String("pA.lfo1.shape"), "its knobs");
-        if (auto* shape = map.find("modrow.shape"))
-            expect(shownWithin(shape, &board) && inPlace.getBounds().contains(board.getLocalArea(shape, shape->getLocalBounds())), "inside the row in the effects' place");
-        expect(panel.describeForMcp().contains("in the effects' place"), "read_screen says where it is");
-        // another chip: it stays, with that source; the same chip again: the effects come back
+        expect(! panel.describeForMcp().contains("in the effects' place"), "nothing in the effects' place");
+        // its fold folds it again; another chip unfolds it with that source
+        expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
+        expect(view.modulatorRowFolded, "folded again");
         expect(panel.clickForMcp("source.env2").startsWith("Clicked"));
-        expect(rack.settingsInEffects() && boundTo("modrow.attack") == "pA.env2.attack", "Env 2 in its place");
-        expect(panel.clickForMcp("source.env2").startsWith("Clicked"));
-        expect(! rack.settingsInEffects() && ! inPlace.isVisible() && effects.isVisible(), "the same chip again: the effects back");
-        // the row's own arrow beside the source's name (D398); no ×
-        expect(panel.clickForMcp("source.chaos").startsWith("Clicked"));
-        expect(rack.settingsInEffects(), "Chaos in its place");
+        expect(! view.modulatorRowFolded && boundTo("modrow.attack") == "pA.env2.attack", "Env 2 in the row");
         expect(map.find("modrow.close") == nullptr, "no ×");
-        expect(panel.clickForMcp("modrow.arrow").startsWith("Clicked"));
-        expect(! rack.settingsInEffects() && effects.isVisible(), "the arrow gives the effects their place back");
-        // an envelope's row: nothing over its last knob
-        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
-        if (auto* last = map.find("modrow.oneShot"))
-        {
-            const auto knobArea = inPlace.getLocalArea(last, last->getLocalBounds());
-            for (auto* c : inPlace.getChildren())
-                if (c != last && c->isVisible() && board.map().nameOf(*c).isNotEmpty() && ! board.map().nameOf(*c).startsWith("modrow.oneShot"))
-                    expect(! c->getBounds().intersects(knobArea.reduced(4, 0)), board.map().nameOf(*c) + " over One Shot");
-        }
-        else
-            expect(false, "One Shot in the effects' place");
-        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
-        expect(! rack.settingsInEffects(), "the same chip again");
-        // a picture of the row in the effects' place, both themes
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            panel.frameNow();
-            board.showLive(madeUpRecord(), 70.0 + t);
-            auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile(juce::String("panel-live-in-effects") + (t == 0 ? "" : "-silver") + ".png");
-            file.deleteFile();
-            juce::FileOutputStream out(file);
-            juce::PNGImageFormat().writeImageToStream(image, out);
-        }
-        board.setSkin(0, true);
-        expect(panel.clickForMcp("modrow.arrow").startsWith("Clicked"));
+        expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         // with the effects row folded too, a click unfolds the modulator row
         expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked"));
         expect(view.effectsFolded);

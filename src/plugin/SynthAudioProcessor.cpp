@@ -2576,6 +2576,24 @@ bool SynthAudioProcessor::remoteControlsPageFill(uint32_t pageIndex, juce::Strin
     return true;
 }
 
+void SynthAudioProcessor::renameMacro(int macro, const juce::String& name)
+{
+    if (! juce::isPositiveAndBelow(macro, coolsynth::synth::v3::macroCount))
+        return;
+    const auto clean = name.replaceCharacter(',', ' ').trim(); // the saved list is comma-separated (joinNames)
+    auto& now = soundMacroNames[static_cast<std::size_t>(macro)];
+    if (clean == now)
+        return;
+    // one undo step (the snapshot keeps the names); the sound reads (edited), as a macro's own value does (D425)
+    performUndoableEdit("Rename Macro " + juce::String(macro + 1), [this, &now, &clean]
+    {
+        now = clean;
+        setEditedParts(editedParts() | editedGlobal);
+    });
+    followMacroNames(); // the host's name for it
+    structureChanged(); // the panel names it again
+}
+
 void SynthAudioProcessor::followMacroNames()
 {
     // The sound's 8 names (D375, D380); a knob without one keeps its plain name.

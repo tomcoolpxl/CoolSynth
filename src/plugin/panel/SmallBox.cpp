@@ -135,6 +135,12 @@ namespace coolsynth::panel
 
     juce::String SmallBox::typed() const { return text->getText().trim(); }
 
+    juce::String SmallBox::subjectWord() const
+    {
+        const auto subject = renameActions.subject.isNotEmpty() ? renameActions.subject : juce::String("sound");
+        return subject.substring(0, 1).toUpperCase() + subject.substring(1);
+    }
+
     juce::String SmallBox::warning() const { return shownMode == Mode::rename && warnShown ? warnWords : juce::String(); }
 
     void SmallBox::showRename(const juce::String& name, juce::Rectangle<float> over, Rename actions)
@@ -143,6 +149,8 @@ namespace coolsynth::panel
         soundName = name;
         renameActions = std::move(actions);
         removeAction = nullptr;
+        text->setInputRestrictions(juce::jmax(0, renameActions.maxLength));
+        text->setTitle(subjectWord() + " name"); // WP12: "Sound name", "Macro name"
         text->setText(name, false);
         open(Mode::rename, over);
         // the name selected, the caret after it (questions-3.html?q=7 way B)
@@ -198,7 +206,7 @@ namespace coolsynth::panel
         juce::String mainWords = renaming ? "Rename" : shownMode == Mode::replace ? "Replace" : "Delete";
         if (main->text() != mainWords)
             main->setText(mainWords);
-        if (const auto title = mainWords + " sound"; title != getTitle()) // WP12: the dialog's name, "Rename sound"
+        if (const auto title = mainWords + " " + subjectWord().toLowerCase(); title != getTitle()) // WP12: "Rename sound", "Rename macro"
             setTitle(title);
         const float mainWidth = capWidth(mainWords), cancelWidth = capWidth("Cancel");
         const float x0 = edge + padX, y0 = edge + padY;
@@ -261,7 +269,8 @@ namespace coolsynth::panel
         plateSpot->setVisible(true);
 
         // the words on the hint line (WP11's list for packages 9 and 10)
-        text->setHelpText("Sound name: " + typed());
+        text->setHelpText(subjectWord() + " name: " + typed()
+                          + (renaming && renameActions.allowEmpty && typed().isEmpty() ? dot + "empty: its plain name back" : juce::String()));
         warnSpot->setHelpText(warnWords + ": " + typed());
         if (renaming)
             main->setHelpText("Rename" + dot + "click" + dot + "Enter");
@@ -281,7 +290,10 @@ namespace coolsynth::panel
         {
             map.add("rename", *plateSpot, [this]
             {
-                return "small box, Rename \"" + soundName + "\": the field reads \"" + typed() + "\"" + (warnShown ? ", Name already in use" : juce::String());
+                return "small box, Rename " + subjectWord().toLowerCase() + " \"" + soundName + "\": the field reads \"" + typed() + "\""
+                       + (warnShown ? ", Name already in use" : juce::String())
+                       + (renameActions.allowEmpty ? " (empty: its plain name back)" : juce::String())
+                       + (renameActions.maxLength > 0 ? " (at most " + juce::String(renameActions.maxLength) + " characters)" : juce::String());
             });
             map.add("rename.field", *text, [this] { return "text field, \"" + text->getText() + "\" (click with a choice types a new name)"; });
             map.add("rename.Rename", *main, [this]
@@ -324,7 +336,7 @@ namespace coolsynth::panel
         if (shownMode == Mode::rename)
         {
             const auto name = typed();
-            if (name.isEmpty())
+            if (name.isEmpty() && ! renameActions.allowEmpty)
                 return; // nothing to rename to: the box stays
             if (renameActions.taken && renameActions.taken(name))
             {
