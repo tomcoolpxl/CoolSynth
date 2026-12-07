@@ -10657,3 +10657,19 @@ them and dictated.
   "With a MiniLab 3" and "In the hosts" list what the user's hands must try.
 - 0.9.2 holds: loading (D466), editing, the Matrix and Atelier first (D470), the controllers (this entry).
   The tag goes on 49bbec5 or a later commit that changes only papers, on the user's word.
+
+## D472. CoolSynth 0.9.2 is released (2026-12-07)
+
+- The user was asked whether to try the build on the MiniLab first (recommended) or to push the tag; they
+  picked "Push the tag now".
+- The tag `v0.9.2` is on d149b65 (49bbec5's code; the commit on top changes only this log).
+- The Release run (47762103851) built and packaged without tests (D457) and published: success, Windows only;
+  the Mac and Linux jobs are skipped.
+- Published at https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.2, not a draft, with five files:
+  the installer (17.0 MB), the VST3, CLAP and standalone archives (7.3 MB each) and the checksums.
+- What it holds since 0.9.0: loading (D466), editing, the Matrix as picked and Atelier first (D470), the
+  controller repairs (D471). 0.9.1 was never released (D468).
+- Released without: a click run or an audio suite on the final tree (parked, D468, TODO 63); a hand on a real
+  controller; a try in a host; the downloaded installer run on a computer.
+- After 0.9.2, tracked: TODO 61's playing block and K5, K13, K14; TODO 62's leftovers of both builders;
+  TODO 63's click work and a nice opening; TODO 58's sound work.
