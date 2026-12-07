@@ -388,3 +388,9 @@ Bundle 7 (the five polish points):
   - My call: the parameter stays a fraction of the list and the catalogue grows at its end, so automation keeps working as before. Not taken: a reserved range in the engine's descriptor, which would move every 0.9.x lane once. Surge XT keeps an imported wavetable with the patch (kvraudio.com/forum/viewtopic.php?p=8419553), not its place in a list.
 - MCP (D443): read_screen's Normalize line says "idle: built-in instrument" or the gain, the chooser's line the gain, the HINT LINE the tab menu's notice (`lastPolishByMcp`).
 - Outside the bundle: a slot copied with Copy and pasted keeps the instrument's fraction only, as the clipboard has no name; fine until the list grows in the middle.
+
+Bundle 8 (Atelier first, D469):
+- The panel lists the Atelier first, the Workshop second, the rest as before: the sound list's rooms, its search and its kinds, the browser's Room column and All rooms, and the MCP's list_presets (`presets::factoryShownOrder`). The arrow keys over both lists follow it. The bank's own order, the host's program numbers, Revert's indices and the start sound (Reese) are 0.9.0's (K17).
+  - My call: the host's program list keeps the Workshop first. A list a host has numbered must not move: plugin developers on VST3 program lists warn that a reordered list breaks saved program changes (forums.steinberg.net/t/program-change-functionality-for-vst3/646841, kvraudio.com/forum/viewtopic.php?p=7923054). Not taken: renaming the bank files, which moves every number.
+  - My call: a search and the kinds list the Atelier's sounds first too, as the rooms. Not taken: the bank's order there.
+- A processor with no factory sound playing (a cleared layer, a sound the bank lacks) now opens Home's list on the Atelier, the first room, where it opened on the Workshop.

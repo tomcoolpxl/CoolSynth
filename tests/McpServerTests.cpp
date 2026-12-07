@@ -828,6 +828,8 @@ public:
             knobPolishByMcp(*synth, *panel, panelServer);
             // WP15 bundle 7: Normalize's idle reason and its file's gain, the tab menu's notices (lastPolishByMcp)
             lastPolishByMcp(*synth, *panel, panelServer);
+            // WP15 bundle 8: the Atelier the first room in list_presets and read_screen, the numbers kept (atelierFirstByMcp)
+            atelierFirstByMcp(*synth, *panel, panelServer);
         }
     }
 
@@ -1271,6 +1273,82 @@ private:
             arguments->setProperty("name", "Supersaw");
             (void) tool("load_preset", arguments);
         }
+        panel.frameNow();
+    }
+
+    /** WP15 bundle 8 (D443, D469): list_presets lists the Atelier's sounds first and the Workshop's after them, each
+        with its own number, and load_preset loads by those numbers as 0.9.0 did (K17); read_screen's SOUND LIST names
+        the Atelier the first room, the Workshop the second. */
+    MCP_TEST_APART void atelierFirstByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
+    {
+        const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)
+        {
+            auto* params = new juce::DynamicObject();
+            params->setProperty("name", toolName);
+            params->setProperty("arguments", juce::var(arguments));
+            return server.handleMessage(request(31, "tools/call", juce::var(params)));
+        };
+        beginTest("MCP: list_presets and read_screen's rooms put the Atelier first, the Workshop second; the numbers are 0.9.0's (WP15 bundle 8)");
+        const auto lines = juce::StringArray::fromLines(firstText(tool("list_presets", new juce::DynamicObject())));
+        expect(lines.size() >= 209, "every sound listed: " + juce::String(lines.size()));
+        expect(lines[0].startsWith("15 | Atelier |") && lines[0].endsWith("| Chip Bounce"), "the first line: " + lines[0]);
+        int firstWorkshop = -1, lastAtelier = -1;
+        for (int i = 0; i < lines.size(); ++i)
+        {
+            if (lines[i].contains(" | Atelier |"))
+                lastAtelier = i;
+            if (firstWorkshop < 0 && lines[i].contains(" | Workshop |"))
+                firstWorkshop = i;
+        }
+        expectEquals(lastAtelier, 61, "the Atelier's 62 lines first");
+        expectEquals(firstWorkshop, 62, "the Workshop's next");
+        expect(lines[62].startsWith("0 | Workshop |") && lines[62].endsWith("| Basic Saw"), "Basic Saw keeps number 0: " + lines[62]);
+        expect(lines[77].startsWith("77 | Bedroom |"), "the Bedroom keeps 77 on, after the Workshop: " + lines[77]);
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("index", 15);
+            expect(firstText(tool("load_preset", arguments)).startsWith("Loaded 15: Chip Bounce"), "load_preset 15: Chip Bounce, as in 0.9.0");
+        }
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("room", "Atelier");
+            const auto atelier = juce::StringArray::fromLines(firstText(tool("list_presets", arguments)));
+            expectEquals(atelier.size(), 62, "one room's list");
+        }
+
+        // the sound list is on the panel with the lid closed
+        const bool lidWasOpen = synth.getViewState().lidOpen;
+        if (lidWasOpen)
+            (void) panel.clickForMcp("lid");
+        auto& model = synth.getInterfaceModel();
+        model.openHomeFor(0);
+        model.browserBack();
+        panel.frameNow();
+        const auto screen = firstText(tool("read_screen", new juce::DynamicObject()));
+        juce::StringArray listed;
+        bool inList = false;
+        for (const auto& line : juce::StringArray::fromLines(screen))
+        {
+            if (line.startsWith("SOUND LIST: "))
+                inList = true;
+            else if (inList && line.startsWith("  "))
+                listed.add(line.trim().trimCharactersAtStart("> ").upToFirstOccurrenceOf("   ", false, false));
+            else if (inList)
+                break;
+        }
+        int at = listed.indexOf("Show by kind");
+        if (at >= 0 && listed[at + 1] == "My Sounds")
+            ++at; // the player's own sounds, when there are any, come before the factory's rooms (D180)
+        expect(at >= 0 && listed[at + 1] == "Atelier" && listed[at + 2] == "Workshop",
+               "read_screen's rooms: " + listed.joinIntoString(", ") + " in " + screen.fromFirstOccurrenceOf("SOUND LIST", true, false).substring(0, 300));
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", "Supersaw");
+            (void) tool("load_preset", arguments);
+        }
+        model.openHomeFor(0);
+        if (lidWasOpen)
+            (void) panel.clickForMcp("lid");
         panel.frameNow();
     }
 

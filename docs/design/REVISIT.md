@@ -158,4 +158,5 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The modulator row's in-effects view (`modRowFx`, `showEffectsAgain` in Rack.cpp) is no longer reached since a chip unfolds the row. Look again when Rack.cpp is next cleaned.
 - Knob names went from 9 to 9.25 px only (9.5 px meets FM4's Algorithm against the screen) and values stay 10 px ("12.00 kHz" fills 54 of its 56 line). Look again when the user approves a short name for Algorithm, or values get fewer digits.
 - A Sample setting is still a fraction of the instrument list for the host: a lane recorded now would shift if an instrument were added in the list's middle (saved sounds and projects would not). Look again before the engine's catalogue grows anywhere but its end.
+- The host's program list still starts with the Workshop, the panel with the Atelier (K17 keeps 0.9.0's numbers). Look again if players read the host's list and expect the panel's order.
 - An effects-row touch from outside waits while the pointer rests on the row, however long. Look again if players miss a card opening under automation they watch.

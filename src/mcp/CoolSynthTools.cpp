@@ -248,13 +248,14 @@ namespace coolsynth::mcp
                           } });
 
         tools.push_back({ "list_presets",
-                          "The factory presets: index, room, family and name, optionally only one room's.",
+                          "The factory presets: index, room, family and name, optionally only one room's. Listed in the "
+                          "panel's order (the Atelier first); the index is the host's program number.",
                           objectSchema({ { "room", typeSchema("string", "A room's name, e.g. 'Night Bus'; empty lists all.") } }),
                           [](const juce::var& args)
                           {
                               const auto room = args["room"].toString();
                               juce::StringArray lines;
-                              for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                              for (int i : coolsynth::presets::factoryShownOrder()) // as the panel lists them (D469)
                               {
                                   const auto& p = coolsynth::presets::getFactoryPreset(i);
                                   if (room.isEmpty() || p.category.equalsIgnoreCase(room))

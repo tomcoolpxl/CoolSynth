@@ -14,6 +14,9 @@ namespace coolsynth::presets
     const FactoryPreset& getFactoryPreset(int index) noexcept;
     /** 0.9.0's list as "Room/Name", in its order (ProgramOrder090.inc): every one must stay in the bank. */
     juce::StringArray programOrder090();
+    /** The bank's indices in the order the panel lists the sounds (D469): the Atelier's first, then the Workshop's and
+        the other rooms' as the bank has them. Only the order shown: an index stays the host's program number (K17). */
+    const std::vector<int>& factoryShownOrder();
 
     /** Problems found while reading the embedded bank files; empty when the bank is clean. */
     const juce::StringArray& getFactoryBankErrors() noexcept;

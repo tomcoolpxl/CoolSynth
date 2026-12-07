@@ -254,6 +254,7 @@ if(BUILD_TESTING)
             tests/EditingSeeingTests.cpp
             tests/EditingKnobPolishTests.cpp
             tests/EditingLastPolishTests.cpp
+            tests/AtelierFirstTests.cpp
             tests/MatrixPickTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 

@@ -1168,6 +1168,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - A card's "20.00 kHz" already touches the screen's edge beside it, unlocked too (older than bundle 6).
     - A Sample slot copied and pasted keeps only the instrument's fraction: the clipboard carries no name (bundle
       7 keeps it by name in sounds and projects). Harmless until an instrument is added mid-list.
+    - The sound list starts a new room whenever the room name changes, so a sound added after 0.9.0 to any room
+      but Atelier would show as a second copy of its room at the end (against WP14's K17 note: a later sound is
+      listed inside its room). `src/plugin/AuditionEditor.cpp`, unused, still lists in bank order.
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),
@@ -1177,8 +1180,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       polish points sounds like they can be in"): E9 to E16 with TODO 53's Undo and Redo buttons, the editing
       paper's fourteen polish points (the editing builder), the keeping paper's polish on controllers and its
       other polish (the controllers builder).
-    - Also in, by the user ("Atelier should be higher on the list"): Atelier is the first room wherever rooms are
-      listed, the Workshop after it; the host's program numbers do not move (K17).
+    - ~~Also in, by the user ("Atelier should be higher on the list"): Atelier is the first room wherever rooms are
+      listed, the Workshop after it; the host's program numbers do not move (K17).~~ Built: "Editing (WP15 bundle
+      8): Atelier first" holds it; the host's program list keeps the Workshop first, its numbers unmoved.
     - After 0.9.2, each still tracked in item 61: K5, K13, K14 and the whole playing block, which is the
       first-minutes list (U2 to U15, K12, K15, K16, TODO 34, 25).
     - A nice opening, parked by the user ("We don't have a nice opening, but let's park having a nice opening in

@@ -108,7 +108,7 @@ Its head, from the left:
 
 The list shows five rows at a time.
 - Above the rooms: "Undo: back to Supersaw (edited)" while an edited sound was replaced, "Clear layer A" to empty the layer, "Show by kind" or "Show by room".
-- Then My Sounds, when you have saved any, and the rooms; a click opens one.
+- Then My Sounds, when you have saved any, and the rooms, the Atelier first and the Workshop second; a click opens one.
 - In a room, "‹ Back" first, then its sounds. Each row ends with small boxes naming what makes it (VA, WT, FM, Sample, Grain and so on), and A+B for a sound of both layers.
 
 The mouse and keys on the list:

@@ -263,11 +263,11 @@ namespace
             c.mouseWheelMove(mouseAt(c, { 10.0f, 10.0f }, {}), w);
     }
 
-    /** The bank's rooms in its order. */
+    /** The bank's rooms in the order the panel shows them (the Atelier first, D469). */
     juce::StringArray bankRooms()
     {
         juce::StringArray out;
-        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+        for (int i : coolsynth::presets::factoryShownOrder())
             out.addIfNotAlreadyThere(coolsynth::presets::getFactoryPreset(i).category);
         return out;
     }
