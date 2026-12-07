@@ -291,10 +291,40 @@ namespace coolsynth::controls
             said.add("Locked");
         if (movedBy.isNotEmpty())
             said.add(movedBy);
-        if (controllerKnob > 0)
-            said.add("Controller knob " + juce::String(controllerKnob));
+        for (const auto& mark : controllerMarks)
+        {
+            if (mark.containsOnly("0123456789"))
+                said.add("Controller knob " + mark);
+            else if (mark.startsWith("F"))
+                said.add("Controller fader " + mark.substring(1));
+            else if (mark.startsWith("CC"))
+                said.add("Learned CC " + mark.substring(2));
+            else if (mark.startsWith("P"))
+                said.add("Learned pad " + mark.substring(1));
+            else
+                said.add("Learned note " + mark.substring(1));
+        }
+        if (valueWords.isNotEmpty())
+            said.add("its controller knob turns " + valueWords.fromFirstOccurrenceOf(" ", false, false)); // "→ Glide"
         if (const auto words = said.joinIntoString(", "); words != getDescription())
             setDescription(words);
+    }
+
+    void Knob::setControllerMarks(const juce::StringArray& marks)
+    {
+        if (marks == controllerMarks)
+            return;
+        controllerMarks = marks;
+        describeState();
+    }
+
+    void Knob::setValueWords(const juce::String& words)
+    {
+        if (words == valueWords)
+            return;
+        valueWords = words;
+        describeState();
+        repaints.ask(*this);
     }
 
     void Knob::setMovedBy(const juce::String& words)
@@ -307,10 +337,7 @@ namespace coolsynth::controls
 
     void Knob::setControllerKnob(int number)
     {
-        if (number == controllerKnob)
-            return;
-        controllerKnob = number;
-        describeState();
+        setControllerMarks(number > 0 ? juce::StringArray(juce::String(number)) : juce::StringArray());
     }
 
     juce::Rectangle<float> Knob::padlockArea() const
@@ -471,7 +498,8 @@ namespace coolsynth::controls
         // bundle 6; before, the padlock in the value's place)
         if (lockedNow)
             drawPadlock(g, padlockArea(), skin.colours.number);
-        if (typingBox == nullptr && ! numberElsewhere.has_value())
+        // K10: words in the value line ("→ Glide") are its section's, drawn at full strength in the still image
+        if (typingBox == nullptr && ! numberElsewhere.has_value() && valueWords.isEmpty())
         {
             if (lockedNow)
                 coolsynth::kit::noteDrawn("text", numberArea(), binding.text);

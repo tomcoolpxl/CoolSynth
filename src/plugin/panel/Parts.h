@@ -149,6 +149,28 @@ namespace coolsynth::panel
 
     inline float widthOf(const juce::Font& font, const juce::String& text) { return kit::shapedWidth(font, text); }
 
+    /** A controller's mark on a knob (D406's .kno, K11): 11 high, at least 11 wide, 2 each side of its words, radius 2,
+        filled in the lettering's ink with the panel's colour on it; noted as "tag". Its width. */
+    inline float paintControllerBadge(juce::Graphics& g, const kit::Skin& skin, float x, float y, const juce::String& words)
+    {
+        const auto font = kit::cssFont(kit::Face::labelBold, 8.0f);
+        const float w = std::max(11.0f, std::ceil(widthOf(font, words) + 4.0f));
+        const juce::Rectangle<float> badge { x, y, w, 11.0f };
+        kit::noteDrawn("tag", badge, words);
+        g.setColour(skin.colours.ink);
+        g.fillRoundedRectangle(badge, 2.0f);
+        letterCaps(g, font, skin.colours.panel, words, badge.getX(), badge.getCentreY(), badge.getWidth(), juce::Justification::centred);
+        return w;
+    }
+
+    /** Several marks side by side from `x` (Volume's "8" and "F4"): each 2 after the last, as the drawing's 13 after a
+        one-letter badge and 15 after "F4". */
+    inline void paintControllerBadges(juce::Graphics& g, const kit::Skin& skin, float x, float y, const juce::StringArray& marks)
+    {
+        for (const auto& m : marks)
+            x += paintControllerBadge(g, skin, x, y, m) + 2.0f;
+    }
+
     /** The small triangles the drawing's lettering carries (▾ ▸), which the kit's faces lack: a filled triangle the size
         of the browser's fallback glyph (0.4 em wide), its middle at `centre`. */
     inline void triangle(juce::Graphics& g, juce::Colour colour, juce::Point<float> centre, float em, bool down)

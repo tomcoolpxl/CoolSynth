@@ -948,6 +948,18 @@ juce::String PanelEditor::describeForMcp(bool withNames)
                 + juce::String(model.controllerPageIndex() + 1) + " of " + juce::String(juce::jmax(1, model.controllerPageCount())) + ": "
                 + knobs.joinIntoString(", ") + "; faders Layer A, Layer B, Effects, Volume"
                 + (setup.isLearning() ? "; a learn is listening for a control" : juce::String()));
+        // K10, K11 (0.9.2): the marks drawn on the Play strip's knobs, free macros' hand-off, the learned single settings
+        // (each marked on its knob wherever it shows), the pads
+        juce::StringArray learned;
+        for (const auto& s : mapping.settings)
+        {
+            const auto marks = model.controllerBadgesOf(s.parameterId);
+            learned.add((marks.isEmpty() ? s.control.describe() : marks[marks.size() - 1]) + " " + s.parameterId);
+        }
+        out.add("CONTROLLER MARKS: " + (model.controllerSetUp() ? juce::String("shown") : juce::String("hidden, no controller connected"))
+                + "; on the Play strip: " + panelBoard->playStrip().controllerMarksSay()
+                + "; learned settings: " + (learned.isEmpty() ? juce::String("none") : learned.joinIntoString(", "))
+                + "; pads: not used");
     }
     return out.joinIntoString("\n");
 }

@@ -12,6 +12,7 @@
 #include "midi/MidiInputsOnStart.h"
 #include "midi/MiniLab3Protocol.h"
 #include "parameters/ParameterIDs.h"
+#include "parameters/v3/PartParameters.h"
 #include "plugin/RemoteControlPages.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/MainKnobs.h"
@@ -260,7 +261,7 @@ public:
             // the lid closed: a controller's knobs hold the sound's 8 macros (WP11 bundle 4)
             auto processor = std::make_unique<SynthAudioProcessor>();
             auto& model = processor->getInterfaceModel();
-            auto* seventh = processor->getValueTreeState().getParameter("macro7");
+            auto* seventh = processor->getInterfaceModel().controllerKnobParameter(7); // what knob 7 holds: Space on a free macro 7 (K10)
             expect(seventh != nullptr);
             seventh->setValueNotifyingHost(0.2f);
             model.moveKnobFromController(7, 100, 101); // the knob far above the value
@@ -285,7 +286,7 @@ public:
 
             auto processor = std::make_unique<SynthAudioProcessor>();
             processor->prepareToPlay(48000.0, 128);
-            auto* seventh = processor->getValueTreeState().getParameter("macro7");
+            auto* seventh = processor->getInterfaceModel().controllerKnobParameter(7); // what knob 7 holds: Space on a free macro 7 (K10)
             juce::AudioBuffer<float> buffer(2, 128);
             auto play = [&](const juce::MidiMessage& m)
             {
@@ -302,7 +303,7 @@ public:
             expectWithinAbsoluteError(seventh->getValue(), 1.0f, 1.0e-4f);
 
             // An endless knob a ready profile took for one with end stops: the same step value three times turns it.
-            auto* eighth = processor->getValueTreeState().getParameter("macro8");
+            auto* eighth = processor->getInterfaceModel().controllerKnobParameter(8); // Volume on a free macro 8 (K10)
             expect(eighth != nullptr);
             eighth->setValueNotifyingHost(0.5f);
             play(juce::MidiMessage::controllerEvent(1, 22, 65)); // first: a position as far as anyone knows
@@ -393,7 +394,7 @@ public:
 
             auto processor = std::make_unique<SynthAudioProcessor>();
             processor->prepareToPlay(48000.0, 512);
-            auto* seventh = processor->getValueTreeState().getParameter("macro7");
+            auto* seventh = processor->getInterfaceModel().controllerKnobParameter(7); // what knob 7 holds: Space on a free macro 7 (K10)
             seventh->setValueNotifyingHost(0.0f);
             juce::AudioBuffer<float> buffer(2, 512);
 
@@ -791,7 +792,11 @@ public:
             model.openSlot(0, 1, 0);
             expect(model.controllerCard().none());
             for (int k = 1; k <= 8; ++k)
-                expectEquals(model.controllerPage().ids[static_cast<std::size_t>(k - 1)], "macro" + juce::String(k));
+                if (model.macroHandedTo(k - 1).isEmpty()) // K10: a free macro 5 to 8 hands its knob to an Always knob
+                    expectEquals(model.controllerPage().ids[static_cast<std::size_t>(k - 1)], "macro" + juce::String(k));
+                else
+                    expect(k >= 5 && model.controllerPage().ids[static_cast<std::size_t>(k - 1)] != "macro" + juce::String(k));
+            expectEquals(model.knobPagesOf({}).front().ids[7], juce::String("macro8"), "the host's Macros page keeps the macros");
             auto* macro3 = state.getParameter("macro3");
             macro3->setValueNotifyingHost(0.5f);
             model.turnKnobFromDevice(3, 2, false);
@@ -1069,3 +1074,84 @@ public:
 };
 
 static ControllerInputsTests controllerInputsTests;
+
+/*
+    K10 (0.9.2, D467 A): with the lid closed a free macro (no name, no routing reads it) hands its controller knob to
+    an Always knob, knob 5 Glide, 6 Brightness, 7 Space, 8 Volume; a macro the sound names keeps its knob; the lid open
+    gives the knobs to the card. Entered through the MiniLab's driver with its knobs' DAW messages. The host's own pages
+    keep the macros (no saved or automated thing changes).
+*/
+class ControllerFreeMacroTests final : public juce::UnitTest
+{
+public:
+    ControllerFreeMacroTests() : juce::UnitTest("Controller: knobs 5 to 8 on a free macro (K10)", "CoolSynth") {}
+
+    void runTest() override
+    {
+        using namespace coolsynth::midi;
+        namespace ml = coolsynth::midi::minilab3;
+        namespace pv = coolsynth::parameters::v3;
+        auto& setup = ControllerSetup::instance();
+        setup.useForTesting({});
+        auto processor = std::make_unique<SynthAudioProcessor>();
+        int supersaw = -1;
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                supersaw = i;
+        processor->setCurrentProgram(juce::jmax(0, supersaw));
+        processor->getViewState().lidOpen = false;
+        auto& model = processor->getInterfaceModel();
+        auto& state = processor->getValueTreeState();
+        auto driver = std::make_unique<coolsynth::ui::MiniLab3Driver>(model, *processor, coolsynth::ui::MiniLab3Driver::ForTesting {});
+        // a knob's count: the first value is where it stands, the next the clicks turned (D200)
+        const auto turn = [&driver](int knob, int from, int to)
+        {
+            for (int v : { from, to })
+                driver->feedForTesting(juce::MidiMessage::controllerEvent(1, ml::knobControllers[static_cast<std::size_t>(knob - 1)], v));
+        };
+        const auto value = [&state](const juce::String& id) { return state.getParameter(id)->getValue(); };
+        const auto glideId = pv::voiceParameterId(pv::Part::a, "glide");
+        const juce::String volumeId = coolsynth::parameters::ids::volumeMaster;
+
+        beginTest("Supersaw, lid closed: knob 5 turns Glide, 6 Brightness, 7 Space, 8 Volume; macros 5 to 8 stay");
+        expect(supersaw >= 0, "Supersaw");
+        {
+            const std::array<juce::String, 4> handed { glideId, coolsynth::parameters::ids::brightness, coolsynth::parameters::ids::space, volumeId };
+            const std::array<const char*, 4> names { "Glide", "Brightness", "Space", "Volume" };
+            for (int k = 5; k <= 8; ++k)
+            {
+                const auto& id = handed[static_cast<std::size_t>(k - 5)];
+                const auto macroId = "macro" + juce::String(k);
+                const float before = value(id), macroBefore = value(macroId);
+                turn(k, 60, k == 8 ? 54 : 66); // Volume down, the rest up from their default
+                expect(value(id) != before, juce::String("knob ") + juce::String(k) + " moved " + id);
+                expectEquals(value(macroId), macroBefore, macroId + " stayed");
+                expectEquals(model.controllerKnob(k).name, juce::String(names[static_cast<std::size_t>(k - 5)]), "the MiniLab's screen names it");
+                expectEquals(model.macroHandedTo(k - 1), juce::String(names[static_cast<std::size_t>(k - 5)]));
+            }
+            const float warmth = value("macro1");
+            turn(1, 60, 64);
+            expect(value("macro1") != warmth, "knob 1 still turns Warmth, a macro the sound names");
+            expectEquals(model.knobPagesOf({}).front().ids[4], juce::String("macro5"), "the host's Macros page keeps macro 5");
+        }
+
+        beginTest("A macro the sound names keeps its knob; the lid open gives the knobs to the card");
+        {
+            processor->renameMacro(4, "Drive");
+            const float glide = value(glideId), macro5 = value("macro5");
+            turn(5, 66, 72); // on from where knob 5 stands
+            expect(value("macro5") != macro5, "macro 5, named, moved");
+            expectEquals(value(glideId), glide, "Glide stayed");
+            expect(model.macroHandedTo(4).isEmpty());
+            expectEquals(model.macroHandedTo(5), juce::String("Brightness"), "each knob decided alone");
+            processor->getViewState().lidOpen = true;
+            expect(model.macroHandedTo(5).isEmpty() && model.controllerKnob(6).name != "Brightness", "the lid open: the card's");
+            processor->getViewState().lidOpen = false;
+        }
+        driver.reset();
+        processor.reset();
+        setup.useForTesting({});
+    }
+};
+
+static ControllerFreeMacroTests controllerFreeMacroTests;
