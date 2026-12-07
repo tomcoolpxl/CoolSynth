@@ -174,6 +174,13 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Component* pointedAt() const noexcept { return hovered.getComponent(); }
         /** Tests: the pointer resting on a control, as a mouse move onto it says. */
         void pointAtForTesting(juce::Component* c) { hoverOver(c); }
+        /** The MCP's hover: the pointer resting on a control, the hint line and the outline (WP15 E14) following it, not
+            the keys' focus. */
+        void pointAt(juce::Component* c)
+        {
+            hintFollowsFocus = false;
+            hoverOver(c);
+        }
 
         /** A click on anything but a knob or a text field leaves the computer's keys with the editor. Left to JUCE, a
             click on a row or on the panel's ground hands them to the first control that takes keys: the search
@@ -192,6 +199,9 @@ namespace coolsynth::panel
         void timerCallback() override;
         void layOut();
         void hoverOver(juce::Component*);
+        /** What the source under the pointer, or under the keys' focus while the hint line follows it, moves, outlined
+            (WP15 E14): a chip's, a macro name's or the modulator row's modSourceKey(); nothing over a knob or elsewhere. */
+        void followOutline();
         void setWanted(bool);
         [[nodiscard]] std::vector<Section*> sections() const;
 

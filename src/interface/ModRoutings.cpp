@@ -547,14 +547,18 @@ namespace coolsynth::ui
         });
     }
 
-    void ModRoutings::remove(const RoutingRow& row)
+    void ModRoutings::remove(const RoutingRow& row) { remove(std::vector<RoutingRow> { row }, "Remove modulation"); }
+
+    void ModRoutings::remove(const std::vector<RoutingRow>& rowsGone, const juce::String& label)
     {
-        if (row.kind == Kind::builtIn)
+        if (std::none_of(rowsGone.begin(), rowsGone.end(), [](const RoutingRow& r) { return r.kind != Kind::builtIn; }))
             return;
-        synth.performUndoableEdit("Remove modulation", [&]
+        synth.performUndoableEdit(label, [&]
         {
-            for (const char* field : { "src", "dst", "amount", "via", "curve", "bypass" })
-                setPlain(synth.getValueTreeState(), rowParameterId(row, field), 0.0f);
+            for (const auto& row : rowsGone)
+                if (row.kind != Kind::builtIn)
+                    for (const char* field : { "src", "dst", "amount", "via", "curve", "bypass" })
+                        setPlain(synth.getValueTreeState(), rowParameterId(row, field), 0.0f);
         });
     }
 }

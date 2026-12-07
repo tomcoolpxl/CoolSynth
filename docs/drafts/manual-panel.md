@@ -229,7 +229,8 @@ A click on a knob's name, its "+N" or a compact bar's name opens its box beside 
 
 A ring outside the knob's band for each of its two largest modulations, in the source's colour, from the value up, or both ways for a source that swings both ways.
 - More than two: "+2" after the knob's name; pointing lists them, a click opens the box.
-- Drag a ring up or down to set that modulation's amount; Shift for fine, a double-click for 0. A fixed connection's ring does not move.
+- Drag a ring up or down to set that modulation's amount; Shift for fine, a double-click removes it, Shift with a double-click sets 0. A fixed connection's ring does not move. Off the drawn ring, the rim turns the knob.
+- Hover a chip, a macro's name or the modulator row: the knobs that source moves are outlined in its colour.
 - While a note plays, an arc and a dot show the value in use.
 
 ### Unfolded
@@ -288,7 +289,7 @@ Drag a chip, or a macro's name by its dots, onto a knob.
 - The hint line says what a drop would do, or why it cannot: "LFO 1 can't modulate Brightness.", "Layer A: all 24 mod slots in use."
 - A voice's own sources (the envelopes, LFO 1 and 2, Velocity, Key, Random, Drift) never reach an effect; the global ones, the macros and the wheels do.
 
-A drop adds the modulation at +25 %, as one undo step, and opens the knob's box beside the knob.
+A drop adds the modulation at +25 %, or -25 % near the top of the knob's travel, as one undo step, and opens the knob's box beside the knob. The box's RESET VALUE resets the setting and keeps its modulation; REMOVE ALL takes the modulation off.
 - A drop on a knob the source already moves opens its box.
 - A drop on nothing adds nothing; Escape cancels the drag.
 - The Amp's Level and Pan take a drop: the layer's loudness or pan moves, the knob stays.
@@ -407,6 +408,7 @@ A knob's menu, headed by its place, "A · P2 Ladder · Cutoff":
 - `Reset`, with `Double-click` at its right.
 - `Enter value…`, which opens the typing box; dim on a small knob.
 - `Modulate with ›`, on a card's knob: the sources that can reach the setting, the envelopes, the LFOs, the other sources, then the macros by their names, a rule between each group. One that moves it already is ticked. Picking one adds it at +25 %, as a drop does, and opens the knob's box; picking a ticked one opens the box. With the layer's 24 slots in use, a dim first row says so and the sources are dim.
+- Then each modulation of the knob, `Remove LFO 1` with its amount, and `Remove all modulation` with two or more; each is one undo step.
 - `MIDI learn`, `Remove MIDI mapping`, `MIDI controller setup…`.
 - `Lock through sound changes`, which reads `Unlock` while the setting is locked.
 - `Host ›`, in a DAW: the DAW's own items for the setting, where it gives any.

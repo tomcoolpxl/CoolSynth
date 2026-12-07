@@ -76,6 +76,58 @@ namespace coolsynth::panel
         repaints.askArea(*this, movingArea());
     }
 
+    void DragLayer::outline(juce::Colour c, std::vector<Lit> parts)
+    {
+        const auto same = [](const std::vector<Lit>& a, const std::vector<Lit>& b) {
+            if (a.size() != b.size())
+                return false;
+            for (std::size_t i = 0; i < a.size(); ++i)
+                if (a[i].kind != b[i].kind || a[i].area != b[i].area)
+                    return false;
+            return true;
+        };
+        if (c == outlinedColour && same(parts, outlined))
+            return;
+        // the old parts and the new, each on its own, as the drag's lit parts
+        for (const auto& l : outlined)
+            repaints.askArea(*this, l.area.expanded(ringWidth).getSmallestIntegerContainer());
+        outlined = std::move(parts);
+        outlinedColour = c;
+        for (const auto& l : outlined)
+            repaints.askArea(*this, l.area.expanded(ringWidth).getSmallestIntegerContainer());
+    }
+
+    void DragLayer::drawParts(juce::Graphics& g, const std::vector<Lit>& parts, const char* note) const
+    {
+        const auto clip = g.getClipBounds().toFloat();
+        for (const auto& l : parts)
+        {
+            if (! clip.intersects(l.area.expanded(ringWidth)))
+                continue;
+            switch (l.kind)
+            {
+                case Lit::Kind::ring:
+                {
+                    const auto c = l.area.getCentre();
+                    const float r = l.area.getWidth() * 0.5f;
+                    juce::Path arc;
+                    arc.addCentredArc(c.x, c.y, r, r, 0.0f, juce::degreesToRadians(-135.0f), juce::degreesToRadians(135.0f), true);
+                    g.strokePath(arc, juce::PathStrokeType(ringWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                    kit::noteDrawn("ring", l.area, note);
+                    break;
+                }
+                case Lit::Kind::bar:
+                    g.drawRoundedRectangle(l.area.reduced(0.5f), 2.5f, 1.0f); // the bar's own edge, 3 round
+                    kit::noteDrawn("bar", l.area, note);
+                    break;
+                case Lit::Kind::card:
+                    g.drawRoundedRectangle(l.area.reduced(0.5f), 5.5f, 1.0f); // the card's own edge, 6 round
+                    kit::noteDrawn("plate", l.area, note);
+                    break;
+            }
+        }
+    }
+
     void DragLayer::askLit()
     {
         // each lit part on its own: their union would be most of the rack
@@ -116,38 +168,21 @@ namespace coolsynth::panel
     void DragLayer::paint(juce::Graphics& g)
     {
         if (! shown)
+        {
+            // what a hovered source moves (WP15 E14): drawn as the drag lights, in the source's colour
+            if (! outlined.empty())
+            {
+                g.setColour(outlinedColour);
+                drawParts(g, outlined, "outline");
+            }
             return;
+        }
         const auto& p = skin.colours;
         const auto clip = g.getClipBounds().toFloat();
         // what lights (questions-6.html?q=2 way A): a full ring on the next track, a bar's whole edge, a very narrow
         // card's own 1 px border (D444 view 2, way C); nothing is dimmed
         g.setColour(colour);
-        for (const auto& l : lit)
-        {
-            if (! clip.intersects(l.area.expanded(ringWidth)))
-                continue;
-            switch (l.kind)
-            {
-                case Lit::Kind::ring:
-                {
-                    const auto c = l.area.getCentre();
-                    const float r = l.area.getWidth() * 0.5f;
-                    juce::Path arc;
-                    arc.addCentredArc(c.x, c.y, r, r, 0.0f, juce::degreesToRadians(-135.0f), juce::degreesToRadians(135.0f), true);
-                    g.strokePath(arc, juce::PathStrokeType(ringWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-                    kit::noteDrawn("ring", l.area, "lit");
-                    break;
-                }
-                case Lit::Kind::bar:
-                    g.drawRoundedRectangle(l.area.reduced(0.5f), 2.5f, 1.0f); // the bar's own edge, 3 round
-                    kit::noteDrawn("bar", l.area, "lit");
-                    break;
-                case Lit::Kind::card:
-                    g.drawRoundedRectangle(l.area.reduced(0.5f), 5.5f, 1.0f); // the card's own edge, 6 round
-                    kit::noteDrawn("plate", l.area, "lit");
-                    break;
-            }
-        }
+        drawParts(g, lit, "lit");
         // the dotted line (questions-6.html?q=1 way A): round dots 2 across, 6 from middle to middle, from the chip's top
         // to the pointer's tip, in the source's colour
         const float length = from.getDistanceFrom(at);

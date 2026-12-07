@@ -102,6 +102,18 @@ namespace coolsynth::controls
         // the track's 270 degrees (0 at the top, clockwise), 8 more at each end for the round ends
         if (std::abs(juce::radiansToDegrees(std::atan2(p.x - c.x, c.y - p.y))) > 143.0f)
             return -1;
+        // a ring takes the press only on its drawn arc, a few degrees past each end (WP15 E12): the rest of its track is
+        // the knob's, which turns
+        const auto onArc = [&](int ring)
+        {
+            const auto& drawn = rings[static_cast<std::size_t>(ring)];
+            const float from = juce::jlimit(0.0f, 1.0f, juce::jmin(drawn.from, drawn.to)), to = juce::jlimit(0.0f, 1.0f, juce::jmax(drawn.from, drawn.to));
+            if (to - from < 1.0e-4f)
+                return false; // not drawn
+            const float slack = ringSlackDegrees / 270.0f;
+            const float travel = (juce::radiansToDegrees(std::atan2(p.x - c.x, c.y - p.y)) + 135.0f) / 270.0f;
+            return travel >= from - slack && travel <= to + slack;
+        };
         int i = -1;
         if (isSmall(size))
         {
@@ -126,7 +138,7 @@ namespace coolsynth::controls
             else if (d >= r + secondRingFrom && d < r + ringsTo)
                 i = 1;
         }
-        return i >= 0 && i < static_cast<int>(rings.size()) ? i : -1;
+        return i >= 0 && i < static_cast<int>(rings.size()) && onArc(i) ? i : -1;
     }
 
     juce::String Knob::hintAt(juce::Point<float> local) const
@@ -560,9 +572,15 @@ namespace coolsynth::controls
             return;
         if (const int ring = ringAt(e.position); ring >= 0)
         {
-            // a ring's double-click sets its modulation to 0 (D425); a fixed connection's does nothing
-            if (ringHandler.draggable && ringHandler.draggable(ring) && ringHandler.zero)
-                ringHandler.zero(ring);
+            // a ring's double-click removes its modulation; with Shift it sets it to 0 (WP15 E13, before it D425's 0
+            // alone); a fixed connection's does nothing
+            if (ringHandler.draggable && ringHandler.draggable(ring))
+            {
+                if (! e.mods.isShiftDown() && ringHandler.remove)
+                    ringHandler.remove(ring);
+                else if (ringHandler.zero)
+                    ringHandler.zero(ring);
+            }
             return;
         }
         if (numberArea().contains(e.position))

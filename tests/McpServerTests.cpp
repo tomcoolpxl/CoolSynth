@@ -123,7 +123,7 @@ public:
                     expectEquals(t["inputSchema"]["type"].toString(), juce::String("object"));
                 }
             for (const char* wanted : { "get_sound", "list_parameters", "set_values", "set_slot_type", "list_presets", "load_preset",
-                                        "list_files", "set_file", "play", "panel", "controller", "screenshot", "read_log", "read_screen", "click", "drag", "keys", "read_access" })
+                                        "list_files", "set_file", "play", "panel", "controller", "screenshot", "read_log", "read_screen", "click", "drag", "hover", "keys", "read_access" })
                 expect(names.contains(wanted), juce::String("missing tool ") + wanted);
             expectEquals(static_cast<int>(server.handleMessage(request(4, "no/such"))["error"]["code"]), -32601);
             expectEquals(static_cast<int>(server.handleMessage(request(5, "tools/call", json(R"({"name":"nope"})")))["error"]["code"]), -32602);
@@ -930,6 +930,26 @@ private:
             // the keys tool, its lenses named with their amounts
             const auto described = firstText(access("card.A.P2.knob.1"));
             expect(described.contains("(Modulated by ") && described.contains("LFO 1 25 %"), described);
+            // WP15 E14: the hover tool on the LFO 1 chip outlines the knob, read_screen's OUTLINE line names it
+            {
+                auto* a = new juce::DynamicObject();
+                a->setProperty("name", "source.lfo1");
+                const auto hovered = firstText(tool("hover", a));
+                expect(hovered.startsWith("Hovered source.lfo1") && hovered.contains("OUTLINE: LFO 1 moves ") && hovered.contains("card.A.P2.knob.1"),
+                       hovered.upToFirstOccurrenceOf("\n", false, false));
+                auto* off = new juce::DynamicObject();
+                off->setProperty("name", "nothing");
+                const auto away = firstText(tool("hover", off));
+                expect(! away.contains("OUTLINE:"), "the pointer away: no outline");
+            }
+            // WP15 E13: the knob menu's Remove rows by name, as its other rows
+            answer = keys({ "Shift+F10" }, "card.A.P2.knob.1");
+            const auto menuScreen = firstText(tool("read_screen", new juce::DynamicObject()));
+            expect(menuScreen.contains("  card.A.P2.knob.1.menu.Remove LFO 1: "), "the Remove row in read_screen");
+            (void) click("card.A.P2.knob.1.menu.Remove LFO 1");
+            expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before), "removed by name");
+            synth.undo(); // the routing back for the Matrix's checks
+            panel.frameNow();
             (void) click("tab.matrix");
             (void) click("matrix.list"); // WP16: the grid shows first
             const auto rows = firstText(access("matrix.rows"));

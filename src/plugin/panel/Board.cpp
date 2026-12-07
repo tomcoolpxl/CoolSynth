@@ -386,6 +386,24 @@ namespace coolsynth::panel
         else if (! hintFollowsFocus && (hovered != nullptr || hoverShown.isNotEmpty()))
             hoverOver(hovered.getComponent()); // a value that changed under the mouse; a row made anew under it
         placeFocusMark();
+        followOutline(); // a routing made or gone, a section shown or moved: what the source moves now
+    }
+
+    void Board::followOutline()
+    {
+        auto* from = hintFollowsFocus && marked != nullptr ? marked.getComponent() : hovered.getComponent();
+        int source = 0;
+        for (auto* at = from; at != nullptr && at != this; at = at->getParentComponent())
+        {
+            if (dynamic_cast<coolsynth::controls::Knob*>(at) != nullptr)
+                break; // a knob in the modulator row is its own
+            if (const auto* v = at->getProperties().getVarPointer(modSourceKey()))
+            {
+                source = static_cast<int>(*v);
+                break;
+            }
+        }
+        cards->outlineSource(source);
     }
 
     namespace
@@ -951,6 +969,7 @@ namespace coolsynth::panel
             hoverShown = text;
             hint->setHover(text);
         }
+        followOutline();
     }
 
     bool Board::keepsKeys(const juce::Component* clicked)

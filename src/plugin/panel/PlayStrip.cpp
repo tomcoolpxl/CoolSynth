@@ -642,6 +642,7 @@ namespace coolsynth::panel
             auto spot = std::make_unique<MacroName>();
             const int source = static_cast<int>(coolsynth::synth::v3::macroSource(i));
             auto* at = spot.get();
+            spot->getProperties().set(modSourceKey(), source); // what it moves outlined while it is hovered (WP15 E14)
             spot->press.begin = [this, source, at] { if (actions.startDrag) actions.startDrag(source, *at); };
             spot->press.move = [this](const juce::MouseEvent& e) { if (actions.moveDrag) actions.moveDrag(e); };
             spot->press.drop = [this](const juce::MouseEvent& e) { if (actions.dropDrag) actions.dropDrag(e); };

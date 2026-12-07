@@ -1379,7 +1379,8 @@ private:
         if (knob != nullptr)
         {
             const auto e = AccessTree::elementOf(*knob);
-            expect(e.description.contains("Modulated by ") && e.description.contains("LFO 1 25 %") && e.description.contains("Env 2 25 %"),
+            // Env 2 came by Modulate with on Cutoff at 12 kHz, near its top: -25 % (WP15's polish, the swing kept whole)
+            expect(e.description.contains("Modulated by ") && e.description.contains("LFO 1 25 %") && e.description.contains("Env 2 -25 %"),
                    "its movers: " + AccessTree::line(e));
         }
         namespace cm = coolsynth::midi;

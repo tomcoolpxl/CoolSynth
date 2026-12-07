@@ -1128,7 +1128,9 @@ public:
                 chip->mouseUp(press(*chip, start, start, false));
                 expect(! rack.dragOn(), "a click, no drag");
                 expectEquals(view.selectedModulator, juce::String("env2"), "the click chose Env 2");
-                // a drag from 5 px (the two-faces mock-up)
+                // a drag from 5 px (the two-faces mock-up); the box's × earlier left its notice (WP15 E13), which would
+                // stand over the drag's words until it times out
+                board.setNotice({}, 1);
                 chip->mouseDown(press(*chip, start, start, false));
                 chip->mouseDrag(press(*chip, start.translated(0.0f, -4.0f), start, true));
                 expect(! rack.dragOn(), "4 px: still a press");
@@ -1430,6 +1432,11 @@ public:
             expect(routings.add(0, src(sv3::ModSource::env2), id, 0.4f) >= 0 && routings.add(0, src(sv3::ModSource::lfo1), id, 0.25f) >= 0);
             panel->frameNow();
             auto* detune = dynamic_cast<Knob*>(map.find("card.A.G1.knob.3"));
+            // the value at 0.3 (WP15 E12: a press takes a ring only on its drawn arc): Env 2's ring from 0.3 to 0.7, -54 to
+            // +54 degrees; LFO 1's, both ways, from 0.05 to 0.55, -121.5 to +13.5
+            if (detune != nullptr && detune->parameter() != nullptr)
+                detune->parameter()->setValueNotifyingHost(0.3f);
+            panel->frameNow();
             expect(detune != nullptr && detune->rings.size() == 2, "Detune with two rings");
             const auto amountOf = [&](sv3::ModSource s)
             {
@@ -1455,15 +1462,17 @@ public:
                 auto& k = *detune;
                 const float r = k.look().size * 0.5f - 11.0f;
                 // where a press lands (D425 leaves the line to the builder): the body inside r + 5.3, the first ring to r + 9,
-                // the second to r + 12, only within the travel's 270 degrees
+                // the second to r + 12, only on a ring's drawn arc (WP15 E12)
                 expectEquals(k.ringAt(at(k, r + 7.5f, 0.0f)), 0, "on the first ring's track");
-                expectEquals(k.ringAt(at(k, r + 10.5f, 90.0f)), 1, "on the second's");
+                expectEquals(k.ringAt(at(k, r + 10.5f, -60.0f)), 1, "on the second's");
+                expectEquals(k.ringAt(at(k, r + 10.5f, 90.0f)), -1, "on the second's track past its arc: the knob's (WP15 E12)");
                 expectEquals(k.ringAt(at(k, r + 5.0f, 0.0f)), -1, "the band: the body");
                 expectEquals(k.ringAt(at(k, r + 7.5f, 180.0f)), -1, "under the knob, where no track runs");
                 expect(k.hitTest(juce::roundToInt(at(k, r + 10.5f, 0.0f).x), juce::roundToInt(at(k, r + 10.5f, 0.0f).y)), "the second ring's top takes the mouse");
                 const auto env2Words = routings.sourceName(0, src(sv3::ModSource::env2)) + juce::String(juce::CharPointer_UTF8(" \xe2\x86\x92 ")) + routings.targetName(0, id)
                                        + ": +40 %" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "drag" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))
-                                       + "Shift: fine" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "double-click: 0";
+                                       + "Shift: fine" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "double-click: remove"
+                                       + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "Shift+double-click: 0"; // WP15 E13
                 expectEquals(k.hintAt(at(k, r + 7.5f, -30.0f)), env2Words, "the ring's hint line");
                 // a drag on the first ring: 18 up is +10 %
                 const auto ring0 = at(k, r + 7.5f, 20.0f);
@@ -1486,7 +1495,7 @@ public:
                 expect(synth->undo());
                 panel->frameNow();
                 // the second ring dragged past the first: the order holds until the mouse is let go (D425)
-                const auto ring1 = at(k, r + 10.5f, 20.0f);
+                const auto ring1 = at(k, r + 10.5f, 0.0f);
                 k.mouseDown(press(k, ring1, ring1, false));
                 k.mouseDrag(press(k, ring1.translated(0.0f, -45.0f), ring1, true));
                 panel->frameNow();
@@ -1497,9 +1506,17 @@ public:
                 expect(rack.ringRow(k, 0).has_value() && rack.ringRow(k, 0)->source == src(sv3::ModSource::lfo1), "let go: LFO 1, now the larger, the first ring");
                 expect(synth->undo());
                 panel->frameNow();
-                // a double-click sets 0, one undo step; the ring goes (0 % has none)
+                // a double-click removes the modulation (WP15 E13), Shift with it sets 0; each one undo step; the ring goes
+                // (0 % has none)
                 k.mouseDoubleClick(press(k, ring0, ring0, false, {}, 2));
-                expectWithinAbsoluteError(amountOf(sv3::ModSource::env2), 0.0f, 1.0e-6f, "a double-click: 0");
+                expectWithinAbsoluteError(amountOf(sv3::ModSource::env2), -9.0f, 1.0e-6f, "a double-click: removed");
+                panel->frameNow();
+                expectEquals(static_cast<int>(k.rings.size()), 1, "its ring gone");
+                expect(synth->undo());
+                panel->frameNow();
+                expectWithinAbsoluteError(amountOf(sv3::ModSource::env2), 0.4f, 1.0e-4f);
+                k.mouseDoubleClick(press(k, ring0, ring0, false, juce::ModifierKeys::shiftModifier, 2));
+                expectWithinAbsoluteError(amountOf(sv3::ModSource::env2), 0.0f, 1.0e-6f, "Shift with a double-click: 0");
                 panel->frameNow();
                 expectEquals(static_cast<int>(k.rings.size()), 1, "the 0 % one has no ring");
                 expect(synth->undo());
@@ -1564,7 +1581,9 @@ public:
                 if (fixedRing >= 0)
                 {
                     const float r = cutoff->look().size * 0.5f - 11.0f;
-                    const auto p = at(*cutoff, r + 7.5f + 3.0f * static_cast<float>(fixedRing), 20.0f);
+                    // on its drawn arc (WP15 E12), its middle
+                    const auto& drawn = cutoff->rings[static_cast<std::size_t>(fixedRing)];
+                    const auto p = at(*cutoff, r + 7.5f + 3.0f * static_cast<float>(fixedRing), -135.0f + 270.0f * (drawn.from + drawn.to) * 0.5f);
                     const auto row = *rack.ringRow(*cutoff, fixedRing);
                     expect(! cutoff->ringHandler.draggable(fixedRing), "not draggable");
                     expect(cutoff->hintAt(p).endsWith(": fixed"), cutoff->hintAt(p));

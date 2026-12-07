@@ -250,6 +250,7 @@ if(BUILD_TESTING)
             tests/EditingReviewTests.cpp
             tests/EditingModulationTests.cpp
             tests/EditingUndoTests.cpp
+            tests/EditingModKnobTests.cpp
             tests/MatrixPickTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 

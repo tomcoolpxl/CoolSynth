@@ -147,3 +147,6 @@ Add a line whenever something is settled for now; take it out when it has been l
 - While a knob is held, Ctrl+Z, Ctrl+Y and Ctrl+V are refused with "Let go of the mouse first"; a load the host makes in the middle of a drag cannot be refused, so the drag's rest becomes a step of its own. Look again if a host is seen loading mid-drag, or players expect Ctrl+Z to end the drag and undo it.
 - A step's layer for "(in layer B)" is read from its name ("B · …", "layer B"); steps named without a layer (a routing's source or curve, Copy layer, a load) say none. Look again if players miss it on the Matrix's edits.
 - The dim Undo and Redo arrows are at 40 %, as a Free macro's knob, under 4.5 to 1: a control that does nothing now. Look again if they read as missing on the user's screen.
+- A ring takes a press 6 degrees past its drawn ends; a short ring is hard to catch, and the knob takes the rest of the rim. Look again if players miss short rings.
+- A chosen source in the modulator row outlines its targets only while the pointer or the keys rest on it, not all the time. Look again if players want it to stay lit.
+- A drop near the top goes -25 % for one-way sources only; both-ways sources keep +25 % and swing past the top. Look again if a centred amount reads wrong there.

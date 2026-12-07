@@ -74,6 +74,9 @@ namespace coolsynth::ui
         /** A matrix row or effect route on or off (WP16): bypassed, it stays but the engine gets no amount. */
         void setBypass(const RoutingRow&, bool bypassed);
         void remove(const RoutingRow&);
+        /** Rows taken out together, one undo step named `label` (WP15 E13: the knob menu's Remove and Remove all, a
+            ring's double-click); built-in rows are left. */
+        void remove(const std::vector<RoutingRow>&, const juce::String& label);
         [[nodiscard]] juce::StringArray sourceNames() const;
         /** A source's name as a player reads it on a layer: a macro by the name its sound gives it ("Warmth"), the
             rest as the source strip names its chips (D405: "Global LFO 1", "Step Seq", "Rel Velocity", "Random"),

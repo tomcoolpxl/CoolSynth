@@ -177,7 +177,7 @@ A knob moved by modulation draws a ring outside its band for each of its two lar
 - A ring runs from the value up, or both ways for a source that swings both ways (the LFOs, STEP SEQ, CHAOS, DRIFT, KEY, RANDOM, PITCH BEND).
 - Its colour is the source's: each macro its own, the envelopes theirs, the LFO-like sources theirs, the playing sources the lettering's.
 - More than two: "+N" after the knob's name, as `+2`; pointing at it lists them, a click opens the knob's box.
-- A ring can be dragged up or down to set that modulation's amount; Shift is finer, a double-click sets it to 0, and a connection the engine always makes does not move.
+- A ring can be dragged up or down to set that modulation's amount; Shift is finer, a double-click removes it, Shift with a double-click sets it to 0, and a connection the engine always makes does not move. A ring takes the press only where it is drawn; elsewhere on the rim the knob turns.
 
 While a note plays, the value in use shows as a moving arc from the set value to where the sound is now, with a dot at its tip.
 On a very narrow effect card the small knob shows its band, one ring (its largest modulation), the moving arc and the dot; a second modulation shows only in its box and the Matrix.
@@ -191,7 +191,7 @@ A click on a knob's name, its "+N" or a compact bar's name opens the knob's box 
 - One row per modulation: the source's colour and name, an amount bar (drag left or right, Shift for finer, a double-click for 0, the wheel a step) and × to remove it.
 - A connection the engine always makes reads `fixed` and cannot be removed.
 - With nothing on it: `No modulation. Drag an envelope, LFO or macro here.`, or `Can't be modulated.` for a setting that takes none.
-- At its foot: SHOW IN THE MATRIX ›, which opens the Matrix on that modulation, and RESET, which puts the setting back to its start.
+- At its foot: SHOW IN THE MATRIX ›, which opens the Matrix on that modulation, REMOVE ALL with two or more modulations, and RESET VALUE, which puts the setting back to its start and keeps its modulation.
 - A click outside or Escape closes it.
 
 ## Drag to modulate
@@ -202,7 +202,9 @@ Drag a chip from the source strip, or a macro's name by its dots, onto a knob.
 - Every knob that can take the source lights with a full ring in the source's colour; so does the edge of a compact bar. A very narrow card lights its outline when its small knobs can take it.
 - The hint line says what a drop would do, or why it cannot: the layer's 24 modulation slots are full, or the source cannot reach that setting (a voice's envelope or LFO never reaches an effect).
 
-A drop adds the modulation at +25 %, as one undo step, and opens the knob's box beside the knob to set the amount.
+A drop adds the modulation at +25 %, or -25 % when less than a quarter of the travel is left above the value, as one undo step, and opens the knob's box beside the knob to set the amount.
+
+Hovering a chip, a macro's name or the modulator row outlines every knob that source moves, in its colour; the modulator row's hint line names them.
 - A drop on a knob the source already moves opens its box.
 - A drop on nothing adds nothing; Escape cancels the drag.
 - The Amp's LEVEL and PAN take a drop too: it modulates the layer's loudness or pan, and the knob itself stays where it is.
@@ -278,6 +280,7 @@ Every knob, on a card, a macro, an Always knob or in the Arp and Chord box, has 
 - `Enter value…`, which opens the typing box on the knob's number; dim on a small knob, which has no number.
 - `Modulate with ›`, on a knob of the open lid's cards: the sources that can reach the setting, the envelopes, the LFOs, the other sources, then the macros by their names; one that moves it already is ticked.
   - Picking one adds it at +25 %, as a drop does, and opens the knob's box; picking a ticked one opens the box.
+- Under it, each modulation of the knob as `Remove LFO 1` with its amount at the right, and `Remove all modulation` with two or more.
   - With the layer's 24 modulation slots in use, the rows are dim under a line that says so.
 - `MIDI learn`, with the control already learned, as `CC 74`, at its right; `Remove MIDI mapping`; `MIDI controller setup…`.
 - `Lock through sound changes`, which reads `Unlock` while the setting is locked.

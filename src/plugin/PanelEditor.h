@@ -62,6 +62,9 @@ public:
     /** The MCP's `keys` tool (WP12): key presses ("Tab", "Shift+F10", "Return") sent to the panel as the window sends
         them, never to the system; first the focus on `from` (a name) when given. One line a key, the focus after it. */
     [[nodiscard]] juce::String keysForMcp(const juce::StringArray& keys, const juce::String& from = {});
+    /** The MCP's `hover` tool (WP15 E14): the pointer rests on a part by name, as the mouse does: the hint line says its
+        words, and a chip's, the modulator row's or a macro name's targets are outlined (read_screen's OUTLINE line). */
+    [[nodiscard]] juce::String hoverForMcp(const juce::String& name);
     /** read_screen's FOCUS line (WP12): the focused part's name in the map and its element as a screen reader gets it. */
     [[nodiscard]] juce::String focusSays();
     /** The Menu key, as the window reads it (WP11, D447; WP12). */
@@ -85,7 +88,9 @@ public:
     std::function<juce::PopupMenu(const juce::RangedAudioParameter&)> hostMenuForTesting;
 
     /** The knob menu's rows' ids; the host's rows from knobRowHostFirst on. */
-    enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowModulate, knobRowHostFirst = 100,
+    enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowModulate, knobRowRemoveAll,
+                   knobRowHostFirst = 100,
+                   knobRowRemoveFirst = 200 /* a modulation's Remove (WP15 E13): 200 plus its place in the list */,
                    knobRowModFirst = 300 /* Modulate with ›'s rows: 300 plus the source (WP12) */ };
 
     [[nodiscard]] coolsynth::panel::Board& board() noexcept { return *panelBoard; }

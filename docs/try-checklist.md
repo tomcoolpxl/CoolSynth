@@ -119,16 +119,19 @@ The keys:
 A modulated knob:
 - A ring outside its band for each of its two largest modulations; with more, "+N" after its name. Point at "+N": the list; click it: the box.
 - Play a note: an arc and a dot show the value in use. Look at a very narrow card's small knob too.
-- Drag a ring up or down: its amount, about 180 pixels from 0 to 100 %; Shift for finer; a double-click sets 0. One Ctrl+Z undoes the whole drag.
+- Drag a ring up or down: its amount, about 180 pixels from 0 to 100 %; Shift for finer; a double-click removes it, Shift with a double-click sets 0. One Ctrl+Z undoes the whole drag. Press the rim where no ring is drawn: the knob turns.
+- Hover the LFO 1 chip, a macro's name or the modulator row: the knobs it moves are outlined in its colour.
   - Near the knob, does a press turn the knob when you meant the ring, or the other way?
   - A fixed connection's ring does not move.
-- The box: drag an amount bar, × removes a row, SHOW IN THE MATRIX › opens the Matrix on it, RESET puts the setting back. Escape closes it.
+- The box: drag an amount bar, × removes a row, SHOW IN THE MATRIX › opens the Matrix on it, RESET VALUE puts the setting back and keeps the rings, REMOVE ALL (two or more rows) takes them all off. Escape closes it.
+- Drop a source on a knob near its top: it comes in at -25 %.
 
 ## The right-click menus
 
 On a knob:
 - Right-click a card's knob: its head is the place, as `A · P2 Ladder · Cutoff`; then `Reset` (`Double-click` at its right), `Enter value…`, `Modulate with ›`, `MIDI learn`, `Remove MIDI mapping`, `MIDI controller setup…`, `Lock through sound changes`.
   - Modulate with ›: pick LFO 2; it is added at +25 % and the box opens on it. Open the menu again: LFO 2 is ticked, and picking it opens the box.
+  - A modulated knob's menu lists `Remove LFO 2 +25 %` and so on, and `Remove all modulation` with two or more; each one Ctrl+Z.
   - A macro, an Always knob and the Arp box's knobs have the same menu without Modulate with.
   - In a DAW a `Host ›` row holds the DAW's own items.
 
