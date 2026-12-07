@@ -2665,6 +2665,14 @@ namespace coolsynth::panel
         constexpr float besideGap = 8.0f, knobColumn = 48.0f;           // after a drop (D420): 8 beside the knob's .kb
         // A row (.brow): a dot of 9, the source in 84, the amount's bar 150 wide, remove in 26; 8 apart
         constexpr float rowNameX = 18.0f, rowBarX = 110.0f, rowBarWidth = 150.0f, rowRemoveX = 268.0f;
+        // the footer's links at the right (WP15's polish): REMOVE ALL, then RESET VALUE, 16 apart
+        constexpr const char* boxResetWords = "RESET VALUE";
+        constexpr const char* boxRemoveAllWords = "REMOVE ALL";
+        constexpr float boxFooterGap = 16.0f;
+        int removableCount(const std::vector<coolsynth::ui::RoutingRow>& rows)
+        {
+            return static_cast<int>(std::count_if(rows.begin(), rows.end(), [](const auto& r) { return r.kind != coolsynth::ui::RoutingRow::Kind::builtIn; }));
+        }
     }
 
     /** A routing's amount in the box (.bar with its fill from the middle in --barfill2, as the drawing has it), dragged
@@ -2939,18 +2947,29 @@ namespace coolsynth::panel
         closeLink = std::make_unique<Link>();
         matrixLink = std::make_unique<Link>();
         resetLink = std::make_unique<Link>();
+        removeAllLink = std::make_unique<Link>();
         closeLink->onClick = [this] { close(); };
         matrixLink->onClick = [this] { showInMatrix(); };
+        // RESET VALUE resets the setting, never its modulation (WP15's polish, as Serum 2's Reset Control and Surge XT's
+        // double-click reset the value; both take modulation off apart); REMOVE ALL takes every modulation off at once
         resetLink->onClick = [this]
         {
             if (auto* p = rack.parameter(shown.setting.id))
                 rack.model().resetToDefault(*p); // one undo step
             refresh(false);
         };
+        removeAllLink->onClick = [this]
+        {
+            (void) rack.removeModulations(movers); // one undo step, its notice; fixed connections stay
+            refresh(false);
+        };
         closeLink->setHelpText("Close" + dot + "click");
         matrixLink->setHelpText("Show in the Matrix" + dot + "click"); // WP11 (D429): as the drawing prints it
+        removeAllLink->setHelpText("Remove all modulation" + dot + "click");
+        removeAllLink->setTitle("Remove all modulation");
         for (auto* l : { closeLink.get(), matrixLink.get(), resetLink.get() })
             addAndMakeVisible(*l);
+        addChildComponent(*removeAllLink);
         value = std::make_unique<Readout>(repaints(), [this]
         {
             auto* p = rack.parameter(shown.setting.id);
@@ -2968,7 +2987,8 @@ namespace coolsynth::panel
         map.add("box", *this, [this] { return isVisible() ? "the box of " + shown.where + dot + shown.setting.name : juce::String("the knob's box, closed"); });
         map.add("box.close", *closeLink, [] { return juce::String("button, closes the box"); });
         map.add("box.matrix", *matrixLink, [] { return juce::String("button, Show in the matrix"); });
-        map.add("box.reset", *resetLink, [] { return juce::String("button, Reset: the setting back to its start"); });
+        map.add("box.reset", *resetLink, [] { return juce::String("button, Reset value: the setting back to its start, its modulation stays"); });
+        map.add("box.removeAll", *removeAllLink, [] { return juce::String("button, Remove all modulation: every routing on the setting, one undo step"); });
         setVisible(false);
     }
 
@@ -2976,7 +2996,7 @@ namespace coolsynth::panel
     {
         auto& map = rack.map();
         map.remove(*this);
-        for (auto* l : { closeLink.get(), matrixLink.get(), resetLink.get() })
+        for (auto* l : { closeLink.get(), matrixLink.get(), resetLink.get(), removeAllLink.get() })
             map.remove(*l);
         for (auto& row : pool)
         {
@@ -2990,14 +3010,14 @@ namespace coolsynth::panel
     void KnobBox::open(const Place& p, juce::Rectangle<float> at)
     {
         shown = p;
-        resetLink->setHelpText("Reset " + p.setting.name + dot + "click");
+        resetLink->setHelpText("Reset value: " + p.setting.name + ", its modulation stays" + dot + "click");
         // to a screen reader (WP12): the box named by the knob's place, its links by their words
         nameRegion(p.where + dot + p.setting.name);
         setFocusContainerType(FocusContainerType::keyboardFocusContainer); // WP12: Tab stays inside while the focus is
         opener = nullptr;
         closeLink->setTitle("Close");
         matrixLink->setTitle("Show in the Matrix");
-        resetLink->setTitle("Reset " + p.setting.name);
+        resetLink->setTitle("Reset value of " + p.setting.name);
         value->titleOf = [](const juce::String&) { return juce::String("Value"); };
         anchor = at;
         besideTop.reset();
@@ -3094,8 +3114,12 @@ namespace coolsynth::panel
             closeLink->setBounds(whole({ width - boxPad - 10.0f, 7.0f, 14.0f, 17.0f }));
             const auto silk = type::silk();
             matrixLink->setBounds(whole({ boxPad - 2.0f, footer + 5.0f, widthOf(silk, "SHOW IN THE MATRIX \xe2\x80\xba") + 4.0f, 17.0f }));
-            const float rw = widthOf(silk, "RESET");
+            const float rw = widthOf(silk, boxResetWords);
             resetLink->setBounds(whole({ width - boxPad - rw - 2.0f, footer + 5.0f, rw + 4.0f, 17.0f }));
+            // REMOVE ALL left of it, with two or more routings to take off (WP15's polish)
+            const float aw = widthOf(silk, boxRemoveAllWords);
+            removeAllLink->setBounds(whole({ width - boxPad - rw - boxFooterGap - aw - 2.0f, footer + 5.0f, aw + 4.0f, 17.0f }));
+            removeAllLink->setVisible(removableCount(movers) >= 2);
             while (pool.size() < movers.size())
             {
                 pool.push_back(std::make_unique<Row>(rack));
@@ -3124,7 +3148,7 @@ namespace coolsynth::panel
                     const auto r = movers[i];
                     row.remove.onClick = [this, r]
                     {
-                        rack.routings().remove(r); // one undo step; its row is hidden on the refresh
+                        (void) rack.removeModulations({ r }); // one undo step, its notice (WP15 E13); its row hidden on the refresh
                         refresh(false);
                     };
                     row.remove.setHelpText("Remove modulation" + dot + "click");
@@ -3215,7 +3239,10 @@ namespace coolsynth::panel
         g.setColour(p.line);
         g.fillRect(boxPad, footer, 294.0f, 1.0f);
         letter(g, silk, p.ink, juce::String(juce::CharPointer_UTF8("SHOW IN THE MATRIX \xe2\x80\xba")), boxPad, footer + 13.75f);
-        letter(g, silk, p.ink, "RESET", width - boxPad - widthOf(silk, "RESET"), footer + 13.75f);
+        const float rw = widthOf(silk, boxResetWords);
+        letter(g, silk, p.ink, boxResetWords, width - boxPad - rw, footer + 13.75f);
+        if (removableCount(movers) >= 2)
+            letter(g, silk, p.ink, boxRemoveAllWords, width - boxPad - rw - boxFooterGap - widthOf(silk, boxRemoveAllWords), footer + 13.75f);
     }
 
     juce::String KnobBox::says() const
@@ -3232,6 +3259,7 @@ namespace coolsynth::panel
         auto* p = rack.parameter(shown.setting.id);
         return shown.where + dot + shown.setting.name + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String()) + "; "
                + (rows.isEmpty() ? juce::String("nothing moves it") : "moved by " + rows.joinIntoString(", ")) + " (box.close, box.matrix, box.reset"
+               + (removableCount(movers) >= 2 ? juce::String(", box.removeAll") : juce::String())
                + (rows.isEmpty() ? juce::String() : ", box.row.N.amount and .remove") + ")";
     }
 
@@ -3660,6 +3688,13 @@ namespace coolsynth::panel
             if (actions.changed)
                 actions.changed();
         };
+        knob.ringHandler.remove = [this, k](int ring)
+        {
+            if (const auto row = ringRow(*k, ring))
+                (void) removeModulations({ *row }); // one undo step, its notice (WP15 E13)
+            if (ringKnob(*k))
+                repaints().ask(*k);
+        };
         knob.ringHandler.hint = [this, k](int ring) { const auto row = ringRow(*k, ring); return row.has_value() ? ringWords(*row) : juce::String(); };
         (void) ringKnob(knob);
     }
@@ -3701,7 +3736,8 @@ namespace coolsynth::panel
         const auto head = modRoutings.sourceName(row.layer, row.source) + arrowWord + row.targetName + ": ";
         if (row.kind == RoutingRow::Kind::builtIn)
             return head + "fixed";
-        return head + (row.amount > 0.0f ? "+" : "") + percent(row.amount) + dot + "drag" + dot + "Shift: fine" + dot + "double-click: 0";
+        return head + (row.amount > 0.0f ? "+" : "") + percent(row.amount) + dot + "drag" + dot + "Shift: fine" + dot + "double-click: remove" + dot
+               + "Shift+double-click: 0";
     }
 
     bool Rack::setRingFromOutside(Knob& knob, int ring, float amount, juce::String& said)
@@ -4804,28 +4840,16 @@ namespace coolsynth::panel
         return from + " can't modulate " + target + ".";
     }
 
-    void Rack::startDrag(int source, const juce::Component& from)
+    std::vector<DragLayer::Lit> Rack::lightUp(const std::function<bool(juce::Component&)>& passes, juce::StringArray& found, bool anyOnCard)
     {
+        // a knob a full ring on its next track, a compact bar its edge, a very narrow card its outline when all its small
+        // knobs pass (D444 view 2, way C: its small knobs unchanged); only what shows, and not what an unfolded card or
+        // the box lies over
+        std::vector<DragLayer::Lit> parts;
         auto* board = dragging->getParentComponent();
         if (board == nullptr)
-            return;
-        knobBox->close();
-        dragSource = source;
-        dragLayerIndex = layer();
-        lit.clear();
-        // what can take the source (D420, D427, questions-6.html?q=2 way A): a knob a full ring on its next track, a
-        // compact bar its edge, a very narrow card its outline (D444 view 2, way C: its small knobs unchanged); only
-        // what shows, and not what an unfolded card or the box lies over. A very narrow card where some knob cannot
-        // take the source is not drawn (D444): it does not light.
-        using Reach = coolsynth::ui::ModRoutings::Reach;
-        std::vector<DragLayer::Lit> parts;
-        std::map<RackRow::Card*, std::pair<int, int>> slimCards; // its small knobs shown, and those that take it
-        const auto takes = [&](juce::Component& c)
-        {
-            juce::String name;
-            auto* p = settingOf(&c, name);
-            return p != nullptr && modRoutings.reach(dragLayerIndex, source, p->getParameterID()) == Reach::yes;
-        };
+            return parts;
+        std::map<RackRow::Card*, std::pair<int, int>> slimCards; // its small knobs shown, and those that pass
         const auto uncovered = [&](juce::Component& c, juce::Point<float> at)
         {
             return sectionOf(board->getComponentAt(at.roundToInt()), board) == sectionOf(&c, board);
@@ -4842,26 +4866,26 @@ namespace coolsynth::panel
                     {
                         auto& count = slimCards[card];
                         ++count.first;
-                        count.second += takes(*k) ? 1 : 0;
+                        count.second += passes(*k) ? 1 : 0;
                     }
                     return;
                 }
                 const auto middle = board->getLocalPoint(k, k->centre());
-                if (takes(*k) && uncovered(*k, middle))
+                if (passes(*k) && uncovered(*k, middle))
                 {
                     const float r = k->look().size * 0.5f - 11.0f + 7.5f + 3.0f * static_cast<float>(juce::jmin<std::size_t>(k->rings.size(), 2));
                     parts.push_back({ DragLayer::Lit::Kind::ring, juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(middle) });
-                    lit.add(names.nameOf(*k));
+                    found.add(names.nameOf(*k));
                 }
                 return;
             }
             if (auto* b = dynamic_cast<RackBar*>(&c))
             {
                 const auto area = board->getLocalArea(b, b->getLocalBounds()).toFloat();
-                if (takes(*b) && uncovered(*b, area.getCentre()))
+                if (passes(*b) && uncovered(*b, area.getCentre()))
                 {
                     parts.push_back({ DragLayer::Lit::Kind::bar, area });
-                    lit.add(names.nameOf(*b));
+                    found.add(names.nameOf(*b));
                 }
                 return;
             }
@@ -4872,15 +4896,37 @@ namespace coolsynth::panel
             if (section != knobBox.get() && showsOn(*section, board))
                 visit(*section);
         for (const auto& [card, count] : slimCards)
-            if (count.first > 0 && count.second == count.first && card->getParentComponent() != nullptr)
+            if (count.first > 0 && (anyOnCard ? count.second > 0 : count.second == count.first) && card->getParentComponent() != nullptr)
             {
                 const auto area = board->getLocalArea(card->getParentComponent(), card->area);
                 if (uncovered(*card, area.getCentre()))
                 {
                     parts.push_back({ DragLayer::Lit::Kind::card, area });
-                    lit.add(names.nameOf(*card));
+                    found.add(names.nameOf(*card));
                 }
             }
+        return parts;
+    }
+
+    void Rack::startDrag(int source, const juce::Component& from)
+    {
+        auto* board = dragging->getParentComponent();
+        if (board == nullptr)
+            return;
+        knobBox->close();
+        dragSource = source;
+        dragLayerIndex = layer();
+        lit.clear();
+        outlineSource(0); // the drag lights its own (WP15 E14)
+        // what can take the source (D420, D427, questions-6.html?q=2 way A); a very narrow card where some knob cannot
+        // take the source is not drawn (D444): it does not light
+        using Reach = coolsynth::ui::ModRoutings::Reach;
+        auto parts = lightUp([&](juce::Component& c)
+        {
+            juce::String name;
+            auto* p = settingOf(&c, name);
+            return p != nullptr && modRoutings.reach(dragLayerIndex, source, p->getParameterID()) == Reach::yes;
+        }, lit);
         const auto chip = board->getLocalArea(&from, from.getLocalBounds()).toFloat();
         dragging->start(modRoutings.sourceName(dragLayerIndex, source), sourceColour(source), { chip.getCentreX(), chip.getY() }, std::move(parts));
         dragWords = dragWordsOver(source, nullptr);
@@ -4933,7 +4979,9 @@ namespace coolsynth::panel
             return notice(from + " can't modulate " + (target.isNotEmpty() ? target : name) + ".");
         if (reach == Reach::full)
             return notice(dragWordsOver(source, control));
-        if (reach == Reach::yes && modRoutings.add(l, source, id, 0.25f) < 0) // one undo step
+        // +25 %, or -25 % where the room above the value is short (WP15's polish), one undo step
+        const float amount = dropAmount(p->getValue(), source);
+        if (reach == Reach::yes && modRoutings.add(l, source, id, amount) < 0)
             return notice(from + " can't modulate " + target + ".");
         // the box beside the knob, its top on the card's (D420); a knob's .kb is 48 wide, a bar its own
         auto* board = dragging->getParentComponent();
@@ -4956,7 +5004,7 @@ namespace coolsynth::panel
         knobBox->setOpener(control);
         if (reach == Reach::already)
             return "The box of " + target + " opened: " + from + " modulates it already.";
-        return notice("Modulation added: " + from + arrow + target + ": " + signedPercent(0.25f));
+        return notice("Modulation added: " + from + arrow + target + ": " + signedPercent(amount));
     }
 
     void Rack::cancelDrag()
@@ -4966,6 +5014,85 @@ namespace coolsynth::panel
         dragging->stop();
         lit.clear();
         dragWords.clear();
+    }
+
+    void Rack::outlineSource(int source)
+    {
+        // what a chip, the modulator row or a macro's name moves in the layer in view (WP15 E14), as a drag lights what
+        // could take it, in the source's colour; only on a layer's tab, and never while a drag is on
+        if (source <= 0 || ! shownNow || dragOn())
+            source = 0;
+        if (source == 0 && outlineFrom == 0)
+            return;
+        juce::StringArray found;
+        std::vector<DragLayer::Lit> parts;
+        if (source > 0)
+        {
+            const int l = layer();
+            parts = lightUp([&](juce::Component& c)
+            {
+                juce::String name;
+                auto* p = settingOf(&c, name);
+                if (p == nullptr)
+                    return false;
+                const auto id = p->getParameterID();
+                // a routing that moves it now: its source, an amount, not bypassed; a master effect's from either layer
+                for (const auto& row : modRoutings.movers(id))
+                    if (row.source == source && ! row.stale && ! row.bypassed && std::abs(row.amount) > 1.0e-6f && (row.layer == l || id.startsWith("f")))
+                        return true;
+                return false;
+            }, found, true);
+        }
+        outlineFrom = source;
+        outlinedParts = found;
+        dragging->outline(source > 0 ? sourceColour(source) : juce::Colour(), std::move(parts));
+    }
+
+    juce::String Rack::outlineSays() const
+    {
+        if (outlineFrom == 0)
+            return {};
+        return modRoutings.sourceName(layer(), outlineFrom) + " moves "
+               + (outlinedParts.isEmpty() ? juce::String("nothing in view") : outlinedParts.joinIntoString(", ")) + ", outlined in its colour";
+    }
+
+    float Rack::dropAmount(float value, int source)
+    {
+        // Vital starts a drop from the room left to the top, at least 25 % (modulation_manager.cpp,
+        // kDefaultModulationRatio), which still runs past the top near it; here the swing is kept whole by going down
+        // where the room above is short. A source that runs both ways swings round the value either way: the sign
+        // changes nothing, it stays +25 %.
+        constexpr float amount = 0.25f;
+        bool bothWays = false;
+        for (const auto& s : sources::all())
+            if (s.id == source)
+                bothWays = s.bothWays;
+        return ! bothWays && 1.0f - value < amount - 1.0e-4f && value >= amount ? -amount : amount;
+    }
+
+    juce::String Rack::amountWords(float amount) { return signedPercent(amount); }
+
+    juce::String Rack::removeModulations(const std::vector<RoutingRow>& asked)
+    {
+        std::vector<RoutingRow> gone;
+        for (const auto& r : asked)
+            if (r.kind != RoutingRow::Kind::builtIn)
+                gone.push_back(r);
+        if (gone.empty())
+            return {};
+        // the step and the notice named by what goes (WP15 E9's grammar: the step carries its layer and slot)
+        const auto& first = gone.front();
+        const auto target = first.targetName;
+        const auto from = modRoutings.sourceName(first.layer, first.source);
+        const bool one = gone.size() == 1;
+        modRoutings.remove(gone, one ? "Remove " + from + dot + target : "Remove all modulation" + dot + target);
+        const auto words = one ? "Modulation removed: " + from + arrow + target
+                               : juce::String(static_cast<int>(gone.size())) + " modulations removed from " + target;
+        if (actions.notice)
+            actions.notice(words);
+        if (actions.changed)
+            actions.changed();
+        return words;
     }
 
     juce::String Rack::dragSays() const

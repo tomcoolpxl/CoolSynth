@@ -83,25 +83,29 @@ namespace coolsynth::controls
         [[nodiscard]] juce::String hintAt(juce::Point<float> local) const;
 
         /** A drawn ring dragged sets its modulation's amount (WP09: D389, D425): up toward +100 %, down through 0 to
-            -100 %, 180 design pixels for 100 %, 800 with Shift; a double-click sets 0; one undo step a drag. Its section
-            fills these; without them no ring takes the mouse. A ring that is not draggable (a fixed connection) takes
-            the press and does nothing. */
+            -100 %, 180 design pixels for 100 %, 800 with Shift; one undo step a drag. A double-click removes the
+            modulation, with Shift sets it to 0 (WP15 E13). Its section fills these; without them no ring takes the
+            mouse. A ring that is not draggable (a fixed connection) takes the press and does nothing. */
         struct RingHandler
         {
             std::function<bool(int ring)> draggable;
             std::function<float(int ring)> amountOf;
-            std::function<void(int ring)> begin, end, zero;
+            std::function<void(int ring)> begin, end, zero, remove;
             /** The drag's gesture closed and nothing else (no refresh): a press let go while its knob is bound anew. */
             std::function<void(int ring)> letGo;
             std::function<void(int ring, float amount)> set;
             std::function<juce::String(int ring)> hint;
         };
         RingHandler ringHandler;
-        /** The drawn ring under `local` (its own coordinates), or -1: on its track, within the travel's 270 degrees and
-            8 more at each end. On the 58 and 44 knobs the first ring's from r + 5.3 to r + 9 (r the body's radius), the
+        /** The drawn ring under `local` (its own coordinates), or -1: on its track and on its drawn arc, from where it
+            starts to where it ends with ringSlackDegrees more at each end (WP15 E12: the rest of the track turns the
+            knob). On the 58 and 44 knobs the first ring's track from r + 5.3 to r + 9 (r the body's radius), the
             second's to r + 12; inside r + 5.3 is the body (the band ends at r + 4.4, the ring starts at r + 6.2). On the
             18 knob its ring's from 8.9 to 12, where no neighbouring small knob's middle is nearer. */
         [[nodiscard]] int ringAt(juce::Point<float> local) const;
+        /** How far past a ring's drawn ends a press still takes it: its round end (1.3 of a 2.6 ring, 4 degrees at the
+            44 knob's first track) and a little more. */
+        static constexpr float ringSlackDegrees = 6.0f;
         /** The ring a press holds now, or -1. */
         [[nodiscard]] int ringHeld() const noexcept { return heldRing; }
         /** Where a press on the body ends and a ring's track starts, from the middle; and the zones' outer edges. */

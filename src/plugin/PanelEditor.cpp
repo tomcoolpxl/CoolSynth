@@ -423,7 +423,8 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
 {
     // One knob menu for every knob (WP11 bundle 1, D402's drawing, D448's picks): its head the place, Reset (as a
     // double-click), Enter value…, MIDI learn with the mapping at its right, Remove MIDI mapping, MIDI controller setup…,
-    // Lock through sound changes, and Host › with the host's own rows for the setting where the host gives any.
+    // Lock through sound changes, and Host › with the host's own rows for the setting where the host gives any. On a
+    // rack's knob Modulate with › and its modulations, each with Remove, and Remove all modulation (WP15 E13).
     namespace cm = coolsynth::midi;
     using Item = coolsynth::panel::Menu::Item;
     auto* knob = dynamic_cast<coolsynth::controls::Knob*>(&near);
@@ -508,6 +509,30 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
             column.items.push_back(std::move(modulate));
         }
     }
+    // its modulations (WP15 E13, as Surge XT's and Serum 2's knob menus list them): "Remove LFO 1" with its amount at the
+    // right, then Remove all modulation where there are two or more; the engine's fixed connections are not listed
+    std::vector<coolsynth::ui::RoutingRow> removable;
+    if (parameterId.isNotEmpty() && rack.placeOf(*knob).has_value())
+        for (const auto& r : rack.routings().movers(parameterId))
+            if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                removable.push_back(r);
+    if (! removable.empty())
+    {
+        auto& routings = rack.routings();
+        column.items.push_back(rule);
+        for (std::size_t i = 0; i < removable.size(); ++i)
+        {
+            const auto& r = removable[i];
+            auto words = routings.sourceName(r.layer, r.source);
+            // a master effect's setting moved by both layers' same source: "LFO 1 (A)", "LFO 1 (B)"
+            for (std::size_t j = 0; j < removable.size(); ++j)
+                if (j != i && removable[j].source == r.source && removable[j].layer != r.layer)
+                    words << (r.layer == 1 ? " (B)" : " (A)");
+            column.items.push_back(row(knobRowRemoveFirst + static_cast<int>(i), "Remove " + words, coolsynth::panel::Rack::amountWords(r.amount)));
+        }
+        if (removable.size() >= 2)
+            column.items.push_back(row(knobRowRemoveAll, "Remove all modulation"));
+    }
     for (auto& r : std::vector<Item> { rule,
                                        row(knobRowLearn, "MIDI learn", mapped.has_value() ? mappingWords(*mapped) : juce::String(), learnable),
                                        row(knobRowForget, "Remove MIDI mapping", {}, mapped.has_value()), row(knobRowSetup, "MIDI controller setup" + ellipsis), rule,
@@ -531,7 +556,7 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     juce::Component::SafePointer<PanelEditor> self(this);
     juce::Component::SafePointer<coolsynth::controls::Knob> safeKnob(knob);
     const auto label = knob->name;
-    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, byPlace, place, parameterId, label, head, modLayer](int chosen)
+    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, byPlace, place, parameterId, label, head, modLayer, removable](int chosen)
     {
         if (self == nullptr || chosen == 0)
             return;
@@ -566,7 +591,18 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
                 self->panelBoard->catchUp();
                 return;
             }
+            case knobRowRemoveAll:
+                (void) self->panelBoard->rack().removeModulations(removable); // one undo step, its notice (WP15 E13)
+                self->panelBoard->catchUp();
+                return;
             default:
+                if (chosen >= knobRowRemoveFirst && chosen < knobRowModFirst)
+                {
+                    if (const auto i = static_cast<std::size_t>(chosen - knobRowRemoveFirst); i < removable.size())
+                        (void) self->panelBoard->rack().removeModulations({ removable[i] });
+                    self->panelBoard->catchUp();
+                    return;
+                }
                 if (chosen >= knobRowModFirst)
                 {
                     // as a drop (WP12): 25 %, one undo step, the box beside the knob with the focus on the new amount
@@ -792,6 +828,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     }
     if (board.rack().dragOn()) // WP09: a source in the air, what it is over and what lights for it
         out.add("DRAG: " + board.rack().dragSays());
+    if (const auto outline = board.rack().outlineSays(); outline.isNotEmpty()) // WP15 E14: what the hovered source moves
+        out.add("OUTLINE: " + outline);
     out.add("HINT LINE: " + board.hintLine().says());
     if (! view.keysFolded)
         out.add("KEYS: " + board.keysRow().says());
@@ -962,6 +1000,31 @@ juce::String PanelEditor::keysForMcp(const juce::StringArray& keys, const juce::
         out.add(k.trim() + ": " + focusSays());
     }
     return out.joinIntoString("\n");
+}
+
+juce::String PanelEditor::hoverForMcp(const juce::String& name)
+{
+    // the pointer resting on a part (WP15 E14): the hint line's words, and what a chip, a macro's name or the modulator
+    // row outlines; "nothing" moves it off
+    panelBoard->catchUp();
+    auto& board = *panelBoard;
+    if (name.isEmpty() || name == "nothing")
+    {
+        board.pointAt(nullptr);
+        board.catchUp();
+        return "The pointer rests on nothing. The hint line: " + board.hintLine().says();
+    }
+    auto* part = board.map().find(name);
+    bool shown = part != nullptr;
+    for (auto* at = part; at != nullptr && at != &board; at = at->getParentComponent())
+        shown = shown && at->isVisible();
+    if (! shown)
+        return "Nothing called '" + name + "' shows to hover; read_screen lists the parts by name.";
+    board.pointAt(part);
+    board.catchUp();
+    frameNow();
+    const auto outline = board.rack().outlineSays();
+    return "Hovered " + name + ". The hint line: " + board.hintLine().says() + (outline.isEmpty() ? juce::String() : ". OUTLINE: " + outline);
 }
 
 juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::String& onto, bool drop, std::optional<double> amount)

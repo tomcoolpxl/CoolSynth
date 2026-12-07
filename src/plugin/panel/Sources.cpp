@@ -484,6 +484,7 @@ namespace coolsynth::panel
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
             addChildComponent(marker);
             setTitle(source.name);
+            getProperties().set(modSourceKey(), source.id); // what it moves outlined while it is hovered (WP15 E14)
             marker.fill = [this] { return strip.skin().colours.ink; };
             marker.edge = [this] { return strip.skin().colours.strip; };
             marker.lineColour = [this] { return used ? familyColour(strip.skin(), source.family) : strip.skin().colours.line; };
@@ -1272,6 +1273,11 @@ namespace coolsynth::panel
         nameRegion(shown != nullptr ? shown->name : juce::String("Modulator row")); // the region by its source (WP12): "LFO 1"
         movesText = movesNow;
         movesWords = wrap(type::silk(), moves.toUpperCase(), whoWidth);
+        // what it moves by name on the hint line, outlined while the pointer rests on the row (WP15 E14)
+        getProperties().set(modSourceKey(), shown != nullptr ? shown->id : 0);
+        setHelpText(shown == nullptr ? juce::String()
+                    : targets.isEmpty() ? shown->name + ": not used. Drag onto a knob."
+                                        : shown->name + " moves: " + targets.joinIntoString(", "));
         // the sentence under it, WP11's for each source (none for Aftertouch, Mod Wheel, Pitch Bend, Expression)
         juce::String say;
         if (shown != nullptr)
@@ -1607,7 +1613,9 @@ namespace coolsynth::panel
         juce::StringArray values;
         for (int i = 0; i < used; ++i)
             values.add(pool[static_cast<std::size_t>(i)]->name + " " + pool[static_cast<std::size_t>(i)]->valueText());
+        const auto targets = getHelpText().fromFirstOccurrenceOf(" moves: ", false, false); // WP15 E14: by name
         return "The modulator row" + juce::String(folded ? " (folded)" : "") + ": " + shown->name + ", " + movesText.upToFirstOccurrenceOf("|", false, false)
+               + (targets.isEmpty() ? juce::String() : " (" + targets + ")")
                + (values.isEmpty() ? juce::String(", nothing to set") : ": " + values.joinIntoString(", "));
     }
 }

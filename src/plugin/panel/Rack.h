@@ -10,6 +10,7 @@
 
 #include "interface/ModRoutings.h"
 #include "interface/SlotClipboard.h"
+#include "plugin/panel/Drag.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Screens.h"
@@ -241,7 +242,7 @@ namespace coolsynth::panel
         std::optional<float> besideTop; // opened after a drop: beside its knob, its top on the card's
         std::vector<coolsynth::ui::RoutingRow> movers;
         std::vector<std::unique_ptr<Row>> pool;
-        std::unique_ptr<Link> closeLink, matrixLink, resetLink;
+        std::unique_ptr<Link> closeLink, matrixLink, resetLink, removeAllLink; // REMOVE ALL with two or more (WP15)
         std::unique_ptr<Readout> value;
         float height = 0.0f;
         bool canBeMoved = false;
@@ -389,7 +390,8 @@ namespace coolsynth::panel
         [[nodiscard]] std::optional<coolsynth::ui::RoutingRow> ringRow(const coolsynth::controls::Knob&, int ring);
         /** A routing's amount setting (a Matrix slot's, an effect route's); none for the engine's fixed connections. */
         [[nodiscard]] juce::RangedAudioParameter* amountParameterOf(const coolsynth::ui::RoutingRow&) const;
-        /** A ring's hint line (WP11): "LFO 1 → A · P2 Ladder · Cutoff: +25 % · drag · Shift: fine · double-click: 0", a
+        /** A ring's hint line (WP11, WP15 E13): "LFO 1 → A · P2 Ladder · Cutoff: +25 % · drag · Shift: fine · double-click:
+            remove · Shift+double-click: 0", a
             fixed connection's "Env 2 → A · P1 Ladder · Cutoff: fixed". */
         [[nodiscard]] juce::String ringWords(const coolsynth::ui::RoutingRow&) const;
         /** A knob's ring set to an amount from outside, one undo step (the MCP's drag of a ring); false when it has no
@@ -460,8 +462,29 @@ namespace coolsynth::panel
             modulation at +25 %, one undo step, the knob's box beside it and the notice; the box of the one there
             already; or a notice. Returns the words. */
         juce::String modulateWith(juce::Component* control, int layer, int source);
+        /** A drop's amount on a setting at `value` (0 to 1 of its travel), WP15's polish: +25 % of the range; where less
+            than 25 % is left above the value and the source runs one way, -25 %, so its swing is never cut at the top. */
+        [[nodiscard]] static float dropAmount(float value, int source);
+        /** Modulations taken off a setting (WP15 E13: the knob menu's Remove and Remove all, a ring's double-click, the
+            box's × and REMOVE ALL), one undo step named by them, a notice on the hint line ("Modulation removed: LFO 1 →
+            A · P2 Ladder · Cutoff", "2 modulations removed from A · P2 Ladder · Cutoff"); fixed connections stay. Returns
+            the notice, empty when nothing was removed. */
+        juce::String removeModulations(const std::vector<coolsynth::ui::RoutingRow>&);
+        /** An amount in the hint line's words, signed: "+25 %", "-10 %". */
+        [[nodiscard]] static juce::String amountWords(float amount);
+
         /** Esc (D429): nothing made, nothing stays lit. */
         void cancelDrag();
+
+        // What moves what (WP15 E14)
+        /** Every knob, bar and very narrow card `source` moves in the layer in view outlined in its colour, as a drag
+            lights what could take it; 0 clears it. Read again on each call: cheap while nothing is outlined. */
+        void outlineSource(int source);
+        [[nodiscard]] int outlinedSource() const noexcept { return outlineFrom; }
+        /** The names of what is outlined ("card.A.P2.knob.1"). */
+        [[nodiscard]] const juce::StringArray& outlinedNames() const noexcept { return outlinedParts; }
+        /** read_screen's OUTLINE line: the source and what it outlines; empty while nothing is. */
+        [[nodiscard]] juce::String outlineSays() const;
         [[nodiscard]] bool dragOn() const;
         /** The hint line while a drag is on (WP11's words for packages 9 and 10). */
         [[nodiscard]] juce::String dragLine() const { return dragWords; }
@@ -480,6 +503,11 @@ namespace coolsynth::panel
     private:
         /** The effects row laid out again if its sizes changed; while a mouse button is held, after it is let go. */
         void fitEffects(bool remember);
+        /** What lights for a test on a knob or bar (a drag's "can take it", the outline's "it moves it"): a full ring on
+            a knob's next track, a compact bar's edge, a very narrow card's outline when every small knob passes; only
+            what shows and is not covered by the unfolded card. Their names go to `names`. `anyOnCard`: a very narrow card
+            outlined when any of its small knobs passes, not all. */
+        std::vector<DragLayer::Lit> lightUp(const std::function<bool(juce::Component&)>& passes, juce::StringArray& names, bool anyOnCard = false);
 
         Section::Context context;
         SynthAudioProcessor& synth;
@@ -497,6 +525,8 @@ namespace coolsynth::panel
         int dragSource = 0, dragLayerIndex = 0;
         juce::String dragWords;
         juce::StringArray lit;
+        int outlineFrom = 0;                 // the source whose targets are outlined (WP15 E14), 0 none
+        juce::StringArray outlinedParts;     // their names
         std::map<const juce::Component*, Place> knobPlaces; // every rack knob's setting, from bindKnob
         const coolsynth::controls::Knob* heldKnob = nullptr;  // a knob whose ring is dragged (WP09)
         std::vector<coolsynth::ui::RoutingRow> heldRings;     // its rings' rows at the press, their order kept

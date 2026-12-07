@@ -784,7 +784,8 @@ namespace coolsynth::mcp
                           "Drags a modulation source onto a knob, as the mouse does (WP09): 'from' a chip of a layer's tab "
                           "('source.env2', 'source.lfo1', 'source.velocity') or a macro's name with its grip ('macro.1.name'), 'onto' a "
                           "knob or a compact card's bar by the name read_screen gives it ('card.A.P2.knob.1', 'card.A.G1.bar.2') or "
-                          "'nothing'. A knob that can take the source gets a routing at +25 % (one undo step) and its box opens beside it; "
+                          "'nothing'. A knob that can take the source gets a routing at +25 %, -25 % where a one-way source has less than "
+                          "25 % room above the value (one undo step), and its box opens beside it; "
                           "one the source modulates already opens its box; one that cannot, or nothing, adds nothing. With drop false the "
                           "source stays in the air over its target: read_screen's DRAG line says what it is over and what lights, "
                           "screenshot shows the copy, the dotted line and the lit rings (drag.copy and drag.line are their names); the "
@@ -805,6 +806,22 @@ namespace coolsynth::mcp
                               const auto result = panel->dragForMcp(args["from"].toString(), args["onto"].toString(), drop,
                                                                     args.hasProperty("amount") ? std::optional<double>(static_cast<double>(args["amount"])) : std::nullopt);
                               return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing") || result.startsWith("Not "));
+                          } });
+
+        tools.push_back({ "hover",
+                          "Rests the pointer on a part by the name read_screen gives it, as the mouse does without a click (WP15 E14): "
+                          "the hint line says what it says there, and a chip ('source.lfo1'), a macro's name ('macro.1.name') or the "
+                          "modulator row ('modrow') outlines every knob and bar the source moves in its colour; read_screen's OUTLINE "
+                          "line names them, screenshot shows them. 'nothing' moves the pointer off. Answers with the hint line and the "
+                          "outline, then the screen.",
+                          objectSchema({ { "name", typeSchema("string", "A part's name, e.g. 'source.lfo1', 'macro.1.name', or 'nothing'") } }, { "name" }),
+                          [window](const juce::var& args)
+                          {
+                              auto* panel = findPanel(window ? window() : nullptr);
+                              if (panel == nullptr)
+                                  return textResult("No panel to hover on: the app's window is closed or shows something else.", true);
+                              const auto result = panel->hoverForMcp(args["name"].toString());
+                              return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing"));
                           } });
 
         tools.push_back({ "keys",

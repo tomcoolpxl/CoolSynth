@@ -54,6 +54,10 @@ namespace coolsynth::panel
         bool pressed = false, dragging = false;
     };
 
+    /** The property a chip, a macro's name and the modulator row carry (WP15 E14): the source they stand for, which the
+        board outlines what it moves for while the pointer or the keys rest on them. */
+    inline juce::Identifier modSourceKey() { return "modSource"; }
+
     class DragLayer final : public juce::Component
     {
     public:
@@ -75,6 +79,12 @@ namespace coolsynth::panel
         /** The drag is over: nothing floats or lights. */
         void stop();
         [[nodiscard]] bool on() const noexcept { return shown; }
+
+        /** What a source moves, outlined in its colour (WP15 E14): a chip, the modulator row or a macro's name under the
+            pointer, as the drag lights what could take it, the same parts; none clears it. Drawn while no drag is on. */
+        void outline(juce::Colour colour, std::vector<Lit> parts);
+        [[nodiscard]] const std::vector<Lit>& outlineParts() const noexcept { return outlined; }
+        [[nodiscard]] juce::Colour outlineColour() const noexcept { return outlinedColour; }
 
         /** The copy (questions-2.html?q=1 way A): 22 high, 12 right of and 14 under the tip; 74 wide at least, wider to
             hold a longer name (D427). Its plate, without the shadow. */
@@ -103,6 +113,7 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Rectangle<int> movingArea() const;
         void askLit();
         void placeSpots();
+        void drawParts(juce::Graphics&, const std::vector<Lit>&, const char* note) const;
 
         const kit::Skin& skin;
         Repaints& repaints;
@@ -111,6 +122,8 @@ namespace coolsynth::panel
         juce::Colour colour;
         juce::Point<float> from, at;
         std::vector<Lit> lit;
+        std::vector<Lit> outlined;
+        juce::Colour outlinedColour;
         juce::Component copySpot, lineSpot;
     };
 }
