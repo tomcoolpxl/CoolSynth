@@ -489,7 +489,7 @@ public:
             expectEquals(model->knob(1).role, juce::String("Tone"));
             expectEquals(model->currentPage().ids[0], juce::String("macro1"));
             expect(model->pageTint() == coolsynth::ui::Tint::home);
-            model->turnPageKnob(1); // GAP (WP07 question): the second Macros page, for the sound's macros 5 to 8 (D380)
+            model->turnPageKnob(1); // the second Macros page, for the sound's macros 5 to 8 (D380)
             expectEquals(model->currentPage().ids[0], juce::String("macro5"));
             expectEquals(model->currentPage().ids[3], juce::String("macro8"));
             expect(model->pageTint() == coolsynth::ui::Tint::home);

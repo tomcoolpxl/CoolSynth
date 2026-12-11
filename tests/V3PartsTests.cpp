@@ -850,7 +850,7 @@ public:
 
         beginTest("A one-layer sound loaded beside a kept layer brings its arp and chord as the layer's own");
         {
-            // GAP (WP07 question): whether a loaded sound's arp becomes its layer's own, as built
+            // a loaded sound's arp becomes its layer's own, as built (D380, D390)
             int withArp = -1;
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && withArp < 0; ++i)
                 for (const auto& e : coolsynth::presets::getFactoryPreset(i).entries)

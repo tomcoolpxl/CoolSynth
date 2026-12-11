@@ -768,12 +768,41 @@ public:
         expectEquals(rig.panel->board().hintLine().noticeNow(), juce::String("Layer A: all 24 mod slots in use."));
     }
 
+    PICK_TEST_APART void idleSlotEmpty()
+    {
+        beginTest("D404's words: a modulation whose target's slot is Off ends its hint line with \"idle: slot empty\"; read_screen says it");
+        Rig rig("Supersaw");
+        if (rig.panel == nullptr)
+            return;
+        auto& m = rig.matrix();
+        auto& routings = rig.synth->getModRoutings();
+        setPlain(*rig.synth, "pA.g3.type", 1.0f);
+        expect(routings.add(0, 1, "pA.g3.p1", 0.3f) >= 0, "a routing on A G3's first setting");
+        setPlain(*rig.synth, "pA.g3.type", 0.0f); // the slot Off
+        (void) rig.panel->clickForMcp("matrix.list");
+        rig.panel->frameNow();
+        int found = 0;
+        for (int n = 1; n <= 40; ++n)
+            if (auto* row = rig.map().find("matrix.row." + juce::String(n)); row != nullptr && row->getTitle().contains("G3"))
+            {
+                ++found;
+                expect(row->getHelpText().endsWith(juce::String(juce::CharPointer_UTF8("\xc2\xb7 idle: slot empty"))), row->getHelpText());
+                const auto said = rig.map().describe().fromFirstOccurrenceOf("matrix.row." + juce::String(n) + ": ", false, false).upToFirstOccurrenceOf("\n", false, false);
+                expect(said.contains("idle: slot empty"), "read_screen: " + said);
+            }
+        expectEquals(found, 1, "the G3 row in the list");
+        for (const auto& l : m.lines())
+            if (l.row.targetId == "pA.p2.p1")
+                expect(! l.row.slotEmpty, "a routing on a slot that plays: no idle words");
+    }
+
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
         twoLines();
         silverGroupNumber();
         dragFromSocket();
+        idleSlotEmpty();
     }
 };
 

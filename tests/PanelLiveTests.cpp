@@ -675,6 +675,20 @@ public:
         f = {};
         board.showLive(f, 41.0);
         expectEquals(play.meterCells()[0], 0, "fallen to nothing");
+        // silence in the DAW term, not the meter's floor (0.9.6, WP21's GAP marks): "Out: -inf dB"
+        juce::Component* out = nullptr;
+        for (auto* c : play.getChildren())
+            if (c->getTitle() == "Out")
+                out = c;
+        expect(out != nullptr && out->getHelpText() == "Out: -inf dB", out != nullptr ? out->getHelpText() : juce::String("no meter"));
+        if (out != nullptr && out->getAccessibilityHandler() != nullptr && out->getAccessibilityHandler()->getValueInterface() != nullptr)
+            expectEquals(out->getAccessibilityHandler()->getValueInterface()->getCurrentValueAsString(), juce::String("-inf dB"), "a screen reader the same");
+        expect(play.meterSays().contains("left -inf dB"), "read_screen the same: " + play.meterSays());
+        f.outputPeakLeft = 0.52f;
+        board.showLive(f, 41.1);
+        expect(out != nullptr && out->getHelpText() == "Out: -5.7 dB peak", "a sound: its peak as before: " + (out != nullptr ? out->getHelpText() : juce::String()));
+        f = {};
+        board.showLive(f, 51.1);
     }
 
     void foldedClicks(SynthAudioProcessor& synth, PanelEditor& panel)

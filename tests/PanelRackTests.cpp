@@ -1128,9 +1128,9 @@ public:
                 chip->mouseUp(press(*chip, start, start, false));
                 expect(! rack.dragOn(), "a click, no drag");
                 expectEquals(view.selectedModulator, juce::String("env2"), "the click chose Env 2");
-                // a drag from 5 px (the two-faces mock-up); the box's × earlier left its notice (WP15 E13), which would
-                // stand over the drag's words until it times out
-                board.setNotice({}, 1);
+                // a drag from 5 px (the two-faces mock-up); a notice from the last action (the box's x, WP15 E13) goes
+                // as the drag starts (0.9.6, TODO 62), not when it times out
+                board.setNotice("Modulation removed", 5000);
                 chip->mouseDown(press(*chip, start, start, false));
                 chip->mouseDrag(press(*chip, start.translated(0.0f, -4.0f), start, true));
                 expect(! rack.dragOn(), "4 px: still a press");

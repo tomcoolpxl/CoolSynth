@@ -82,6 +82,8 @@ namespace coolsynth::kit
         p.trace = C(0xff8a6f45);      // .traces
         p.lampOn = C(0xffff3b28);     // --lamp
         p.lampOff = C(0xff5a2a20);    // the window's --lensoff
+        p.alarm = C(0xffff6a58);      // NO AUDIO's red on graphite (5.3 to 1 on the bar)
+        p.alarmOnDark = p.alarm;
         p.onTag = C(0xff1a120c);      // --ontag
         p.source = C(0xffe8742a);     // --gen
         p.filter = C(0xffe3b341);     // DARK --shp
@@ -148,6 +150,8 @@ namespace coolsynth::kit
         p.trace = C(0xff8f949a);      // .traces
         p.lampOn = C(0xffff3b28);
         p.lampOff = C(0xff8b6f66);    // .lt --lensoff
+        p.alarm = C(0xffa01208);      // NO AUDIO's red on silver (4.7 to 1 on the bar)
+        p.alarmOnDark = C(0xffff6a58); // graphite's: the glass is dark in both looks
         p.onTag = C(0xff1a120c);
         p.source = C(0xffe8742a);
         p.filter = C(0xffe3b341);

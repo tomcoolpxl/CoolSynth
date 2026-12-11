@@ -21,6 +21,7 @@ namespace coolsynth::ui
             juce::String id, name;
             bool stale = false;
             juce::String tag {}, type {}, setting {}; // the name apart, for the Matrix (WP05)
+            bool slotEmpty = false;                   // stale because its slot is Off (D404's "idle: slot empty")
         };
 
         pv::Part partOf(int layer) { return layer == 1 ? pv::Part::b : pv::Part::a; }
@@ -80,6 +81,7 @@ namespace coolsynth::ui
             t.name = label + dot() + t.setting;
             t.stale = p == nullptr || type == 0 || ! p->isUsedByCurrentType()
                       || ! p->currentDescriptor().params[static_cast<std::size_t>(index)].modulatable;
+            t.slotEmpty = type == 0;
             return t;
         }
 
@@ -103,6 +105,7 @@ namespace coolsynth::ui
                 t.setting = "Pitch";
             t.name = label + dot() + t.setting;
             t.stale = type == 0 || (field == md::generatorField::amount && path.index == 1);
+            t.slotEmpty = type == 0;
             return t;
         }
 
@@ -291,7 +294,7 @@ namespace coolsynth::ui
                 const auto target = kind == Kind::matrix ? matrixTarget(state, layer, destination) : effectTarget(state, layer, destination);
                 cache.push_back({ kind, layer, i, source, choiceOf(state, id("via")), amount, choiceOf(state, id("curve")),
                                   target.id, target.name, target.stale, target.tag, target.type, target.setting,
-                                  plainOf(state, id("bypass")) >= 0.5f });
+                                  plainOf(state, id("bypass")) >= 0.5f, target.slotEmpty });
             }
         };
         auto addBuiltIn = [&](int layer)
@@ -318,7 +321,7 @@ namespace coolsynth::ui
                 cache.push_back({ Kind::builtIn, layer, -1, sourceIndex(source), 0, amount, 0, target.id, target.name, target.stale,
                                   target.tag, target.type, target.setting });
             };
-            // GAP (WP03 question): envelope 1 and bend have no parameter that holds an amount; 1 stands for "fully".
+            // Envelope 1 and bend hold no amount: a fixed row shows none (D425); 1 stands for "fully".
             row(sv3::ModSource::env1, 1.0f, loudness);
             row(sv3::ModSource::env2, plainOf(state, pv::voiceParameterId(part, "env2ToP1")), p1);
             row(sv3::ModSource::velocity, plainOf(state, pv::envelopeParameterId(part, 1, "velocity")), loudness);

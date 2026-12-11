@@ -32,6 +32,9 @@ namespace coolsynth::panel
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         const juce::String arrowWord(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
+        /** D404: what does nothing now ends its hint line with the reason; a modulation whose target's slot is Off,
+            " · idle: slot empty" (as WP11's "idle: layer empty"; 0.9.6). */
+        juce::String idleWords(const coolsynth::ui::RoutingRow& row) { return row.slotEmpty ? dot + "idle: slot empty" : juce::String(); }
         const juce::String times(juce::CharPointer_UTF8("\xc3\x97"));
 
         // The tools: Grid and List (.cap2 with a lens; WP16: the grid first), the words at the row's right end
@@ -853,7 +856,7 @@ namespace coolsynth::panel
             const auto& l = owner.shown[static_cast<std::size_t>(line)];
             setTitle(l.source + arrowWord + l.row.targetName);
             setHelpText(l.source + arrowWord + l.row.targetName + ": " + text() + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot
-                        + "Ctrl-click: type" + dot + "wheel: step");
+                        + "Ctrl-click: type" + dot + "wheel: step" + idleWords(l.row));
         }
         if (visibleWithin(*this))
             owner.repaints().ask(*this);
@@ -1327,7 +1330,7 @@ namespace coolsynth::panel
             {
                 rowPool[n]->bar.show(l.row.amount, sourceColour(l.row.source));
                 // the row's line follows its amount, as its bar's own does (the words as layOutList has them)
-                rowPool[n]->setHelpText(l.source + arrowWord + l.row.targetName + ": " + amountText(listed[n]) + dot + "click: select");
+                rowPool[n]->setHelpText(l.source + arrowWord + l.row.targetName + ": " + amountText(listed[n]) + dot + "click: select" + idleWords(l.row));
             }
         // the grid's knobs read their settings (their dots and numbers, in the layer over them, repaint with them); the
         // knob's box its amount
@@ -1407,7 +1410,8 @@ namespace coolsynth::panel
             const auto where = [this, &row] { return visibleWithin(row) ? juce::String() : juce::String(" (not in view)"); };
             const auto line = [this, n]() -> const Line* { return n < listed.size() ? &shown[static_cast<std::size_t>(listed[n])] : nullptr; };
             row.setTitle(l.source + arrowWord + l.row.targetName);
-            row.setHelpText(l.source + arrowWord + l.row.targetName + (l.fixed ? juce::String(": fixed") : ": " + amountText(listed[n])) + dot + "click: select");
+            row.setHelpText(l.source + arrowWord + l.row.targetName + (l.fixed ? juce::String(": fixed") : ": " + amountText(listed[n])) + dot + "click: select"
+                            + idleWords(l.row));
             map.add(base, row, [this, n, line, where]
             {
                 const auto* at = line();
@@ -1418,7 +1422,9 @@ namespace coolsynth::panel
                     text << ", always made by the engine";
                 else
                     text << ", " << amountText(listed[n]) << ", scaled by " << (at->via.isEmpty() ? juce::String("nothing") : at->via) << ", " << at->curve;
-                if (at->row.stale)
+                if (at->row.slotEmpty)
+                    text << ", idle: slot empty";
+                else if (at->row.stale)
                     text << ", stale (the slot no longer has that setting)";
                 if (listed[n] == selected)
                     text << " (selected)";
