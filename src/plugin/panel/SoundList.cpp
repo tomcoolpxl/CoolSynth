@@ -74,6 +74,7 @@ namespace coolsynth::panel
         juce::String text;
         juce::StringArray pills;
         juce::String marks; // a sound's row: the layers that have it loaded, "A", "B", "AB" (WP14)
+        juce::String notInstalled; // the library instrument it plays that is not here: greyed, as the browser's (0.9.6)
         bool back = false, cursor = false, used = false, lastShown = false;
 
         void resized() override { menuSpot.setBounds(getLocalBounds()); }
@@ -170,7 +171,7 @@ namespace coolsynth::panel
                 letter(g, engine, p.dim, pills[i], pill.getX() + 5.0f, pill.getCentreY());
                 right = pill.getX() - 10.0f;
             }
-            letter(g, type::item(), back ? p.dim : p.ink, text, x, middle, right - x);
+            letter(g, type::item(), back || notInstalled.isNotEmpty() ? p.dim : p.ink, text, x, middle, right - x);
         }
 
         /** A list item to a screen reader (WP12): selected on the cursor; press as Return; a sound's row its menu by showMenu;
@@ -189,6 +190,8 @@ namespace coolsynth::panel
         {
             auto words = pills.joinIntoString(", ");
             const auto add = [&words](const juce::String& w) { words = words.isEmpty() ? w : words + ", " + w; };
+            if (notInstalled.isNotEmpty()) // greyed, and why (as the browser's row)
+                add(notInstalled + " is not installed");
             if (marks.isNotEmpty()) // WP14: which layers have it, as its mark shows
                 add(marks.length() == 2 ? juce::String("Loaded in A and B") : "Loaded in " + marks);
             else if (used && ! menuSpot.sound)
@@ -477,6 +480,7 @@ namespace coolsynth::panel
                 row->pills = list.pills[static_cast<std::size_t>(i)];
             row->back = list.firstRowIsBack && i == 0;
             row->marks = model.layerMarksOf(model.browserRowSound(i));
+            row->notInstalled = model.soundNotInstalled(model.browserRowSound(i));
             row->menuSpot.sound = model.browserRowSound(i) >= 0;
             row->setTitle(row->text);
             row->setHelpText(rowHint(list, i));
@@ -488,6 +492,7 @@ namespace coolsynth::panel
             {
                 return "row, " + r.text + (r.pills.isEmpty() ? juce::String() : " [" + r.pills.joinIntoString(", ") + "]")
                        + (r.marks.isNotEmpty() ? " [loaded in " + (r.marks.length() == 2 ? juce::String("A and B") : r.marks) + "]" : juce::String())
+                       + (r.notInstalled.isNotEmpty() ? " (greyed: " + r.notInstalled + " is not installed)" : juce::String())
                        + (r.used ? " (playing or in use)" : "") + (r.cursor ? " (the cursor)" : "") + (r.isVisible() ? "" : " (scrolled out of view)");
             });
             map.addAlias("row." + juce::String(i + 1), "list.row." + juce::String(i + 1));
@@ -672,7 +677,8 @@ namespace coolsynth::panel
                 + (model.listedByKind() ? ", by kind" : ", by room") + ":");
         for (const auto& r : rows)
             out.add("  " + juce::String(r->cursor ? "> " : "  ") + r->text + (r->marks.isNotEmpty() ? "   [loaded in " + r->marks + "]" : juce::String())
-                    + (r->used ? "   (playing or in use)" : ""));
+                    + (r->used ? "   (playing or in use)" : "")
+                    + (r->notInstalled.isNotEmpty() ? "   (greyed: " + r->notInstalled + " is not installed)" : juce::String()));
         return out.joinIntoString("\n");
     }
 

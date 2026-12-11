@@ -1526,8 +1526,10 @@ namespace coolsynth::panel
 
     juce::Colour PlayStrip::cpuColour(const kit::Palette& c, int percent)
     {
-        return percent >= 90 ? (c.light ? juce::Colour(0xffc41e0eu) : c.lampOn)
-             : percent >= 60 ? (c.light ? juce::Colour(0xff8a5a00u) : c.filter) : c.ink;
+        // 4.5 to 1 or better on the bar (0.9.6, TODO 62): the red NO AUDIO's (5.3 graphite, 4.7 silver), the yellow
+        // darker on silver (4.7; graphite's 7.7 as it was)
+        return percent >= 90 ? c.alarm
+             : percent >= 60 ? (c.light ? juce::Colour(0xff6e4800u) : c.filter) : c.ink;
     }
 
     void PlayStrip::placeVoices()

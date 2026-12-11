@@ -170,13 +170,25 @@ namespace coolsynth::presets
         // order, and so the host's program numbers, stay 0.9.0's (K17).
         static const std::vector<int> order = []
         {
-            std::vector<int> out;
+            juce::StringArray rooms;
             for (int i = 0; i < getFactoryPresetCount(); ++i)
-                out.push_back(i);
-            std::stable_partition(out.begin(), out.end(), [](int i) { return getFactoryPreset(i).category == "Atelier"; });
-            return out;
+                rooms.add(getFactoryPreset(i).category);
+            return roomsTogether(rooms);
         }();
         return order;
+    }
+
+    std::vector<int> roomsTogether(const juce::StringArray& roomOfEach)
+    {
+        juce::StringArray rooms { "Atelier" }; // first (D469), then each room where it first comes
+        for (const auto& room : roomOfEach)
+            rooms.addIfNotAlreadyThere(room);
+        std::vector<int> out;
+        for (const auto& room : rooms)
+            for (int i = 0; i < roomOfEach.size(); ++i)
+                if (roomOfEach[i] == room)
+                    out.push_back(i);
+        return out;
     }
 
     juce::StringArray applyFactoryPreset(juce::AudioProcessorValueTreeState& apvts, const FactoryPreset& preset)

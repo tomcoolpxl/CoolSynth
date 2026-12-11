@@ -7,6 +7,7 @@
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/PatchState.h"
+#include "presets/SampleKeys.h"
 #include "synth/v3/EffectRoutes.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Part.h"
@@ -236,6 +237,11 @@ namespace coolsynth::ui::clip
                 e->setAttribute("id", id);
                 e->setAttribute("value", p->convertFrom0to1(p->getValue()));
             }
+            // a Sample slot's instrument by name beside its fraction, as a saved sound keeps it (0.9.6, TODO 62): a later
+            // list with an instrument added mid-list pastes the same instrument
+            if (s.kind == Kind::source && typeNameOf(synth, s) == "Sample")
+                if (auto* first = synth.getValueTreeState().getParameter(s.prefix() + ".p1"))
+                    x->setAttribute("sample", coolsynth::presets::sampleKeys::nameAt(first->getValue()));
             if (s.kind == Kind::source)
                 if (const auto file = synth.getUserFile(s.layer, s.index); file.isNotEmpty())
                 {
@@ -279,6 +285,11 @@ namespace coolsynth::ui::clip
                 else
                     setNormalised(*p, startOf(*p));
             }
+            if (to.kind == Kind::source && typeNameOf(synth, to) == "Sample")
+                if (const auto name = x.getStringAttribute("sample"); name.isNotEmpty())
+                    if (auto* first = synth.getValueTreeState().getParameter(to.prefix() + ".p1"))
+                        if (const auto fraction = coolsynth::presets::sampleKeys::fractionOf(name))
+                            setNormalised(*first, *fraction); // by name; a name the list lacks keeps the fraction
             if (to.kind == Kind::source)
             {
                 const auto* file = x.getChildByName("FILE");
@@ -504,6 +515,17 @@ namespace coolsynth::ui::clip
             e->setAttribute("value", p->convertFrom0to1(p->getValue()));
         }
         for (int slot = 1; slot <= pv::partGeneratorSlots; ++slot)
+        {
+            const Spot spot { Kind::source, layer, slot };
+            if (typeNameOf(synth, spot) == "Sample")
+                if (auto* first = synth.getValueTreeState().getParameter(spot.prefix() + ".p1"))
+                {
+                    auto* e = x.createNewChildElement("SAMPLE"); // by name (0.9.6, TODO 62)
+                    e->setAttribute("slot", slot);
+                    e->setAttribute("name", coolsynth::presets::sampleKeys::nameAt(first->getValue()));
+                }
+        }
+        for (int slot = 1; slot <= pv::partGeneratorSlots; ++slot)
             if (const auto file = synth.getUserFile(layer, slot); file.isNotEmpty())
             {
                 auto* e = x.createNewChildElement("FILE");
@@ -595,6 +617,14 @@ namespace coolsynth::ui::clip
                     else
                         setNormalised(*p, startOf(*p));
                 }
+            for (auto* e : x->getChildWithTagNameIterator("SAMPLE"))
+            {
+                const Spot spot { Kind::source, layer, juce::jlimit(1, pv::partGeneratorSlots, e->getIntAttribute("slot", 1)) };
+                if (typeNameOf(synth, spot) == "Sample")
+                    if (auto* first = synth.getValueTreeState().getParameter(spot.prefix() + ".p1"))
+                        if (const auto fraction = coolsynth::presets::sampleKeys::fractionOf(e->getStringAttribute("name")))
+                            setNormalised(*first, *fraction);
+            }
             for (int slot = 1; slot <= pv::partGeneratorSlots; ++slot)
                 synth.setUserFile(layer, slot, {});
             for (auto* e : x->getChildWithTagNameIterator("FILE"))
