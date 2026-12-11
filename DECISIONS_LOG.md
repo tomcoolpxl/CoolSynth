@@ -10903,3 +10903,18 @@ them and dictated.
   it), because a red "Sound runs" blocks every later sound release. Not taken: parking them (TODO 62).
 - For 0.9.4: its local full runs (D478) and this trial agree on the sound. The tag is named to the user with
   the three panel checks said plainly.
+
+## D480. CoolSynth 0.9.4 is released (2026-12-11)
+
+- The user was asked whether to push the tag, to wait for a fully green "Sound runs" or to fold it into 0.9.5;
+  they picked "Push the tag now" (recommended), knowing of the three red panel checks (D479).
+- The tag `v0.9.4` is on d101274 (c81a9db's code; the commit on top changes only this log).
+- The Release run (48861637462) built and packaged and published: success, Windows only.
+- Published at https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.4, not a draft, with five files: the
+  installer (17.0 MB), the VST3, CLAP and standalone archives (7.3 MB each) and the checksums.
+- A sound release (D478): its full sound runs passed locally and on GitHub. The interface is 0.9.3's; the Mac
+  stays at 0.9.2. Untried by hand.
+- The user, while the run went: "Waiting for a GitHub run, this is useless ... you can continue ... put it in
+  the background". Nothing waited on it; from now the next releases' picks are prepared by paper agents while
+  a builder builds, so that no builder waits for a question. Running: the 0.9.5 builder (D474) and the
+  preparation of 0.9.6's and 0.9.7's picks and of the library release's questions.
