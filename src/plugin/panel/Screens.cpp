@@ -1,15 +1,24 @@
 #include "plugin/panel/Screens.h"
 
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <complex>
+#include <condition_variable>
+#include <deque>
+#include <map>
+#include <mutex>
+#include <set>
+#include <thread>
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "synth/v3/Fm4Generator.h"
+#include "synth/v3/SampleLibrary.h"
 #include "synth/v3/Samples.h"
 #include "synth/v3/ShaperProcessors.h"
 #include "synth/v3/SvfProcessor.h"
+#include "synth/v3/UserLibrary.h"
 #include "synth/v3/Wavetables.h"
 
 namespace coolsynth::panel::screens
@@ -633,6 +642,27 @@ namespace coolsynth::panel::screens
             });
         }
 
+        /** A user's own table (0.9.6, TODO 45): the frame at its Position, two neighbours blended as the generator reads
+            them, from the screens' read (Read::frames, 185 points a cycle, both ends). */
+        juce::Path userFrame(const std::vector<std::vector<float>>& frames, float position)
+        {
+            const int count = static_cast<int>(frames.size());
+            const float at = juce::jlimit(0.0f, 1.0f, position) * static_cast<float>(std::max(0, count - 1));
+            const int a = std::max(0, std::min(count - 1, static_cast<int>(at)));
+            const int b = std::min(count - 1, a + 1);
+            const float blend = at - static_cast<float>(a);
+            const auto& first = frames[static_cast<std::size_t>(a)];
+            const auto& second = frames[static_cast<std::size_t>(b)];
+            const int n = static_cast<int>(first.size()) - 1; // across() draws n + 1 points, both ends of the cycle
+            if (n < 1 || second.size() != first.size())
+                return {};
+            return across(n, [&](int i)
+            {
+                const auto k = static_cast<std::size_t>(i);
+                return waveY(first[k] + (second[k] - first[k]) * blend);
+            });
+        }
+
         /** Folder: its transfer curve, the input -1 to 1 across the glass, out as the processor folds it (its Drive,
             Symmetry and Mix; the blocker that takes the bias's offset off over time is left out). */
         juce::Path folderCurve(float driveDb, float symmetry, float mix)
@@ -736,7 +766,200 @@ namespace coolsynth::panel::screens
         return p != nullptr ? p->path : nullptr;
     }
 
-    Picture pictureOf(int kind, const juce::String& type, const Reading& r, const Outline& outline)
+    namespace
+    {
+        constexpr int tablePoints = 184; // a frame's cycle across the glass, as wavetableFrame draws it
+
+        /** Peaks in 24 columns, the loudest 1: as factoryOutline, a long recording read at a stride. */
+        Outline peaksOf(const std::function<float(int)>& sampleAt, int frames)
+        {
+            constexpr int columns = 24;
+            Outline peaks;
+            if (frames <= 0)
+                return peaks;
+            const int per = std::max(1, frames / columns), stride = std::max(1, per / 2000);
+            float loudest = 1.0e-6f;
+            for (int c = 0; c < columns; ++c)
+            {
+                float most = 0.0f;
+                for (int f = c * per; f < std::min(frames, (c + 1) * per); f += stride)
+                    most = std::max(most, std::abs(sampleAt(f)));
+                peaks.push_back(most);
+                loudest = std::max(loudest, most);
+            }
+            for (auto& peak : peaks)
+                peak /= loudest;
+            return peaks;
+        }
+
+        /** The recording a screen shows of a style: the zone nearest middle C, its loudest velocity, its first take. */
+        Outline styleOutline(const coolsynth::synth::v3::LoadedStyle& style)
+        {
+            const coolsynth::synth::v3::SampleZone* best = nullptr;
+            const auto off = [](const coolsynth::synth::v3::SampleZone& z) { return std::abs(z.root - 60); };
+            for (const auto& z : style.zones)
+                if (best == nullptr || off(z) < off(*best) || (off(z) == off(*best) && (z.highVelocity > best->highVelocity
+                                                                                        || (z.highVelocity == best->highVelocity && z.take < best->take))))
+                    best = &z;
+            return best != nullptr ? peaksOf([best](int f) { return best->at(f, 0); }, best->frames) : Outline();
+        }
+
+        /** One worker for the screens' reads, its results kept by key ("user:<name>:<modified>", "style:<i>:<s>").
+            Shared while a card holds it (keepReads): it ends with the last panel, never at a plugin's unloading, where
+            joining a thread could wait on the loader. */
+        class Reader
+        {
+        public:
+            using Job = std::function<std::shared_ptr<const Read>()>;
+
+            ~Reader()
+            {
+                {
+                    const std::lock_guard<std::mutex> hold(lock);
+                    quitting = true;
+                }
+                wake.notify_all();
+                if (worker.joinable())
+                    worker.join();
+            }
+
+            /** The kept result, else null and the job queued once; `again`: a null result is tried again for 30 s. */
+            std::shared_ptr<const Read> get(const juce::String& key, Job job, bool again)
+            {
+                const std::lock_guard<std::mutex> hold(lock);
+                if (const auto it = kept.find(key); it != kept.end())
+                    return it->second;
+                if (asked.insert(key).second)
+                {
+                    queue.push_back({ key, std::move(job), again, 0 });
+                    if (! worker.joinable())
+                        worker = std::thread([this] { run(); });
+                    wake.notify_all();
+                }
+                return nullptr;
+            }
+
+            [[nodiscard]] int done() const noexcept { return finished.load(std::memory_order_acquire); }
+
+            bool waitIdle(int milliseconds)
+            {
+                std::unique_lock<std::mutex> hold(lock);
+                return idle.wait_for(hold, std::chrono::milliseconds(milliseconds), [this] { return queue.empty() && ! busy; });
+            }
+
+        private:
+            struct Task
+            {
+                juce::String key;
+                Job job;
+                bool again = false;
+                int tries = 0;
+            };
+
+            void run()
+            {
+                std::unique_lock<std::mutex> hold(lock);
+                for (;;)
+                {
+                    wake.wait(hold, [this] { return quitting || ! queue.empty(); });
+                    if (quitting)
+                        return;
+                    auto task = std::move(queue.front());
+                    queue.pop_front();
+                    busy = true;
+                    hold.unlock();
+                    auto result = task.job();
+                    hold.lock();
+                    busy = false;
+                    if (result != nullptr)
+                    {
+                        kept[task.key] = std::move(result);
+                        finished.fetch_add(1, std::memory_order_release);
+                    }
+                    else if (task.again && ++task.tries < 150)
+                    {
+                        // a style still loading: again in 200 ms, after what else waits
+                        queue.push_back(std::move(task));
+                        wake.wait_for(hold, std::chrono::milliseconds(200), [this] { return quitting; });
+                    }
+                    else
+                        asked.erase(task.key); // asked again the next time a card reads it
+                    if (queue.empty())
+                        idle.notify_all();
+                }
+            }
+
+            std::mutex lock;
+            std::condition_variable wake, idle;
+            std::deque<Task> queue;
+            std::map<juce::String, std::shared_ptr<const Read>> kept;
+            std::set<juce::String> asked;
+            std::atomic<int> finished { 0 };
+            bool busy = false, quitting = false;
+            std::thread worker;
+        };
+    }
+
+    std::shared_ptr<void> keepReads()
+    {
+        return std::make_shared<juce::SharedResourcePointer<Reader>>();
+    }
+
+    std::shared_ptr<const Read> userFileRead(const juce::String& name)
+    {
+        if (name.isEmpty())
+            return nullptr;
+        // the file's time in the key: a file put back or written over is read again (K15)
+        const auto file = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(name);
+        const auto key = "user:" + name + ":" + juce::String(file.getLastModificationTime().toMilliseconds());
+        return juce::SharedResourcePointer<Reader>()->get(key, [file]
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            auto out = std::make_shared<Read>();
+            if (! file.exists())
+                return std::shared_ptr<const Read>(out); // nothing to show: the page's picture, the card says Missing (K15)
+            const auto loaded = sv3::UserLibrary::load(file);
+            if (loaded.sample != nullptr)
+                out->outline = styleOutline(*loaded.sample);
+            if (const auto* table = loaded.wavetable.get())
+                for (int f = 0; f < table->frameCount; ++f)
+                {
+                    const float* cycle = table->frame(f, 0);
+                    std::vector<float> points(static_cast<std::size_t>(tablePoints) + 1); // both ends, as across() draws them
+                    for (int i = 0; i <= tablePoints; ++i)
+                        points[static_cast<std::size_t>(i)] = cycle[juce::jlimit(0, sv3::WavetableBank::tableSize - 1, i * sv3::WavetableBank::tableSize / tablePoints)];
+                    out->frames.push_back(std::move(points));
+                }
+            return std::shared_ptr<const Read>(out);
+        }, false);
+    }
+
+    std::shared_ptr<const Read> instrumentRead(int instrument, int style)
+    {
+        if (instrument < 0 || style < 0)
+            return nullptr;
+        return juce::SharedResourcePointer<Reader>()->get("style:" + juce::String(instrument) + ":" + juce::String(style), [instrument, style]() -> std::shared_ptr<const Read>
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            auto& library = sv3::SampleLibrary::instance();
+            if (! library.installed(instrument, style))
+                return std::make_shared<Read>(); // not here: the page's picture, the row greyed (WP14)
+            // its memory is not reused while this scope stands (as a block that plays it)
+            const sv3::SampleLibrary::ReadScope scope;
+            const auto* loaded = library.request(instrument, style); // the slot asks every block: in memory once loaded
+            if (loaded == nullptr)
+                return nullptr; // still loading: tried again
+            auto out = std::make_shared<Read>();
+            out->outline = styleOutline(*loaded);
+            return out;
+        }, true);
+    }
+
+    int readsDone() noexcept { return juce::SharedResourcePointer<Reader>()->done(); }
+
+    bool waitForReads(int milliseconds) { return juce::SharedResourcePointer<Reader>()->waitIdle(milliseconds); }
+
+    Picture pictureOf(int kind, const juce::String& type, const Reading& r, const Outline& outline, const std::vector<std::vector<float>>* frames)
     {
         Picture out;
         const auto* page = pageOf(kind, type);
@@ -874,8 +1097,9 @@ namespace coolsynth::panel::screens
             }
             else if (t == "FM4") // drawn from its settings, not the page's operators (D381)
                 out.line = fm4Cycle(units);
-            else if (t == "Wavetable") // the frame at its Position (D381)
-                out.line = wavetableFrame(juce::roundToInt(units("Table")), units("Position"));
+            else if (t == "Wavetable") // the frame at its Position (D381); the user's own table's when it plays one (0.9.6)
+                out.line = frames != nullptr && ! frames->empty() ? userFrame(*frames, units("Position"))
+                                                                 : wavetableFrame(juce::roundToInt(units("Table")), units("Position"));
             else
                 still();
         }

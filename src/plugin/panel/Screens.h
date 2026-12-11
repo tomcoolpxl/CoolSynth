@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <vector>
 
 #include <optional>
@@ -84,6 +85,27 @@ namespace coolsynth::panel::screens
         prepared: the samples are made then (Part::prepare), not here. */
     [[nodiscard]] const Outline& factoryOutline(int sample);
 
+    /** What a screen reads off the threads that play (0.9.6, TODO 45, D381's open part), on a worker of its own: a
+        user's own file read as the player reads it (UserLibrary::load, a copy of its own), or a library instrument's
+        style once it is in memory (read under SampleLibrary::ReadScope, so its memory is not reused meanwhile). */
+    struct Read
+    {
+        Outline outline;                        // the recording's peaks in 24 columns, the loudest 1; empty for none
+        std::vector<std::vector<float>> frames; // a table's frames, one cycle each in 185 points (both ends); empty for none
+    };
+    /** The read of the user's file (a name inside the User folder), null until it is read; asks the worker the first
+        time. Message thread. */
+    /** Keeps the screens' worker and its reads while held (each card holds one); the last one let go ends it. */
+    [[nodiscard]] std::shared_ptr<void> keepReads();
+    [[nodiscard]] std::shared_ptr<const Read> userFileRead(const juce::String& name);
+    /** The read of a library instrument's style (0-based, as the catalogue counts), null until it is in memory and
+        read; asks the worker, which tries again while the style loads. Message thread. */
+    [[nodiscard]] std::shared_ptr<const Read> instrumentRead(int instrument, int style);
+    /** Counts the reads finished: the board reads the cards' values again when it moves. Any thread. */
+    [[nodiscard]] int readsDone() noexcept;
+    /** For tests: waits until the worker has nothing left, at most `milliseconds`; true when it has none. */
+    bool waitForReads(int milliseconds);
+
     /** A screen's picture: the line in the 96 by 70 box, filled to the foot or not. `still`: no true picture can be
         made for the type yet (D381); the approved page's picture is shown as it is and moves with nothing. */
     struct Picture
@@ -95,7 +117,8 @@ namespace coolsynth::panel::screens
     /** The picture of a slot type ("Noise", "Crusher", "Room"...) of a kind (0 a source, 1 a filter or shaper, 2 an
         effect) for its settings; `drawn` false for a type with no screen of its own here. `outline` for Sample and
         Grain, empty until the recording is there (the page's picture until then). */
-    [[nodiscard]] Picture pictureOf(int kind, const juce::String& type, const Reading&, const Outline& outline = {});
+    [[nodiscard]] Picture pictureOf(int kind, const juce::String& type, const Reading&, const Outline& outline = {},
+                                    const std::vector<std::vector<float>>* frames = nullptr);
 
     /** The approved page's path of a type (`kind` as above), or null: the measure at its starting settings. */
     [[nodiscard]] const char* pagePath(int kind, const juce::String& type);

@@ -850,6 +850,11 @@ namespace coolsynth::panel
             names.clear();
             outline.clear();
             outlineOf = -1;
+            read = nullptr;
+            waiting = false;
+            // a source's own file (D207) is the processor's, by layer and slot: the read follows it (0.9.6)
+            userLayer = v.section == 0 && v.code.startsWith("G") ? v.layer : -1;
+            userSlot = v.code.startsWith("G") ? v.code.substring(1).getIntValue() : -1;
             colour = rack.skin().colours.source;
             const auto idOf = [&v](const juce::String& name)
             {
@@ -963,7 +968,13 @@ namespace coolsynth::panel
                     const int i = names.indexOf(name);
                     return i >= 0 && i < texts.size() ? texts[i] : juce::String();
                 };
-                picture = screens::pictureOf(kind, type, reading, outline);
+                if (waiting) // a user's file or an instrument being read: nothing drawn until it is (0.9.6)
+                {
+                    picture = {};
+                    picture.drawn = true;
+                }
+                else
+                    picture = screens::pictureOf(kind, type, reading, outline, read != nullptr ? &read->frames : nullptr);
             }
             if (inView(*this))
                 rack.repaints().ask(*this);
@@ -1064,22 +1075,55 @@ namespace coolsynth::panel
             return { u(0) / 1000.0f, u(1) / 1000.0f, u(2) / 1000.0f, u(3) / 1000.0f, u(4), u(5) / 1000.0f, u(6), u(7), u(8) };
         }
 
-        /** Sample and Grain: the outline of the recording the slot plays, when it is in memory (D381). The factory's
-            samples (SampleBank) are made when the engine is prepared; until then, and for an instrument of the library
-            or a file of the user's, the page's picture. Worked out here, off the paint, once per recording, and kept.
-            True when the outline changed. */
+        /** Sample and Grain: the outline of the recording the slot plays (D381); Wavetable: the user's own table's frames.
+            The factory's samples (SampleBank) are made when the engine is prepared; until then the page's picture. A
+            file of the user's or an instrument of the library is read on the screens' worker (0.9.6: off the threads
+            that play), nothing drawn until it is. Worked out off the paint, once per recording, and kept. True when the
+            picture's source changed. */
         bool readOutline(const std::vector<float>& reading)
         {
-            if (type != "Sample" && type != "Grain")
+            const bool table = type == "Wavetable";
+            if (type != "Sample" && type != "Grain" && ! table)
                 return false;
             const int which = names.contains("Sample") ? juce::roundToInt(valueOf(reading, "Sample", 1)) : -1;
-            // GAP (D381): an instrument of the library or the user's own file: no way in from the message thread
-            // that is safe while the audio reads it; the page's picture stays
+            const auto file = userLayer >= 0 ? rack.processor().getUserFile(userLayer, userSlot) : juce::String();
+            std::shared_ptr<const screens::Read> now;
+            bool fromWorker = false;
+            if (file.isNotEmpty())
+            {
+                now = screens::userFileRead(file);
+                fromWorker = true;
+            }
+            else if (! table && which >= sv3::SampleBank::sampleCount)
+            {
+                const int style = names.contains("Style") ? juce::roundToInt(valueOf(reading, "Style", 1)) : 0;
+                now = screens::instrumentRead(which - sv3::SampleBank::sampleCount, style);
+                fromWorker = true;
+            }
+            if (fromWorker)
+            {
+                const bool moved = outlineOf != workersRead || now != read || waiting != (now == nullptr);
+                outlineOf = workersRead;
+                read = now;
+                waiting = now == nullptr;
+                outline = read != nullptr ? read->outline : screens::Outline();
+                return moved;
+            }
+            const bool left = outlineOf == workersRead; // a read no longer the slot's
+            read = nullptr;
+            waiting = false;
+            if (left)
+            {
+                outlineOf = -1;
+                outline.clear();
+            }
+            if (table)
+                return left;
             const bool ready = which >= 0 && which < sv3::SampleBank::sampleCount && rack.processor().getSampleRate() > 0.0;
-            const int now = ready ? which : -1;
-            if (now == outlineOf)
-                return false;
-            outlineOf = now;
+            const int index = ready ? which : -1;
+            if (index == outlineOf)
+                return left;
+            outlineOf = index;
             outline = ready ? screens::factoryOutline(which) : screens::Outline();
             return true;
         }
@@ -1094,10 +1138,15 @@ namespace coolsynth::panel
             return at < reading.size() ? reading[at] : 0.0f;
         }
 
+        static constexpr int workersRead = -2; // outlineOf: the outline is the screens' worker's
         Rack& rack;
         Mark mark;
         Drawing drawing = Drawing::none;
         int kind = 0, outlineOf = -1;
+        int userLayer = -1, userSlot = -1;      // a source card's layer and slot for its own file
+        std::shared_ptr<void> keepReads = screens::keepReads(); // the screens' worker lives while a card does
+        std::shared_ptr<const screens::Read> read; // the worker's read, while the slot plays one
+        bool waiting = false;                      // asked, not read yet
         juce::String type;
         std::vector<juce::String> ids;
         juce::StringArray names;
