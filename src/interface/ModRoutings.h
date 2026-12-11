@@ -32,6 +32,7 @@ namespace coolsynth::ui
         // "Times"; an LFO's rate or depth "LFO", "LFO 1", "Rate". All empty for a row with no destination.
         juce::String targetTag {}, targetType {}, targetSetting {};
         bool bypassed = false;  // kept but moving nothing (WP16); built-in rows never are
+        bool slotEmpty = false; // stale because the target's slot is Off: "idle: slot empty" on its hint (D404, 0.9.6)
     };
 
     class ModRoutings

@@ -137,7 +137,7 @@ namespace coolsynth::panel
         {
             const auto& p = owner.skin().colours;
             const float w = static_cast<float>(getWidth()), middle = 13.5f;
-            // GAP (WP04 question): the drawing marks one row, which both plays and has the cursor; here the cursor's
+            // the drawing marks one row, which both plays and has the cursor: the cursor loads (D389), so the cursor's
             // row is lit (.it.is) and the lens marks the sound playing or the type in use
             if (cursor)
             {

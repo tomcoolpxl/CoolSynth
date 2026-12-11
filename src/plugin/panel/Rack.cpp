@@ -1102,8 +1102,8 @@ namespace coolsynth::panel
         bool dim = false;
     };
 
-    /** A file or sample a slot reads in, in its knob's place (Setting::chooser). GAP (WP06 question): no drawing has
-        one; here the plainest that works: its name under it as a knob's, its choice's name where the knob would be, and
+    /** A file or sample a slot reads in, in its knob's place (Setting::chooser). No drawing has one; settled as built
+        (WP21), the plainest that works: its name under it as a knob's, its choice's name where the knob would be, and
         a click opens the list of its choices (the instruments, or the samples), one undo step. The user's own files
         (D207) are not in the list. Its name in the kept image is the section's. */
     class RackChooser final : public juce::Component, public Choosable
@@ -1129,16 +1129,24 @@ namespace coolsynth::panel
         {
             auto* p = rack.parameter(place.setting.id);
             auto now = p != nullptr ? p->getCurrentValueAsText() : juce::String();
+            missingPath.clear();
             // a Sample or Grain card's Sample playing the player's file: the file's name, not the setting's (TODO 51)
             if (place.setting.name == "Sample" && place.setting.id.startsWith("p") && place.setting.id.substring(2, 4) == ".g")
             {
                 const coolsynth::samples::SlotRef slot { place.setting.id[1] == 'B' ? 1 : 0, place.setting.id.substring(4, 5).getIntValue() };
                 if (rack.processor().getUserFile(slot.layer, slot.slot).isNotEmpty())
+                {
                     if (const auto file = coolsynth::samples::playing(rack.processor(), slot); file.has_value() && file->isUserFile())
                         now = file->title();
+                    // K15 (0.9.6): a file not there reads "Missing" in the red, its path on the hint line (Live's Offline mark)
+                    missingPath = rack.processor().missingUserFile(slot.layer, slot.slot);
+                    if (missingPath.isNotEmpty())
+                        now = "Missing";
+                }
             }
             // the file's gain (WP15 bundle 7) comes after its name, when it is measured: the words read again apart
-            if (const auto help = rack.describe(place) + dot + "click: choose"; help != getHelpText())
+            if (const auto help = (missingPath.isNotEmpty() ? missingPath + " (file missing)" : rack.describe(place)) + dot + "click: choose";
+                help != getHelpText())
                 setHelpText(help);
             if (now == shown)
                 return false;
@@ -1156,7 +1164,8 @@ namespace coolsynth::panel
         {
             const bool browser = coolsynth::samples::slotOfSampleSetting(rack.processor(), place.setting.id).has_value();
             const auto gain = rack.gainWords(place);
-            return "a file's list, " + place.setting.name + " = " + shown + (gain.isNotEmpty() ? ", " + gain : juce::String()) + " (a choice by name"
+            return "a file's list, " + place.setting.name + " = " + shown + (missingPath.isNotEmpty() ? ", " + missingPath + " (file missing)" : juce::String())
+                   + (gain.isNotEmpty() ? ", " + gain : juce::String()) + " (a choice by name"
                    + (browser ? juce::String("; a click opens the browser on Samples for the card)") : juce::String(")"));
         }
 
@@ -1171,8 +1180,9 @@ namespace coolsynth::panel
 
         void paint(juce::Graphics& g) override
         {
-            // the choice's name in the knob's round place, two lines at most
-            g.setColour(rack.skin().colours.numberOnKnob); // on the dark round place: the colour that reads there (D465)
+            // the choice's name in the knob's round place, two lines at most; "Missing" in NO AUDIO's red (K15)
+            const auto& c = rack.skin().colours;
+            g.setColour(missingPath.isNotEmpty() ? c.alarm : c.numberOnKnob); // on the card's plate in both looks (no knob under it)
             g.setFont(Knob::numberFont());
             g.drawFittedText(shown, juce::Rectangle<int>(0, 8, getWidth(), 28), juce::Justification::centred, 2, 0.8f);
         }
@@ -1190,9 +1200,12 @@ namespace coolsynth::panel
                                                                                                        [this] { rack.showChooser(place, *this); }));
         }
 
+        /** K15: the path of the slot's file when it is not there, else empty. */
+        [[nodiscard]] const juce::String& missing() const noexcept { return missingPath; }
+
     private:
         Rack& rack;
-        juce::String shown;
+        juce::String shown, missingPath;
     };
 
     // ---- A card ----------------------------------------------------------------------------------------------------
@@ -4719,7 +4732,8 @@ namespace coolsynth::panel
                 actions.openSamples(slot->layer, slot->slot);
                 return;
             }
-        // GAP (WP06 question): a file's list on a card; here the etched menu (D402), every choice the setting has
+        // a file's list on a card: the etched menu (D402), every choice the setting has (WP21: as built; only Sample's
+        // Style still comes here, Sample and Grain open the browser)
         const auto names = chooserChoices(place);
         const auto current = p->getCurrentValueAsText();
         Menu::Spec spec;

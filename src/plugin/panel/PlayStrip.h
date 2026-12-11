@@ -124,6 +124,8 @@ namespace coolsynth::panel
             // a filter's mode after its name (D442 view 2: an SVF's or a Ladder's Mode, "HP", "LP24", the item of the
             // engine's list the card prints); empty for every other type
             juce::String mode;
+            // K15 (0.9.6): a source whose own file is not there: its path; the block reads "MISSING" in the red
+            juce::String missing;
             bool operator==(const Block&) const = default;
         };
         struct Picture

@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "plugin/PanelEditor.h"
@@ -15,7 +16,11 @@
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
+#include "parameters/v3/SlotParameters.h"
+#include "plugin/panel/PlayStrip.h"
 #include "synth/v3/SampleLibrary.h"
+#include "synth/v3/UserLibrary.h"
+#include "ui/kit/Skin.h"
 
 namespace
 {
@@ -246,3 +251,96 @@ public:
 };
 
 static HostPresetFieldTests hostPresetFieldTests;
+
+// K15 (0.9.6, WP21): a Sample slot whose own file is not there reads "Missing" on its card, in NO AUDIO's red where it
+// sits, the path and "(file missing)" on the hint line; the glass's block the same; read_screen says both.
+class MissingFileMarkTests final : public juce::UnitTest
+{
+public:
+    MissingFileMarkTests() : juce::UnitTest("Keeping (0.9.6): a missing sample file reads Missing on its card and the glass (K15)", "CoolSynth") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A file not there: \"Missing\" in the red, its path and \"(file missing)\" on the hint line; put back, its name again");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        namespace pv3 = coolsynth::parameters::v3;
+        if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter(
+                pv3::typeParameterId({ pv3::Part::a, pv3::SlotKind::generator, 1 }))))
+            type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Sample"))));
+        const juce::String name = "CoolSynth K15 test/gone.wav";
+        const auto path = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(name);
+        path.getParentDirectory().deleteRecursively();
+        synth->setUserFile(0, 1, name);
+        expectEquals(synth->missingUserFile(0, 1), path.getFullPathName(), "the processor names the path");
+        synth->followMissingFiles(true); // the processor's once-a-second look, as its timer makes it
+        (void) panel->clickForMcp("lid");
+        (void) panel->clickForMcp("tab.layerA");
+        panel->frameNow();
+
+        auto& map = panel->board().map();
+        juce::Component* chooser = nullptr;
+        juce::String said;
+        for (const auto& e : map.all())
+            if (e.name.startsWith("card.A.G1.knob.") && e.valueText && e.valueText().startsWith("a file's list, Sample"))
+            {
+                chooser = e.component;
+                said = e.valueText();
+            }
+        expect(chooser != nullptr, "A G1's Sample place on its card");
+        if (chooser == nullptr)
+            return;
+        expect(said.contains("Sample = Missing, " + path.getFullPathName() + " (file missing)"), "read_screen: " + said);
+        expect(chooser->getHelpText().startsWith(path.getFullPathName() + " (file missing)"), "the hint line: " + chooser->getHelpText());
+        const auto& c = panel->board().skin().colours;
+        for (int look = 0; look < 2; ++look)
+        {
+            panel->board().setSkin(look, true);
+            const auto& lookColours = panel->board().skin().colours;
+            const float onPlate = coolsynth::kit::contrastRatio(lookColours.alarm, lookColours.plate);
+            logMessage(juce::String(look == 0 ? "Graphite" : "Silver") + ": Missing's red on the card's plate " + juce::String(onPlate, 2) + " to 1");
+            expect(onPlate >= 4.5f, juce::String(onPlate, 2));
+        }
+        panel->board().setSkin(0, true);
+
+        auto* glass = map.find("glass.A.G1");
+        expect(glass != nullptr && glass->getHelpText().contains(path.getFullPathName() + " (file missing)"), glass != nullptr ? glass->getHelpText() : juce::String("no block"));
+        const auto glassSaid = map.describe().fromFirstOccurrenceOf("glass.A.G1: ", false, false).upToFirstOccurrenceOf("\n", false, false);
+        expect(glassSaid.contains("MISSING shown in the red, " + path.getFullPathName() + " (file missing)"), "glass.A.G1: " + glassSaid);
+        const float onGlass = coolsynth::kit::contrastRatio(c.alarmOnDark, c.glassScreen);
+        logMessage("MISSING's red on the glass: " + juce::String(onGlass, 2) + " to 1; glass.A.G1 says " + glassSaid);
+        expect(onGlass >= 4.5f, juce::String(onGlass, 2));
+        expect(panel->describeForMcp().contains("(shown MISSING, " + path.getFullPathName() + " (file missing))"), "read_screen's glass line");
+        shootBothLooks(*panel, "k15-missing");
+
+        // put back: its name again
+        path.getParentDirectory().createDirectory();
+        juce::AudioBuffer<float> one(1, 4410);
+        one.clear();
+        if (auto out = path.createOutputStream())
+        {
+            juce::WavAudioFormat wav;
+            std::unique_ptr<juce::AudioFormatWriter> writer(wav.createWriterFor(out.release(), 44100.0, 1, 16, {}, 0));
+            if (writer != nullptr)
+                (void) writer->writeFromAudioSampleBuffer(one, 0, one.getNumSamples());
+        }
+        expect(synth->missingUserFile(0, 1).isEmpty(), "found: nothing missing");
+        synth->followMissingFiles(true); // the processor's once-a-second look, now
+        panel->frameNow();
+        expect(! panel->describeForMcp().contains("(file missing)"), "the glass follows");
+        for (const auto& e : map.all())
+            if (e.component == chooser && e.valueText)
+                expect(! e.valueText().contains("Missing") && e.valueText().contains("Sample = gone"), e.valueText());
+        path.getParentDirectory().deleteRecursively();
+        synth->setUserFile(0, 1, {});
+        editor.reset();
+        synth.reset();
+    }
+};
+
+static MissingFileMarkTests missingFileMarkTests;

@@ -725,6 +725,32 @@ juce::String SynthAudioProcessor::getUserFileStatus(int part, int slot) const
     return coolsynth::synth::v3::UserLibrary::instance().problem(handle);
 }
 
+juce::String SynthAudioProcessor::missingUserFile(int part, int slot) const
+{
+    const auto name = getUserFile(part, slot);
+    if (name.isEmpty())
+        return {};
+    const auto file = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(name);
+    return file.exists() ? juce::String() : file.getFullPathName();
+}
+
+void SynthAudioProcessor::followMissingFiles(bool now)
+{
+    if (! now && ++missingFileTicks < 100)
+        return; // once a second: it reads the disk
+    missingFileTicks = 0;
+    int missing = 0;
+    for (int part = 0; part < 2; ++part)
+        for (int slot = 1; slot <= coolsynth::parameters::v3::partGeneratorSlots; ++slot)
+            if (missingUserFile(part, slot).isNotEmpty())
+                missing |= 1 << (part * coolsynth::parameters::v3::partGeneratorSlots + slot - 1);
+    if (missing != missingFilesSeen)
+    {
+        missingFilesSeen = missing;
+        structureChanged();
+    }
+}
+
 bool SynthAudioProcessor::loadUserSoundsNow(int timeoutMilliseconds)
 {
     refreshUserSounds();
@@ -2112,8 +2138,8 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
 
     // Whose macros are which (D380): the new sound's 1 to 4 are 1 to 4 in layer A and 5 to 8 in layer B. A kept layer B
     // that reads 1 to 4 (the other half of a two-layer sound) moves to 5 to 8 first, so it goes on as it was.
-    // GAP (WP07 question): a kept layer B that reads 5 to 8 as well stays as it is, and a layer A sound that reads 5 to
-    // 8 meets the sound loaded into B there.
+    // A kept layer B that reads 5 to 8 as well stays as it is, and a layer A sound that reads 5 to 8 meets it there:
+    // B's macros hold their values and the hint line says so (D390, keepAMacros).
     const auto reads = [&](const std::vector<float>& values, const juce::String& prefix, int first)
     {
         for (const auto& [id, i] : indexOf)

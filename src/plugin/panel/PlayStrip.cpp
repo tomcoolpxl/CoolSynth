@@ -317,7 +317,7 @@ namespace coolsynth::panel
                 bool isReadOnly() const override { return true; }
                 juce::String getCurrentValueAsString() const override
                 {
-                    return juce::String(std::max(meter.shownDb[0], meter.shownDb[1]), 1) + " dB peak" + (meter.clipLit ? ", clipped" : "");
+                    return meter.peakWords() + (meter.clipLit ? ", clipped" : "");
                 }
                 void setValueAsString(const juce::String&) override {}
                 Meter& meter;
@@ -327,11 +327,18 @@ namespace coolsynth::panel
         }
 
     private:
-        /** WP11's words: the louder side as the meter shows it, "Out: -6.0 dB peak". GAP (WP10 question): silence has
-            no words of its own; it reads the meter's floor, "-100.0". */
+        /** The louder side as the meter shows it, "-6.0 dB peak"; silence at the meter's floor "-inf dB", the DAW term
+            (0.9.6, WP21). */
+        [[nodiscard]] juce::String peakWords() const
+        {
+            const float db = std::max(shownDb[0], shownDb[1]);
+            return db <= -99.95f ? juce::String("-inf dB") : juce::String(db, 1) + " dB peak";
+        }
+
+        /** WP11's words: "Out: -6.0 dB peak", "Out: -inf dB" in silence. */
         void showHint()
         {
-            const auto words = "Out: " + juce::String(std::max(shownDb[0], shownDb[1]), 1) + " dB peak";
+            const auto words = "Out: " + peakWords();
             if (words != getHelpText())
                 setHelpText(words);
         }
@@ -448,6 +455,9 @@ namespace coolsynth::panel
                        : laid.block.code.isEmpty() ? juce::String("no name shown") : juce::String("its tag alone");
             if (laid.block.mode.isNotEmpty() && ! laid.withMode)
                 shown << ", its mode " << laid.block.mode << " left out";
+            if (laid.block.missing.isNotEmpty()) // K15: MISSING in the red in its name's place
+                shown = laid.shown.isNotEmpty() ? "MISSING shown in the red, " + laid.block.missing + " (file missing)"
+                                                : "its tag alone, " + laid.block.missing + " (file missing)";
             return "block, " + what + ", " + shown + " (a click opens the lid on its card)";
         }
 
@@ -575,7 +585,7 @@ namespace coolsynth::panel
                    const int percent = text.retainCharacters("0123456789").getIntValue();
                    // "NO AUDIO" in a red that reads at 4.5 to 1 on each bar (measured: 5.3 on graphite, 4.7 on silver)
                    const auto& c = skin().colours;
-                   const auto ink = text.startsWith("CPU") ? cpuColour(c, percent) : c.light ? juce::Colour(0xffa01208u) : juce::Colour(0xffff6a58u);
+                   const auto ink = text.startsWith("CPU") ? cpuColour(c, percent) : c.alarm;
                    letterCaps(g, type::silk(), ink,text.toUpperCase(), 0.0f, inBar, static_cast<float>(load.getWidth()), juce::Justification::centredRight);
                })
     {
@@ -926,7 +936,7 @@ namespace coolsynth::panel
 
     juce::String PlayStrip::meterSays() const
     {
-        const auto db = [](float d) { return d <= -99.0f ? juce::String("silent") : juce::String(d, 1) + " dB"; };
+        const auto db = [](float d) { return d <= -99.95f ? juce::String("-inf dB") : juce::String(d, 1) + " dB"; }; // as its hint (0.9.6)
         return "meter, Out: left " + db(meter->shownDb[0]) + " (" + juce::String(meter->lit[0]) + " cells), right " + db(meter->shownDb[1]) + " ("
                + juce::String(meter->lit[1]) + " cells), the clip's cells " + (meter->clipLit ? "lit" : "dark");
     }
@@ -1263,6 +1273,8 @@ namespace coolsynth::panel
                         // a filter's mode after its name (D442 view 2): its Mode as the card prints it
                         if (auto* mode = modeSettingOf(synth.getValueTreeState(), slot.typeId.upToLastOccurrenceOf(".", false, false), slot.typeName))
                             row.back().mode = mode->getCurrentValueAsText();
+                        if (section == 0 && slot.code.startsWith("G"))
+                            row.back().missing = synth.missingUserFile(layer, slot.code.substring(1).getIntValue()); // K15
                     }
                 }
             }
@@ -1325,7 +1337,7 @@ namespace coolsynth::panel
                 const float shared = (M::meterX - fixed - gaps(line.size()) - gaps(effects.size())) / (static_cast<float>(line.size()) + nf);
                 w = w < 0.0f ? shared : std::min(w, shared);
             }
-        if (w < 0.0f && ! effects.empty()) // GAP (WP10 question): no layer sounds; the master effects share the room alone
+        if (w < 0.0f && ! effects.empty()) // no layer sounds: the master effects share the room alone (WP21: as built)
             w = (M::meterX - fixed - gaps(effects.size())) / nf;
         w = std::max(0.0f, w);
         out.w = w;
@@ -1373,7 +1385,9 @@ namespace coolsynth::panel
             b.tagWidth = b.block.code.isEmpty() ? 0.0f : static_cast<float>(b.block.code.length()) * 6.0f + 7.0f;
             b.nameX = b.block.code.isEmpty() ? b.x : b.x + b.tagWidth + 6.0f;
             const float room = b.x + b.w - b.nameX;
-            const auto full = b.block.name.toUpperCase(), brief = shortNameOf(b.block.name).toUpperCase();
+            // K15: a source whose file is not there reads "MISSING" in its name's place, as its card does
+            const auto full = b.block.missing.isNotEmpty() ? juce::String("MISSING") : b.block.name.toUpperCase();
+            const auto brief = b.block.missing.isNotEmpty() ? full : shortNameOf(b.block.name).toUpperCase();
             const auto withMode = b.block.mode.isEmpty() ? juce::String() : (b.block.name + dot + b.block.mode).toUpperCase();
             b.withMode = false;
             if (withMode.isNotEmpty() && widthOf(font, withMode) <= room)
@@ -1459,7 +1473,7 @@ namespace coolsynth::panel
             const auto what = b.block.code.isEmpty() ? juce::String("Amp") : b.block.code + " " + b.block.name;
             const juce::String owner = b.row == 0 ? "A" : b.row == 1 ? "B" : "Master";
             v.setTitle(owner + dot + what + (b.row == picture.muted ? dot + "muted" : juce::String())); // "A · G1 VA" (WP12), "· muted" (U6)
-            v.setHelpText(owner + dot + what + dot + "click: edit");
+            v.setHelpText(owner + dot + what + (b.block.missing.isNotEmpty() ? dot + b.block.missing + " (file missing)" : juce::String()) + dot + "click: edit");
             v.setAlpha(b.row == picture.muted ? 0.35f : 1.0f); // a muted layer's live traces dimmed with its row (U6)
             v.setVisible(true);
             // glass.A.G1, glass.A.amp, glass.A.I1, glass.master.F1 (WP10)
@@ -1545,7 +1559,9 @@ namespace coolsynth::panel
                     s << dot << b.block.mode; // "P1 SVF · HP", as printed (D442 view 2)
                 else if (b.block.mode.isNotEmpty())
                     s << " (its mode " << b.block.mode << " left out)";
-                if (b.form == 1)
+                if (b.block.missing.isNotEmpty())
+                    s << " (shown MISSING, " << b.block.missing << " (file missing))"; // K15
+                else if (b.form == 1)
                     s << " (shown " << b.shown << ")";
                 else if (b.form == 2)
                     s << (b.block.code.isEmpty() ? " (no name shown)" : " (its tag alone)");
@@ -1981,7 +1997,7 @@ namespace coolsynth::panel
                 letterOnBaseline(g, type::glassTag(), shadow ? juce::Colours::black : p.glassTagInk, b.block.code, o.x + b.x + 3.5f, o.y + b.y + 8.5f);
             }
             if (b.shown.isNotEmpty())
-                letterOnBaseline(g, type::glassName(), ink, b.shown, o.x + b.nameX, o.y + b.y + 8.5f);
+                letterOnBaseline(g, type::glassName(), b.block.missing.isNotEmpty() && ! shadow ? p.alarmOnDark : ink, b.shown, o.x + b.nameX, o.y + b.y + 8.5f);
         }
         g.setColour(ink.withAlpha(0.55f));
         g.strokePath(lines, juce::PathStrokeType(0.8f));
@@ -2029,7 +2045,7 @@ namespace coolsynth::panel
             arrows.lineTo(o.x + jx, o.y + lineA);
             arrows.lineTo(o.x + jx, o.y + lineF);
         }
-        else if (hasB) // GAP (WP10 question): a lone layer B, as a lone A, up to the effects' line
+        else if (hasB) // a lone layer B, as a lone A, up to the effects' line (D417, way B's symmetry)
         {
             arrows.startNewSubPath(o.x + laid.ends[1] + 7.0f, o.y + lineB);
             arrows.lineTo(o.x + jx, o.y + lineB);

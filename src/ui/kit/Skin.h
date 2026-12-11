@@ -20,6 +20,8 @@ namespace coolsynth::kit
         juce::Colour screen, barGround, barFill;                                  // the little screens, a bar's ground and fill
         juce::Colour knobLit, knobMid, knobDark, knobEdge, pointer, tick, paleLine, trace;
         juce::Colour lampOn, lampOff, onTag;                                      // the red lamp lit and off, lettering on a coloured tag
+        juce::Colour alarm;       // "NO AUDIO"'s red, 4.5 to 1 or better on the bar: a fault's word (0.9.6)
+        juce::Colour alarmOnDark; // the same red where the ground is dark in both looks (the glass)
         juce::Colour source, filter, effect;                                      // warm: the sound's path. effect is #d8553a in both
         juce::Colour valueBand;                                                   // a card knob's value band
         std::array<juce::Colour, 8> macro;                                        // what moves: the sound's 8 macros as picked (D380)

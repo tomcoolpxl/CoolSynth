@@ -157,6 +157,12 @@ public:
     void setSoundKind(const juce::String& kind) { currentSoundKind = kind; }
     /** Empty when the slot's file is in memory (or it names none), "still loading", or why it could not be read. */
     [[nodiscard]] juce::String getUserFileStatus(int part, int slot) const;
+    /** K15 (0.9.6): the full path of the slot's own file or kit when it is not there, else empty (no file named, or
+        found). Read from the disk each time, so a file put back is found at once. Message thread. */
+    [[nodiscard]] juce::String missingUserFile(int part, int slot) const;
+    /** K15: once a second (the 100 Hz timer), the slots' files looked for again; a file gone or put back raises the
+        structure epoch, so the card and the glass show it. `now`: at once (tests). Message thread. */
+    void followMissingFiles(bool now = false);
     /** Waits until every user file the patch names is read; false when one is missing or unreadable. */
     bool loadUserSoundsNow(int timeoutMilliseconds = 30000);
     /** Offline use: the lowest and highest notes the patch's sampled instruments were recorded at, read in if
@@ -590,6 +596,7 @@ private:
             owner.followRemoteControls(); // CLAP: the pages follow the panel (D216)
             owner.followMacroNames();     // the macros' host names follow the sounds (D248)
             owner.followUserFileForms();  // a slot's file levelled again when its slot changes between Sample and Grain
+            owner.followMissingFiles();   // a file gone or put back: the card and the glass say so (K15)
             owner.tellHostOfProgram();    // the host's preset field follows a load from the panel
             // A slot's type changed: its generic parameters have new names, which the host is told (D228; the VST3
             // wrapper sends the titles again, the CLAP's asks the host to rescan them).
@@ -721,6 +728,8 @@ private:
     std::atomic<bool> parameterNamesChanged { false }; // set on any thread, told to the host on the message thread
     std::atomic<std::uint32_t> parameterChanges { 0 };  // the parameter epoch (D375)
     std::atomic<std::uint32_t> structureChanges { 0 };  // the structure epoch (D375)
+    int missingFileTicks = 0;                             // K15: the timer's ticks to the next look for the slots' files
+    int missingFilesSeen = 0;                             // K15: a bit per slot (A G1 to B G3) whose file was not there
 public:
     /** True when the host is still to be told that parameter names changed (D228); for tests. */
     [[nodiscard]] bool hostToHearOfNewNames() const noexcept { return parameterNamesChanged.load(std::memory_order_acquire); }

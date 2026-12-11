@@ -1077,6 +1077,10 @@ namespace coolsynth::panel
 
     void Board::hintDrag()
     {
+        // a notice from the last action ("Modulation added", the box's x) goes as a new drag starts: its words are
+        // the drag's (0.9.6, TODO 62)
+        if (! dragHinted && cards->dragOn())
+            hint->setNotice({}, 0);
         dragHinted = cards->dragOn();
         hoverShown = dragHinted ? cards->dragLine() : juce::String();
         hint->setHover(hoverShown);
