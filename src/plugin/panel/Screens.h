@@ -121,6 +121,12 @@ namespace coolsynth::panel::screens
     [[nodiscard]] Picture pictureOf(int kind, const juce::String& type, const Reading&, const Outline& outline = {},
                                     const std::vector<std::vector<float>>* frames = nullptr);
 
+    /** A source combined with the slot before it (Sync, Ring, FM or AM; 0.9.7, WP23): one C4 cycle of what it plays, both
+        generators playing together, each at its own settings and pitch (`self` and `before` read every setting of the
+        two cards, Combine, Amount, Octave, Semitone and Fine among them), scaled to the glass. None when Combine is Off
+        or Live, or either slot has no single cycle (only VA, Wavetable, FM2, FM4, Chip and the TB-303 have). */
+    [[nodiscard]] std::optional<juce::Path> combined(const juce::String& type, const Reading& self, const juce::String& beforeType, const Reading& before);
+
     /** The approved page's path of a type (`kind` as above), or null: the measure at its starting settings. */
     [[nodiscard]] const char* pagePath(int kind, const juce::String& type);
 

@@ -27,6 +27,8 @@
 #include "synth/v3/ShaperProcessors.h"
 #include "synth/v3/SvfProcessor.h"
 #include "synth/v3/Tb303Generator.h"
+#include "synth/v3/VaGenerator.h"
+#include "synth/v3/WavetableGenerator.h"
 #include "synth/v3/UserLibrary.h"
 #include "synth/v3/Wavetables.h"
 
@@ -707,6 +709,69 @@ namespace coolsynth::panel::screens
             return out;
         }
 
+        /** One source slot played for a picture: its generator, its settings, its pitch (Octave, Semitone, Fine from C4,
+            as the voice gives it with or without Key Track at C4), its Combine with the slot before. */
+        struct Player
+        {
+            virtual ~Player() = default;
+            virtual void play(float* left, float* right, int samples) = 0;
+            virtual void linkTo(const coolsynth::synth::v3::GeneratorLink&) = 0;
+            [[nodiscard]] virtual coolsynth::synth::v3::GeneratorLink link() const = 0;
+        };
+
+        template <typename Generator>
+        struct PlayerOf final : Player
+        {
+            PlayerOf(const std::function<float(const char*)>& units, int block, float velocity)
+            {
+                namespace sv3 = coolsynth::synth::v3;
+                const auto& d = Generator::descriptor();
+                for (int i = 0; i < d.usedParams; ++i)
+                    params.p[static_cast<std::size_t>(i)] = units(d.params[static_cast<std::size_t>(i)].name);
+                params.pitchSemitones = 12.0f * units("Octave") + units("Semitone") + units("Fine") / 100.0f;
+                params.frequencyHz = static_cast<float>(261.6256 * std::exp2(params.pitchSemitones / 12.0f));
+                const int combine = juce::roundToInt(units("Combine"));
+                params.combine = combine >= 1 && combine <= 4 ? static_cast<sv3::Combine>(combine) : sv3::Combine::off;
+                params.combineAmount = juce::jlimit(0.0f, 1.0f, units("Amount"));
+                memory.allocate(Generator::memoryFloats(voiceRate, block) + 16);
+                generator = std::make_unique<Generator>();
+                generator->prepare(voiceRate, block, memory);
+                sv3::NoteContext struck;
+                struck.velocity = velocity;
+                generator->noteOn(struck);
+            }
+            void play(float* left, float* right, int samples) override { generator->process(left, right, samples, params); }
+            void linkTo(const coolsynth::synth::v3::GeneratorLink& in) override
+            {
+                if (params.combine != coolsynth::synth::v3::Combine::off)
+                    generator->setLink(in);
+            }
+            [[nodiscard]] coolsynth::synth::v3::GeneratorLink link() const override { return generator->link(); }
+
+            coolsynth::synth::v3::SlotParams params;
+            coolsynth::synth::v3::SlotMemory memory;
+            std::unique_ptr<Generator> generator;
+        };
+
+        /** The sources with one cycle to draw, as their generators play it; null for the others. */
+        std::unique_ptr<Player> playerFor(const juce::String& type, const std::function<float(const char*)>& units, int block)
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            if (type == "VA")
+                return std::make_unique<PlayerOf<sv3::VaGenerator>>(units, block, 1.0f);
+            if (type == "Wavetable")
+                return std::make_unique<PlayerOf<sv3::WavetableGenerator>>(units, block, 1.0f);
+            if (type == "FM2")
+                return std::make_unique<PlayerOf<sv3::FmGenerator>>(units, block, 1.0f);
+            if (type == "FM4")
+                return std::make_unique<PlayerOf<sv3::Fm4Generator>>(units, block, 1.0f);
+            if (type == "Chip")
+                return std::make_unique<PlayerOf<sv3::ChipGenerator>>(units, block, 1.0f);
+            if (type == "TB-303")
+                return std::make_unique<PlayerOf<sv3::Tb303Generator>>(units, block, 0.5f); // unaccented
+            return nullptr;
+        }
+
         /** A played cycle across the glass, as high as the FM2 page's waves; `scaled`: its largest swing to the page's. */
         juce::Path cyclePath(std::vector<double> cycle, bool scaled)
         {
@@ -1220,6 +1285,34 @@ namespace coolsynth::panel::screens
             out->outline = styleOutline(*loaded);
             return out;
         }, true);
+    }
+
+    std::optional<juce::Path> combined(const juce::String& type, const Reading& self, const juce::String& beforeType, const Reading& before)
+    {
+        const auto unitsOf = [](const Reading& r) { return [&r](const char* name) { return r.units ? r.units(name) : 0.0f; }; };
+        const int mode = juce::roundToInt(unitsOf(self)("Combine"));
+        if (mode < 1 || mode > 4)
+            return std::nullopt;
+        constexpr int block = 64;
+        auto first = playerFor(beforeType, unitsOf(before), block), second = playerFor(type, unitsOf(self), block);
+        if (first == nullptr || second == nullptr)
+            return std::nullopt;
+        // both play together, block by block, as a voice plays them; a cycle 31 ms in, its two samples' delay taken off
+        const double period = voiceRate / 261.6256;
+        const int start = static_cast<int>(std::lround(8.0 * period)) + coolsynth::synth::v3::generatorLatencySamples;
+        const int count = juce::roundToInt(period);
+        std::array<float, block> l1 {}, r1 {};
+        std::vector<float> left(static_cast<std::size_t>(start + count + block)), right(left.size());
+        for (int at = 0; at < start + count; at += block)
+        {
+            first->play(l1.data(), r1.data(), block);
+            second->linkTo(first->link());
+            second->play(left.data() + at, right.data() + at, block);
+        }
+        std::vector<double> cycle;
+        for (int i = 0; i <= count; ++i)
+            cycle.push_back(0.5 * (static_cast<double>(left[static_cast<std::size_t>(start + i)]) + right[static_cast<std::size_t>(start + i)]));
+        return cyclePath(std::move(cycle), true);
     }
 
     int readsDone() noexcept { return juce::SharedResourcePointer<Reader>()->done(); }

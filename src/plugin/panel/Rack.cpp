@@ -852,6 +852,12 @@ namespace coolsynth::panel
             outlineOf = -1;
             read = nullptr;
             waiting = false;
+            // a source after the first combines with the slot before it, when its Combine says so (0.9.7, WP23)
+            beforePrefix = beforeType = {};
+            beforeSettings.clear();
+            combinedLine.reset();
+            if (v.kind == mainKnobs::Kind::source && ! v.empty && v.code.startsWith("G") && v.code.substring(1).getIntValue() > 1)
+                beforePrefix = v.typeId.upToLastOccurrenceOf(".g", true, false) + juce::String(v.code.substring(1).getIntValue() - 1);
             // a source's own file (D207) is the processor's, by layer and slot: the read follows it (0.9.6)
             userLayer = v.section == 0 && v.code.startsWith("G") ? v.layer : -1;
             userSlot = v.code.startsWith("G") ? v.code.substring(1).getIntValue() : -1;
@@ -879,7 +885,16 @@ namespace coolsynth::panel
             else if (v.kind == mainKnobs::Kind::source && v.typeName == "VA")
             {
                 drawing = Drawing::wave;
-                ids = { idOf("Shape"), idOf("Pulse Width") }; // Unison and Detune do not change the picture
+                ids = { idOf("Shape"), idOf("Pulse Width") }; // alone, Unison and Detune do not change the picture
+                names = { "Shape", "Pulse Width" };
+                std::vector<mainKnobs::Setting> all(v.settings.main.begin(), v.settings.main.end()); // combined, every one does (0.9.7)
+                all.insert(all.end(), v.settings.rest.begin(), v.settings.rest.end());
+                for (const auto& s : all)
+                    if (s.id.isNotEmpty())
+                    {
+                        ids.push_back(s.id);
+                        names.add(s.name);
+                    }
             }
             else if (v.kind == mainKnobs::Kind::filter && (v.typeName == "SVF" || v.typeName == "Ladder"))
             {
@@ -956,20 +971,23 @@ namespace coolsynth::panel
                 now.insert(now.end(), 2, rack.processor().tempoBpm());
             // the outline from this reading: values still holds the last one (empty just after setUp)
             const bool outlineMoved = drawing == Drawing::type && readOutline(now);
-            if (now == values && textsNow == texts && ! outlineMoved)
+            const bool beforeMoved = readBefore();
+            if (now == values && textsNow == texts && ! outlineMoved && ! beforeMoved)
                 return false;
             values = std::move(now);
             texts = std::move(textsNow);
+            screens::Reading reading;
+            reading.place = [this](const juce::String& name) { return valueOf(values, name, 0); };
+            reading.units = [this](const juce::String& name) { return valueOf(values, name, 1); };
+            reading.text = [this](const juce::String& name)
+            {
+                const int i = names.indexOf(name);
+                return i >= 0 && i < texts.size() ? texts[i] : juce::String();
+            };
+            if (! beforePrefix.isEmpty())
+                combine(reading);
             if (drawing == Drawing::type)
             {
-                screens::Reading reading;
-                reading.place = [this](const juce::String& name) { return valueOf(values, name, 0); };
-                reading.units = [this](const juce::String& name) { return valueOf(values, name, 1); };
-                reading.text = [this](const juce::String& name)
-                {
-                    const int i = names.indexOf(name);
-                    return i >= 0 && i < texts.size() ? texts[i] : juce::String();
-                };
                 if (waiting) // a user's file or an instrument being read: nothing drawn until it is (0.9.6)
                 {
                     picture = {};
@@ -977,6 +995,11 @@ namespace coolsynth::panel
                 }
                 else
                     picture = screens::pictureOf(kind, type, reading, outline, read != nullptr ? &read->frames : nullptr);
+                if (combinedLine.has_value())
+                {
+                    picture.line = *combinedLine;
+                    picture.still = false;
+                }
             }
             if (inView(*this))
                 rack.repaints().ask(*this);
@@ -994,7 +1017,7 @@ namespace coolsynth::panel
             p.drawn = true;
             switch (drawing)
             {
-                case Drawing::wave: p.line = screens::wave(u(0), u(1)); break;
+                case Drawing::wave: p.line = combinedLine.has_value() ? *combinedLine : screens::wave(u(0), u(1)); break;
                 case Drawing::filter:
                     if (type == "Ladder") // its Bass the fourth
                         p.line = screens::filter(texts[2], n(0), u(1), 0.0f, true, 0, 0.5f, u(3));
@@ -1161,6 +1184,53 @@ namespace coolsynth::panel
         screens::Picture picture;
         juce::Colour colour;
         bool dim = false;
+        // Combine (0.9.7, WP23): the slot before's parameters ("pA.g1"), its type and settings as last read, and the
+        // combined cycle while this one combines with it
+        juce::String beforePrefix, beforeType;
+        std::vector<std::pair<juce::String, float>> beforeSettings;
+        std::optional<juce::Path> combinedLine;
+
+        /** Reads the slot before; true when its type or a setting moved. */
+        bool readBefore()
+        {
+            if (beforePrefix.isEmpty())
+                return false;
+            juce::String typeNow;
+            if (auto* t = rack.parameter(beforePrefix + ".type"))
+                typeNow = t->getCurrentValueAsText();
+            std::vector<std::pair<juce::String, float>> now;
+            for (int i = 1; i <= sv3::maxSlotParameters; ++i)
+                if (auto* p = rack.parameter(beforePrefix + ".p" + juce::String(i)))
+                    if (auto* generic = dynamic_cast<const pv::GenericSlotParameter*>(p))
+                        if (i <= generic->currentDescriptor().usedParams)
+                            now.emplace_back(juce::String(juce::CharPointer_UTF8(generic->currentDescriptor().params[static_cast<std::size_t>(i - 1)].name)), unitsOf(*p));
+            for (const auto& [name, suffix] : { std::pair<const char*, const char*> { "Octave", "oct" }, { "Semitone", "semi" }, { "Fine", "fine" } })
+                if (auto* p = rack.parameter(beforePrefix + "." + suffix))
+                    now.emplace_back(name, p->convertFrom0to1(p->getValue()));
+            if (typeNow == beforeType && now == beforeSettings)
+                return false;
+            beforeType = typeNow;
+            beforeSettings = std::move(now);
+            return true;
+        }
+
+        /** The combined cycle from this slot's reading and the slot before's (none while it does not combine). */
+        void combine(const screens::Reading& self)
+        {
+            combinedLine.reset();
+            if (beforePrefix.isEmpty() || (read != nullptr && ! read->frames.empty())) // a user's own table: not played here
+                return;
+            screens::Reading before;
+            before.units = [this](const juce::String& name)
+            {
+                for (const auto& [n, v] : beforeSettings)
+                    if (n == name)
+                        return v;
+                return 0.0f;
+            };
+            before.place = before.units;
+            combinedLine = screens::combined(type, self, beforeType, before);
+        }
     };
 
     /** A file or sample a slot reads in, in its knob's place (Setting::chooser). No drawing has one; settled as built
