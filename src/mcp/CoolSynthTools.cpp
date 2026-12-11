@@ -560,8 +560,8 @@ namespace coolsynth::mcp
                               if (! event.control.isValid())
                                   return textResult("Not a control: channel 1-16 and number 0-127.", true);
                               const auto& map = setup.map();
-                              const auto* place = map.placeFor(event.control);
-                              const auto* setting = place == nullptr ? map.settingFor(event.control) : nullptr;
+                              const auto* setting = map.settingFor(event.control); // before its place (K5)
+                              const auto* place = setting == nullptr ? map.placeFor(event.control) : nullptr;
                               const auto encoding = place != nullptr ? place->encoding : setting != nullptr ? setting->encoding : cm::Encoding::binaryOffset;
                               if (args.hasProperty("steps"))
                               {

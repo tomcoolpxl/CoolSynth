@@ -1135,13 +1135,15 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         built as picked (D464, D465) with Silver's darker numbers; "Matrix (WP16)" holds it.
     - The controllers builder, after that:
       - ~~U1 and K9 (MIDI inputs off on a fresh install, "detected and mapped" said anyway)~~, ~~K8 (the MiniLab
-        cannot be learned or set up while its driver is on)~~, K5 (a learned knob still numbered on the card,
-        Remove leaves it dead), ~~K10 (knobs 5 to 8 dead with the lid closed)~~, ~~K11 (a view of what each hardware
-        knob holds)~~, K13 (a learn that hears nothing never says why), K14 (the setup takes a key for a button),
+        cannot be learned or set up while its driver is on)~~, ~~K5 (a learned knob still numbered on the card,
+        Remove leaves it dead)~~, ~~K10 (knobs 5 to 8 dead with the lid closed)~~, ~~K11 (a view of what each hardware
+        knob holds)~~, ~~K13 (a learn that hears nothing never says why)~~, ~~K14 (the setup takes a key for a button)~~,
         ~~TODO 59's MIDI learn~~: "Controller: the MiniLab 3 driver, MIDI learn and the guided setup (K8)",
         "Controller: MIDI inputs on a fresh install (U1, K9)", "Controller: knobs 5 to 8 on a free macro (K10)" and
         "MCP server" (the marks) hold them.
-        K5, K13 and K14 wait for after 0.9.2 (item 63).
+        K5, K13 and K14 waited for after 0.9.2 (item 63); built in 0.9.3: "Controller (0.9.3)" and "MCP server
+        (0.9.3): controllers" hold them. K14's other two points (Knob 1 first, Cancel putting the mapping back) are
+        not built.
       - ~~The keeping paper's polish on controllers: Preferences saying "MIDI controller: None" while the driver
         drives it; "in use by another app: notes only" untrue in the app; the browse knob learned as binary
         offset going two steps left~~: held by "Controller" and "Panel: controller setup" (0.9.2 controller bundle 1).
@@ -1179,7 +1181,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       but Atelier would show as a second copy of its room at the end (against WP14's K17 note: a later sound is
       listed inside its room). `src/plugin/AuditionEditor.cpp`, unused, still lists in bank order.
     - Found by the controllers builder on the way to 0.9.2, not built:
-      - A learn or a forget is no undo step (the keeping paper); in a host that keeps Ctrl+Z it cannot be taken back.
+      - ~~A learn or a forget is no undo step (the keeping paper); in a host that keeps Ctrl+Z it cannot be taken
+        back.~~ Each is one step in 0.9.3; "Controller (0.9.3)" holds it.
       - With the lid open and no card open, knobs 5 to 8 stay on the macros: the hand-off (K10) is for the closed lid.
       - A browse knob learned while turned only left and fast (61 and 62, never 63) is taken for offset-gap.
       - The first start after an upgrade from 0.9.0 opens every MIDI input once: 0.9.0 kept no list of inputs seen.

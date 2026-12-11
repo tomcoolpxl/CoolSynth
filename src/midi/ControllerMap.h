@@ -85,7 +85,13 @@ namespace coolsynth::midi
         [[nodiscard]] const SettingLink* settingFor(const ControlId& control) const noexcept;
         [[nodiscard]] const PlaceLink* linkOf(Place place) const noexcept;
         [[nodiscard]] const SettingLink* linkOf(const juce::String& parameterId) const noexcept;
-        /** Links a place, or a setting; whatever that control or that place or setting had before is let go. */
+        /** The learned setting that has this control, an open channel matching either way; a setting goes before the
+            place the same control is linked to (K5). */
+        [[nodiscard]] const SettingLink* settingOver(const ControlId& control) const noexcept;
+        /** True when the place is linked and a control of it is not taken by a learned setting (K5). */
+        [[nodiscard]] bool placeHeld(Place place) const noexcept;
+        /** Links a place; whatever that control or that place had before is let go. A setting takes its control from
+            other settings only: a place linked to it stays under it, and has it back when the setting is removed (K5). */
         void link(Place place, ControlId control, Encoding encoding);
         /** One more control for a place that keeps the ones it has: a controller whose programs send different
             numbers for the same knob (the MiniLab 3, D216). The control still stands for this place only. */

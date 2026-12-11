@@ -705,7 +705,8 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
                         action();
                 return;
         }
-        setup.setMap(std::move(changed));
+        // one undo step (0.9.3); a place a removed setting had taken its control from has it back (K5)
+        self->synth.performUndoableControllerEdit("Remove MIDI mapping " + label, [&setup, &changed] { setup.setMap(std::move(changed)); });
         self->panelBoard->setNotice("MIDI mapping removed.", 2500);
     });
 }
@@ -877,7 +878,8 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
                 changed.link(parameterId, h.control, h.encoding);
             else
                 changed.link(place, h.control, h.encoding);
-            setup.setMap(std::move(changed));
+            // one undo step (0.9.3): Ctrl+Z gives the mapping back as it was
+            self->synth.performUndoableControllerEdit("MIDI learn " + what, [&setup, &changed] { setup.setMap(std::move(changed)); });
             // WP11 (D403): "Brightness: CC 74 ch 1", "(relative)" for an endless knob (a knob and a fader look alike)
             self->panelBoard->setNotice(what + ": " + shortControl(h.control)
                                             + (! h.button && h.encoding != cm::Encoding::absolute ? juce::String(" (relative)") : juce::String()), 6000);

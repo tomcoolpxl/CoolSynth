@@ -228,7 +228,8 @@ namespace coolsynth::ui
             (a plugin's host decides that, so there it is a mapping with links). D406's outline and K11's badges show
             then; with none, the panel as without a controller. */
         [[nodiscard]] bool controllerSetUp() const;
-        /** The controller has knob 1-8 / fader 1-4: the MiniLab all; another controller the places its setup links. */
+        /** The controller has knob 1-8 / fader 1-4: the MiniLab all; another controller the places its setup links. Not
+            one a learned setting has (K5): it moves that setting, not the card's knob. */
         [[nodiscard]] bool controllerHasKnob(int knob) const;
         [[nodiscard]] bool controllerHasFader(int fader) const;
         /** K11: the controller's marks on the panel knob of this setting, as the controller holds it now: "1" to "8" for

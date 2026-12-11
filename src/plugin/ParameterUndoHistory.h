@@ -21,6 +21,7 @@ namespace coolsynth::plugin
             juce::String patchName;
             bool patchDirty = false;
             juce::String sound; // what the processor keeps beside the values: each layer's sound and the macros' names (D380)
+            juce::String controllers; // a learn's or a Remove's step: the controller's whole mapping, as JSON; empty for any other step
         };
 
         static constexpr int maximumDepth = 200;
@@ -75,6 +76,10 @@ namespace coolsynth::plugin
 
         bool canUndo() const noexcept { return ! undoStack.empty(); }
         bool canRedo() const noexcept { return ! redoStack.empty(); }
+
+        /** The step an undo or a redo gives back is a learn's or a Remove's: the controller's mapping goes back with it. */
+        bool undoHasControllers() const noexcept { return canUndo() && undoStack.back().controllers.isNotEmpty(); }
+        bool redoHasControllers() const noexcept { return canRedo() && redoStack.back().controllers.isNotEmpty(); }
 
         juce::String getUndoLabel() const { return canUndo() ? undoStack.back().label : juce::String {}; }
         juce::String getRedoLabel() const { return canRedo() ? redoStack.back().label : juce::String {}; }

@@ -2528,3 +2528,100 @@ public:
 };
 
 static McpFirstMinutesTests mcpFirstMinutesTests;
+
+/* D443 for 0.9.3's controller repairs: K5's numbers as a screen reader gets the card's knobs, K13's words on the hint
+   line, the learn and the Remove on Undo's line, K14's words on the guided setup's line; the messages through the
+   processor's MIDI input, as a controller sends them. */
+class McpControllerFixesTests final : public juce::UnitTest
+{
+public:
+    McpControllerFixesTests() : juce::UnitTest("MCP server (0.9.3): controllers, a learn, Remove, the guided setup", "Tools") {}
+
+    void runTest() override
+    {
+        namespace cm = coolsynth::midi;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("K5, K13, undo: read_access, read_screen's hint line and Undo's line");
+        auto& setup = cm::ControllerSetup::instance();
+        const auto* mpk = cm::readyProfile("akai.mpkmini3");
+        expect(mpk != nullptr);
+        if (mpk == nullptr)
+            return;
+        setup.useForTesting(mpk->map);
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->prepareToPlay(48000.0, 128);
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                synth->setCurrentProgram(i);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(31, "tools/call", json(arguments))); };
+        auto readScreen = [&] { panel->frameNow(); return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
+        auto access = [&](const juce::String& name) { panel->frameNow(); return firstText(call(R"({"name":"read_access","arguments":{"name":")" + name + R"("}})")); };
+        auto click = [&](const juce::String& name)
+        {
+            const auto answer = firstText(call(R"({"name":"click","arguments":{"name":")" + name + R"("}})"));
+            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            panel->frameNow();
+        };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+        const auto play = [&](const juce::MidiMessage& m)
+        {
+            juce::AudioBuffer<float> buffer(2, 128);
+            juce::MidiBuffer midi;
+            midi.addEvent(m, 0);
+            synth->processBlock(buffer, midi);
+            synth->flushMappedControllerEventsSync();
+        };
+        if (! panel->describeForMcp(false).contains("the lid open"))
+            click("lid");
+        click("tab.layerA");
+        synth->getInterfaceModel().openSlot(0, 1, 0);
+        panel->frameNow();
+        expect(access("card.A.P1.knob.1").contains("Controller knob 1"), access("card.A.P1.knob.1"));
+
+        click("card.A.P1.knob.2.menu");
+        click("card.A.P1.knob.2.menu.MIDI learn");
+        setup.learnStartedAgoForTesting(5100.0);
+        setup.finishLearningNow();
+        auto hint = lineOf(readScreen(), "HINT LINE: ");
+        expect(hint.contains("Nothing received") && hint.contains("Esc"), "K13 on read_screen: " + hint);
+        for (int v : { 60, 61, 62, 63, 62, 61, 60 })
+            play(juce::MidiMessage::controllerEvent(1, 70, v));
+        setup.finishLearningNow();
+        expect(! access("card.A.P1.knob.1").contains("Controller knob 1"), "K5: knob 1 no longer on the card's knob 1: " + access("card.A.P1.knob.1"));
+        expect(access("card.A.P1.knob.2").contains("CC 70"), "the learned CC said: " + access("card.A.P1.knob.2"));
+        auto undo = lineOf(readScreen(), "  undo: ");
+        expect(undo.contains("MIDI learn"), "the learn on Undo's line: " + undo);
+        click("card.A.P1.knob.2.menu");
+        click("card.A.P1.knob.2.menu.Remove MIDI mapping");
+        expect(access("card.A.P1.knob.1").contains("Controller knob 1"), "Remove gives knob 1 back: " + access("card.A.P1.knob.1"));
+        undo = lineOf(readScreen(), "  undo: ");
+        expect(undo.contains("Remove MIDI mapping"), "the Remove on Undo's line: " + undo);
+        click("undo");
+        expect(setup.map().settings.size() == 1, "undone by its name: the mapping back");
+
+        beginTest("K14: the guided setup's heard line says a key is no button");
+        setup.useForTesting({});
+        panel->showControllerSetup();
+        panel->frameNow();
+        click("controller.guided");
+        click("controller.step.skip");
+        play(juce::MidiMessage::noteOn(1, 64, static_cast<juce::uint8>(100)));
+        play(juce::MidiMessage::noteOff(1, 64));
+        const auto heard = lineOf(readScreen(), "  controller.step.heard: ");
+        expect(heard.contains("That was a key"), heard);
+        click("controller.step.done");
+        click("controller.close");
+        editor.reset();
+        setup.useForTesting({});
+    }
+};
+
+static McpControllerFixesTests mcpControllerFixesTests;

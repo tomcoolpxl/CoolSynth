@@ -23,8 +23,9 @@ namespace coolsynth::ui
         }
         followSetup();
         const auto& map = setup.map();
-        const auto* place = map.placeFor(event.control);
-        const auto* setting = place == nullptr ? map.settingFor(event.control) : nullptr;
+        // a learned setting before the place the same control is linked to: the place waits under it (K5)
+        const auto* setting = map.settingFor(event.control);
+        const auto* place = setting == nullptr ? map.placeFor(event.control) : nullptr;
         if (place == nullptr && setting == nullptr)
             return;
 

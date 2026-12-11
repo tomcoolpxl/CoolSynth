@@ -5,6 +5,7 @@
 
 #include "SlotClipboard.h"
 #include "midi/ControllerSetup.h"
+#include "midi/MiniLab3Protocol.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
@@ -1926,9 +1927,14 @@ namespace coolsynth::ui
 
     bool InterfaceModel::controllerHasKnob(int knob) const
     {
+        namespace cm = coolsynth::midi;
         if (knob < 1 || knob > knobsPerPage)
             return false;
-        return hardware || coolsynth::midi::ControllerSetup::instance().map().linkOf(coolsynth::midi::knobPlace(knob)) != nullptr;
+        // a knob a learned setting has holds no card's knob: no number on the card (K5); Remove gives it back
+        const auto& map = cm::ControllerSetup::instance().map();
+        if (hardware)
+            return map.settingOver({ cm::ControlId::Kind::cc, 1, cm::minilab3::knobControllers[static_cast<std::size_t>(knob - 1)] }) == nullptr;
+        return map.placeHeld(cm::knobPlace(knob));
     }
 
     bool InterfaceModel::controllerHasFader(int fader) const
@@ -1936,7 +1942,10 @@ namespace coolsynth::ui
         namespace cm = coolsynth::midi;
         if (fader < 1 || fader > 4)
             return false;
-        return hardware || cm::ControllerSetup::instance().map().linkOf(static_cast<cm::Place>(static_cast<int>(cm::Place::fader1) + fader - 1)) != nullptr;
+        const auto& map = cm::ControllerSetup::instance().map();
+        if (hardware)
+            return map.settingOver({ cm::ControlId::Kind::cc, 1, cm::minilab3::faderControllers[static_cast<std::size_t>(fader - 1)] }) == nullptr;
+        return map.placeHeld(static_cast<cm::Place>(static_cast<int>(cm::Place::fader1) + fader - 1));
     }
 
     juce::StringArray InterfaceModel::controllerBadgesOf(const juce::String& parameterId) const

@@ -257,6 +257,7 @@ if(BUILD_TESTING)
             tests/AtelierFirstTests.cpp
             tests/MatrixPickTests.cpp
             tests/FirstMinutesTests.cpp
+            tests/ControllerFixesTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

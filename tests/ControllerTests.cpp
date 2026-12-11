@@ -44,7 +44,15 @@ public:
             map.link(Place::knob2, cc(22), Encoding::binaryOffset);
             expect(map.placeFor(cc(21)) == nullptr, "knob 2 let CC 21 go");
             map.link("brightness", cc(22), Encoding::absolute);
-            expect(map.linkOf(Place::knob2) == nullptr, "a setting took CC 22 from the place");
+            // 0.9.3 (K5): the setting goes first, the place waits under it and has it back when the setting is removed
+            expect(map.settingFor(cc(22)) != nullptr && map.linkOf(Place::knob2) != nullptr && ! map.placeHeld(Place::knob2),
+                   "a setting took CC 22 from the place, which waits under it");
+            map.link("cutoff", cc(22), Encoding::absolute);
+            expect(map.linkOf("brightness") == nullptr, "another setting takes it from the first");
+            map.forget("cutoff");
+            expect(map.placeHeld(Place::knob2), "the place has it back");
+            map.forget(Place::knob2);
+            map.link("brightness", cc(22), Encoding::absolute);
             map.link(Place::shift, cc(64), Encoding::absolute);
             map.link(Place::back, cc(1), Encoding::absolute);
             expect(map.linkOf(Place::shift) == nullptr && map.linkOf(Place::back) == nullptr, "sustain and mod wheel stay the sound's");
@@ -147,14 +155,14 @@ public:
 
         beginTest("learning_belongs_to_the_coolsynth_that_asked");
         {
-            // Two CoolSynths in one host, fed the same keyboard (review of D211).
+            // Two CoolSynths in one host, fed the same keyboard (review of D211); pads on channel 10, as a key is no button (K14).
             auto& setup = ControllerSetup::instance();
             setup.useForTesting({});
             const int first = 0, second = 0;
             int firstHeard = 0, secondHeard = 0;
             const int firstToken = setup.learn(&first, ControllerSetup::Expect::press,
                                                [&firstHeard](const ControllerSetup::Heard&) { ++firstHeard; });
-            setup.hear({ { ControlId::Kind::note, 1, 60 }, 100, true }, &second);
+            setup.hear({ { ControlId::Kind::note, 10, 60 }, 100, true }, &second);
             expectEquals(firstHeard, 0, "the other CoolSynth's copy of a move does not count");
             expect(setup.learningWith(firstToken));
 
@@ -163,9 +171,9 @@ public:
             expect(! setup.learningWith(firstToken) && setup.learningWith(secondToken), "a later learning takes over");
             setup.stopLearning(firstToken);
             expect(setup.learningWith(secondToken), "the first one's window closing leaves the second listening");
-            setup.hear({ { ControlId::Kind::note, 1, 61 }, 100, true }, &first);
+            setup.hear({ { ControlId::Kind::note, 10, 61 }, 100, true }, &first);
             expectEquals(secondHeard, 0);
-            setup.hear({ { ControlId::Kind::note, 1, 61 }, 100, true }, &second);
+            setup.hear({ { ControlId::Kind::note, 10, 61 }, 100, true }, &second);
             expectEquals(secondHeard, 1);
             expectEquals(firstHeard, 0);
             expect(! setup.isLearning());
