@@ -72,7 +72,8 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override;
 
-    // The factory bank as host programs, named "Room: Preset".
+    // The factory bank as host programs, named "Room: Preset", and after them one entry for a sound of the player's own
+    // ("My sounds: <name>"), which the host's preset field shows while one plays (0.9.3); choosing it in the host loads nothing.
     int getNumPrograms() override;
     /** The sound a new CoolSynth starts with, the user's choice (D193: Contact; D212: Main Stage's Reese), and its
         program number (-1 if gone). Reset the sound comes back to it. */
@@ -85,7 +86,9 @@ public:
         (layerA, which every state since D194 has) nor a saved sound's file. A saved sound the player named "Init" is
         none. */
     [[nodiscard]] static bool isOldDefaultState(const juce::XmlElement& root);
-    int getCurrentProgram() override { return currentProgram; }
+    /** The host's program: the factory sound playing in layer A, or past the factory's, the list's last entry, which
+        names the saved (or other own) sound playing (0.9.3: the host's preset field named the last factory sound). */
+    int getCurrentProgram() override;
     /** A host's program change, the MCP's load_preset, the audition page: the factory sound whole. On the message
         thread it is one undo step, as every other load (WP14); elsewhere it loads with no step. */
     void setCurrentProgram(int index) override;
@@ -319,6 +322,7 @@ public:
         juce::File mySound;
         juce::String name;
         bool combination = false; // loaded whole as one of a combination's two layers; a copy is not
+        juce::String missingFile; // a saved sound's path a project named that is not here: written back on save (TODO 60)
         [[nodiscard]] bool combinedWith(const LayerSound& other) const
         {
             return (program >= 0 && program == other.program) || (mySound != juce::File() && mySound == other.mySound);
@@ -332,6 +336,13 @@ public:
     /** The first library instrument a factory sound plays that is not installed ("Steinway Grand"), empty when every
         one is (WP14: the browser greys such a sound and says why). Reads the disk: call it per row shown, not per frame. */
     [[nodiscard]] static juce::String missingInstrumentOf(int program);
+    /** The same for a saved sound, from its file's XML (TODO 60): its Sample slots' instruments by the names saved beside
+        their fractions. */
+    [[nodiscard]] static juce::String missingInstrumentIn(const juce::XmlElement& savedSound);
+    /** The library instruments a saved sound's Sample slots play, as (instrument, style), read once from its file; and
+        the first of them not installed now, empty for none (the browser checks it each time a row is shown). */
+    [[nodiscard]] static std::vector<std::pair<int, int>> instrumentsIn(const juce::XmlElement& savedSound);
+    [[nodiscard]] static juce::String firstNotInstalled(const std::vector<std::pair<int, int>>& instruments);
     /** A preset that fills both layers: it loads whole, wherever it is picked (D194). */
     [[nodiscard]] static bool isCombination(int program);
     /** Picks a factory sound for one layer (D194). A combination loads whole. A single sound fills `layer` and leaves
@@ -814,6 +825,9 @@ private:
     [[nodiscard]] int programNamed(const juce::String& name, const juce::String& room, int layer, bool combination) const;
     /** A saved sound's name whose file is not here: "Supersaw (file missing)" (K7). */
     [[nodiscard]] static juce::String withFileMissing(const juce::String& name);
+    /** The name as saved, the mark taken off: the file is here again (TODO 60). */
+    [[nodiscard]] static juce::String withoutFileMissing(const juce::String& name);
+    juce::String playingMissingFile; // TODO 60: the whole saved sound's path a project named that is not here, kept for its save
     /** The names the panel shows: the sound's, each layer's and the macros'; a load that changes only them is a step. */
     [[nodiscard]] juce::String shownNames() const;
     // D390: a layer's macros held at its sound's own starting values while knobs 5 to 8 stay layer A's (NaN: the knob)
@@ -928,6 +942,10 @@ private:
     coolsynth::ui::ViewState viewState;                            // D375
     double editorScale = 1.0;                                      // the window's scale, with the project
     int programToldToHost = -1;                                    // the program the host last heard of
+    juce::String ownNameToldToHost;                                // and the own sound's name it last heard of (0.9.3)
+    std::atomic<bool> ownSoundForHost { false };                   // the host's program is the list's last entry (0.9.3)
+    juce::SpinLock ownNameLock;                                    // the last entry's name, read by the host's threads
+    juce::String ownNameForHost;
     int panelThemeChosen = 0;                                      // D375, WP04: graphite
     bool panelValueMarksChosen = true;
     std::unique_ptr<coolsynth::ui::ControllerInput> controllerInput; // after it: it plays on the model (D211)

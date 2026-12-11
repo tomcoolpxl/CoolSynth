@@ -1352,11 +1352,25 @@ int SynthAudioProcessor::drainTake(std::vector<float>& left, std::vector<float>&
 
 int SynthAudioProcessor::getNumPrograms()
 {
-    return coolsynth::presets::getFactoryPresetCount();
+    // the factory's, by K17's numbers, then the entry for a sound of the player's own (0.9.3)
+    return coolsynth::presets::getFactoryPresetCount() + 1;
+}
+
+int SynthAudioProcessor::getCurrentProgram()
+{
+    return ownSoundForHost.load(std::memory_order_relaxed) ? coolsynth::presets::getFactoryPresetCount() : currentProgram;
 }
 
 const juce::String SynthAudioProcessor::getProgramName(int index)
 {
+    if (index >= coolsynth::presets::getFactoryPresetCount())
+    {
+        // a VST3 host's preset field reads the program's name: the saved sound playing, not the last factory one
+        const juce::SpinLock::ScopedLockType lock(ownNameLock);
+        return ownNameForHost.isNotEmpty() ? "My sounds: " + ownNameForHost : juce::String("My sounds");
+    }
+    if (index < 0)
+        return {};
     const auto& preset = coolsynth::presets::getFactoryPreset(index);
     return preset.category + ": " + (preset.section.isNotEmpty() ? preset.section + ": " : juce::String()) + preset.name;
 }
@@ -1412,6 +1426,12 @@ void SynthAudioProcessor::setCurrentProgram(int index)
 {
     if (index < 0 || index >= getNumPrograms())
         return;
+    // the own sound's entry chosen in the host: nothing loads, and the host is told its field again (0.9.3)
+    if (index >= coolsynth::presets::getFactoryPresetCount())
+    {
+        programToldToHost = -1;
+        return;
+    }
     // A host's program change is one undo step, as every other load (WP14). JUCE's VST3 wrapper calls this from the
     // edit controller (ProgramChangeParameter::setNormalized), which a VST3 host calls on its UI thread; anywhere else
     // it loads with no step, as the undo history is the message thread's.
@@ -1425,7 +1445,7 @@ void SynthAudioProcessor::setCurrentProgram(int index)
 
 void SynthAudioProcessor::applyProgram(int index)
 {
-    if (index < 0 || index >= getNumPrograms())
+    if (index < 0 || index >= coolsynth::presets::getFactoryPresetCount())
         return;
     dropRefusedState(); // a sound chosen: a refused project is no longer kept (K1)
     setSoloLayer(-1);   // a whole sound is heard whole: solo ends with it (U6, as a mixer's solo is not a sound's)
@@ -1496,10 +1516,72 @@ juce::String SynthAudioProcessor::missingInstrumentOf(int program)
     return {};
 }
 
+juce::String SynthAudioProcessor::missingInstrumentIn(const juce::XmlElement& savedSound)
+{
+    return firstNotInstalled(instrumentsIn(savedSound));
+}
+
+juce::String SynthAudioProcessor::firstNotInstalled(const std::vector<std::pair<int, int>>& instruments)
+{
+    namespace sv3 = coolsynth::synth::v3;
+    for (const auto& [instrument, style] : instruments)
+        if (! sv3::SampleLibrary::instance().installed(instrument, style))
+            return juce::String(sv3::InstrumentCatalogue::instance().at(instrument).name);
+    return {};
+}
+
+std::vector<std::pair<int, int>> SynthAudioProcessor::instrumentsIn(const juce::XmlElement& savedSound)
+{
+    std::vector<std::pair<int, int>> out;
+    namespace sv3 = coolsynth::synth::v3;
+    namespace keys = coolsynth::presets::sampleKeys;
+    // the parameter state: the file's child that holds the PARAMs (a saved sound), or the element itself
+    const juce::XmlElement* state = &savedSound;
+    for (auto* child : savedSound.getChildIterator())
+        if (child->getChildByName(apvtsParameterChildType) != nullptr)
+        {
+            state = child;
+            break;
+        }
+    std::map<juce::String, float> values;
+    for (auto* p : state->getChildWithTagNameIterator(apvtsParameterChildType))
+        values[p->getStringAttribute(apvtsParameterIdProperty)] = static_cast<float>(p->getDoubleAttribute(apvtsParameterValueProperty));
+    const auto* names = state->getChildByName(keys::tag);
+    const auto& d = sv3::SampleGenerator::descriptor();
+    for (const bool layerB : { false, true })
+        for (int slot = 1; slot <= 8; ++slot)
+        {
+            const juce::String prefix = juce::String(layerB ? "pB.g" : "pA.g") + juce::String(slot);
+            const auto type = values.find(prefix + ".type");
+            if (type == values.end() || juce::roundToInt(type->second) != sv3::generatorType::sample)
+                continue;
+            const auto first = values.find(prefix + ".p" + juce::String(sv3::SampleGenerator::sample + 1));
+            if (first == values.end())
+                continue;
+            // the name saved beside the fraction (WP15 bundle 7), else the fraction in 0.9.0's list
+            const auto name = names != nullptr ? names->getStringAttribute(keys::keyOf(layerB, slot)) : juce::String();
+            const float fraction = keys::fractionFor(juce::jlimit(0.0f, 1.0f, first->second), name);
+            const int which = static_cast<int>(std::lround(sv3::descriptorToUnits(d.params[sv3::SampleGenerator::sample], fraction)));
+            if (which < sv3::SampleGenerator::firstInstrument)
+                continue; // a made sample: always there
+            const auto styleAt = values.find(prefix + ".p" + juce::String(sv3::SampleGenerator::style + 1));
+            const int style = styleAt == values.end() ? 0
+                            : static_cast<int>(std::lround(sv3::descriptorToUnits(d.params[sv3::SampleGenerator::style], styleAt->second)));
+            out.emplace_back(which - sv3::SampleGenerator::firstInstrument, juce::jmax(0, style));
+        }
+    return out;
+}
+
 juce::String SynthAudioProcessor::withFileMissing(const juce::String& name)
 {
     static const juce::String mark = " (file missing)";
     return name.endsWith(mark) ? name : name + mark;
+}
+
+juce::String SynthAudioProcessor::withoutFileMissing(const juce::String& name)
+{
+    static const juce::String mark = " (file missing)";
+    return name.endsWith(mark) ? name.dropLastCharacters(mark.length()) : name;
 }
 
 int SynthAudioProcessor::programNamed(const juce::String& name, const juce::String& room, int layer, bool combination) const
@@ -1551,7 +1633,7 @@ int SynthAudioProcessor::programNamed(const juce::String& name, const juce::Stri
 
 void SynthAudioProcessor::loadSound(int program)
 {
-    if (program < 0 || program >= getNumPrograms())
+    if (program < 0 || program >= coolsynth::presets::getFactoryPresetCount())
         return;
     if (replayingLoads)
     {
@@ -2114,7 +2196,7 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
 
 void SynthAudioProcessor::loadSoundIntoLayer(int program, int layer)
 {
-    if (program < 0 || program >= getNumPrograms())
+    if (program < 0 || program >= coolsynth::presets::getFactoryPresetCount())
         return;
     if (isCombination(program))
     {
@@ -2404,7 +2486,7 @@ void SynthAudioProcessor::setLayerSound(int layer, int program, const juce::File
 {
     auto& sound = layerSounds[layer == 1 ? 1u : 0u];
     sound = {};
-    sound.program = program >= 0 && program < getNumPrograms() ? program : -1;
+    sound.program = program >= 0 && program < coolsynth::presets::getFactoryPresetCount() ? program : -1;
     sound.mySound = mySound;
     sound.name = name;
     layerSounds[0].combination = layerSounds[1].combination = false; // a copy, not a combination
@@ -2701,9 +2783,21 @@ bool SynthAudioProcessor::tellHostOfProgram()
 {
     // A load from the panel moves the program; the host's preset field reads it again only when told (JUCE's VST3
     // wrapper then sets its program list's value; one the host set itself is equal and nothing is sent).
-    if (currentProgram == programToldToHost)
+    // A sound of the player's own in layer A (a saved sound, or one a project named that the bank has not): the list's
+    // last entry, named for it (0.9.3), so the field no longer names the last factory sound.
+    const auto& a = layerSounds[0];
+    const bool own = a.program < 0 && a.name.isNotEmpty();
+    ownSoundForHost.store(own, std::memory_order_relaxed);
+    if (own && a.name != ownNameToldToHost)
+    {
+        const juce::SpinLock::ScopedLockType lock(ownNameLock);
+        ownNameForHost = a.name;
+    }
+    const int program = getCurrentProgram();
+    if (program == programToldToHost && (! own || a.name == ownNameToldToHost))
         return false;
-    programToldToHost = currentProgram;
+    programToldToHost = program;
+    ownNameToldToHost = own ? a.name : juce::String();
     updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withProgramChanged(true));
     return true;
 }
@@ -2886,7 +2980,7 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
             restorePlayingSound(getPatchName(), xml->getStringAttribute("layerARoom"), xml->getStringAttribute(processorStateMySoundProperty));
             if (xml->hasAttribute("layerA")) // each layer's own sound (D194), by its name and room (WP14 F1)
             {
-                bool missing = false;
+                bool missing = false, back = false;
                 for (int layer = 0; layer < 2; ++layer)
                 {
                     const juce::String key = layer == 0 ? "layerA" : "layerB";
@@ -2895,19 +2989,26 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
                     const auto path = xml->getStringAttribute(key + "File");
                     if (path.isNotEmpty() && coolsynth::isFullPathHere(path))
                         if (const juce::File file(path); file.existsAsFile())
+                        {
                             sound.mySound = file;
+                            // saved while it was gone, here again: named as saved (TODO 60)
+                            back = back || withoutFileMissing(sound.name) != sound.name;
+                            sound.name = withoutFileMissing(sound.name);
+                        }
                     sound.combination = xml->getBoolAttribute(key + "Combination", false);
                     if (path.isNotEmpty() && sound.mySound == juce::File() && sound.name.isNotEmpty())
                     {
-                        // a saved sound whose file is not here is never taken for a factory sound of its name (K7)
+                        // a saved sound whose file is not here is never taken for a factory sound of its name (K7);
+                        // its path is kept and saved again, so the project finds the file when it is back (TODO 60)
                         sound.name = withFileMissing(sound.name);
+                        sound.missingFile = path;
                         missing = true;
                     }
                     else if (sound.mySound == juce::File() && sound.name.isNotEmpty())
                         sound.program = programNamed(sound.name, xml->getStringAttribute(key + "Room"), layer, sound.combination);
                     layerSounds[static_cast<std::size_t>(layer)] = sound;
                 }
-                if (missing)
+                if (missing || back)
                 {
                     // the whole sound's name as updatePatchName joins it, its edit marks as they are
                     const auto& sa = layerSounds[0];
@@ -3162,6 +3263,7 @@ void SynthAudioProcessor::restorePlayingSound(const juce::String& name, const ju
     // whatever played (D193). Now the sound is found again, by its file or its name; old names are read as renamed. A
     // sound the bank does not have is no factory sound, rather than the wrong one. The macro names the state keeps.
     playingMySoundFile = juce::File();
+    playingMissingFile = {};
     layerSounds = {};
     const bool bPlays = layerHasSound(1);
     if (mySoundPath.isNotEmpty())
@@ -3169,20 +3271,26 @@ void SynthAudioProcessor::restorePlayingSound(const juce::String& name, const ju
         if (coolsynth::isFullPathHere(mySoundPath))
             if (const juce::File file(mySoundPath); file.existsAsFile())
             {
+                // a project saved while the file was gone, opened with it back: named as saved (TODO 60)
+                const auto plain = withoutFileMissing(name);
+                if (plain != name)
+                    setPatchIdentity(plain, isPatchDirty());
                 playingMySoundFile = file;
-                layerSounds[0] = { -1, file, name, bPlays };
+                layerSounds[0] = { -1, file, plain, bPlays };
                 if (bPlays)
-                    layerSounds[1] = { -1, file, name, true };
+                    layerSounds[1] = { -1, file, plain, true };
                 return;
             }
         // A saved sound whose file is not here (another computer, renamed in Explorer) is named as saved, with "(file
-        // missing)", and never taken for the factory sound of the same name (K7): its settings are the state's.
+        // missing)", and never taken for the factory sound of the same name (K7): its settings are the state's. Its
+        // path is kept and saved again with the project, which finds the file when it is back (TODO 60).
         playingFactorySound = false;
+        playingMissingFile = mySoundPath;
         const auto shown = withFileMissing(name);
         setPatchIdentity(shown, isPatchDirty());
-        layerSounds[0] = { -1, {}, shown, bPlays };
+        layerSounds[0] = { -1, {}, shown, bPlays, mySoundPath };
         if (bPlays)
-            layerSounds[1] = { -1, {}, shown, true };
+            layerSounds[1] = { -1, {}, shown, true, mySoundPath };
         return;
     }
 
@@ -3214,15 +3322,19 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
     root->setAttribute(processorStatePatchDirtyProperty, isPatchDirty());
     if (playingMySoundFile != juce::File())
         root->setAttribute(processorStateMySoundProperty, playingMySoundFile.getFullPathName()); // D193
+    else if (playingMissingFile.isNotEmpty() && layerSounds[0].missingFile == playingMissingFile)
+        root->setAttribute(processorStateMySoundProperty, playingMissingFile); // a missing file's path kept (TODO 60)
     for (int layer = 0; layer < 2; ++layer) // what each layer plays (D194)
     {
         const auto& sound = layerSounds[static_cast<std::size_t>(layer)];
         const juce::String key = layer == 0 ? "layerA" : "layerB";
         root->setAttribute(key, sound.name);
-        if (const auto room = roomOf(sound.program); room.isNotEmpty() && sound.mySound == juce::File())
+        if (const auto room = roomOf(sound.program); room.isNotEmpty() && sound.mySound == juce::File() && sound.missingFile.isEmpty())
             root->setAttribute(key + "Room", room); // WP14 F1: a name can be in two rooms; optional, 0.9.0 has none
         if (sound.mySound != juce::File())
             root->setAttribute(key + "File", sound.mySound.getFullPathName());
+        else if (sound.missingFile.isNotEmpty())
+            root->setAttribute(key + "File", sound.missingFile); // its file not here: the path kept (TODO 60)
         root->setAttribute(key + "Combination", sound.combination);
     }
     root->setAttribute(processorStateMacrosProperty, joinNames(soundMacroNames)); // the sound's 8 (D380)
@@ -3617,6 +3729,7 @@ coolsynth::plugin::ParameterUndoHistory::Snapshot SynthAudioProcessor::captureSn
         sound.setAttribute(key, s.name);
         sound.setAttribute(key + "Program", s.program);
         sound.setAttribute(key + "File", s.mySound.getFullPathName());
+        sound.setAttribute(key + "Missing", s.missingFile); // TODO 60
         sound.setAttribute(key + "Combination", s.combination);
     }
     sound.setAttribute(processorStateMacrosProperty, joinNames(soundMacroNames));
@@ -3650,6 +3763,7 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
             s.program = sound->getIntAttribute(key + "Program", -1);
             const auto path = sound->getStringAttribute(key + "File");
             s.mySound = path.isNotEmpty() && coolsynth::isFullPathHere(path) ? juce::File(path) : juce::File();
+            s.missingFile = sound->getStringAttribute(key + "Missing"); // TODO 60
             s.combination = sound->getBoolAttribute(key + "Combination");
         }
         // the host's program and the arrows follow the sound the step gives back (a program change undone, WP14)

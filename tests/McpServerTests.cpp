@@ -36,6 +36,7 @@
 #include "presets/MySounds.h"
 #include "presets/Ratings.h"
 #include "synth/v3/Modulation.h"
+#include "synth/v3/SampleLibrary.h"
 #include "synth/v3/UserLibrary.h"
 #include "ui/controls/Knob.h"
 #include "interface/SlotClipboard.h"
@@ -2625,3 +2626,64 @@ public:
 };
 
 static McpControllerFixesTests mcpControllerFixesTests;
+
+/* D443 for 0.9.3's keeping: a saved sound whose library instrument is not installed reads greyed on read_screen's My
+   sounds rows, and its row is pictured. */
+class McpKeepingFixesTests final : public juce::UnitTest
+{
+public:
+    McpKeepingFixesTests() : juce::UnitTest("MCP server (0.9.3): keeping, a saved sound greyed", "Tools") {}
+
+    void runTest() override
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("TODO 60: My sounds' row of a saved Steinway Grand reads greyed, and why, with no library");
+        const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth MCP keeping 093");
+        (void) folder.deleteRecursively();
+        coolsynth::presets::MySounds::setFolderForTesting(folder.getChildFile("My Sounds"));
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Steinway Grand")
+                synth->setCurrentProgram(i);
+        expect(synth->saveMySound("My Steinway", false) == SynthAudioProcessor::SaveResult::saved);
+        auto& library = sv3::SampleLibrary::instance();
+        const auto root = library.root();
+        const auto nowhere = folder.getChildFile("no library");
+        (void) nowhere.createDirectory();
+        library.setRoot(nowhere);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel != nullptr)
+        {
+            juce::Component* shown = editor.get();
+            coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+            auto call = [&](const juce::String& arguments) { return server.handleMessage(request(32, "tools/call", json(arguments))); };
+            panel->board().openBrowser();
+            panel->frameNow();
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"browser.tab.mine"}})")).startsWith("Clicked"), "My sounds by name");
+            panel->frameNow();
+            const auto screen = firstText(call(R"({"name":"read_screen","arguments":{}})"));
+            juce::String line, row; // the browser's row, not the sound list's
+            for (const auto& l : juce::StringArray::fromLines(screen))
+                if (l.trim().startsWith("browser.row.") && l.contains("My Steinway"))
+                {
+                    line = l.trim();
+                    row = line.upToFirstOccurrenceOf(":", false, false);
+                    break;
+                }
+            logMessage("the row: " + line);
+            expect(line.contains("(greyed: Steinway Grand is not installed)"), "read_screen: " + line);
+            const auto shot = call(R"({"name":"screenshot","arguments":{"area":")" + row + R"(","zoom":1}})");
+            expect(shot["result"]["content"][0]["type"].toString() == "image", "a picture of " + row);
+            panel->board().browser().hide();
+        }
+        library.setRoot(root);
+        editor.reset();
+        coolsynth::presets::MySounds::setFolderForTesting({});
+        (void) folder.deleteRecursively();
+    }
+};
+
+static McpKeepingFixesTests mcpKeepingFixesTests;

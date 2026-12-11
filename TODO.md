@@ -1088,11 +1088,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       react to turning it. So the earlier reading is wrong in part: they did not expect fixed knobs, they found
       four dead ones. Traced by the review `WP15-ux-review-keeping-and-controllers.md`.
 60. Left by the loading builder (WP14's bundles 1 to 4 and the K bundle, 2026-12-06), not done:
-    - Saved sounds whose library instrument is not installed are not greyed in My sounds; only factory sounds are
-      checked. The check is made when the rows are listed, so an instrument installed while the app runs shows on
-      the next listing.
-    - A project's saved sound whose file is gone loads as "<name> (file missing)" and drops the file's path: saving
-      the project again no longer points at the file, should it come back.
+    - ~~Saved sounds whose library instrument is not installed are not greyed in My sounds; only factory sounds are
+      checked.~~ Greyed and named in 0.9.3; "Keeping (0.9.3)" holds it. The check is made when the rows are listed,
+      so an instrument installed while the app runs shows on the next listing.
+    - ~~A project's saved sound whose file is gone loads as "<name> (file missing)" and drops the file's path:
+      saving the project again no longer points at the file, should it come back.~~ The path is kept in 0.9.3, and
+      the file found again; "Keeping (0.9.3)" holds it.
     - ~~The refused project's bytes (K1) are read by a save on another thread while the message thread may let them
       go on a load~~: guarded by a lock in the 0.9.1 bundle; "Loading (0.9.1)" holds it (20 of 24 saves torn without).
     - A 0.9.0 sound must never leave the bank (K17's order): taking one out would move every later program number.
@@ -1186,8 +1187,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - With the lid open and no card open, knobs 5 to 8 stay on the macros: the hand-off (K10) is for the closed lid.
       - A browse knob learned while turned only left and fast (61 and 62, never 63) is taken for offset-gap.
       - The first start after an upgrade from 0.9.0 opens every MIDI input once: 0.9.0 kept no list of inputs seen.
-      - After a saved sound loads, the host's program still names the last factory sound: a VST3 program list holds
-        factory sounds only (K17's numbers).
+      - ~~After a saved sound loads, the host's program still names the last factory sound: a VST3 program list
+        holds factory sounds only (K17's numbers).~~ In 0.9.3 the list's last entry names it; "Keeping (0.9.3)"
+        holds it.
       - The paper's "Into" (the browser's target for a card) is not kept with the project; the lid, tab and scale are.
       - Escape, Backspace and Enter on the closed lid's list follow the arrows' rule in a host: only after a click on
         the list.

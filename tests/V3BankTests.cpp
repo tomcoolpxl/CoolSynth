@@ -351,9 +351,10 @@ genv = attack=4000 times=8
         beginTest("the_bank_is_the_processors_program_list");
         {
             auto processor = std::make_unique<SynthAudioProcessor>();
-            expectEquals(processor->getNumPrograms(), coolsynth::presets::getFactoryPresetCount());
+            // the factory bank, then one entry for a sound of the player's own (0.9.3, the host's preset field)
+            expectEquals(processor->getNumPrograms(), coolsynth::presets::getFactoryPresetCount() + 1);
             int moogBass = -1;
-            for (int i = 0; i < processor->getNumPrograms(); ++i)
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
                 if (coolsynth::presets::getFactoryPreset(i).name == "Moog Bass")
                     moogBass = i;
             expect(moogBass >= 0);

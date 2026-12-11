@@ -133,7 +133,7 @@ public:
 
         // the host's own list: the processor's programs, by the same numbers
         auto synth = std::make_unique<SynthAudioProcessor>();
-        expectEquals(synth->getNumPrograms(), p::getFactoryPresetCount());
+        expectEquals(synth->getNumPrograms(), p::getFactoryPresetCount() + 1, "the factory's, then the own sound's entry (0.9.3)");
         for (const auto& s : soundsAt090)
         {
             const auto name = synth->getProgramName(s.program);
