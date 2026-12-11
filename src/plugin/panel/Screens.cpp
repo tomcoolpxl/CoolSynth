@@ -15,6 +15,7 @@
 
 #include "synth/v3/Envelope.h"
 #include "synth/v3/Fm4Generator.h"
+#include "synth/v3/LadderProcessor.h"
 #include "synth/v3/SampleLibrary.h"
 #include "synth/v3/Samples.h"
 #include "synth/v3/ShaperProcessors.h"
@@ -51,15 +52,21 @@ namespace coolsynth::panel::screens
             return example::svfCutoff + (x - 34.0f) * (example::ladderCutoff - example::svfCutoff) / (67.0f - 34.0f);
         }
 
-        /** The modes the drawing has no picture of, from the filter's real response (D381): x as cornerOf has it, y the
-            level, its pass band at 30 as the drawn filters' and 0.45 a dB (at that scale the drawing's own SVF high-pass
-            at 120 Hz is the real one's within 4), from 4 to the foot at 64. `h` takes s at the cutoff 1. */
+        /** A filter's real response (D381; every mode since 0.9.7, WP23): x as cornerOf has it, y the level, its pass
+            band at 30 and 0.45 a dB, from 4 to the foot at 64. `h` is the analog prototype, s at the cutoff 1; the
+            filters are trapezoidal (a bilinear transform at the cutoff), so a frequency f plays as s = j tan(pi f / fs) /
+            tan(pi fc / fs), at 48 kHz and with the cutoff held where the processors hold it (10 Hz to 21.6 kHz). Above
+            half the rate nothing plays: the line keeps its level there. */
         juce::Path response(float cutoff, const std::function<std::complex<float>(std::complex<float>)>& h)
         {
             constexpr float perDb = 0.45f;
+            constexpr double rate = 48000.0, pi = juce::MathConstants<double>::pi;
+            const double fc = juce::jlimit(10.0, 0.45 * rate, 20.0 * std::pow(1000.0, static_cast<double>(cutoff))); // the knob's 20 Hz to 20 kHz
+            const double warpedCutoff = std::tan(pi * fc / rate);
             const auto yAt = [&](float x)
             {
-                const float w = std::pow(1000.0f, placeAt(x) - cutoff); // the knob's 20 Hz to 20 kHz, logarithmic
+                const double f = std::min(20.0 * std::pow(1000.0, static_cast<double>(placeAt(x))), 0.4999 * rate);
+                const float w = static_cast<float>(std::tan(pi * f / rate) / warpedCutoff);
                 const float level = std::abs(h({ 0.0f, w }));
                 return juce::jlimit(4.0f, 64.0f, 30.0f - perDb * 20.0f * std::log10(std::max(level, 1.0e-6f)));
             };
@@ -118,7 +125,7 @@ namespace coolsynth::panel::screens
         return p;
     }
 
-    juce::Path filter(const juce::String& mode, float cutoff, float resonance, float morph, bool ladder, int character, float curve)
+    juce::Path filter(const juce::String& mode, float cutoff, float resonance, float morph, bool ladder, int character, float curve, float bass)
     {
         float place = juce::jlimit(0.0f, 1.0f, cutoff);
         const float r = juce::jlimit(0.0f, 1.0f, resonance);
@@ -134,20 +141,45 @@ namespace coolsynth::panel::screens
                                                                 : static_cast<float>(Svf::sid6581Hz(Svf::sid8580Register(static_cast<double>(hz)))) * std::exp2(bright);
             place = std::log(juce::jmax(1.0f, chipHz) / 20.0f) / std::log(1000.0f);
         }
-        const float c = cornerOf(place);
-        juce::Path p;
         using Complex = std::complex<float>;
-        // The drawing has a high-pass and a low-pass; the other modes are their filter's real response (D381): the SVF's
-        // taps (its band-pass at a peak of 1, damping 1 / Q, Q 0.5 to 40) and the ladder's four stages in their loop.
-        const float k = ladder ? std::min(3.95f, r < 0.9f ? 4.0f * std::sqrt(r / 0.9f) : 4.0f + (r - 0.9f) * 10.0f) // below its own oscillation
-                               : chip ? Svf::sidDamping(sid, r) : Svf::dampingFor(r);
-        const auto svf = [k](Complex s, float low, float band, float high) { return (low + band * k * s + high * s * s) / (s * s + k * s + 1.0f); };
-        if (ladder && mode == "BP")
-            return response(place, [k](Complex s)
+        // Every mode is its filter's real response (D381; the Ladder's low- and high-pass and the SVF's high-pass since
+        // 0.9.7, WP23, before the drawing's hand curves): the SVF's taps (its band-pass at a peak of 1, damping 1 / Q,
+        // Q 0.5 to 40) and the ladder's four stages in their loop.
+        if (ladder)
+        {
+            // its loop's feedback as LadderProcessor sets it, held under 4 where the ladder starts to sing on its own (a
+            // sine at the cutoff, not a response); Bass puts back the low end the feedback takes, on the low-pass taps
+            const float k = std::min(3.95f, coolsynth::synth::v3::LadderProcessor::feedbackFor(r));
+            const float lift = 1.0f + juce::jlimit(0.0f, 1.0f, bass) * k;
+            const auto loop = [k](Complex g) { return 1.0f + k * g * g * g * g; };
+            if (mode == "BP")
+                return response(place, [&](Complex s)
+                {
+                    const Complex g = 1.0f / (1.0f + s);
+                    return 2.0f * (g - g * g) / loop(g) / (1.0f + 0.66f * k);
+                });
+            if (mode.startsWith("HP"))
+                return response(place, [&](Complex s)
+                {
+                    const Complex g = 1.0f / (1.0f + s);
+                    return (1.0f - g) * (1.0f - g) / loop(g) / (1.0f + 0.28f * k);
+                });
+            if (mode == "LP12")
+                return response(place, [&](Complex s)
+                {
+                    const Complex g = 1.0f / (1.0f + s);
+                    return lift * g * g / loop(g);
+                });
+            return response(place, [&](Complex s) // LP24
             {
                 const Complex g = 1.0f / (1.0f + s);
-                return 2.0f * (g - g * g) / (1.0f + k * g * g * g * g) / (1.0f + 0.66f * k);
+                return lift * g * g * g * g / loop(g);
             });
+        }
+        const float k = chip ? Svf::sidDamping(sid, r) : Svf::dampingFor(r);
+        // the 6581 lets a little of the dry sound round its filter
+        const float leak = character == 1 ? Svf::sid6581Leak : 0.0f;
+        const auto svf = [k, leak](Complex s, float low, float band, float high) { return (low + band * k * s + high * s * s) / (s * s + k * s + 1.0f) + leak; };
         if (mode == "BP")
             return response(place, [&](Complex s) { return svf(s, 0.0f, 1.0f, 0.0f); });
         if (mode == "Notch")
@@ -159,38 +191,11 @@ namespace coolsynth::panel::screens
         }
         if (mode == "LP+BP")
             return response(place, [&](Complex s) { return svf(s, 1.0f, 1.0f, 0.0f); });
-        if (! ladder && mode == "LP") // the SVF's own 12 dB an octave, not the ladder's LP24 (0.9.6, TODO 45)
-            return response(place, [&](Complex s) { return svf(s, 1.0f, 0.0f, 0.0f); });
-        if (chip && mode == "HP") // a chip's: its real response at its own cutoff and Q
-            return response(place, [&](Complex s) { return svf(s, 0.0f, 0.0f, 1.0f); });
         if (mode == "BP+HP")
             return response(place, [&](Complex s) { return svf(s, 0.0f, 1.0f, 1.0f); });
         if (mode.startsWith("HP"))
-        {
-            // the drawing's high-pass, with a peak at its corner as the low-pass has: none at the drawing's resonance, 26
-            // high (near the glass's top) at 1, as the low-pass's
-            const float peak = 30.0f - 26.0f * juce::jmax(0.0f, (r - example::svfResonance) / (1.0f - example::svfResonance));
-            const float start = c - 32.0f;
-            p.startNewSubPath(juce::jmin(2.0f, start), 62.0f);
-            if (start > 2.0f)
-                p.lineTo(start, 62.0f);
-            p.cubicTo(c - 14.0f, 62.0f, c - 12.0f, peak, c, peak);
-            p.cubicTo(c + 5.0f, peak, c + 5.0f, 30.0f, c + 13.0f, 30.0f);
-            p.lineTo(juce::jmax(94.0f, c + 13.0f), 30.0f);
-        }
-        else
-        {
-            // the drawing's low-pass: flat at y 30, its peak 10 high at a resonance of 0.05, then down to y 64;
-            // the peak grows with the resonance, 26 high (near the glass's top) at 1
-            const float peak = 30.0f - (10.0f + (juce::jlimit(0.0f, 1.0f, resonance) - example::ladderResonance) * 16.0f / 0.95f);
-            p.startNewSubPath(juce::jmin(2.0f, c - 13.0f), 30.0f);
-            p.lineTo(c - 13.0f, 30.0f);
-            p.cubicTo(c - 5.0f, 30.0f, c - 5.0f, peak, c, peak);
-            p.cubicTo(c + 7.0f, peak, c + 9.0f, 58.0f, c + 27.0f, 64.0f);
-            if (c + 27.0f < 94.0f)
-                p.lineTo(94.0f, 64.0f);
-        }
-        return p;
+            return response(place, [&](Complex s) { return svf(s, 0.0f, 0.0f, 1.0f); });
+        return response(place, [&](Complex s) { return svf(s, 1.0f, 0.0f, 0.0f); }); // LP: 12 dB an octave (0.9.6, TODO 45)
     }
 
     juce::Path taps(float feedback, float timeMs)

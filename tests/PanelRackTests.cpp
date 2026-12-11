@@ -237,11 +237,12 @@ public:
             same("VA's Saw", sc::wave(2.0f, 0.5f), sc::drawn::saw);
             moved("VA's Shape", sc::wave(2.0f, 0.5f), sc::wave(0.0f, 0.5f));
             moved("a pulse's width", sc::wave(3.0f, 0.5f), sc::wave(3.0f, 0.2f));
-            same("the SVF's HP at 120 Hz", sc::filter("HP", sc::example::svfCutoff, sc::example::svfResonance), sc::drawn::hp);
+            // the SVF's high-pass and the Ladder's low-pass are their real responses since 0.9.7 (WP23), no longer the
+            // drawing's hand curves: "Screens (0.9.7): the filters' screens against a quiet sweep" holds them to the objects
             moved("the SVF's Cutoff", sc::filter("HP", sc::example::svfCutoff, 0.1f), sc::filter("HP", 0.6f, 0.1f));
-            same("the Ladder's LP24 at 12 kHz", sc::filter("LP24", sc::example::ladderCutoff, sc::example::ladderResonance), sc::drawn::lp);
-            moved("the Ladder's Cutoff", sc::filter("LP24", sc::example::ladderCutoff, 0.05f), sc::filter("LP24", 0.5f, 0.05f));
-            moved("the Ladder's Resonance", sc::filter("LP24", 0.7f, 0.05f), sc::filter("LP24", 0.7f, 0.8f));
+            moved("the Ladder's Cutoff", sc::filter("LP24", sc::example::ladderCutoff, 0.05f, 0.0f, true), sc::filter("LP24", 0.5f, 0.05f, 0.0f, true));
+            moved("the Ladder's Resonance", sc::filter("LP24", 0.7f, 0.05f, 0.0f, true), sc::filter("LP24", 0.7f, 0.8f, 0.0f, true));
+            moved("the Ladder's Bass", sc::filter("LP24", 0.5f, 0.6f, 0.0f, true, 0, 0.5f, 0.0f), sc::filter("LP24", 0.5f, 0.6f, 0.0f, true, 0, 0.5f, 1.0f));
             moved("a mode", sc::filter("LP", 0.5f, 0.1f), sc::filter("BP", 0.5f, 0.1f));
             {
                 // D381: the modes the drawing has no picture of, from the real response; the high-pass's peak
@@ -268,7 +269,8 @@ public:
                 moved("LP+BP against LP>HP", sc::filter("LP+BP", 0.5f, 0.1f), sc::filter("LP>HP", 0.5f, 0.1f, 0.0f));
                 moved("BP+HP against LP>HP", sc::filter("BP+HP", 0.5f, 0.1f), sc::filter("LP>HP", 0.5f, 0.1f, 1.0f));
                 moved("the Ladder's band-pass is its own", sc::filter("BP", 0.5f, 0.5f, 0.0f, true), sc::filter("BP", 0.5f, 0.5f));
-                expect(yAt(sc::filter("HP", 0.5f, 0.6f), corner) < 30.0f - 10.0f, "the high-pass's peak with resonance: " + juce::String(yAt(sc::filter("HP", 0.5f, 0.6f), corner)));
+                // the SVF's real high-pass at Q 6.9 (Resonance 0.6): 16.8 dB over its pass band at the corner, 7.6 high
+                expect(yAt(sc::filter("HP", 0.5f, 0.6f), corner) < 30.0f - 7.0f, "the high-pass's peak with resonance: " + juce::String(yAt(sc::filter("HP", 0.5f, 0.6f), corner)));
                 moved("the high-pass's Resonance", sc::filter("HP", 0.5f, 0.1f), sc::filter("HP", 0.5f, 0.6f));
             }
             same("the Delay's taps", sc::taps(sc::example::delayFeedback, sc::example::delayTimeMs), sc::drawn::delay);

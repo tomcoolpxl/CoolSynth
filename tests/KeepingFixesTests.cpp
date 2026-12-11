@@ -442,21 +442,16 @@ public:
             const float place = 0.6f, r = 0.1f;
             const auto svf = screens::filter("LP", place, r, 0.0f, false), ladder = screens::filter("LP", place, r, 0.0f, true);
             // past the corner: 12 dB an octave against 24, the SVF's line higher (less far down)
-            float corner = 0.0f, top = 1.0e9f; // the ladder's peak stands on the corner
-            for (juce::Path::Iterator i(ladder); i.next();)
-                if (i.elementType == juce::Path::Iterator::cubicTo && i.y3 < top) // the drawn peak: a curve's end
-                {
-                    top = i.y3;
-                    corner = i.x3;
-                }
-            logMessage("20 units past the corner: SVF y " + juce::String(yAt(svf, corner + 20.0f), 1) + ", ladder y " + juce::String(yAt(ladder, corner + 20.0f), 1));
-            expect(yAt(svf, corner + 20.0f) < yAt(ladder, corner + 20.0f) - 5.0f, "the SVF falls slower");
+            // the corner where the screens put a cutoff (cornerOf); both are their real responses since 0.9.7 (WP23)
+            const float corner = 34.0f + (place - screens::example::svfCutoff) * 33.0f / (screens::example::ladderCutoff - screens::example::svfCutoff);
+            logMessage("10 units past the corner (two octaves): SVF y " + juce::String(yAt(svf, corner + 10.0f), 1) + ", ladder y " + juce::String(yAt(ladder, corner + 10.0f), 1));
+            expect(yAt(svf, corner + 10.0f) < yAt(ladder, corner + 10.0f) - 5.0f, "the SVF falls slower");
             const auto clean = screens::filter("LP", 1.0f, r, 0.0f, false, 0, 0.5f);
             const auto sid8580 = screens::filter("LP", 1.0f, r, 0.0f, false, 2, 0.5f);
             const auto sid6581 = screens::filter("LP", 0.5f, 0.6f, 0.0f, false, 1, 0.5f);
             expect(! (clean == sid8580), "the 8580 holds its cutoff under 12.5 kHz: its picture differs at the top");
             expect(! (screens::filter("LP", 0.5f, 0.6f, 0.0f, false, 0, 0.5f) == sid6581), "the 6581's curve and steps");
-            expect(yAt(sid8580, 92.0f) > yAt(clean, 92.0f), "the 8580 darker at the top");
+            expect(yAt(sid8580, 69.0f) > yAt(clean, 69.0f), "the 8580 darker at the top"); // x 69: 16 kHz, under half the rate (both are 0 there, 0.9.7)
 
             // the card's screen reads them: P1 an SVF at SID 8580, its cutoff at the top
             auto& rack = board.rack();
@@ -480,10 +475,10 @@ public:
                 panel->frameNow();
                 const auto shown = rack.screenOf(1, 0).line;
                 logMessage("P1 " + rack.viewOf(1, 0).typeName + ", character " + character->getCurrentValueAsText() + ", cutoff "
-                           + cutoff->getCurrentValueAsText() + "; y at 92: shown " + juce::String(yAt(shown, 92.0f), 1) + ", clean "
-                           + juce::String(yAt(clean, 92.0f), 1) + ", 8580 " + juce::String(yAt(sid8580, 92.0f), 1));
+                           + cutoff->getCurrentValueAsText() + "; y at 16 kHz: shown " + juce::String(yAt(shown, 69.0f), 1) + ", clean "
+                           + juce::String(yAt(clean, 69.0f), 1) + ", 8580 " + juce::String(yAt(sid8580, 69.0f), 1));
                 expect(! (shown == screens::filter("LP", 1.0f, 0.1f, 0.0f, false, 0, 0.5f)), "not the clean SVF's picture");
-                expect(yAt(shown, 92.0f) > yAt(clean, 92.0f), "the card's screen darker at the top, as the 8580");
+                expect(yAt(shown, 69.0f) > yAt(clean, 69.0f), "the card's screen darker at the top, as the 8580");
             }
         }
         editor.reset();
