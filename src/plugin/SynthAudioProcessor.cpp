@@ -1428,6 +1428,7 @@ void SynthAudioProcessor::applyProgram(int index)
     if (index < 0 || index >= getNumPrograms())
         return;
     dropRefusedState(); // a sound chosen: a refused project is no longer kept (K1)
+    setSoloLayer(-1);   // a whole sound is heard whole: solo ends with it (U6, as a mixer's solo is not a sound's)
     currentProgram = index;
     playingFactorySound = true;
     const auto& preset = coolsynth::presets::getFactoryPreset(index);
@@ -3120,6 +3121,7 @@ bool SynthAudioProcessor::loadMySoundWhole(const juce::File& file)
     for (const auto& [p, value] : faders)
         p->setValueNotifyingHost(value);
     keepLocked(held); // a locked setting keeps its value (WP11)
+    setSoloLayer(-1); // heard whole (U6)
 
     playingMySoundFile = file;
     soundMacroNames = splitNames(root != nullptr ? root->getStringAttribute(mySoundMacrosProperty) : juce::String()); // its 8 (D380)

@@ -135,11 +135,50 @@ int PanelEditor::designHeight() const { return panelBoard != nullptr ? panelBoar
 
 int PanelEditor::screenHeight() const
 {
-    const auto& displays = juce::Desktop::getInstance().getDisplays();
-    const auto* display = isOnDesktop() || getPeer() != nullptr ? displays.getDisplayForRect(getScreenBounds()) : nullptr;
-    if (display == nullptr)
-        display = displays.getPrimaryDisplay();
-    return display != nullptr ? juce::roundToInt(display->userBounds.getHeight()) : 100000;
+    int area = 100000;
+    if (screenForTesting.has_value())
+        area = *screenForTesting;
+    else
+    {
+        const auto& displays = juce::Desktop::getInstance().getDisplays();
+        const auto* display = isOnDesktop() || getPeer() != nullptr ? displays.getDisplayForRect(getScreenBounds()) : nullptr;
+        if (display == nullptr)
+            display = displays.getPrimaryDisplay();
+        if (display != nullptr)
+            area = juce::roundToInt(display->userBounds.getHeight());
+    }
+    // U4: the app's window has a title bar and a frame the work area must hold too; a host's window is the host's
+    const int frame = frameForTesting >= 0 ? frameForTesting : windowFrame().getTopAndBottom();
+    return juce::jmax(100, area - frame);
+}
+
+juce::BorderSize<int> PanelEditor::windowFrame() const
+{
+    // The app's own window: the system's frame and title bar (JUCE's standalone window uses the native ones), and what
+    // the window holds above or under the editor; nothing until the window is on the screen, nothing in a host
+    if (! juce::JUCEApplicationBase::isStandaloneApp())
+        return {};
+    auto* window = getTopLevelComponent();
+    if (window == nullptr || window == this || ! window->isOnDesktop())
+        return {};
+    juce::BorderSize<int> frame;
+    if (auto* peer = window->getPeer())
+        if (const auto native = peer->getFrameSizeIfPresent())
+            frame = *native;
+    if (const int extra = window->getHeight() - getHeight(); extra > 0 && extra < 200)
+        frame.setTop(frame.getTop() + extra);
+    return frame;
+}
+
+juce::Point<int> PanelEditor::placeOnScreen(juce::Rectangle<int> window, int frameTop, int frameBottom, juce::Rectangle<int> area)
+{
+    // U4: the foot and its frame above the work area's (the taskbar's top), then the title bar in view, which wins
+    // when the window is too tall for both; across, inside the work area
+    int y = juce::jmin(window.getY(), area.getBottom() - frameBottom - window.getHeight());
+    y = juce::jmax(y, area.getY() + frameTop);
+    int x = juce::jmin(window.getX(), area.getRight() - window.getWidth());
+    x = juce::jmax(x, area.getX());
+    return { x, y };
 }
 
 void PanelEditor::fitToDesign()
@@ -148,7 +187,8 @@ void PanelEditor::fitToDesign()
     // height asked for is never more than the screen has: then the scale is lowered first (Live and Cubase break when
     // a plugin grows past the screen).
     const int h = designHeight();
-    const double scale = shownHeight > 0 && getHeight() > 0 ? static_cast<double>(getHeight()) / shownHeight : 1.0;
+    // the player's scale, not what a small screen forced on the last height (U4): the closed lid comes back to it
+    const double scale = synth.keptEditorScale();
     shownHeight = h;
     const int maxHeight = screenHeight();
     if (auto* limits = getConstrainer())
@@ -164,7 +204,10 @@ void PanelEditor::fitToDesign()
                             + ", the editor is " + juce::String(getWidth()) + " x " + juce::String(getHeight()) + ", asks " + juce::String(width)
                             + " x " + juce::String(height));
     if (width != getWidth() || height != getHeight())
+    {
+        const juce::ScopedValueSetter<bool> guard(fitting, true);
         setSize(width, height);
+    }
     else
         resized();
     // The app's own window follows the editor's size a moment later: then it is moved up if it grew past the screen's
@@ -182,13 +225,19 @@ void PanelEditor::keepOnScreen()
     auto* window = getTopLevelComponent();
     if (window == nullptr || window == this || ! window->isOnDesktop())
         return;
+    // the window's frame is known now: a size made before it was (the first start) is made smaller first (U4)
+    if (getHeight() > screenHeight())
+    {
+        fitToDesign();
+        return;
+    }
     const auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect(window->getScreenBounds());
     if (display == nullptr)
         return;
-    const auto area = display->userBounds.toNearestInt();
-    const auto bounds = window->getBounds();
-    if (bounds.getBottom() > area.getBottom())
-        window->setTopLeftPosition(bounds.getX(), juce::jmax(area.getY(), area.getBottom() - bounds.getHeight()));
+    const auto frame = windowFrame();
+    const auto at = placeOnScreen(window->getBounds(), frame.getTop(), frame.getBottom(), display->userBounds.toNearestInt());
+    if (at != window->getPosition())
+        window->setTopLeftPosition(at);
 }
 
 void PanelEditor::paint(juce::Graphics& g)
@@ -212,8 +261,11 @@ void PanelEditor::resized()
     // A host may refuse or undo the size asked for: the board then scales to fit what it was given, centred
     const float w = static_cast<float>(designWidth), h = static_cast<float>(designHeight());
     const float scale = juce::jmin(static_cast<float>(getWidth()) / w, static_cast<float>(getHeight()) / h);
-    if (scale > 0.0f)
-        synth.keepEditorScale(scale); // kept with the project: the window opens at it again (the keeping paper)
+    // kept with the project: the window opens at it again (the keeping paper); but not a size the screen forced, where
+    // the player's larger one would not fit (U4, as Serum 2 and Pigments keep a chosen size apart from the window's)
+    const bool forced = getHeight() >= screenHeight() - 1 && synth.keptEditorScale() * h > static_cast<double>(getHeight()) + 1.0;
+    if (scale > 0.0f && ! forced)
+        synth.keepEditorScale(scale);
     // Centred on whole pixels: a window a pixel off the shape (the app's window at 175 % comes out 1281 wide, and JUCE's
     // standalone holder hands the editor that width with the height kept) leaves a pixel of edge, not a board half a
     // pixel over, whose kept images would all be resampled

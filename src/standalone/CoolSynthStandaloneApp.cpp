@@ -66,6 +66,17 @@ public:
                     if (auto* h = getPluginHolder())
                         h->showAudioSettingsDialog();
                 };
+                // U2: no device found, or one that failed or stopped, said on the panel; the device in use in Preferences
+                synth->soundOutputProblem = [this]
+                {
+                    auto* h = getPluginHolder();
+                    return h != nullptr ? coolsynth::standalone::noSoundOutputWords(h->deviceManager) : juce::String();
+                };
+                synth->soundOutputWords = [this]
+                {
+                    auto* h = getPluginHolder();
+                    return h != nullptr ? coolsynth::standalone::soundOutputWords(h->deviceManager) : juce::String();
+                };
                 miniLab = std::make_unique<coolsynth::ui::MiniLab3Driver>(synth->getInterfaceModel(), *synth,
                                                                           &host->deviceManager);
                 // Claude's way in while it guides a test (D225): off until switched on in Prefs, remembered.

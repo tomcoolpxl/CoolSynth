@@ -273,6 +273,12 @@ public:
     std::function<void(bool)> rememberMultiCore;
     /** Set by the standalone app: opens its audio and MIDI settings; the panel's Options offers it when set. */
     std::function<void()> showAudioSettings;
+    /** Set by the standalone app (U2): why no sound can be heard, "No audio output: no device is open", or empty while a
+        device plays; the panel says it on the top bar, the hint line and in Preferences. Message thread. */
+    std::function<juce::String()> soundOutputProblem;
+    /** Set by the standalone app (U2): the device in use as Preferences names it, "48.0 kHz · 128 samples · Windows Audio ·
+        Speakers", or the problem. Message thread. */
+    std::function<juce::String()> soundOutputWords;
     /** The app's MCP server (D225): set by the app only, so Prefs shows its switch there and nowhere else. */
     std::function<bool()> mcpServerOn;
     std::function<void(bool)> chooseMcpServer;

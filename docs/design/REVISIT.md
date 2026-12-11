@@ -166,3 +166,10 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The first start after an upgrade from 0.9.0 opens every MIDI input once, as a fresh install does. Look again if a player finds an input they had switched off turned on.
 - In a host, the closed lid's list takes the arrows only after a click on it; Tab onto a row works too. Look again if players in a host miss the arrows on the list.
 - The window's scale is kept with the project and with the app's last state; the lid and tab with a host's project only, never in the app (D375). Look again if players want the app to reopen as it closed.
+
+## The first minutes, controllers and keeping (0.9.3, settled by the builder)
+
+- No audio output is said by the top bar's "NO AUDIO" in the CPU reading's place, the hint line's resting words and Preferences' line under Audio and MIDI; no dialog opens. Look again if players miss it with the lid open and the pointer on a control.
+- The app's window frame is read from the system once the window is on the screen; on a first start the window is made smaller a moment after it opens if it would end under the taskbar. Look again if the first start is seen jumping.
+- A size the screen forced is never kept as the player's: a window at the screen's full height whose kept size is larger keeps the kept one. A player who sizes the window to exactly the screen's height on purpose keeps the larger one they had. Look again if that is reported.
+- Solo shows as "SOLO A" or "SOLO B" in the room line, in the layer mode's place, and as the other layer's row dimmed with MUTED under its letter. Solo still is not saved, and any whole load ends it. Look again if players want solo kept across sounds, as a mixer's is.

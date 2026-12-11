@@ -216,7 +216,7 @@ namespace coolsynth::panel
             return notice;
         if (loading.isNotEmpty())
             return loading;
-        return hover.isNotEmpty() ? hover : juce::String("Point at a control to see what it does.");
+        return hover.isNotEmpty() ? hover : restingNow.isNotEmpty() ? restingNow : juce::String("Point at a control to see what it does.");
     }
 
     juce::String HintLine::lettered() const { return fitted(says(), type::hint(), room()); }
@@ -275,6 +275,15 @@ namespace coolsynth::panel
     {
         if (noticeUntil != 0 && static_cast<juce::int32>(juce::Time::getMillisecondCounter() - noticeUntil) >= 0)
             setNotice({}, 0);
+        // U2: the resting words followed; new ones said once, over what is being said (a fault the player must hear)
+        if (auto now = resting ? resting() : juce::String(); now != restingNow)
+        {
+            const bool news = restingNow.isEmpty() && now.isNotEmpty();
+            restingNow = std::move(now);
+            line.refresh();
+            if (news && onNotice)
+                onNotice(restingNow, true);
+        }
     }
 
     void HintLine::paintStill(juce::Graphics& g) { paintPanel(g); }

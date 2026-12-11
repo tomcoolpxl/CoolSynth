@@ -105,8 +105,17 @@ public:
     static constexpr int designWidth = 1280;
     [[nodiscard]] int designHeight() const;
 
-    /** The tallest the window may be: the height of the screen it is on (or the main screen's). */
+    /** The tallest the window may be: the height of the screen's work area it is on (or the main screen's), less the
+        app window's own frame (U4: its title bar, so the keys never end under the taskbar). */
     [[nodiscard]] int screenHeight() const;
+    /** Tests (U4): a screen whose work area is this high, and an app window's frame this tall, above and under the
+        editor together; -1 the real one. */
+    std::optional<int> screenForTesting;
+    int frameForTesting = -1;
+    /** Where the app's window goes so that it and its frame stay inside the screen's work area (U4): the window's new
+        top-left. `window` its area on the screen without its frame, `frameTop` and `frameBottom` the frame round it; the
+        title bar stays in view when the window cannot fit whole. */
+    [[nodiscard]] static juce::Point<int> placeOnScreen(juce::Rectangle<int> window, int frameTop, int frameBottom, juce::Rectangle<int> area);
 
 private:
 
@@ -121,6 +130,8 @@ private:
     void everyFrame();
     void fitToDesign();
     void keepOnScreen();
+    /** The app window's frame round the editor, top and bottom (U4); none in a host, which frames its own window. */
+    [[nodiscard]] juce::BorderSize<int> windowFrame() const;
     [[nodiscard]] bool inHost() const noexcept;
 
     SynthAudioProcessor& synth;

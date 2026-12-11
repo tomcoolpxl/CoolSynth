@@ -86,6 +86,13 @@ namespace coolsynth::panel
         hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         saying = std::make_unique<Announcer>(*this);
         hint->onNotice = [this](const juce::String& words, bool important) { saying->say(words, important); }; // WP12: every notice said
+        // U2: the app with no sound output says it where the eye rests, and where it is put right
+        hint->resting = [this]() -> juce::String
+        {
+            if (! synth.soundOutputProblem || synth.soundOutputProblem().isEmpty())
+                return {};
+            return "No audio output: choose a device in Prefs, Audio and MIDI settings.";
+        };
         saidSound = synth.getPatchName();
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names,
                                          [this](const juce::MidiMessage& m) { (void) synth.pushPanelMidi(m); }, // the message thread's own queue (L13)

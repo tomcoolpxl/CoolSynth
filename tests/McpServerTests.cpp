@@ -2448,3 +2448,83 @@ private:
 };
 
 static McpServerTests mcpServerTests;
+
+/*
+    0.9.3's first minutes through the MCP (D443): the top bar's "No audio" (U2), Preferences' line of the sound output
+    (prefs.audio) and the glass's layer letters with a soloed layer (picture.A, picture.B; U6), read, clicked and pictured
+    by name.
+*/
+class McpFirstMinutesTests final : public juce::UnitTest
+{
+public:
+    McpFirstMinutesTests() : juce::UnitTest("MCP server (0.9.3): no audio output, the window, solo", "Tools") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("U2: read_screen says No audio on the top bar and why on the hint line; a click on it opens Preferences");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        juce::String problem = "No audio output: no device is open";
+        synth->showAudioSettings = [] {};
+        synth->soundOutputProblem = [&problem] { return problem; };
+        synth->soundOutputWords = [&problem] { return problem.isNotEmpty() ? problem : juce::String("Windows Audio, Speakers"); };
+        int both = -1;
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && both < 0; ++i)
+            if (SynthAudioProcessor::isCombination(i))
+                both = i;
+        synth->loadSound(both);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(30, "tools/call", json(arguments))); };
+        auto readScreen = [&] { return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+        const auto isPicture = [&](const juce::String& area)
+        {
+            const auto shot = call(R"({"name":"screenshot","arguments":{"area":")" + area + R"(","zoom":1}})");
+            const bool image = shot["result"]["content"][0]["type"].toString() == "image";
+            expect(image, "a picture of " + area + ": " + shot["result"]["content"][0]["text"].toString());
+        };
+        panel->frameNow();
+        {
+            const auto screen = readScreen();
+            expect(lineOf(screen, "  load: ").contains("No audio"), lineOf(screen, "  load: "));
+            expect(screen.contains("No audio output: choose a device"), "the hint line's words");
+            isPicture("load");
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"load"}})")).startsWith("Clicked load"), "the reading clicked by name");
+            panel->frameNow();
+            const auto prefs = readScreen();
+            expect(lineOf(prefs, "  prefs.audio: ").contains("No audio output: no device is open"), lineOf(prefs, "  prefs.audio: "));
+            isPicture("prefs.audio");
+            problem = {};
+            panel->frameNow();
+            expect(lineOf(readScreen(), "  prefs.audio: ").contains("Windows Audio, Speakers"), "the device named when one plays");
+            expect(lineOf(readScreen(), "  load: ").contains("CPU"), "the CPU reading back");
+            (void) call(R"({"name":"click","arguments":{"name":"prefs.close"}})");
+            panel->frameNow();
+            expect(! readScreen().contains("  prefs.audio: "), "gone with Preferences");
+        }
+
+        beginTest("U6: the glass's layer letters by name, the muted one said and pictured");
+        {
+            synth->setSoloLayer(1);
+            panel->frameNow();
+            const auto screen = readScreen();
+            expect(lineOf(screen, "  picture.A: ").containsIgnoreCase("muted"), lineOf(screen, "  picture.A: "));
+            expect(lineOf(screen, "  picture.B: ").containsIgnoreCase("solo"), lineOf(screen, "  picture.B: "));
+            expect(lineOf(screen, "  sound.room: ").contains("Solo B"), lineOf(screen, "  sound.room: "));
+            expect(lineOf(screen, "  the live picture: ").contains("(muted, layer B solo)"), lineOf(screen, "  the live picture: "));
+            isPicture("picture.A");
+            synth->setSoloLayer(-1);
+            panel->frameNow();
+            expect(! lineOf(readScreen(), "  picture.A: ").containsIgnoreCase("muted"), "solo off: not muted");
+        }
+    }
+};
+
+static McpFirstMinutesTests mcpFirstMinutesTests;
