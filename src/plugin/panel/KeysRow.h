@@ -56,14 +56,35 @@ namespace coolsynth::panel
         /** The fold arrow, as a click on it. */
         void clickFold();
 
+        /** The computer keys' group at the line's right, before the fold (0.9.5, D474, WP19 Part 1 A): KEYS, OCTAVE ‹ C4 ›,
+            VELOCITY 100, HOLD, read on each frame; shown while `shown` says (the app). Its items are keys.computer,
+            keys.octave (with keys.octave.down and keys.octave.up), keys.velocity and keys.hold in the map. */
+        struct Typing
+        {
+            std::function<bool()> shown, on, hold;
+            std::function<int()> lowNote, velocity;
+            std::function<juce::String(int place)> letter; // the layout's letter on a place (ComputerKeys::Place)
+            std::function<void()> toggle, octaveDown, octaveUp, toggleHold;
+        };
+        void setTyping(Typing);
+        /** The group's left edge on the line while it shows, else the line's end; the hint words end 8 before it. */
+        [[nodiscard]] float groupLeft() const;
+        /** Where the group ends: 8 before the fold's 110 (the drawing's 1145). */
+        static constexpr float groupEnd = 1263.0f - 110.0f - 8.0f;
+
         static constexpr int height = 26;
 
         class Fold;
+        class KeysGroup;
 
     private:
+        void placeLine();
         coolsynth::ui::ViewState& view;
         UiMap& map;
         std::unique_ptr<Fold> fold;
+        std::unique_ptr<KeysGroup> group;
+        Typing typing;
+        bool groupShown = false;
         Readout line;
         juce::String hover, notice, loading, restingNow;
         juce::uint32 noticeUntil = 0;
@@ -87,6 +108,10 @@ namespace coolsynth::panel
 
         [[nodiscard]] juce::Component& keyboard() noexcept;
         [[nodiscard]] juce::String says() const;
+        /** The computer keys' letters on the keys they play (0.9.5): a note's letter, empty for none; read on each frame. */
+        void setLetters(std::function<juce::String(int note)> letterOfNote);
+        /** The letter drawn on a note's key now, empty for none (tests and the MCP). */
+        [[nodiscard]] juce::String letterOnKey(int note) const;
 
         /** Pitch (-1 to 1, 0 at rest, springing back on release) or Mod (0 to 1, staying): a strip of the kit's well,
             upright, with a handle; dragged up or down. It reaches the sound as a keyboard's bend and mod wheels do. */
@@ -135,5 +160,7 @@ namespace coolsynth::panel
         std::function<float()> bendRange;
         std::array<std::unique_ptr<Strip>, 2> strips;
         int shownStart = -1, shownLow = -1, shownKeys = -1;
+        std::function<juce::String(int)> letters;
+        juce::String lettersShown; // the letters as last drawn, one string
     };
 }

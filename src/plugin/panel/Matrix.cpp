@@ -9,6 +9,7 @@
 #include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Board.h"
 #include "plugin/panel/Menu.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
@@ -895,6 +896,11 @@ namespace coolsynth::panel
         auto* p = owner.amountParameter(owner.lineAt(index));
         if (p == nullptr)
             return false;
+        if (controls::keyOnlyShowsMark() && (key == juce::KeyPress::returnKey || controls::keyStep(key, 0, true).kind != controls::KeyStep::Kind::none))
+        {
+            controls::keyOnlyShowsMark() = false; // one key only
+            return true;                          // U5: clicked with the mouse, this key only shows the mark
+        }
         if (key == juce::KeyPress::returnKey)
         {
             openTyping();
@@ -2131,7 +2137,7 @@ namespace coolsynth::panel
             to = 0;
         else if (code == juce::KeyPress::endKey)
             to = count - 1;
-        else if (const auto c = key.getTextCharacter(); juce::CharacterFunctions::isLetterOrDigit(c))
+        else if (const auto c = key.getTextCharacter(); juce::CharacterFunctions::isLetterOrDigit(c) && ! playedByComputerKeys(*this, key))
         {
             // typed letters within 500 ms search the sources' names from the next row on, round the list (the APG's listbox)
             const auto now = juce::Time::getMillisecondCounter();

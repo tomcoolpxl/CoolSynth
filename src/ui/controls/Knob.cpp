@@ -689,6 +689,12 @@ namespace coolsynth::controls
             closeTyping();
             return true;
         }
+        if (binding.parameter != nullptr && keyOnlyShowsMark()
+            && (key == juce::KeyPress::returnKey || keyStep(key, travel.has_value() ? 0 : steps).kind != KeyStep::Kind::none))
+        {
+            keyOnlyShowsMark() = false; // one key only
+            return true;                // U5: clicked with the mouse, this key only shows the mark
+        }
         if (keysFirst && keysFirst(key))
             return true;
         if (key == juce::KeyPress::returnKey && binding.parameter != nullptr && ! isSmall(size)) // a small knob has no number to type in

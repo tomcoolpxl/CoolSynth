@@ -32,6 +32,7 @@ namespace coolsynth::panel
     class Matrix;
     class HintLine;
     class KeysRow;
+    class ComputerKeys;
     class Section;
     class Rack;
     class Prefs;
@@ -113,6 +114,9 @@ namespace coolsynth::panel
         /** The last click was on the sound list: in a host its keys work it (the keeping paper), else they go to the
             host. */
         [[nodiscard]] bool listHasKeys() const noexcept { return listClicked; }
+        /** A click on a part (the mouse's, or the MCP's by name): the closed list takes the arrows after one on it, and
+            loses them after one anywhere else (U5, 0.9.5; in a host since 0.9.2). */
+        void noteListClick(const juce::Component* clicked);
         [[nodiscard]] Editor& editor() noexcept { return *lidFace; }
         [[nodiscard]] Matrix& matrix() noexcept { return *routings; }
         [[nodiscard]] HintLine& hintLine() noexcept { return *hint; }
@@ -124,6 +128,11 @@ namespace coolsynth::panel
         /** Tests: the lines waiting said now, whatever their time. */
         void sayWaitingNow();
         [[nodiscard]] KeysRow& keysRow() noexcept { return *keys; }
+        /** The computer keyboard as piano keys (0.9.5, D474): its reader, the editor's keys go through it. */
+        [[nodiscard]] ComputerKeys& typing() noexcept { return *typingKeys; }
+        /** A key press the computer keys play now (the editor's rule): a list's letters and the like leave it alone. */
+        std::function<bool(const juce::KeyPress&)> keysPlay;
+        [[nodiscard]] bool playsKey(const juce::KeyPress& key) const { return keysPlay && keysPlay(key); }
         [[nodiscard]] Rack& rack() noexcept { return *cards; }
         /** The Arp and Chord box beside the sound list (WP10 chunk 7), shown with the lid closed. */
         [[nodiscard]] ArpBox& arpBox() noexcept { return *arps; }
@@ -221,7 +230,8 @@ namespace coolsynth::panel
         std::unique_ptr<Rack> cards;       // a layer tab's rack (WP06), its rows laid over the editor under its tabs
         std::unique_ptr<HintLine> hint;
         std::unique_ptr<KeysRow> keys;
-        std::unique_ptr<ArpBox> arps;       // over the list's panel, and open over the hint line
+        std::unique_ptr<ComputerKeys> typingKeys; // the computer keyboard's reader (0.9.5)
+        std::unique_ptr<ArpBox> arps;      // over the list's panel, and open over the hint line
         std::unique_ptr<Prefs> preferences; // over all the sections
         std::unique_ptr<Browser> sounds;    // the sound browser, over Preferences
         std::unique_ptr<SaveSound> saving;  // Save sound, over the browser
@@ -276,4 +286,11 @@ namespace coolsynth::panel
         coolsynth::synth::v3::LiveFrame live {};
         FrameClock frameClock; // last: its first tick may come once the rest is made
     };
+
+    /** A key press the computer keys play (0.9.5): a list's typed letters leave it to them. */
+    inline bool playedByComputerKeys(const juce::Component& c, const juce::KeyPress& key)
+    {
+        const auto* board = c.findParentComponentOfClass<Board>();
+        return board != nullptr && board->playsKey(key);
+    }
 }

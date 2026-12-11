@@ -69,6 +69,14 @@ public:
     [[nodiscard]] juce::String focusSays();
     /** The Menu key, as the window reads it (WP11, D447; WP12). */
     bool pressMenuKey();
+    /** The MCP's `computer_keys` (0.9.5, D443): the computer keys held, by their US names ("A", ";", "Space"), as the
+        keyboard would hold them; an empty list lets every one go and reads the real keyboard again. `hold` sets Hold.
+        One line: the keys, the octave, the velocity, Hold and the notes sounding. */
+    [[nodiscard]] juce::String computerKeysForMcp(const juce::StringArray& held, std::optional<bool> hold = {}, std::optional<bool> on = {});
+    /** read_screen's KEYS line: whether the computer keys play, their layout, octave, velocity and Hold. */
+    [[nodiscard]] juce::String computerKeysSay();
+    /** The computer keys play now: the app (not a host), switched on. */
+    [[nodiscard]] bool computerKeysPlay() const;
     /** The MCP's `read_access` (WP12): the panel, or one named part and what it holds, as a screen reader gets it, one
         element a line. */
     [[nodiscard]] juce::String accessForMcp(const juce::String& name = {});
@@ -89,6 +97,8 @@ public:
     /** Tests: the keys as in a host (a test's processor has no wrapper): Ctrl+Z with nothing to undo and the list's
         keys not meant for it go to the host. */
     bool inHostForTesting = false;
+    /** Tests: whether the window has the keyboard's focus (a test's editor has no window): false lets the computer keys go. */
+    std::optional<bool> windowActiveForTesting;
 
     /** The knob menu's rows' ids; the host's rows from knobRowHostFirst on. */
     enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowModulate, knobRowRemoveAll,
@@ -112,6 +122,9 @@ public:
         editor together; -1 the real one. */
     std::optional<int> screenForTesting;
     int frameForTesting = -1;
+    /** Tests: the screen every editor has from its first fit on, unless screenForTesting says otherwise; so a test's
+        window does not depend on the display of the machine it runs on (TODO 62, the "Sound runs" runner's small one). */
+    static inline std::optional<int> screenForEveryEditorForTesting;
     /** Where the app's window goes so that it and its frame stay inside the screen's work area (U4): the window's new
         top-left. `window` its area on the screen without its frame, `frameTop` and `frameBottom` the frame round it; the
         title bar stays in view when the window cannot fit whole. */
@@ -133,6 +146,9 @@ private:
     /** The app window's frame round the editor, top and bottom (U4); none in a host, which frames its own window. */
     [[nodiscard]] juce::BorderSize<int> windowFrame() const;
     [[nodiscard]] bool inHost() const noexcept;
+    /** A key newly down may start a note: no Ctrl or Alt, no text field, menu, small box, browser or Save box has the keys. */
+    [[nodiscard]] bool computerKeysMayStart() const;
+    void chooseComputerKeys(bool on);
 
     SynthAudioProcessor& synth;
     coolsynth::ui::InterfaceModel& model;
@@ -142,6 +158,7 @@ private:
     int shownHeight = 0;         // the design height the window was last fitted to
     bool fitting = false;
     bool menuKeyHeld = false;    // the Menu key down: one menu a press
+    int lettersRead = 0;         // frames since the computer keys' letters were read again
     std::vector<std::function<void()>> hostActions; // the open knob menu's host rows
     static constexpr int menuKeyCode = 0x5D | 0x10000; // VK_APPS with JUCE's extendedKeyModifier: read as it is
     static inline int shownSetupNotice = 0; // the controller setup's last notice shown, by any panel in this program

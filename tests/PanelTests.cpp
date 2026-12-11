@@ -15,6 +15,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/SoundList.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/FrameClock.h"
 #include "plugin/panel/KeysRow.h"
@@ -60,6 +61,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The panel opens on Supersaw with its knobs in the map"); // a part before the first check: first in a run too
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
@@ -513,7 +515,9 @@ public:
             if (auto* fold = board.map().find("keys.fold"))
                 expectEquals(fold->getHelpText(), "Hide the keys" + dot + "click", "as printed (D403)");
             // the list's rows above the rooms print what their hint says (D403)
-            (void) click("escape"); // back one level: the rooms, with the rows above them
+            // back one level: the rooms, with the rows above them; the list clicked first, whose keys Escape is since 0.9.5 (U5)
+            board.noteListClick(&board.soundList());
+            (void) click("escape");
             if (auto* row = board.map().find("row.1"))
                 expectEquals(row->getHelpText(), "Clear layer B" + dot + "click", "the first row above the rooms: Supersaw fills B, so B (WP14)");
             expect(click("lid").startsWith("Clicked"));

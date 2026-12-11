@@ -854,6 +854,38 @@ namespace coolsynth::mcp
                               return textResult(result, result.startsWith("Nothing") || result.contains("Not a key"));
                           } });
 
+        tools.push_back({ "computer_keys",
+                          "The computer keyboard as piano keys, the app's (0.9.5): holds keys by their place, named as on a US keyboard "
+                          "whatever the layout (A S D F G H J K L ; ' play C4 to F5 white, W E T Y U O P the black keys; Z and X the "
+                          "octave, C and V the velocity, Space Hold). Each call holds exactly the keys listed: what was held and is not "
+                          "listed is let go, an empty list lets every one go and reads the real keyboard again. 'hold' sets Hold, 'on' "
+                          "switches the computer keys (KEYS on the hint line). Answers with the keys, octave, velocity, Hold and the "
+                          "notes sounding; read_screen's KEYS line says the same.",
+                          objectSchema({ { "keys", juce::var(object({ { "type", "array" }, { "items", object({ { "type", "string" } }) },
+                                                                      { "description", "The keys held, by US names, e.g. [\"A\", \"D\", \"G\"]; [] lets go" } })) },
+                                         { "hold", typeSchema("boolean", "Optional: Hold on or off") },
+                                         { "on", typeSchema("boolean", "Optional: the computer keys on or off") } },
+                                       {}),
+                          [window](const juce::var& args)
+                          {
+                              auto* panel = findPanel(window ? window() : nullptr);
+                              if (panel == nullptr)
+                                  return textResult("No panel to play on: the app's window is closed or shows something else.", true);
+                              juce::StringArray keys;
+                              if (const auto* list = args["keys"].getArray())
+                                  for (const auto& k : *list)
+                                      keys.add(k.toString());
+                              else if (args["keys"].isString())
+                                  keys.addTokens(args["keys"].toString(), ",", {});
+                              std::optional<bool> hold, on;
+                              if (args.hasProperty("hold"))
+                                  hold = static_cast<bool>(args["hold"]);
+                              if (args.hasProperty("on"))
+                                  on = static_cast<bool>(args["on"]);
+                              const auto result = panel->computerKeysForMcp(keys, hold, on);
+                              return textResult(result, result.startsWith("Not") || result.startsWith("No "));
+                          } });
+
         tools.push_back({ "read_access",
                           "Reads the panel as a screen reader (Narrator, VoiceOver) gets it (WP12): one element a line, indented by its "
                           "place in the tree: its role, name, value, range, states (checked, expanded, selected...), actions and "

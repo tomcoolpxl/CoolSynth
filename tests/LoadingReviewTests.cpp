@@ -1980,7 +1980,9 @@ private:
         expect(! panel->keyPressed(down), "a knob clicked after: Down is the host's again");
         expectEquals(model.list().cursor, before + 1, "the list stays");
         panel->inHostForTesting = false;
-        expect(panel->keyPressed(down), "the app: the arrows always work the closed lid's list (D404)");
+        expect(! panel->keyPressed(down), "the app too since 0.9.5 (U5): a knob clicked last, Down is not the list's");
+        static_cast<juce::Component&>(board).mouseDown(mouseAt(*row, row->getLocalBounds().toFloat().getCentre(), 1));
+        expect(panel->keyPressed(down), "the list clicked: Down works it in the app");
     }
 
     REVIEW_TEST_APART void windowKept()
