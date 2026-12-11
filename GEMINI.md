@@ -120,19 +120,31 @@ the current state.
   --output-on-failure` for the whole suite; `COOLSYNTH_TEST_ONLY=<part of a test's name>` runs a subset). The Debug
   configuration is compiled optimised (`coolsynth_config_flags`), so it plays in real time; keep JUCE's recommended
   config flags off CoolSynth targets.
-- At every release and after every big feature, run the click detector on every preset: `COOLSYNTH_CLICK_ALL=1
-  COOLSYNTH_TEST_ONLY="Click detector"` (its Brightness and Space sweep otherwise samples every third preset; D261).
-  That run holds the bank-wide click guard too, which has a run of its own (D441): the app's full suite is
-  `COOLSYNTH_TEST_SKIP="bank-wide guard"` with no `COOLSYNTH_CLICK_ALL`, and the command above is the second run.
+- Sound checks come in three sizes (D477, WP20):
+  - Locally, always: the sound or generator a change touched, with the cheap checks, seconds each: its render
+    (`CoolSynthRender --preset <name>`), `COOLSYNTH_TEST_ONLY="Click detector" COOLSYNTH_CLICK_ONLY=<name>`, the
+    levelling tool's `--only <name>`, `COOLSYNTH_TEST_ONLY=Determinism COOLSYNTH_PRESET_ONLY=<name>`.
+  - Locally, when a change is broad: the set it can reach, minutes. Every sound that uses a changed generator;
+    every sound after a change in the loading path or in shared DSP. The builder decides the set from what the
+    change can reach and says in its report which set it ran and why.
+  - On GitHub: the whole bank's full runs, "Sound runs" (`.github/workflows/sound-runs.yml`), once, on the final
+    tree, before a sound release's tag.
+- The full runs on this computer stay a fallback, when GitHub cannot run them or the user asks for it: the click
+  detector on every preset, `COOLSYNTH_CLICK_ALL=1 COOLSYNTH_TEST_ONLY="Click detector"` (its Brightness and Space
+  sweep otherwise samples every third preset; D261), which holds the bank-wide click guard (D441); the app's suite
+  with `COOLSYNTH_TEST_SKIP="bank-wide guard"` and no `COOLSYNTH_CLICK_ALL`; the engine's suite; the levelling tool
+  over the bank. About 70 minutes with the machine doing nothing else.
 - `CoolSynthRender` and `CoolSynthPresetNormalizer` are not in the `build-debug` preset: rebuild them by target
   after any change to a bank file or the engine.
 - Commit on `main` and push to `origin` after each verified chunk; no branches, no pull requests.
-- A release: the tests are run here before the tag (D457): the app's suite without the bank-wide guard, the click
-  run over every sound above and the engine's suite. Set the version in `CMakeLists.txt`
-  (`project(CoolSynth VERSION ...)`; Preferences shows it), write
+- A release: set the version in `CMakeLists.txt` (`project(CoolSynth VERSION ...)`; Preferences shows it), write
   `docs/releases/v<version>.md` (one line per paragraph and per bullet: the release page shows every line break),
   then push the tag `v<version>`. `.github/workflows/release.yml` only builds, packages and publishes; it runs no
-  tests. Windows only while D376 holds.
+  tests (D457). Windows only while D376 holds.
+  - A release that changes sound needs a green "Sound runs" on the commit to be tagged: started by hand once the
+    tree is final, one run after the last change, `gh workflow run sound-runs.yml --ref main -f ref=main`. About an
+    hour; its summary says the whole bank and every group ran.
+  - A UI release needs none (D473).
 - Keep terminal commands profile-free (PowerShell `-NoProfile`) to avoid profile noise.
 - Never use heredocs (`<<'EOF'`, `<<EOF`, PowerShell here-strings) in shell commands. Write scripts, test snippets
   and commit messages to a file first and pass the file by path (`python script.py`, `git commit -F message.txt`).

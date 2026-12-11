@@ -110,6 +110,7 @@ The click run's background read (an instrument read while a sound rings) runs in
 - Every time above, and how even the round-robin cut of the app's groups is: the test program now prints each group's seconds when a selector is set (`group seconds:` lines), to cut the shards again from the trial's own numbers.
 - Whether the Release build passes what the optimised Debug build passed: the guard's allowances (3 dB, one point of the low band) were measured on Debug; Release is `/Ox` with no JUCE assertions.
 - Whether the timing groups meet their limits on the runner at all.
+- "Panel: menus" and "Panel: the hint words" failed only inside 0.9.4's full local suite and passed alone (D478, TODO 62): an earlier group leaves state behind. A shard runs other groups before them, so the trial may pass or fail them differently from the local run; the shard's chosen list shows which groups ran first.
 - How fast the runner downloads 2.7 GB from Hugging Face, and whether the sample memory (half the free memory, locked in RAM) behaves on a runner.
 - Whether the engine's beat sync tests find a loopback gateway on the runner (they skip themselves when none opens; the 0.8.0 pipeline ran them there).
 - The artefact's real size and its upload and download times.
@@ -117,7 +118,7 @@ The click run's background read (an instrument read while a sound rings) runs in
 
 ## The release procedure, for GEMINI.md
 
-`GEMINI.md` had another session's uncommitted changes when this was written; the text below is to be merged into its "Project rules" in place of the release bullet and the click detector bullet.
+This text is in `GEMINI.md`'s "Project rules", in place of the old release bullet and the click detector bullet.
 
 - Checks come in three sizes:
   - Locally, always: the sound or generator a change touched, with the cheap checks, seconds each: its render (`CoolSynthRender --preset <name>`), `COOLSYNTH_TEST_ONLY="Click detector" COOLSYNTH_CLICK_ONLY=<name>`, the levelling tool's `--only <name>`, `COOLSYNTH_TEST_ONLY=Determinism COOLSYNTH_PRESET_ONLY=<name>`.
