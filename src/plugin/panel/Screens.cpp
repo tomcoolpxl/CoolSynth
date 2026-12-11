@@ -13,6 +13,9 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "synth/Compressor.h"
+#include "synth/ModernFx.h"
+#include "synth/SynthParameters.h"
 #include "synth/v3/Envelope.h"
 #include "synth/v3/Fm4Generator.h"
 #include "synth/v3/LadderProcessor.h"
@@ -520,20 +523,6 @@ namespace coolsynth::panel::screens
             return about(q.y, 35.0f, grow);
         }
 
-        /** The hard clip of the Drive effect (and the processor's Hard curve): its sloped part is 48 wide on the page
-            at the starting amount, 92 (no clipping) at none, narrower with more. */
-        juce::Path clipped(float amount, float start)
-        {
-            const float w = 46.0f / (1.0f + (46.0f / 24.0f - 1.0f) * juce::jmax(0.0f, amount) / start);
-            juce::Path p;
-            p.startNewSubPath(2.0f, 60.0f);
-            if (48.0f - w > 2.0f)
-                p.lineTo(48.0f - w, 60.0f);
-            p.lineTo(48.0f + w, 10.0f);
-            if (48.0f + w < 94.0f)
-                p.lineTo(94.0f, 10.0f);
-            return p;
-        }
 
         /** A recording's outline (Sample, Grain): a line between its peaks, up and down, from x 2 to 94. */
         juce::Path outlineOf(const Outline& peaks)
@@ -734,6 +723,127 @@ namespace coolsynth::panel::screens
                     db += 20.0 * std::log10(std::abs((c.b0 + c.b1 * z1 + c.b2 * z2) / (1.0 + c.a1 * z1 + c.a2 * z2)));
                 return juce::jlimit(2.0f, 68.0f, 35.0f - 25.0f / 15.0f * static_cast<float>(db));
             });
+        }
+
+        /** The Drive effect (a layer's and the master's): its transfer curve, the input -1 to 1 across, out as
+            GlobalFxRack shapes it, tanh(g x) / tanh(g) with g = 1 + 15 Amount (its computeDrivePreGain, kept private
+            there: held by "Screens (0.9.7): the transfer curves" against the real rack), Mix between (0.9.7, WP23). */
+        juce::Path driveEffectCurve(float amount, float mix)
+        {
+            const double g = 1.0 + 15.0 * juce::jlimit(0.0, 1.0, static_cast<double>(amount)), wet = juce::jlimit(0.0, 1.0, static_cast<double>(mix));
+            constexpr int n = 184;
+            return across(n, [&](int i)
+            {
+                const double x = -1.0 + 2.0 * static_cast<double>(i) / n;
+                return waveY(x + (std::tanh(g * x) / std::tanh(g) - x) * wet);
+            });
+        }
+
+        /** The Drive shaper: its transfer curve by DriveProcessor::shape at its gain (0.25 x 10^(dB / 20)), normalised to
+            its larger peak as the processor does, the curve chosen, Mix between (0.9.7, WP23). Tube's offset, which its
+            blocker takes off as the sound plays, is left in: the curve passes through the middle. */
+        juce::Path driveShaperCurve(float driveDb, int curve, float mix)
+        {
+            using Drive = coolsynth::synth::v3::DriveProcessor;
+            const auto c = static_cast<Drive::Curve>(juce::jlimit(0, 2, curve));
+            const double gain = Drive::kHeadroom * std::pow(10.0, juce::jlimit(0.0, 36.0, static_cast<double>(driveDb)) / 20.0);
+            const double normalise = 1.0 / std::max(1.0e-6, std::max(std::abs(Drive::shape(c, gain)), std::abs(Drive::shape(c, -gain))));
+            const double wet = juce::jlimit(0.0, 1.0, static_cast<double>(mix));
+            constexpr int n = 184;
+            return across(n, [&](int i)
+            {
+                const double x = -1.0 + 2.0 * static_cast<double>(i) / n;
+                return waveY(x + (Drive::shape(c, gain * x) * normalise - x) * wet);
+            });
+        }
+
+        /** The Crusher: one cycle of a full-scale C4 sine at 48 kHz (183.5 samples across), as CrusherProcessor plays
+            it: below 47.9 kHz each sample held until its Rate takes the next (the first at the start), rounded to the grid
+            of 2 / 2^Bits, Mix between (0.9.7, WP23: the page's steps drew silence at 1 and 2 bits). */
+        juce::Path crusherCycle(float bits, float rate, float mix)
+        {
+            constexpr double sampleRate = 48000.0, note = 261.6256;
+            constexpr double samples = sampleRate / note;
+            const double step = 2.0 / std::exp2(juce::jlimit(1.0, 16.0, static_cast<double>(bits)));
+            const bool holding = rate < 47900.0f;
+            const double holdStep = juce::jlimit(1000.0, sampleRate, static_cast<double>(rate)) / sampleRate;
+            const double wet = juce::jlimit(0.0, 1.0, static_cast<double>(mix));
+            const auto input = [&](int n) { return std::sin(juce::MathConstants<double>::twoPi * static_cast<double>(n) / samples); };
+            juce::Path p;
+            double phase = 1.0, held = 0.0;
+            const int count = static_cast<int>(std::ceil(samples));
+            for (int n = 0; n < count; ++n)
+            {
+                if (holding)
+                {
+                    phase += holdStep;
+                    if (phase >= 1.0)
+                    {
+                        phase -= std::floor(phase);
+                        held = input(n);
+                    }
+                }
+                else
+                    held = input(n);
+                const double crushed = std::round(held / step) * step, x = input(n);
+                const float y = waveY(x + (crushed - x) * wet);
+                const float a = 2.0f + 92.0f * static_cast<float>(n / samples), b = 2.0f + 92.0f * static_cast<float>(std::min(samples, n + 1.0) / samples);
+                if (n == 0)
+                    p.startNewSubPath(a, y);
+                else
+                    p.lineTo(a, y);
+                p.lineTo(b, y);
+            }
+            return p;
+        }
+
+        /** The Compressor's static curve (its peak detector held at a level): the input from -48 to 0 dB across, out
+            on the same scale up the glass (the mock-up's, 0 dB at the top right), the soft knee as Compressor.cpp's
+            computeGainReductionDb (private there; held against the real compressor): the threshold Amount x -24 dB, the
+            ratio 1 + 5 Amount, the knee 6 dB; before the make-up gain, Mix between (0.9.7, WP23). */
+        juce::Path compressorCurve(float amount, float mix)
+        {
+            using C = coolsynth::synth::Compressor;
+            const double a = juce::jlimit(0.0, 1.0, static_cast<double>(amount)), wet = juce::jlimit(0.0, 1.0, static_cast<double>(mix));
+            const double threshold = a * C::minThresholdDb, ratio = 1.0 + a * (C::maxRatio - 1.0), knee = C::kneeWidthDb;
+            constexpr int n = 184;
+            return across(n, [&](int i)
+            {
+                const double in = -48.0 + 48.0 * static_cast<double>(i) / n;
+                const double over = in - threshold, half = 0.5 * knee, factor = 1.0 - 1.0 / std::max(1.0, ratio);
+                const double reduction = over <= -half ? 0.0 : over >= half ? over * factor : (over + half) * (over + half) / (2.0 * knee) * factor;
+                const double gain = 1.0 + (std::pow(10.0, -reduction / 20.0) - 1.0) * wet;
+                const double out = in + 20.0 * std::log10(gain);
+                return juce::jlimit(2.0f, 68.0f, 64.0f - static_cast<float>((out + 48.0) / 48.0 * 60.0));
+            });
+        }
+
+        /** The Pump: its gain through four of its divisions across (22 a division, the page's), Pump::gainAt itself (the
+            designed curve: down by Depth within 2 ms, back along a square over Release's share), at 120 BPM for the
+            attack's width; gain 1 at y 16, 0 at 58 (0.9.7, WP23: the page's dip stopped at 72 % and ignored Release). */
+        juce::Path pumpCurve(float depth, float release, int division)
+        {
+            const double period = 48.0 * coolsynth::synth::delayDivisionMs(division, 120.0), attack = 0.002 * 48000.0;
+            juce::Path p;
+            constexpr int perDivision = 88;
+            for (int i = 0; i <= 4 * perDivision + 16; ++i)
+            {
+                const double phase = static_cast<double>(i) / perDivision;
+                const float x = 2.0f + 22.0f * static_cast<float>(phase);
+                if (x > 94.0f)
+                    break;
+                const auto yOf = [&](double at) { return 16.0f + 42.0f * (1.0f - juce::jlimit(0.0f, 1.0f, coolsynth::synth::Pump::gainAt(at, depth, release, period, attack))); };
+                if (i == 0)
+                    p.startNewSubPath(x, yOf(phase));
+                else
+                    p.lineTo(x, yOf(phase));
+                if (i % perDivision == 0) // the 2 ms drop at a division's start, to its foot
+                {
+                    const double foot = phase + attack / period;
+                    p.lineTo(2.0f + 22.0f * static_cast<float>(foot), yOf(foot));
+                }
+            }
+            return p;
         }
 
         /** A mark on a recording: a short line at the top and the foot of the glass at a place 0 to 1 of it. */
@@ -1122,54 +1232,12 @@ namespace coolsynth::panel::screens
         }
         else if (kind == 1)
         {
-            if (t == "Crusher")
+            if (t == "Crusher") // a C4 cycle as it plays it (0.9.7, WP23)
+                out.line = crusherCycle(units("Bits"), units("Rate"), units("Mix"));
+            else if (t == "Drive") // its transfer curve, the curve chosen (0.9.7, WP23)
             {
-                // the page's steps: each held as long as the Rate makes it (48 kHz the page's), on levels as fine as the
-                // Bits make them (a level 2^(8 - bits) high: the page's at 8)
-                const std::array<float, 10> edges { 2, 10, 20, 32, 42, 52, 62, 74, 84, 94 };
-                const std::array<float, 9> levels { 35, 22, 12, 22, 35, 48, 58, 48, 35 };
-                const auto wave = [&](float x)
-                {
-                    // the page's levels at their steps' middles, in straight lines between
-                    std::array<float, 9> mids {};
-                    for (std::size_t i = 0; i < mids.size(); ++i)
-                        mids[i] = 0.5f * (edges[i] + edges[i + 1]);
-                    if (x <= mids.front())
-                        return levels.front();
-                    for (std::size_t i = 1; i < mids.size(); ++i)
-                        if (x <= mids[i])
-                            return levels[i - 1] + (levels[i] - levels[i - 1]) * (x - mids[i - 1]) / (mids[i] - mids[i - 1]);
-                    return levels.back();
-                };
-                const float wider = juce::jlimit(1.0f, 48.0f, 48000.0f / juce::jmax(1000.0f, units("Rate")));
-                const float step = std::pow(2.0f, 8.0f - juce::jlimit(1.0f, 16.0f, units("Bits")));
-                juce::Path p;
-                for (std::size_t i = 0; i + 1 < edges.size(); ++i)
-                {
-                    const float a = 2.0f + (edges[i] - 2.0f) * wider, b = juce::jmin(94.0f, 2.0f + (edges[i + 1] - 2.0f) * wider);
-                    if (a >= 94.0f)
-                        break;
-                    const float level = 35.0f + step * std::round((wave(0.5f * (a + b)) - 35.0f) / step);
-                    if (i == 0)
-                        p.startNewSubPath(a, level);
-                    else
-                        p.lineTo(a, level);
-                    p.lineTo(b, level);
-                }
-                out.line = p;
-            }
-            else if (t == "Drive")
-            {
-                // its curve bent as far as the Drive (the page's at 12 dB, straight at none); Hard clips flat
-                const float k = ratio(units("Drive"), 12.0f, 3.0f);
-                if (text("Curve") == "Hard")
-                    out.line = clipped(units("Drive"), 12.0f);
-                else
-                    out.line = moved(page->path, [&](juce::Point<float> q, int)
-                    {
-                        const float straight = 60.0f - (q.x - 2.0f) * 50.0f / 92.0f;
-                        return juce::Point<float>(q.x, juce::jlimit(2.0f, 68.0f, straight + (q.y - straight) * k));
-                    });
+                const auto curve = text("Curve");
+                out.line = driveShaperCurve(units("Drive"), curve == "Hard" ? 1 : curve == "Tube" ? 2 : 0, units("Mix"));
             }
             else if (t == "Formant")
             {
@@ -1189,8 +1257,8 @@ namespace coolsynth::panel::screens
         }
         else
         {
-            if (t == "Drive")
-                out.line = clipped(units("Amount"), 0.3f);
+            if (t == "Drive") // its transfer curve (0.9.7, WP23)
+                out.line = driveEffectCurve(units("Amount"), units("Mix"));
             else if (t == "LoFi")
                 out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, about(q.y, 32.0f, ratio(units("Wow"), 0.2f, 5.0f))); });
             else if (t == "Phaser")
@@ -1215,33 +1283,10 @@ namespace coolsynth::panel::screens
                     }
                 out.line = build(s);
             }
-            else if (t == "Compressor")
-            {
-                // Amount: how much the line above the knee is held down from the straight one
-                const float k = ratio(units("Amount"), 0.3f, 3.3f);
-                out.line = moved(page->path, [&](juce::Point<float> q, int)
-                {
-                    if (q.x <= 48.0f)
-                        return q;
-                    const float straight = 64.0f - (q.x - 2.0f) * 34.0f / 46.0f;
-                    return juce::Point<float>(q.x, juce::jlimit(2.0f, 68.0f, straight + (q.y - straight) * k));
-                });
-            }
-            else if (t == "Pump")
-            {
-                // on each beat the level ducks as deep as the Depth and comes back as fast as the Release
-                const float deep = 16.0f + 42.0f * ratio(units("Depth"), 0.6f, 1.2f), back = ratio(units("Release"), 0.5f, 1.375f);
-                juce::Path p;
-                p.startNewSubPath(2.0f, 16.0f);
-                for (int beat = 0; beat < 4; ++beat)
-                {
-                    const float b = 2.0f + 22.0f * static_cast<float>(beat);
-                    p.lineTo(b, juce::jmin(68.0f, deep));
-                    const float k = (deep - 16.0f) / 42.0f;
-                    p.cubicTo(b + 8.0f * back, 16.0f + 14.0f * k, b + 16.0f * back, 16.0f + 2.0f * k, b + 22.0f, 16.0f);
-                }
-                out.line = p;
-            }
+            else if (t == "Compressor") // its static curve (0.9.7, WP23)
+                out.line = compressorCurve(units("Amount"), units("Mix"));
+            else if (t == "Pump") // Pump::gainAt, the designed curve (0.9.7, WP23)
+                out.line = pumpCurve(units("Depth"), units("Release"), juce::roundToInt(units("Division")));
             else if (t == "Grain")
             {
                 // Spray: how far the grains stray from their middle line

@@ -5,6 +5,7 @@
 // on the heap (MSVC Debug frames). Groups "Screens (0.9.7): ...".
 
 #include <algorithm>
+#include <map>
 #include <cmath>
 #include <memory>
 #include <optional>
@@ -12,6 +13,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
@@ -23,11 +25,16 @@
 #include "plugin/panel/Sources.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
+#include "synth/Compressor.h"
+#include "synth/GlobalFxRack.h"
+#include "synth/ModernFx.h"
+#include "synth/SynthParameters.h"
 #include "synth/v3/Envelope.h"
 #include "synth/v3/LadderProcessor.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
+#include "synth/v3/ShaperProcessors.h"
 #include "synth/v3/SvfProcessor.h"
 
 namespace
@@ -580,3 +587,323 @@ public:
 };
 
 static ScreensFilterTests screensFilterTests;
+
+namespace
+{
+    /** A type's picture with these settings: units by name, texts by name. */
+    screens::Picture pictureWith(int kind, const juce::String& type, std::map<juce::String, float> units, std::map<juce::String, juce::String> texts = {})
+    {
+        screens::Reading r;
+        r.units = [units](const juce::String& n) { const auto i = units.find(n); return i != units.end() ? i->second : 0.0f; };
+        r.place = r.units;
+        r.text = [texts](const juce::String& n) { const auto i = texts.find(n); return i != texts.end() ? i->second : juce::String(); };
+        return screens::pictureOf(kind, type, r);
+    }
+
+    /** A level -1 to 1 where the transfer curves and waves put it (the FM2 page's: 35, 26 either way). */
+    float waveLevelY(double v) { return juce::jlimit(2.0f, 68.0f, 35.0f - 26.0f * static_cast<float>(v)); }
+}
+
+/*
+    The transfer curves (WP23): the Drive effect, the Drive shaper, the Crusher, the Compressor and the Pump drawn from
+    the engine's own law, each held against the real object fed a known signal.
+*/
+class ScreensTransferTests final : public juce::UnitTest
+{
+public:
+    ScreensTransferTests() : juce::UnitTest("Screens (0.9.7): the transfer curves against the real effects", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("The Drive effect: a held level through the real effect rack, against its screen");
+        {
+            float worst = 0.0f;
+            for (const float amount : { 0.0f, 0.3f, 1.0f })
+                for (const float mix : { 1.0f, 0.5f })
+                {
+                    const auto line = pictureWith(2, "Drive", { { "Amount", amount }, { "Mix", mix } }).line;
+                    for (int i = 0; i <= 20; ++i)
+                    {
+                        const float x = -1.0f + 0.1f * static_cast<float>(i);
+                        auto rack = std::make_unique<coolsynth::synth::GlobalFxRack>();
+                        rack->prepare(48000.0, 512, 2);
+                        coolsynth::synth::DriveParametersV2 drive;
+                        drive.enabled = true;
+                        drive.amount = amount;
+                        drive.mix = mix;
+                        juce::AudioBuffer<float> buffer(2, 512);
+                        for (int b = 0; b < 12; ++b)
+                        {
+                            for (int ch = 0; ch < 2; ++ch)
+                                juce::FloatVectorOperations::fill(buffer.getWritePointer(ch), x, 512);
+                            rack->process(buffer, drive, {}, {}, {}, {}, {});
+                        }
+                        const auto drawn = yAt(line, 2.0f + 46.0f * (x + 1.0f));
+                        worst = std::max(worst, drawn.has_value() ? std::abs(*drawn - waveLevelY(buffer.getSample(0, 511))) : 99.0f);
+                    }
+                }
+            logMessage("the Drive effect: worst " + juce::String(worst, 2) + " px from the real rack (Amount 0, 0.3, 1; Mix 1 and 0.5)");
+            expect(worst < 0.5f, "the Drive effect's screen within half a pixel: " + juce::String(worst, 2));
+        }
+
+        beginTest("The Drive shaper: a slow full-scale sine through the real DriveProcessor, every curve");
+        {
+            using D = sv3::DriveProcessor;
+            for (const char* curve : { "Soft", "Hard", "Tube" })
+            {
+                float worst = 0.0f, offset = 0.0f;
+                // the Tube's blocker is a 10 Hz high-pass on its output: its sine at 1 kHz, where the blocker leaves only the
+                // offset, and at its gentler drives (at 1 kHz the anti-aliasing smooths a steep curve's middle); the others
+                // at 50 Hz, every drive
+                const bool tube = juce::String(curve) == "Tube";
+                for (const float db : { 0.0f, 12.0f, 36.0f })
+                    for (const float mix : { 1.0f, 0.5f })
+                    {
+                        if (tube && db > 12.0f)
+                            continue;
+                        const int c = juce::String(curve) == "Hard" ? 1 : tube ? 2 : 0;
+                        const auto line = pictureWith(1, "Drive", { { "Drive", db }, { "Mix", mix } }, { { "Curve", curve } }).line;
+                        auto drive = std::make_unique<D>();
+                        sv3::SlotMemory memory;
+                        drive->prepare(48000.0, 256, memory);
+                        sv3::SlotParams params;
+                        params.p[D::drive] = db;
+                        params.p[D::curve] = static_cast<float>(c);
+                        params.p[D::tone] = 1.0f;
+                        params.p[D::mix] = mix;
+                        constexpr int total = 256 * 40; // whole blocks
+                        const int cycle = tube ? 48 : 960;
+                        std::vector<float> in(total), out(total);
+                        for (int n = 0; n < total; ++n)
+                            in[static_cast<std::size_t>(n)] = static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * n / cycle));
+                        out = in;
+                        std::vector<float> right = in;
+                        for (int n0 = 0; n0 < total; n0 += 256)
+                            drive->process(out.data() + n0, right.data() + n0, 256, params);
+                        // the last cycle: each output against the screen at its input (the half sample both paths lag)
+                        std::vector<float> off;
+                        for (int n = total - cycle; n < total; ++n)
+                        {
+                            const float x = 0.5f * (in[static_cast<std::size_t>(n)] + in[static_cast<std::size_t>(n - 1)]);
+                            const auto drawn = yAt(line, 2.0f + 46.0f * (x + 1.0f));
+                            off.push_back(drawn.has_value() ? waveLevelY(out[static_cast<std::size_t>(n)]) - *drawn : 99.0f);
+                        }
+                        // the Tube's blocker takes off its offset as it plays: the screen's curve passes through the middle
+                        float mean = 0.0f;
+                        if (c == 2)
+                        {
+                            for (const float o : off)
+                                mean += o;
+                            mean /= static_cast<float>(off.size());
+                            offset = std::max(offset, std::abs(mean));
+                        }
+                        for (const float o : off)
+                            worst = std::max(worst, std::abs(o - mean));
+                    }
+                logMessage(juce::String(curve) + ": worst " + juce::String(worst, 2) + " px from the real shaper (Drive 0, 12" + juce::String(tube ? "" : ", 36") + " dB; Mix 1 and 0.5)"
+                           + (juce::String(curve) == "Tube" ? ", its played offset up to " + juce::String(offset, 2) + " px taken off" : juce::String()));
+                expect(worst < 0.75f, juce::String(curve) + ": the shaper's screen within three quarters of a pixel: " + juce::String(worst, 2));
+            }
+        }
+
+        beginTest("The Crusher: a C4 cycle through the real CrusherProcessor, Bits 1 to 16, Rate held and not, Mix");
+        {
+            using C = sv3::CrusherProcessor;
+            constexpr double samples = 48000.0 / 261.6256;
+            float worst = 0.0f;
+            for (const float bits : { 1.0f, 2.0f, 4.0f, 8.0f, 16.0f })
+                for (const float rate : { 48000.0f, 6000.0f, 1500.0f })
+                    for (const float mix : { 1.0f, 0.5f })
+                    {
+                        const auto line = pictureWith(1, "Crusher", { { "Bits", bits }, { "Rate", rate }, { "Mix", mix } }).line;
+                        auto crusher = std::make_unique<C>();
+                        sv3::SlotMemory memory;
+                        crusher->prepare(48000.0, 256, memory);
+                        sv3::SlotParams params;
+                        params.p[C::bits] = bits;
+                        params.p[C::rate] = rate;
+                        params.p[C::mix] = mix;
+                        std::array<float, 256> left {}, right {};
+                        for (int n = 0; n < 256; ++n)
+                            left[static_cast<std::size_t>(n)] = right[static_cast<std::size_t>(n)]
+                                = static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * n / samples));
+                        crusher->process(left.data(), right.data(), 256, params);
+                        for (int n = 0; n + 1 < static_cast<int>(samples); ++n)
+                        {
+                            const auto drawn = yAt(line, 2.0f + 92.0f * static_cast<float>((n + 0.5) / samples));
+                            worst = std::max(worst, drawn.has_value() ? std::abs(*drawn - waveLevelY(left[static_cast<std::size_t>(n)])) : 99.0f);
+                        }
+                    }
+            logMessage("the Crusher: worst " + juce::String(worst, 2) + " px from the real one, sample by sample");
+            expect(worst < 0.5f, "the Crusher's screen is what it plays: " + juce::String(worst, 2));
+            const auto oneBit = pictureWith(1, "Crusher", { { "Bits", 1.0f }, { "Rate", 48000.0f }, { "Mix", 1.0f } }).line.getBounds();
+            expect(oneBit.getHeight() > 40.0f, "1 bit is a loud three-level square, not silence: " + oneBit.toString());
+        }
+
+        beginTest("The Compressor: a held level through the real compressor, against its curve and its make-up");
+        {
+            float worst = 0.0f;
+            for (const float amount : { 0.0f, 0.3f, 0.7f, 1.0f })
+            {
+                const auto line = pictureWith(2, "Compressor", { { "Amount", amount }, { "Mix", 1.0f } }).line;
+                for (const float inDb : { -40.0f, -30.0f, -26.0f, -22.0f, -18.0f, -12.0f, -6.0f, -2.0f })
+                {
+                    auto compressor = std::make_unique<coolsynth::synth::Compressor>();
+                    compressor->prepare(48000.0, 512, 2);
+                    coolsynth::synth::CompressorParametersV2 settings;
+                    settings.enabled = true;
+                    settings.amount = amount;
+                    settings.mix = 1.0f;
+                    juce::AudioBuffer<float> buffer(2, 512);
+                    const float level = juce::Decibels::decibelsToGain(inDb);
+                    for (int b = 0; b < 200; ++b)
+                    {
+                        for (int ch = 0; ch < 2; ++ch)
+                            juce::FloatVectorOperations::fill(buffer.getWritePointer(ch), level, 512);
+                        compressor->process(buffer, settings);
+                    }
+                    const float realDb = juce::Decibels::gainToDecibels(buffer.getSample(0, 511));
+                    const auto y = yAt(line, 2.0f + 92.0f * (inDb + 48.0f) / 48.0f);
+                    if (! y.has_value())
+                    {
+                        worst = 99.0f;
+                        continue;
+                    }
+                    // the screen is before the make-up, which settles on a held level to the reduction, up to 6 Amount dB
+                    const float drawnDb = (64.0f - *y) / 60.0f * 48.0f - 48.0f, reduction = inDb - drawnDb;
+                    worst = std::max(worst, std::abs(drawnDb + std::min(6.0f * amount, reduction) - realDb));
+                }
+            }
+            logMessage("the Compressor: worst " + juce::String(worst, 2) + " dB from the real one at a held level (1 dB is 1.25 px)");
+            expect(worst < 0.3f, "the Compressor's curve is its own: " + juce::String(worst, 2) + " dB");
+            const auto none = pictureWith(2, "Compressor", { { "Amount", 0.0f }, { "Mix", 1.0f } }).line.getBounds();
+            const auto full = yAt(pictureWith(2, "Compressor", { { "Amount", 1.0f }, { "Mix", 1.0f } }).line, 94.0f);
+            expect(full.has_value() && *full > none.getY() + 20.0f, "Amount 1 holds 0 dB in down to -20 dB (threshold -24, 6:1): y " + juce::String(full.value_or(0.0f), 1));
+        }
+
+        beginTest("The Pump: the real Pump's gain through four divisions, against its screen");
+        {
+            float worst = 0.0f;
+            juce::String worstAt;
+            for (const float depth : { 0.3f, 0.6f, 1.0f })
+                for (const float release : { 0.1f, 0.5f, 1.0f })
+                {
+                    const int division = 8;
+                    const auto line = pictureWith(2, "Pump", { { "Depth", depth }, { "Release", release }, { "Division", static_cast<float>(division) } }).line;
+                    auto pump = std::make_unique<coolsynth::synth::Pump>();
+                    pump->prepare(48000.0);
+                    const double period = 48.0 * coolsynth::synth::delayDivisionMs(division, 120.0);
+                    juce::AudioBuffer<float> buffer(1, 256);
+                    for (int n0 = 0; n0 < static_cast<int>(4.0 * period); n0 += 256)
+                    {
+                        juce::FloatVectorOperations::fill(buffer.getWritePointer(0), 1.0f, 256);
+                        coolsynth::synth::PumpParameters p;
+                        p.enabled = true;
+                        p.depth = depth;
+                        p.release = release;
+                        p.division = division;
+                        p.phaseAtStart = n0 / period;
+                        p.phasePerSample = 1.0 / period;
+                        pump->process(buffer, p);
+                        for (int i = 0; i < 256; i += 16)
+                        {
+                            const double phase = (n0 + i) / period;
+                            if (phase - std::floor(phase) < 0.01) // the 2 ms drop: straight down on the screen
+                                continue;
+                            const auto drawn = yAt(line, 2.0f + 22.0f * static_cast<float>(phase));
+                            const float off = drawn.has_value() ? std::abs(*drawn - (16.0f + 42.0f * (1.0f - buffer.getSample(0, i)))) : 99.0f;
+                            if (off > worst)
+                                worstAt = "Depth " + juce::String(depth) + ", Release " + juce::String(release) + ", at " + juce::String(phase, 3) + " divisions";
+                            worst = std::max(worst, off);
+                        }
+                    }
+                }
+            logMessage("the Pump: worst " + juce::String(worst, 2) + " px from the real one (Depth 0.3, 0.6, 1; Release 0.1, 0.5, 1), " + worstAt);
+            expect(worst < 0.5f, "the Pump's screen is its gain: " + juce::String(worst, 2));
+        }
+    }
+};
+
+static ScreensTransferTests screensTransferTests;
+
+/*
+    The repaired screens on their cards, in both looks (panel-097-*.png beside the test program): the pictures one
+    checks by eye, the worst cases set. Each shot names its cards in the log.
+*/
+class ScreensPictureTests final : public juce::UnitTest
+{
+public:
+    ScreensPictureTests() : juce::UnitTest("Screens (0.9.7): the repaired screens, pictured", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("Filters, shapers and effects at their worst cases, both looks");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        auto& model = synth->getInterfaceModel();
+        auto& state = synth->getValueTreeState();
+        const auto setType = [&](int section, int place, const juce::String& type)
+        {
+            const auto slots = model.slotsOf(section, 0);
+            if (place >= static_cast<int>(slots.size()))
+                return juce::String();
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(place)].typeId));
+            expect(choice != nullptr && choice->choices.contains(type), type);
+            if (choice != nullptr)
+                model.setSlotType(0, section, place, choice->choices.indexOf(type));
+            return slots[static_cast<std::size_t>(place)].typeId.upToLastOccurrenceOf(".", false, false);
+        };
+        const auto set = [&](const juce::String& id, float units)
+        {
+            if (auto* p = state.getParameter(id))
+                p->setValueNotifyingHost(p->convertTo0to1(units));
+        };
+        // the filters' row: a Crusher at 2 bits and 3 kHz, a Drive's Tube at 30 dB, a Ladder at 1.2 kHz, Resonance 80 %
+        const auto p1 = setType(1, 0, "Crusher"), p2 = setType(1, 1, "Drive"), p3 = setType(1, 2, "Ladder");
+        if (auto* p = state.getParameter(p1 + ".p1"))
+            p->setValueNotifyingHost(1.0f / 15.0f); // Bits 2
+        if (auto* p = state.getParameter(p1 + ".p2"))
+            p->setValueNotifyingHost(std::log(3000.0f / 1000.0f) / std::log(48.0f)); // Rate 3 kHz
+        if (auto* p = state.getParameter(p2 + ".p1"))
+            p->setValueNotifyingHost(30.0f / 36.0f);
+        if (auto* p = state.getParameter(p2 + ".p2"))
+            p->setValueNotifyingHost(1.0f); // Tube
+        if (auto* p = state.getParameter(p3 + ".p1"))
+            p->setValueNotifyingHost(placeOf(1200.0f));
+        if (auto* p = state.getParameter(p3 + ".p2"))
+            p->setValueNotifyingHost(0.8f);
+        // the layer's effects, one at a time (a whole card has the screen): Drive at 100 %, then the Compressor at 100 %
+        // and Mix 50 %, then the Pump at Depth 100 %, Release 25 %
+        (void) set;
+        const auto i1 = setType(3, 0, "Drive");
+        if (auto* p = state.getParameter(i1 + ".p1"))
+            p->setValueNotifyingHost(1.0f);
+        panel->frameNow();
+        panel->frameNow();
+        logMessage("097-shapers: P1 Crusher 2 bits 3 kHz, P2 Drive Tube 30 dB, P3 Ladder 1.2 kHz 80 %; I1 Drive 100 %");
+        shootBothLooks(*panel, "097-shapers");
+        (void) setType(3, 0, "Compressor");
+        if (auto* p = state.getParameter(i1 + ".p1"))
+            p->setValueNotifyingHost(1.0f);
+        if (auto* p = state.getParameter(i1 + ".p2"))
+            p->setValueNotifyingHost(0.5f);
+        panel->frameNow();
+        shootBothLooks(*panel, "097-compressor");
+        (void) setType(3, 0, "Pump");
+        if (auto* p = state.getParameter(i1 + ".p1"))
+            p->setValueNotifyingHost(1.0f);
+        if (auto* p = state.getParameter(i1 + ".p3"))
+            p->setValueNotifyingHost((0.25f - 0.05f) / 0.95f);
+        panel->frameNow();
+        shootBothLooks(*panel, "097-pump");
+        editor.reset();
+    }
+};
+
+static ScreensPictureTests screensPictureTests;
