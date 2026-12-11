@@ -270,19 +270,18 @@ public:
                 for (long long i = sent; tenth < 0 && i < static_cast<long long>(rig->out.size()); ++i)
                     if (rig->out[static_cast<std::size_t>(i)] >= 0.1f * peak && peak > 0.0f)
                         tenth = i - sent;
+                // Grain: a note's cloud starts full, rising over 5 ms (0.9.4, TODO 58); its first grain alone took
+                // 10.7 ms to a tenth (D423).
                 const bool shaped = type == sv3::generatorType::kick || type == sv3::generatorType::tb303 || kit
-                                    || type == sv3::generatorType::string || type == sv3::generatorType::modal;
+                                    || type == sv3::generatorType::string || type == sv3::generatorType::modal
+                                    || type == sv3::generatorType::grain;
                 logMessage(juce::String(d.name) + ": first sound after " + juce::String(delay) + " samples, a tenth of its first 50 ms's peak after "
                            + juce::String(tenth) + " (" + rig->ms(tenth) + ")");
                 // Its first sample that is not silent (D423): the -80 dB onset falls on the attack's rise, a sample
                 // either way of it.
                 const auto first = rig->soundFrom(sent) - sent;
                 logMessage("  its first sample that is not silent: " + juce::String(first));
-                if (type == sv3::generatorType::grain)
-                    // D423: the first grain starts on the key's sample and rises by its own window, which at the
-                    // default Size reaches a tenth of its level after about 10 ms.
-                    expect(first >= 0 && first <= expected + 1, "Grain: its first grain starts within the reported latency and a sample");
-                else if (shaped)
+                if (shaped)
                     expect(tenth >= 0 && tenth < 3 * 48, juce::String(d.name) + ": a tenth of its peak in under 3 ms");
                 else
                     expect(first >= 0 && first <= expected + 1, juce::String(d.name) + ": sounds within the reported latency and a sample");

@@ -72,7 +72,7 @@ blocker (D426) and one soft clipper to the output.
 Every random number, from the voices' drift to the effects' crackle, comes from a seed of its sound, layer,
 voice and slot, and a reset or the host's transport starting takes them all back to it, with the sampled takes'
 turn and the Chip noise's level (D436): a song plays and bounces the same each time, bit for bit (D222); an arpeggiator's New Patterns switch keeps drawing new ones. Bouncing never lets a sound go for lack of time and waits for
-the sampled instruments and the player's own sounds to load.
+the sampled instruments and the player's own sounds to load, up to a minute each, as the renderer does (0.9.4).
 
 ## Signal flow
 
@@ -81,7 +81,8 @@ Per voice:
 1. **Three generator slots**, G1 to G3. Each holds any of 15 generator types (VA, Noise, FM2, FM4, Wavetable,
    String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap). A generator can sync,
    ring-modulate, frequency-modulate or amplitude-modulate the next one. Modal (`ModalGenerator.h`) sets a bar's
-   partial levels at the strike, so moving its values never re-levels what rings (D430). Chip (`ChipGenerator.h`, D231) plays the NES, Game Boy, SID, AY, YM and SCC
+   partial levels at the strike, so moving its values never re-levels what rings (D430). Grain (`GrainGenerator.h`)
+   starts a note's cloud full, with the grains a running cloud would be playing, rising over 5 ms (0.9.4). Chip (`ChipGenerator.h`, D231) plays the NES, Game Boy, SID, AY, YM and SCC
    with their frame tables (`docs/design/CHIP_GENERATOR.md`); Kick (`KickGenerator.h`, D232) is a tuned kick drum:
    the TR-808 and the TR-909 as their circuits in wave digital filters (`Tr808BassDrum.h` and `Tr909BassDrum.h` on
    `CircuitWdf.h`, D236, D238, D251), and a modern one. The circuits start each note at rest, so a voice of them opens
