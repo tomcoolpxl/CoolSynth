@@ -10788,3 +10788,14 @@ them and dictated.
 - The version line (D473): 0.9.3 is this UI release; the first sound release takes 0.9.4; the releases the
   plan called 0.9.4, 0.9.5 and 0.9.6 become 0.9.5 (playing without a MIDI keyboard, D474), 0.9.6 and 0.9.7.
 - Next: the tag on the user's word; then one builder on the first sound release.
+
+## D476. CoolSynth 0.9.3 is released (2026-12-11)
+
+- The user was asked whether to push the tag, to try the build first or to hold it for the sound release;
+  they picked "Push the tag now" (recommended).
+- The tag `v0.9.3` is on 7b68819 (425e48c's code; the commit on top changes only this log and TODO).
+- The Release run (48828038355) built and packaged without tests (D457) and published: success, Windows only.
+- Published at https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.3, not a draft, with five files: the
+  installer (17.0 MB), the VST3, CLAP and standalone archives (7.3 MB each) and the checksums.
+- It is a UI release (D475): no sound file touched, no sound run (D473). Untried by hand; the Mac stays at 0.9.2.
+- Running: one builder on the first sound release, 0.9.4, which ends with the full sound runs.
