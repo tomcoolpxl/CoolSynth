@@ -10748,3 +10748,43 @@ them and dictated.
   - No sound file changes, so 0.9.4 stays a UI release.
   - Not taken: Reese kept; a sound made for the opening (sound work, out of 0.9.4).
 - Still to settle by 0.9.4's builder from the papers: U5, U8, K12 and the strips following a hardware wheel.
+
+## D475. 0.9.3 is built: the known faults of the interface, no sound touched; the tag waits for the user (2026-12-11)
+
+- Built by one builder in three bundles and the version, each one build, its touched groups and one push.
+  - Before them, without a build: TODO 58's measured results copied into `docs/design/sound-work/`; the README
+    saying the Mac is a release behind with 0.9.2 as its current version (8d681b9).
+  - 28fca0b: U2 (NO AUDIO on the top bar, a reason on the hint line, the device named in Preferences), U4 (the
+    window fits the screen with its title bar; a size the screen forced is not kept as the player's), U6 (solo
+    shown with the lid closed, ended by a whole load).
+  - 2a8970d: K5 (a learned knob no longer numbered on the card; Remove MIDI mapping gives it back), K13 (a
+    learn that hears nothing for 5 seconds says why), K14 (a key is never taken as a button), a learn and a
+    Remove as one undo step each.
+  - 7a74e5b: TODO 60 (a saved sound with a missing instrument greyed; a missing file's path kept and found
+    again), the host's preset field reading "My sounds: <name>".
+  - 425e48c: version 0.9.3, `docs/releases/v0.9.3.md`, the papers.
+- Each fault was seen failing before its repair, but the MCP test of the greyed row, written after.
+- The last run of the touched groups on the final build: 0 failures (First minutes 8, Controller 54, Keeping 5,
+  MCP server 27, Panel 290, Loading 48, My Sounds 3, InterfaceModel 28, Editing bundle 8 6, PatchState 14).
+- Sound: no sound file touched (the engine, `resources/presets/`, `src/presets/` unchanged) and no sound test
+  run on purpose (D473). One slip: a stopped script's loop ran the "V3 bank" group once, which renders every
+  factory sound in memory; it passed and wrote nothing.
+- Saved state: the format is unchanged; 0.9.0's and 0.9.2's files load.
+- The builder's calls, kept, each overrulable (sources in the papers' notes and `docs/design/REVISIT.md`):
+  - The preset field: one entry after the 209 factory sounds, "My sounds: <name>"; picking it in the host
+    loads nothing. Not taken: dropping the program list (breaks K17's numbers); renaming a factory entry
+    (Steinberg: a factory program list must not change).
+  - K5: a learned setting overrides the knob's place on the card, as Ableton's manual mappings override a
+    controller's own. Not taken: only while the card is in view.
+  - Undo of a learn restores the whole mapping, as MainStage does.
+  - Greying reads a saved sound's instruments once when My sounds lists the file. Not taken: per row; at load only.
+  - A missing file's path is kept and the "(file missing)" mark dropped when the file is back.
+- Parked (TODO 62): with the library missing, the closed lid's sound-list row of the same saved sound is not
+  greyed (whether factory sounds grey there is not checked); the CPU reading's colours below 4.5 to 1; the cut
+  room line; the earlier leftovers.
+- Not tried: anything by hand. The notes' list for the user's hands: NO AUDIO with no device, the window on a
+  small screen, a learn and the setup on a real controller, the preset field in FL, Live and REAPER, a saved
+  sound's file moved away and back.
+- The version line (D473): 0.9.3 is this UI release; the first sound release takes 0.9.4; the releases the
+  plan called 0.9.4, 0.9.5 and 0.9.6 become 0.9.5 (playing without a MIDI keyboard, D474), 0.9.6 and 0.9.7.
+- Next: the tag on the user's word; then one builder on the first sound release.

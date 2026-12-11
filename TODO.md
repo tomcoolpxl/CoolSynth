@@ -1198,6 +1198,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         graphite. "NO AUDIO" has its own darker and lighter reds (4.7 and 5.3).
       - The room line's longest case, "A Conservatory · B Observatory · Velocity split 127", is about 285 wide in a
         room of 252 while Revert shows, and is cut. Solo takes the layer mode's place, so it adds nothing.
+      - With the library missing, the closed lid's sound-list row of a saved sound that needs it is not greyed,
+        while its My sounds row in the browser is; whether factory sounds grey on the closed lid was not checked.
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),
