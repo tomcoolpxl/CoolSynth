@@ -269,12 +269,12 @@ In each:
 - Ctrl+Z: CoolSynth's undo after an edit; with nothing to undo, the DAW's.
 - Lid closed, click a knob, press Down: the DAW gets it and no sound loads. Click the sound list, press Down: the list moves.
 - Open the lid on layer B, make the window larger, save the project, close and open it: the lid open on layer B, the window at its size.
-- Load a factory sound from the panel: the DAW's preset field names it.
+- Load a factory sound from the panel: the DAW's preset field names it. Load a saved sound: it reads "My sounds: <name>"; load a second saved sound after it: the field follows.
 - Right-click a knob: `Host ›` with the DAW's own items for that setting; pick one.
 - Lock a setting, save the project, open it again: still locked.
 - Pick a sound in the DAW's program list, then Ctrl+Z in CoolSynth: the sound before.
 - Play a row's ▶ in the browser and close the window: the sound you had stays, and the project saves it.
-- Save a sound in My sounds, load it, save the project, delete the sound's file, open the project: "(file missing)" after its name.
+- Save a sound in My sounds, load it, save the project, delete the sound's file, open the project: "(file missing)" after its name. Save the project, put the file back, open it again: the name without the mark.
 - Copy a card on one track and paste it into CoolSynth on another.
 - Automate two effects' settings at once: the effects row changes sizes without a hitch.
 - With Narrator on: are the notices heard from the plugin's window?

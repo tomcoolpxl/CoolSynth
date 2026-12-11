@@ -28,7 +28,9 @@ the current state.
   new panel (D375, packages 1 to 12), the Atelier and the Workshop's inits, 209 sounds; sounds and projects of
   0.8.0 and older do not load. 0.9.1 was stopped before it was public (D468). 0.9.2 is the loading repairs (D461,
   D466), the editing repairs, the Matrix as picked (D464, D465), Atelier first and the controller repairs (D467);
-  its tag waits for the user. The instruments are still the 0.3.0 zips.
+  its tag waits for the user. 0.9.3 is a UI release of known faults, Windows only, nothing of the sound (D473): the
+  first minutes (U2, U4, U6), the controllers (K5, K13, K14, a learn and a Remove undoable) and keeping (TODO 60,
+  the host's preset field); the Mac stays on 0.9.2. The instruments are still the 0.3.0 zips.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
   `external/coolsynth-engine` (D265), shared with the planned CoolSynth 808. Its `src/synth`, `src/diagnostics`,
   circuit netlists (`tools/tr808`, `tools/kick808`, `tools/kick909`) and its own tests are there; paths below
