@@ -74,6 +74,40 @@ namespace coolsynth::parameters::v3
         return slotPrefix(path) + "." + suffix;
     }
 
+    juce::String hostPlaceOf(const juce::String& parameterId)
+    {
+        const auto first = parameterId.upToFirstOccurrenceOf(".", false, false);
+        const auto isSlot = [](const juce::String& s)
+        {
+            return s.length() >= 2 && juce::String("gpif").containsChar(s[0]) && s.substring(1).containsOnly("0123456789");
+        };
+        // a master effect, "f1.p3": "F1"
+        if (first.length() >= 2 && first[0] == 'f' && isSlot(first) && parameterId.containsChar('.'))
+            return first.toUpperCase();
+        if (first != "pA" && first != "pB")
+            return {};
+        const juce::String layer = first == "pA" ? "A" : "B";
+        const auto second = parameterId.fromFirstOccurrenceOf(".", false, false).upToFirstOccurrenceOf(".", false, false);
+        return isSlot(second) && second[0] != 'f' ? layer + " " + second.toUpperCase() : layer;
+    }
+
+    juce::String hostNameOf(const juce::String& parameterId, const juce::String& setting, int maximumStringLength)
+    {
+        const auto place = hostPlaceOf(parameterId);
+        if (place.isEmpty() || setting.startsWith(place + " "))
+            return setting.substring(0, maximumStringLength);
+        if (maximumStringLength < 12)
+            return setting.substring(0, maximumStringLength);
+        return (place + " " + setting).substring(0, maximumStringLength);
+    }
+
+    juce::String settingNameOf(const juce::AudioProcessorParameter& parameter)
+    {
+        if (const auto* placed = dynamic_cast<const PlacedName*>(&parameter))
+            return placed->settingName();
+        return parameter.getName(1024);
+    }
+
     juce::String normaliseOptionName(const juce::String& name)
     {
         return name.toLowerCase().removeCharacters(" -_/");
@@ -106,7 +140,7 @@ namespace coolsynth::parameters::v3
         {
             case Unit::hertz:
                 if (units >= 1000.0f)
-                    return juce::String(units / 1000.0f, 2) + " kHz";
+                    return juce::String(units / 1000.0f, units >= 9995.0f ? 1 : 2) + " kHz"; // "20.0 kHz" from 10 kHz (TODO 62)
                 return juce::String(units, units < 100.0f ? 2 : 1) + " Hz";
             case Unit::milliseconds:
                 if (units >= 1000.0f)
@@ -265,11 +299,27 @@ namespace coolsynth::parameters::v3
         return index < d.usedParams ? juce::String(d.params[static_cast<std::size_t>(index)].name) : juce::String();
     }
 
-    juce::String GenericSlotParameter::getName(int maximumStringLength) const
+    juce::String GenericSlotParameter::settingName() const
     {
         if (! isUsedByCurrentType())
-            return juce::AudioParameterFloat::getName(maximumStringLength);
-        return juce::String(currentDescriptor().params[static_cast<std::size_t>(index)].name).substring(0, maximumStringLength);
+            return juce::AudioParameterFloat::getName(1024); // "P7"
+        return juce::String(currentDescriptor().params[static_cast<std::size_t>(index)].name);
+    }
+
+    juce::String GenericSlotParameter::getName(int maximumStringLength) const
+    {
+        // K16: "A P2 Cutoff"; an unused one "A P3 (unused 7)", its short name "P7" as before
+        if (! isUsedByCurrentType() && maximumStringLength >= 12)
+            return (hostPlaceOf(paramID) + " (unused " + juce::String(index + 1) + ")").substring(0, maximumStringLength);
+        // a type's setting named as one of the slot's own (Noise's "Type", FM2's "Fine") takes the type's name too, so no
+        // two names in a place are alike: "A G1 Noise Type" beside "A G1 Type"
+        static const juce::StringArray generatorsOwn { "Type", "Level", "Pan", "Octave", "Semitone", "Fine", "Key Track", "Combine",
+                                                       "Combine Amount", "On", "Normalize" };
+        static const juce::StringArray othersOwn { "Type", "On" };
+        const bool generator = paramID.fromFirstOccurrenceOf(".", false, false).startsWithChar('g');
+        if (const auto setting = settingName(); (generator ? generatorsOwn : othersOwn).contains(setting) && maximumStringLength >= 12)
+            return (hostPlaceOf(paramID) + " " + currentDescriptor().name + " " + setting).substring(0, maximumStringLength);
+        return hostNameOf(paramID, settingName(), maximumStringLength);
     }
 
     juce::String GenericSlotParameter::getText(float normalisedValue, int maximumStringLength) const
@@ -305,7 +355,7 @@ namespace coolsynth::parameters::v3
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>(slotPrefix(path), groupName, "|");
 
         const int initialType = juce::jlimit(0, typeTable.count - 1, defaultType);
-        auto typeParameter = std::make_unique<juce::AudioParameterChoice>(makeId(typeParameterId(path)), "Type", typeNames, initialType);
+        auto typeParameter = std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(typeParameterId(path)), "Type", typeNames, initialType);
         const auto& typeRef = *typeParameter;
         group->addChild(std::move(typeParameter));
 
@@ -315,7 +365,7 @@ namespace coolsynth::parameters::v3
         if (path.kind == SlotKind::generator)
         {
             // Shown as a percent, for the Mixer page (D373); it showed "0.8000000".
-            group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
+            group->addChild(std::make_unique<Placed<coolsynth::parameters::FloatParameter>>(
                 makeId(fixedParameterId(path, "level")), "Level", juce::NormalisableRange<float>(0.0f, 1.0f), 0.8f,
                 juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
                 {
@@ -323,26 +373,26 @@ namespace coolsynth::parameters::v3
                 })));
             // Pan with two decimals, as the window drawing's Amp card ("0.00"); it showed "0.0000000" (WP06). Typed
             // values read back through FloatParameter.
-            group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
+            group->addChild(std::make_unique<Placed<coolsynth::parameters::FloatParameter>>(
                 makeId(fixedParameterId(path, "pan")), "Pan", juce::NormalisableRange<float>(-1.0f, 1.0f), 0.0f,
                 juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return panText(v); })));
-            group->addChild(std::make_unique<juce::AudioParameterInt>(
+            group->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(
                 makeId(fixedParameterId(path, "oct")), "Octave", octaveMin, octaveMax, 0));
-            group->addChild(std::make_unique<juce::AudioParameterInt>(
+            group->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(
                 makeId(fixedParameterId(path, "semi")), "Semitone", semitoneMin, semitoneMax, 0));
             // Fine in cents, with one decimal: a fine drag (800 pixels for the 100 cents) moves it 0.125 ct a pixel,
             // which a whole number would not show; the layer's Fine reads the same way. D431: tenths, "8.4 ct", over
             // the drawing's whole cents
-            group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
+            group->addChild(std::make_unique<Placed<coolsynth::parameters::FloatParameter>>(
                 makeId(fixedParameterId(path, "fine")), "Fine", juce::NormalisableRange<float>(fineCentsMin, fineCentsMax), 0.0f,
                 juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return centsText(v); })));
-            group->addChild(std::make_unique<juce::AudioParameterBool>(
+            group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(
                 makeId(fixedParameterId(path, "key")), "Key Track", true));
-            group->addChild(std::make_unique<juce::AudioParameterChoice>(
+            group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(
                 makeId(fixedParameterId(path, "combine")), "Combine", combineModeNames, 0));
             // How deep the link with the slot before reaches (sync, ring, FM, AM or live), 0 to 1: a percent, whole, as the
             // Level reads (WP06; it showed "0.5000000"). "Amount", "50 %" on a card (WP06's pick, D379)
-            group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
+            group->addChild(std::make_unique<Placed<coolsynth::parameters::FloatParameter>>(
                 makeId(fixedParameterId(path, "amount")), "Combine Amount", juce::NormalisableRange<float>(0.0f, 1.0f), 0.5f,
                 juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
                 {

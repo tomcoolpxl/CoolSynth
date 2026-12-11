@@ -1090,6 +1090,14 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       packs aside, and an upload by the user (`tools/release/package_library.py`).
     - Asides from that agent: the equal-power loop crossfade swells +1 to +2.4 dB through Tuba's loop seams
       (correlated material); Old Upright's 005.flac is in two manifest rows and is packed twice.
+    - The library release (the lead's asides, 2026-12-11; the paper is
+      `docs/design/sound-work/library-release-questions.md`):
+      - Every app update's installer downloads the whole library again: there is no version stamp per family. A stamp
+        per family would let later installers skip the families already current.
+      - The 76 middle-C level figures exist only in the untracked `build\wp09\t_b3b_library.log`.
+      - `installer/Instruments.iss` must not be committed before the new files are on the dataset: any release tagged
+        in between ships an installer pointing at missing files.
+      - Stale size lines: README line 30, `release.yml`, WP20 and the dataset card.
 59. Found by the user in the first try of 0.9.0 (2026-12-06, `build\try\CoolSynth.exe`), parked by them until the
     loading of sounds is reviewed:
     - ~~MIDI learn does not work. Not looked into: which knob, which controller, the app or a host are not known.
@@ -1186,6 +1194,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       it (0.9.2 controller bundle 2).
     - The Matrix grid cuts long setting names before x 207; where two knobs stand in one column, the upper one's
       number nearly touches the lower one's tick marks (as drawn).
+      - WP22 (the polish paper) proposed for the grid an ellipsis and rows of 44; the user's pick for 0.9.6 (two
+        lines, the rows as they are) replaces that part of WP22.
     - The grid's knob is added only by a double-click on a socket; the paper's "drag up from a socket to add and
       turn in one move" is not built.
     - A notice from the last action ("Modulation added", a removal) stays on the hint line over a new drag's words
@@ -1245,6 +1255,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         than the file); a `touch` of the file did it. A change that seems to do nothing may be such a stale object.
       - The room line has no short form: with SAVE, a two-sound line with a velocity split is cut with an ellipsis
         (REVISIT). A shorter layer mode ("VEL SPLIT") or dropping the kind first was not tried.
+    - Found by the 0.9.6 builder, not built:
+      - The Matrix list's group number ("01") is the same #e8742a in Silver as the grid's was, about 1.8 to 1; WP21
+        settled the grid's only, so the list's is left as it was.
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),

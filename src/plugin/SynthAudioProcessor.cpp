@@ -3725,7 +3725,7 @@ juce::String SynthAudioProcessor::stepNameOf(int parameterIndex) const
         return {};
     const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
     const auto id = parameter->paramID;
-    auto name = parameter->getName(64);
+    auto name = coolsynth::parameters::v3::settingNameOf(*parameter);
     const auto first = id.upToFirstOccurrenceOf(".", false, false);              // "pA", "f2", "macro1", "part"
     const auto second = id.fromFirstOccurrenceOf(".", false, false).upToFirstOccurrenceOf(".", false, false);
     // a slot ("g1", "p3", "i2", "f6"): its code and the type it holds, as the knob's menu heads it (D448)

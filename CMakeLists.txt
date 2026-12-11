@@ -263,6 +263,7 @@ if(BUILD_TESTING)
             tests/MacrosSaveWheelsTests.cpp
             tests/ControllerFixesTests.cpp
             tests/KeepingFixesTests.cpp
+            tests/HostNamesTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

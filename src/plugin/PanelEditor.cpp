@@ -4,6 +4,7 @@
 #include "interface/InterfaceModel.h"
 #include "midi/ControllerSetup.h"
 #include "parameters/ParameterIDs.h"
+#include "parameters/v3/SlotParameters.h"
 #include "plugin/panel/AccessTree.h"
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
@@ -762,6 +763,14 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     if (parameter != nullptr)
         if (auto hosts = hostRows(*parameter); ! hosts.empty())
         {
+            // K16 (0.9.6, as drawn): two dim lines over the DAW's own rows, the name the DAW lists and what its lane
+            // follows: a slot's value follows the slot whatever type it holds, every other setting itself
+            namespace pv3 = coolsynth::parameters::v3;
+            const auto hostPlace = pv3::hostPlaceOf(parameterId);
+            const auto follows = dynamic_cast<const pv3::GenericSlotParameter*>(parameter) != nullptr
+                                     ? "Automation follows " + hostPlace.fromLastOccurrenceOf(" ", false, false) + ", whatever type it holds"
+                                     : juce::String("Automation follows this setting");
+            hosts.insert(hosts.begin(), { row(0, "In your DAW: " + parameter->getName(128), {}, false), row(0, follows, {}, false), rule });
             auto host = row(knobRowHost, "Host");
             host.children = std::move(hosts);
             column.items.push_back(std::move(host));

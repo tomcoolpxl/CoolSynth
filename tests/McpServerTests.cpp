@@ -2850,3 +2850,48 @@ public:
 };
 
 static McpMacrosAndSaveTests mcpMacrosAndSaveTests;
+
+class McpHostNamesTests final : public juce::UnitTest
+{
+public:
+    McpHostNamesTests() : juce::UnitTest("MCP server (0.9.6): the names a DAW lists, Host's two lines", "Tools") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("list_parameters gives the DAW's name after the screen's; read_screen says Host's two lines (K16)");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(33, "tools/call", json(arguments))); };
+        (void) call(R"({"name":"set_slot_type","arguments":{"slot":"pA.p2","type":"Ladder"}})");
+        const auto listed = firstText(call(R"({"name":"list_parameters","arguments":{"prefix":"pA.p2.p1"}})"));
+        expect(listed.startsWith("pA.p2.p1 | Cutoff | ") && listed.contains(" | in a DAW: A P2 Cutoff"), listed);
+        const auto envelope = firstText(call(R"({"name":"list_parameters","arguments":{"prefix":"pB.env1.attack"}})"));
+        expect(envelope.contains(" | in a DAW: B Env 1 Attack"), envelope);
+        panel->hostMenuForTesting = [](const juce::RangedAudioParameter&)
+        {
+            juce::PopupMenu host;
+            host.addItem("Show automation", [] {});
+            return host;
+        };
+        panel->frameNow();
+        if (! synth->getViewState().lidOpen)
+            (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+        (void) call(R"({"name":"click","arguments":{"name":"tab.layerA"}})");
+        panel->frameNow();
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"card.A.P2.knob.1.menu"}})")).startsWith("Clicked"));
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"card.A.P2.knob.1.menu.Host"}})")).startsWith("Clicked"));
+        const auto screen = firstText(call(R"({"name":"read_screen","arguments":{}})"));
+        expect(screen.contains("In your DAW: A P2 Cutoff") && screen.contains("Automation follows P2, whatever type it holds"), "read_screen says both lines");
+        (void) call(R"({"name":"click","arguments":{"name":"escape"}})");
+        panel->hostMenuForTesting = nullptr;
+    }
+};
+
+static McpHostNamesTests mcpHostNamesTests;

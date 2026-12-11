@@ -45,7 +45,7 @@ namespace
     pv::GenericSlotParameter* settingNamed(SynthAudioProcessor& synth, const juce::String& prefix, const juce::String& name)
     {
         for (int i = 1; i <= pv::genericParameterCount; ++i)
-            if (auto* g = dynamic_cast<pv::GenericSlotParameter*>(parameterOf(synth, prefix + ".p" + juce::String(i))); g != nullptr && g->getName(64) == name)
+            if (auto* g = dynamic_cast<pv::GenericSlotParameter*>(parameterOf(synth, prefix + ".p" + juce::String(i))); g != nullptr && g->settingName() == name)
                 return g;
         return nullptr;
     }
