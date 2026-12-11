@@ -18,7 +18,9 @@
 #include "synth/SynthParameters.h"
 #include "synth/v3/Envelope.h"
 #include "synth/v3/Fm4Generator.h"
+#include "synth/v3/Inserts.h"
 #include "synth/v3/LadderProcessor.h"
+#include "synth/v3/ResonatorProcessors.h"
 #include "synth/v3/SampleLibrary.h"
 #include "synth/v3/Samples.h"
 #include "synth/v3/ShaperProcessors.h"
@@ -219,14 +221,51 @@ namespace coolsynth::panel::screens
         return p;
     }
 
+    namespace
+    {
+        /** A tail's length on the glass by the logarithm of its seconds (0.9.7, WP23): its page's length at its page's
+            setting, none at the floor of 50 ms, the same step for every doubling. */
+        float tailScale(double seconds, double pageSeconds)
+        {
+            constexpr double floor = 0.05;
+            return static_cast<float>(std::log(std::max(seconds, floor) / floor) / std::log(pageSeconds / floor));
+        }
+
+        /** The page's tail, a cubic from `a` through `b` and `c` to `d`, stretched across from a.x by `scale`; cut at the
+            glass's right edge (94) when longer, run on flat to it when shorter. */
+        void addTail(juce::Path& p, juce::Point<float> a, juce::Point<float> b, juce::Point<float> c, juce::Point<float> d, float scale)
+        {
+            const auto at = [&](float t)
+            {
+                const float u = 1.0f - t;
+                const auto q = a * (u * u * u) + b * (3.0f * u * u * t) + c * (3.0f * u * t * t) + d * (t * t * t);
+                return juce::Point<float>(a.x + (q.x - a.x) * scale, q.y);
+            };
+            p.startNewSubPath(a);
+            auto last = a;
+            for (int i = 1; i <= 64; ++i)
+            {
+                const auto q = at(static_cast<float>(i) / 64.0f);
+                if (q.x > 94.0f)
+                {
+                    p.lineTo(94.0f, last.y + (q.y - last.y) * (94.0f - last.x) / std::max(1.0e-4f, q.x - last.x));
+                    return;
+                }
+                p.lineTo(q);
+                last = q;
+            }
+            if (last.x < 94.0f)
+                p.lineTo(94.0f, last.y);
+        }
+    }
+
     juce::Path decay(float size)
     {
-        const float s = juce::jmax(0.02f, size) / example::reverbSize;
+        // the Plate's tail (1.6 s at Size 0, 8.6 s at the page's 0.75, 43 s at 1), its length by the logarithm
+        namespace sv3 = coolsynth::synth::v3;
+        const float scale = tailScale(sv3::plateTailSeconds(juce::jlimit(0.0f, 1.0f, size)), sv3::plateTailSeconds(example::reverbSize));
         juce::Path p;
-        p.startNewSubPath(2.0f, 12.0f);
-        p.cubicTo(2.0f + 28.0f * s, 40.0f, 2.0f + 58.0f * s, 58.0f, 2.0f + 92.0f * s, 63.0f);
-        if (2.0f + 92.0f * s < 94.0f)
-            p.lineTo(94.0f, 63.0f);
+        addTail(p, { 2.0f, 12.0f }, { 30.0f, 40.0f }, { 60.0f, 58.0f }, { 94.0f, 63.0f }, scale);
         return p;
     }
 
@@ -846,6 +885,59 @@ namespace coolsynth::panel::screens
             return p;
         }
 
+        /** Formant: its response, 100 Hz to 8 kHz across (logarithmic), 0 dB at 30 and 0.45 a dB as the filters': the
+            three band-passes in parallel at vowelAt's formants over Size, Q 3 to 25 by Resonance, their levels and the
+            make-up FormantProcessor gives them, Mix with the dry sound; trapezoidal, at 48 kHz (0.9.7, WP23: Vowel and
+            Resonance did not move the page's picture). */
+        juce::Path formantResponse(float vowel, float size, float resonance, float mix)
+        {
+            using F = coolsynth::synth::v3::FormantProcessor;
+            constexpr double rate = 48000.0, pi = juce::MathConstants<double>::pi;
+            std::array<float, F::formants> hz {}, level {};
+            F::vowelAt(vowel, hz, level);
+            const double scale = juce::jlimit(0.5, 2.0, static_cast<double>(size));
+            const double q = 3.0 * std::pow(25.0 / 3.0, juce::jlimit(0.0, 1.0, static_cast<double>(resonance))), k = 1.0 / q;
+            const double makeup = 1.2 * std::sqrt(q / 3.0), wet = juce::jlimit(0.0, 1.0, static_cast<double>(mix));
+            constexpr int n = 184;
+            return across(n, [&](int i)
+            {
+                const double f = 100.0 * std::pow(80.0, static_cast<double>(i) / n), wf = std::tan(pi * f / rate);
+                std::complex<double> sum = 0.0;
+                for (std::size_t b = 0; b < hz.size(); ++b)
+                {
+                    const double fc = juce::jlimit(50.0, 0.45 * rate, static_cast<double>(hz[b]) / scale);
+                    const std::complex<double> s(0.0, wf / std::tan(pi * fc / rate));
+                    sum += static_cast<double>(level[b]) * k * s / (s * s + k * s + 1.0);
+                }
+                const double gain = std::abs((1.0 - wet) + wet * makeup * sum);
+                return juce::jlimit(4.0f, 64.0f, 30.0f - 0.45f * 20.0f * static_cast<float>(std::log10(std::max(gain, 1.0e-6))));
+            });
+        }
+
+        /** Comb: its response at C4 (Key Track neutral there), the line tuned by Tune, 0 to 3.8 times its C4 across
+            (linear, the page's teeth 24 apart at C4), 0 dB at 44 and 2 a dB: x + Mix (y - x), y = x / (1 - fb D z^-N),
+            the feedback's sign by Polarity and D the loop's damping low-pass, as CombProcessor; at 48 kHz (0.9.7, WP23:
+            Tune and Polarity did not move the page's picture). */
+        juce::Path combResponse(float tune, float feedback, float damping, bool negative, float mix)
+        {
+            using C = coolsynth::synth::v3::CombProcessor;
+            constexpr double rate = 48000.0, c4 = C::keyReferenceHz;
+            const double hz = juce::jlimit(static_cast<double>(C::lowestHz), 0.25 * rate, c4 * std::exp2(juce::jlimit(-24.0, 24.0, static_cast<double>(tune)) / 12.0));
+            const double delay = std::max(2.0, rate / hz);
+            const double fb = (negative ? -1.0 : 1.0) * juce::jlimit(0.0, static_cast<double>(C::maxFeedback), static_cast<double>(feedback));
+            const double coefficient = 1.0 - 0.95 * juce::jlimit(0.0, 1.0, static_cast<double>(damping));
+            const double wet = juce::jlimit(0.0, 1.0, static_cast<double>(mix));
+            constexpr int n = 368;
+            return across(n, [&](int i)
+            {
+                const double f = c4 * 92.0 / 24.0 * static_cast<double>(i) / n, w = juce::MathConstants<double>::twoPi * f / rate;
+                const std::complex<double> z1 = std::polar(1.0, -w), zn = std::polar(1.0, -w * delay);
+                const std::complex<double> d = coefficient / (1.0 - (1.0 - coefficient) * z1);
+                const double gain = std::abs((1.0 - wet) + wet / (1.0 - fb * d * zn));
+                return juce::jlimit(4.0f, 66.0f, 44.0f - 2.0f * 20.0f * static_cast<float>(std::log10(std::max(gain, 1.0e-6))));
+            });
+        }
+
         /** A mark on a recording: a short line at the top and the foot of the glass at a place 0 to 1 of it. */
         void mark(juce::Path& p, float place)
         {
@@ -1239,17 +1331,10 @@ namespace coolsynth::panel::screens
                 const auto curve = text("Curve");
                 out.line = driveShaperCurve(units("Drive"), curve == "Hard" ? 1 : curve == "Tube" ? 2 : 0, units("Mix"));
             }
-            else if (t == "Formant")
-            {
-                // Size: the vowel's peaks moved together, as a larger throat lowers them (13.3 per e on the page's log scale)
-                const float shift = -13.3f * std::log(juce::jlimit(0.5f, 2.0f, units("Size")));
-                out.line = moved(page->path, [&](juce::Point<float> q, int)
-                {
-                    return q.x <= 2.0f || q.x >= 94.0f ? q : juce::Point<float>(juce::jlimit(2.0f, 94.0f, q.x + shift), q.y);
-                });
-            }
-            else if (t == "Comb")
-                out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, about(q.y, 20.0f, ratio(units("Feedback"), 0.8f, 1.25f))); });
+            else if (t == "Formant") // its three formants' response (0.9.7, WP23)
+                out.line = formantResponse(units("Vowel"), units("Size"), units("Resonance"), units("Mix"));
+            else if (t == "Comb") // its response at C4 (0.9.7, WP23)
+                out.line = combResponse(units("Tune"), units("Feedback"), units("Damping"), units("Polarity") >= 0.5f, units("Mix"));
             else if (t == "Folder") // its transfer curve (D381)
                 out.line = folderCurve(units("Drive"), units("Symmetry"), units("Mix"));
             else
@@ -1301,16 +1386,17 @@ namespace coolsynth::panel::screens
             }
             else if (t == "Room")
             {
-                // Size: the short tail as long as the room is large
-                const float k = ratio(units("Size"), 0.4f, 2.5f);
+                // Size: the tail by the logarithm of the room's seconds (0.1 s at 0, the page's 0.27 at 0.4, 1.2 at 1:
+                // 0.9.7, WP23), the early reflections the page's
+                namespace sv3 = coolsynth::synth::v3;
                 auto s = parse(page->path);
-                for (auto& seg : s)
-                    if (seg.sub == 3)
-                        for (int j = 0; j < seg.count; ++j)
-                            seg.p[static_cast<std::size_t>(j)].x = 32.0f + (seg.p[static_cast<std::size_t>(j)].x - 32.0f) * k;
-                out.line = build(s);
-                if (32.0f + 62.0f * k < 94.0f)
-                    out.line.lineTo(94.0f, 64.0f);
+                std::vector<Segment> early;
+                for (const auto& seg : s)
+                    if (seg.sub < 3)
+                        early.push_back(seg);
+                out.line = build(early);
+                addTail(out.line, { 32.0f, 46.0f }, { 50.0f, 56.0f }, { 70.0f, 62.0f }, { 94.0f, 64.0f },
+                        tailScale(sv3::roomTailSeconds(juce::jlimit(0.0f, 1.0f, units("Size"))), sv3::roomTailSeconds(0.4f)));
             }
             else if (t == "Pitch")
             {

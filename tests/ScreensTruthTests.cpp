@@ -418,7 +418,8 @@ namespace
         sv3::SlotMemory memory;
         memory.allocate(Processor::memoryFloats(rate, block) + 16);
         processor.prepare(rate, block, memory);
-        params.frequencyHz = Processor::keyReferenceHz; // key tracking neutral
+        if constexpr (requires { Processor::keyReferenceHz; })
+            params.frequencyHz = Processor::keyReferenceHz; // key tracking neutral
         std::array<float, block> left {}, right {};
         double re = 0.0, im = 0.0;
         const double w = juce::MathConstants<double>::twoPi * hz / rate;
@@ -902,8 +903,170 @@ public:
             p->setValueNotifyingHost((0.25f - 0.05f) / 0.95f);
         panel->frameNow();
         shootBothLooks(*panel, "097-pump");
+        // the resonators and a tail: Formant on I at Resonance 100 %, Comb at Tune +7, Negative, Feedback 90 %, the
+        // Room at its largest
+        const auto r1 = setType(1, 0, "Formant"), r2 = setType(1, 1, "Comb");
+        if (auto* p = state.getParameter(r1 + ".p1"))
+            p->setValueNotifyingHost(0.5f); // I
+        if (auto* p = state.getParameter(r1 + ".p3"))
+            p->setValueNotifyingHost(1.0f);
+        if (auto* p = state.getParameter(r2 + ".p1"))
+            p->setValueNotifyingHost((7.0f + 24.0f) / 48.0f);
+        if (auto* p = state.getParameter(r2 + ".p2"))
+            p->setValueNotifyingHost(0.9f / 0.98f);
+        if (auto* p = state.getParameter(r2 + ".p5"))
+            p->setValueNotifyingHost(1.0f);
+        (void) setType(3, 0, "Room");
+        if (auto* p = state.getParameter(i1 + ".p1"))
+            p->setValueNotifyingHost(1.0f);
+        panel->frameNow();
+        logMessage("097-resonators: P1 Formant I, Resonance 100 %; P2 Comb +7 st, Feedback 90 %, Negative; I1 Room Size 100 %");
+        shootBothLooks(*panel, "097-resonators");
         editor.reset();
     }
 };
 
 static ScreensPictureTests screensPictureTests;
+
+namespace
+{
+    /** The first x at which a drawn line comes down to y (scanning left to right), or none. */
+    std::optional<float> xWhereDown(const juce::Path& p, float y)
+    {
+        for (juce::PathFlatteningIterator i(p, {}, 0.005f); i.next();)
+            if (i.y1 < y && i.y2 >= y && i.x2 > i.x1)
+                return i.x1 + (i.x2 - i.x1) * (y - i.y1) / (i.y2 - i.y1);
+        return std::nullopt;
+    }
+
+    /** How far apart two lines are: the farthest any point of either lies from the other. */
+    float apart(const juce::Path& a, const juce::Path& b)
+    {
+        const auto farthest = [](const juce::Path& from, const juce::Path& to)
+        {
+            float most = 0.0f;
+            for (juce::PathFlatteningIterator i(from, {}, 0.05f); i.next();)
+            {
+                juce::Point<float> on;
+                (void) to.getNearestPoint({ i.x2, i.y2 }, on);
+                most = std::max(most, on.getDistanceFrom({ i.x2, i.y2 }));
+            }
+            return most;
+        };
+        return std::max(farthest(a, b), farthest(b, a));
+    }
+}
+
+/*
+    Formant, Comb and the reverbs' tails (WP23): the two resonators drawn as their real response (a quiet sweep through
+    the real objects), the tails as long as the real seconds on a logarithm.
+*/
+class ScreensResponseTests final : public juce::UnitTest
+{
+public:
+    ScreensResponseTests() : juce::UnitTest("Screens (0.9.7): Formant, Comb and the tails against the engine", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("Formant: Vowel, Size, Resonance and Mix against a quiet sweep through the real FormantProcessor");
+        {
+            using F = sv3::FormantProcessor;
+            struct Case { float vowel, size, resonance, mix; };
+            float worst = 0.0f;
+            juce::String worstCase;
+            for (const auto& c : { Case { 0.0f, 1.0f, 0.5f, 1.0f }, Case { 2.0f, 1.0f, 0.5f, 1.0f }, Case { 4.0f, 0.5f, 1.0f, 1.0f },
+                                   Case { 1.5f, 2.0f, 0.0f, 1.0f }, Case { 3.0f, 1.0f, 0.8f, 0.6f } })
+            {
+                const auto line = pictureWith(1, "Formant", { { "Vowel", c.vowel }, { "Size", c.size }, { "Resonance", c.resonance }, { "Mix", c.mix } }).line;
+                for (int i = 0; i < 30; ++i)
+                {
+                    const float hz = 100.0f * std::pow(80.0f, static_cast<float>(i) / 29.0f);
+                    sv3::SlotParams params;
+                    params.p[F::vowel] = c.vowel;
+                    params.p[F::size] = c.size;
+                    params.p[F::resonance] = c.resonance;
+                    params.p[F::mix] = c.mix;
+                    auto f = std::make_unique<F>();
+                    const float gain = gainThrough(*f, params, hz);
+                    const auto drawn = yAt(line, 2.0f + 92.0f * std::log(hz / 100.0f) / std::log(80.0f));
+                    const float off = drawn.has_value() ? std::abs(*drawn - screenY(gain)) : 99.0f;
+                    if (off > worst)
+                    {
+                        worst = off;
+                        worstCase = "Vowel " + juce::String(c.vowel) + ", Size " + juce::String(c.size) + ", Resonance " + juce::String(c.resonance) + ", Mix "
+                                    + juce::String(c.mix) + " at " + juce::String(hz, 0) + " Hz";
+                    }
+                }
+            }
+            logMessage("Formant: worst " + juce::String(worst, 2) + " px from the real one (" + worstCase + ")");
+            expect(worst < 1.0f, "Formant's screen is its response: " + juce::String(worst, 2) + " px");
+            expect(apart(pictureWith(1, "Formant", { { "Vowel", 0.0f }, { "Size", 1.0f }, { "Resonance", 0.5f }, { "Mix", 1.0f } }).line,
+                         pictureWith(1, "Formant", { { "Vowel", 2.0f }, { "Size", 1.0f }, { "Resonance", 0.5f }, { "Mix", 1.0f } }).line) > 3.0f,
+                   "A and I differ");
+        }
+
+        beginTest("Comb: Tune, Feedback, Polarity and Mix against a quiet sweep through the real CombProcessor at C4");
+        {
+            using C = sv3::CombProcessor;
+            struct Case { float tune, feedback; bool negative; float mix; };
+            float worst = 0.0f;
+            juce::String worstCase;
+            for (const auto& c : { Case { 0.0f, 0.8f, false, 0.5f }, Case { -12.0f, 0.5f, false, 1.0f }, Case { 7.0f, 0.9f, true, 1.0f },
+                                   Case { 0.0f, 0.8f, true, 0.5f } })
+            {
+                const auto line = pictureWith(1, "Comb", { { "Tune", c.tune }, { "Feedback", c.feedback }, { "Damping", 0.2f }, { "Polarity", c.negative ? 1.0f : 0.0f },
+                                                           { "Mix", c.mix } }).line;
+                for (int i = 0; i < 40; ++i)
+                {
+                    const float hz = 20.0f + 980.0f * static_cast<float>(i) / 39.0f;
+                    sv3::SlotParams params;
+                    params.p[C::tune] = c.tune;
+                    params.p[C::feedback] = c.feedback;
+                    params.p[C::damping] = 0.2f;
+                    params.p[C::keyTrack] = 1.0f;
+                    params.p[C::polarity] = c.negative ? 1.0f : 0.0f;
+                    params.p[C::mix] = c.mix;
+                    auto f = std::make_unique<C>();
+                    const float gain = gainThrough(*f, params, hz);
+                    const auto drawn = yAt(line, 2.0f + 24.0f * hz / C::keyReferenceHz);
+                    const float real = juce::jlimit(4.0f, 66.0f, 44.0f - 40.0f * std::log10(std::max(gain, 1.0e-6f)));
+                    const float off = drawn.has_value() ? std::abs(*drawn - real) : 99.0f;
+                    if (off > worst)
+                    {
+                        worst = off;
+                        worstCase = "Tune " + juce::String(c.tune) + ", Feedback " + juce::String(c.feedback) + (c.negative ? ", Negative" : ", Positive") + ", Mix "
+                                    + juce::String(c.mix) + " at " + juce::String(hz, 0) + " Hz";
+                    }
+                }
+            }
+            logMessage("Comb: worst " + juce::String(worst, 2) + " px from the real one, 2 px a dB (" + worstCase + ")");
+            expect(worst < 1.5f, "Comb's screen is its response: " + juce::String(worst, 2) + " px");
+        }
+
+        beginTest("The Reverb's and the Room's tails: as long as their seconds on a logarithm, the same step for every doubling");
+        {
+            const auto plateLength = [](float size) { return xWhereDown(screens::decay(size), 58.0f).value_or(999.0f) - 2.0f; };
+            const auto roomLength = [](float size) { return xWhereDown(pictureWith(2, "Room", { { "Size", size } }).line, 60.0f).value_or(999.0f) - 32.0f; };
+            const auto perDoubling = [](float a, float b, double secondsA, double secondsB) { return (b - a) / static_cast<float>(std::log2(secondsB / secondsA)); };
+            const std::array<float, 4> plateSizes { 0.0f, 0.25f, 0.5f, 0.75f };
+            std::vector<float> plateSteps, roomSteps;
+            juce::String said;
+            for (std::size_t i = 0; i + 1 < plateSizes.size(); ++i)
+            {
+                const float a = plateSizes[i], b = plateSizes[i + 1];
+                plateSteps.push_back(perDoubling(plateLength(a), plateLength(b), sv3::plateTailSeconds(a), sv3::plateTailSeconds(b)));
+                roomSteps.push_back(perDoubling(roomLength(a), roomLength(b), sv3::roomTailSeconds(a), sv3::roomTailSeconds(b)));
+            }
+            for (const float size : plateSizes)
+                said << "Size " << size << ": Plate " << juce::String(sv3::plateTailSeconds(size), 1) << " s, " << juce::String(plateLength(size), 1) << " px; Room "
+                     << juce::String(sv3::roomTailSeconds(size), 2) << " s, " << juce::String(roomLength(size), 1) << " px. ";
+            logMessage(said);
+            const auto spread = [](const std::vector<float>& v) { return *std::max_element(v.begin(), v.end()) - *std::min_element(v.begin(), v.end()); };
+            expect(spread(plateSteps) < 0.5f, "the Plate's tail grows the same for every doubling of its seconds: " + juce::String(spread(plateSteps), 2) + " px apart");
+            expect(spread(roomSteps) < 0.5f, "the Room's too: " + juce::String(spread(roomSteps), 2) + " px apart");
+            expect(apart(screens::decay(screens::example::reverbSize), juce::Drawable::parseSVGPath(screens::drawn::verb)) < 1.0f, "the page's tail at the page's Size");
+        }
+    }
+};
+
+static ScreensResponseTests screensResponseTests;
