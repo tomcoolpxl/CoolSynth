@@ -1216,6 +1216,18 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The determinism group was stopped mid-run on the 0.9.1 bundle and has no result.
       - To do when the click work is taken up: the click run over all 209 sounds, the bank-wide guard, the
         determinism group and the engine's suite, once, on the tree of that day; a look at Succession 808's strike.
+64. The plan after 0.9.2 (D473, 2026-12-11): `docs/design/interface-packages/WP18-plan-after-0.9.2.md` holds
+    every open thing, marked UI or sound, and the order. One builder at a time; the tracks take turns.
+    - The order: 0.9.3 (UI, known faults), the first sound release, 0.9.4 (UI, playing without a MIDI keyboard,
+      a nice opening), 0.9.5 (UI, confusion and item 62's leftovers), 0.9.6 (UI, polish), then the library, the
+      click backlog and sound design.
+    - UI bundles and UI releases run no sound test at all (the user's pick). The full sound runs are one step of
+      a release that changes sound.
+    - The user tried 0.9.2 for an hour (2026-12-11: "its nice. small bugs but i want to first finish the rest").
+      The small bugs are not named yet: to ask for when 0.9.3's list is done, and to park here when named.
+    - The Mac stays a release behind, built by the user on their Mac; its suite fails 15 checks in "Panel:
+      menus" (3af2afe) and the new interface is not tried there.
+    - What a builder finds on the way goes onto item 62 as a line and is not built.
 
 ## Standing notes
 

@@ -10673,3 +10673,48 @@ them and dictated.
   controller; a try in a host; the downloaded installer run on a computer.
 - After 0.9.2, tracked: TODO 61's playing block and K5, K13, K14; TODO 62's leftovers of both builders;
   TODO 63's click work and a nice opening; TODO 58's sound work.
+
+## D473. The plan after 0.9.2: a UI track and a sound track, one builder at a time; the user's picks (2026-12-11)
+
+- The plan, with the inventory of all 94 open things (60 UI, 26 sound, 7 both, 1 for the other sessions), the
+  sources and the measured durations: `docs/design/interface-packages/WP18-plan-after-0.9.2.md`.
+- The user's rule, before the picks: "split off with a very clear distinction sound work versus UI work.
+  Because the sound work can last for many hours just for one big test or a set of tests. And the UI, I don't
+  want you to test the sound every time. Also for sound tests, I want you to be conservative and only test
+  properly when we do a release."
+  - Every planned item is UI or sound; the two tracks have their own bundles and briefs.
+  - A UI bundle runs the panel, model, MCP and saved-state groups it touches, nothing of the sound.
+  - Sound work checks the one sound or generator it touches; the full runs (about 70 minutes: app suite, click
+    run with the guard, levelling, the engine's suite) are one step of a release that changes sound.
+- The picks, each asked as a pick list:
+  - The hand try: the user had already tried 0.9.2 for an hour. "its nice. small bugs but i want to first
+    finish the rest". The small bugs are not named yet; they are taken up when the user names them (TODO 64).
+  - Workers: one builder at a time, the tracks taking turns. Not taken: sub-agents on two tracks with a
+    worktree for sound (recommended); separate sessions per track.
+  - The next release: 0.9.3, UI only, the known faults (recommended). Not taken: with the whole first-minutes
+    block; the try's findings only; a sound release first.
+  - The Mac: a release behind, built by the user on their Mac. Not taken: in every release from the pipeline
+    (recommended); Windows only again. The README and the notes say which Mac version is current.
+  - Sound checks on UI releases: never; full runs only at sound releases, no render hashes. Not taken: one
+    baseline run now and a hash comparison at each UI release (recommended); nothing until a sound release
+    and hashes from then.
+    - Known and accepted with this pick: a UI change that alters a sound is not caught before a sound release;
+      0.9.2 and 0.9.3 go unchecked; determinism has no result since the 0.9.1 bundle.
+  - The first sound release: right after 0.9.3 (recommended). Not taken: after the whole UI track; first.
+- Taken as recommended without asking (D463), overrulable:
+  - One version line; each release is UI, sound or both, and its notes say which.
+  - A nice opening is designed with 0.9.4, with a drawing, beside the computer keyboard it points at.
+- The order:
+  - 0.9.3 (UI): U2, U4 (a shrunk window stays shrunk since 0.9.2), U6, K5, K13, K14, TODO 60's lost file path
+    and greying, the host's preset field after a saved sound, a learn as an undo step.
+  - The first sound release: TODO 58's measured repairs, Pure Sub's Punch, Acid's comment, Grain's first grain,
+    the renderer's reason, the host bounce waiting for an instrument; it ends with the full runs.
+  - 0.9.4 (UI): the computer keyboard with Hold and octave, U5, the tempo with Tap, U8, K12, the nice opening.
+  - 0.9.5 (UI): K15, K16, the nine GAP marks, TODO 62's leftovers, dead code.
+  - 0.9.6 (UI): polish, U9 to U15, the Matrix's looks.
+  - Sound after that: the library (needs the user's upload), the click backlog, sound design with the user's ear.
+- At once, outside a release: TODO 58's measured results go from `build\sound-work` into the repository, so a
+  clean cannot lose them.
+- Found by the inventory: the README and 0.9.2's notes say Windows only while the release page offers the Mac
+  files; the Mac's files were built from 3af2afe, after the tag; the Mac's suite fails 15 checks in "Panel:
+  menus"; a stray worktree `.claude/worktrees/simd-across-voices-3c2b5d` is still there.
