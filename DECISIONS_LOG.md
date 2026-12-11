@@ -10718,3 +10718,33 @@ them and dictated.
 - Found by the inventory: the README and 0.9.2's notes say Windows only while the release page offers the Mac
   files; the Mac's files were built from 3af2afe, after the tag; the Mac's suite fails 15 checks in "Panel:
   menus"; a stray worktree `.claude/worktrees/simd-across-voices-3c2b5d` is still there.
+
+## D474. 0.9.4's picks: the computer keyboard, the tempo with Tap, the opening and its sound; picked by the user (2026-12-11)
+
+- Asked with pictures while the 0.9.3 builder works, so that 0.9.4's builder can start when its turn comes.
+  - The drawing: `docs/design/mockups/coolsynth-etched-094-picks.html` and `coolsynth-etched-094-part1` to
+    `-part3.png`. The paper, with sources and measures:
+    `docs/design/interface-packages/WP19-playing-without-a-keyboard-proposals.md`.
+  - All four picks were the recommended option.
+- The computer keyboard, in the app only: option A, Live's layout, on by default.
+  - The A row plays C4 to F5, W E T Y U O P the black keys; Z and X the octave, C and V the velocity, Space Hold.
+  - Keys are read by position, so AZERTY gets the same shape; Ctrl and Alt keys and text fields keep their keys.
+  - KEYS, OCTAVE, VELOCITY and HOLD at the hint line's right; the letters on the panel's keys.
+  - Known cost: the hint line's room for words drops from 1128 to 842 px (the longest hint is 474).
+  - Sources: Live's manual, Logic's Musical Typing, Vital, Surge XT's app.
+  - Not taken: B, a KEYS switch off by default with Logic's bend and wheel keys; C, two tracker rows.
+- The tempo: option A, a TAP cap left of the tempo in the top bar.
+  - One app tempo, 40 to 240, kept on the computer, never saved with a sound; Tap averages four taps; in a host
+    it only shows the host's tempo.
+  - Known cost: the room line drops from 252 to 199 px.
+  - Sources: Live's control bar, Kontakt's master editor.
+  - Not taken: B, on the hint line (Surge XT's place); C, in Preferences.
+- The opening: option B, one line on the hint line and the same on the glass's empty layer B row, PLAY A NOTE in
+  amber; shown once, until the first note, in the app only; no dialog before the first note.
+  - Source: Nielsen Norman Group on help in place against a tutorial at the start.
+  - Not taken: A, the hint line only; C, a three-column welcome on the glass.
+- The start sound: Quill Tines (Atelier, Keys) in Reese's place; RESET SOUND goes there too. This changes D212.
+  - Why: it sits where the computer keys play, speaks at once, has eight named macros and no layer B.
+  - No sound file changes, so 0.9.4 stays a UI release.
+  - Not taken: Reese kept; a sound made for the opening (sound work, out of 0.9.4).
+- Still to settle by 0.9.4's builder from the papers: U5, U8, K12 and the strips following a hardware wheel.
