@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth: distortion, six choices</title>
+<!-- docs/design/sound-work/distortion-questions.md drawn: one part per pick list, each option as the card it would be in
+     the panel's kit, at true size from the code's measures (Rack.cpp: a card 292 by 114, head 26, the screen 68 by 70 at
+     9, 35, knobs of 44 at 83 + 52 i, 36.08; unfolded, a line at 113 and rows of four from 122, 76 apart, on the main
+     four's columns). The screens draw the engine's laws where they exist (GlobalFxRack.cpp's tanh(g x) / tanh(g), g = 1
+     + 15 Amount; DriveProcessor::shape; the EQ's RBJ shelves at 150 Hz, the tilt's pair at 1 kHz and 6 kHz, as
+     Screens.cpp eqResponse; LoFi's 2-pole Butterworth Bandwidth, 1.5 to 20 kHz; the Ladder's LP24 and the SVF's taps as
+     coolsynth-etched-screens-picks.html), the proposed ones from their sources (Yeh and Smith's Bassman tone stack; a
+     guitar cabinet's shape from Yeh, Bank and Karjalainen 2008 and the Valve Wizard, a sketch, not a measurement). The
+     kit is loaded with the loader of coolsynth-etched-097-picks.html. ?part=1 to 6 shows one part for the pictures.
+     window.__test() returns { ok, fails }; window.__measures() the offsets, widths, contrasts and computed responses. -->
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #doc { padding: 16px 18px 60px; }
+  #doc h1 { margin: 0 0 8px; font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc h2.part { margin: 36px 0 6px; padding-top: 14px; border-top: 3px double #3a362f; font: 600 20px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc p.ask { margin: 6px 0; max-width: 1240px; font: 400 15px/1.4 system-ui, "Segoe UI", sans-serif; color: #e9e4d8; }
+  #doc .way { display: flex; align-items: baseline; gap: 12px; margin: 26px 0 6px; }
+  #doc .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .way .wt { font: 600 16px/1.2 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .rec-badge { display: inline-block; margin-left: 10px; padding: 3px 8px; border-radius: 3px; background: #e8742a; color: #14110c; font: 700 12px/1 system-ui, sans-serif; vertical-align: 3px; }
+  #doc p.fact { margin: 4px 0 0; max-width: 1240px; font: 400 13px/1.38 system-ui, "Segoe UI", sans-serif; color: #b9b2a4; }
+  #doc p.fact b { color: #ebe6da; font-weight: 600; }
+  #doc p.src { font-size: 12px; color: #9a917f; }
+  #doc .pics { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 10px; }
+  #doc figure.pic { margin: 0; }
+  #doc figure.pic figcaption { margin: 0 0 5px; font: 600 12px/1 system-ui, sans-serif; color: #9a917f; }
+  #doc #result { margin: 8px 0; padding: 8px 12px; border: 1px solid #3a362f; border-radius: 6px; font: 500 13px/1.4 ui-monospace, Consolas, monospace; }
+  #doc ul.meas { margin: 6px 0 0; padding-left: 18px; max-width: 1240px; font: 400 12.5px/1.45 ui-monospace, Consolas, monospace; color: #b9b2a4; }
+  body.shot #bar, body.shot #result, body.shot ul.meas { display: none; }
+  body.shot #doc { padding: 14px 12px 16px; }
+  body.shot #doc .way { margin: 18px 0 4px; }
+  body.shot #doc .way .wl { font-size: 40px; }
+  body.shot #doc .way .wt { font-size: 19px; }
+  body.shot #doc figure.pic figcaption { font-size: 14px; }
+  body.shot #doc p.ask { font-size: 18px; }
+  body.shot #doc p.fact.keep { display: block; font-size: 16px; color: #d9d2c4; }
+
+  /* a crop of the panel at true size (094-picks.html) */
+  .crop.frame { display: block; position: relative; overflow: hidden; padding: 0; border: 0; border-radius: 0; gap: 0; }
+  .crop > .board { position: absolute; left: 0; top: 0; width: 1280px; height: 700px; }
+  .ab { position: absolute; }
+  .sk-etched { --edge2: #6e675a; --num: #e8a15c; }
+  .sk-etched.lt { --edge2: #0e0f11; --num: #7a3a04; }
+  /* knob names and values as Knob.cpp letters them (097-picks.html) */
+  .kname { position: absolute; width: 48px; height: 10.35px; display: flex; align-items: center; justify-content: center; font: 700 9.25px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; color: var(--text); white-space: nowrap; }
+  .kvalue { position: absolute; width: 48px; height: 11.5px; display: flex; align-items: center; justify-content: center; font: 500 10px/1 'PlexMono', ui-monospace, Consolas, monospace; color: var(--num); white-space: nowrap; }
+  .knobsvg { position: absolute; }
+  .knobsvg svg { display: block; overflow: visible; }
+  /* the screens page's own (coolsynth-etched-screens-picks.html), each reusing a kit part */
+  .cardp { box-sizing: border-box; border-radius: 6px; background: var(--card); border: 1px solid var(--line); }
+  .hline { position: absolute; height: 1px; background: var(--line); }
+  .headrow { position: absolute; height: 26px; display: flex; align-items: center; gap: 7px; }
+  .headrow .ty { font-size: 12px; }
+  .scr { position: absolute; display: block; border-radius: 4px; background: var(--screen); box-shadow: inset 0 2px 0 #000, inset 0 0 0 1px #000, 0 1px 0 rgba(255,255,255,.13); overflow: hidden; }
+  .lt .scr { box-shadow: inset 0 2px 0 #000, inset 0 0 0 1px #000, 0 1px 0 rgba(255,255,255,.75); }
+  .scr path, .scr line, .scr rect, .scr circle { vector-effect: non-scaling-stroke; }
+  .pagecap { position: absolute; font: 600 12px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); white-space: nowrap; }
+  .new { outline: 1.5px dashed #1fd2ff; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · distortion, six choices</b>
+  <span class="gap"></span><span class="tab" data-z="1">Measure at 1:1</span><span class="tab" data-z="dpr">Measure at 1 / device pixel ratio</span></div>
+<div id="main" style="display:none"></div>
+<div id="doc"></div>
+<script>
+(async () => {
+const Q = new URLSearchParams(location.search), SHOT = +(Q.get('part') || 0);
+if (SHOT) document.body.classList.add('shot');
+// ---- the loader, copied from coolsynth-etched-097-picks.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const own = document.head.querySelector('style');
+const addSheet = t => { const s = document.createElement('style'); s.textContent = t; document.head.insertBefore(s, own); };
+addSheet(stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]);
+addSheet(winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body[^{]*\{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '')
+  .replace(/#win\b/g, '.win').replace(/#skin\b/g, '.skn'));
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const scopeSilver = t => t.replace(/\.sk-etched/g, '.sk-etched.lt');
+addSheet(DARK + scopeSilver(SILVER));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, arc, pt, clamp };')();
+await Promise.all(['700 10px ArchivoSC', '500 13px PlexMono', '500 10px PlexMono'].map(f => document.fonts.load(f)));
+await document.fonts.ready;
+
+const at = (x, y, inner, attr = '') => `<div class="ab" style="left:${x}px;top:${y}px" ${attr}>${inner}</div>`;
+const px = v => (Math.round(v * 100) / 100).toFixed(2);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const f2 = v => v.toFixed(2);
+const db = v => 20 * Math.log10(Math.max(v, 1e-9));
+
+// ===================================================================================================================
+// ---- the engine's laws, and the proposed ones, for the drawings ----
+// Screens.cpp waveY: a transfer curve's out at 35 - 26 v, held 2 to 68; across() puts 185 points from x 2 to 94
+const waveY = v => clamp(35 - 26 * v, 2, 68);
+const across = (n, y) => { let d = ''; for (let i = 0; i <= n; i++) d += `${d ? ' L' : 'M'}${f2(2 + 92 * i / n)} ${f2(y(i))}`; return d; };
+const transfer = (f, mix = 1) => across(184, i => { const x = -1 + 2 * i / 184; return waveY(x + (f(x) - x) * mix); });
+// the Drive effect today (GlobalFxRack.cpp): tanh(g x) / tanh(g), g = 1 + 15 Amount
+const driveFx = amount => { const g = 1 + 15 * amount; return x => Math.tanh(g * x) / Math.tanh(g); };
+// the Drive shaper today (DriveProcessor): 0.25 x 10^(dB / 20) into Soft, Hard or Tube, peak-normalised
+const TUBE_BIAS = .35;
+const shaperCurve = { Soft: u => Math.tanh(u), Hard: u => clamp(u, -1, 1), Tube: u => Math.tanh(u + TUBE_BIAS) - Math.tanh(TUBE_BIAS) };
+const shaper = (dB, kind) => { const g = .25 * Math.pow(10, dB / 20), c = shaperCurve[kind], n = 1 / Math.max(Math.abs(c(g)), Math.abs(c(-g))); return x => c(g * x) * n; };
+// the proposed Types, as sketches of their static curves at a gain g (the circuits' curves depend on the level and the
+// frequency; drawn here: what a full-scale low note meets). Yeh 2009's x / (1 + |x|^n)^(1/n) for the diodes.
+const rounded = (v, n) => v / Math.pow(1 + Math.pow(Math.abs(v), n), 1 / n);
+const TYPES = {
+  Soft: u => Math.tanh(u),
+  Tube: u => u >= 0 ? Math.tanh(1.6 * u) / 1.6 * 1.25 : Math.tanh(.8 * u) * 1.1,                 // grid conduction squeezes the top
+  Crunch: u => .14 * u + rounded(u, 2.5),                                                         // the overdrive pedal: clean plus soft diodes
+  Diode: u => rounded(u, 6),                                                                       // the hard diode clipper
+  Fuzz: u => u >= 0 ? .62 * Math.tanh(2.2 * u) : -(1 - Math.exp(3.2 * u)),                       // two transistors: one side flat, one round
+  Rectify: u => 2 * Math.abs(Math.tanh(u)) - 1,                                                    // full wave: an octave up
+};
+const typed = (kind, g) => { const c = TYPES[kind]; let m = 1e-9; for (let i = 0; i <= 200; i++) m = Math.max(m, Math.abs(c(g * (-1 + i / 100)))); return x => c(g * x) / m; };
+
+// ---- responses on a screen: 20 Hz to 20 kHz across (log), as Screens.cpp's eqResponse ----
+const hzAt = i => 20 * Math.pow(1000, i / 184);
+const respPath = (dbOf, y0, perDb) => across(184, i => clamp(y0 - perDb * dbOf(hzAt(i)), 2, 68));
+// the EQ (ModernFx.h MasterEq): RBJ shelves, slope 1, at 48 kHz
+function rbjShelf(high, hz, gainDb) {
+  if (Math.abs(gainDb) < 1e-3) return null;
+  const a = Math.pow(10, gainDb / 40), w0 = 2 * Math.PI * hz / 48000, cw = Math.cos(w0), sq = 2 * Math.sqrt(a) * Math.sin(w0) / 2 * Math.SQRT2;
+  let b0, b1, b2, a0, a1, a2;
+  if (!high) { b0 = a * ((a + 1) - (a - 1) * cw + sq); b1 = 2 * a * ((a - 1) - (a + 1) * cw); b2 = a * ((a + 1) - (a - 1) * cw - sq); a0 = (a + 1) + (a - 1) * cw + sq; a1 = -2 * ((a - 1) + (a + 1) * cw); a2 = (a + 1) + (a - 1) * cw - sq; }
+  else { b0 = a * ((a + 1) + (a - 1) * cw + sq); b1 = -2 * a * ((a - 1) + (a + 1) * cw); b2 = a * ((a + 1) + (a - 1) * cw - sq); a0 = (a + 1) - (a - 1) * cw + sq; a1 = 2 * ((a - 1) - (a + 1) * cw); a2 = (a + 1) - (a - 1) * cw - sq; }
+  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+}
+const biquadDb = (c, hz) => { if (!c) return 0; const w = 2 * Math.PI * hz / 48000, z1 = [Math.cos(-w), Math.sin(-w)], z2 = [Math.cos(-2 * w), Math.sin(-2 * w)];
+  const num = [c[0] + c[1] * z1[0] + c[2] * z2[0], c[1] * z1[1] + c[2] * z2[1]], den = [1 + c[3] * z1[0] + c[4] * z2[0], c[3] * z1[1] + c[4] * z2[1]];
+  return db(Math.hypot(...num) / Math.hypot(...den)); };
+const eqDb = (low, tilt, high) => { const st = [rbjShelf(false, 150, low), rbjShelf(false, 1000, -.5 * tilt), rbjShelf(true, 1000, .5 * tilt), rbjShelf(true, 6000, high)]; return hz => st.reduce((s, c) => s + biquadDb(c, hz), 0); };
+// LoFi's Bandwidth (LoFi.h): a 2-pole Butterworth, 1.5 kHz x (20000 / 1500)^b
+const lofiHz = b => 1500 * Math.pow(20000 / 1500, b);
+const lofiDb = b => hz => -10 * Math.log10(1 + Math.pow(hz / lofiHz(b), 4));
+// a guitar cabinet's shape (a sketch from Yeh, Bank, Karjalainen 2008 and valvewizard.co.uk/cabsim.html): a resonant
+// low end near 90 Hz, a presence peak near 2.5 kHz, then a fall of 24 dB an octave above 5 kHz
+const biq = (hz, f0, q, kind, gDb = 0) => { const r = hz / f0, re = 1 - r * r, im = r / q; const d2 = re * re + im * im;
+  if (kind === 'hp') return db(r * r / Math.sqrt(d2)); if (kind === 'lp') return db(1 / Math.sqrt(d2));
+  const A = Math.pow(10, gDb / 20), nIm = r * A / q; return db(Math.hypot(re, nIm) / Math.sqrt(d2)); };
+const cabDb = hz => biq(hz, 90, 1.1, 'hp') + biq(hz, 2500, 1.4, 'peak', 5) + biq(hz, 5000, .54, 'lp') + biq(hz, 5000, 1.31, 'lp');
+// the Bassman tone stack (Yeh and Smith, DAFx-06): t treble, m mid, l bass (0 to 1); s = j 2 pi f
+const STACK = { C1: .25e-9, C2: 20e-9, C3: 20e-9, R1: 250e3, R2: 1e6, R3: 25e3, R4: 56e3 };
+function stackDb(t, m, l) {
+  const { C1, C2, C3, R1, R2, R3, R4 } = STACK, R3s = R3 * R3, C123 = C1 * C2 * C3;
+  const b1 = t * C1 * R1 + m * C3 * R3 + l * (C1 * R2 + C2 * R2) + (C1 * R3 + C2 * R3);
+  const b2 = t * (C1 * C2 * R1 * R4 + C1 * C3 * R1 * R4) - m * m * (C1 * C3 * R3s + C2 * C3 * R3s) + m * (C1 * C3 * R1 * R3 + C1 * C3 * R3s + C2 * C3 * R3s)
+    + l * (C1 * C2 * R1 * R2 + C1 * C2 * R2 * R4 + C1 * C3 * R2 * R4) + l * m * (C1 * C3 * R2 * R3 + C2 * C3 * R2 * R3) + (C1 * C2 * R1 * R3 + C1 * C2 * R3 * R4 + C1 * C3 * R3 * R4);
+  const b3 = l * m * (C123 * R1 * R2 * R3 + C123 * R2 * R3 * R4) - m * m * (C123 * R1 * R3s + C123 * R3s * R4) + m * (C123 * R1 * R3s + C123 * R3s * R4)
+    + t * C123 * R1 * R3 * R4 - t * m * C123 * R1 * R3 * R4 + t * l * C123 * R1 * R2 * R4;
+  const a1 = (C1 * R1 + C1 * R3 + C2 * R3 + C2 * R4 + C3 * R4) + m * C3 * R3 + l * (C1 * R2 + C2 * R2);
+  const a2 = m * (C1 * C3 * R1 * R3 - C2 * C3 * R3 * R4 + C1 * C3 * R3s + C2 * C3 * R3s) + l * m * (C1 * C3 * R2 * R3 + C2 * C3 * R2 * R3) - m * m * (C1 * C3 * R3s + C2 * C3 * R3s)
+    + l * (C1 * C2 * R2 * R4 + C1 * C2 * R1 * R2 + C1 * C3 * R2 * R4 + C2 * C3 * R2 * R4) + (C1 * C2 * R1 * R4 + C1 * C3 * R1 * R4 + C1 * C2 * R3 * R4 + C1 * C2 * R1 * R3 + C1 * C3 * R3 * R4 + C2 * C3 * R3 * R4);
+  const a3 = l * m * (C123 * R1 * R2 * R3 + C123 * R2 * R3 * R4) - m * m * (C123 * R1 * R3s + C123 * R3s * R4) + m * (C123 * R3s * R4 + C123 * R1 * R3s - C123 * R1 * R3 * R4)
+    + l * C123 * R1 * R2 * R4 + C123 * R1 * R3 * R4;
+  return hz => { const w = 2 * Math.PI * hz; // s = jw: s^2 = -w^2, s^3 = -j w^3
+    const num = [-b2 * w * w, b1 * w - b3 * w * w * w], den = [1 - a2 * w * w, a1 * w - a3 * w * w * w];
+    return db(Math.hypot(...num) / Math.hypot(...den)); };
+}
+// the bass pot is audio taper: its share at a turn (a common 10 % law, as the TB-303's A pots are drawn)
+const audioTaper = turn => (Math.pow(10, 2 * turn) - 1) / 99;
+// ---- the filters (coolsynth-etched-screens-picks.html): the knob's 20 Hz to 20 kHz by cornerOf and placeAt, 0.45 a dB, the pass band at 30
+const Cx = { add: (a, b) => [a[0] + b[0], a[1] + b[1]], mul: (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]],
+  div: (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; }, abs: a => Math.hypot(a[0], a[1]) };
+const SVF_C = 0.25938, LAD_C = 0.92605;
+const placeAt = x => SVF_C + (x - 34) * (LAD_C - SVF_C) / 33;
+const placeOf = hz => Math.log10(hz / 20) / 3;
+const ladderK = r => Math.min(3.95, r < .9 ? 4 * Math.sqrt(r / .9) : 4 + (r - .9) * 10);
+const ladderLP24 = (k, bass) => s => { const g = Cx.div([1, 0], Cx.add([1, 0], s)), g4 = Cx.mul(Cx.mul(g, g), Cx.mul(g, g)); return Cx.mul([1 + bass * k, 0], Cx.div(g4, Cx.add([1, 0], Cx.mul([k, 0], g4)))); };
+const svfHP = q => s => { const s2 = Cx.mul(s, s); return Cx.div(s2, Cx.add(Cx.add(s2, Cx.mul([1 / q, 0], s)), [1, 0])); };
+const filterY = (place, h) => x => clamp(30 - .45 * 20 * Math.log10(Math.max(Cx.abs(h([0, Math.pow(1000, placeAt(x) - place)])), 1e-6)), 4, 64);
+const response = (place, h) => { const y = filterY(place, h); let d = `M2 ${f2(y(2))}`; for (let x = 2.5; x <= 94.001; x += .5) d += ` L${x} ${f2(y(x))}`; return d; };
+
+// ===================================================================================================================
+// ---- the parts of the panel (coolsynth-etched-screens-picks.html) ----
+const knobSvg = (n, rings = [], live) => { const c = 22, rr = c - 11 + 2.7;
+  const band = `<path d="${K.arc(c, rr, 0, 1)}" style="fill:none;stroke:var(--printdim);stroke-width:1;opacity:.55"/>` + (n > .002 ? `<path d="${K.arc(c, rr, 0, n)}" style="fill:none;stroke:#e8742a;stroke-width:3.4"/>` : '');
+  return K.knob(44, n, '', '', rings, live).match(/<svg[\s\S]*?<\/svg>/)[0].replace('<line class="ktick"', band + '<line class="ktick"'); };
+// a knob whose svg's top left is at kx, ky (Knob.cpp: the name 1 under, the value 1 under the name); o.isNew: new on the panel
+function knobAt(kx, ky, name, val, n, isNew) {
+  const bx = kx - 2, ny = ky + 44 + 1, vy = ny + 10.35 + 1, tag = isNew ? 'data-new="1"' : 'data-built';
+  return `<div class="knobsvg" style="left:${kx}px;top:${ky}px" data-knob="${name}">${knobSvg(n)}</div>`
+    + `<div class="kname" style="left:${bx}px;top:${ny}px" data-kbox="name"><span data-txt="name" ${tag}>${name}</span></div>`
+    + `<div class="kvalue" style="left:${bx}px;top:${vy}px" data-kbox="value"><span data-txt="value" ${tag}>${val}</span></div>`;
+}
+const scr = (x, y, w, h, inner, o = {}) => `<svg class="scr ${o.cls || ''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;" width="${w}" height="${h}" viewBox="${o.vb || '0 0 96 70'}" preserveAspectRatio="none" data-box="${o.box || 'screen'}">${inner}</svg>`;
+const line = (d, col, o = {}) => `<path d="${d}" style="fill:none;stroke:${col};stroke-width:${o.w || 2};${o.op ? `opacity:${o.op};` : ''}${o.dash ? `stroke-dasharray:${o.dash};` : ''}stroke-linejoin:round" ${o.check ? `data-line="${o.check}" data-col="${o.hex}" data-op="${o.op || 1}" data-ground="#0e0e0f"` : ''}/>`;
+const fillTo = (d, col, foot = 70, x0 = 2) => `<path d="${d} V${foot} H${x0} Z" style="fill:${col};opacity:.18;stroke:none"/>`;
+const diag = line('M2 61 L94 9', 'var(--printdim)', { w: 1, op: .55, dash: '2 3' }); // the straight line: no change
+const zeroLine = y => line(`M2 ${y} H94`, 'var(--printdim)', { w: 1, op: .55, dash: '2 3' });
+const COL = { gen: ['--gen', '#e8742a'], shp: ['--shp', '#e3b341'], fx: ['--fx', '#d8553a'] };
+// a card (Rack.cpp): plate, head, screen, four knobs; o.rows: unfolded rows of four (from 122, 76 apart, on the main columns)
+function card(x, y, o) {
+  const rows = o.rows || [], h = rows.length ? 122 + 76 * rows.length - 4 : 114;
+  let s = `<div class="ab cardp ${o.isNew ? 'new' : ''}" style="left:${x}px;top:${y}px;width:292px;height:${h}px" data-box="card plate"></div>`;
+  s += `<div class="hline" style="left:${x + 1}px;top:${y + 27}px;width:290px"></div>`;
+  s += `<div class="headrow" style="left:${x + 9}px;top:${y + 1}px"><span class="arrow" style="width:8px" data-txt="arrow" data-built>${rows.length ? '▴' : '▾'}</span><span class="tag" style="background:var(${COL[o.col][0]});margin-left:7px" data-txt="tag" data-built data-bg="${COL[o.col][1]}">${o.code}</span><b class="ty" data-txt="type" ${o.newType ? 'data-new="1"' : 'data-built'}>${o.type}</b><span class="lamp"></span></div>`;
+  if (o.more) s += `<div class="headrow" style="left:${x + 1}px;top:${y + 1}px;width:282px;justify-content:flex-end"><span class="more" data-txt="more" data-built>${o.more}</span></div>`;
+  s += scr(x + 9, y + 35, 68, 70, o.screen, { box: 'card screen' });
+  (o.knobs || []).forEach((k, i) => { if (k) s += knobAt(x + 83 + 52 * i + 2, y + 36.08, k[0], k[1], k[2], k[3]); });
+  if (rows.length) s += `<div class="hline" style="left:${x + 9}px;top:${y + 113}px;width:274px"></div>`;
+  rows.forEach((row, r) => row.forEach((k, i) => { if (k) s += knobAt(x + 83 + 52 * i + 2, y + 122 + 76 * r + 1.08, k[0], k[1], k[2], k[3]); }));
+  return s;
+}
+const pagecap = (x, y, t) => `<div class="pagecap" style="left:${x}px;top:${y}px" data-txt="page caption">${t}</div>`;
+// a screen copied three times larger beside its card, for reading (outside the panel)
+const times3 = (x, y, inner, cap = 'The screen × 3') => pagecap(x, y, cap) + scr(x, y + 16, 204, 210, inner, { box: 'page screen x3' });
+// a small screen on the page, outside the panel, with its caption under it
+const pageScreen = (x, y, inner, cap) => scr(x, y, 68, 70, inner, { box: `page screen ${cap}` }) + pagecap(x, y + 76, cap);
+
+// ---- the page's frame (097-picks.html) ----
+const GRAPHITE = [['Graphite', '']];
+const pics = (id, board, crop, label) => `<div class="pics" data-pics="${id}">${GRAPHITE.map(([name, cls]) => `<figure class="pic"><figcaption>${label} · ${name} · true size</figcaption>
+    <section class="look sk-etched sh-crisp skn ${cls}" style="margin:0"><div class="frame crop win" data-pic="${id}" data-look="${name}" style="width:${crop.w}px;height:${crop.h}px">
+    <div class="board" style="left:${-crop.x}px;top:${-crop.y}px">${board}</div></div></section></figure>`).join('')}</div>`;
+const way = (L, title, rec) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${title}${rec ? '<span class="rec-badge">Recommended</span>' : ''}</span></div>`;
+const fact = (lead, t, keep) => SHOT && !keep ? '' : `<p class="fact ${keep ? 'keep' : ''}"><b>${lead}</b> ${t}</p>`;
+const src = t => SHOT ? '' : `<p class="fact src">${t}</p>`;
+const M = {};
+const FX = 'var(--fx)', SHP = 'var(--shp)';
+const curveOn = (f, col, hex, name) => diag + line(transfer(f), col, { check: name, hex });
+
+// ===================================================================================================================
+// ---- Part 1: the Drive effect ----
+const P1 = { drive: 18 }; // dB, the drawn Type's gain: 0.25 x 10^(dB / 20) as the shaper's
+const gOf = dB => .25 * Math.pow(10, dB / 20);
+function typeStrip(x, y) { let s = ''; Object.keys(TYPES).forEach((k, i) => { s += pageScreen(x + i * 80, y, curveOn(typed(k, gOf(P1.drive)), FX, '#d8553a', `${k} curve`), k); }); return s; }
+function part1() {
+  const newKnobs = [['Drive', '100 %', 1, 1], ['Type', 'Rectify', 1, 1], ['Tone', '-100 %', 0, 1], ['Mix', '100 %', 1]];
+  const newRows = [[['Low Cut', '1.00 kHz', 1, 1], ['High Cut', '20.0 kHz', 1, 1], ['Bias', '-100 %', 0, 1], ['Output', '-24.0 dB', 0, 1]]];
+  const scrA = curveOn(typed('Rectify', gOf(P1.drive)), FX, '#d8553a', 'Rectify curve');
+  const boardA = card(17, 12, { code: 'I1', col: 'fx', type: 'Distortion', newType: 1, screen: scrA, knobs: newKnobs, rows: newRows })
+    + times3(330, 8, scrA) + pagecap(560, 8, 'The six Types at Drive 50 % (18 dB), Tone 0, Bias 0') + typeStrip(560, 26);
+  const boardB = card(17, 12, { code: 'I1', col: 'fx', type: 'Drive', screen: curveOn(driveFx(1), FX, '#d8553a', 'Drive curve'), knobs: [['Amount', '100 %', 1], ['Mix', '100 %', 1]] })
+    + card(325, 12, { code: 'I2', col: 'fx', type: 'Distortion', newType: 1, isNew: 1, screen: scrA, knobs: newKnobs, rows: newRows });
+  const scrC = curveOn(driveFx(1), FX, '#d8553a', 'Drive curve');
+  const boardC = card(17, 12, { code: 'I1', col: 'fx', type: 'Drive', screen: scrC, knobs: [['Amount', '100 %', 1], ['Mix', '100 %', 1]] }) + times3(330, 8, scrC);
+  return `
+<h2 class="part">Part 1 · the Drive effect</h2>
+<p class="ask"><b>Part 1.</b> The Drive effect (a layer's I1 to I6, the master's F1 to F6) is one round curve with two knobs, Amount and Mix, its tone closing by itself as Amount rises. Should it become a distortion with Types and a Tone? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn:', 'the cards at true size with the widest values each knob can show (Rectify is the longest Type that fits the knob\'s 48 px; Overdrive and Distortion do not, measured below). Today\'s Drive at Amount 100 %: tanh(16 x) / tanh(16), the engine\'s own law. The proposed Types are sketches of their static curves at Drive 50 %; the circuit Types (Crunch, Diode, Fuzz) bend with the level and the pitch, as Part 2 says.', 1)}
+${src('Sources: ableton.com/en/manual/live-audio-effect-reference (Roar: Tone with Color Compensation, a filter before or after, Bias; Pedal: Overdrive, Distortion, Fuzz); dl.u-he.com/manuals/plugins/hive/Hive-user-guide.pdf p.54 (Hive: Soft Clip, Hard Clip, Foldback, Corrode; Amount, Tone, Mix); kilohearts.com/docs/snapins (Distortion: Drive, Bias, Spread, Dynamics, Mix); soundtoys.com Decapitator manual pp.7-10 (Low Cut, Tone, High Cut, Auto gain).')}
+${way('A', 'The Drive effect becomes Distortion: Drive, Type, Tone, Mix; sounds with Drive load as its Soft Type', 1)}
+${fact('On the panel:', 'the main four Drive, Type, Tone, Mix; unfolded Low Cut (before the curve), High Cut (after it), Bias (uneven harmonics) and Output. Types: Soft (today\'s curve), Tube, Crunch, Diode, Fuzz, Rectify. A saved sound with the Drive effect loads as Distortion on Soft and plays as before.', 1)}
+${fact('Context:', 'Serum, Hive, Pigments and Phase Plant call this effect Distortion and give it a type list and a filter; Roar and Decapitator put a tone before the curve and a cut after it.')}
+${fact('Consequence:', 'one effect in the list does round saturation to fuzz; the 20 factory sounds with Drive play bit for bit as before (the determinism test proves it).')}
+${fact('Side effects:', 'large: engine work in the shared rack (a new effect beside GlobalFxRack\'s drive), a load migration and a saved-format raise; 4x oversampling and level matching per Type; a screen per Type.')}
+${pics('p1a', boardA, { x: 0, y: 0, w: 1060, h: 240 }, 'A')}
+${way('B', 'Distortion is added beside the Drive effect, which stays as it is')}
+${fact('On the panel:', 'the Effects list gains Distortion (the same card as A); Drive keeps Amount and Mix.', 1)}
+${fact('Consequence:', 'the same new sound as A; nothing saved changes, no migration. Two entries that both distort sit side by side in the list.')}
+${fact('Side effects:', 'large, as A without the migration; the new type at the end of the list grows each slot\'s Type choice for a host.')}
+${pics('p1b', boardB, { x: 0, y: 0, w: 640, h: 240 }, 'B')}
+${way('C', 'Keep the two knobs; add factory sounds and hint lines only')}
+${fact('Consequence:', 'no overdrive, fuzz or diode clipping on a layer\'s mix; the recipes with today\'s parts (the paper) are what there is. Side effects: small, no engine work.', 1)}
+${pics('p1c', boardC, { x: 0, y: 0, w: 560, h: 240 }, 'C')}`;
+}
+
+// ---- Part 2: the circuit Types ----
+function part2() {
+  const g = gOf(30), loud = typed('Fuzz', g), quiet = x => loud(x / 4);
+  const scrA = diag + line(transfer(loud), FX, { check: 'loud curve', hex: '#d8553a' }) + line(transfer(quiet), FX, { w: 1, op: .75, check: 'quiet curve', hex: '#d8553a' });
+  const scrB = curveOn(loud, FX, '#d8553a', 'static curve');
+  const knobs = t => [['Drive', '100 %', 1, 1], ['Type', t, 1, 1], ['Tone', '-100 %', 0, 1], ['Mix', '100 %', 1]];
+  const rowA = [[['Low Cut', '1.00 kHz', 1, 1], ['High Cut', '20.0 kHz', 1, 1], ['Bias', '-100 %', 0, 1], ['Input', '100 %', 1, 1]]];
+  const rowB = [[['Low Cut', '1.00 kHz', 1, 1], ['High Cut', '20.0 kHz', 1, 1], ['Bias', '-100 %', 0, 1], ['Output', '-24.0 dB', 0, 1]]];
+  const scrC = curveOn(typed('Diode', g), FX, '#d8553a', 'Diode curve');
+  return `
+<h2 class="part">Part 2 · Crunch, Diode and Fuzz as circuits</h2>
+<p class="ask"><b>Part 2.</b> The shared engine solves circuits of diodes, transistors and op-amps (CircuitWdf.h, the 303's and 808's). Should the pedal Types be those circuits, whose clipping changes with the level and the pitch, or fixed curves with filters around them? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn:', 'the Distortion card set to Fuzz at Drive 100 % (30 dB). In A the screen draws the curve a full-scale note meets (thick) and the one a note 12 dB quieter meets (thin): a fuzz cleans up when it is played softer. The fourth unfolded knob of A is the circuit\'s Input, the source\'s level and impedance a guitar\'s volume knob sets.', 1)}
+${src('Sources: Yeh, Abel, Smith, DAFx-07, ccrma.stanford.edu/~dtyeh/papers/yeh07_dafx_distortion.pdf (the Tube Screamer\'s and DS-1\'s stages; a static curve with filters is a cheap and effective approximation); Yeh\'s thesis 2009 (8x oversampling for the circuits); arxiv.org/pdf/2210.12554 (chowdsp_wdf: a diode clipper in 2.04 s per 1000 s of audio); Fuzz Face behaviour from electrosmash.com, search text only.')}
+${way('A', 'Crunch, Diode and Fuzz as their circuits; Soft, Tube and Rectify as curves', 1)}
+${fact('On the panel:', 'the Types as Part 1; for Fuzz the unfolded Bias is the circuit\'s bias trimmer and Input the source\'s impedance; Crunch\'s and Diode\'s screens draw their circuits\' curve at the playing level.', 1)}
+${fact('Context:', 'the Tube Screamer\'s clipping stage (an op-amp with two diodes in its feedback), the DS-1\'s diode clipper and the Fuzz Face (two transistors) are each a handful of parts; the engine\'s solver already holds every part they need (addDiodePair, addTransistor, addPnpTransistor, addOpAmp).')}
+${fact('Consequence:', 'the clipping follows the playing as the pedals do: a soft note cleaner, a low note squarer, a fuzz that sputters and cleans up; nothing saved changes.')}
+${fact('Side effects:', 'large; engine work in new circuit files beside the 303\'s and 808\'s, the solver untouched; CPU per layer slot not measured (the 303\'s filter costs 2.2 µs a sample at 192 kHz; a pedal is a few parts of it); germanium\'s leakage is not in the solver, so the Fuzz is the silicon one.')}
+${pics('p2a', card(17, 12, { code: 'I1', col: 'fx', type: 'Distortion', newType: 1, screen: scrA, knobs: knobs('Fuzz'), rows: rowA }) + times3(330, 8, scrA), { x: 0, y: 0, w: 560, h: 240 }, 'A')}
+${way('B', 'Every Type a fixed curve with filters around it')}
+${fact('Consequence:', 'the same names and the same card; each Type has one curve at any level, so a softer note only clips less, and no fuzz cleans up or sputters. CPU small (curves at 4x with antiderivative anti-aliasing).', 1)}
+${pics('p2b', card(17, 12, { code: 'I1', col: 'fx', type: 'Distortion', newType: 1, screen: scrB, knobs: knobs('Fuzz'), rows: rowB }), { x: 0, y: 0, w: 330, h: 240 }, 'B')}
+${way('C', 'No Fuzz; Diode is the hardest Type')}
+${fact('Consequence:', 'one Type fewer; the fuzz recipe with today\'s parts (the paper) stays the way to it.', 1)}
+${pics('p2c', card(17, 12, { code: 'I1', col: 'fx', type: 'Distortion', newType: 1, screen: scrC, knobs: knobs('Diode'), rows: rowB }), { x: 0, y: 0, w: 330, h: 240 }, 'C')}`;
+}
+
+// ---- Part 3: the amp ----
+const STK = { gain: 1, t: .5, m: .5, l: .5 };
+function part3() {
+  const sDb = stackDb(STK.t, STK.m, STK.l); /* l as the paper's Fig. 2 takes it */ let top = -99; for (let i = 0; i <= 184; i++) top = Math.max(top, sDb(hzAt(i)));
+  const rel = hz => sDb(hz) - top, stackPath = respPath(rel, 12, 1.2);
+  let notch = [0, 99]; for (let i = 0; i <= 600; i++) { const hz = 20 * Math.pow(1000, i / 600); if (hz > 100 && hz < 5000 && rel(hz) < notch[1]) notch = [hz, rel(hz)]; }
+  Object.assign(M, { stackNotchHz: notch[0], stackNotchDb: notch[1] });
+  const scrA = zeroLine(12) + fillTo(stackPath, FX) + line(stackPath, FX, { check: 'tone stack', hex: '#d8553a' });
+  const both = hz => rel(hz) + cabDb(hz), bothPath = respPath(both, 12, 1.2);
+  const scrB = zeroLine(12) + fillTo(bothPath, FX) + line(bothPath, FX, { check: 'stack and cabinet', hex: '#d8553a' });
+  const ampKnobs = [['Gain', '100 %', 1, 1], ['Bass', '50 %', .5, 1], ['Mid', '50 %', .5, 1], ['Treble', '50 %', .5, 1]];
+  const rowA = [[['Model', 'Crunch', .33, 1], ['Presence', '100 %', 1, 1], ['Sag', '100 %', 1, 1], ['Output', '-24.0 dB', 0, 1]]];
+  const rowB = [[['Model', 'Crunch', .33, 1], ['Cabinet', '4x12', .66, 1], ['Mic', 'Off-Axis', .5, 1], ['Output', '-24.0 dB', 0, 1]]];
+  // C: today's parts, per voice: SVF HP 100 Hz, Drive Tube 30 dB, Ladder LP24 4.5 kHz, Resonance 25 %, Bass 100 %
+  const svf = response(placeOf(100), svfHP(.5)), lad = response(placeOf(4500), ladderLP24(ladderK(.25), 1));
+  const boardC = card(17, 12, { code: 'P1', col: 'shp', type: 'SVF', more: '4 more', screen: fillTo(svf, SHP) + line(svf, SHP, { check: 'SVF HP', hex: '#e3b341' }), knobs: [['Cutoff', '100 Hz', placeOf(100)], ['Resonance', '0 %', 0], ['Mode', 'HP', .17], ['Drive', '0.0 dB', 0]] })
+    + card(325, 12, { code: 'P2', col: 'shp', type: 'Drive', screen: diag + line(transfer(shaper(30, 'Tube')), SHP, { check: 'Tube curve', hex: '#e3b341' }), knobs: [['Drive', '30.0 dB', 30 / 36], ['Curve', 'Tube', 1], ['Tone', '100 %', 1], ['Mix', '100 %', 1]] })
+    + card(633, 12, { code: 'P3', col: 'shp', type: 'Ladder', more: '4 more', screen: fillTo(lad, SHP) + line(lad, SHP, { check: 'Ladder LP24', hex: '#e3b341' }), knobs: [['Cutoff', '4.50 kHz', placeOf(4500)], ['Resonance', '25 %', .25], ['Mode', 'LP24', 0], ['Drive', '0.0 dB', 0]] });
+  return `
+<h2 class="part">Part 3 · a guitar amp</h2>
+<p class="ask"><b>Part 3.</b> CoolSynth has no amp: no gain stages, no Bass, Mid and Treble tone stack, no power amp. Should it get one? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn:', `the Amp card at Gain 100 % with the tone stack at noon; its screen the '59 Bassman stack's response from Yeh and Smith's equations (computed here: the mid notch at ${M.stackNotchHz ? Math.round(M.stackNotchHz) : '…'} Hz, ${M.stackNotchDb ? px(-M.stackNotchDb) : '…'} dB under its top), 0 dB at the dashed line, 1.2 px a dB. C: today's cards for a lead, per voice.`, 1)}
+${src('Sources: ccrma.stanford.edu/~dtyeh/papers/yeh06_dafx.pdf (the Bassman stack, exact third order from the knobs); Pakarinen and Yeh 2009, Computer Music Journal (preamp, tone stack, power amp, transformer, speaker); ableton.com manual (Amp: Clean, Boost, Blues, Rock, Lead, Heavy, Bass; Cabinet after it); help.apple.com/logicpro (Amp Designer: amps with their cabinets and mics).')}
+${way('A', 'An Amp effect: preamp, tone stack, power amp; the cabinet a separate effect', 1)}
+${fact('On the panel:', 'Gain, Bass, Mid, Treble; unfolded Model (Clean, Crunch, Lead, Bass), Presence, Sag, Output. Its screen the tone stack\'s response.', 1)}
+${fact('Context:', 'Ableton\'s Amp and Cabinet are two devices; Logic\'s Pedalboard and Amp Designer split the pedals from the amp.')}
+${fact('Consequence:', 'a guitar\'s chain on any layer or the master, and the Cabinet (Part 4) also after Distortion or nothing; nothing saved changes.')}
+${fact('Side effects:', 'large: engine work (a new effect type at the end of the list); triode stages as curves with a bias that follows the playing, the stack exact, 4x oversampling.')}
+${pics('p3a', card(17, 12, { code: 'I2', col: 'fx', type: 'Amp', newType: 1, isNew: 1, screen: scrA, knobs: ampKnobs, rows: rowA }) + times3(330, 8, scrA), { x: 0, y: 0, w: 560, h: 240 }, 'A')}
+${way('B', 'An Amp with its own cabinet inside')}
+${fact('Consequence:', 'one card plays a whole guitar rig (the screen the stack and the cabinet together); the cabinet cannot follow Distortion or a synth\'s own drive. Side effects: as A, the cabinet\'s work moved into it.', 1)}
+${pics('p3b', card(17, 12, { code: 'I2', col: 'fx', type: 'Amp', newType: 1, isNew: 1, screen: scrB, knobs: ampKnobs, rows: rowB }), { x: 0, y: 0, w: 330, h: 240 }, 'B')}
+${way('C', 'No amp; today\'s cards make the chain per voice')}
+${fact('Consequence:', 'a lead line gets the broad shape (a high-pass to tighten, Tube 30 dB, a 24 dB an octave roll-off with a small peak); no tone stack, no sag, and chords do not clip together as through an amp. No cost.', 1)}
+${pics('p3c', boardC, { x: 0, y: 0, w: 940, h: 140 }, 'C')}`;
+}
+
+// ---- Part 4: the cabinet ----
+function part4() {
+  const cab = respPath(cabDb, 12, 1), scrA = zeroLine(12) + fillTo(cab, FX) + line(cab, FX, { check: 'cabinet', hex: '#d8553a' });
+  const eq = eqDb(0, -6, -12), lofi = lofiDb(.465), shelves = hz => eq(hz) + lofi(hz);
+  const eqOnly = respPath(eq, 35, 25 / 15), mix = respPath(shelves, 12, 1);
+  const scrC = zeroLine(12) + line(cab, 'var(--printdim)', { w: 1.5, dash: '3 2' }) + line(mix, FX, { check: 'EQ and LoFi', hex: '#d8553a' });
+  const at10k = [cabDb(10000), shelves(10000)], at8k = [cabDb(8000), shelves(8000)];
+  Object.assign(M, { cab10k: at10k[0], shelves10k: at10k[1], cab8k: at8k[0], shelves8k: at8k[1], cab2k5: cabDb(2500), shelves2k5: shelves(2500), lofiHz: lofiHz(.465) });
+  const boardC = card(17, 12, { code: 'I3', col: 'fx', type: 'EQ', screen: zeroLine(35) + line(eqOnly, FX, { check: 'EQ', hex: '#d8553a' }), knobs: [['Low', '0.0 dB', .5], ['Tilt', '-6.0 dB', 0], ['High', '-12.0 dB', 0]] })
+    + card(17, 140, { code: 'I4', col: 'fx', type: 'LoFi', more: '4 more', screen: zeroLine(12) + line(respPath(lofi, 12, 1), FX, { check: 'LoFi', hex: '#d8553a' }), knobs: [['Wow', '0 %', 0], ['Bandwidth', '46 %', .465], ['Bits', '16.0', 1], ['Mix', '100 %', 1]] })
+    + times3(330, 8, scrC, 'Both (solid), a cabinet (dashed) × 3');
+  return `
+<h2 class="part">Part 4 · a speaker cabinet</h2>
+<p class="ask"><b>Part 4.</b> A distorted sound without a cabinet keeps a harsh fizz above 5 kHz; a guitar speaker falls some 24 dB an octave there and has a peak and dips between 1 and 5 kHz. CoolSynth's EQ is two shelves and a tilt. Should there be a Cabinet effect, and how is it made? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn:', `the screens 20 Hz to 20 kHz across, 0 dB at the dashed line, 1 px a dB. The cabinet is a sketch of the published shape (a resonant low end near 90 Hz, a +5 dB peak near 2.5 kHz, 24 dB an octave above 5 kHz), not a measurement. C: the EQ (Low 0, Tilt -6, High -12 dB) and LoFi's Bandwidth at 46 % (${M.lofiHz ? Math.round(M.lofiHz) : '…'} Hz), their real responses: at 8 kHz ${M.shelves8k !== undefined ? px(M.shelves8k) : '…'} dB against the cabinet's ${M.cab8k !== undefined ? px(M.cab8k) : '…'}, at 10 kHz ${M.shelves10k !== undefined ? px(M.shelves10k) : '…'} against ${M.cab10k !== undefined ? px(M.cab10k) : '…'}, and at 2.5 kHz ${M.shelves2k5 !== undefined ? px(M.shelves2k5) : '…'} against +${M.cab2k5 !== undefined ? px(M.cab2k5) : '…'}.`, 1)}
+${src('Sources: ccrma.stanford.edu/~dtyeh/cabinet08/dafx08cabinet.pdf (a 1x12 with a Vintage 30: a peak near 70 Hz, peaks and dips from 1 to 5 kHz, a steep fall above 5 kHz; a 16th-order filter gives only the broad shape); celestion.com Vintage 30 data sheet (70 Hz to 5 kHz); valvewizard.co.uk/cabsim.html (third order or steeper); soundonsound.com, Colin Cartmell on cabinet IRs (20 to 41 ms); ableton.com manual (Cabinet: five cabinets, three mic positions, two mics).')}
+${way('A', 'A Cabinet effect that plays impulse responses: built-in cabinets and mics', 1)}
+${fact('On the panel:', 'Cabinet (1x12, 2x12, 4x12, 4x10), Mic (Near, Off-Axis, Far), Mix, Output; the screen the loaded response.', 1)}
+${fact('Context:', 'Ableton\'s Cabinet, Logic\'s Amp Designer and every guitar modeller play measured cabinets; 20 to 43 ms of response (about 2048 samples) is enough.')}
+${fact('Consequence:', 'the real cabinet\'s peaks and dips, after Amp, Distortion or any synth; nothing saved changes.')}
+${fact('Side effects:', 'medium: a convolution in the effect (JUCE\'s, without latency), a new type at the end of the list; the responses must come from a free set whose licence lets CoolSynth ship them (not found yet: the paper\'s open points).')}
+${pics('p4a', card(17, 12, { code: 'I3', col: 'fx', type: 'Cabinet', newType: 1, isNew: 1, screen: scrA, knobs: [['Cabinet', '4x12', .66, 1], ['Mic', 'Off-Axis', .5, 1], ['Mix', '100 %', 1, 1], ['Output', '-24.0 dB', 0, 1]] }) + times3(330, 8, scrA), { x: 0, y: 0, w: 560, h: 240 }, 'A')}
+${way('B', 'A Cabinet effect made of filters')}
+${fact('On the panel:', 'Cabinet, Low (the resonance), Peak, High Cut; the screen as drawn in A, which is this model.', 1)}
+${fact('Consequence:', 'the broad shape only, the 1 to 5 kHz detail missing (Yeh: even 16 orders give the shape, 50 follow the detail); no licence question, tiny CPU.', 1)}
+${pics('p4b', card(17, 12, { code: 'I3', col: 'fx', type: 'Cabinet', newType: 1, isNew: 1, screen: scrA, knobs: [['Cabinet', '4x12', .66, 1], ['Low', '100 Hz', .5, 1], ['Peak', '2.50 kHz', .6, 1], ['High Cut', '5.00 kHz', .5, 1]] }), { x: 0, y: 0, w: 330, h: 140 }, 'B')}
+${way('C', 'No cabinet; the EQ and LoFi as today')}
+${fact('Consequence:', `the shelves alone stop at -12 dB; with LoFi's 12 dB an octave the top falls about as far as a cabinet's by 10 kHz, but the peak is missing: at 2.5 kHz ${M.shelves2k5 !== undefined ? px(M.shelves2k5) : '…'} dB where the cabinet has ${M.cab2k5 !== undefined ? '+' + px(M.cab2k5) : '…'}, and no low resonance. No cost.`, 1)}
+${pics('p4c', boardC, { x: 0, y: 0, w: 560, h: 266 }, 'C')}`;
+}
+
+// ---- Part 5: where distortion sits ----
+function part5() {
+  const dist = curveOn(typed('Crunch', gOf(24)), FX, '#d8553a', 'Crunch curve');
+  const kn = [['Drive', '100 %', 1, 1], ['Type', 'Crunch', .4, 1], ['Tone', '-100 %', 0, 1], ['Mix', '100 %', 1]];
+  const rev = line('M2 60 L10 14 C30 30 60 50 94 62', FX, { check: 'reverb sketch', hex: '#d8553a' });
+  const boardA = card(17, 12, { code: 'F5', col: 'fx', type: 'Reverb', screen: rev, knobs: [['Size', '2.40 s', .4], ['Damping', '50 %', .5], ['Mix', '30 %', .3], ['Shimmer', '0 %', 0]] })
+    + card(325, 12, { code: 'F6', col: 'fx', type: 'Distortion', newType: 1, screen: dist, knobs: kn });
+  const boardB = card(17, 12, { code: 'F6', col: 'fx', type: 'Reverb', screen: rev, knobs: [['Size', '2.40 s', .4], ['Damping', '50 %', .5], ['Mix', '30 %', .3], ['Shimmer', '0 %', 0]] })
+    + card(325, 12, { code: 'F7', col: 'fx', type: 'Distortion', newType: 1, isNew: 1, screen: dist, knobs: [['Drive', '100 %', 1, 1], ['Type', 'Crunch', .4, 1], ['Tone', '-100 %', 0, 1], ['Place', 'Post FX', 1, 1]] });
+  return `
+<h2 class="part">Part 5 · where distortion sits</h2>
+<p class="ask"><b>Part 5.</b> Today Drive goes in any of a layer's six effect slots or the master's six, in any order; per note, the Drive shaper goes in any of three processor slots. Should distortion also get a fixed place at the end? A or B; <b>A is recommended</b>.</p>
+${fact('Drawn:', 'the master\'s last two slots. A: Distortion put in F6 after the Reverb, as one does today. B: a seventh, fixed stage after F6 with a Place knob (Pre FX or Post FX), as Twin 3\'s Drive switch.', 1)}
+${src('Sources: fabfilter.com/help/twin/using/fxsection (Twin 3: Drive before all effects or after them, before the compressor); xferrecords.com Serum manual p.22 (an effects rack in any order, after the voices); kilohearts.com/docs/phase_plant (lanes, and a per-voice Poly switch).')}
+${way('A', 'The slots as now: any slot, any order, on a layer or the master', 1)}
+${fact('Consequence:', 'one rule for every effect; "at the end" is the last slot one fills. Side effects: none.', 1)}
+${pics('p5a', boardA, { x: 0, y: 0, w: 640, h: 140 }, 'A')}
+${way('B', 'A fixed Distortion stage after the master\'s six slots')}
+${fact('Consequence:', 'one more place that does what a slot does; the master gains a seventh card and a Place knob. Side effects: medium, a saved-format raise (new parameters), a new row place on the panel and for controllers.', 1)}
+${pics('p5b', boardB, { x: 0, y: 0, w: 640, h: 140 }, 'B')}`;
+}
+
+// ---- Part 6: the names ----
+function part6() {
+  const shp = diag + line(transfer(shaper(18, 'Soft')), SHP, { check: 'shaper curve', hex: '#e3b341' });
+  const dist = curveOn(typed('Soft', gOf(18)), FX, '#d8553a', 'Soft curve');
+  const shKn = [['Drive', '36.0 dB', 1], ['Curve', 'Tube', 1], ['Tone', '100 %', 1], ['Mix', '100 %', 1]];
+  const fxKn = [['Drive', '100 %', 1, 1], ['Type', 'Rectify', 1, 1], ['Tone', '-100 %', 0, 1], ['Mix', '100 %', 1]];
+  const two = (shName, fxName, fxKnobs, newSh, newFx) => card(17, 12, { code: 'P2', col: 'shp', type: shName, newType: newSh, screen: shp, knobs: shKn })
+    + card(325, 12, { code: 'I1', col: 'fx', type: fxName, newType: newFx, screen: dist, knobs: fxKnobs });
+  return `
+<h2 class="part">Part 6 · the names</h2>
+<p class="ask"><b>Part 6.</b> Three things are called Drive: the effect, the per-note shaper card and a knob on the Ladder and the SVF. Which names should they have? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn:', 'the shaper card (P2) and the effect card (I1) side by side, with their widest values. The filters\' Drive knob keeps its name in every option.', 1)}
+${src('Sources: Serum, Hive, Pigments and Phase Plant name the effect Distortion (their manuals, the paper\'s list); ableton.com manual (Saturator, Roar, Pedal); FabFilter Twin 3 and u-he Diva call the filter\'s input gain Drive.')}
+${way('A', 'The effect is Distortion; the shaper card and the filters\' knob stay Drive', 1)}
+${fact('Consequence:', 'the Effects list says Distortion, the Filters and shapers list says Drive; the hint lines say "per note" and "on the layer\'s mix". Needs Part 1 A or B. Side effects: small; a saved sound keeps its type by number, a factory file\'s text reads both names.', 1)}
+${pics('p6a', two('Drive', 'Distortion', fxKn, 0, 1), { x: 0, y: 0, w: 640, h: 140 }, 'A')}
+${way('B', 'The effect is Distortion and the shaper card Saturator')}
+${fact('Consequence:', 'no two lists share a name; Saturator is Ableton\'s word for its shaper. The shaper\'s 17 factory sounds and every saved sound keep working (type by number). Side effects: small, as A.', 1)}
+${pics('p6b', two('Saturator', 'Distortion', fxKn, 1, 1), { x: 0, y: 0, w: 640, h: 140 }, 'B')}
+${way('C', 'All keep Drive, with hint lines')}
+${fact('Consequence:', 'the names as today; the only choice with Part 1 C. Side effects: none.', 1)}
+${pics('p6c', two('Drive', 'Drive', [['Amount', '100 %', 1], ['Mix', '100 %', 1]], 0, 0), { x: 0, y: 0, w: 640, h: 140 }, 'C')}`;
+}
+
+// ===================================================================================================================
+const doc = document.getElementById('doc');
+const parts = [part1, part2, part3, part4, part5, part6];
+// two passes: the first fills M (the computed numbers the words quote), the second writes them
+parts.forEach(fn => fn());
+const head = SHOT ? '' : `<h1>CoolSynth: distortion, six choices</h1>
+<p class="fact">docs/design/sound-work/distortion-questions.md drawn: one part per pick list, each option as the card it would be on the panel, at true size, in Graphite. What an option adds is outlined in blue dashes where it is a new card. Parts 1 and 6 depend on each other (6 A and B need 1 A or B); Part 4 A or B is what Part 3 A expects after it.</p>
+<div id="result">Checking…</div>`;
+doc.innerHTML = head + parts.map((fn, i) => SHOT === 0 || SHOT === i + 1 ? fn() : '').join('')
+  + (SHOT ? '' : `<h2 class="part">The check</h2><p class="fact">Every word against the colour under it (new words must reach 4.5 to 1); every new line on a screen against its ground (3 to 1, WCAG 1.4.11); no word over another word or part; no card part overlapping another; every knob's value and name inside its 48 px. Offsets in design pixels.</p><ul class="meas" id="meas"></ul>`);
+await document.fonts.ready;
+
+// ===================================================================================================================
+// ---- the check (097-picks.html and screens-picks.html), with the knobs' widths (this page's own) ----
+const hex = s => { s = s.trim(); if (s[0] !== '#') return null; if (s.length === 4) s = '#' + [...s.slice(1)].map(c => c + c).join(''); return { r: parseInt(s.slice(1, 3), 16), g: parseInt(s.slice(3, 5), 16), b: parseInt(s.slice(5, 7), 16), a: 1 }; };
+const rgb = s => { if (!s) return null; if (s.trim()[0] === '#') return hex(s); const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+const lum = c => .2126 * lin(c.r) + .7152 * lin(c.g) + .0722 * lin(c.b);
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+function groundOf(el) { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= .999) break; } }
+  let g = { r: 0, g: 0, b: 0, a: 1 }; for (let i = layers.length - 1; i >= 0; i--) g = over(layers[i], g); return g; }
+const opac = (el, stop) => { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
+const textRect = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+const zoomOf = () => +(document.body.style.zoom || 1);
+const inter = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+const inside = (a, b, t = .15) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
+const GROUNDS = '.cardp, .scr';
+const groundUnder = el => { const r = textRect(el), pic = el.closest('[data-pic]'); const xs = (r.left + r.right) / 2, ys = (r.top + r.bottom) / 2;
+  const under = [...pic.querySelectorAll(GROUNDS)].filter(p => { const b = p.getBoundingClientRect(); return xs >= b.left && xs <= b.right && ys >= b.top && ys <= b.bottom; });
+  return groundOf(under.pop() || pic); };
+function colours(el) {
+  const cs = getComputedStyle(el), c = rgb(cs.color), pic = el.closest('[data-pic]');
+  let grounds; const ownBg = rgb(cs.backgroundColor);
+  if (ownBg && ownBg.a > .99) grounds = [ownBg];
+  else if (el.dataset.bg) grounds = el.dataset.bg.split('|').map(hex);
+  else grounds = [groundUnder(el)];
+  return { fg: { ...c, a: c.a * opac(el, pic.parentElement) }, grounds };
+}
+function check(fails, out) {
+  const z = zoomOf();
+  document.querySelectorAll('[data-pic]').forEach(pic => {
+    const where = `${pic.dataset.pic} ${pic.dataset.look}`;
+    const texts = [...pic.querySelectorAll('[data-txt]')].filter(e => e.textContent.trim());
+    const boxes = [...pic.querySelectorAll('[data-box]')].filter(b => !/plate$/.test(b.dataset.box));
+    texts.forEach(el => {
+      const Rt = textRect(el), name = el.textContent.trim(), built = el.dataset.built !== undefined;
+      const { fg, grounds } = colours(el); let worst = 99;
+      grounds.forEach(g => { worst = Math.min(worst, ratio(over(fg, g), g)); });
+      out.contrast.push([pic.dataset.pic, pic.dataset.look, el.dataset.txt, name, worst, built]);
+      if (worst < 4.5 && !built) fails.push(`${where} "${name}": ${worst.toFixed(2)} to 1`);
+      texts.forEach(w => { if (w === el || w.contains(el) || el.contains(w)) return; const a = inter(Rt, textRect(w)); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over "${w.textContent.trim()}" (${(a / z / z).toFixed(2)} px²)`); });
+      boxes.forEach(b => { if (b.contains(el)) return; const a = inter(Rt, b.getBoundingClientRect()); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over ${b.dataset.box} (${(a / z / z).toFixed(2)} px²)`); });
+      // a knob's name or value inside its 48 px box (Knob.cpp's nameArea and numberArea: what is wider is cut)
+      const kb = el.closest('[data-kbox]'); if (kb && !built) { const w = Rt.width / z; out.widths.push([pic.dataset.pic, el.dataset.txt, name, w]); if (w > 48.01) fails.push(`${where} ${el.dataset.txt} "${name}" is ${px(w)} px, wider than its 48`); }
+    });
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { if (a.contains(b) || b.contains(a)) return; const ar = inter(a.getBoundingClientRect(), b.getBoundingClientRect()); if (ar > .25 * z * z) fails.push(`${where} ${a.dataset.box} overlaps ${b.dataset.box} (${(ar / z / z).toFixed(2)} px²)`); }));
+    // plates do not overlap each other
+    const plates = [...pic.querySelectorAll('.cardp')]; plates.forEach((a, i) => plates.slice(i + 1).forEach(b => { if (inter(a.getBoundingClientRect(), b.getBoundingClientRect()) > .25 * z * z) fails.push(`${where} two cards overlap`); }));
+    // every card screen inside its plate
+    pic.querySelectorAll('.scr[data-box="card screen"]').forEach(s => { const r = s.getBoundingClientRect(); if (!plates.find(p => inside(r, p.getBoundingClientRect(), .5))) fails.push(`${where} a card screen lies outside every card`); });
+    // every part of the board inside the crop
+    const fr = pic.getBoundingClientRect(); [...pic.querySelectorAll('.cardp, .scr, [data-txt]')].forEach(e => { const r = e.closest('[data-txt]') ? textRect(e) : e.getBoundingClientRect(); if (!inside(r, fr, .6)) fails.push(`${where} "${e.dataset.box || e.textContent.trim()}" is cut by the picture's edge`); });
+    // lines on a screen: 3 to 1 against their ground
+    [...pic.querySelectorAll('[data-line]')].forEach(l => { const c = { ...hex(l.dataset.col), a: +l.dataset.op }, g = hex(l.dataset.ground), r = ratio(over(c, g), g);
+      out.lines.push([pic.dataset.pic, l.dataset.line, r]); if (r < 3) fails.push(`${where} ${l.dataset.line}: ${r.toFixed(2)} to 1 on its ground`); });
+  });
+}
+// the type names that would not fit, measured with the value's own letters
+function nameWidths() { const probe = document.createElement('span'); probe.className = 'kvalue'; probe.style.cssText = 'position:absolute;left:-4000px;top:0;width:auto'; document.body.appendChild(probe);
+  const out = ['Soft', 'Tube', 'Crunch', 'Diode', 'Fuzz', 'Rectify', 'Overdrive', 'Distortion', 'Off-Axis', 'Ping-Pong', 'Post FX'].map(t => { probe.textContent = t; return [t, probe.getBoundingClientRect().width / zoomOf()]; });
+  probe.remove(); return out; }
+function measures() {
+  const z = zoomOf(), out = [];
+  const first = id => document.querySelector(`[data-pic="${id}"]`);
+  const B = p => p.querySelector('.board').getBoundingClientRect();
+  const rel = (el, p) => { const r = el.getBoundingClientRect(), b = B(p); return { l: (r.left - b.left) / z, t: (r.top - b.top) / z, r: (r.right - b.left) / z, b: (r.bottom - b.top) / z }; };
+  ['p1a', 'p3a', 'p4a'].forEach(id => { const p = first(id); if (!p) return; const c = rel(p.querySelector('.cardp'), p), s = rel(p.querySelector('[data-box="card screen"]'), p), k = [...p.querySelectorAll('.knobsvg')].map(e => rel(e, p));
+    out.push(`${id}: the screen at ${px(s.l - c.l)}, ${px(s.t - c.t)} in the card, ${px(s.r - s.l)} by ${px(s.b - s.t)}; knob tops ${px(k[0].t - c.t)} and, unfolded, ${k[4] ? px(k[4].t - c.t) : '-'}; the unfolded knobs' lefts on the main ones' (${k[4] ? px(k[4].l - k[0].l) : '-'} off)`); });
+  out.push('value widths at 10 px PlexMono: ' + nameWidths().map(([t, w]) => `${t} ${px(w)}`).join(', '));
+  if (M.stackNotchHz) out.push(`the Bassman stack at t = m = l = 0.5 (the paper's Fig. 2): its notch at ${px(M.stackNotchHz)} Hz, ${px(M.stackNotchDb)} dB under its top`);
+  if (M.cab8k !== undefined) out.push(`the cabinet sketch: ${px(M.cab2k5)} dB at 2.5 kHz, ${px(M.cab8k)} at 8 kHz, ${px(M.cab10k)} at 10 kHz; EQ (0, -6, -12) with LoFi at ${px(M.lofiHz)} Hz: ${px(M.shelves8k)} and ${px(M.shelves10k)}`);
+  return out;
+}
+window.__test = () => { const fails = [], out = { contrast: [], lines: [], widths: [] }; check(fails, out); return { ok: fails.length === 0, fails, out }; };
+window.__measures = () => { const t = window.__test(); return { offsets: measures(), contrast: t.out.contrast, lines: t.out.lines, widths: t.out.widths }; };
+function report() {
+  const t = window.__test(), r = document.getElementById('result');
+  document.body.dataset.result = JSON.stringify({ ok: t.ok, fails: t.fails });
+  if (!r) return;
+  r.textContent = `window.__test() at zoom ${px(zoomOf())}: ${t.ok ? 'ok, no fails' : t.fails.length + ' fails: ' + t.fails.slice(0, 8).join(' | ')}`;
+  r.style.color = t.ok ? '#9fd06a' : '#ff8496';
+  const m = window.__measures(), byKind = {};
+  m.contrast.forEach(([id, look, kind, text, cr, built]) => { const k = `${built ? 'as built' : 'new'} · ${kind}`; (byKind[k] = byKind[k] || []).push([text, cr, id]); });
+  const lines = Object.entries(byKind).sort().map(([k, l]) => { const lo = l.reduce((a, b) => b[1] < a[1] ? b : a); return `words ${k}: lowest ${lo[1].toFixed(2)} to 1 ("${lo[0]}", ${lo[2]}), ${l.length} words`; });
+  const byLine = {}; m.lines.forEach(([id, kind, cr]) => { byLine[kind] = Math.min(byLine[kind] || 99, cr); });
+  const ls = Object.entries(byLine).sort().map(([k, v]) => `line ${k}: lowest ${v.toFixed(2)} to 1`);
+  const widest = m.widths.reduce((a, b) => b[3] > a[3] ? b : a, ['', '', '', 0]);
+  document.getElementById('meas').innerHTML = [...m.offsets, `widest knob word drawn: "${widest[2]}" ${px(widest[3])} px (${widest[0]})`, ...ls, ...lines].map(l => `<li>${l}</li>`).join('');
+}
+const setZoom = zz => { document.body.style.zoom = zz === 'dpr' ? 1 / devicePixelRatio : 1; document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.z === zz)); report(); };
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => setZoom(t.dataset.z)));
+setZoom('1');
+document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
