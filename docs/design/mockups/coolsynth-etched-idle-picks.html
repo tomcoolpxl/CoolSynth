@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth: knobs that do nothing, today and six picks</title>
+<!-- WP26 (docs/design/interface-packages/WP26-knobs-that-do-nothing.md). The cases first, as they look today, grouped;
+     then six pick lists, each with only its options. From the measures as built: a card (Rack.cpp: 292 by 114, head 26,
+     the little screen at 9, 35, 68 by 70, knobs 44 from 83, 52 apart, at 36.08), knob names and values (Knob.cpp: name
+     9.25 px on 10.35, value 10 px on 11.5, gaps 1), an idle knob (Knob.h idleOpacity 0.4, all of it today; D483's repair
+     for 0.9.9: the knob at 40 %, the name and value at full strength in --dim), the Arp box (ArpBox.cpp, as
+     coolsynth-etched-097-picks.html draws it), the hint line (coolsynth-etched-window.html .hintline: 12 px, --dim, 16
+     in), the knob menu (PanelEditor.cpp knobMenu, Menu.cpp: rows 22, head 20, sides 12), the MiniLab's screen
+     (InterfaceModel::deviceScreen, docs/minilab3-screen.md: line 1 small, line 2 big; a pop-up's name, value and knob).
+     The kit is loaded from coolsynth-styles.html, coolsynth-etched-arcs.html and coolsynth-etched-window.html with the
+     loader of coolsynth-etched-097-picks.html, whose check this page reuses. ?part=cases1, cases2 or 1 to 6 shows one
+     part in Graphite at 1.4 times for the pictures. window.__test() returns { ok, fails }. -->
+<style>
+  /* ---- the page around the pictures (097-picks.html) ---- */
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #doc { padding: 16px 18px 60px; }
+  #doc h1 { margin: 0 0 8px; font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc h2.part { margin: 36px 0 6px; padding-top: 14px; border-top: 3px double #3a362f; font: 600 20px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc h3.grp { margin: 26px 0 4px; font: 600 17px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc p.ask { margin: 6px 0; max-width: 1240px; font: 400 15px/1.4 system-ui, "Segoe UI", sans-serif; color: #e9e4d8; }
+  #doc .way { display: flex; align-items: baseline; gap: 12px; margin: 30px 0 6px; }
+  #doc .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .way .wt { font: 600 16px/1.2 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .rec-badge { display: inline-block; margin-left: 10px; padding: 3px 8px; border-radius: 3px; background: #e8742a; color: #14110c; font: 700 12px/1 system-ui, sans-serif; vertical-align: 3px; }
+  #doc p.fact { margin: 4px 0 0; max-width: 1240px; font: 400 13px/1.38 system-ui, "Segoe UI", sans-serif; color: #b9b2a4; }
+  #doc p.fact b { color: #ebe6da; font-weight: 600; }
+  #doc p.src { font-size: 12px; color: #9a917f; }
+  #doc .pics { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 10px; }
+  #doc figure.pic { margin: 0; }
+  #doc figure.pic figcaption { margin: 0 0 5px; font: 600 12px/1.3 system-ui, sans-serif; color: #9a917f; max-width: 880px; }
+  #doc #result { margin: 8px 0; padding: 8px 12px; border: 1px solid #3a362f; border-radius: 6px; font: 500 13px/1.4 ui-monospace, Consolas, monospace; }
+  #doc ul.meas { margin: 6px 0 0; padding-left: 18px; max-width: 1240px; font: 400 12.5px/1.45 ui-monospace, Consolas, monospace; color: #b9b2a4; }
+  /* the pictures sent alone (?part=...): Graphite at 1.4 times, bigger letters, the kept facts only */
+  body.shot #bar, body.shot #result, body.shot ul.meas { display: none; }
+  body.shot #doc { padding: 14px 10px 16px; }
+  body.shot #doc .way { margin: 18px 0 4px; }
+  body.shot #doc .way .wl { font-size: 40px; }
+  body.shot #doc .way .wt { font-size: 19px; }
+  body.shot #doc h3.grp { font-size: 21px; }
+  body.shot #doc figure.pic figcaption { font-size: 15px; color: #c9c1b0; max-width: 1240px; }
+  body.shot #doc p.ask { font-size: 18px; }
+  body.shot #doc p.fact.keep { display: block; font-size: 16px; color: #d9d2c4; }
+  body.shot #doc section.look { zoom: 1.4; }
+
+  /* ---- a crop of the panel at true size (094-picks.html) ---- */
+  .crop.frame { display: block; position: relative; overflow: hidden; padding: 0; border: 0; border-radius: 0; gap: 0; }
+  .crop > .board { position: absolute; left: 0; top: 0; width: 1280px; height: 700px; }
+  .ab { position: absolute; }
+  .sk-etched { --edge2: #6e675a; --num: #e8a15c; }
+  .sk-etched.lt { --edge2: #0e0f11; --num: #7a3a04; }
+
+  /* ---- reused from 097-picks.html ---- */
+  .mplate { box-sizing: border-box; border-radius: 6px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
+  .mrow { position: absolute; left: 0; right: 0; height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 12px; box-sizing: border-box; font: 700 11px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .03em; color: var(--text); white-space: nowrap; }
+  .mrow em { margin-left: auto; font-style: normal; font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); }
+  .mrow.off { color: var(--dim); }
+  .mrow.over { background: var(--sel); }
+  .msep { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); }
+  .lmp { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; }
+  .lmp.off { background: #5a2a20; box-shadow: inset 0 0 0 1px rgba(0,0,0,.4); }
+  .lt .lmp.off { background: #8b6f66; }
+  .lmp.on { background: #ff3b28; box-shadow: 0 0 0 2px rgba(255,59,40,.3); }
+  .chd { box-sizing: border-box; height: 27px; display: flex; align-items: center; gap: 7px; padding: 0 8px; }
+  .chd .tag { font: 700 10px/1 system-ui, sans-serif; padding: 3px 5px; border-radius: 2px; color: var(--ontag); }
+  .chd .ty { font: 700 12px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+  .chd .more { margin-left: auto; font: 700 10.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  .chd .arw { font-size: 9px; color: var(--dim); width: 8.36px; }
+  .kname { position: absolute; width: 48px; height: 10.35px; display: flex; align-items: center; justify-content: center; font: 700 9.25px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; color: var(--text); white-space: nowrap; }
+  .kvalue { position: absolute; width: 48px; height: 11.5px; display: flex; align-items: center; justify-content: center; font: 500 10px/1 'PlexMono', ui-monospace, Consolas, monospace; color: var(--num); white-space: nowrap; }
+  .kname.dimw, .kvalue.dimw { color: var(--dim); }
+  .knobsvg { position: absolute; }
+  .knobsvg svg { display: block; overflow: visible; }
+
+  /* ---- this page's own, each from a kit part ---- */
+  /* a card (Rack.cpp; the window's .plate colours) */
+  .cardp { box-sizing: border-box; border-radius: 6px; background: var(--card); border: 1px solid var(--line); }
+  .cdisp { box-sizing: border-box; border-radius: 3px; background: var(--screen); box-shadow: inset 0 0 0 1px #000; }
+  /* the hint line (.hintline of the window), on the window's ground under a line */
+  .hl { height: 26px; display: flex; align-items: center; font: 500 12px/1 system-ui, "Segoe UI", sans-serif; color: var(--dim); white-space: nowrap; }
+  .hl b { font-weight: 600; color: var(--text); }
+  /* what lights the control that wakes an idle knob (Pick 2 B): the knob ink's ring, 2 out */
+  .wake { box-shadow: 0 0 0 2px var(--num) !important; }
+  /* the MiniLab's screen drawn plainly (coolsynth-etched-questions-13.html .lcd): dark glass, mono letters */
+  .lcdp { box-sizing: border-box; border-radius: 4px; background: #0c0e10; border: 1px solid #3a362f; }
+  .lcdp .l1 { position: absolute; left: 12px; font: 500 12px/16px 'PlexMono', ui-monospace, Consolas, monospace; color: #e9e4d8; white-space: pre; }
+  .lcdp .l2 { position: absolute; left: 12px; font: 500 17px/22px 'PlexMono', ui-monospace, Consolas, monospace; color: #e9e4d8; white-space: pre; }
+  .lcdcap { font: 600 11px/1 system-ui, sans-serif; color: var(--dim); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · knobs that do nothing</b>
+  <span class="gap"></span><span class="tab" data-z="1">Measure at 1:1</span><span class="tab" data-z="dpr">Measure at 1 / device pixel ratio</span></div>
+<div id="main" style="display:none"></div>
+<div id="doc"></div>
+<script>
+(async () => {
+const Q = new URLSearchParams(location.search), SHOT = Q.get('part') || '';
+if (SHOT) document.body.classList.add('shot');
+// ---- the loader, copied from coolsynth-etched-097-picks.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const own = document.head.querySelector('style');
+const addSheet = t => { const s = document.createElement('style'); s.textContent = t; document.head.insertBefore(s, own); };
+addSheet(stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]);
+addSheet(winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body[^{]*\{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '')
+  .replace(/#win\b/g, '.win').replace(/#skin\b/g, '.skn'));
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+addSheet(DARK + SILVER.replace(/\.sk-etched/g, '.sk-etched.lt'));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, arc, pt, clamp };')();
+await Promise.all(['700 10px ArchivoSC', '500 13px PlexMono'].map(f => document.fonts.load(f)));
+await document.fonts.ready;
+
+// ---- copied from 097-picks.html: a cap, silk lettering, measuring words ----
+const cap = (text, o = {}) => `<span class="cap2 ${o.cls || ''} ${o.sq ? 'sq' : ''}" ${o.attr || ''}>${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink, attr = '') => `<span class="silk ${ink ? 'ink' : ''}" ${attr}>${t}</span>`;
+const meas = document.createElement('section'); meas.className = 'look sk-etched skn';
+meas.style.cssText = 'position:absolute;left:-5000px;top:0;visibility:hidden;margin:0'; document.body.appendChild(meas);
+const wHtml = h => { meas.innerHTML = `<div style="display:inline-flex;position:absolute;white-space:nowrap">${h}</div>`; return meas.firstChild.getBoundingClientRect().width; };
+const wCls = (cls, t) => wHtml(`<span class="${cls}" style="padding:0;border:0;box-shadow:none;background:none">${t}</span>`);
+const capW = t => wCls('cap2', t), silkW = t => wCls('silk', t), hlW = t => wCls('hl', t);
+const capWidth = (t, lens, sq) => Math.ceil(2 + 2 * (sq ? 8 : 11) + (lens ? 14 : 0) + capW(t));
+const at = (x, y, inner, attr = '') => `<div class="ab" style="left:${x}px;top:${y}px" ${attr}>${inner}</div>`;
+const px = v => (Math.round(v * 100) / 100).toFixed(2);
+const dot = ' · ';
+// the knob as 097-picks.html draws it: knob(44) with the value band
+const knobSvg = n => { const c = 22, rr = c - 11 + 2.7;
+  const band = `<path d="${K.arc(c, rr, 0, 1)}" style="fill:none;stroke:var(--printdim);stroke-width:1;opacity:.55"/>` + (n > .002 ? `<path d="${K.arc(c, rr, 0, n)}" style="fill:none;stroke:#e8742a;stroke-width:3.4"/>` : '');
+  return K.knob(44, n, '', '').match(/<svg[\s\S]*?<\/svg>/)[0].replace('<line class="ktick"', band + '<line class="ktick"'); };
+// an empty socket (Pick 3 B, this page's own): the knob's ring only, dashed, faint
+const socketSvg = () => `<svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="11" style="fill:none;stroke:var(--printdim);stroke-width:1;stroke-dasharray:2 2;opacity:.6"/></svg>`;
+
+// ===================================================================================================================
+// ---- one knob with its name and value (Knob.cpp). state: on | idle (today, all at 40 %) | quiet (D483, 0.9.9: the
+// knob at 40 %, name and value at full strength in --dim) | blank (no setting: nothing) | socket (Pick 3 B)
+function knobAt(kx, ky, [name, val, n, state], o = {}) {
+  if (state === 'blank') return '';
+  if (state === 'socket') return `<div class="knobsvg" style="left:${kx}px;top:${ky}px" data-knob="empty">${socketSvg()}</div>`;
+  const idle = state === 'idle' || state === 'quiet', kOp = idle ? .4 : 1, wOp = state === 'idle' ? .4 : 1, dimw = state === 'quiet' ? 'dimw' : '';
+  const t = o.isNew && idle ? 'data-txt="new' : 'data-txt="built', b = o.isNew && idle ? '' : 'data-built';
+  const bx = kx - 2, ny = ky + 44 + 1, vy = ny + 10.35 + 1;
+  return `<div class="knobsvg" style="left:${kx}px;top:${ky}px;opacity:${kOp}" data-knob="${name}" data-idle="${idle ? 1 : 0}">${knobSvg(n)}</div>`
+    + `<div class="kname ${dimw}" style="left:${bx}px;top:${ny}px;opacity:${wOp}" data-name="${name}"><span ${t} name" ${b}>${name}</span></div>`
+    + `<div class="kvalue ${dimw}" style="left:${bx}px;top:${vy}px;opacity:${wOp}" data-value="${name}"><span ${t} value" ${b}>${val}</span></div>`;
+}
+// ---- a card (Rack.cpp): o = { tag, col, type, lamp: 1 | 0, more, knobs: [[name, value, n, state] x4], xs }
+const CARD = { w: 292, h: 114, knobX: 83, step: 52, knobY: 36.08 };
+function card(x, y, o) {
+  let h = `<div class="ab cardp" style="left:${x}px;top:${y}px;width:${CARD.w}px;height:${CARD.h}px" data-box="card plate"></div>`;
+  h += at(x, y, `<div class="chd" data-box="head ${o.tag}" style="width:${CARD.w}px"><span class="arw" data-txt="built arrow" data-built>▾</span><span class="tag" style="background:${o.col}" data-txt="built tag" data-built data-bg="${o.col}">${o.tag}</span><span class="ty" data-txt="built type" data-built>${o.type}</span>${o.lamp === undefined ? '' : `<span class="lmp ${o.lamp ? 'on' : 'off'}"></span>`}<span class="more" data-txt="built more" data-built>${o.more}</span></div>`);
+  h += `<div class="ab" style="left:${x + 1}px;top:${y + 27}px;width:${CARD.w - 2}px;height:1px;background:var(--line)"></div>`;
+  h += `<div class="ab cdisp" style="left:${x + 9}px;top:${y + 35}px;width:68px;height:70px" data-box="screen ${o.tag}"></div>`;
+  o.knobs.forEach((k, i) => { h += knobAt(x + (o.xs ? o.xs[i] : CARD.knobX + CARD.step * i), y + CARD.knobY, k, o); });
+  return h;
+}
+// ---- the Arp and Chord box (ArpBox.cpp, as 097-picks.html draws it): o = { on, state, rate, wake, isNew }
+const AB = { w: 550, h: 120, chordX: 558, chordW: 210, inner: 11, rowTop: 43, step: 56 };
+function arpBox(x, y, o = {}) {
+  let h = `<div class="ab plate" style="left:${x}px;top:${y}px;width:${AB.w}px;height:${AB.h}px;padding:0" data-box="arp plate"></div>`;
+  h += `<div class="ab plate" style="left:${x + AB.chordX}px;top:${y}px;width:${AB.chordW}px;height:${AB.h}px;padding:0" data-box="chord plate"></div>`;
+  const sw = capWidth('Arp', 1), lw = capWidth('Latch', 1);
+  h += at(x + AB.inner, y + 9, cap(`<span data-txt="built cap" data-built>Arp</span>`, { lens: o.on ? 1 : 0, cls: o.wake ? 'wake' : '', attr: `data-box="arp switch" style="width:${sw}px;justify-content:center"` }));
+  h += at(x + AB.inner + sw + 8, y + 9, cap(`<span data-txt="built cap" data-built>Latch</span>`, { lens: 0, attr: `data-box="latch" style="width:${lw}px;justify-content:center"` }));
+  h += at(x + AB.inner + sw + 8 + lw + 12, y + 9, `<div style="height:26px;display:flex;align-items:center">${silk('Sets both layers', false, 'data-txt="built head" data-built')}</div>`);
+  h += at(x + AB.w - AB.inner - silkW('10 more'), y + 9, `<div style="height:26px;display:flex;align-items:center">${silk('10 more', false, 'data-txt="built head" data-built')}</div>`);
+  h += at(x + AB.chordX + AB.inner, y + 9, `<div style="height:26px;display:flex;align-items:center">${silk('Chord', true, 'data-txt="built head" data-built')}</div>`);
+  const learnW = capWidth('Learn', 1);
+  h += at(x + AB.chordX + AB.chordW - AB.inner - learnW, y + 9, cap(`<span data-txt="built cap" data-built>Learn</span>`, { lens: 0, attr: `data-box="learn" style="width:${learnW}px;justify-content:center"` }));
+  const st = o.on ? 'on' : (o.state || 'idle');
+  const knobs = [['Rate', o.rate || '1/16', o.rateN === undefined ? .5 : o.rateN, st], ['Pattern', 'Up', .1, st], ['Octaves', '1', 0, st], ['Gate', '50 %', .5, st], ['Swing', '0 %', 0, st],
+    ['Chord', 'Off', 0, 'on'], ['Strum', '0.0 ms', 0, 'on']];
+  knobs.forEach((k, i) => { const kx = i >= 5 ? x + AB.chordX + AB.inner + 2 + AB.step * (i - 5) : x + AB.inner + 2 + AB.step * i;
+    h += knobAt(kx, y + AB.rowTop, k, o); });
+  return h;
+}
+// ---- the hint line (the window's .hintline): 16 in, on the window's ground under a line
+function hint(x, y, w, text, o = {}) {
+  const t = o.isNew ? 'data-txt="new hint"' : 'data-txt="built hint" data-built';
+  return `<div class="ab" style="left:${x}px;top:${y}px;width:${w}px;height:1px;background:var(--line)"></div>`
+    + `<div class="ab hl" data-box="hint ${o.id || ''}" style="left:${x + 16}px;top:${y + 1}px;width:${w - 16}px"><span ${t}>${text}</span></div>`;
+}
+const hintFits = text => hlW(text);
+// ---- the knob menu (PanelEditor.cpp, Menu.cpp; 097-picks.html's plate and rows): rows [text, right, kind] where
+// kind is 'off' (dimmed), 'new', 'over' or '-' for a rule; the head the knob's name
+function menu(x, y, head, rows, o = {}) {
+  const wRow = r => 12 + wHtml(`<span class="mrow" style="position:static;padding:0">${r[0]}</span>`) + (r[1] ? 8 + wHtml(`<span class="mrow" style="position:static;padding:0"><em style="margin:0">${r[1]}</em></span>`) : 0) + 12;
+  const mw = Math.max(200, Math.ceil(Math.max(...rows.filter(r => r[0] !== '-').map(wRow))));
+  let yy = 4, inner = `<div class="mrow" style="top:${yy}px;height:20px"><span class="silk" data-txt="built menu head" data-built>${head}</span></div>`; yy += 24;
+  inner += `<div class="msep" style="top:${yy - 4}px"></div>`;
+  rows.forEach(r => {
+    if (r[0] === '-') { inner += `<div class="msep" style="top:${yy + 4}px"></div>`; yy += 9; return; }
+    const isNew = r[2] === 'new' || r[2] === 'over', t = isNew ? 'data-txt="new row"' : 'data-txt="built row" data-built';
+    inner += `<div class="mrow ${r[2] === 'off' ? 'off' : ''} ${r[2] === 'over' ? 'over' : ''}" style="top:${yy}px" data-box="row ${r[0]}"><span ${t}>${r[0]}</span>${r[1] ? `<em ${isNew ? 'data-txt="new key"' : 'data-txt="built key" data-built'}>${r[1]}</em>` : ''}</div>`;
+    yy += 22;
+  });
+  yy += 4;
+  return { html: at(x, y, `<div class="mplate" data-box="menu" style="position:relative;width:${mw}px;height:${yy}px">${inner}</div>`), w: mw, h: yy };
+}
+// ---- the MiniLab's screen (deviceScreen; docs/minilab3-screen.md): l1 small, l2 big; a pop-up: the knob, name, value
+function lcd(x, y, l1, l2, o = {}) {
+  const w = o.w || 250, h = 62, t = o.isNew ? 'data-txt="new lcd"' : 'data-txt="built lcd" data-built';
+  let inner = '';
+  if (o.pop !== undefined) {
+    const n = o.pop, c = 20, r = 13, a = (-135 + 270 * n) * Math.PI / 180;
+    inner += `<svg class="ab" style="left:10px;top:10px" width="40" height="40" viewBox="0 0 40 40"><circle cx="${c}" cy="${c}" r="${r}" style="fill:none;stroke:#e9e4d8;stroke-width:1.5"/><line x1="${c}" y1="${c}" x2="${c + Math.sin(a) * r}" y2="${c - Math.cos(a) * r}" style="stroke:#e9e4d8;stroke-width:2"/></svg>`;
+    inner += `<span class="l1" style="left:60px;top:9px" ${t} data-bg="#0c0e10">${l1}</span><span class="l2" style="left:60px;top:28px" ${t} data-bg="#0c0e10">${l2}</span>`;
+  } else {
+    inner += `<span class="l1" style="top:9px" ${t} data-bg="#0c0e10">${l1}</span><span class="l2" style="top:28px" ${t} data-bg="#0c0e10">${l2}</span>`;
+  }
+  return `<div class="ab lcdp" data-box="lcd ${o.id || ''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${inner}</div>`
+    + (o.cap ? at(x, y + h + 6, `<span class="lcdcap" data-txt="built lcd caption" data-built>${o.cap}</span>`) : '');
+}
+
+// ===================================================================================================================
+// ---- the pictures ----
+const BOTH = [['Graphite', ''], ['Silver', 'lt']];
+const LOOKS = SHOT ? [['Graphite', '']] : BOTH;
+const pics = (id, board, crop, label) => `<div class="pics" data-pics="${id}">${LOOKS.map(([name, cls]) => `<figure class="pic"><figcaption>${label}${SHOT ? '' : ` · ${name} · true size, ${crop.w} by ${crop.h}`}</figcaption>
+    <section class="look sk-etched sh-crisp skn ${cls}" style="margin:0"><div class="frame crop win" data-pic="${id}" data-look="${name}" style="width:${crop.w}px;height:${crop.h}px">
+    <div class="board" style="left:${-crop.x}px;top:${-crop.y}px">${board}</div></div></section></figure>`).join('')}</div>`;
+const way = (L, title, rec) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${title}${rec ? '<span class="rec-badge">Recommended</span>' : ''}</span></div>`;
+const fact = (lead, t, keep) => SHOT && !keep ? '' : `<p class="fact ${keep ? 'keep' : ''}"><b>${lead}</b> ${t}</p>`;
+const src = t => SHOT ? '' : `<p class="fact src">${t}</p>`;
+const grp = t => `<h3 class="grp">${t}</h3>`;
+
+// the cards the pages use
+const VA = (st, unison = '1', detune = '20 %') => ({ tag: 'G1', col: '#e8742a', type: 'VA', lamp: 1, more: '8 more', knobs: [['Shape', 'Saw', .25, 'on'], ['Unison', unison, 0, 'on'], ['Detune', detune, .2, st], ['Level', '0.0 dB', .8, 'on']] });
+const VAoff = { tag: 'G2', col: '#e8742a', type: 'VA', lamp: 0, more: '8 more', knobs: [['Shape', 'Saw', .25, 'idle'], ['Unison', '1', 0, 'idle'], ['Detune', '20 %', .2, 'idle'], ['Level', '0.0 dB', .8, 'idle']] };
+const NOTES = st => ({ tag: 'NOTES', col: '#d9d2c4', type: 'Voices', more: 'Less', knobs: [['Mode', 'Legato', .33, 'on'], ['Voices', '16', 1, st], ['Glide', '30 ms', .15, 'on'], ['Bend', '2', .1, 'on']] });
+const PHASER = places => ({ tag: 'I1', col: '#7fd3e8', type: 'Phaser', lamp: 1, more: '', knobs: [['Rate', '0.40 Hz', .3, 'on'], ['Depth', '60 %', .6, 'on'], ['', '', 0, places], ['', '', 0, places]] });
+const DELAY = st => ({ tag: 'I2', col: '#7fd3e8', type: 'Delay', lamp: 1, more: '4 more', knobs: [['Time', '350 ms', .35, st], ['Feedback', '40 %', .4, st === 'on' ? 'on' : st], ['Mix', '0 %', 0, 'on'], ['Mode', 'Stereo', 0, st]] });
+const DELAYsync = { tag: 'I2', col: '#7fd3e8', type: 'Delay', lamp: 1, more: '4 more', knobs: [['Time', '350 ms', .35, 'on'], ['Feedback', '40 %', .4, 'on'], ['Mix', '30 %', .3, 'on'], ['Mode', 'Stereo', 0, 'on']] };
+const LFO2 = st => ({ tag: 'LFO 2', col: '#5cc4b8', type: '', lamp: undefined, more: '5 more', knobs: [['Shape', 'Sine', 0, st], ['Rate', '2.00 Hz', .4, st], ['Delay', '0 ms', 0, st], ['Fade', '0 ms', 0, st]] });
+const HW = 900; // the hint line's crop width
+
+// ---- THE CASES, as they look today ----
+function cases1() {
+  const H1 = 'Rate: 1/16' + dot + 'drag' + dot + 'Shift: fine' + dot + 'double-click: reset' + dot + 'right-click: menu' + dot + 'idle: arp off';
+  const H2 = 'Shape: Saw' + dot + 'drag' + dot + 'Shift: fine' + dot + 'double-click: reset' + dot + 'right-click: menu' + dot + 'idle: slot off';
+  const H3 = 'Voices: 16' + dot + 'drag' + dot + 'Shift: fine' + dot + 'double-click: reset' + dot + 'right-click: menu';
+  const H4 = 'Detune: 20 %' + dot + 'drag' + dot + 'Shift: fine' + dot + 'double-click: reset' + dot + 'right-click: menu';
+  const H5 = 'Time: 350 ms' + dot + 'drag' + dot + 'Shift: fine' + dot + 'double-click: reset' + dot + 'right-click: menu';
+  const a1 = arpBox(12, 12) + hint(0, 146, HW, H1, { id: 'a1' });
+  const a2 = card(12, 12, VAoff) + hint(0, 140, HW, H2, { id: 'a2' });
+  const b1 = card(12, 12, NOTES('on')) + hint(0, 140, HW, H3, { id: 'b1' });
+  const b2 = card(12, 12, VA('on')) + hint(0, 140, HW, H4, { id: 'b2' });
+  const b3 = card(12, 12, DELAYsync) + hint(0, 140, HW, H5, { id: 'b3' });
+  return `
+<h2 class="part">The cases as they look today</h2>
+<p class="ask">Every way a knob can do nothing, grouped by how it looks. The words under each picture are what the hint line at the window's foot says while the mouse is on that knob. WP26 lists every case; these are the kinds.</p>
+${grp('1 · Drawn pale, still turns, the hint line ends with the reason (as at 0.9.2)')}
+${fact('Reasons in use:', 'layer empty, solo, slot off, built-in instrument, not assigned (a free macro), layer A empty, layer B empty, arp off, rhythm straight. None says what to do.', 1)}
+${pics('a1', a1, { x: 0, y: 0, w: 800, h: 174 }, 'The arp off: its five knobs pale, Chord and Strum lit')}
+${pics('a2', a2, { x: 0, y: 0, w: HW, h: 168 }, 'A slot switched off (its lamp dark): all its knobs pale')}
+${grp('2 · Drawn as active, does nothing, no word (most cases; as at 0.9.2)')}
+${fact('Kinds:', 'a mode or switch elsewhere makes it inert (Voices in Mono or Legato, Detune with Unison 1, Time with Sync on, Division with Sync off, Pulse Width on a saw, Resonance on white noise, Strum with Chord Off); a modulator or named macro that nothing reads; an amount at zero that silences its neighbours (Mix 0, Level 0).', 1)}
+${pics('b1', b1, { x: 0, y: 0, w: HW, h: 168 }, 'Notes: Mode Legato plays one voice, yet Voices 16 is lit')}
+${pics('b2', b2, { x: 0, y: 0, w: HW, h: 168 }, 'VA with Unison 1: Detune is lit and does nothing')}
+${pics('b3', b3, { x: 0, y: 0, w: HW, h: 168 }, 'Delay with Sync on (under 4 more): Time is lit and does nothing, Division sets the time')}`;
+}
+function cases2() {
+  const c1 = card(12, 12, PHASER('blank')) + lcd(330, 12, 'A · Phaser', 'I1 Phaser', { id: 'c1', cap: 'MiniLab, lid open, knob 3 turned: unchanged' });
+  const d1 = lcd(12, 12, 'Keys', 'Quill Tines *', { id: 'd1', cap: 'Lid closed, knob 5 (Glide) turned: no pop-up' })
+    + lcd(290, 12, 'Tone', '0 %', { id: 'd2', pop: 0, cap: 'Knob 1 on a free macro: named by its role' })
+    + lcd(568, 12, 'Rate', '1/16', { id: 'd3', pop: .5, cap: 'An idle knob (arp off): no idle word' });
+  const d2 = lcd(12, 12, 'Press to load', 'Grand Piano', { id: 'd4', cap: 'A Sample knob browsing: loads on the press only' })
+    + lcd(290, 12, 'A · Amp', 'Amp', { id: 'd5', cap: 'Amp card, knobs 5 to 8: nothing, no word' });
+  const e1 = hint(0, 6, HW, 'LFO 1 can\'t modulate Balance.', { id: 'e1' }) + hint(0, 40, HW, 'Layer A: all 24 mod slots in use.', { id: 'e2' })
+    + hint(0, 74, HW, 'Tempo: 120.0 BPM, the host\'s', { id: 'e3' }) + hint(0, 108, HW, 'MIDI learn Cutoff: turn a knob right, then left' + dot + 'Esc: cancel', { id: 'e4' });
+  return `
+${SHOT ? '<h2 class="part">The cases as they look today, continued</h2>' : ''}
+${grp('3 · No setting at that place: nothing drawn (as at 0.9.2)')}
+${fact('Where:', 'Crusher and Folder leave place 4 empty; Drive, Phaser and Compressor effects 3 and 4; Chorus, EQ and Pump 4. On the panel that is clear; the MiniLab\'s knob on it does nothing and says nothing.', 1)}
+${pics('c1', c1, { x: 0, y: 0, w: 600, h: 140 }, 'Phaser: two knobs, two empty places; the MiniLab while its knob 3 turns')}
+${grp('4 · On the MiniLab (as at 0.9.2, except knobs 5 to 8 with the lid open, mended in 0.9.6)')}
+${fact('Never on its screen:', 'an idle reason, or a word for a knob with no setting. Knob 5\'s pop-up is never sent (a leftover filter from 0.8.0), so with the lid closed it shows nothing.', 1)}
+${pics('d1', d1, { x: 0, y: 0, w: 830, h: 104 }, 'The MiniLab\'s screen in three cases')}
+${pics('d2', d2, { x: 0, y: 0, w: 560, h: 104 }, 'Two more')}
+${grp('5 · Refused or only read: the hint line says why (0.9.2; the host\'s tempo since 0.9.5)')}
+${pics('e1', e1, { x: 0, y: 0, w: HW, h: 136 }, 'A drag onto a knob no source can reach, all slots in use, the tempo in a host, a learn listening')}`;
+}
+
+// ---- PICK 1: what the hint line says ----
+function part1() {
+  const tail = dot + 'drag' + dot + 'Shift: fine' + dot + 'double-click: reset' + dot + 'right-click: menu';
+  const A = ['Rate: 1/16' + dot + 'idle: arp off, turn on Arp' + tail, 'Detune: 20 %' + dot + 'idle: unison 1, raise Unison' + tail, 'Pan: 0' + dot + 'idle: layer B empty, load a sound into B' + tail];
+  const B = ['Rate: 1/16' + tail + dot + 'idle: arp off' + dot + 'turn on Arp', 'Detune: 20 %' + tail + dot + 'idle: unison 1' + dot + 'raise Unison', 'Pan: 0' + tail + dot + 'idle: layer B empty' + dot + 'load a sound into B'];
+  const C = ['Rate: 1/16' + tail + dot + 'idle: arp off', 'Detune: 20 %' + tail + dot + 'idle: unison 1', 'Pan: 0' + tail + dot + 'idle: layer B empty'];
+  const board = (L, isNew) => L.map((t, i) => hint(0, 6 + 34 * i, HW, t, { id: 'p1 ' + i, isNew })).join('');
+  return `
+<h2 class="part">Pick 1 · what the hint line says for an idle knob</h2>
+<p class="ask">Today the hint line ends with the reason only ("idle: arp off"), after the mouse words, and never says what to do. Detune's and Pan's lines below are new reasons (Pick 6). A, B or C; <b>A is recommended</b>.</p>
+${fact('In all three:', 'the same knob, pale; the words in the hint line\'s 12 px, which is 4.8 to 1 on Graphite.', 1)}
+${way('A', 'The reason and the step, right after the value', 1)}
+${fact('Context:', 'the builder words the step for each reason, in the panel\'s control names. Ableton\'s manual words each such case as a condition ("only active when the Poly/Mono switch is set to Poly").')}
+${fact('Consequence:', 'read first; the mouse words stay the same tail on every knob (WP11\'s grammar, D400).', 1)}
+${fact('Side effects:', 'the screen reader\'s description and the MCP read_screen take the same words. Build: small, one list of steps beside the reasons.')}
+${pics('p1a', board(A, 1), { x: 0, y: 0, w: HW, h: 108 }, 'A')}
+${way('B', 'The reason and the step, at the end where the reason is now')}
+${fact('Consequence:', 'the least move from today; at the end of a 90-character line the words a player looks for come last.', 1)}
+${fact('Side effects:', 'Build: small.')}
+${pics('p1b', board(B, 1), { x: 0, y: 0, w: HW, h: 108 }, 'B')}
+${way('C', 'As today, the reason only')}
+${fact('Consequence:', 'no step; "layer B empty" or "not assigned" leave the player to find out where to act.', 1)}
+${fact('Side effects:', 'Build: none.')}
+${pics('p1c', board(C, 0), { x: 0, y: 0, w: HW, h: 108 }, 'C')}`;
+}
+
+// ---- PICK 2: does the panel offer the step ----
+function part2() {
+  const today = [['Reset', 'Double-click'], ['Enter value…', 'Ctrl-click'], ['-'], ['MIDI learn'], ['Remove MIDI mapping', '', 'off'], ['MIDI controller setup…'], ['-'], ['Lock through sound changes']];
+  const mA = menu(70, 60, 'Rate', [['Turn on Arp', '', 'new'], ['-'], ...today]);
+  const mC = menu(70, 60, 'Rate', today);
+  const A = arpBox(12, 12, { state: 'quiet', isNew: 1 }) + mA.html;
+  const B = arpBox(12, 12, { state: 'quiet', isNew: 1, wake: 1 });
+  const C = arpBox(12, 12, { state: 'quiet', isNew: 1 }) + mC.html;
+  const hA = Math.ceil(60 + mA.h + 14), hC = Math.ceil(60 + mC.h + 14);
+  return `
+<h2 class="part">Pick 2 · whether the panel offers the step</h2>
+<p class="ask">Today an idle knob offers nothing: its right-click menu is a lit knob's, and nothing points at what would wake it. A, B or C; <b>A is recommended</b>. (The knobs are drawn in D483's idle look, to be built in 0.9.9.)</p>
+${way('A', 'The knob\'s menu starts with the step', 1)}
+${fact('Drawn:', 'a right-click on an idle knob: "Turn on Arp" first, then the menu as now. "Switch on the slot", "Set Rhythm to Euclidean", "Unsolo A"; for "layer B empty", "Choose a sound for B…" opens the sound list for B.', 1)}
+${fact('Context:', 'Serum 2 switches an oscillator on with a click on its label; Logic loads a dimmed plug-in when its track is selected. The panel has one knob menu for every knob (D402).')}
+${fact('Consequence:', 'reachable by keyboard and screen reader, as every menu row is.')}
+${fact('Side effects:', 'one row more on idle knobs only. Build: small, the step list of Pick 1 with an action each.')}
+${pics('p2a', A, { x: 0, y: 0, w: 800, h: hA }, 'A, right-click on Rate')}
+${way('B', 'Pointing at an idle knob lights what wakes it')}
+${fact('Drawn:', 'with the mouse on Rate, the Arp switch gets a ring in the knobs\' amber, as 0.9.5 lights the knobs a macro moves.', 1)}
+${fact('Side effects:', 'nothing to light when the waking control is not on screen (Rhythm under 10 more, layer B, Solo in the lid); no keyboard way. Build: small.')}
+${pics('p2b', B, { x: 0, y: 0, w: 800, h: 146 }, 'B, the mouse on Rate')}
+${way('C', 'As today: the words only')}
+${fact('Side effects:', 'Build: none.', 1)}
+${pics('p2c', C, { x: 0, y: 0, w: 800, h: hC }, 'C, right-click on Rate')}`;
+}
+
+// ---- PICK 3: a knob place with no setting ----
+function part3() {
+  const A = card(12, 12, PHASER('blank'));
+  const B = card(12, 12, PHASER('socket'));
+  const spread = { ...PHASER('blank'), xs: [83 + 26, 83 + 52 * 2 + 26] };
+  spread.knobs = spread.knobs.slice(0, 2);
+  const C = card(12, 12, spread);
+  const cr = { x: 0, y: 0, w: 316, h: 138 };
+  return `
+<h2 class="part">Pick 3 · how a knob place with no setting looks</h2>
+<p class="ask">Today an effect with two or three settings (Drive, Phaser, Compressor, Chorus, EQ, Pump, Crusher, Folder) leaves its other places empty: nothing is drawn. A, B or C; <b>A is recommended</b>.</p>
+${way('A', 'Nothing, as today', 1)}
+${fact('Context:', 'what Phase Plant and Komplete Kontrol\'s pages do with a place a mode does not use; the MiniLab\'s knob on it gets its words from Pick 4.', 1)}
+${fact('Consequence:', 'the knobs stay on the columns every card shares, and under them the 8 more rows.')}
+${fact('Side effects:', 'Build: none.')}
+${pics('p3a', A, cr, 'A, a Phaser')}
+${way('B', 'A faint empty socket')}
+${fact('Drawn:', 'the knob\'s ring only, dashed, at 60 % of the printing\'s dim ink; no name, no value.', 1)}
+${fact('Side effects:', 'reads as a place, and also as a knob that failed to draw; on a drop of a modulation source it looks like a target. Build: small.')}
+${pics('p3b', B, cr, 'B, a Phaser')}
+${way('C', 'The knobs spread over the row')}
+${fact('Drawn:', 'two knobs at the middles of places 1 and 2 and of 3 and 4.', 1)}
+${fact('Side effects:', 'off the columns the cards beside it and the 8 more rows share; the MiniLab\'s knobs 1 and 2 no longer sit under the first two places. Build: small.')}
+${pics('p3c', C, cr, 'C, a Phaser')}`;
+}
+
+// ---- PICK 4: a controller knob that does nothing ----
+function part4() {
+  const A = lcd(12, 12, 'Knob 3', 'Nothing here', { id: 'a1', pop: 0, isNew: 1, cap: 'Knob 3 on a Phaser' })
+    + lcd(290, 12, 'Rate', '1/16 arp off', { id: 'a2', pop: .5, isNew: 1, cap: 'An idle knob' })
+    + hint(0, 100, HW, 'Knob 3: nothing on Phaser, it has 2 settings', { id: 'a3', isNew: 1 });
+  const B = lcd(12, 12, 'Knob 3', 'Nothing here', { id: 'b1', pop: 0, isNew: 1, cap: 'Knob 3 on a Phaser' })
+    + lcd(290, 12, 'Rate', '1/16 arp off', { id: 'b2', pop: .5, isNew: 1, cap: 'An idle knob' });
+  const C = lcd(12, 12, 'A · Phaser', 'I1 Phaser', { id: 'c1', cap: 'Knob 3 on a Phaser: unchanged' })
+    + lcd(290, 12, 'Rate', '1/16', { id: 'c2', pop: .5, cap: 'An idle knob' });
+  return `
+<h2 class="part">Pick 4 · what a controller knob that does nothing shows</h2>
+<p class="ask">Today a MiniLab knob with no setting under it shows nothing on the MiniLab or the panel, and an idle knob's pop-up has no idle word. A, B or C; <b>A is recommended</b>.</p>
+${fact('In all three:', 'the same for a plain controller\'s learned knob on a setting the slot\'s type no longer has, which today pops up "-" or nothing.', 1)}
+${way('A', 'The MiniLab\'s pop-up says it, the hint line repeats it', 1)}
+${fact('Drawn:', 'the pop-up "Knob 3" over "Nothing here"; an idle knob\'s value followed by its reason, cut to the line\'s 18 characters; the panel\'s hint line says it for 2 s, as it says a refusal.', 1)}
+${fact('Context:', 'Bitwig marks a remote-control place that holds nothing; Push greys a switched-off device\'s parameters on its display.')}
+${fact('Side effects:', 'a turn that moves nothing now answers, so a player stops turning. Build: small, two places that raise the pop-up.')}
+${pics('p4a', A, { x: 0, y: 0, w: HW, h: 130 }, 'A')}
+${way('B', 'The MiniLab only')}
+${fact('Side effects:', 'a plain controller has no screen, so its player gets no word. Build: small.', 1)}
+${pics('p4b', B, { x: 0, y: 0, w: 560, h: 104 }, 'B')}
+${way('C', 'As today')}
+${fact('Side effects:', 'Build: none.', 1)}
+${pics('p4c', C, { x: 0, y: 0, w: 560, h: 104 }, 'C')}`;
+}
+
+// ---- PICK 5: whether an idle knob turns ----
+function part5() {
+  const A = arpBox(12, 12, { state: 'quiet', isNew: 1, rate: '1/8', rateN: .4 }) + hint(0, 146, HW, 'Rate: 1/8' + dot + 'idle: arp off, turn on Arp' + dot + 'drag' + dot + 'Shift: fine' + dot + 'double-click: reset' + dot + 'right-click: menu', { id: 'a', isNew: 1 });
+  const B = arpBox(12, 12, { state: 'quiet', isNew: 1 }) + hint(0, 146, HW, 'Rate: 1/16' + dot + 'idle: arp off, turn on Arp to set it' + dot + 'right-click: menu', { id: 'b', isNew: 1 });
+  const C = arpBox(12, 12, { on: 1, isNew: 1, rate: '1/8', rateN: .4 }) + hint(0, 146, HW, 'Rate: 1/8' + dot + 'the arp is on' + dot + 'drag' + dot + 'Shift: fine' + dot + 'double-click: reset' + dot + 'right-click: menu', { id: 'c', isNew: 1 });
+  const cr = { x: 0, y: 0, w: HW, h: 174 };
+  return `
+<h2 class="part">Pick 5 · whether an idle knob still turns</h2>
+<p class="ask">Today an idle knob turns and keeps its value, so an arp can be set before it is switched on. Each picture is after a drag up on Rate with the arp off. A, B or C; <b>A is recommended</b>.</p>
+${way('A', 'It turns and keeps the value, as today', 1)}
+${fact('Context:', 'the common practice: no manual of Serum 2, Pigments, Live or Logic says a dimmed control stops turning, and Live\'s automation of a switched-off device\'s controls still records.', 1)}
+${fact('Side effects:', 'a player can turn a knob and hear nothing; the reason and step of Pick 1 answer that. Build: none.')}
+${pics('p5a', A, cr, 'A, Rate moved to 1/8')}
+${way('B', 'It does not turn; the hint line says what to do first')}
+${fact('Side effects:', 'nothing can be set ahead; a host\'s automation still moves it, so the panel and the host disagree on whether it is locked. Build: small.', 1)}
+${pics('p5b', B, cr, 'B, Rate stays at 1/16')}
+${way('C', 'A turn wakes it: the arp switches on')}
+${fact('Side effects:', 'turning an arp knob starts the arp playing, turning a knob of an off slot makes it sound; a solo or an empty layer has no one switch to throw. Build: medium, one action per reason.', 1)}
+${pics('p5c', C, cr, 'C, the arp switched on by the turn')}`;
+}
+
+// ---- PICK 6: which conditions get a reason ----
+function part6() {
+  const A = card(12, 12, VA('quiet')) + card(316, 12, NOTES('quiet'))
+    + hint(0, 140, HW, 'Voices: 16' + dot + 'idle: Legato plays one voice, set Mode to Poly' + dot + 'drag' + dot + 'Shift: fine' + dot + 'double-click: reset' + dot + 'right-click: menu', { id: 'a', isNew: 1 });
+  const B = card(12, 12, LFO2('quiet'))
+    + hint(0, 140, HW, 'Rate: 2.00 Hz' + dot + 'idle: not routed, drag LFO 2 onto a knob' + dot + 'drag' + dot + 'Shift: fine' + dot + 'double-click: reset' + dot + 'right-click: menu', { id: 'b', isNew: 1 });
+  const C = card(12, 12, DELAY('quiet'))
+    + hint(0, 140, HW, 'Time: 350 ms' + dot + 'idle: mix 0, raise Mix' + dot + 'drag' + dot + 'Shift: fine' + dot + 'double-click: reset' + dot + 'right-click: menu', { id: 'c', isNew: 1 });
+  return `
+<h2 class="part">Pick 6 · which knobs that do nothing get a reason</h2>
+<p class="ask">Today 9 reasons cover the knobs of empty layers, off slots, free macros and the arp; about 250 other conditions leave a knob lit that does nothing (WP26 lists them). Which get a reason? A, B or C; <b>B is recommended</b>. Each option adds to the one before it.</p>
+${way('A', 'Where a switch or a mode elsewhere decides')}
+${fact('Covers:', 'Unison 1 (Detune, Spread, Mix), Mode Mono or Legato (Voices), Mode not Unison (the unison settings), Sync (Time or Rate against Division), Loop Off, Chord Off (Strum), Ratchet Off, Own arp, a source type\'s own modes (Noise Type, Chip Wave, Sample Slices, FM Mix 100 %), Key Track off; about 90 conditions.', 1)}
+${fact('Side effects:', 'Build: medium, one table of conditions in idleReason with its tests.')}
+${pics('p6a', A, { x: 0, y: 0, w: HW, h: 168 }, 'A: Detune with Unison 1, Voices with Mode Legato')}
+${way('B', 'And modulators nothing reads', 1)}
+${fact('Covers:', 'A, and LFO 1 and 2, Env 2 and 3, the global LFOs and envelope, Step and Chaos while no routing reads them, a named macro that moves nothing, a matrix row with its source or destination Off.', 1)}
+${fact('Context:', 'the same rule as the free macro\'s "not assigned" (D401), which the panel already draws.')}
+${fact('Side effects:', 'a fresh sound shows its unused modulators pale, which is true. Build: medium, a walk over the routings the Play strip already makes (layerReadsMacro).')}
+${pics('p6b', B, { x: 0, y: 0, w: HW, h: 168 }, 'B adds: LFO 2 that no routing reads')}
+${way('C', 'And amounts at zero')}
+${fact('Covers:', 'A, B, and every setting an amount at zero silences: an effect\'s settings at Mix 0, a source\'s Pan at Level 0, FM4\'s operator at Level 0, the arp at Chance 0 %.', 1)}
+${fact('Side effects:', 'a delay is often set with Mix at 0 and raised last, so its knobs would turn pale and lit while it is set up; many cards pale on a fresh sound. Build: medium.')}
+${pics('p6c', C, { x: 0, y: 0, w: HW, h: 168 }, 'C adds: a Delay at Mix 0')}`;
+}
+
+const doc = document.getElementById('doc');
+const head = SHOT ? '' : `<h1>CoolSynth: knobs that do nothing</h1>
+<p class="fact">WP26. First the cases as they look today, grouped; then six pick lists, each with only its options. The panel's parts are drawn at true size from the code's measures, in Graphite and Silver. Idle knobs in the picks use D483's look (the knob at 40 %, name and value in the dim ink), due in 0.9.9; the cases use today's (everything at 40 %).</p>
+<div id="result">Checking…</div>`;
+const want = p => !SHOT || SHOT === p;
+doc.innerHTML = head + (want('cases1') ? cases1() : '') + (want('cases2') ? cases2() : '') + (want('1') ? part1() : '') + (want('2') ? part2() : '')
+  + (want('3') ? part3() : '') + (want('4') ? part4() : '') + (want('5') ? part5() : '') + (want('6') ? part6() : '')
+  + (SHOT ? '' : `<h2 class="part">The check</h2><p class="fact">Every word read against the colour under it in both looks (new words must reach 4.5 to 1; words as built are listed for comparison); no word runs over another word or another part; no part overlaps another; every hint line fits its 884 px. Offsets in design pixels.</p><ul class="meas" id="meas"></ul>`);
+meas.remove();
+await document.fonts.ready;
+
+// ===================================================================================================================
+// ---- the check: contrast and overlap, copied from 097-picks.html ----
+const hex = s => { s = s.trim(); if (s[0] !== '#') return null; if (s.length === 4) s = '#' + [...s.slice(1)].map(c => c + c).join(''); return { r: parseInt(s.slice(1, 3), 16), g: parseInt(s.slice(3, 5), 16), b: parseInt(s.slice(5, 7), 16), a: 1 }; };
+const rgb = s => { if (!s) return null; if (s.trim()[0] === '#') return hex(s); const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+const lum = c => .2126 * lin(c.r) + .7152 * lin(c.g) + .0722 * lin(c.b);
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+function groundOf(el) { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= .999) break; } }
+  let g = { r: 0, g: 0, b: 0, a: 1 }; for (let i = layers.length - 1; i >= 0; i--) g = over(layers[i], g); return g; }
+const opac = (el, stop) => { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
+const textRect = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+const zoomOf = () => +(document.body.style.zoom || 1);
+const inter = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+const inside = (a, b, t = .15) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
+const groundUnder = el => { const r = textRect(el), pic = el.closest('[data-pic]'); const xs = (r.left + r.right) / 2, ys = (r.top + r.bottom) / 2;
+  const under = [...pic.querySelectorAll('.plate, .cardp, .lst, .well, .mplate, .lcdp')].filter(p => { const b = p.getBoundingClientRect(); return xs >= b.left && xs <= b.right && ys >= b.top && ys <= b.bottom; });
+  const own = el.closest('.plate, .cardp, .well, .mplate, .lcdp'); return groundOf(own || under.pop() || pic); };
+function colours(el) {
+  const cs = getComputedStyle(el), c = rgb(cs.color), pic = el.closest('[data-pic]');
+  let grounds;
+  if (el.dataset.bg) grounds = el.dataset.bg.split('|').map(hex);
+  else if (el.closest('.cap2')) { const cp = getComputedStyle(el.closest('.cap2')); grounds = [cp.getPropertyValue('--captop'), cp.getPropertyValue('--capbottom')].map(hex); }
+  else grounds = [groundUnder(el)];
+  return { fg: { ...c, a: c.a * opac(el, pic.parentElement) }, grounds };
+}
+// an open menu lies over the panel (Menu.cpp): what is under it is not checked against it
+const layerOf = el => el.closest('.mplate') ? 1 : 0;
+function check(fails, meas) {
+  const z = zoomOf();
+  document.querySelectorAll('[data-pic]').forEach(pic => {
+    const where = `${pic.dataset.pic} ${pic.dataset.look}`, pr = pic.getBoundingClientRect();
+    const texts = [...pic.querySelectorAll('[data-txt]')].filter(e => e.textContent.trim());
+    const boxes = [...pic.querySelectorAll('[data-box]')].filter(b => !/plate$/.test(b.dataset.box));
+    texts.forEach(el => {
+      const Rt = textRect(el), name = el.textContent.trim(), built = el.dataset.built !== undefined;
+      const { fg, grounds } = colours(el); let worst = 99;
+      grounds.forEach(g => { worst = Math.min(worst, ratio(over(fg, g), g)); });
+      meas.contrast.push([pic.dataset.pic, pic.dataset.look, el.dataset.txt, name, worst, built]);
+      if (worst < 4.5 && !built) fails.push(`${where} "${name}": ${worst.toFixed(2)} to 1`);
+      texts.forEach(w => { if (w === el || w.contains(el) || el.contains(w) || layerOf(w) !== layerOf(el)) return; const a = inter(Rt, textRect(w)); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over "${w.textContent.trim()}" (${(a / z / z).toFixed(2)} px²)`); });
+      const own = el.closest('[data-box]');
+      if (own && !inside(Rt, own.getBoundingClientRect())) fails.push(`${where} "${name}" runs past its box (${own.dataset.box})`);
+      if (!inside(Rt, pr)) fails.push(`${where} "${name}" is cut by the picture's edge`);
+      boxes.forEach(b => { if (b.contains(el) || layerOf(b) !== layerOf(el)) return; const a = inter(Rt, b.getBoundingClientRect()); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over ${b.dataset.box} (${(a / z / z).toFixed(2)} px²)`); });
+    });
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { if (a.contains(b) || b.contains(a) || layerOf(a) !== layerOf(b)) return; const ar = inter(a.getBoundingClientRect(), b.getBoundingClientRect()); if (ar > .25 * z * z) fails.push(`${where} ${a.dataset.box} overlaps ${b.dataset.box} (${(ar / z / z).toFixed(2)} px²)`); }));
+    // knobs: each inside the picture, none over another
+    const knobs = [...pic.querySelectorAll('.knobsvg')];
+    knobs.forEach((k, i) => { const r = k.getBoundingClientRect(); if (!inside(r, pr, 1)) fails.push(`${where} knob ${k.dataset.knob} is cut by the picture's edge`);
+      knobs.slice(i + 1).forEach(m => { if (inter(r, m.getBoundingClientRect()) > .25 * z * z) fails.push(`${where} knob ${k.dataset.knob} overlaps ${m.dataset.knob}`); }); });
+  });
+}
+function baseline(el) { const p = document.createElement('span'); p.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(p); const y = p.getBoundingClientRect().top; p.remove(); return y; }
+function measures() {
+  const z = zoomOf(), out = [], spread = a => px((Math.max(...a) - Math.min(...a)) / z);
+  document.querySelectorAll('[data-pic][data-look="Graphite"]').forEach(p => {
+    const nb = [...p.querySelectorAll('.kname [data-txt]')].map(baseline), vb = [...p.querySelectorAll('.kvalue [data-txt]')].map(baseline);
+    const kc = [...p.querySelectorAll('.knobsvg')].map(k => { const r = k.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+    const hl = [...p.querySelectorAll('.hl [data-txt]')].map(e => textRect(e).width / z);
+    if (nb.length || hl.length) out.push(`${p.dataset.pic}: names' baselines spread ${nb.length ? spread(nb) : '-'}, values' ${vb.length ? spread(vb) : '-'}, knob middles' ${kc.length ? spread(kc) : '-'}; widest hint ${hl.length ? px(Math.max(...hl)) : '-'} of ${HW - 16}`);
+    hl.forEach(w => { if (w > HW - 16) out.push(`${p.dataset.pic}: a hint line ${px(w)} wide, past ${HW - 16}`); });
+  });
+  return out;
+}
+window.__test = () => { const fails = [], meas = { contrast: [] }; check(fails, meas);
+  document.querySelectorAll('.hl [data-txt]').forEach(e => { const w = textRect(e).width / zoomOf(); if (w > HW - 16) fails.push(`hint "${e.textContent.slice(0, 30)}…" ${px(w)} wide, past ${HW - 16}`); });
+  return { ok: fails.length === 0, fails, meas }; };
+window.__measures = () => { const t = window.__test(); return { offsets: measures(), contrast: t.meas.contrast }; };
+
+function report() {
+  const t = window.__test(), r = document.getElementById('result');
+  if (!r) return;
+  r.textContent = `window.__test() at zoom ${px(zoomOf())}: ${t.ok ? 'ok, no fails' : t.fails.length + ' fails: ' + t.fails.slice(0, 6).join(' | ')}`;
+  r.style.color = t.ok ? '#9fd06a' : '#ff8496';
+  const m = window.__measures(), byKind = {};
+  m.contrast.forEach(([id, look, kind, text, cr, built]) => { const k = `${built ? 'as built' : 'new'} · ${look} · ${kind}`; (byKind[k] = byKind[k] || []).push([text, cr, id]); });
+  const lines = Object.entries(byKind).sort().map(([k, l]) => { const lo = l.reduce((a, b) => b[1] < a[1] ? b : a); return `${k}: lowest ${lo[1].toFixed(2)} to 1 ("${lo[0]}" in ${lo[2]}), ${l.length} words`; });
+  document.getElementById('meas').innerHTML = [...m.offsets, ...lines].map(l => `<li>${l}</li>`).join('');
+}
+const setZoom = zz => { document.body.style.zoom = zz === 'dpr' ? 1 / devicePixelRatio : 1; document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.z === zz)); report(); };
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => setZoom(t.dataset.z)));
+setZoom('1');
+document.body.dataset.h = Math.ceil(document.getElementById('doc').getBoundingClientRect().bottom + window.scrollY);
+document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
