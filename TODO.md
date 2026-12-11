@@ -1072,6 +1072,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - For the 303 and 808 sessions: engine 8c58a87 changes how a Grain generator starts a note
       (`GrainGenerator.h`), nothing else.
       - Neither CoolSynth 303 nor 808 plays a Grain generator, so their sound cannot change; moving the pointer is safe.
+    - Found by 0.9.4's full runs, not built: the levelling tool over the whole bank on 14 threads asks 0.5 dB of
+      five sounds (Tremolo Garden, Bending Bowls, Spiral FM up; Satellite Ping, Euclid Pulse down) that, measured
+      alone with `--only`, keep their master; their loudest reads 0.3 to 0.7 dB apart between the two. Not applied;
+      `preset_loudness.csv` is the whole-bank run as written. Something the threads share reaches the measure.
     - The library's channels and loud one-shot ends (D426, D454; `factory-bank-faults.md` 72 to 110, TODO 48's
       last-but-two bullet). An agent's rules, ready to port to `tools/PackLibrary.cpp`, measured, nothing packed:
       `build/sound-work/library/` (`align_rule.py`, `align_results.txt`, `zone_fade2.py`,
@@ -1214,6 +1218,17 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - A generator at level 0 counts as an engine pill: Siren's Snarl (0.9.4) needs a silent saw in G3 to shake
         its ladder, so the browser names it VA where it said Filter ("Engine pills" updated to VA). A pill rule
         that skips a generator heard only through modulation would give Filter back.
+      - "Panel: menus" and "Panel: the hint words" fail in 0.9.4's full app run (2411 s), and pass run alone (25 and
+        4 groups, 0 failures) on the same build; no panel code changed in 0.9.4. Likely a key press reaching
+        another window or a state left by an earlier group. The lines:
+        - "the first row above the rooms: Supersaw fills B, so B (WP14) -- Expected value: Clear layer B · click,
+          Actual value: Back · click".
+        - The knob menu: "the first key lights the first row", "down over the rule to MIDI learn", "Point at a
+          control to see what it does." (twice; the second time "A · P2 Crusher: 1 modulation removed").
+        - A card knob's menu: "Shift+F10: card.A.NOTES.knob.2.menu" and an empty test 26.
+        - The slot menu: "pasted into A.P3 -- Expected value: Ladder, Actual value: Off" (twice).
+        - A slot's type: "Ladder: the slot's own lit" (twice); the Matrix's Source: "the second curve by the keys"
+          (twice).
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),
