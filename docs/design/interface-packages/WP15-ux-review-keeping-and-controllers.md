@@ -316,3 +316,14 @@ The user asked for "a better visual view of what is now mapped".
 - The preset field: a timer tells the host when the program moved (JUCE's `withProgramChanged`); a saved sound has no place in a VST3 program list and still shows the last factory one.
 - Tests: "Controller: the MiniLab 3 driver, MIDI learn and the guided setup (K8)", "Controller: MIDI inputs on a fresh install (U1, K9)", "Loading (0.9.2): the window kept, keys a host gets, its preset field"; each was seen failing first.
 - Still not tried on a MiniLab or in a host: the list in `docs/try-checklist.md`, "With a MiniLab 3".
+
+## Found out, by the 0.9.3 builder
+
+- K5: a link's place was dropped by the learn (`ControllerMap::link` removed every setting and place on the control). Now the setting is read before the place, the place waits under it, and Remove gives it back; the card's number hides while the setting holds the knob. As Live's manual mappings over a controller's own.
+- K13: the learn heard everything it was given but said nothing when nothing came. After 5 s it says why, by what the app knows: no input on, the inputs on by name, or in a plugin the track's arming and MIDI input. A reserved control (CC 0 and 32, 1, 6 and 38, 64, 98 to 101, 120 and up) is named and stays with the sound.
+- K14: the setup took a note on the keys' own channel as a button. A note on the channel the keys last played on is refused: "That was a key". Not built: Knob 1 first, and Cancel putting the old mapping back.
+- A learn and a Remove are one undo step each: the step carries the whole mapping as JSON and its undo puts it back (`ParameterUndoHistory::Snapshot::controllers`).
+- TODO 60: a saved sound's Sample slots are read by the instrument's name saved beside its fraction, and greyed as a factory sound is; a project keeps a missing saved sound's path in `mySound` and `layerXFile`, and drops the "(file missing)" mark when the file is back.
+- The preset field: a VST3 program list must not change (Steinberg's "Presets & Program Lists"), so the factory's 209 keep their numbers (K17) and one entry after them, "My sounds: <name>", is the host's program while a saved sound plays. JUCE's wrapper reads its name through `getProgramName`; picking it in the host loads nothing.
+- Tests: "Controller (0.9.3)", "Keeping (0.9.3)" and "MCP server (0.9.3)"; each was seen failing first.
+- Still not tried in a host: whether each host reads the entry's new name when a second saved sound loads after the first (the program number does not move).

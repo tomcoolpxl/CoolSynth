@@ -242,7 +242,7 @@ A click on the sound's name opens the browser over the whole window.
 - LOAD INTO: WHOLE replaces both layers; A or B loads into that layer and keeps the other. It goes back to WHOLE each time the browser closes.
 - Filters in columns: ROOM, KIND and MADE WITH on Sounds (My sounds has no Room); SOURCE and FAMILY on Samples.
 - The table: NAME, KIND, ROOM, MADE WITH and RATING, each row with a play button and five stars; a loaded sound's row shows A, B or AB where the lens is.
-- A sound whose library instrument is not installed has its name greyed; its hint says which instrument and to run the installer again.
+- A sound whose library instrument is not installed has its name greyed; its hint says which instrument and to run the installer again. Saved sounds in My sounds too.
 - A click loads a sound and a double-click loads it and closes the browser; a click on the loaded sound does nothing; the arrow keys load the row above or below; the wheel only scrolls.
 - The play button auditions a sound with a short phrase that suits its kind; the names and the marks stay on the sound loaded.
 - The audition ends on a second click of its play button, another play button, Escape, a click on a row (which loads it) or closing; moving the pointer away does not end it.
@@ -267,6 +267,7 @@ PREFS › SAVE SOUND… opens the Save sound box over the panel.
 - SAVE and CANCEL; Enter saves, Escape cancels.
 - A name in use shows `NAME ALREADY IN USE`, and Save asks `Replace "<name>"?`; the old one goes to the Recycle Bin.
 - Your sounds are kept in `Documents\CoolSynth\My Sounds` and appear in the browser's My sounds and in the list as the room My Sounds.
+- A project whose saved sound's file is gone names it `<name> (file missing)` and keeps the file's path; with the file back, the project finds it again.
 
 ## The hint line and the keys
 
@@ -390,6 +391,7 @@ CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the win
 ## In a DAW
 
 The DAW's own mapping comes first (`docs/design/CONTROLLERS.md`).
+- The DAW's preset field names the factory sound loaded, or `My sounds: <name>` for a saved sound; that last entry of the list loads nothing when picked there.
 - The first parameters are the 8 macros, named as the sound names them, then layer A's Glide, Brightness, Space and the master volume.
 - The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers with the Amp and Notes cards, then the master effects. A card's pages are named after its place, as `A · P2 Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
 

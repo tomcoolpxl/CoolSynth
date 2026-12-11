@@ -136,7 +136,7 @@ Beside the sound list: one arp and one chord.
 A click on the sound's name opens the browser over the whole window.
 - Tabs: Sounds, My sounds and Samples; a search field; two lines naming each layer's sound and room, "A  Reese · Main Stage" and "B  empty", with "(edited)" on an edited layer; Load into Whole, A and B; Close.
 - Load into: Whole replaces both layers; A or B loads into that layer and keeps the other. It goes back to Whole each time the browser closes.
-- A sound whose library instrument is not installed is greyed, and its hint names the instrument.
+- A sound whose library instrument is not installed is greyed, and its hint names the instrument; your saved sounds in My sounds as well.
 - The foot names the locked settings, which a load keeps.
 - On Samples, opened from the sound's name, the head names the slot a click fills, as "For A · G2 (empty)"; the sample is an edit of the sound.
 - Filter columns: Room, Kind and Made with on Sounds (My sounds has no Room); Source and Family on Samples.
@@ -332,7 +332,7 @@ The grid: the sources in use across the top, the settings they move down the sid
 Prefs in the top bar, or a click on the CPU reading. ×, Escape or a click beside it closes it.
 
 Left column:
-- Sound: Save sound… opens the Save sound box: a Sound name and a Kind; Save or Enter, Cancel or Escape. A name in use shows "Name already in use" and Save asks before replacing; the old one goes to the Recycle Bin. Your sounds are kept in `Documents\CoolSynth\My Sounds`.
+- Sound: Save sound… opens the Save sound box: a Sound name and a Kind; Save or Enter, Cancel or Escape. A name in use shows "Name already in use" and Save asks before replacing; the old one goes to the Recycle Bin. Your sounds are kept in `Documents\CoolSynth\My Sounds`. A DAW project keeps a saved sound's path even while its file is gone, and the DAW's preset field reads "My sounds: <name>" while one plays.
 - Audio and MIDI (the app only): Audio and MIDI settings…, see "The app".
 - MIDI controller: Set up…, the controller setup card, with the current setup under it ("None", "Akai MPK mini mk3 (detected)", "Custom mapping", "MiniLab 3 (driver)").
 - Keyboard size: Off, 25, 37, 49, 61, 88, for the line over the keys.
