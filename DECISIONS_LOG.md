@@ -11014,3 +11014,42 @@ them and dictated.
   - Saved sounds keep their levels and the repairs reach every sound. Not taken: the old recordings kept as
     extra styles; no repairs.
 - Order from here, one builder at a time: 0.9.6 (running), 0.9.7, then the library release.
+
+## D484. The screen drawings were checked against the engine; their repair becomes 0.9.7, polish moves to 0.9.8 (2026-12-11)
+
+- The user asked for a sanity check of the small screen drawings: are they correct, is none forgotten, are they
+  real where that is possible. Then, in their words: a good balance between real, calculated and an abstract
+  shape; an envelope's abstract shape "helps me shaping exactly what I need".
+- The measure taken from that: a shaping drawing (envelope, LFO, a curve one sets) is good when it is true to
+  what the knobs do; a reading drawing (a filter's response, the wave really played, a meter) should be real.
+  A drawing is a fault only where it misleads.
+- The check (WP23, 3def50a, against 09cec46; code read and formulas compared in a script, nothing run):
+  67 drawings, 28 real, 8 partly real, 31 abstract; every engine type has one. Faults, worst first:
+  - Every envelope picture bends decay and release the wrong way: at the default curve the engine has covered
+    92 % of the drop halfway, the picture 3 %. The formula came from the approved mock-up.
+  - The Ladder's low-pass is a hand curve: +24 dB of peak drawn at the default resonance where the filter has
+    +1 dB; LP12 drawn as LP24; Bass does not move it. The SVF Clean high-pass and the Ladder's HP12 likewise
+    (+26 dB drawn for +13 dB).
+  - The modulation rings on Pan (twice the swing), LFO Rate (3.07 times) and the Amp's Level show another
+    range than the engine moves.
+  - The OUT meter reads only the newest block per frame, about 8 % of the audio, and misses short peaks.
+  - Both Drives, the Crusher, the VA's in-between shapes, the Pump, the Reverb's and Room's tails are off;
+    Chip's Wave, Formant's Vowel and Resonance, FM2 past Index 2, the 303's Waveform, the Comb's Tune and
+    Polarity, the Compressor's threshold and Combine change the sound and not the picture.
+  - Small: Step Seq steps past Length, the glass's traces, a frozen meter when the host stops, the Matrix's
+    curve marks ignoring the sign.
+  - TODO 45's three were repaired by the 0.9.6 builder (6855d9a, 09cec46) but for the Clean high-pass.
+- References for comparisons, on the user's word (Vital "doesn't mean anything"; "Take the 5 best ones ... Or
+  take a few good ones in each category"): a core of five praised for their interface (Serum 2, Phase Plant,
+  Pigments, u-he Hive or Diva, FabFilter Twin 3) plus per type of component the two or three best regarded for
+  that part, each with sourced praise. Out: Vital, Surge XT, Massive X, Omnisphere. No product because it is
+  free or easy to look up.
+- Taken: the repairs become a release of their own, 0.9.7, "the screens tell the truth", UI track, no sound
+  test, before the polish, because a picture that bends the wrong way misleads while shaping and no polish
+  point does. The polish as picked (D483) becomes 0.9.8; the library release follows. Not taken: adding the
+  repairs to the polish release (it would double a fixed list); parking them behind the library.
+- Not built, parked: dragging in a drawing. The check recommends it only for envelopes on the modulator row's
+  large picture (on the chips a drag already means "drag onto a knob"); the knobs stay and stay in step. It
+  needs a drawing and the user's pick first. Also parked: the parts with no drawing (the Arp and Chord box,
+  Glide, an envelope's Loop, an LFO's Delay and Fade), the filter screens following the cutoff in use, and
+  `ProcessorScopeFifo`, filled every block and read by nothing.
