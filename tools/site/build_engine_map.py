@@ -497,7 +497,7 @@ GEN_ROWS = [
     ("Sample", "Plays the Conservatory’s recorded instruments (16-point sinc read), 5 factory loops, or your file "
                "cut into slices (equal, or at its attacks) or a folder as a kit, one per key."),
     ("Grain", "A cloud of up to 12 grains per voice from a sample, or live from the generator before it: "
-              "position, scan (0 freezes it), size, density, spray, pitch spray."),
+              "position, scan (0 freezes it), size, density, spray, pitch spray; a note starts with its cloud full."),
     ("Chip", "The NES, Game Boy, C64 SID (6581, 8580), AY, YM and Konami’s SCC: their waves and noise, with "
              "frame-rate arpeggios and drum sequences."),
     ("Kick", "A tuned kick drum: the TR-808’s and TR-909’s bass drum circuits in wave digital filters, checked "

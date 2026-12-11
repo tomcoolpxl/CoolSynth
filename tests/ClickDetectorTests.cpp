@@ -967,6 +967,9 @@ public:
                 { "Basic Sample", 2, -81.9, 0.0 },
                 { "Basic Layers", 0, -300.0, 2.2 },
                 { "Basic Kit", 3, -36.6, 2.1 },
+                // Grain's cloud starting full (0.9.4): its first 20 ms are no longer near silence, and read as a saw's
+                // start does (under 20 Hz -36.9 dB of the first 100 ms, Basic Saw's -37.1)
+                { "Basic Grain", 0, -300.0, 2.7 },
                 { "Chip Bounce", 0, -300.0, 3.2 },
                 { "Pressure Reese", 0, -300.0, 3.3 },
                 { "SID Squelch", 0, -300.0, 4.4 },
