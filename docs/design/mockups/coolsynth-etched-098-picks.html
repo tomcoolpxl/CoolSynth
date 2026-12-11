@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth: 0.9.8, the growing card and the drags, seven choices</title>
+<!-- WP25 (docs/design/interface-packages/WP25-growing-card-and-drags.md): the forks left open by the user's WP24 picks
+     for 0.9.8 (D486: 4A, 5A, 6A, 6B, 6C, 7A) and the two items held back, one part each, each part only its options,
+     lettered. From the measures as built: a card (Rack.cpp: 292 by 114, the screen 68 by 70 at 9, 35, knobs of 44 at
+     83 + 52 i, 36.08; unfolded, the line at 113, the further knobs four a row from 122, 76 apart, the height 122 + 76 rows
+     + 1, its shadow 12; Unfolded::setUp keeps it inside the rows' right edge and nowhere inside the window's foot),
+     the window (ViewState.h: lid open 1082.34; folded keys 68, effects 90, modulator row 86, a compact row 60; the Sources'
+     cards at 370.34), the grown card (WP24 Part 7 A: the screen 274 by 142 at 9, 122, the card 273), the modulator row
+     (Sources.h: picture 340 by 92, the chip's 40 high box times 2.3: an envelope from 13.8 to 82.8, x 4 to 336; a level
+     line from 23 to 317), the Arp plate (ArpBox.cpp, WP24 Part 4: the pattern screen 244 by 66 at 295, 43), the keys row
+     (KeysRow.cpp: the ground from 105 to 1263 and 56 high, the keys inside it 2 and 3 in, C2 to B6 in 35 white keys, then a
+     margin of 12 and the frame's edge). The engine's laws: Envelope.h (shape(t) = (e^(8ct) - 1) / (e^(8c) - 1); Attack
+     0.5 ms to 10 s, Release 1 ms to 20 s, both logarithmic), Arpeggiator.cpp (the octave-major sweep; Up/Down 2 N - 2;
+     Random, Random Walk), Voice.cpp (Drift), GlobalModulators.h (Chaos), SampleGenerator.h (Loop Start, Loop End and Loop
+     Fade act on the five built-in samples only), SoundUnit.cpp (key zones in Split only; A 0 to 59, B 60 to 127). The kit
+     is loaded with the loader of coolsynth-etched-097-picks.html, the helpers and the check of
+     coolsynth-etched-screens-picks.html. ?part=1 to 7 shows one part for the pictures. window.__test() returns
+     { ok, fails }; window.__measures() the offsets, contrasts and hit sizes. -->
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #doc { padding: 16px 18px 60px; }
+  #doc h1 { margin: 0 0 8px; font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc h2.part { margin: 36px 0 6px; padding-top: 14px; border-top: 3px double #3a362f; font: 600 20px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc p.ask { margin: 6px 0; max-width: 1240px; font: 400 15px/1.4 system-ui, "Segoe UI", sans-serif; color: #e9e4d8; }
+  #doc .way { display: flex; align-items: baseline; gap: 12px; margin: 26px 0 6px; }
+  #doc .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .way .wt { font: 600 16px/1.2 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .rec-badge { display: inline-block; margin-left: 10px; padding: 3px 8px; border-radius: 3px; background: #e8742a; color: #14110c; font: 700 12px/1 system-ui, sans-serif; vertical-align: 3px; }
+  #doc p.fact { margin: 4px 0 0; max-width: 1240px; font: 400 13px/1.38 system-ui, "Segoe UI", sans-serif; color: #b9b2a4; }
+  #doc p.fact b { color: #ebe6da; font-weight: 600; }
+  #doc p.src { font-size: 12px; color: #9a917f; }
+  #doc .pics { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 10px; }
+  #doc figure.pic { margin: 0; }
+  #doc figure.pic figcaption { margin: 0 0 5px; font: 600 12px/1 system-ui, sans-serif; color: #9a917f; }
+  #doc #result { margin: 8px 0; padding: 8px 12px; border: 1px solid #3a362f; border-radius: 6px; font: 500 13px/1.4 ui-monospace, Consolas, monospace; }
+  #doc ul.meas { margin: 6px 0 0; padding-left: 18px; max-width: 1240px; font: 400 12.5px/1.45 ui-monospace, Consolas, monospace; color: #b9b2a4; }
+  body.shot #bar, body.shot #result, body.shot ul.meas { display: none; }
+  body.shot #doc { padding: 14px 12px 16px; }
+  body.shot #doc .way { margin: 18px 0 4px; }
+  body.shot #doc .way .wl { font-size: 40px; }
+  body.shot #doc .way .wt { font-size: 19px; }
+  body.shot #doc figure.pic figcaption { font-size: 14px; }
+  body.shot #doc p.ask { font-size: 18px; }
+  body.shot #doc p.fact.keep { display: block; font-size: 16px; color: #d9d2c4; }
+
+  /* a crop of the panel at true size (094-picks.html) */
+  .crop.frame { display: block; position: relative; overflow: hidden; padding: 0; border: 0; border-radius: 0; gap: 0; }
+  .crop > .board { position: absolute; left: 0; top: 0; width: 1280px; height: 1400px; }
+  .ab { position: absolute; }
+  .sk-etched { --edge2: #6e675a; --num: #e8a15c; }
+  .sk-etched.lt { --edge2: #0e0f11; --num: #7a3a04; }
+  /* knob names and values as Knob.cpp letters them (097-picks.html) */
+  .kname { position: absolute; width: 48px; height: 10.35px; display: flex; align-items: center; justify-content: center; font: 700 9.25px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; color: var(--text); white-space: nowrap; }
+  .kvalue { position: absolute; width: 48px; height: 11.5px; display: flex; align-items: center; justify-content: center; font: 500 10px/1 'PlexMono', ui-monospace, Consolas, monospace; color: var(--num); white-space: nowrap; }
+  .knobsvg { position: absolute; }
+  .knobsvg svg { display: block; overflow: visible; }
+  /* this page's own, each reusing a kit part */
+  .cardp { box-sizing: border-box; border-radius: 6px; background: var(--card); border: 1px solid var(--line); }
+  .hline { position: absolute; height: 1px; background: var(--line); }
+  .headrow { position: absolute; height: 26px; display: flex; align-items: center; gap: 7px; }
+  .headrow .ty { font-size: 12px; }
+  .scr { position: absolute; display: block; border-radius: 4px; background: var(--screen); box-shadow: inset 0 2px 0 #000, inset 0 0 0 1px #000, 0 1px 0 rgba(255,255,255,.13); overflow: hidden; }
+  .lt .scr { box-shadow: inset 0 2px 0 #000, inset 0 0 0 1px #000, 0 1px 0 rgba(255,255,255,.75); }
+  .scr path, .scr line, .scr rect, .scr circle { vector-effect: non-scaling-stroke; }
+  .pagecap { position: absolute; font: 600 12px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); white-space: nowrap; }
+  .hintw { position: absolute; font: 500 12px/1 system-ui, "Segoe UI", sans-serif; color: var(--dim); white-space: nowrap; }
+  .onscr { position: absolute; font: 700 9px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; color: #b9ad94; white-space: nowrap; }
+  .foot { position: absolute; height: 0; border-top: 1.5px dashed #ff8496; }
+  .float { box-shadow: 0 5px 0 rgba(0,0,0,.45), 0 11px 0 rgba(0,0,0,.2) !important; }
+  .lt .float { box-shadow: 0 5px 0 rgba(0,0,0,.26), 0 11px 0 rgba(0,0,0,.11) !important; }
+  .new { outline: 1.5px dashed #1fd2ff; outline-offset: 3px; }
+  .kground { position: absolute; border-radius: 4px; background: #0c0c0d; }
+  .wkey { position: absolute; background: linear-gradient(#fbfaf6, #e6e2d8); border-radius: 0 0 2px 2px; }
+  .bkey { position: absolute; background: #141416; border-radius: 0 0 2px 2px; }
+  .zline { position: absolute; height: 2px; border-radius: 1px; background: var(--text); }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · 0.9.8, the growing card and the drags</b>
+  <span class="gap"></span><span class="tab" data-z="1">Measure at 1:1</span><span class="tab" data-z="dpr">Measure at 1 / device pixel ratio</span></div>
+<div id="main" style="display:none"></div>
+<div id="doc"></div>
+<script>
+(async () => {
+const Q = new URLSearchParams(location.search), SHOT = +(Q.get('part') || 0);
+if (SHOT) document.body.classList.add('shot');
+// ---- the loader, copied from coolsynth-etched-097-picks.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const own = document.head.querySelector('style');
+const addSheet = t => { const s = document.createElement('style'); s.textContent = t; document.head.insertBefore(s, own); };
+addSheet(stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]);
+addSheet(winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body[^{]*\{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '')
+  .replace(/#win\b/g, '.win').replace(/#skin\b/g, '.skn'));
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const scopeSilver = t => t.replace(/\.sk-etched/g, '.sk-etched.lt');
+addSheet(DARK + scopeSilver(SILVER));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, arc, pt, clamp };')();
+await Promise.all(['700 10px ArchivoSC', '500 13px PlexMono'].map(f => document.fonts.load(f)));
+await document.fonts.ready;
+
+const cap = (text, o = {}) => `<span class="cap2 ${o.sq ? 'sq' : ''}" ${o.attr || ''}>${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink, attr = '') => `<span class="silk ${ink ? 'ink' : ''}" ${attr}>${t}</span>`;
+const meas = document.createElement('section'); meas.className = 'look sk-etched skn';
+meas.style.cssText = 'position:absolute;left:-5000px;top:0;visibility:hidden;margin:0'; document.body.appendChild(meas);
+const wHtml = h => { meas.innerHTML = `<div style="display:inline-flex;position:absolute;white-space:nowrap">${h}</div>`; return meas.firstChild.getBoundingClientRect().width; };
+const capW = t => wHtml(`<span class="cap2" style="padding:0;border:0;box-shadow:none;background:none">${t}</span>`);
+const silkW = t => wHtml(`<span class="silk" style="padding:0">${t}</span>`);
+const capWidth = (t, lens, sq) => Math.ceil(2 + 2 * (sq ? 8 : 11) + (lens ? 14 : 0) + capW(t));
+const at = (x, y, inner, attr = '') => `<div class="ab" style="left:${x}px;top:${y}px" ${attr}>${inner}</div>`;
+const px = v => (Math.round(v * 100) / 100).toFixed(2);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const f2 = v => v.toFixed(2);
+
+// ===================================================================================================================
+// ---- the engine's laws, ported for the drawings ----
+// Envelope.h: shape(t) = (e^(8ct) - 1) / (e^(8c) - 1)
+const shape = (t, c) => Math.abs(c) < 1e-4 ? t : (Math.exp(8 * c * t) - 1) / (Math.exp(8 * c) - 1);
+// an envelope in a box (screens-picks.html envGeom): each stage as long as its time, the sustain a fifth; o.floor: no
+// attack, decay or release narrower than that, the rest shared out by time
+function envGeom(e, x0, x1, top, foot, o = {}) {
+  const plateau = (x1 - x0) * .2, room = x1 - x0 - plateau, t = [e.delay, e.attack, e.hold, e.decay, e.release];
+  let w = t.map(v => v * room / t.reduce((a, b) => a + b, 0));
+  if (o.floor) { const fl = [false, true, false, true, true]; let fixed = 0, free = 0; w.forEach((v, i) => { if (fl[i] && v < o.floor) fixed += o.floor; else free += t[i]; });
+    w = t.map((v, i) => fl[i] && v * room / t.reduce((a, b) => a + b, 0) < o.floor ? o.floor : v * (room - fixed) / free); }
+  const xs = [x0]; [w[0], w[1], w[2], w[3], plateau, w[4]].forEach(v => xs.push(xs[xs.length - 1] + v));
+  const y = l => foot - l * (foot - top), s = e.sustain;
+  const lv = [() => 0, u => shape(u, e.ac), () => 1, u => 1 - (1 - s) * shape(u, e.dc), () => s, u => s * (1 - shape(u, e.rc))];
+  return { xs, y, lv, s };
+}
+function envPath(g) { let d = ''; for (let st = 0; st < 6; st++) for (let i = 0; i <= 24; i++) { const u = i / 24, x = g.xs[st] + (g.xs[st + 1] - g.xs[st]) * u;
+  d += `${d ? ' L' : 'M'}${f2(x)} ${f2(g.y(g.lv[st](u)))}`; } return d; }
+const ENV = { delay: 0, attack: .002, hold: 0, decay: .4, sustain: .6, release: 6, ac: -.3, dc: -.6, rc: -.6 };
+// the knobs' law (Knob.cpp): 180 px the whole travel, 800 with Shift; Release 1 ms to 20 s logarithmic (PartParameters.cpp)
+const DRAG = 180, FINE = 800, relNorm = s => Math.log(s * 1000) / Math.log(20000);
+
+// ===================================================================================================================
+// ---- the parts of the panel (screens-picks.html) ----
+const knobSvg = (n, rings = [], live) => { const c = 22, rr = c - 11 + 2.7;
+  const band = `<path d="${K.arc(c, rr, 0, 1)}" style="fill:none;stroke:var(--printdim);stroke-width:1;opacity:.55"/>` + (n > .002 ? `<path d="${K.arc(c, rr, 0, n)}" style="fill:none;stroke:#e8742a;stroke-width:3.4"/>` : '');
+  return K.knob(44, n, '', '', rings, live).match(/<svg[\s\S]*?<\/svg>/)[0].replace('<line class="ktick"', band + '<line class="ktick"'); };
+function knobAt(kx, ky, name, val, n, rings, live) {
+  const bx = kx - 2, ny = ky + 44 + 1, vy = ny + 10.35 + 1;
+  return `<div class="knobsvg" style="left:${kx}px;top:${ky}px" data-knob="${name}">${knobSvg(n, rings, live)}</div>`
+    + `<div class="kname" style="left:${bx}px;top:${ny}px"><span data-txt="name" data-built>${name}</span></div>`
+    + `<div class="kvalue" style="left:${bx}px;top:${vy}px"><span data-txt="value" data-built>${val}</span></div>`;
+}
+// the unfolded card's further knobs, as built (their long names are fitted by Knob.cpp; not checked here)
+const knobQuiet = (kx, ky, name, val, n) => knobAt(kx, ky, name, val, n).replace(/ data-txt="(name|value)" data-built/g, '');
+const scr = (x, y, w, h, inner, o = {}) => `<svg class="scr ${o.cls || ''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${o.bg ? `background:${o.bg};` : ''}"width="${w}" height="${h}" viewBox="${o.vb || '0 0 96 70'}" preserveAspectRatio="none" data-box="${o.box || 'screen'}" data-scr="${o.id || ''}">${inner}</svg>`;
+const line = (d, col, o = {}) => `<path d="${d}" style="fill:none;stroke:${col};stroke-width:${o.w || 2};${o.op ? `opacity:${o.op};` : ''}${o.dash ? `stroke-dasharray:${o.dash};` : ''}stroke-linejoin:round" ${o.check ? `data-line="${o.check}" data-col="${o.hex}" data-op="${o.op || 1}" data-ground="${o.ground || '#0e0e0f'}"` : ''}/>`;
+const fillTo = (d, col, foot = 70, x0 = 2) => `<path d="${d} V${foot} H${x0} Z" style="fill:${col};opacity:.18;stroke:none"/>`;
+const COL = { gen: ['--gen', '#e8742a'], shp: ['--shp', '#e3b341'], fx: ['--fx', '#d8553a'], text: ['--text', null] };
+// a card (Rack.cpp); o.h its height when unfolded or grown, o.lines its further separators (from its top)
+function card(x, y, o) {
+  const h = o.h || 114;
+  let s = `<div class="ab cardp ${o.float ? 'float' : ''}" style="left:${x}px;top:${y}px;width:292px;height:${h}px" data-box="card plate"></div>`;
+  s += `<div class="hline" style="left:${x + 1}px;top:${y + 27}px;width:290px"></div>`;
+  const tagStyle = o.col === 'text' ? 'background:var(--text);color:var(--bg)' : `background:var(${COL[o.col][0]})`;
+  s += `<div class="headrow" style="left:${x + 9}px;top:${y + 1}px"><span class="arrow" style="width:8px" data-txt="arrow" data-built>▾</span><span class="tag" style="${tagStyle};margin-left:7px" data-txt="tag" data-built ${o.col === 'text' ? '' : `data-bg="${COL[o.col][1]}"`}>${o.code}</span><b class="ty" data-txt="type" data-built>${o.type}</b><span class="lamp"></span></div>`;
+  if (o.more) s += `<div class="headrow" style="left:${x + 1}px;top:${y + 1}px;width:282px;justify-content:flex-end"><span class="more" data-txt="more" data-built>${o.more}</span></div>`;
+  if (o.screen !== undefined) s += scr(x + 9, y + 35, 68, 70, o.screen, { box: 'card screen', id: o.id ? o.id + ' small' : '' });
+  (o.knobs || []).forEach((k, i) => { if (k) s += knobAt(x + 83 + 52 * i + 2, y + 36.08, k[0], k[1], k[2], k[3] || [], k[4]); });
+  [...(o.h ? [113] : []), ...(o.lines || [])].forEach((ly, i) => { s += `<div class="hline" style="left:${x + 9}px;top:${y + ly}px;width:274px" data-sep="${i + 1}"></div>`; });
+  return s;
+}
+// the further knobs, four a row from `top`, 76 apart (Unfolded::setUp)
+const further = (x, y, top, list) => list.map((k, i) => knobQuiet(x + 85 + 52 * (i % 4), y + top + 76 * Math.floor(i / 4), k[0], k[1], k[2])).join('');
+const BIG = { dx: 9, dy: 122, w: 274, h: 142 }, GROWN = 122 + 142 + 9;
+// the modulator row's picture on a plate (Sources.h: 340 by 92, the plate's content 9 down and 11 in)
+const rowPicture = (x, y, inner, box) => scr(x, y, 340, 92, inner, { vb: '0 0 340 92', box });
+// the page's pointer (not the panel's): an arrow, its tip at x, y
+const pointer = (x, y) => `<svg class="ab" style="left:${x}px;top:${y}px;overflow:visible" width="1" height="1"><path d="M0 0 L0 15 L4 11.5 L7 17.5 L9.5 16.5 L6.6 10.6 L11.5 10.6 Z" style="fill:#fff;stroke:#000;stroke-width:1"/></svg>`;
+
+// ===================================================================================================================
+// ---- the page's frame (097-picks.html) ----
+const BOTH = [['Graphite', ''], ['Silver', 'lt']], GRAPHITE = [['Graphite', '']];
+const pics = (id, board, crop, label, o = {}) => `<div class="pics" data-pics="${id}">${(o.looks || GRAPHITE).map(([name, cls]) => `<figure class="pic"><figcaption>${label} · ${name} · true size</figcaption>
+    <section class="look sk-etched sh-crisp skn ${cls}" style="margin:0"><div class="frame crop win" data-pic="${id}" data-look="${name}" style="width:${crop.w}px;height:${crop.h}px">
+    <div class="board" style="left:${-crop.x}px;top:${-crop.y}px">${board}</div></div></section></figure>`).join('')}</div>`;
+const way = (L, title, rec) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${title}${rec ? '<span class="rec-badge">Recommended</span>' : ''}</span></div>`;
+const fact = (lead, t, keep) => SHOT && !keep ? '' : `<p class="fact ${keep ? 'keep' : ''}"><b>${lead}</b> ${t}</p>`;
+const src = t => SHOT ? '' : `<p class="fact src">${t}</p>`;
+const M = {};
+const capAt = (x, y, t) => `<div class="pagecap" style="left:${x}px;top:${y}px" data-txt="page caption">${t}</div>`;
+const hintAt = (x, y, t) => `<div class="hintw" style="left:${x}px;top:${y}px" data-txt="hint line">${t}</div>`;
+
+// ===================================================================================================================
+// ---- a recording's outline on the large screen (274 by 142): one column every 2 px, 133 (WP25: read finer) ----
+function outlineBig(W, H, kind) {
+  let s = ''; const n = 133, mid = H / 2, amp = H / 2 - 12;
+  for (let i = 0; i < n; i++) { const t = i / n, j = .8 + .2 * Math.abs(Math.sin(i * 1.7)),
+      a = kind === 'struck' ? Math.min(1, t * 30) * Math.exp(-3 * t) * j : Math.min(1, t * 10) * (.55 + .45 * Math.exp(-3 * t)) * j, x = 4 + (W - 8) * (i + .5) / n;
+    s += `M${f2(x)} ${f2(mid - a * amp)} V${f2(mid + a * amp)} `; }
+  return `<path d="${s}" style="fill:none;stroke:var(--gen);stroke-width:1"/>`;
+}
+function outlineSmall(kind) {
+  let s = ''; for (let i = 0; i < 24; i++) { const t = i / 24, j = .8 + .2 * Math.abs(Math.sin(i * 1.7)),
+      a = kind === 'struck' ? Math.min(1, t * 30) * Math.exp(-3 * t) * j : Math.min(1, t * 10) * (.55 + .45 * Math.exp(-3 * t)) * j;
+    s += `M${f2(4 + 88 * (i + .5) / 24)} ${f2(35 - a * 25)} V${f2(35 + a * 25)} `; }
+  return `<path d="${s}" style="fill:none;stroke:var(--gen);stroke-width:2"/>`;
+}
+// the marks: Start (a line, its handle at the top), the loop (shaded, its lines; handles at the foot, Loop Start's left of
+// its line and Loop End's right of its, so they never cover each other), or the recording's own loop (dashed, no handles)
+const HANDLE = 9, HIT = 20;
+function sampleMarks(W, H, o) {
+  const X = p => 4 + (W - 8) * p, hd = (x, y, name) => `<rect x="${f2(x)}" y="${f2(y)}" width="${HANDLE}" height="${HANDLE}" rx="1.5" style="fill:#e9e4d8;stroke:#0e0e0f;stroke-width:1" data-line="${name}" data-col="#e9e4d8" data-op="1" data-ground="#0e0e0f" data-hit="${name}" data-cx="${f2(x + HANDLE / 2)}" data-cy="${f2(y + HANDLE / 2)}"/>`;
+  let s = '';
+  if (o.loop) { const [a, b] = o.loop.map(X);
+    s += `<rect x="${f2(a)}" y="4" width="${f2(b - a)}" height="${H - 8}" style="fill:#e8742a;opacity:.14;stroke:none"/>`;
+    s += `<path d="M${f2(a)} 4 V${H - 4} M${f2(b)} 4 V${H - 4}" style="fill:none;stroke:#e8742a;stroke-width:1.5;${o.loopOwn ? 'stroke-dasharray:4 3;' : ''}" data-line="${o.loopOwn ? 'own loop line' : 'loop line'}" data-col="#e8742a" data-op="1" data-ground="#0e0e0f"/>`;
+    if (o.loopHandles) s += hd(a - HANDLE, H - 4 - HANDLE, 'Loop Start handle') + hd(b, H - 4 - HANDLE, 'Loop End handle'); }
+  const sx = X(o.start);
+  s += `<path d="M${f2(sx)} 4 V${H - 4}" style="stroke:#e9e4d8;stroke-width:1.5"/>` + hd(sx - HANDLE / 2, 4, 'Start handle');
+  if (o.hits) [...s.matchAll(/data-cx="([\d.]+)" data-cy="([\d.]+)"/g)].forEach(m => { s += `<circle cx="${m[1]}" cy="${m[2]}" r="${HIT / 2}" style="fill:none;stroke:#1fd2ff;stroke-width:1;stroke-dasharray:2 2"/>`; });
+  return s;
+}
+const smallMarks = o => { const X = p => 4 + 88 * p; let s = `<path d="M${f2(X(o.start))} 6 V64" style="stroke:#e9e4d8;stroke-width:1"/>`;
+  if (o.loop) s += `<path d="M${f2(X(o.loop[0]))} 6 V64 M${f2(X(o.loop[1]))} 6 V64" style="stroke:#e8742a;stroke-width:1;${o.loopOwn ? 'stroke-dasharray:3 2;' : ''}"/>`; return s; };
+const sampleCard = (x, y, o) => card(x, y, { code: 'G2', col: 'gen', type: 'Sample', more: o.more, h: o.h, float: o.h ? 1 : 0, lines: o.lines, id: o.id,
+  screen: outlineSmall(o.kind) + smallMarks(o), knobs: [['Sample', o.name, .3], ['Start', `${Math.round(o.start * 100)} %`, o.start], ['Loop', o.loop ? 'On' : 'Off', o.loop ? 1 : 0], ['Level', '85 %', .85]] });
+const SAMPLE_REST = [['Loop Start', '40 %', .4], ['Loop End', '85 %', .85], ['Loop Fade', '20 %', .2], ['Reverse', 'Off', 0], ['Style', '1', 0], ['Slices', 'Off', 0], ['Count', '16', .5], ['Sensitivity', '50 %', .5],
+  ['First Key', 'C3', .38], ['Pan', '0.00', .5], ['Octave', '0', .5], ['Fine', '0 ct', .5], ['Semitone', '0', .5], ['Key Track', '100 %', 1], ['Normalize', 'On', 1], ['Combine', 'Off', 0], ['Amount', '100 %', 1]];
+
+// ===================================================================================================================
+// ---- Part 1: a card unfolded and grown at once ----
+// the window (ViewState.h): lid open 1082.34; the Sources' cards at 324.34 + 46; the smallest with the Sources whole:
+// the Filters compact (60), the effects row (90), the modulator row (86) and the keys (68) folded
+const WIN = { open: 1082.34, small: 1082.34 - 60 - 90 - 86 - 68, cardTop: 370.34 };
+function part1() {
+  const rows = Math.ceil(SAMPLE_REST.length / 4), y = 12;
+  const unfoldedH = 122 + 76 * rows + 1, bH = 282 + 76 * rows + 1, cH = 122 + 76 * rows + 142 + 9;
+  const glass = { name: 'Glass', kind: 'pad', start: .12, loop: [.4, .85], loopHandles: 1 };
+  const large = (x, top, id) => scr(x + BIG.dx, y + top, BIG.w, BIG.h, outlineBig(BIG.w, BIG.h, 'pad') + sampleMarks(BIG.w, BIG.h, glass), { vb: `0 0 ${BIG.w} ${BIG.h}`, box: 'large screen', id, cls: 'new' });
+  // the window's foot under the card, every row open and in the smallest layout
+  const feet = (x, w) => [[WIN.open - WIN.cardTop, 'the window\'s foot, every row open'], [WIN.small - WIN.cardTop, 'the window\'s foot, smallest layout']]
+    .map(([d, t]) => `<div class="foot" style="left:${x}px;top:${y + d}px;width:${w}px"></div><div class="pagecap" style="left:${x + w - 338}px;top:${y + d - 17}px;width:330px;text-align:right" data-txt="page caption">${t}, ${Math.round(d)} under</div>`).join('');
+  const A = sampleCard(17, y, { ...glass, more: 'Less', h: unfoldedH, id: 'A unfolded' }) + further(17, y, 122, SAMPLE_REST)
+    + sampleCard(349, y, { ...glass, more: '17 more', h: GROWN, id: 'A grown' }) + large(349, BIG.dy, 'A grown large') + feet(0, 980);
+  const B = sampleCard(17, y, { ...glass, more: 'Less', h: bH, lines: [273], id: 'B' }) + large(17, BIG.dy, 'B large') + further(17, y, 282, SAMPLE_REST) + feet(0, 660);
+  const C = sampleCard(17, y, { ...glass, more: 'Less', h: cH, lines: [113 + 76 * rows], id: 'C' }) + further(17, y, 122, SAMPLE_REST) + large(17, 122 + 76 * rows, 'C large') + feet(0, 660);
+  Object.assign(M, { p1: { rows, unfoldedH, bH, cH, open: WIN.open - WIN.cardTop, small: WIN.small - WIN.cardTop } });
+  const crop = { x: 0, y: 0, w: 980, h: y + WIN.open - WIN.cardTop + 14 }, cropBC = { ...crop, w: 660 };
+  return `
+<h2 class="part">Part 1 · a card unfolded and grown at once</h2>
+<p class="ask"><b>Part 1.</b> "17 more" unfolds a card downward with its further knobs; a click on its screen grows it downward with the large screen (WP24 7A). What when both are asked of one card? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn in all three:', `the worst case, G2 Sample with its 17 further settings in ${rows} rows: unfolded it is ${unfoldedH} high today. The pink dashes are the window's foot under the Sources' cards (at 370.34): every row open, ${px(WIN.open - WIN.cardTop)} under the card; the smallest window that keeps the Sources whole (Filters compact, the effects row, the modulator row and the keys folded), ${px(WIN.small - WIN.cardTop)}. The large screen is outlined in blue dashes.`, 1)}
+${fact('Found while measuring:', `the unfolded card is never kept inside the window's foot today (Unfolded::setUp keeps it inside the rows' right edge only): in the smallest layout G2 Sample's ${unfoldedH} pass the foot by ${px(unfoldedH - (WIN.small - WIN.cardTop))} px, its last row cut off. WP25 settles a repair for every option: the card is lifted to stay inside the foot, never above the editor's top + 36 (the knob box's rule), and when it still cannot fit it scrolls its further rows.`, 1)}
+${src('Sources: fabfilter.com/help/twin/using/modulation (Twin 3: a source opens to its large editor and the others close, one open at a time); bitwig.com/userguide/latest/the_device_panel/ (Bitwig: a device shows its expanded view or its remote controls, one at a time); the panel\'s own rule, Rack::unfold (one card unfolded at a time, the knob box closed).')}
+${way('A', 'One at a time: the large screen and the further rows take turns', 1)}
+${fact('On the panel:', `a click on the screen of an unfolded card swaps its further rows for the large screen (the card ${GROWN} high, its head saying "17 more" again); "17 more" on a grown card swaps back. One card is unfolded or grown at a time, as one is unfolded today.`, 1)}
+${fact('Context:', 'Twin 3 and Bitwig show a part\'s large view or its further controls, never both stacked.')}
+${fact('Consequence:', `the grown card is always ${GROWN} high and fits every window; the further rows are one click away.`)}
+${fact('Side effects:', 'build small: one state with three values (folded, unfolded, grown) in place of two flags. The foot repair above is needed anyway, for the unfolded card alone.')}
+${pics('p1a', A, crop, 'A, unfolded (left) and its screen clicked (right)')}
+${way('B', 'Both at once: the large screen under the main four, the further rows under it')}
+${fact('On the panel:', `the screen at 122 as a grown card's, a line at 273, the further rows from 282: ${bH} high for G2 Sample.`, 1)}
+${fact('Consequence:', `everything at once, next to each other; in the smallest layout it passes the foot by ${px(bH - (WIN.small - WIN.cardTop))} px and must scroll or be lifted over the window's top.`)}
+${fact('Side effects:', 'build medium: the lift and a scroll inside a floating card; with the Sample\'s handles (6A) and a scroll in one card, a drag and a scroll share the wheel and the pointer.')}
+${pics('p1b', B, cropBC, 'B')}
+${way('C', 'Both at once: the further rows first, the large screen under them (WP24\'s note)')}
+${fact('On the panel:', `the further rows from 122, a line at ${113 + 76 * rows}, the screen from ${122 + 76 * rows}: ${cH} high.`, 1)}
+${fact('Consequence:', `the screen lands ${122 + 76 * rows} px under its card's head, far from the small screen clicked; in the smallest layout it is wholly under the window's foot.`)}
+${fact('Side effects:', 'build medium, as B.')}
+${pics('p1c', C, cropBC, 'C')}`;
+}
+
+// ===================================================================================================================
+// ---- Part 2: dragging an envelope's time ----
+const FLOOR = 48, PT = 9;
+// an envelope's picture on the row: its curve, the points (9 across) and bends; o.end moves the end point, o.held the
+// point dragged (drawn in the lens's amber)
+function envPic(g, o = {}) {
+  const xs = g.xs.slice(); if (o.end !== undefined) xs[6] = o.end;
+  const gg = { ...g, xs }, d = envPath(gg);
+  let s = fillTo(d, 'var(--env)', 82.8, 4) + line(d, 'var(--env)', { check: 'curve', hex: '#b3a1f2|#6548c8' });
+  [[1, 'Atk'], [3, 'Dec'], [5, 'Rel']].forEach(([st]) => { const bx = (xs[st] + xs[st + 1]) / 2, by = gg.y(gg.lv[st](.5));
+    s += `<circle cx="${f2(bx)}" cy="${f2(by)}" r="2.5" style="fill:#0e0e0f;stroke:#e9e4d8;stroke-width:1.5" data-line="bend" data-col="#e9e4d8" data-op="1" data-ground="#0e0e0f"/>`; });
+  [[xs[2], gg.y(1), 'peak'], [xs[4], gg.y(gg.s), 'corner'], [xs[6], gg.y(0), 'end']].forEach(([x, y, n]) => { const lit = o.held === n;
+    s += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${PT / 2}" style="fill:${lit ? '#ffb067' : '#e9e4d8'};stroke:#0e0e0f;stroke-width:1" data-line="${lit ? 'point held' : 'point'}" data-col="${lit ? '#ffb067' : '#e9e4d8'}" data-op="1" data-ground="#0e0e0f"/>`; });
+  return s;
+}
+function part2() {
+  const x0 = 4, x1 = 336, top = 13.8, foot = 82.8;
+  const g0 = envGeom(ENV, x0, x1, top, foot, { floor: FLOOR }), g1 = envGeom({ ...ENV, release: .6 }, x0, x1, top, foot, { floor: FLOOR });
+  const k = (g0.xs[6] - g0.xs[5]) / ENV.release;                          // px a second, the held scale
+  const moved = (relNorm(6) - relNorm(.6)) * DRAG;                         // the pointer's way at the knobs' law
+  const pA = x1 - moved, pB = g0.xs[5] + .6 * k, drawnB = Math.max(g0.xs[5] + FLOOR, pB);
+  Object.assign(M, { p2: { start: g0.xs, end: g1.xs, k, moved, pA, pB, drawnB, deadTo: FLOOR / k } });
+  const PX = 17 + 11, PY = 30, step = 340 + 28;
+  const plate = `<div class="ab plate" style="left:17px;top:${PY - 9}px;width:${3 * 340 + 2 * 28 + 22}px;height:110px;padding:0" data-box="row plate"></div>`;
+  const yEnd = g0.y(0);
+  const row = (states) => plate + states.map((st, i) => capAt(PX + step * i, 2, st.cap) + rowPicture(PX + step * i, PY, st.pic, `row picture ${i + 1}`)
+    + pointer(PX + step * i + st.px, PY + yEnd) + hintAt(PX + step * i, PY + 92 + 9 + 10, st.hint)).join('');
+  const start = { cap: 'Pressed on the end point', pic: envPic(g0, { held: 'end' }), px: x1, hint: 'Env 2 · Release: 6.00 s · drag · Shift: fine · double-click: reset' };
+  const end = { cap: 'Let go: refitted', pic: envPic(g1), px: pA, hint: 'Env 2 · Release: 600 ms · drag · Shift: fine · double-click: reset' };
+  const A = row([start, { cap: `Held, ${px(moved)} px to the left`, pic: envPic(g0, { end: pA, held: 'end' }), px: pA, hint: 'Env 2 · Release: 600 ms' }, end]);
+  const B = row([start, { cap: `Held, the pointer at 600 ms on the held scale`, pic: envPic(g0, { end: drawnB, held: 'end' }), px: pB, hint: 'Env 2 · Release: 600 ms' }, { ...end, px: pB }]);
+  const C = row([start, { cap: `Held, ${px(moved)} px to the left, refitted live`, pic: envPic(g1, { held: 'end' }), px: pA, hint: 'Env 2 · Release: 600 ms' }, end]);
+  const crop = { x: 0, y: 0, w: 17 + 3 * 340 + 2 * 28 + 22 + 17, h: PY + 92 + 9 + 30 };
+  return `
+<h2 class="part">Part 2 · dragging an envelope's time on the modulator row</h2>
+<p class="ask"><b>Part 2.</b> WP24 5A: the envelope's points are dragged on the modulator row's large picture, and no stage is drawn narrower than ${FLOOR} px so each point can be caught. While a time is dragged, where is its point drawn? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn in all three:', `Env 2 at the worst case (Attack 2.0 ms, Decay 400 ms, Sustain 60 %, Release 6.00 s), its Release dragged from 6.00 s to 600 ms, in three states: pressed, held, let go. The attack and decay are drawn at the ${FLOOR} px floor; the release gets the rest, ${px(g0.xs[6] - g0.xs[5])} px for 6 s, so the held scale is ${px(k)} px a second. Let go, the picture refits: attack ${px(g1.xs[2] - g1.xs[1])}, decay ${px(g1.xs[4] - g1.xs[3])}, release ${px(g1.xs[6] - g1.xs[5])} px. The point held is drawn in the lens's amber; the arrow is the pointer. Under each picture the hint line's words.`, 1)}
+${src('Sources: fabfilter.com/help/twin/using/eg (Twin 3: points dragged, Shift for fine); kilohearts.com/docs/basic_usage (Phase Plant: envelope points dragged, Shift for fine); xferrecords.com/web-manual/serum-2/using-knobs-and-sliders (Serum 2: Shift for fine, a value read-out while dragging). None of the three says in its manual how its time scale behaves during a drag (not found; WP25 "What I could not check").')}
+${way('A', 'The point stays under the pointer while held; the picture refits when let go', 1)}
+${fact('On the panel:', `the time moves at the knob's law (180 px the whole travel, 800 with Shift), counted from the press; the point is drawn where the pointer is, inside the picture; the other stages hold still. Let go, the picture refits once.`, 1)}
+${fact('Context:', 'it is how a knob drag feels: the value follows the hand at a fixed rate, and what is under the hand is what moves.')}
+${fact('Consequence:', `the hand never loses the point; while held, the dragged stage is not to scale (here ${px(pA - g0.xs[5])} px for 600 ms beside ${px(g0.xs[6] - g0.xs[5])} px for 6 s), and the hint line and the knob say the time.`)}
+${fact('Side effects:', 'build small, part of 5A: the drawing takes the pointer\'s place for the held point.')}
+${pics('p2a', A, crop, 'A')}
+${way('B', 'The point drawn at its time on the held scale (WP24\'s words)')}
+${fact('On the panel:', `the time is where the pointer is on the scale held from the press (${px(k)} px a second here); the floor still holds the stage at ${FLOOR} px.`, 1)}
+${fact('Consequence:', `a dead zone: every release under ${px(FLOOR / k * 1000)} ms is drawn at ${FLOOR} px, so the point stops ${px(drawnB - pB)} px from the pointer at 600 ms; times long against the rest (6 s beside 2 ms) leave a few pixels for a wide range.`)}
+${fact('Side effects:', 'build small.')}
+${pics('p2b', B, crop, 'B')}
+${way('C', 'The picture refits at every move')}
+${fact('On the panel:', 'as A for the value; the whole picture is refitted at each move, as when let go.', 1)}
+${fact('Consequence:', `the dragged end point stays at the picture's end (336) while the pointer goes left: the point runs from the hand, the other stages swell under it.`)}
+${fact('Side effects:', 'build small.')}
+${pics('p2c', C, crop, 'C')}`;
+}
+
+// ===================================================================================================================
+// ---- Part 3: the sample's Loop marks ----
+function part3() {
+  const y = 12, big = (x, kind, o, id) => scr(x + BIG.dx, y + BIG.dy, BIG.w, BIG.h, outlineBig(BIG.w, BIG.h, kind) + sampleMarks(BIG.w, BIG.h, o), { vb: `0 0 ${BIG.w} ${BIG.h}`, box: 'large screen', id, cls: 'new' });
+  const glass = { name: 'Glass', kind: 'pad', start: .12, loop: [.4, .85] }, file = { name: 'Pad.wav', kind: 'pad', start: .05, loop: [.55, .9] };
+  const A = sampleCard(17, y, { ...glass, more: '17 more', h: GROWN }) + big(17, 'pad', { ...glass, loopHandles: 1, hits: 1 }, 'A built-in')
+    + sampleCard(349, y, { ...file, loopOwn: 1, more: '17 more', h: GROWN }) + big(349, 'pad', { ...file, loopOwn: 1 }, 'A file')
+    + capAt(17, y + GROWN + 18, 'Glass, a built-in sample (hit areas outlined)') + capAt(349, y + GROWN + 18, 'Pad.wav, a file of yours with its own loop');
+  const B = sampleCard(17, y, { ...file, more: '17 more', h: GROWN }) + big(17, 'pad', { ...file, loopHandles: 1 }, 'B file') + capAt(17, y + GROWN + 18, 'Pad.wav: its loop now the knobs\'');
+  const C = sampleCard(17, y, { ...glass, more: '17 more', h: GROWN }) + big(17, 'pad', { ...glass }, 'C built-in') + capAt(17, y + GROWN + 18, 'Glass: Start alone is dragged');
+  // the handles' centres and their nearest neighbours, on the large screen
+  const W = BIG.w, H = BIG.h, X = p => 4 + (W - 8) * p;
+  const cs = [[X(.12), 4 + 4.5, 'Start'], [X(.4) - 4.5, H - 8.5, 'Loop Start'], [X(.85) + 4.5, H - 8.5, 'Loop End']];
+  const touching = [X(.5) - 4.5, X(.5) + 4.5];
+  Object.assign(M, { p3: { cs, gapAtZero: touching[1] - touching[0], frames64: 64 / (2 * 48000) * (W - 8) } });
+  const crop = { x: 0, y: 0, w: 680, h: y + GROWN + 40 }, crop1 = { ...crop, w: 330 };
+  return `
+<h2 class="part">Part 3 · the sample's Loop marks in the grown card</h2>
+<p class="ask"><b>Part 3.</b> WP24 6A: in the grown card the sample's Start and Loop marks are dragged. Found while reading the engine: the Loop Start, Loop End and Loop Fade knobs act on the five built-in samples only (Glass, Choir, Strings, Air, Harp); an instrument from the library or a file of yours loops on the loop recorded in it, and those knobs do nothing there, while the small screen still marks them. What should the marks do? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn:', 'the grown G2 Sample card; the outline read finer for the large screen (one column every 2 px, 133). Start: a line with its handle at the top. Loop Start and Loop End: lines in the source\'s orange, the loop shaded, their handles at the foot, Loop Start\'s left of its line and Loop End\'s right of its, so the two never cover each other even when the loop is as short as it may be (64 frames). The recording\'s own loop: dashed lines, no handles. Handles 9 across, hit areas 20 across (outlined in blue in A\'s first picture, not on the panel).', 1)}
+${src('Sources: static.xferrecords.com Serum 2 "What\'s New" (Serum 2\'s sampler: start and end flags, a loop bracket, its crossfade); kilohearts.com/docs/phase_plant (Phase Plant\'s Sampler: Start, Loop Start and Loop Length dragged in a zoomed view, Shift for fine); ableton.com/en/live-manual/12/live-instrument-reference/ (Simpler: start, end and loop handles, snap to zero crossings).')}
+${way('A', 'Start everywhere; the loop dragged on the built-in samples, the recording\'s own loop drawn still on the rest', 1)}
+${fact('On the panel:', 'Glass, Choir, Strings, Air and Harp: three handles. An instrument or a file of yours: the Start handle, and its own loop as dashed lines without handles; the small screen\'s marks follow the same rule (a repair: today it marks the knobs\' loop there).', 1)}
+${fact('Context:', 'Serum 2 and Phase Plant draw only what the sampler plays; a mark that moves nothing is a fault.')}
+${fact('Consequence:', 'what is drawn is what is heard; on instruments the loop cannot be moved, as today.')}
+${fact('Side effects:', 'build small to medium (part of 6A): the panel must know whether the slot plays a built-in sample and read the recording\'s own loop with its outline (from the screens\' read, no engine change). The three idle knobs on instruments and files should say so when hovered ("built-in samples only", as Normalize\'s "built-in instrument").')}
+${pics('p3a', A, crop, 'A')}
+${way('B', 'Make the loop knobs act on every recording')}
+${fact('On the panel:', 'three handles on every sample: the knobs move the loop of instruments and files too.', 1)}
+${fact('Consequence:', 'one rule for every recording; the instruments\' tuned loops (set at recording) can be moved off their seam and click.')}
+${fact('Side effects:', 'build large, on the sound track: an engine change in SampleGenerator, a saved-sound migration (Loop Start 0 % and Loop End 100 % today mean "the recording\'s loop" for instruments; they would then mean the whole recording) and the sound track\'s full runs.')}
+${pics('p3b', B, crop1, 'B')}
+${way('C', 'Start alone is dragged')}
+${fact('On the panel:', 'the Start handle on every recording; the loop drawn still everywhere (the knobs\' on the built-in samples, the recording\'s own on the rest).', 1)}
+${fact('Consequence:', 'the loop is set on its knobs only. Side effects: build small; WP24 6A partly declined.')}
+${pics('p3c', C, crop1, 'C')}`;
+}
+
+// ===================================================================================================================
+// ---- Parts 4 and 5: the Arp box's pattern screen ----
+const AB = { x: 495, y: 334, w: 550, h: 120, inner: 11, rowTop: 43, step: 56 }, ARPSCR = { x: 295, y: 43, w: 244, h: 66 }, PAD = 6;
+// the arp's sweep (Arpeggiator.cpp): octave-major, Up/Down reflected without repeating its ends (2 N - 2)
+function sweep(held, octaves, pattern) {
+  const ns = held.slice().sort((a, b) => a - b), N = ns.length, T = N * octaves, at = i => ns[i % N] + 12 * Math.floor(i / N);
+  if (pattern === 'Up/Down') { const L = T > 1 ? 2 * T - 2 : 1; return Array.from({ length: L }, (_, r) => at(r >= T ? 2 * T - 2 - r : r)); }
+  return Array.from({ length: T }, (_, i) => at(i));
+}
+function arpBoard(o) {
+  const { x, y, inner, rowTop, step } = AB;
+  let h = `<div class="ab plate" style="left:${x}px;top:${y}px;width:${AB.w}px;height:${AB.h}px;padding:0" data-box="arp plate"></div>`;
+  const sw = capWidth('Arp', 1), lw = capWidth('Latch', 1);
+  h += at(x + inner, y + 9, cap(`<span data-txt="cap" data-built>Arp</span>`, { lens: 1, attr: `data-box="arp switch" style="width:${sw}px;justify-content:center"` }));
+  h += at(x + inner + sw + 8, y + 9, cap(`<span data-txt="cap" data-built>Latch</span>`, { lens: o.latch ? 1 : 0, attr: `data-box="latch" style="width:${lw}px;justify-content:center"` }));
+  h += at(x + inner + sw + 8 + lw + 12, y + 9, `<div style="height:26px;display:flex;align-items:center">${silk('Sets both layers', false, 'data-txt="head" data-built')}</div>`);
+  h += at(x + AB.w - inner - silkW('10 more'), y + 9, `<div style="height:26px;display:flex;align-items:center">${silk('10 more', false, 'data-txt="head" data-built')}</div>`);
+  o.knobs.forEach(([name, val, n], i) => { h += knobAt(x + inner + 2 + step * i, y + rowTop, name, val, n); });
+  h += scr(x + ARPSCR.x, y + ARPSCR.y, ARPSCR.w, ARPSCR.h, o.pattern, { vb: `0 0 ${ARPSCR.w} ${ARPSCR.h}`, box: 'pattern screen', cls: 'new' });
+  if (o.mark) h += `<div class="onscr" style="left:${x + ARPSCR.x + ARPSCR.w - 5 - o.markW}px;top:${y + ARPSCR.y + 5}px" data-txt="page mark" data-bg="#0e0e0f" data-on="pattern screen">${o.mark}</div>`;
+  return h;
+}
+const beats = (n, each) => { let s = ''; for (let b = 0; b <= n; b += 4) s += `<path d="M${f2(PAD + b * each)} 4 V${ARPSCR.h - 4}" style="stroke:var(--printdim);stroke-width:1;opacity:.35"/>`; return s; };
+// steps: notes by pitch, each step as long as the Gate; bars 3 high when more than 12 pitches share the 66
+function stepsSvg(notes, first, count, each, lit, gate = .5) {
+  const lo = Math.min(...notes), hi = Math.max(...notes), H = ARPSCR.h, bh = new Set(notes).size > 12 ? 3 : 5;
+  let s = beats(count, each);
+  for (let i = 0; i < count && first + i < notes.length; i++) { const p = notes[first + i], yy = H - 8 - (hi === lo ? .5 : (p - lo) / (hi - lo)) * (H - 16), xx = PAD + i * each + (each > 4 ? 1 : 0), on = first + i === lit;
+    s += `<rect x="${f2(xx)}" y="${f2(yy - bh / 2)}" width="${f2(Math.max(1, each * gate))}" height="${bh}" rx="${each > 4 ? 1 : 0}" style="fill:${on ? '#ffb067' : '#e9e4d8'};stroke:none" data-line="${on ? 'lit step' : 'step'}" data-col="${on ? '#ffb067' : '#e9e4d8'}" data-op="1" data-ground="#0e0e0f"/>`; }
+  return s;
+}
+const HELD16 = [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74]; // C3 to D5, 16 white keys: the working set's most
+function part4() {
+  const seq = sweep(HELD16, 3, 'Up/Down'), L = seq.length, pages = Math.ceil(L / 16), lit = 21, W = ARPSCR.w - 2 * PAD;
+  const knobs = [['Rate', '1/16', .5], ['Pattern', 'Up/Down', .2], ['Octaves', '3 oct', 1], ['Gate', '50 %', .5], ['Swing', '0 %', 0]];
+  const markA = `${Math.floor(lit / 16) + 1}/${pages}`;
+  const A = arpBoard({ knobs, pattern: stepsSvg(seq, 16 * Math.floor(lit / 16), 16, W / 16, lit), mark: markA, markW: wHtml(`<span class="onscr" style="position:static">${markA}</span>`) });
+  const B = arpBoard({ knobs, pattern: stepsSvg(seq, 0, L, W / L, lit) });
+  const C = arpBoard({ knobs, pattern: stepsSvg(seq, 0, 16, W / 16, lit) });
+  Object.assign(M, { p4: { L, pages, eachA: W / 16, eachB: W / L, barB: Math.max(1, W / L * .5), asPlayed: 64 * 3 } });
+  const crop = { x: 480, y: 322, w: 580, h: 146 };
+  return `
+<h2 class="part">Part 4 · an arp pattern longer than the screen</h2>
+<p class="ask"><b>Part 4.</b> WP24 4A: the Arp plate draws the pattern's steps in its 244 by 66 screen, 16 steps across. A pattern can run far longer before it repeats. How is a long one drawn? A, B or C; <b>A is recommended</b>.</p>
+${fact('The worst case, from the engine:', `the arp keeps at most 16 notes (by pitch; As Played up to 64 presses in order), Octaves goes to 3 (not 4), a chord adds at most 6 notes (Minor 11; there is no seven-note chord). Up/Down over 16 notes and 3 octaves is ${L} steps before it repeats (2 × 48 - 2); As Played, latched, 64 × 3 = ${64 * 3}. Drawn: 16 notes held, C3 to D5, Rate 1/16, Up/Down, 3 oct, Gate 50 %; the step now playing (step ${lit + 1}) in the lens's amber. With more than 12 pitches the bars are 3 high in place of 5.`, 1)}
+${src('Sources: edmprod.com/serum-2-arpeggiator/ (Serum 2: the pattern editor shows a bar at a time, an overview bar to move through up to 4 bars); u-he.com/products/hive/ (Hive 2: its 16-step sequencer, one page); Logic Pro\'s Arpeggiator (support.apple.com, a 16-step grid; snippet).')}
+${way('A', `Pages of 16 that follow the step playing, with a page mark ("${markA}")`, 1)}
+${fact('On the panel:', `16 steps across (${px(W / 16)} px each, as WP24 drew them); while it plays the page turns with the step playing; at rest the first page. The mark at the top right says the page and how many: ${pages} here. A pattern of 16 steps or fewer has no mark.`, 1)}
+${fact('Context:', 'Serum 2 pages its arp by the bar; sequencers page by 16.')}
+${fact('Consequence:', 'Gate, Swing, Ratchet and Accent stay readable at every length; the whole of a long pattern is seen only as it plays.')}
+${fact('Side effects:', 'build small, part of 4A. The page mark\'s letters are 9 px, 6.75 at 75 %.')}
+${pics('p4a', A, crop, 'A')}
+${way('B', 'The whole pattern shrunk into the screen')}
+${fact('On the panel:', `all ${L} steps across: ${px(W / L)} px a step, the bars ${px(Math.max(1, W / L * .5))} px wide; As Played latched (192 steps) would be 1.21 px a step.`, 1)}
+${fact('Consequence:', 'the pattern\'s whole shape at a glance; Gate, Swing and Ratchet are no longer readable, and at 75 % a step is under 2 px.')}
+${fact('Side effects:', 'build small.')}
+${pics('p4b', B, crop, 'B')}
+${way('C', 'The first 16 steps, the rest cut')}
+${fact('Consequence:', `steps 17 to ${L} are never seen, nor is the step playing once it passes 16. Side effects: build small.`)}
+${pics('p4c', C, crop, 'C')}`;
+}
+// ---- Part 5: Random and Random Walk ----
+function part5() {
+  const held = [60, 64, 67], oct = 2, ns = held.slice().sort((a, b) => a - b), N = ns.length, T = N * oct, at = i => ns[i % N] + 12 * Math.floor(i / N);
+  const lo = at(0), hi = at(T - 1), H = ARPSCR.h, W = ARPSCR.w - 2 * PAD, each = W / 16, Y = p => H - 8 - (p - lo) / (hi - lo) * (H - 16);
+  const span = (i, a, b, on) => `<rect x="${f2(PAD + i * each + 1)}" y="${f2(Y(b) - 2.5)}" width="${f2(each * .5)}" height="${f2(Y(a) - Y(b) + 5)}" rx="1" style="fill:${on ? '#ffb067' : '#e9e4d8'};opacity:${on ? 1 : .45};stroke:none" data-line="${on ? 'lit span' : 'span'}" data-col="${on ? '#ffb067' : '#e9e4d8'}" data-op="${on ? 1 : .45}" data-ground="#0e0e0f"/>`;
+  const lit = 5;
+  // A: Random, any note in any octave each step; Random Walk from the sweep's start, one up (1/2), one down (1/4) or none
+  const randA = beats(16, each) + Array.from({ length: 16 }, (_, i) => span(i, lo, hi, i === lit)).join('');
+  const walkA = beats(16, each) + Array.from({ length: 16 }, (_, i) => span(i, lo, at(Math.min(T - 1, i + 1)), i === lit)).join('');
+  // B: the notes as played, from the live record (a fixed draw here); the steps not yet played empty
+  let r = 7; const rnd = () => { r = (r * 1103515245 + 12345) % 2147483648; return r / 2147483648; };
+  const played = Array.from({ length: lit + 1 }, () => at(Math.floor(rnd() * T)));
+  let w = 0; const walked = Array.from({ length: lit + 1 }, () => { const u = rnd(); w = u < .5 ? w + 1 : u < .75 ? w - 1 : w; if (w < 0) w = 1; if (w >= T) w = T - 2; return at(w); });
+  const asPlayed = notes => beats(16, each) + notes.map((p, i) => `<rect x="${f2(PAD + i * each + 1)}" y="${f2(Y(p) - 2.5)}" width="${f2(each * .5)}" height="5" rx="1" style="fill:${i === lit ? '#ffb067' : '#e9e4d8'};stroke:none" data-line="${i === lit ? 'lit step' : 'step'}" data-col="${i === lit ? '#ffb067' : '#e9e4d8'}" data-op="1" data-ground="#0e0e0f"/>`).join('');
+  // C: the timing only, as ticks on the middle, and a die
+  const die = `<g transform="translate(${ARPSCR.w - 20} 6)"><rect x="0" y="0" width="13" height="13" rx="2.5" style="fill:none;stroke:#e9e4d8;stroke-width:1.2" data-line="die" data-col="#e9e4d8" data-op="1" data-ground="#0e0e0f"/>${[[3.5, 3.5], [6.5, 6.5], [9.5, 9.5]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="1.3" style="fill:#e9e4d8"/>`).join('')}</g>`;
+  const ticks = beats(16, each) + Array.from({ length: 16 }, (_, i) => `<rect x="${f2(PAD + i * each + 1)}" y="${f2(H / 2 - 2.5)}" width="${f2(each * .5)}" height="5" rx="1" style="fill:${i === lit ? '#ffb067' : '#e9e4d8'};stroke:none" data-line="${i === lit ? 'lit tick' : 'tick'}" data-col="${i === lit ? '#ffb067' : '#e9e4d8'}" data-op="1" data-ground="#0e0e0f"/>`).join('') + die;
+  const kn = p => [['Rate', '1/16', .5], ['Pattern', p, p === 'Random' ? .73 : .82], ['Octaves', '2 oct', .5], ['Gate', '50 %', .5], ['Swing', '0 %', 0]];
+  const crop = { x: 480, y: 322, w: 580, h: 146 };
+  const two = (id, L, a, b, title) => pics(id + 'r', arpBoard({ knobs: kn('Random'), pattern: a }), crop, `${L}, Random`) + pics(id + 'w', arpBoard({ knobs: kn('Random Walk'), pattern: b }), crop, `${L}, Random Walk`);
+  return `
+<h2 class="part">Part 5 · Random and Random Walk on the pattern screen</h2>
+<p class="ask"><b>Part 5.</b> For Random and Random Walk the arp draws its next note at each step (Arpeggiator.cpp), from a generator that Chance and Ratchet also draw from; the order cannot be known before it plays. What does the pattern screen draw for them? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn:', `C E G held, Octaves 2 (${T} notes in the sweep), Rate 1/16, Gate 50 %, the sixth step playing.`, 1)}
+${src('Sources: soundonsound.com/reviews/arturia-pigments (Pigments\' sequencer: each lane\'s randomness drawn as a range with its dice); audiofanzine.com, Cthulhu\'s manual (its random selection drawn as bars over the steps it may pick); edmprod.com/serum-2-arpeggiator/ (Serum 2: random rows in the pattern).')}
+${way('A', 'Each step drawn as the range of notes it can play', 1)}
+${fact('On the panel:', 'Random: every step a bar from the lowest to the highest note of the sweep. Random Walk: it starts at the lowest note and moves one up, one down or stays, so its range opens by one note a step from the start (a fan) and is the whole sweep after that; at rest and after a restart the fan; while it plays, the whole range. The step playing in amber; timing, Gate, Swing and the Rhythm\'s rests as for any pattern.', 1)}
+${fact('Context:', 'Pigments and Cthulhu draw randomness as the range it may pick from.')}
+${fact('Consequence:', 'true before it plays: what the notes can be and when they come.')}
+${fact('Side effects:', 'build small, part of 4A; no engine change.')}
+${two('p5a', 'A', randA, walkA)}
+${way('B', 'The notes as played, from the live record')}
+${fact('On the panel:', 'the steps already played at their notes, the next ones empty; at rest an empty screen with the beat lines.', 1)}
+${fact('Consequence:', 'what was heard, after it was heard; nothing before a key is pressed.')}
+${fact('Side effects:', 'build small to medium: the engine must put the note played into the live record beside 4A\'s step (4 bytes, no sound change, no saved format).')}
+${two('p5b', 'B', asPlayed(played), asPlayed(walked))}
+${way('C', 'The timing only, and a die')}
+${fact('On the panel:', 'the steps as ticks on the middle line with their timing, a die at the top right; no pitch.', 1)}
+${fact('Consequence:', 'says "random", draws nothing of the notes. Side effects: build small.')}
+${two('p5c', 'C', ticks, ticks)}`;
+}
+
+// ===================================================================================================================
+// ---- Part 6: the 2-second trace (held back in D486) ----
+function part6() {
+  const n = 120, X = i => 4 + 332 * i / (n - 1);              // 60 frames a second: the live record's values, 2 s
+  const mid = 46, amp = 32.2, both = v => mid - v * amp, fromFoot = v => 78.2 - 64.4 * v; // the chip's 20 +- 14 and 34 - 28 v, times 2.3
+  // Chaos at 1 Hz: new targets at irregular times around 1 s, through two one-poles (GlobalModulators.h)
+  let r = 11; const rnd = () => { r = (r * 1103515245 + 12345) % 2147483648; return r / 2147483648; };
+  const chaos = []; { let tgt = 0, s1 = 0, s2 = 0, next = 0; for (let i = 0; i < n + 60; i++) { if (i >= next) { tgt = rnd() * 2 - 1; next = i + 30 + Math.floor(rnd() * 60); } s1 += (tgt - s1) * .12; s2 += (s1 - s2) * .12; if (i >= 60) chaos.push(s2); } }
+  // LFO 1 on S&H at 4 Hz: a new value every 15 frames
+  const sh = []; { let v = 0; for (let i = 0; i < n; i++) { if (i % 15 === 0) v = rnd() * 2 - 1; sh.push(v); } }
+  // the mod wheel moved by hand: up over half a second, held, back down
+  const wheel = Array.from({ length: n }, (_, i) => { const t = i / 60; return t < .3 ? 0 : t < .8 ? (t - .3) / .5 * .7 : t < 1.4 ? .7 : t < 1.7 ? .7 - (t - 1.4) / .3 * .5 : .2; });
+  const LFO = ['var(--lfo)', '#5cc4b8|#0a756d'], INK = ['#e9e4d8', '#e9e4d8'];
+  const srcs = [['Chaos', chaos, both, LFO, 'Slow random movement'], ['LFO 1, S&H 4 Hz', sh, both, LFO, 'Steps at the rate'], ['Mod Wheel', wheel, fromFoot, INK, 'By hand']];
+  const midLine = `<path d="M4 ${mid} H336" style="stroke:var(--printdim);stroke-width:1;stroke-dasharray:2 3;opacity:.7"/>`;
+  const dot = (x, y) => `<circle cx="${f2(x)}" cy="${f2(y)}" r="3.5" style="fill:#e9e4d8;stroke:#0e0e0f;stroke-width:1" data-line="now dot" data-col="#e9e4d8" data-op="1" data-ground="#0e0e0f"/>`;
+  const pic = (L, [name, vs, Y, col]) => {
+    const now = Y(vs[n - 1]), mids = Y === both ? midLine : '';
+    if (L === 'A') { const d = vs.map((v, i) => `${i ? 'L' : 'M'}${f2(X(i))} ${f2(Y(v))}`).join(' '); return mids + line(d, col[0], { check: 'trace', hex: col[1] }) + dot(336, now); }
+    if (L === 'B') { const a = Math.min(...vs.map(Y)), b = Math.max(...vs.map(Y));
+      return mids + `<rect x="23" y="${f2(a)}" width="294" height="${f2(b - a)}" style="fill:${col[0]};opacity:.2;stroke:none"/>` + line(`M23 ${f2(a)} H317 M23 ${f2(b)} H317`, col[0], { w: 1, op: .6, check: 'range edge', hex: col[1] }) + line(`M23 ${f2(now)} H317`, col[0], { check: 'level line', hex: col[1] }); }
+    return mids + line(`M23 ${f2(now)} H317`, col[0], { check: 'level line', hex: col[1] });
+  };
+  const PX = 28, PY = 30, step = 368;
+  const board = L => `<div class="ab plate" style="left:17px;top:${PY - 9}px;width:${3 * 340 + 2 * 28 + 22}px;height:110px;padding:0" data-box="row plate"></div>`
+    + srcs.map((s, i) => capAt(PX + step * i, 2, `${s[0]} · ${s[4]}`) + rowPicture(PX + step * i, PY, pic(L, s), `row picture ${i + 1}`)).join('');
+  const crop = { x: 0, y: 0, w: 17 + 3 * 340 + 2 * 28 + 22 + 17, h: PY + 92 + 18 };
+  return `
+<h2 class="part">Part 6 · the last 2 seconds of a source with no shape (held back in D486)</h2>
+<p class="ask"><b>Part 6.</b> Chaos, Drift, S&amp;H, Smooth Random and the hand sources (Velocity, Key, Random, Aftertouch, Mod Wheel, Pitch Bend, Expression) have no fixed shape; the modulator row's large picture draws a line at the value now. Draw their last 2 seconds? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn in all three:', 'the row\'s 340 by 92 picture for Chaos (1 Hz), LFO 1 on S&amp;H at 4 Hz, and the Mod Wheel moved by hand, from 120 values: the live record\'s, one a frame at 60 frames a second. Both-way sources about the dashed middle, the rest from the foot, as today\'s line; the LFO family in its teal, the hand sources in the screen\'s ink, as today.', 1)}
+${src('Sources: u-he Hive 2 user guide (its Scope: "scrolls like a heart rate monitor", up to four traces; gear4music.com pdf of the guide, p. 59); kilohearts.com/docs/modulation (Phase Plant: each modulator\'s small live display); FabFilter Twin 3 draws no trace for its random sources (fabfilter.com/help/twin/using/modulation).')}
+${way('A', 'A trace of the last 2 seconds, the newest at the right', 1)}
+${fact('On the panel:', 'the value as a line from 2 s ago (left) to now (right), scrolling, the dot at its right end at the value now; S&amp;H drawn as steps; a source per voice follows the newest voice, as the line does today; at rest it runs flat at the value.', 1)}
+${fact('Context:', 'Hive 2\'s Scope does exactly this; it shows how fast and how far a random source wanders, which one value cannot.')}
+${fact('Consequence:', 'Chaos\'s and Drift\'s pace and range are seen; a hand gesture is seen after it is made.')}
+${fact('Side effects:', 'build small: the panel keeps the last 120 values of the shown source from the live record (no engine change, no saved format). It samples at the frame rate: an S&amp;H faster than 30 Hz, or Chaos at its fastest, aliases into slower steps (the trace is honest about the pace only up to 30 Hz). At 4 frames a second while the window sleeps it stalls; it is drawn only on the row, not on the chips.')}
+${pics('p6a', board('A'), crop, 'A', { looks: BOTH })}
+${way('B', 'The value now, with its range over the last 2 seconds')}
+${fact('On the panel:', 'today\'s line at the value, over a shaded band from the lowest to the highest value of the last 2 s.', 1)}
+${fact('Context:', 'a meter\'s peak hold; no synth reference found that draws a modulator so.')}
+${fact('Consequence:', 'how far it wanders, not how fast. Side effects: build small, as A.')}
+${pics('p6b', board('B'), crop, 'B', { looks: GRAPHITE })}
+${way('C', 'The line at the value, as today')}
+${fact('Consequence:', 'one value; its movement is seen only as the line moves. Side effects: none.')}
+${pics('p6c', board('C'), crop, 'C', { looks: GRAPHITE })}`;
+}
+
+// ===================================================================================================================
+// ---- Part 7: the layers' key zones (held back in D486) ----
+const KEYS = { gx: 105, gw: 1158, gh: 56, kx: 107, kw: 1154, ky: 3, kh: 50, whites: 35, first: 36 };
+function part7() {
+  const y = 10, kwhite = KEYS.kw / KEYS.whites;
+  let keys = `<div class="kground" style="left:${KEYS.gx}px;top:${y}px;width:${KEYS.gw}px;height:${KEYS.gh}px" data-box="keys ground"></div>`;
+  for (let i = 0; i < KEYS.whites; i++) keys += `<div class="wkey" style="left:${f2(KEYS.kx + i * kwhite + 1)}px;top:${y + KEYS.ky}px;width:${f2(kwhite - 2)}px;height:${KEYS.kh}px"></div>`;
+  [0, 1, 3, 4, 5].forEach(b => { for (let o = 0; o < 5; o++) keys += `<div class="bkey" style="left:${f2(KEYS.kx + (o * 7 + b + 1) * kwhite - .0105 * KEYS.kw)}px;top:${y + KEYS.ky}px;width:${f2(.019 * KEYS.kw)}px;height:32px"></div>`; });
+  // the defaults (PartParameters.cpp): A 0 to 59, B 60 to 127; shown C2 (36) to B6 (95): A over 14 white keys, B over 21
+  const split = KEYS.kx + 14 * kwhite, zones = [['A', KEYS.kx, split], ['B', split, KEYS.kx + KEYS.kw]];
+  const margin = y + KEYS.gh;                                   // the 12 under the ground, to the frame's edge
+  const letterW = silkW('A');
+  const A = keys + zones.map(([L, a, b]) => at(a + 2, margin + 1, `<div style="height:10px;display:flex;align-items:center">${silk(L, true, 'data-txt="zone letter"')}</div>`)
+    + `<div class="zline" style="left:${f2(a + 2 + letterW + 4)}px;top:${margin + 5}px;width:${f2(b - a - letterW - 8)}px" data-cline="zone ${L} line"></div>`).join('');
+  const B = keys + zones.map(([L, a, b]) => `<svg class="ab" style="left:${f2(a + 2)}px;top:${y + KEYS.gh - 3}px;overflow:visible" width="${f2(b - a - 4)}" height="3"><path d="M0 1.5 H${f2(b - a - 4)}" style="stroke:#e9e4d8;stroke-width:2;${L === 'B' ? 'stroke-dasharray:6 3;' : ''}" data-line="zone ${L} line in the ground" data-col="#e9e4d8" data-op="1" data-ground="#0c0c0d"/></svg>`).join('');
+  Object.assign(M, { p7: { margin: 12, letterTop: 1, lineTop: 5, split, letterW } });
+  const crop = { x: 95, y: 0, w: 1176, h: y + KEYS.gh + 12 + 1 + 8 };
+  return `
+<h2 class="part">Part 7 · the layers' key zones under the keys (held back in D486)</h2>
+<p class="ask"><b>Part 7.</b> With the Layer Mode on Split, layer A plays its key zone and B its own (A C-1 to B3, B C4 to G9 by default); only the play strip's room line says "SPLIT". Mark the zones under the on-screen keys? A, B or C; <b>A is recommended</b>.</p>
+${fact('Measured first:', 'the keys row is 69 high: the keys\' ground 56 (the keys 3 to 53 inside it; its top 3 carry the line of your keyboard, D431), a margin of 12, the frame\'s edge 1. The margin is the only free room: a 9.5 px letter and a 2 px line fit in it. The ground\'s foot under the keys is 3 px: a line fits, no letter. There is no Mixer page in the new panel (the old panel\'s slot page is gone), and no control on it sets the Layer Mode, the key zones or the velocity split: they come from a sound (its "parts = split" line) or the host. No factory sound uses Split or Velocity today. Velocity zones have no place on the keys: the room line already says "VELOCITY 64".', 1)}
+${src('Sources: ableton.com/en/manual/instrument-drum-and-effect-racks/ (Ableton\'s Instrument Rack: key and velocity zones as bars over a keyboard ruler, one per chain); Native Instruments Kontakt and Komplete Kontrol (zones as coloured key ranges; snippets); forum.arturia.com/t/split-keyboard-in-pigments/4451 (Pigments has no key split).')}
+${way('A', 'Thin lines lettered A and B in the margin under the keys, while Split is on', 1)}
+${fact('On the panel:', 'under each zone a 2 px line in the lettering\'s ink, its letter at its left end; nothing in Stack or Velocity.', 1)}
+${fact('Context:', 'Ableton\'s zone bars over its keyboard, the reference for this part.')}
+${fact('Consequence:', 'a split sound shows which keys play which layer; with no control to set it, it is a read-out.')}
+${fact('Side effects:', 'build small: two lines and two letters from mix.keyLow and keyHigh; the screen reader says the zones with the keys\' name. At 75 % the letters are 7.1 px.')}
+${pics('p7a', A, crop, 'A', { looks: BOTH })}
+${way('B', 'Lines in the ground\'s foot under the keys, B dashed, no letters')}
+${fact('On the panel:', 'as your keyboard\'s line on the ground\'s top edge, a line on its foot; A solid, B dashed; the hint line names them when the pointer is on the keys.', 1)}
+${fact('Consequence:', 'quieter; which line is which is read from the dash or the hint line. Side effects: build small.')}
+${pics('p7b', B, crop, 'B', { looks: GRAPHITE })}
+${way('C', 'Not drawn: the room line\'s "SPLIT" only')}
+${fact('Consequence:', 'as today. Side effects: none; revisit when the panel gets a Layer Mode control.')}
+${pics('p7c', keys, crop, 'C', { looks: GRAPHITE })}`;
+}
+
+// ===================================================================================================================
+const doc = document.getElementById('doc');
+const head = SHOT ? '' : `<h1>CoolSynth: 0.9.8, the growing card and the drags, seven choices</h1>
+<p class="fact">WP25: the forks left by the user's WP24 picks (D486: the Arp box's steps and chord, the card grown by a click on its screen, the envelope dragged on the modulator row, the sample's marks and the filter's point in the grown card, the Wavetable's Position dragged on its screen) and the two items held back. Every part shows only its options, at true size from the code's measures, in Graphite (Silver where colour decides); what an option adds is outlined in blue dashes. Settled points without a fork are in WP25 with their reasons.</p>
+<div id="result">Checking…</div>`;
+const parts = [part1, part2, part3, part4, part5, part6, part7];
+doc.innerHTML = head + parts.map((fn, i) => SHOT === 0 || SHOT === i + 1 ? fn() : '').join('')
+  + (SHOT ? '' : `<h2 class="part">The check</h2><p class="fact">Every word against the colour under it in both looks (new words must reach 4.5 to 1); every new line, dot and handle against its ground (3 to 1, WCAG 1.4.11); no word over another word or part; no part overlapping another but a plate holding it. Offsets in design pixels.</p><ul class="meas" id="meas"></ul>`);
+meas.remove();
+await document.fonts.ready;
+
+// ===================================================================================================================
+// ---- the check (screens-picks.html), with a colour per look ("graphite|silver") and lines drawn as boxes ----
+const hex = s => { s = s.trim(); if (s[0] !== '#') return null; if (s.length === 4) s = '#' + [...s.slice(1)].map(c => c + c).join(''); return { r: parseInt(s.slice(1, 3), 16), g: parseInt(s.slice(3, 5), 16), b: parseInt(s.slice(5, 7), 16), a: 1 }; };
+const rgb = s => { if (!s) return null; if (s.trim()[0] === '#') return hex(s); const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+const lum = c => .2126 * lin(c.r) + .7152 * lin(c.g) + .0722 * lin(c.b);
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+function groundOf(el) { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= .999) break; } }
+  let g = { r: 0, g: 0, b: 0, a: 1 }; for (let i = layers.length - 1; i >= 0; i--) g = over(layers[i], g); return g; }
+const opac = (el, stop) => { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
+const textRect = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+const zoomOf = () => +(document.body.style.zoom || 1);
+const inter = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+const inside = (a, b, t = .15) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
+const GROUNDS = '.plate, .cardp, .scr, .kground';
+const groundAt = (pic, r) => { const xs = (r.left + r.right) / 2, ys = (r.top + r.bottom) / 2;
+  const under = [...pic.querySelectorAll(GROUNDS)].filter(p => { const b = p.getBoundingClientRect(); return xs >= b.left && xs <= b.right && ys >= b.top && ys <= b.bottom; });
+  return groundOf(under.pop() || pic); };
+function colours(el) {
+  const cs = getComputedStyle(el), c = rgb(cs.color), pic = el.closest('[data-pic]');
+  let grounds; const ownBg = rgb(cs.backgroundColor);
+  if (ownBg && ownBg.a > .99) grounds = [ownBg];
+  else if (el.dataset.bg) grounds = el.dataset.bg.split('|').map(hex);
+  else if (el.closest('.cap2')) { const cp = getComputedStyle(el.closest('.cap2')); grounds = [cp.getPropertyValue('--captop'), cp.getPropertyValue('--capbottom')].map(hex); }
+  else grounds = [groundAt(pic, textRect(el))];
+  return { fg: { ...c, a: c.a * opac(el, pic.parentElement) }, grounds };
+}
+const byLook = (s, look) => { const p = s.split('|'); return p[look === 'Silver' && p[1] ? 1 : 0]; };
+function check(fails, out) {
+  const z = zoomOf();
+  document.querySelectorAll('[data-pic]').forEach(pic => {
+    const look = pic.dataset.look, where = `${pic.dataset.pic} ${look}`;
+    const texts = [...pic.querySelectorAll('[data-txt]')].filter(e => e.textContent.trim());
+    const boxes = [...pic.querySelectorAll('[data-box]')].filter(b => !/plate$|ground$/.test(b.dataset.box));
+    texts.forEach(el => {
+      const Rt = textRect(el), name = el.textContent.trim(), built = el.dataset.built !== undefined;
+      const { fg, grounds } = colours(el); let worst = 99;
+      grounds.forEach(g => { worst = Math.min(worst, ratio(over(fg, g), g)); });
+      out.contrast.push([pic.dataset.pic, look, el.dataset.txt, name, worst, built]);
+      if (worst < 4.5 && !built) fails.push(`${where} "${name}": ${worst.toFixed(2)} to 1`);
+      texts.forEach(w => { if (w === el || w.contains(el) || el.contains(w)) return; const a = inter(Rt, textRect(w)); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over "${w.textContent.trim()}" (${(a / z / z).toFixed(2)} px²)`); });
+      boxes.forEach(b => { if (b.contains(el) || el.dataset.on === b.dataset.box) return; const a = inter(Rt, b.getBoundingClientRect()); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over ${b.dataset.box} (${(a / z / z).toFixed(2)} px²)`); });
+    });
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { if (a.contains(b) || b.contains(a)) return; const ar = inter(a.getBoundingClientRect(), b.getBoundingClientRect()); if (ar > .25 * z * z) fails.push(`${where} ${a.dataset.box} overlaps ${b.dataset.box} (${(ar / z / z).toFixed(2)} px²)`); }));
+    pic.querySelectorAll('.scr').forEach(s => { const r = s.getBoundingClientRect(); const plate = [...pic.querySelectorAll('.cardp, .plate')].find(p => inside(r, p.getBoundingClientRect(), .5));
+      if (!plate) fails.push(`${where} ${s.dataset.box} lies outside every plate`); });
+    // lines, dots and handles drawn on a ground: 3 to 1
+    [...pic.querySelectorAll('[data-line]')].forEach(l => { if (!l.dataset.col) return; const c = { ...hex(byLook(l.dataset.col, look)), a: +l.dataset.op }, g = hex(byLook(l.dataset.ground, look)), r = ratio(over(c, g), g);
+      out.lines.push([pic.dataset.pic, look, l.dataset.line, r]); if (r < 3) fails.push(`${where} ${l.dataset.line}: ${r.toFixed(2)} to 1 on its ground`); });
+    [...pic.querySelectorAll('[data-cline]')].forEach(l => { const c = rgb(getComputedStyle(l).backgroundColor), g = groundAt(pic, l.getBoundingClientRect()), r = ratio(c, g);
+      out.lines.push([pic.dataset.pic, look, l.dataset.cline, r]); if (r < 3) fails.push(`${where} ${l.dataset.cline}: ${r.toFixed(2)} to 1 on its ground`); });
+  });
+}
+const first = (id, look = 'Graphite') => document.querySelector(`[data-pic="${id}"][data-look="${look}"]`);
+function measures() {
+  const z = zoomOf(), out = [], B = p => p.querySelector('.board').getBoundingClientRect();
+  const rel = (el, p) => { const r = el.getBoundingClientRect(), b = B(p); return { l: (r.left - b.left) / z, t: (r.top - b.top) / z, r: (r.right - b.left) / z, b: (r.bottom - b.top) / z }; };
+  // Part 1: the heights, the feet and the large screens on the card's lines
+  if (M.p1) { const m = M.p1; out.push(`p1: G2 Sample, ${m.rows} further rows: unfolded ${m.unfoldedH}, grown ${GROWN}, B ${m.bH}, C ${m.cH}; the window's foot ${px(m.open)} under the card (every row open), ${px(m.small)} (smallest); past the smallest foot: unfolded ${px(m.unfoldedH - m.small)}, B ${px(m.bH - m.small)}, C ${px(m.cH - m.small)}; grown ${px(GROWN - m.small)} (fits)`);
+    ['p1a', 'p1b', 'p1c'].forEach(id => { const p = first(id); if (!p) return; p.querySelectorAll('[data-box="large screen"]').forEach(l => { const s = rel(l, p), c = [...p.querySelectorAll('.cardp')].map(c => rel(c, p)).find(c => s.l >= c.l && s.r <= c.r), sm = [...p.querySelectorAll('[data-box="card screen"]')].map(x => rel(x, p)).find(x => x.l >= c.l && x.r <= c.r);
+      const seps = [...p.querySelectorAll('[data-sep]')].map(x => rel(x, p)).filter(x => x.l >= c.l && x.r <= c.r).map(x => px(x.t - c.t));
+      out.push(`${id}: the large screen's left ${px(s.l - sm.l)} from the small screen's, its top ${px(s.t - c.t)} in the card, its right ${px(c.r - s.r)} inside the card's edge, its foot ${px(c.b - s.b)} above the card's foot; the lines at ${seps.join(', ')}`); }); }); }
+  // Part 2: the points and the pointer
+  if (M.p2) { const m = M.p2; out.push(`p2: start: peak ${px(m.start[2])}, corner ${px(m.start[4])}, sustain to ${px(m.start[5])}, end ${px(m.start[6])} (attack ${px(m.start[2] - m.start[1])}, decay ${px(m.start[4] - m.start[3])}, release ${px(m.start[6] - m.start[5])}); held scale ${px(m.k)} px/s; the pointer's way at 180 px a travel ${px(m.moved)} px (Shift: ${px(m.moved * FINE / DRAG)})`);
+    out.push(`p2: A held: point and pointer at ${px(m.pA)} (0 apart); B held: pointer ${px(m.pB)}, point ${px(m.drawnB)} (${px(m.drawnB - m.pB)} apart; dead zone 0 to ${px(m.deadTo * 1000)} ms); C held: point 336, pointer ${px(m.pA)} (${px(336 - m.pA)} apart); end: attack ${px(m.end[2] - m.end[1])}, decay ${px(m.end[4] - m.end[3])}, release ${px(m.end[6] - m.end[5])}`);
+    out.push(`p2: points ${PT} px (${PT * .75} at 75 %, ${PT * .5} at 50 %); hit circles 20, 15, 10; the floor ${FLOOR} px (${FLOOR * .75} at 75 %)`); }
+  // Part 3: the handles
+  if (M.p3) { const m = M.p3; out.push(`p3: handle centres on the large screen: ${m.cs.map(c => `${c[2]} ${px(c[0])}, ${px(c[1])}`).join('; ')}; handles ${HANDLE} (${HANDLE * .75} at 75 %), hit ${HIT} (${HIT * .75} at 75 %, ${HIT * .5} at 50 %); Loop Start and Loop End at the shortest loop (64 frames, ${px(m.frames64)} px on a 2 s recording): centres ${px(m.gapAtZero)} apart, their hit circles overlap and the press goes to the handle on its side of the middle between them`); }
+  // Part 4 and 5: the pattern screen and its mark
+  if (M.p4) { const m = M.p4; out.push(`p4: Up/Down, 16 notes, 3 oct: ${m.L} steps, ${m.pages} pages; A ${px(m.eachA)} px a step; B ${px(m.eachB)} px a step, bars ${px(m.barB)} wide; As Played latched ${m.asPlayed} steps`);
+    const p = first('p4a'); if (p) { const s = rel(p.querySelector('[data-box="pattern screen"]'), p), k = rel(p.querySelector('[data-txt="page mark"]'), p), pl = rel(p.querySelector('[data-box="arp plate"]'), p), kn = [...p.querySelectorAll('.knobsvg')].map(x => rel(x, p));
+      out.push(`p4a: the pattern screen's top ${px(s.t - kn[0].t)} from the knobs' tops, its right ${px(pl.r - s.r)} and foot ${px(pl.b - s.b)} inside the plate's edge, ${px(s.l - (kn[4].l - 2 + 48))} after Swing's box; the page mark's right ${px(s.r - k.r)} and top ${px(k.t - s.t)} inside the screen`); } }
+  // Part 7: the zone lines against the keys' ground and the frame's edge
+  if (M.p7) { const p = first('p7a'); if (p) { const g = rel(p.querySelector('[data-box="keys ground"]'), p), ls = [...p.querySelectorAll('[data-cline]')].map(x => rel(x, p)), lt = [...p.querySelectorAll('[data-txt="zone letter"]')].map(x => rel(x, p));
+      out.push(`p7a: the margin ${M.p7.margin} under the ground (${px(g.b)}) to the frame's edge (${px(g.b + 12)}); the letters ${px(lt[0].t - g.b)} to ${px(lt[0].b - g.b)} under the ground; the lines ${px(ls[0].t - g.b)} to ${px(ls[0].b - g.b)} under it; ${px(g.b + 12 - ls[0].b)} above the edge; A's line ends ${px(ls[1].l - ls[0].r)} before B's letter's line starts; the split at ${px(M.p7.split)} (C4's left)`); } }
+  return out;
+}
+window.__test = () => { const fails = [], out = { contrast: [], lines: [] }; check(fails, out); return { ok: fails.length === 0, fails, out }; };
+window.__measures = () => { const t = window.__test(); return { offsets: measures(), contrast: t.out.contrast, lines: t.out.lines }; };
+function report() {
+  const t = window.__test(), r = document.getElementById('result');
+  const m = window.__measures(), byKind = {};
+  m.contrast.forEach(([id, look, kind, text, cr, built]) => { const k = `${built ? 'as built' : 'new'} · ${look} · ${kind}`; (byKind[k] = byKind[k] || []).push([text, cr, id]); });
+  const lines = Object.entries(byKind).sort().map(([k, l]) => { const lo = l.reduce((a, b) => b[1] < a[1] ? b : a); return `words ${k}: lowest ${lo[1].toFixed(2)} to 1 ("${lo[0]}", ${lo[2]}), ${l.length} words`; });
+  const byLine = {}; m.lines.forEach(([id, look, kind, cr]) => { const k = `${look} · ${kind}`; byLine[k] = Math.min(byLine[k] || 99, cr); });
+  const ls = Object.entries(byLine).sort().map(([k, v]) => `line ${k}: lowest ${v.toFixed(2)} to 1`);
+  document.body.dataset.result = JSON.stringify({ ok: t.ok, fails: t.fails, offsets: m.offsets, lines: ls, words: lines });
+  if (!r) return;
+  r.textContent = `window.__test() at zoom ${px(zoomOf())}: ${t.ok ? 'ok, no fails' : t.fails.length + ' fails: ' + t.fails.slice(0, 8).join(' | ')}`;
+  r.style.color = t.ok ? '#9fd06a' : '#ff8496';
+  document.getElementById('meas').innerHTML = [...m.offsets, ...ls, ...lines].map(l => `<li>${l}</li>`).join('');
+}
+const setZoom = zz => { document.body.style.zoom = zz === 'dpr' ? 1 / devicePixelRatio : 1; document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.z === zz)); report(); };
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => setZoom(t.dataset.z)));
+setZoom('1');
+document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
