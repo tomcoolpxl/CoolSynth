@@ -32,6 +32,8 @@
 #include "presets/PatchState.h"
 #include "presets/SampleKeys.h"
 #include "synth/v3/AudioWorkers.h"
+#include "synth/v3/InstrumentCatalogue.h"
+#include "synth/v3/SampleLibrary.h"
 #include "synth/v3/UserLibrary.h"
 
 namespace
@@ -1378,14 +1380,38 @@ const juce::String SynthAudioProcessor::getProgramName(int index)
 bool SynthAudioProcessor::loadSampledInstrumentsNow()
 {
     bool allThere = true;
-    forEachSampledStyle([&](const coolsynth::synth::v3::LoadedStyle* style) { allThere = allThere && style != nullptr; });
+    forEachSampledStyle([&](int, int, const coolsynth::synth::v3::LoadedStyle* style) { allThere = allThere && style != nullptr; });
     return allThere;
+}
+
+juce::StringArray SynthAudioProcessor::sampledInstrumentProblems()
+{
+    namespace sv3 = coolsynth::synth::v3;
+    auto& library = sv3::SampleLibrary::instance();
+    juce::StringArray problems;
+    forEachSampledStyle([&](int instrument, int style, const sv3::LoadedStyle* loaded)
+    {
+        if (loaded != nullptr)
+            return;
+        const auto& entry = sv3::InstrumentCatalogue::instance().at(instrument);
+        const auto name = juce::String(entry.name)
+                          + (style >= 0 && style < static_cast<int>(entry.styles.size()) ? " (" + juce::String(entry.styles[static_cast<std::size_t>(style)].name) + ")" : juce::String());
+        // The library keeps the last style that did not fit; it is this one's reason only if it names it.
+        const auto problem = library.memoryReport().problem;
+        if (! library.installed(instrument, style))
+            problems.addIfNotAlreadyThere(name + " is not installed in " + library.root().getFullPathName());
+        else if (problem.startsWith(name))
+            problems.addIfNotAlreadyThere(problem);
+        else
+            problems.addIfNotAlreadyThere(name + " was still loading after a minute");
+    });
+    return problems;
 }
 
 bool SynthAudioProcessor::sampledInstrumentRange(int& lowestNote, int& highestNote)
 {
     int lowest = 128, highest = -1;
-    forEachSampledStyle([&](const coolsynth::synth::v3::LoadedStyle* style)
+    forEachSampledStyle([&](int, int, const coolsynth::synth::v3::LoadedStyle* style)
     {
         if (style != nullptr && ! style->zones.empty())
         {
@@ -1418,7 +1444,8 @@ void SynthAudioProcessor::forEachSampledStyle(Visit&& visit)
             if (which < sv3::SampleGenerator::firstInstrument)
                 continue;
             const int style = static_cast<int>(std::lround(sv3::descriptorToUnits(d.params[sv3::SampleGenerator::style], generator.p[sv3::SampleGenerator::style])));
-            visit(sv3::SampleLibrary::instance().loadNow(which - sv3::SampleGenerator::firstInstrument, style));
+            const int instrument = which - sv3::SampleGenerator::firstInstrument;
+            visit(instrument, style, sv3::SampleLibrary::instance().loadNow(instrument, style));
         }
 }
 

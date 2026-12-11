@@ -257,7 +257,8 @@ int main(int argc, char* argv[])
         if (auto* styleParameter = processor.getValueTreeState().getParameter("pA.g1.p8"))
             styleParameter->setValueNotifyingHost(styleParameter->getValueForText(juce::String(styleText.getIntValue() + 1))); // the parameter shows styles from 1
     if (! processor.loadSampledInstrumentsNow())
-        std::cerr << "a sampled instrument of this preset is not installed: it will be silent\n";
+        for (const auto& problem : processor.sampledInstrumentProblems()) // the library's own reason (TODO 43)
+            std::cerr << "a sampled instrument of this preset will be silent: " << problem << "\n";
     if (! processor.loadUserSoundsNow())
         std::cerr << "a file of the user's this preset names is missing or unreadable: its slot will be silent\n";
 
