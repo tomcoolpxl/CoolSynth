@@ -1,0 +1,133 @@
+one-shot zones: 1324, their last 10 ms over -60 dBFS: 90
+# end dBFS | style file root vel | length s | peak dBFS | decay over the last 0.5 s dB/s | s back to 20 dB above the end | to 30 dB above
+   -47.3  keys/old-upright/upright             003.flac root  24 vel 81-127    17.72 s  peak   -0.1  decay   -5.6 dB/s  +20 dB at 12.90 s  +30 dB at 15.85 s before the end
+   -47.8  keys/old-upright/upright             012.flac root  36 vel 111-127   21.58 s  peak   -0.1  decay   +9.0 dB/s  +20 dB at 17.70 s  +30 dB at 19.45 s before the end
+   -48.2  mallets-and-bells/tubular-bells/a    016.flac root  76 vel 0-83      10.69 s  peak  -33.8  decay   -3.3 dB/s  +20 dB at 10.69 s  +30 dB at 10.69 s before the end
+   -48.5  mallets-and-bells/tubular-bells/a    006.flac root  66 vel 0-83      10.65 s  peak  -20.2  decay   -0.2 dB/s  +20 dB at  9.13 s  +30 dB at 10.65 s before the end
+   -49.6  mallets-and-bells/tubular-bells/a    003.flac root  62 vel 84-127    19.61 s  peak   -1.6  decay   +4.3 dB/s  +20 dB at 15.79 s  +30 dB at 18.24 s before the end
+   -49.6  strings/cellos/pizzicato             047.flac root  74 vel 63-127     1.00 s  peak   -9.9  decay  +37.9 dB/s  +20 dB at  0.77 s  +30 dB at  0.92 s before the end
+   -49.8  mallets-and-bells/tubular-bells/a    008.flac root  68 vel 0-83      12.53 s  peak  -20.7  decay   +4.8 dB/s  +20 dB at 11.40 s  +30 dB at 12.53 s before the end
+   -50.0  keys/old-upright/upright             015.flac root  43 vel 61-110    13.75 s  peak   -6.9  decay   -7.1 dB/s  +20 dB at  9.32 s  +30 dB at 13.07 s before the end
+   -50.0  keys/old-upright/upright             021.flac root  48 vel 61-110    12.16 s  peak   -9.6  decay   -2.5 dB/s  +20 dB at 10.64 s  +30 dB at 11.59 s before the end
+   -50.5  keys/old-upright/upright             023.flac root  48 vel 111-127   19.91 s  peak   -0.1  decay   -6.2 dB/s  +20 dB at 14.19 s  +30 dB at 18.59 s before the end
+   -50.9  keys/fm-keys/clav                    010.flac root  36 vel 66-99      7.35 s  peak  -20.3  decay   -3.9 dB/s  +20 dB at  4.83 s  +30 dB at  7.18 s before the end
+   -51.0  strings/cellos/pizzicato             002.flac root  36 vel 63-127     3.71 s  peak  -12.3  decay  +33.8 dB/s  +20 dB at  2.68 s  +30 dB at  3.38 s before the end
+   -51.3  keys/fm-keys/e-piano                 003.flac root  28 vel 0-65      11.20 s  peak  -22.9  decay   -2.1 dB/s  +20 dB at 10.57 s  +30 dB at 11.20 s before the end
+   -51.6  mallets-and-bells/hand-chimes/mallets 000.flac root  60 vel 0-127     12.97 s  peak  -15.0  decay   -4.6 dB/s  +20 dB at  8.75 s  +30 dB at 12.90 s before the end
+   -51.8  mallets-and-bells/tubular-bells/a    000.flac root  60 vel 0-83      10.84 s  peak  -20.5  decay   -1.1 dB/s  +20 dB at  9.72 s  +30 dB at 10.84 s before the end
+   -52.1  keys/old-upright/upright             068.flac root  96 vel 0-60       3.09 s  peak  -26.5  decay   -6.1 dB/s  +20 dB at  3.09 s  +30 dB at  3.09 s before the end
+   -52.2  mallets-and-bells/tubular-bells/a    007.flac root  66 vel 84-127    13.19 s  peak   -1.0  decay   +3.2 dB/s  +20 dB at  5.66 s  +30 dB at  8.91 s before the end
+   -52.5  keys/old-upright/upright             010.flac root  36 vel 61-110    13.49 s  peak   -9.3  decay  -17.8 dB/s  +20 dB at 11.86 s  +30 dB at 13.21 s before the end
+   -52.7  mallets-and-bells/tubular-bells/a    011.flac root  70 vel 84-127    12.57 s  peak   -1.0  decay   +6.6 dB/s  +20 dB at  8.29 s  +30 dB at 11.04 s before the end
+   -52.8  keys/fm-keys/clav                    000.flac root  24 vel 0-65       9.85 s  peak  -33.1  decay   -2.4 dB/s  +20 dB at  9.27 s  +30 dB at  9.85 s before the end
+   -52.8  keys/old-upright/upright             070.flac root  96 vel 61-110     3.24 s  peak  -10.5  decay   -2.4 dB/s  +20 dB at  2.87 s  +30 dB at  3.12 s before the end
+   -52.8  mallets-and-bells/tubular-bells/a    012.flac root  72 vel 0-83      19.83 s  peak  -23.1  decay   -7.0 dB/s  +20 dB at 17.86 s  +30 dB at 19.83 s before the end
+   -53.0  keys/fm-keys/clav                    013.flac root  40 vel 66-99      5.66 s  peak  -20.5  decay   -5.7 dB/s  +20 dB at  3.48 s  +30 dB at  5.18 s before the end
+   -53.0  keys/old-upright/upright             032.flac root  60 vel 0-60       6.64 s  peak  -31.1  decay   -2.9 dB/s  +20 dB at  6.51 s  +30 dB at  6.64 s before the end
+   -53.2  keys/old-upright/upright             005.flac root  31 vel 0-60       7.70 s  peak  -28.3  decay   +2.3 dB/s  +20 dB at  6.77 s  +30 dB at  7.70 s before the end
+   -53.2  keys/old-upright/upright             005.flac root  31 vel 0-80       7.70 s  peak  -28.3  decay   +2.3 dB/s  +20 dB at  6.77 s  +30 dB at  7.70 s before the end
+   -53.2  keys/old-upright/upright             063.flac root  91 vel 61-110     4.85 s  peak  -10.6  decay  +13.2 dB/s  +20 dB at  4.03 s  +30 dB at  4.48 s before the end
+   -53.3  mallets-and-bells/tubular-bells/a    010.flac root  70 vel 0-83      11.90 s  peak  -29.3  decay   +4.2 dB/s  +20 dB at 11.90 s  +30 dB at 11.90 s before the end
+   -53.3  mallets-and-bells/tubular-bells/a    005.flac root  64 vel 84-127    17.82 s  peak   -9.1  decay   -2.5 dB/s  +20 dB at 13.25 s  +30 dB at 15.90 s before the end
+   -53.5  mallets-and-bells/tubular-bells/a    004.flac root  64 vel 0-83      11.77 s  peak  -29.3  decay   -0.3 dB/s  +20 dB at 11.77 s  +30 dB at 11.77 s before the end
+   -53.5  keys/fm-keys/e-piano                 011.flac root  36 vel 100-127   12.08 s  peak  -13.5  decay   -3.0 dB/s  +20 dB at  8.71 s  +30 dB at 11.91 s before the end
+   -53.7  keys/fm-keys/clav                    009.flac root  36 vel 0-65       5.10 s  peak  -33.2  decay   -3.8 dB/s  +20 dB at  4.88 s  +30 dB at  5.10 s before the end
+   -53.7  keys/old-upright/upright             035.flac root  60 vel 111-127   18.47 s  peak   -0.1  decay   +5.7 dB/s  +20 dB at 11.34 s  +30 dB at 15.64 s before the end
+   -53.8  keys/fm-keys/e-piano                 006.flac root  32 vel 0-65      10.76 s  peak  -22.1  decay   -2.0 dB/s  +20 dB at  9.23 s  +30 dB at 10.76 s before the end
+   -53.9  mallets-and-bells/tubular-bells/a    009.flac root  68 vel 84-127    14.70 s  peak   -1.1  decay   -7.9 dB/s  +20 dB at  5.03 s  +30 dB at 10.08 s before the end
+   -53.9  keys/fm-keys/e-piano                 000.flac root  24 vel 0-65      11.44 s  peak  -24.0  decay   -0.6 dB/s  +20 dB at 11.22 s  +30 dB at 11.44 s before the end
+   -54.1  keys/fm-keys/clav                    003.flac root  28 vel 0-65       7.40 s  peak  -33.2  decay   -2.9 dB/s  +20 dB at  6.88 s  +30 dB at  7.40 s before the end
+   -54.1  keys/old-upright/upright             039.flac root  67 vel 61-110    12.67 s  peak  -10.8  decay   -8.4 dB/s  +20 dB at  9.44 s  +30 dB at 10.99 s before the end
+   -54.2  keys/fm-keys/clav                    008.flac root  32 vel 100-127   12.00 s  peak  -13.1  decay   -3.6 dB/s  +20 dB at  6.03 s  +30 dB at  8.93 s before the end
+   -54.2  keys/old-upright/upright             076.flac root 103 vel 61-110     2.50 s  peak   -9.3  decay   +0.7 dB/s  +20 dB at  2.12 s  +30 dB at  2.32 s before the end
+   -54.3  keys/fm-keys/clav                    012.flac root  40 vel 0-65       3.70 s  peak  -33.2  decay   -5.6 dB/s  +20 dB at  3.43 s  +30 dB at  3.70 s before the end
+   -54.5  keys/fm-keys/clav                    004.flac root  28 vel 66-99     11.66 s  peak  -20.1  decay   -2.7 dB/s  +20 dB at  6.84 s  +30 dB at 10.24 s before the end
+   -54.5  keys/fm-keys/clav                    007.flac root  32 vel 66-99     10.39 s  peak  -20.2  decay   -3.3 dB/s  +20 dB at  6.12 s  +30 dB at  9.02 s before the end
+   -54.5  keys/old-upright/upright             019.flac root  48 vel 0-60       7.07 s  peak  -30.3  decay   +3.0 dB/s  +20 dB at  6.85 s  +30 dB at  7.07 s before the end
+   -54.6  keys/old-upright/upright             066.flac root  91 vel 111-127    4.42 s  peak   -0.1  decay   +7.8 dB/s  +20 dB at  3.10 s  +30 dB at  3.55 s before the end
+   -54.6  mallets-and-bells/tubular-bells/a    014.flac root  74 vel 0-83      13.12 s  peak  -26.3  decay  -11.0 dB/s  +20 dB at 12.74 s  +30 dB at 13.12 s before the end
+   -54.7  keys/fm-keys/e-piano                 010.flac root  36 vel 66-99     12.07 s  peak  -15.6  decay   -2.8 dB/s  +20 dB at  8.69 s  +30 dB at 11.99 s before the end
+   -54.9  keys/fm-keys/clav                    011.flac root  36 vel 100-127    9.86 s  peak  -13.4  decay   -4.2 dB/s  +20 dB at  4.78 s  +30 dB at  7.08 s before the end
+   -54.9  keys/fm-keys/e-piano                 009.flac root  36 vel 0-65      12.02 s  peak  -21.7  decay   -1.8 dB/s  +20 dB at  9.55 s  +30 dB at 12.02 s before the end
+   -55.2  keys/fm-keys/clav                    006.flac root  32 vel 0-65       6.83 s  peak  -33.2  decay   -3.3 dB/s  +20 dB at  6.00 s  +30 dB at  6.83 s before the end
+   -55.5  keys/fm-keys/e-piano                 012.flac root  40 vel 0-65      11.10 s  peak  -21.6  decay   -2.4 dB/s  +20 dB at  7.93 s  +30 dB at 10.98 s before the end
+   -55.7  keys/fm-keys/e-piano                 007.flac root  32 vel 66-99     12.09 s  peak  -15.8  decay   -3.0 dB/s  +20 dB at  8.61 s  +30 dB at 11.91 s before the end
+   -55.8  keys/fm-keys/clav                    014.flac root  40 vel 100-127    7.28 s  peak  -13.5  decay   -5.4 dB/s  +20 dB at  3.51 s  +30 dB at  5.21 s before the end
+   -56.0  keys/old-upright/upright             008.flac root  31 vel 111-127   20.53 s  peak   -0.1  decay   -2.0 dB/s  +20 dB at 11.50 s  +30 dB at 15.80 s before the end
+   -56.2  keys/old-upright/upright             057.flac root  84 vel 61-110     5.75 s  peak   -9.4  decay  -10.4 dB/s  +20 dB at  3.97 s  +30 dB at  4.82 s before the end
+   -56.3  strings/cellos/pizzicato             039.flac root  67 vel 63-127     2.88 s  peak   -8.8  decay  -14.6 dB/s  +20 dB at  1.16 s  +30 dB at  1.61 s before the end
+   -56.5  mallets-and-bells/tubular-bells/a    002.flac root  62 vel 0-83      11.54 s  peak  -28.0  decay   -0.8 dB/s  +20 dB at 11.54 s  +30 dB at 11.54 s before the end
+   -56.9  keys/fm-keys/e-piano                 008.flac root  32 vel 100-127   12.13 s  peak  -13.5  decay   -6.8 dB/s  +20 dB at  7.40 s  +30 dB at 10.95 s before the end
+   -57.1  keys/fm-keys/e-piano                 001.flac root  24 vel 66-99     12.18 s  peak  -16.7  decay   -9.4 dB/s  +20 dB at  8.55 s  +30 dB at 12.05 s before the end
+   -57.1  keys/fm-keys/e-piano                 015.flac root  44 vel 0-65       9.95 s  peak  -21.7  decay   -2.9 dB/s  +20 dB at  6.97 s  +30 dB at  9.67 s before the end
+   -57.1  keys/fm-keys/e-piano                 017.flac root  44 vel 100-127   11.85 s  peak  -14.4  decay   -2.4 dB/s  +20 dB at  6.93 s  +30 dB at 10.13 s before the end
+   -57.2  strings/cellos/pizzicato             003.flac root  36 vel 63-127     3.35 s  peak  -10.9  decay  +11.8 dB/s  +20 dB at  2.38 s  +30 dB at  3.03 s before the end
+   -57.2  mallets-and-bells/tubular-glock/mallets 023.flac root  93 vel 66-99      1.69 s  peak  -12.8  decay   +3.7 dB/s  +20 dB at  1.32 s  +30 dB at  1.52 s before the end
+   -57.6  keys/fm-keys/clav                    016.flac root  44 vel 66-99      5.84 s  peak  -20.5  decay   -6.4 dB/s  +20 dB at  3.07 s  +30 dB at  4.57 s before the end
+   -57.6  keys/old-upright/upright             000.flac root  24 vel 0-60      11.52 s  peak  -28.5  decay   -1.2 dB/s  +20 dB at 10.10 s  +30 dB at 11.20 s before the end
+   -57.6  keys/old-upright/upright             075.flac root 103 vel 61-110     2.07 s  peak   -9.6  decay  -13.3 dB/s  +20 dB at  1.84 s  +30 dB at  1.94 s before the end
+   -57.8  keys/fm-keys/piano                   008.flac root  32 vel 100-127    4.50 s  peak  -13.0  decay   -8.8 dB/s  +20 dB at  2.23 s  +30 dB at  3.13 s before the end
+   -57.8  keys/old-upright/upright             055.flac root  84 vel 0-60       5.78 s  peak  -26.2  decay   -8.2 dB/s  +20 dB at  5.65 s  +30 dB at  5.75 s before the end
+   -58.1  keys/fm-keys/piano                   010.flac root  36 vel 66-99      4.29 s  peak  -18.3  decay   -8.9 dB/s  +20 dB at  2.22 s  +30 dB at  3.17 s before the end
+   -58.1  keys/old-upright/upright             004.flac root  24 vel 111-127   22.16 s  peak   -0.1  decay   +2.4 dB/s  +20 dB at 18.64 s  +30 dB at 20.79 s before the end
+   -58.1  keys/old-upright/upright             074.flac root 103 vel 0-60       2.81 s  peak  -24.1  decay   +7.9 dB/s  +20 dB at  2.78 s  +30 dB at  2.81 s before the end
+   -58.5  keys/fm-keys/e-piano                 016.flac root  44 vel 66-99     11.76 s  peak  -16.0  decay   -3.3 dB/s  +20 dB at  6.83 s  +30 dB at 10.08 s before the end
+   -58.7  mallets-and-bells/tubular-bells/a    001.flac root  60 vel 84-127    11.36 s  peak   -8.7  decay   +5.4 dB/s  +20 dB at  7.98 s  +30 dB at 10.48 s before the end
+   -58.7  keys/old-upright/upright             013.flac root  36 vel 111-127   21.23 s  peak   -0.1  decay   +6.8 dB/s  +20 dB at 16.06 s  +30 dB at 18.36 s before the end
+   -58.9  keys/fm-keys/e-piano                 004.flac root  28 vel 66-99     12.22 s  peak  -16.1  decay  -15.2 dB/s  +20 dB at  6.79 s  +30 dB at 11.24 s before the end
+   -59.2  keys/fm-keys/e-piano                 013.flac root  40 vel 66-99     12.07 s  peak  -16.0  decay   -3.8 dB/s  +20 dB at  7.50 s  +30 dB at 11.00 s before the end
+   -59.2  keys/fm-keys/piano                   007.flac root  32 vel 66-99      4.31 s  peak  -18.2  decay   -8.1 dB/s  +20 dB at  2.18 s  +30 dB at  3.13 s before the end
+   -59.2  mallets-and-bells/tubular-bells/a    015.flac root  74 vel 84-127    13.74 s  peak   -4.7  decay   +2.1 dB/s  +20 dB at  7.41 s  +30 dB at 11.56 s before the end
+   -59.4  keys/fm-keys/e-piano                 021.flac root  52 vel 0-65      10.14 s  peak  -21.9  decay   -2.9 dB/s  +20 dB at  6.06 s  +30 dB at  9.01 s before the end
+   -59.4  keys/fm-keys/piano                   005.flac root  28 vel 100-127    4.34 s  peak  -12.9  decay   -8.5 dB/s  +20 dB at  2.16 s  +30 dB at  3.16 s before the end
+   -59.4  keys/old-upright/upright             017.flac root  43 vel 111-127   20.17 s  peak   -0.1  decay   -0.0 dB/s  +20 dB at 13.19 s  +30 dB at 16.99 s before the end
+   -59.4  keys/old-upright/upright             047.flac root  72 vel 111-127   10.80 s  peak   -0.1  decay   -0.0 dB/s  +20 dB at  7.18 s  +30 dB at  9.68 s before the end
+   -59.4  keys/old-upright/upright             053.flac root  79 vel 111-127    8.69 s  peak   -0.1  decay   +1.0 dB/s  +20 dB at  6.82 s  +30 dB at  7.37 s before the end
+   -59.7  keys/old-upright/upright             069.flac root  96 vel 61-110     2.63 s  peak  -10.2  decay   +3.0 dB/s  +20 dB at  2.20 s  +30 dB at  2.50 s before the end
+   -59.8  strings/cellos/pizzicato             022.flac root  53 vel 63-127     1.81 s  peak  -12.1  decay -116.2 dB/s  +20 dB at  0.64 s  +30 dB at  0.89 s before the end
+   -59.9  keys/fm-keys/e-piano                 026.flac root  56 vel 100-127   10.00 s  peak  -14.5  decay   -2.6 dB/s  +20 dB at  5.07 s  +30 dB at  7.42 s before the end
+   -59.9  keys/fm-keys/piano                   004.flac root  28 vel 66-99      4.21 s  peak  -18.2  decay   -8.1 dB/s  +20 dB at  2.19 s  +30 dB at  3.14 s before the end
+   -59.9  keys/old-upright/upright             027.flac root  55 vel 61-110    14.72 s  peak   -8.7  decay   -1.7 dB/s  +20 dB at  4.30 s  +30 dB at 11.95 s before the end
+   -59.9  keys/old-upright/upright             042.flac root  67 vel 111-127   13.33 s  peak   -0.1  decay   +4.0 dB/s  +20 dB at  8.10 s  +30 dB at 10.10 s before the end
+   -59.9  mallets-and-bells/tubular-glock/mallets 010.flac root  84 vel 66-99      5.24 s  peak  -18.8  decay   -1.5 dB/s  +20 dB at  2.66 s  +30 dB at  3.66 s before the end
+by style: keys/old-upright/upright 31, keys/fm-keys/e-piano 17, mallets-and-bells/tubular-bells/a 16, keys/fm-keys/clav 13, keys/fm-keys/piano 5, strings/cellos/pizzicato 5, mallets-and-bells/tubular-glock/mallets 2, mallets-and-bells/hand-chimes/mallets 1
+looped zones (to their end only with Loop off): 890, over -60 dBFS: 39
+   -33.3 dBFS  mallets-and-bells/wine-glasses/fast 002.flac
+   -34.5 dBFS  mallets-and-bells/wine-glasses/fast 000.flac
+   -35.7 dBFS  mallets-and-bells/wine-glasses/fast 003.flac
+   -40.3 dBFS  organs/pipe-organ/quiet 010.flac
+   -40.9 dBFS  mallets-and-bells/wine-glasses/slow 002.flac
+   -44.2 dBFS  organs/pipe-organ/quiet 019.flac
+   -44.3 dBFS  mallets-and-bells/wine-glasses/fast 001.flac
+   -45.3 dBFS  mallets-and-bells/wine-glasses/slow 000.flac
+   -47.4 dBFS  winds/bassoon/sustain 014.flac
+   -47.6 dBFS  strings/cellos/tremolo 009.flac
+   -47.7 dBFS  winds/harmonica/sustain 005.flac
+   -48.2 dBFS  winds/clarinet/sustain 000.flac
+   -48.6 dBFS  mallets-and-bells/wine-glasses/slow 001.flac
+   -50.7 dBFS  winds/ocarina/small 008.flac
+   -51.0 dBFS  winds/bassoon/sustain 001.flac
+   -52.2 dBFS  winds/ocarina/small 007.flac
+   -53.9 dBFS  winds/clarinet/sustain 013.flac
+   -54.7 dBFS  winds/ocarina/small 006.flac
+   -54.7 dBFS  organs/pipe-organ/quiet 000.flac
+   -55.0 dBFS  winds/ocarina/small 005.flac
+   -56.1 dBFS  winds/ocarina/small 009.flac
+   -56.4 dBFS  strings/cellos/sustain 010.flac
+   -56.5 dBFS  winds/harmonica/sustain 002.flac
+   -56.5 dBFS  winds/clarinet/sustain 001.flac
+   -57.1 dBFS  winds/clarinet/sustain 025.flac
+   -57.5 dBFS  brass/old-trombone/straight 063.flac
+   -57.6 dBFS  winds/clarinet/sustain 019.flac
+   -58.0 dBFS  strings/cellos/tremolo 014.flac
+   -58.1 dBFS  winds/clarinet/sustain 020.flac
+   -58.1 dBFS  plucked/dan-tranh/tremolo 003.flac
+   -58.3 dBFS  winds/ocarina/small 002.flac
+   -58.5 dBFS  winds/clarinet/sustain 017.flac
+   -58.9 dBFS  winds/clarinet/sustain 012.flac
+   -58.9 dBFS  strings/solo-violin/sustain 009.flac
+   -58.9 dBFS  organs/pipe-organ/quiet 020.flac
+   -59.2 dBFS  winds/clarinet/sustain 015.flac
+   -59.2 dBFS  winds/clarinet/sustain 007.flac
+   -59.7 dBFS  winds/clarinet/sustain 030.flac
+   -59.7 dBFS  winds/clarinet/sustain 018.flac

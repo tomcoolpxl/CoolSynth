@@ -1,0 +1,55 @@
+== brass/tuba/sustain
+  000.flac root  29 vel   0-127 bands 5  consensus  -66 (0.77; whole there 0.77)  whole peaks -63:0.78
+  001.flac root  34 vel   0- 41 bands 5  consensus  -67 (0.77; whole there 0.85)  whole peaks -62:0.87
+  002.flac root  34 vel  42- 83 bands 5  consensus  -67 (0.78; whole there 0.86)  whole peaks -62:0.87
+  003.flac root  34 vel  84-127 bands 6  consensus  -69 (0.70; whole there 0.77)  whole peaks -67:0.77
+  004.flac root  39 vel   0- 41 bands 5  consensus  -68 (0.66; whole there 0.76)  whole peaks -65:0.76
+  005.flac root  39 vel  42- 83 bands 5  consensus  -68 (0.61; whole there 0.73)  whole peaks -64:0.73
+  006.flac root  39 vel  84-127 bands 6  consensus  -71 (0.68; whole there 0.78)  whole peaks -67:0.80
+  007.flac root  41 vel   0- 41 bands 4  consensus  -60 (0.93; whole there 0.85)  whole peaks -58:0.85
+  008.flac root  41 vel  42- 83 bands 5  consensus  -69 (0.85; whole there 0.81)  whole peaks -64:0.83
+  009.flac root  41 vel  84-127 bands 7  consensus  -69 (0.64; whole there 0.78)  whole peaks -65:0.80
+  010.flac root  46 vel   0- 41 bands 8  consensus  -70 (0.38; whole there 0.71)  whole peaks -66:0.71
+  011.flac root  46 vel  42- 83 bands 3  consensus  -75 (0.83; whole there 0.78)  whole peaks -69:0.80
+  012.flac root  46 vel  84-127 bands 5  consensus  -71 (0.67; whole there 0.80)  whole peaks -72:0.80
+  013.flac root  50 vel   0- 41 bands 3  consensus  -68 (0.84; whole there 0.93)  whole peaks -65:0.93
+  014.flac root  50 vel  42- 83 bands 4  consensus  -63 (0.85; whole there 0.86)  whole peaks -65:0.87
+  015.flac root  50 vel  84-127 bands 5  consensus  -68 (0.74; whole there 0.79)  whole peaks -67:0.79
+  016.flac root  53 vel   0- 41 bands 3  consensus  -68 (0.76; whole there 0.68)  whole peaks -41:0.90
+  017.flac root  53 vel  42- 83 bands 4  consensus  -68 (0.79; whole there 0.66)  whole peaks -65:0.66
+  018.flac root  53 vel  84-127 bands 7  consensus  -68 (0.53; whole there 0.77)  whole peaks -69:0.77
+  019.flac root  58 vel   0- 41 bands 2  consensus  -67 (0.91; whole there 0.97)  whole peaks -70:0.97 +119:0.97
+  020.flac root  58 vel  42- 83 bands 2  consensus  -63 (0.91; whole there 0.98)  whole peaks -63:0.98 +126:0.97
+  021.flac root  58 vel  84-127 bands 3  consensus +121 (0.78; whole there 0.90)  whole peaks -64:0.91 +125:0.91
+  022.flac root  62 vel   0-127 bands 3  consensus  -70 (0.72; whole there 0.81)  whole peaks -81:0.91 +69:0.91
+== mallets-and-bells/marimba/mallets
+  000.flac root  41 vel   0- 41 bands 2  consensus -112 (0.99; whole there 1.00)  whole peaks -113:1.00
+  001.flac root  41 vel  42-105 bands 5  consensus  -88 (0.59; whole there 0.92)  whole peaks -112:0.95 -130:0.95
+  002.flac root  41 vel 106-127 bands 4  consensus  -91 (0.67; whole there 0.88)  whole peaks -110:0.88 -93:0.88
+  003.flac root  48 vel   0- 41 bands 1  consensus  -74 (0.99; whole there 0.99)  whole peaks -74:0.99
+  004.flac root  48 vel  42-105 bands 4  consensus  -99 (0.70; whole there 0.84)  whole peaks -66:0.92 -93:0.87
+  005.flac root  48 vel 106-127 bands 5  consensus -100 (0.64; whole there 0.64)  whole peaks -64:0.71 -100:0.64 -29:0.59
+  006.flac root  55 vel   0- 41 bands 2  consensus  -59 (0.93; whole there 0.98)  whole peaks -53:0.99
+  007.flac root  55 vel  42-105 bands 3  consensus  -64 (0.85; whole there 0.93)  whole peaks -53:0.97
+  008.flac root  55 vel 106-127 bands 5  consensus  -66 (0.65; whole there 0.88)  whole peaks -64:0.91 -42:0.90
+  009.flac root  59 vel   0- 41 bands 1  consensus  -37 (0.97; whole there 0.97)  whole peaks -37:0.97
+  010.flac root  59 vel  42-105 bands 2  consensus  -54 (0.86; whole there 0.78)  whole peaks -38:0.92
+  011.flac root  59 vel 106-127 bands 3  consensus   -9 (0.71; whole there 0.55)  whole peaks -41:0.89 -30:0.88
+  012.flac root  65 vel   0- 41 bands 3  consensus   -7 (0.98; whole there 1.00)  whole peaks -7:1.00 +119:0.99
+  013.flac root  65 vel  42-105 bands 3  consensus   -7 (0.98; whole there 1.00)  whole peaks -7:1.00 +120:0.99
+  014.flac root  65 vel 106-127 bands 5  consensus  -11 (0.78; whole there 0.92)  whole peaks -8:0.96 +119:0.95
+  015.flac root  72 vel   0- 41 bands 1  consensus  +29 (0.99; whole there 0.99)  whole peaks +29:0.99 -55:0.99 +114:0.99
+  016.flac root  72 vel  42-105 bands 2  consensus  +22 (0.86; whole there 0.85)  whole peaks +29:0.99 -55:0.99 +113:0.99
+  017.flac root  72 vel 106-127 bands 3  consensus  -60 (0.66; whole there 0.89)  whole peaks -59:0.90 +25:0.89 +109:0.88
+  018.flac root  79 vel   0- 41 bands 2  consensus  +57 (0.87; whole there 0.97)  whole peaks +57:0.97 +113:0.97 +1:0.97 -56:0.96
+  019.flac root  79 vel  42-105 bands 2  consensus  +57 (0.88; whole there 0.98)  whole peaks +57:0.98 +113:0.97 +1:0.97 -56:0.97
+  020.flac root  79 vel 106-127 bands 4  consensus  +57 (0.74; whole there 0.97)  whole peaks +57:0.97 -112:0.95 +0:0.94 +114:0.94
+  021.flac root  83 vel   0- 41 bands 1  consensus  +17 (0.98; whole there 0.97)  whole peaks -72:0.97 -117:0.97 +17:0.97 -28:0.97
+  022.flac root  83 vel  42-105 bands 1  consensus  +17 (0.98; whole there 0.98)  whole peaks +17:0.98 +62:0.98 +106:0.98 -72:0.98
+  023.flac root  83 vel 106-127 bands 2  consensus  +61 (0.57; whole there 0.98)  whole peaks +17:0.98 -28:0.98 +106:0.98 +62:0.98
+  024.flac root  89 vel   0- 41 bands 8  consensus  +95 (0.23; whole there 0.42)  whole peaks -125:0.74 -94:0.72 -62:0.69 -31:0.66
+  025.flac root  89 vel  42-105 bands 4  consensus +129 (0.40; whole there 0.58)  whole peaks +3:0.65 +35:0.65 -29:0.65 -92:0.64
+  026.flac root  89 vel 106-127 bands 5  consensus +130 (0.45; whole there 0.70)  whole peaks +33:0.78 +65:0.78 +2:0.78 -30:0.78
+  027.flac root  96 vel   0- 41 bands 8  consensus  +91 (0.23; whole there 0.47)  whole peaks -78:0.64 -99:0.63 -57:0.63 -119:0.63
+  028.flac root  96 vel  42-105 bands 6  consensus  +87 (0.26; whole there 0.56)  whole peaks +44:0.59 +65:0.59 +86:0.58 +23:0.58
+  029.flac root  96 vel 106-127 bands 5  consensus +127 (0.35; whole there 0.58)  whole peaks +128:0.61 +107:0.61 +86:0.61 +65:0.61

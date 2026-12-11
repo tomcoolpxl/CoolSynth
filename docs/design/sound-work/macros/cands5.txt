@@ -1,0 +1,54 @@
+== 808 Boom [as it is] M4 Vibrato
+   zcvib    {"rest": {"cents_rms": 0.011151625996405354}, "one": {"cents_rms": 11.825902710497102}}
+== 808 Boom [asis] M4 Vibrato
+   zcvib    {"rest": {"cents_rms": 0.011151625996405354}, "one": {"cents_rms": 11.825902710497102}}
+E:\github\CoolSynth\build\sound-work\macros\measure.py:111: RuntimeWarning: invalid value encountered in log2
+  cents.append(1200 * np.log2(fq / f0))
+== Siren [as it is] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}}
+== Siren [si-snarl015] M2 Snarl
+   cmp      tone           lvl +3.1 dB, bright +0.00 oct, width -3.1 dB, attack x0.99, decay x-, release x-, wobble -0.000 oct, level wobble -0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -129.26, "above1k_db": -83.25, "crest_db": 8.17}}
+== Siren [si-snarl025] M2 Snarl
+   cmp      tone           lvl +4.5 dB, bright +0.00 oct, width -4.5 dB, attack x0.99, decay x-, release x-, wobble +0.000 oct, level wobble -0.1 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -130.5, "above1k_db": -74.08, "crest_db": 8.05}}
+== Shimmer Drone [as it is] M4 Waver
+   cmp      almost nothing lvl -0.0 dB, bright -0.01 oct, width +0.3 dB, attack x1.01, decay x-, release x-, wobble +0.004 oct, level wobble -0.0 dB, vibrato -0.0 c
+   move     {"rest": {"swing_oct": 0.74, "wobble_oct": 0.144, "lvl_wobble_db": 0.35}, "rest_mmax": -33.26046647378118, "one": {"swing_oct": 0.798, "wobble_oct": 0.164, "lvl_wobble_db": 0.39}, "one_mmax": -32.77233066362178}
+== Shimmer Drone [sd-vca03] M4 Waver
+   cmp      tone           lvl -1.3 dB, bright -0.07 oct, width -0.1 dB, attack x1.06, decay x-, release x-, wobble +0.027 oct, level wobble +0.0 dB, vibrato +0.0 c
+   move     {"rest": {"swing_oct": 0.74, "wobble_oct": 0.144, "lvl_wobble_db": 0.35}, "rest_mmax": -33.26046647378118, "one": {"swing_oct": 0.953, "wobble_oct": 0.223, "lvl_wobble_db": 1.01}, "one_mmax": -34.61820969684784}
+== Shimmer Drone [sd-cut03] M4 Waver
+   cmp      tone           lvl +1.2 dB, bright +0.05 oct, width +1.7 dB, attack x1.03, decay x-, release x-, wobble +0.005 oct, level wobble +0.2 dB, vibrato +0.9 c
+   move     {"rest": {"swing_oct": 0.74, "wobble_oct": 0.144, "lvl_wobble_db": 0.35}, "rest_mmax": -33.26046647378118, "one": {"swing_oct": 0.886, "wobble_oct": 0.218, "lvl_wobble_db": 1.3}, "one_mmax": -31.882842258067747}
+== Square Grit [as it is] M2 Grit
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato -0.0 c
+   hf       {"rest": {"above3k_db": -98.34, "above1k_db": -43.78, "crest_db": 4.82}, "one": {"above3k_db": -98.34, "above1k_db": -43.78, "crest_db": 4.82}}
+   inharm   {"rest": {"offgrid_db": -19.726883857725646, "late_offgrid_db": -19.792417631372583}, "one": {"offgrid_db": -19.727212628035026, "late_offgrid_db": -19.791906663141244}}
+== Square Grit [sg-crush] M2 Grit
+   cmp      almost nothing lvl +0.0 dB, bright +0.04 oct, width +0.1 dB, attack x1.00, decay x-, release x0.98, wobble +0.030 oct, level wobble +0.0 dB, vibrato +0.3 c
+   hf       {"rest": {"above3k_db": -98.34, "above1k_db": -43.78, "crest_db": 4.82}, "one": {"above3k_db": -39.35, "above1k_db": -38.07, "crest_db": 4.82}}
+   inharm   {"rest": {"offgrid_db": -19.726883857725646, "late_offgrid_db": -19.792417631372583}, "one": {"offgrid_db": -19.77579370335198, "late_offgrid_db": -19.849188529529425}}
+== Square Grit [sg-char] M2 Grit
+   cmp      tone           lvl -0.2 dB, bright -0.00 oct, width +0.2 dB, attack x1.00, decay x-, release x1.11, wobble +0.065 oct, level wobble +0.6 dB, vibrato +8.3 c
+   hf       {"rest": {"above3k_db": -98.34, "above1k_db": -43.78, "crest_db": 4.82}, "one": {"above3k_db": -98.08, "above1k_db": -43.56, "crest_db": 5.59}}
+   inharm   {"rest": {"offgrid_db": -19.726883857725646, "late_offgrid_db": -19.792417631372583}, "one": {"offgrid_db": -18.82540516325938, "late_offgrid_db": -19.009331909355506}}
+== Square Grit [sg-res] M2 Grit
+   cmp      almost nothing lvl -0.4 dB, bright +0.07 oct, width +0.5 dB, attack x1.00, decay x-, release x1.00, wobble +0.010 oct, level wobble -0.0 dB, vibrato +0.0 c
+   hf       {"rest": {"above3k_db": -98.34, "above1k_db": -43.78, "crest_db": 4.82}, "one": {"above3k_db": -100.04, "above1k_db": -41.94, "crest_db": 5.15}}
+   inharm   {"rest": {"offgrid_db": -19.726883857725646, "late_offgrid_db": -19.792417631372583}, "one": {"offgrid_db": -13.939118839593338, "late_offgrid_db": -13.96622125334912}}
+== Fizz Melody [as it is] M4 Strings
+   layer    {"layer_rest_vs_whole_db": -41.91, "layer_one_vs_whole_db": -34.98}
+== Fizz Melody [fm-g2copy] M4 Strings
+   layer    {"layer_rest_vs_whole_db": -21.08, "layer_one_vs_whole_db": -14.28}
+== Buzz Drop [as it is] M3 Glide
+   onset    {"at": {"20 ms": 0.0, "40 ms": 0.0, "60 ms": 0.0, "80 ms": 0.0, "100 ms": 0.0, "150 ms": 0.0, "200 ms": 0.0}, "max_c": 0.0, "away_ms": 0.0}
+== Buzz Drop [bd-scoop12] M3 Glide
+   onset    {"at": {"20 ms": -427.0, "40 ms": -197.0, "60 ms": -93.0, "80 ms": -36.0, "100 ms": -11.0, "150 ms": 0.0, "200 ms": 0.0}, "max_c": 521.6507164349023, "away_ms": 70.00000000000004}
+== Pure Sub [as it is] M2 -
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c
+   onset    {"at": {"20 ms": 0.0, "40 ms": 0.0, "60 ms": 0.0, "80 ms": 0.0, "100 ms": 0.0, "150 ms": 0.0, "200 ms": 0.0}, "max_c": 0.0, "away_ms": 0.0}
+== Pure Sub [ps-punch12] M2 -
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.05, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c
+   onset    {"at": {"20 ms": 178.0, "40 ms": 25.0, "60 ms": 2.0, "80 ms": 0.0, "100 ms": 0.0, "150 ms": 0.0, "200 ms": -0.0}, "max_c": 290.7376602255605, "away_ms": 30.000000000000014}

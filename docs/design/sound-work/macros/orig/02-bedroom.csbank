@@ -1,0 +1,138 @@
+# Bedroom: lo-fi and cozy. Soft attacks, warm tops, a little air, worn tape and dusty vinyl.
+
+[Vinyl Choir]
+room = Bedroom
+kind = Pad
+# Two pulse waves whose widths drift against each other, sung through a formant filter that
+# wanders from vowel to vowel over about twelve seconds, softened, dusted with vinyl crackle
+# and put in a room.
+g1 = VA shape=pulse pw=0.4 level=0.6
+g2 = VA shape=pulse pw=0.6 fine=7 level=0.6
+p1 = Formant vowel=0.5 size=1 res=0.55 mix=1
+p2 = Ladder mode=lp12 cutoff=3500 res=0.05 key=0.3
+env1 = attack=450 decay=1500 sustain=1 release=1400
+lfo1 = shape=triangle rate=0.3 retrigger=off
+lfo2 = shape=smoothRandom rate=0.08 retrigger=off
+mod = src=lfo1 dst=g1.pw amount=0.2
+mod = src=lfo1 dst=g2.pw amount=-0.2
+mod = src=lfo2 dst=p1.vowel amount=0.4
+voice = env2ToP1=0 drift=4
+i1 = LoFi wow=0.2 crackle=0.35 hiss=0.09 bandwidth=0.75 flutter=0
+i2 = Chorus rate=0.25 depth=0.4 mix=0.3
+i3 = Reverb size=0.6 damping=0.55 mix=0.3
+mix = level=-10.5
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Soprano, Vocal, Bloom, Wander
+macros = names=Soprano,Vocal,Bloom,Wander
+mod = src=macro1 dst=p1.size amount=-0.25
+mod = src=macro1 dst=p2.cutoff amount=0.1
+mod = src=macro2 dst=p1.res amount=0.3
+mod = src=macro3 dst=env1.time amount=0.35
+mod = src=macro4 dst=lfo2.rate amount=0.5
+mod = src=lfo2 dst=p1.vowel amount=0.3 via=macro4
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro3 dst=i3.size amount=0.15
+
+[Cassette Keys]
+room = Bedroom
+kind = Keys
+# Soft electric-piano keys from a triangle and a quiet sine an octave up, played off a worn
+# cassette: slow wow, a little flutter and hiss, a narrow top, a slow chorus and a small room.
+g1 = VA shape=triangle rand=0 level=0.8
+g2 = VA shape=sine oct=1 rand=0 level=0.3
+p1 = Ladder cutoff=1800 res=0.1 key=0.5
+env1 = attack=5 decay=600 sustain=0.3 release=400 velocity=0.5
+voice = env2ToP1=0 drift=3
+i1 = LoFi wow=0.45 flutter=0.35 hiss=0.18 bandwidth=0.7
+i2 = Chorus rate=0.3 depth=0.35 mix=0.3
+i3 = Reverb size=0.35 damping=0.5 mix=0.18
+mix = level=-1.5
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Bright, Grit, Decay, Tremolo
+macros = names=Bright,Grit,Decay,Tremolo
+mod = src=macro1 dst=p1.cutoff amount=0.15
+mod = src=macro1 dst=g1.shape amount=0.1
+mod = src=macro2 dst=p1.drive amount=0.45
+mod = src=macro3 dst=env1.time amount=0.4
+mod = src=lfo1 dst=vca amount=-0.35 curve=unipolar via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.3
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro2 dst=i1.hiss amount=0.12
+fx = src=macro3 dst=i3.size amount=0.1
+
+[Blanket Pad]
+room = Bedroom
+kind = Pad
+# Two saws eight cents apart under a dark ladder, a slow global wobble of three cents in pitch,
+# a gentle tape wow and a soft top, into a warm plate.
+g1 = VA shape=saw fine=-4 level=0.65
+g2 = VA shape=saw fine=4 level=0.65
+p1 = Ladder cutoff=900 res=0.12 key=0.4
+env1 = attack=900 decay=1500 sustain=1 release=1500
+glfo1 = shape=sine sync=off rate=0.2 retrigger=off
+mod = src=glfo1 dst=pitch amount=0.000625
+voice = env2ToP1=0 drift=3
+i1 = LoFi wow=0.2 bandwidth=0.8 hiss=0.048 flutter=0
+i2 = Reverb size=0.65 damping=0.6 mix=0.25
+mix = level=-8.5
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Glow, Thick, Swell, Breathe
+macros = names=Glow,Thick,Swell,Breathe
+mod = src=macro1 dst=p1.cutoff amount=0.15
+mod = src=macro2 dst=g1.pitch amount=-0.001
+mod = src=macro2 dst=g2.pitch amount=0.001
+mod = src=macro3 dst=env1.time amount=0.3
+mod = src=glfo1 dst=p1.cutoff amount=0.08 via=macro4
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro3 dst=i2.size amount=0.15
+
+[Bedroom Bass]
+room = Bedroom
+kind = Bass
+# A triangle an octave down with a sine sub two octaves down, through a half-closed ladder, mono, on
+# a tape that wobbles just enough to hear. Opened up on 2026-11-21 (the user heard it as very quiet):
+# its body now sits where speakers play it, the deep sub a little lower.
+g1 = VA shape=triangle oct=-1 sub=0.35 rand=0 level=0.85
+p1 = Ladder cutoff=700 res=0.1 key=0.3 bass=0.7
+env1 = attack=2 decay=300 sustain=0.7 release=120 velocity=0.3
+voice = env2ToP1=0
+play = mode=mono
+i1 = LoFi wow=0.3 flutter=0.2 bandwidth=0.85
+mix = level=-4
+master = 1.5
+# Macros (drafted 2026-11-15 for the user's review, D177): Bright, Growl, Length, Wobble
+macros = names=Bright,Growl,Length,Wobble
+mod = src=macro1 dst=p1.cutoff amount=0.15
+mod = src=macro2 dst=p1.drive amount=0.4
+mod = src=macro3 dst=env1.time amount=0.4
+mod = src=lfo1 dst=p1.cutoff amount=0.1 via=macro4
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro4 dst=i1.wow amount=0.25
+
+[Dusty Mallet]
+room = Bedroom
+kind = Pluck & Bell
+# A felt mallet on a small metal bar, damped until only a round note and a glint of chime are
+# left: half kalimba, half music box. It plays off a dusty record, with crackle, a slow wow and
+# a narrow top, in a small room.
+g1 = Modal material=metal decay=0.9 hard=0.12 pos=0.35 damp=0.12 release=0 level=0.9
+p1 = Off
+env1 = attack=1 decay=3000 sustain=0 release=1200 velocity=0.5
+mod = src=velocity dst=g1.hard amount=0.25
+mod = src=key dst=g1.decay amount=-0.4
+voice = env2ToP1=0 drift=3
+i1 = LoFi wow=0.3 flutter=0.15 crackle=0.45 hiss=0.072 bandwidth=0.6
+i2 = Reverb size=0.35 damping=0.6 mix=0.2
+mix = level=-2.5
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Hardness, Woody, Ring, Tremolo
+macros = names=Hardness,Woody,Ring,Tremolo
+mod = src=macro1 dst=g1.hard amount=0.3
+mod = src=macro2 dst=g1.material amount=-0.333
+mod = src=macro3 dst=env1.time amount=0.25
+mod = src=macro3 dst=g1.decay amount=0.15
+mod = src=lfo1 dst=vca amount=-0.4 curve=unipolar via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.33
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro1 dst=i1.bandwidth amount=0.2
+fx = src=macro3 dst=i2.size amount=0.15

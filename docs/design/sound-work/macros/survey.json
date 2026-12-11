@@ -1,0 +1,949 @@
+{
+ "Basic Wavetable|M2": {
+  "cmp": "almost nothing lvl +0.8 dB, bright -0.02 oct, width -0.8 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c",
+  "dlvl": 0.8017752649956087,
+  "dcen": -0.02335112931001874,
+  "times": {
+   "att": 1.0,
+   "dec": null,
+   "rel": 1.0,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    0.12247916666666667,
+    0.12247916666666667
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -15.07,
+    "above1k_db": -8.23,
+    "crest_db": 5.36
+   },
+   "one": {
+    "above3k_db": -15.21,
+    "above1k_db": -8.33,
+    "crest_db": 5.19
+   }
+  }
+ },
+ "Granular Sky|M1": {
+  "cmp": "almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x1.00, release x-, wobble +0.000 oct, level wobble -0.0 dB, vibrato -0.0 c",
+  "dlvl": 0.0058802892801637086,
+  "dcen": 0.0005491975730544518,
+  "times": {
+   "att": 0.9999560893143346,
+   "dec": 1.0000224850474433,
+   "rel": null,
+   "att_ms": [
+    948.8958333333334,
+    948.8541666666666
+   ],
+   "dec_s": [
+    0.9265416666666667,
+    0.9265625
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -72.51,
+    "above1k_db": -33.36,
+    "crest_db": 11.19
+   },
+   "one": {
+    "above3k_db": -70.4,
+    "above1k_db": -33.26,
+    "crest_db": 11.18
+   }
+  }
+ },
+ "Random Walk|M1": {
+  "cmp": "almost nothing lvl -0.0 dB, bright +0.02 oct, width -0.0 dB, attack x1.00, decay x1.00, release x1.00, wobble -0.005 oct, level wobble +0.0 dB, vibrato - c",
+  "dlvl": -0.02299984992415105,
+  "dcen": 0.022646565208653262,
+  "times": {
+   "att": 1.0,
+   "dec": 1.0,
+   "rel": 0.9999741671043908,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    0.29852083333333335,
+    0.29852083333333335
+   ],
+   "rel_s": [
+    2.419395833333333,
+    2.4193333333333333
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -25.2,
+    "above1k_db": -18.83,
+    "crest_db": 11.57
+   },
+   "one": {
+    "above3k_db": -24.53,
+    "above1k_db": -19.27,
+    "crest_db": 11.59
+   }
+  }
+ },
+ "Square Grit|M2": {
+  "cmp": "almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato -0.0 c",
+  "dlvl": 1.514911772915184e-06,
+  "dcen": 1.2689110007242144e-05,
+  "times": {
+   "att": 1.0,
+   "dec": null,
+   "rel": 1.0,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    0.10883333333333334,
+    0.10883333333333334
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -98.34,
+    "above1k_db": -43.78,
+    "crest_db": 4.82
+   },
+   "one": {
+    "above3k_db": -98.34,
+    "above1k_db": -43.78,
+    "crest_db": 4.82
+   }
+  }
+ },
+ "Shimmer Drone|M4": {
+  "cmp": "almost nothing lvl -0.0 dB, bright -0.01 oct, width +0.3 dB, attack x1.01, decay x-, release x-, wobble +0.004 oct, level wobble -0.0 dB, vibrato -0.0 c",
+  "dlvl": -0.044924917812089404,
+  "dcen": -0.006477420801659494,
+  "times": {
+   "att": 1.0098794472214054,
+   "dec": null,
+   "rel": null,
+   "att_ms": [
+    708.5416666666666,
+    715.5416666666666
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "move": {
+   "rest": {
+    "swing_oct": 0.74,
+    "wobble_oct": 0.144,
+    "lvl_wobble_db": 0.35
+   },
+   "rest_mmax": -33.26046647378118,
+   "one": {
+    "swing_oct": 0.798,
+    "wobble_oct": 0.164,
+    "lvl_wobble_db": 0.39
+   },
+   "one_mmax": -32.77233066362178
+  }
+ },
+ "Fizz Melody|M4": {
+  "cmp": "almost nothing lvl +0.0 dB, bright -0.00 oct, width +0.2 dB, attack x1.00, decay x-, release x1.00, wobble -0.001 oct, level wobble -0.0 dB, vibrato -0.0 c",
+  "dlvl": 0.003549751510707466,
+  "dcen": -9.328131271825888e-06,
+  "times": {
+   "att": 1.0,
+   "dec": null,
+   "rel": 1.0,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    1.8586458333333333,
+    1.8586458333333333
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -18.27,
+    "above1k_db": -7.74,
+    "crest_db": 8.71
+   },
+   "one": {
+    "above3k_db": -18.27,
+    "above1k_db": -7.73,
+    "crest_db": 8.73
+   }
+  }
+ },
+ "Cut-Up Chords|M2": {
+  "cmp": "almost nothing lvl +0.3 dB, bright -0.01 oct, width +0.0 dB, attack x0.97, decay x-, release x0.84, wobble -0.012 oct, level wobble +0.2 dB, vibrato - c",
+  "dlvl": 0.2699662731059398,
+  "dcen": -0.012010139176474866,
+  "times": {
+   "att": 0.970465134644239,
+   "dec": null,
+   "rel": 0.8354459432672946,
+   "att_ms": [
+    263.8125,
+    256.0208333333333
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    1.9969375,
+    1.6683333333333332
+   ]
+  },
+  "move": {
+   "rest": {
+    "swing_oct": 0.907,
+    "wobble_oct": 0.271,
+    "lvl_wobble_db": 1.82
+   },
+   "rest_mmax": -20.464504464934915,
+   "one": {
+    "swing_oct": 0.854,
+    "wobble_oct": 0.259,
+    "lvl_wobble_db": 1.93
+   },
+   "one_mmax": -20.44144175076902
+  }
+ },
+ "Boss Bass|M3": {
+  "cmp": "almost nothing lvl +0.0 dB, bright -0.00 oct, width +0.0 dB, attack x1.00, decay x1.00, release x1.03, wobble -0.000 oct, level wobble +0.0 dB, vibrato -0.0 c",
+  "dlvl": 0.0,
+  "dcen": -0.004413651666837468,
+  "times": {
+   "att": 1.0,
+   "dec": 1.0,
+   "rel": 1.0257693269952464,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    0.0065625,
+    0.0065625
+   ],
+   "rel_s": [
+    0.08327083333333334,
+    0.08541666666666667
+   ]
+  },
+  "release": {
+   "rest": {
+    "release40_s": 0.08327083333333334,
+    "attack_ms": 0.0
+   },
+   "one": {
+    "release40_s": 0.08541666666666667,
+    "attack_ms": 27.041666666666664
+   }
+  }
+ },
+ "SCC Lead|M1": {
+  "cmp": "almost nothing lvl -0.4 dB, bright -0.00 oct, width -0.2 dB, attack x1.00, decay x-, release x0.99, wobble -0.002 oct, level wobble -0.2 dB, vibrato -0.0 c",
+  "dlvl": -0.3758632745279087,
+  "dcen": -0.004112831105631631,
+  "times": {
+   "att": 1.0,
+   "dec": null,
+   "rel": 0.9892033848847387,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    0.14279166666666668,
+    0.14125
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -13.89,
+    "above1k_db": -7.78,
+    "crest_db": 8.62
+   },
+   "one": {
+    "above3k_db": -13.82,
+    "above1k_db": -7.72,
+    "crest_db": 8.94
+   }
+  }
+ },
+ "Gated Pad|M4": {
+  "cmp": "almost nothing lvl +0.2 dB, bright -0.04 oct, width -0.1 dB, attack x1.00, decay x-, release x-, wobble +0.013 oct, level wobble +0.2 dB, vibrato -0.7 c",
+  "dlvl": 0.18894794385661484,
+  "dcen": -0.037967513622128066,
+  "times": {
+   "att": 1.0,
+   "dec": null,
+   "rel": null,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    null,
+    0.8333125
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "move": {
+   "rest": {
+    "swing_oct": 0.973,
+    "wobble_oct": 0.299,
+    "lvl_wobble_db": 3.98
+   },
+   "rest_mmax": -26.64055982299075,
+   "one": {
+    "swing_oct": 1.124,
+    "wobble_oct": 0.334,
+    "lvl_wobble_db": 4.04
+   },
+   "one_mmax": -26.65051287520483
+  }
+ },
+ "Satellite Ping|M4": {
+  "cmp": "tone           lvl +0.3 dB, bright +0.06 oct, width -0.4 dB, attack x1.00, decay x1.31, release x-, wobble -0.011 oct, level wobble +0.1 dB, vibrato +8.0 c",
+  "dlvl": 0.2677415300251411,
+  "dcen": 0.06308654866520767,
+  "times": {
+   "att": 1.0,
+   "dec": 1.311060655205968,
+   "rel": null,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    0.06422916666666667,
+    0.08420833333333333
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "blip": {
+   "rest": 0.0,
+   "one_rms_cents": 36.36309444528382,
+   "one_max_cents": 69.98752357653383
+  }
+ },
+ "Live Shimmer|M4": {
+  "cmp": "almost nothing lvl -0.0 dB, bright +0.03 oct, width +0.1 dB, attack x1.03, decay x-, release x-, wobble -0.007 oct, level wobble +0.2 dB, vibrato +1.6 c",
+  "dlvl": -0.01257326115653612,
+  "dcen": 0.034388130929187216,
+  "times": {
+   "att": 1.0280362681937485,
+   "dec": null,
+   "rel": null,
+   "att_ms": [
+    523.875,
+    538.5625
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "move": {
+   "rest": {
+    "swing_oct": 0.943,
+    "wobble_oct": 0.294,
+    "lvl_wobble_db": 2.04
+   },
+   "rest_mmax": -25.39651219071684,
+   "one": {
+    "swing_oct": 1.063,
+    "wobble_oct": 0.325,
+    "lvl_wobble_db": 2.09
+   },
+   "one_mmax": -25.104996776801674
+  }
+ },
+ "Glass Bell|M2": {
+  "cmp": "almost nothing lvl -0.6 dB, bright -0.10 oct, width +0.4 dB, attack x1.00, decay x0.99, release x-, wobble +0.030 oct, level wobble -0.1 dB, vibrato +0.2 c",
+  "dlvl": -0.593225148000915,
+  "dcen": -0.09907663030543462,
+  "times": {
+   "att": 1.0,
+   "dec": 0.9929526436351737,
+   "rel": null,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    1.7825833333333334,
+    1.7700208333333334
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -11.88,
+    "above1k_db": -1.92,
+    "crest_db": 17.81
+   },
+   "one": {
+    "above3k_db": -13.65,
+    "above1k_db": -2.71,
+    "crest_db": 16.78
+   }
+  }
+ },
+ "Crystal Pluck|M1": {
+  "cmp": "almost nothing lvl +0.3 dB, bright +0.06 oct, width +0.2 dB, attack x1.00, decay x0.89, release x-, wobble +0.011 oct, level wobble +0.1 dB, vibrato -0.9 c",
+  "dlvl": 0.3330265109756212,
+  "dcen": 0.06330289435978302,
+  "times": {
+   "att": 1.0,
+   "dec": 0.8853247008043947,
+   "rel": null,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    0.42475,
+    0.37604166666666666
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -19.93,
+    "above1k_db": -4.9,
+    "crest_db": 18.49
+   },
+   "one": {
+    "above3k_db": -16.83,
+    "above1k_db": -5.64,
+    "crest_db": 19.88
+   }
+  }
+ },
+ "Siren|M2": {
+  "cmp": "almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato - c",
+  "dlvl": 0.0,
+  "dcen": 0.0,
+  "times": {
+   "att": 1.0,
+   "dec": null,
+   "rel": null,
+   "att_ms": [
+    633.4166666666666,
+    633.4166666666666
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -126.67,
+    "above1k_db": -96.61,
+    "crest_db": 8.32
+   },
+   "one": {
+    "above3k_db": -126.67,
+    "above1k_db": -96.61,
+    "crest_db": 8.32
+   }
+  }
+ },
+ "Siren|M3": {
+  "cmp": "almost nothing lvl +0.1 dB, bright -0.00 oct, width -0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble -0.0 dB, vibrato - c",
+  "dlvl": 0.0753843211548002,
+  "dcen": -0.004110708800995425,
+  "times": {
+   "att": 1.0020720957768714,
+   "dec": null,
+   "rel": null,
+   "att_ms": [
+    633.4166666666666,
+    634.7291666666666
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "release": {
+   "rest": {
+    "release40_s": 3.8488541666666665,
+    "attack_ms": 981.9583333333334
+   },
+   "one": {
+    "release40_s": null,
+    "attack_ms": 986.9166666666666
+   }
+  }
+ },
+ "Prophet Brass|M3": {
+  "cmp": "almost nothing lvl +0.0 dB, bright +0.03 oct, width -0.0 dB, attack x1.00, decay x-, release x0.98, wobble +0.005 oct, level wobble +0.0 dB, vibrato +0.0 c",
+  "dlvl": 0.0001433083436346294,
+  "dcen": 0.03366918510756452,
+  "times": {
+   "att": 1.0,
+   "dec": null,
+   "rel": 0.9750637260334699,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    1.3158541666666668,
+    1.2830416666666666
+   ]
+  },
+  "release": {
+   "rest": {
+    "release40_s": 1.3158541666666668,
+    "attack_ms": 9.333333333333334
+   },
+   "one": {
+    "release40_s": 1.2830416666666666,
+    "attack_ms": 20.895833333333332
+   }
+  }
+ },
+ "OB Strings|M3": {
+  "cmp": "almost nothing lvl +0.1 dB, bright +0.05 oct, width +0.5 dB, attack x1.28, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c",
+  "dlvl": 0.051198415704334366,
+  "dcen": 0.05273234724610625,
+  "times": {
+   "att": 1.2767936226749335,
+   "dec": null,
+   "rel": null,
+   "att_ms": [
+    329.2916666666667,
+    420.4375
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "release": {
+   "rest": {
+    "release40_s": 3.4009791666666667,
+    "attack_ms": 484.4375
+   },
+   "one": {
+    "release40_s": 4.83825,
+    "attack_ms": 530.75
+   }
+  }
+ },
+ "Moog Bass|M4": {
+  "cmp": "almost nothing lvl +0.1 dB, bright -0.01 oct, width -0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.016 oct, level wobble +0.0 dB, vibrato +2.7 c",
+  "dlvl": 0.054434454786211006,
+  "dcen": -0.008473563760688252,
+  "times": {
+   "att": 1.0,
+   "dec": null,
+   "rel": 1.0029107373868047,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    0.06441666666666666,
+    0.06460416666666667
+   ]
+  },
+  "move": {
+   "rest": {
+    "swing_oct": 1.084,
+    "wobble_oct": 0.268,
+    "lvl_wobble_db": 1.31
+   },
+   "rest_mmax": -22.150183327805873,
+   "one": {
+    "swing_oct": 1.14,
+    "wobble_oct": 0.284,
+    "lvl_wobble_db": 1.31
+   },
+   "one_mmax": -22.143734555507795
+  },
+  "rate": {
+   "rest": {
+    "cen_hz": 0.78125,
+    "cen_depth": 0.1374005035333787,
+    "lvl_hz": 0.390625,
+    "lvl_depth": 1.0575124081656244
+   },
+   "one": {
+    "cen_hz": 3.90625,
+    "cen_depth": 0.1666991824576523,
+    "lvl_hz": 0.390625,
+    "lvl_depth": 1.0575666037642777
+   }
+  }
+ },
+ "Pluck Drop|M1": {
+  "cmp": "tone           lvl -0.1 dB, bright +0.11 oct, width +0.2 dB, attack x1.00, decay x0.98, release x-, wobble +0.015 oct, level wobble +0.0 dB, vibrato +0.9 c",
+  "dlvl": -0.06400404351929367,
+  "dcen": 0.10911403496982415,
+  "times": {
+   "att": 1.0,
+   "dec": 0.9837899270247636,
+   "rel": null,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    0.34829166666666667,
+    0.3426458333333333
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -21.97,
+    "above1k_db": -11.08,
+    "crest_db": 20.85
+   },
+   "one": {
+    "above3k_db": -20.49,
+    "above1k_db": -12.33,
+    "crest_db": 21.01
+   }
+  }
+ },
+ "Pluck Drop|M2": {
+  "cmp": "tone           lvl -0.3 dB, bright +0.17 oct, width +0.0 dB, attack x1.00, decay x1.00, release x-, wobble +0.013 oct, level wobble -0.0 dB, vibrato +0.5 c",
+  "dlvl": -0.2742613300184331,
+  "dcen": 0.1742006961561594,
+  "times": {
+   "att": 1.0,
+   "dec": 1.0,
+   "rel": null,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    0.34829166666666667,
+    0.34829166666666667
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -21.97,
+    "above1k_db": -11.08,
+    "crest_db": 20.85
+   },
+   "one": {
+    "above3k_db": -20.91,
+    "above1k_db": -10.61,
+    "crest_db": 21.07
+   }
+  }
+ },
+ "808 Boom|M4": {
+  "cmp": "almost nothing lvl +0.0 dB, bright +0.00 oct, width -0.0 dB, attack x-, decay x1.00, release x-, wobble +0.001 oct, level wobble +0.0 dB, vibrato - c",
+  "dlvl": 0.024333106842377106,
+  "dcen": 0.0,
+  "times": {
+   "att": null,
+   "dec": 0.9982014388489208,
+   "rel": null,
+   "att_ms": [
+    null,
+    null
+   ],
+   "dec_s": [
+    0.28958333333333336,
+    0.2890625
+   ],
+   "rel_s": [
+    null,
+    null
+   ]
+  },
+  "vib": {
+   "rest": {
+    "cents_rms": 3471.754832184178,
+    "rate_hz": 2.34375
+   },
+   "one": {
+    "cents_rms": 3404.4264534492,
+    "rate_hz": 2.34375
+   }
+  }
+ },
+ "Wobble|M4": {
+  "cmp": "almost nothing lvl -0.1 dB, bright -0.02 oct, width +0.0 dB, attack x1.00, decay x-, release x0.97, wobble +0.005 oct, level wobble +0.0 dB, vibrato +0.1 c",
+  "dlvl": -0.07657790186829416,
+  "dcen": -0.017591938569490182,
+  "times": {
+   "att": 1.0,
+   "dec": null,
+   "rel": 0.974573192880494,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    0.057354166666666664,
+    0.05589583333333333
+   ]
+  },
+  "rate": {
+   "rest": {
+    "cen_hz": 0.390625,
+    "cen_depth": 0.6063939203200189,
+    "lvl_hz": 0.390625,
+    "lvl_depth": 1.1963864628725727
+   },
+   "one": {
+    "cen_hz": 8.0078125,
+    "cen_depth": 0.6170807732572061,
+    "lvl_hz": 0.390625,
+    "lvl_depth": 1.2024166756106152
+   }
+  }
+ },
+ "Fat Analog|M4": {
+  "cmp": "tone           lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble -0.0 dB, vibrato -3.6 c",
+  "dlvl": 0.0032171155531734996,
+  "dcen": 0.0022147245586392555,
+  "times": {
+   "att": 1.0,
+   "dec": null,
+   "rel": 0.9958356468628539,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    0.07504166666666667,
+    0.07472916666666667
+   ]
+  },
+  "vib": {
+   "rest": {
+    "cents_rms": 24.764299119433673,
+    "rate_hz": 5.859375
+   },
+   "one": {
+    "cents_rms": 22.37496754149906,
+    "rate_hz": 5.46875
+   }
+  }
+ },
+ "Ratchet Run|M1": {
+  "cmp": "almost nothing lvl -0.0 dB, bright +0.01 oct, width -0.0 dB, attack x1.00, decay x1.00, release x1.00, wobble -0.012 oct, level wobble +0.0 dB, vibrato - c",
+  "dlvl": -0.005782122611162066,
+  "dcen": 0.00760722927013923,
+  "times": {
+   "att": 1.0,
+   "dec": 0.9995762711864408,
+   "rel": 0.9999566292232294,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    0.049166666666666664,
+    0.04914583333333333
+   ],
+   "rel_s": [
+    0.4803541666666667,
+    0.48033333333333333
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -14.19,
+    "above1k_db": -9.06,
+    "crest_db": 17.7
+   },
+   "one": {
+    "above3k_db": -14.17,
+    "above1k_db": -9.09,
+    "crest_db": 17.71
+   }
+  }
+ },
+ "Chord Trigger|M2": {
+  "cmp": "tone           lvl -0.3 dB, bright +0.11 oct, width -0.0 dB, attack x1.00, decay x1.00, release x1.00, wobble +0.004 oct, level wobble -0.0 dB, vibrato - c",
+  "dlvl": -0.2684129124841661,
+  "dcen": 0.11009136597395597,
+  "times": {
+   "att": 1.0,
+   "dec": 1.0006907269901573,
+   "rel": 0.9999847644585288,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    0.24129166666666665,
+    0.24145833333333333
+   ],
+   "rel_s": [
+    2.7348333333333334,
+    2.7347916666666667
+   ]
+  },
+  "hf": {
+   "rest": {
+    "above3k_db": -18.53,
+    "above1k_db": -11.12,
+    "crest_db": 10.99
+   },
+   "one": {
+    "above3k_db": -17.61,
+    "above1k_db": -10.6,
+    "crest_db": 11.18
+   }
+  }
+ },
+ "Tine Clav|M4": {
+  "cmp": "almost nothing lvl +0.0 dB, bright -0.01 oct, width +0.4 dB, attack x1.00, decay x-, release x1.00, wobble -0.012 oct, level wobble -0.3 dB, vibrato +0.2 c",
+  "dlvl": 0.030925091427697282,
+  "dcen": -0.007957360256444366,
+  "times": {
+   "att": 1.0,
+   "dec": null,
+   "rel": 0.9969150450878026,
+   "att_ms": [
+    100.0,
+    100.0
+   ],
+   "dec_s": [
+    null,
+    null
+   ],
+   "rel_s": [
+    1.2290833333333333,
+    1.2252916666666667
+   ]
+  },
+  "echowob": {
+   "rest": {
+    "cents_rms": 73.65105734963112,
+    "rate_hz": 6.9387755102040805
+   },
+   "one": {
+    "cents_rms": 94.50512138926685,
+    "rate_hz": 9.387755102040815
+   }
+  }
+ },
+ "Pure Sub|M4": {
+  "vib": {
+   "rest": {
+    "cents_rms": 0.007059931023297922,
+    "rate_hz": 1.5625
+   },
+   "one": {
+    "cents_rms": 13.818994560641602,
+    "rate_hz": 5.46875
+   }
+  }
+ },
+ "SCC Lead|M4": {
+  "vib": {
+   "rest": {
+    "cents_rms": 28.56739410038453,
+    "rate_hz": 5.859375
+   },
+   "one": {
+    "cents_rms": 45.003761490613314,
+    "rate_hz": 5.859375
+   }
+  }
+ }
+}

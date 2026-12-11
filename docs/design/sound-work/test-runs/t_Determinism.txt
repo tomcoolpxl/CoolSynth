@@ -1,0 +1,20 @@
+Random seed: 0x644085b
+-----------------------------------------------------------------
+Starting tests in: Determinism / a random arp plays the same notes after a defined start, unless New Patterns is on...
+Completed tests in Determinism / a random arp plays the same notes after a defined start, unless New Patterns is on
+-----------------------------------------------------------------
+Starting tests in: Determinism / every preset gives the same output twice...
+set aside (known, TODO): Succession 808 after a reset
+fresh processors differ: 0 
+after a reset differ: 0 
+two resets differ: 0 
+with the live tap wanted differ: 0 
+Completed tests in Determinism / every preset gives the same output twice
+-----------------------------------------------------------------
+Starting tests in: Determinism / every preset gives the same output twice, bouncing...
+set aside (known, TODO): Succession 808 after a reset
+fresh processors differ: 0 
+after a reset differ: 0 
+two resets differ: 0 
+with the live tap wanted differ: 0 
+Completed tests in Determinism / every preset gives the same output twice, bouncing

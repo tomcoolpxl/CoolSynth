@@ -1,0 +1,115 @@
+== 808 Boom [as it is] M4 Vibrato
+   zcvib    {"rest": {"cents_rms": 465.35755472269295}, "one": {"cents_rms": 473.3271097919559}}
+== 808 Boom [asis] M4 Vibrato
+   zcvib    {"rest": {"cents_rms": 465.35755472269295}, "one": {"cents_rms": 473.3271097919559}}
+== Cut-Up Chords [as it is] M2 Chance
+   fired    {"rest": {"fired": 13, "of": 19}, "one": {"fired": 19, "of": 19}}
+== Cut-Up Chords [asis] M2 Chance
+   fired    {"rest": {"fired": 13, "of": 19}, "one": {"fired": 19, "of": 19}}
+== Prophet Brass [as it is] M3 Swell
+   cmp      almost nothing lvl +0.0 dB, bright +0.03 oct, width -0.0 dB, attack x1.00, decay x-, release x0.98, wobble +0.005 oct, level wobble +0.0 dB, vibrato +0.0 c
+   attack2  {"rest": {"attack_s": 0.010000000000000009}, "one": {"attack_s": 0.025000000000000022}}
+   release2 {"rest": {"release_s": 1.5600000000000005, "attack_s": 0.010000000000000009}, "one": {"release_s": 1.5750000000000002, "attack_s": 0.025000000000000022}}
+== Prophet Brass [pb-time06] M3 Swell
+   cmp      tone           lvl +0.3 dB, bright +0.11 oct, width -0.1 dB, attack x1.00, decay x-, release x1.21, wobble +0.009 oct, level wobble +0.0 dB, vibrato +0.1 c
+   attack2  {"rest": {"attack_s": 0.010000000000000009}, "one": {"attack_s": 0.05500000000000005}}
+   release2 {"rest": {"release_s": 1.5600000000000005, "attack_s": 0.010000000000000009}, "one": {"release_s": 1.835, "attack_s": 0.05500000000000005}}
+== Prophet Brass [pb-env3] M3 Swell
+   cmp      times only     lvl +0.0 dB, bright +0.01 oct, width -0.7 dB, attack x2.13, decay x-, release x0.97, wobble +0.005 oct, level wobble +0.0 dB, vibrato +0.1 c
+   attack2  {"rest": {"attack_s": 0.010000000000000009}, "one": {"attack_s": 0.86}}
+   release2 {"rest": {"release_s": 1.5600000000000005, "attack_s": 0.010000000000000009}, "one": {"release_s": 1.5750000000000002, "attack_s": 0.86}}
+== OB Strings [as it is] M3 Swell
+   cmp      almost nothing lvl +0.1 dB, bright +0.05 oct, width +0.5 dB, attack x1.28, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c
+   attack2  {"rest": {"attack_s": 0.4700000000000001}, "one": {"attack_s": 0.535}}
+   release2 {"rest": {"release_s": 3.380000000000001, "attack_s": 0.4700000000000001}, "one": {"release_s": 4.555, "attack_s": 0.535}}
+== OB Strings [ob-time05] M3 Swell
+   cmp      times only     lvl +0.0 dB, bright +0.07 oct, width +0.3 dB, attack x1.66, decay x-, release x-, wobble +0.006 oct, level wobble +0.1 dB, vibrato -0.1 c
+   attack2  {"rest": {"attack_s": 0.4700000000000001}, "one": {"attack_s": 1.545}}
+   release2 {"rest": {"release_s": 3.380000000000001, "attack_s": 0.4700000000000001}, "one": {"release_s": 4.925000000000001, "attack_s": 1.545}}
+== OB Strings [ob-env3] M3 Swell
+   cmp      times only     lvl -0.1 dB, bright +0.04 oct, width +0.2 dB, attack x3.15, decay x-, release x-, wobble +0.002 oct, level wobble +0.3 dB, vibrato -0.9 c
+   attack2  {"rest": {"attack_s": 0.4700000000000001}, "one": {"attack_s": 1.5499999999999998}}
+   release2 {"rest": {"release_s": 3.380000000000001, "attack_s": 0.4700000000000001}, "one": {"release_s": 4.555, "attack_s": 1.545}}
+E:\github\CoolSynth\build\sound-work\macros\measure.py:111: RuntimeWarning: invalid value encountered in log2
+  cents.append(1200 * np.log2(fq / f0))
+== Siren [as it is] M3 Fade
+   cmp      almost nothing lvl +0.1 dB, bright -0.00 oct, width -0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble -0.0 dB, vibrato - c
+   release2 {"rest": {"release_s": 5.300000000000001, "attack_s": 0.6350000000000001}, "one": {"release_s": 7.0649999999999995, "attack_s": 0.6350000000000001}}
+== Siren [si-fade06] M3 Fade
+   cmp      almost nothing lvl +0.1 dB, bright -0.00 oct, width -0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble -0.0 dB, vibrato - c
+   release2 {"rest": {"release_s": 5.300000000000001, "attack_s": 0.6350000000000001}, "one": {"release_s": 8.865, "attack_s": 0.6350000000000001}}
+== Siren [as it is] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}}
+== Siren [si-snarl05] M2 Snarl
+   cmp      tone           lvl +6.9 dB, bright +0.01 oct, width -6.9 dB, attack x0.99, decay x-, release x-, wobble +0.001 oct, level wobble +0.1 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -132.54, "above1k_db": -59.71, "crest_db": 7.73}}
+== Siren [si-snarl08] M2 Snarl
+   cmp      tone           lvl +8.5 dB, bright +0.02 oct, width -8.5 dB, attack x0.98, decay x-, release x-, wobble +0.004 oct, level wobble -0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -125.01, "above1k_db": -49.6, "crest_db": 7.37}}
+== SCC Lead [as it is] M1 Smooth
+   cmp      almost nothing lvl -0.4 dB, bright -0.00 oct, width -0.2 dB, attack x1.00, decay x-, release x0.99, wobble -0.002 oct, level wobble -0.2 dB, vibrato -0.0 c
+   hf       {"rest": {"above3k_db": -13.89, "above1k_db": -7.78, "crest_db": 8.62}, "one": {"above3k_db": -13.82, "above1k_db": -7.72, "crest_db": 8.94}}
+== SCC Lead [scc-eq] M1 Smooth
+   cmp      tone           lvl +1.1 dB, bright -0.68 oct, width -1.3 dB, attack x1.15, decay x-, release x1.00, wobble -0.015 oct, level wobble +0.2 dB, vibrato +0.0 c
+   hf       {"rest": {"above3k_db": -13.89, "above1k_db": -7.78, "crest_db": 8.62}, "one": {"above3k_db": -20.29, "above1k_db": -10.68, "crest_db": 7.26}}
+== Gated Pad [as it is] M4 Wah
+   cmp      almost nothing lvl +0.2 dB, bright -0.04 oct, width -0.1 dB, attack x1.00, decay x-, release x-, wobble +0.013 oct, level wobble +0.2 dB, vibrato -0.7 c
+   openmove {"rest": {"swing_oct": 0.9424638603829596, "std_oct": 0.280795576485669, "frames": 998}, "one": {"swing_oct": 1.1563168817798424, "std_oct": 0.3491460634211099, "frames": 989}}
+== Gated Pad [gp-wah025] M4 Wah
+   cmp      tone           lvl -0.4 dB, bright +0.03 oct, width +0.7 dB, attack x1.00, decay x-, release x-, wobble +0.161 oct, level wobble +0.4 dB, vibrato -11.6 c
+   openmove {"rest": {"swing_oct": 0.9424638603829596, "std_oct": 0.280795576485669, "frames": 998}, "one": {"swing_oct": 1.8113314581977331, "std_oct": 0.549936317960935, "frames": 983}}
+== Live Shimmer [as it is] M4 Breathe
+   cmp      almost nothing lvl -0.0 dB, bright +0.03 oct, width +0.1 dB, attack x1.03, decay x-, release x-, wobble -0.007 oct, level wobble +0.2 dB, vibrato +1.6 c
+   move     {"rest": {"swing_oct": 0.943, "wobble_oct": 0.294, "lvl_wobble_db": 2.04}, "rest_mmax": -25.39651219071684, "one": {"swing_oct": 1.063, "wobble_oct": 0.325, "lvl_wobble_db": 2.09}, "one_mmax": -25.104996776801674}
+== Live Shimmer [ls-cut025] M4 Breathe
+   cmp      tone           lvl +0.7 dB, bright +0.07 oct, width -0.9 dB, attack x0.97, decay x-, release x-, wobble +0.193 oct, level wobble +0.6 dB, vibrato +0.8 c
+   move     {"rest": {"swing_oct": 0.943, "wobble_oct": 0.294, "lvl_wobble_db": 2.04}, "rest_mmax": -25.39651219071684, "one": {"swing_oct": 1.756, "wobble_oct": 0.513, "lvl_wobble_db": 2.42}, "one_mmax": -24.419253729774113}
+== Live Shimmer [ls-cut025-vca] M4 Breathe
+   cmp      tone           lvl -1.5 dB, bright -0.03 oct, width -1.0 dB, attack x1.13, decay x-, release x-, wobble +0.230 oct, level wobble +0.7 dB, vibrato +1.0 c
+   move     {"rest": {"swing_oct": 0.943, "wobble_oct": 0.294, "lvl_wobble_db": 2.04}, "rest_mmax": -25.39651219071684, "one": {"swing_oct": 1.78, "wobble_oct": 0.53, "lvl_wobble_db": 2.51}, "one_mmax": -26.35392100955159}
+== Moog Bass [as it is] M4 Wobble
+   cmp      almost nothing lvl +0.1 dB, bright -0.01 oct, width -0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.016 oct, level wobble +0.0 dB, vibrato +2.7 c
+   rate2    {"rest": {"cen_hz": 1.171875, "cen_depth": 0.1374005035333787, "lvl_hz": 1.7578125, "lvl_depth": 1.0575124081656244}, "one": {"cen_hz": 3.90625, "cen_depth": 0.1666991824576523, "lvl_hz": 28.7109375, "lvl_depth": 1.0575666037642777}}
+   move     {"rest": {"swing_oct": 1.084, "wobble_oct": 0.268, "lvl_wobble_db": 1.31}, "rest_mmax": -22.150183327805873, "one": {"swing_oct": 1.14, "wobble_oct": 0.284, "lvl_wobble_db": 1.31}, "one_mmax": -22.143734555507795}
+== Moog Bass [mb-wob015] M4 Wobble
+   cmp      tone           lvl -0.0 dB, bright -0.02 oct, width -0.1 dB, attack x1.00, decay x-, release x1.01, wobble +0.104 oct, level wobble +0.0 dB, vibrato +8.5 c
+   rate2    {"rest": {"cen_hz": 1.171875, "cen_depth": 0.1374005035333787, "lvl_hz": 1.7578125, "lvl_depth": 1.0575124081656244}, "one": {"cen_hz": 3.90625, "cen_depth": 0.2850357913051255, "lvl_hz": 28.7109375, "lvl_depth": 1.0560535225188834}}
+   move     {"rest": {"swing_oct": 1.084, "wobble_oct": 0.268, "lvl_wobble_db": 1.31}, "rest_mmax": -22.150183327805873, "one": {"swing_oct": 1.423, "wobble_oct": 0.366, "lvl_wobble_db": 1.3}, "one_mmax": -22.159662833392517}
+== Moog Bass [mb-wob02] M4 Wobble
+   cmp      tone           lvl +0.1 dB, bright -0.02 oct, width -0.1 dB, attack x1.00, decay x-, release x1.01, wobble +0.176 oct, level wobble +0.0 dB, vibrato +157.5 c
+   rate2    {"rest": {"cen_hz": 1.171875, "cen_depth": 0.1374005035333787, "lvl_hz": 1.7578125, "lvl_depth": 1.0575124081656244}, "one": {"cen_hz": 3.90625, "cen_depth": 0.37513314091521033, "lvl_hz": 28.7109375, "lvl_depth": 1.051963525704361}}
+   move     {"rest": {"swing_oct": 1.084, "wobble_oct": 0.268, "lvl_wobble_db": 1.31}, "rest_mmax": -22.150183327805873, "one": {"swing_oct": 1.638, "wobble_oct": 0.442, "lvl_wobble_db": 1.29}, "one_mmax": -22.169490920591304}
+== Shimmer Drone [as it is] M4 Waver
+   cmp      almost nothing lvl -0.0 dB, bright -0.01 oct, width +0.3 dB, attack x1.01, decay x-, release x-, wobble +0.004 oct, level wobble -0.0 dB, vibrato -0.0 c
+   drift    {"rest": {"swing_c": 5.288730669243417, "rms_c": 1.8675567292515294}, "one": {"swing_c": 10.149994291397176, "rms_c": 3.365608328483395}}
+== Shimmer Drone [sd-pitch003] M4 Waver
+   cmp      tone           lvl +3.9 dB, bright +0.07 oct, width +7.0 dB, attack x1.45, decay x-, release x-, wobble +0.056 oct, level wobble -0.0 dB, vibrato +5.7 c
+   drift    {"rest": {"swing_c": 5.288730669243417, "rms_c": 1.8675567292515294}, "one": {"swing_c": 62.69492152802379, "rms_c": 23.074900126555892}}
+== Shimmer Drone [sd-pitch005] M4 Waver
+   cmp      tone           lvl +3.7 dB, bright +0.02 oct, width +4.4 dB, attack x1.15, decay x-, release x-, wobble +0.158 oct, level wobble +0.4 dB, vibrato +10.5 c
+   drift    {"rest": {"swing_c": 5.288730669243417, "rms_c": 1.8675567292515294}, "one": {"swing_c": 73.16637491676187, "rms_c": 25.161294495226144}}
+== Glass Bell [as it is] M2 Metal
+   cmp      almost nothing lvl -0.6 dB, bright -0.10 oct, width +0.4 dB, attack x1.00, decay x0.99, release x-, wobble +0.030 oct, level wobble -0.1 dB, vibrato +0.2 c
+   inharm   {"rest": {"offgrid_db": -27.513552629424996, "late_offgrid_db": -18.90391764008327}, "one": {"offgrid_db": -25.94436744403673, "late_offgrid_db": -17.336802552438527}}
+== Glass Bell [gb-ratio0166] M2 Metal
+   cmp      tone           lvl +0.5 dB, bright -0.23 oct, width +0.5 dB, attack x1.00, decay x0.95, release x-, wobble +0.097 oct, level wobble +0.6 dB, vibrato +0.2 c
+   inharm   {"rest": {"offgrid_db": -27.513552629424996, "late_offgrid_db": -18.90391764008327}, "one": {"offgrid_db": -3.8141903192663977, "late_offgrid_db": -2.2760824703048965}}
+== Glass Bell [gb-ratio025] M2 Metal
+   cmp      tone           lvl +0.4 dB, bright +0.00 oct, width +0.3 dB, attack x1.00, decay x0.98, release x-, wobble +0.052 oct, level wobble -0.0 dB, vibrato +0.2 c
+   inharm   {"rest": {"offgrid_db": -27.513552629424996, "late_offgrid_db": -18.90391764008327}, "one": {"offgrid_db": -1.9793882458285548, "late_offgrid_db": -2.46465304104053}}
+== Random Walk [as it is] M1 Bright
+   cmp      almost nothing lvl -0.0 dB, bright +0.02 oct, width -0.0 dB, attack x1.00, decay x1.00, release x1.00, wobble -0.005 oct, level wobble +0.0 dB, vibrato - c
+   short    {"rest": {"cen_hz": 293.37930807628555, "above3k_db": -24.78}, "one": {"cen_hz": 299.2075813977801, "above3k_db": -24.25}}
+== Random Walk [rw-shape015] M1 Bright
+   cmp      tone           lvl +0.1 dB, bright +0.53 oct, width +0.2 dB, attack x1.00, decay x0.98, release x1.11, wobble -0.007 oct, level wobble -0.0 dB, vibrato - c
+   short    {"rest": {"cen_hz": 293.37930807628555, "above3k_db": -24.78}, "one": {"cen_hz": 420.0480747167767, "above3k_db": -18.12}}
+== Random Walk [rw-shape025] M1 Bright
+   cmp      tone           lvl +0.5 dB, bright +0.85 oct, width +0.2 dB, attack x1.00, decay x0.98, release x1.11, wobble -0.010 oct, level wobble -0.0 dB, vibrato - c
+   short    {"rest": {"cen_hz": 293.37930807628555, "above3k_db": -24.78}, "one": {"cen_hz": 513.8808179633745, "above3k_db": -16.32}}
+== Chord Trigger [as it is] M2 Bite
+   cmp      tone           lvl -0.3 dB, bright +0.11 oct, width -0.0 dB, attack x1.00, decay x1.00, release x1.00, wobble +0.004 oct, level wobble -0.0 dB, vibrato - c
+   short    {"rest": {"cen_hz": 241.42040293192875, "above3k_db": -20.12}, "one": {"cen_hz": 261.6406721012508, "above3k_db": -19.16}}
+== Chord Trigger [ct-res035] M2 Bite
+   cmp      tone           lvl -0.5 dB, bright +0.26 oct, width -0.0 dB, attack x1.00, decay x1.00, release x0.98, wobble +0.022 oct, level wobble -0.0 dB, vibrato - c
+   short    {"rest": {"cen_hz": 241.42040293192875, "above3k_db": -20.12}, "one": {"cen_hz": 292.83521870886744, "above3k_db": -17.92}}

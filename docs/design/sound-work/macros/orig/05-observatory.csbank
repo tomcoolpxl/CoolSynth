@@ -1,0 +1,242 @@
+# Observatory: space and ambient. Slow swells, wide stereo, long tails, no hurry.
+
+[Solar Wind]
+room = Observatory
+kind = Texture & FX
+# Two resonant noise bands that ignore the key, each drifting on its own slow global LFO across
+# two octaves, wide in stereo, swelling in over three seconds into a long plate.
+g1 = Noise type=band res=0.7 width=1 key=off oct=1 level=0.6
+g2 = Noise type=band res=0.6 width=1 key=off oct=2 pan=0.2 level=0.35
+p1 = Off
+env1 = attack=3000 decay=2000 sustain=1 release=4000
+glfo1 = shape=sine sync=off rate=0.07 retrigger=off
+glfo2 = shape=sine sync=off rate=0.045 phase=120 retrigger=off
+mod = src=glfo1 dst=g1.pitch amount=0.5
+mod = src=glfo2 dst=g2.pitch amount=0.35
+voice = env2ToP1=0
+i1 = Reverb size=0.9 damping=0.35 mix=0.4
+mix = level=-9.5
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Height, Whistle, Swell, Gusts
+macros = names=Height,Whistle,Swell,Gusts
+mod = src=macro1 dst=g1.pitch amount=0.25
+mod = src=macro1 dst=g2.pitch amount=0.25
+mod = src=macro2 dst=g1.res amount=0.25
+mod = src=macro2 dst=g2.res amount=0.3
+mod = src=macro3 dst=env1.time amount=0.25
+mod = src=lfo1 dst=g1.pitch amount=0.08 via=macro4
+mod = src=lfo1 dst=g2.pitch amount=-0.06 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=-0.5
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro3 dst=i1.size amount=0.05
+
+[Nebula Pad]
+room = Observatory
+kind = Pad
+# Two wavetable stacks drifting through their tables on slow per-voice LFOs (20 and 27 s a
+# cycle), so every note's timbre wanders on its own: vocal formants under a sync-swept digital
+# shimmer, through a soft state-variable low-pass into a large plate after 80 ms of pre-delay.
+g1 = Wavetable table=vocal pos=0.5 unison=3 detune=14 spread=0.8 level=0.7
+g2 = Wavetable table=digital pos=0.25 unison=2 detune=10 spread=1 level=0.28
+p1 = SVF mode=lp cutoff=2600 res=0.12 key=0.4
+env1 = attack=2000 decay=2000 sustain=1 release=4000
+lfo1 = shape=sine rate=0.05 retrigger=off
+lfo2 = shape=sine rate=0.037 retrigger=off
+mod = src=lfo1 dst=g1.pos amount=0.5
+mod = src=lfo2 dst=g2.pos amount=0.25
+voice = env2ToP1=0 drift=3
+i1 = Chorus rate=0.3 depth=0.35 mix=0.25
+i2 = Reverb size=0.9 damping=0.4 mix=0.38 predelay=80 lowcut=80
+mix = level=-8
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Shine, Thickness, Swell, Drift
+macros = names=Shine,Thickness,Swell,Drift
+mod = src=macro1 dst=p1.cutoff amount=0.3
+mod = src=macro2 dst=g1.detune amount=0.2
+mod = src=macro2 dst=g2.detune amount=0.2
+mod = src=macro3 dst=env1.time amount=0.25
+mod = src=macro4 dst=lfo1.rate amount=0.5
+mod = src=macro4 dst=lfo2.rate amount=0.5
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro2 dst=i1.depth amount=0.25
+fx = src=macro3 dst=i2.size amount=0.05
+
+[Deep Field]
+room = Observatory
+kind = Pad
+# A saw two octaves down and a sine one octave down under a dark ladder whose cutoff breathes
+# on a 20-second global LFO; it swells in over two and a half seconds into a long plate. Part B
+# is the light above it: three triangles an octave up through a band-pass that drifts on its
+# own 33-second LFO, arriving six seconds into the note and leaving last.
+parts = stack
+g1 = VA shape=saw oct=-2 level=0.55
+g2 = VA shape=sine oct=-1 rand=0 level=0.7
+p1 = Ladder cutoff=400 res=0.2 key=0.3 bass=0.7
+env1 = attack=2500 decay=2000 sustain=1 release=4500
+glfo1 = shape=sine sync=off rate=0.05 retrigger=off
+mod = src=glfo1 dst=p1.cutoff amount=0.15
+voice = env2ToP1=0 drift=3
+b.g1 = VA shape=triangle oct=1 unison=3 detune=18 spread=1 level=0.6
+b.p1 = SVF mode=bp cutoff=1800 res=0.2 key=0.5
+b.env1 = attack=6000 decay=3000 sustain=0.8 release=6500
+b.glfo1 = shape=sine sync=off rate=0.03 retrigger=off
+b.mod = src=glfo1 dst=p1.cutoff amount=0.2
+b.voice = env2ToP1=0 drift=5
+b.mix = level=-8
+f1 = Reverb size=0.85 damping=0.5 mix=0.3
+master = -12.5
+# Macros (drafted 2026-11-15 for the user's review, D177): Light, Focus, Swell, Tide
+macros = names=Light,Focus,Swell,Tide
+mod = src=macro1 dst=p1.cutoff amount=0.15
+mod = src=macro2 dst=p1.res amount=0.3
+mod = src=macro3 dst=env1.time amount=0.4
+mod = src=glfo1 dst=p1.cutoff amount=0.1 via=macro4
+b.mod = src=macro1 dst=p1.cutoff amount=0.15
+b.mod = src=macro2 dst=p1.res amount=0.3
+b.mod = src=macro3 dst=env1.time amount=0.4
+b.mod = src=glfo1 dst=p1.cutoff amount=0.1 via=macro4
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro3 dst=f1.size amount=0.05
+b.fx = src=macro3 dst=f1.size amount=0.05
+
+[Shimmer Drone]
+room = Observatory
+kind = Texture & FX
+# A dark saw and sine held under a plate that sends its own tail back an octave higher, again
+# and again, so a haze of rising octaves hangs above every note.
+g1 = VA shape=saw level=0.5
+g2 = VA shape=sine rand=0 level=0.6
+p1 = SVF mode=lp cutoff=1800 res=0.1 key=0.3
+env1 = attack=1500 decay=2000 sustain=1 release=5000
+chaos = rate=0.5
+mod = src=chaos dst=p1.cutoff amount=0.25
+voice = env2ToP1=0 drift=3
+i1 = Reverb size=0.85 damping=0.35 mix=0.45 predelay=40 lowcut=120 shimmer=0.6
+mix = level=-19
+master = 0.5
+# Macros (drafted 2026-11-15 for the user's review, D177): Glow, Grit, Swell, Waver
+macros = names=Glow,Grit,Swell,Waver
+mod = src=macro1 dst=p1.cutoff amount=0.15
+mod = src=macro2 dst=p1.drive amount=0.4
+mod = src=macro2 dst=p1.res amount=0.2
+mod = src=macro3 dst=env1.time amount=0.25
+mod = src=lfo1 dst=p1.cutoff amount=0.1 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=-0.6
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro1 dst=i1.shimmer amount=0.15
+fx = src=macro3 dst=i1.size amount=0.05
+fx = src=macro4 dst=i1.modulation amount=0.3
+
+[Satellite Ping]
+room = Observatory
+kind = Pluck & Bell
+# High sine blips two octaves up, a third of the eighth notes at random over two octaves, into a
+# dotted-quarter ping-pong echo and a large plate. The one Observatory sound that starts at once.
+g1 = VA shape=sine oct=2 rand=0 level=0.8
+p1 = Off
+env1 = attack=1 decay=150 sustain=0 release=150 velocity=0.4
+voice = env2ToP1=0
+arp = on rate=1/8 pattern=random octaves=2 gate=0.5 chance=0.35
+i1 = Delay sync=on division=1/4. mode=pingpong feedback=0.7 mix=0.35
+i2 = Reverb size=0.8 damping=0.4 mix=0.35 predelay=60
+mix = level=5.5
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Glint, Body, Ring, Warble
+macros = names=Glint,Body,Ring,Warble
+mod = src=macro1 dst=g1.shape amount=0.4
+mod = src=macro2 dst=g1.sub amount=0.4
+mod = src=macro3 dst=env1.time amount=0.3
+mod = src=lfo1 dst=pitch amount=0.012 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.4
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro3 dst=i1.feedback amount=0.1
+
+[Granular Sky]
+room = Observatory
+kind = Pad
+# A cloud of grains from a bowed glass, frozen on one spot of the sample: forty grains a second,
+# a quarter of a second each, scattered around the spot and across the stereo field, never more
+# than five cents apart. A thinner cloud an octave up drifts slowly through the sample, and the
+# glass itself hums quietly underneath. It swells in over two seconds into the long plate.
+g1 = Grain sample=glass pos=0.3 scan=0 size=250 density=40 spray=0.35 pitch=0.065 spread=0.9 level=0.8
+g2 = Grain sample=glass pos=0.6 scan=0.1 size=180 density=10 spray=0.5 pitch=0.065 spread=1 oct=1 level=0.4
+g3 = Sample sample=glass loop=on level=0.2
+p1 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
+env1 = attack=2000 decay=2000 sustain=1 release=4000
+voice = env2ToP1=0
+i1 = Reverb size=0.9 damping=0.4 mix=0.4 predelay=20 lowcut=150
+mix = level=-4
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Air, Scatter, Swell, Wander
+macros = names=Air,Scatter,Swell,Wander
+mod = src=macro1 dst=p1.cutoff amount=0.12
+mod = src=macro2 dst=g1.p7 amount=0.15
+mod = src=macro2 dst=g2.p7 amount=0.15
+mod = src=macro2 dst=g1.spray amount=0.2
+mod = src=macro3 dst=env1.time amount=0.25
+mod = src=lfo1 dst=g1.pos amount=0.1 via=macro4
+mod = src=lfo1 dst=g2.pos amount=-0.1 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=-0.75
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro3 dst=i1.size amount=0.05
+
+[Live Shimmer]
+room = Observatory
+kind = Pad
+# A soft, slightly detuned saw pad, and a cloud of grains taken live from it (generator 2, combine
+# Live) an octave up: a quarter of a second behind the playing, scattered across the stereo field,
+# never more than a few cents apart. The chord grows a shimmer of itself over it. Through a gentle
+# ladder, a slow chorus and the long plate.
+g1 = VA shape=saw unison=3 detune=12 spread=0.6 level=0.55
+g2 = Grain combine=live pos=0.25 scan=1 size=200 density=30 spray=0.4 pitch=0.06 spread=1 oct=1 level=0.6
+p1 = Ladder cutoff=2400 res=0.1 key=0.3
+env1 = attack=600 decay=1500 sustain=0.9 release=2500
+voice = env2ToP1=0
+i1 = Chorus rate=0.3 depth=0.4 mix=0.3
+i2 = Reverb size=0.85 damping=0.45 mix=0.38 predelay=30 lowcut=150
+mix = level=-5.5
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Sparkle, Shimmer, Swell, Breathe
+macros = names=Sparkle,Shimmer,Swell,Breathe
+mod = src=macro1 dst=p1.cutoff amount=0.15
+mod = src=macro2 dst=g1.detune amount=0.2
+mod = src=macro2 dst=g2.p7 amount=0.15
+mod = src=macro3 dst=env1.time amount=0.3
+mod = src=lfo1 dst=p1.cutoff amount=0.08 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=-0.5
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro2 dst=i1.depth amount=0.2
+fx = src=macro3 dst=i2.size amount=0.05
+
+[Frozen Pluck]
+room = Observatory
+kind = Pluck & Bell
+# A plucked string, and a cloud of grains taken live from it (generator 2, combine Live) that
+# records only the pluck's first second: the third envelope holds Scan open, then closes it to 0,
+# and the cloud freezes on what it holds. The string rings out on its own; the frozen cloud carries
+# the pluck on as a soft pad for as long as the key is held, and fades with it. The cloud reads
+# half a second into the pluck, where the string is still full; a plucked string is quiet, so the
+# part is raised.
+g1 = String decay=4 damp=0.35 pick=0.6 pos=0.2 release=0.6 level=0.9
+g2 = Grain combine=live pos=0.5 scan=0 size=220 density=35 spray=0.5 pitch=0.05 spread=0.9 level=1
+p1 = SVF mode=lp cutoff=5000 res=0.05 key=0.3
+env1 = attack=2 decay=3000 sustain=0.8 release=1800
+env3 = attack=1 decay=900 sustain=0 release=10
+mod = src=env3 dst=g2.scan amount=0.125
+voice = env2ToP1=0
+mix = level=3
+i1 = Reverb size=0.8 damping=0.4 mix=0.3 predelay=20 lowcut=120
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Brilliance, Blur, Tail, Drift
+macros = names=Brilliance,Blur,Tail,Drift
+mod = src=macro1 dst=g1.pick amount=0.3
+mod = src=macro1 dst=g1.damp amount=-0.2
+mod = src=macro1 dst=p1.cutoff amount=0.1
+mod = src=macro2 dst=g2.p7 amount=0.15
+mod = src=macro2 dst=g2.spray amount=0.15
+mod = src=macro3 dst=g1.decay amount=0.15
+mod = src=macro3 dst=env1.time amount=0.25
+mod = src=lfo1 dst=g2.pos amount=0.15 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=-0.75
+# Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
+fx = src=macro3 dst=i1.size amount=0.08

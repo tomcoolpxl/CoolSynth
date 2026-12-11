@@ -1,0 +1,110 @@
+== brass/tuba/sustain
+  000.flac root  29 vel   0-127 period 1012.2  as-is corr -0.20 loss  3.9 | plain-whole  -63 +0.78  0.5  plain-attack  -65 +0.77  0.5  phat-attack   +0 -0.20  3.9  phat-whole  -62 +0.78  0.5
+  001.flac root  34 vel   0- 41 period  758.7  as-is corr -0.25 loss  4.2 | plain-whole  -62 +0.87  0.4  plain-attack  -67 +0.85  0.5  phat-attack   +0 -0.25  4.2  phat-whole  -63 +0.87  0.4
+  002.flac root  34 vel  42- 83 period  757.3  as-is corr -0.31 loss  4.5 | plain-whole  -62 +0.87  0.4  plain-attack  -64 +0.87  0.4  phat-attack   +2 -0.34  4.7  phat-whole  -63 +0.87  0.4
+  003.flac root  34 vel  84-127 period  757.8  as-is corr -0.28 loss  4.4 | plain-whole  -67 +0.77  0.6  plain-attack  -66 +0.77  0.6  phat-attack   -1 -0.28  4.4  phat-whole  -63 +0.75  0.7
+  004.flac root  39 vel   0- 41 period  566.7  as-is corr -0.29 loss  4.5 | plain-whole  -65 +0.76  0.6  plain-attack  -62 +0.76  0.6  phat-attack   +0 -0.29  4.5  phat-whole  -68 +0.76  0.6
+  005.flac root  39 vel  42- 83 period  566.8  as-is corr -0.36 loss  4.9 | plain-whole  -64 +0.73  0.6  plain-attack  -66 +0.73  0.6  phat-attack   -2 -0.33  4.7  phat-whole  -69 +0.72  0.7
+  006.flac root  39 vel  84-127 period  566.2  as-is corr -0.31 loss  4.6 | plain-whole  -67 +0.80  0.5  plain-attack  -70 +0.79  0.5  phat-attack   -1 -0.31  4.5  phat-whole   -1 -0.31  4.5
+  007.flac root  41 vel   0- 41 period  505.6  as-is corr -0.06 loss  3.3 | plain-whole  -58 +0.85  0.4  plain-attack  -60 +0.85  0.4  phat-attack   -2 -0.03  3.2  phat-whole  -67 +0.81  0.5
+  008.flac root  41 vel  42- 83 period  504.5  as-is corr -0.26 loss  4.3 | plain-whole  -64 +0.83  0.4  plain-attack  -64 +0.83  0.4  phat-attack   +0 -0.26  4.3  phat-whole  -69 +0.81  0.5
+  009.flac root  41 vel  84-127 period  504.2  as-is corr -0.12 loss  3.6 | plain-whole  -65 +0.80  0.5  plain-attack  -68 +0.78  0.5  phat-attack   +0 -0.12  3.6  phat-whole  -68 +0.78  0.5
+  010.flac root  46 vel   0- 41 period  378.6  as-is corr -0.26 loss  4.2 | plain-whole  -66 +0.71  0.9  plain-attack  -70 +0.71  0.9  phat-attack  -60 +0.70  0.9  phat-whole  -74 +0.69  0.9
+  011.flac root  46 vel  42- 83 period  378.4  as-is corr -0.37 loss  4.9 | plain-whole  -69 +0.80  0.6  plain-attack  -70 +0.80  0.6  phat-attack   -1 -0.35  4.8  phat-whole  -65 +0.79  0.6
+  012.flac root  46 vel  84-127 period  378.2  as-is corr -0.28 loss  4.3 | plain-whole  -72 +0.80  0.6  plain-attack  -66 +0.76  0.7  phat-attack   +0 -0.28  4.3  phat-whole  -65 +0.75  0.7
+  013.flac root  50 vel   0- 41 period  299.6  as-is corr +0.12 loss  2.5 | plain-whole  -65 +0.93  0.2  plain-attack  -60 +0.92  0.3  phat-attack   +0 +0.12  2.5  phat-whole  -68 +0.93  0.3
+  014.flac root  50 vel  42- 83 period  301.4  as-is corr -0.43 loss  5.4 | plain-whole  -65 +0.87  0.3  plain-attack  -70 +0.84  0.4  phat-attack   +0 -0.43  5.4  phat-whole  -67 +0.86  0.4
+  015.flac root  50 vel  84-127 period  300.6  as-is corr -0.35 loss  4.9 | plain-whole  -67 +0.79  0.5  plain-attack  -83 +0.44  1.4  phat-attack   +1 -0.33  4.8  phat-whole  -68 +0.79  0.5
+  016.flac root  53 vel   0- 41 period  252.5  as-is corr +0.52 loss  2.0 | plain-whole  -41 +0.90  1.3  plain-attack  -64 +0.74  1.6  phat-attack   +6 +0.41  2.2  phat-whole  -67 +0.70  1.7
+  017.flac root  53 vel  42- 83 period  253.2  as-is corr +0.19 loss  2.5 | plain-whole  -65 +0.66  1.5  plain-attack  -71 +0.64  1.5  phat-attack   -1 +0.19  2.5  phat-whole  -68 +0.66  1.5
+  018.flac root  53 vel  84-127 period  252.9  as-is corr -0.18 loss  3.8 | plain-whole  -69 +0.77  0.7  plain-attack  -66 +0.75  0.7  phat-attack   -1 -0.19  3.9  phat-whole  -67 +0.76  0.7
+  019.flac root  58 vel   0- 41 period  189.3  as-is corr -0.66 loss  7.7 | plain-whole  -70 +0.97  0.1  plain-attack  -63 +0.95  0.1  phat-attack   -2 -0.61  7.1  phat-whole  -68 +0.97  0.1
+  020.flac root  58 vel  42- 83 period  188.6  as-is corr -0.47 loss  5.8 | plain-whole  -63 +0.98  0.1  plain-attack  -62 +0.98  0.1  phat-attack   +0 -0.47  5.8  phat-whole  -67 +0.97  0.1
+  021.flac root  58 vel  84-127 period  189.1  as-is corr -0.22 loss  4.1 | plain-whole  -64 +0.91  0.2  plain-attack  -65 +0.91  0.2  phat-attack   -1 -0.20  4.0  phat-whole  -70 +0.89  0.3
+  022.flac root  62 vel   0-127 period  150.4  as-is corr -0.85 loss  7.8 | plain-whole  -81 +0.91  0.7  plain-attack  +50 +0.63  1.3  phat-attack   +1 -0.84  7.7  phat-whole   +7 -0.75  6.9
+== mallets-and-bells/marimba/mallets
+  000.flac root  41 vel   0- 41 period  504.5  as-is corr +0.16 loss  2.4 | plain-whole -113 +1.00  0.1  plain-attack -132 +0.97  0.2  phat-attack   +0 +0.16  2.4  phat-whole   +0 +0.16  2.4
+  001.flac root  41 vel  42-105 period  504.8  as-is corr +0.14 loss  2.5 | plain-whole -112 +0.95  0.2  plain-attack  -87 +0.92  0.3  phat-attack   +1 +0.12  2.5  phat-whole -129 +0.95  0.2
+  002.flac root  41 vel 106-127 period  505.1  as-is corr +0.12 loss  2.5 | plain-whole -110 +0.88  0.4  plain-attack  -90 +0.87  0.4  phat-attack   -1 +0.13  2.5  phat-whole -132 +0.87  0.4
+  003.flac root  48 vel   0- 41 period  336.7  as-is corr +0.19 loss  2.3 | plain-whole  -74 +0.99  0.1  plain-attack  -97 +0.90  0.3  phat-attack   +0 +0.19  2.3  phat-whole -101 +0.87  0.3
+  004.flac root  48 vel  42-105 period  336.7  as-is corr +0.21 loss  2.2 | plain-whole  -66 +0.92  0.3  plain-attack  -99 +0.84  0.5  phat-attack   +1 +0.20  2.3  phat-whole -100 +0.83  0.5
+  005.flac root  48 vel 106-127 period  336.8  as-is corr +0.12 loss  2.6 | plain-whole  -64 +0.71  1.1  plain-attack  -65 +0.71  1.1  phat-attack   +0 +0.12  2.6  phat-whole -100 +0.64  1.3
+  006.flac root  55 vel   0- 41 period  225.0  as-is corr +0.09 loss  2.6 | plain-whole  -53 +0.99  0.1  plain-attack  -55 +0.99  0.1  phat-attack   +0 +0.09  2.6  phat-whole  -65 +0.94  0.2
+  007.flac root  55 vel  42-105 period  225.0  as-is corr +0.10 loss  2.6 | plain-whole  -53 +0.97  0.1  plain-attack  -65 +0.93  0.2  phat-attack   -1 +0.13  2.5  phat-whole  -66 +0.92  0.3
+  008.flac root  55 vel 106-127 period  225.1  as-is corr +0.24 loss  2.1 | plain-whole  -64 +0.91  0.3  plain-attack  -65 +0.90  0.3  phat-attack   +0 +0.24  2.1  phat-whole  -62 +0.87  0.4
+  009.flac root  59 vel   0- 41 period  178.3  as-is corr +0.27 loss  2.1 | plain-whole  -37 +0.97  0.3  plain-attack  -35 +0.97  0.3  phat-attack   +0 +0.27  2.1  phat-whole  -45 +0.93  0.4
+  010.flac root  59 vel  42-105 period  178.3  as-is corr +0.28 loss  2.0 | plain-whole  -38 +0.92  0.4  plain-attack  -48 +0.87  0.5  phat-attack   +0 +0.28  2.0  phat-whole  -22 +0.83  0.6
+  011.flac root  59 vel 106-127 period  178.3  as-is corr +0.25 loss  2.1 | plain-whole  -41 +0.89  0.4  plain-attack  -44 +0.88  0.5  phat-attack   +0 +0.25  2.1  phat-whole  -46 +0.86  0.5
+  012.flac root  65 vel   0- 41 period  126.3  as-is corr +0.93 loss  0.2 | plain-whole   -7 +1.00  0.0  plain-attack   -7 +1.00  0.0  phat-attack   +0 +0.93  0.2  phat-whole  -10 +0.99  0.1
+  013.flac root  65 vel  42-105 period  126.3  as-is corr +0.93 loss  0.2 | plain-whole   -7 +1.00  0.0  plain-attack   -7 +1.00  0.0  phat-attack   +0 +0.93  0.2  phat-whole  -10 +0.98  0.1
+  014.flac root  65 vel 106-127 period  126.3  as-is corr +0.78 loss  0.5 | plain-whole   -8 +0.96  0.1  plain-attack  -10 +0.94  0.1  phat-attack  -10 +0.94  0.1  phat-whole  -11 +0.92  0.2
+  015.flac root  72 vel   0- 41 period   84.1  as-is corr -0.58 loss  5.9 | plain-whole  +29 +0.99  0.4  plain-attack  +29 +0.99  0.4  phat-attack   +1 -0.52  5.5  phat-whole  +28 +0.99  0.4
+  016.flac root  72 vel  42-105 period   84.1  as-is corr -0.57 loss  5.9 | plain-whole  +29 +0.99  0.4  plain-attack  +29 +0.99  0.4  phat-attack   +1 -0.51  5.5  phat-whole  +27 +0.98  0.4
+  017.flac root  72 vel 106-127 period   84.1  as-is corr -0.43 loss  5.1 | plain-whole  -59 +0.90  0.5  plain-attack  +23 +0.87  0.6  phat-attack   +1 -0.38  4.7  phat-whole  +26 +0.89  0.5
+  018.flac root  79 vel   0- 41 period   56.3  as-is corr +0.97 loss  0.5 | plain-whole  +57 +0.97  0.5  plain-attack   +0 +0.97  0.5  phat-attack   +0 +0.97  0.5  phat-whole  +61 +0.88  0.7
+  019.flac root  79 vel  42-105 period   56.3  as-is corr +0.97 loss  0.5 | plain-whole  +57 +0.98  0.5  plain-attack   +0 +0.97  0.5  phat-attack   +0 +0.97  0.5  phat-whole  +59 +0.95  0.5
+  020.flac root  79 vel 106-127 period   56.3  as-is corr +0.94 loss  0.5 | plain-whole  +57 +0.97  0.5  plain-attack  +57 +0.97  0.5  phat-attack   +0 +0.94  0.5  phat-whole  +60 +0.90  0.6
+  021.flac root  83 vel   0- 41 period   44.6  as-is corr -0.68 loss  7.1 | plain-whole  -72 +0.97  0.3  plain-attack  +17 +0.97  0.3  phat-attack   +1 -0.59  6.2  phat-whole  +75 -0.27  4.2
+  022.flac root  83 vel  42-105 period   44.6  as-is corr -0.72 loss  7.6 | plain-whole  +17 +0.98  0.3  plain-attack  +17 +0.98  0.3  phat-attack   +0 -0.72  7.6  phat-whole  +73 -0.03  3.1
+  023.flac root  83 vel 106-127 period   44.6  as-is corr -0.71 loss  7.4 | plain-whole  +17 +0.98  0.3  plain-attack  +17 +0.98  0.3  phat-attack   +0 -0.71  7.4  phat-whole  +75 -0.31  4.4
+  024.flac root  89 vel   0- 41 period   31.6  as-is corr +0.61 loss  1.0 | plain-whole -125 +0.74  0.6  plain-attack   +2 +0.61  1.0  phat-attack   +0 +0.61  1.0  phat-whole +102 +0.39  1.6
+  025.flac root  89 vel  42-105 period   31.6  as-is corr +0.55 loss  1.1 | plain-whole   +3 +0.65  0.9  plain-attack  +36 +0.63  0.9  phat-attack   +1 +0.60  1.0  phat-whole  +95 +0.51  1.3
+  026.flac root  89 vel 106-127 period   31.6  as-is corr +0.74 loss  0.6 | plain-whole  +33 +0.78  0.5  plain-attack  +33 +0.78  0.5  phat-attack   +0 +0.74  0.6  phat-whole +104 +0.06  2.8
+  027.flac root  96 vel   0- 41 period   21.0  as-is corr +0.59 loss  1.0 | plain-whole  -78 +0.64  0.9  plain-attack +109 +0.43  1.5  phat-attack   -1 +0.59  1.0  phat-whole   -1 +0.59  1.0
+  028.flac root  96 vel  42-105 period   21.1  as-is corr +0.51 loss  1.9 | plain-whole  +44 +0.59  1.8  plain-attack  +43 +0.57  1.8  phat-attack   +1 +0.56  1.8  phat-whole +126 +0.48  2.0
+  029.flac root  96 vel 106-127 period   21.1  as-is corr +0.51 loss  2.0 | plain-whole +128 +0.61  1.8  plain-attack +127 +0.58  1.9  phat-attack   +0 +0.51  2.0  phat-whole +128 +0.61  1.8
+== brass/tuba/sustain
+  000.flac root  29 vel   0-127 onset   993  whole peaks -63:0.78                                 HF-attack -58:0.13   pre-onset   949 frames: corr -0.00 phat -63 (3.74)
+  001.flac root  34 vel   0- 41 onset   167  whole peaks -62:0.87                                 HF-attack -17:0.23   pre-onset   123 frames: corr - phat -
+  002.flac root  34 vel  42- 83 onset    33  whole peaks -62:0.87                                 HF-attack -94:0.23   pre-onset     0 frames: corr - phat -
+  003.flac root  34 vel  84-127 onset   743  whole peaks -67:0.77                                 HF-attack -32:0.27   pre-onset   699 frames: corr 0.16 phat -5 (3.65)
+  004.flac root  39 vel   0- 41 onset   954  whole peaks -65:0.76                                 HF-attack -4:0.26    pre-onset   910 frames: corr 0.36 phat +0 (10.58)
+  005.flac root  39 vel  42- 83 onset  1069  whole peaks -64:0.73                                 HF-attack -4:0.43    pre-onset  1025 frames: corr -0.07 phat +0 (4.21)
+  006.flac root  39 vel  84-127 onset     0  whole peaks -67:0.80                                 HF-attack -68:0.17   pre-onset     0 frames: corr - phat -
+  007.flac root  41 vel   0- 41 onset  1539  whole peaks -58:0.85                                 HF-attack +15:0.08   pre-onset  1495 frames: corr 0.01 phat +77 (4.07)
+  008.flac root  41 vel  42- 83 onset   617  whole peaks -64:0.83                                 HF-attack -68:0.43   pre-onset   573 frames: corr -0.19 phat -63 (5.78)
+  009.flac root  41 vel  84-127 onset   675  whole peaks -65:0.80                                 HF-attack -68:0.79   pre-onset   631 frames: corr -0.36 phat -53 (4.49)
+  010.flac root  46 vel   0- 41 onset  1841  whole peaks -66:0.71                                 HF-attack +6:0.12    pre-onset  1797 frames: corr -0.18 phat -2 (5.54)
+  011.flac root  46 vel  42- 83 onset  1596  whole peaks -69:0.80                                 HF-attack -70:0.47   pre-onset  1552 frames: corr 0.15 phat +0 (47.82)
+  012.flac root  46 vel  84-127 onset   587  whole peaks -72:0.80                                 HF-attack -71:0.61   pre-onset   543 frames: corr -0.37 phat -2 (5.19)
+  013.flac root  50 vel   0- 41 onset   244  whole peaks -65:0.93                                 HF-attack -9:0.12    pre-onset   200 frames: corr - phat -
+  014.flac root  50 vel  42- 83 onset   460  whole peaks -65:0.87                                 HF-attack -44:0.11   pre-onset   416 frames: corr 0.40 phat +59 (3.93)
+  015.flac root  50 vel  84-127 onset   231  whole peaks -67:0.79                                 HF-attack -45:0.31   pre-onset   187 frames: corr - phat -
+  016.flac root  53 vel   0- 41 onset   300  whole peaks -41:0.90                                 HF-attack +85:0.08   pre-onset   256 frames: corr - phat -
+  017.flac root  53 vel  42- 83 onset   388  whole peaks -65:0.66                                 HF-attack -67:0.20   pre-onset   344 frames: corr 0.11 phat -5 (3.05)
+  018.flac root  53 vel  84-127 onset   626  whole peaks -69:0.77                                 HF-attack -67:0.47   pre-onset   582 frames: corr -0.06 phat -2 (3.92)
+  019.flac root  58 vel   0- 41 onset   687  whole peaks -70:0.97 +119:0.97                       HF-attack -90:0.10   pre-onset   643 frames: corr -0.59 phat +5 (4.06)
+  020.flac root  58 vel  42- 83 onset  1182  whole peaks -63:0.98 +126:0.97                       HF-attack +85:0.19   pre-onset  1138 frames: corr -0.28 phat -1 (5.01)
+  021.flac root  58 vel  84-127 onset   936  whole peaks -64:0.91 +125:0.91                       HF-attack -63:0.28   pre-onset   892 frames: corr -0.58 phat +4 (3.96)
+  022.flac root  62 vel   0-127 onset     0  whole peaks -81:0.91 +69:0.91                        HF-attack -7:0.15    pre-onset     0 frames: corr - phat -
+== mallets-and-bells/marimba/mallets
+  000.flac root  41 vel   0- 41 onset    52  whole peaks -113:1.00                                HF-attack -10:0.77   pre-onset     8 frames: corr - phat -
+  001.flac root  41 vel  42-105 onset    10  whole peaks -112:0.95 -130:0.95                      HF-attack -59:0.78   pre-onset     0 frames: corr - phat -
+  002.flac root  41 vel 106-127 onset     9  whole peaks -110:0.88 -93:0.88                       HF-attack -60:0.82   pre-onset     0 frames: corr - phat -
+  003.flac root  48 vel   0- 41 onset    45  whole peaks -74:0.99                                 HF-attack -101:0.83  pre-onset     1 frames: corr - phat -
+  004.flac root  48 vel  42-105 onset     9  whole peaks -66:0.92 -93:0.87                        HF-attack -101:0.82  pre-onset     0 frames: corr - phat -
+  005.flac root  48 vel 106-127 onset    11  whole peaks -64:0.71 -100:0.64 -29:0.59              HF-attack -10:0.86   pre-onset     0 frames: corr - phat -
+  006.flac root  55 vel   0- 41 onset    52  whole peaks -53:0.99                                 HF-attack -43:0.83   pre-onset     8 frames: corr - phat -
+  007.flac root  55 vel  42-105 onset    76  whole peaks -53:0.97                                 HF-attack -66:0.89   pre-onset    32 frames: corr - phat -
+  008.flac root  55 vel 106-127 onset     8  whole peaks -64:0.91 -42:0.90                        HF-attack -66:0.83   pre-onset     0 frames: corr - phat -
+  009.flac root  59 vel   0- 41 onset    58  whole peaks -37:0.97                                 HF-attack -9:0.77    pre-onset    14 frames: corr - phat -
+  010.flac root  59 vel  42-105 onset    65  whole peaks -38:0.92                                 HF-attack +9:0.59    pre-onset    21 frames: corr - phat -
+  011.flac root  59 vel 106-127 onset     7  whole peaks -41:0.89 -30:0.88                        HF-attack +9:0.87    pre-onset     0 frames: corr - phat -
+  012.flac root  65 vel   0- 41 onset    76  whole peaks -7:1.00 +119:0.99                        HF-attack +55:0.47   pre-onset    32 frames: corr - phat -
+  013.flac root  65 vel  42-105 onset    13  whole peaks -7:1.00 +120:0.99                        HF-attack +56:0.69   pre-onset     0 frames: corr - phat -
+  014.flac root  65 vel 106-127 onset     6  whole peaks -8:0.96 +119:0.95                        HF-attack -41:0.84   pre-onset     0 frames: corr - phat -
+  015.flac root  72 vel   0- 41 onset    77  whole peaks +29:0.99 -55:0.99 +114:0.99              HF-attack -20:0.64   pre-onset    33 frames: corr - phat -
+  016.flac root  72 vel  42-105 onset     3  whole peaks +29:0.99 -55:0.99 +113:0.99              HF-attack +1:0.79    pre-onset     0 frames: corr - phat -
+  017.flac root  72 vel 106-127 onset     6  whole peaks -59:0.90 +25:0.89 +109:0.88              HF-attack +1:0.83    pre-onset     0 frames: corr - phat -
+  018.flac root  79 vel   0- 41 onset    82  whole peaks +57:0.97 +113:0.97 +1:0.97 -56:0.96      HF-attack +60:0.19   pre-onset    38 frames: corr - phat -
+  019.flac root  79 vel  42-105 onset     5  whole peaks +57:0.98 +113:0.97 +1:0.97 -56:0.97      HF-attack +42:0.64   pre-onset     0 frames: corr - phat -
+  020.flac root  79 vel 106-127 onset     1  whole peaks +57:0.97 -112:0.95 +0:0.94 +114:0.94     HF-attack +11:0.79   pre-onset     0 frames: corr - phat -
+  021.flac root  83 vel   0- 41 onset    72  whole peaks -72:0.97 -117:0.97 +17:0.97 -28:0.97     HF-attack -26:0.21   pre-onset    28 frames: corr - phat -
+  022.flac root  83 vel  42-105 onset    10  whole peaks +17:0.98 +62:0.98 +106:0.98 -72:0.98     HF-attack +56:0.35   pre-onset     0 frames: corr - phat -
+  023.flac root  83 vel 106-127 onset     4  whole peaks +17:0.98 -28:0.98 +106:0.98 +62:0.98     HF-attack -119:0.15  pre-onset     0 frames: corr - phat -
+  024.flac root  89 vel   0- 41 onset     0  whole peaks -125:0.74 -94:0.72 -62:0.69 -31:0.66     HF-attack +102:0.20  pre-onset     0 frames: corr - phat -
+  025.flac root  89 vel  42-105 onset    82  whole peaks +3:0.65 +35:0.65 -29:0.65 -92:0.64       HF-attack +102:0.25  pre-onset    38 frames: corr - phat -
+  026.flac root  89 vel 106-127 onset     4  whole peaks +33:0.78 +65:0.78 +2:0.78 -30:0.78       HF-attack +100:0.48  pre-onset     0 frames: corr - phat -
+  027.flac root  96 vel   0- 41 onset     0  whole peaks -78:0.64 -99:0.63 -57:0.63 -119:0.63     HF-attack +128:0.58  pre-onset     0 frames: corr - phat -
+  028.flac root  96 vel  42-105 onset    56  whole peaks +44:0.59 +65:0.59 +86:0.58 +23:0.58      HF-attack +126:0.88  pre-onset    12 frames: corr - phat -
+  029.flac root  96 vel 106-127 onset     6  whole peaks +128:0.61 +107:0.61 +86:0.61 +65:0.61    HF-attack +126:0.90  pre-onset     0 frames: corr - phat -

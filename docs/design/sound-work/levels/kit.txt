@@ -1,0 +1,25 @@
+Levelling 209 factory presets to -20 LUFS (loudest 400 ms of the test chord); test chord peak at most -7.94 dBFS, full-velocity chords over the range at most -2 dBFS.
+
+Measuring on 2 threads.
+
+Basic Kit                     master     0.0 ->    3.0 dB  (loudest  -28.9 LUFS, chord peak -10.7, range peak -10.4 at 37, could be  -26.1, limit=chord)
+
+Wrote E:\github\CoolSynth\preset_loudness.csv
+1 of 209 presets need a non-trivial adjustment.
+
+Common loudness and how many presets reach it:
+  -12 LUFS: 0 of 209
+  -13 LUFS: 0 of 209
+  -14 LUFS: 0 of 209
+  -15 LUFS: 0 of 209
+  -16 LUFS: 0 of 209
+  -17 LUFS: 0 of 209
+  -18 LUFS: 0 of 209
+  -19 LUFS: 0 of 209
+  -20 LUFS: 0 of 209
+  -21 LUFS: 0 of 209
+  -22 LUFS: 0 of 209
+  -23 LUFS: 0 of 209
+  -24 LUFS: 0 of 209
+Lowest ceilings:
+   -26.1  Basic Kit

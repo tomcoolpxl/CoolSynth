@@ -1,0 +1,44 @@
+E:\github\CoolSynth\build\sound-work\macros\measure.py:111: RuntimeWarning: invalid value encountered in log2
+  cents.append(1200 * np.log2(fq / f0))
+== Siren [as it is] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}}
+   inharm   {"rest": {"offgrid_db": -0.9684442552630773, "late_offgrid_db": -0.03810975263564926}, "one": {"offgrid_db": -0.9684442552630773, "late_offgrid_db": -0.03810975263564926}}
+== Siren [si-fm-saw03] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.01 oct, width -0.0 dB, attack x0.98, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -65.92, "above1k_db": -50.59, "crest_db": 8.37}}
+   inharm   {"rest": {"offgrid_db": -0.9684442552630773, "late_offgrid_db": -0.03810975263564926}, "one": {"offgrid_db": -0.01345076608317702, "late_offgrid_db": -0.05680124664879463}}
+== Siren [si-fm-saw05] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.07 oct, width +0.1 dB, attack x0.94, decay x-, release x-, wobble +0.005 oct, level wobble +0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -56.93, "above1k_db": -41.32, "crest_db": 8.17}}
+   inharm   {"rest": {"offgrid_db": -0.9684442552630773, "late_offgrid_db": -0.03810975263564926}, "one": {"offgrid_db": -0.007130174611101372, "late_offgrid_db": -0.15252814932672826}}
+== Siren [si-fm-noise03] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.02 oct, width -0.1 dB, attack x0.99, decay x-, release x-, wobble +0.000 oct, level wobble +0.1 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -58.58, "above1k_db": -52.77, "crest_db": 8.46}}
+   inharm   {"rest": {"offgrid_db": -0.9684442552630773, "late_offgrid_db": -0.03810975263564926}, "one": {"offgrid_db": -1.2080691156801435, "late_offgrid_db": -0.04218250892575476}}
+== Shimmer Drone [as it is] M4 Waver
+   cmp      almost nothing lvl -0.0 dB, bright -0.01 oct, width +0.3 dB, attack x1.01, decay x-, release x-, wobble +0.004 oct, level wobble -0.0 dB, vibrato -0.0 c
+   move     {"rest": {"swing_oct": 0.74, "wobble_oct": 0.144, "lvl_wobble_db": 0.35}, "rest_mmax": -33.26046647378118, "one": {"swing_oct": 0.798, "wobble_oct": 0.164, "lvl_wobble_db": 0.39}, "one_mmax": -32.77233066362178}
+== Shimmer Drone [sd-cut03-vca03] M4 Waver
+   cmp      almost nothing lvl -1.0 dB, bright +0.03 oct, width +1.4 dB, attack x1.19, decay x-, release x-, wobble +0.015 oct, level wobble -0.2 dB, vibrato +1.0 c
+   move     {"rest": {"swing_oct": 0.74, "wobble_oct": 0.144, "lvl_wobble_db": 0.35}, "rest_mmax": -33.26046647378118, "one": {"swing_oct": 0.963, "wobble_oct": 0.229, "lvl_wobble_db": 1.01}, "one_mmax": -33.97375593433145}
+== Shimmer Drone [sd-vca05] M4 Waver
+   cmp      tone           lvl -1.3 dB, bright -0.10 oct, width +0.6 dB, attack x1.13, decay x-, release x-, wobble +0.069 oct, level wobble +0.4 dB, vibrato +0.2 c
+   move     {"rest": {"swing_oct": 0.74, "wobble_oct": 0.144, "lvl_wobble_db": 0.35}, "rest_mmax": -33.26046647378118, "one": {"swing_oct": 1.251, "wobble_oct": 0.342, "lvl_wobble_db": 2.07}, "one_mmax": -34.371190522316695}
+Traceback (most recent call last):
+  File "E:\github\CoolSynth\build\sound-work\macros\trial.py", line 37, in <module>
+    main()
+  File "E:\github\CoolSynth\build\sound-work\macros\trial.py", line 29, in main
+    K.show("%s [as it is]" % name, mac, L.macro_names(old)[mac - 1], K.measure(old, mac, kinds, opts))
+                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\github\CoolSynth\build\sound-work\macros\knobmeasure.py", line 33, in measure
+    d = L.macro_effect(mt, mac, "km")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\github\CoolSynth\build\sound-work\macros\fixlab.py", line 136, in macro_effect
+    rp, tn, kind = held_note_render(text, tag, cc=cc)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\github\CoolSynth\build\sound-work\macros\fixlab.py", line 109, in held_note_render
+    render(t, notes_arg([(tn, T0, 4.0, 100)]), T0 + 7.0, out, cc=cc)
+  File "E:\github\CoolSynth\build\sound-work\macros\fixlab.py", line 69, in render
+    raise RuntimeError("render failed %s after 3 tries" % name_of(text))
+RuntimeError: render failed Fizz Melody after 3 tries
