@@ -2454,7 +2454,7 @@ public:
         // Room, Pitch and Stutter 222, Chorus and EQ 170, Drive 145, Phaser and Compressor by their heads
         const std::map<juce::String, float> narrow { { "Delay", 222.0f }, { "Reverb", 222.0f }, { "LoFi", 222.0f }, { "Flanger", 222.0f }, { "Room", 222.0f },
                                                      { "Pitch", 222.0f }, { "Stutter", 222.0f }, { "Chorus", 170.0f }, { "EQ", 170.0f }, { "Drive", 145.0f },
-                                                     { "Phaser", 152 }, { "Compressor", 176 } };
+                                                     { "Phaser", 152.0f }, { "Compressor", 176.0f } };
         for (const auto& row : pageRows())
         {
             std::vector<Cell> cells;

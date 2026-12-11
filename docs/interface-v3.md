@@ -142,7 +142,9 @@ The Notes card: NOTES with VOICES, the knobs MODE, VOICES, GLIDE and BEND (the b
 
 On a Sample or Grain card the sample's name stands in the first knob's place. A click opens the browser's Samples tab for that card.
 - The Sample and Grain cards have NORMALIZE, Off or On, right after KEY TRACK (on G2 and G3 COMBINE and AMOUNT follow it). It starts On, which levels a file of your own; Off plays the file at its own level.
-  - Its hint and the file's name say the gain the file was levelled by; on a library instrument it is idle, "built-in instrument". A Sample's instrument is saved by name.
+  - Its hint and the file's name say the gain the file was levelled by; on a library instrument it is idle, "built-in instrument". A Sample's instrument is saved by name, and copied by name too.
+- A file of your own that is not there reads `Missing` in red in the name's place, its path on the hint line; its block on the glass reads MISSING. Within a second of the file coming back, its name returns.
+- The card's screen draws the recording it plays, your own file or a library instrument too, once it is read; a Wavetable card playing your own table draws that table's frame.
 
 ## The effects row
 
@@ -208,7 +210,7 @@ A click on a knob's name, its "+N" or a compact bar's name opens the knob's box 
 Drag a chip from the source strip, or a macro's name by its dots, onto a knob.
 - A press that moves 5 pixels starts a drag; one that does not is a click.
 - A copy of the chip follows the pointer on a dotted line from where it started.
-- Every knob that can take the source lights with a full ring in the source's colour; so does the edge of a compact bar. A very narrow card lights its outline when its small knobs can take it.
+- Every knob that can take the source lights with a full ring in the source's colour; so does the edge of a compact bar. A very narrow card lights its outline when all its small knobs can take it; when only some can, those knobs light, each with a ring.
 - The hint line says what a drop would do, or why it cannot: the layer's 24 modulation slots are full, or the source cannot reach that setting (a voice's envelope or LFO never reaches an effect).
 
 A drop adds the modulation at +25 %, or -25 % when less than a quarter of the travel is left above the value, as one undo step, and opens the knob's box beside the knob to set the amount.
@@ -243,7 +245,7 @@ A click on the sound's name opens the browser over the whole window.
 - LOAD INTO: WHOLE replaces both layers; A or B loads into that layer and keeps the other. It goes back to WHOLE each time the browser closes.
 - Filters in columns: ROOM, KIND and MADE WITH on Sounds (My sounds has no Room); SOURCE and FAMILY on Samples.
 - The table: NAME, KIND, ROOM, MADE WITH and RATING, each row with a play button and five stars; a loaded sound's row shows A, B or AB where the lens is.
-- A sound whose library instrument is not installed has its name greyed; its hint says which instrument and to run the installer again. Saved sounds in My sounds too.
+- A sound whose library instrument is not installed has its name greyed; its hint says which instrument and to run the installer again. Saved sounds in My sounds too, and the closed window's sound list.
 - A click loads a sound and a double-click loads it and closes the browser; a click on the loaded sound does nothing; the arrow keys load the row above or below; the wheel only scrolls.
 - The play button auditions a sound with a short phrase that suits its kind; the names and the marks stay on the sound loaded.
 - The audition ends on a second click of its play button, another play button, Escape, a click on a row (which loads it) or closing; moving the pointer away does not end it.
@@ -291,13 +293,13 @@ The keys: five octaves from C2, played with the mouse; held keys turn orange.
 Every knob, on a card, a macro, an Always knob, in the Arp and Chord box, and BALANCE, DETUNE and SPREAD, has one menu, headed by the knob's place, as `A · P2 Ladder · Cutoff`.
 - `Reset`, with `Double-click` at its right: the same as a double-click.
 - `Enter value…`, with `Ctrl-click` at its right, which opens the typing box on the knob's number; dim on a small knob, which has no number.
-- `Modulate with ›`, on a knob of the open lid's cards: the sources that can reach the setting, the envelopes, the LFOs, the other sources, then the macros by their names; one that moves it already is ticked.
+- `Modulate with ›`, on a knob of the open lid's cards: the sources that can reach the setting, the envelopes, the LFOs, the other sources, then the macros by their names; one that moves it already is ticked. A screen reader hears the four groups by name.
   - Picking one adds it at +25 %, as a drop does, and opens the knob's box; picking a ticked one opens the box.
 - Under it, each modulation of the knob as `Remove LFO 1` with its amount at the right, and `Remove all modulation` with two or more.
   - With the layer's 24 modulation slots in use, the rows are dim under a line that says so.
 - `MIDI learn`, with the control already learned, as `CC 74`, at its right; `Remove MIDI mapping`; `MIDI controller setup…`.
 - `Lock through sound changes`, which reads `Unlock` while the setting is locked.
-- `Host ›`, the DAW's own items for the setting, where the DAW gives any.
+- `Host ›`, the DAW's own items for the setting, where the DAW gives any, under two dim lines: the name the DAW lists and what its lane follows.
 - A macro's menu learns the macro itself.
 
 A locked setting keeps its value when a sound loads into its layer, from the list, the browser or the DAW.
@@ -368,7 +370,7 @@ The controller setup card opens from PREFS › MIDI CONTROLLER › SET UP… or 
 - STATUS: what is set up, as `None`, `<name> (detected)`, `Custom mapping: 12 controls` or, for the MiniLab 3 on its driver, `MiniLab 3 on its driver: knobs, faders and browse knob mapped; MIDI learn hears it too.`
 - CONTROLLER PRESETS: a list of ready setups with LOAD: Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Arturia MiniLab 3, NI Komplete Kontrol M32 and A series, Novation Circuit and Circuit Tracks. A known controller sets itself up when it is plugged in (of the two Circuits, the Circuit Tracks) while no setup of your own is saved, and the hint line says so once.
 - The Circuit's knobs send only once CC out is switched on in its Setup view.
-- GUIDED SETUP: START… runs it: 17 steps, each with BACK, SKIP and DONE: the browse knob and its press, a Page button, knobs 1 to 8, the faders Layer A, Layer B, Effects and Volume, Shift and Back. Skip what your keyboard lacks.
+- GUIDED SETUP: START… runs it: 17 steps, each with BACK, SKIP, CANCEL and DONE: knobs 1 to 8, the browse knob and its press, a Page button, the faders Layer A, Layer B, Effects and Volume, Shift and Back. Skip what your keyboard lacks.
 - MINILAB 3 DRIVER: On lets CoolSynth drive the MiniLab's screen and knobs; Off makes it a keyboard like any other.
 - RESET: REMOVE ALL MAPPINGS…, then REMOVE or CANCEL.
 - The setup is the computer's, shared by the app and the plugin in every project.
@@ -399,6 +401,7 @@ CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the win
 The DAW's own mapping comes first (`docs/design/CONTROLLERS.md`).
 - The DAW's preset field names the factory sound loaded, or `My sounds: <name>` for a saved sound; that last entry of the list loads nothing when picked there.
 - The first parameters are the 8 macros, named as the sound names them, then layer A's Glide, Brightness, Space and the master volume.
+- Every other setting is listed with its place first, as `A P2 Cutoff`, `A Env 1 Attack` or `F1 Size`, an unused one as `A P3 (unused 7)`; where the DAW has under 12 characters of room, the setting alone. The names follow a slot's type. The parameters' IDs and order are those of 0.9.5, so automation keeps its setting.
 - The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers with the Amp and Notes cards, then the master effects. A card's pages are named after its place, as `A · P2 Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
 
 ## The MCP server

@@ -301,7 +301,8 @@ and read it back:
 - **In a DAW** (D216, [design/CONTROLLERS.md](design/CONTROLLERS.md)) the host's own mapping comes first: the
   first parameters are the sound's 8 macros, then Glide, Brightness, Space and the master volume, and the CLAP
   publishes remote control pages that follow the panel's page (`src/plugin/RemoteControlPages.h`). The macros'
-  host names follow the playing sound (`MacroParameter`, D248).
+  host names follow the playing sound (`MacroParameter`, D248). Every other setting's host name puts its place first,
+  "A P2 Cutoff", and follows the slot's type; IDs and order stay 0.9.5's (`tests/data/host-parameters-0.9.5.txt`).
 
 The panel as a player sees it is described in [interface-v3.md](interface-v3.md), and the MiniLab 3 protocol, as tested on the
 device, in [minilab3-screen.md](minilab3-screen.md).
