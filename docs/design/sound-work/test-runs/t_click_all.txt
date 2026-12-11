@@ -1,0 +1,114 @@
+Random seed: 0x42b0d8e
+-----------------------------------------------------------------
+Starting tests in: Click detector: switches, effect changes, steals / The detector hears a step, and not a sine's own roughness...
+Completed tests in Click detector: switches, effect changes, steals / The detector hears a step, and not a sine's own roughness
+-----------------------------------------------------------------
+Starting tests in: Click detector: switches, effect changes, steals / A preset change while a chord rings does not click, on every preset...
+worst 1.00x at Basic FM -> Basic Wavetable
+Completed tests in Click detector: switches, effect changes, steals / A preset change while a chord rings does not click, on every preset
+-----------------------------------------------------------------
+Starting tests in: Click detector: switches, effect changes, steals / An effect type change while a chord rings does not click (part insert and master slot)...
+worst 0.97x at Pirate Radio f1.type -> Room
+Completed tests in Click detector: switches, effect changes, steals / An effect type change while a chord rings does not click (part insert and master slot)
+-----------------------------------------------------------------
+Starting tests in: Click detector: switches, effect changes, steals / Brightness and Space swept end to end at once while a chord rings do not click (D176)...
+worst 1.38x at Frozen Pluck brightness
+Completed tests in Click detector: switches, effect changes, steals / Brightness and Space swept end to end at once while a chord rings do not click (D176)
+-----------------------------------------------------------------
+Starting tests in: Click detector: switches, effect changes, steals / All the sound's macros turned full up at once while a chord rings do not click, on every preset (D177)...
+worst 1.38x at Bowed Haze
+Completed tests in Click detector: switches, effect changes, steals / All the sound's macros turned full up at once while a chord rings do not click, on every preset (D177)
+-----------------------------------------------------------------
+Starting tests in: Click detector: switches, effect changes, steals / A note's start with the Time macro full up is no rougher than the sound's own, on every preset (D177)...
+worst 1.48x at Quill Tines
+Completed tests in Click detector: switches, effect changes, steals / A note's start with the Time macro full up is no rougher than the sound's own, on every preset (D177)
+-----------------------------------------------------------------
+Starting tests in: Click detector: switches, effect changes, steals / An instrument read in the background while an earlier sound rings does not click...
+worst 1.00x at Basic Sample -> Sympathetic Ghost (read in over 0 blocks); 2 loads while it sounded
+Completed tests in Click detector: switches, effect changes, steals / An instrument read in the background while an earlier sound rings does not click
+-----------------------------------------------------------------
+Starting tests in: Click detector: switches, effect changes, steals / A stolen voice does not click, on every preset (one voice, a second key)...
+worst 1.39x at Wire Hymn; varies from run to run, not judged: Dulcimer Rain, Mallet Clocks
+Completed tests in Click detector: switches, effect changes, steals / A stolen voice does not click, on every preset (one voice, a second key)
+-----------------------------------------------------------------
+Starting tests in: Click detector: a repeated key on a sampled instrument / Vibraphone: struck again while it rings, no click...
+Completed tests in Click detector: a repeated key on a sampled instrument / Vibraphone: struck again while it rings, no click
+-----------------------------------------------------------------
+Starting tests in: Click detector: a repeated key on a sampled instrument / Granular Sky: struck again while it rings, no click...
+Completed tests in Click detector: a repeated key on a sampled instrument / Granular Sky: struck again while it rings, no click
+-----------------------------------------------------------------
+Starting tests in: Click detector: a repeated key on a sampled instrument / Steinway Grand: struck again while it rings, no click...
+Completed tests in Click detector: a repeated key on a sampled instrument / Steinway Grand: struck again while it rings, no click
+-----------------------------------------------------------------
+Starting tests in: Click detector: a repeated key on a sampled instrument / Glockenspiel: struck again while it rings, no click...
+Completed tests in Click detector: a repeated key on a sampled instrument / Glockenspiel: struck again while it rings, no click
+-----------------------------------------------------------------
+Starting tests in: Click detector: the bank-wide guard / The sweep's detector hears a step on a sine, and not the sine...
+Completed tests in Click detector: the bank-wide guard / The sweep's detector hears a step on a sine, and not the sine
+-----------------------------------------------------------------
+Starting tests in: Click detector: the bank-wide guard / Every factory sound through the sweep's detector on its line, and the low band at its first note (the bank-wide guard)...
+209 sounds; their own, as written: Basic Pulse, Basic Sine, Basic Arp, Basic Sample, Basic Layers, Basic Kit, Chip Bounce, Pressure Reese, SID Squelch, Slap String, Table Reese, FM Scream, Folded Voice, Glass Throat, Vowel Whistle, Bells Over Reeds, Choir Bellows, Glass Stops, Hammered Grand, Quill Tines, Reed Bark, Suitcase Circuit, Sympathetic Ghost, Taped Grand, Tin Lantern, Tine Weather, Wire Hymn, Cartridge Balafon, Folded Wood, Melting Carillon, Looping Plectrum, Mandola Haze, Mallet Clocks, Cassette Keys, Bedroom Bass, Dusty Mallet, Coin Pulse, Boss Bass, Static Hit, SCC Lead, Satellite Ping, Kalimba, Harp String, Marimba, Acid, Rust Bass, Furnace Drone, Moog Bass, 808 Kit, Supersaw, Pure Sub, 808 Boom, Wobble, FM Knock, Donk, Succession 808, Step Filter, Steinway Grand, Yamaha Upright, Old Upright, Flemish Harpsichord, Italian Harpsichord, FM Keys, Violins, Violas, Cellos, Double Bass, Solo Violin, Folk Harp, Dan Tranh, Kalimba, Horn, Trumpet, Tuba, Trombone, Old Trombone, Flute, Clarinet, Bassoon, Saxello, Tenor Sax, Ocarina, Harmonica, Didgeridoo, Marimba, Vibraphone, Xylophone, Balafon, Glockenspiel, Tubular Bells, Tubular Glock, Hand Chimes, Wine Glasses, Timpani, DX7 BASS 1, Prophet-5 Sync II, Prophet-5 Brass, Minimoog Fat Bass, TX81Z LatelyBass, Contact Opening I, Washed Poly, Tine Clav, Buzz Drop, Square Grit, Fizz Melody, Pirate Radio, Cut-Up Chords, Glitch Pad
+Completed tests in Click detector: the bank-wide guard / Every factory sound through the sweep's detector on its line, and the low band at its first note (the bank-wide guard)
+-----------------------------------------------------------------
+Starting tests in: Click detector: the bank-wide guard / A knob moved as the host moves it, at blocks of 1, 7, 32, 512 and of uneven lengths, flags no more than at 256 and is no louder above 3 kHz by 3 dB...
+g1 = VA shape=sine level=0.8 (pA.g1.level): at 256 0 clicks, above 3 kHz -100.2; 1 0, -101.0; 7 0, -101.5; 32 0, -101.0; 512 0, -98.7; uneven 0, -98.7
+g1 = VA shape=sine level=0.8 pan=0 (pA.g1.pan): at 256 0 clicks, above 3 kHz -108.2; 1 0, -111.9; 7 0, -108.7; 32 0, -112.0; 512 0, -102.3; uneven 0, -100.2
+g1 = VA shape=sine level=0.8 fine=0 (pA.g1.fine): at 256 0 clicks, above 3 kHz -107.0; 1 0, -107.5; 7 0, -108.9; 32 0, -107.5; 512 0, -106.7; uneven 0, -117.4
+g1 = VA level=0.8 shape=saw (pA.g1.p1): at 256 0 clicks, above 3 kHz -93.2; 1 0, -93.3; 7 0, -93.3; 32 0, -93.3; 512 0, -93.2; uneven 0, -92.5
+g1 = VA shape=pulse level=0.8 pw=0.5 (pA.g1.p2): at 256 0 clicks, above 3 kHz -90.5; 1 0, -90.5; 7 0, -90.5; 32 0, -90.5; 512 0, -90.5; uneven 0, -90.5
+g1 = VA shape=saw detune=20 level=0.8 unison=4 (pA.g1.p3): at 256 0 clicks, above 3 kHz -91.6; 1 0, -91.4; 7 0, -91.8; 32 0, -91.4; 512 0, -91.6; uneven 0, -91.8
+p1 = Ladder res=0.1 key=0.5 cutoff=800 (pA.p1.p1): at 256 0 clicks, above 3 kHz -93.5; 1 0, -93.4; 7 0, -93.5; 32 0, -93.5; 512 0, -93.5; uneven 0, -93.2
+p1 = Drive drive=12 curve=soft mix=1 tone=0.95 (pA.p1.p3): at 256 0 clicks, above 3 kHz -106.3; 1 0, -104.7; 7 0, -104.3; 32 0, -104.7; 512 0, -105.5; uneven 0, -105.3
+g2 = VA shape=saw oct=1 combine=ring level=0.8 amount=0.5 (pA.g2.amount): at 256 0 clicks, above 3 kHz -93.3; 1 0, -93.3; 7 0, -93.3; 32 0, -93.3; 512 0, -93.3; uneven 0, -93.2
+g1 = Wavetable table=classic level=0.8 pos=0.5 (pA.g1.p2): at 256 0 clicks, above 3 kHz -55.4; 1 0, -55.4; 7 0, -55.4; 32 0, -55.4; 512 0, -55.4; uneven 0, -55.4
+g1 = FM4 ratio2=2 level2=0.5 level=0.8 algo=stack (pA.g1.p1): at 256 0 clicks, above 3 kHz -50.9; 1 0, -52.2; 7 0, -53.0; 32 0, -52.2; 512 0, -50.9; uneven 0, -53.7
+g1 = Noise type=white level=0.8 tone=0.95 (pA.g1.p2): at 256 0 clicks, above 3 kHz -87.6; 1 0, -87.6; 7 0, -87.6; 32 0, -87.6; 512 0, -87.6; uneven 0, -87.6
+g1 = Modal material=tine decay=10 damp=0 release=1 level=0.9 hard=0.5 pos=0.3 (pA.g1.p4): at 256 0 clicks, above 3 kHz -68.1; 1 0, -68.1; 7 0, -68.1; 32 0, -68.1; 512 0, -68.1; uneven 0, -68.1
+g1 = Modal material=tine decay=10 damp=0 release=1 level=0.9 pos=0.3 hard=0.5 (pA.g1.p3): at 256 0 clicks, above 3 kHz -68.1; 1 0, -68.1; 7 0, -68.1; 32 0, -68.1; 512 0, -68.1; uneven 0, -68.1
+g1 = Modal decay=10 hard=0.5 pos=0.3 damp=0 release=1 level=0.9 material=tine (pA.g1.p1): at 256 0 clicks, above 3 kHz -68.1; 1 0, -68.1; 7 0, -68.1; 32 0, -68.1; 512 0, -68.1; uneven 0, -68.1
+g1 = String decay=6 damp=0.3 release=0.6 level=0.9 pick=0.7 pos=0.2 (pA.g1.p4): at 256 0 clicks, above 3 kHz -51.3; 1 0, -51.3; 7 0, -51.3; 32 0, -51.3; 512 0, -51.3; uneven 0, -51.3
+g1 = String decay=6 damp=0.3 release=0.6 level=0.9 pos=0.2 pick=0.7 (pA.g1.p3): at 256 0 clicks, above 3 kHz -51.3; 1 0, -51.3; 7 0, -51.3; 32 0, -51.3; 512 0, -51.3; uneven 0, -51.3
+g1 = Sample sample=violins style=sustain loop=on level=0.9 start=0 (pA.g1.p2): at 256 0 clicks, above 3 kHz -109.8; 1 0, -109.8; 7 0, -109.8; 32 0, -109.8; 512 0, -109.8; uneven 0, -109.8
+i1 = Delay feedback=0.5 mix=0.4 time=250 (pA.i1.p1): at 256 0 clicks, above 3 kHz -66.9; 1 0, -67.1; 7 0, -67.1; 32 0, -67.1; 512 0, -66.8; uneven 0, -66.9
+i1 = Delay time=250 mix=0.4 feedback=0.5 (pA.i1.p2): at 256 0 clicks, above 3 kHz -109.2; 1 0, -109.2; 7 0, -109.2; 32 0, -109.2; 512 0, -109.2; uneven 0, -109.2
+i1 = Delay time=250 feedback=0.5 mix=0.4 (pA.i1.p3): at 256 0 clicks, above 3 kHz -107.3; 1 0, -107.3; 7 0, -107.3; 32 0, -107.3; 512 0, -107.3; uneven 0, -107.3
+i1 = Reverb damping=0.5 mix=0.4 size=0.5 (pA.i1.p1): at 256 0 clicks, above 3 kHz -122.3; 1 0, -122.3; 7 0, -122.3; 32 0, -122.3; 512 0, -122.3; uneven 0, -122.2
+i1 = Reverb size=0.5 damping=0.5 mix=0.4 (pA.i1.p3): at 256 0 clicks, above 3 kHz -97.3; 1 0, -96.5; 7 0, -96.7; 32 0, -98.6; 512 0, -97.3; uneven 0, -108.7
+i1 = Reverb size=0.5 damping=0.5 mix=0.4 predelay=0 (pA.i1.p4): at 256 0 clicks, above 3 kHz -89.7; 1 0, -90.5; 7 0, -90.5; 32 0, -88.8; 512 0, -89.8; uneven 0, -90.0
+i1 = Reverb size=0.5 damping=0.5 mix=0.4 shimmer=0 (pA.i1.p7): at 256 0 clicks, above 3 kHz -80.2; 1 0, -82.9; 7 0, -83.1; 32 0, -81.3; 512 0, -80.3; uneven 0, -81.3
+i1 = Reverb size=0.6 mix=0.5 modulation=0 (pA.i1.p6): at 256 0 clicks, above 3 kHz -125.7; 1 0, -124.4; 7 0, -124.1; 32 0, -124.6; 512 0, -125.7; uneven 0, -124.7
+i1 = Chorus rate=0.6 mix=0.5 depth=0.5 (pA.i1.p2): at 256 0 clicks, above 3 kHz -124.3; 1 0, -124.3; 7 0, -124.3; 32 0, -124.3; 512 0, -124.3; uneven 0, -124.3
+i1 = Chorus depth=0.5 mix=0.5 rate=0.6 (pA.i1.p1): at 256 0 clicks, above 3 kHz -110.5; 1 0, -105.8; 7 0, -105.8; 32 0, -112.7; 512 0, -99.1; uneven 0, -108.6
+i1 = Phaser rate=0.5 depth=0.6 (pA.i1.p2): at 256 0 clicks, above 3 kHz -108.6; 1 0, -107.2; 7 0, -107.3; 32 0, -110.0; 512 0, -108.6; uneven 0, -117.1
+i1 = Phaser depth=0.6 rate=0.5 (pA.i1.p1): at 256 0 clicks, above 3 kHz -120.0; 1 0, -120.3; 7 0, -120.3; 32 0, -120.3; 512 0, -120.0; uneven 0, -120.1
+i1 = Flanger rate=0.3 feedback=0.5 mix=0.5 depth=0.7 (pA.i1.p2): at 256 0 clicks, above 3 kHz -104.2; 1 0, -104.0; 7 0, -102.4; 32 0, -104.0; 512 0, -104.2; uneven 0, -97.9
+i1 = Flanger rate=0.3 depth=0.7 mix=0.5 feedback=0.5 (pA.i1.p3): at 256 0 clicks, above 3 kHz -113.7; 1 0, -113.8; 7 0, -112.9; 32 0, -113.8; 512 0, -113.6; uneven 0, -115.4
+i1 = Flanger rate=0.3 depth=0.7 feedback=0.5 mix=0.5 (pA.i1.p4): at 256 0 clicks, above 3 kHz -111.7; 1 0, -109.2; 7 0, -111.7; 32 0, -109.2; 512 0, -111.7; uneven 0, -108.5
+i1 = Drive mix=1 amount=0.3 (pA.i1.p1): at 256 0 clicks, above 3 kHz -73.0 (bound by its block, -73.0); 1 1, -73.0; 7 1, -73.0; 32 0, -73.0; 512 0, -73.0; uneven 1, -73.0
+i1 = Drive amount=0.3 mix=1 (pA.i1.p2): at 256 0 clicks, above 3 kHz -91.8 (bound by its block, -88.9); 1 1, -88.9; 7 1, -89.1; 32 0, -94.0; 512 0, -91.8; uneven 0, -92.4
+i1 = LoFi flutter=0.1 bandwidth=0.8 wow=0.2 (pA.i1.p1): at 256 0 clicks, above 3 kHz -118.8; 1 0, -118.8; 7 0, -118.8; 32 0, -118.8; 512 0, -118.8; uneven 0, -118.8
+i1 = LoFi wow=0.2 flutter=0.1 bandwidth=0.8 bits=16 (pA.i1.p6): at 256 0 clicks, above 3 kHz -35.6; 1 0, -36.0; 7 0, -36.0; 32 0, -35.6; 512 0, -35.6; uneven 0, -35.8
+i1 = LoFi wow=0.2 flutter=0.1 bandwidth=0.8 rate=48000 (pA.i1.p7): at 256 0 clicks, above 3 kHz -41.7; 1 0, -42.2; 7 0, -41.9; 32 0, -42.0; 512 0, -41.4; uneven 0, -41.5
+i1 = LoFi wow=0.2 flutter=0.1 bandwidth=0.8 mix=1 (pA.i1.p8): at 256 0 clicks, above 3 kHz -103.9; 1 0, -102.6; 7 0, -104.0; 32 0, -102.6; 512 0, -103.9; uneven 0, -110.2
+i1 = LoFi wow=0 flutter=0 bandwidth=0.95 (pA.i1.p5): at 256 0 clicks, above 3 kHz -118.3; 1 0, -116.6; 7 0, -117.3; 32 0, -116.6; 512 0, -118.3; uneven 0, -118.3
+i1 = Compressor mix=1 amount=0.3 (pA.i1.p1): at 256 0 clicks, above 3 kHz -115.1; 1 0, -111.4; 7 0, -111.3; 32 0, -116.4; 512 0, -115.1; uneven 0, -111.8
+i1 = Compressor amount=0.3 mix=1 (pA.i1.p2): at 256 0 clicks, above 3 kHz -118.3; 1 0, -118.3; 7 0, -118.3; 32 0, -118.3; 512 0, -118.3; uneven 0, -118.3
+i1 = EQ low=3 tilt=0 high=3 (pA.i1.p3): at 256 0 clicks, above 3 kHz -98.5; 1 0, -97.0; 7 0, -98.9; 32 0, -97.0; 512 0, -98.5; uneven 0, -108.0
+i1 = EQ high=3 tilt=0 low=3 (pA.i1.p1): at 256 0 clicks, above 3 kHz -117.6; 1 0, -117.6; 7 0, -117.6; 32 0, -117.6; 512 0, -117.6; uneven 0, -117.6
+i1 = Pump division=1/4 release=0.5 depth=0.6 (pA.i1.p1): at 256 0 clicks, above 3 kHz -110.8; 1 0, -110.9; 7 0, -113.5; 32 0, -110.7; 512 0, -110.8; uneven 0, -112.7
+i1 = Pump depth=0.6 division=1/4 release=0.5 (pA.i1.p3): at 256 0 clicks, above 3 kHz -87.5; 1 0, -87.5; 7 0, -87.5; 32 0, -87.5; 512 0, -87.5; uneven 0, -87.5
+i1 = Grain size=120 density=20 spray=0.2 mix=0.5 position=250 (pA.i1.p3): at 256 0 clicks, above 3 kHz -124.3; 1 0, -124.3; 7 0, -124.3; 32 0, -124.3; 512 0, -124.3; uneven 0, -124.3
+i1 = Grain size=120 density=20 position=250 spray=0.2 mix=0.5 pitch=0 (pA.i1.p5): at 256 0 clicks, above 3 kHz -124.3; 1 0, -124.3; 7 0, -124.3; 32 0, -124.3; 512 0, -124.3; uneven 0, -124.3
+i1 = Grain size=120 density=20 position=250 spray=0.2 mix=0.5 (pA.i1.p8): at 256 0 clicks, above 3 kHz -104.0; 1 0, -102.5; 7 0, -104.6; 32 0, -102.5; 512 0, -104.0; uneven 0, -107.3
+i1 = Grain density=20 position=250 spray=0.2 mix=0.5 size=120 (pA.i1.p1): at 256 0 clicks, above 3 kHz -124.3; 1 0, -124.3; 7 0, -124.3; 32 0, -124.3; 512 0, -124.3; uneven 0, -124.3
+i1 = Room damping=0.5 mix=0.3 size=0.4 (pA.i1.p1): at 256 0 clicks, above 3 kHz -121.4; 1 0, -121.4; 7 0, -121.4; 32 0, -121.4; 512 0, -121.4; uneven 0, -121.4
+i1 = Room size=0.4 damping=0.5 mix=0.3 (pA.i1.p4): at 256 0 clicks, above 3 kHz -105.6; 1 0, -104.3; 7 0, -106.2; 32 0, -104.3; 512 0, -105.6; uneven 0, -112.7
+i1 = Pitch mix=0.5 pitch=12 (pA.i1.p1): at 256 1 clicks, above 3 kHz -88.7 (bound by its block, -76.9); 1 1, -76.9; 7 0, -106.4; 32 0, -109.6; 512 1, -78.1; uneven 1, -84.4
+i1 = Pitch pitch=12 mix=0.5 (pA.i1.p4): at 256 0 clicks, above 3 kHz -120.6; 1 0, -120.6; 7 0, -120.6; 32 0, -120.6; 512 0, -120.6; uneven 0, -120.6
+i1 = Pitch pitch=12 mix=0.5 delay=0 (pA.i1.p5): at 256 1 clicks, above 3 kHz -77.1; 1 1, -77.2; 7 1, -76.8; 32 1, -77.6; 512 1, -77.4; uneven 1, -77.5
+i1 = Pitch pitch=12 mix=0.5 fine=0 (pA.i1.p2): at 256 0 clicks, above 3 kHz -121.1; 1 0, -122.2; 7 0, -122.0; 32 0, -120.6; 512 0, -121.5; uneven 0, -121.8
+Completed tests in Click detector: the bank-wide guard / A knob moved as the host moves it, at blocks of 1, 7, 32, 512 and of uneven lengths, flags no more than at 256 and is no louder above 3 kHz by 3 dB
+-----------------------------------------------------------------
+Starting tests in: Click detector: the bank-wide guard / A tempo change while an arp, a synced delay and a synced LFO run flags nothing the same render at either fixed tempo lacks...
+around the change: at 120 0 clicks (-300.0), at 150 0 (-300.0), 120 to 150 0 (-300.0)
+Completed tests in Click detector: the bank-wide guard / A tempo change while an arp, a synced delay and a synced LFO run flags nothing the same render at either fixed tempo lacks

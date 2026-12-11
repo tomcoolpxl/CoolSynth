@@ -1,0 +1,1862 @@
+{
+ "Workshop|Basic Wavetable": {
+  "file": "00-workshop.csbank",
+  "rest_diff": 0,
+  "rest_total": 1536000,
+  "names_old": [
+   "Mellow",
+   "Grit",
+   "Tail",
+   "Scan"
+  ],
+  "names_new": [
+   "Mellow",
+   "Grit",
+   "Tail",
+   "Scan"
+  ],
+  "macros": {
+   "2": {
+    "before": {
+     "cmp": "almost nothing lvl +0.8 dB, bright -0.02 oct, width -0.8 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c",
+     "dlvl": 0.8017752649956087,
+     "dcen": -0.02335112931001874,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 1.0,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       0.12247916666666667,
+       0.12247916666666667
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -15.07,
+       "above1k_db": -8.23,
+       "crest_db": 5.36
+      },
+      "one": {
+       "above3k_db": -15.21,
+       "above1k_db": -8.33,
+       "crest_db": 5.19
+      }
+     },
+     "inharm": {
+      "rest": {
+       "offgrid_db": -52.89035676123797,
+       "late_offgrid_db": -65.2655294681666
+      },
+      "one": {
+       "offgrid_db": -52.6433467332143,
+       "late_offgrid_db": -62.64232103036875
+      }
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl -0.2 dB, bright -0.45 oct, width -0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.002 oct, level wobble +0.0 dB, vibrato +0.0 c",
+     "dlvl": -0.22965944150048045,
+     "dcen": -0.44670344223419717,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 1.001020581731587,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       0.12247916666666667,
+       0.12260416666666667
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -15.07,
+       "above1k_db": -8.23,
+       "crest_db": 5.36
+      },
+      "one": {
+       "above3k_db": -17.98,
+       "above1k_db": -10.61,
+       "crest_db": 3.04
+      }
+     },
+     "inharm": {
+      "rest": {
+       "offgrid_db": -52.89035676123797,
+       "late_offgrid_db": -65.2655294681666
+      },
+      "one": {
+       "offgrid_db": -48.158896977455825,
+       "late_offgrid_db": -50.33686461793864
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Observatory|Granular Sky": {
+  "file": "05-observatory.csbank",
+  "rest_diff": 0,
+  "rest_total": 1536000,
+  "names_old": [
+   "Air",
+   "Scatter",
+   "Swell",
+   "Wander"
+  ],
+  "names_new": [
+   "Air",
+   "Scatter",
+   "Swell",
+   "Wander"
+  ],
+  "macros": {
+   "1": {
+    "before": {
+     "cmp": "almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x1.00, release x-, wobble +0.000 oct, level wobble -0.0 dB, vibrato -0.0 c",
+     "dlvl": 0.0058802892801637086,
+     "dcen": 0.0005491975730544518,
+     "times": {
+      "att": 0.9999560893143346,
+      "dec": 1.0000224850474433,
+      "rel": null,
+      "att_ms": [
+       948.8958333333334,
+       948.8541666666666
+      ],
+      "dec_s": [
+       0.9265416666666667,
+       0.9265625
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -72.51,
+       "above1k_db": -33.36,
+       "crest_db": 11.19
+      },
+      "one": {
+       "above3k_db": -70.4,
+       "above1k_db": -33.26,
+       "crest_db": 11.18
+      }
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl +0.7 dB, bright +0.21 oct, width +1.0 dB, attack x1.10, decay x-, release x-, wobble +0.021 oct, level wobble -0.2 dB, vibrato -0.0 c",
+     "dlvl": 0.739429320850661,
+     "dcen": 0.21368869047237576,
+     "times": {
+      "att": 1.096449821063956,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       948.8958333333334,
+       1040.4166666666667
+      ],
+      "dec_s": [
+       0.9265416666666667,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -72.51,
+       "above1k_db": -33.36,
+       "crest_db": 11.19
+      },
+      "one": {
+       "above3k_db": -36.99,
+       "above1k_db": -16.37,
+       "crest_db": 10.84
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Clock Tower|Random Walk": {
+  "file": "11-clock-tower.csbank",
+  "rest_diff": 0,
+  "rest_total": 1344000,
+  "names_old": [
+   "Bright",
+   "Buzz",
+   "Length",
+   "Vibrato"
+  ],
+  "names_new": [
+   "Bright",
+   "Buzz",
+   "Length",
+   "Vibrato"
+  ],
+  "macros": {
+   "1": {
+    "before": {
+     "cmp": "almost nothing lvl -0.0 dB, bright +0.02 oct, width -0.0 dB, attack x1.00, decay x1.00, release x1.00, wobble -0.005 oct, level wobble +0.0 dB, vibrato - c",
+     "dlvl": -0.02299984992415105,
+     "dcen": 0.022646565208653262,
+     "times": {
+      "att": 1.0,
+      "dec": 1.0,
+      "rel": 0.9999741671043908,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       0.29852083333333335,
+       0.29852083333333335
+      ],
+      "rel_s": [
+       2.419395833333333,
+       2.4193333333333333
+      ]
+     },
+     "short": {
+      "rest": {
+       "cen_hz": 293.37930807628555,
+       "above3k_db": -24.78
+      },
+      "one": {
+       "cen_hz": 299.2075813977801,
+       "above3k_db": -24.25
+      }
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl +0.1 dB, bright +0.53 oct, width +0.2 dB, attack x1.00, decay x0.98, release x1.11, wobble -0.007 oct, level wobble -0.0 dB, vibrato - c",
+     "dlvl": 0.13172759700318082,
+     "dcen": 0.5306670615911705,
+     "times": {
+      "att": 1.0,
+      "dec": 0.9810175169237212,
+      "rel": 1.1113053362151364,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       0.29852083333333335,
+       0.2928541666666667
+      ],
+      "rel_s": [
+       2.419395833333333,
+       2.6886875
+      ]
+     },
+     "short": {
+      "rest": {
+       "cen_hz": 293.37930807628555,
+       "above3k_db": -24.78
+      },
+      "one": {
+       "cen_hz": 420.0480747167767,
+       "above3k_db": -18.12
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Night Bus|Square Grit": {
+  "file": "14-night-bus.csbank",
+  "rest_diff": 0,
+  "rest_total": 1344000,
+  "names_old": [
+   "Bright",
+   "Grit",
+   "Length",
+   "Under"
+  ],
+  "names_new": [
+   "Bright",
+   "Grit",
+   "Length",
+   "Under"
+  ],
+  "macros": {
+   "2": {
+    "before": {
+     "cmp": "almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato -0.0 c",
+     "dlvl": 1.514911772915184e-06,
+     "dcen": 1.2689110007242144e-05,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 1.0,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       0.10883333333333334,
+       0.10883333333333334
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -98.34,
+       "above1k_db": -43.78,
+       "crest_db": 4.82
+      },
+      "one": {
+       "above3k_db": -98.34,
+       "above1k_db": -43.78,
+       "crest_db": 4.82
+      }
+     }
+    },
+    "after": {
+     "cmp": "almost nothing lvl +0.0 dB, bright +0.04 oct, width +0.1 dB, attack x1.00, decay x-, release x0.98, wobble +0.030 oct, level wobble +0.0 dB, vibrato +0.3 c",
+     "dlvl": 0.0029554010531924746,
+     "dcen": 0.03942777692581582,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 0.9808575803981623,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       0.10883333333333334,
+       0.10675
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -98.34,
+       "above1k_db": -43.78,
+       "crest_db": 4.82
+      },
+      "one": {
+       "above3k_db": -39.35,
+       "above1k_db": -38.07,
+       "crest_db": 4.82
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "1 faults (click 1); worst: step/corner at 0.0011 s (sample 51): residual -70.6 dBFS, 56x its surroundings; above 3 kHz -78 dBFS, 32 dB over the sound's own, 32 dB down 2-8 ms later",
+     "still": "1 faults (click 1); worst: step/corner at 0.0011 s (sample 51): residual -70.6 dBFS, 56x its surroundings; above 3 kHz -78 dBFS, 32 dB over the sound's own, 32 dB down 2-8 ms later",
+     "sweep_faults": 1,
+     "still_faults": 1
+    }
+   }
+  }
+ },
+ "Observatory|Shimmer Drone": {
+  "file": "05-observatory.csbank",
+  "rest_diff": 0,
+  "rest_total": 1440000,
+  "names_old": [
+   "Glow",
+   "Grit",
+   "Swell",
+   "Waver"
+  ],
+  "names_new": [
+   "Glow",
+   "Grit",
+   "Swell",
+   "Waver"
+  ],
+  "macros": {
+   "4": {
+    "before": {
+     "cmp": "almost nothing lvl -0.0 dB, bright -0.01 oct, width +0.3 dB, attack x1.01, decay x-, release x-, wobble +0.004 oct, level wobble -0.0 dB, vibrato -0.0 c",
+     "dlvl": -0.044924917812089404,
+     "dcen": -0.006477420801659494,
+     "times": {
+      "att": 1.0098794472214054,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       708.5416666666666,
+       715.5416666666666
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "move": {
+      "rest": {
+       "swing_oct": 0.74,
+       "wobble_oct": 0.144,
+       "lvl_wobble_db": 0.35
+      },
+      "rest_mmax": -33.26046647378118,
+      "one": {
+       "swing_oct": 0.798,
+       "wobble_oct": 0.164,
+       "lvl_wobble_db": 0.39
+      },
+      "one_mmax": -32.77233066362178
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl -1.3 dB, bright -0.10 oct, width +0.6 dB, attack x1.13, decay x-, release x-, wobble +0.069 oct, level wobble +0.4 dB, vibrato +0.2 c",
+     "dlvl": -1.287408980517732,
+     "dcen": -0.09902670418295391,
+     "times": {
+      "att": 1.1284622169950016,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       708.5416666666666,
+       799.5625
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "move": {
+      "rest": {
+       "swing_oct": 0.74,
+       "wobble_oct": 0.144,
+       "lvl_wobble_db": 0.35
+      },
+      "rest_mmax": -33.26046647378118,
+      "one": {
+       "swing_oct": 1.251,
+       "wobble_oct": 0.342,
+       "lvl_wobble_db": 2.07
+      },
+      "one_mmax": -34.371190522316695
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Night Bus|Buzz Drop": {
+  "file": "14-night-bus.csbank",
+  "rest_diff": 0,
+  "rest_total": 1344000,
+  "names_old": [
+   "Bright",
+   "Rip",
+   "Glide",
+   "Growl"
+  ],
+  "names_new": [
+   "Bright",
+   "Rip",
+   "Scoop",
+   "Growl"
+  ],
+  "macros": {
+   "3": {
+    "before": {
+     "cmp": "almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x1.00, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c",
+     "dlvl": 0.0,
+     "dcen": 0.0,
+     "times": {
+      "att": 1.0,
+      "dec": 1.0,
+      "rel": 1.0,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       0.04025,
+       0.04025
+      ],
+      "rel_s": [
+       0.10652083333333333,
+       0.10652083333333333
+      ]
+     },
+     "onset": {
+      "at": {
+       "20 ms": 0.0,
+       "40 ms": 0.0,
+       "60 ms": 0.0,
+       "80 ms": 0.0,
+       "100 ms": 0.0,
+       "150 ms": 0.0,
+       "200 ms": 0.0
+      },
+      "max_c": 0.0,
+      "away_ms": 0.0
+     }
+    },
+    "after": {
+     "cmp": "times only     lvl +0.0 dB, bright -0.02 oct, width +0.2 dB, attack x1.00, decay x0.27, release x0.85, wobble +0.019 oct, level wobble +0.2 dB, vibrato +1.2 c",
+     "dlvl": 7.413091456243137e-06,
+     "dcen": -0.015968890833544854,
+     "times": {
+      "att": 1.0,
+      "dec": 0.2743271221532091,
+      "rel": 0.8529239194210836,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       0.04025,
+       0.011041666666666667
+      ],
+      "rel_s": [
+       0.10652083333333333,
+       0.09085416666666667
+      ]
+     },
+     "onset": {
+      "at": {
+       "20 ms": -427.0,
+       "40 ms": -197.0,
+       "60 ms": -93.0,
+       "80 ms": -36.0,
+       "100 ms": -11.0,
+       "150 ms": 0.0,
+       "200 ms": 0.0
+      },
+      "max_c": 521.6507164349023,
+      "away_ms": 70.00000000000004
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Night Bus|Fizz Melody": {
+  "file": "14-night-bus.csbank",
+  "rest_diff": 0,
+  "rest_total": 1344000,
+  "names_old": [
+   "Bright",
+   "Fizz",
+   "Glint",
+   "Strings"
+  ],
+  "names_new": [
+   "Bright",
+   "Fizz",
+   "Glint",
+   "Strings"
+  ],
+  "macros": {
+   "4": {
+    "before": {
+     "cmp": "almost nothing lvl +0.0 dB, bright -0.00 oct, width +0.2 dB, attack x1.00, decay x-, release x1.00, wobble -0.001 oct, level wobble -0.0 dB, vibrato -0.0 c",
+     "dlvl": 0.003549751510707466,
+     "dcen": -9.328131271825888e-06,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 1.0,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       1.8586458333333333,
+       1.8586458333333333
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -18.27,
+       "above1k_db": -7.74,
+       "crest_db": 8.71
+      },
+      "one": {
+       "above3k_db": -18.27,
+       "above1k_db": -7.73,
+       "crest_db": 8.73
+      }
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl +0.2 dB, bright +0.04 oct, width +4.4 dB, attack x1.00, decay x-, release x1.00, wobble -0.019 oct, level wobble -0.1 dB, vibrato +1.1 c",
+     "dlvl": 0.1724208603369739,
+     "dcen": 0.04468003972646177,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 0.9980048198172953,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       1.8586458333333333,
+       1.8549375
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -18.27,
+       "above1k_db": -7.74,
+       "crest_db": 8.71
+      },
+      "one": {
+       "above3k_db": -17.99,
+       "above1k_db": -7.48,
+       "crest_db": 9.27
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Engine Room|Pure Sub": {
+  "file": "10-engine-room.csbank",
+  "rest_diff": 0,
+  "rest_total": 1344000,
+  "names_old": [
+   "Edge",
+   "-",
+   "Release",
+   "Vibrato"
+  ],
+  "names_new": [
+   "Edge",
+   "Punch",
+   "Release",
+   "Vibrato"
+  ],
+  "macros": {
+   "2": {
+    "before": {
+     "cmp": "almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c",
+     "dlvl": 0.0,
+     "dcen": 0.0,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 1.0,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       0.051104166666666666,
+       0.051104166666666666
+      ]
+     },
+     "onset": {
+      "at": {
+       "20 ms": 0.0,
+       "40 ms": 0.0,
+       "60 ms": 0.0,
+       "80 ms": 0.0,
+       "100 ms": 0.0,
+       "150 ms": 0.0,
+       "200 ms": 0.0
+      },
+      "max_c": 0.0,
+      "away_ms": 0.0
+     }
+    },
+    "after": {
+     "cmp": "almost nothing lvl +0.1 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble -0.0 dB, vibrato -0.0 c",
+     "dlvl": 0.053109338669784734,
+     "dcen": 3.5726028561743817e-06,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 1.0044843049327354,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       0.051104166666666666,
+       0.051333333333333335
+      ]
+     },
+     "onset": {
+      "at": {
+       "20 ms": 377.0,
+       "40 ms": 122.0,
+       "60 ms": 33.0,
+       "80 ms": 9.0,
+       "100 ms": 1.0,
+       "150 ms": -0.0,
+       "200 ms": -0.0
+      },
+      "max_c": 513.5696974884493,
+      "away_ms": 55.000000000000036
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Arcade|SCC Lead": {
+  "file": "03-arcade.csbank",
+  "rest_diff": 0,
+  "rest_total": 1344000,
+  "names_old": [
+   "Smooth",
+   "Grit",
+   "Tail",
+   "Vibrato"
+  ],
+  "names_new": [
+   "Smooth",
+   "Grit",
+   "Tail",
+   "Vibrato"
+  ],
+  "macros": {
+   "1": {
+    "before": {
+     "cmp": "almost nothing lvl -0.4 dB, bright -0.00 oct, width -0.2 dB, attack x1.00, decay x-, release x0.99, wobble -0.002 oct, level wobble -0.2 dB, vibrato -0.0 c",
+     "dlvl": -0.3758632745279087,
+     "dcen": -0.004112831105631631,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 0.9892033848847387,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       0.14279166666666668,
+       0.14125
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -13.89,
+       "above1k_db": -7.78,
+       "crest_db": 8.62
+      },
+      "one": {
+       "above3k_db": -13.82,
+       "above1k_db": -7.72,
+       "crest_db": 8.94
+      }
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl +0.7 dB, bright -0.66 oct, width -1.5 dB, attack x1.00, decay x-, release x0.97, wobble -0.008 oct, level wobble +0.0 dB, vibrato -0.0 c",
+     "dlvl": 0.6876170499929408,
+     "dcen": -0.6609314217769419,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 0.9744674642544499,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       0.14279166666666668,
+       0.13914583333333333
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -13.89,
+       "above1k_db": -7.78,
+       "crest_db": 8.62
+      },
+      "one": {
+       "above3k_db": -20.21,
+       "above1k_db": -10.62,
+       "crest_db": 6.83
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Outrun|Gated Pad": {
+  "file": "04-outrun.csbank",
+  "rest_diff": 0,
+  "rest_total": 1536000,
+  "names_old": [
+   "Bright",
+   "Lush",
+   "Fade",
+   "Wah"
+  ],
+  "names_new": [
+   "Bright",
+   "Lush",
+   "Fade",
+   "Wah"
+  ],
+  "macros": {
+   "4": {
+    "before": {
+     "cmp": "almost nothing lvl +0.2 dB, bright -0.04 oct, width -0.1 dB, attack x1.00, decay x-, release x-, wobble +0.013 oct, level wobble +0.2 dB, vibrato -0.7 c",
+     "dlvl": 0.18894794385661484,
+     "dcen": -0.037967513622128066,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       0.8333125
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "openmove": {
+      "rest": {
+       "swing_oct": 0.9424638603829596,
+       "std_oct": 0.280795576485669,
+       "frames": 998
+      },
+      "one": {
+       "swing_oct": 1.1563168817798424,
+       "std_oct": 0.3491460634211099,
+       "frames": 989
+      }
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl -0.4 dB, bright +0.03 oct, width +0.7 dB, attack x1.00, decay x-, release x-, wobble +0.161 oct, level wobble +0.4 dB, vibrato -11.6 c",
+     "dlvl": -0.3944595594700857,
+     "dcen": 0.034056123117487534,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "openmove": {
+      "rest": {
+       "swing_oct": 0.9424638603829596,
+       "std_oct": 0.280795576485669,
+       "frames": 998
+      },
+      "one": {
+       "swing_oct": 1.8113314581977331,
+       "std_oct": 0.549936317960935,
+       "frames": 983
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Observatory|Satellite Ping": {
+  "file": "05-observatory.csbank",
+  "rest_diff": 0,
+  "rest_total": 1344000,
+  "names_old": [
+   "Glint",
+   "Body",
+   "Ring",
+   "Warble"
+  ],
+  "names_new": [
+   "Glint",
+   "Body",
+   "Ring",
+   "Warble"
+  ],
+  "macros": {
+   "4": {
+    "before": {
+     "cmp": "tone           lvl +0.3 dB, bright +0.06 oct, width -0.4 dB, attack x1.00, decay x1.31, release x-, wobble -0.011 oct, level wobble +0.1 dB, vibrato +8.0 c",
+     "dlvl": 0.2677415300251411,
+     "dcen": 0.06308654866520767,
+     "times": {
+      "att": 1.0,
+      "dec": 1.311060655205968,
+      "rel": null,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       0.06422916666666667,
+       0.08420833333333333
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "blip": {
+      "rest": 0.0,
+      "one_rms_cents": 36.36309444528382,
+      "one_max_cents": 69.98752357653383
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl -0.2 dB, bright +0.02 oct, width -0.2 dB, attack x1.00, decay x1.17, release x-, wobble -0.013 oct, level wobble -0.1 dB, vibrato +45.6 c",
+     "dlvl": -0.169903554495221,
+     "dcen": 0.018948854929494337,
+     "times": {
+      "att": 1.0,
+      "dec": 1.1654232890042167,
+      "rel": null,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       0.06422916666666667,
+       0.07485416666666667
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "blip": {
+      "rest": 0.0,
+      "one_rms_cents": 109.66467690443805,
+      "one_max_cents": 233.36167670960012
+     }
+    },
+    "sweep": {
+     "sweep": "clean (15 sharp attacks or edges, not clicks)",
+     "still": "clean (15 sharp attacks or edges, not clicks)",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Observatory|Live Shimmer": {
+  "file": "05-observatory.csbank",
+  "rest_diff": 0,
+  "rest_total": 1536000,
+  "names_old": [
+   "Sparkle",
+   "Shimmer",
+   "Swell",
+   "Breathe"
+  ],
+  "names_new": [
+   "Sparkle",
+   "Shimmer",
+   "Swell",
+   "Breathe"
+  ],
+  "macros": {
+   "4": {
+    "before": {
+     "cmp": "almost nothing lvl -0.0 dB, bright +0.03 oct, width +0.1 dB, attack x1.03, decay x-, release x-, wobble -0.007 oct, level wobble +0.2 dB, vibrato +1.6 c",
+     "dlvl": -0.01257326115653612,
+     "dcen": 0.034388130929187216,
+     "times": {
+      "att": 1.0280362681937485,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       523.875,
+       538.5625
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "move": {
+      "rest": {
+       "swing_oct": 0.943,
+       "wobble_oct": 0.294,
+       "lvl_wobble_db": 2.04
+      },
+      "rest_mmax": -25.39651219071684,
+      "one": {
+       "swing_oct": 1.063,
+       "wobble_oct": 0.325,
+       "lvl_wobble_db": 2.09
+      },
+      "one_mmax": -25.104996776801674
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl +0.7 dB, bright +0.07 oct, width -0.9 dB, attack x0.97, decay x-, release x-, wobble +0.193 oct, level wobble +0.6 dB, vibrato +0.8 c",
+     "dlvl": 0.726290229821295,
+     "dcen": 0.07380633985950148,
+     "times": {
+      "att": 0.9652827487473157,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       523.875,
+       505.6875
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "move": {
+      "rest": {
+       "swing_oct": 0.943,
+       "wobble_oct": 0.294,
+       "lvl_wobble_db": 2.04
+      },
+      "rest_mmax": -25.39651219071684,
+      "one": {
+       "swing_oct": 1.756,
+       "wobble_oct": 0.513,
+       "lvl_wobble_db": 2.42
+      },
+      "one_mmax": -24.419253729774113
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Greenhouse|Glass Bell": {
+  "file": "06-greenhouse.csbank",
+  "rest_diff": 0,
+  "rest_total": 1344000,
+  "names_old": [
+   "Shine",
+   "Metal",
+   "Ring",
+   "Tremolo"
+  ],
+  "names_new": [
+   "Shine",
+   "Metal",
+   "Ring",
+   "Tremolo"
+  ],
+  "macros": {
+   "2": {
+    "before": {
+     "cmp": "almost nothing lvl -0.6 dB, bright -0.10 oct, width +0.4 dB, attack x1.00, decay x0.99, release x-, wobble +0.030 oct, level wobble -0.1 dB, vibrato +0.2 c",
+     "dlvl": -0.593225148000915,
+     "dcen": -0.09907663030543462,
+     "times": {
+      "att": 1.0,
+      "dec": 0.9929526436351737,
+      "rel": null,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       1.7825833333333334,
+       1.7700208333333334
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "inharm": {
+      "rest": {
+       "offgrid_db": -27.513552629424996,
+       "late_offgrid_db": -18.90391764008327
+      },
+      "one": {
+       "offgrid_db": -25.94436744403673,
+       "late_offgrid_db": -17.336802552438527
+      }
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl +0.5 dB, bright -0.23 oct, width +0.5 dB, attack x1.00, decay x0.95, release x-, wobble +0.097 oct, level wobble +0.6 dB, vibrato +0.2 c",
+     "dlvl": 0.5028280473761875,
+     "dcen": -0.2303953053852617,
+     "times": {
+      "att": 1.0,
+      "dec": 0.9451755411154223,
+      "rel": null,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       1.7825833333333334,
+       1.6848541666666668
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "inharm": {
+      "rest": {
+       "offgrid_db": -27.513552629424996,
+       "late_offgrid_db": -18.90391764008327
+      },
+      "one": {
+       "offgrid_db": -3.8141903192663977,
+       "late_offgrid_db": -2.2760824703048965
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean (1 sharp attacks or edges, not clicks)",
+     "still": "clean (1 sharp attacks or edges, not clicks)",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Basement|Siren": {
+  "file": "07-basement.csbank",
+  "rest_diff": 0,
+  "rest_total": 1440000,
+  "names_old": [
+   "Scream",
+   "Snarl",
+   "Fade",
+   "Wail"
+  ],
+  "names_new": [
+   "Scream",
+   "Snarl",
+   "Fade",
+   "Wail"
+  ],
+  "macros": {
+   "2": {
+    "before": {
+     "cmp": "almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato - c",
+     "dlvl": 0.0,
+     "dcen": 0.0,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       633.4166666666666,
+       633.4166666666666
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -126.67,
+       "above1k_db": -96.61,
+       "crest_db": 8.32
+      },
+      "one": {
+       "above3k_db": -126.67,
+       "above1k_db": -96.61,
+       "crest_db": 8.32
+      }
+     },
+     "offpeak": {
+      "rest": {
+       "off_peak_db": -9.8
+      },
+      "one": {
+       "off_peak_db": -9.8
+      }
+     }
+    },
+    "after": {
+     "cmp": "almost nothing lvl +0.0 dB, bright +0.07 oct, width +0.1 dB, attack x0.94, decay x-, release x-, wobble +0.005 oct, level wobble +0.0 dB, vibrato - c",
+     "dlvl": 0.031002668076137496,
+     "dcen": 0.06989755654436353,
+     "times": {
+      "att": 0.9353703460071043,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       633.4166666666666,
+       592.4791666666666
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "hf": {
+      "rest": {
+       "above3k_db": -126.67,
+       "above1k_db": -96.61,
+       "crest_db": 8.32
+      },
+      "one": {
+       "above3k_db": -56.93,
+       "above1k_db": -41.32,
+       "crest_db": 8.17
+      }
+     },
+     "offpeak": {
+      "rest": {
+       "off_peak_db": -9.8
+      },
+      "one": {
+       "off_peak_db": -7.46
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   },
+   "3": {
+    "before": {
+     "cmp": "almost nothing lvl +0.1 dB, bright -0.00 oct, width -0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble -0.0 dB, vibrato - c",
+     "dlvl": 0.0753843211548002,
+     "dcen": -0.004110708800995425,
+     "times": {
+      "att": 1.0020720957768714,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       633.4166666666666,
+       634.7291666666666
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "release2": {
+      "rest": {
+       "release_s": 5.300000000000001,
+       "attack_s": 0.6350000000000001
+      },
+      "one": {
+       "release_s": 7.0649999999999995,
+       "attack_s": 0.6350000000000001
+      }
+     }
+    },
+    "after": {
+     "cmp": "almost nothing lvl +0.1 dB, bright -0.00 oct, width -0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble -0.0 dB, vibrato - c",
+     "dlvl": 0.07538422437236747,
+     "dcen": -0.004110708084597774,
+     "times": {
+      "att": 1.0020720957768714,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       633.4166666666666,
+       634.7291666666666
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "release2": {
+      "rest": {
+       "release_s": 5.300000000000001,
+       "attack_s": 0.6350000000000001
+      },
+      "one": {
+       "release_s": 8.865,
+       "attack_s": 0.6350000000000001
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Studio 1982|Prophet Brass": {
+  "file": "08-studio-1982.csbank",
+  "rest_diff": 0,
+  "rest_total": 1344000,
+  "names_old": [
+   "Blare",
+   "Bite",
+   "Swell",
+   "Vibrato"
+  ],
+  "names_new": [
+   "Blare",
+   "Bite",
+   "Swell",
+   "Vibrato"
+  ],
+  "macros": {
+   "3": {
+    "before": {
+     "cmp": "almost nothing lvl +0.0 dB, bright +0.03 oct, width -0.0 dB, attack x1.00, decay x-, release x0.98, wobble +0.005 oct, level wobble +0.0 dB, vibrato +0.0 c",
+     "dlvl": 0.0001433083436346294,
+     "dcen": 0.03366918510756452,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 0.9750637260334699,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       1.3158541666666668,
+       1.2830416666666666
+      ]
+     },
+     "attack2": {
+      "rest": {
+       "attack_s": 0.010000000000000009
+      },
+      "one": {
+       "attack_s": 0.025000000000000022
+      }
+     },
+     "release2": {
+      "rest": {
+       "release_s": 1.5600000000000005,
+       "attack_s": 0.010000000000000009
+      },
+      "one": {
+       "release_s": 1.5750000000000002,
+       "attack_s": 0.025000000000000022
+      }
+     }
+    },
+    "after": {
+     "cmp": "times only     lvl +0.0 dB, bright +0.01 oct, width -0.7 dB, attack x2.13, decay x-, release x0.97, wobble +0.005 oct, level wobble +0.0 dB, vibrato +0.1 c",
+     "dlvl": 0.0008929948091349615,
+     "dcen": 0.011447751282458772,
+     "times": {
+      "att": 2.126875,
+      "dec": null,
+      "rel": 0.9737654565317205,
+      "att_ms": [
+       100.0,
+       212.6875
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       1.3158541666666668,
+       1.2813333333333334
+      ]
+     },
+     "attack2": {
+      "rest": {
+       "attack_s": 0.010000000000000009
+      },
+      "one": {
+       "attack_s": 0.86
+      }
+     },
+     "release2": {
+      "rest": {
+       "release_s": 1.5600000000000005,
+       "attack_s": 0.010000000000000009
+      },
+      "one": {
+       "release_s": 1.5750000000000002,
+       "attack_s": 0.86
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Studio 1982|OB Strings": {
+  "file": "08-studio-1982.csbank",
+  "rest_diff": 0,
+  "rest_total": 1440000,
+  "names_old": [
+   "Sheen",
+   "Ensemble",
+   "Swell",
+   "Vibrato"
+  ],
+  "names_new": [
+   "Sheen",
+   "Ensemble",
+   "Swell",
+   "Vibrato"
+  ],
+  "macros": {
+   "3": {
+    "before": {
+     "cmp": "almost nothing lvl +0.1 dB, bright +0.05 oct, width +0.5 dB, attack x1.28, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c",
+     "dlvl": 0.051198415704334366,
+     "dcen": 0.05273234724610625,
+     "times": {
+      "att": 1.2767936226749335,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       329.2916666666667,
+       420.4375
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "attack2": {
+      "rest": {
+       "attack_s": 0.4700000000000001
+      },
+      "one": {
+       "attack_s": 0.535
+      }
+     },
+     "release2": {
+      "rest": {
+       "release_s": 3.380000000000001,
+       "attack_s": 0.4700000000000001
+      },
+      "one": {
+       "release_s": 4.555,
+       "attack_s": 0.535
+      }
+     }
+    },
+    "after": {
+     "cmp": "times only     lvl +0.0 dB, bright +0.07 oct, width +0.3 dB, attack x1.66, decay x-, release x-, wobble +0.006 oct, level wobble +0.1 dB, vibrato -0.1 c",
+     "dlvl": 0.04469499107785424,
+     "dcen": 0.06635154024725413,
+     "times": {
+      "att": 1.6577881817031508,
+      "dec": null,
+      "rel": null,
+      "att_ms": [
+       329.2916666666667,
+       545.8958333333334
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       null,
+       null
+      ]
+     },
+     "attack2": {
+      "rest": {
+       "attack_s": 0.4700000000000001
+      },
+      "one": {
+       "attack_s": 1.545
+      }
+     },
+     "release2": {
+      "rest": {
+       "release_s": 3.380000000000001,
+       "attack_s": 0.4700000000000001
+      },
+      "one": {
+       "release_s": 4.925000000000001,
+       "attack_s": 1.545
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ },
+ "Studio 1982|Moog Bass": {
+  "file": "08-studio-1982.csbank",
+  "rest_diff": 0,
+  "rest_total": 1344000,
+  "names_old": [
+   "Open",
+   "Growl",
+   "Decay",
+   "Wobble"
+  ],
+  "names_new": [
+   "Open",
+   "Growl",
+   "Decay",
+   "Wobble"
+  ],
+  "macros": {
+   "4": {
+    "before": {
+     "cmp": "almost nothing lvl +0.1 dB, bright -0.01 oct, width -0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.016 oct, level wobble +0.0 dB, vibrato +2.7 c",
+     "dlvl": 0.054434454786211006,
+     "dcen": -0.008473563760688252,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 1.0029107373868047,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       0.06441666666666666,
+       0.06460416666666667
+      ]
+     },
+     "move": {
+      "rest": {
+       "swing_oct": 1.084,
+       "wobble_oct": 0.268,
+       "lvl_wobble_db": 1.31
+      },
+      "rest_mmax": -22.150183327805873,
+      "one": {
+       "swing_oct": 1.14,
+       "wobble_oct": 0.284,
+       "lvl_wobble_db": 1.31
+      },
+      "one_mmax": -22.143734555507795
+     },
+     "rate2": {
+      "rest": {
+       "cen_hz": 1.171875,
+       "cen_depth": 0.1374005035333787,
+       "lvl_hz": 1.7578125,
+       "lvl_depth": 1.0575124081656244
+      },
+      "one": {
+       "cen_hz": 3.90625,
+       "cen_depth": 0.1666991824576523,
+       "lvl_hz": 28.7109375,
+       "lvl_depth": 1.0575666037642777
+      }
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl +0.1 dB, bright -0.02 oct, width -0.1 dB, attack x1.00, decay x-, release x1.01, wobble +0.176 oct, level wobble +0.0 dB, vibrato +157.5 c",
+     "dlvl": 0.0622030309028716,
+     "dcen": -0.015771703854567522,
+     "times": {
+      "att": 1.0,
+      "dec": null,
+      "rel": 1.0058214747736094,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       null,
+       null
+      ],
+      "rel_s": [
+       0.06441666666666666,
+       0.06479166666666666
+      ]
+     },
+     "move": {
+      "rest": {
+       "swing_oct": 1.084,
+       "wobble_oct": 0.268,
+       "lvl_wobble_db": 1.31
+      },
+      "rest_mmax": -22.150183327805873,
+      "one": {
+       "swing_oct": 1.638,
+       "wobble_oct": 0.442,
+       "lvl_wobble_db": 1.29
+      },
+      "one_mmax": -22.169490920591304
+     },
+     "rate2": {
+      "rest": {
+       "cen_hz": 1.171875,
+       "cen_depth": 0.1374005035333787,
+       "lvl_hz": 1.7578125,
+       "lvl_depth": 1.0575124081656244
+      },
+      "one": {
+       "cen_hz": 3.90625,
+       "cen_depth": 0.37513314091521033,
+       "lvl_hz": 28.7109375,
+       "lvl_depth": 1.051963525704361
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "1 faults (click 1); worst: step/corner at 6.0001 s (sample 288004): residual -76.5 dBFS, 46x its surroundings; above 3 kHz -89 dBFS, 21 dB over the sound's own, 21 dB down 2-8 ms later",
+     "sweep_faults": 0,
+     "still_faults": 1
+    }
+   }
+  }
+ },
+ "Clock Tower|Chord Trigger": {
+  "file": "11-clock-tower.csbank",
+  "rest_diff": 0,
+  "rest_total": 1344000,
+  "names_old": [
+   "Bright",
+   "Bite",
+   "Length",
+   "Sweep"
+  ],
+  "names_new": [
+   "Bright",
+   "Bite",
+   "Length",
+   "Sweep"
+  ],
+  "macros": {
+   "2": {
+    "before": {
+     "cmp": "tone           lvl -0.3 dB, bright +0.11 oct, width -0.0 dB, attack x1.00, decay x1.00, release x1.00, wobble +0.004 oct, level wobble -0.0 dB, vibrato - c",
+     "dlvl": -0.2684129124841661,
+     "dcen": 0.11009136597395597,
+     "times": {
+      "att": 1.0,
+      "dec": 1.0006907269901573,
+      "rel": 0.9999847644585288,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       0.24129166666666665,
+       0.24145833333333333
+      ],
+      "rel_s": [
+       2.7348333333333334,
+       2.7347916666666667
+      ]
+     },
+     "short": {
+      "rest": {
+       "cen_hz": 241.42040293192875,
+       "above3k_db": -20.12
+      },
+      "one": {
+       "cen_hz": 261.6406721012508,
+       "above3k_db": -19.16
+      }
+     }
+    },
+    "after": {
+     "cmp": "tone           lvl -0.5 dB, bright +0.26 oct, width -0.0 dB, attack x1.00, decay x1.00, release x0.98, wobble +0.022 oct, level wobble -0.0 dB, vibrato - c",
+     "dlvl": -0.46225246211955096,
+     "dcen": 0.25754835403115106,
+     "times": {
+      "att": 1.0,
+      "dec": 1.0012951131065446,
+      "rel": 0.9836598817721981,
+      "att_ms": [
+       100.0,
+       100.0
+      ],
+      "dec_s": [
+       0.24129166666666665,
+       0.24160416666666668
+      ],
+      "rel_s": [
+       2.7348333333333334,
+       2.6901458333333332
+      ]
+     },
+     "short": {
+      "rest": {
+       "cen_hz": 241.42040293192875,
+       "above3k_db": -20.12
+      },
+      "one": {
+       "cen_hz": 292.83521870886744,
+       "above3k_db": -17.92
+      }
+     }
+    },
+    "sweep": {
+     "sweep": "clean",
+     "still": "clean",
+     "sweep_faults": 0,
+     "still_faults": 0
+    }
+   }
+  }
+ }
+}

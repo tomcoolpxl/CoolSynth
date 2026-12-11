@@ -1,0 +1,21 @@
+E:\github\CoolSynth\build\sound-work\macros\measure.py:111: RuntimeWarning: invalid value encountered in log2
+  cents.append(1200 * np.log2(fq / f0))
+== Siren [as it is] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}}
+   inharm   {"rest": {"offgrid_db": -0.9684442552630773, "late_offgrid_db": -0.03810975263564926}, "one": {"offgrid_db": -0.9684442552630773, "late_offgrid_db": -0.03810975263564926}}
+== Siren [si-fm-saw03] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.01 oct, width -0.0 dB, attack x0.98, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -65.92, "above1k_db": -50.59, "crest_db": 8.37}}
+   inharm   {"rest": {"offgrid_db": -0.9684442552630773, "late_offgrid_db": -0.03810975263564926}, "one": {"offgrid_db": -0.01345076608317702, "late_offgrid_db": -0.05680124664879463}}
+   at rest: 0 of 1440000 samples differ
+== Siren [si-fm-saw05] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.07 oct, width +0.1 dB, attack x0.94, decay x-, release x-, wobble +0.005 oct, level wobble +0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -56.93, "above1k_db": -41.32, "crest_db": 8.17}}
+   inharm   {"rest": {"offgrid_db": -0.9684442552630773, "late_offgrid_db": -0.03810975263564926}, "one": {"offgrid_db": -0.007130174611101372, "late_offgrid_db": -0.15252814932672826}}
+   at rest: 0 of 1440000 samples differ
+== Siren [si-fm-noise03] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.02 oct, width -0.1 dB, attack x0.99, decay x-, release x-, wobble +0.000 oct, level wobble +0.1 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -58.58, "above1k_db": -52.77, "crest_db": 8.46}}
+   inharm   {"rest": {"offgrid_db": -0.9684442552630773, "late_offgrid_db": -0.03810975263564926}, "one": {"offgrid_db": -1.2080691156801435, "late_offgrid_db": -0.04218250892575476}}
+   at rest: 0 of 1440000 samples differ

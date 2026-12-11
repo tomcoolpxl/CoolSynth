@@ -1,0 +1,124 @@
+# Workshop: starting points. One generator, the filter wide open, short envelopes, no effects.
+# Basic Noise (noise generator, phase 3.1), Basic FM (FM generator, 3.2) and Basic Wavetable (3.4) follow.
+
+[Basic Saw]
+room = Workshop
+kind = Lead
+g1 = VA shape=saw level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=2 decay=300 sustain=1 release=150
+voice = env2ToP1=0
+mix = level=-11
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Warmth, Grit, Tail, Vibrato
+macros = names=Warmth,Grit,Tail,Vibrato
+mod = src=macro1 dst=p1.cutoff amount=-0.35
+mod = src=macro2 dst=p1.drive amount=0.6
+mod = src=macro3 dst=env1.time amount=0.75
+mod = src=lfo1 dst=pitch amount=0.006 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.33
+
+[Basic Pulse]
+room = Workshop
+kind = Lead
+g1 = VA shape=pulse pw=0.5 level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=2 decay=300 sustain=1 release=150
+voice = env2ToP1=0
+mix = level=-16
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Warmth, Nasal, Tail, Swirl
+macros = names=Warmth,Nasal,Tail,Swirl
+mod = src=macro1 dst=p1.cutoff amount=-0.45
+mod = src=macro2 dst=g1.pw amount=-0.4
+mod = src=macro3 dst=env1.time amount=0.75
+mod = src=lfo1 dst=g1.pw amount=0.25 via=macro4
+
+[Basic Sine]
+room = Workshop
+kind = Lead
+g1 = VA shape=sine level=0.8
+p1 = Off
+env1 = attack=14 decay=300 sustain=1 release=150
+voice = env2ToP1=0
+mix = level=-12.5
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Bright, Sub, Tail, Vibrato
+macros = names=Bright,Sub,Tail,Vibrato
+mod = src=macro1 dst=g1.shape amount=0.667
+mod = src=macro2 dst=g1.sub amount=0.6
+mod = src=macro3 dst=env1.time amount=0.75
+mod = src=lfo1 dst=pitch amount=0.006 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.33
+
+[Basic Arp]
+room = Workshop
+kind = Arp & Sequence
+g1 = VA shape=saw level=0.8
+p1 = Ladder cutoff=2400 res=0.2 key=0.5
+env1 = attack=1 decay=180 sustain=0 release=120
+env2 = attack=1 decay=160 sustain=0 release=120
+voice = env2ToP1=0.25
+arp = on rate=1/16 pattern=up octaves=2 gate=0.5
+mix = level=5
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Bright, Squelch, Decay, Wobble
+macros = names=Bright,Squelch,Decay,Wobble
+mod = src=macro1 dst=p1.cutoff amount=0.15
+mod = src=macro2 dst=p1.res amount=0.4
+mod = src=macro3 dst=env1.time amount=0.3
+mod = src=macro3 dst=env2.time amount=0.3
+mod = src=glfo1 dst=p1.cutoff amount=0.1 via=macro4
+
+[Basic Noise]
+room = Workshop
+kind = Texture & FX
+g1 = Noise type=white width=0.5 level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=2 decay=300 sustain=1 release=150
+voice = env2ToP1=0
+mix = level=-7
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Darken, Whistle, Tail, Surf
+macros = names=Darken,Whistle,Tail,Surf
+mod = src=macro1 dst=p1.cutoff amount=-0.1
+mod = src=macro2 dst=p1.cutoff amount=-0.2
+mod = src=macro2 dst=p1.res amount=0.6
+mod = src=macro2 dst=p1.bass amount=1
+mod = src=macro3 dst=env1.time amount=0.75
+mod = src=lfo1 dst=p1.cutoff amount=-0.2 curve=unipolar via=macro4
+mod = src=macro4 dst=lfo1.rate amount=-0.25
+
+[Basic FM]
+room = Workshop
+kind = Keys
+g1 = FM2 ratio=1 index=1 level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=7 decay=300 sustain=1 release=150
+voice = env2ToP1=0
+mix = level=-11.5
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Bright, Rasp, Tail, Vibrato
+macros = names=Bright,Rasp,Tail,Vibrato
+mod = src=macro1 dst=g1.index amount=0.3
+mod = src=macro2 dst=g1.feedback amount=0.5
+mod = src=macro3 dst=env1.time amount=0.75
+mod = src=lfo1 dst=pitch amount=0.006 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.33
+
+[Basic Wavetable]
+room = Workshop
+kind = Pad
+g1 = Wavetable table=classic pos=0.667 level=0.8
+p1 = Ladder cutoff=20000 res=0 key=0 bass=0
+env1 = attack=2 decay=300 sustain=1 release=150
+voice = env2ToP1=0
+mix = level=-10
+master = 0
+# Macros (drafted 2026-11-15 for the user's review, D177): Mellow, Grit, Tail, Scan
+macros = names=Mellow,Grit,Tail,Scan
+mod = src=macro1 dst=g1.pos amount=-0.35
+mod = src=macro2 dst=p1.drive amount=0.35
+mod = src=macro3 dst=env1.time amount=0.75
+mod = src=lfo1 dst=g1.pos amount=0.08 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=-0.25

@@ -1,0 +1,157 @@
+== brass/tuba/sustain
+  000.flac root  29 vel   0-127  cue  -65  window 147 ms
+  001.flac root  34 vel   0- 41  cue  -70  window 86 ms
+  002.flac root  34 vel  42- 83  cue  -67  window 206 ms
+  003.flac root  34 vel  84-127  cue  -69  window 153 ms
+  004.flac root  39 vel   0- 41  cue  -66  window 141 ms
+  005.flac root  39 vel  42- 83  cue  -70  window 159 ms
+  006.flac root  39 vel  84-127  cue  -70  window 300 ms
+  007.flac root  41 vel   0- 41  cue  -68  window 75 ms
+  008.flac root  41 vel  42- 83  cue  -68  window 150 ms
+  009.flac root  41 vel  84-127  cue  -68  window 178 ms
+  010.flac root  46 vel   0- 41  cue  -62  window 175 ms
+  011.flac root  46 vel  42- 83  cue  -63  window 140 ms
+  012.flac root  46 vel  84-127  cue  -69  window 205 ms
+  013.flac root  50 vel   0- 41  cue  -57  window 305 ms
+  014.flac root  50 vel  42- 83  cue  -68  window 164 ms
+  015.flac root  50 vel  84-127  cue  -67  window 305 ms
+  016.flac root  53 vel   0- 41  cue  -49  window 249 ms
+  017.flac root  53 vel  42- 83  cue  -65  window 154 ms
+  018.flac root  53 vel  84-127  cue  -70  window 305 ms
+  019.flac root  58 vel   0- 41  cue  -64  window 107 ms
+  020.flac root  58 vel  42- 83  cue  -66  window 290 ms
+  021.flac root  58 vel  84-127  cue +125  window 305 ms
+  022.flac root  62 vel   0-127  cue  -10  window 111 ms
+== mallets-and-bells/balafon/hard
+  000.flac root  61 vel   0- 65  cue  -16  window 24 ms
+  001.flac root  61 vel  66- 99  cue +131  window 24 ms
+  002.flac root  61 vel 100-127  cue  -18  window 24 ms
+  003.flac root  65 vel   0- 65  cue   -8  window 24 ms
+  004.flac root  65 vel  66- 99  cue   -6  window 24 ms
+  005.flac root  65 vel 100-127  cue +106  window 24 ms
+  006.flac root  72 vel   0- 65  cue  -13  window 24 ms
+  007.flac root  72 vel  66- 99  cue  -13  window 24 ms
+  008.flac root  72 vel 100-127  cue  -14  window 24 ms
+  009.flac root  77 vel   0- 65  cue  -10  window 24 ms
+  010.flac root  77 vel  66- 99  cue  -11  window 24 ms
+  011.flac root  77 vel 100-127  cue  -10  window 24 ms
+  012.flac root  84 vel   0- 65  cue   -7  window 24 ms
+  013.flac root  84 vel  66- 99  cue   -7  window 24 ms
+  014.flac root  84 vel 100-127  cue   -8  window 24 ms
+  015.flac root  89 vel   0- 65  cue   -3  window 24 ms
+  016.flac root  89 vel  66- 99  cue   -3  window 24 ms
+  017.flac root  89 vel 100-127  cue   -4  window 24 ms
+== mallets-and-bells/balafon/soft
+  000.flac root  61 vel   0- 65  cue  -19  window 24 ms
+  001.flac root  61 vel  66- 99  cue  -18  window 24 ms
+  002.flac root  61 vel 100-127  cue  -17  window 24 ms
+  003.flac root  65 vel   0- 65  cue  -21  window 24 ms
+  004.flac root  65 vel  66- 99  cue  -20  window 24 ms
+  005.flac root  65 vel 100-127  cue  -19  window 24 ms
+  006.flac root  72 vel   0- 65  cue  -14  window 25 ms
+  007.flac root  72 vel  66- 99  cue  -13  window 24 ms
+  008.flac root  72 vel 100-127  cue  -13  window 24 ms
+  009.flac root  77 vel   0- 65  cue  -12  window 24 ms
+  010.flac root  77 vel  66- 99  cue  -12  window 24 ms
+  011.flac root  77 vel 100-127  cue  -11  window 24 ms
+  012.flac root  84 vel   0- 65  cue   -7  window 24 ms
+  013.flac root  84 vel  66- 99  cue   -7  window 22 ms
+  014.flac root  84 vel 100-127  cue   -8  window 23 ms
+  015.flac root  89 vel   0- 65  cue   -5  window 23 ms
+  016.flac root  89 vel  66- 99  cue   -4  window 24 ms
+  017.flac root  89 vel 100-127  cue   -4  window 22 ms
+== mallets-and-bells/marimba/mallets
+  000.flac root  41 vel   0- 41  cue +132  window 221 ms
+  001.flac root  41 vel  42-105  cue +132  window 249 ms
+  002.flac root  41 vel 106-127  cue -120  window 22 ms
+  003.flac root  48 vel   0- 41  cue  +92  window 161 ms
+  004.flac root  48 vel  42-105  cue  -64  window 156 ms
+  005.flac root  48 vel 106-127  cue -100  window 23 ms
+  006.flac root  55 vel   0- 41  cue  +63  window 107 ms
+  007.flac root  55 vel  42-105  cue  -48  window 107 ms
+  008.flac root  55 vel 106-127  cue  -66  window 22 ms
+  009.flac root  59 vel   0- 41  cue  +56  window 64 ms
+  010.flac root  59 vel  42-105  cue  +56  window 68 ms
+  011.flac root  59 vel 106-127  cue  +55  window 66 ms
+  012.flac root  65 vel   0- 41  cue   -6  window 62 ms
+  013.flac root  65 vel  42-105  cue   -6  window 61 ms
+  014.flac root  65 vel 106-127  cue  -10  window 60 ms
+  015.flac root  72 vel   0- 41  cue  -12  window 39 ms
+  016.flac root  72 vel  42-105  cue  +73  window 37 ms
+  017.flac root  72 vel 106-127  cue  +73  window 35 ms
+  018.flac root  79 vel   0- 41  cue   +0  window 24 ms
+  019.flac root  79 vel  42-105  cue  +28  window 22 ms
+  020.flac root  79 vel 106-127  cue  +56  window 23 ms
+  021.flac root  83 vel   0- 41  cue +128  window 31 ms
+  022.flac root  83 vel  42-105  cue  +83  window 29 ms
+  023.flac root  83 vel 106-127  cue  +74  window 28 ms
+  024.flac root  89 vel   0- 41  cue -124  window 300 ms
+  025.flac root  89 vel  42-105  cue +101  window 24 ms
+  026.flac root  89 vel 106-127  cue  +96  window 29 ms
+  027.flac root  96 vel   0- 41  cue  +28  window 300 ms
+  028.flac root  96 vel  42-105  cue +127  window 23 ms
+  029.flac root  96 vel 106-127  cue +126  window 22 ms
+== mallets-and-bells/wine-glasses/fast
+  000.flac root  75 vel   0-127  cue  +64  window 302 ms
+  001.flac root  78 vel   0-127  cue  +11  window 300 ms
+  002.flac root  82 vel   0-127  cue  -96  window 300 ms
+  003.flac root  86 vel   0-127  cue -117  window 300 ms
+== mallets-and-bells/wine-glasses/slow
+  000.flac root  75 vel   0-127  cue  +26  window 301 ms
+  001.flac root  78 vel   0-127  cue -132  window 301 ms
+  002.flac root  82 vel   0-127  cue -120  window 300 ms
+  003.flac root  86 vel   0-127  cue -117  window 300 ms
+== winds/recorders/alto
+  000.flac root  65 vel   0-127  cue +129  window 305 ms
+  001.flac root  68 vel   0-127  cue  -20  window 305 ms
+  002.flac root  70 vel   0-127  cue   -2  window 305 ms
+  003.flac root  72 vel   0-127  cue   +8  window 305 ms
+  004.flac root  74 vel   0-127  cue  +29  window 303 ms
+  005.flac root  76 vel   0-127  cue   +2  window 291 ms
+  006.flac root  78 vel   0-127  cue  -60  window 305 ms
+  007.flac root  80 vel   0-127  cue  +71  window 304 ms
+  008.flac root  82 vel   0-127  cue -129  window 304 ms
+  009.flac root  84 vel   0-127  cue  +21  window 305 ms
+  010.flac root  86 vel   0-127  cue +123  window 304 ms
+  011.flac root  88 vel   0-127  cue +132  window 304 ms
+== winds/recorders/bass
+  000.flac root  53 vel   0-127  cue  +16  window 305 ms
+  001.flac root  55 vel   0-127  cue  +45  window 305 ms
+  002.flac root  57 vel   0-127  cue  +36  window 305 ms
+  003.flac root  59 vel   0-127  cue -108  window 300 ms
+  004.flac root  60 vel   0-127  cue +118  window 305 ms
+  005.flac root  62 vel   0-127  cue  +99  window 302 ms
+  006.flac root  64 vel   0-127  cue  -90  window 304 ms
+  007.flac root  65 vel   0-127  cue -141  window 304 ms
+  008.flac root  67 vel   0-127  cue  -47  window 304 ms
+  009.flac root  69 vel   0-127  cue   -4  window 305 ms
+  010.flac root  71 vel   0-127  cue -131  window 304 ms
+  011.flac root  72 vel   0-127  cue  -41  window 303 ms
+  012.flac root  74 vel   0-127  cue -124  window 305 ms
+  013.flac root  76 vel   0-127  cue  +14  window 301 ms
+== winds/recorders/soprano
+  000.flac root  72 vel   0-127  cue   +6  window 305 ms
+  001.flac root  74 vel   0-127  cue   +1  window 38 ms
+  002.flac root  76 vel   0-127  cue +135  window 190 ms
+  003.flac root  78 vel   0-127  cue  +97  window 305 ms
+  004.flac root  80 vel   0-127  cue  -20  window 60 ms
+  005.flac root  82 vel   0-127  cue  -19  window 60 ms
+  006.flac root  84 vel   0-127  cue  -38  window 304 ms
+  007.flac root  86 vel   0-127  cue   +4  window 32 ms
+  008.flac root  91 vel   0-127  cue -110  window 303 ms
+  009.flac root  94 vel   0-127  cue   +6  window 208 ms
+  010.flac root  96 vel   0-127  cue   +3  window 305 ms
+== winds/recorders/tenor
+  000.flac root  60 vel   0-127  cue  -51  window 300 ms
+  001.flac root  62 vel   0-127  cue   +5  window 305 ms
+  002.flac root  64 vel   0-127  cue  -15  window 304 ms
+  003.flac root  66 vel   0-127  cue   -6  window 171 ms
+  004.flac root  68 vel   0-127  cue  -89  window 232 ms
+  005.flac root  70 vel   0-127  cue   +1  window 203 ms
+  006.flac root  72 vel   0-127  cue +126  window 305 ms
+  007.flac root  74 vel   0-127  cue  -19  window 78 ms
+  008.flac root  76 vel   0-127  cue  +24  window 142 ms
+  009.flac root  78 vel   0-127  cue   +2  window 81 ms
+  010.flac root  80 vel   0-127  cue   +9  window 139 ms
+  011.flac root  81 vel   0-127  cue   +7  window 303 ms
+  012.flac root  84 vel   0-127  cue  +79  window 304 ms

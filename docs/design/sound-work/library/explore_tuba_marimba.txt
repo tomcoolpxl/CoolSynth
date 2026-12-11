@@ -1,0 +1,55 @@
+== brass/tuba/sustain
+  000.flac root  29 vel   0-127 period 1012.2  as-is corr -0.20 loss  3.9 | plain-whole  -63 +0.78  0.5  plain-attack  -65 +0.77  0.5  phat-attack   +0 -0.20  3.9  phat-whole  -62 +0.78  0.5
+  001.flac root  34 vel   0- 41 period  758.7  as-is corr -0.25 loss  4.2 | plain-whole  -62 +0.87  0.4  plain-attack  -67 +0.85  0.5  phat-attack   +0 -0.25  4.2  phat-whole  -63 +0.87  0.4
+  002.flac root  34 vel  42- 83 period  757.3  as-is corr -0.31 loss  4.5 | plain-whole  -62 +0.87  0.4  plain-attack  -64 +0.87  0.4  phat-attack   +2 -0.34  4.7  phat-whole  -63 +0.87  0.4
+  003.flac root  34 vel  84-127 period  757.8  as-is corr -0.28 loss  4.4 | plain-whole  -67 +0.77  0.6  plain-attack  -66 +0.77  0.6  phat-attack   -1 -0.28  4.4  phat-whole  -63 +0.75  0.7
+  004.flac root  39 vel   0- 41 period  566.7  as-is corr -0.29 loss  4.5 | plain-whole  -65 +0.76  0.6  plain-attack  -62 +0.76  0.6  phat-attack   +0 -0.29  4.5  phat-whole  -68 +0.76  0.6
+  005.flac root  39 vel  42- 83 period  566.8  as-is corr -0.36 loss  4.9 | plain-whole  -64 +0.73  0.6  plain-attack  -66 +0.73  0.6  phat-attack   -2 -0.33  4.7  phat-whole  -69 +0.72  0.7
+  006.flac root  39 vel  84-127 period  566.2  as-is corr -0.31 loss  4.6 | plain-whole  -67 +0.80  0.5  plain-attack  -70 +0.79  0.5  phat-attack   -1 -0.31  4.5  phat-whole   -1 -0.31  4.5
+  007.flac root  41 vel   0- 41 period  505.6  as-is corr -0.06 loss  3.3 | plain-whole  -58 +0.85  0.4  plain-attack  -60 +0.85  0.4  phat-attack   -2 -0.03  3.2  phat-whole  -67 +0.81  0.5
+  008.flac root  41 vel  42- 83 period  504.5  as-is corr -0.26 loss  4.3 | plain-whole  -64 +0.83  0.4  plain-attack  -64 +0.83  0.4  phat-attack   +0 -0.26  4.3  phat-whole  -69 +0.81  0.5
+  009.flac root  41 vel  84-127 period  504.2  as-is corr -0.12 loss  3.6 | plain-whole  -65 +0.80  0.5  plain-attack  -68 +0.78  0.5  phat-attack   +0 -0.12  3.6  phat-whole  -68 +0.78  0.5
+  010.flac root  46 vel   0- 41 period  378.6  as-is corr -0.26 loss  4.2 | plain-whole  -66 +0.71  0.9  plain-attack  -70 +0.71  0.9  phat-attack  -60 +0.70  0.9  phat-whole  -74 +0.69  0.9
+  011.flac root  46 vel  42- 83 period  378.4  as-is corr -0.37 loss  4.9 | plain-whole  -69 +0.80  0.6  plain-attack  -70 +0.80  0.6  phat-attack   -1 -0.35  4.8  phat-whole  -65 +0.79  0.6
+  012.flac root  46 vel  84-127 period  378.2  as-is corr -0.28 loss  4.3 | plain-whole  -72 +0.80  0.6  plain-attack  -66 +0.76  0.7  phat-attack   +0 -0.28  4.3  phat-whole  -65 +0.75  0.7
+  013.flac root  50 vel   0- 41 period  299.6  as-is corr +0.12 loss  2.5 | plain-whole  -65 +0.93  0.2  plain-attack  -60 +0.92  0.3  phat-attack   +0 +0.12  2.5  phat-whole  -68 +0.93  0.3
+  014.flac root  50 vel  42- 83 period  301.4  as-is corr -0.43 loss  5.4 | plain-whole  -65 +0.87  0.3  plain-attack  -70 +0.84  0.4  phat-attack   +0 -0.43  5.4  phat-whole  -67 +0.86  0.4
+  015.flac root  50 vel  84-127 period  300.6  as-is corr -0.35 loss  4.9 | plain-whole  -67 +0.79  0.5  plain-attack  -83 +0.44  1.4  phat-attack   +1 -0.33  4.8  phat-whole  -68 +0.79  0.5
+  016.flac root  53 vel   0- 41 period  252.5  as-is corr +0.52 loss  2.0 | plain-whole  -41 +0.90  1.3  plain-attack  -64 +0.74  1.6  phat-attack   +6 +0.41  2.2  phat-whole  -67 +0.70  1.7
+  017.flac root  53 vel  42- 83 period  253.2  as-is corr +0.19 loss  2.5 | plain-whole  -65 +0.66  1.5  plain-attack  -71 +0.64  1.5  phat-attack   -1 +0.19  2.5  phat-whole  -68 +0.66  1.5
+  018.flac root  53 vel  84-127 period  252.9  as-is corr -0.18 loss  3.8 | plain-whole  -69 +0.77  0.7  plain-attack  -66 +0.75  0.7  phat-attack   -1 -0.19  3.9  phat-whole  -67 +0.76  0.7
+  019.flac root  58 vel   0- 41 period  189.3  as-is corr -0.66 loss  7.7 | plain-whole  -70 +0.97  0.1  plain-attack  -63 +0.95  0.1  phat-attack   -2 -0.61  7.1  phat-whole  -68 +0.97  0.1
+  020.flac root  58 vel  42- 83 period  188.6  as-is corr -0.47 loss  5.8 | plain-whole  -63 +0.98  0.1  plain-attack  -62 +0.98  0.1  phat-attack   +0 -0.47  5.8  phat-whole  -67 +0.97  0.1
+  021.flac root  58 vel  84-127 period  189.1  as-is corr -0.22 loss  4.1 | plain-whole  -64 +0.91  0.2  plain-attack  -65 +0.91  0.2  phat-attack   -1 -0.20  4.0  phat-whole  -70 +0.89  0.3
+  022.flac root  62 vel   0-127 period  150.4  as-is corr -0.85 loss  7.8 | plain-whole  -81 +0.91  0.7  plain-attack  +50 +0.63  1.3  phat-attack   +1 -0.84  7.7  phat-whole   +7 -0.75  6.9
+== mallets-and-bells/marimba/mallets
+  000.flac root  41 vel   0- 41 period  504.5  as-is corr +0.16 loss  2.4 | plain-whole -113 +1.00  0.1  plain-attack -132 +0.97  0.2  phat-attack   +0 +0.16  2.4  phat-whole   +0 +0.16  2.4
+  001.flac root  41 vel  42-105 period  504.8  as-is corr +0.14 loss  2.5 | plain-whole -112 +0.95  0.2  plain-attack  -87 +0.92  0.3  phat-attack   +1 +0.12  2.5  phat-whole -129 +0.95  0.2
+  002.flac root  41 vel 106-127 period  505.1  as-is corr +0.12 loss  2.5 | plain-whole -110 +0.88  0.4  plain-attack  -90 +0.87  0.4  phat-attack   -1 +0.13  2.5  phat-whole -132 +0.87  0.4
+  003.flac root  48 vel   0- 41 period  336.7  as-is corr +0.19 loss  2.3 | plain-whole  -74 +0.99  0.1  plain-attack  -97 +0.90  0.3  phat-attack   +0 +0.19  2.3  phat-whole -101 +0.87  0.3
+  004.flac root  48 vel  42-105 period  336.7  as-is corr +0.21 loss  2.2 | plain-whole  -66 +0.92  0.3  plain-attack  -99 +0.84  0.5  phat-attack   +1 +0.20  2.3  phat-whole -100 +0.83  0.5
+  005.flac root  48 vel 106-127 period  336.8  as-is corr +0.12 loss  2.6 | plain-whole  -64 +0.71  1.1  plain-attack  -65 +0.71  1.1  phat-attack   +0 +0.12  2.6  phat-whole -100 +0.64  1.3
+  006.flac root  55 vel   0- 41 period  225.0  as-is corr +0.09 loss  2.6 | plain-whole  -53 +0.99  0.1  plain-attack  -55 +0.99  0.1  phat-attack   +0 +0.09  2.6  phat-whole  -65 +0.94  0.2
+  007.flac root  55 vel  42-105 period  225.0  as-is corr +0.10 loss  2.6 | plain-whole  -53 +0.97  0.1  plain-attack  -65 +0.93  0.2  phat-attack   -1 +0.13  2.5  phat-whole  -66 +0.92  0.3
+  008.flac root  55 vel 106-127 period  225.1  as-is corr +0.24 loss  2.1 | plain-whole  -64 +0.91  0.3  plain-attack  -65 +0.90  0.3  phat-attack   +0 +0.24  2.1  phat-whole  -62 +0.87  0.4
+  009.flac root  59 vel   0- 41 period  178.3  as-is corr +0.27 loss  2.1 | plain-whole  -37 +0.97  0.3  plain-attack  -35 +0.97  0.3  phat-attack   +0 +0.27  2.1  phat-whole  -45 +0.93  0.4
+  010.flac root  59 vel  42-105 period  178.3  as-is corr +0.28 loss  2.0 | plain-whole  -38 +0.92  0.4  plain-attack  -48 +0.87  0.5  phat-attack   +0 +0.28  2.0  phat-whole  -22 +0.83  0.6
+  011.flac root  59 vel 106-127 period  178.3  as-is corr +0.25 loss  2.1 | plain-whole  -41 +0.89  0.4  plain-attack  -44 +0.88  0.5  phat-attack   +0 +0.25  2.1  phat-whole  -46 +0.86  0.5
+  012.flac root  65 vel   0- 41 period  126.3  as-is corr +0.93 loss  0.2 | plain-whole   -7 +1.00  0.0  plain-attack   -7 +1.00  0.0  phat-attack   +0 +0.93  0.2  phat-whole  -10 +0.99  0.1
+  013.flac root  65 vel  42-105 period  126.3  as-is corr +0.93 loss  0.2 | plain-whole   -7 +1.00  0.0  plain-attack   -7 +1.00  0.0  phat-attack   +0 +0.93  0.2  phat-whole  -10 +0.98  0.1
+  014.flac root  65 vel 106-127 period  126.3  as-is corr +0.78 loss  0.5 | plain-whole   -8 +0.96  0.1  plain-attack  -10 +0.94  0.1  phat-attack  -10 +0.94  0.1  phat-whole  -11 +0.92  0.2
+  015.flac root  72 vel   0- 41 period   84.1  as-is corr -0.58 loss  5.9 | plain-whole  +29 +0.99  0.4  plain-attack  +29 +0.99  0.4  phat-attack   +1 -0.52  5.5  phat-whole  +28 +0.99  0.4
+  016.flac root  72 vel  42-105 period   84.1  as-is corr -0.57 loss  5.9 | plain-whole  +29 +0.99  0.4  plain-attack  +29 +0.99  0.4  phat-attack   +1 -0.51  5.5  phat-whole  +27 +0.98  0.4
+  017.flac root  72 vel 106-127 period   84.1  as-is corr -0.43 loss  5.1 | plain-whole  -59 +0.90  0.5  plain-attack  +23 +0.87  0.6  phat-attack   +1 -0.38  4.7  phat-whole  +26 +0.89  0.5
+  018.flac root  79 vel   0- 41 period   56.3  as-is corr +0.97 loss  0.5 | plain-whole  +57 +0.97  0.5  plain-attack   +0 +0.97  0.5  phat-attack   +0 +0.97  0.5  phat-whole  +61 +0.88  0.7
+  019.flac root  79 vel  42-105 period   56.3  as-is corr +0.97 loss  0.5 | plain-whole  +57 +0.98  0.5  plain-attack   +0 +0.97  0.5  phat-attack   +0 +0.97  0.5  phat-whole  +59 +0.95  0.5
+  020.flac root  79 vel 106-127 period   56.3  as-is corr +0.94 loss  0.5 | plain-whole  +57 +0.97  0.5  plain-attack  +57 +0.97  0.5  phat-attack   +0 +0.94  0.5  phat-whole  +60 +0.90  0.6
+  021.flac root  83 vel   0- 41 period   44.6  as-is corr -0.68 loss  7.1 | plain-whole  -72 +0.97  0.3  plain-attack  +17 +0.97  0.3  phat-attack   +1 -0.59  6.2  phat-whole  +75 -0.27  4.2
+  022.flac root  83 vel  42-105 period   44.6  as-is corr -0.72 loss  7.6 | plain-whole  +17 +0.98  0.3  plain-attack  +17 +0.98  0.3  phat-attack   +0 -0.72  7.6  phat-whole  +73 -0.03  3.1
+  023.flac root  83 vel 106-127 period   44.6  as-is corr -0.71 loss  7.4 | plain-whole  +17 +0.98  0.3  plain-attack  +17 +0.98  0.3  phat-attack   +0 -0.71  7.4  phat-whole  +75 -0.31  4.4
+  024.flac root  89 vel   0- 41 period   31.6  as-is corr +0.61 loss  1.0 | plain-whole -125 +0.74  0.6  plain-attack   +2 +0.61  1.0  phat-attack   +0 +0.61  1.0  phat-whole +102 +0.39  1.6
+  025.flac root  89 vel  42-105 period   31.6  as-is corr +0.55 loss  1.1 | plain-whole   +3 +0.65  0.9  plain-attack  +36 +0.63  0.9  phat-attack   +1 +0.60  1.0  phat-whole  +95 +0.51  1.3
+  026.flac root  89 vel 106-127 period   31.6  as-is corr +0.74 loss  0.6 | plain-whole  +33 +0.78  0.5  plain-attack  +33 +0.78  0.5  phat-attack   +0 +0.74  0.6  phat-whole +104 +0.06  2.8
+  027.flac root  96 vel   0- 41 period   21.0  as-is corr +0.59 loss  1.0 | plain-whole  -78 +0.64  0.9  plain-attack +109 +0.43  1.5  phat-attack   -1 +0.59  1.0  phat-whole   -1 +0.59  1.0
+  028.flac root  96 vel  42-105 period   21.1  as-is corr +0.51 loss  1.9 | plain-whole  +44 +0.59  1.8  plain-attack  +43 +0.57  1.8  phat-attack   +1 +0.56  1.8  phat-whole +126 +0.48  2.0
+  029.flac root  96 vel 106-127 period   21.1  as-is corr +0.51 loss  2.0 | plain-whole +128 +0.61  1.8  plain-attack +127 +0.58  1.9  phat-attack   +0 +0.51  2.0  phat-whole +128 +0.61  1.8

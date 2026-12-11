@@ -1,0 +1,53 @@
+Levelling 209 factory presets to -20 LUFS (loudest 400 ms of the test chord); test chord peak at most -7.94 dBFS, full-velocity chords over the range at most -2 dBFS.
+
+Measuring on 3 threads.
+
+Basic Saw                     master     0.0 ->   -0.0 dB  (loudest  -20.0 LUFS, chord peak -13.1, range peak -10.5 at 36, could be  -14.8, limit=loudness)
+Basic Pulse                   master     0.0 ->    0.0 dB  (loudest  -20.2 LUFS, chord peak -16.6, range peak -14.1 at 36, could be  -11.6, limit=loudness)
+Basic Sine                    master     0.0 ->    0.0 dB  (loudest  -20.2 LUFS, chord peak -13.6, range peak -11.6 at 64, could be  -14.5, limit=loudness)
+Basic Arp                     master     0.0 ->   -0.0 dB  (loudest  -20.3 LUFS, chord peak  -7.7, range peak  -5.9 at 48, could be  -20.5, limit=chord)
+Basic Noise                   master     0.0 ->   -0.0 dB  (loudest  -19.9 LUFS, chord peak -12.7, range peak -10.6 at 84, could be  -15.1, limit=loudness)
+Basic FM                      master     0.0 ->   -0.0 dB  (loudest  -19.8 LUFS, chord peak -12.8, range peak -10.6 at 36, could be  -14.9, limit=loudness)
+Basic Wavetable               master     0.0 ->    0.0 dB  (loudest  -20.1 LUFS, chord peak -13.4, range peak -10.6 at 64, could be  -14.6, limit=loudness)
+Basic String                  master     0.0 ->    6.0 dB  (loudest  -29.2 LUFS, chord peak -17.2, range peak -14.1 at 55, could be  -20.0, limit=loudness)
+Basic Modal                   master     0.0 ->    5.5 dB  (loudest  -25.4 LUFS, chord peak -13.2, range peak  -9.5 at 84, could be  -20.1, limit=chord)
+Basic Sample                  master     0.0 ->    1.0 dB  (loudest  -21.2 LUFS, chord peak -10.1, range peak  -3.3 at 92, could be  -19.9, limit=loudness)
+Basic Grain                   master     0.0 ->    5.5 dB  (loudest  -25.5 LUFS, chord peak -16.5, range peak -13.7 at 84, could be  -17.0, limit=loudness)
+Basic FM4                     master     0.0 ->    0.5 dB  (loudest  -20.4 LUFS, chord peak -12.9, range peak -10.7 at 36, could be  -15.5, limit=loudness)
+Basic Chip                    master     0.0 ->    3.0 dB  (loudest  -22.9 LUFS, chord peak -16.8, range peak -13.2 at 36, could be  -14.1, limit=loudness)
+Basic Layers                  master     0.0 ->   -5.5 dB  (loudest  -14.6 LUFS, chord peak  -9.3, range peak  -6.8 at 36, could be  -13.2, limit=loudness)
+Basic Kit                     master     0.0 ->    6.0 dB  (loudest  -34.9 LUFS, chord peak -16.7, range peak -16.4 at 37, could be  -26.1, limit=chord)
+
+Wrote E:\github\CoolSynth\preset_loudness.csv
+8 of 209 presets need a non-trivial adjustment.
+
+Common loudness and how many presets reach it:
+  -12 LUFS: 1 of 209
+  -13 LUFS: 1 of 209
+  -14 LUFS: 2 of 209
+  -15 LUFS: 7 of 209
+  -16 LUFS: 9 of 209
+  -17 LUFS: 10 of 209
+  -18 LUFS: 10 of 209
+  -19 LUFS: 10 of 209
+  -20 LUFS: 12 of 209
+  -21 LUFS: 14 of 209
+  -22 LUFS: 14 of 209
+  -23 LUFS: 14 of 209
+  -24 LUFS: 14 of 209
+Lowest ceilings:
+   -26.1  Basic Kit
+   -20.5  Basic Arp
+   -20.1  Basic Modal
+   -20.0  Basic String
+   -19.9  Basic Sample
+   -17.0  Basic Grain
+   -15.5  Basic FM4
+   -15.1  Basic Noise
+   -14.9  Basic FM
+   -14.8  Basic Saw
+   -14.6  Basic Wavetable
+   -14.5  Basic Sine
+   -14.1  Basic Chip
+   -13.2  Basic Layers
+   -11.6  Basic Pulse

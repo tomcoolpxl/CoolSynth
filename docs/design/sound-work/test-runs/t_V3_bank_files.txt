@@ -1,0 +1,53 @@
+Random seed: 0x5e33e5b
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / parse_maps_slots_envelopes_and_effects_to_parameter_ids...
+Completed tests in V3 bank files / parse_maps_slots_envelopes_and_effects_to_parameter_ids
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / a_slot_switched_off_in_a_bank_line_parses_loads_and_is_silent...
+Completed tests in V3 bank files / a_slot_switched_off_in_a_bank_line_parses_loads_and_is_silent
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / effect_routes_by_key_or_number_from_part_wide_sources_only...
+fx.csbank:6: 'lfo1' belongs to a voice; an effect follows the part: a macro, glfo1, glfo2, genv, step, chaos, wheel, bend, at or expression
+fx.csbank:7: 'f2.mix' is not a setting an effect route can move in this preset
+Completed tests in V3 bank files / effect_routes_by_key_or_number_from_part_wide_sources_only
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / the_sounds_macro_names_one_to_eight_b_macros_refused_macro_5_to_8_as_sources_and_values...
+names.csbank:4: a sound has one set of macros, for both layers (D380): write 'macros', not 'b.macros'
+names.csbank:12: 'names' takes one to eight macros' names, comma-separated, without spaces
+Completed tests in V3 bank files / the_sounds_macro_names_one_to_eight_b_macros_refused_macro_5_to_8_as_sources_and_values
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / parse_reports_unknown_settings_with_file_and_line...
+broken.csbank:1: a setting before the first [Name]
+broken.csbank:3: 'Granular' is not a type for g1
+broken.csbank:4: 'g2' has no setting 'wobble'
+broken.csbank:5: 'cutoff' needs a key=value form
+broken.csbank:6: unknown setting 'envelope'
+broken.csbank:7: 'delay' is an effect in a slot now: f1 = delay ... (any effect in f1 to f6, in chain order)
+Completed tests in V3 bank files / parse_reports_unknown_settings_with_file_and_line
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / apply_loads_type_defaults_and_reads_values_through_the_parameters...
+Completed tests in V3 bank files / apply_loads_type_defaults_and_reads_values_through_the_parameters
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / apply_reports_values_it_cannot_read...
+Wrong: pA.g1.p1 = 'wobble': not a value of Shape
+Wrong: pA.p1.p1 = '50000': not a value of Cutoff
+Wrong: pA.play.mode = 'sideways': expected one of Poly, Mono, Legato, Unison, Kit
+Wrong: pA.env1.loop = 'maybe': expected on or off
+Wrong: pA.env1.attack = 'abc': not a number
+Completed tests in V3 bank files / apply_reports_values_it_cannot_read
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / an_envelopes_times_is_a_setting_like_its_others...
+1200 parameters; the eight Times from place 1156
+Completed tests in V3 bank files / an_envelopes_times_is_a_setting_like_its_others
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / an_envelopes_times_reads_as_a_percentage...
+Completed tests in V3 bank files / an_envelopes_times_reads_as_a_percentage
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / the_bank_is_the_processors_program_list...
+Completed tests in V3 bank files / the_bank_is_the_processors_program_list
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / audition_editor_builds_and_lays_out...
+Completed tests in V3 bank files / audition_editor_builds_and_lays_out
+-----------------------------------------------------------------
+Starting tests in: V3 bank files / every_factory_preset_sounds_and_stays_bounded...
+Completed tests in V3 bank files / every_factory_preset_sounds_and_stays_bounded

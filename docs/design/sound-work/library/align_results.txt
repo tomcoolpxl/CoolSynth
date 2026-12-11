@@ -1,0 +1,242 @@
+# The five instruments: per recording. lag d > 0: the right channel lags and moves earlier; d < 0: the left does.
+# corr and mono loss (dB lost summed to mono) before -> after; 'moves' when the loss falls by 0.5 dB or more.
+# head: the peak of the frames the moved channel drops at its start (dBFS). tail: the moved channel's last 10 ms peak before -> after.
+# seam (looped zones, per channel L/R, before -> after): the step the wrap adds beyond the recording's own step there, over the typical
+#   frame-to-frame step around the loop start; the crossfade's two windows' correlation; the level through the crossfade against the windows' mean, dB.
+# frac: the parabola's fractional peak and the mono loss a fractional shift there would give.
+
+== brass/tuba/sustain  (23 stereo recordings; reference lag -65, one place)
+  000.flac root  29 vel 0-127   best  -63 cands [-63] ->  -63 (-1.43 ms)  corr -0.20 -> +0.78  loss  3.9 ->  0.5 dB  moves left  head -70 dBFS  frac -62.75 loss 0.54  tail -73.4 -> -73.4 dBFS
+      seam L 0.00/0.264/+0.96 -> 0.00/0.263/+0.97   R 0.00/0.260/+0.99 -> 0.00/0.260/+0.99
+  001.flac root  34 vel 0-41    best  -62 cands [-62] ->  -62 (-1.41 ms)  corr -0.25 -> +0.87  loss  4.2 ->  0.4 dB  moves left  head -63 dBFS  frac -61.58 loss 0.43  tail -67.4 -> -67.4 dBFS
+      seam L 0.00/0.866/+1.83 -> 0.00/0.866/+1.82   R 0.00/0.911/+1.87 -> 0.00/0.911/+1.87
+  002.flac root  34 vel 42-83   best  -62 cands [-62] ->  -62 (-1.41 ms)  corr -0.31 -> +0.87  loss  4.5 ->  0.4 dB  moves left  head -63 dBFS  frac -62.31 loss 0.40  tail -73.4 -> -74.7 dBFS
+      seam L 0.00/0.452/+1.28 -> 0.00/0.454/+1.29   R 0.00/0.590/+1.47 -> 0.00/0.590/+1.47
+  003.flac root  34 vel 84-127  best  -67 cands [-67] ->  -67 (-1.52 ms)  corr -0.28 -> +0.77  loss  4.4 ->  0.6 dB  moves left  head -63 dBFS  frac -67.43 loss 0.60  tail -73.4 -> -74.7 dBFS
+      seam L 0.00/0.344/+1.12 -> 0.00/0.354/+1.13   R 0.00/0.401/+1.15 -> 0.00/0.401/+1.15
+  004.flac root  39 vel 0-41    best  -65 cands [-65] ->  -65 (-1.47 ms)  corr -0.29 -> +0.76  loss  4.5 ->  0.6 dB  moves left  head -69 dBFS  frac -65.27 loss 0.55  tail -67.4 -> -67.4 dBFS
+      seam L 0.00/0.928/+1.74 -> 0.00/0.928/+1.74   R 0.00/0.932/+1.76 -> 0.00/0.932/+1.76
+  005.flac root  39 vel 42-83   best  -64 cands [-64] ->  -64 (-1.45 ms)  corr -0.36 -> +0.73  loss  4.9 ->  0.6 dB  moves left  head -55 dBFS  frac -64.47 loss 0.63  tail -69.5 -> -69.5 dBFS
+      seam L 0.00/0.991/+2.05 -> 0.00/0.991/+2.04   R 0.00/0.986/+1.99 -> 0.00/0.986/+1.99
+  006.flac root  39 vel 84-127  best  -67 cands [-67] ->  -67 (-1.52 ms)  corr -0.31 -> +0.80  loss  4.6 ->  0.5 dB  moves left  head -40 dBFS  frac -66.58 loss 0.51  tail -68.7 -> -68.7 dBFS
+      seam L 0.00/0.504/+2.05 -> 0.00/0.507/+2.06   R 0.00/0.520/+2.06 -> 0.00/0.520/+2.06
+  007.flac root  41 vel 0-41    best  -58 cands [-58] ->  -58 (-1.32 ms)  corr -0.06 -> +0.85  loss  3.3 ->  0.4 dB  moves left  head -81 dBFS  frac -58.33 loss 0.44  tail -71.2 -> -71.2 dBFS
+      seam L 0.00/0.696/+1.87 -> 0.00/0.695/+1.86   R 0.00/0.811/+2.00 -> 0.00/0.811/+2.00
+  008.flac root  41 vel 42-83   best  -64 cands [-64] ->  -64 (-1.45 ms)  corr -0.26 -> +0.83  loss  4.3 ->  0.4 dB  moves left  head -67 dBFS  frac -63.87 loss 0.42  tail -74.7 -> -74.7 dBFS
+      seam L 0.00/0.823/+1.88 -> 0.00/0.823/+1.87   R 0.00/0.835/+1.77 -> 0.00/0.835/+1.77
+  009.flac root  41 vel 84-127  best  -65 cands [-65] ->  -65 (-1.47 ms)  corr -0.12 -> +0.80  loss  3.6 ->  0.5 dB  moves left  head -66 dBFS  frac -65.13 loss 0.52  tail -72.2 -> -72.2 dBFS
+      seam L 0.00/0.571/+2.13 -> 0.00/0.574/+2.13   R 0.00/0.583/+2.10 -> 0.00/0.583/+2.10
+  010.flac root  46 vel 0-41    best  -66 cands [-66] ->  -66 (-1.50 ms)  corr -0.26 -> +0.71  loss  4.2 ->  0.9 dB  moves left  head -71 dBFS  frac -65.83 loss 0.86  tail -73.4 -> -73.4 dBFS
+      seam L 0.00/0.242/+1.12 -> 0.00/0.245/+1.14   R 0.00/0.558/+1.82 -> 0.00/0.558/+1.82
+  011.flac root  46 vel 42-83   best  -69 cands [-69] ->  -69 (-1.56 ms)  corr -0.37 -> +0.80  loss  4.9 ->  0.6 dB  moves left  head -81 dBFS  frac -68.54 loss 0.56  tail -74.7 -> -76.3 dBFS
+      seam L 0.00/0.859/+1.69 -> 0.00/0.860/+1.69   R 0.00/0.878/+1.74 -> 0.00/0.878/+1.74
+  012.flac root  46 vel 84-127  best  -72 cands [-72] ->  -72 (-1.63 ms)  corr -0.28 -> +0.80  loss  4.3 ->  0.6 dB  moves left  head -76 dBFS  frac -72.13 loss 0.57  tail -69.5 -> -69.5 dBFS
+      seam L 0.00/0.832/+1.81 -> 0.00/0.832/+1.80   R 0.00/0.874/+1.92 -> 0.00/0.874/+1.92
+  013.flac root  50 vel 0-41    best  -65 cands [-65] ->  -65 (-1.47 ms)  corr +0.12 -> +0.93  loss  2.5 ->  0.2 dB  moves left  head -90 dBFS  frac -64.87 loss 0.24  tail -70.3 -> -71.2 dBFS
+      seam L 0.00/0.963/+2.30 -> 0.00/0.962/+2.31   R 0.00/0.940/+2.31 -> 0.00/0.940/+2.31
+  014.flac root  50 vel 42-83   best  -65 cands [-65] ->  -65 (-1.47 ms)  corr -0.43 -> +0.87  loss  5.4 ->  0.3 dB  moves left  head -73 dBFS  frac -64.53 loss 0.35  tail -74.7 -> -74.7 dBFS
+      seam L 0.00/0.213/+0.72 -> 0.00/0.215/+0.73   R 0.00/0.138/+0.40 -> 0.00/0.138/+0.40
+  015.flac root  50 vel 84-127  best  -67 cands [-67] ->  -67 (-1.52 ms)  corr -0.35 -> +0.79  loss  4.9 ->  0.5 dB  moves left  head -64 dBFS  frac -66.65 loss 0.48  tail -76.3 -> -76.3 dBFS
+      seam L 0.00/0.346/+1.21 -> 0.00/0.349/+1.21   R 0.00/0.265/+0.74 -> 0.00/0.265/+0.74
+  016.flac root  53 vel 0-41    best  -41 cands [-41] ->  -41 (-0.93 ms)  corr +0.52 -> +0.90  loss  2.0 ->  1.3 dB  moves left  head -70 dBFS  frac -40.73 loss 1.33  tail -73.4 -> -73.4 dBFS
+      seam L 0.00/0.848/+2.22 -> 0.00/0.848/+2.22   R 0.00/0.858/+2.27 -> 0.00/0.858/+2.27
+  017.flac root  53 vel 42-83   best  -65 cands [-65] ->  -65 (-1.47 ms)  corr +0.19 -> +0.66  loss  2.5 ->  1.5 dB  moves left  head -67 dBFS  frac -65.05 loss 1.46  tail -72.2 -> -72.2 dBFS
+      seam L 0.00/0.916/+1.96 -> 0.00/0.915/+1.96   R 0.00/0.954/+2.00 -> 0.00/0.954/+2.00
+  018.flac root  53 vel 84-127  best  -69 cands [-69] ->  -69 (-1.56 ms)  corr -0.18 -> +0.77  loss  3.8 ->  0.7 dB  moves left  head -59 dBFS  frac -69.36 loss 0.68  tail -70.3 -> -70.3 dBFS
+      seam L 0.00/0.500/+2.43 -> 0.00/0.500/+2.43   R 0.00/0.748/+2.33 -> 0.00/0.748/+2.33
+  019.flac root  58 vel 0-41    best  -70 cands [-70 +119] ->  -70 (-1.59 ms)  corr -0.66 -> +0.97  loss  7.7 ->  0.1 dB  moves left  head -78 dBFS  frac -69.91 loss 0.06  tail -68.7 -> -68.7 dBFS
+      seam L 0.00/0.763/+1.30 -> 0.00/0.765/+1.30   R 0.00/0.791/+1.38 -> 0.00/0.791/+1.38
+  020.flac root  58 vel 42-83   best  -63 cands [-63 +126] ->  -63 (-1.43 ms)  corr -0.47 -> +0.98  loss  5.8 ->  0.1 dB  moves left  head -52 dBFS  frac -62.57 loss 0.05  tail -76.3 -> -76.3 dBFS
+      seam L 0.00/0.923/+1.87 -> 0.00/0.924/+1.87   R 0.00/0.896/+1.85 -> 0.00/0.896/+1.85
+  021.flac root  58 vel 84-127  best  -64 cands [-64 +125] ->  -64 (-1.45 ms)  corr -0.22 -> +0.91  loss  4.1 ->  0.2 dB  moves left  head -64 dBFS  frac -63.73 loss 0.21  tail -71.2 -> -73.4 dBFS
+      seam L 0.00/0.987/+2.25 -> 0.00/0.987/+2.25   R 0.00/0.987/+2.24 -> 0.00/0.987/+2.24
+  022.flac root  62 vel 0-127   best  -81 cands [-81 +69] ->  -81 (-1.84 ms)  corr -0.85 -> +0.91  loss  7.8 ->  0.7 dB  moves left  head -43 dBFS  frac -81.26 loss 0.66  tail -76.3 -> -76.3 dBFS
+      seam L 0.00/0.558/+1.44 -> 0.00/0.565/+1.45   R 0.00/0.700/+1.51 -> 0.00/0.700/+1.51
+
+== mallets-and-bells/marimba/mallets  (30 stereo recordings; reference lag +0, none: smallest shift)
+  000.flac root  41 vel 0-41    best -113 cands [-113] -> -113 (-2.56 ms)  corr +0.16 -> +1.00  loss  2.4 ->  0.1 dB  moves left  head -92 dBFS  frac -113.04 loss 0.11  tail -240.0 -> -240.0 dBFS
+  001.flac root  41 vel 42-105  best -112 cands [-130 -112] -> -112 (-2.54 ms)  corr +0.14 -> +0.95  loss  2.5 ->  0.2 dB  moves left  head -96 dBFS  frac -111.95 loss 0.22  tail -240.0 -> -240.0 dBFS
+  002.flac root  41 vel 106-127 best -110 cands [-110 -93] ->  -93 (-2.11 ms)  corr +0.12 -> +0.88  loss  2.5 ->  0.4 dB  moves left  head -91 dBFS  frac -93.13 loss 0.43  tail -240.0 -> -240.0 dBFS
+  003.flac root  48 vel 0-41    best  -74 cands [-74] ->  -74 (-1.68 ms)  corr +0.19 -> +0.99  loss  2.3 ->  0.1 dB  moves left  head -92 dBFS  frac -73.98 loss 0.07  tail -240.0 -> -240.0 dBFS
+  004.flac root  48 vel 42-105  best  -66 cands [-66] ->  -66 (-1.50 ms)  corr +0.21 -> +0.92  loss  2.2 ->  0.3 dB  moves left  head -96 dBFS  frac -66.07 loss 0.28  tail -240.0 -> -240.0 dBFS
+  005.flac root  48 vel 106-127 best  -64 cands [-64] ->  -64 (-1.45 ms)  corr +0.12 -> +0.71  loss  2.6 ->  1.1 dB  moves left  head -90 dBFS  frac -64.46 loss 1.14  tail -240.0 -> -240.0 dBFS
+  006.flac root  55 vel 0-41    best  -53 cands [-53] ->  -53 (-1.20 ms)  corr +0.09 -> +0.99  loss  2.6 ->  0.1 dB  moves left  head -90 dBFS  frac -53.09 loss 0.09  tail -240.0 -> -240.0 dBFS
+  007.flac root  55 vel 42-105  best  -53 cands [-53] ->  -53 (-1.20 ms)  corr +0.10 -> +0.97  loss  2.6 ->  0.1 dB  moves left  head -89 dBFS  frac -53.48 loss 0.14  tail -240.0 -> -240.0 dBFS
+  008.flac root  55 vel 106-127 best  -64 cands [-64 -42] ->  -42 (-0.95 ms)  corr +0.24 -> +0.90  loss  2.1 ->  0.3 dB  moves left  head -81 dBFS  frac -42.48 loss 0.30  tail -240.0 -> -240.0 dBFS
+  009.flac root  59 vel 0-41    best  -37 cands [-37] ->  -37 (-0.84 ms)  corr +0.27 -> +0.97  loss  2.1 ->  0.3 dB  moves left  head -98 dBFS  frac -36.70 loss 0.28  tail -240.0 -> -240.0 dBFS
+  010.flac root  59 vel 42-105  best  -38 cands [-38] ->  -38 (-0.86 ms)  corr +0.28 -> +0.92  loss  2.0 ->  0.4 dB  moves left  head -89 dBFS  frac -37.93 loss 0.39  tail -240.0 -> -240.0 dBFS
+  011.flac root  59 vel 106-127 best  -41 cands [-41 -30] ->  -30 (-0.68 ms)  corr +0.25 -> +0.88  loss  2.1 ->  0.5 dB  moves left  head -95 dBFS  frac -29.63 loss 0.47  tail -240.0 -> -240.0 dBFS
+  012.flac root  65 vel 0-41    best   -7 cands [-7 +119] ->   -7 (-0.16 ms)  corr +0.93 -> +0.93  loss  0.2 ->  0.2 dB  stays
+  013.flac root  65 vel 42-105  best   -7 cands [-7 +120] ->   -7 (-0.16 ms)  corr +0.93 -> +0.93  loss  0.2 ->  0.2 dB  stays
+  014.flac root  65 vel 106-127 best   -8 cands [-8 +119] ->   -8 (-0.18 ms)  corr +0.78 -> +0.78  loss  0.5 ->  0.5 dB  stays
+  015.flac root  72 vel 0-41    best  +29 cands [-55 +29 +114] ->  +29 (+0.66 ms)  corr -0.58 -> +0.99  loss  5.9 ->  0.4 dB  moves right  head -99 dBFS  frac +29.40 loss 0.36  tail -240.0 -> -240.0 dBFS
+  016.flac root  72 vel 42-105  best  +29 cands [-55 +29 +113] ->  +29 (+0.66 ms)  corr -0.57 -> +0.99  loss  5.9 ->  0.4 dB  moves right  head -99 dBFS  frac +29.27 loss 0.37  tail -240.0 -> -240.0 dBFS
+  017.flac root  72 vel 106-127 best  -59 cands [-59 +25 +109] ->  +25 (+0.57 ms)  corr -0.43 -> +0.89  loss  5.1 ->  0.5 dB  moves right  head -83 dBFS  frac +25.03 loss 0.52  tail -240.0 -> -240.0 dBFS
+  018.flac root  79 vel 0-41    best  +57 cands [-112 -56 +1 +57 +113] ->   +1 (+0.02 ms)  corr +0.97 -> +0.97  loss  0.5 ->  0.5 dB  stays
+  019.flac root  79 vel 42-105  best  +57 cands [-112 -56 +1 +57 +113] ->   +1 (+0.02 ms)  corr +0.97 -> +0.97  loss  0.5 ->  0.5 dB  stays
+  020.flac root  79 vel 106-127 best  +57 cands [-112 +57] ->  +57 (+1.29 ms)  corr +0.94 -> +0.94  loss  0.5 ->  0.5 dB  stays
+  021.flac root  83 vel 0-41    best  -72 cands [-117 -72 -28 +17 +62 +106] ->  +17 (+0.39 ms)  corr -0.68 -> +0.97  loss  7.1 ->  0.3 dB  moves right  head -95 dBFS  frac +17.05 loss 0.31  tail -240.0 -> -240.0 dBFS
+  022.flac root  83 vel 42-105  best  +17 cands [-117 -72 -28 +17 +62 +106] ->  +17 (+0.39 ms)  corr -0.72 -> +0.98  loss  7.6 ->  0.3 dB  moves right  head -98 dBFS  frac +17.01 loss 0.25  tail -240.0 -> -240.0 dBFS
+  023.flac root  83 vel 106-127 best  +17 cands [-117 -72 -28 +17 +62 +106] ->  +17 (+0.39 ms)  corr -0.71 -> +0.98  loss  7.4 ->  0.3 dB  moves right  head -89 dBFS  frac +16.92 loss 0.29  tail -240.0 -> -240.0 dBFS
+  024.flac root  89 vel 0-41    best -125 cands [-125 -94] ->  -94 (-2.13 ms)  corr +0.61 -> +0.61  loss  1.0 ->  1.0 dB  stays
+  025.flac root  89 vel 42-105  best   +3 cands [-123 -92 -60 -29 +3 +35 +67] ->   +3 (+0.07 ms)  corr +0.55 -> +0.55  loss  1.1 ->  1.1 dB  stays
+  026.flac root  89 vel 106-127 best  +33 cands [-125 -93 -62 -30 +2 +33 +65 +97] ->   +2 (+0.05 ms)  corr +0.74 -> +0.74  loss  0.6 ->  0.6 dB  stays
+  027.flac root  96 vel 0-41    best  -78 cands [-119 -99 -78 -57 -37] ->  -37 (-0.84 ms)  corr +0.59 -> +0.59  loss  1.0 ->  1.0 dB  stays
+  028.flac root  96 vel 42-105  best  +44 cands [-19 +2 +23 +44 +65 +86 +107] ->   +2 (+0.05 ms)  corr +0.51 -> +0.51  loss  1.9 ->  1.9 dB  stays
+  029.flac root  96 vel 106-127 best +128 cands [+23 +44 +65 +86 +107 +128] ->  +23 (+0.52 ms)  corr +0.51 -> +0.51  loss  2.0 ->  2.0 dB  stays
+
+== mallets-and-bells/wine-glasses/fast  (4 stereo recordings; reference lag +0, none: smallest shift)
+  000.flac root  75 vel 0-127   best +132 cands [-76 -7 +63] ->   -7 (-0.16 ms)  corr +0.70 -> +0.70  loss  0.9 ->  0.9 dB  stays
+  001.flac root  78 vel 0-127   best  -75 cands [-75 -15 +45 +105] ->  -15 (-0.34 ms)  corr +0.01 -> +0.42  loss  3.0 ->  1.5 dB  moves left  head -46 dBFS  frac -14.79 loss 1.49  tail -56.1 -> -56.1 dBFS
+      seam L 0.00/0.122/-0.43 -> 0.00/0.123/-0.42   R 0.00/0.701/+0.68 -> 0.00/0.701/+0.68
+  002.flac root  82 vel 0-127   best -120 cands [-120 -75 -29] ->  -29 (-0.66 ms)  corr -0.51 -> +0.73  loss  5.7 ->  0.8 dB  moves left  head -57 dBFS  frac -28.76 loss 0.79  tail -33.3 -> -33.4 dBFS
+      seam L 0.00/0.505/+0.90 -> 0.00/0.505/+0.89   R 0.00/0.526/+0.59 -> 0.00/0.526/+0.59
+  003.flac root  86 vel 0-127   best  -98 cands [-98 -61 -23 +14 +51 +89] ->  +14 (+0.32 ms)  corr -0.58 -> +0.83  loss  6.7 ->  0.4 dB  moves right  head -50 dBFS  frac +13.97 loss 0.41  tail -39.2 -> -39.2 dBFS
+      seam L 0.00/0.177/-0.36 -> 0.00/0.177/-0.36   R 0.00/0.466/+0.76 -> 0.00/0.465/+0.76
+
+== mallets-and-bells/wine-glasses/slow  (4 stereo recordings; reference lag +0, none: smallest shift)
+  000.flac root  75 vel 0-127   best +131 cands [-78 -8 +62 +131] ->   -8 (-0.18 ms)  corr +0.66 -> +0.66  loss  1.2 ->  1.2 dB  stays
+  001.flac root  78 vel 0-127   best  -71 cands [-131 -71 -11 +49 +109] ->  -11 (-0.25 ms)  corr +0.20 -> +0.47  loss  2.2 ->  1.4 dB  moves left  head -71 dBFS  frac -10.75 loss 1.37  tail -51.1 -> -51.1 dBFS
+      seam L 0.00/0.574/+2.48 -> 0.00/0.574/+2.49   R 0.00/0.353/+1.72 -> 0.00/0.353/+1.72
+  002.flac root  82 vel 0-127   best -120 cands [-120 -75 -29 +17] ->  +17 (+0.39 ms)  corr -0.50 -> +0.70  loss  5.8 ->  0.8 dB  moves right  head -46 dBFS  frac +17.22 loss 0.79  tail -47.1 -> -47.3 dBFS
+      seam L 0.00/0.525/-0.31 -> 0.00/0.525/-0.31   R 0.00/0.739/+1.49 -> 0.00/0.739/+1.50
+  003.flac root  86 vel 0-127   best  -97 cands [-97 -60 -22 +15 +53 +90 +127] ->  +15 (+0.34 ms)  corr -0.67 -> +0.80  loss  7.7 ->  0.5 dB  moves right  head -58 dBFS  frac +15.21 loss 0.48  tail -65.4 -> -65.4 dBFS
+      seam L 0.00/0.538/+2.12 -> 0.00/0.538/+2.12   R 0.00/0.686/+2.26 -> 0.00/0.686/+2.26
+
+== winds/recorders/soprano  (11 stereo recordings; reference lag +0, none: smallest shift)
+  000.flac root  72 vel 0-127   best  -86 cands [-86 +6 +97] ->   +6 (+0.12 ms)  corr +0.90 -> +0.90  loss  0.2 ->  0.2 dB  stays
+  001.flac root  74 vel 0-127   best  +79 cands [-85 -3 +79] ->   -3 (-0.06 ms)  corr +0.64 -> +0.64  loss  1.7 ->  1.7 dB  stays
+  002.flac root  76 vel 0-127   best  -76 cands [-76 -4 +69 +142] ->   -4 (-0.08 ms)  corr +0.84 -> +0.84  loss  0.8 ->  0.8 dB  stays
+  003.flac root  78 vel 0-127   best +123 cands [-137 -72 -7 +58 +123] ->   -7 (-0.15 ms)  corr +0.61 -> +0.61  loss  1.0 ->  1.0 dB  stays
+  004.flac root  80 vel 0-127   best +118 cands [-113 -55 +2 +60 +118] ->   +2 (+0.04 ms)  corr +0.81 -> +0.81  loss  1.2 ->  1.2 dB  stays
+  005.flac root  82 vel 0-127   best  -99 cands [-99 -47 +4 +56 +107] ->   +4 (+0.08 ms)  corr +0.83 -> +0.83  loss  0.4 ->  0.4 dB  stays
+  006.flac root  84 vel 0-127   best  +99 cands [-130 -84 -39 +7 +53 +99] ->   +7 (+0.15 ms)  corr +0.53 -> +0.97  loss  1.3 ->  0.3 dB  moves right  head -71 dBFS  frac +7.29 loss 0.28  tail -76.3 -> -76.3 dBFS
+      seam L 0.00/-0.268/-1.41 -> 0.00/-0.268/-1.41   R 0.00/-0.358/-1.93 -> 0.00/-0.358/-1.93
+  007.flac root  86 vel 0-127   best   +5 cands [-118 -77 -36 +5 +46 +87 +128] ->   +5 (+0.10 ms)  corr +0.70 -> +0.98  loss  0.8 ->  0.1 dB  moves right  head -58 dBFS  frac +5.01 loss 0.13  tail -74.7 -> -74.7 dBFS
+      seam L 0.00/0.966/+2.09 -> 0.00/0.966/+2.09   R 0.00/0.945/+1.98 -> 0.00/0.945/+1.98
+  008.flac root  91 vel 0-127   best +119 cands [-126 -95 -65 -34 -4 +27 +58 +88 +119] ->   -4 (-0.08 ms)  corr +0.66 -> +0.66  loss  1.2 ->  1.2 dB  stays
+  009.flac root  94 vel 0-127   best +139 cands [+10 +36 +61 +87 +113 +139] ->  +10 (+0.21 ms)  corr -0.35 -> +0.48  loss  4.7 ->  1.5 dB  moves right  head -55 dBFS  frac +9.87 loss 1.45  tail -76.3 -> -76.3 dBFS
+      seam L 0.00/-0.024/-0.39 -> 0.00/-0.024/-0.39   R 0.00/0.022/+0.12 -> 0.00/0.022/+0.12
+  010.flac root  96 vel 0-127   best -134 cands [-134 -111 -88 -65 -42 +4] ->   +4 (+0.08 ms)  corr +0.27 -> +0.64  loss  2.0 ->  1.0 dB  moves right  head -67 dBFS  frac +4.00 loss 0.97  tail -76.3 -> -76.3 dBFS
+      seam L 0.00/0.277/+1.11 -> 0.00/0.277/+1.11   R 0.00/0.121/+0.83 -> 0.00/0.121/+0.83
+
+== winds/recorders/alto  (12 stereo recordings; reference lag +0, none: smallest shift)
+  000.flac root  65 vel 0-127   best  -75 cands [-75 +62] ->  +62 (+1.29 ms)  corr -0.49 -> +0.54  loss  4.3 ->  1.9 dB  moves right  head -69 dBFS  frac +62.06 loss 1.92  tail -74.7 -> -74.7 dBFS
+      seam L 0.00/0.004/+1.15 -> 0.00/0.004/+1.15   R 0.00/-0.241/-2.54 -> 0.00/-0.237/-2.52
+  001.flac root  68 vel 0-127   best  +67 cands [-49 +67] ->  -49 (-1.02 ms)  corr +0.19 -> +0.49  loss  2.4 ->  1.5 dB  moves left  head -64 dBFS  frac -48.53 loss 1.52  tail -74.7 -> -76.3 dBFS
+      seam L 0.00/0.092/-0.62 -> 0.00/0.096/-0.62   R 0.00/0.216/-1.11 -> 0.00/0.216/-1.11
+  002.flac root  70 vel 0-127   best +104 cands [-102 +1 +104] ->   +1 (+0.02 ms)  corr +0.93 -> +0.93  loss  0.3 ->  0.3 dB  stays
+  003.flac root  72 vel 0-127   best  +12 cands [-80 +12 +104] ->  +12 (+0.25 ms)  corr +0.60 -> +0.91  loss  1.1 ->  0.4 dB  moves right  head -65 dBFS  frac +11.91 loss 0.39  tail -72.2 -> -72.2 dBFS
+      seam L 0.00/0.800/+1.82 -> 0.00/0.800/+1.82   R 0.00/0.825/+1.88 -> 0.00/0.825/+1.88
+  004.flac root  74 vel 0-127   best  +75 cands [-88 -7 +75] ->   -7 (-0.15 ms)  corr +0.80 -> +0.80  loss  1.0 ->  1.0 dB  stays
+  005.flac root  76 vel 0-127   best  +75 cands [-143 -71 +2 +75] ->   +2 (+0.04 ms)  corr +0.95 -> +0.95  loss  0.1 ->  0.1 dB  stays
+  006.flac root  78 vel 0-127   best +131 cands [-64 +1 +66 +131] ->   +1 (+0.02 ms)  corr +0.89 -> +0.89  loss  0.9 ->  0.9 dB  stays
+  007.flac root  80 vel 0-127   best -119 cands [-119 -61 -3] ->   -3 (-0.06 ms)  corr +0.62 -> +0.62  loss  1.8 ->  1.8 dB  stays
+  008.flac root  82 vel 0-127   best -130 cands [-130 -79 -28 +24 +75 +127] ->  +24 (+0.50 ms)  corr -0.88 -> +0.90  loss 10.8 ->  0.3 dB  moves right  head -53 dBFS  frac +23.88 loss 0.33  tail -76.3 -> -76.3 dBFS
+      seam L 0.00/0.439/+1.30 -> 0.00/0.439/+1.30   R 0.00/0.181/+0.88 -> 0.00/0.180/+0.88
+  009.flac root  84 vel 0-127   best +135 cands [-140 -94 -48 -3 +43 +89 +135] ->   -3 (-0.06 ms)  corr +0.79 -> +0.79  loss  0.5 ->  0.5 dB  stays
+  010.flac root  86 vel 0-127   best +123 cands [+1 +41 +82 +123] ->   +1 (+0.02 ms)  corr +0.82 -> +0.82  loss  0.6 ->  0.6 dB  stays
+  011.flac root  88 vel 0-127   best +115 cands [-140 -103 -67 -31 +6 +42 +79 +115] ->   +6 (+0.12 ms)  corr +0.49 -> +0.95  loss  1.3 ->  0.2 dB  moves right  head -58 dBFS  frac +5.86 loss 0.23  tail -74.7 -> -74.7 dBFS
+      seam L 0.00/0.018/+0.09 -> 0.00/0.018/+0.09   R 0.00/-0.063/-0.16 -> 0.00/-0.063/-0.16
+
+== winds/recorders/tenor  (13 stereo recordings; reference lag +0, none: smallest shift)
+  000.flac root  60 vel 0-127   best  +17 cands [+17] ->  +17 (+0.35 ms)  corr +0.13 -> +0.66  loss  2.5 ->  0.8 dB  moves right  head -69 dBFS  frac +17.14 loss 0.80  tail -76.3 -> -76.3 dBFS
+      seam L 0.00/0.651/+1.20 -> 0.00/0.651/+1.20   R 0.00/0.577/+1.09 -> 0.00/0.577/+1.09
+  001.flac root  62 vel 0-127   best   +4 cands [+4] ->   +4 (+0.08 ms)  corr +0.70 -> +0.70  loss  0.9 ->  0.9 dB  stays
+  002.flac root  64 vel 0-127   best -144 cands [+1] ->   +1 (+0.02 ms)  corr +0.80 -> +0.80  loss  0.5 ->  0.5 dB  stays
+  003.flac root  66 vel 0-127   best  -18 cands [-18 +112] ->  -18 (-0.38 ms)  corr +0.44 -> +0.71  loss  1.8 ->  1.2 dB  moves left  head -76 dBFS  frac -17.82 loss 1.18  tail -84.3 -> -84.3 dBFS
+      seam L 0.00/0.820/+1.73 -> 0.00/0.820/+1.73   R 0.00/0.928/+2.08 -> 0.00/0.928/+2.08
+  004.flac root  68 vel 0-127   best  -90 cands [-90 +25 +141] ->  +25 (+0.52 ms)  corr +0.19 -> +0.94  loss  2.3 ->  0.4 dB  moves right  head -66 dBFS  frac +25.09 loss 0.40  tail -76.3 -> -76.3 dBFS
+      seam L 0.00/0.180/+0.17 -> 0.00/0.180/+0.17   R 0.00/0.234/+0.64 -> 0.00/0.234/+0.65
+  005.flac root  70 vel 0-127   best +109 cands [-97 +6 +109] ->   +6 (+0.12 ms)  corr +0.92 -> +0.92  loss  0.5 ->  0.5 dB  stays
+  006.flac root  72 vel 0-127   best -102 cands [-102 -10 +82] ->  -10 (-0.21 ms)  corr +0.07 -> +0.07  loss  2.8 ->  2.8 dB  stays
+  007.flac root  74 vel 0-127   best +103 cands [-142 -61 +21 +103] ->  +21 (+0.44 ms)  corr -0.01 -> +0.95  loss  3.1 ->  0.2 dB  moves right  head -64 dBFS  frac +21.17 loss 0.18  tail -80.8 -> -80.8 dBFS
+      seam L 0.00/0.486/+1.67 -> 0.00/0.486/+1.67   R 0.00/0.351/+0.88 -> 0.00/0.353/+0.89
+  008.flac root  76 vel 0-127   best +129 cands [-89 -16 +56 +129] ->  -16 (-0.33 ms)  corr +0.28 -> +0.89  loss  2.1 ->  0.7 dB  moves left  head -64 dBFS  frac -16.39 loss 0.66  tail -80.8 -> -84.3 dBFS
+      seam L 0.00/0.079/-0.89 -> 0.00/0.080/-0.89   R 0.00/0.019/-0.79 -> 0.00/0.019/-0.79
+  009.flac root  78 vel 0-127   best  -94 cands [-94 -29 +36 +101] ->  -29 (-0.60 ms)  corr -0.89 -> +0.96  loss  7.2 ->  0.8 dB  moves left  head -55 dBFS  frac -28.85 loss 0.78  tail -84.3 -> -84.3 dBFS
+      seam L 0.00/0.325/+0.96 -> 0.00/0.328/+0.96   R 0.00/0.565/+1.45 -> 0.00/0.565/+1.45
+  010.flac root  80 vel 0-127   best -105 cands [-105 -48 +10 +68 +126] ->  +10 (+0.21 ms)  corr +0.43 -> +0.95  loss  1.8 ->  0.7 dB  moves right  head -60 dBFS  frac +10.20 loss 0.67  tail -78.3 -> -78.3 dBFS
+      seam L 0.00/0.636/+1.57 -> 0.00/0.636/+1.57   R 0.00/0.678/+1.78 -> 0.00/0.678/+1.78
+  011.flac root  81 vel 0-127   best -102 cands [-102 -47 +7 +62 +117] ->   +7 (+0.15 ms)  corr +0.57 -> +0.87  loss  1.1 ->  0.3 dB  moves right  head -64 dBFS  frac +7.49 loss 0.29  tail -80.8 -> -80.8 dBFS
+      seam L 0.00/0.205/-0.08 -> 0.00/0.205/-0.08   R 0.00/-0.106/-0.41 -> 0.00/-0.106/-0.41
+  012.flac root  84 vel 0-127   best +144 cands [-131 -86 -40 +6 +52 +98] ->   +6 (+0.12 ms)  corr +0.61 -> +0.92  loss  1.3 ->  0.6 dB  moves right  head -48 dBFS  frac +6.19 loss 0.57  tail -73.4 -> -73.4 dBFS
+      seam L 0.00/0.552/+1.61 -> 0.00/0.552/+1.61   R 0.00/0.499/+1.64 -> 0.00/0.499/+1.64
+
+== winds/recorders/bass  (14 stereo recordings; reference lag +0, none: smallest shift)
+  000.flac root  53 vel 0-127   best  +10 cands [+10] ->  +10 (+0.21 ms)  corr +0.62 -> +0.62  loss  1.8 ->  1.8 dB  stays
+  001.flac root  55 vel 0-127   best  +33 cands [+33] ->  +33 (+0.69 ms)  corr -0.09 -> +0.54  loss  3.4 ->  1.4 dB  moves right  head -67 dBFS  frac +33.26 loss 1.38  tail -80.8 -> -80.8 dBFS
+      seam L 0.00/0.140/+0.97 -> 0.00/0.140/+0.97   R 0.00/0.064/-0.54 -> 0.00/0.064/-0.54
+  002.flac root  57 vel 0-127   best  -43 cands [-43] ->  -43 (-0.90 ms)  corr +0.21 -> +0.47  loss  2.2 ->  1.5 dB  moves left  head -72 dBFS  frac -42.58 loss 1.48  tail -80.8 -> -80.8 dBFS
+      seam L 0.00/0.390/+1.26 -> 0.00/0.391/+1.26   R 0.00/-0.017/-0.32 -> 0.00/-0.017/-0.32
+  003.flac root  59 vel 0-127   best   +5 cands [+5] ->   +5 (+0.10 ms)  corr +0.28 -> +0.28  loss  1.9 ->  1.9 dB  stays
+  004.flac root  60 vel 0-127   best  +27 cands [+27] ->  +27 (+0.56 ms)  corr +0.63 -> +0.63  loss  1.0 ->  1.0 dB  stays
+  005.flac root  62 vel 0-127   best   -4 cands [-4] ->   -4 (-0.08 ms)  corr +0.79 -> +0.79  loss  0.6 ->  0.6 dB  stays
+  006.flac root  64 vel 0-127   best +133 cands [-13 +133] ->  -13 (-0.27 ms)  corr +0.57 -> +0.57  loss  1.2 ->  1.2 dB  stays
+  007.flac root  65 vel 0-127   best  -23 cands [-23 +114] ->  -23 (-0.48 ms)  corr +0.47 -> +0.82  loss  1.8 ->  1.1 dB  moves left  head -75 dBFS  frac -22.98 loss 1.06  tail -80.8 -> -80.8 dBFS
+      seam L 0.00/0.760/+2.18 -> 0.00/0.761/+2.18   R 0.00/0.886/+2.21 -> 0.00/0.886/+2.21
+  008.flac root  67 vel 0-127   best  -68 cands [-68 +54] ->  +54 (+1.12 ms)  corr -0.67 -> +0.71  loss  6.9 ->  0.9 dB  moves right  head -58 dBFS  frac +53.98 loss 0.89  tail -80.8 -> -80.8 dBFS
+      seam L 0.00/0.581/+1.78 -> 0.00/0.581/+1.78   R 0.00/0.748/+1.49 -> 0.00/0.749/+1.49
+  009.flac root  69 vel 0-127   best -120 cands [-120 -11 +98] ->  -11 (-0.23 ms)  corr +0.72 -> +0.72  loss  0.7 ->  0.7 dB  stays
+  010.flac root  71 vel 0-127   best +126 cands [-68 +29 +126] ->  +29 (+0.60 ms)  corr -0.22 -> +0.71  loss  4.0 ->  0.7 dB  moves right  head -63 dBFS  frac +28.89 loss 0.73  tail -80.8 -> -80.8 dBFS
+      seam L 0.00/-0.127/+0.11 -> 0.00/-0.127/+0.11   R 0.00/-0.291/-2.93 -> 0.00/-0.291/-2.93
+  011.flac root  72 vel 0-127   best  -86 cands [-86 +5 +97] ->   +5 (+0.10 ms)  corr +0.86 -> +0.86  loss  0.9 ->  0.9 dB  stays
+  012.flac root  74 vel 0-127   best  +86 cands [+5 +86] ->   +5 (+0.10 ms)  corr +0.19 -> +0.19  loss  2.3 ->  2.3 dB  stays
+  013.flac root  76 vel 0-127   best -113 cands [-113 -40 +33 +105] ->  +33 (+0.69 ms)  corr -0.54 -> +0.58  loss  3.9 ->  2.2 dB  moves right  head -61 dBFS  frac +32.62 loss 2.19  tail -74.7 -> -74.7 dBFS
+      seam L 0.00/-0.006/+0.40 -> 0.00/-0.006/+0.40   R 0.00/0.532/+0.95 -> 0.00/0.533/+0.95
+
+== mallets-and-bells/balafon/hard  (18 stereo recordings; reference lag -13, one place)
+  000.flac root  61 vel 0-65    best  -17 cands [-17] ->  -17 (-0.39 ms)  corr +0.20 -> +0.55  loss  2.3 ->  1.2 dB  moves left  head -69 dBFS  frac -17.32 loss 1.17  tail -240.0 -> -240.0 dBFS
+  001.flac root  61 vel 66-99   best  -17 cands [-17] ->  -17 (-0.39 ms)  corr +0.09 -> +0.57  loss  2.7 ->  1.2 dB  moves left  head -84 dBFS  frac -16.92 loss 1.17  tail -240.0 -> -240.0 dBFS
+  002.flac root  61 vel 100-127 best  -19 cands [-19 +21] ->  -19 (-0.43 ms)  corr -0.62 -> +0.73  loss  7.2 ->  0.6 dB  moves left  head -69 dBFS  frac -18.52 loss 0.61  tail -240.0 -> -240.0 dBFS
+  003.flac root  65 vel 0-65    best   +0 cands [-17 +0] ->  -17 (-0.39 ms)  corr +0.73 -> +0.73  loss  0.8 ->  0.8 dB  stays
+  004.flac root  65 vel 66-99   best  +20 cands [-15 +2 +20 +37 +55] ->  -15 (-0.34 ms)  corr +0.54 -> +0.85  loss  1.3 ->  0.6 dB  moves left  head -75 dBFS  frac -14.96 loss 0.61  tail -240.0 -> -240.0 dBFS
+  005.flac root  65 vel 100-127 best  -16 cands [-16 +18] ->  -16 (-0.36 ms)  corr +0.45 -> +0.69  loss  1.6 ->  1.0 dB  moves left  head -76 dBFS  frac -16.49 loss 0.99  tail -240.0 -> -240.0 dBFS
+  006.flac root  72 vel 0-65    best  -13 cands [-13] ->  -13 (-0.29 ms)  corr +0.10 -> +0.71  loss  2.6 ->  0.7 dB  moves left  head -78 dBFS  frac -12.66 loss 0.68  tail -240.0 -> -240.0 dBFS
+  007.flac root  72 vel 66-99   best  -13 cands [-13] ->  -13 (-0.29 ms)  corr +0.44 -> +0.80  loss  1.5 ->  0.6 dB  moves left  head -84 dBFS  frac -12.62 loss 0.54  tail -240.0 -> -240.0 dBFS
+  008.flac root  72 vel 100-127 best  -14 cands [-14] ->  -14 (-0.32 ms)  corr +0.41 -> +0.41  loss  1.5 ->  1.5 dB  stays
+  009.flac root  77 vel 0-65    best  -10 cands [-10] ->  -10 (-0.23 ms)  corr +0.36 -> +0.84  loss  1.7 ->  0.4 dB  moves left  head -84 dBFS  frac -9.81 loss 0.37  tail -240.0 -> -240.0 dBFS
+  010.flac root  77 vel 66-99   best  -11 cands [-11] ->  -11 (-0.25 ms)  corr +0.21 -> +0.78  loss  2.2 ->  0.5 dB  moves left  head -76 dBFS  frac -11.34 loss 0.49  tail -240.0 -> -240.0 dBFS
+  011.flac root  77 vel 100-127 best  -10 cands [-10] ->  -10 (-0.23 ms)  corr +0.08 -> +0.72  loss  2.7 ->  0.7 dB  moves left  head -75 dBFS  frac -9.91 loss 0.66  tail -240.0 -> -240.0 dBFS
+  012.flac root  84 vel 0-65    best   -5 cands [-89 -5] ->   -5 (-0.11 ms)  corr +0.62 -> +0.86  loss  1.2 ->  0.7 dB  moves left  head -240 dBFS  frac -5.05 loss 0.68  tail -240.0 -> -240.0 dBFS
+  013.flac root  84 vel 66-99   best  -89 cands [-89 -5] ->   -5 (-0.11 ms)  corr +0.58 -> +0.86  loss  1.3 ->  0.7 dB  moves left  head -72 dBFS  frac -5.48 loss 0.65  tail -240.0 -> -240.0 dBFS
+  014.flac root  84 vel 100-127 best  -47 cands [-47 -6] ->   -6 (-0.14 ms)  corr +0.59 -> +0.85  loss  1.2 ->  0.6 dB  moves left  head -76 dBFS  frac -6.39 loss 0.59  tail -240.0 -> -240.0 dBFS
+  015.flac root  89 vel 0-65    best   -2 cands [-97 -65 -34 -2] ->   -2 (-0.05 ms)  corr +0.88 -> +0.88  loss  0.5 ->  0.5 dB  stays
+  016.flac root  89 vel 66-99   best   -3 cands [-98 -66 -35 -3 +29] ->   -3 (-0.07 ms)  corr +0.83 -> +0.83  loss  0.5 ->  0.5 dB  stays
+  017.flac root  89 vel 100-127 best   -3 cands [-99 -67 -35 -3 +28] ->   -3 (-0.07 ms)  corr +0.76 -> +0.76  loss  0.6 ->  0.6 dB  stays
+
+== mallets-and-bells/balafon/soft  (18 stereo recordings; reference lag +0, none: smallest shift)
+  000.flac root  61 vel 0-65    best  -20 cands [-20] ->  -20 (-0.45 ms)  corr -0.58 -> +0.82  loss  6.8 ->  0.4 dB  moves left  head -84 dBFS  frac -20.12 loss 0.41  tail -240.0 -> -240.0 dBFS
+  001.flac root  61 vel 66-99   best  -19 cands [-19] ->  -19 (-0.43 ms)  corr -0.49 -> +0.73  loss  5.9 ->  0.6 dB  moves left  head -76 dBFS  frac -19.00 loss 0.64  tail -240.0 -> -240.0 dBFS
+  002.flac root  61 vel 100-127 best  -19 cands [-19 +22] ->  -19 (-0.43 ms)  corr -0.68 -> +0.76  loss  8.0 ->  0.6 dB  moves left  head -84 dBFS  frac -18.80 loss 0.56  tail -240.0 -> -240.0 dBFS
+  003.flac root  65 vel 0-65    best  -19 cands [-19] ->  -19 (-0.43 ms)  corr -0.32 -> +0.66  loss  4.5 ->  0.9 dB  moves left  head -81 dBFS  frac -19.24 loss 0.91  tail -240.0 -> -240.0 dBFS
+  004.flac root  65 vel 66-99   best  -18 cands [-18] ->  -18 (-0.41 ms)  corr -0.05 -> +0.62  loss  3.2 ->  1.1 dB  moves left  head -78 dBFS  frac -17.78 loss 1.07  tail -240.0 -> -240.0 dBFS
+  005.flac root  65 vel 100-127 best  -17 cands [-17] ->  -17 (-0.39 ms)  corr +0.14 -> +0.70  loss  2.5 ->  0.9 dB  moves left  head -69 dBFS  frac -17.11 loss 0.90  tail -240.0 -> -240.0 dBFS
+  006.flac root  72 vel 0-65    best  -12 cands [-12] ->  -12 (-0.27 ms)  corr +0.58 -> +0.97  loss  1.1 ->  0.2 dB  moves left  head -81 dBFS  frac -12.17 loss 0.16  tail -240.0 -> -240.0 dBFS
+  007.flac root  72 vel 66-99   best  -13 cands [-13] ->  -13 (-0.29 ms)  corr +0.48 -> +0.94  loss  1.4 ->  0.2 dB  moves left  head -78 dBFS  frac -12.92 loss 0.19  tail -240.0 -> -240.0 dBFS
+  008.flac root  72 vel 100-127 best  -13 cands [-13] ->  -13 (-0.29 ms)  corr +0.46 -> +0.89  loss  1.4 ->  0.3 dB  moves left  head -84 dBFS  frac -13.46 loss 0.30  tail -240.0 -> -240.0 dBFS
+  009.flac root  77 vel 0-65    best  -11 cands [-11] ->  -11 (-0.25 ms)  corr +0.40 -> +0.95  loss  1.6 ->  0.1 dB  moves left  head -84 dBFS  frac -11.16 loss 0.12  tail -240.0 -> -240.0 dBFS
+  010.flac root  77 vel 66-99   best  -11 cands [-11] ->  -11 (-0.25 ms)  corr +0.39 -> +0.95  loss  1.6 ->  0.1 dB  moves left  head -90 dBFS  frac -11.09 loss 0.12  tail -240.0 -> -240.0 dBFS
+  011.flac root  77 vel 100-127 best  -11 cands [-11] ->  -11 (-0.25 ms)  corr +0.35 -> +0.93  loss  1.7 ->  0.2 dB  moves left  head -84 dBFS  frac -10.84 loss 0.15  tail -240.0 -> -240.0 dBFS
+  012.flac root  84 vel 0-65    best  -47 cands [-89 -47 -5 +37] ->   -5 (-0.11 ms)  corr +0.68 -> +0.94  loss  1.0 ->  0.4 dB  moves left  head -78 dBFS  frac -5.19 loss 0.44  tail -240.0 -> -240.0 dBFS
+  013.flac root  84 vel 66-99   best  -90 cands [-90 -48 -5 +37] ->   -5 (-0.11 ms)  corr +0.65 -> +0.94  loss  1.1 ->  0.5 dB  moves left  head -90 dBFS  frac -5.49 loss 0.45  tail -240.0 -> -240.0 dBFS
+  014.flac root  84 vel 100-127 best  -90 cands [-90 -48 -6] ->   -6 (-0.14 ms)  corr +0.60 -> +0.91  loss  1.2 ->  0.6 dB  moves left  head -75 dBFS  frac -5.70 loss 0.55  tail -240.0 -> -240.0 dBFS
+  015.flac root  89 vel 0-65    best   -4 cands [-36 -4 +28 +59] ->   -4 (-0.09 ms)  corr +0.66 -> +0.95  loss  0.8 ->  0.1 dB  moves left  head -76 dBFS  frac -4.11 loss 0.11  tail -240.0 -> -240.0 dBFS
+  016.flac root  89 vel 66-99   best   -3 cands [-35 -3 +29 +61 +93] ->   -3 (-0.07 ms)  corr +0.83 -> +0.83  loss  0.4 ->  0.4 dB  stays
+  017.flac root  89 vel 100-127 best   -3 cands [-67 -35 -3 +28 +60 +92] ->   -3 (-0.07 ms)  corr +0.76 -> +0.76  loss  0.6 ->  0.6 dB  stays
+
+# Summary per style: recordings, moved, lag range of the moved (ms), mono loss median and worst before -> after, correlation median before -> after
+Tuba           brass/tuba/sustain                   n=23 moved 23 (-1.84 to -0.93 ms)  loss med 4.3 -> 0.5, worst 7.8 (root 62) -> 1.5 (root 53)  corr med -0.28 -> +0.80
+Marimba        mallets-and-bells/marimba/mallets    n=30 moved 18 (-2.56 to +0.66 ms)  loss med 2.1 -> 0.4, worst 7.6 (root 83) -> 2.0 (root 96)  corr med +0.24 -> +0.93
+Wine Glasses   mallets-and-bells/wine-glasses/fast  n= 4 moved  3 (-0.66 to +0.32 ms)  loss med 4.3 -> 0.9, worst 6.7 (root 86) -> 1.5 (root 78)  corr med -0.25 -> +0.71
+Wine Glasses   mallets-and-bells/wine-glasses/slow  n= 4 moved  3 (-0.25 to +0.39 ms)  loss med 4.0 -> 1.0, worst 7.7 (root 86) -> 1.4 (root 78)  corr med -0.15 -> +0.68
+Recorders      winds/recorders/soprano              n=11 moved  4 (+0.08 to +0.21 ms)  loss med 1.2 -> 1.0, worst 4.7 (root 94) -> 1.7 (root 74)  corr med +0.66 -> +0.81
+Recorders      winds/recorders/alto                 n=12 moved  5 (-1.02 to +1.29 ms)  loss med 1.0 -> 0.5, worst 10.8 (root 82) -> 1.9 (root 65)  corr med +0.70 -> +0.85
+Recorders      winds/recorders/tenor                n=13 moved  9 (-0.60 to +0.52 ms)  loss med 1.8 -> 0.7, worst 7.2 (root 78) -> 2.8 (root 72)  corr med +0.43 -> +0.89
+Recorders      winds/recorders/bass                 n=14 moved  6 (-0.90 to +1.12 ms)  loss med 1.9 -> 1.1, worst 6.9 (root 67) -> 2.3 (root 74)  corr med +0.37 -> +0.63
+Balafon        mallets-and-bells/balafon/hard       n=18 moved 13 (-0.43 to -0.11 ms)  loss med 1.5 -> 0.6, worst 7.2 (root 61) -> 1.5 (root 72)  corr med +0.45 -> +0.77
+Balafon        mallets-and-bells/balafon/soft       n=18 moved 16 (-0.45 to -0.09 ms)  loss med 1.5 -> 0.4, worst 8.0 (root 61) -> 1.1 (root 65)  corr med +0.43 -> +0.90
+
+# Loop seams of the 53 moved looped zones (both channels): added step at the wrap, worst 0.0043 before, 0.0040 after (of the typical frame step); crossfade windows' correlation changes by at most 0.010, the level through the crossfade by at most 0.02 dB
+
+# Integer against fractional shift over the 100 moved: the fractional one would lower the mono loss by a further median 0.000 dB, at most 0.023 dB

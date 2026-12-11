@@ -1,0 +1,37 @@
+E:\github\CoolSynth\build\sound-work\macros\measure.py:111: RuntimeWarning: invalid value encountered in log2
+  cents.append(1200 * np.log2(fq / f0))
+== Siren [as it is] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}}
+   offpeak  {"rest": {"off_peak_db": -9.8}, "one": {"off_peak_db": -9.8}}
+== Siren [si-fm-saw05] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.07 oct, width +0.1 dB, attack x0.94, decay x-, release x-, wobble +0.005 oct, level wobble +0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -56.93, "above1k_db": -41.32, "crest_db": 8.17}}
+   offpeak  {"rest": {"off_peak_db": -9.8}, "one": {"off_peak_db": -7.46}}
+== Siren [si-fm-noise03] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.02 oct, width -0.1 dB, attack x0.99, decay x-, release x-, wobble +0.000 oct, level wobble +0.1 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -58.58, "above1k_db": -52.77, "crest_db": 8.46}}
+   offpeak  {"rest": {"off_peak_db": -9.8}, "one": {"off_peak_db": -10.11}}
+== Fizz Melody [as it is] M4 Strings
+   cmp      almost nothing lvl +0.9 dB, bright +0.00 oct, width -0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato -0.0 c
+== Fizz Melody [fm-asis-solo] M4 Strings
+   cmp      almost nothing lvl +0.9 dB, bright +0.00 oct, width -0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato -0.0 c
+== Fizz Melody [fm-g2copy-solo] M4 Strings
+   cmp      tone           lvl +6.9 dB, bright +0.00 oct, width -0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato -0.0 c
+== Fizz Melody [fm-g23copy-solo] M4 Strings
+   cmp      tone           lvl +10.5 dB, bright +0.00 oct, width -0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato -0.0 c
+== Fizz Melody [as it is] M4 Strings
+   cmp      almost nothing lvl +0.0 dB, bright -0.00 oct, width +0.2 dB, attack x1.00, decay x-, release x1.00, wobble -0.001 oct, level wobble -0.0 dB, vibrato -0.0 c
+   hf       {"rest": {"above3k_db": -18.27, "above1k_db": -7.74, "crest_db": 8.71}, "one": {"above3k_db": -18.27, "above1k_db": -7.73, "crest_db": 8.73}}
+== Fizz Melody [fm-g23copy] M4 Strings
+   cmp      tone           lvl +0.2 dB, bright +0.04 oct, width +4.4 dB, attack x1.00, decay x-, release x1.00, wobble -0.019 oct, level wobble -0.1 dB, vibrato +1.1 c
+   hf       {"rest": {"above3k_db": -18.27, "above1k_db": -7.74, "crest_db": 8.71}, "one": {"above3k_db": -17.99, "above1k_db": -7.48, "crest_db": 9.27}}
+== Pure Sub [as it is] M2 -
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c
+   onset    {"at": {"20 ms": 0.0, "40 ms": 0.0, "60 ms": 0.0, "80 ms": 0.0, "100 ms": 0.0, "150 ms": 0.0, "200 ms": 0.0}, "max_c": 0.0, "away_ms": 0.0}
+== Pure Sub [ps-punch12-100] M2 -
+   cmp      almost nothing lvl +0.1 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble -0.0 dB, vibrato -0.0 c
+   onset    {"at": {"20 ms": 377.0, "40 ms": 122.0, "60 ms": 33.0, "80 ms": 9.0, "100 ms": 1.0, "150 ms": -0.0, "200 ms": -0.0}, "max_c": 513.5696974884493, "away_ms": 55.000000000000036}
+== Pure Sub [ps-punch24-60] M2 -
+   cmp      almost nothing lvl +0.1 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato -0.0 c
+   onset    {"at": {"20 ms": 304.0, "40 ms": 55.0, "60 ms": 3.0, "80 ms": 0.0, "100 ms": 0.0, "150 ms": -0.0, "200 ms": -0.0}, "max_c": 351.2797913161284, "away_ms": 40.00000000000002}

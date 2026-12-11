@@ -1,0 +1,86 @@
+E:\github\CoolSynth\build\sound-work\macros\measure.py:111: RuntimeWarning: invalid value encountered in log2
+  cents.append(1200 * np.log2(fq / f0))
+== Siren [as it is] M2 Snarl
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x-, wobble +0.000 oct, level wobble +0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}}
+== Siren [si-snarl05-vca05] M2 Snarl
+   cmp      tone           lvl +2.0 dB, bright +0.00 oct, width -2.0 dB, attack x1.00, decay x-, release x-, wobble -0.000 oct, level wobble -0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -128.48, "above1k_db": -86.48, "crest_db": 8.21}}
+   at rest: 0 of 1440000 samples differ
+== Siren [si-snarl08-vca065] M2 Snarl
+   cmp      tone           lvl +1.7 dB, bright +0.00 oct, width -1.7 dB, attack x1.00, decay x-, release x-, wobble -0.000 oct, level wobble -0.0 dB, vibrato - c
+   hf       {"rest": {"above3k_db": -126.67, "above1k_db": -96.61, "crest_db": 8.32}, "one": {"above3k_db": -128.35, "above1k_db": -87.5, "crest_db": 8.22}}
+   at rest: 0 of 1440000 samples differ
+== Shimmer Drone [as it is] M4 Waver
+   cmp      almost nothing lvl -0.0 dB, bright -0.01 oct, width +0.3 dB, attack x1.01, decay x-, release x-, wobble +0.004 oct, level wobble -0.0 dB, vibrato -0.0 c
+   drift    {"rest": {"swing_c": 5.288730669243417, "rms_c": 1.8675567292515294}, "one": {"swing_c": 10.149994291397176, "rms_c": 3.365608328483395}}
+   move     {"rest": {"swing_oct": 0.74, "wobble_oct": 0.144, "lvl_wobble_db": 0.35}, "rest_mmax": -33.26046647378118, "one": {"swing_oct": 0.798, "wobble_oct": 0.164, "lvl_wobble_db": 0.39}, "one_mmax": -32.77233066362178}
+== Shimmer Drone [sd-pitch0015] M4 Waver
+   cmp      tone           lvl +5.3 dB, bright +0.10 oct, width +7.2 dB, attack x1.45, decay x-, release x-, wobble +0.055 oct, level wobble +0.5 dB, vibrato +2.9 c
+   drift    {"rest": {"swing_c": 5.288730669243417, "rms_c": 1.8675567292515294}, "one": {"swing_c": 48.73851162430917, "rms_c": 20.040373160216976}}
+   move     {"rest": {"swing_oct": 0.74, "wobble_oct": 0.144, "lvl_wobble_db": 0.35}, "rest_mmax": -33.26046647378118, "one": {"swing_oct": 1.296, "wobble_oct": 0.328, "lvl_wobble_db": 1.81}, "one_mmax": -26.632084685455297}
+   at rest: 0 of 1440000 samples differ
+== Shimmer Drone [sd-pitch002] M4 Waver
+   cmp      tone           lvl +5.6 dB, bright +0.08 oct, width +7.4 dB, attack x1.64, decay x-, release x-, wobble +0.043 oct, level wobble +0.3 dB, vibrato +4.0 c
+   drift    {"rest": {"swing_c": 5.288730669243417, "rms_c": 1.8675567292515294}, "one": {"swing_c": 59.47339841524907, "rms_c": 21.7443947572649}}
+   move     {"rest": {"swing_oct": 0.74, "wobble_oct": 0.144, "lvl_wobble_db": 0.35}, "rest_mmax": -33.26046647378118, "one": {"swing_oct": 1.143, "wobble_oct": 0.315, "lvl_wobble_db": 1.59}, "one_mmax": -26.50927460082539}
+   at rest: 0 of 1440000 samples differ
+== Granular Sky [as it is] M1 Air
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x1.00, release x-, wobble +0.000 oct, level wobble -0.0 dB, vibrato -0.0 c
+   hf       {"rest": {"above3k_db": -72.51, "above1k_db": -33.36, "crest_db": 11.19}, "one": {"above3k_db": -70.4, "above1k_db": -33.26, "crest_db": 11.18}}
+== Granular Sky [gs-shimmer05] M1 Air
+   cmp      tone           lvl +0.7 dB, bright +0.21 oct, width +1.0 dB, attack x1.10, decay x-, release x-, wobble +0.021 oct, level wobble -0.2 dB, vibrato -0.0 c
+   hf       {"rest": {"above3k_db": -72.51, "above1k_db": -33.36, "crest_db": 11.19}, "one": {"above3k_db": -36.99, "above1k_db": -16.37, "crest_db": 10.84}}
+   at rest: 0 of 1536000 samples differ
+== Granular Sky [gs-g2level] M1 Air
+   cmp      tone           lvl +1.8 dB, bright +0.33 oct, width +0.9 dB, attack x1.09, decay x0.87, release x-, wobble -0.020 oct, level wobble -0.2 dB, vibrato -0.0 c
+   hf       {"rest": {"above3k_db": -72.51, "above1k_db": -33.36, "crest_db": 11.19}, "one": {"above3k_db": -69.36, "above1k_db": -30.24, "crest_db": 11.18}}
+   at rest: 0 of 1536000 samples differ
+== Square Grit [as it is] M2 Grit
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato -0.0 c
+   hf       {"rest": {"above3k_db": -98.34, "above1k_db": -43.78, "crest_db": 4.82}, "one": {"above3k_db": -98.34, "above1k_db": -43.78, "crest_db": 4.82}}
+   inharm   {"rest": {"offgrid_db": -19.726883857725646, "late_offgrid_db": -19.792417631372583}, "one": {"offgrid_db": -19.727212628035026, "late_offgrid_db": -19.791906663141244}}
+== Square Grit [sg-ladder05] M2 Grit
+   cmp      almost nothing lvl -0.0 dB, bright +0.00 oct, width -0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble -0.0 dB, vibrato +0.0 c
+   hf       {"rest": {"above3k_db": -98.34, "above1k_db": -43.78, "crest_db": 4.82}, "one": {"above3k_db": -98.32, "above1k_db": -43.78, "crest_db": 4.82}}
+   inharm   {"rest": {"offgrid_db": -19.726883857725646, "late_offgrid_db": -19.792417631372583}, "one": {"offgrid_db": -19.726472137600673, "late_offgrid_db": -19.7923202853342}}
+   at rest: 0 of 1344000 samples differ
+== Square Grit [sg-ladder1] M2 Grit
+   cmp      almost nothing lvl -0.0 dB, bright -0.00 oct, width -0.0 dB, attack x1.00, decay x-, release x1.00, wobble -0.000 oct, level wobble +0.0 dB, vibrato -0.0 c
+   hf       {"rest": {"above3k_db": -98.34, "above1k_db": -43.78, "crest_db": 4.82}, "one": {"above3k_db": -98.28, "above1k_db": -43.78, "crest_db": 4.82}}
+   inharm   {"rest": {"offgrid_db": -19.726883857725646, "late_offgrid_db": -19.792417631372583}, "one": {"offgrid_db": -19.725655177263107, "late_offgrid_db": -19.79080712282905}}
+   at rest: 0 of 1344000 samples differ
+== Satellite Ping [as it is] M4 Warble
+   cmp      tone           lvl +0.3 dB, bright +0.06 oct, width -0.4 dB, attack x1.00, decay x1.31, release x-, wobble -0.011 oct, level wobble +0.1 dB, vibrato +8.0 c
+   blip     {"rest": 0.0, "one_rms_cents": 36.36309444528382, "one_max_cents": 69.98752357653383}
+== Satellite Ping [sp-warble03] M4 Warble
+   cmp      tone           lvl -0.2 dB, bright +0.02 oct, width -0.2 dB, attack x1.00, decay x1.17, release x-, wobble -0.013 oct, level wobble -0.1 dB, vibrato +45.6 c
+   blip     {"rest": 0.0, "one_rms_cents": 109.66467690443805, "one_max_cents": 233.36167670960012}
+   at rest: 0 of 1344000 samples differ
+== Satellite Ping [sp-warble025] M4 Warble
+   cmp      tone           lvl +0.1 dB, bright +0.04 oct, width -0.3 dB, attack x1.90, decay x2.78, release x-, wobble +0.001 oct, level wobble +0.1 dB, vibrato +14.9 c
+   blip     {"rest": 0.0, "one_rms_cents": 72.9917322074364, "one_max_cents": 118.58274483412231}
+   at rest: 0 of 1344000 samples differ
+== Fizz Melody [as it is] M4 Strings
+   cmp      almost nothing lvl +0.0 dB, bright -0.00 oct, width +0.2 dB, attack x1.00, decay x-, release x1.00, wobble -0.001 oct, level wobble -0.0 dB, vibrato -0.0 c
+   hf       {"rest": {"above3k_db": -18.27, "above1k_db": -7.74, "crest_db": 8.71}, "one": {"above3k_db": -18.27, "above1k_db": -7.73, "crest_db": 8.73}}
+== Fizz Melody [fm-g2copy] M4 Strings
+   cmp      tone           lvl +0.1 dB, bright +0.03 oct, width +2.4 dB, attack x1.00, decay x-, release x1.00, wobble -0.009 oct, level wobble -0.0 dB, vibrato +0.8 c
+   hf       {"rest": {"above3k_db": -18.27, "above1k_db": -7.74, "crest_db": 8.71}, "one": {"above3k_db": -18.16, "above1k_db": -7.64, "crest_db": 9.0}}
+   at rest: 0 of 1344000 samples differ
+== Buzz Drop [as it is] M3 Glide
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x1.00, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c
+   blip     {"rest": 0.0, "one_rms_cents": 0.0, "one_max_cents": 0.0}
+E:\github\CoolSynth\build\sound-work\macros\evalfix.py:100: RuntimeWarning: invalid value encountered in log2
+  dc = 1200 * np.log2(curves[1][:n] / curves[0][:n])
+== Buzz Drop [bd-scoop12] M3 Glide
+   cmp      times only     lvl +0.0 dB, bright -0.02 oct, width +0.2 dB, attack x1.00, decay x0.27, release x0.85, wobble +0.019 oct, level wobble +0.2 dB, vibrato +1.2 c
+   blip     {"rest": 0.0, "one_rms_cents": NaN, "one_max_cents": NaN}
+   at rest: 0 of 1344000 samples differ
+== Pure Sub [as it is] M2 -
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.00, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c
+   blip     {"rest": 0.0, "one_rms_cents": 0.0, "one_max_cents": 0.0}
+== Pure Sub [ps-punch12] M2 -
+   cmp      almost nothing lvl +0.0 dB, bright +0.00 oct, width +0.0 dB, attack x1.00, decay x-, release x1.05, wobble +0.000 oct, level wobble +0.0 dB, vibrato +0.0 c
+   blip     {"rest": 0.0, "one_rms_cents": NaN, "one_max_cents": NaN}
+   at rest: 0 of 1344000 samples differ
