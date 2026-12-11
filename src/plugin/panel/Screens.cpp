@@ -13,6 +13,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "synth/v3/Envelope.h"
 #include "synth/v3/Fm4Generator.h"
 #include "synth/v3/SampleLibrary.h"
 #include "synth/v3/Samples.h"
@@ -223,18 +224,27 @@ namespace coolsynth::panel::screens
 
     namespace
     {
-        /** The page's bend(): a curve setting c bends t in 0 to 1. */
-        float bend(float t, float c)
+        /** The share of a segment travelled at t (0 to 1) for a curve setting (-1 to 1): the engine's law (Envelope.h,
+            whose segmentStep keeps it private), (e^(c t) - 1) / (e^c - 1) with c = 8 curve, a straight line near 0. A
+            negative curve moves fast first, in every stage alike (0.9.7, WP23; the mock-up's bend() turned decay and
+            release the other way). */
+        float bend(float t, float curve)
         {
             t = juce::jlimit(0.0f, 1.0f, t);
-            return c >= 0.0f ? std::pow(t, 1.0f + 7.0f * c) : 1.0f - std::pow(1.0f - t, 1.0f + 7.0f * -c);
+            const double c = static_cast<double>(juce::jlimit(-1.0f, 1.0f, curve)) * coolsynth::synth::v3::Envelope::curveRange;
+            if (std::abs(c) < 1.0e-3)
+                return t;
+            return static_cast<float>(std::expm1(c * t) / std::expm1(c));
         }
 
-        /** The t at which bend(t, c) is v. */
-        float unbend(float v, float c)
+        /** The t at which bend(t, curve) is v. */
+        float unbend(float v, float curve)
         {
             v = juce::jlimit(0.0f, 1.0f, v);
-            return c >= 0.0f ? std::pow(v, 1.0f / (1.0f + 7.0f * c)) : 1.0f - std::pow(1.0f - v, 1.0f / (1.0f + 7.0f * -c));
+            const double c = static_cast<double>(juce::jlimit(-1.0f, 1.0f, curve)) * coolsynth::synth::v3::Envelope::curveRange;
+            if (std::abs(c) < 1.0e-3)
+                return v;
+            return juce::jlimit(0.0f, 1.0f, static_cast<float>(std::log1p(v * std::expm1(c)) / c));
         }
 
         /** The stages' widths and starts across: the page's envelope(), the sustain a fifth of the width. */
@@ -259,20 +269,22 @@ namespace coolsynth::panel::screens
         const auto s = stagesOf(e, x0, x1);
         const float sus = juce::jlimit(0.0f, 1.0f, e.sustain);
         const auto y = [&](float v) { return foot - v * (foot - top); };
-        // each stage 14 pieces, as the page's
+        // each segment as the engine runs it: from where it starts towards where it goes, the share travelled by bend()
         const std::function<float(float)> level[6] {
             [](float) { return 0.0f; },
             [&](float t) { return bend(t, e.attackCurve); },
             [](float) { return 1.0f; },
-            [&](float t) { return sus + (1.0f - sus) * (1.0f - bend(t, -e.decayCurve)); },
+            [&](float t) { return 1.0f + (sus - 1.0f) * bend(t, e.decayCurve); },
             [&](float) { return sus; },
-            [&](float t) { return sus * (1.0f - bend(t, -e.releaseCurve)); },
+            [&](float t) { return sus * (1.0f - bend(t, e.releaseCurve)); },
         };
+        // 32 pieces a stage: at the steepest curve the line keeps within 1 % of the height of the law between its points
+        constexpr int pieces = 32;
         juce::Path p;
         for (int stage = 0; stage < 6; ++stage)
-            for (int i = 0; i <= 14; ++i)
+            for (int i = 0; i <= pieces; ++i)
             {
-                const float t = static_cast<float>(i) / 14.0f;
+                const float t = static_cast<float>(i) / static_cast<float>(pieces);
                 const juce::Point<float> at { s.x[stage] + (s.x[stage + 1] - s.x[stage]) * t, y(level[stage](t)) };
                 if (stage == 0 && i == 0)
                     p.startNewSubPath(at);
@@ -293,9 +305,9 @@ namespace coolsynth::panel::screens
             case 1: return at(0, progress, 0.0f);
             case 2: return at(1, unbend(v, e.attackCurve), v);
             case 3: return at(2, progress, 1.0f);
-            case 4: return at(3, sus < 1.0f ? unbend(1.0f - (v - sus) / (1.0f - sus), -e.decayCurve) : 0.0f, v);
+            case 4: return at(3, sus < 1.0f ? unbend((1.0f - v) / (1.0f - sus), e.decayCurve) : 0.0f, v);
             case 5: return at(4, 0.5f, sus);
-            case 6: return at(5, sus > 0.0f ? unbend(1.0f - v / sus, -e.releaseCurve) : 1.0f, v);
+            case 6: return at(5, sus > 0.0f ? unbend(1.0f - v / sus, e.releaseCurve) : 1.0f, v);
             default: return std::nullopt;
         }
     }

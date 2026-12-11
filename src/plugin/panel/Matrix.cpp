@@ -11,6 +11,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Menu.h"
+#include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
 
@@ -124,29 +125,6 @@ namespace coolsynth::panel
         /** A tag as the Matrix draws it (.tag): its lettering's width and 5 each side, 16 high. */
         float tagWidth(const juce::String& tag) { return std::ceil(widthOf(kit::tagFont(), tag) + 10.0f); } // whole pixels (D406)
 
-        /** A curve's mark in its 20 by 14 (D431, way B of coolsynth-etched-questions-4.html?q=6: each curve its own
-            shape), in the order of the engine's curves. Linear and S-Curve are the drawing's; the other four are not
-            drawn there. */
-        juce::Path curveMark(int curve)
-        {
-            juce::Path p;
-            p.startNewSubPath(2.0f, curve == 1 ? 7.0f : 12.0f);
-            switch (curve)
-            {
-                case 2: p.quadraticTo(10.0f, 12.0f, 18.0f, 2.0f); break;          // Exponential: M2 12 Q10 12 18 2
-                case 3: p.quadraticTo(2.0f, 7.0f, 18.0f, 2.0f); break;            // Logarithmic: M2 12 Q2 7 18 2
-                case 4: p.cubicTo(10.0f, 12.0f, 10.0f, 2.0f, 18.0f, 2.0f); break; // S-Curve: M2 12 C10 12 10 2 18 2
-                case 5:                                                            // Quantized: M2 12 H6 V9.5 H10 V7 H14 V4.5 H18 V2
-                    for (float step = 1.0f; step <= 4.0f; step += 1.0f)
-                    {
-                        p.lineTo(2.0f + 4.0f * step, 14.5f - 2.5f * step);
-                        p.lineTo(2.0f + 4.0f * step, 12.0f - 2.5f * step);
-                    }
-                    break;
-                default: p.lineTo(18.0f, 2.0f); break;                             // Linear: M2 12 L18 2; Unipolar: M2 7 L18 2
-            }
-            return p;
-        }
 
         /** True when the component and every parent under the window are visible (the window's own flag is the host's
             or the desktop's business: an editor not on screen yet still lays out and asks for its paints). */
@@ -226,6 +204,36 @@ namespace coolsynth::panel
             if (auto* h = c.getAccessibilityHandler())
                 h->notifyAccessibilityEvent(juce::AccessibilityEvent::titleChanged);
         }
+    }
+
+    juce::Path curveMark(int curve)
+    {
+        // the source's -1 to 1 across from x 2 to 18, what the curve makes of it up from y 12 to 2, its zero at 7
+        juce::Path p;
+        if (curve == static_cast<int>(sv3::ModCurve::quantized)) // the drawing's stairs, M2 12 H6 V9.5 H10 V7 H14 V4.5 H18 V2
+        {
+            p.startNewSubPath(2.0f, 12.0f);
+            for (float step = 1.0f; step <= 4.0f; step += 1.0f)
+            {
+                p.lineTo(2.0f + 4.0f * step, 14.5f - 2.5f * step);
+                p.lineTo(2.0f + 4.0f * step, 12.0f - 2.5f * step);
+            }
+            return p;
+        }
+        // the engine's own applyCurve (0.9.7, WP23): Exponential, Logarithmic and S-Curve keep the sign, so they turn
+        // through zero (Exponential flat there, Logarithmic steep); Linear and Unipolar are the drawing's lines
+        const auto bent = static_cast<sv3::ModCurve>(juce::jlimit(0, sv3::modCurveCount - 1, curve));
+        constexpr int pieces = 32;
+        for (int i = 0; i <= pieces; ++i)
+        {
+            const float x = -1.0f + 2.0f * static_cast<float>(i) / static_cast<float>(pieces);
+            const juce::Point<float> at { 10.0f + 8.0f * x, 7.0f - 5.0f * sv3::applyCurve(bent, x) };
+            if (i == 0)
+                p.startNewSubPath(at);
+            else
+                p.lineTo(at);
+        }
+        return p;
     }
 
     // ---- A line ----------------------------------------------------------------------------------------------------

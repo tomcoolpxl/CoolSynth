@@ -33,6 +33,10 @@ namespace coolsynth::controls { class Knob; }
 */
 namespace coolsynth::panel
 {
+    /** A routing's curve as the list marks it, in its 20 by 14 (D431): the source's -1 to 1 across, what the engine's
+        curve makes of it upward (sv3::applyCurve), Quantized as the drawing's stairs (0.9.7, WP23). */
+    [[nodiscard]] juce::Path curveMark(int curve);
+
     class Matrix final : public Section
     {
     public:

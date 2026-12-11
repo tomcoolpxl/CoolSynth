@@ -35,6 +35,8 @@ namespace coolsynth::panel
 
         // A chip's picture (.chip svg): inside its 1 px edge, 40 high; the page's heights inside it
         constexpr float pictureTop = 6.0f, pictureFoot = 36.0f, middle = 20.0f;
+        /** A Step Seq step past its Length, not played: drawn at this share of its colour (0.9.7, WP23). */
+        constexpr float pastLengthAlpha = 0.3f;
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
 
@@ -253,6 +255,7 @@ namespace coolsynth::panel
                     shape.midLine = true;
                     shape.steps.assign(settings.steps.begin(), settings.steps.end());
                     shape.stepWidth = std::max(1.4f, (x1 - x0) / 16.0f - 1.4f);
+                    shape.stepsPlayed = juce::jlimit(1, 16, settings.stepLength); // those past Length pale (0.9.7, WP23)
                     break;
                 }
                 case Kind::chaos:
@@ -463,6 +466,7 @@ namespace coolsynth::panel
                 g.setColour(colour);
                 for (std::size_t i = 0; i < shape.steps.size(); ++i)
                 {
+                    g.setColour(static_cast<int>(i) < shape.stepsPlayed ? colour : colour.withMultipliedAlpha(pastLengthAlpha));
                     const float v = shape.steps[i], cx = x0 + each * (static_cast<float>(i) + 0.5f), h = std::max(1.0f, std::abs(v) * 14.0f);
                     const auto a = juce::Point<float>(cx, middle).transformedBy(t), b = juce::Point<float>(cx, v >= 0.0f ? middle - h : middle + h).transformedBy(t);
                     g.drawLine({ a, b }, shape.stepWidth);
@@ -909,28 +913,33 @@ namespace coolsynth::panel
             juce::RangedAudioParameter* slide = nullptr;
             float shownValue = -2.0f;
             bool shownSlide = false;
+            bool shownPlayed = true; // within the sequencer's Length (0.9.7, WP23): past it the step is drawn pale
 
             bool refresh()
             {
                 const float v = value != nullptr ? value->convertFrom0to1(value->getValue()) : 0.0f;
                 const bool s = slide != nullptr && slide->getValue() >= 0.5f;
+                const bool played = index < steps.length();
                 events.changed(*this, v != shownValue || s != shownSlide);
-                if (v == shownValue && s == shownSlide)
+                if (v == shownValue && s == shownSlide && played == shownPlayed)
                     return false;
                 shownValue = v;
                 shownSlide = s;
+                shownPlayed = played;
                 setHelpText(hint());
                 steps.row.repaints().ask(*this);
                 return true;
             }
 
-            /** Its words on the hint line (WP11): "Step 5: 40 % · drag · click top: slide". */
+            /** Its words on the hint line (WP11): "Step 5: 40 % · drag · click top: slide"; past Length "Step 12: 40 %,
+                not played (Length 8) · drag · click top: slide". */
             [[nodiscard]] juce::String hint() const
             {
                 auto text = value != nullptr ? value->getCurrentValueAsText().trim() : juce::String();
                 if (text.endsWith("%") && ! text.endsWith(" %"))
                     text = text.dropLastCharacters(1).trimEnd() + " %";
-                return "Step " + juce::String(index + 1) + (text.isNotEmpty() ? ": " + text : juce::String()) + dot + "drag" + dot + "click top: slide";
+                return "Step " + juce::String(index + 1) + (text.isNotEmpty() ? ": " + text : juce::String())
+                       + (shownPlayed ? juce::String() : ", not played (Length " + juce::String(steps.length()) + ")") + dot + "drag" + dot + "click top: slide";
             }
 
             bool setFromOutside(float travel, juce::String& said) override
@@ -1018,7 +1027,7 @@ namespace coolsynth::panel
                 g.drawRoundedRectangle(area.reduced(0.5f), 2.5f, 1.0f);
                 g.fillRect(1.0f, 46.0f, area.getWidth() - 2.0f, 1.0f);
                 const float v = juce::jlimit(-1.0f, 1.0f, shownValue), h = std::abs(v) * 0.46f * 90.0f;
-                g.setColour(p.lfo);
+                g.setColour(shownPlayed ? p.lfo : p.lfo.withMultipliedAlpha(pastLengthAlpha)); // past Length: not played, pale
                 g.fillRoundedRectangle(3.0f, v >= 0.0f ? 46.0f - h : 46.0f, area.getWidth() - 6.0f, h, 2.0f);
                 if (shownSlide)
                 {
@@ -1123,6 +1132,7 @@ namespace coolsynth::panel
         {
             auto& state = row.rack.processor().getValueTreeState();
             const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+            lengthParameter = state.getParameter(pv::stepParameterId(part, "length"));
             for (int i = 0; i < 16; ++i)
             {
                 auto& bar = *bars[static_cast<std::size_t>(i)];
@@ -1140,8 +1150,15 @@ namespace coolsynth::panel
                 (void) bar->refresh();
         }
 
+        /** The steps the sequencer plays, 1 to 16: its Length. */
+        [[nodiscard]] int length() const
+        {
+            return lengthParameter != nullptr ? juce::jlimit(1, 16, juce::roundToInt(lengthParameter->convertFrom0to1(lengthParameter->getValue()))) : 16;
+        }
+
         ModulatorRow& row;
         std::vector<std::unique_ptr<Bar>> bars;
+        juce::RangedAudioParameter* lengthParameter = nullptr;
     };
 
     ModulatorRow::ModulatorRow(Context c, Rack& r) : Section(std::move(c)), rack(r)
@@ -1427,6 +1444,7 @@ namespace coolsynth::panel
                 rack.map().add("modrow.step." + juce::String(i + 1), bar, [&bar]
                 {
                     return "step " + juce::String(bar.index + 1) + " = " + juce::String(bar.shownValue, 2) + (bar.shownSlide ? ", slides" : "")
+                           + (bar.shownPlayed ? juce::String() : ", not played (past Length, drawn pale)")
                            + " (a value from 0 to 1 sets it; a click makes it slide or not)";
                 });
             }
