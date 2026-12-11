@@ -221,6 +221,9 @@ public:
     // Every UI gesture becomes one undo step automatically. Bulk edits (preset,
     // init, load) are wrapped in performUndoableEdit() so they become one step too.
     void performUndoableEdit(const juce::String& label, const std::function<void()>& edit);
+    /** A MIDI learn or a Remove MIDI mapping as one undo step (0.9.3): `edit` changes the controller's mapping, and an
+        undo or a redo of the step puts the whole mapping back as it was. Other steps leave the mapping alone. */
+    void performUndoableControllerEdit(const juce::String& label, const std::function<void()>& edit);
     bool canUndo() const noexcept { return undoHistory.canUndo(); }
     bool canRedo() const noexcept { return undoHistory.canRedo(); }
     juce::String getUndoLabel() const { return undoHistory.getUndoLabel(); }

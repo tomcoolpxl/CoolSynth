@@ -8,6 +8,26 @@ namespace coolsynth::midi
 {
     std::array<std::atomic<std::uint64_t>, 2 * 16 * 2> ControllerSetup::linked {};
     std::atomic<bool> ControllerSetup::learningNow { false };
+    std::atomic<int> ControllerSetup::keysChannel { 0 };
+
+    namespace
+    {
+        /** K13: what a reserved control is, as a learn says when one comes: "CC 1 is the mod wheel". */
+        juce::String reservedWords(const ControlId& control)
+        {
+            juce::String what;
+            switch (control.number)
+            {
+                case 0: case 32: what = "bank select"; break;
+                case 1: what = "the mod wheel"; break;
+                case 6: case 38: what = "data entry"; break;
+                case 64: what = "the sustain pedal"; break;
+                case 98: case 99: case 100: case 101: what = "an NRPN or RPN number"; break;
+                default: what = "a channel mode message"; break;
+            }
+            return "CC " + juce::String(control.number) + " is " + what + " and stays with the sound: use another control";
+        }
+    }
 
     std::optional<ControllerEvent> toControllerEvent(const juce::MidiMessage& message) noexcept
     {
@@ -82,6 +102,7 @@ namespace coolsynth::midi
         foundProfile = {};
         knowsOpenInputs = false;
         openInputs.clear();
+        keysChannel.store(0, std::memory_order_relaxed);
         publish();
     }
 
@@ -300,17 +321,42 @@ namespace coolsynth::midi
         const auto event = toControllerEvent(message);
         if (! event || isReserved(event->control))
             return false;
-        return learningNow.load(std::memory_order_relaxed) || isLinked(event->control);
+        const bool taken = learningNow.load(std::memory_order_relaxed) || isLinked(event->control);
+        // a note the sound plays: the keys' channel (K14)
+        if (! taken && message.isNoteOn())
+            keysChannel.store(message.getChannel(), std::memory_order_relaxed);
+        return taken;
     }
 
     bool ControllerSetup::wanted(const juce::MidiMessage& message) noexcept
     {
         const auto event = toControllerEvent(message);
-        if (! event || isReserved(event->control))
+        if (! event)
             return false;
+        // while learning, a reserved control too: the learn says what it is (K13); the sound keeps it (takesFromSound)
         if (learningNow.load(std::memory_order_relaxed))
             return ! (event->note && event->value == 0);
-        return isLinked(event->control);
+        return ! isReserved(event->control) && isLinked(event->control);
+    }
+
+    int ControllerSetup::keysChannelNow() noexcept
+    {
+        const int channel = keysChannel.load(std::memory_order_relaxed);
+        return channel >= 1 && channel <= 16 ? channel : 1;
+    }
+
+    juce::String ControllerSetup::nothingHeardWords() const
+    {
+        const juce::String prefs(juce::CharPointer_UTF8("Prefs \xe2\x80\xba Audio and MIDI settings"));
+        if (! knowsOpenInputs) // a plugin: the host routes its MIDI
+            return "Nothing received. In the DAW, arm or select this track and check its MIDI input";
+        if (openInputs.isEmpty())
+            return "Nothing received: no MIDI input is on. Turn yours on in " + prefs;
+        juce::StringArray names;
+        for (int i = 0; i < std::min(2, openInputs.size()); ++i)
+            names.add(openInputs[i]);
+        return "Nothing received from " + names.joinIntoString(" or ") + (openInputs.size() > 2 ? juce::String(" and others") : juce::String())
+             + ". Is your controller's input on in " + prefs + "?";
     }
 
     // ---- Learning ---------------------------------------------------------------------------------------------
@@ -324,6 +370,10 @@ namespace coolsynth::midi
         onProgress = std::move(progress);
         candidate.reset();
         values.clear();
+        learnStartMs = juce::Time::getMillisecondCounterHiRes();
+        toldWhyNothing = false;
+        heardSomething = false;
+        reservedSaid.reset();
         learning.store(true, std::memory_order_relaxed);
         learningNow.store(true, std::memory_order_relaxed);
         if (learnTimer == nullptr)
@@ -355,12 +405,32 @@ namespace coolsynth::midi
     void ControllerSetup::hear(const ControllerEvent& event, const void* source)
     {
         // Only the controller of the CoolSynth that asked: a host feeding two CoolSynths would bring each move twice.
-        if (! isLearning() || source != learningOwner || isReserved(event.control))
+        if (! isLearning() || source != learningOwner)
             return;
+        heardSomething = true;
+        if (isReserved(event.control))
+        {
+            // the mod wheel, the sustain pedal: never learned, and the learn says why, once while it keeps coming (K13)
+            if (reservedSaid != event.control)
+            {
+                reservedSaid = event.control;
+                if (onProgress)
+                    onProgress(reservedWords(event.control));
+            }
+            return;
+        }
+        reservedSaid.reset();
         if (event.note)
         {
             if (event.value == 0)
                 return; // a release says nothing new
+            // a key of the keyboard is no button and no knob (K14): the keys' channel's notes are refused
+            if (event.control.channel == keysChannelNow())
+            {
+                if (onProgress)
+                    onProgress(expecting == Expect::press ? "That was a key: press a button or pad." : "That was a key: turn a knob.");
+                return;
+            }
             // A key or a pad: a button, at once.
             auto done = onHeard;
             stopAllLearning();
@@ -389,8 +459,19 @@ namespace coolsynth::midi
 
     void ControllerSetup::finishLearning(bool rested)
     {
-        if (! isLearning() || ! candidate.has_value() || values.empty())
+        if (! isLearning())
             return;
+        if (! candidate.has_value() || values.empty())
+        {
+            // nothing at all after 5 s: the likeliest reason, once (K13)
+            if (! heardSomething && ! toldWhyNothing && juce::Time::getMillisecondCounterHiRes() - learnStartMs >= 5000.0)
+            {
+                toldWhyNothing = true;
+                if (onProgress)
+                    onProgress(nothingHeardWords());
+            }
+            return;
+        }
         const double quiet = rested ? 1.0e9 : juce::Time::getMillisecondCounterHiRes() - lastHeardMs;
         // A button sends 127 down and 0 up (or one of them); a turn sends values that go somewhere.
         const bool buttonLike = values.size() <= 2

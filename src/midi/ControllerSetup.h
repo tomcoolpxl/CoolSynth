@@ -127,6 +127,8 @@ namespace coolsynth::midi
         void forgetOpenInputsForTesting() { knowsOpenInputs = false; openInputs.clear(); }
         /** Tests: judges what was heard now, as if the control had rested. */
         void finishLearningNow() { finishLearning(true); }
+        /** Tests (K13): the learning listening now started this long ago, in milliseconds. */
+        void learnStartedAgoForTesting(double milliseconds) { learnStartMs = juce::Time::getMillisecondCounterHiRes() - milliseconds; }
 
         // ---- Audio thread ---------------------------------------------------------------------------------------
         /** A message the sound must not have: a linked control's, or any control's while learning (D211). A note's
@@ -176,11 +178,20 @@ namespace coolsynth::midi
         std::optional<ControlId> candidate;
         std::vector<int> values;
         double lastHeardMs = 0.0;
+        double learnStartMs = 0.0;   // K13: when the learning listening now began
+        bool toldWhyNothing = false; // K13: said once a learning why nothing came
+        std::optional<ControlId> reservedSaid; // K13: the reserved control last named, said once while it keeps coming
         std::unique_ptr<juce::TimedCallback> learnTimer;
 
         // Linked controls for the audio thread: [kind][channel 0-15] as 128 bits each (D211).
         static std::array<std::atomic<std::uint64_t>, 2 * 16 * 2> linked;
         static std::atomic<bool> learningNow;
+        static std::atomic<int> keysChannel; // K14: the channel the last note that played the sound came on, 0 none yet
         [[nodiscard]] static bool isLinked(const ControlId& control) noexcept;
+        /** K14: the keys' channel, the last one a note played the sound on; channel 1, the commonest, before any. */
+        [[nodiscard]] static int keysChannelNow() noexcept;
+        /** K13: why a learn has heard nothing yet, the likeliest reason first. */
+        [[nodiscard]] juce::String nothingHeardWords() const;
+        bool heardSomething = false; // K13: anything at all came while this learning listened
     };
 }

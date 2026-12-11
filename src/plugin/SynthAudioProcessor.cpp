@@ -3671,6 +3671,9 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
         levelFilesWithoutGain();
         structureChanged();
     }
+    // a learn's or a Remove's step: the controller's mapping as the step found it (0.9.3)
+    if (snapshot.controllers.isNotEmpty())
+        coolsynth::midi::ControllerSetup::instance().setMap(coolsynth::midi::ControllerMap::fromVar(juce::JSON::parse(snapshot.controllers)));
 }
 
 void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const std::function<void()>& edit)
@@ -3692,6 +3695,27 @@ void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const s
     // a slot's own file chosen with its values as they were (a file for a file, WP10 chunk 11) is a step too, and so is
     // a change of the names alone (a load of a sound whose settings are the same, WP14)
     undoHistory.commitEdit(captureNormalisedValues(), userFilesText() != filesBefore || shownNames() != namesBefore);
+    reopenHeldStep(held);
+}
+
+namespace
+{
+    juce::String controllerMappingText()
+    {
+        return juce::JSON::toString(coolsynth::midi::ControllerSetup::instance().map().toVar(), true);
+    }
+}
+
+void SynthAudioProcessor::performUndoableControllerEdit(const juce::String& label, const std::function<void()>& edit)
+{
+    jassert(juce::MessageManager::existsAndIsCurrentThread());
+    const bool held = closeOpenStep();
+    auto before = captureSnapshot(label);
+    before.controllers = controllerMappingText();
+    const auto mappingBefore = before.controllers;
+    undoHistory.beginEdit(std::move(before));
+    edit();
+    undoHistory.commitEdit(captureNormalisedValues(), controllerMappingText() != mappingBefore);
     reopenHeldStep(held);
 }
 
@@ -3721,7 +3745,10 @@ bool SynthAudioProcessor::undo()
         undoHistory.commitEdit(captureNormalisedValues());
     activeGestureCount = 0;
 
-    restoreSnapshot(undoHistory.popUndo(captureSnapshot({})));
+    auto now = captureSnapshot({});
+    if (undoHistory.undoHasControllers()) // a learn's or a Remove's step: the mapping as it is now goes to redo
+        now.controllers = controllerMappingText();
+    restoreSnapshot(undoHistory.popUndo(std::move(now)));
     return true;
 }
 
@@ -3730,7 +3757,10 @@ bool SynthAudioProcessor::redo()
     if (! undoHistory.canRedo() || gestureHeld())
         return false;
 
-    restoreSnapshot(undoHistory.popRedo(captureSnapshot({})));
+    auto now = captureSnapshot({});
+    if (undoHistory.redoHasControllers())
+        now.controllers = controllerMappingText();
+    restoreSnapshot(undoHistory.popRedo(std::move(now)));
     return true;
 }
 

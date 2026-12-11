@@ -183,8 +183,29 @@ namespace coolsynth::midi
         if (parameterId.isEmpty() || isReserved(control))
             return;
         forget(parameterId);
-        letGo(*this, control);
+        // another setting lets the control go; a place keeps it under the setting, and has it back when the setting is
+        // removed (K5: knob 1 of a ready profile learned on Cutoff, then Remove, was dead)
+        settings.erase(std::remove_if(settings.begin(), settings.end(),
+                                      [&control](const SettingLink& l) { return sameControl(l.control, control) || sameControl(control, l.control); }),
+                       settings.end());
         settings.push_back({ parameterId, control, encoding });
+    }
+
+    const SettingLink* ControllerMap::settingOver(const ControlId& control) const noexcept
+    {
+        for (const auto& link : settings)
+            if (sameControl(link.control, control) || sameControl(control, link.control))
+                return &link;
+        return nullptr;
+    }
+
+    bool ControllerMap::placeHeld(Place place) const noexcept
+    {
+        // linked, and at least one of its controls not taken by a learned setting
+        for (const auto& link : places)
+            if (link.place == place && settingOver(link.control) == nullptr)
+                return true;
+        return false;
     }
 
     void ControllerMap::forget(Place place)

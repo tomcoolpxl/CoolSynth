@@ -8,6 +8,7 @@
 #include "presets/MySounds.h"
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
+#include "midi/ControllerSetup.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Editor.h"
 #include "plugin/panel/KeysRow.h"
@@ -336,10 +337,13 @@ namespace coolsynth::panel
     {
         // where the pointer rests, before anything is laid out again: no effect card moves under it (WP15 bundle 7)
         cards->pointerOn(hovered.getComponent());
-        // Only the sections in view: one coming into view looks again then (layOut)
-        if (const auto e = synth.structureEpoch(); e != seenStructure)
+        // Only the sections in view: one coming into view looks again then (layOut). A learn or a Remove changes which
+        // hardware knob holds which card knob: the cards' numbers follow it at once (K5).
+        const int controllerSetup = coolsynth::midi::ControllerSetup::instance().revision();
+        if (const auto e = synth.structureEpoch(); e != seenStructure || controllerSetup != seenControllerSetup)
         {
             seenStructure = e;
+            seenControllerSetup = controllerSetup;
             // the slots each layer has filled: a compact row's height can follow (WP06)
             cards->noteFilled();
             if (designHeight() != getHeight())
