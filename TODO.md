@@ -727,9 +727,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Warning C4458 at `SampleGenerator.h:343` (`backwards` hides a member).
     - CoolSynthRender with a sampled instrument sometimes writes its file and then does not exit, with several
       renders at once; batch scripts have to stop it themselves.
-    - A Wavetable card playing a user's own table still draws the factory frame.
+    - ~~A Wavetable card playing a user's own table still draws the factory frame.~~ It draws the table's own frame (0.9.6 bundle 7).
     - `Matrix::sourceColour` is private, so the rack cannot share it.
-    - The SVF's character modes are not shown on the screens, and its LP draws the ladder's LP24 curve.
+    - ~~The SVF's character modes are not shown on the screens, and its LP draws the ladder's LP24 curve.~~ The SVF draws its own response and its SID characters (0.9.6 bundle 6); its Clean HP stays for item 65.
     - Dialog shadows: the drawing's page uses 4 and 9 px, the app's float shadow 5 and 11; the app's was kept.
     - The unfolded card keeps the plate's edge (it is a card, not a box), and the typing box stays a set-in well;
       neither has the D421 box edge.
@@ -946,9 +946,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       not the file's name (`Rack.cpp`, `RackChooser::refresh` reads `getCurrentValueAsText`). To check through the
       MCP server and fix.~~ Fixed in `Rack.cpp`.
 52. Left by WP09's run, bundles 1 to 3 (2026-12-06, D444, D445, D449; app 0d14d18, 636daa3, 6bd0e58), not done:
-    - A very narrow card where one small knob can take the dragged source and another cannot is not drawn (D444):
+    - ~~A very narrow card where one small knob can take the dragged source and another cannot is not drawn (D444):
       nothing is built for it, and the card does not light. Seen with Step Seq over the master's Delay, whose Mode
-      takes nothing.
+      takes nothing.~~ The knobs that can take it light, each with a ring (0.9.6 bundle 6).
     - A drag's frame in Debug at 175 % is over WP08's budget of 3 ms: a move 6.0 to 7.6 ms median, the board under
       the copy most of it, the drag's own drawing 0.3 ms. Not measured in Release. In `REVISIT.md`.
     - Not measured: a drag with every slot filled, and every knob in view modulated and moving at once. The drag was
@@ -1025,12 +1025,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       take one median of nine~~ Done: they take the best of five such medians (`tests/PaintTiming.h`), the limits
       unchanged.
 57. Left by the run after package 12 (2026-12-06, TODO 51 to 56), not done:
-    - `Modulate with ›` separates its sources with rules, not heads, so a screen reader hears one flat list of
-      sources there; the Matrix's Source and Scaled by menus have their heads as groups.
-    - A sound the list's cursor loads (D389) is not said, its notice included: a combination's `Supersaw uses both
+    - ~~`Modulate with ›` separates its sources with rules, not heads, so a screen reader hears one flat list of
+      sources there; the Matrix's Source and Scaled by menus have their heads as groups.~~ Its four groups are named for a screen reader (0.9.6 bundle 6).
+    - ~~A sound the list's cursor loads (D389) is not said, its notice included: a combination's `Supersaw uses both
       layers: A and B replaced.` shows on the hint line but a screen reader does not hear it while the row has the
-      focus. In `REVISIT.md`.
-    - Warnings left in a whole build of the test program (2026-12-06), none new: about 100 C4458 `name` hides
+      focus. In `REVISIT.md`.~~ Its notice is said (0.9.6 bundle 6).
+    - ~~Warnings left in a whole build of the test program (2026-12-06), none new: about 100 C4458 `name` hides
       `juce::UnitTest`'s member in the tests (ClickDetector, Controller, Determinism, InterfaceModel, McpServer, the
       Panel tests); C4456 in Determinism, McpServer 907, PanelOldParts, PanelRack; C4458 in `PartParameters.cpp`
       535 and 547, `PlayStrip.cpp` 1204, `Rack.cpp` 1860, 3776, 4399, 4426, `Editor.cpp` 473, `Knob.cpp` 361; C4459
@@ -1039,9 +1039,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       `CircuitWatch.h` 261 (the 808's board feed, left to its session); C4459 in the engine's `CircuitWdf.h` 275 and
       JUCE's `juce_SmoothedValue.h`. The engine's C4458 in `SampleGenerator.h` is fixed. Also a C4244 (int to float
       in a `std::pair`, MSVC's `<utility>` 274) from a file that includes `InterfaceModel.h`, seen when that header
-      changed; not from `InterfaceModel.cpp` or `PanelEditor.cpp`, its source not traced.
+      changed; not from `InterfaceModel.cpp` or `PanelEditor.cpp`, its source not traced.~~ Cleaned up in 0.9.6 bundle 8, but the engine's and JUCE's.
     - The old panel's parts still in the code: `turnKnob`, `turnPageKnob`, the section pages and `cpuSummary` (their
-      tests use them), `turnMain`, `pressMain`, `back` (the MiniLab and the MCP's controller tool); item 55.
+      tests use them), `turnMain`, `pressMain`, `back` (the MiniLab and the MCP's controller tool); item 55. 0.9.6 bundle 8 removed `turnPageKnob`, `cpuSummary` and the effects-place row; the rest stays.
     - The end runs (app f857b20, engine e66ea2e): the app's suite without the bank-wide guard 764 tests, 0 failures,
       1943 s; the click run (`COOLSYNTH_CLICK_ALL=1`, the guard included) 16 tests, 0 failures, 1427 s; the engine's
       suite 416 tests, 0 failures, 227 s. The CRT's leak dump at exit is still there. CoolSynth 303 and 808 are not
@@ -1192,47 +1192,47 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
 62. Found by the editing builder on the way to 0.9.2, not built:
     - ~~A card's knob still shows the band of a routing bypassed in the Matrix.~~ Drawn pale; "Matrix (WP16)" holds
       it (0.9.2 controller bundle 2).
-    - The Matrix grid cuts long setting names before x 207; where two knobs stand in one column, the upper one's
-      number nearly touches the lower one's tick marks (as drawn).
+    - ~~The Matrix grid cuts long setting names before x 207; where two knobs stand in one column, the upper one's
+      number nearly touches the lower one's tick marks (as drawn).~~ Two lines (0.9.6 bundle 2).
       - WP22 (the polish paper) proposed for the grid an ellipsis and rows of 44; the user's pick for 0.9.6 (two
         lines, the rows as they are) replaces that part of WP22.
-    - The grid's knob is added only by a double-click on a socket; the paper's "drag up from a socket to add and
-      turn in one move" is not built.
-    - A notice from the last action ("Modulation added", a removal) stays on the hint line over a new drag's words
-      until it times out; the box's × now gives one too, so it comes up more often.
-    - The modulator row's old view in the effects' place (`modRowFx`, `showEffectsAgain` in Rack.cpp) can no longer
-      be reached since a chip unfolds the row (E15); dead code to remove.
-    - The Matrix list's amount bar still types on a double-click of its number and sets 0 on a double-click
-      elsewhere, where every knob now resets on a double-click and types on Ctrl-click (bundle 6).
-    - A card's "20.00 kHz" already touches the screen's edge beside it, unlocked too (older than bundle 6).
-    - A Sample slot copied and pasted keeps only the instrument's fraction: the clipboard carries no name (bundle
-      7 keeps it by name in sounds and projects). Harmless until an instrument is added mid-list.
-    - The sound list starts a new room whenever the room name changes, so a sound added after 0.9.0 to any room
+    - ~~The grid's knob is added only by a double-click on a socket; the paper's "drag up from a socket to add and
+      turn in one move" is not built.~~ A drag from a socket adds and turns it (0.9.6 bundle 2).
+    - ~~A notice from the last action ("Modulation added", a removal) stays on the hint line over a new drag's words
+      until it times out; the box's × now gives one too, so it comes up more often.~~ A source's drag clears it (0.9.6 bundle 4).
+    - ~~The modulator row's old view in the effects' place (`modRowFx`, `showEffectsAgain` in Rack.cpp) can no longer
+      be reached since a chip unfolds the row (E15); dead code to remove.~~ Removed (0.9.6 bundle 8).
+    - ~~The Matrix list's amount bar still types on a double-click of its number and sets 0 on a double-click
+      elsewhere, where every knob now resets on a double-click and types on Ctrl-click (bundle 6).~~ It clicks as a knob does (0.9.6 bundle 2).
+    - ~~A card's "20.00 kHz" already touches the screen's edge beside it, unlocked too (older than bundle 6).~~ "20.0 kHz" (0.9.6 bundle 1).
+    - ~~A Sample slot copied and pasted keeps only the instrument's fraction: the clipboard carries no name (bundle
+      7 keeps it by name in sounds and projects). Harmless until an instrument is added mid-list.~~ The clipboard carries the name (0.9.6 bundle 5).
+    - ~~The sound list starts a new room whenever the room name changes, so a sound added after 0.9.0 to any room
       but Atelier would show as a second copy of its room at the end (against WP14's K17 note: a later sound is
-      listed inside its room). `src/plugin/AuditionEditor.cpp`, unused, still lists in bank order.
+      listed inside its room). `src/plugin/AuditionEditor.cpp`, unused, still lists in bank order.~~ Rooms are kept together (0.9.6 bundle 5); `AuditionEditor` is removed (bundle 8).
     - Found by the controllers builder on the way to 0.9.2, not built:
       - ~~A learn or a forget is no undo step (the keeping paper); in a host that keeps Ctrl+Z it cannot be taken
         back.~~ Each is one step in 0.9.3; "Controller (0.9.3)" holds it.
-      - With the lid open and no card open, knobs 5 to 8 stay on the macros: the hand-off (K10) is for the closed lid.
-      - A browse knob learned while turned only left and fast (61 and 62, never 63) is taken for offset-gap.
-      - The first start after an upgrade from 0.9.0 opens every MIDI input once: 0.9.0 kept no list of inputs seen.
+      - ~~With the lid open and no card open, knobs 5 to 8 stay on the macros: the hand-off (K10) is for the closed lid.~~ They hand off whenever no card is open (0.9.6 bundle 3).
+      - ~~A browse knob learned while turned only left and fast (61 and 62, never 63) is taken for offset-gap.~~ A turn is guessed only once it went both ways (0.9.6 bundle 3).
+      - ~~The first start after an upgrade from 0.9.0 opens every MIDI input once: 0.9.0 kept no list of inputs seen.~~ It marks the inputs present as seen (0.9.6 bundle 3).
       - ~~After a saved sound loads, the host's program still names the last factory sound: a VST3 program list
         holds factory sounds only (K17's numbers).~~ In 0.9.3 the list's last entry names it; "Keeping (0.9.3)"
         holds it.
-      - The paper's "Into" (the browser's target for a card) is not kept with the project; the lid, tab and scale are.
-      - Escape, Backspace and Enter on the closed lid's list follow the arrows' rule in a host: only after a click on
-        the list.
+      - ~~The paper's "Into" (the browser's target for a card) is not kept with the project; the lid, tab and scale are.~~ Kept with a DAW's project (0.9.6 bundle 3).
+      - ~~Escape, Backspace and Enter on the closed lid's list follow the arrows' rule in a host: only after a click on
+        the list.~~ As intended: the arrows' rule (0.9.6, struck only).
     - Found by the 0.9.3 builder, not built:
-      - The CPU reading's yellow and red (D406) read below 4.5 to 1: red at 90 % is 3.5 on silver and 4.2 on
-        graphite. "NO AUDIO" has its own darker and lighter reds (4.7 and 5.3).
-      - The room line's longest case, "A Conservatory · B Observatory · Velocity split 127", is about 285 wide in a
-        room of 252 while Revert shows, and is cut. Solo takes the layer mode's place, so it adds nothing.
-      - With the library missing, the closed lid's sound-list row of a saved sound that needs it is not greyed,
-        while its My sounds row in the browser is; whether factory sounds grey on the closed lid was not checked.
+      - ~~The CPU reading's yellow and red (D406) read below 4.5 to 1: red at 90 % is 3.5 on silver and 4.2 on
+        graphite. "NO AUDIO" has its own darker and lighter reds (4.7 and 5.3).~~ 4.7 to 1 or better in both looks (0.9.6 bundle 5).
+      - ~~The room line's longest case, "A Conservatory · B Observatory · Velocity split 127", is about 285 wide in a
+        room of 252 while Revert shows, and is cut. Solo takes the layer mode's place, so it adds nothing.~~ Cut with its whole words on the hint line, in REVISIT (0.9.6, struck only).
+      - ~~With the library missing, the closed lid's sound-list row of a saved sound that needs it is not greyed,
+        while its My sounds row in the browser is; whether factory sounds grey on the closed lid was not checked.~~ Greyed as in the browser (0.9.6 bundle 5).
     - Found by the 0.9.4 sound builder, not built:
-      - A generator at level 0 counts as an engine pill: Siren's Snarl (0.9.4) needs a silent saw in G3 to shake
+      - ~~A generator at level 0 counts as an engine pill: Siren's Snarl (0.9.4) needs a silent saw in G3 to shake
         its ladder, so the browser names it VA where it said Filter ("Engine pills" updated to VA). A pill rule
-        that skips a generator heard only through modulation would give Filter back.
+        that skips a generator heard only through modulation would give Filter back.~~ Skipped unless modulation brings it in: Siren's Snarl reads Filter (0.9.6 bundle 5).
       - ~~"Panel: menus" and "Panel: the hint words" fail in 0.9.4's full app run (2411 s), and pass run alone (25 and
         4 groups, 0 failures) on the same build; no panel code changed in 0.9.4. Likely a key press reaching
         another window or a state left by an earlier group.~~ Found (0.9.5): "MCP server"'s key presses left the

@@ -198,3 +198,20 @@ Add a line whenever something is settled for now; take it out when it has been l
 - SAVE stands 8 after the sound's "›" always, Revert after it; Ctrl+S is the app's only, as a DAW saves its project with it (Surge XT takes it inside a plugin when the host passes it). Look again if players in a DAW ask for Ctrl+S.
 - With SAVE the room line has 61 px less: 213 px in the app (138 while Revert shows), 266 in a DAW (191). A line wider than that is cut with an ellipsis and its whole words are on the hint line; a factory room and kind with a velocity split reach 273 px and two rooms with one 300 px, and are cut then. Look again if players miss the layer mode of an edited sound in the app.
 - The Pitch and Mod strips follow the wheels the sound hears from a keyboard or the host, channel ignored; the strips' own moves are not sent back to them; a strip held with the mouse does not follow. Look again if a second keyboard's wheels are seen fighting.
+
+## The things that confused, and the leftovers (0.9.6, settled by the builder)
+
+- A DAW lists every layer and effect setting with its place first; under 12 characters of room (VST3's short title) the setting alone. Look again if a DAW is seen cutting the place off where it has more room.
+- Where two knobs stand in one Matrix grid column, the upper one's number meets the lower one's tick marks, 0 px apart, as drawn. Look again if players see them touch.
+- The grid's long names take two lines, the type 12 px over the setting; the widest line ends at x 151, 62 px before the cells.
+- The Matrix list bar's hint reads "double-click: 0", as a knob's reads its default. Look again if players expect the bar's own default.
+- A missing user file is looked for once a second, from the panel's timer. Look again if a slow network drive is seen stalling the panel.
+- "Missing" is painted in the alarm red on the card's plate, the glass keeps its own red for dark. Graphite 6.05 and Silver 6.37 to 1.
+- The OUT meter says "Out: -inf dB" in silence, without "peak". Look again with a screen reader's user.
+- A drag's notice is cleared only when a source is dragged; other notices time out as before.
+- The browser's LOAD INTO is kept with a DAW's project, not in the app, which always opens with the browser closed.
+- An upgrade from 0.9.0 is told by a saved audio setup without a list of MIDI inputs seen; the inputs present then are marked seen and none opens more than the setup says. Look again if a player's keyboard stays closed after such an upgrade.
+- A sound the list's cursor loads always says its notice, even while its row says its name. Look again if Narrator users find the two too much.
+- A narrow effect card's small knobs that can take a source get rings of 13.5 px radius each. Look again if they crowd the knob names.
+- The SVF's clean HP keeps the drawing's path; its LP and the SID characters are drawn from the filter's own response. The clean HP goes with 0.9.7's screens (TODO 65).
+- The cards' screens read a user's file or a library instrument on a worker; reading an instrument's outline marks its style wanted, so it stays in memory as if played. Look again if memory use with many library sounds open grows.

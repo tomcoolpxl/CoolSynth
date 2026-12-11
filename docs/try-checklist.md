@@ -1,6 +1,6 @@
 # Trying the app: what to look at
 
-The copy to try is `build\try\CoolSynth.exe`, 0.9.5 of 11 December: the computer keys, Tap and the app's tempo, the first start, Save and a macro's targets, on top of 0.9.2 to 0.9.4.
+The copy to try is `build\try\CoolSynth.exe`, 0.9.6 of 11 December: the names a DAW lists, the Matrix grid's two lines, the guided setup from Knob 1 with Cancel, Missing files, and the leftovers, on top of 0.9.2 to 0.9.5.
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
 Each line says what to do, then what should happen.
 
@@ -113,7 +113,7 @@ The keys:
 ## Drag to modulate
 
 - Drag LFO 1 from the strip toward the cards: every knob that can take it lights with a full ring in LFO 1's colour, a compact bar its edge. No effect lights: a voice's LFO never reaches one.
-  - Drag GLOBAL LFO 1: the effects light too, a very narrow effect card by its outline.
+  - Drag GLOBAL LFO 1: the effects light too, a very narrow effect card by its outline. Drag Step Seq over a very narrow Delay: the knobs that can take it light with a ring each, Mode does not.
   - Over a knob the hint line says what a drop does, or why not, as "LFO 1 can't modulate <name>."
   - Drop on a knob: the hint line reads "Modulation added: LFO 1 → <the knob>: +25 %" and the knob's box opens beside the knob.
   - Drop on nothing: "No modulation added." Escape during a drag cancels it.
@@ -168,6 +168,8 @@ On a card's head:
   - Does a file of yours sit too loud or too quiet against the presets?
 - A folder of WAVs in the User folder: it plays as a kit, one file per key.
 - The Grain card has NORMALIZE too.
+- Rename your file while a sound plays it: within a second the card and the display read Missing in red, the hint line the file's path. Name it back: the file's name returns.
+- Your own file on a Sample card, your own table on a Wavetable card: the card's screen draws them, not the factory picture.
 
 ## The keyboard
 
@@ -231,9 +233,10 @@ Plugged in:
 - An endless knob on a list setting (a type, a pattern): does it feel sticky?
 
 The guided setup, Prefs > MIDI CONTROLLER > SET UP… > START…:
-- 17 steps: Browse knob, Browse knob press, Page button, Knob 1 to 8, Layer A, Layer B, Effects, Volume, Shift, Back.
+- 17 steps: Knob 1 to 8, Browse knob, Browse knob press, Page button, Layer A, Layer B, Effects, Volume, Shift, Back.
 - Each shows "Step 3 of 17", what to move, "Current: …" and "Waiting for input…"; a control moved: "Got it: CC 21 ch 1." and the next step a moment later.
-- BACK, SKIP, DONE; Escape goes back to the card.
+- BACK, SKIP, CANCEL, DONE; Escape goes back to the card.
+- Learn two knobs, then CANCEL: the knobs do what they did before START.
 - A button at the Browse knob step: the next step asks for the button that steps right.
 - A button at a knob's step: "That was a button, but this needs a knob. Turn a knob, or press Skip."
 
@@ -270,6 +273,11 @@ A Novation Circuit or Circuit Tracks (a colleague has one):
 ## In the hosts
 
 In FL Studio, Live and REAPER, the VST3 and the CLAP. Bitwig waits (D380); the Mac waits (D376).
+
+The names a DAW lists (0.9.6), in Live, Bitwig, Cubase, REAPER and FL Studio, where you have them:
+- Open a project saved with 0.9.5 that automates a filter's cutoff: the lane now reads "A P1 Cutoff" (or the setting alone where the DAW has little room), and still moves the same knob.
+- Change P1's type: does the lane's name follow at once, or only after the plugin's parameter list is opened again?
+- Right-click a knob, `Host ›`: the two dim lines name what the DAW lists.
 
 In each:
 - A new CoolSynth's window opens at its design size, made smaller to fit the screen; the lid grows it.
