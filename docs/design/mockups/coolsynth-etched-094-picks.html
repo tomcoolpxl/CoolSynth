@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth 0.9.4: the computer keyboard, the tempo, the opening</title>
+<!-- WP19 (docs/design/interface-packages/WP19-playing-without-a-keyboard-proposals.md): the three picks of 0.9.4 (WP18's
+     part on 0.9.4, D473). Part 1, the computer keyboard as piano keys (U3, U5, TODO 34); part 2, where the tempo sits, with
+     Tap (U7, TODO 25, D235); part 3, what the very first start shows (TODO 63, D212). Three options each, every picture at
+     the panel's true size in Graphite and Silver, from the measures as built: the top bar (src/plugin/panel/PlayStrip.cpp,
+     bar 10 to 36, Prefs at 1204, gaps 8, the room line from 449), the glass (17, 57, 1246 by 112), the hint line (y 519 to
+     545, its words from 17, the fold's words ending at 1263, Board.cpp and KeysRow.cpp), the keys (ground 105 to 1263, keys
+     107 to 1261, 35 white keys from C2, black keys 32 long at JUCE's places), Preferences (Prefs.cpp: plate 760, columns
+     345 and 346, rows 42 and 63, gaps 16). The kit (caps, wells, silk lettering, plates, the hint line's type) is loaded
+     from coolsynth-styles.html, coolsynth-etched-arcs.html and coolsynth-etched-window.html with the loader of
+     coolsynth-etched-controller-mapping.html. The glass is drawn with the constants of coolsynth-etched-live-picture.html's
+     glass(). What is this page's own is marked so. ?part=1, 2 or 3 shows one part in one look (&look=silver), for the
+     pictures sent with the questions. window.__test() returns { ok, fails }; window.__measures() the contrasts and offsets. -->
+<style>
+  /* ---- the page around the pictures, after coolsynth-etched-controller-mapping.html ---- */
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #doc { padding: 16px 18px 60px; }
+  #doc h1 { margin: 0 0 8px; font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc h2.part { margin: 36px 0 6px; padding-top: 14px; border-top: 3px double #3a362f; font: 600 20px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc h3.sub { margin: 26px 0 4px; font: 600 15px/1.25 system-ui, "Segoe UI", sans-serif; color: #c9c2b4; }
+  #doc p.ask { margin: 6px 0; max-width: 1240px; font: 400 15px/1.4 system-ui, "Segoe UI", sans-serif; color: #e9e4d8; }
+  #doc .way { display: flex; align-items: baseline; gap: 12px; margin: 30px 0 6px; }
+  #doc .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .way .wt { font: 600 16px/1.2 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .rec-badge { display: inline-block; margin-left: 10px; padding: 3px 8px; border-radius: 3px; background: #e8742a; color: #14110c; font: 700 12px/1 system-ui, sans-serif; vertical-align: 3px; }
+  #doc p.fact { margin: 4px 0 0; max-width: 1240px; font: 400 13px/1.38 system-ui, "Segoe UI", sans-serif; color: #b9b2a4; }
+  #doc p.fact b { color: #ebe6da; font-weight: 600; }
+  #doc p.src { font-size: 12px; color: #9a917f; }
+  #doc .pics { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 12px; }
+  #doc figure.pic { margin: 0; }
+  #doc figure.pic figcaption { margin: 0 0 5px; font: 600 12px/1 system-ui, sans-serif; color: #9a917f; }
+  #doc #result { margin: 8px 0; padding: 8px 12px; border: 1px solid #3a362f; border-radius: 6px; font: 500 13px/1.4 ui-monospace, Consolas, monospace; }
+  #doc ul.meas { margin: 6px 0 0; padding-left: 18px; max-width: 1240px; font: 400 12.5px/1.45 ui-monospace, Consolas, monospace; color: #b9b2a4; }
+  /* the pictures sent alone (?part=N): bigger letters, no facts */
+  body.shot #bar, body.shot #result, body.shot ul.meas { display: none; }
+  body.shot #doc { padding: 14px 10px 16px; }
+  body.shot #doc .way { margin: 18px 0 4px; }
+  body.shot #doc .way .wl { font-size: 40px; }
+  body.shot #doc .way .wt { font-size: 18px; }
+  body.shot #doc figure.pic figcaption { font-size: 13px; }
+
+  /* ---- a crop of the panel at true size: a window onto a 1280 board in design pixels (controller-mapping.html) ---- */
+  .crop.frame { display: block; position: relative; overflow: hidden; padding: 0; border: 0; border-radius: 0; gap: 0; }
+  .crop > .board { position: absolute; left: 0; top: 0; width: 1280px; height: 700px; }
+  .ab { position: absolute; }
+  .rule { position: absolute; left: 0; width: 1280px; height: 1px; background: var(--line); }
+  /* copied from coolsynth-etched-questions-13.html: the dialogs' edge (D421, Skin boxEdge) */
+  .sk-etched { --edge2: #6e675a; }
+  .sk-etched.lt { --edge2: #0e0f11; }
+
+  /* ---- this page's own, each reusing a kit part ---- */
+  /* the hint line's words (.hintline of coolsynth-etched-window.html: system-ui 500 12, dim) */
+  .hintw { font: 500 12px/1 system-ui, "Segoe UI", sans-serif; color: var(--dim); white-space: nowrap; }
+  /* the keys' group on the hint line: silk words as "▾ Hide the keys" is, a lens (.lens) for on, values as a knob's (.kv) */
+  .kgrp { display: flex; align-items: baseline; gap: 16px; height: 26px; box-sizing: border-box; padding-top: 5.25px; }
+  .kit { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 0; white-space: nowrap; }
+  .kit .lens { align-self: center; margin-right: 2px; }
+  /* a value in the mono face of a knob's value, in the lettering's ink as the top bar's CPU reading is (the knobs'
+     amber is for values on a plate) */
+  .sk-etched .kgrp .kit .kv { line-height: 1; color: var(--text); }
+  /* the keys (.keys of coolsynth-etched-window.html, as KeysRow.cpp draws them) */
+  .kground { background: #0c0c0d; border-radius: 4px; }
+  .wkey { background: linear-gradient(#fbfaf6, #e6e2d8); border-radius: 0 0 2px 2px; }
+  .bkey { background: #141416; border-radius: 0 0 2px 2px; }
+  /* a letter on a key: the silk face, in the other key colour (the keys look the same in both looks) */
+  .kl { position: absolute; left: 0; right: 0; text-align: center; font: 700 9.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; white-space: nowrap; }
+  .wkey .kl { bottom: 7px; color: #141416; }
+  .bkey .kl { bottom: 5px; color: #e6e2d8; }
+  /* PITCH and MOD (KeysRow.cpp: the names upright, 8 px, the wells 22 by 56) */
+  .wlab { font: 700 8px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+  .vwell { width: 22px; height: 56px; padding: 0; }
+  .vwell i { position: absolute; left: 2px; right: 2px; height: 6px; border-radius: 2px; background: var(--capink); opacity: .85; }
+  /* Preferences (coolsynth-etched-prefs.html: the plate, its title, the items' says line) */
+  .pplate { box-sizing: border-box; padding: 0; border-color: var(--edge2); box-shadow: inset 0 1px 0 var(--caplit), 0 5px 0 rgba(0,0,0,.45), 0 11px 0 rgba(0,0,0,.2); }
+  .lt .pplate { box-shadow: inset 0 1px 0 var(--caplit), 0 5px 0 rgba(0,0,0,.26), 0 11px 0 rgba(0,0,0,.11); }
+  .ptitle { font: 700 14px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+  .psays { font: 500 11.5px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); white-space: nowrap; }
+  .pdiv { position: absolute; width: 1px; background: var(--line); }
+  .new { outline: 1.5px dashed #1fd2ff; outline-offset: 3px; }
+  body.shot .new { outline-color: #1fd2ff; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth 0.9.4 · the computer keyboard, the tempo, the opening</b>
+  <span class="gap"></span><span class="tab" data-z="1">Measure at 1:1</span><span class="tab" data-z="dpr">Measure at 1 / device pixel ratio</span></div>
+<div id="main" style="display:none"></div>
+<div id="doc"></div>
+<script>
+(async () => {
+const Q = new URLSearchParams(location.search), SHOT = +(Q.get('part') || 0);
+if (SHOT) document.body.classList.add('shot');
+// ---- the loader, copied from coolsynth-etched-controller-mapping.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const own = document.head.querySelector('style');
+const addSheet = t => { const s = document.createElement('style'); s.textContent = t; document.head.insertBefore(s, own); };
+addSheet(stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]);
+addSheet(winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body[^{]*\{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '')
+  .replace(/#win\b/g, '.win').replace(/#skin\b/g, '.skn'));
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const scopeSilver = t => t.replace(/\.sk-etched/g, '.sk-etched.lt');
+addSheet(DARK + scopeSilver(SILVER));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+await Promise.all(['700 10px ArchivoSC', '500 13px PlexMono'].map(f => document.fonts.load(f)));
+await document.fonts.ready;
+
+// ---- copied from coolsynth-etched-controller-mapping.html: a cap, silk lettering ----
+const cap = (text, o = {}) => `<span class="cap2 ${o.cls || ''} ${o.hot ? 'hot' : ''} ${o.sq ? 'sq' : ''} ${o.big ? 'big' : ''}" ${o.attr || ''}>${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink, attr = '') => `<span class="silk ${ink ? 'ink' : ''}" ${attr}>${t}</span>`;
+
+// ---- measuring words as the kit sets them (the code's widthOf), in a hidden piece of panel ----
+const meas = document.createElement('section'); meas.className = 'look sk-etched skn';
+meas.style.cssText = 'position:absolute;left:-5000px;top:0;visibility:hidden;margin:0'; document.body.appendChild(meas);
+const wHtml = h => { meas.innerHTML = `<div style="display:inline-flex;position:absolute;white-space:nowrap">${h}</div>`; return meas.firstChild.getBoundingClientRect().width; };
+const wCls = (cls, t) => wHtml(`<span class="${cls}" style="padding:0;border:0;box-shadow:none;background:none">${t}</span>`);
+const capW = t => wCls('cap2', t), silkW = t => wCls('silk', t), hintW = t => wCls('hintw', t);
+// the words cut to a room as the glass cuts a name (live-picture.html cutTo): whole words, then "…"
+const cutFit = (w, s, room) => { if (w(s) <= room) return s; for (let n = s.length - 1; n > 0; n--) { const c = s.slice(0, n).trimEnd() + '…'; if (w(c) <= room) return c; } return ''; };
+
+// ===================================================================================================================
+// ---- the top bar as built (PlayStrip.cpp 36 to 83): y 10 to 36, gaps 8, Prefs at 1204 ----
+const BAR = { top: 10, h: 26, gap: 8, prefsX: 1204, prefsW: 59, sqW: 22, tempoW: 85, arpW: 60, roomX: 449 };
+BAR.panicW = Math.round(BAR.prefsW - capW('Prefs') + capW('Panic'));
+BAR.loadW = Math.max(44, Math.ceil(silkW('CPU 100%')));
+BAR.voicesW = Math.ceil(silkW('88/88 voices'));
+BAR.revertW = Math.ceil(2 + 22 + capW('Revert'));
+BAR.keysW = Math.ceil(2 + 22 + 7 + 7 + capW('Keys'));   // this page's own: a cap with its lens, as Arp's 60 is
+BAR.tapW = Math.ceil(2 + 22 + capW('Tap'));             // this page's own: a cap as Revert, without a lens
+// o: name, edited, room, tempo ('120.0'), noTempo, tap, keys ('on' | 'off'), host
+function barLayout(o) {
+  const L = {}, g = BAR.gap;
+  L.prefs = BAR.prefsX; L.panic = L.prefs - g - BAR.panicW; L.redo = L.panic - g - BAR.sqW; L.undo = L.redo - g - BAR.sqW;
+  L.load = L.undo - g - BAR.loadW; L.voicesR = L.load - g;
+  let x = L.load - g - BAR.voicesW - g;
+  if (!o.noTempo) { L.tempo = x - BAR.tempoW; x = L.tempo - g; }
+  if (o.tap && !o.host) { L.tap = x - BAR.tapW; x = L.tap - g; }
+  L.arp = x - BAR.arpW; x = L.arp - g;
+  if (o.keys) { L.keys = x - BAR.keysW; x = L.keys - g; }
+  L.roomEnd = x; L.room = o.edited ? BAR.roomX + BAR.revertW + g : BAR.roomX;
+  return L;
+}
+const at = (x, y, inner, attr = '') => `<div class="ab" style="left:${x}px;top:${y}px" ${attr}>${inner}</div>`;
+const capAt = (x, w, text, o = {}) => at(x, BAR.top, cap(`<span data-txt="${o.txt || 'cap'}" ${o.built ? 'data-built' : ''}>${text}</span>`, { ...o, cls: o.isNew ? 'new' : '', attr: `style="width:${w}px;justify-content:center" data-box="${o.box || text}"` }));
+function topBar(o = {}) {
+  const L = barLayout(o), name = o.name || 'Supersaw', room = o.room || 'Main Stage · Lead · Stack';
+  let h = '<div class="rule" style="top:46px"></div>';
+  h += at(17, BAR.top, `<span class="logo" data-txt="logo" data-built style="margin:0;display:flex;align-items:center;height:26px">COOL<b>SYNTH</b></span>`);
+  h += capAt(151, BAR.sqW, '‹', { sq: 1, built: 1, box: 'prev' }) + capAt(419, BAR.sqW, '›', { sq: 1, built: 1, box: 'next' });
+  h += at(181, BAR.top, `<span class="well name" data-box="name" style="width:230px;min-width:0"><span data-txt="name" data-built>${name}${o.edited ? ' (edited)' : ''}</span><i>▾</i></span>`);
+  if (o.edited) h += capAt(BAR.roomX, BAR.revertW, 'Revert', { built: 1, box: 'revert' });
+  const roomRoom = L.roomEnd - L.room, words = cutFit(silkW, room, roomRoom);
+  h += at(L.room, BAR.top, `<div data-box="room" style="width:${roomRoom}px;height:26px;display:flex;align-items:center">${silk(words, false, 'data-txt="room" data-built')}</div>`);
+  if (o.keys) h += capAt(L.keys, BAR.keysW, 'Keys', { lens: o.keys === 'on' ? 1 : 0, isNew: 1, box: 'keys', txt: 'new cap' });
+  h += capAt(L.arp, BAR.arpW, 'Arp', { lens: 0, built: 1, box: 'arp' });
+  if (L.tap !== undefined) h += capAt(L.tap, BAR.tapW, 'Tap', { isNew: 1, box: 'tap', txt: 'new cap' });
+  if (L.tempo !== undefined) h += at(L.tempo, BAR.top, `<span class="well ${o.tap ? 'new' : ''}" data-box="tempo" style="width:${BAR.tempoW}px"><span data-txt="${o.tap || o.host ? 'tempo value' : 'tempo'}" ${o.tap || o.host ? '' : 'data-built'}>${o.tempo || '120.0'}</span><i data-txt="unit" data-built>BPM</i></span>`);
+  h += at(L.voicesR - BAR.voicesW, BAR.top, `<div data-box="voices" style="width:${BAR.voicesW}px;height:26px;display:flex;align-items:center;justify-content:flex-end">${silk('0/32 voices', false, 'data-txt="voices" data-built')}</div>`);
+  h += at(L.load, BAR.top, `<div data-box="load" style="width:${BAR.loadW}px;height:26px;display:flex;align-items:center;justify-content:flex-end">${silk('CPU 7%', true, 'data-txt="load" data-built')}</div>`);
+  h += capAt(L.undo, BAR.sqW, '↶', { sq: 1, built: 1, box: 'undo' }) + capAt(L.redo, BAR.sqW, '↷', { sq: 1, built: 1, box: 'redo' });
+  h += capAt(L.panic, BAR.panicW, 'Panic', { built: 1, box: 'panic' }) + capAt(L.prefs, BAR.prefsW, 'Prefs', { built: 1, box: 'prefs' });
+  return { html: h, L, roomRoom, roomNeeds: silkW(room), roomShown: words };
+}
+// the worst case of the bar: an edited sound with Revert, and the longest room line the bank can make (the longest room,
+// the longest kind, a velocity split)
+const WORST_BAR = { name: 'Supersaw', edited: 1, room: 'Conservatory · Arp & Sequence · Velocity split 100' };
+
+// ===================================================================================================================
+// ---- the hint line and the keys as built (Board.cpp: the hint line 519 to 545, the keys row 545 to 614) ----
+const HINT = { top: 519, h: 26, x: 17, foldEnd: 1263, lineEnd: 1263 - 110 - 8 }; // KeysRow.cpp: the words' room ends 8 before the fold's 110
+const KEYS = { top: 545, groundX: 105, x0: 107, x1: 1261, ky: 548, kh: 50, bh: 32 };
+KEYS.kw = (KEYS.x1 - KEYS.x0) / 35;
+KEYS.ratio = (KEYS.x1 - KEYS.x0 - 2) * 0.019 / KEYS.kw;              // KeysRow.cpp: setBlackNoteWidthProportion
+KEYS.bw = KEYS.kw * KEYS.ratio;
+const R = KEYS.ratio, NOTEPOS = { 1: 1 - R * .6, 3: 2 - R * .4, 6: 4 - R * .7, 8: 5 - R * .5, 10: 6 - R * .3 }; // JUCE KeyboardComponentBase
+const WHITE = [0, 2, 4, 5, 7, 9, 11];
+// the layouts: MIDI note to the letter printed on its key (C4 = 60, the panel's names as JUCE's with middle C 4)
+const layout = (whites, blacks, w0) => { const m = {}; const ws = [], bs = [];
+  for (let n = w0, i = 0; i < whites.length; n++) if (WHITE.includes(n % 12)) { m[n] = whites[i++]; ws.push(n); } else if (blacks.length) {}
+  let n = w0; const bl = [...blacks];
+  for (let k = 0; bl.length && k < 40; k++, n++) if (!WHITE.includes(n % 12)) { const c = bl.shift(); if (c) m[n] = c; }
+  return m; };
+// Live's (and Logic's, Vital's, JUCE's own): A to ' white from C4, W E _ T Y U _ O P black; on AZERTY by position
+const LIVE = layout(['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'"], ['W', 'E', 'T', 'Y', 'U', 'O', 'P'], 60);
+const LIVE_AZ = layout(['Q', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'Ù'], ['Z', 'E', 'T', 'Y', 'U', 'O', 'P'], 60);
+// the two-row (tracker) layout of VCV Rack's keyboard: Z to M white and S D G H J black from C3, Q to P from C4
+const TWO = Object.assign(layout(['Z', 'X', 'C', 'V', 'B', 'N', 'M'], ['S', 'D', 'G', 'H', 'J'], 48), layout(['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'], ['2', '3', '5', '6', '7', '9', '0'], 60));
+const noteOfWhite = i => 36 + Math.floor(i / 7) * 12 + WHITE[i % 7];
+function keysRow(letters = {}) {
+  let h = '';
+  // PITCH and MOD, the names upright 9 wide, the wells 22 by 56 (KeysRow.cpp 17 to 21)
+  [['Pitch', 17, 32, 25], ['Mod', 60, 75, 47]].forEach(([n, lx, wx, hy]) => {
+    h += at(lx, KEYS.top, `<div style="width:9px;height:56px;display:flex;align-items:center;justify-content:center"><span class="wlab" data-txt="strip" data-built>${n}</span></div>`);
+    h += at(wx, KEYS.top, `<span class="well vwell" data-box="${n}" style="position:relative;display:block"><i style="top:${hy}px"></i></span>`); });
+  h += `<div class="ab kground" style="left:${KEYS.groundX}px;top:${KEYS.top}px;width:${1263 - KEYS.groundX}px;height:56px"></div>`;
+  for (let i = 0; i < 35; i++) { const n = noteOfWhite(i), x = KEYS.x0 + i * KEYS.kw;
+    h += `<div class="ab wkey" data-key="${n}" style="left:${(x + 1).toFixed(3)}px;top:${KEYS.ky}px;width:${(KEYS.kw - 2).toFixed(3)}px;height:${KEYS.kh}px">${letters[n] ? `<span class="kl" data-txt="letter" data-bg="#e6e2d8|#f0ede5">${letters[n]}</span>` : ''}</div>`; }
+  for (let o = 0; o < 5; o++) Object.entries(NOTEPOS).forEach(([s, p]) => { const n = 36 + o * 12 + +s, x = KEYS.x0 + (o * 7 + p) * KEYS.kw;
+    h += `<div class="ab bkey" data-key="${n}" data-box="black ${n}" style="left:${x.toFixed(3)}px;top:${KEYS.ky}px;width:${KEYS.bw.toFixed(3)}px;height:${KEYS.bh}px">${letters[n] ? `<span class="kl" data-txt="letter" data-bg="#141416">${letters[n]}</span>` : ''}</div>`; });
+  return h;
+}
+// the keys' group on the hint line: items right to left ending 8 before the fold's room
+const lens = on => `<span class="lens ${on ? 'on' : ''}"></span>`;
+const gItem = (name, inner) => `<span class="kit" data-box="${name}" data-item="${name}">${inner}</span>`;
+const gw = (t, ink) => silk(t, ink, 'data-txt="group"');
+const gv = t => `<span class="kv" data-txt="value">${t}</span>`;
+const G = {
+  keys: on => gItem('keys', lens(on) + gw('Keys', true)),
+  octave: v => gItem('octave', gw('Octave') + gw('‹', true) + gv(v) + gw('›', true)),
+  velocity: v => gItem('velocity', gw('Velocity') + gv(v)),
+  hold: on => gItem('hold', lens(on) + gw('Hold', true)),
+  tempo: v => gItem('tempo', gw('Tempo') + gv(v) + gw('BPM')),
+  tap: () => gItem('tap', gw('Tap', true)),
+};
+// o: letters, group [items], hint (words), fold
+function hintKeys(o = {}) {
+  const items = o.group || [];
+  const grp = `<div class="kgrp ${o.groupNew === false ? '' : 'new'}" data-grp>${items.join('')}</div>`;
+  const gwidth = items.length ? wHtml(grp) : 0, gx = HINT.lineEnd - gwidth;
+  const room = (items.length ? gx - 8 : HINT.lineEnd) - HINT.x, words = cutFit(hintW, o.hint || 'Point at a control to see what it does.', room);
+  let h = '';
+  h += at(HINT.x, HINT.top, `<div data-box="hint" style="width:${room}px;height:26px;display:flex;align-items:center"><span class="hintw" data-txt="${o.hintNew ? 'hint new' : 'hint'}" ${o.hintNew ? '' : 'data-built'}>${words}</span></div>`);
+  if (items.length) h += at(gx, HINT.top, grp);
+  h += at(1263 - 110, HINT.top, `<div data-box="fold" style="width:110px;height:26px;display:flex;align-items:center;justify-content:flex-end">${silk('▾ Hide the keys', false, 'data-txt="fold" data-built')}</div>`);
+  h += keysRow(o.letters);
+  return { html: h, room, need: hintW(o.hint || ''), shown: words, gx, gwidth };
+}
+
+// ===================================================================================================================
+// ---- the glass (live-picture.html glass(): GX, its colours, its print) at rest, with Quill Tines' blocks ----
+const GX = { x: 17, y: 57, Wd: 1246, H: 112, gh: 26, x0: 44, ya: 8, yb: 60, gap: 28, toJoint: 26, scaleEnd: 42, edge: 16 };
+GX.mid = 16 + GX.gh / 2;
+const COL = { gen: '#f0803a', shp: '#e9bd4a', fx: '#e0603f', amp: '#e9e4d8' }, INK = '#d9d3c4', AMBER = '#ffb35c', SCR = '#161c22', GLASS = '#07080a';
+// Quill Tines (resources/presets/01-atelier.csbank): G1 FM2, G2 Noise, G3 VA, P1 SVF low-pass, the Amp, I1 Chorus, I2 Delay,
+// I3 Reverb; no layer B, no master effect. With no master effect the meter stands 36 after the joint (PlayStrip.cpp jointToMeter).
+const QT = [['G1', 'gen', 'FM2'], ['G2', 'gen', 'Noise'], ['G3', 'gen', 'VA'], ['P1', 'shp', 'SVF · LP'], ['', 'amp', 'Amp'], ['I1', 'fx', 'Chorus'], ['I2', 'fx', 'Delay'], ['I3', 'fx', 'Reverb']];
+const T = (x, y, cls, fill, text, attr, bg = GLASS) => attr ? `<text class="${cls}" x="${x}" y="${y}" fill="${fill}" data-svgtxt="${attr}" data-fg="${fill}" data-bg="${bg}">${text}</text>` : `<text class="${cls}" x="${x}" y="${y}" fill="${fill}">${text}</text>`;
+function glassQT(mode) {
+  const { Wd, H, gh, ya, yb, mid, x0 } = GX, mx = Wd - GX.edge - GX.scaleEnd, E = mx - GX.toJoint - 36;
+  const gaps = QT.slice(1).map((b, i) => QT[i][1] === 'gen' && b[1] === 'gen' ? 'plus' : 'arrow');
+  const w = (E - x0 - gaps.length * GX.gap) / QT.length;
+  let x = x0; const B = QT.map(([code, c, name], i) => { const b = { code, c, name, x, w }; x += w + GX.gap; return b; });
+  let screen = '', print = (lab) => '';
+  if (mode !== 'welcome') {
+    B.forEach(b => { screen += `<rect x="${b.x - 6}" y="${ya + 12}" width="${w + 12}" height="${gh + 11}" rx="3" fill="${SCR}"/><line x1="${b.x}" y1="${ya + mid}" x2="${b.x + w}" y2="${ya + mid}" stroke="${COL[b.c]}" stroke-width="1" opacity=".22" stroke-dasharray="2 3"/>`
+      + `<line class="gx-gl" x1="${b.x + 2}" y1="${ya + mid}" x2="${b.x + w - 2}" y2="${ya + mid}" stroke="${COL[b.c]}"/><line class="gx-tr" x1="${b.x + 2}" y1="${ya + mid}" x2="${b.x + w - 2}" y2="${ya + mid}" stroke="${COL[b.c]}"/>`; });
+  }
+  screen += `<rect x="${mx - 5}" y="20" width="45" height="${H - 26}" rx="3" fill="${SCR}"/>`;
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 12; i++) screen += `<rect x="${mx + c * 20}" y="${H - 14 - i * 7}" width="15" height="5" rx="1" fill="#ffffff" opacity=".06"/>`;
+  print = lab => {
+    let p = T(16, ya + mid + 4, 'gx-pl', INK, 'A', lab && 'built') + T(16, yb + mid + 4, 'gx-pl', INK, 'B', lab && 'built') + T(mx, ya + 8.5, 'gx-pn', INK, 'Out', lab && 'built');
+    if (mode !== 'welcome') {
+      B.forEach(b => { const tw = b.code ? b.code.length * 6 + 7 : 0; let t = ''; const n = Math.max(1, Math.round(w / 12));
+        for (let k = 0; k <= n; k++) t += `M${(b.x + k * w / n).toFixed(2)} ${ya + 16 + gh + 2} v${k % 3 ? 2.5 : 5}`;
+        t += ` M${b.x} ${ya + 16} v${gh} M${b.x + w} ${ya + 16} v${gh}`;
+        p += (b.code ? `<rect x="${b.x}" y="${ya}" width="${tw}" height="11" rx="2" fill="${COL[b.c]}"/>` + T(b.x + 3.5, ya + 8.5, 'gx-pt', '#14110c', b.code, lab && 'built', COL[b.c]) : '')
+          + T(b.x + (tw ? tw + 6 : 0), ya + 8.5, 'gx-pn', INK, b.name, lab && 'built') + `<path d="${t}" stroke="${INK}" stroke-width=".8" opacity=".55" fill="none"/>`; });
+      const arrow = (ax, y) => `M${ax} ${y} h18 m-5 -4 l5 4 l-5 4`, plus = (px, y) => `M${px - 4} ${y} h8 M${px} ${y - 4} v8`;
+      let d = ''; B.forEach((b, i) => { if (i < gaps.length) d += gaps[i] === 'arrow' ? arrow(b.x + w + 6, ya + mid) + ' ' : plus(b.x + w + 15, ya + mid) + ' '; });
+      const last = B[B.length - 1], jx = last.x + w + GX.toJoint;
+      d += `M${last.x + w + 7} ${ya + mid} H${jx} ` + arrow(jx, ya + mid);
+      p += `<path fill="none" stroke="${AMBER}" stroke-width="1.2" d="${d}"/>`;
+    }
+    for (let i = 0; i < 12; i += 3) p += `<path d="M${mx + 38} ${H - 11.5 - i * 7} h4" stroke="${INK}" stroke-width=".8" opacity=".7" fill="none"/>`;
+    // ---- this page's own: the words of the opening, in the glass's own print (.gx-pl heads, .gx-pn lines) ----
+    if (mode === 'line') {   // option B: the empty layer B row, on its trace's middle, from the blocks' 44
+      const y = yb + mid + 3.2; const lead = 'Play a note:', rest = 'A S D F G H J K L on your computer keys, or a MIDI keyboard  ·  More sounds: ‹ › or the list below';
+      p += T(x0, y, 'gx-pn', AMBER, lead, lab && 'new glass') + `<g data-after="${lead}">` + T(x0 + 8 + 0, y, 'gx-pn', INK, rest, lab && 'new glass') + '</g>';
+    }
+    if (mode === 'welcome') {   // option C: three things to try, over the glass in place of the live picture
+      p += T(x0, 22, 'gx-pn', INK, 'Welcome to CoolSynth  ·  three things to try', lab && 'new glass') + T(E, 22, 'gx-pn', INK, 'Gone at the first note  ·  Esc', lab && 'new glass right');
+      const cols = [[x0, '1  Play', ['A S D F G H J K L on your computer keys,', 'or a MIDI keyboard. Space: Hold.']],
+        [x0 + 370, '2  Change the sound', ['‹ › beside the sound\'s name,', 'or click a sound in the list below.']],
+        [x0 + 740, '3  Shape it', ['Turn the eight macros under the glass:', 'Bell, Hammer, Bark, Ring and more.']]];
+      cols.forEach(([cx, head, lines]) => { p += T(cx, 50, 'gx-pl', AMBER, head, lab && 'new glass') + lines.map((l, k) => T(cx, 70 + k * 15, 'gx-pn', INK, l, lab && 'new glass')).join(''); });
+    }
+    return p;
+  };
+  return `<div class="ab" style="left:${GX.x}px;top:${GX.y}px" data-box="glass"><svg class="gx" viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}" style="display:block"><defs><linearGradient id="gxr${mode}" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".075"/><stop offset=".5" stop-color="#fff" stop-opacity=".02"/><stop offset=".6" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <rect width="${Wd}" height="${H}" rx="5" fill="${GLASS}"/>${screen}<g class="gx-sh" transform="translate(.9 1.5)" opacity=".75">${print(false)}</g>${print(true)}<rect width="${Wd}" height="${H}" rx="5" fill="url(#gxr${mode})"/><path d="M5 .8 H${Wd - 5}" stroke="#fff" stroke-width="1" opacity=".1"/></svg></div>`;
+}
+
+// ===================================================================================================================
+// ---- Preferences (Prefs.cpp 28 to 37, coolsynth-etched-prefs.html item()): the plate's head and first rows ----
+const PF = { x: 260, y: 8, w: 760, h: 330, padTop: 16, padSide: 20, head: 26, headGap: 16, col: [345, 346], colGap: 28, capsDown: 16, saysDown: 48, row: 42, rowSays: 63, rowGap: 16 };
+function prefsCrop() {
+  const cx = [PF.x + 1 + PF.padSide, PF.x + 1 + PF.padSide + PF.col[0] + PF.colGap - 1 + PF.colGap], top = PF.y + 1 + PF.padTop, colTop = top + PF.head + PF.headGap;
+  let h = `<div class="ab plate pplate" style="left:${PF.x}px;top:${PF.y}px;width:${PF.w}px;height:${PF.h}px"></div>`;
+  h += at(cx[0], top, `<div style="height:26px;display:flex;align-items:center"><span class="ptitle" data-txt="title" data-built>Preferences</span></div>`);
+  h += at(PF.x + PF.w - 1 - PF.padSide - 22 - 12 - silkW('CoolSynth 0.9.4'), top, `<div style="height:26px;display:flex;align-items:center">${silk('CoolSynth 0.9.4', false, 'data-txt="version" data-built')}</div>`);
+  h += capAt(PF.x + PF.w - 1 - PF.padSide - 22, 22, '×', { sq: 1, built: 1, box: 'close' }).replace(`top:${BAR.top}px`, `top:${top}px`);
+  h += `<div class="pdiv" style="left:${PF.x + 1 + PF.padSide + PF.col[0] + PF.colGap - 1}px;top:${colTop}px;height:${PF.h - (colTop - PF.y) - 12}px"></div>`;
+  // the label on the row's top in its own line (prefs.html .item: the silk at line-height 1, the caps 6 under it)
+  const item = (c, y, label, ctl, says, isNew) => at(cx[c], y, silk(label, true, `data-txt="${isNew ? 'new label' : 'label'}" ${isNew ? '' : 'data-built'} data-label="${label}" style="display:block"`))
+    + at(cx[c], y + PF.capsDown, `<div style="display:flex;gap:6px;align-items:center" ${isNew ? 'class="new"' : ''}>${ctl}</div>`)
+    + (says ? at(cx[c], y + PF.saysDown - 3, `<span class="psays" data-txt="${isNew ? 'new says' : 'says'}" ${isNew ? '' : 'data-built'}>${says}</span>`) : '');
+  const bcap = (t, o = {}) => cap(`<span data-txt="${o.isNew ? 'new cap' : 'cap'}" ${o.isNew ? '' : 'data-built'}>${t}</span>`, { ...o, attr: `data-box="${t}"` });
+  const set = (names, on) => names.map(n => bcap(n, { lens: n === on ? 1 : 0 })).join('');
+  let y = colTop;
+  h += item(0, y, 'Sound', bcap('Save sound…')); y += PF.row + PF.rowGap;
+  h += item(0, y, 'Audio and MIDI', bcap('Audio and MIDI settings…')); y += PF.row + PF.rowGap;
+  h += item(0, y, 'Tempo', `<span class="well" data-box="tempo well" style="width:${BAR.tempoW}px"><span data-txt="tempo value">120.0</span><i data-txt="unit">BPM</i></span>${bcap('Tap', { isNew: 1 })}`, 'For the arp, synced LFOs and delays. In a DAW, the DAW\'s.', 1); y += PF.rowSays + PF.rowGap;
+  h += item(0, y, 'MIDI controller', bcap('Set up…'), 'None');
+  y = colTop;
+  h += item(1, y, 'Multicore', set(['Auto', 'Off'], 'Auto'), 'Auto: voices run on several CPU cores.'); y += PF.rowSays + PF.rowGap;
+  h += item(1, y, 'Velocity curve', set(['Soft', 'Normal', 'Hard'], 'Normal'), 'Linear.'); y += PF.rowSays + PF.rowGap;
+  h += item(1, y, 'Theme', set(['Graphite', 'Silver'], 'Graphite'));
+  return h;
+}
+
+// ===================================================================================================================
+// ---- the pictures ----
+const LOOKS = SHOT ? [Q.get('look') === 'silver' ? ['Silver', 'lt'] : ['Graphite', '']] : [['Graphite', ''], ['Silver', 'lt']];
+const pics = (id, board, crop, label) => `<div class="pics" data-pics="${id}">${LOOKS.map(([name, cls]) => `<figure class="pic"><figcaption>${label} · ${name} · true size, ${crop.w} by ${crop.h}</figcaption>
+    <section class="look sk-etched sh-crisp skn ${cls}" style="margin:0"><div class="frame crop win" data-pic="${id}" data-look="${name}" style="width:${crop.w}px;height:${crop.h}px">
+    <div class="board" style="left:${-crop.x}px;top:${-crop.y}px">${board}</div></div></section></figure>`).join('')}</div>`;
+const CROP = { bar: { x: 0, y: 0, w: 1280, h: 50 }, keys: { x: 0, y: 512, w: 1280, h: 102 }, top: { x: 0, y: 0, w: 1280, h: 182 }, prefs: { x: 240, y: 0, w: 800, h: 346 } };
+const way = (L, title, rec) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${title}${rec ? '<span class="rec-badge">Recommended</span>' : ''}</span></div>`;
+const fact = (lead, t, cls = '') => SHOT ? '' : `<p class="fact ${cls}"><b>${lead}</b> ${t}</p>`;
+const src = t => SHOT ? '' : `<p class="fact src">${t}</p>`;
+const M = {};   // what the builders measured, for the report
+
+// The worst hint the panel writes while pointing at a knob (Knob::hint with a layer and a card), and the group of each way
+const WORST_HINT = 'A · P2 Ladder · Cutoff: 12.0 kHz · drag · Shift: fine · double-click: reset · right-click: menu';
+const GROUP_A = [G.keys(1), G.octave('C4'), G.velocity('100'), G.hold(0)];
+
+function part1() {
+  const a = hintKeys({ letters: LIVE, group: GROUP_A, hint: WORST_HINT });
+  const az = hintKeys({ letters: LIVE_AZ, group: GROUP_A, hint: 'Octave: C4 to F5 on the computer keys · W: down · X: up · click ‹ ›', hintNew: 1 });
+  const bBar = topBar({ ...WORST_BAR, keys: 'off' });
+  const b = hintKeys({ letters: LIVE, group: [G.octave('C4'), G.velocity('100'), G.hold(1)], hint: WORST_HINT });
+  const c = hintKeys({ letters: TWO, group: [G.keys(1), G.octave('C3'), G.hold(0)], hint: WORST_HINT });
+  const today = topBar(WORST_BAR);
+  Object.assign(M, { p1a: a, p1b: b, p1c: c, p1bBar: bBar, todayBar: today });
+  return `
+<h2 class="part">Part 1 · the computer keyboard</h2>
+<p class="ask"><b>Part 1.</b> In the app the computer keyboard does not play. A player without a MIDI keyboard plays one note at a time with the mouse, with no Hold and no octave, and the arrows they try load sounds (U3, U5, TODO 34). Which keys play, how is it switched on, and where does the panel show it? A, B or C; <b>A is recommended</b>.</p>
+${fact('In all three:', 'the app only. In a DAW the keys stay the DAW\'s, which has its own typing keyboard (Live, FL Studio, Logic, Bitwig), and nothing of this shows. Letters with Ctrl or Alt never play, so Ctrl+Z, Y, F, C and V stay. A text field keeps every key while it has the focus (Search sounds, the browser\'s search, Rename, Save sound\'s name, a knob\'s typing box), and so do an open menu, the browser and the Save box; the computer keys come back when it closes or with a click on the panel. A key held while the window loses the focus is let go, as Surge XT does. Hold is the model\'s toggleHold (D184), unused until now: notes stay until Hold is switched off. The arrows load sounds only while the sound list has the keyboard focus (U5).')}
+${fact('Keys by position:', 'the keys are read by where they sit, not by the letter printed on them, so a Belgian or French AZERTY and a German QWERTZ keyboard get the same shape, and the panel prints the player\'s own letters on its keys. Ableton\'s French manual names the same keys by position (QSDF…, W X C V). JUCE gives letters only; Windows gives each key\'s position for the layout in use (MapVirtualKeyEx), a few lines of Windows code. The Mac comes with the Mac.')}
+${fact('Today\'s keys, all of them, from the code:', 'no plain letter, digit or Space is a shortcut on the panel. Letters and digits jump to the next row by its first letter in the sound list, the browser\'s lists and the Matrix\'s list when that list has the focus; Space presses the button with the focus; the rest are Ctrl or Alt keys, Tab, F6, Shift+F10, the Menu key, Escape, Return, Backspace, Delete, the arrows, Page Up and Down, Home and End. The full list is in WP19.')}
+
+${way('A', 'On by default in the app, Live\'s layout', 1)}
+${fact('Keys:', 'A S D F G H J K L ; \' white, from C4 (middle C on A) to F5; W E T Y U O P black. Z and X octave down and up, C and V velocity down and up by 20 from 100, Space Hold. The notes are Live\'s, Logic\'s, Vital\'s and JUCE\'s own; Z, X, C and V are Live\'s.')}
+${fact('Switched:', 'on at the first start. KEYS on the hint line switches it off and on again, kept on this computer as the theme is.')}
+${fact('On the panel:', 'at the hint line\'s right, before "Hide the keys": KEYS lit, OCTAVE C4 with ‹ › to click, VELOCITY 100, HOLD lit while held; the letters on the keys they play. Pointing at each names its keys on the hint line: "Octave: C4 to F5 on the computer keys · Z: down · X: up · click ‹ ›".')}
+${fact('What these keys did before:', 'the letters jumped through the sound list and the Matrix\'s list when either had the focus: with KEYS on they play there instead; the browser and the menus keep jumping by letter. Space pressed the focused button: it still does while the focus mark shows (after Tab), else it is Hold.')}
+${fact('AZERTY:', 'by position the shape is the same: Q S D F G H J K L M Ù white, Z E T Y U O P black, W and X octave, C and V velocity, as drawn below. By letter (as Vital and JUCE\'s own keyboard read them) A would sit on the top row, W on the bottom row and ; behind Shift.')}
+${fact('Side effects:', `the hint line's words get ${a.room.toFixed(0)} px instead of ${(HINT.lineEnd - HINT.x).toFixed(0)}; the worst knob hint (${a.need.toFixed(0)} px) still fits whole. A player who types at the panel hears notes. Most computer keyboards take three to six keys at once, so a big chord can drop a note. Build: medium, the key reader, the group, the letters, the saved switch, the MCP's key names, model tests.`)}
+${src('Sources: ableton.com/en/live-manual/12/routing-and-i-o (A row, Z and X octave, C and V velocity by 20) and its French and German pages (by position); help.apple.com/logicpro/mac/10.4/en.lproj/lgcpb19cbd34.html (Musical Typing); github.com/mtytel/vital src/common/synth_constants.h (awsedftgyhujkolp;\' with z and x); surge-synthesizer.github.io/changelog 1.0.0 (typing on by default in the standalone, off in the plugin); learn.microsoft.com/windows/win32/inputdev/about-keyboard-input (scan codes are the same on QWERTY and AZERTY); microsoft.com/appliedsciences/content/projects/AntiGhostingExplained.aspx (ghosting from three keys).')}
+${pics('p1a', a.html, CROP.keys, 'A, a US keyboard, pointing at a knob')}
+${pics('p1az', az.html, CROP.keys, 'A, a Belgian AZERTY keyboard, pointing at OCTAVE')}
+
+${way('B', 'A KEYS switch in the top bar, off by default; Live\'s layout with Logic\'s extra keys')}
+${fact('Keys:', 'as A, and Logic\'s extras: 1 and 2 bend down and up while held (the PITCH strip moves), 3 sets the mod wheel to 0 and 4 to 8 set it in steps to full (the MOD strip). Space Hold; Logic\'s Tab stays Tab, which walks the controls.')}
+${fact('Switched:', 'off at the first start. KEYS, a cap with a lens beside ARP in the top bar (the play strip), lit while on, kept on this computer.')}
+${fact('On the panel:', 'while off: no letters on the keys, no group on the hint line. While on: as A, without KEYS on the hint line.')}
+${fact('What these keys did before:', 'as A; the digits also jumped through the lists by their first character.')}
+${fact('AZERTY:', 'by position as A. On a Belgian keyboard the number row gives & é " \' ( § è ! without Shift, so 1 to 8 work only by position.')}
+${fact('Side effects:', `the room line in the top bar loses ${(BAR.keysW + BAR.gap)} px: ${bBar.roomRoom.toFixed(0)} px with Revert where today has ${today.roomRoom.toFixed(0)}, and the worst room line (${bBar.roomNeeds.toFixed(0)} px) is cut to "${bBar.roomShown}". A newcomer must find KEYS before the keyboard plays, as in Live (off by default) and Bitwig (Caps Lock); the opening must point at it. Build: as A, plus the cap.`)}
+${src('Sources: help.apple.com/logicpro/mac/10.4/en.lproj/lgcpb19cbd34.html (1 and 2 bend, 3 to 8 modulation, Tab sustain); help.ableton.com, "Computer MIDI Keyboard off by default"; bitwig.com/userguide/latest/user_interfacing (Caps Lock).')}
+${pics('p1bbar', bBar.html, CROP.bar, 'B, the top bar at its worst: an edited sound, the longest room line, KEYS off')}
+${pics('p1b', b.html, CROP.keys, 'B, KEYS on, Hold on')}
+
+${way('C', 'On by default in the app, the two-row layout (FL Studio, VCV Rack, the trackers)')}
+${fact('Keys:', 'two rows, two and a half octaves: Z X C V B N M white and S D G H J black from C3; Q W E R T Y U I O P white and 2 3 5 6 7 9 0 black from C4 (middle C on Q) to E5. The key left of 1 and the 1 key octave down and up, as VCV Rack. No velocity keys: every note at 100. Space Hold.')}
+${fact('Switched:', 'on at the first start; KEYS on the hint line, or Ctrl+T as in FL Studio.')}
+${fact('On the panel:', 'KEYS, OCTAVE C3 and HOLD on the hint line; letters on two and a half octaves of keys.')}
+${fact('What these keys did before:', 'as A, the digits too.')}
+${fact('AZERTY:', 'by position the shape holds. By letter it breaks worst of the three: the black keys on the number row give é " ( - è ç à without Shift, and Q, A, W and Z swap rows.')}
+${fact('Side effects:', 'the most notes, and the furthest from the A-row layout most synths and DAWs teach; octave keys at the edge, velocity fixed. FL Studio\'s own two rows were not confirmed from Image-Line\'s manual; the keys drawn are VCV Rack\'s.')}
+${src('Sources: github.com/VCVRack/Rack/blob/v2/src/keyboard.cpp and vcvrack.com/manual/Core (Z S X D C V and Q 2 W 3 E, the octave on ` and 1, velocity fixed); image-line.com/fl-studio-learning/fl-studio-online-manual/html/basics_shortcuts.htm (Ctrl+T, typing keyboard to piano); community.vcvrack.com/t/25268 (by scan code).')}
+${pics('p1c', c.html, CROP.keys, 'C, a US keyboard')}`;
+}
+
+function part2() {
+  const aApp = topBar({ ...WORST_BAR, tap: 1 }), aHost = topBar({ ...WORST_BAR, tap: 1, host: 1, tempo: '128.0' });
+  const bBar = topBar({ ...WORST_BAR, noTempo: 1 }), bRow = hintKeys({ letters: LIVE, group: [...GROUP_A, G.tempo('120.0'), G.tap()], hint: WORST_HINT });
+  const cBar = topBar(WORST_BAR), today = topBar(WORST_BAR);
+  Object.assign(M, { p2a: aApp, p2b: bBar, p2bRow: bRow, p2c: cBar });
+  return `
+<h2 class="part">Part 2 · the tempo</h2>
+<p class="ask"><b>Part 2.</b> The tempo in the top bar reads 120.0 BPM and takes no click, and a sound with its arp on brings its own tempo (U7, D235). Where does the tempo sit, with Tap? A, B or C; <b>A is recommended</b>.</p>
+${fact('In all three:', 'the tempo is the app\'s, 40.0 to 240.0 BPM (the arp tempo\'s range today), kept on this computer and through every sound load. A sound no longer brings its own: D235\'s "a sound marked to bring its own" changes the saved format and stays out of 0.9.4, so an arp sound plays at the app\'s tempo. It drives the arp and the synced LFOs and delays of both layers. The value works as a knob does: drag, Shift for fine, the wheel, a double-click back to 120.0, Ctrl-click or Enter to type. TAP: two taps set it, then the average of the last four; a pause of 2 s starts again. Saved: the tempo with the app on this computer, never with a sound; in a DAW nothing, the DAW\'s tempo wins.')}
+${fact('In a DAW:', 'the reading shows the DAW\'s tempo and takes no input, TAP is gone; as Pigments, whose tempo setting exists in its standalone only.')}
+
+${way('A', 'In the top bar: the tempo becomes a value, TAP beside it', 1)}
+${fact('On the panel:', `the well stays where it is, 85 wide; a TAP cap, ${BAR.tapW} wide, sits 8 before it, between ARP and the tempo, as TAP sits left of the tempo in Live's control bar.`)}
+${fact('Consequence:', 'one place to read and set it, where players look for a tempo in a DAW.')}
+${fact('Side effects:', `the room line loses ${BAR.tapW + BAR.gap} px: ${aApp.roomRoom.toFixed(0)} px with Revert where today has ${today.roomRoom.toFixed(0)}; the worst room line is cut to "${aApp.roomShown}". With Part 1 B as well the line loses ${BAR.tapW + BAR.keysW + 2 * BAR.gap} px. Build: small, the well as a value, the cap, the setting kept, the load path no longer setting the tempo, the MCP.`)}
+${src('Sources: ableton.com/en/live-manual/12/live-concepts (the control bar: Tap, then the tempo field); native-instruments.com/ni-tech-manuals/kontakt-manual/en/the-master-editor (a tempo field and Tap, averaged; Ext follows the host or a clock).')}
+${pics('p2a', aApp.html, CROP.bar, 'A in the app, at its worst: an edited sound, the longest room line')}
+${pics('p2ah', aHost.html, CROP.bar, 'A in a DAW: the DAW\'s tempo, no TAP')}
+
+${way('B', 'Under the panel: TEMPO and TAP on the hint line, with the keys\' group')}
+${fact('On the panel:', 'the top bar\'s well goes; TEMPO 120.0 BPM and TAP join the keys\' group at the hint line\'s right, the place Surge XT gives its BPM, left of its on-screen keys. Seen with the lid open and closed, and with the keys folded.')}
+${fact('Consequence:', `everything for playing in one row by the keys; the top bar's room line gains ${(BAR.tempoW + BAR.gap)} px (${bBar.roomRoom.toFixed(0)} px with Revert).`)}
+${fact('Side effects:', `the hint line's words get ${bRow.room.toFixed(0)} px; the worst knob hint (${bRow.need.toFixed(0)} px) is cut to "${bRow.shown.slice(-28)}" at its end. The tempo moves away from where it has been since 0.3. In a DAW the row keeps a TEMPO reading.`)}
+${src('Source: surge-synthesizer.github.io/manual-xt ("the BPM setting is to the left of the virtual keyboard at the bottom of the window").')}
+${pics('p2bbar', bBar.html, CROP.bar, 'B, the top bar without the tempo, at its worst')}
+${pics('p2b', bRow.html, CROP.keys, 'B, the hint line with Part 1 A\'s group, TEMPO and TAP')}
+
+${way('C', 'In Preferences: a TEMPO row with TAP; the top bar keeps the reading')}
+${fact('On the panel:', 'the top bar as today; a click on the reading opens Preferences, where TEMPO sits under AUDIO AND MIDI: the value and TAP, "For the arp, synced LFOs and delays. In a DAW, the DAW\'s." As Arturia\'s apps keep the tempo in their Audio MIDI Settings.')}
+${fact('Consequence:', 'the top bar does not change at all.')}
+${fact('Side effects:', 'Tap is a dialog away, so tapping along to a song means opening Preferences. Preferences\' left column grows by a 63 row and its gap, 79 px; by Prefs.cpp\'s measures the plate is then about 540 high, inside the 546 of the closed window with the keys hidden, as Prefs.cpp requires (an estimate, not measured in the app).')}
+${src('Sources: sweetwater.com/sweetcare/articles/arturia-pigments-3-quickstart-guide (the tempo in Audio MIDI Settings); forum.arturia.com/t/setting-bpm-in-al-standalone/3620 (one tempo for the whole app).')}
+${pics('p2cbar', cBar.html, CROP.bar, 'C, the top bar as today, at its worst')}
+${pics('p2c', prefsCrop(), CROP.prefs, 'C, Preferences\' first rows with TEMPO')}`;
+}
+
+function part3() {
+  const OPEN = 'Play: A S D F G H J K L on your computer keys, or a MIDI keyboard · More sounds: ‹ › or the list';
+  const a = hintKeys({ letters: LIVE, group: GROUP_A, hint: OPEN, hintNew: 1 });
+  const bar = topBar({ name: 'Quill Tines', room: 'Atelier · Keys' }).html + '<div class="rule" style="top:179px"></div>';
+  Object.assign(M, { p3a: a });
+  return `
+<h2 class="part">Part 3 · the opening</h2>
+<p class="ask"><b>Part 3.</b> What does the very first start show? Today: Reese from Main Stage, the lid closed, and "Point at a control to see what it does." ("We don't have a nice opening", TODO 63). A, B or C; <b>B is recommended</b>. None puts a dialog before the first note.</p>
+${fact('The sound, in all three:', 'Quill Tines (Atelier, Keys), recommended over Reese. A keys sound sounds right from the first key at C4 to F5, where the computer keys sit, alone or as a held chord; it speaks at once (attack 1 ms), where the Atelier pads take 0.9 to 3 s; all eight macros are named (Bell, Hammer, Bark, Ring, Grit, Width, Echo, Space), so no FREE knob on the first screen; the user kept it by ear (D421, "They\'re great though"); Atelier is the first room since 0.9.2. Reese is a bass, thin above C4, with four FREE macros. Not chosen: Glass Stops and Tape Bloom, the same kind of reasons.')}
+${fact('Side effects of the sound:', 'D212\'s start sound changes; RESET SOUND… loads it too (one constant, and Preferences names it). No sound is changed and nothing is rendered anew.')}
+${fact('In all three:', 'the lid closed; the list inside Atelier with Quill Tines marked. Shown once on this computer, until the first note from any source (computer keys, the mouse, a MIDI keyboard), kept in the app\'s settings as the theme is. The app only: a new CoolSynth in a DAW opens on the same sound with no words.')}
+
+${way('A', 'The least: one line on the hint line')}
+${fact('On the panel:', `"${OPEN}" stands in for "Point at a control to see what it does."; pointing at a control shows its hint as usual and the line comes back, until the first note. With Part 1 A the letters on the keys already say where to play; with Part 1 B the line reads "Click KEYS to play on your computer keys, …".`)}
+${fact('Consequence:', 'nothing new to build but the words and the flag.')}
+${fact('Side effects:', 'small dim words at the foot of the window: easy to miss.')}
+${pics('p3a', a.html, CROP.keys, 'A, the first start')}
+
+${way('B', 'A, and the same on the glass, in its empty layer B row', 1)}
+${fact('On the panel:', 'A\'s line on the hint line, and on the glass, where layer B is empty, the same in the glass\'s own print, PLAY A NOTE in its amber. At the first note it goes and the glass comes alive with the sound. If the player loads a sound with a layer B first, the glass line goes and the hint line keeps it.')}
+${fact('Consequence:', 'the pointer sits where the eye goes first, and the first note answers it.')}
+${fact('Side effects:', 'it needs the opening sound to have no layer B (Quill Tines has none). Build: small, the glass\'s words and the flag.')}
+${src('Source: nngroup.com/articles/onboarding-tutorials (help shown when needed beats tutorials pushed at the start; easy to dismiss).')}
+${pics('p3b', bar + glassQT('line'), CROP.top, 'B, the first start: the top bar and the glass')}
+
+${way('C', 'The most: a short welcome on the glass, three things to try')}
+${fact('On the panel:', 'in place of the live picture: "Welcome to CoolSynth · three things to try", then Play, Change the sound, Shape it, each in two lines. The live picture comes with the first note; Escape or a click on the glass ends it too. A\'s hint line as well.')}
+${fact('Consequence:', 'the most help on the first screen without a dialog; the keys play through it.')}
+${fact('Side effects:', 'it hides the glass, the panel\'s picture of the sound, on the first screen; more words to keep right as the panel changes. Nielsen Norman Group found tutorials shown at the start do not make people do better.')}
+${src('Sources: nngroup.com/articles/onboarding-tutorials and nngroup.com/articles/mobile-app-onboarding (brief, optional, easy to skip); surge-synthesizer.github.io/manual-xt ("Playing Your First Note" in the manual, no wizard).')}
+${pics('p3c', bar + glassQT('welcome'), CROP.top, 'C, the first start: the top bar and the glass')}`;
+}
+
+const doc = document.getElementById('doc');
+const head = SHOT ? '' : `<h1>CoolSynth 0.9.4: the computer keyboard, the tempo, the opening</h1>
+<p class="fact">Three picks for 0.9.4, "playing without a MIDI keyboard" and "a nice opening" (WP18, D473). Every picture is the panel at its true size (1280 wide), in Graphite and Silver, from the measures as built. What each option adds is outlined in blue dashes. Worst cases: the longest knob hint on the hint line; an edited sound with Revert and the longest room line (Conservatory · Arp & Sequence · Velocity split 100) in the top bar.</p>
+<div id="result">Checking…</div>`;
+doc.innerHTML = head + (SHOT === 0 || SHOT === 1 ? part1() : '') + (SHOT === 0 || SHOT === 2 ? part2() : '') + (SHOT === 0 || SHOT === 3 ? part3() : '')
+  + (SHOT ? '' : `<h2 class="part">The check</h2><p class="fact">Every word in the pictures read against the colour under it, in both looks (new words must reach 4.5 to 1; words as built are listed for comparison); no word touches another word, a box, a key's edge or a black key, or runs past its box; no box overlaps another. Offsets in design pixels.</p><ul class="meas" id="meas"></ul>`);
+meas.remove();
+// the glass line's second part starts after the first (measured once drawn)
+doc.querySelectorAll('svg g[data-after]').forEach(g => { const t = g.previousElementSibling, tx = g.firstElementChild; tx.setAttribute('x', (+t.getAttribute('x') + t.getBBox().width + 6).toFixed(1)); });
+doc.querySelectorAll('svg text[data-svgtxt~="right"]').forEach(t => t.setAttribute('x', (+t.getAttribute('x') - t.getBBox().width).toFixed(1)));
+// the same in the shadow copies (the print's shadow, .gx-sh): move them with their text
+doc.querySelectorAll('svg').forEach(svg => { const sh = svg.querySelector('.gx-sh'); if (!sh) return; const shT = [...sh.querySelectorAll('text')], main = [...svg.querySelectorAll(':scope > text, :scope > g:not(.gx-sh) text')];
+  shT.forEach((t, i) => { const m = main.find(x => x.textContent === t.textContent && x.getAttribute('y') === t.getAttribute('y')); if (m) t.setAttribute('x', m.getAttribute('x')); }); });
+await document.fonts.ready;
+
+// ===================================================================================================================
+// ---- the check: contrast and overlap, both looks ----
+const hex = s => { s = s.trim(); if (s[0] !== '#') return null; if (s.length === 4) s = '#' + [...s.slice(1)].map(c => c + c).join(''); return { r: parseInt(s.slice(1, 3), 16), g: parseInt(s.slice(3, 5), 16), b: parseInt(s.slice(5, 7), 16), a: 1 }; };
+const rgb = s => { if (!s) return null; if (s.trim()[0] === '#') return hex(s); const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+const lum = c => .2126 * lin(c.r) + .7152 * lin(c.g) + .0722 * lin(c.b);
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+function groundOf(el) { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= .999) break; } }
+  let g = { r: 0, g: 0, b: 0, a: 1 }; for (let i = layers.length - 1; i >= 0; i--) g = over(layers[i], g); return g; }
+const opac = (el, stop) => { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
+const textRect = el => { if (el instanceof SVGElement) return el.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+const zoomOf = () => +(document.body.style.zoom || 1);
+const inter = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+const inside = (a, b, t = .15) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
+function colours(el) {
+  if (el.dataset.svgtxt !== undefined) return { fg: hex(el.dataset.fg), grounds: el.dataset.bg.split('|').map(hex) };
+  const cs = getComputedStyle(el), c = rgb(cs.color), pic = el.closest('[data-pic]');
+  let grounds;
+  if (el.dataset.bg) grounds = el.dataset.bg.split('|').map(hex);
+  else if (el.closest('.cap2')) { const cp = getComputedStyle(el.closest('.cap2')); grounds = [cp.getPropertyValue('--captop'), cp.getPropertyValue('--capbottom')].map(hex); if (el.closest('.cap2.hot')) grounds = ['#ffa25c', '#c95a17'].map(hex); }
+  else if (el.closest('.well')) grounds = [groundOf(el.closest('.well'))];
+  else grounds = [groundOf(el.parentElement)];
+  return { fg: { ...c, a: c.a * opac(el, pic.parentElement) }, grounds };
+}
+function check(fails, meas) {
+  const z = zoomOf();
+  document.querySelectorAll('[data-pic]').forEach(pic => {
+    const where = `${pic.dataset.pic} ${pic.dataset.look}`;
+    const texts = [...pic.querySelectorAll('[data-txt], [data-svgtxt]')].filter(e => e.textContent.trim());
+    const boxes = [...pic.querySelectorAll('[data-box]')];
+    texts.forEach(el => {
+      const Rt = textRect(el), name = el.textContent.trim(), built = el.dataset.built !== undefined || (el.dataset.svgtxt || '').includes('built');
+      // contrast, against every colour under it (a gradient's two ends)
+      const { fg, grounds } = colours(el); let worst = 99;
+      grounds.forEach(g => { worst = Math.min(worst, ratio(over(fg, g), g)); });
+      meas.contrast.push([pic.dataset.pic, pic.dataset.look, el.dataset.txt || el.dataset.svgtxt, name, worst, built]);
+      if (worst < 4.5 && !built) fails.push(`${where} "${name}": ${worst.toFixed(2)} to 1`);
+      // overlap with other words
+      texts.forEach(w => { if (w === el || w.contains(el) || el.contains(w)) return; const a = inter(Rt, textRect(w)); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over "${w.textContent.trim()}" (${(a / z / z).toFixed(2)} px²)`); });
+      // inside its own box and the picture; never over another box
+      const own = el.closest('[data-box]') || (el.dataset.svgtxt !== undefined ? el.closest('[data-box]') : null);
+      if (own && !inside(Rt, own.getBoundingClientRect())) fails.push(`${where} "${name}" runs past its box (${own.dataset.box})`);
+      boxes.forEach(b => { if (b.contains(el)) return; const a = inter(Rt, b.getBoundingClientRect()); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over ${b.dataset.box} (${(a / z / z).toFixed(2)} px²)`); });
+      // a letter on a white key: inside its key, off the black keys
+      if (el.classList.contains('kl')) { const k = el.closest('[data-key]').getBoundingClientRect(); meas.keyGap.push(Math.min(Rt.left - k.left, k.right - Rt.right, k.bottom - Rt.bottom) / z); }
+    });
+    // boxes never overlap one another (a box inside another is its part)
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { if (a.contains(b) || b.contains(a)) return; const ar = inter(a.getBoundingClientRect(), b.getBoundingClientRect()); if (ar > .25 * z * z) fails.push(`${where} ${a.dataset.box} overlaps ${b.dataset.box} (${(ar / z / z).toFixed(2)} px²)`); }));
+  });
+}
+// the baseline of an element's text: a zero-size probe on its baseline
+function baseline(el) { const p = document.createElement('span'); p.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(p); const y = p.getBoundingClientRect().top; p.remove(); return y; }
+const svgBase = t => { const svg = t.ownerSVGElement, r = svg.getBoundingClientRect(), s = r.height / +svg.getAttribute('height'); return r.top + +t.getAttribute('y') * s; };
+const px = v => (Math.round(v * 100) / 100).toFixed(2);
+const first = id => document.querySelector(`[data-pic="${id}"][data-look="Graphite"]`);
+function measures() {
+  const z = zoomOf(), out = [];
+  const box = (p, sel) => p.querySelector(sel).getBoundingClientRect(), board = p => p.querySelector('.board').getBoundingClientRect();
+  const spread = a => px((Math.max(...a) - Math.min(...a)) / z);
+  // the hint line: the group's words, values and the fold's words on one baseline
+  ['p1a', 'p1b', 'p1c', 'p2b'].forEach(id => { const p = first(id); if (!p) return; const fold = baseline(p.querySelector('[data-txt="fold"]'));
+    const words = [...p.querySelectorAll('[data-grp] [data-txt]')].map(e => baseline(e) - fold), hint = baseline(p.querySelector('.hintw')) - fold;
+    const g = box(p, '[data-grp]'), B = board(p), hb = box(p, '[data-box="hint"]');
+    const wl = [...p.querySelectorAll('.wkey .kl')].map(baseline), bl = [...p.querySelectorAll('.bkey .kl')].map(baseline);
+    out.push(`${id}: the group's words and values from the fold's baseline ${px(Math.min(...words) / z)} to ${px(Math.max(...words) / z)}; the hint's words ${px(hint / z)}; the group from x ${px((g.left - B.left) / z)} to ${px((g.right - B.left) / z)} (the fold's room starts at 1153, 8 after 1145), its middle ${px(((g.top + g.bottom) / 2 - B.top) / z)} (the hint line's 532); the hint words' room ends ${px((g.left - hb.right) / z)} before it; white-key letters' baselines spread ${spread(wl)}, black ${spread(bl)}, white at y ${px((wl[0] - B.top) / z)}, black at ${px((bl[0] - B.top) / z)} (black keys end at 580)`); });
+  // the top bar: new caps on the bar's line, the bar's gap between parts
+  [['p1bbar', 'keys'], ['p2a', 'tap']].forEach(([id, k]) => { const p = first(id); if (!p) return; const n = box(p, `[data-box="${k}"]`), a = box(p, '[data-box="arp"]'), B = board(p);
+    const nb = baseline(p.querySelector(`[data-box="${k}"] [data-txt]`)), ab = baseline(p.querySelector('[data-box="arp"] [data-txt]'));
+    const xs = [...p.querySelectorAll('[data-box]')].filter(e => e.closest('[data-pic]') === p && e.getBoundingClientRect().top - B.top < 40 * z && e.dataset.box !== 'room' && e.dataset.box !== 'voices' && e.dataset.box !== 'load').map(e => e.getBoundingClientRect()).sort((u, v) => u.left - v.left);
+    const gaps = xs.slice(1).map((r, i) => (r.left - xs[i].right) / z).filter(g => g > 0 && g < 30);
+    out.push(`${id}: ${k.toUpperCase()} at x ${px((n.left - B.left) / z)}, ${px(n.width / z)} wide; top ${px((n.top - a.top) / z)} and bottom ${px((n.bottom - a.bottom) / z)} from ARP's; its word's baseline ${px((nb - ab) / z)} from ARP's; gaps between neighbouring caps and wells ${[...new Set(gaps.map(g => px(g)))].join(', ')}`); });
+  // Preferences: TEMPO on the column's label line, its value and TAP on the caps' line
+  { const p = first('p2c'); if (p) { const t = p.querySelector('[data-label="Tempo"]').getBoundingClientRect(), s = p.querySelector('[data-label="Sound"]').getBoundingClientRect(), a = p.querySelector('[data-label="Audio and MIDI"]').getBoundingClientRect();
+    const wl = box(p, '[data-box="tempo well"]'), tp = box(p, '[data-box="Tap"]'), sc = box(p, '[data-box="Save sound…"]');
+    out.push(`p2c: TEMPO's label x ${px((t.left - s.left) / z)} from SOUND's; rows ${px((a.top - s.top) / z)} and ${px((t.top - a.top) / z)} apart (42 + 16 each); the value's and TAP's tops ${px((wl.top - t.top) / z)} and ${px((tp.top - t.top) / z)} under the label (SAVE SOUND…'s ${px((sc.top - s.top) / z)}); TAP ${px((tp.left - wl.right) / z)} after the value`); } }
+  // the glass: the opening's line on layer B's trace middle; the welcome's heads on one line
+  { const p = first('p3b'); if (p) { const ts = [...p.querySelectorAll('text[data-svgtxt~="new"]')], svg = p.querySelector('svg'), s = svg.getBoundingClientRect().height / 112, r = ts[0].getBoundingClientRect();
+    const midY = (r.top + r.bottom) / 2 - svg.getBoundingClientRect().top;
+    out.push(`p3b: the glass line's baselines spread ${spread(ts.map(svgBase))}; its box's middle ${px(midY / s)} on the glass (layer B's trace middle 89); it starts at x ${px((r.left - svg.getBoundingClientRect().left) / s)} (the blocks' 44) and ends at ${px((Math.max(...ts.map(t => t.getBoundingClientRect().right)) - svg.getBoundingClientRect().left) / s)} (the meter's patch at 1183)`); } }
+  { const p = first('p3c'); if (p) { const heads = [...p.querySelectorAll('text.gx-pl[data-svgtxt~="new"]')], lines = [...p.querySelectorAll('text.gx-pn[data-svgtxt~="new"]')];
+    const svg = p.querySelector('svg').getBoundingClientRect(), s = svg.height / 112, right = Math.max(...lines.map(t => t.getBoundingClientRect().right));
+    out.push(`p3c: the three heads' baselines spread ${spread(heads.map(svgBase))}; the columns at x ${heads.map(t => px((t.getBoundingClientRect().left - svg.left) / s)).join(', ')}; the furthest word ends at ${px((right - svg.left) / s)} (the meter's patch at 1183)`); } }
+  // the room line
+  if (M.todayBar && M.p2a) out.push(`the top bar's room line with Revert: today ${px(M.todayBar.roomRoom)} px; Part 1 B ${px(M.p1bBar.roomRoom)}; Part 2 A ${px(M.p2a.roomRoom)}; Part 2 B ${px(M.p2b.roomRoom)}; the worst room line needs ${px(M.todayBar.roomNeeds)}`);
+  if (M.p1a) out.push(`the hint line's words: room today ${px(HINT.lineEnd - HINT.x)}; Part 1 A ${px(M.p1a.room)}, B ${px(M.p1b.room)}, C ${px(M.p1c.room)}; Part 2 B ${M.p2bRow ? px(M.p2bRow.room) : '-'}; the worst knob hint needs ${px(M.p1a.need)}`);
+  return out;
+}
+window.__test = () => { const fails = [], meas = { contrast: [], keyGap: [] }; check(fails, meas); return { ok: fails.length === 0, fails, meas }; };
+window.__measures = () => { const t = window.__test(); return { offsets: measures(), contrast: t.meas.contrast, keyGap: Math.min(...t.meas.keyGap) }; };
+
+function report() {
+  const t = window.__test(), r = document.getElementById('result');
+  if (!r) return;
+  r.textContent = `window.__test() at zoom ${px(zoomOf())}: ${t.ok ? 'ok, no fails' : t.fails.length + ' fails: ' + t.fails.slice(0, 6).join(' | ')}`;
+  r.style.color = t.ok ? '#9fd06a' : '#ff8496';
+  const m = window.__measures(), byKind = {};
+  m.contrast.forEach(([id, look, kind, text, cr, built]) => { const k = `${built ? 'as built' : 'new'} · ${look} · ${kind}`; (byKind[k] = byKind[k] || []).push([text, cr, id]); });
+  const lines = Object.entries(byKind).sort().map(([k, l]) => { const lo = l.reduce((a, b) => b[1] < a[1] ? b : a); return `${k}: lowest ${lo[1].toFixed(2)} to 1 ("${lo[0]}", ${lo[2]}), ${l.length} words`; });
+  document.getElementById('meas').innerHTML = [...m.offsets, `letters on the keys: the nearest to a key's edge ${px(m.keyGap)}`, ...lines].map(l => `<li>${l}</li>`).join('');
+}
+const setZoom = zz => { document.body.style.zoom = zz === 'dpr' ? 1 / devicePixelRatio : 1; document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.z === zz)); report(); };
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => setZoom(t.dataset.z)));
+setZoom('1');
+document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
