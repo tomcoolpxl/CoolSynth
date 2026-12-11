@@ -11125,3 +11125,8 @@ them and dictated.
   - The arp's pattern on the page was drawn by hand: its release draws from the engine's own order, with
     Ratchet, Accent and Rhythm, held by a test.
   - The manuals of Serum 2, Pigments, Hive and Diva: still not opened; after the rest, as the user ordered.
+
+## D487. After 0.9.7 the screens come first, then the polish (2026-12-12)
+
+- Asked as a pick list: the user picked "The screens first" (recommended): 0.9.8 is the Arp and Chord box's drawing, the growing card and the drags (D486); the polish as picked (D483) becomes 0.9.9; the library release follows. Not taken: the polish first; the screens split in two releases around the polish.
+- The points WP24 left open for 0.9.8 (a card unfolded and grown at once, the click and drag on the wavetable screen, the drags' exact rules, the arp's real order, the trace for Chaos and the zone lines) are being settled or drawn as pick lists now (WP25), so that its builder starts without a pause.
