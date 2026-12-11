@@ -438,6 +438,8 @@ SynthAudioProcessor::SynthAudioProcessor()
         panelThemeChosen = juce::jlimit(0, 1, pluginOptions().getIntValue("panel.theme", 0));
         panelValueMarksChosen = pluginOptions().getBoolValue("panel.valueMarks", true);
         computerKeysChosen = pluginOptions().getBoolValue("keys.computer", true);
+        appTempoNow.store(juce::jlimit(40.0, 240.0, pluginOptions().getDoubleValue("app.tempo", 120.0)), std::memory_order_relaxed);
+        openingSeen.store(pluginOptions().getBoolValue("opening.shown", false), std::memory_order_relaxed);
     }
     // And so is the controller setup (D211): read once for the app and every plugin in this program.
     if (madeByHostOrApp())
@@ -830,6 +832,13 @@ void SynthAudioProcessor::pushKey(juce::AbstractFifo& fifo, std::array<KeyEvent,
 
 void SynthAudioProcessor::handleNoteOn(juce::MidiKeyboardState*, int, int midiNoteNumber, float velocity)
 {
+    // the opening ends at the first note from anywhere, the panel's keys, the computer's or a MIDI keyboard (0.9.5)
+    if (! openingSeen.exchange(true, std::memory_order_relaxed) && isApp() && madeByHostOrApp()
+        && juce::MessageManager::existsAndIsCurrentThread())
+    {
+        pluginOptions().setValue("opening.shown", true);
+        pluginOptions().saveIfNeeded();
+    }
     if (showingHeardKeys)
         return; // the keyboard only shows what was played elsewhere
     pushKey(clickedKeys, clickedKeyEvents,
@@ -1144,7 +1153,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     // The tempo the sound uses: the host's whenever it gives one, playing or stopped, as the arps and synced LFOs do
     // (docs/research/tempo.md found the row showing the internal tempo in a stopped DAW).
     tempoNow.store(transportInfo.hostHasTempo && transportInfo.hostBpm > 0.0 ? static_cast<float>(transportInfo.hostBpm)
-                                                                             : parameterValues.arpInternalTempoBpm->load(),
+                                                                             : internalTempo(),
                    std::memory_order_relaxed);
     synthEngine.setMultiCore(multiCoreWanted.load(std::memory_order_relaxed) && ! isNonRealtime());
     synthEngine.render(buffer,
@@ -2731,6 +2740,28 @@ void SynthAudioProcessor::choosePanelTheme(int theme)
     pluginOptions().saveIfNeeded();
 }
 
+float SynthAudioProcessor::internalTempo() const noexcept
+{
+    if (isApp())
+        return static_cast<float>(appTempoNow.load(std::memory_order_relaxed));
+    return parameterValues.arpInternalTempoBpm != nullptr ? parameterValues.arpInternalTempoBpm->load() : 120.0f;
+}
+
+void SynthAudioProcessor::chooseAppTempo(double bpm)
+{
+    appTempoNow.store(juce::jlimit(40.0, 240.0, std::round(bpm * 10.0) / 10.0), std::memory_order_relaxed);
+    parameterChanges.fetch_add(1, std::memory_order_relaxed); // the panel reads again
+    if (! madeByHostOrApp() || ! isApp())
+        return;
+    pluginOptions().setValue("app.tempo", appTempo());
+    // a drag sets it many times a second: written at most once a second, and the options file saves the last at exit
+    if (const auto now = juce::Time::getMillisecondCounter(); now - appTempoSaved >= 1000u)
+    {
+        appTempoSaved = now;
+        pluginOptions().saveIfNeeded();
+    }
+}
+
 void SynthAudioProcessor::chooseComputerKeys(bool on)
 {
     computerKeysChosen = on;
@@ -4058,7 +4089,7 @@ double SynthAudioProcessor::getTailLengthSeconds() const
     // The longest tail among the master effect slots (a synced delay at the internal tempo).
     std::array<coolsynth::synth::v3::InsertSettings, coolsynth::parameters::v3::masterEffectSlots> slots {};
     coolsynth::parameters::v3::readMasterEffects(masterEffectValues, slots);
-    const double bpm = parameterValues.arpInternalTempoBpm != nullptr ? parameterValues.arpInternalTempoBpm->load() : 120.0;
+    const double bpm = parameterValues.arpInternalTempoBpm != nullptr ? internalTempo() : 120.0;
     double tail = 0.0;
     for (const auto& slot : slots)
         tail = std::max(tail, coolsynth::synth::v3::insertTailSeconds(slot, bpm));
@@ -4143,7 +4174,7 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
     }
 
     // A layer plays the sound's arp and chord, or with its Own arp on its own (D194, D380); the tempo while no host plays
-    // is the sound's. The engine is handed one arp and one chord per part as before.
+    // is the sound's (the app's own in the app, 0.9.5). The engine is handed one arp and one chord per part as before.
     for (int layer = 0; layer < coolsynth::synth::v3::partCount; ++layer)
     {
         const bool own = decodeBool(partParameterValues[static_cast<std::size_t>(layer)].ownArp->load());
@@ -4152,7 +4183,7 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
             coolsynth::parameters::v3::readChord(soundChordValues, settings.parts[static_cast<std::size_t>(layer)].chord);
         auto& arp = settings.parts[static_cast<std::size_t>(layer)].arp;
         arp.enabled = decodeBool(a.enabled->load());
-        arp.internalTempoBpm = v.arpInternalTempoBpm->load();
+        arp.internalTempoBpm = internalTempo(); // the app's own tempo in the app (0.9.5), the sound's elsewhere
         arp.rate = static_cast<coolsynth::parameters::ArpRateChoice>(index(a.rateDivision));
         arp.pattern = static_cast<coolsynth::parameters::ArpPatternChoice>(index(a.pattern));
         arp.octaveRange = index(a.octaveRange);

@@ -208,6 +208,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     (Start, Stop, Continue, Song Position) as a DAW's transport does, the transport part switchable in Prefs; the
     tempo is the app's, kept through sound changes, a sound marked to bring its own (a format change). No clock
     out or Link for now: they wait for the app's own transport (item 12). In a DAW the host's tempo still wins.
+    - ~~The app's tempo with Tap, kept through sound changes, the host's in a DAW~~: built in 0.9.5 as D474 option A
+      picked (TAP 8 before the top bar's tempo, which works as a knob; kept on this computer); "Tempo (0.9.5)" and
+      "MCP server (0.9.5): TAP ..." hold it. Left: the MiniLab's Tap button, MIDI clock in, the per-sound tempo flag.
 29. Context menus (`docs/research/context-menus.md`). The user's choices (D235): the full set. On knobs and faders:
     Reset to default, Enter value, Learn, the DAW's items. On a slot: choose type, Copy, Copy with modulation,
     Paste, Clear, Swap with, Reset. On list rows: Load into A or B; on your sounds Rename, Delete (with a
@@ -1167,8 +1170,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - ~~U2 (no sound device, no word)~~, ~~U3 (the computer keyboard does not play; Hold and octave not on the
         panel; TODO 34)~~, ~~U4 (the window's size and its foot under the taskbar)~~, ~~U5 (keys by an unseen focus)~~
         (U3 and U5: "Playing without a keyboard (0.9.5)"),
-        ~~U6 (solo kept with the lid closed)~~ ("First minutes (0.9.3)" and "MCP server (0.9.3)" hold them), U7
-        (no tempo in the app; TODO 25, D235), U8 (a macro does not say what it moves), K12 (Save sound only in
+        ~~U6 (solo kept with the lid closed)~~ ("First minutes (0.9.3)" and "MCP server (0.9.3)" hold them), ~~U7
+        (no tempo in the app; TODO 25, D235)~~ ("Tempo (0.9.5)"), U8 (a macro does not say what it moves), K12 (Save sound only in
         Preferences), K15 (a missing sample file looks loaded), K16 (host parameter names repeat), ~~TODO 53 (Undo and Redo buttons)~~ (built by the editing builder).
       - U9 (mouse velocity by height, unsaid), U10 (no manual link, no F1), U11 (small type, no zoom kept), U12
         (lamp colours, a lamp on every list row, the arp's OFF), U13 (things that look like controls; the glass
@@ -1251,9 +1254,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       8): Atelier first" holds it; the host's program list keeps the Workshop first, its numbers unmoved.
     - After 0.9.2, each still tracked in item 61: K5, K13, K14 and the whole playing block, which is the
       first-minutes list (U2 to U15, K12, K15, K16, TODO 34, 25).
-    - A nice opening, parked by the user ("We don't have a nice opening, but let's park having a nice opening in
+    - ~~A nice opening, parked by the user ("We don't have a nice opening, but let's park having a nice opening in
       the to-do list"): what the app shows and plays when it first opens (the sound it starts with, the lid, the
-      first thing heard on a key). Not designed; the sound it opens with stays as it is until then.
+      first thing heard on a key). Not designed; the sound it opens with stays as it is until then.~~ Built in 0.9.5
+      as D474 option B picked: Quill Tines first, one line on the hint line and on the glass until the first note;
+      "Opening (0.9.5)" holds it.
     - Anything a builder finds on the way to 0.9.2 goes onto this list as a line and is not built.
     - The click work, set apart and parked by the user ("separate off click work because that takes so long, and
       park it for now"; before that: "no need for full audio tests. only ui work"):

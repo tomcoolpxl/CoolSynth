@@ -521,12 +521,12 @@ public:
             expectEquals(model->part(), 1);
         }
 
-        beginTest("A new CoolSynth starts on Reese (D212); the Workshop's plain sounds are Basic (D193)");
+        beginTest("A new CoolSynth starts on Quill Tines (0.9.5, D474; Reese before, D212); the Workshop's plain sounds are Basic (D193)");
         {
             const int start = SynthAudioProcessor::startSoundIndex();
             expect(start >= 0, "the start sound is in the bank");
             if (start >= 0)
-                expectEquals(coolsynth::presets::getFactoryPreset(start).name, juce::String("Reese"));
+                expectEquals(coolsynth::presets::getFactoryPreset(start).name, juce::String("Quill Tines"));
             bool init = false, basic = false;
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
             {
@@ -549,7 +549,7 @@ public:
             synth->setSoloLayer(1);
             synth->resetSound();
             auto raw = [&](const char* id) { return synth->getValueTreeState().getRawParameterValue(id)->load(); };
-            expect(synth->layerSound(0).name == "Reese");
+            expect(synth->layerSound(0).name == "Quill Tines", "RESET SOUND loads the start sound: " + synth->layerSound(0).name);
             expectEquals(raw("pB.g1.type"), 0.0f, "layer B empty");
             expectEquals(synth->getValueTreeState().getParameter(coolsynth::parameters::ids::volumeA)->getValue(), 1.0f, "faders at the top");
             expectEquals(raw("part.balance"), 0.0f);

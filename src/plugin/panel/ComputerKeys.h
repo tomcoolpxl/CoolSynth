@@ -92,6 +92,15 @@ namespace coolsynth::panel
         void stepVelocity(int direction) noexcept { noteVelocity = velocityStep(noteVelocity, direction); }
         /** The letter the layout prints on a place, in capitals ("Q", "Ù"). */
         [[nodiscard]] juce::String letterOf(int place) const;
+        /** The home row's nine letters as the layout prints them, "A S D F G H J K L" (French: "Q S D F G H J K L"), for
+            the opening's words (0.9.5). */
+        [[nodiscard]] juce::String homeRow() const
+        {
+            juce::StringArray row;
+            for (int place = placeA; place <= placeL; ++place)
+                row.add(letterOf(place));
+            return row.joinIntoString(" ");
+        }
         /** The letter on the key of a note, empty when no place plays it now. */
         [[nodiscard]] juce::String letterForNote(int note) const;
         /** The places down and the notes sounding, for the MCP. */

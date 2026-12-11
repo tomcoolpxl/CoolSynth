@@ -27,6 +27,7 @@
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/Menu.h"
+#include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SaveSound.h"
@@ -2760,3 +2761,55 @@ public:
 };
 
 static McpComputerKeysTests mcpComputerKeysTests;
+
+class McpTempoAndOpeningTests final : public juce::UnitTest
+{
+public:
+    McpTempoAndOpeningTests() : juce::UnitTest("MCP server (0.9.5): TAP, the app's tempo and the opening's line", "Tools") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("play.tap clicked, the tempo set by its travel, play.opening read; all in read_screen");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->actAsAppForTesting(true);
+        synth->loadSound(SynthAudioProcessor::startSoundIndex());
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        panel->board().typing().setLayout(coolsynth::panel::ComputerKeys::usLayout()); // the words name the layout's letters
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(31, "tools/call", json(arguments))); };
+        auto readScreen = [&] { return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+        panel->frameNow();
+        {
+            const auto screen = readScreen();
+            expect(lineOf(screen, "  play.tap: ").isNotEmpty(), "TAP by name");
+            expect(lineOf(screen, "  tempo: ").contains("value, 120.0 BPM"), lineOf(screen, "  tempo: "));
+            expect(lineOf(screen, "  play.opening: ").contains("Play a note: A S D F G H J K L on your computer keys"), lineOf(screen, "  play.opening: "));
+        }
+        double now = 50000.0;
+        panel->board().playStrip().tapClockForTesting = [&now] { return now; };
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"play.tap"}})")).startsWith("Clicked"), "TAP clicked by name");
+        now += 500.0;
+        (void) call(R"({"name":"click","arguments":{"name":"play.tap"}})");
+        expectWithinAbsoluteError(synth->appTempo(), 120.0, 0.01, "two taps 500 ms apart: 120");
+        const auto set = firstText(call(R"({"name":"click","arguments":{"name":"tempo","value":0.25}})"));
+        expect(set.startsWith("Clicked") && set.contains("90.0 BPM"), set);
+        expectWithinAbsoluteError(synth->appTempo(), 90.0, 0.01);
+        synth->getKeyboardState().noteOn(1, 60, 0.8f);
+        synth->getKeyboardState().noteOff(1, 60, 0.0f);
+        panel->frameNow();
+        expect(! lineOf(readScreen(), "  play.opening: ").contains("Play a note"), "gone with the first note");
+        const auto picture = call(R"({"name":"screenshot","arguments":{"area":"play.tap","zoom":2}})");
+        expectEquals(picture["result"]["content"][0]["type"].toString(), juce::String("image"), "a picture of TAP");
+        synth->chooseAppTempo(120.0);
+    }
+};
+
+static McpTempoAndOpeningTests mcpTempoAndOpeningTests;
