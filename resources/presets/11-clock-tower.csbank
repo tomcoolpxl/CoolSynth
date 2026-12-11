@@ -91,6 +91,7 @@ master = 0
 # Macros (drafted 2026-11-15 for the user's review, D177): Bright, Buzz, Length, Vibrato
 macros = names=Bright,Buzz,Length,Vibrato
 mod = src=macro1 dst=p1.cutoff amount=0.1
+mod = src=macro1 dst=g1.shape amount=0.15
 mod = src=macro2 dst=g2.level amount=0.25
 mod = src=macro3 dst=env1.time amount=0.4
 mod = src=macro3 dst=env2.time amount=0.4
@@ -148,7 +149,7 @@ master = 0
 # Macros (drafted 2026-11-15 for the user's review, D177): Bright, Bite, Length, Sweep
 macros = names=Bright,Bite,Length,Sweep
 mod = src=macro1 dst=p1.cutoff amount=0.1
-mod = src=macro2 dst=p1.res amount=0.15
+mod = src=macro2 dst=p1.res amount=0.35
 mod = src=macro3 dst=env1.time amount=0.4
 mod = src=macro3 dst=env2.time amount=0.4
 mod = src=glfo1 dst=p1.cutoff amount=0.25 via=macro4

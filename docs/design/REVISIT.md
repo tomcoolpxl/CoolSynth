@@ -43,7 +43,8 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The audit's numbers are read from the code (`docs/design/LATENCY.md`).
   - Again once `LatencyTests` measures them, and on a real audio device.
 - Measured now (D423): 3 samples in a host, one block more in the app; on a real audio device still to do.
-- Grain rises slowly: a note's first grain takes 10.7 ms to a tenth of its level at the default Size (D423). To ask the user with two renders: as it is, or a faster first grain.
+- Grain's first grain (D423): since 0.9.4 a note's cloud starts full, with the grains a running cloud would be playing, rising over 5 ms; a tenth of its level after 0.6 ms in the app (was 10.7 ms). Chosen on measurement, never heard by the user. Of the factory sounds Basic Grain changes most (a tenth after 1.0 ms, was 14.5); Paper Lungs and Granular Sky keep their slow attacks. Look again if a grain sound is heard to start with a bump.
+  - Not taken: the first grain alone starting at its window's peak (the level then dips until the next grains rise); a grain fade-in apart from its size for every grain, as Ashlight's Fade In (changes the texture of every grain sound, and is a new setting).
 - Linux: ALSA alone, JACK not built in. For the Linux session.
 - No ASIO SDK (D418). cwASIO (MIT) is the way to ASIO drivers if needed (D419): decide after trying the low-latency modes on the real interface. On an interface whose Windows driver offers no small buffers the app is slower than ASIO would be: measure on a real device.
 
@@ -96,6 +97,8 @@ Add a line whenever something is settled for now; take it out when it has been l
 - Folded Reese is not in Atelier (D435): never named as kept, and one click remains on a key struck again while ringing.
 - The click sweep ran on the engine from before the fixes, and could not drive slot switches, layer level and mute, Stop, preset changes or the host's bypass (`docs/research/engine-click-sweep.md`): run it again on the fixed engine, and cover the rest with tests in the engine.
 
+- A host's bounce waits up to a minute for each instrument still loading or waiting for room (0.9.4, was 10 s), as the renderer does. One the library marked missing because it can never fit in the sample memory planned at the first instrument (D155, D162) still bounces silent; the app's hint line says so. Look again if a bounce is reported silent with memory to spare: the fix is the engine's plan, a change to D155 and D162.
+
 ## Sounds
 
 - The factory bank against the sound-design study (`docs/research/sound-design-study.md`).
@@ -105,6 +108,7 @@ Add a line whenever something is settled for now; take it out when it has been l
   - The ten weakest sounds: improve or drop. The ten that gain most from one move.
   - Faults measured in sounds the user reached by ear, to confirm by ear first: Tuba in mono, the offset below 10 Hz in DX7 E.PIANO 1, Trombone's peak, Balafon's level.
 - The brief takes (`docs/research/sound-study/brief-picks.md`): the kept ones are not in the bank yet.
+- 0.9.4's 17 knob repairs and Pure Sub's Punch went in on measurement, unheard (D435, `docs/design/sound-work/`): each sound the same sample for sample at rest. Two knobs changed name: Buzz Drop's Glide is Scoop (glide time is no modulation destination), Pure Sub's "-" is Punch. Basic Wavetable's Grit drives its own ladder rather than adding a Drive insert, which is never sample-exact at rest. Look again if players remark on a knob.
 - The 303 and 808 synths: rebuild against the new engine after package 10's engine change.
 
 ## Picks made to try first

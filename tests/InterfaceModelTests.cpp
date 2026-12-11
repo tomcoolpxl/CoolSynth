@@ -2495,7 +2495,9 @@ public:
         expectEquals(named("Basic FM"), juce::String("FM"));
         expectEquals(named("Basic Wavetable"), juce::String("WT"));
         expectEquals(named("Future Chord"), juce::String("WT"));
-        expectEquals(named("Siren"), juce::String("Filter")); // no generator: the ladder rings on its own
+        // Siren's ladder rings on its own; since 0.9.4 a saw at level 0 in G3 shakes its cutoff for Snarl (TODO 58),
+        // and a generator counts whatever its level (TODO 62).
+        expectEquals(named("Siren"), juce::String("VA"));
 
         beginTest("Every preset has one to three, no repeats, and Noise only alone");
         std::map<juce::String, int> counts;

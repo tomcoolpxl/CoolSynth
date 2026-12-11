@@ -3,12 +3,23 @@
 The measured results of the sound work postponed by D456 and held in TODO 58 (D454's list, less the init sounds).
 Copied from `build\sound-work\` (not tracked) on 2026-12-11, so that a clean of `build\` does not lose them.
 
-Nothing here is applied to the bank, the code or the installed library.
-The repairs belong to the first sound release after 0.9.3.
+The macro repairs of `macros/` are in the bank since 0.9.4 (below); the library's rules are not applied.
 
 Left out of the copy: the audio (wav, the renderer's raw f32), the copied `CoolSynthRender.exe`, the build logs,
 `__pycache__`, `macros/work/` (about 470 trial banks and 1.5 GB of renders, made again by the scripts), and the init
 sounds' own scripts and render logs (that work is in the bank since 753ba54, D458).
+
+## Applied in 0.9.4
+
+The macro repairs went into the bank for 0.9.4, the first sound release since the new interface.
+
+- `final.py` ran again on 2026-12-11 against the bank of the day, with a renderer built from that tree.
+  - Every figure of all 18 sounds came out the same as in `final.txt` of 2026-12-06, to the last digit.
+  - The bank of the day differed from `orig/` only in `00-workshop.csbank` (the inits); no repaired block had moved.
+- Applied block by block by `apply.py` (in `build\sound-094\macros`, beside `patches.py`); exactly 19 blocks changed, the 18 and Acid's comment.
+- Square Grit's tick at sample 51 and Moog Bass's at the note's end are in the still note too, so the sounds' own, not the repairs'.
+- Siren's Snarl needs a saw at level 0 in G3, so its browser pill reads VA, not Filter (TODO 62).
+- Acid, measured the same day: at velocity 110 Decay at rest and full up render identical to the bit; at 80, full up lifts the centroid from 235 to 445 Hz from 0.4 to 0.9 s, 2.3 dB louder.
 
 ## macros/
 

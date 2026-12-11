@@ -791,7 +791,7 @@ mod = src=step dst=p1.vowel amount=0.3 via=wheel
 i1 = Chorus rate=0.25 depth=0.5 mix=0.3
 i2 = Reverb size=0.8 damping=0.4 mix=0.32 predelay=40 lowcut=150
 mix = level=-6
-master = 5.5
+master = 6
 macros = names=Vowel,Steps,Scatter,Choir,Sub,Bright,Swell,Space
 mod = src=macro1 dst=p1.vowel amount=0.5
 mod = src=step dst=p1.vowel amount=0.3 via=macro2

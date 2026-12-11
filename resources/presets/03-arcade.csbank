@@ -98,11 +98,14 @@ mod = src=lfo1 dst=pitch amount=0.008
 voice = env2ToP1=0 glide=30
 play = mode=legato
 i1 = Delay time=120 feedback=0 mix=0.18
+i2 = EQ low=0 tilt=0 high=0
 mix = level=-5.5
 master = 3
 # Macros (drafted 2026-11-15 for the user's review, D177): Smooth, Grit, Tail, Vibrato
 macros = names=Smooth,Grit,Tail,Vibrato
 mod = src=macro1 dst=p1.bits amount=0.4
+fx = src=macro1 dst=i2.high amount=-0.4
+fx = src=macro1 dst=i2.tilt amount=-0.3
 mod = src=macro2 dst=p1.rate amount=-0.35
 mod = src=macro2 dst=p1.bits amount=-0.12
 mod = src=macro3 dst=env1.time amount=0.75
