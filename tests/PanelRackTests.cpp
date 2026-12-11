@@ -234,7 +234,8 @@ public:
                 const float d = std::max(farthest(a, b), farthest(b, a));
                 expect(d > 1.0f, what + " moves the picture: " + juce::String(d, 2));
             };
-            same("VA's Saw", sc::wave(2.0f, 0.5f), sc::drawn::saw);
+            // the VA's saw is VaGenerator's since 0.9.7 (WP23): from zero, rising, half a tooth on from the drawing's; "Screens
+            // (0.9.7): the sources against the engine" holds it to the generator played
             moved("VA's Shape", sc::wave(2.0f, 0.5f), sc::wave(0.0f, 0.5f));
             moved("a pulse's width", sc::wave(3.0f, 0.5f), sc::wave(3.0f, 0.2f));
             // the SVF's high-pass and the Ladder's low-pass are their real responses since 0.9.7 (WP23), no longer the
@@ -364,7 +365,7 @@ public:
                     const float d = apart(picture.line, juce::Drawable::parseSVGPath(page));
                     // the four whose page was no true picture are drawn from their settings instead (D381), and since 0.9.7
                     // (WP23) the transfer curves and the rest WP23 found untrue ("Screens (0.9.7)" holds them to the engine)
-                    const bool own = juce::StringArray { "FM4", "Wavetable", "Folder", "EQ", "Crusher", "Drive", "Compressor", "Pump", "Formant", "Comb", "Room" }.contains(type);
+                    const bool own = juce::StringArray { "FM4", "Wavetable", "Folder", "EQ", "Crusher", "Drive", "Compressor", "Pump", "Formant", "Comb", "Room", "FM2", "Chip", "TB-303" }.contains(type);
                     expect(picture.drawn && (own ? ! picture.still : d <= 1.0f), type + " at its start: " + juce::String(d, 2) + " pixels from the page's");
                     checked.add(type + " " + juce::String(d, 2));
                     if (picture.still)

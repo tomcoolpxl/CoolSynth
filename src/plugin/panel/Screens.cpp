@@ -16,6 +16,7 @@
 #include "synth/Compressor.h"
 #include "synth/ModernFx.h"
 #include "synth/SynthParameters.h"
+#include "synth/v3/ChipGenerator.h"
 #include "synth/v3/Envelope.h"
 #include "synth/v3/Fm4Generator.h"
 #include "synth/v3/Inserts.h"
@@ -25,6 +26,7 @@
 #include "synth/v3/Samples.h"
 #include "synth/v3/ShaperProcessors.h"
 #include "synth/v3/SvfProcessor.h"
+#include "synth/v3/Tb303Generator.h"
 #include "synth/v3/UserLibrary.h"
 #include "synth/v3/Wavetables.h"
 
@@ -32,16 +34,30 @@ namespace coolsynth::panel::screens
 {
     namespace
     {
-        /** The four shapes, one cycle, phase 0 to 1, -1 to 1; `left`: the value just before `phase` where it jumps. */
-        float shapeAt(int shape, float phase, float pulseWidth, bool left)
+        /** The rate the voices play at, their sources and the filters' row (Part::oversampleFor: twice a 48 kHz host's);
+            the effects play at the host's 48 kHz (0.9.7). */
+        constexpr double voiceRate = 96000.0;
+
+        /** The VA's wave at `phase` (0 to 1), as VaGenerator's makeShape and Shape::value make it (private there: held by
+            "Screens (0.9.7): the sources against the engine"): every wave starts at zero rising, the weights of the two
+            neighbouring waves Shape lies between, the pulse without its offset (2 (1 - width) high, -2 width low). */
+        float vaValue(float shape, float width, float p)
         {
-            switch (shape)
-            {
-                case 0: return std::sin(phase * juce::MathConstants<float>::twoPi);
-                case 1: return phase < 0.5f ? 4.0f * phase - 1.0f : 3.0f - 4.0f * phase;
-                case 2: return 2.0f * phase - 1.0f;
-                default: return (left ? phase <= pulseWidth : phase < pulseWidth) ? 1.0f : -1.0f;
-            }
+            const float x = juce::jlimit(0.0f, 3.0f, shape);
+            const int lower = std::min(2, static_cast<int>(x));
+            std::array<float, 4> w {};
+            w[static_cast<std::size_t>(lower)] = 1.0f - (x - static_cast<float>(lower));
+            w[static_cast<std::size_t>(lower + 1)] = x - static_cast<float>(lower);
+            float v = 0.0f;
+            if (w[0] != 0.0f)
+                v += w[0] * std::sin(p * juce::MathConstants<float>::twoPi);
+            if (w[1] != 0.0f)
+                v += w[1] * (p < 0.25f ? 4.0f * p : (p < 0.75f ? 2.0f - 4.0f * p : 4.0f * p - 4.0f));
+            if (w[2] != 0.0f)
+                v += w[2] * (p < 0.5f ? 2.0f * p : 2.0f * p - 2.0f);
+            if (w[3] != 0.0f)
+                v += w[3] * (p < width ? 2.0f * (1.0f - width) : -2.0f * width);
+            return v;
         }
 
         /** The corner of the drawing's filters: x 34 for the high-pass at 120 Hz, the low-pass's peak at x 67 for 12 kHz;
@@ -65,7 +81,7 @@ namespace coolsynth::panel::screens
         juce::Path response(float cutoff, const std::function<std::complex<float>(std::complex<float>)>& h)
         {
             constexpr float perDb = 0.45f;
-            constexpr double rate = 48000.0, pi = juce::MathConstants<double>::pi;
+            constexpr double rate = voiceRate, pi = juce::MathConstants<double>::pi;
             const double fc = juce::jlimit(10.0, 0.45 * rate, 20.0 * std::pow(1000.0, static_cast<double>(cutoff))); // the knob's 20 Hz to 20 kHz
             const double warpedCutoff = std::tan(pi * fc / rate);
             const auto yAt = [&](float x)
@@ -90,43 +106,32 @@ namespace coolsynth::panel::screens
 
     juce::Path wave(float shape, float pulseWidth)
     {
-        // the drawing's saw: four teeth 22 wide from x 2, between y 50 and 18 (34 and 16 either way)
+        // four cycles 22 wide from x 2, as the drawing's teeth, 16 a unit about 34 (0.9.7, WP23: the engine's own wave)
         const float s = juce::jlimit(0.0f, 3.0f, shape), width = juce::jlimit(0.05f, 0.95f, pulseWidth);
-        const int from = juce::jmin(2, static_cast<int>(std::floor(s)));
-        const float t = s - static_cast<float>(from);
-        const auto at = [&](float phase, bool left)
+        constexpr float justBefore = 1.0e-5f;
+        // the phases drawn: 44 a cycle, and either side of every jump (the saw's at a half, the pulse's at its width)
+        std::vector<float> phases;
+        for (int i = 0; i < 44; ++i)
+            phases.push_back(static_cast<float>(i) / 44.0f);
+        for (const float jump : { 0.5f, width })
         {
-            const float a = shapeAt(from, phase, width, left), b = shapeAt(from + 1, phase, width, left);
-            return a + (b - a) * t;
-        };
+            phases.push_back(jump - justBefore);
+            phases.push_back(jump);
+        }
+        phases.push_back(0.25f);
+        phases.push_back(0.75f);
+        phases.push_back(1.0f - justBefore); // the cycle's end; the next begins at the same x
+        std::sort(phases.begin(), phases.end());
         juce::Path p;
-        bool started = false;
         for (int cycle = 0; cycle < 4; ++cycle)
-        {
-            const float x0 = 2.0f + 22.0f * static_cast<float>(cycle);
-            const auto point = [&](float phase, bool left)
+            for (const float phase : phases)
             {
-                const juce::Point<float> q { x0 + 22.0f * phase, 34.0f - 16.0f * at(phase, left) };
-                if (! started)
+                const juce::Point<float> q { 2.0f + 22.0f * (static_cast<float>(cycle) + phase), 34.0f - 16.0f * vaValue(s, width, phase) };
+                if (cycle == 0 && phase == phases.front())
                     p.startNewSubPath(q);
                 else
                     p.lineTo(q);
-                started = true;
-            };
-            constexpr int steps = 44;
-            const bool pulse = from + (t > 0.0f ? 1 : 0) >= 3;
-            for (int i = 0; i < steps; ++i)
-            {
-                const float phase = static_cast<float>(i) / static_cast<float>(steps), next = static_cast<float>(i + 1) / static_cast<float>(steps);
-                point(phase, false);
-                if (pulse && width > phase && width < next) // a pulse's edge, straight up or down
-                {
-                    point(width, true);
-                    point(width, false);
-                }
             }
-            point(1.0f, true); // the cycle's end; the next begins at the same x
-        }
         return p;
     }
 
@@ -600,14 +605,14 @@ namespace coolsynth::panel::screens
         /** A wave's level -1 to 1 on the glass, as high as the FM2 page's (35, 26 either way). */
         float waveY(double v) { return juce::jlimit(2.0f, 68.0f, 35.0f - 26.0f * static_cast<float>(v)); }
 
-        /** FM4: the first cycle of a note (C4 at 48 kHz, 184 samples) from its start, as the generator makes it: its
+        /** FM4: the first cycle of a note (C4 at the voices' 96 kHz, 367 samples) from its start, as the generator makes it: its
             algorithm, ratios, levels, feedback and waves; the carriers summed and normalised, each one's average off. */
         juce::Path fm4Cycle(const std::function<float(const char*)>& units)
         {
             namespace sv3 = coolsynth::synth::v3;
             using Fm4 = sv3::Fm4Generator;
-            constexpr double note = 261.6256, rate = 48000.0;
-            constexpr int steps = 184;
+            constexpr double note = 261.6256, rate = voiceRate;
+            const int steps = juce::roundToInt(rate / note); // 367 at the voices' rate
             const auto route = Fm4::routing(juce::roundToInt(units("Algorithm")));
             const std::array<const char*, 3> ratios { "Op 2 Ratio", "Op 3 Ratio", "Op 4 Ratio" }, levels { "Op 2 Level", "Op 3 Level", "Op 4 Level" };
             const std::array<const char*, 4> waveNames { "Op 1 Wave", "Op 2 Wave", "Op 3 Wave", "Op 4 Wave" };
@@ -667,6 +672,49 @@ namespace coolsynth::panel::screens
                 cycle.push_back(sum / std::max(1.0, weight));
             }
             return across(steps, [&](int i) { return waveY(cycle[static_cast<std::size_t>(i)]); });
+        }
+
+        /** A source's sound as the engine plays it (0.9.7, WP23): the generator itself, at the voices' rate, a C4 struck
+            at `velocity`, every setting the card's; one cycle from the start of cycle `cycle` (0: the note's first), its
+            two samples' delay taken off, the left and right averaged. */
+        template <typename Generator>
+        std::vector<double> playedCycle(const std::function<float(const char*)>& units, int cycle, float velocity)
+        {
+            namespace sv3 = coolsynth::synth::v3;
+            constexpr double note = 261.6256;
+            constexpr int block = 64;
+            const auto& d = Generator::descriptor();
+            sv3::SlotParams params;
+            for (int i = 0; i < d.usedParams; ++i)
+                params.p[static_cast<std::size_t>(i)] = units(d.params[static_cast<std::size_t>(i)].name);
+            params.frequencyHz = static_cast<float>(note);
+            sv3::SlotMemory memory;
+            memory.allocate(Generator::memoryFloats(voiceRate, block) + 16);
+            auto generator = std::make_unique<Generator>();
+            generator->prepare(voiceRate, block, memory);
+            sv3::NoteContext struck;
+            struck.velocity = velocity;
+            generator->noteOn(struck);
+            const double period = voiceRate / note;
+            const int start = static_cast<int>(std::lround(cycle * period)) + sv3::generatorLatencySamples;
+            const int count = juce::roundToInt(period);
+            std::vector<float> left(static_cast<std::size_t>(start + count + block)), right(left.size());
+            for (int at = 0; at < start + count; at += block)
+                generator->process(left.data() + at, right.data() + at, block, params);
+            std::vector<double> out;
+            for (int i = 0; i <= count; ++i)
+                out.push_back(0.5 * (static_cast<double>(left[static_cast<std::size_t>(start + i)]) + right[static_cast<std::size_t>(start + i)]));
+            return out;
+        }
+
+        /** A played cycle across the glass, as high as the FM2 page's waves; `scaled`: its largest swing to the page's. */
+        juce::Path cyclePath(std::vector<double> cycle, bool scaled)
+        {
+            double peak = 0.0;
+            for (const double v : cycle)
+                peak = std::max(peak, std::abs(v));
+            const double k = scaled && peak > 1.0e-9 ? 1.0 / peak : 1.0;
+            return across(static_cast<int>(cycle.size()) - 1, [&](int i) { return waveY(k * cycle[static_cast<std::size_t>(i)]); });
         }
 
         /** Wavetable: one cycle of the frame at its Position (two neighbours blended, as the generator reads them). */
@@ -801,7 +849,7 @@ namespace coolsynth::panel::screens
             of 2 / 2^Bits, Mix between (0.9.7, WP23: the page's steps drew silence at 1 and 2 bits). */
         juce::Path crusherCycle(float bits, float rate, float mix)
         {
-            constexpr double sampleRate = 48000.0, note = 261.6256;
+            constexpr double sampleRate = voiceRate, note = 261.6256;
             constexpr double samples = sampleRate / note;
             const double step = 2.0 / std::exp2(juce::jlimit(1.0, 16.0, static_cast<double>(bits)));
             const bool holding = rate < 47900.0f;
@@ -892,7 +940,7 @@ namespace coolsynth::panel::screens
         juce::Path formantResponse(float vowel, float size, float resonance, float mix)
         {
             using F = coolsynth::synth::v3::FormantProcessor;
-            constexpr double rate = 48000.0, pi = juce::MathConstants<double>::pi;
+            constexpr double rate = voiceRate, pi = juce::MathConstants<double>::pi;
             std::array<float, F::formants> hz {}, level {};
             F::vowelAt(vowel, hz, level);
             const double scale = juce::jlimit(0.5, 2.0, static_cast<double>(size));
@@ -921,7 +969,7 @@ namespace coolsynth::panel::screens
         juce::Path combResponse(float tune, float feedback, float damping, bool negative, float mix)
         {
             using C = coolsynth::synth::v3::CombProcessor;
-            constexpr double rate = 48000.0, c4 = C::keyReferenceHz;
+            constexpr double rate = voiceRate, c4 = C::keyReferenceHz;
             const double hz = juce::jlimit(static_cast<double>(C::lowestHz), 0.25 * rate, c4 * std::exp2(juce::jlimit(-24.0, 24.0, static_cast<double>(tune)) / 12.0));
             const double delay = std::max(2.0, rate / hz);
             const double fb = (negative ? -1.0 : 1.0) * juce::jlimit(0.0, static_cast<double>(C::maxFeedback), static_cast<double>(feedback));
@@ -1212,25 +1260,8 @@ namespace coolsynth::panel::screens
                 }
                 out.line = build(s);
             }
-            else if (t == "FM2")
-            {
-                // Index: how far the modulator bends the carrier; none, the cycles evenly 14 apart, more, bunched more
-                const std::array<float, 8> cross { 2, 16, 30, 40, 50, 68, 86, 94 };
-                const float k = juce::jlimit(0.0f, 2.0f, units("Index"));
-                const auto warp = [&](float x)
-                {
-                    for (std::size_t j = 1; j < cross.size(); ++j)
-                        if (x <= cross[j] || j + 1 == cross.size())
-                        {
-                            const auto even = [](std::size_t i) { return i + 1 == 8 ? 94.0f : 2.0f + 14.0f * static_cast<float>(i); };
-                            const auto at = [&](std::size_t i) { return even(i) + (cross[i] - even(i)) * k; };
-                            const float f = (x - cross[j - 1]) / (cross[j] - cross[j - 1]);
-                            return at(j - 1) + f * (at(j) - at(j - 1));
-                        }
-                    return x;
-                };
-                out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(warp(q.x), q.y); });
-            }
+            else if (t == "FM2") // the note's first cycle at C4, as the generator plays it (0.9.7, WP23: FM4's way)
+                out.line = cyclePath(playedCycle<coolsynth::synth::v3::FmGenerator>(units, 0, 1.0f), false);
             else if (t == "String")
             {
                 // where the string is picked (its ends true: 0 and 1 of it), how hard (Pick)
@@ -1244,34 +1275,10 @@ namespace coolsynth::panel::screens
                 out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, ringing(q, 39.5f, ratio(units("Decay"), 1.0f, 10.0f))); });
             else if (t == "Kick")
                 out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, ringing(q, 72.0f, ratio(units("Decay"), 600.0f, 16.0f))); });
-            else if (t == "TB-303")
-            {
-                // the filter's ring after each edge, as big as the Resonance
-                const float k = ratio(units("Resonance"), 0.5f, 2.0f);
-                out.line = moved(page->path, [&](juce::Point<float> q, int) { return q.y == 58.0f || q.y == 44.0f ? juce::Point<float>(q.x, about(q.y, 50.0f, k)) : q; });
-            }
-            else if (t == "Chip")
-            {
-                // each pulse as wide as the Duty makes it (the page's at 50 %)
-                const std::array<float, 4> rises { 12, 36, 54, 84 };
-                const std::array<float, 3> falls { 24, 42, 72 };
-                const float k = ratio(units("Duty"), 0.5f, 2.0f);
-                juce::Path p;
-                p.startNewSubPath(2.0f, 50.0f);
-                for (std::size_t i = 0; i < rises.size(); ++i)
-                {
-                    p.lineTo(rises[i], 50.0f);
-                    p.lineTo(rises[i], 20.0f);
-                    if (i < falls.size())
-                    {
-                        const float fall = juce::jlimit(rises[i] + 0.5f, rises[i + 1] - 0.5f, rises[i] + (falls[i] - rises[i]) * k);
-                        p.lineTo(fall, 20.0f);
-                        p.lineTo(fall, 50.0f);
-                    }
-                }
-                p.lineTo(94.0f, 20.0f);
-                out.line = p;
-            }
+            else if (t == "TB-303") // a cycle 31 ms into an unaccented C4, its filter and envelope as played (0.9.7, WP23)
+                out.line = cyclePath(playedCycle<coolsynth::synth::v3::Tb303Generator>(units, 8, 0.5f), true);
+            else if (t == "Chip") // a cycle 31 ms into a C4: its chip's wave, width, steps and output (0.9.7, WP23)
+                out.line = cyclePath(playedCycle<coolsynth::synth::v3::ChipGenerator>(units, 8, 1.0f), true);
             else if (t == "808 Drums" || t == "808 Metal" || t == "808 Snare & Clap")
             {
                 // each hit as high as its instrument's level (the page's at 80 %)
