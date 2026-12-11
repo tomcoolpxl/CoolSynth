@@ -29,13 +29,17 @@
 #include "synth/GlobalFxRack.h"
 #include "synth/ModernFx.h"
 #include "synth/SynthParameters.h"
+#include "synth/v3/ChipGenerator.h"
 #include "synth/v3/Envelope.h"
+#include "synth/v3/FmGenerator.h"
 #include "synth/v3/LadderProcessor.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
 #include "synth/v3/ShaperProcessors.h"
 #include "synth/v3/SvfProcessor.h"
+#include "synth/v3/Tb303Generator.h"
+#include "synth/v3/VaGenerator.h"
 
 namespace
 {
@@ -413,7 +417,7 @@ namespace
     template <typename Processor>
     float gainThrough(Processor& processor, sv3::SlotParams params, float hz)
     {
-        constexpr double rate = 48000.0;
+        constexpr double rate = 96000.0; // the voices' rate, where the filters' row plays
         constexpr int block = 256, settle = 24000, measured = 19200;
         sv3::SlotMemory memory;
         memory.allocate(Processor::memoryFloats(rate, block) + 16);
@@ -710,7 +714,7 @@ public:
         beginTest("The Crusher: a C4 cycle through the real CrusherProcessor, Bits 1 to 16, Rate held and not, Mix");
         {
             using C = sv3::CrusherProcessor;
-            constexpr double samples = 48000.0 / 261.6256;
+            constexpr double samples = 96000.0 / 261.6256;
             float worst = 0.0f;
             for (const float bits : { 1.0f, 2.0f, 4.0f, 8.0f, 16.0f })
                 for (const float rate : { 48000.0f, 6000.0f, 1500.0f })
@@ -719,16 +723,16 @@ public:
                         const auto line = pictureWith(1, "Crusher", { { "Bits", bits }, { "Rate", rate }, { "Mix", mix } }).line;
                         auto crusher = std::make_unique<C>();
                         sv3::SlotMemory memory;
-                        crusher->prepare(48000.0, 256, memory);
+                        crusher->prepare(96000.0, 512, memory);
                         sv3::SlotParams params;
                         params.p[C::bits] = bits;
                         params.p[C::rate] = rate;
                         params.p[C::mix] = mix;
-                        std::array<float, 256> left {}, right {};
-                        for (int n = 0; n < 256; ++n)
+                        std::array<float, 512> left {}, right {};
+                        for (int n = 0; n < 512; ++n)
                             left[static_cast<std::size_t>(n)] = right[static_cast<std::size_t>(n)]
                                 = static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * n / samples));
-                        crusher->process(left.data(), right.data(), 256, params);
+                        crusher->process(left.data(), right.data(), 512, params);
                         for (int n = 0; n + 1 < static_cast<int>(samples); ++n)
                         {
                             const auto drawn = yAt(line, 2.0f + 92.0f * static_cast<float>((n + 0.5) / samples));
@@ -922,6 +926,27 @@ public:
         panel->frameNow();
         logMessage("097-resonators: P1 Formant I, Resonance 100 %; P2 Comb +7 st, Feedback 90 %, Negative; I1 Room Size 100 %");
         shootBothLooks(*panel, "097-resonators");
+        // the sources: the VA between saw and pulse (Shape 2.8, Pulse Width 25 %), FM2 at Ratio 3 and Index 4, Chip's
+        // triangle; then the TB-303 at its square
+        const auto g1 = setType(0, 0, "VA"), g2 = setType(0, 1, "FM2"), g3 = setType(0, 2, "Chip");
+        if (auto* p = state.getParameter(g1 + ".p1"))
+            p->setValueNotifyingHost(2.8f / 3.0f);
+        if (auto* p = state.getParameter(g1 + ".p2"))
+            p->setValueNotifyingHost((0.25f - 0.05f) / 0.9f);
+        if (auto* p = state.getParameter(g2 + ".p1"))
+            p->setValueNotifyingHost(std::log(3.0f / 0.25f) / std::log(64.0f));
+        if (auto* p = state.getParameter(g2 + ".p3"))
+            p->setValueNotifyingHost(std::sqrt(0.4f));
+        if (auto* p = state.getParameter(g3 + ".p2"))
+            p->setValueNotifyingHost(1.0f / 11.0f);
+        panel->frameNow();
+        logMessage("097-sources: G1 " + g1 + " VA, G2 " + g2 + " FM2, G3 " + g3 + " Chip (the cards show the values)");
+        shootBothLooks(*panel, "097-sources");
+        (void) setType(0, 2, "TB-303");
+        if (auto* p = state.getParameter(g3 + ".p1"))
+            p->setValueNotifyingHost(1.0f);
+        panel->frameNow();
+        shootBothLooks(*panel, "097-sources-303");
         editor.reset();
     }
 };
@@ -1070,3 +1095,116 @@ public:
 };
 
 static ScreensResponseTests screensResponseTests;
+
+namespace
+{
+    /** A source's settings at their starts, by name, with some set. */
+    template <typename Generator>
+    std::map<juce::String, float> startsOf(std::map<juce::String, float> set = {})
+    {
+        const auto& d = Generator::descriptor();
+        std::map<juce::String, float> out;
+        for (int i = 0; i < d.usedParams; ++i)
+            out[d.params[static_cast<std::size_t>(i)].name] = d.params[static_cast<std::size_t>(i)].def;
+        for (const auto& [name, value] : set)
+            out[name] = value;
+        return out;
+    }
+}
+
+/*
+    The sources (WP23, WP24): the VA's wave against the real VaGenerator played; FM2, Chip and the TB-303 drawn from their
+    generators, every setting that changes their sound moving their picture.
+*/
+class ScreensSourceTests final : public juce::UnitTest
+{
+public:
+    ScreensSourceTests() : juce::UnitTest("Screens (0.9.7): the sources against the engine", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("The VA: its screen is VaGenerator's wave, Shape between its waves and Pulse Width, played at C4");
+        {
+            using Va = sv3::VaGenerator;
+            struct Case { float shape, width; };
+            float worst = 0.0f;
+            juce::String worstCase;
+            for (const auto& c : { Case { 0.0f, 0.5f }, Case { 0.5f, 0.5f }, Case { 1.0f, 0.5f }, Case { 1.5f, 0.5f }, Case { 2.0f, 0.5f },
+                                   Case { 2.5f, 0.2f }, Case { 3.0f, 0.2f }, Case { 3.0f, 0.5f }, Case { 2.8f, 0.25f } })
+            {
+                constexpr double rate = 96000.0, hz = 261.6256;
+                constexpr int block = 64, cycles = 4;
+                sv3::SlotParams params;
+                params.p[Va::shape] = c.shape;
+                params.p[Va::pulseWidth] = c.width;
+                params.p[Va::unison] = 1.0f;
+                params.p[Va::detune] = 0.0f;
+                params.p[Va::spread] = 0.0f;
+                params.p[Va::mix] = 0.67f;
+                params.p[Va::randomPhase] = 0.0f;
+                params.p[Va::sub] = 0.0f;
+                params.frequencyHz = static_cast<float>(hz);
+                sv3::SlotMemory memory;
+                memory.allocate(Va::memoryFloats(rate, block) + 16);
+                auto va = std::make_unique<Va>();
+                va->prepare(rate, block, memory);
+                va->noteOn({});
+                std::vector<float> mono;
+                std::array<float, block> left {}, right {};
+                const int total = static_cast<int>(std::ceil(cycles * rate / hz)) + block;
+                for (int at = 0; at < total; at += block)
+                {
+                    va->process(left.data(), right.data(), block, params);
+                    const auto link = va->link();
+                    mono.insert(mono.end(), link.signal, link.signal + block);
+                }
+                const auto line = screens::wave(c.shape, c.width);
+                const double increment = hz / rate;
+                for (int n = 0; n + sv3::generatorLatencySamples < static_cast<int>(mono.size()) && n * increment < 3.9; ++n)
+                {
+                    const double phase = n * increment, p = phase - std::floor(phase);
+                    // the band-limited jumps reach two samples either side: left out there
+                    const auto near = [&](double at) { const double d = std::abs(p - at); return std::min(d, 1.0 - d) < 3.0 * increment; };
+                    if (near(0.0) || near(0.5) || near(static_cast<double>(c.width)))
+                        continue;
+                    const auto drawn = yAt(line, 2.0f + 22.0f * static_cast<float>(phase));
+                    const float real = 34.0f - 16.0f * mono[static_cast<std::size_t>(n + sv3::generatorLatencySamples)];
+                    const float off = drawn.has_value() ? std::abs(*drawn - real) : 99.0f;
+                    if (off > worst)
+                    {
+                        worst = off;
+                        worstCase = "Shape " + juce::String(c.shape) + ", Pulse Width " + juce::String(c.width) + " at phase " + juce::String(p, 3);
+                    }
+                }
+            }
+            logMessage("the VA: worst " + juce::String(worst, 2) + " px from the played wave (" + worstCase + ")");
+            expect(worst < 0.5f, "the VA's screen is its wave: " + juce::String(worst, 2) + " px");
+        }
+
+        beginTest("FM2, Chip and the TB-303: each setting that changes the sound moves the picture");
+        {
+            const auto moves = [this](const char* type, const std::map<juce::String, float>& a, const std::map<juce::String, float>& b, const juce::String& what)
+            {
+                const float d = apart(pictureWith(0, type, a).line, pictureWith(0, type, b).line);
+                logMessage(juce::String(type) + ", " + what + ": " + juce::String(d, 1) + " px apart");
+                expect(d > 3.0f, juce::String(type) + ": " + what + " moves the picture");
+            };
+            using Fm = sv3::FmGenerator;
+            moves("FM2", startsOf<Fm>(), startsOf<Fm>({ { "Ratio", 3.0f } }), "Ratio 1 to 3");
+            moves("FM2", startsOf<Fm>(), startsOf<Fm>({ { "Carrier", 2.0f } }), "Carrier 1 to 2");
+            moves("FM2", startsOf<Fm>(), startsOf<Fm>({ { "Feedback", 1.0f } }), "Feedback 0 to 100 %");
+            moves("FM2", startsOf<Fm>(), startsOf<Fm>({ { "Mix", 1.0f } }), "Mix 0 to 100 %");
+            moves("FM2", startsOf<Fm>({ { "Index", 2.0f } }), startsOf<Fm>({ { "Index", 6.0f } }), "Index 2 to 6");
+            using Chip = sv3::ChipGenerator;
+            for (const float wave : { 1.0f, 2.0f, 9.0f })
+                moves("Chip", startsOf<Chip>(), startsOf<Chip>({ { "Wave", wave } }), "Wave Pulse to " + juce::String(wave));
+            moves("Chip", startsOf<Chip>(), startsOf<Chip>({ { "Duty", 0.125f } }), "Duty 50 to 12.5 %");
+            using Tb = sv3::Tb303Generator;
+            moves("TB-303", startsOf<Tb>(), startsOf<Tb>({ { "Waveform", 1.0f } }), "Waveform saw to square");
+            moves("TB-303", startsOf<Tb>(), startsOf<Tb>({ { "Resonance", 1.0f } }), "Resonance 50 to 100 %");
+            moves("TB-303", startsOf<Tb>(), startsOf<Tb>({ { "Cutoff", 2394.0f } }), "Cutoff 870 Hz to 2.4 kHz");
+        }
+    }
+};
+
+static ScreensSourceTests screensSourceTests;
