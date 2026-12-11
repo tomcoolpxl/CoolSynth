@@ -130,6 +130,9 @@ public:
     /** Offline use (tools, tests): waits until the sampled instruments the current patch names are in memory.
         False if one of them is not installed. */
     bool loadSampledInstrumentsNow();
+    /** Offline use: why each sampled instrument of the patch that is not in memory is not, in the library's own words
+        (not installed, too big for the sample memory, no room next to the others; TODO 43). Empty when all are in. */
+    juce::StringArray sampledInstrumentProblems();
 
     /** The user's own sound a generator slot plays (decision D137): a file's path inside the User folder, or
         empty for the slot's own choice. part 0 or 1, slot 1 to 3. Message thread. */
@@ -592,7 +595,8 @@ private:
     const coolsynth::synth::v3::EngineSettings& makeEngineSettings() noexcept;
     /** Reads every parameter into `settings`. Any thread. */
     void fillEngineSettings(coolsynth::synth::v3::EngineSettings& settings) const noexcept;
-    /** Reads in every sampled-instrument style the patch names and hands each to `visit` (null if not installed). */
+    /** Reads in every sampled-instrument style the patch names and hands each to `visit` with its instrument and style
+        numbers (null if it did not load). */
     template <typename Visit>
     void forEachSampledStyle(Visit&& visit);
     static coolsynth::synth::GlobalParameterPointers bindParameterPointers(APVTS& state);
@@ -741,7 +745,10 @@ private:
     coolsynth::synth::v3::EngineV3 synthEngine;
     coolsynth::plugin::LiveState liveState { synthEngine }; // after the engine: it hands its tap to it (D375, WP02)
     bool hostWasPlaying = false; // audio thread: the transport starting reseeds the engine (D222)
-    static constexpr int bounceWaitMilliseconds = 10000; // a bounce's wait for each sound (D222)
+    // A bounce's wait for each sound still loading or waiting for room in the sample memory (D222): a minute, as the
+    // renderer's (SampleLibrary::loadNow). It was 10 s: a layer still loading then bounced silent (TODO 43); the
+    // first instrument of a session takes about 3 s here from a warm disk, most of it the sample memory being taken.
+    static constexpr int bounceWaitMilliseconds = 60000;
     bool bounceGaveUp = false; // audio thread: a sound did not come within that wait
     bool loadIgnoredForTesting = false;
     std::atomic<bool> panicRequested { false };
