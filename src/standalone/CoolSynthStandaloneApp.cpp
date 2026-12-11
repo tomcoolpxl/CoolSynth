@@ -150,7 +150,8 @@ private:
                     [driverOn](const juce::MidiDeviceInfo& d)
                     {
                         return (driverOn && coolsynth::midi::minilab3::isDawPort(d.name)) || coolsynth::midi::isControlSurfacePort(d.name);
-                    });
+                    },
+                    store->upgradedWithoutInputList()); // after 0.9.0: the saved device state's inputs only
                 for (const auto& id : toOpen.open)
                     devices.setMidiInputDeviceEnabled(id, true);
                 store->setKnownMidiInputs(toOpen.known);

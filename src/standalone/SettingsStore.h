@@ -95,8 +95,16 @@ namespace coolsynth::standalone
             propertySet.setValue("knownMidiInputs", names.joinIntoString("\n"));
         }
 
+        /** The first start after 0.9.0 (0.9.6, TODO 62): a device state kept from before this start and no list of
+            inputs seen, which 0.9.0 did not keep. A fresh install has neither. */
+        bool upgradedWithoutInputList() const
+        {
+            return hadAudioSetupAtStart && ! propertySet.containsKey("knownMidiInputs");
+        }
+
     private:
         juce::PropertySet& propertySet;
+        bool hadAudioSetupAtStart = false; // read as the store is made, before the app's devices save anything
     };
 
     void bindStandaloneSettingsStore(StandaloneSettingsStore* store) noexcept;

@@ -1087,9 +1087,10 @@ private:
         expect(clickNamed("controller.guided").startsWith("Clicked") && panel.board().controllerCard().stepping(), "the guided setup");
         expect(clickNamed("controller.step.skip").startsWith("Clicked"));
         expectEquals(panel.board().controllerCard().stepWords()[0], juce::String("Step 2 of 17"));
+        expect(readScreen().contains("controller.step.cancel"), "Cancel by its name (K14)");
         // the step's lines as text elements by name (TODO 56)
         screen = readScreen();
-        expect(lineOf(screen, "  controller.step.number: ").contains("text, \"Step 2 of 17\"") && lineOf(screen, "  controller.step.place: ").contains("\"Browse knob press\""),
+        expect(lineOf(screen, "  controller.step.number: ").contains("text, \"Step 2 of 17\"") && lineOf(screen, "  controller.step.place: ").contains("\"Knob 2\""),
                lineOf(screen, "  controller.step.number: ") + " / " + lineOf(screen, "  controller.step.place: "));
         expect(clickNamed("controller.step.back").startsWith("Clicked"));
         expectEquals(panel.board().controllerCard().stepWords()[0], juce::String("Step 1 of 17"));
@@ -1337,10 +1338,16 @@ private:
         marks = lineOf("CONTROLLER MARKS: ");
         expect(marks.contains("Space 7 CC74") && marks.contains("learned settings: CC74 " + juce::String(coolsynth::parameters::ids::space)), marks);
 
-        // the lid open: the knobs on the card, the faders' four keep F1 to F4, no free macro's words
+        // the lid open and no card open: the hand-off stays (0.9.6, K10 follows the card, not the lid)
         (void) panel.clickForMcp("lid");
+        model.openHomeFor(0);
         marks = lineOf("CONTROLLER MARKS: ");
-        expect(marks.contains("Volume F4") && ! marks.contains("Glide 5") && ! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92"))), "the lid open: " + marks);
+        expect(marks.contains("Glide 5") && marks.contains(juce::String(juce::CharPointer_UTF8("Macro 5 \xe2\x86\x92 Glide"))), "the lid open, no card: " + marks);
+        // a card open: the knobs on the card, the faders' four keep F1 to F4, no free macro's words
+        model.openSlot(0, 1, 1);
+        marks = lineOf("CONTROLLER MARKS: ");
+        expect(marks.contains("Volume F4") && ! marks.contains("Glide 5") && ! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92"))), "a card open: " + marks);
+        model.openHomeFor(0);
         (void) panel.clickForMcp("lid");
 
         setup.useForTesting({});
@@ -2615,7 +2622,8 @@ public:
         panel->showControllerSetup();
         panel->frameNow();
         click("controller.guided");
-        click("controller.step.skip");
+        for (int i = 0; i < 9; ++i) // to Browse knob press, past the knobs and the browse knob (K14, 0.9.6)
+            click("controller.step.skip");
         play(juce::MidiMessage::noteOn(1, 64, static_cast<juce::uint8>(100)));
         play(juce::MidiMessage::noteOff(1, 64));
         const auto heard = lineOf(readScreen(), "  controller.step.heard: ");

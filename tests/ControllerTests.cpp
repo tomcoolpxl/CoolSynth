@@ -893,15 +893,15 @@ public:
             }
         }
 
-        beginTest("The guided setup's 17 steps: the Page button in the page knob's place, then Knob 1 to 8");
+        beginTest("The guided setup's 17 steps: Knob 1 to 8 first, then the browse knob and the Page button (K14, 0.9.6)");
         {
             const auto steps = coolsynth::panel::guidedSteps();
             expectEquals(static_cast<int>(steps.size()), 17);
             juce::StringArray names;
             for (auto place : steps)
                 names.add(coolsynth::panel::guidedStepLines(place)[0]);
-            expectEquals(names.joinIntoString(", "), juce::String("Browse knob, Browse knob press, Page button, Knob 1, Knob 2, Knob 3, Knob 4, Knob 5, Knob 6, "
-                                                                  "Knob 7, Knob 8, Layer A, Layer B, Effects, Volume, Shift, Back"));
+            expectEquals(names.joinIntoString(", "), juce::String("Knob 1, Knob 2, Knob 3, Knob 4, Knob 5, Knob 6, Knob 7, Knob 8, Browse knob, Browse knob press, "
+                                                                  "Page button, Layer A, Layer B, Effects, Volume, Shift, Back"));
             expect(coolsynth::panel::guidedStepLines(Place::page)[1].contains("Skip"), "the Page button step says it may be skipped");
         }
     }
@@ -951,7 +951,7 @@ public:
             setup.stopAllLearning();
         }
 
-        beginTest("The guided setup's first step hears the browse knob (CC 28) as the MiniLab sends it, and the list does not move");
+        beginTest("The guided setup's browse knob step hears the browse knob (CC 28) as the MiniLab sends it, and the list does not move");
         {
             heard.reset();
             const int before = model.revision();
@@ -965,7 +965,7 @@ public:
             setup.stopAllLearning();
         }
 
-        beginTest("The second step hears the browse knob's press (CC 118), and no sound loads");
+        beginTest("The browse knob press step hears the browse knob's press (CC 118), and no sound loads");
         {
             heard.reset();
             const auto soundBefore = processor->nameInWork();
@@ -1007,6 +1007,33 @@ public:
             expect(guessEncoding({ 65, 65, 66, 62, 62, 61 }) == Encoding::offsetGap, "a faster turn too");
             expect(guessEncoding({ 65, 65, 66, 65, 63, 63, 62 }) == Encoding::binaryOffset, "a knob that sends 63 is 64 +/- steps");
             expectEquals(relativeSteps(Encoding::offsetGap, 62), -1);
+        }
+
+        beginTest("0.9.6 (TODO 62): a turn is guessed only once it went both ways; one way only waits and asks for the other");
+        {
+            expect(! turnedBothWays({ 62, 61, 62, 61 }), "left only, fast: no guess yet (it read as the offset's gap)");
+            expect(! turnedBothWays({ 65, 65, 66 }), "right only");
+            expect(! turnedBothWays({ 1, 1, 2 }) && ! turnedBothWays({ 127, 126 }), "two's complement one way");
+            expect(turnedBothWays({ 65, 65, 62, 62 }) && turnedBothWays({ 1, 1, 127, 127 }) && turnedBothWays({ 1, 2, 65, 66 }), "both ways, each kind");
+            auto& learner = ControllerSetup::instance();
+            learner.useForTesting({});
+            auto input = std::make_unique<SynthAudioProcessor>();
+            std::optional<ControllerSetup::Heard> got;
+            juce::String said;
+            learner.learn(&input->getControllerInput(), ControllerSetup::Expect::turn, [&got](const ControllerSetup::Heard& h) { got = h; },
+                          [&said](const juce::String& w) { said = w; });
+            for (int v : { 62, 62, 61, 61, 62, 62 }) // a fast left turn: it repeats, and sends no 63
+                learner.hear({ cc(28), v, false }, &input->getControllerInput());
+            learner.finishLearningNow();
+            expect(! got.has_value(), "left only: still listening");
+            expect(learner.isLearning(), "the learn goes on");
+            expect(said.contains("Now the other way"), "and asks for the other way: " + said);
+            for (int v : { 65, 65, 66 })
+                learner.hear({ cc(28), v, false }, &input->getControllerInput());
+            learner.finishLearningNow();
+            expect(got.has_value() && got->control == cc(28), "both ways: learned");
+            learner.stopAllLearning();
+            learner.useForTesting({});
         }
 
         beginTest("Another program has the MiniLab's port: the app says nothing arrives, a plugin that keys still play");
@@ -1057,6 +1084,13 @@ public:
             expect(next.known.contains("Launchkey Mini MK3 MIDI") && next.known.contains("MPK mini 3"));
             const auto unplugged = inputsToOpen({ info("loopMIDI Port", "b") }, next.known, leave);
             expect(unplugged.open.isEmpty() && unplugged.known.contains("MPK mini 3"), "an unplugged input is still known: plugged back, it keeps its choice");
+
+            beginTest("0.9.6 (TODO 62): the first start after 0.9.0, which kept no list, opens nothing more; every input is seen");
+            const auto upgraded = inputsToOpen(plugged, {}, leave, true);
+            expect(upgraded.open.isEmpty(), "only those the saved device state had on: " + upgraded.open.joinIntoString(","));
+            expectEquals(upgraded.known.joinIntoString(","), juce::String("MPK mini 3,loopMIDI Port"), "each present input seen");
+            const auto afterUpgrade = inputsToOpen(later, upgraded.known, leave);
+            expectEquals(afterUpgrade.open.joinIntoString(","), juce::String("e"), "a later new input opens as on any start");
         }
 
         beginTest("A known controller listed but not open is not announced; open, it is detected and mapped");
@@ -1143,7 +1177,7 @@ public:
             expectEquals(model.knobPagesOf({}).front().ids[4], juce::String("macro5"), "the host's Macros page keeps macro 5");
         }
 
-        beginTest("A macro the sound names keeps its knob; the lid open gives the knobs to the card");
+        beginTest("A macro the sound names keeps its knob; an open card takes the knobs, the lid open with none does not (0.9.6)");
         {
             processor->renameMacro(4, "Drive");
             const float glide = value(glideId), macro5 = value("macro5");
@@ -1152,8 +1186,14 @@ public:
             expectEquals(value(glideId), glide, "Glide stayed");
             expect(model.macroHandedTo(4).isEmpty());
             expectEquals(model.macroHandedTo(5), juce::String("Brightness"), "each knob decided alone");
+            // 0.9.6 (TODO 62): the hand-off follows the card, not the lid: the lid open with no card open keeps it
             processor->getViewState().lidOpen = true;
-            expect(model.macroHandedTo(5).isEmpty() && model.controllerKnob(6).name != "Brightness", "the lid open: the card's");
+            model.openHomeFor(0);
+            expectEquals(model.macroHandedTo(5), juce::String("Brightness"), "the lid open, no card: knob 6 still turns Brightness");
+            expectEquals(model.controllerKnob(6).name, juce::String("Brightness"));
+            model.openSlot(0, 1, 1); // A's P2, a card open
+            expect(model.macroHandedTo(5).isEmpty() && model.controllerKnob(6).name != "Brightness", "a card open: the card's");
+            model.openHomeFor(0);
             processor->getViewState().lidOpen = false;
         }
         driver.reset();

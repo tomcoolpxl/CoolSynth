@@ -377,9 +377,11 @@ public:
         play(*synth, juce::MidiMessage::noteOff(1, 60));
         panel->showControllerSetup();
         expect(panel->clickForMcp("controller.guided").startsWith("Clicked"));
-        expect(panel->clickForMcp("controller.step.skip").startsWith("Clicked"));
+        for (int i = 0; i < 9; ++i) // past the eight knobs and the browse knob (K14, 0.9.6: Knob 1 first)
+            expect(panel->clickForMcp("controller.step.skip").startsWith("Clicked"));
         panel->frameNow();
-        expectEquals(panel->board().controllerCard().stepWords()[0], juce::String("Step 2 of 17"));
+        expectEquals(panel->board().controllerCard().stepWords()[0], juce::String("Step 10 of 17"));
+        expectEquals(panel->board().controllerCard().stepWords()[1], juce::String("Browse knob press"));
         play(*synth, juce::MidiMessage::noteOn(1, 62, static_cast<juce::uint8>(100)));
         play(*synth, juce::MidiMessage::noteOff(1, 62));
         panel->frameNow();
@@ -388,7 +390,7 @@ public:
         logMessage(heard);
         expect(heard.contains("That was a key"), "and it says so: " + heard);
         shootBothLooks(*panel, "setup-key");
-        expectEquals(panel->board().controllerCard().stepWords()[0], juce::String("Step 2 of 17"), "still at the step");
+        expectEquals(panel->board().controllerCard().stepWords()[0], juce::String("Step 10 of 17"), "still at the step");
         play(*synth, juce::MidiMessage::noteOn(10, 36, static_cast<juce::uint8>(100)));
         play(*synth, juce::MidiMessage::noteOff(10, 36));
         const auto* press = setup.map().linkOf(cm::Place::mainPress);
@@ -400,3 +402,73 @@ public:
 };
 
 static GuidedSetupRefusesKeysTests guidedSetupRefusesKeysTests;
+
+/* K14 (0.9.6, WP21 settled): the guided setup starts at Knob 1, the browse knob after the knobs; Cancel puts back the
+   setup as it was at Start, a ready profile found still found; Done keeps what was learnt. */
+class GuidedSetupCancelTests final : public juce::UnitTest
+{
+public:
+    GuidedSetupCancelTests() : juce::UnitTest("Controller (0.9.6): the guided setup starts at Knob 1; Cancel puts the mapping back (K14)", "CoolSynth") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto& setup = cm::ControllerSetup::instance();
+        const auto* mpk = cm::readyProfile("akai.mpkmini3");
+        expect(mpk != nullptr);
+        if (mpk == nullptr)
+            return;
+        setup.useForTesting(mpk->map);
+        const auto text = [&setup] { return juce::JSON::toString(setup.map().toVar(), true); };
+        const auto before = text();
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& card = panel->board().controllerCard();
+
+        beginTest("Start: Knob 1 first; Cancel puts the mapping back as it was and ends the setup");
+        panel->showControllerSetup();
+        panel->frameNow();
+        expect(panel->clickForMcp("controller.guided").startsWith("Clicked"));
+        expectEquals(card.stepWords()[0], juce::String("Step 1 of 17"));
+        expectEquals(card.stepWords()[1], juce::String("Knob 1"));
+        auto changed = setup.map(); // a learn writes the map as the setup's own steps do
+        changed.forget(cm::Place::knob1);
+        changed.forget(cm::Place::knob2);
+        setup.setMap(changed);
+        const auto learnt = text();
+        expect(learnt != before, "the steps changed the mapping");
+        shootBothLooks(*panel, "setup-cancel");
+        expect(panel->clickForMcp("controller.step.cancel").startsWith("Clicked"));
+        panel->frameNow();
+        expect(! card.stepping() && card.showing(), "Cancel: back to the card");
+        expectEquals(text(), before, "the mapping as it was at Start");
+        expect(setup.origin() == cm::ControllerSetup::Origin::saved, "the player's own, as before");
+
+        beginTest("Done keeps what the steps learnt; Cancel with nothing before leaves nothing");
+        expect(panel->clickForMcp("controller.guided").startsWith("Clicked"));
+        setup.setMap(changed);
+        expect(panel->clickForMcp("controller.step.done").startsWith("Clicked"));
+        expectEquals(text(), learnt, "Done: kept");
+        setup.useForTesting({});
+        panel->frameNow();
+        expect(panel->clickForMcp("controller.guided").startsWith("Clicked"));
+        setup.setMap(changed);
+        expect(panel->clickForMcp("controller.step.cancel").startsWith("Clicked"));
+        expect(setup.map().empty() && setup.origin() == cm::ControllerSetup::Origin::none, "nothing, as before");
+
+        beginTest("putBack: a ready profile found stays found, not saved as the player's own");
+        setup.putBack({ mpk->map, cm::ControllerSetup::Origin::found, mpk->name });
+        expect(setup.origin() == cm::ControllerSetup::Origin::found, "found");
+        expectEquals(text(), before);
+
+        card.hide();
+        editor.reset();
+        setup.useForTesting({});
+    }
+};
+
+static GuidedSetupCancelTests guidedSetupCancelTests;

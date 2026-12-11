@@ -3136,6 +3136,9 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
                     if (viewState.tab < 2)
                         getInterfaceModel().followTab(viewState.tab); // as a click on the tab: one layer in view
                 }
+                // the browser's Load into (0.9.6, TODO 62), optional: a project before it has none and keeps Whole
+                if (wrapperType != wrapperType_Standalone && xml->hasAttribute("panelInto"))
+                    getInterfaceModel().setLoadTarget(xml->getIntAttribute("panelInto", -1));
             }
             // What Revert goes back to (WP14): the state's snapshot; a 0.9.0 state's record of loads played once to make
             // it; else, or not edited, the sound as it is
@@ -3435,9 +3438,11 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
     for (int layer = 0; layer < 2; ++layer)                                     // D390
         if (const auto held = heldMacrosText(layer); held.isNotEmpty())
             root->setAttribute(layer == 0 ? "heldMacrosA" : "heldMacrosB", held);
-    // The window as the project left it (the keeping paper): the lid, the tab and the scale; optional, 0.9.0 has none
+    // The window as the project left it (the keeping paper): the lid, the tab, the browser's Into (0.9.6) and the scale;
+    // optional, 0.9.0 has none
     root->setAttribute("panelLid", viewState.lidOpen);
     root->setAttribute("panelTab", viewState.tab);
+    root->setAttribute("panelInto", interfaceModel != nullptr ? interfaceModel->loadTarget() : -1);
     root->setAttribute("panelScale", editorScale);
 
     auto parameterState = const_cast<SynthAudioProcessor*> (this)->parameters.copyState();

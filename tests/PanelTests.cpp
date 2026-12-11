@@ -1591,8 +1591,8 @@ public:
         expect(setup.map().empty(), "Remove: every mapping gone");
 
         beginTest("The guided setup: 17 steps in the page's words, Back, Skip and Done; Escape ends it, then closes the card");
-        const juce::StringArray names { "Browse knob", "Browse knob press", "Page button", "Knob 1", "Knob 2", "Knob 3", "Knob 4", "Knob 5", "Knob 6",
-                                        "Knob 7", "Knob 8", "Layer A", "Layer B", "Effects", "Volume", "Shift", "Back" };
+        const juce::StringArray names { "Knob 1", "Knob 2", "Knob 3", "Knob 4", "Knob 5", "Knob 6", "Knob 7", "Knob 8", "Browse knob",
+                                        "Browse knob press", "Page button", "Layer A", "Layer B", "Effects", "Volume", "Shift", "Back" };
         if (auto* start = card.capCalled(juce::String(juce::CharPointer_UTF8("Start\xe2\x80\xa6"))))
             start->click();
         expect(card.stepping(), "Start: the first step");

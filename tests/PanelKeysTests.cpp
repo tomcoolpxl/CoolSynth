@@ -1524,19 +1524,19 @@ private:
         board.sayWaitingNow();
         const auto line = [&](const char* which) { auto* c = rig.named("controller.step." + juce::String(which)); return c != nullptr && c->isVisible() ? c->getTitle() : juce::String("none"); };
         expectEquals(line("number"), juce::String("Step 1 of 17"));
-        expectEquals(line("place"), juce::String("Browse knob"));
-        expect(line("how").startsWith("Turn the knob for browsing"), line("how"));
+        expectEquals(line("place"), juce::String("Knob 1"));
+        expect(line("how").startsWith("Turn the knob a little right"), line("how"));
         expect(line("current").startsWith("Current: "), line("current"));
         expect(line("heard").startsWith("Waiting for input"), line("heard"));
         if (auto* c = rig.named("controller.step.place"))
             expect(AccessTree::elementOf(*c).role == juce::AccessibilityRole::staticText, "a text element");
-        expect(lastSaid(rig).startsWith("Step 1 of 17. Browse knob: Turn the knob for browsing"), "the step said: " + lastSaid(rig));
+        expect(lastSaid(rig).startsWith("Step 1 of 17. Knob 1: Turn the knob a little right"), "the step said: " + lastSaid(rig));
         auto& card = board.controllerCard();
         if (auto* skip = card.capCalled("Skip"))
             skip->click();
         rig.panel->frameNow();
         board.sayWaitingNow();
-        expect(lastSaid(rig).startsWith("Step 2 of 17. Browse knob press: "), "the next step said: " + lastSaid(rig));
+        expect(lastSaid(rig).startsWith("Step 2 of 17. Knob 2: "), "the next step said: " + lastSaid(rig));
         expectEquals(line("number"), juce::String("Step 2 of 17"));
         // what was heard: on its line and said
         card.hearForTesting("Heard CC 74, channel 1. Now the other way, then let go.");

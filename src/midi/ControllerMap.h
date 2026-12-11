@@ -115,6 +115,10 @@ namespace coolsynth::midi
         a turn in one of the three usual ways. A control that never sends the same value twice in a row away from its
         ends reports a position; one that does reports turns. */
     [[nodiscard]] Encoding guessEncoding(const std::vector<int>& values) noexcept;
+    /** Whether a turn's values went both ways (0.9.6, TODO 62): one way alone cannot tell the kinds apart (a fast left
+        turn of a 64 +/- steps knob sends 62 and 61, never 63, as the MiniLab's offset gap does), so a learn waits for
+        the other way. In any of the usual kinds the two ways fall in two of 1-31, 33-63 and 65-127. */
+    [[nodiscard]] bool turnedBothWays(const std::vector<int>& values) noexcept;
 
     [[nodiscard]] juce::String encodingKey(Encoding encoding);
     [[nodiscard]] juce::String encodingName(Encoding encoding); // "position", "turns (64 +/- steps)", ...
