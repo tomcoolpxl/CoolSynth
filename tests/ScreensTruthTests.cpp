@@ -16,6 +16,7 @@
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
 #include "parameters/v3/PartParameters.h"
+#include "parameters/v3/SlotParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
@@ -26,6 +27,8 @@
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "synth/Compressor.h"
+#include "ui/controls/Knob.h"
+#include "ui/kit/Text.h"
 #include "synth/GlobalFxRack.h"
 #include "synth/ModernFx.h"
 #include "synth/SynthParameters.h"
@@ -45,6 +48,7 @@ namespace
 {
     namespace sv3 = coolsynth::synth::v3;
     namespace screens = coolsynth::panel::screens;
+    namespace pv = coolsynth::parameters::v3;
 
     int presetNamed(const juce::String& wanted)
     {
@@ -947,6 +951,14 @@ public:
             p->setValueNotifyingHost(1.0f);
         panel->frameNow();
         shootBothLooks(*panel, "097-sources-303");
+        // the lead's look (2026-12-12): the master Delay's Mode at Ping-Pong, its value on the card's line
+        for (int i = 1; i <= sv3::maxSlotParameters; ++i)
+            if (auto* p = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter("f1.p" + juce::String(i))))
+                if (i <= p->currentDescriptor().usedParams && juce::String(p->currentDescriptor().params[static_cast<std::size_t>(i - 1)].name) == "Mode")
+                    p->setValueNotifyingHost(1.0f);
+        panel->frameNow();
+        logMessage("Ping-Pong on the value line: " + juce::String(coolsynth::kit::shapedWidth(coolsynth::controls::Knob::numberFont(), "Ping-Pong"), 1) + " px");
+        shootBothLooks(*panel, "097-delay-pingpong");
         editor.reset();
     }
 };
@@ -1208,3 +1220,105 @@ public:
 };
 
 static ScreensSourceTests screensSourceTests;
+
+/*
+    Combine (WP23, WP24): a source combined with the slot before is drawn as the two generators play together.
+*/
+class ScreensCombineTests final : public juce::UnitTest
+{
+public:
+    ScreensCombineTests() : juce::UnitTest("Screens (0.9.7): Combine against the engine", "Interface") {}
+
+    void runTest() override
+    {
+        const auto readingOf = [](std::map<juce::String, float> units)
+        {
+            screens::Reading r;
+            r.units = [units](const juce::String& n) { const auto i = units.find(n); return i != units.end() ? i->second : 0.0f; };
+            r.place = r.units;
+            return r;
+        };
+        using Va = sv3::VaGenerator;
+        const auto sine = startsOf<Va>({ { "Shape", 0.0f }, { "Unison", 1.0f }, { "Phase Rand", 0.0f } });
+
+        beginTest("Ring at 100 % of two sines at C4 is the square of a sine");
+        {
+            auto self = sine;
+            self["Combine"] = 2.0f;
+            self["Amount"] = 1.0f;
+            const auto line = screens::combined("VA", readingOf(self), "VA", readingOf(sine));
+            expect(line.has_value(), "drawn");
+            float worst = 0.0f;
+            if (line.has_value())
+                for (int i = 1; i < 92; ++i)
+                {
+                    const float x = 2.0f + static_cast<float>(i), s = std::sin(juce::MathConstants<float>::twoPi * (x - 2.0f) / 92.0f);
+                    const auto drawn = yAt(*line, x);
+                    worst = std::max(worst, drawn.has_value() ? std::abs(*drawn - waveLevelY(s * s)) : 99.0f);
+                }
+            logMessage("Ring of two sines: worst " + juce::String(worst, 2) + " px from sin squared");
+            expect(worst < 1.0f, "Ring of two sines is sin squared: " + juce::String(worst, 2) + " px");
+        }
+
+        beginTest("Off and Live draw no combination; Sync, FM and AM move the picture; a slot with no cycle none");
+        {
+            const auto saw = startsOf<Va>({ { "Unison", 1.0f }, { "Phase Rand", 0.0f } });
+            auto self = saw;
+            self["Semitone"] = 7.0f;
+            self["Amount"] = 0.5f;
+            const auto plain = screens::wave(2.0f, 0.5f);
+            for (const float mode : { 0.0f, 5.0f })
+            {
+                self["Combine"] = mode;
+                expect(! screens::combined("VA", readingOf(self), "VA", readingOf(saw)).has_value(), "none at Combine " + juce::String(mode));
+            }
+            for (const auto& [mode, name] : { std::pair<float, const char*> { 1.0f, "Sync" }, { 3.0f, "FM" }, { 4.0f, "AM" } })
+            {
+                self["Combine"] = mode;
+                const auto line = screens::combined("VA", readingOf(self), "VA", readingOf(saw));
+                const float d = line.has_value() ? apart(*line, plain) : 0.0f;
+                logMessage(juce::String(name) + " (+7 semitones, Amount 50 %): " + juce::String(d, 1) + " px from the saw alone");
+                expect(d > 3.0f, juce::String(name) + " moves the picture");
+            }
+            self["Combine"] = 1.0f;
+            expect(! screens::combined("VA", readingOf(self), "Noise", readingOf({})).has_value(), "no cycle before: none");
+            expect(screens::combined("Chip", readingOf(startsOf<sv3::ChipGenerator>({ { "Combine", 2.0f }, { "Amount", 1.0f } })), "FM2",
+                                     readingOf(startsOf<sv3::FmGenerator>())).has_value(), "Chip ringed by FM2");
+        }
+
+        beginTest("On the card: G2 synced to G1 at +7 semitones shows the combined cycle");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->setCurrentProgram(presetNamed("Supersaw")); // G1 a VA
+            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+            expect(panel != nullptr);
+            if (panel == nullptr)
+                return;
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            auto& model = synth->getInterfaceModel();
+            auto& state = synth->getValueTreeState();
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g2.type"));
+            expect(type != nullptr && type->choices.contains("VA"), "G2 can be a VA");
+            if (type == nullptr)
+                return;
+            model.setSlotType(0, 0, 1, type->choices.indexOf("VA"));
+            panel->frameNow();
+            auto& rack = panel->board().rack();
+            const auto alone = rack.screenOf(0, 1).line;
+            if (auto* p = state.getParameter("pA.g2.semi"))
+                p->setValueNotifyingHost(p->convertTo0to1(7.0f));
+            if (auto* p = state.getParameter("pA.g2.combine"))
+                p->setValueNotifyingHost(p->convertTo0to1(1.0f)); // Sync
+            panel->frameNow();
+            const auto synced = rack.screenOf(0, 1).line;
+            const float d = apart(alone, synced);
+            logMessage("G2 synced to G1 at +7 semitones: " + juce::String(d, 1) + " px from G2 alone");
+            expect(d > 3.0f, "the card shows the combination");
+            shootBothLooks(*panel, "097-combine-sync");
+            editor.reset();
+        }
+    }
+};
+
+static ScreensCombineTests screensCombineTests;
