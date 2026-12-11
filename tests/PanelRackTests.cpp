@@ -362,8 +362,9 @@ public:
                     reading.text = [&](const juce::String& n) { auto* p = parameterOf(n); return p != nullptr ? p->getCurrentValueAsText() : juce::String(); };
                     const auto picture = sc::pictureOf(kind, type, reading);
                     const float d = apart(picture.line, juce::Drawable::parseSVGPath(page));
-                    // the four whose page was no true picture are drawn from their settings instead (D381)
-                    const bool own = juce::StringArray { "FM4", "Wavetable", "Folder", "EQ" }.contains(type);
+                    // the four whose page was no true picture are drawn from their settings instead (D381), and since 0.9.7
+                    // (WP23) the transfer curves and the rest WP23 found untrue ("Screens (0.9.7)" holds them to the engine)
+                    const bool own = juce::StringArray { "FM4", "Wavetable", "Folder", "EQ", "Crusher", "Drive", "Compressor", "Pump" }.contains(type);
                     expect(picture.drawn && (own ? ! picture.still : d <= 1.0f), type + " at its start: " + juce::String(d, 2) + " pixels from the page's");
                     checked.add(type + " " + juce::String(d, 2));
                     if (picture.still)
