@@ -19,6 +19,11 @@
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/SoundList.h"
+#include "plugin/panel/Announcer.h"
+#include "plugin/panel/Focus.h"
+#include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Rack.h"
+#include "plugin/panel/Screens.h"
 #include "interface/InterfaceModel.h"
 #include "synth/v3/SampleLibrary.h"
 #include "synth/v3/UserLibrary.h"
@@ -365,3 +370,123 @@ public:
 };
 
 static MissingFileMarkTests missingFileMarkTests;
+
+/** 0.9.6, TODO 57 and 45: a sound the list's cursor loads says its notice; the SVF's screen draws its own low-pass and
+    its Character. */
+class CursorNoticeAndSvfScreenTests final : public juce::UnitTest
+{
+public:
+    CursorNoticeAndSvfScreenTests() : juce::UnitTest("Keeping (0.9.6): a cursor load's notice said, the SVF's own screen (TODO 57, 45)", "CoolSynth") {}
+
+    void runTest() override
+    {
+        namespace focus = coolsynth::panel::focus;
+        namespace screens = coolsynth::panel::screens;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Supersaw loaded from its focused row in the list: \"uses both layers\" said, not only shown");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& model = synth->getInterfaceModel();
+        {
+            model.setSearch("Supersaw");
+            panel->frameNow();
+            juce::Component* row = nullptr;
+            for (const auto& r : board.regions())
+                if (r.name == "Sound list")
+                    for (auto* c : r.controls)
+                        if (c != nullptr && c->getTitle() == "Supersaw")
+                            row = c;
+            expect(row != nullptr, "Supersaw's row");
+            if (row != nullptr)
+            {
+                focus::moveTo(*row, focus::How::keys);
+                panel->frameNow();
+                model.loadSoundInto(factoryNamed("Supersaw"), 0);
+                panel->frameNow();
+                bool said = false;
+                for (const auto& line : board.announcer().lines())
+                    said = said || line.text.contains("uses both layers");
+                expect(said, "said: " + (board.announcer().lines().empty() ? juce::String() : board.announcer().lines().back().text));
+                expect(board.hintLine().says().contains("uses both layers"), "and shown: " + board.hintLine().says());
+                focus::moveTo(*panel, focus::How::mouse);
+            }
+            model.setSearch({});
+            panel->frameNow();
+        }
+
+        beginTest("The SVF's low-pass its own 12 dB slope, not the ladder's LP24; a SID Character moves its screen");
+        {
+            const auto yAt = [](const juce::Path& p, float x)
+            {
+                float best = 1.0e9f, y = 0.0f;
+                for (juce::Path::Iterator i(p); i.next();)
+                {
+                    using It = juce::Path::Iterator;
+                    const auto end = i.elementType == It::cubicTo ? juce::Point<float>(i.x3, i.y3)
+                                   : i.elementType == It::quadraticTo ? juce::Point<float>(i.x2, i.y2) : juce::Point<float>(i.x1, i.y1);
+                    if (i.elementType != It::closePath)
+                        if (const float d = std::abs(end.x - x); d < best)
+                        {
+                            best = d;
+                            y = end.y;
+                        }
+                }
+                return y;
+            };
+            const float place = 0.6f, r = 0.1f;
+            const auto svf = screens::filter("LP", place, r, 0.0f, false), ladder = screens::filter("LP", place, r, 0.0f, true);
+            // past the corner: 12 dB an octave against 24, the SVF's line higher (less far down)
+            float corner = 0.0f, top = 1.0e9f; // the ladder's peak stands on the corner
+            for (juce::Path::Iterator i(ladder); i.next();)
+                if (i.elementType == juce::Path::Iterator::cubicTo && i.y3 < top) // the drawn peak: a curve's end
+                {
+                    top = i.y3;
+                    corner = i.x3;
+                }
+            logMessage("20 units past the corner: SVF y " + juce::String(yAt(svf, corner + 20.0f), 1) + ", ladder y " + juce::String(yAt(ladder, corner + 20.0f), 1));
+            expect(yAt(svf, corner + 20.0f) < yAt(ladder, corner + 20.0f) - 5.0f, "the SVF falls slower");
+            const auto clean = screens::filter("LP", 1.0f, r, 0.0f, false, 0, 0.5f);
+            const auto sid8580 = screens::filter("LP", 1.0f, r, 0.0f, false, 2, 0.5f);
+            const auto sid6581 = screens::filter("LP", 0.5f, 0.6f, 0.0f, false, 1, 0.5f);
+            expect(! (clean == sid8580), "the 8580 holds its cutoff under 12.5 kHz: its picture differs at the top");
+            expect(! (screens::filter("LP", 0.5f, 0.6f, 0.0f, false, 0, 0.5f) == sid6581), "the 6581's curve and steps");
+            expect(yAt(sid8580, 92.0f) > yAt(clean, 92.0f), "the 8580 darker at the top");
+
+            // the card's screen reads them: P1 an SVF at SID 8580, its cutoff at the top
+            auto& rack = board.rack();
+            (void) panel->clickForMcp("lid");
+            (void) panel->clickForMcp("tab.layerA");
+            const auto p1 = model.slotsOf(1, 0)[0]; // a copy: slotsOf gives a new list
+            if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter(p1.typeId)))
+                model.setSlotType(0, 1, 0, choice->choices.indexOf("SVF"));
+            panel->frameNow();
+            const auto prefix = p1.typeId.upToLastOccurrenceOf(".", false, false);
+            auto* cutoff = synth->getValueTreeState().getParameter(prefix + ".p1");
+            auto* character = synth->getValueTreeState().getParameter(prefix + ".p7");
+            expect(cutoff != nullptr && character != nullptr, prefix);
+            if (cutoff != nullptr && character != nullptr)
+            {
+                cutoff->setValueNotifyingHost(1.0f);
+                character->setValueNotifyingHost(1.0f); // SID 8580
+                if (auto* mode = synth->getValueTreeState().getParameter(prefix + ".p5"))
+                    mode->setValueNotifyingHost(0.0f); // LP (the Ladder's mode carried over reads HP here)
+                panel->frameNow();
+                panel->frameNow();
+                const auto shown = rack.screenOf(1, 0).line;
+                logMessage("P1 " + rack.viewOf(1, 0).typeName + ", character " + character->getCurrentValueAsText() + ", cutoff "
+                           + cutoff->getCurrentValueAsText() + "; y at 92: shown " + juce::String(yAt(shown, 92.0f), 1) + ", clean "
+                           + juce::String(yAt(clean, 92.0f), 1) + ", 8580 " + juce::String(yAt(sid8580, 92.0f), 1));
+                expect(! (shown == screens::filter("LP", 1.0f, 0.1f, 0.0f, false, 0, 0.5f)), "not the clean SVF's picture");
+                expect(yAt(shown, 92.0f) > yAt(clean, 92.0f), "the card's screen darker at the top, as the 8580");
+            }
+        }
+        editor.reset();
+    }
+};
+
+static CursorNoticeAndSvfScreenTests cursorNoticeAndSvfScreenTests;

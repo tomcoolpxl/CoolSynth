@@ -388,12 +388,10 @@ namespace coolsynth::panel
         if (model.noticeSerial() != seenModelNotice)
         {
             seenModelNotice = model.noticeSerial();
-            // a sound the list's cursor loaded: shown, not said; its row has the focus and says it, a list's arrows say
-            // nothing more (WP12's scripted session)
-            auto* f = focus::current();
-            const bool rowSaysIt = f != nullptr && list->isParentOf(f) && (f->getTitle() == synth.getPatchName() || f->getTitle() == synth.layerSound(0).name);
-            // a refusal (WP15 bundle 6: a typed text that says no value) said over what is being said
-            hint->setNotice(model.noticeText(), 6000, model.noticeImportant(), ! rowSaysIt || model.noticeImportant());
+            // said too when the list's cursor loaded the sound (0.9.6, TODO 57): its focused row says only its name, and a
+            // load says nothing else, so a notice ("Supersaw uses both layers: A and B replaced.") is news; a refusal
+            // (WP15 bundle 6: a typed text that says no value) said over what is being said
+            hint->setNotice(model.noticeText(), 6000, model.noticeImportant(), true);
         }
         // a sampled instrument being read in: said until it is ready (D404)
         hint->setLoading(model.loadingInstrumentName());

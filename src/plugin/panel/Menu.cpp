@@ -990,7 +990,33 @@ namespace coolsynth::panel
         subPlateSpot->setTitle(placed[static_cast<std::size_t>(subOf)].item->text);
         subPlateSpot->setVisible(true);
         const auto base = shownSpec.mapName + "." + placed[static_cast<std::size_t>(subOf)].item->text;
+        // rows that name a group (Item::group) in a group named by it, as a column's head makes one (0.9.6, TODO 57)
+        std::vector<std::pair<juce::String, juce::Rectangle<float>>> groups;
+        for (const auto& at : subPlaced)
+            if (at.item->kind == Item::Kind::row && at.item->group.isNotEmpty())
+            {
+                if (groups.empty() || groups.back().first != at.item->group)
+                    groups.push_back({ at.item->group, at.area });
+                else
+                    groups.back().second = groups.back().second.getUnion(at.area);
+            }
+        while (subGroupSpots.size() < groups.size())
+        {
+            subGroupSpots.push_back(std::make_unique<RowGroup>());
+            subPlateSpot->addChildComponent(*subGroupSpots.back());
+        }
+        for (std::size_t g = 0; g < subGroupSpots.size(); ++g)
+        {
+            subGroupSpots[g]->setVisible(g < groups.size());
+            if (g < groups.size())
+            {
+                subGroupSpots[g]->setTitle(groups[g].first);
+                subGroupSpots[g]->setBounds(groups[g].second.getSmallestIntegerContainer());
+            }
+        }
         std::size_t n = 0;
+        int group = -1;
+        juce::String lastGroup;
         for (std::size_t i = 0; i < subPlaced.size(); ++i)
         {
             const auto* item = subPlaced[i].item;
@@ -1003,8 +1029,22 @@ namespace coolsynth::panel
                 subPlateSpot->addChildComponent(*subSpots.back());
             }
             auto& spot = *subSpots[n++];
+            juce::Component* holder = subPlateSpot.get();
+            if (item->group.isNotEmpty())
+            {
+                if (item->group != lastGroup)
+                {
+                    ++group;
+                    lastGroup = item->group;
+                }
+                if (juce::isPositiveAndBelow(group, static_cast<int>(subGroupSpots.size())))
+                    holder = subGroupSpots[static_cast<std::size_t>(group)].get();
+            }
+            if (spot.getParentComponent() != holder)
+                holder->addChildComponent(spot);
             spot.index = static_cast<int>(i);
-            spot.setBounds(subPlaced[i].area.getSmallestIntegerContainer());
+            const auto offset = holder == subPlateSpot.get() ? juce::Point<int>() : holder->getPosition(); // a group's in the plate
+            spot.setBounds(subPlaced[i].area.getSmallestIntegerContainer() - offset);
             spot.setTitle(item->text);
             spot.setDescription(item->right);
             spot.setEnabled(item->enabled);
@@ -1029,6 +1069,8 @@ namespace coolsynth::panel
                 namedIn->remove(*spot);
             spot->setVisible(false);
         }
+        for (auto& g : subGroupSpots)
+            g->setVisible(false);
         if (subPlateSpot != nullptr)
             subPlateSpot->setVisible(false);
     }
