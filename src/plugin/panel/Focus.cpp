@@ -54,6 +54,13 @@ namespace coolsynth::panel::focus
     }
 
     bool cameByKeys() { return byKeys(); }
+    void forgetForTesting()
+    {
+        recorded() = nullptr;
+        byKeys() = false;
+        lastInput() = 0;
+        spaceIsHold() = false;
+    }
     void noteKeys()
     {
         byKeys() = true;

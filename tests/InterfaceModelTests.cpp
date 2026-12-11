@@ -29,6 +29,7 @@
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SaveSound.h"
 #include "plugin/panel/SmallBox.h"
+#include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
@@ -2957,6 +2958,8 @@ public:
         expectEquals(model.list().title, juce::String("CATEGORIES"), "a right click went back");
 
         beginTest("Keys: up and down move through a list, Escape goes back");
+        // the list clicked first: since 0.9.5 (U5) the closed list takes the arrows only then, in the app as in a host
+        panel->board().noteListClick(&panel->board().soundList());
         const int top = model.list().cursor;
         expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::downKey)));
         expectEquals(model.list().cursor, top + 1);

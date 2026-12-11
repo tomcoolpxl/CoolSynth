@@ -30,12 +30,25 @@ namespace coolsynth::panel::focus
     void noteKeys();
     /** A mouse press: the mark hides until the next key. */
     void noteMouse();
+    /** Tests: the program-wide focus state as a fresh program has it (no focus recorded, no key and no press yet), so a
+        test group starts the same whichever group ran before it (TODO 62). */
+    void forgetForTesting();
     /** True when a key or a mouse press came within the last `milliseconds` (WP12: what the player did is said). */
     [[nodiscard]] bool playerActedWithin(juce::uint32 milliseconds);
+
+    /** While the computer keys play (0.9.5, the app), Space is Hold: it presses a focused control only while the focus
+        mark shows, so a button clicked with the mouse never takes it (WP19 Part 1 A). Set by the editor on each key. */
+    inline bool& spaceIsHold()
+    {
+        static bool hold = false;
+        return hold;
+    }
 
     /** Return and Space press a button (the APG's button), unmodified. */
     [[nodiscard]] inline bool isPressKey(const juce::KeyPress& key)
     {
+        if (key.getKeyCode() == juce::KeyPress::spaceKey && spaceIsHold() && ! cameByKeys())
+            return false;
         return (key.getKeyCode() == juce::KeyPress::returnKey || key.getKeyCode() == juce::KeyPress::spaceKey)
                && ! key.getModifiers().isAnyModifierKeyDown();
     }

@@ -546,13 +546,14 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     near 96 kHz at any host, so it costs there what it does at 48 kHz (29 % of real time, was 46); its five VCAs kept
     running and its cowbell at 100 nV, as the user chose. Then the 303's code made cheaper (32); everything 909 is
     parked (30, the user, 2026-11-25).
-34. Parked (the user, 2026-11-21): in the app, the computer's keyboard plays the piano keys, for people without a
+34. ~~Parked (the user, 2026-11-21): in the app, the computer's keyboard plays the piano keys, for people without a
     MIDI keyboard. The notes only, not the panel's navigation. The usual layout: a row of letters for the white
     keys, the row above for the black ones, keys for the octave and the velocity (Ableton's computer MIDI
     keyboard, Mixcraft's and Cherry Audio's Musical Typing Keyboard). Typed keys have no velocity, and many
     computer keyboards take only about three keys at once. It must stay clear of the keys the panel already uses
     (the arrows, Enter, Escape, Backspace, 1 to 8 for the pads), and in a DAW the host's own typing keyboard plays.
-    To be designed with the user (options) before it is built.
+    To be designed with the user (options) before it is built.~~ Built in 0.9.5 as D474 option A picked (Live's layout,
+    read by place, AZERTY too); "Playing without a keyboard (0.9.5)" and "MCP server (0.9.5)" hold it.
 35. CoolSynth 808 (D263, D264): decided as a standalone app first, on the mockup's panel and Under the Lid, the
     engine moved to its own repository for both apps. Now: the specification `docs/design/COOLSYNTH_808.md`
     is approved; the engine is its own repository, `coolsynth-engine` (D265). The sequencer is built there (D266,
@@ -1163,8 +1164,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         drives it; "in use by another app: notes only" untrue in the app; the browse knob learned as binary
         offset going two steps left~~: held by "Controller" and "Panel: controller setup" (0.9.2 controller bundle 1).
     - The playing builder, last:
-      - ~~U2 (no sound device, no word)~~, U3 (the computer keyboard does not play; Hold and octave not on the
-        panel; TODO 34), ~~U4 (the window's size and its foot under the taskbar)~~, U5 (keys by an unseen focus),
+      - ~~U2 (no sound device, no word)~~, ~~U3 (the computer keyboard does not play; Hold and octave not on the
+        panel; TODO 34)~~, ~~U4 (the window's size and its foot under the taskbar)~~, ~~U5 (keys by an unseen focus)~~
+        (U3 and U5: "Playing without a keyboard (0.9.5)"),
         ~~U6 (solo kept with the lid closed)~~ ("First minutes (0.9.3)" and "MCP server (0.9.3)" hold them), U7
         (no tempo in the app; TODO 25, D235), U8 (a macro does not say what it moves), K12 (Save sound only in
         Preferences), K15 (a missing sample file looks loaded), K16 (host parameter names repeat), ~~TODO 53 (Undo and Redo buttons)~~ (built by the editing builder).
@@ -1218,9 +1220,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - A generator at level 0 counts as an engine pill: Siren's Snarl (0.9.4) needs a silent saw in G3 to shake
         its ladder, so the browser names it VA where it said Filter ("Engine pills" updated to VA). A pill rule
         that skips a generator heard only through modulation would give Filter back.
-      - "Panel: menus" and "Panel: the hint words" fail in 0.9.4's full app run (2411 s), and pass run alone (25 and
+      - ~~"Panel: menus" and "Panel: the hint words" fail in 0.9.4's full app run (2411 s), and pass run alone (25 and
         4 groups, 0 failures) on the same build; no panel code changed in 0.9.4. Likely a key press reaching
-        another window or a state left by an earlier group. The lines:
+        another window or a state left by an earlier group.~~ Found (0.9.5): "MCP server"'s key presses left the
+        program's "the last input came by keys" set, so a menu opened later lit its first row before any key. The
+        test program now runs each group from one known state (`tests/KnownState.h`); the lead's shard order, its
+        panel and MCP groups, passes (11 groups, 0 failures). The lines were:
         - "the first row above the rooms: Supersaw fills B, so B (WP14) -- Expected value: Clear layer B · click,
           Actual value: Back · click".
         - The knob menu: "the first key lights the first row", "down over the rule to MIDI learn", "Point at a
@@ -1229,6 +1234,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         - The slot menu: "pasted into A.P3 -- Expected value: Ladder, Actual value: Off" (twice).
         - A slot's type: "Ladder: the slot's own lit" (twice); the Matrix's Source: "the second curve by the keys"
           (twice).
+      - ~~"Loading (0.9.2)"'s window scale read the machine's display: on the "Sound runs" runner's small one, "at three
+        quarters" read 1 and "at the scale kept" 861 for 960 (D479).~~ Every test editor has a screen of its own now
+        (`PanelEditor::screenForEveryEditorForTesting`, 1400 high, set before each group).
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),

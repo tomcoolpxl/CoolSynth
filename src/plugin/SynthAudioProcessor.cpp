@@ -437,6 +437,7 @@ SynthAudioProcessor::SynthAudioProcessor()
         coolsynth::ui::restoreViewState(viewState, pluginOptions());
         panelThemeChosen = juce::jlimit(0, 1, pluginOptions().getIntValue("panel.theme", 0));
         panelValueMarksChosen = pluginOptions().getBoolValue("panel.valueMarks", true);
+        computerKeysChosen = pluginOptions().getBoolValue("keys.computer", true);
     }
     // And so is the controller setup (D211): read once for the app and every plugin in this program.
     if (madeByHostOrApp())
@@ -2727,6 +2728,15 @@ void SynthAudioProcessor::choosePanelTheme(int theme)
     if (! madeByHostOrApp())
         return;
     pluginOptions().setValue("panel.theme", panelThemeChosen);
+    pluginOptions().saveIfNeeded();
+}
+
+void SynthAudioProcessor::chooseComputerKeys(bool on)
+{
+    computerKeysChosen = on;
+    if (! madeByHostOrApp())
+        return;
+    pluginOptions().setValue("keys.computer", on);
     pluginOptions().saveIfNeeded();
 }
 

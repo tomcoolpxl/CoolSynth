@@ -1,6 +1,7 @@
 #include "plugin/panel/KeyRouter.h"
 
 #include "plugin/panel/Focus.h"
+#include "ui/controls/SettingValue.h"
 
 namespace coolsynth::panel
 {
@@ -77,6 +78,7 @@ namespace coolsynth::panel
     bool KeyRouter::press(const juce::KeyPress& key)
     {
         focus::noteKeys();
+        coolsynth::controls::keyOnlyShowsMark() = false; // the MCP's keys act at once (U5 is for a key after a click)
         auto* target = focus::current();
         if (target == nullptr || (target != &top && ! top.isParentOf(target)))
             target = &top;

@@ -17,6 +17,7 @@
 #include "plugin/panel/Prefs.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/ComputerKeys.h"
 #include "plugin/panel/SmallBox.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
@@ -107,6 +108,7 @@ namespace coolsynth::panel
                                                  coolsynth::parameters::v3::playParameterId(part, "bendRange"));
                                              return range != nullptr ? range->load() : 2.0f;
                                          });
+        typingKeys = std::make_unique<ComputerKeys>(synth.getKeyboardState(), model);
         // the Arp and Chord box (WP10 chunk 7): over the list's panel beside the list, open over the hint line
         arps = std::make_unique<ArpBox>(context, synth, model, names,
                                         ArpBox::Actions { [this](const juce::String&, const juce::String& head, juce::Component& near)
@@ -1003,13 +1005,18 @@ namespace coolsynth::panel
         return false;
     }
 
+    void Board::noteListClick(const juce::Component* clicked)
+    {
+        listClicked = clicked != nullptr && (clicked == list.get() || list->isParentOf(clicked));
+    }
+
     void Board::mouseDown(const juce::MouseEvent& e)
     {
         trace("mouse down on " + (e.eventComponent != nullptr ? names.nameOf(*e.eventComponent) : juce::String("nothing"))
               + " at " + e.getEventRelativeTo(this).getPosition().toString());
         focus::noteMouse(); // the keys' mark hides until the next key (WP12)
         hintFollowsFocus = false;
-        listClicked = e.eventComponent != nullptr && (e.eventComponent == list.get() || list->isParentOf(e.eventComponent));
+        noteListClick(e.eventComponent);
         if (! keepsKeys(e.eventComponent) && host.takeKeys)
             host.takeKeys();
         placeFocusMark();

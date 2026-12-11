@@ -252,6 +252,7 @@ private:
         model.openHomeFor(0);
         rig.panel->frameNow();
         focus::moveTo(*rig.panel, focus::How::mouse);
+        rig.board().noteListClick(&rig.board().soundList()); // a click on the list: its arrows since 0.9.5 (U5)
         const int at = model.list().cursor;
         expect(rig.press("Down"), "the editor takes Down");
         expect(model.list().cursor != at, "Down moves the list's cursor from the editor");
@@ -1920,6 +1921,7 @@ public:
 
         beginTest("With the lid closed, the same keys from the editor work the sound list");
         rig->closeLid();
+        rig->board().noteListClick(&rig->board().soundList()); // a click on the list: its arrows since 0.9.5 (U5)
         focus::moveTo(*rig->panel, focus::How::keys);
         expect(rig->press("Down"), "Down moves the list");
         focus::moveTo(*rig->panel, focus::How::keys);

@@ -633,7 +633,7 @@ namespace coolsynth::panel
             model.pressBrowser();
         else if (code == juce::KeyPress::backspaceKey)
             model.browserBack();
-        else if (const auto c = key.getTextCharacter(); c > ' ')
+        else if (const auto c = key.getTextCharacter(); c > ' ' && ! playedByComputerKeys(*this, key))
         {
             const auto now = juce::Time::getMillisecondCounter();
             const bool more = typed.isNotEmpty() && now - typedAt < 500;

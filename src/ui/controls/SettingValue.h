@@ -29,6 +29,15 @@ namespace coolsynth::controls
         float by = 0.0f; // in the setting's own units: its travel (0 to 1), or an amount (-1 to 1)
     };
 
+    /** U5 (WP15, 0.9.5): a setting clicked with the mouse shows no focus mark, so the first key on it only shows the mark
+        and the second works it. Set by the editor for the key going down while the focus came by the mouse; a knob or
+        an amount takes that key and does nothing else. */
+    inline bool& keyOnlyShowsMark()
+    {
+        static bool gate = false;
+        return gate;
+    }
+
     /** The arrow's step of a setting: 1/50 of its travel, a choice's one stop, an amount's 1 %. */
     [[nodiscard]] inline float arrowStep(int stops, bool amount)
     {

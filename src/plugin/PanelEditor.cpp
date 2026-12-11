@@ -10,6 +10,7 @@
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/KeyRouter.h"
 #include "plugin/panel/Browser.h"
+#include "plugin/panel/ComputerKeys.h"
 #include "plugin/panel/SaveSound.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Trace.h"
@@ -105,6 +106,22 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
         synth.choosePanelValueMarks(on);
         panelBoard->setSkin(synth.panelTheme(), synth.panelValueMarks());
     };
+    // The computer keyboard as piano keys, the app's (0.9.5, D474): the hint line's group and the letters on the keys
+    auto& typing = panelBoard->typing();
+    coolsynth::panel::HintLine::Typing group;
+    group.shown = [this] { return synth.isApp() && ! inHost(); };
+    group.on = [this] { return synth.computerKeysOn(); };
+    group.hold = [this] { return model.holdOn(); };
+    group.lowNote = [&typing] { return typing.lowNote(); };
+    group.velocity = [&typing] { return typing.velocity(); };
+    group.letter = [&typing](int place) { return typing.letterOf(place); };
+    group.toggle = [this] { chooseComputerKeys(! synth.computerKeysOn()); };
+    group.octaveDown = [this] { model.shiftOctave(-1); };
+    group.octaveUp = [this] { model.shiftOctave(1); };
+    group.toggleHold = [this] { model.toggleHold(); };
+    panelBoard->hintLine().setTyping(std::move(group));
+    panelBoard->keysRow().setLetters([this, &typing](int note) { return computerKeysPlay() ? typing.letterForNote(note) : juce::String(); });
+    panelBoard->keysPlay = [this, &typing](const juce::KeyPress& key) { return computerKeysPlay() && typing.placeOf(key) != 0; };
     // In a DAW, the CoolSynth whose window opened last drives the MiniLab (D211).
     synth.claimMiniLab();
     setWantsKeyboardFocus(true);
@@ -126,6 +143,9 @@ PanelEditor::~PanelEditor()
 {
     coolsynth::panel::trace("editor gone, of processor " + juce::String::toHexString(reinterpret_cast<juce::pointer_sized_int>(&synth)));
     cancelLearning();
+    // the keys' program-wide states (0.9.5) go with the window that set them
+    coolsynth::panel::focus::spaceIsHold() = false;
+    coolsynth::controls::keyOnlyShowsMark() = false;
     // A ▶ audition ends with the window (K2): the sound in work back, so the app's save on quitting and the host's
     // next save keep it, not the auditioned one.
     (void) synth.endPreview();
@@ -138,6 +158,8 @@ int PanelEditor::screenHeight() const
     int area = 100000;
     if (screenForTesting.has_value())
         area = *screenForTesting;
+    else if (screenForEveryEditorForTesting.has_value())
+        area = *screenForEveryEditorForTesting;
     else
     {
         const auto& displays = juce::Desktop::getInstance().getDisplays();
@@ -291,6 +313,101 @@ void PanelEditor::everyFrame()
         shownSetupNotice = setup.noticeSerial();
         panelBoard->setNotice(setup.noticeText(), 9000);
     }
+    // The computer keys (0.9.5): a window that lost the keyboard's focus lets every key go (a key let go elsewhere
+    // never reaches it); else the keys read once more, so a key let go in a moment no key event came still ends
+    auto& typing = panelBoard->typing();
+    if (! computerKeysPlay())
+    {
+        typing.releaseAll();
+        return;
+    }
+    bool active = true;
+    if (windowActiveForTesting.has_value())
+        active = *windowActiveForTesting;
+    else if (auto* peer = getPeer())
+        active = peer->isFocused() || juce::Process::isForegroundProcess();
+    if (! active && ! typing.heldFromOutside())
+        typing.releaseAll();
+    else if (! typing.placesDown().empty())
+        (void) typing.readKeys(false, true);
+    if (++lettersRead % 60 == 0)
+        typing.readLetters(); // a layout switched while the app runs: its letters on the panel within a second
+}
+
+juce::String PanelEditor::computerKeysSay()
+{
+    auto& typing = panelBoard->typing();
+    if (! synth.isApp() || inHost())
+        return "none in a host (the host's keys)";
+    if (! synth.computerKeysOn())
+        return "off (KEYS on the hint line switches them on)";
+    const auto name = [](int n) { return juce::MidiMessage::getMidiNoteName(n, true, true, 4); };
+    juce::StringArray held, notes;
+    for (const int p : typing.placesDown())
+        held.add(coolsynth::panel::ComputerKeys::usNameOf(p));
+    for (const int n : typing.notesSounding())
+        notes.add(name(n));
+    return "on, layout " + typing.layout().name + " (" + typing.letterOf(coolsynth::panel::ComputerKeys::placeA) + " plays "
+           + name(typing.lowNote()) + "), octave " + name(typing.lowNote()) + " to " + name(typing.lowNote() + 17) + ", velocity "
+           + juce::String(typing.velocity()) + ", Hold " + (model.holdOn() ? "on" : "off") + ", held "
+           + (held.isEmpty() ? juce::String("none") : held.joinIntoString(" ")) + ", sounding "
+           + (notes.isEmpty() ? juce::String("none") : notes.joinIntoString(" "));
+}
+
+juce::String PanelEditor::computerKeysForMcp(const juce::StringArray& held, std::optional<bool> hold, std::optional<bool> on)
+{
+    if (! synth.isApp() || inHost())
+        return "Not here: the computer keys are the app's; in a host the keys are the host's.";
+    if (on.has_value() && *on != synth.computerKeysOn())
+        chooseComputerKeys(*on);
+    if (hold.has_value() && *hold != model.holdOn())
+        model.toggleHold();
+    auto& typing = panelBoard->typing();
+    std::set<int> places;
+    juce::StringArray unknown;
+    for (const auto& k : held)
+        if (k.trim().isNotEmpty())
+        {
+            if (const int p = coolsynth::panel::ComputerKeys::placeNamed(k); p != 0)
+                places.insert(p);
+            else
+                unknown.add(k.trim());
+        }
+    if (! unknown.isEmpty())
+        return "Not a computer key: " + unknown.joinIntoString(", ") + " (A S D F G H J K L ; ' W E T Y U O P Z X C V Space).";
+    if (synth.computerKeysOn())
+    {
+        const bool wasEmpty = places.empty();
+        typing.holdFromOutside(std::move(places));
+        (void) typing.readKeys(true);
+        if (typing.takeSpace())
+            model.toggleHold();
+        if (wasEmpty)
+            typing.holdFromOutside(std::nullopt);
+    }
+    panelBoard->catchUp();
+    frameNow();
+    return "Computer keys: " + computerKeysSay();
+}
+
+bool PanelEditor::computerKeysPlay() const { return synth.isApp() && ! inHost() && synth.computerKeysOn(); }
+
+bool PanelEditor::computerKeysMayStart() const
+{
+    const auto mods = juce::ModifierKeys::currentModifiers;
+    if (mods.isCommandDown() || mods.isCtrlDown() || mods.isAltDown())
+        return false;
+    if (dynamic_cast<juce::TextEditor*>(coolsynth::panel::focus::current()) != nullptr)
+        return false;
+    return ! panelBoard->menu().showing() && ! panelBoard->smallBox().showing() && ! panelBoard->saveSound().showing()
+           && ! panelBoard->browser().showing();
+}
+
+void PanelEditor::chooseComputerKeys(bool on)
+{
+    synth.chooseComputerKeys(on);
+    if (! on)
+        panelBoard->typing().releaseAll();
 }
 
 void PanelEditor::showControllerSetup(bool stepByStep)
@@ -438,6 +555,15 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         panelBoard->undoStep(redo);
         return true;
     }
+    // The computer keys' own (0.9.5): a letter of theirs is played, never typed elsewhere; Space, unless a focused control
+    // with its mark took it, is Hold. The key state already played it (keyStateChanged); a press only says it was theirs.
+    if (computerKeysPlay() && ! panelBoard->menu().showing())
+        if (const int place = panelBoard->typing().placeOf(key); place != 0)
+        {
+            if (place == coolsynth::panel::ComputerKeys::placeSpace && panelBoard->typing().takeSpace())
+                model.toggleHold();
+            return true;
+        }
     // The sound list: up and down move through it, Page Up and Down five rows, Home and End to its ends, Enter loads
     // the row, Escape and Backspace go back one level (D181). The pad numbers are gone with the pads. With the lid
     // closed they work the list whatever a controller's knobs are on (D404). Only from the editor itself (WP12): a key a
@@ -448,8 +574,9 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         return false;
     if (synth.getViewState().lidOpen)
         return false;
-    // In a host, only once the list was clicked: an arrow meant for the host never loads a sound (the keeping paper)
-    if (inHost() && ! panelBoard->listHasKeys())
+    // Only once the list was clicked: an arrow meant for the host never loads a sound (the keeping paper), and in the
+    // app an arrow after a click on a knob or the keys never loads one by a focus nobody sees (U5, 0.9.5)
+    if (! panelBoard->listHasKeys())
         return false;
     // the list's cursor loads where it lands (D389, WP10 chunk 6); not while a drag is held (WP15)
     if (synth.gestureHeld()
@@ -829,10 +956,30 @@ bool PanelEditor::openMenuOf(juce::Component* c)
 
 bool PanelEditor::keyStateChanged(bool isKeyDown)
 {
+    namespace focus = coolsynth::panel::focus;
+    // The computer keys (0.9.5): every key going down or up reads which of their places are down. A key of theirs never
+    // shows the focus mark: playing is not walking the panel.
+    bool playing = false;
+    focus::spaceIsHold() = computerKeysPlay();
+    if (computerKeysPlay())
+    {
+        auto& typing = panelBoard->typing();
+        (void) typing.readKeys(computerKeysMayStart());
+        playing = isKeyDown && ! typing.placesDown().empty(); // a key of theirs down, or its repeat
+    }
+    // U5 (WP15): a setting clicked with the mouse shows no mark; the first key on it only shows it
+    coolsynth::controls::keyOnlyShowsMark() = false;
+    if (isKeyDown && ! playing)
+    {
+        auto* f = focus::current();
+        coolsynth::controls::keyOnlyShowsMark() = ! focus::cameByKeys() && f != nullptr && isParentOf(f) && ! panelBoard->menu().showing()
+                                                   && (dynamic_cast<coolsynth::controls::Knob*>(f) != nullptr
+                                                       || dynamic_cast<coolsynth::panel::Matrix::AmountBar*>(f) != nullptr);
+    }
     // the Menu key (VK_APPS) reaches JUCE's window only as a key going down, never as a key press (JUCE forum,
     // https://forum.juce.com/t/context-menu-key-in-keypress/32012): read here, once a press
-    if (isKeyDown)
-        coolsynth::panel::focus::noteKeys(); // a key: the focus mark may show again (WP12)
+    if (isKeyDown && ! playing)
+        focus::noteKeys(); // a key: the focus mark may show again (WP12)
     const bool down = isKeyDown && juce::KeyPress::isKeyCurrentlyDown(menuKeyCode);
     const bool fresh = down && ! menuKeyHeld;
     menuKeyHeld = down;
@@ -949,6 +1096,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     out.add("HINT LINE: " + board.hintLine().says());
     if (! view.keysFolded)
         out.add("KEYS: " + board.keysRow().says());
+    if (synth.isApp() && ! inHost())
+        out.add("COMPUTER KEYS: " + computerKeysSay()); // 0.9.5: the computer keyboard as piano keys
     out.add("FOCUS: " + focusSays()); // WP12: where the keys are
     // WP12: what was said through the screen reader, the last eight lines with their time
     if (const auto said = board.announcer().recent(8); said.isEmpty())
@@ -1228,6 +1377,8 @@ juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::Strin
 juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<double> value, const juce::String& choice)
 {
     panelBoard->catchUp();
+    if (auto* part = panelBoard->map().find(name); part != nullptr && panelBoard->isParentOf(part))
+        panelBoard->noteListClick(part); // as the mouse's click: the list's arrows follow it (U5)
     const auto clicked = [&](const juce::String& extra = {})
     {
         panelBoard->catchUp();

@@ -498,6 +498,14 @@ public:
     [[nodiscard]] bool panelValueMarks() const noexcept { return panelValueMarksChosen; }
     void choosePanelTheme(int theme);
     void choosePanelValueMarks(bool on);
+    /** The standalone app, not a host or a test (0.9.5: the computer keys, TAP and the opening are the app's); a test
+        acts as the app with actAsAppForTesting. */
+    [[nodiscard]] bool isApp() const noexcept { return wrapperType == wrapperType_Standalone || appForTesting; }
+    void actAsAppForTesting(bool app) noexcept { appForTesting = app; }
+    /** The computer keyboard as piano keys (0.9.5, D474): on by default, KEYS on the hint line switches it, this
+        computer's as the theme is. Message thread. */
+    [[nodiscard]] bool computerKeysOn() const noexcept { return computerKeysChosen; }
+    void chooseComputerKeys(bool on);
 
     /** Rises whenever any parameter's value changes, from any thread. The panel compares it per frame. */
     [[nodiscard]] std::uint32_t parameterEpoch() const noexcept { return parameterChanges.load(std::memory_order_relaxed); }
@@ -892,6 +900,8 @@ private:
     void dropRefusedState() noexcept;
     bool restoringOwnState = false;  // K6: endPreview's and the Undo row's own setStateInformation
     bool oldDefaultSwapForTesting = false;
+    bool appForTesting = false;      // isApp
+    bool computerKeysChosen = true;  // computerKeysOn
     // The browser's preview (WP10 chunk 10): the phrase player, and the sound in work kept while a preview plays
     coolsynth::preview::PhrasePlayer phrases;
     juce::MidiBuffer phraseMidi;                           // the audio thread's; its room made in prepareToPlay

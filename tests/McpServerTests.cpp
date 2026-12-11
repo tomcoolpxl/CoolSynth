@@ -23,6 +23,7 @@
 #include "plugin/SampleChoices.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Browser.h"
+#include "plugin/panel/ComputerKeys.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/Menu.h"
@@ -125,7 +126,7 @@ public:
                     expectEquals(t["inputSchema"]["type"].toString(), juce::String("object"));
                 }
             for (const char* wanted : { "get_sound", "list_parameters", "set_values", "set_slot_type", "list_presets", "load_preset",
-                                        "list_files", "set_file", "play", "panel", "controller", "screenshot", "read_log", "read_screen", "click", "drag", "hover", "keys", "read_access" })
+                                        "list_files", "set_file", "play", "panel", "controller", "screenshot", "read_log", "read_screen", "click", "drag", "hover", "keys", "computer_keys", "read_access" })
                 expect(names.contains(wanted), juce::String("missing tool ") + wanted);
             expectEquals(static_cast<int>(server.handleMessage(request(4, "no/such"))["error"]["code"]), -32601);
             expectEquals(static_cast<int>(server.handleMessage(request(5, "tools/call", json(R"({"name":"nope"})")))["error"]["code"]), -32602);
@@ -2687,3 +2688,75 @@ public:
 };
 
 static McpKeepingFixesTests mcpKeepingFixesTests;
+
+class McpComputerKeysTests final : public juce::UnitTest
+{
+public:
+    McpComputerKeysTests() : juce::UnitTest("MCP server (0.9.5): the computer keys, their octave, velocity and Hold", "Tools") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("computer_keys holds keys by their US places; read_screen's COMPUTER KEYS line and the hint line's names follow");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->actAsAppForTesting(true);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        panel->board().typing().setLayout(coolsynth::panel::ComputerKeys::frenchLayout());
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(30, "tools/call", json(arguments))); };
+        auto readScreen = [&] { return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+        auto& state = synth->getKeyboardState();
+        panel->frameNow();
+        {
+            const auto screen = readScreen();
+            const auto line = lineOf(screen, "COMPUTER KEYS: ");
+            expect(line.contains("on, layout French (Q plays C4)") && line.contains("velocity 100") && line.contains("Hold off"), line);
+            expect(lineOf(screen, "  keys.computer: ").contains("switch, on"), lineOf(screen, "  keys.computer: "));
+            expect(lineOf(screen, "  keys.octave: ").contains("C4 to F5"), lineOf(screen, "  keys.octave: "));
+            expect(screen.contains("  keys.octave.down: ") && screen.contains("  keys.octave.up: "), "the octave's arrows by name");
+            expect(lineOf(screen, "  keys.velocity: ").contains("display, 100"), lineOf(screen, "  keys.velocity: "));
+            expect(lineOf(screen, "  keys.hold: ").contains("switch, off"), lineOf(screen, "  keys.hold: "));
+        }
+        auto chord = firstText(call(R"({"name":"computer_keys","arguments":{"keys":["A","D","G"]}})"));
+        expect(state.isNoteOn(1, 60) && state.isNoteOn(1, 64) && state.isNoteOn(1, 67), chord);
+        expect(chord.contains("held A D G") && chord.contains("sounding C4 E4 G4"), chord);
+        chord = firstText(call(R"({"name":"computer_keys","arguments":{"keys":["A"]}})"));
+        expect(state.isNoteOn(1, 60) && ! state.isNoteOn(1, 64), "D and G let go: " + chord);
+        (void) call(R"({"name":"computer_keys","arguments":{"keys":[]}})");
+        expect(! state.isNoteOn(1, 60), "an empty list lets go");
+        (void) call(R"({"name":"computer_keys","arguments":{"keys":["X"]}})");
+        (void) call(R"({"name":"computer_keys","arguments":{"keys":["V"]}})");
+        const auto moved = firstText(call(R"({"name":"computer_keys","arguments":{"keys":[]}})"));
+        expect(moved.contains("octave C5 to F6") && moved.contains("velocity 120"), moved);
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"keys.octave.down"}})")).startsWith("Clicked"), "the arrow clicked by name");
+        expect(lineOf(readScreen(), "COMPUTER KEYS: ").contains("octave C4 to F5"), "one down by the arrow");
+        const auto held = firstText(call(R"({"name":"computer_keys","arguments":{"keys":[],"hold":true}})"));
+        expect(synth->getInterfaceModel().holdOn() && held.contains("Hold on"), held);
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"keys.hold"}})")).startsWith("Clicked"), "HOLD clicked by name");
+        expect(! synth->getInterfaceModel().holdOn(), "Hold off by the click");
+        const auto bad = call(R"({"name":"computer_keys","arguments":{"keys":["Q"]}})");
+        expect(firstText(bad).startsWith("Not a computer key"), firstText(bad));
+        const auto off = firstText(call(R"({"name":"computer_keys","arguments":{"keys":["A"],"on":false}})"));
+        expect(! synth->computerKeysOn() && ! state.isNoteOn(1, 60) && off.contains("off"), off);
+        (void) call(R"({"name":"computer_keys","arguments":{"keys":[],"on":true}})");
+        const auto picture = call(R"({"name":"screenshot","arguments":{"area":"keys.octave","zoom":2}})");
+        expectEquals(picture["result"]["content"][0]["type"].toString(), juce::String("image"), "a picture of the octave");
+
+        beginTest("In a host: no computer keys, the tool says why");
+        panel->inHostForTesting = true;
+        panel->frameNow();
+        expect(firstText(call(R"({"name":"computer_keys","arguments":{"keys":["A"]}})")).startsWith("Not here"), "the host's keys");
+        expect(! state.isNoteOn(1, 60), "nothing plays");
+        expect(! readScreen().contains("COMPUTER KEYS: "), "no line");
+        panel->inHostForTesting = false;
+    }
+};
+
+static McpComputerKeysTests mcpComputerKeysTests;

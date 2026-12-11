@@ -40,13 +40,29 @@ namespace coolsynth::panel
 
             juce::String getWhiteNoteText(int) override { return {}; }
 
+            /** The computer keys' letter on a key (0.9.5, the drawing's .kl): the silk face at 9.5, in the other key's
+                colour, centred; a white key's baseline 9.5 over its foot, a black key's 7.5. */
+            std::function<juce::String(int)> letterOf;
+            void drawLetter(juce::Graphics& g, int note, juce::Rectangle<float> key, bool white) const
+            {
+                if (! letterOf)
+                    return;
+                const auto text = letterOf(note);
+                if (text.isEmpty())
+                    return;
+                const auto font = kit::cssFont(kit::Face::labelBold, 9.5f);
+                const float w = widthOf(font, text);
+                letterOnBaseline(g, font, white ? skin.colours.blackKey : skin.colours.whiteKeyBottom, text, key.getCentreX() - w * 0.5f,
+                                 key.getBottom() - (white ? 9.5f : 7.5f));
+            }
+
             void paint(juce::Graphics& g) override
             {
                 g.fillAll(skin.colours.keysGround);
                 juce::MidiKeyboardComponent::paint(g);
             }
 
-            void drawWhiteNote(int, juce::Graphics& g, juce::Rectangle<float> area, bool isDown, bool isOver, juce::Colour, juce::Colour) override
+            void drawWhiteNote(int note, juce::Graphics& g, juce::Rectangle<float> area, bool isDown, bool isOver, juce::Colour, juce::Colour) override
             {
                 // .keys .w: 2 apart, a gradient from #fbfaf6 to #e6e2d8, 2 round at the bottom
                 const auto key = area.reduced(1.0f, 0.0f);
@@ -60,6 +76,7 @@ namespace coolsynth::panel
                 g.fillPath(shape);
                 if (isOver)
                     footLine(g, shape, key);
+                drawLetter(g, note, key, true);
             }
 
             /** The key under the mouse (D394, look B): a thin orange line at its foot, inside it (inset 0 -3px 0 --gen). */
@@ -71,7 +88,7 @@ namespace coolsynth::panel
                 g.fillRect(key.withTop(key.getBottom() - 3.0f));
             }
 
-            void drawBlackNote(int, juce::Graphics& g, juce::Rectangle<float> area, bool isDown, bool isOver, juce::Colour) override
+            void drawBlackNote(int note, juce::Graphics& g, juce::Rectangle<float> area, bool isDown, bool isOver, juce::Colour) override
             {
                 // .keys .k: #141416, 2 round at the bottom, 32 high
                 // held (D394, look B): the panel's orange, plain; under the mouse the same foot line as a white key's
@@ -81,6 +98,7 @@ namespace coolsynth::panel
                 g.fillPath(shape);
                 if (isOver)
                     footLine(g, shape, area);
+                drawLetter(g, note, area, false);
             }
 
         private:
@@ -134,6 +152,217 @@ namespace coolsynth::panel
         HintLine& owner;
     };
 
+    /** The computer keys' group (0.9.5, D474; coolsynth-etched-094-picks.html .kgrp): items 16 apart on the fold's
+        baseline; a lens 7 before its word (.lens, margin 2 and the item's gap 5), words 5 apart in an item; the words in
+        the silk lettering, OCTAVE and VELOCITY dim, the rest in its ink; the values in the knobs' mono face at 10, in the
+        ink. Ends at groupEnd. While the keys are off only KEYS shows, unlit. */
+    class HintLine::KeysGroup final : public juce::Component
+    {
+    public:
+        enum class Kind { keys, octave, down, up, velocity, hold };
+
+        /** One item: a switch (KEYS, HOLD), the octave's reading with its two arrows over it, the velocity's reading. */
+        class Item final : public juce::Component, public Clickable
+        {
+        public:
+            Item(KeysGroup& g, Kind k) : group(g), kind(k)
+            {
+                const bool presses = kind == Kind::keys || kind == Kind::hold || kind == Kind::down || kind == Kind::up;
+                setWantsKeyboardFocus(presses); // WP12: Tab reaches the switches and the arrows
+                setMouseClickGrabsKeyboardFocus(false);
+                if (presses)
+                    setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            }
+
+            void click() override { group.press(kind); }
+            bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
+            void mouseUp(const juce::MouseEvent& e) override
+            {
+                if ((kind == Kind::keys || kind == Kind::hold || kind == Kind::down || kind == Kind::up) && ! e.mods.isPopupMenu()
+                    && getLocalBounds().contains(e.getPosition()))
+                    click();
+            }
+            void paint(juce::Graphics& g) override { group.paintItem(g, *this); }
+
+            std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+            {
+                if (kind == Kind::keys)
+                    return focus::switchHandler(*this, [this] { return group.on(); }, [this] { click(); });
+                if (kind == Kind::hold)
+                    return focus::switchHandler(*this, [this] { return group.holdOn(); }, [this] { click(); });
+                if (kind == Kind::down || kind == Kind::up)
+                    return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                        juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+                return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::staticText);
+            }
+
+            KeysGroup& group;
+            const Kind kind;
+        };
+
+        KeysGroup(HintLine& o, UiMap& map) : owner(o)
+        {
+            setInterceptsMouseClicks(false, true);
+            for (auto k : { Kind::keys, Kind::octave, Kind::velocity, Kind::hold })
+                items.push_back(std::make_unique<Item>(*this, k));
+            // the arrows lie over the octave's reading, its children
+            arrows[0] = std::make_unique<Item>(*this, Kind::down);
+            arrows[1] = std::make_unique<Item>(*this, Kind::up);
+            for (auto& it : items)
+                addAndMakeVisible(*it);
+            items[1]->addAndMakeVisible(*arrows[0]);
+            items[1]->addAndMakeVisible(*arrows[1]);
+            const auto noteName = [](int n) { return juce::MidiMessage::getMidiNoteName(n, true, true, 4); };
+            map.add("keys.computer", *items[0], [this] { return juce::String("switch, ") + (on() ? "on" : "off") + " (the computer keys play the notes)"; });
+            map.add("keys.octave", *items[1], [this, noteName] { return "display, " + noteName(low()) + " to " + noteName(low() + 17); });
+            map.add("keys.octave.down", *arrows[0], [] { return juce::String("button, octave down"); });
+            map.add("keys.octave.up", *arrows[1], [] { return juce::String("button, octave up"); });
+            map.add("keys.velocity", *items[2], [this] { return "display, " + juce::String(velocity()); });
+            map.add("keys.hold", *items[3], [this] { return juce::String("switch, ") + (holdOn() ? "on" : "off"); });
+            refresh();
+        }
+
+        [[nodiscard]] bool on() const { return owner.typing.on && owner.typing.on(); }
+        [[nodiscard]] bool holdOn() const { return owner.typing.hold && owner.typing.hold(); }
+        [[nodiscard]] int low() const { return owner.typing.lowNote ? owner.typing.lowNote() : 60; }
+        [[nodiscard]] int velocity() const { return owner.typing.velocity ? owner.typing.velocity() : 100; }
+        [[nodiscard]] juce::String keyLetter(int place, const char* fallback) const
+        {
+            const auto l = owner.typing.letter ? owner.typing.letter(place) : juce::String();
+            return l.isNotEmpty() ? l : juce::String(fallback);
+        }
+
+        void press(Kind k)
+        {
+            const auto& t = owner.typing;
+            if (k == Kind::keys && t.toggle) t.toggle();
+            else if (k == Kind::hold && t.toggleHold) t.toggleHold();
+            else if (k == Kind::down && t.octaveDown) t.octaveDown();
+            else if (k == Kind::up && t.octaveUp) t.octaveUp();
+            refresh();
+        }
+
+        static juce::Font silk() { return type::silk(); }
+        static juce::Font value() { return kit::cssFont(kit::Face::mono, 10.0f); } // .kv
+        static constexpr float lensRoom = 7.0f + 7.0f, wordGap = 5.0f, itemGap = 16.0f, middle = 13.0f;
+
+        /** Each item's width, the widest values held (C4 is any octave's, 127 the widest velocity in the mono face). */
+        [[nodiscard]] std::array<float, 4> widths() const
+        {
+            const auto w = [](const juce::String& s) { return widthOf(silk(), s); };
+            const float arrow = juce::jmax(w(juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9"))), w(juce::String(juce::CharPointer_UTF8("\xe2\x80\xba"))));
+            return { lensRoom + w("KEYS"),
+                     w("OCTAVE") + wordGap + arrow + wordGap + widthOf(value(), "C4") + wordGap + arrow,
+                     w("VELOCITY") + wordGap + widthOf(value(), "127"),
+                     lensRoom + w("HOLD") };
+        }
+        [[nodiscard]] float fullWidth() const
+        {
+            const auto ws = widths();
+            return ws[0] + ws[1] + ws[2] + ws[3] + 3.0f * itemGap;
+        }
+
+        /** Laid out from the group's left; the items as wide as their words, the whole group's height. */
+        void layOut()
+        {
+            const auto ws = widths();
+            float x = 0.0f;
+            for (std::size_t i = 0; i < items.size(); ++i)
+            {
+                items[i]->setBounds(juce::Rectangle<float>(x, 0.0f, ws[i], static_cast<float>(HintLine::height)).getSmallestIntegerContainer());
+                x += ws[i] + itemGap;
+            }
+            // the arrows over ‹ and ›, in the octave item
+            const float o = widthOf(silk(), "OCTAVE") + wordGap, arrow = (ws[1] - o - widthOf(value(), "C4") - 2.0f * wordGap) * 0.5f;
+            arrows[0]->setBounds(juce::Rectangle<float>(o - 2.0f, 0.0f, arrow + 4.0f, static_cast<float>(HintLine::height)).getSmallestIntegerContainer());
+            arrows[1]->setBounds(juce::Rectangle<float>(ws[1] - arrow - 2.0f, 0.0f, arrow + 4.0f, static_cast<float>(HintLine::height)).getSmallestIntegerContainer());
+            refresh();
+        }
+
+        /** Words, hints and which items show, from the state now. */
+        void refresh()
+        {
+            const bool keysOn = on();
+            for (std::size_t i = 1; i < items.size(); ++i)
+                items[i]->setVisible(keysOn);
+            const auto noteName = [](int n) { return juce::MidiMessage::getMidiNoteName(n, true, true, 4); };
+            const auto span = noteName(low()) + " to " + noteName(low() + 17);
+            const auto zx = keyLetter(0x2C, "Z") + ": down" + dot + keyLetter(0x2D, "X") + ": up";
+            const juce::String lt(juce::CharPointer_UTF8("\xe2\x80\xb9 \xe2\x80\xba"));
+            set(*items[0], "Keys", keysOn ? "Keys: the computer keys play the notes" + dot + "click: off"
+                                          : "Keys: off" + dot + "click: play the notes on the computer keys");
+            set(*items[1], "Octave " + span, "Octave: " + span + " on the computer keys" + dot + zx + dot + "click " + lt);
+            set(*arrows[0], "Octave down", "Octave down: " + noteName(low() - 12) + " to " + noteName(low() + 5) + dot + keyLetter(0x2C, "Z") + dot + "click");
+            set(*arrows[1], "Octave up", "Octave up: " + noteName(low() + 12) + " to " + noteName(low() + 29) + dot + keyLetter(0x2D, "X") + dot + "click");
+            set(*items[2], "Velocity " + juce::String(velocity()),
+                "Velocity: " + juce::String(velocity()) + " for the computer keys" + dot + keyLetter(0x2E, "C") + ": softer" + dot + keyLetter(0x2F, "V") + ": louder");
+            set(*items[3], "Hold", holdOn() ? "Hold: on, the notes keep sounding" + dot + "Space" + dot + "click: off"
+                                            : "Hold: the notes keep sounding until Hold is off" + dot + "Space" + dot + "click");
+            for (auto& it : items)
+                it->repaint();
+        }
+
+        void paintItem(juce::Graphics& g, Item& it) const
+        {
+            const auto& skin = owner.skin();
+            const auto f = silk();
+            const float baseline = middle - f.getHeight() * 0.5f + f.getAscent(); // the fold's, lettered on the same middle
+            switch (it.kind)
+            {
+                case Kind::keys:
+                case Kind::hold:
+                {
+                    const bool lit = it.kind == Kind::keys ? on() : holdOn();
+                    kit::drawLens(g, skin, { 3.5f, middle }, lit);
+                    letter(g, f, skin.colours.ink, it.kind == Kind::keys ? "KEYS" : "HOLD", lensRoom, middle);
+                    break;
+                }
+                case Kind::octave:
+                {
+                    float x = 0.0f;
+                    letter(g, f, skin.colours.dim, "OCTAVE", x, middle);
+                    x += widthOf(f, "OCTAVE") + wordGap;
+                    const juce::String left(juce::CharPointer_UTF8("\xe2\x80\xb9")), right(juce::CharPointer_UTF8("\xe2\x80\xba"));
+                    letter(g, f, skin.colours.ink, left, x, middle);
+                    const float arrow = juce::jmax(widthOf(f, left), widthOf(f, right));
+                    x += arrow + wordGap;
+                    letterOnBaseline(g, value(), skin.colours.ink, juce::MidiMessage::getMidiNoteName(low(), true, true, 4), x, baseline);
+                    x += widthOf(value(), "C4") + wordGap;
+                    letter(g, f, skin.colours.ink, right, x, middle);
+                    break;
+                }
+                case Kind::velocity:
+                    letter(g, f, skin.colours.dim, "VELOCITY", 0.0f, middle);
+                    letterOnBaseline(g, value(), skin.colours.ink, juce::String(velocity()), widthOf(f, "VELOCITY") + wordGap, baseline);
+                    break;
+                case Kind::down:
+                case Kind::up:
+                    break; // drawn by the octave's item under it
+            }
+        }
+
+        /** The state as last drawn, so a frame repaints only on a change. */
+        [[nodiscard]] juce::String stateNow() const
+        {
+            return juce::String(on() ? 1 : 0) + "|" + juce::String(holdOn() ? 1 : 0) + "|" + juce::String(low()) + "|" + juce::String(velocity())
+                   + "|" + keyLetter(0x2C, "Z") + keyLetter(0x2D, "X") + keyLetter(0x2E, "C") + keyLetter(0x2F, "V");
+        }
+        juce::String seen;
+
+    private:
+        static void set(juce::Component& c, const juce::String& title, const juce::String& help)
+        {
+            if (c.getTitle() != title)
+                c.setTitle(title);
+            if (c.getHelpText() != help)
+                c.setHelpText(help);
+        }
+
+        HintLine& owner;
+        std::vector<std::unique_ptr<Item>> items;
+        std::array<std::unique_ptr<Item>, 2> arrows;
+    };
+
     HintLine::HintLine(Context c, coolsynth::ui::ViewState& v, UiMap& names, std::function<void()> toggleKeys)
         : Section(std::move(c)), view(v), map(names),
           line(repaints(), [this] { return says(); },
@@ -156,6 +385,8 @@ namespace coolsynth::panel
         line.setBounds(17, 0, 1263 - 110 - 17 - 8, height);
         addAndMakeVisible(line);
         addAndMakeVisible(*fold);
+        group = std::make_unique<KeysGroup>(*this, map);
+        addChildComponent(*group);
         map.add("hintLine", *this);
         map.add("hint", line, [this] { return "display, " + line.text(); });
         map.add("keys.fold", *fold, [this] { return "button, " + fold->words(); });
@@ -163,6 +394,31 @@ namespace coolsynth::panel
     }
 
     HintLine::~HintLine() = default;
+
+    void HintLine::setTyping(Typing t)
+    {
+        typing = std::move(t);
+        group->seen = {};
+        poll();
+    }
+
+    float HintLine::groupLeft() const
+    {
+        return groupShown ? groupEnd - std::ceil(group->fullWidth()) : 1263.0f - 110.0f;
+    }
+
+    void HintLine::placeLine()
+    {
+        // the hint words' room ends 8 before the group (the drawing's 842 from 17), else 8 before the fold
+        const float left = groupLeft();
+        line.setBounds(17, 0, juce::roundToInt(left - 8.0f - 17.0f), height);
+        if (groupShown)
+        {
+            group->setBounds(juce::roundToInt(left), 0, juce::roundToInt(groupEnd - left), height);
+            group->layOut();
+        }
+        line.refresh();
+    }
 
     void HintLine::clickFold()
     {
@@ -284,6 +540,20 @@ namespace coolsynth::panel
             if (news && onNotice)
                 onNotice(restingNow, true);
         }
+        // the computer keys' group: shown in the app, its words followed
+        const bool show = typing.shown && typing.shown();
+        if (show != groupShown)
+        {
+            groupShown = show;
+            group->setVisible(show);
+            placeLine();
+        }
+        if (groupShown)
+            if (auto now = group->stateNow(); now != group->seen)
+            {
+                group->seen = std::move(now);
+                group->refresh();
+            }
     }
 
     void HintLine::paintStill(juce::Graphics& g) { paintPanel(g); }
@@ -482,6 +752,21 @@ namespace coolsynth::panel
 
     juce::Component& KeysRow::keyboard() noexcept { return *keys; }
 
+    void KeysRow::setLetters(std::function<juce::String(int)> letterOfNote)
+    {
+        letters = std::move(letterOfNote);
+        static_cast<FlatKeyboard*>(keys.get())->letterOf = [this](int note) { return letterOnKey(note); };
+        lettersShown = "-";
+        poll();
+    }
+
+    juce::String KeysRow::letterOnKey(int note) const
+    {
+        if (! letters || note < shownStart || note > shownStart + shownKeySpan)
+            return {};
+        return letters(note);
+    }
+
     juce::String KeysRow::says() const
     {
         juce::String text = juce::MidiMessage::getMidiNoteName(shownStart, true, true, 4) + " to "
@@ -519,6 +804,19 @@ namespace coolsynth::panel
             shownLow = model.keyboardLowKey();
             shownKeys = model.keyboardKeys();
             remake();
+        }
+        // the computer keys' letters (0.9.5): drawn again when they move or change
+        if (letters)
+        {
+            juce::String now;
+            for (int n = shownStart; n <= shownStart + shownKeySpan; ++n)
+                if (const auto l = letters(n); l.isNotEmpty())
+                    now << n << l << ' ';
+            if (now != lettersShown)
+            {
+                lettersShown = now;
+                keys->repaint();
+            }
         }
         // while bent, the hint follows the bend range and the layer in view (D414)
         if (strips[0] != nullptr && strips[0]->value() != 0.0f)

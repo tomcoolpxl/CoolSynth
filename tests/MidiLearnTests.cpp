@@ -13,6 +13,7 @@
 #include "synth/GlobalDelay.h"
 #include "parameters/ParameterIDs.h"
 #include "TestSampleLibrary.h"
+#include "KnownState.h"
 
 #include <iostream>
 
@@ -335,8 +336,10 @@ int main()
     const auto skip = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_TEST_SKIP", {});
     const auto groupShard = coolsynth::diag::Shard::parse(juce::SystemStats::getEnvironmentVariable("COOLSYNTH_TEST_SHARD", {}));
     const bool selecting = only.isNotEmpty() || skip.isNotEmpty() || groupShard.set;
+    juce::Array<juce::UnitTest*> chosen = juce::UnitTest::getAllTests();
     if (selecting)
     {
+        chosen.clear();
         const auto matches = [](const juce::String& name, const juce::String& parts)
         {
             for (const auto& part : juce::StringArray::fromTokens(parts, "|", {}))
@@ -345,7 +348,6 @@ int main()
             return false;
         };
         const auto& all = juce::UnitTest::getAllTests();
-        juce::Array<juce::UnitTest*> chosen;
         int candidates = 0;
         for (auto* test : all)
             if ((only.isEmpty() || matches(test->getName(), only)) && (skip.isEmpty() || ! matches(test->getName(), skip)))
@@ -361,10 +363,24 @@ int main()
             juce::Logger::setCurrentLogger(nullptr);
             return 4;
         }
-        runner.runTests(chosen);
     }
-    else
-        runner.runAllTests();
+    // Each group from the same start, whichever ran before it (TODO 62): before each group a step that opens no part
+    // of its own forgets the program-wide panel states a group leaves behind (the focus recorded and whether the last
+    // input came by the keys, which made a menu opened later light its first row before any key). One run, as before:
+    // a group that checks before its first part ("Panel") counts that check with the part before it.
+    struct KnownStart final : juce::UnitTest
+    {
+        KnownStart() : juce::UnitTest("(the known start between groups)", "Setup") {}
+        void runTest() override { coolsynth::testing::startFromKnownState(); }
+    } knownStart;
+    juce::Array<juce::UnitTest*> run;
+    for (auto* group : chosen)
+        if (group != &knownStart)
+        {
+            run.add(&knownStart);
+            run.add(group);
+        }
+    runner.runTests(run);
     coolsynth::testing::removeTestSampleLibrary();
 
     if (selecting)
@@ -388,7 +404,7 @@ int main()
         if (auto* result = runner.getResult(i))
             failures += result->failures;
     }
-    
+
     juce::Logger::setCurrentLogger(nullptr);
     return failures == 0 ? 0 : 1;
 }
