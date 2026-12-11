@@ -30,7 +30,10 @@ the current state.
   D466), the editing repairs, the Matrix as picked (D464, D465), Atelier first and the controller repairs (D467);
   its tag waits for the user. 0.9.3 is a UI release of known faults, Windows only, nothing of the sound (D473): the
   first minutes (U2, U4, U6), the controllers (K5, K13, K14, a learn and a Remove undoable) and keeping (TODO 60,
-  the host's preset field); the Mac stays on 0.9.2. The instruments are still the 0.3.0 zips.
+  the host's preset field); the Mac stays on 0.9.2. 0.9.4 is the first sound release since the new interface,
+  Windows only, the interface unchanged (D473): TODO 58's 17 knob repairs and Pure Sub's Punch, Acid's comment, a
+  Grain note's cloud starting full (an engine change), the renderer's real reason, a bounce waiting a minute for an
+  instrument. The instruments are still the 0.3.0 zips.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
   `external/coolsynth-engine` (D265), shared with the planned CoolSynth 808. Its `src/synth`, `src/diagnostics`,
   circuit netlists (`tools/tr808`, `tools/kick808`, `tools/kick909`) and its own tests are there; paths below

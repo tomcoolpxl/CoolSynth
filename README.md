@@ -21,7 +21,7 @@ Get the latest `CoolSynth-Setup` installer from the [Releases page](https://gith
 
 CoolSynth runs on 64-bit Windows 10 or 11, and on Macs with Apple silicon and macOS 13 or later. The Windows files come with each release; the Mac's follow later, built on a Mac, so the Mac stays a release behind. The current Mac version is 0.9.2, unsigned.
 
-Sounds and projects saved with CoolSynth 0.8.0 or older do not load in 0.9.0 and later; those of 0.9.0 load in 0.9.2.
+Sounds and projects saved with CoolSynth 0.8.0 or older do not load in 0.9.0 and later; those of 0.9.0 and later load in 0.9.4.
 
 ### Windows
 
@@ -80,7 +80,7 @@ What the engine has:
   - compressor, EQ and tempo-synced ducking
   - granular, pitch shifter and stutter
 
-Random parts (LFOs, arpeggios, chance) start again with the transport, so an exported bounce sounds exactly like what you heard.
+Random parts (LFOs, arpeggios, chance) start again with the transport, so an exported bounce sounds exactly like what you heard. A bounce waits up to a minute for an instrument that is still loading.
 
 Every preset is levelled to the same loudness, with room to spare in a mix. For more, turn **VOLUME** past its 0 dB mark, on the screen or with your controller's fader 4: up to 12 dB louder at the top.
 

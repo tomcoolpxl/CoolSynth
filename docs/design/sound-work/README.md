@@ -20,6 +20,8 @@ The macro repairs went into the bank for 0.9.4, the first sound release since th
 - Square Grit's tick at sample 51 and Moog Bass's at the note's end are in the still note too, so the sounds' own, not the repairs'.
 - Siren's Snarl needs a saw at level 0 in G3, so its browser pill reads VA, not Filter (TODO 62).
 - Acid, measured the same day: at velocity 110 Decay at rest and full up render identical to the bit; at 80, full up lifts the centroid from 235 to 445 Hz from 0.4 to 0.9 s, 2.3 dB louder.
+- Fizz Melody with all macros up reads +4.0 dB in "Audio scenarios", whose stand-in violins sit higher than the real ones; with the library, +1.5 dB (Strings alone +0.9, `build\sound-094\fizz_d177.py`). The test says so for this sound.
+- `render-hashes-0.9.4.txt` holds each sound's render hash at rest and with all macros up, from 0.9.4's full app run (`COOLSYNTH_RENDER_HASHES`): the reference a UI release compares with (WP18).
 
 ## macros/
 

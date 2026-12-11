@@ -1,0 +1,418 @@
+Basic Saw a244e1a4ddaf2d35
+Basic Saw full 885df622dbb9078f
+Basic Pulse 7d9007c45e5e3e41
+Basic Pulse full 36a16c2c74e0d43b
+Basic Sine 87ab51d2dea64868
+Basic Sine full 4deb181ad43f0e61
+Basic Arp 782b11cdec59ea12
+Basic Arp full 783b6739c5013b4b
+Basic Noise ff23e79f63bb5387
+Basic Noise full 4a2ab846e70f7bff
+Basic FM 3a01f06aca2cea2f
+Basic FM full f3bd3b2f2273d907
+Basic Wavetable 5c019eeb17646f5a
+Basic Wavetable full a9170bc056437dfa
+Basic String 6124397a39101597
+Basic String full 6124397a39101597
+Basic Modal 97f0442d1d8b947f
+Basic Modal full 97f0442d1d8b947f
+Basic Sample 664a1146def5be0b
+Basic Sample full 664a1146def5be0b
+Basic Grain 9456f6a13e5818e
+Basic Grain full 9456f6a13e5818e
+Basic FM4 8956fb728f0b8478
+Basic FM4 full 8956fb728f0b8478
+Basic Chip 18fec174d28356b3
+Basic Chip full 18fec174d28356b3
+Basic Layers ead8c7bea8627e70
+Basic Layers full ead8c7bea8627e70
+Basic Kit ba24f3c02c277127
+Basic Kit full ba24f3c02c277127
+Chip Bounce 3aa313b243139de6
+Chip Bounce full a85c11807a40ffed
+Pressure Reese a7e4b88ea99d1809
+Pressure Reese full 30641dab53e7ba6e
+SID Squelch 13fe65ba4e47c2fd
+SID Squelch full f051a7b5566725
+Slap String bdd27f24f448f57f
+Slap String full 2e40f94578c9ab36
+Table Reese e85a5d60346f9e11
+Table Reese full 99195997f695be45
+Arcade Choir 4c07479959b84197
+Arcade Choir full c9a14834e4478a07
+Chip Choir Lead e2fdf38f8da8b2e1
+Chip Choir Lead full 29f6a65895c1954d
+Comb Whistle 1de535078405f8b
+Comb Whistle full e4566670b4b33d6d
+FM Scream 2a52033c9e6d0933
+FM Scream full dd4c81d43a9e2db1
+Folded Voice 7a1dddb90a8609b7
+Folded Voice full e0c060d2981637d1
+Game Boy Halo 9ca78a14a27797c2
+Game Boy Halo full b0c36aebc31d4a3a
+Glass Throat e290984201fb6dd2
+Glass Throat full 93de5da4908fccc5
+Pressure Sync 1147cd77277bf547
+Pressure Sync full 1767c0bf564c62b1
+Table Singer 7946b9442acf2d25
+Table Singer full 64a763b8b806aa64
+Two Mouths 5d32b4c70e2017fe
+Two Mouths full 5ab9a8348ab9beb5
+Vowel Scream ac319bdbb5110bec
+Vowel Scream full edb4baeb77d94816
+Vowel Whistle 857c0ba62576c8f3
+Vowel Whistle full 5b93dac1ffc2396
+Bit Choir 267fee68fa18664d
+Bit Choir full da61070557f9c23c
+Comb Fog 5b3a79b7de0566ab
+Comb Fog full 14df0b8cbc05eafa
+Drawbar Drift 3d14a74f98e54929
+Drawbar Drift full 3f339c648e39f2cf
+Folded Dusk 63b73493033507e8
+Folded Dusk full d02d02b941eee776
+Organ Tides 7990ea4eb348dbf2
+Organ Tides full c0ab203daa351dc0
+Paper Lungs b28d0ad87c25c4eb
+Paper Lungs full 28199841986e3a57
+Step Halo 561c7f7e0e1a9ce3
+Step Halo full 9cfc33ac68ee652b
+Three Currents 6c3e922a6ca4e7aa
+Three Currents full bd94e982be6687b2
+Throat Singers f56987245f6481bd
+Throat Singers full c82c015604b5cec6
+Tide Engine 9b44845f95d35090
+Tide Engine full 89fe21fc8603a1ba
+Velour Stack 31d5ebbd7b6d0a6d
+Velour Stack full 47218ce13e94d370
+Worn Sunset 96fd5f493024b708
+Worn Sunset full dbdd0ec68441ac28
+Bells Over Reeds b4916026bdfc115c
+Bells Over Reeds full fcc1fe06cba72ef0
+Choir Bellows e6114eaa8a218f69
+Choir Bellows full 194148c90b186ff4
+Comb Clav 49056e438dece559
+Comb Clav full f749eca4ea2fa1b7
+Ember Clav c8977f0612c954d9
+Ember Clav full 88edc819b1faa0fa
+Glass Stops 338e668debbbbbdc
+Glass Stops full 7516b8397c78c411
+Hammered Grand ad7e117daa739a7
+Hammered Grand full 6a3379bc00fafef3
+Quill Tines f44ba2956382a868
+Quill Tines full 51b20ad0fc5b546
+Reed Bark 50ce2230f7ecb3c3
+Reed Bark full a288f82c197e600c
+Suitcase Circuit cd5eb61f0fc23768
+Suitcase Circuit full 7e96b98043f47312
+Sympathetic Ghost 4c7c3a1ff6761d26
+Sympathetic Ghost full 8a0725770730bc5f
+Taped Grand ae521d84e6d47c41
+Taped Grand full 4bb82dc3d9a30393
+Tin Lantern 7f3e68e3e8314377
+Tin Lantern full d79108865725b09c
+Tine Weather 36e257b96512376b
+Tine Weather full 7f7284470fe5258f
+Wire Hymn d28cbd0d94aed82a
+Wire Hymn full 8423f304d09615a2
+Cartridge Balafon b82e17172228c338
+Cartridge Balafon full 641c6cb686da6b07
+Folded Wood f7a3676abf365ef3
+Folded Wood full ff7dba32a9cae30e
+Hollow Bloom 2b3f1a081e467b13
+Hollow Bloom full 8b12082c7c2455d7
+Melting Carillon eb658f0ae31b25f8
+Melting Carillon full 4186f966f3fbc4ae
+Octave Wake 5a0240418c788a1e
+Octave Wake full 83a140a7a65f17e6
+Tape Bloom 883d5408d8a1a634
+Tape Bloom full 7f54be22b68789fa
+Cello Undertow 11e3e2694cecbcd8
+Cello Undertow full fc0ba9f15b2ed1c5
+Dulcimer Rain dddff91d79ac61cf
+Dulcimer Rain full fc918e7d7ea68325
+Growl Undertow 729f63bf34f9734f
+Growl Undertow full 81c402b4775fb2ef
+Looping Plectrum 3152300c0d3894dc
+Looping Plectrum full 83d86e832051167e
+Mandola Haze 4874e4248544bb96
+Mandola Haze full 3e0da38fa3cabfa7
+Tremolo Garden 69331fc79e61a861
+Tremolo Garden full 977f1b4cbb209d84
+Vowel Brass b6ebabed6b9db0ca
+Vowel Brass full 540aabd96ff55b94
+Mallet Clocks 6a020b12be00864c
+Mallet Clocks full 97584f441a75371d
+SID Talk b7b75ab0a3f746f5
+SID Talk full cc4859f6b78125eb
+Table Talk 4582e2b83333d618
+Table Talk full 1399b91c9a2f9348
+Bending Bowls 7add2436c21b948a
+Bending Bowls full 98c6b92bd72c00dc
+Iron Choir 7bf98db3f8604ef6
+Iron Choir full c2d855dc12758e40
+Rolling Tines d13060d7a447189e
+Rolling Tines full 609c9c0b1d29dc83
+Vinyl Choir e412839c31de26de
+Vinyl Choir full 7a040e870269f04d
+Cassette Keys b94c0354528aa8b3
+Cassette Keys full 9eb4da907fb18108
+Blanket Pad 7f2465f764123aa3
+Blanket Pad full 1b26c40340b4130f
+Bedroom Bass 9a56821e5d3f0e13
+Bedroom Bass full cf070bd35ebe24f
+Dusty Mallet 4ca4cd2ca49f31d6
+Dusty Mallet full cf0ef04110afd386
+Coin Pulse 58eb45bf9ce501fd
+Coin Pulse full 2468ac95acd81086
+Boss Bass cbf6a0f8d95d06fe
+Boss Bass full e2c53fca3a1be8db
+Power-Up 1cc65e9ffcf3ce7f
+Power-Up full 4be4662f85b78184
+Static Hit 4f78e75d411b0010
+Static Hit full b1b10c29ad13d1c3
+SCC Lead 4c48b6baedc05457
+SCC Lead full 16ddefccfef1a11f
+Chip Chord b423959b8f9549bc
+Chip Chord full a649978f7e388967
+Neon Brass 8cde0add5c77592
+Neon Brass full 90b5607c65386f66
+Gated Pad b328fcff4f1a295a
+Gated Pad full 621c0fa6052d7937
+Night Drive 9736721cefb635f
+Night Drive full 853a5b0176ef4c4a
+Laser Lead 2b1758fe718f4e36
+Laser Lead full f3717fa79da060e1
+Sunset Strings 6944e551f7c6a336
+Sunset Strings full adb1b9d281f3792
+Grid Keys b7b3b32133e500c2
+Grid Keys full c7f91ed825b5b6d7
+Solar Wind 3c6cb0d9732f57ec
+Solar Wind full d831606310eb48e9
+Nebula Pad e5e714e2545b71f8
+Nebula Pad full 30009f7c5c0d99ec
+Deep Field 3d66b22cce17c156
+Deep Field full e8542e95388ae539
+Shimmer Drone a60d714d67f4898c
+Shimmer Drone full 8ffd7ce22c33eef7
+Satellite Ping 344aacdc9aabd740
+Satellite Ping full 38be50726aa0dd81
+Granular Sky 68702d3f45517998
+Granular Sky full 8f25fa27b7eddbbd
+Live Shimmer af40f36959ddf9a2
+Live Shimmer full 9e2aa20e8f25590c
+Frozen Pluck 6ed2d8f97ae4176a
+Frozen Pluck full f11e1d61ba9ca84b
+Glass Bell 942b5fcc934a4144
+Glass Bell full f97750232bb2d710
+Rain Chime fab6e5f86c3cc69e
+Rain Chime full 177f5c15374cc97e
+Crystal Pluck 105b27de6c8cac84
+Crystal Pluck full 42b818e1ddc6a88d
+Kalimba 917cc3c6d1a570ae
+Kalimba full dcc6f93f861090fb
+Harp String 9eb1b5da22bd832a
+Harp String full bcf79f4626df6699
+Marimba 7eb82a3840644c7f
+Marimba full 2f1848cb99d25858
+Acid 627ed1c9dc31164f
+Acid full 25414c3aca57aef2
+Rust Bass 2e01efff97ca07ff
+Rust Bass full 717201fcbf9348dc
+Metal Hit 58b6e50c68822816
+Metal Hit full a9f870b439a1c690
+Furnace Drone 1963375491980c41
+Furnace Drone full 2baca7efd8ab91ee
+Concrete Pad 2f069c29e94aee11
+Concrete Pad full 9f1171b96ca1b72c
+Siren 34c45d1a9140dcfe
+Siren full 5ee13566136da624
+Juno Pad 8130ace2e3b22793
+Juno Pad full ca06976301ec36fc
+Prophet Brass 3e4002b8c36f20ea
+Prophet Brass full d331cf84a268ed22
+OB Strings 73bb1481c547cd38
+OB Strings full 38025e9e9362f77a
+Moog Bass 917bfb90266cc409
+Moog Bass full 4365bc23f73c0311
+Clav Keys 7a5bacb358f0737c
+Clav Keys full d8b941c270127f71
+Sync Lead f8a29e88154da679
+Sync Lead full 6dee3ef6c0c7f64f
+Ladder Chords bf456830a04d47d0
+Ladder Chords full cb47b4c264416d54
+808 Kit 905f029b63e6d937
+808 Kit full b1521bc26945f8a9
+Reese 48e137ea8dc00469
+Reese full e8910a131a6d6801
+Supersaw d72e6f0abf948d04
+Supersaw full 5c0afc8928d129c8
+Riser 53e21a334f28fe9d
+Riser full e32898f0fe126f22
+Pluck Drop 603f1ab53c652974
+Pluck Drop full 818e6a64611fc2f1
+Hyper Lead 9bfd3a4252043d99
+Hyper Lead full d2f523ec35919faf
+Neuro Growl 94c70d4c096fc676
+Neuro Growl full fc19de34afc69057
+Future Chord 53081c85452edba
+Future Chord full 46adf0eb7a9c053a
+Pure Sub 4d25e472bd32a724
+Pure Sub full 4a0169f05d3d364a
+808 Boom d87e0180d46df0a5
+808 Boom full 6a51b33e0f3ee3a6
+Wobble 2e872bbfb52a6d09
+Wobble full 4f09a919fef8b12c
+FM Knock 44899029c850fc2e
+FM Knock full 4789a9a0c9a41281
+Donk 1c46f62e058ea13e
+Donk full b3d6596c9485ea2b
+Fat Analog 8e2703c35d6a0eba
+Fat Analog full e5ab18ca0ace66ec
+Succession 808 8c46e2df05f3f0e7
+Succession 808 full d198a597dab3c8f
+Euclid Pulse f9f65785f9ad39ef
+Euclid Pulse full b424a38a71ba16b9
+Ratchet Run c794fe4dfc7dff53
+Ratchet Run full 792431cdc288a086
+Step Filter 15b8ade3af2a89e8
+Step Filter full 705477d7131d96d6
+Random Walk faa1e2436df2e4db
+Random Walk full 5a51efb6f8dd6711
+Polyrhythm Pad a5ace27b0e3a5b32
+Polyrhythm Pad full 13ec90886021f104
+Chord Trigger 550e29011ba281eb
+Chord Trigger full b20da246d6ac3f3e
+Steinway Grand 6a484c5ffee7e7ae
+Steinway Grand full 1c2a3f307945e036
+Yamaha Upright 7367c66051e1ae17
+Yamaha Upright full b9826a946d3c9370
+Old Upright e7b179d7801994ef
+Old Upright full 5c144552b3e953fb
+Flemish Harpsichord 30b0b117145eda92
+Flemish Harpsichord full 522fcac5b5ef2f30
+Italian Harpsichord 65bb48e032b74da2
+Italian Harpsichord full b5870f9d6cfbcfc4
+FM Keys 76ecc7895a226aa0
+FM Keys full e0b5f6f046c88c3
+Violins f485e98e7e7c4f39
+Violins full 7dd22f16cd496b74
+Violas 800ef684f25dc92c
+Violas full 8cf4ec71ac75ebcd
+Cellos 8cef0f3c3aec352
+Cellos full e48356370e4a37c8
+Double Bass d80250d003a9cf99
+Double Bass full e17135a52057d451
+Solo Violin 579740a1a0fa708f
+Solo Violin full 825447ffd9877bae
+Folk Harp a5de6c56d43a0584
+Folk Harp full f5fba451bae97abe
+Dan Tranh 61b34e14aaf51c10
+Dan Tranh full 9d6bb308976fbf8f
+Kalimba d862abd353a064bf
+Kalimba full 66fcaad1a3bfd41a
+Horn 8d8253e971b73161
+Horn full 8b1c0c7d09c1857e
+Trumpet 9268fa404b5a433e
+Trumpet full 6332b83910bdfb42
+Tuba aca4a5534ba8ba5b
+Tuba full aa260b97783280df
+Trombone ef3dd7f03bae2470
+Trombone full 2117c79ebe953f5e
+Old Trombone aa52f1b9e95bc3ad
+Old Trombone full 95433e55e422b53
+Flute dd31fe6cecaa0e88
+Flute full 9a2005cc4e8179e1
+Clarinet f27fc92405eef033
+Clarinet full bab6ce034d870a84
+Bassoon 8a5e229dce5eab3
+Bassoon full b052383f28ccf9eb
+Saxello a07f96effea728c
+Saxello full 87e6b864eb897b2b
+Tenor Sax a987db6252732714
+Tenor Sax full d537d2531603a194
+Recorders c8d39f02c655d44a
+Recorders full d19f9df874449ac8
+Ocarina 26211ffe6869f280
+Ocarina full 729fe085d7087b18
+Harmonica f27fc92405eef033
+Harmonica full 13e3fae489466764
+Didgeridoo d7d599f8fd70d37e
+Didgeridoo full 9cd0b0a67650a46d
+Pipe Organ 4adb7e529a7bf15d
+Pipe Organ full 8d82b974ebb62799
+Renaissance Organ 61958afe337c9d3d
+Renaissance Organ full 51ac1026312d53c4
+Marimba 23d248b0afc58995
+Marimba full 7eaf6f7d6a11df10
+Vibraphone 5c1a6a5fdb25420
+Vibraphone full 4be9ee057e591f25
+Xylophone 963e290a7b25d448
+Xylophone full 1e868c74cfe0b831
+Balafon 9549636dee15296c
+Balafon full 3432404c74ee185b
+Glockenspiel ba3a08db39ecb0f5
+Glockenspiel full 6f3e90cbb4750315
+Tubular Bells 6a02663a03a7e595
+Tubular Bells full 74f58eb5a55bf58c
+Tubular Glock 9549636dee15296c
+Tubular Glock full 7dc1dacb9ef693b1
+Hand Chimes ba3a08db39ecb0f5
+Hand Chimes full 6f3e90cbb4750315
+Wine Glasses f53878ffed2a7081
+Wine Glasses full 6f162243a0a6d707
+Timpani 9549636dee15296c
+Timpani full 3432404c74ee185b
+DX7 E.PIANO 1 dfc3ba459c9e7537
+DX7 E.PIANO 1 full 818d613a0653c8df
+DX7 BASS 1 c3dfd6dcb905c0f2
+DX7 BASS 1 full 73672fc56ea6baf2
+Prophet-5 Sync II 7ff11f936b5ce66c
+Prophet-5 Sync II full 535c18884835b1b
+Prophet-5 Brass 4cc495d54db7ef0
+Prophet-5 Brass full 902ea52c0717dd8b
+Minimoog Fat Bass 6219270fb7a80cc5
+Minimoog Fat Bass full 2b779207cdb4fddf
+TX81Z LatelyBass b3ca79443b5816f3
+TX81Z LatelyBass full 2e19a573f27b6744
+Contact Opening I 3d9f659d1e671d9a
+Contact Opening I full a9517e71543a56f9
+Contact Opening II 3ece42049790418f
+Contact Opening II full f40285090b1799e9
+Minimoog Trilogy Lead a69dc510c872cb9
+Minimoog Trilogy Lead full 9449c4b0c92ab175
+Contact 91ef4906c81c2130
+Contact full 510ac53f30f2f5b1
+Washed Poly 75c428d397518776
+Washed Poly full 872adfb00e0c5476
+Tine Clav cab7337bdae8136
+Tine Clav full 9f16a8e50413cbd1
+Buzz Drop 70c4d981d7de26e6
+Buzz Drop full 4e5425365d249d8e
+Square Grit c1e82675947cf766
+Square Grit full 82e3fd136ca9b11e
+Whisper Air ec8abd13a0ce8b5b
+Whisper Air full 10c51e498186b05
+Fizz Melody 93f1eba5a7b3c5fe
+Fizz Melody full c497e681c6fdb9c3
+Pirate Radio a478fe799cd1429c
+Pirate Radio full 176cc52f172c0691
+Stutter Chords 3e500bb4ba646f79
+Stutter Chords full b576c7f6a860abf9
+Vocal Mask 37de1fd0857df4e7
+Vocal Mask full b499a73a299bb5ce
+Spiral FM 8a5b7c2c05127b6a
+Spiral FM full 584280ce7c7afe8e
+Trance Glass 1d9cfc1dbd893d3d
+Trance Glass full fae8d1ef1959ca0a
+Bowed Haze cc261a789dc55aa
+Bowed Haze full 760c239dd365d6a9
+Stepped Lead b7464608242fac27
+Stepped Lead full d8c411680152885
+Sea Pad 516f0aac5a1eceae
+Sea Pad full bec66cbfe5308685
+Cut-Up Chords dee914dd0144adde
+Cut-Up Chords full 1b119ce05a05d860
+Wheel Stutter 6a83931dd8e036ed
+Wheel Stutter full 4d93051cd5de8563
+Glitch Pad e8adc12b8716469
+Glitch Pad full 313da0dadf413f56
