@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <set>
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -17,6 +18,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/AccessTree.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/UiMap.h"
@@ -584,3 +586,195 @@ public:
 };
 
 static MatrixPickTests matrixPickTests;
+
+// 0.9.6: a long name in the grid on two lines (WP21 part 2, option A as picked), the grid's group number in Silver, the
+// list bar's clicks as a knob's, the drag up from a socket.
+class MatrixNamesTests final : public juce::UnitTest
+{
+public:
+    MatrixNamesTests() : juce::UnitTest("Matrix (0.9.6): long names on two lines, the list bar's clicks, a drag up from a socket", "Interface") {}
+
+    PICK_TEST_APART void twoLines()
+    {
+        beginTest("A grid row: the setting whole on the knob's middle line, the type 12 over it from the same left edge, quieter, 4.5 to 1; every type's names end before x 207");
+        Rig rig("Supersaw");
+        if (rig.panel == nullptr)
+            return;
+        using G = coolsynth::panel::Matrix::Grid;
+        auto& m = rig.matrix();
+        // routings on A's G3, one a value: each type G3 takes gets one on every setting of it, so every name a type can
+        // put in the grid is a row
+        auto& routings = rig.synth->getModRoutings();
+        auto* type = dynamic_cast<juce::AudioParameterChoice*>(rig.synth->getValueTreeState().getParameter("pA.g3.type"));
+        expect(type != nullptr);
+        if (type == nullptr)
+            return;
+        float widest = 0.0f;
+        juce::String widestName;
+        int checked = 0, wrong = 0;
+        for (int look = 0; look < 2; ++look)
+        {
+            rig.panel->board().setSkin(look, true);
+            const auto& p = rig.panel->board().skin().colours;
+            const auto quiet = look == 0 ? p.paleLine : p.dim;
+            for (const auto stripe : { false, true })
+            {
+                const auto ground = stripe ? p.panel.overlaidWith(p.stripe) : p.panel;
+                const float ratio = coolsynth::kit::contrastRatio(quiet, ground);
+                expect(ratio >= 4.5f, juce::String(look == 0 ? "Graphite" : "Silver") + (stripe ? ", striped row" : ", plain row") + ": the type line "
+                                          + juce::String(ratio, 2) + " to 1");
+                logMessage(juce::String("the type line in ") + (look == 0 ? "Graphite" : "Silver") + (stripe ? " on a striped row " : " on a plain row ")
+                           + juce::String(ratio, 2) + " to 1");
+            }
+            for (int t = 1; t < type->choices.size(); ++t)
+            {
+                setPlain(*rig.synth, "pA.g3.type", static_cast<float>(t));
+                for (int k = 1; k <= pv::genericParameterCount; ++k)
+                    (void) routings.add(0, 1, "pA.g3.p" + juce::String(k), 0.1f); // refused where the type has no such setting
+                rig.panel->frameNow();
+                const auto& rows = m.gridRows();
+                for (std::size_t r = 0; r < rows.size(); ++r)
+                {
+                    const auto& l = m.lines()[static_cast<std::size_t>(rows[r].line)];
+                    const auto drawn = m.gridName(static_cast<int>(r));
+                    if (drawn.tag.isEmpty())
+                        continue;
+                    ++checked;
+                    const float middle = static_cast<float>(G::top + rows[r].y + G::knobMiddle - m.gridScroll().y);
+                    bool ok = std::abs(drawn.settingMiddle - middle) < 1.0e-3f && drawn.setting == l.row.targetSetting.toUpperCase()
+                              && drawn.settingColour == p.ink && std::abs(drawn.settingX - (drawn.tagBox.getRight() + 8.0f)) < 1.0e-3f
+                              && drawn.settingRight <= static_cast<float>(G::cellsX - 6);
+                    if (l.row.targetType.isEmpty())
+                        ok = ok && drawn.type.isEmpty(); // AMP · Pitch: one line
+                    else
+                        ok = ok && drawn.type == l.row.targetType.toUpperCase() && std::abs(drawn.settingMiddle - drawn.typeMiddle - 12.0f) < 1.0e-3f
+                             && drawn.typeColour == quiet && drawn.typeRight <= static_cast<float>(G::cellsX - 6);
+                    if (! ok && ++wrong <= 8)
+                        expect(false, l.row.targetName + ": setting " + drawn.setting + " at " + juce::String(drawn.settingX) + ".." + juce::String(drawn.settingRight)
+                                          + " middle " + juce::String(drawn.settingMiddle) + " (" + juce::String(middle) + "), type " + drawn.type + " to "
+                                          + juce::String(drawn.typeRight) + " middle " + juce::String(drawn.typeMiddle));
+                    for (const auto right : { drawn.settingRight, drawn.typeRight })
+                        if (right > widest)
+                        {
+                            widest = right;
+                            widestName = l.row.targetName;
+                        }
+                }
+            }
+        }
+        expect(checked > 100, "rows checked: " + juce::String(checked));
+        expectEquals(wrong, 0, "rows not as drawn");
+        logMessage("the widest name line ends at x " + juce::String(widest, 1) + " (" + widestName + "), " + juce::String(G::cellsX - widest, 1) + " before the cells");
+        // read_screen says the two lines
+        rig.panel->board().setSkin(0, true);
+        setPlain(*rig.synth, "pA.g3.type", 1.0f);
+        rig.panel->frameNow();
+        expect(m.says().contains("; drawn as \"" + type->choices[1].toUpperCase() + "\" over \"G3 "), m.says().fromFirstOccurrenceOf("the grid:", true, false).substring(0, 600));
+        expectEquals(G::cellsX, 213, "the cells at x 213");
+        expectEquals((1263 - G::cellsX) / G::columnWidth, 15, "15 columns in view");
+    }
+
+    PICK_TEST_APART void silverGroupNumber()
+    {
+        beginTest("The grid's group number: #e8742a in Graphite, the grid number's #7a3a04 in Silver");
+        Rig rig("Supersaw");
+        if (rig.panel == nullptr)
+            return;
+        rig.panel->board().setSkin(1, true);
+        const auto& p = rig.panel->board().skin().colours;
+        expect(p.cellNumber == juce::Colour(0xff7a3a04), "Silver's grid number");
+        const float ratio = coolsynth::kit::contrastRatio(p.cellNumber, p.panel);
+        expect(ratio >= 4.5f, "on Silver's ground: " + juce::String(ratio, 2));
+        logMessage("Silver's group number " + juce::String(ratio, 2) + " to 1");
+        expect(rig.matrix().gridGroupNumberColour() == p.cellNumber, "the group number in it");
+        rig.panel->board().setSkin(0, true);
+        expect(rig.matrix().gridGroupNumberColour() == rig.panel->board().skin().colours.source, "Graphite's as before");
+    }
+
+    static juce::MouseEvent mouseOn(juce::Component& c, float y, juce::ModifierKeys mods, bool dragged)
+    {
+        const auto now = juce::Time::getCurrentTime();
+        return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), { 22.0f, y }, mods, 1.0f, 0, 0, 0, 0, &c, &c, now, { 22.0f, 22.0f }, now, 1, dragged);
+    }
+
+    /** Down at the socket's middle, then each y in turn, then up at the last. */
+    static void dragOn(juce::Component& c, std::initializer_list<float> ys)
+    {
+        const juce::ModifierKeys left(juce::ModifierKeys::leftButtonModifier);
+        c.mouseDown(mouseOn(c, 22.0f, left, false));
+        float last = 22.0f;
+        for (const float y : ys)
+        {
+            c.mouseDrag(mouseOn(c, y, left, true));
+            last = y;
+        }
+        c.mouseUp(mouseOn(c, last, {}, true));
+    }
+
+    PICK_TEST_APART void dragFromSocket()
+    {
+        beginTest("A drag up from a socket makes the routing and turns it as a knob (180 px the whole way), one undo step; down goes below 0; under 3 px nothing");
+        Rig rig("Supersaw");
+        if (rig.panel == nullptr)
+            return;
+        auto& m = rig.matrix();
+        const juce::String cell = "matrix.cell.Thickness.A.P2.Ladder.Cutoff";
+        auto amountOn = [&]() -> std::optional<float>
+        {
+            for (const auto& l : m.lines())
+                if (l.source == "Thickness" && l.row.targetId == "pA.p2.p1")
+                    return l.row.amount;
+            return std::nullopt;
+        };
+        auto* socket = rig.map().find(cell);
+        expect(socket != nullptr && m.lineOfCell(socket) < 0, "Thickness's socket on P2's cutoff");
+        if (socket == nullptr)
+            return;
+        expect(socket->getHelpText().contains("drag: add and turn"), socket->getHelpText());
+        const int before = m.groupCount(0);
+        dragOn(*socket, { 20.0f });  // 2 px: a click's wobble
+        rig.panel->frameNow();
+        expectEquals(m.groupCount(0), before, "under 3 px nothing is made");
+        dragOn(*socket, { 18.0f, -23.0f }); // 45 px up
+        rig.panel->frameNow();
+        expectEquals(m.groupCount(0), before + 1, "one routing more");
+        expect(amountOn().has_value() && std::abs(*amountOn() - 0.5f) < 1.0e-3f, "45 px up: +50 %");
+        expect(dynamic_cast<coolsynth::controls::Knob*>(rig.map().find(cell)) != nullptr, "a knob where the socket was");
+        expect(rig.synth->undo(), "undo");
+        rig.panel->frameNow();
+        expectEquals(m.groupCount(0), before, "the make and the turn undone in one step");
+        socket = rig.map().find(cell);
+        expect(socket != nullptr && m.lineOfCell(socket) < 0, "the socket back");
+        if (socket == nullptr)
+            return;
+        dragOn(*socket, { 26.0f, 40.0f }); // 18 px down
+        rig.panel->frameNow();
+        expect(amountOn().has_value() && std::abs(*amountOn() + 0.2f) < 1.0e-3f, "18 px down: -20 %");
+        expect(rig.synth->undo());
+        rig.panel->frameNow();
+
+        // a full layer: nothing made, and why
+        auto& routings = rig.synth->getModRoutings();
+        for (int n = 0; routings.freeRows(0, RowKind::matrix) > 0 && n < 200; ++n)
+            (void) routings.add(0, 1 + n % 29, "pA.g1.p" + juce::String(1 + n / 29), 0.1f);
+        rig.panel->frameNow();
+        socket = rig.map().find(cell);
+        if (socket == nullptr)
+            return;
+        const auto rowsNow = routings.rows().size();
+        dragOn(*socket, { 18.0f, 0.0f });
+        rig.panel->frameNow();
+        expectEquals(routings.rows().size(), rowsNow, "nothing added");
+        expectEquals(rig.panel->board().hintLine().noticeNow(), juce::String("Layer A: all 24 mod slots in use."));
+    }
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        twoLines();
+        silverGroupNumber();
+        dragFromSocket();
+    }
+};
+
+static MatrixNamesTests matrixNamesTests;

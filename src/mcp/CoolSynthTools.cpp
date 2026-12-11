@@ -796,11 +796,13 @@ namespace coolsynth::mcp
                           "screenshot shows the copy, the dotted line and the lit rings (drag.copy and drag.line are their names); the "
                           "next drag or click 'escape' puts it back. 'from' a knob's ring ('card.A.P2.knob.1.ring.1') with 'amount' "
                           "drags that modulation's amount there, one undo step, as the mouse drags a ring (a fixed connection's ring "
-                          "is not dragged). Answers with what the panel says afterwards.",
-                          objectSchema({ { "from", typeSchema("string", "A chip ('source.env2'), a macro's name ('macro.3.name') or a knob's ring ('card.A.G1.knob.3.ring.1')") },
+                          "is not dragged). 'from' an empty socket of the Matrix grid ('matrix.cell.Warmth.A.P2.Ladder.Cutoff') with 'amount' "
+                          "drags up or down from it: the routing made and turned in one move, one undo step. Answers with what the panel "
+                          "says afterwards.",
+                          objectSchema({ { "from", typeSchema("string", "A chip ('source.env2'), a macro's name ('macro.3.name'), a knob's ring ('card.A.G1.knob.3.ring.1') or a Matrix grid's socket ('matrix.cell.Warmth.A.P2.Ladder.Cutoff')") },
                                          { "onto", typeSchema("string", "A knob's or a bar's name, e.g. 'card.A.P2.knob.1', or 'nothing' (not for a ring)") },
                                          { "drop", typeSchema("boolean", "Let go (true by default); false keeps the drag on over its target") },
-                                         { "amount", typeSchema("number", "For a ring: its modulation's amount, -1 to 1 (0.25 is +25 %)") } },
+                                         { "amount", typeSchema("number", "For a ring or a socket: the modulation's amount, -1 to 1 (0.25 is +25 %)") } },
                                        { "from" }),
                           [window](const juce::var& args)
                           {

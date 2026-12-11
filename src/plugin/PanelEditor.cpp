@@ -1331,6 +1331,35 @@ juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::Strin
     panelBoard->catchUp();
     auto& rack = panelBoard->rack();
     rack.cancelDrag();
+    // a Matrix grid's socket dragged up or down to an amount (0.9.6): the routing made and turned in one move, as the
+    // mouse does it, a knob's 180 px the whole travel
+    if (from.startsWith("matrix.cell."))
+    {
+        auto* socket = panelBoard->map().find(from);
+        if (socket == nullptr || ! socket->isVisible() || dynamic_cast<coolsynth::controls::Knob*>(socket) != nullptr)
+            return "Nothing called '" + from + "' to drag: an empty socket of the Matrix grid (matrix.cell.<source>.<destination>), as read_screen lists them.";
+        if (! amount.has_value())
+            return "Not dragged: " + from + " takes an amount, -1 to 1 (0.25 is +25 %).";
+        const float a = juce::jlimit(-1.0f, 1.0f, static_cast<float>(*amount));
+        const juce::Point<float> at { 22.0f, 22.0f };
+        const auto event = [&](juce::Point<float> p, juce::ModifierKeys mods, bool dragged)
+        {
+            const auto now = juce::Time::getCurrentTime();
+            return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), p, mods, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, socket, socket, now, at,
+                                    now, 1, dragged);
+        };
+        const auto left = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier);
+        const float way = a < 0.0f ? 1.0f : -1.0f; // up is more
+        socket->mouseDown(event(at, left, false));
+        socket->mouseDrag(event(at.translated(0.0f, 4.0f * way), left, true)); // past the 3 px that start it
+        socket->mouseDrag(event(at.translated(0.0f, -a * coolsynth::controls::Knob::dragPixels * 0.5f), left, true));
+        socket->mouseUp(event(at.translated(0.0f, -a * coolsynth::controls::Knob::dragPixels * 0.5f), {}, true));
+        panelBoard->catchUp();
+        frameNow();
+        if (dynamic_cast<coolsynth::controls::Knob*>(panelBoard->map().find(from)) == nullptr)
+            return "Not dragged: " + from + ": " + panelBoard->hintLine().noticeNow();
+        return "Dragged " + from + " to " + juce::String(juce::roundToInt(a * 100.0f)) + " %: a knob there now, one undo step.";
+    }
     // a knob's ring dragged to an amount (WP09, D389)
     if (from.contains(".ring."))
     {

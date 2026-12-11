@@ -466,6 +466,41 @@ namespace coolsynth::ui
         return row;
     }
 
+    int ModRoutings::addHeld(int layer, int source, const juce::String& parameterId, juce::RangedAudioParameter*& held)
+    {
+        held = nullptr;
+        layer = juce::jlimit(0, 1, layer);
+        if (reach(layer, source, parameterId) != Reach::yes)
+            return -1;
+        Destination d;
+        if (! destinationOf(layer, parameterId, d))
+            return -1;
+        const auto& state = synth.getValueTreeState();
+        const auto part = partOf(layer);
+        const int count = d.kind == Kind::matrix ? sv3::matrixSlotCount : sv3::effectRouteCount;
+        auto id = [&](int row, const char* field)
+        {
+            return d.kind == Kind::matrix ? pv::matrixParameterId(part, row + 1, field) : pv::effectRouteParameterId(part, row + 1, field);
+        };
+        int row = -1;
+        for (int i = 0; i < count && row < 0; ++i)
+            if (choiceOf(state, id(i, "src")) == 0 && choiceOf(state, id(i, "dst")) == 0 && plainOf(state, id(i, "amount")) == 0.0f)
+                row = i;
+        auto* amount = row >= 0 ? state.getParameter(id(row, "amount")) : nullptr;
+        if (amount == nullptr)
+            return -1;
+        // the drag's gesture first, so its one step holds the row's writing too; the amount stays 0 until the drag moves
+        // it, so the audio never hears half a row
+        amount->beginChangeGesture();
+        setPlain(state, id(row, "via"), 0.0f);
+        setPlain(state, id(row, "curve"), 0.0f);
+        setPlain(state, id(row, "bypass"), 0.0f);
+        setPlain(state, id(row, "src"), static_cast<float>(juce::jlimit(0, sv3::ModSources::count - 1, source)));
+        setPlain(state, id(row, "dst"), static_cast<float>(d.number));
+        held = amount;
+        return row;
+    }
+
     juce::String ModRoutings::rowParameterId(const RoutingRow& row, const char* field) const
     {
         const auto part = partOf(row.layer);
