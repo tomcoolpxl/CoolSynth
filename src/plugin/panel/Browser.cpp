@@ -125,6 +125,7 @@ namespace coolsynth::panel
             juce::String name, room, kind;
             juce::StringArray pills;
             juce::File file; // a saved sound's
+            std::vector<std::pair<int, int>> instruments; // a saved sound's library instruments, read with its file (TODO 60)
             bool sample = false;
             coolsynth::samples::Choice choice; // a sample's: its Name, Style and Family columns, its key
 
@@ -836,6 +837,7 @@ namespace coolsynth::panel
                 {
                     s.kind = root->getStringAttribute("kind"); // chunk 1's "kind", empty for a sound saved before kinds
                     s.pills = juce::StringArray::fromTokens(root->getStringAttribute("pills"), ",", "");
+                    s.instruments = SynthAudioProcessor::instrumentsIn(*root); // greyed when one is not installed (TODO 60)
                 }
                 if (model.soundFillsBothLayers(s.id))
                     s.pills.insert(0, "A+B"); // as the page draws a saved sound of both layers
@@ -2110,7 +2112,9 @@ namespace coolsynth::panel
         lit = s->id == plate.playing;
         auditioned = s->id == plate.previewing;
         marks = s->sample ? juce::String() : plate.marksOf(s->id);
-        missing = s->sample || s->mine() ? juce::String() : SynthAudioProcessor::missingInstrumentOf(s->id);
+        missing = s->sample ? juce::String()
+                : s->mine() ? SynthAudioProcessor::firstNotInstalled(s->instruments) // as a factory sound (TODO 60)
+                            : SynthAudioProcessor::missingInstrumentOf(s->id);
         last = listIndex == static_cast<int>(plate.listed.size()) - 1;
         // WP12: the cursor's row is the list's Tab stop (with no cursor in the list, its first row); a pooled row rebound
         // to another sound under the focus says its new name
