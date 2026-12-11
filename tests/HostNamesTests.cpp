@@ -1,0 +1,340 @@
+// The names a DAW shows (0.9.6, K16, docs/design/interface-packages/WP21-confusion-and-leftovers-proposals.md Part 1,
+// option A as the user picked it): the place, then the setting. Only the names change: the first group holds every
+// parameter's ID, order and range, and the host's program list, against the list written by the 0.9.5 code
+// (tests/data/host-parameters-0.9.5.txt; COOLSYNTH_WRITE_HOST_LIST=<file> writes it again). Group "Plugin"; one
+// UnitTest class each, the processors and editors on the heap (MSVC Debug frames).
+
+#include <cmath>
+#include <memory>
+#include <set>
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "KnownState.h"
+#include "parameters/v3/PartParameters.h"
+#include "parameters/v3/SlotParameters.h"
+#include "plugin/PanelEditor.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Board.h"
+#include "plugin/panel/Menu.h"
+#include "plugin/panel/UiMap.h"
+#include "ui/controls/Knob.h"
+
+namespace
+{
+    namespace pv3 = coolsynth::parameters::v3;
+
+    juce::String number(double v) { return juce::String(v, 6); }
+
+    /** One line per parameter: its place in the host's list, ID, version hint, kind, steps, default and range (the
+        range's ends, step, skew and five points of its mapping), category and automatable; then the host's programs. */
+    juce::StringArray hostList(SynthAudioProcessor& synth)
+    {
+        juce::StringArray lines;
+        const auto& all = synth.getParameters();
+        for (int i = 0; i < all.size(); ++i)
+        {
+            auto* p = all[i];
+            juce::String line = juce::String(i);
+            auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(p);
+            line << "|" << (withId != nullptr ? withId->paramID + "|" + juce::String(withId->getVersionHint()) : juce::String("?|?"));
+            juce::String kind = "other";
+            if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(p))
+                kind = "choice " + juce::String(choice->choices.size());
+            else if (dynamic_cast<juce::AudioParameterInt*>(p) != nullptr)
+                kind = "int";
+            else if (dynamic_cast<juce::AudioParameterBool*>(p) != nullptr)
+                kind = "bool";
+            else if (dynamic_cast<juce::AudioParameterFloat*>(p) != nullptr)
+                kind = "float";
+            line << "|" << kind << "|" << p->getNumSteps() << "|" << (p->isDiscrete() ? 1 : 0) << (p->isBoolean() ? 1 : 0)
+                 << "|" << number(p->getDefaultValue()) << "|" << static_cast<int>(p->getCategory()) << (p->isAutomatable() ? 1 : 0);
+            if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(p))
+            {
+                const auto& r = ranged->getNormalisableRange();
+                line << "|" << number(r.start) << " " << number(r.end) << " " << number(r.interval) << " " << number(r.skew)
+                     << (r.symmetricSkew ? " s" : "");
+                for (const float at : { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f })
+                    line << " " << number(ranged->convertFrom0to1(at));
+            }
+            lines.add(line);
+        }
+        lines.add("programs|" + juce::String(synth.getNumPrograms()));
+        for (int i = 0; i < synth.getNumPrograms(); ++i)
+            lines.add("program|" + juce::String(i) + "|" + synth.getProgramName(i));
+        return lines;
+    }
+
+    juce::File listFile()
+    {
+        return juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/host-parameters-0.9.5.txt");
+    }
+
+    struct SlotPlace
+    {
+        juce::String prefix; // "pA.p2", "f1"
+        juce::String place;  // "A P2", "F1"
+    };
+
+    std::vector<SlotPlace> everySlot()
+    {
+        std::vector<SlotPlace> out;
+        for (const auto* layer : { "A", "B" })
+        {
+            const juce::String p = juce::String("p") + layer + ".";
+            for (int i = 1; i <= pv3::partGeneratorSlots; ++i)
+                out.push_back({ p + "g" + juce::String(i), juce::String(layer) + " G" + juce::String(i) });
+            for (int i = 1; i <= pv3::partProcessorSlots; ++i)
+                out.push_back({ p + "p" + juce::String(i), juce::String(layer) + " P" + juce::String(i) });
+            for (int i = 1; i <= pv3::partInsertSlots; ++i)
+                out.push_back({ p + "i" + juce::String(i), juce::String(layer) + " I" + juce::String(i) });
+        }
+        for (int i = 1; i <= pv3::masterEffectSlots; ++i)
+            out.push_back({ "f" + juce::String(i), "F" + juce::String(i) });
+        return out;
+    }
+
+    void setType(SynthAudioProcessor& synth, const juce::String& prefix, int type)
+    {
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(prefix + ".type")))
+            choice->setValueNotifyingHost(choice->convertTo0to1(static_cast<float>(type)));
+    }
+
+    int typeNamed(SynthAudioProcessor& synth, const juce::String& prefix, const juce::String& name)
+    {
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(prefix + ".type")))
+            return choice->choices.indexOf(name);
+        return -1;
+    }
+
+    juce::String hostName(SynthAudioProcessor& synth, const juce::String& id, int length = 128)
+    {
+        auto* p = synth.getValueTreeState().getParameter(id);
+        return p != nullptr ? p->getName(length) : juce::String("(no " + id + ")");
+    }
+}
+
+class HostListTests final : public juce::UnitTest
+{
+public:
+    HostListTests() : juce::UnitTest("Host names (0.9.6): every ID, its order and range, and the programs as 0.9.5", "Plugin") {}
+
+    void runTest() override
+    {
+        beginTest("The host's list against the one the 0.9.5 code wrote: IDs, order, ranges, defaults, programs");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        const auto lines = hostList(*synth);
+        if (const auto write = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_WRITE_HOST_LIST", {}); write.isNotEmpty())
+        {
+            expect(juce::File(write).replaceWithText(lines.joinIntoString("\n") + "\n"), "written to " + write);
+            logMessage(juce::String(lines.size()) + " lines written to " + write);
+            return;
+        }
+        juce::StringArray kept;
+        kept.addLines(listFile().loadFileAsString());
+        kept.removeEmptyStrings();
+        expect(kept.size() > 1000, "the 0.9.5 list is there: " + listFile().getFullPathName());
+        expectEquals(lines.size(), kept.size(), "as many lines");
+        int differences = 0;
+        for (int i = 0; i < juce::jmin(lines.size(), kept.size()); ++i)
+            if (lines[i] != kept[i] && ++differences <= 10)
+                expectEquals(lines[i], kept[i], "line " + juce::String(i + 1));
+        expectEquals(differences, 0, "lines that differ");
+        logMessage(juce::String(synth->getParameters().size()) + " parameters and " + juce::String(synth->getNumPrograms()) + " programs, as 0.9.5");
+    }
+};
+
+static HostListTests hostListTests;
+
+class HostNamesTests final : public juce::UnitTest
+{
+public:
+    HostNamesTests() : juce::UnitTest("Host names (0.9.6): the place, then the setting; none alike; the short name", "Plugin") {}
+
+    void runTest() override
+    {
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        auto& state = synth->getValueTreeState();
+
+        beginTest("Option A's names: \"A P2 Cutoff\", \"F1 Size\", \"A Env 1 Attack\", \"A P3 (unused 7)\"");
+        setType(*synth, "pA.p2", typeNamed(*synth, "pA.p2", "Ladder"));
+        expectEquals(hostName(*synth, "pA.p2.p1"), juce::String("A P2 Cutoff"));
+        expectEquals(hostName(*synth, "pA.p2.type"), juce::String("A P2 Type"));
+        setType(*synth, "f1", typeNamed(*synth, "f1", "Reverb"));
+        expectEquals(hostName(*synth, "f1.p1").fromFirstOccurrenceOf(" ", false, false), hostName(*synth, "f1.p1", 11), "F1's setting after its place");
+        expect(hostName(*synth, "f1.p1").startsWith("F1 "), hostName(*synth, "f1.p1"));
+        bool size = false;
+        for (int k = 1; k <= pv3::genericParameterCount; ++k)
+            size = size || hostName(*synth, "f1.p" + juce::String(k)) == "F1 Size";
+        expect(size, "a Reverb in F1 lists \"F1 Size\"");
+        expectEquals(hostName(*synth, "pA.env1.attack"), juce::String("A Env 1 Attack"));
+        expectEquals(hostName(*synth, "pB.env1.attack"), juce::String("B Env 1 Attack"));
+        expectEquals(hostName(*synth, "pA.lfo1.rate"), juce::String("A LFO 1 Rate"));
+        expectEquals(hostName(*synth, "pA.mod1.src"), juce::String("A Mod 1 Source"));
+        expectEquals(hostName(*synth, "pA.env1.times"), juce::String("A Env 1 Times"));
+        expectEquals(hostName(*synth, "pA.genv.times"), juce::String("A GEnv Times"));
+        setType(*synth, "pA.p3", 0); // Off: no setting of its own
+        expectEquals(hostName(*synth, "pA.p3.p7"), juce::String("A P3 (unused 7)"));
+        expectEquals(hostName(*synth, "pA.g1.amount"), juce::String("A G1 Combine Amount"));
+        setType(*synth, "pA.g2", typeNamed(*synth, "pA.g2", "Noise"));
+        juce::StringArray noise;
+        for (int k = 1; k <= pv3::genericParameterCount; ++k)
+            noise.add(hostName(*synth, "pA.g2.p" + juce::String(k)));
+        expect(noise.contains("A G2 Noise Type"), "Noise's own Type beside the slot's: " + noise.joinIntoString(", "));
+        expectEquals(hostName(*synth, "pA.g2.type"), juce::String("A G2 Type"));
+        expectEquals(hostName(*synth, "pA.g1.level"), juce::String("A G1 Level"));
+        expectEquals(hostName(*synth, "pA.g1.on"), juce::String("A G1 On"), "D391's name as it was");
+        expectEquals(hostName(*synth, "pA.voice.glide"), juce::String("A Glide"), "as it was");
+        expectEquals(hostName(*synth, "pA.mod1.bypass"), juce::String("A Mod 1 Bypass"), "as it was");
+        expectEquals(hostName(*synth, "chord.type"), juce::String("Chord"), "the sound's own chord: no place");
+        expectEquals(hostName(*synth, "pA.chord.type"), juce::String("A Chord"), "the layer's");
+
+        beginTest("Under 12 characters of room the setting alone, cut to the room: \"Cutoff\", not \"A P2 Cut\"");
+        expectEquals(hostName(*synth, "pA.p2.p1", 8), juce::String("Cutoff"), "VST3's short title, getName(8)");
+        expectEquals(hostName(*synth, "pA.p2.p1", 11), juce::String("Cutoff"));
+        expectEquals(hostName(*synth, "pA.p2.p1", 12), juce::String("A P2 Cutoff"));
+        expectEquals(hostName(*synth, "pA.env1.attack", 8), juce::String("Env 1 At"));
+
+        beginTest("Every slot's every type: each used setting \"<place> <setting>\", each unused \"<place> (unused n)\"; no two names alike");
+        int wrong = 0, alike = 0, longest = 0;
+        juce::String longestName;
+        for (const auto& slot : everySlot())
+        {
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slot.prefix + ".type"));
+            expect(type != nullptr, slot.prefix);
+            if (type == nullptr)
+                continue;
+            const int before = type->getIndex();
+            juce::StringArray own; // the slot's own settings, Type, Level, Fine ..., by their names on the panel
+            for (auto* p : synth->getParameters())
+                if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(p); withId != nullptr && withId->paramID.startsWith(slot.prefix + ".")
+                    && ! withId->paramID.fromLastOccurrenceOf(".", false, false).trimCharactersAtStart("p").containsOnly("0123456789"))
+                    own.add(pv3::settingNameOf(*p));
+            for (int t = 0; t < type->choices.size(); ++t)
+            {
+                setType(*synth, slot.prefix, t);
+                for (int k = 1; k <= pv3::genericParameterCount; ++k)
+                {
+                    auto* g = dynamic_cast<pv3::GenericSlotParameter*>(state.getParameter(slot.prefix + ".p" + juce::String(k)));
+                    if (g == nullptr)
+                        continue;
+                    const auto setting = g->nameForType(t);
+                    // a type's setting named as a slot's own (Noise's Type, FM2's Fine) takes the type's name too
+                    const bool slotsOwn = own.contains(setting);
+                    const auto wanted = setting.isEmpty() ? slot.place + " (unused " + juce::String(k) + ")"
+                                      : slotsOwn         ? slot.place + " " + type->choices[t] + " " + setting
+                                                         : slot.place + " " + setting;
+                    if (g->getName(128) != wanted && ++wrong <= 10)
+                        expectEquals(g->getName(128), wanted, slot.prefix + " as " + type->choices[t]);
+                    if (setting.isNotEmpty() && g->getName(8) != setting.substring(0, 8) && ++wrong <= 10)
+                        expectEquals(g->getName(8), setting.substring(0, 8), "the short name: the setting alone");
+                }
+                std::set<juce::String> seen;
+                for (auto* p : synth->getParameters())
+                {
+                    const auto listed = p->getName(128);
+                    if (! seen.insert(listed).second && ++alike <= 10)
+                        expect(false, "\"" + listed + "\" twice, with " + slot.place + " as " + type->choices[t]);
+                    if (listed.length() > longest && ! dynamic_cast<juce::AudioProcessorParameterWithID*>(p)->paramID.startsWith("macro"))
+                    {
+                        longest = listed.length();
+                        longestName = listed;
+                    }
+                }
+            }
+            setType(*synth, slot.prefix, before);
+        }
+        // COOLSYNTH_HOST_NAMES_FILE=<file>: the opening sound's every name as 0.9.5 listed it (the setting alone) against
+        // 0.9.6's, for the release's papers
+        if (const auto file = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_HOST_NAMES_FILE", {}); file.isNotEmpty())
+        {
+            auto opened = std::make_unique<SynthAudioProcessor>();
+            juce::StringArray lines;
+            for (auto* p : opened->getParameters())
+                if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(p))
+                {
+                    auto* g = dynamic_cast<pv3::GenericSlotParameter*>(p);
+                    const auto before = g != nullptr && ! g->isUsedByCurrentType() ? g->settingName() : pv3::settingNameOf(*p);
+                    lines.add(withId->paramID + " | " + before + " | " + p->getName(128));
+                }
+            (void) juce::File(file).replaceWithText(lines.joinIntoString("\n") + "\n");
+        }
+        expectEquals(wrong, 0, "names not as option A");
+        expectEquals(alike, 0, "names alike");
+        logMessage("the longest name: \"" + longestName + "\", " + juce::String(longest) + " characters");
+    }
+};
+
+static HostNamesTests hostNamesTests;
+
+class HostMenuLinesTests final : public juce::UnitTest
+{
+public:
+    HostMenuLinesTests() : juce::UnitTest("Host names (0.9.6): Host > says the DAW's name and what the lane follows", "Plugin") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        coolsynth::testing::startFromKnownState();
+        beginTest("A · P2 Ladder · Cutoff: two dim lines over the DAW's own rows; the card still says Cutoff");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        setType(*synth, "pA.p2", typeNamed(*synth, "pA.p2", "Ladder"));
+        if (! panel->describeForMcp(false).contains("the lid open"))
+            (void) panel->clickForMcp("lid");
+        (void) panel->clickForMcp("tab.layerA");
+        panel->frameNow();
+        auto& board = panel->board();
+        auto& menu = board.menu();
+        auto* knob = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("card.A.P2.knob.1"));
+        expect(knob != nullptr);
+        if (knob == nullptr)
+            return;
+        expectEquals(knob->name, juce::String("Cutoff"), "the card's own word: the setting alone");
+        panel->hostMenuForTesting = [](const juce::RangedAudioParameter&)
+        {
+            juce::PopupMenu host;
+            host.addItem("Show automation", [] {});
+            return host;
+        };
+        expect(panel->clickForMcp("card.A.P2.knob.1.menu").startsWith("Clicked"));
+        expect(panel->clickForMcp("card.A.P2.knob.1.menu.Host").startsWith("Clicked"));
+        juce::StringArray rows;
+        for (const auto& r : menu.subRows())
+            rows.add(r.text + (r.enabled ? juce::String() : juce::String(" (dim)")));
+        expectEquals(rows.joinIntoString(" | "),
+                     juce::String("In your DAW: A P2 Cutoff (dim) | Automation follows P2, whatever type it holds (dim) | Show automation"),
+                     "as drawn: the name, what the lane follows, then the DAW's rows");
+        expect(panel->describeForMcp().contains("In your DAW: A P2 Cutoff"), "read_screen says it");
+        menu.close();
+        panel->hostMenuForTesting = nullptr;
+    }
+};
+
+static HostMenuLinesTests hostMenuLinesTests;
+
+class KilohertzTextTests final : public juce::UnitTest
+{
+public:
+    KilohertzTextTests() : juce::UnitTest("Card values (0.9.6): one decimal from 10 kHz, \"20.0 kHz\"", "Plugin") {}
+
+    void runTest() override
+    {
+        beginTest("A frequency from 10 kHz has one decimal (TODO 62: \"20.00 kHz\" touched the screen's edge); below, as before");
+        coolsynth::synth::v3::ParameterDescriptor hz { "cutoff", "Cutoff", 20.0f, 20000.0f, 1000.0f,
+                                                       coolsynth::synth::v3::Skew::logarithmic, coolsynth::synth::v3::Unit::hertz, true };
+        expectEquals(pv3::formatDescriptorValue(hz, 20000.0f), juce::String("20.0 kHz"));
+        expectEquals(pv3::formatDescriptorValue(hz, 12345.0f), juce::String("12.3 kHz"));
+        expectEquals(pv3::formatDescriptorValue(hz, 10000.0f), juce::String("10.0 kHz"));
+        expectEquals(pv3::formatDescriptorValue(hz, 9990.0f), juce::String("9.99 kHz"), "below 10 kHz two decimals, as before");
+        expectEquals(pv3::formatDescriptorValue(hz, 632.5f), juce::String("632.5 Hz"));
+        float units = 0.0f;
+        expect(pv3::parseDescriptorValue(hz, "20.0 kHz", units) && std::abs(units - 20000.0f) < 0.01f, "read back");
+    }
+};
+
+static KilohertzTextTests kilohertzTextTests;

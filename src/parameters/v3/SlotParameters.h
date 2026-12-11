@@ -49,6 +49,40 @@ namespace coolsynth::parameters::v3
     /** A fine tune in cents with one decimal (WP06): "0.0 ct", "-12.5 ct", never "-0.0 ct". */
     [[nodiscard]] juce::String centsText(float cents);
 
+    /** The place a host's name starts with (K16, 0.9.6), from the ID alone: "A G1", "B P2", "A I3" for a layer's slot,
+        "F1" for a master effect's, "A" or "B" for a layer's other settings, empty for the sound's own. */
+    [[nodiscard]] juce::String hostPlaceOf(const juce::String& parameterId);
+    /** The name a host lists (K16, the user's option A): the place, then the setting, "A P2 Cutoff"; a name that already
+        starts with its place ("A G1 On", D391) as it was. Under 12 characters of room the setting alone, cut to the room
+        ("Cutoff" for VST3's short title of 8, not "A P2 Cut"). */
+    [[nodiscard]] juce::String hostNameOf(const juce::String& parameterId, const juce::String& setting, int maximumStringLength);
+
+    /** A parameter whose host name carries its place: the setting alone, as the panel shows it ("Cutoff"). */
+    class PlacedName
+    {
+    public:
+        virtual ~PlacedName() = default;
+        [[nodiscard]] virtual juce::String settingName() const = 0;
+    };
+
+    /** The setting's name as the panel, the Matrix, the undo list and the MCP show it, without the place a host gets:
+        "Cutoff", "Env 1 Attack", "P7" for a slot's unused one. Any other parameter's own name. */
+    [[nodiscard]] juce::String settingNameOf(const juce::AudioProcessorParameter& parameter);
+
+    /** A layer's or a master effect's parameter of JUCE's kinds whose host name is placed (K16); `Base` keeps its
+        constructors, its own name is the setting. */
+    template <typename Base>
+    class Placed final : public Base, public PlacedName
+    {
+    public:
+        using Base::Base;
+        juce::String getName(int maximumStringLength) const override
+        {
+            return hostNameOf(this->paramID, Base::getName(1024), maximumStringLength);
+        }
+        juce::String settingName() const override { return Base::getName(1024); }
+    };
+
     /** Lower case without spaces, '-', '_' or '/': how option names and choices are compared. */
     [[nodiscard]] juce::String normaliseOptionName(const juce::String& name);
 
@@ -64,7 +98,7 @@ namespace coolsynth::parameters::v3
         A generic slot parameter. Stored normalised 0..1; its name and text follow the descriptor
         of the type currently selected in the slot's type parameter.
     */
-    class GenericSlotParameter final : public juce::AudioParameterFloat
+    class GenericSlotParameter final : public juce::AudioParameterFloat, public PlacedName
     {
     public:
         /** The default value is the default of this parameter for the slot's default type. */
@@ -74,9 +108,12 @@ namespace coolsynth::parameters::v3
                              const juce::AudioParameterChoice& typeParameter,
                              int defaultType = 0);
 
+        /** The host's name (K16): "A P2 Cutoff"; an unused one "A P3 (unused 7)"; under 12 characters the setting alone. */
         juce::String getName(int maximumStringLength) const override;
         juce::String getText(float normalisedValue, int maximumStringLength) const override;
         float getValueForText(const juce::String& text) const override;
+        /** The current type's name for it, "Cutoff"; "P7" when the type does not use it. */
+        juce::String settingName() const override;
 
         [[nodiscard]] const coolsynth::synth::v3::ModuleDescriptor& currentDescriptor() const noexcept;
         [[nodiscard]] bool isUsedByCurrentType() const noexcept;

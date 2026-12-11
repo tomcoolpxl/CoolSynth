@@ -55,7 +55,7 @@ namespace coolsynth::parameters::v3
                                                                   juce::NormalisableRange<float> range, float defaultValue,
                                                                   juce::AudioParameterFloatAttributes attributes = {})
         {
-            return std::make_unique<coolsynth::parameters::FloatParameter>(makeId(id), name, range, defaultValue, attributes);
+            return std::make_unique<Placed<coolsynth::parameters::FloatParameter>>(makeId(id), name, range, defaultValue, attributes);
         }
 
         /** An envelope's Times as a percentage (D388): "100 %" at rest, "200 %" twice as long, "50 %" half; one decimal
@@ -67,7 +67,7 @@ namespace coolsynth::parameters::v3
         }
 
         /** Times reads typed text the way it shows: "200 %", "200%" and a bare "200" are twice as long, exactly. */
-        class TimesParameter final : public coolsynth::parameters::FloatParameter
+        class TimesParameter : public coolsynth::parameters::FloatParameter
         {
         public:
             using coolsynth::parameters::FloatParameter::FloatParameter;
@@ -143,8 +143,8 @@ namespace coolsynth::parameters::v3
             group->addChild(floatParameter(id("releaseCurve"), n + "Release Curve", { -1.0f, 1.0f }, -0.6f, curveAttributes()));
             group->addChild(floatParameter(id("velocity"), n + "Velocity", { 0.0f, 1.0f }, d.velocity, percentAttributes()));
             group->addChild(floatParameter(id("keyTime"), n + "Key Time", { 0.0f, 1.0f }, 0.0f, percentAttributes()));
-            group->addChild(std::make_unique<juce::AudioParameterBool>(makeId(id("loop")), n + "Loop", false));
-            group->addChild(std::make_unique<juce::AudioParameterBool>(makeId(id("oneShot")), n + "One Shot", false));
+            group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(id("loop")), n + "Loop", false));
+            group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(id("oneShot")), n + "One Shot", false));
             return group;
         }
 
@@ -174,24 +174,24 @@ namespace coolsynth::parameters::v3
                 divisions.add(d.name);
 
             auto group = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + "." + lfo, title, "|");
-            group->addChild(std::make_unique<juce::AudioParameterChoice>(makeId(id("shape")), n + "Shape",
+            group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(id("shape")), n + "Shape",
                 juce::StringArray { "Sine", "Triangle", "Saw Up", "Saw Down", "Square", "S&H", "Smooth Random", "Steps" }, 0));
             group->addChild(floatParameter(id("rate"), n + "Rate", logRange(0.01f, 50.0f), 2.0f, hzAttributes()));
-            group->addChild(std::make_unique<juce::AudioParameterBool>(makeId(id("sync")), n + "Sync", global));
-            group->addChild(std::make_unique<juce::AudioParameterChoice>(makeId(id("division")), n + "Division", divisions,
+            group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(id("sync")), n + "Sync", global));
+            group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(id("division")), n + "Division", divisions,
                                                                          sv3::lfoDefaultDivision));
             group->addChild(floatParameter(id("phase"), n + "Phase", { 0.0f, 360.0f }, 0.0f, degreeAttributes()));
-            group->addChild(std::make_unique<juce::AudioParameterBool>(makeId(id("retrigger")), n + "Retrigger", ! global));
+            group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(id("retrigger")), n + "Retrigger", ! global));
             group->addChild(floatParameter(id("delay"), n + "Delay", squaredRange(0.0f, 10000.0f), 0.0f, msAttributes()));
             group->addChild(floatParameter(id("fade"), n + "Fade In", squaredRange(0.0f, 10000.0f), 0.0f, msAttributes()));
-            group->addChild(std::make_unique<juce::AudioParameterBool>(makeId(id("oneShot")), n + "One Shot", false));
+            group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(id("oneShot")), n + "One Shot", false));
             return group;
         }
 
         /** A routing's amount reads as a percentage, as the Matrix shows it (D378): "-35 %", "15 %", one decimal under
             1 % ("0.6 %"). A typed "-35 %" and a bare "-35" both mean -35 %; anything else as every float parameter
             reads its text. Text only: the value is -1 to 1 as before. */
-        class RoutingAmountParameter final : public coolsynth::parameters::FloatParameter
+        class RoutingAmountParameter : public coolsynth::parameters::FloatParameter
         {
         public:
             RoutingAmountParameter(const juce::String& id, const juce::String& name)
@@ -218,11 +218,11 @@ namespace coolsynth::parameters::v3
                 const juce::String n = "Mod " + juce::String(i) + " ";
                 auto slot = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".mod" + juce::String(i),
                                                                                  "Mod " + juce::String(i), "|");
-                slot->addChild(std::make_unique<juce::AudioParameterChoice>(id("src"), n + "Source", modSourceNames(), 0));
-                slot->addChild(std::make_unique<juce::AudioParameterChoice>(id("dst"), n + "Destination", modDestinationNames(), 0));
-                slot->addChild(std::make_unique<RoutingAmountParameter>(matrixParameterId(part, i, "amount"), n + "Amount"));
-                slot->addChild(std::make_unique<juce::AudioParameterChoice>(id("via"), n + "Via", modSourceNames(), 0));
-                slot->addChild(std::make_unique<juce::AudioParameterChoice>(id("curve"), n + "Curve", modCurveNames(), 0));
+                slot->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("src"), n + "Source", modSourceNames(), 0));
+                slot->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("dst"), n + "Destination", modDestinationNames(), 0));
+                slot->addChild(std::make_unique<Placed<RoutingAmountParameter>>(matrixParameterId(part, i, "amount"), n + "Amount"));
+                slot->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("via"), n + "Via", modSourceNames(), 0));
+                slot->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("curve"), n + "Curve", modCurveNames(), 0));
                 group->addChild(std::move(slot));
             }
             return group;
@@ -238,11 +238,11 @@ namespace coolsynth::parameters::v3
                 const juce::String n = "FX Route " + juce::String(i) + " ";
                 auto route = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".fx" + juce::String(i),
                                                                                   "FX Route " + juce::String(i), "|");
-                route->addChild(std::make_unique<juce::AudioParameterChoice>(id("src"), n + "Source", modSourceNames(), 0));
-                route->addChild(std::make_unique<juce::AudioParameterChoice>(id("dst"), n + "Destination", effectDestinationNames(), 0));
-                route->addChild(std::make_unique<RoutingAmountParameter>(effectRouteParameterId(part, i, "amount"), n + "Amount"));
-                route->addChild(std::make_unique<juce::AudioParameterChoice>(id("via"), n + "Via", modSourceNames(), 0));
-                route->addChild(std::make_unique<juce::AudioParameterChoice>(id("curve"), n + "Curve", modCurveNames(), 0));
+                route->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("src"), n + "Source", modSourceNames(), 0));
+                route->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("dst"), n + "Destination", effectDestinationNames(), 0));
+                route->addChild(std::make_unique<Placed<RoutingAmountParameter>>(effectRouteParameterId(part, i, "amount"), n + "Amount"));
+                route->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("via"), n + "Via", modSourceNames(), 0));
+                route->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("curve"), n + "Curve", modCurveNames(), 0));
                 group->addChild(std::move(route));
             }
             return group;
@@ -263,9 +263,9 @@ namespace coolsynth::parameters::v3
             genv->addChild(floatParameter(g("attackCurve"), "GEnv Attack Curve", { -1.0f, 1.0f }, 0.0f, curveAttributes()));
             genv->addChild(floatParameter(g("decayCurve"), "GEnv Decay Curve", { -1.0f, 1.0f }, -0.6f, curveAttributes()));
             genv->addChild(floatParameter(g("releaseCurve"), "GEnv Release Curve", { -1.0f, 1.0f }, -0.6f, curveAttributes()));
-            genv->addChild(std::make_unique<juce::AudioParameterBool>(makeId(g("loop")), "GEnv Loop", false));
-            genv->addChild(std::make_unique<juce::AudioParameterBool>(makeId(g("sync")), "GEnv Sync", false));
-            genv->addChild(std::make_unique<juce::AudioParameterChoice>(makeId(g("trigger")), "GEnv Trigger",
+            genv->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(g("loop")), "GEnv Loop", false));
+            genv->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(g("sync")), "GEnv Sync", false));
+            genv->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(g("trigger")), "GEnv Trigger",
                                                                         juce::StringArray { "First Note", "Every Note" }, 0));
             group->addChild(std::move(genv));
 
@@ -273,17 +273,17 @@ namespace coolsynth::parameters::v3
             for (int i = 1; i <= sv3::stepCount; ++i)
                 step->addChild(floatParameter(stepParameterId(part, "s" + juce::String(i)), "Step " + juce::String(i), { -1.0f, 1.0f }, 0.0f));
             for (int i = 1; i <= sv3::stepCount; ++i)
-                step->addChild(std::make_unique<juce::AudioParameterBool>(makeId(stepParameterId(part, "slide" + juce::String(i))),
+                step->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(stepParameterId(part, "slide" + juce::String(i))),
                                                                           "Step " + juce::String(i) + " Slide", false));
             juce::StringArray divisions;
             for (const auto& d : sv3::lfoDivisions)
                 divisions.add(d.name);
-            step->addChild(std::make_unique<juce::AudioParameterChoice>(makeId(stepParameterId(part, "division")), "Step Division",
+            step->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(stepParameterId(part, "division")), "Step Division",
                                                                         divisions, sv3::stepDefaultDivision));
-            step->addChild(std::make_unique<juce::AudioParameterInt>(makeId(stepParameterId(part, "length")), "Step Length", 1,
+            step->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(stepParameterId(part, "length")), "Step Length", 1,
                                                                      sv3::stepCount, sv3::stepCount));
             step->addChild(floatParameter(stepParameterId(part, "glide"), "Step Glide", { 0.0f, 1.0f }, 0.5f, percentAttributes()));
-            step->addChild(std::make_unique<juce::AudioParameterBool>(makeId(stepParameterId(part, "retrigger")), "Step Retrigger", true));
+            step->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(stepParameterId(part, "retrigger")), "Step Retrigger", true));
             group->addChild(std::move(step));
 
             auto chaosGroup = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".chaos", "Chaos", "|");
@@ -297,16 +297,16 @@ namespace coolsynth::parameters::v3
         {
             const auto id = [&](const juce::String& field) { return makeId((prefix.isEmpty() ? juce::String() : prefix + ".") + "chord." + field); };
             auto chord = std::make_unique<juce::AudioProcessorParameterGroup>(prefix.isEmpty() ? "chord" : prefix + ".chord", "Chord Memory", "|");
-            chord->addChild(std::make_unique<juce::AudioParameterChoice>(id("type"), "Chord", chordTypeNames(), 0));
-            chord->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(id("strum"), "Chord Strum", juce::NormalisableRange<float> { -200.0f, 200.0f }, 0.0f,
+            chord->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("type"), "Chord", chordTypeNames(), 0));
+            chord->addChild(std::make_unique<Placed<coolsynth::parameters::FloatParameter>>(id("strum"), "Chord Strum", juce::NormalisableRange<float> { -200.0f, 200.0f }, 0.0f,
                                                                                   juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
                                                                                   {
                                                                                       return juce::String(v, 1) + " ms";
                                                                                   })));
             for (int i = 1; i <= sv3::learnedIntervalCount; ++i)
-                chord->addChild(std::make_unique<juce::AudioParameterInt>(id("n" + juce::String(i)), "Learned Note " + juce::String(i), 0,
+                chord->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(id("n" + juce::String(i)), "Learned Note " + juce::String(i), 0,
                                                                           sv3::maxLearnedInterval, 0));
-            chord->addChild(std::make_unique<juce::AudioParameterBool>(id("learn"), "Chord Learn", false));
+            chord->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(id("learn"), "Chord Learn", false));
             return chord;
         }
 
@@ -361,10 +361,10 @@ namespace coolsynth::parameters::v3
     std::unique_ptr<juce::AudioProcessorParameterGroup> makePartsGroup()
     {
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>("parts", "Parts", "|");
-        group->addChild(std::make_unique<juce::AudioParameterChoice>(makeId(partModeParameterId), "Layer Mode", partModeNames(), 0));
+        group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(partModeParameterId), "Layer Mode", partModeNames(), 0));
         // Velocity mode (D190): from this velocity up, layer B; over the fade's width A gives way to B.
-        group->addChild(std::make_unique<juce::AudioParameterInt>(makeId(velocitySplitParameterId), "Velocity Split", 2, 127, 64));
-        group->addChild(std::make_unique<juce::AudioParameterInt>(makeId(velocityFadeParameterId), "Velocity Fade", 0, 64, 16));
+        group->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(velocitySplitParameterId), "Velocity Split", 2, 127, 64));
+        group->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(velocityFadeParameterId), "Velocity Fade", 0, 64, 16));
         // The Layers page (D196): balance, detune and stereo spread between the layers.
         group->addChild(std::make_unique<BalanceParameter>(
             makeId(layerBalanceParameterId), "Layer Balance", juce::NormalisableRange<float>(-1.0f, 1.0f), 0.0f,
@@ -619,7 +619,7 @@ namespace coolsynth::parameters::v3
         voice->addChild(floatParameter(voiceParameterId(part, "velToP1"), "Velocity to P1", { -1.0f, 1.0f }, 0.0f, percentAttributes()));
         if (withControls)
             voice->addChild(makeGlideParameter(part));
-        voice->addChild(std::make_unique<juce::AudioParameterChoice>(makeId(voiceParameterId(part, "glideMode")), "Glide Mode",
+        voice->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(voiceParameterId(part, "glideMode")), "Glide Mode",
                                                                     juce::StringArray { "Time", "Rate" }, 0));
         voice->addChild(floatParameter(voiceParameterId(part, "glideDown"), "Glide Down", { 0.25f, 4.0f }, 1.0f,
                                        juce::AudioParameterFloatAttributes()));
@@ -628,19 +628,19 @@ namespace coolsynth::parameters::v3
         group->addChild(std::move(voice));
 
         auto play = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".play", "Play", "|");
-        play->addChild(std::make_unique<juce::AudioParameterChoice>(makeId(playParameterId(part, "mode")), "Play Mode",
+        play->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(playParameterId(part, "mode")), "Play Mode",
                                                                     juce::StringArray { "Poly", "Mono", "Legato", "Unison", "Kit" }, 0));
-        play->addChild(std::make_unique<juce::AudioParameterChoice>(makeId(playParameterId(part, "priority")), "Key Priority",
+        play->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(playParameterId(part, "priority")), "Key Priority",
                                                                     juce::StringArray { "Last", "Low", "High" }, 0));
-        play->addChild(std::make_unique<juce::AudioParameterInt>(makeId(playParameterId(part, "voices")), "Voices", 1,
+        play->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(playParameterId(part, "voices")), "Voices", 1,
                                                                  sv3::Part::maxVoices, sv3::Part::maxVoices));
-        play->addChild(std::make_unique<juce::AudioParameterInt>(makeId(playParameterId(part, "unison")), "Unison Voices", 2,
+        play->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(playParameterId(part, "unison")), "Unison Voices", 2,
                                                                  sv3::Part::maxUnisonVoices, 4));
         play->addChild(floatParameter(playParameterId(part, "unisonDetune"), "Unison Detune", { 0.0f, 100.0f }, 15.0f, centsAttributes()));
         play->addChild(floatParameter(playParameterId(part, "unisonSpread"), "Unison Spread", { 0.0f, 1.0f }, 0.7f, percentAttributes()));
         play->addChild(floatParameter(playParameterId(part, "voiceSpread"), "Voice Spread", { 0.0f, 1.0f }, 0.0f, percentAttributes()));
-        play->addChild(std::make_unique<juce::AudioParameterInt>(makeId(playParameterId(part, "bendRange")), "Bend Range", 0, 24, 2));
-        play->addChild(std::make_unique<juce::AudioParameterBool>(makeId(playParameterId(part, "glideLegato")), "Glide Legato Only", false));
+        play->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(playParameterId(part, "bendRange")), "Bend Range", 0, 24, 2));
+        play->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(playParameterId(part, "glideLegato")), "Glide Legato Only", false));
         group->addChild(std::move(play));
 
         group->addChild(makeChordGroup(partPrefix(part)));
@@ -656,12 +656,12 @@ namespace coolsynth::parameters::v3
         // two decimals, as the window drawing's Amp card has it ("0.00"; WP06)
         mix->addChild(floatParameter(mixParameterId(part, "pan"), "Layer Pan", { -1.0f, 1.0f }, 0.0f,
                                      juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return panText(v); })));
-        mix->addChild(std::make_unique<juce::AudioParameterInt>(makeId(mixParameterId(part, "transpose")), "Layer Transpose", -36, 36, 0));
+        mix->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(mixParameterId(part, "transpose")), "Layer Transpose", -36, 36, 0));
         mix->addChild(floatParameter(mixParameterId(part, "fine"), "Layer Fine", { -100.0f, 100.0f }, 0.0f, centsAttributes()));
-        mix->addChild(std::make_unique<juce::AudioParameterInt>(makeId(mixParameterId(part, "keyLow")), "Key Low", 0, 127, lower ? 0 : 60));
-        mix->addChild(std::make_unique<juce::AudioParameterInt>(makeId(mixParameterId(part, "keyHigh")), "Key High", 0, 127, lower ? 59 : 127));
-        mix->addChild(std::make_unique<juce::AudioParameterInt>(makeId(mixParameterId(part, "velLow")), "Velocity Low", 1, 127, 1));
-        mix->addChild(std::make_unique<juce::AudioParameterInt>(makeId(mixParameterId(part, "velHigh")), "Velocity High", 1, 127, 127));
+        mix->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(mixParameterId(part, "keyLow")), "Key Low", 0, 127, lower ? 0 : 60));
+        mix->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(mixParameterId(part, "keyHigh")), "Key High", 0, 127, lower ? 59 : 127));
+        mix->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(mixParameterId(part, "velLow")), "Velocity Low", 1, 127, 1));
+        mix->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(mixParameterId(part, "velHigh")), "Velocity High", 1, 127, 127));
         mix->addChild(floatParameter(mixParameterId(part, "fx"), "Layer Effects", { 0.0f, 1.0f }, 1.0f, percentAttributes()));
         group->addChild(std::move(mix));
 
@@ -684,7 +684,7 @@ namespace coolsynth::parameters::v3
                 [](float, float, float proportion) { return std::exp2(octaves * (2.0f * proportion - 1.0f)); },
                 [](float, float, float value) { return (std::log2(value) / octaves + 1.0f) * 0.5f; },
                 [](float start, float end, float value) { return juce::jlimit(start, end, value); } };
-            return std::make_unique<TimesParameter>(makeId(id), name, range, 1.0f,
+            return std::make_unique<Placed<TimesParameter>>(makeId(id), name, range, 1.0f,
                                                     juce::AudioParameterFloatAttributes().withStringFromValueFunction(
                                                         [](float v, int) { return timesText(v); }));
         }
@@ -743,10 +743,10 @@ namespace coolsynth::parameters::v3
         {
             const juce::String layer = part == Part::a ? "A " : "B ";
             for (int i = 1; i <= sv3::matrixSlotCount; ++i)
-                group->addChild(std::make_unique<juce::AudioParameterBool>(makeId(matrixParameterId(part, i, "bypass")),
+                group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(matrixParameterId(part, i, "bypass")),
                                                                            layer + "Mod " + juce::String(i) + " Bypass", false));
             for (int i = 1; i <= sv3::effectRouteCount; ++i)
-                group->addChild(std::make_unique<juce::AudioParameterBool>(makeId(effectRouteParameterId(part, i, "bypass")),
+                group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(effectRouteParameterId(part, i, "bypass")),
                                                                            layer + "FX Route " + juce::String(i) + " Bypass", false));
         }
         return group;

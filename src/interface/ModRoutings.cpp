@@ -76,7 +76,7 @@ namespace coolsynth::ui
             const auto label = slotLabel(state, path, type, t);
             t.id = pv::genericParameterId(path, index + 1);
             auto* p = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter(t.id));
-            t.setting = p != nullptr ? p->getName(64) : "P" + juce::String(index + 1);
+            t.setting = p != nullptr ? pv::settingNameOf(*p) : "P" + juce::String(index + 1);
             t.name = label + dot() + t.setting;
             t.stale = p == nullptr || type == 0 || ! p->isUsedByCurrentType()
                       || ! p->currentDescriptor().params[static_cast<std::size_t>(index)].modulatable;
@@ -97,7 +97,7 @@ namespace coolsynth::ui
             {
                 t.id = pv::fixedParameterId(path, suffix);
                 auto* p = state.getParameter(t.id);
-                t.setting = p != nullptr ? p->getName(64) : juce::String(suffix);
+                t.setting = p != nullptr ? pv::settingNameOf(*p) : juce::String(suffix);
             }
             else
                 t.setting = "Pitch";

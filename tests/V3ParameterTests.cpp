@@ -146,26 +146,27 @@ public:
             expect(p1 != nullptr && p2 != nullptr && p3 != nullptr);
 
             // Type 0 (Filter): p1 is a logarithmic cutoff, p3 is unused.
-            expect(p1->getName(64) == "Cutoff");
+            expect(p1->settingName() == "Cutoff");
+            expectEquals(p1->getName(64), juce::String("A G1 Cutoff"), "a host gets its place first (K16)");
             expect(p1->getText(0.5f, 64) == "632.5 Hz");
             expectWithinAbsoluteError(p1->getValueForText("632.5 Hz"), 0.5f, 1.0e-3f);
             expectWithinAbsoluteError(p1->getValueForText("2 kHz"), std::log(100.0f) / std::log(1000.0f), 1.0e-4f);
             expectWithinAbsoluteError(p1->get(), std::log(50.0f) / std::log(1000.0f), 1.0e-5f); // default 1000 Hz
-            expect(p2->getName(64) == "Resonance");
-            expect(p3->getName(64) == "P3");
+            expect(p2->settingName() == "Resonance");
+            expect(p3->settingName() == "P3");
             expect(p3->getText(0.3f, 64) == "-");
             expect(! p3->isUsedByCurrentType());
 
             // Switch the slot to type 1 (Shaper): names, units and the used set change with it.
             setParameterValue(state, typeParameterId(path), 1.0f);
-            expect(p1->getName(64) == "Drive");
+            expect(p1->settingName() == "Drive");
             expect(p1->getText(0.5f, 64) == "6.0 dB");
             expectWithinAbsoluteError(p1->getValueForText("-12 dB"), 0.0f, 1.0e-6f);
-            expect(p2->getName(64) == "Tone");
+            expect(p2->settingName() == "Tone");
             expect(p2->getText(0.25f, 64) == "25 %");
             expectWithinAbsoluteError(p2->getValueForText("25 %"), 0.25f, 1.0e-6f);
             expect(p3->isUsedByCurrentType());
-            expect(p3->getName(64) == "Mode");
+            expect(p3->settingName() == "Mode");
             expect(p3->getText(1.0f, 64) == "3");
 
             // Text without a number leaves the value alone.

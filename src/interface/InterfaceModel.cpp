@@ -1025,7 +1025,7 @@ namespace coolsynth::ui
             view.name = juce::String(juce::CharPointer_UTF8("\xe2\x80\x94")); // em dash
             return view;
         }
-        view.name = label.isNotEmpty() ? label : withoutPrefix(p->getName(32));
+        view.name = label.isNotEmpty() ? label : withoutPrefix(pv::settingNameOf(*p).substring(0, 32));
         view.value = p->getCurrentValueAsText();
         view.normalised = p->getValue();
         view.active = true;
@@ -1525,7 +1525,7 @@ namespace coolsynth::ui
             if (auto* p = controllerKnobParameter(k); p != nullptr && p->getParameterID() == parameterId)
                 return controllerKnob(k).name; // the page's own label when it has one
         if (auto* p = parameter(parameterId))
-            return withoutPrefix(p->getName(32));
+            return withoutPrefix(pv::settingNameOf(*p).substring(0, 32));
         return parameterId;
     }
 
@@ -1757,12 +1757,12 @@ namespace coolsynth::ui
             return {};
         const auto type = synth.lockedOnType(id);
         if (synth.isLocked(id) || type.isEmpty())
-            return p->getName(64);
+            return pv::settingNameOf(*p);
         if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p))
             if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(parameter(id.upToLastOccurrenceOf(".", false, false) + ".type")))
                 if (const auto name = generic->nameForType(choice->choices.indexOf(type)); name.isNotEmpty())
                     return name + " (" + type + ")";
-        return p->getName(64);
+        return pv::settingNameOf(*p);
     }
 
     void InterfaceModel::asJoinedStep(const void* key, const std::function<void()>& edit)

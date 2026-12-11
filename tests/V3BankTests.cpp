@@ -285,8 +285,8 @@ genv = attack=4000 times=8
             expectEquals(rawValue(*processor, "pA.genv.times"), 8.0f);
             expectEquals(rawValue(*processor, "pB.genv.times"), 1.0f, "not named: 1");
             auto* times = processor->getValueTreeState().getParameter("pA.env1.times");
-            expectEquals(times->getName(32), juce::String("Env 1 Times"));
-            expectEquals(processor->getValueTreeState().getParameter("pA.genv.times")->getName(32), juce::String("GEnv Times"));
+            expectEquals(times->getName(32), juce::String("A Env 1 Times"), "its place first in a host (K16)");
+            expectEquals(processor->getValueTreeState().getParameter("pA.genv.times")->getName(32), juce::String("A GEnv Times"));
 
             // At the end of the host's list, so no parameter before them moved: the six of D382, then the global
             // envelopes'; only the slots' 30 switches of WP10, the source slots' 6 Normalize (D446) and the routings'

@@ -1369,7 +1369,7 @@ private:
         const juce::String id = "pA.g1.p1";
         synth.setLocked(id, true);
         panel.frameNow();
-        const auto name = synth.getValueTreeState().getParameter(id)->getName(64);
+        const auto name = coolsynth::parameters::v3::settingNameOf(*synth.getValueTreeState().getParameter(id));
         expectEquals(valueOfName(board, "browser.locks"), "display, Locked: " + name + " (a load keeps them)");
         expect(browser.says().contains("Locked: " + name), "read_screen's browser says it");
         if (auto* line = board.map().find("browser.locks"))

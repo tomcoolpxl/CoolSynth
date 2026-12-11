@@ -78,7 +78,7 @@ namespace coolsynth::mcp
             {
                 for (const char* fixed : { "level", "pan", "oct", "fine" })
                     if (auto* p = parameter(synth, pv3::fixedParameterId(path, fixed)))
-                        values.add(object({ { "id", pv3::fixedParameterId(path, fixed) }, { "name", p->getName(32) },
+                        values.add(object({ { "id", pv3::fixedParameterId(path, fixed) }, { "name", pv3::settingNameOf(*p) },
                                             { "value", p->getCurrentValueAsText() } }));
                 const auto file = synth.getUserFile(path.part == pv3::Part::a ? 0 : 1, path.index);
                 if (file.isNotEmpty())
@@ -179,7 +179,8 @@ namespace coolsynth::mcp
         tools.push_back({ "list_parameters",
                           "Every parameter whose id starts with a prefix (e.g. 'pA.play', 'pA.g1', 'f2', 'macro' for the sound's "
                           "8 macros, 'arp' and 'chord.' for the sound's own arp and chord, 'pA.arp' and 'pA.chord' for a layer's "
-                          "own, 'pA.ownArp' for its Own arp switch): id, name and value as the screen shows it.",
+                          "own, 'pA.ownArp' for its Own arp switch): id, name and value as the screen shows them, then the name a DAW "
+                          "lists for it ('in a DAW: A P2 Cutoff', the place first).",
                           objectSchema({ { "prefix", typeSchema("string", "The start of the ids, e.g. 'pA.mix'; empty lists all.") } }),
                           [&synth](const juce::var& args)
                           {
@@ -188,7 +189,7 @@ namespace coolsynth::mcp
                               for (auto* p : synth.getParameters())
                                   if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(p))
                                       if (withId->paramID.startsWith(prefix))
-                                          lines.add(withId->paramID + " | " + p->getName(40) + " | " + p->getCurrentValueAsText());
+                                          lines.add(withId->paramID + " | " + pv3::settingNameOf(*p) + " | " + p->getCurrentValueAsText() + " | in a DAW: " + p->getName(128));
                               return textResult(lines.isEmpty() ? juce::String("No parameter starts with '" + prefix + "'.") : lines.joinIntoString("\n"));
                           } });
 
