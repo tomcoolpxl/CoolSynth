@@ -10869,3 +10869,37 @@ them and dictated.
   - Siren's browser pill reads VA, not Filter (its Snarl needs a silent saw): the test is updated, the rule
     that a generator at level 0 counts is a TODO 62 line.
 - Next: the "Sound runs" workflow (D477) is tried once on the final tree; then the tag on the user's word.
+
+## D479. "Sound runs" exists and was tried once: 38 minutes, every sound job green, three panel checks red (2026-12-11)
+
+- Written by one agent (29bf0fc, c81a9db; `docs/design/interface-packages/WP20-sound-runs-on-github.md`):
+  `.github/workflows/sound-runs.yml`, started by hand only; one Release build handed to 15 test jobs as an
+  artefact (120 MB); the engine's suite, levelling in 3 shards with the released library, the click run with
+  the guard in 4, determinism in 2, the app's suite in 4, the timing groups alone with one retry; a summary
+  that fails if anything failed.
+  - New selectors, doing nothing when unset: `COOLSYNTH_SOUND_SHARD=k/n`, `COOLSYNTH_TEST_SHARD=k/n`, several
+    parts in `COOLSYNTH_TEST_ONLY` and `COOLSYNTH_TEST_SKIP`, the levelling tool's `--shard`. A selector that
+    chooses no group ends with exit code 4.
+  - Found on the way: in a Release build the app's test program refused to start at all (`QuietFailures.h`
+    read the C runtime's report modes back without `_DEBUG`). Unseen since D457 took the tests out of the
+    pipeline. Repaired.
+  - `GEMINI.md`'s release procedure now holds the three sizes of sound checks (D477 and the user's word after
+    it: "sometimes locally you need to also be sure that it will work"): locally always the touched sound,
+    locally the affected set for a broad change, on GitHub the whole bank once before a sound release's tag.
+- Before the trial the changed code was compiled here once and the selectors tried on one small group.
+- The trial, run 48849172278 on c81a9db (0.9.4's tree), Release:
+  - 38 minutes in all: the build 27.5 minutes, every test job under 10, the longest levelling 1 of 3.
+  - Green: the engine's suite, levelling 3 of 3 (no sound needs a new level, so the five sounds the local
+    14-thread run asked 0.5 dB of are settled: not a fault), the click run 4 of 4 with the guard, determinism
+    2 of 2, the timing groups, app shards 1, 2 and 4.
+  - Red: app 3 of 4, three checks, all of the panel, none of the sound.
+    - "the first row above the rooms: Supersaw fills B" expected "Clear layer B · click", got "Back · click":
+      one of the checks that fail only after other groups ran (D478).
+    - "at three quarters" (1 for 0.75) and "at the scale kept" (861 for 960): 0.9.3's window-scale tests read
+      the runner's small display.
+  - The estimate was 50 to 60 minutes; Release is far faster than the Debug the local durations came from.
+- Taken: the three red checks are test faults of the UI track and go to the 0.9.5 builder as a test-only
+  repair (the scale tests get a display of their own; the hint-words group no longer leans on what ran before
+  it), because a red "Sound runs" blocks every later sound release. Not taken: parking them (TODO 62).
+- For 0.9.4: its local full runs (D478) and this trial agree on the sound. The tag is named to the user with
+  the three panel checks said plainly.
