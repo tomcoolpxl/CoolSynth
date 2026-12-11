@@ -39,6 +39,8 @@ namespace coolsynth::panel
             bool lens = false;        // a lens before its words, lit while ticked, in a menu that is not a choice (D404: Solo)
             std::vector<Item> children; // rows of its own, opened beside it (its right-hand words "›" when it has none)
             bool choice = false;        // its rows a choice: each with a lens, the ticked one lit (Change type ›)
+            juce::String group;         // a submenu's row: the group it sits in for a screen reader, its rules drawn as
+                                        // they are (0.9.6, TODO 57: Modulate with's Envelopes, LFOs and random...)
         };
 
         struct Column
@@ -167,6 +169,7 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<Spot>> rowSpots;
         std::vector<std::unique_ptr<RowGroup>> columnSpots; // WP12: each column with a head a group of its rows
         std::vector<std::unique_ptr<Spot>> subSpots; // the open row's own rows' spots
+        std::vector<std::unique_ptr<RowGroup>> subGroupSpots; // their groups by Item::group (0.9.6, TODO 57)
         std::unique_ptr<Spot> subPlateSpot;           // their plate (WP12: a popup menu of its own)
         UiMap* namedIn = nullptr;
         // WP12: where the keys' focus was when it opened (it goes back there on closing); the letters typed

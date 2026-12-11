@@ -9,6 +9,7 @@
 #include "synth/v3/Fm4Generator.h"
 #include "synth/v3/Samples.h"
 #include "synth/v3/ShaperProcessors.h"
+#include "synth/v3/SvfProcessor.h"
 #include "synth/v3/Wavetables.h"
 
 namespace coolsynth::panel::screens
@@ -107,16 +108,29 @@ namespace coolsynth::panel::screens
         return p;
     }
 
-    juce::Path filter(const juce::String& mode, float cutoff, float resonance, float morph, bool ladder)
+    juce::Path filter(const juce::String& mode, float cutoff, float resonance, float morph, bool ladder, int character, float curve)
     {
-        const float place = juce::jlimit(0.0f, 1.0f, cutoff), r = juce::jlimit(0.0f, 1.0f, resonance);
+        float place = juce::jlimit(0.0f, 1.0f, cutoff);
+        const float r = juce::jlimit(0.0f, 1.0f, resonance);
+        // the SVF's Character (D233): a chip's cutoff and its 16 resonance steps, as SvfProcessor reads them
+        using Svf = coolsynth::synth::v3::SvfProcessor;
+        const bool chip = ! ladder && character > 0;
+        const auto sid = character == 1 ? Svf::Character::sid6581 : Svf::Character::sid8580;
+        if (chip)
+        {
+            const float bright = juce::jlimit(0.0f, 1.0f, curve) - 0.5f;
+            const float hz = 20.0f * std::pow(1000.0f, place); // the knob's 20 Hz to 20 kHz
+            const float chipHz = sid == Svf::Character::sid8580 ? juce::jlimit(30.0f, 12500.0f, hz * std::exp2(0.5f * bright))
+                                                                : static_cast<float>(Svf::sid6581Hz(Svf::sid8580Register(static_cast<double>(hz)))) * std::exp2(bright);
+            place = std::log(juce::jmax(1.0f, chipHz) / 20.0f) / std::log(1000.0f);
+        }
         const float c = cornerOf(place);
         juce::Path p;
         using Complex = std::complex<float>;
         // The drawing has a high-pass and a low-pass; the other modes are their filter's real response (D381): the SVF's
         // taps (its band-pass at a peak of 1, damping 1 / Q, Q 0.5 to 40) and the ladder's four stages in their loop.
         const float k = ladder ? std::min(3.95f, r < 0.9f ? 4.0f * std::sqrt(r / 0.9f) : 4.0f + (r - 0.9f) * 10.0f) // below its own oscillation
-                               : 1.0f / (0.5f * std::pow(80.0f, r));
+                               : chip ? Svf::sidDamping(sid, r) : Svf::dampingFor(r);
         const auto svf = [k](Complex s, float low, float band, float high) { return (low + band * k * s + high * s * s) / (s * s + k * s + 1.0f); };
         if (ladder && mode == "BP")
             return response(place, [k](Complex s)
@@ -135,6 +149,10 @@ namespace coolsynth::panel::screens
         }
         if (mode == "LP+BP")
             return response(place, [&](Complex s) { return svf(s, 1.0f, 1.0f, 0.0f); });
+        if (! ladder && mode == "LP") // the SVF's own 12 dB an octave, not the ladder's LP24 (0.9.6, TODO 45)
+            return response(place, [&](Complex s) { return svf(s, 1.0f, 0.0f, 0.0f); });
+        if (chip && mode == "HP") // a chip's: its real response at its own cutoff and Q
+            return response(place, [&](Complex s) { return svf(s, 0.0f, 0.0f, 1.0f); });
         if (mode == "BP+HP")
             return response(place, [&](Complex s) { return svf(s, 0.0f, 1.0f, 1.0f); });
         if (mode.startsWith("HP"))

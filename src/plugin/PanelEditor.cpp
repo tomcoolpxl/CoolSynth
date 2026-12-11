@@ -700,8 +700,11 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
             groups[3].push_back(static_cast<int>(coolsynth::synth::v3::macroSource(m)));
         std::vector<Item> sourcesRows;
         juce::String fullWords;
-        for (const auto& group : groups)
+        // each group named for a screen reader as the Matrix's Source menu heads its columns (0.9.6, TODO 57)
+        const std::array<const char*, 4> groupNames { "Envelopes", "LFOs and random", "Playing", "Macros" };
+        for (std::size_t g = 0; g < groups.size(); ++g)
         {
+            const auto& group = groups[g];
             std::vector<Item> found;
             for (const int source : group)
             {
@@ -710,6 +713,7 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
                     continue;
                 auto r = row(knobRowModFirst + source, routings.sourceName(modLayer, source), {}, reach != Reach::full);
                 r.ticked = reach == Reach::already;
+                r.group = groupNames[g];
                 if (reach == Reach::full && fullWords.isEmpty())
                     fullWords = rack.dragWordsOver(source, knob);
                 found.push_back(std::move(r));

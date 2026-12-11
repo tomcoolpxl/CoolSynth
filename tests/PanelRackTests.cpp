@@ -2428,6 +2428,7 @@ public:
 
         beginTest("A small knob turns its setting, one undo step; the arrow, the click that opens, the pin; the names");
         byHand(*synth, *panel);
+        slimLight(*synth, *panel);
 
         beginTest("What touches a card: a setting changed from outside, not a routing; a sound loaded starts every card whole");
         touches(*synth, *panel);
@@ -2628,6 +2629,51 @@ public:
                 expect(false, type + ": no pin");
         }
         view.cardSizes.clear();
+    }
+
+    void slimLight(SynthAudioProcessor& synth, PanelEditor& panel)
+    {
+        beginTest("0.9.6 (TODO 52): a very narrow card where only some small knobs take the dragged source: those light, each on its own");
+        auto& map = panel.board().map();
+        auto& rack = panel.board().rack();
+        build(synth, panel, pageRows()[2]); // Delay (F1) very narrow
+        expectEquals(sizeOf(map, "F1"), juce::String("very narrow"));
+        auto* from = map.find("card.M.F1");
+        expect(from != nullptr, "card.M.F1");
+        if (from == nullptr)
+            return;
+        using Reach = coolsynth::ui::ModRoutings::Reach;
+        const int step = static_cast<int>(coolsynth::synth::v3::ModSource::step);
+        int shown = 0;
+        juce::StringArray want;
+        // the card's small knobs as they show (a very narrow card's: under 30 across)
+        std::function<void(juce::Component&)> visit = [&](juce::Component& c)
+        {
+            if (! c.isVisible())
+                return;
+            if (auto* knob = dynamic_cast<Knob*>(&c); knob != nullptr && knob->look().size < 30.0f)
+            {
+                if (const auto name = map.nameOf(*knob); name.startsWith("card.M.F1."))
+                {
+                    ++shown;
+                    if (knob->parameter() != nullptr && rack.routings().reach(rack.layer(), step, knob->parameter()->getParameterID()) == Reach::yes)
+                        want.add(name);
+                }
+                return;
+            }
+            for (auto* child : c.getChildren())
+                visit(*child);
+        };
+        visit(panel.board());
+        logMessage("Delay's small knobs " + juce::String(shown) + ", taking Step Seq: " + want.joinIntoString(", "));
+        expect(want.size() > 0 && want.size() < shown, "some take Step Seq, some not");
+        rack.startDrag(step, *from);
+        const auto lit = rack.litNames();
+        for (const auto& w : want)
+            expect(lit.contains(w), w + " lights: " + lit.joinIntoString(", "));
+        expect(! lit.contains("card.M.F1"), "not the card's outline: not every knob takes it");
+        (void) rack.dropDrag({ 2.0f, 2.0f });
+        panel.frameNow();
     }
 
     void byHand(SynthAudioProcessor& synth, PanelEditor& panel)

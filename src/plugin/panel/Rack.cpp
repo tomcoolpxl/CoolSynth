@@ -882,7 +882,11 @@ namespace coolsynth::panel
                 ids = { idOf("Cutoff"), idOf("Resonance"), idOf("Mode") };
                 names = { "", "", "Mode" };
                 if (v.typeName == "SVF")
-                    ids.push_back(idOf("Morph")); // LP>HP's blend
+                {
+                    ids.push_back(idOf("Morph"));     // LP>HP's blend
+                    ids.push_back(idOf("Character")); // a SID's cutoff and steps (0.9.6, TODO 45)
+                    ids.push_back(idOf("Curve"));
+                }
             }
             else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Delay")
             {
@@ -978,7 +982,10 @@ namespace coolsynth::panel
             switch (drawing)
             {
                 case Drawing::wave: p.line = screens::wave(u(0), u(1)); break;
-                case Drawing::filter: p.line = screens::filter(texts[2], n(0), u(1), u(3), type == "Ladder"); p.fill = true; break;
+                case Drawing::filter:
+                    p.line = screens::filter(texts[2], n(0), u(1), u(3), type == "Ladder", juce::roundToInt(u(4)), values.size() > 11 ? u(5) : 0.5f);
+                    p.fill = true;
+                    break;
                 case Drawing::delay: // synced: its Division at the tempo, as the engine plays it (D381)
                     p.line = screens::taps(u(0), u(2) >= 0.5f ? coolsynth::synth::delayDivisionMs(juce::roundToInt(u(3)), u(4)) : u(1));
                     break;
@@ -1145,7 +1152,8 @@ namespace coolsynth::panel
                 }
             }
             // the file's gain (WP15 bundle 7) comes after its name, when it is measured: the words read again apart
-            if (const auto help = (missingPath.isNotEmpty() ? missingPath + " (file missing)" : rack.describe(place)) + dot + "click: choose";
+            // a file not there: its path first, then the card's words as ever (its gain kept, 0.9.6)
+            if (const auto help = (missingPath.isNotEmpty() ? missingPath + " (file missing)" + dot : juce::String()) + rack.describe(place) + dot + "click: choose";
                 help != getHelpText())
                 setHelpText(help);
             if (now == shown)
@@ -5121,13 +5129,18 @@ namespace coolsynth::panel
     std::vector<DragLayer::Lit> Rack::lightUp(const std::function<bool(juce::Component&)>& passes, juce::StringArray& found, bool anyOnCard)
     {
         // a knob a full ring on its next track, a compact bar its edge, a very narrow card its outline when all its small
-        // knobs pass (D444 view 2, way C: its small knobs unchanged); only what shows, and not what an unfolded card or
-        // the box lies over
+        // knobs pass (D444 view 2, way C: its small knobs unchanged), else each small knob that passes a ring of its own
+        // (0.9.6, TODO 52); only what shows, and not what an unfolded card or the box lies over
         std::vector<DragLayer::Lit> parts;
         auto* board = dragging->getParentComponent();
         if (board == nullptr)
             return parts;
-        std::map<RackRow::Card*, std::pair<int, int>> slimCards; // its small knobs shown, and those that pass
+        struct Slim
+        {
+            int shown = 0;
+            std::vector<Knob*> passing;
+        };
+        std::map<RackRow::Card*, Slim> slimCards; // its small knobs shown, and those that pass
         const auto uncovered = [&](juce::Component& c, juce::Point<float> at)
         {
             return sectionOf(board->getComponentAt(at.roundToInt()), board) == sectionOf(&c, board);
@@ -5142,9 +5155,10 @@ namespace coolsynth::panel
                 {
                     if (auto* card = dynamic_cast<RackRow::Card*>(k->getParentComponent()))
                     {
-                        auto& count = slimCards[card];
-                        ++count.first;
-                        count.second += passes(*k) ? 1 : 0;
+                        auto& slim = slimCards[card];
+                        ++slim.shown;
+                        if (passes(*k))
+                            slim.passing.push_back(k);
                     }
                     return;
                 }
@@ -5173,8 +5187,12 @@ namespace coolsynth::panel
         for (auto* section : sections())
             if (section != knobBox.get() && showsOn(*section, board))
                 visit(*section);
-        for (const auto& [card, count] : slimCards)
-            if (count.first > 0 && (anyOnCard ? count.second > 0 : count.second == count.first) && card->getParentComponent() != nullptr)
+        for (const auto& [card, slim] : slimCards)
+        {
+            const int passed = static_cast<int>(slim.passing.size());
+            if (passed == 0 || card->getParentComponent() == nullptr)
+                continue;
+            if (anyOnCard || passed == slim.shown)
             {
                 const auto area = board->getLocalArea(card->getParentComponent(), card->area);
                 if (uncovered(*card, area.getCentre()))
@@ -5182,7 +5200,20 @@ namespace coolsynth::panel
                     parts.push_back({ DragLayer::Lit::Kind::card, area });
                     found.add(names.nameOf(*card));
                 }
+                continue;
             }
+            // some of them: each that passes a ring on the track past its own (a small knob's ring 10.5, Knob.cpp)
+            for (auto* k : slim.passing)
+            {
+                const auto middle = board->getLocalPoint(k, k->centre());
+                if (uncovered(*k, middle))
+                {
+                    constexpr float r = 10.5f + 3.0f;
+                    parts.push_back({ DragLayer::Lit::Kind::ring, juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(middle) });
+                    found.add(names.nameOf(*k));
+                }
+            }
+        }
         return parts;
     }
 
@@ -5197,7 +5228,7 @@ namespace coolsynth::panel
         lit.clear();
         outlineSource(0); // the drag lights its own (WP15 E14)
         // what can take the source (D420, D427, questions-6.html?q=2 way A); a very narrow card where some knob cannot
-        // take the source is not drawn (D444): it does not light
+        // take the source lights those that can, each a ring (0.9.6, TODO 52)
         using Reach = coolsynth::ui::ModRoutings::Reach;
         auto parts = lightUp([&](juce::Component& c)
         {

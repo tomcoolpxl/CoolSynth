@@ -1046,6 +1046,19 @@ private:
                 offered.add(r.text);
         logMessage("offered: " + offered.joinIntoString(", "));
         expect(offered.contains("LFO 1") && offered.contains("Env 2"), "the sources by the strip's words: " + offered.joinIntoString(", "));
+        {
+            // 0.9.6 (TODO 57): its groups named for a screen reader, as the Matrix's Source menu has them
+            const auto groupOf = [&rig, &base](const char* source)
+            {
+                auto* r = rig.named(juce::String(base) + "." + source);
+                return r != nullptr && r->getParentComponent() != nullptr ? r->getParentComponent()->getTitle() : juce::String("(none)");
+            };
+            expectEquals(groupOf("LFO 1"), juce::String("LFOs and random"), "LFO 1's group");
+            expectEquals(groupOf("Env 2"), juce::String("Envelopes"), "Env 2's group");
+            expectEquals(groupOf("Velocity"), juce::String("Playing"), "Velocity's group");
+            if (auto* lfo = rig.named(juce::String(base) + ".LFO 1"); lfo != nullptr && lfo->getParentComponent() != nullptr)
+                expect(AccessTree::elementOf(*lfo->getParentComponent()).role == juce::AccessibilityRole::group, "a group");
+        }
         const auto said = board.announcer().count();
         expect(rig.panel->clickForMcp(base + juce::String(".LFO 1")).startsWith("Clicked"), base + juce::String(".LFO 1"));
         rig.panel->frameNow();
