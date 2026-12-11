@@ -30,11 +30,12 @@ From left to right.
 - COOLSYNTH.
 - ‹ and ›: the sound before or after in its room; they stop at the room's ends.
 - The sound's name with a small ▾. A click opens the browser. An edited sound reads "(edited)" after its name.
+- SAVE: opens Save sound, as Ctrl+S does in the app.
 - REVERT, only while the sound is edited: each layer back as it was right after its last load, from a snapshot taken then, without asking. One undo step; the faders and locked settings stay.
 - The room, the kind and how the layers play, as `MAIN STAGE · LEAD · STACK`.
   - The last word is STACK, SPLIT or VELOCITY SPLIT and the split point; a one-layer sound has none. One of your own reads MY SOUNDS in the room's place.
 - ARP, with a lamp lit while the arp is on: a click switches the arp the Arp and Chord box shows.
-- The tempo in BPM.
+- In the app, TAP and the app's tempo in BPM: two taps set it, then the last four; the tempo drags as a knob (Shift fine, the wheel, a double-click for 120.0, Enter or Ctrl-click to type), 40 to 240, kept on this computer and through every sound. In a DAW the DAW's tempo, and no TAP.
 - The voices playing, as `3/32 VOICES`.
 - The CPU reading, as `CPU 7%`: amber from 60 %, red from 90 %. A click opens Preferences.
 - Undo and Redo, two curved arrows: as Ctrl+Z and Ctrl+Y. Dim with nothing to undo or redo; on hover each names its step.
@@ -272,13 +273,16 @@ PREFS › SAVE SOUND… opens the Save sound box over the panel.
 ## The hint line and the keys
 
 Under the panel, the hint line says what the control under the pointer is, its value and how to work it, as `A · P2 Ladder · Cutoff: 12.0 kHz · drag · Shift: fine · double-click: reset`.
-- With nothing under the pointer: `Point at a control to see what it does.`
+- With nothing under the pointer: `Point at a control to see what it does.` On the app's first start, until the first note, it says where to play, and so does the glass's empty layer B row.
+- A macro's hint names what it moves, largest first, as `Bell: 0 % · moves A · G3 VA Level 35 %, A · G1 FM2 Ratio 18 %`; with the lid open, pointing at a macro outlines those knobs.
+- In the app, KEYS, OCTAVE ‹ C4 ›, VELOCITY and HOLD at the line's right: the computer keys switched, their octave, velocity and Hold.
 - A notice stands in its place for a few seconds after something happened, as `Modulation added: Env 2 → A · P2 Ladder · Cutoff: +25 %` or a project from another CoolSynth version that cannot be opened.
 - While a library instrument loads: `Loading <instrument>…`, which the top bar's room line shows too.
 - The room line names each layer's room when the layers play two sounds, as `A MAIN STAGE · B CONSERVATORY · STACK`.
 
 The keys: five octaves from C2, played with the mouse; held keys turn orange.
-- PITCH springs back when let go, MOD stays where it is left.
+- PITCH springs back when let go, MOD stays where it is left; both follow a keyboard's bend and mod wheel.
+- In the app, each computer key's letter is printed on the piano key it plays.
 - An orange line over the keys marks the range of your keyboard, from Preferences' KEYBOARD SIZE. With a MiniLab 3 the keys move by whole octaves to keep its 25 keys in sight.
 - `▾ HIDE THE KEYS` folds them, `▸ SHOW THE KEYS` brings them back.
 
@@ -314,15 +318,17 @@ The sound list's and the layer tab's menus are under their parts above.
   - The hint line names the step with its layer and slot, as "Undo: B · P1 Ladder · Cutoff", and adds "(in layer B)" when that layer is not in view; "Nothing to undo" with none. A learned chord is a step of its own.
   - While a knob is held, Ctrl+Z, Ctrl+Y and Ctrl+V wait: "Let go of the mouse first". A held drag is one step.
   - In a DAW, Ctrl+Z and Ctrl+Y with nothing to undo or redo go to the DAW's own undo.
+- In the app, the computer keys play: A S D F G H J K L ; ' are C4 to F5, W E T Y U O P the black keys, Z and X the octave, C and V the velocity (1, 20, 40 … 120, 127), Space Hold. They go by the key's place, so AZERTY plays Q S D F … M Ù with W and X for the octave. Ctrl and Alt shortcuts, text fields, menus and boxes keep their keys; a key held while the window loses the focus is let go.
+- Ctrl+S, in the app: Save sound. In a DAW it stays the DAW's.
 - Ctrl+F: the search field, or the browser's while it is open.
 - Ctrl+C and Ctrl+V: copy and paste the slot or modulator with the focus, else the one under the pointer.
 - Tab and Shift+Tab: the next or previous control. F6 and Shift+F6: the next or previous region.
 - Ctrl+Tab and Ctrl+Shift+Tab: the next or previous tab, with the lid open.
-- On a focused knob or amount: the arrows (Shift for fine steps), Page Up and Page Down, Home and End move it; Delete resets it; Return opens the typing box.
-- Return and Space press a focused button.
+- On a focused knob or amount: the arrows (Shift for fine steps), Page Up and Page Down, Home and End move it; Delete resets it; Return opens the typing box. After a click with the mouse, the first key only shows the focus mark.
+- Return and Space press a focused button; while the computer keys play, Space presses it only while its mark shows, else Space is Hold.
 - Shift+F10 or the Menu key: the focused control's menu.
 - Escape: closes what is open, the last first (a learn, a drag, a menu, a Rename or Delete box, the knob's box, Save sound, the browser, the controller card, Preferences), and the focus goes back where it was; with nothing open and the lid closed, back one level in the sound list.
-- In the sound list, with the lid closed: Up and Down, Page Up and Page Down, Home and End, Enter to load, Backspace back. In a DAW only after a click on the list; else the keys go to the DAW.
+- In the sound list, with the lid closed: Up and Down, Page Up and Page Down, Home and End, Enter to load, Backspace back. Only after a click on the list, in the app as in a DAW; else the keys go to the computer keys or the DAW.
 - In the browser's list, its filter columns and the Matrix's list: Up and Down, Page Up and Page Down, Home and End, a letter; the row follows. In the Matrix's grid the arrows go cell to cell, empty sockets too; Enter takes a knob, then Up and Down turn it (Shift fine) and Escape lets it go.
 - In a menu: the arrows, Home and End, a letter for the next row starting with it, Enter or Space to choose; Right opens a `›` row, Left goes back; Escape or Tab closes it.
 

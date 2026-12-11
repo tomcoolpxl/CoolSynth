@@ -21,7 +21,7 @@ Get the latest `CoolSynth-Setup` installer from the [Releases page](https://gith
 
 CoolSynth runs on 64-bit Windows 10 or 11, and on Macs with Apple silicon and macOS 13 or later. The Windows files come with each release; the Mac's follow later, built on a Mac, so the Mac stays a release behind. The current Mac version is 0.9.2, unsigned.
 
-Sounds and projects saved with CoolSynth 0.8.0 or older do not load in 0.9.0 and later; those of 0.9.0 and later load in 0.9.4.
+Sounds and projects saved with CoolSynth 0.8.0 or older do not load in 0.9.0 and later; those of 0.9.0 and later load in 0.9.5.
 
 ### Windows
 
@@ -91,9 +91,9 @@ The window has a lid. Closed, it shows what you need to play: the sound, its liv
 The top bar, left to right:
 
 - ‹ and › step through the sounds of the room; a click on the sound's name opens the browser
-- while the sound reads "(edited)", **REVERT** brings it back as it was loaded
+- **SAVE** opens Save sound (in the app Ctrl+S too); while the sound reads "(edited)", **REVERT** brings it back as it was loaded
 - the room, kind and layer mode, as MAIN STAGE · LEAD · STACK
-- the arpeggiator's switch, **ARP**, then the tempo, the voices playing and the CPU load (a click opens Preferences)
+- the arpeggiator's switch, **ARP**, then in the app **TAP** and the app's tempo (drag it, or tap it in), in a DAW the DAW's tempo, then the voices playing and the CPU load (a click opens Preferences)
 - the buttons **PANIC**, which stops every sound at once, and **PREFS**, Preferences
 
 Under it, a dark glass draws each layer as its chain of blocks, sources, filters, Amp and effects, with a trace of what each block plays and the OUT meter at the end. Click a block to open the lid on its card.
@@ -155,6 +155,8 @@ In FL Studio your keys play the channel selected in the Channel Rack, and FL mov
 ## The app
 
 **PREFS > AUDIO AND MIDI SETTINGS…** chooses the sound card, its buffer size and the MIDI inputs. A keyboard plugged in plays at once; an input you switch off there stays off.
+
+Without a MIDI keyboard, the computer keyboard plays: A S D F G H J K L ; ' are C4 to F5 and W E T Y U O P the black keys, Z and X the octave, C and V the velocity, Space Hold. The keys go by their place, so AZERTY plays the same shape; each key's letter is on the piano key it plays. **KEYS** on the hint line switches them off. The app opens on Quill Tines.
 
 On its first start the app takes Windows Audio's low-latency mode at 128 samples where the sound card allows it, else its exclusive mode, else the shared mode, "Windows Audio". What you choose in the settings is kept. In the shared mode the buffer size has no effect.
 

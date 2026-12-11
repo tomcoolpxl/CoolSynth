@@ -1,12 +1,13 @@
 # Trying the app: what to look at
 
-The copy to try is `build\try\CoolSynth.exe`, 0.9.2 of 7 December: the loading, editing, Matrix and controller repairs since 0.9.0.
+The copy to try is `build\try\CoolSynth.exe`, 0.9.5 of 11 December: the computer keys, Tap and the app's tempo, the first start, Save and a macro's targets, on top of 0.9.2 to 0.9.4.
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
 Each line says what to do, then what should happen.
 
 ## The first start
 
 - Start the app: it opens 1280 wide, made smaller to fit the screen.
+- The very first start on a computer (or with `%APPDATA%\CoolSynth\plugin.options` moved away, which forgets the app's other choices too until it is put back): Quill Tines plays, and the hint line and layer B's empty row on the glass say where to play. Play one note: both lines go, and they stay gone at the next start. Was the line seen at all?
 - If this computer never saved an audio setup, Prefs > AUDIO AND MIDI SETTINGS… shows "Windows Audio (Low Latency Mode)" at 128 samples, else "Windows Audio (Exclusive Mode)", else "Windows Audio".
 - Drag the corner: the window keeps its shape.
 
@@ -16,6 +17,8 @@ The top bar:
 - ‹ and ›: the sound before or after in its room; at the room's ends nothing happens.
 - Turn any knob: the name reads "(edited)" and REVERT shows; its hint names what it brings back, "Revert: back to <sound> as loaded". Click REVERT: the sound as it was loaded, without a question, and REVERT goes.
 - ARP: its lamp lights and held notes arpeggiate; a second click stops it.
+- TAP, with ARP on: tap along to a song four times; the tempo follows and the arp with it. Drag the tempo, wheel it, double-click it (120.0), type one after Enter. Load another sound: the tempo stays. Quit and start again: it is still there.
+- SAVE and Ctrl+S: both open Save sound.
 - Play some notes: the voice count moves. PANIC: everything stops at once, tails too.
 - Click the CPU reading: Preferences opens, two columns, CoolSynth's version in its head.
 
@@ -167,6 +170,12 @@ On a card's head:
 - The Grain card has NORMALIZE too.
 
 ## The keyboard
+
+Playing from the computer keys, on your own keyboard (an AZERTY one is the one to try):
+- Click the panel's ground, then play Q S D F G H J K L M Ù and Z E T Y U O P: C4 to F5 and the black keys, the letters on the piano keys your own. W and X move the octave, C and V the velocity, Space is Hold; the hint line's right says each.
+- Hold a chord of three or four keys: which ones stop sounding? (many keyboards take only three).
+- Hold a key and Alt+Tab away: the note stops. Type in the search field: letters type, nothing plays.
+- Is a key's delay felt against a MIDI keyboard's?
 
 - Click a knob, then press Tab: an amber mark on the next control. The mark shows only after a key, never after a click.
   - Tab and Shift+Tab walk every control and go round the whole panel.

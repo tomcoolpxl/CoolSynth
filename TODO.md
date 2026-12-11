@@ -1240,6 +1240,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - ~~"Loading (0.9.2)"'s window scale read the machine's display: on the "Sound runs" runner's small one, "at three
         quarters" read 1 and "at the scale kept" 861 for 960 (D479).~~ Every test editor has a screen of its own now
         (`PanelEditor::screenForEveryEditorForTesting`, 1400 high, set before each group).
+    - Found by the 0.9.5 builder, not built:
+      - A test file edited while a build of `build\` ran was not compiled again by the next build (its object newer
+        than the file); a `touch` of the file did it. A change that seems to do nothing may be such a stale object.
+      - The room line has no short form: with SAVE, a two-sound line with a velocity split is cut with an ellipsis
+        (REVISIT). A shorter layer mode ("VEL SPLIT") or dropping the kind first was not tried.
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),

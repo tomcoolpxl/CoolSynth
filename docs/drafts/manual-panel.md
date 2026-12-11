@@ -34,7 +34,11 @@ Notices stand on the same line for a while:
 - A controller found and set up, a MIDI learn's progress, a mapping removed.
 - A project or sound saved with an older or newer CoolSynth, which cannot be opened. Projects and sounds from 0.8.0 and older do not open.
 
-With nothing under the mouse it reads "Point at a control to see what it does."
+With nothing under the mouse it reads "Point at a control to see what it does." On the app's very first start it says where to play instead, until the first note.
+
+A macro's line names what it moves: "Bell: 0 % · moves A · G3 VA Level 35 %, A · G1 FM2 Ratio 18 %". With the lid open, pointing at a macro outlines those knobs.
+
+In the app, its right end holds Keys, Octave, Velocity and Hold, for the computer keys.
 
 ## The top bar
 
@@ -42,10 +46,11 @@ From the left:
 - COOLSYNTH.
 - ‹ and ›: the sound before or after this one in its room. They stop at the room's ends.
 - The sound's name with a small ▾; a click opens the browser. An edited sound reads "(edited)" after its name.
+- Save: opens Save sound; in the app Ctrl+S does too.
 - Revert, only while the sound is edited: each layer again as it was right after its last load, without asking. Ctrl+Z takes it back.
 - Its room, its kind and how the layers play: "Main Stage · Lead · Stack", "Split", "Velocity split" with the split point. A one-layer sound ends after its kind; one of your own reads "My Sounds" in the room's place.
 - Arp, with a lamp lit while the arp is on: a click switches the arp the Arp and Chord box shows.
-- The tempo in BPM: the host's, or the app's.
+- The tempo in BPM: the host's, or the app's. In the app it is yours, kept through every sound: drag it, double-click for 120, Enter to type one, or tap it in with Tap beside it.
 - The voices playing of those allowed, "3/32 voices".
 - The CPU load, amber from 60 % and red from 90 %. A click opens Preferences.
 - Undo and Redo, two curved arrows, as Ctrl+Z and Ctrl+Y; dim with nothing to undo or redo. Point at one to see its step.
@@ -164,6 +169,9 @@ With Prefs > Keyboard size set, an orange line over the keys marks your keyboard
 Pitch and Mod, left of the keys, are a bend wheel and a mod wheel for the mouse.
 - Drag either up or down. Pitch springs back to the middle when let go; Mod stays.
 - The hint line reads "Pitch bend: +1.5 st", by the bend range of the layer in view, and "Mod wheel: 35 %".
+- Both follow your keyboard's bend and mod wheel.
+
+In the app the computer keys play, as in Ableton Live: A S D F G H J K L ; ' from C4, W E T Y U O P the black keys, Z and X the octave, C and V the velocity, Space Hold. They go by the key's place, so AZERTY plays the same shape, and each key's letter is printed on the piano key it plays.
 
 "▾ Hide the keys" at the hint line's right folds the keys and the strips away; "▸ Show the keys" brings them back.
 
@@ -446,6 +454,7 @@ The other menus:
 - Ctrl+Z and Ctrl+Y: undo and redo. Some DAWs keep Ctrl+Z for themselves; with nothing to undo or redo, CoolSynth hands the key to the DAW.
   - The hint line says what was undone and where, "Undo: B · P1 Ladder · Cutoff (in layer B)".
   - While you hold a knob, they wait until you let go.
+- Ctrl+S, in the app: Save sound. In a DAW it is the DAW's.
 - Ctrl+F: the search box, or the browser's while it is open.
 - Ctrl+C and Ctrl+V: copy and paste the slot or modulator with the keys, else the one under the pointer.
 - Tab and Shift+Tab: the next or previous control, round the whole panel. F6 and Shift+F6: the next or previous region (Top bar, Picture, Macros, Global, then the sound list and the Arp box, or the tabs, the rows of cards, the effects, the sources and the modulator row, then the keys).

@@ -33,7 +33,9 @@ the current state.
   the host's preset field); the Mac stays on 0.9.2. 0.9.4 is the first sound release since the new interface,
   Windows only, the interface unchanged (D473): TODO 58's 17 knob repairs and Pure Sub's Punch, Acid's comment, a
   Grain note's cloud starting full (an engine change), the renderer's real reason, a bounce waiting a minute for an
-  instrument. The instruments are still the 0.3.0 zips.
+  instrument. 0.9.5 is a UI release, Windows only, nothing of the sound (D474): the computer keyboard plays in the
+  app by key position, the app's tempo with TAP, the opening on Quill Tines, a macro's targets in its hint, SAVE and
+  Ctrl+S, the strips following a keyboard's wheels. The instruments are still the 0.3.0 zips.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
   `external/coolsynth-engine` (D265), shared with the planned CoolSynth 808. Its `src/synth`, `src/diagnostics`,
   circuit netlists (`tools/tr808`, `tools/kick808`, `tools/kick909`) and its own tests are there; paths below
@@ -58,7 +60,7 @@ the current state.
 - In a DAW (D216, `docs/design/CONTROLLERS.md`): the host's own mapping comes first. The first eight parameters are
   the sound's 8 macros (D380), then glide, Brightness, Space and the master volume; the CLAP's remote control pages
   are the macros, then every filled card of both layers and the master effects in pages of 8 (D447); a note reaching CoolSynth by two routes within 3 ms plays once (`src/midi/DuplicateNoteFilter.h`).
-- A new CoolSynth starts on Main Stage's Reese (D212). Stop ends every sound (All Sound Off, after a 3 ms fade).
+- A new CoolSynth starts on Atelier's Quill Tines (0.9.5, D474; Main Stage's Reese before, D212). Stop ends every sound (All Sound Off, after a 3 ms fade).
 - The app has an MCP server (D225, `src/mcp`): switched on in Prefs, on `http://127.0.0.1:47613/mcp`, registered
   for this project with `claude mcp add --transport http coolsynth http://127.0.0.1:47613/mcp`. Use it to read and set
   the running app while guiding a test, instead of asking the user to turn knobs. `read_screen` gives the panel as

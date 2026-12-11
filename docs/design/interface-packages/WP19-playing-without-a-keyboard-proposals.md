@@ -228,3 +228,13 @@ Contrast, lowest per kind (new words must reach 4.5 to 1):
 - New caps (KEYS, TAP): 8.47 Graphite, 12.43 Silver.
 - The glass's new words: 11.31 (amber), 13.42 (ink).
 - Preferences' new label 11.77 and 10.37; its says line 4.79 and 5.54.
+
+## Found out, by the builder (0.9.5)
+
+- Built in 0.9.5 as picked (D474): Part 1 A, Part 2 A, Part 3 B.
+- JUCE hands a key press its virtual key, never the key's place. The places are scan codes; Windows' MapVirtualKeyExW turns each into the layout's key, so AZERTY plays the same shape. The tests use a US and a French table; no real AZERTY keyboard was tried.
+- A key held while the window loses the focus is let go; the first key after a mouse click only shows the focus mark, and Space is Hold unless that mark shows.
+- Measured on the panel's own picture, both looks the same:
+  - TAP at x 799, 45 wide, 8 before the tempo at 852; its word's baseline and ARP's agree (0.00).
+  - The opening line's ink from x 61 (glass 17 + 44) to 631, its middle at 146 (the drawing 17 + 617 = 634, 146.2).
+- SAVE (K12) came after these drawings, 8 after "›" at x 449, 53 wide. The room line loses 61 px more than Part 2 A's 199: the worst room line is now cut with an ellipsis, its whole words on the hint line.
