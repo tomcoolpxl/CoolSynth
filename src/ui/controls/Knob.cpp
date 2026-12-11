@@ -460,15 +460,15 @@ namespace coolsynth::controls
     {
         // the dot runs on the first ring's track (drawKnobMoving), a small knob's on its ring's, 10.5 (D422, D444): a pixel
         // of travel is 1 / (radius * 1.5 pi) of the range
-        const float travel = (isSmall(size) ? 10.5f : size * 0.5f - 11.0f + 7.5f) * juce::MathConstants<float>::pi * 1.5f;
+        const float trackLength = (isSmall(size) ? 10.5f : size * 0.5f - 11.0f + 7.5f) * juce::MathConstants<float>::pi * 1.5f;
         std::optional<float> now;
         if (live.has_value() && binding.parameter != nullptr)
         {
             const float v = juce::jlimit(0.0f, 1.0f, *live);
-            if (std::abs(v - value()) * travel > 1.0f)
+            if (std::abs(v - value()) * trackLength > 1.0f)
                 now = v;
         }
-        const bool same = now.has_value() == shownLive.has_value() && (! now.has_value() || std::abs(*now - *shownLive) * travel < 0.5f);
+        const bool same = now.has_value() == shownLive.has_value() && (! now.has_value() || std::abs(*now - *shownLive) * trackLength < 0.5f);
         if (same)
             return false;
         shownLive = now;

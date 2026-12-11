@@ -194,8 +194,8 @@ namespace coolsynth::parameters::v3
         class RoutingAmountParameter : public coolsynth::parameters::FloatParameter
         {
         public:
-            RoutingAmountParameter(const juce::String& id, const juce::String& name)
-                : FloatParameter(makeId(id), name, juce::NormalisableRange<float> { -1.0f, 1.0f }, 0.0f,
+            RoutingAmountParameter(const juce::String& id, const juce::String& label)
+                : FloatParameter(makeId(id), label, juce::NormalisableRange<float> { -1.0f, 1.0f }, 0.0f,
                                  juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return routingAmountText(v); }))
             {
             }
@@ -555,9 +555,9 @@ namespace coolsynth::parameters::v3
     {
     }
 
-    bool MacroParameter::setSoundName(const juce::String& name)
+    bool MacroParameter::setSoundName(const juce::String& given)
     {
-        const auto trimmed = name.trim();
+        const auto trimmed = given.trim();
         const juce::SpinLock::ScopedLockType lock(nameLock);
         if (trimmed == soundName)
             return false;
@@ -567,14 +567,14 @@ namespace coolsynth::parameters::v3
 
     juce::String MacroParameter::getName(int maximumStringLength) const
     {
-        juce::String name;
+        juce::String named;
         {
             const juce::SpinLock::ScopedLockType lock(nameLock);
-            name = soundName;
+            named = soundName;
         }
-        if (name.isEmpty())
+        if (named.isEmpty())
             return coolsynth::parameters::FloatParameter::getName(maximumStringLength);
-        return (prefix + name).substring(0, maximumStringLength);
+        return (prefix + named).substring(0, maximumStringLength);
     }
 
     std::unique_ptr<juce::AudioParameterFloat> makeMacroParameter(int oneBasedMacro)

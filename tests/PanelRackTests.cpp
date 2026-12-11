@@ -148,10 +148,10 @@ public:
                         for (std::size_t i = 0; i < slots.size(); ++i)
                         {
                             const auto owner = slots[i].code.startsWith("F") ? juce::String("M") : l;
-                            const auto name = "card." + owner + "." + slots[i].code;
-                            auto* card = map.find(name);
-                            expect(card != nullptr && shownWithin(card, &board) == ! (row == 2 && view.effectsFolded), juce::String(sound) + ": " + name);
-                            const auto said = valueOf(map, name);
+                            const auto nameText = "card." + owner + "." + slots[i].code;
+                            auto* card = map.find(nameText);
+                            expect(card != nullptr && shownWithin(card, &board) == ! (row == 2 && view.effectsFolded), juce::String(sound) + ": " + nameText);
+                            const auto said = valueOf(map, nameText);
                             if (slots[i].empty)
                                 expect(said.startsWith("empty slot, " + slots[i].code + " empty"), juce::String(sound) + ": " + said);
                             else
@@ -336,10 +336,10 @@ public:
                     const auto settings = mk::settingsOf(state, kind == 0 ? mk::Kind::source : kind == 1 ? mk::Kind::filter : mk::Kind::effect, prefix, type);
                     std::vector<mk::Setting> all(settings.main.begin(), settings.main.end());
                     all.insert(all.end(), settings.rest.begin(), settings.rest.end());
-                    const auto parameterOf = [&](const juce::String& name) -> juce::RangedAudioParameter*
+                    const auto parameterOf = [&](const juce::String& nameText) -> juce::RangedAudioParameter*
                     {
                         for (const auto& s : all)
-                            if (s.name == name)
+                            if (s.name == nameText)
                                 return state.getParameter(s.id);
                         return nullptr;
                     };
@@ -689,9 +689,9 @@ public:
         {
             // the first reading after a card is set up once read the last reading, still empty, out of its bounds (a
             // Debug assertion box); each step below sets a card up again and reads its screen at once
-            const auto choose = [&map](const juce::String& name, const juce::String& choice, juce::String& said)
+            const auto choose = [&map](const juce::String& nameText, const juce::String& choice, juce::String& said)
             {
-                auto* list = dynamic_cast<coolsynth::panel::Choosable*>(map.find(name));
+                auto* list = dynamic_cast<coolsynth::panel::Choosable*>(map.find(nameText));
                 return list != nullptr && list->choose(choice, said);
             };
             expect(map.find("card.A.G2.type") != nullptr && rack.viewOf(0, 1).code == "G2", "G2 is the sources' second card");
@@ -1926,7 +1926,7 @@ public:
 
         beginTest("A compact bar's long list value or blend takes the user's short form where its full text does not fit the bar (D439); the hint line has it whole");
         {
-            auto& state = synth->getValueTreeState();
+            auto& tree = synth->getValueTreeState();
             // The bar of a setting on one of layer A's compact cards, by the setting's name, and its words
             const auto barOf = [&](const juce::String& code, const juce::String& setting) -> std::pair<juce::Component*, BarWords>
             {
@@ -2002,7 +2002,7 @@ public:
             synth->setCurrentProgram(presetNumber("Supersaw"));
             panel->frameNow();
             const auto g1 = model.slotsOf(0, 0)[0];
-            auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(g1.typeId));
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(tree.getParameter(g1.typeId));
             expect(type != nullptr, "G1's type");
             for (const auto& c : cases)
             {
@@ -2010,7 +2010,7 @@ public:
                     break;
                 expect(type->choices.indexOf(c.type) >= 0, juce::String("a ") + c.type + " card");
                 model.setSlotType(0, 0, 0, type->choices.indexOf(c.type));
-                auto* p = state.getParameter(g1.typeId.upToLastOccurrenceOf(".", false, false) + ".p" + juce::String(c.param));
+                auto* p = tree.getParameter(g1.typeId.upToLastOccurrenceOf(".", false, false) + ".p" + juce::String(c.param));
                 expect(p != nullptr, juce::String(c.type) + "'s " + c.setting);
                 if (p == nullptr)
                     continue;
@@ -2098,10 +2098,10 @@ public:
 
         beginTest("Every slot filled, every card with its little screen (D381): nothing paints when nothing changes; a frame's cost");
         {
-            auto& state = synth->getValueTreeState();
+            auto& tree = synth->getValueTreeState();
             const auto fill = [&](int section, int slot, const juce::String& type)
             {
-                auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(model.slotsOf(section, 0)[static_cast<std::size_t>(slot)].typeId));
+                auto* choice = dynamic_cast<juce::AudioParameterChoice*>(tree.getParameter(model.slotsOf(section, 0)[static_cast<std::size_t>(slot)].typeId));
                 if (choice != nullptr)
                     model.setSlotType(0, section, slot, choice->choices.indexOf(type));
             };
@@ -2116,13 +2116,13 @@ public:
                 fill(3, i, effects[i]);
             panel->frameNow();
             board.setShowingForTesting(true);
-            double now = 100.0;
-            const auto frame = [&] { now += 1.0 / 60.0; board.frame(now); };
-            frame();
-            frame();
+            double clock = 100.0;
+            const auto nextFrame = [&] { clock += 1.0 / 60.0; board.frame(clock); };
+            nextFrame();
+            nextFrame();
             const int before = repaints.asked();
             for (int i = 0; i < 20; ++i)
-                frame();
+                nextFrame();
             expectEquals(repaints.asked(), before, "every slot filled: no repaint asked for in twenty quiet frames");
             board.setShowingForTesting(false);
             auto* knob = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1"));
@@ -2216,10 +2216,10 @@ public:
         expect(screen.contains("RACK: the rack of layer A:"), "the rack as text");
         expect(screen.contains("G1 VA (open, 10 more): Shape Saw, Unison 7, Detune 50 ct"), "G1 with its four values");
         expect(screen.contains("F1 Delay (whole, 2 more): Time 375 ms"), "the master's F1, its size in a word (WP06 effects row)");
-        for (const char* name : { "card.A.G1", "card.A.G1.type", "card.A.G1.more", "card.A.G1.compact", "card.A.G1.knob.1", "card.A.G1.knob.1.name",
+        for (const char* nameText : { "card.A.G1", "card.A.G1.type", "card.A.G1.more", "card.A.G1.compact", "card.A.G1.knob.1", "card.A.G1.knob.1.name",
                                   "card.A.G1.bar.1", "card.A.G2", "card.A.G2.type", "card.A.AMP", "card.A.NOTES.knob.2", "card.M.F1.knob.1", "card.A.I1",
                                   "rack.A.sources", "rack.A.filters", "rack.A.effects", "box", "box.close", "box.matrix", "box.reset" })
-            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+            expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
 
         // a knob by a value, one undo puts it back
         auto* detune = state.getParameter("pA.g1.p4");
@@ -2268,8 +2268,8 @@ public:
         {
             auto drag = [&](const juce::String& args) { return call(R"({"name":"drag","arguments":)" + args + "}"); };
             screen = readScreen();
-            for (const char* name : { "macro.1.name", "macro.8.name", "source.env2", "source.glfo1" })
-                expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+            for (const char* nameText : { "macro.1.name", "macro.8.name", "source.env2", "source.glfo1" })
+                expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
             auto answer = drag(R"({"from":"source.env2","onto":"card.A.G1.knob.3","drop":false})");
             expect(firstTextOf(answer).startsWith("In the air: dragging") && firstTextOf(answer).contains("over card.A.G1.knob.3"), firstTextOf(answer));
             screen = readScreen();
@@ -2452,8 +2452,8 @@ public:
         using coolsynth::panel::effectsRow::Size;
         // the page's cards as it measures them, rounded up (build/wp06fx-measure/): narrow Delay, Reverb, LoFi, Flanger,
         // Room, Pitch and Stutter 222, Chorus and EQ 170, Drive 145, Phaser and Compressor by their heads
-        const std::map<juce::String, float> narrow { { "Delay", 222 }, { "Reverb", 222 }, { "LoFi", 222 }, { "Flanger", 222 }, { "Room", 222 },
-                                                     { "Pitch", 222 }, { "Stutter", 222 }, { "Chorus", 170 }, { "EQ", 170 }, { "Drive", 145 },
+        const std::map<juce::String, float> narrow { { "Delay", 222.0f }, { "Reverb", 222.0f }, { "LoFi", 222.0f }, { "Flanger", 222.0f }, { "Room", 222.0f },
+                                                     { "Pitch", 222.0f }, { "Stutter", 222.0f }, { "Chorus", 170.0f }, { "EQ", 170.0f }, { "Drive", 145.0f },
                                                      { "Phaser", 152 }, { "Compressor", 176 } };
         for (const auto& row : pageRows())
         {
@@ -2653,11 +2653,11 @@ public:
                 return;
             if (auto* knob = dynamic_cast<Knob*>(&c); knob != nullptr && knob->look().size < 30.0f)
             {
-                if (const auto name = map.nameOf(*knob); name.startsWith("card.M.F1."))
+                if (const auto nameText = map.nameOf(*knob); nameText.startsWith("card.M.F1."))
                 {
                     ++shown;
                     if (knob->parameter() != nullptr && rack.routings().reach(rack.layer(), step, knob->parameter()->getParameterID()) == Reach::yes)
-                        want.add(name);
+                        want.add(nameText);
                 }
                 return;
             }
@@ -3057,19 +3057,19 @@ public:
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         expect(panel->clickForMcp("lid").startsWith("Clicked"));
         panel->frameNow();
-        for (const char* name : { "card.A.G1.lamp", "card.A.P2.lamp", "card.M.F1.lamp", "card.M.F2.lamp" })
-            expect(map.find(name) != nullptr && shownWithin(map.find(name), &board), juce::String(name) + " shown");
-        for (const char* name : { "card.A.AMP.lamp", "card.A.NOTES.lamp", "card.A.G2.lamp" })
-            expect(map.find(name) == nullptr, juce::String(name) + ": none (no switch, or an empty slot)");
-        for (const char* name : { "card.A.AMP", "card.A.NOTES" })
-            if (auto* card = map.find(name))
+        for (const char* nameText : { "card.A.G1.lamp", "card.A.P2.lamp", "card.M.F1.lamp", "card.M.F2.lamp" })
+            expect(map.find(nameText) != nullptr && shownWithin(map.find(nameText), &board), juce::String(nameText) + " shown");
+        for (const char* nameText : { "card.A.AMP.lamp", "card.A.NOTES.lamp", "card.A.G2.lamp" })
+            expect(map.find(nameText) == nullptr, juce::String(nameText) + ": none (no switch, or an empty slot)");
+        for (const char* nameText : { "card.A.AMP", "card.A.NOTES" })
+            if (auto* card = map.find(nameText))
             {
                 // D446: no lamp drawn in the head either (the Notes card's Own arp lens is off on Supersaw)
                 const int lampPixels = pixelsLike(board, *card, card->getLocalBounds().withHeight(26), colours.lampOn);
-                expectEquals(lampPixels, 0, juce::String(name) + ": no lit lamp in its head");
+                expectEquals(lampPixels, 0, juce::String(nameText) + ": no lit lamp in its head");
             }
             else
-                expect(false, juce::String(name) + " shown");
+                expect(false, juce::String(nameText) + " shown");
 
         // one card's lamp: on, a click off, its look, its words, undone; two clicks two undo steps
         const auto lampOf = [&](const juce::String& card) { return map.find(card + ".lamp"); };

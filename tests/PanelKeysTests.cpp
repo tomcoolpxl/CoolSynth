@@ -234,8 +234,8 @@ private:
         expect(rig.press("Return") && compactWords() != before, "a card's compact arrow: " + compactWords());
         rig.focusOn("card.A.P1.compact");
         expect(rig.press("Space") && compactWords() == before, "and back");
-        if (auto* name = dynamic_cast<coolsynth::panel::Clickable*>(rig.named("card.A.P1.knob.1.name")))
-            name->click();
+        if (auto* nameText = dynamic_cast<coolsynth::panel::Clickable*>(rig.named("card.A.P1.knob.1.name")))
+            nameText->click();
         rig.panel->frameNow();
         expect(rig.board().rack().box().isOpen(), "the knob's box open");
         if (auto* knobName = rig.named("card.A.P1.knob.1.name"))
@@ -273,16 +273,16 @@ private:
     {
         beginTest("Pictures: the mark on a cap, a macro knob, a card knob, a small knob, a glass block, in both looks");
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto shoot = [&](const juce::String& name, const juce::String& file, bool lid, int theme)
+        const auto shoot = [&](const juce::String& nameText, const juce::String& file, bool lid, int theme)
         {
             if (lid)
                 rig.openLid(0);
             else
                 rig.closeLid();
-            rig.focusOn(name);
+            rig.focusOn(nameText);
             auto& board = rig.board();
             auto& mark = board.focusMark();
-            expect(mark.isVisible(), "the mark round " + name);
+            expect(mark.isVisible(), "the mark round " + nameText);
             const auto area = mark.getBounds().expanded(18).getIntersection(board.getLocalBounds());
             auto image = board.createComponentSnapshot(area, true, 3.0f);
             const auto out = folder.getChildFile("panel-focus-" + file + (theme == 1 ? "-silver" : "") + ".png");
@@ -368,13 +368,13 @@ private:
     KEYS_TEST_APART void knobKeys(Rig& rig)
     {
         beginTest("A knob: an arrow 1/50, Shift 1/500, a Page key 1/10, Home and End its ends, Delete its default");
-        const auto name = plainKnob(rig);
-        auto* knob = dynamic_cast<Knob*>(rig.named(name));
+        const auto nameText = plainKnob(rig);
+        auto* knob = dynamic_cast<Knob*>(rig.named(nameText));
         expect(knob != nullptr, "a plain knob on P1");
         if (knob == nullptr)
             return;
         auto* p = knob->parameter();
-        rig.focusOn(name);
+        rig.focusOn(nameText);
         expect(rig.press("Home") && p->getValue() == 0.0f, "Home: its minimum");
         expect(rig.press("Up") && near(p->getValue(), 0.02f) < 1.0e-4f, "Up: 1/50, " + juce::String(p->getValue()));
         expect(rig.press("Right") && near(p->getValue(), 0.04f) < 1.0e-4f, "Right raises too");
@@ -387,7 +387,7 @@ private:
         expect(! rig.press("Ctrl+Up") && ! rig.press("a"), "Ctrl+Up and a letter are not its keys");
 
         beginTest("Ten quick arrows are one undo step");
-        rig.focusOn(name);
+        rig.focusOn(nameText);
         const float from = p->getValue();
         for (int i = 0; i < 10; ++i)
             (void) rig.keys->press(*KeyRouter::parse(from > 0.5f ? "Down" : "Up"));
@@ -400,8 +400,8 @@ private:
     KEYS_TEST_APART void knobValueAndEvents(Rig& rig)
     {
         beginTest("A knob to a screen reader: its text, its place, range 0 to 1 by the arrow's step; settable; one value event per key, none from the host");
-        const auto name = plainKnob(rig);
-        auto* knob = dynamic_cast<Knob*>(rig.named(name));
+        const auto nameText = plainKnob(rig);
+        auto* knob = dynamic_cast<Knob*>(rig.named(nameText));
         if (knob == nullptr)
             return;
         auto* p = knob->parameter();
@@ -424,7 +424,7 @@ private:
         p->setValueNotifyingHost(0.7f);
         rig.panel->frameNow();
         expectEquals(knob->valueEventsRaised(), before, "a host's change raises no value event");
-        rig.focusOn(name);
+        rig.focusOn(nameText);
         expect(rig.press("Up"));
         expectEquals(knob->valueEventsRaised(), before + 1, "a key's change raises one");
         rig.panel->frameNow();
@@ -463,24 +463,24 @@ private:
     {
         beginTest("A compact bar, Balance, a step bar, Pitch and Mod take the keys and give their value as a knob does");
         auto& state = rig.synth->getValueTreeState();
-        const auto keyed = [&](const juce::String& name, juce::RangedAudioParameter* p, float step)
+        const auto keyed = [&](const juce::String& nameText, juce::RangedAudioParameter* p, float step)
         {
-            auto* c = rig.named(name);
-            expect(c != nullptr && c->getWantsKeyboardFocus(), name + " takes the keys");
+            auto* c = rig.named(nameText);
+            expect(c != nullptr && c->getWantsKeyboardFocus(), nameText + " takes the keys");
             if (c == nullptr || p == nullptr)
                 return;
             focus::moveTo(*c, focus::How::keys);
-            expect(rig.press("Home") && p->getValue() == 0.0f, name + ": Home");
-            expect(rig.press("Up") && near(p->getValue(), step) < 1.0e-3f, name + ": Up, " + juce::String(p->getValue()));
-            expect(rig.press("End") && p->getValue() == 1.0f, name + ": End");
-            expect(rig.press("Delete") && near(p->getValue(), p->getDefaultValue()) < 1.0e-3f, name + ": Delete");
+            expect(rig.press("Home") && p->getValue() == 0.0f, nameText + ": Home");
+            expect(rig.press("Up") && near(p->getValue(), step) < 1.0e-3f, nameText + ": Up, " + juce::String(p->getValue()));
+            expect(rig.press("End") && p->getValue() == 1.0f, nameText + ": End");
+            expect(rig.press("Delete") && near(p->getValue(), p->getDefaultValue()) < 1.0e-3f, nameText + ": Delete");
             auto handler = c->createAccessibilityHandler();
             auto* value = handler != nullptr ? handler->getValueInterface() : nullptr;
-            expect(value != nullptr && ! value->isReadOnly() && value->getRange().isValid(), name + ": a settable range");
+            expect(value != nullptr && ! value->isReadOnly() && value->getRange().isValid(), nameText + ": a settable range");
             if (value != nullptr)
             {
                 value->setValue(1.0);
-                expect(p->getValue() == 1.0f, name + ": setValue");
+                expect(p->getValue() == 1.0f, nameText + ": setValue");
                 (void) rig.press("Delete");
             }
         };
@@ -524,8 +524,8 @@ private:
     {
         beginTest("An amount: 1 % an arrow, 0.1 % with Shift, 10 % a Page key, -100 % and +100 %, Delete 0 %; range -1 to 1");
         namespace sv3 = coolsynth::synth::v3;
-        const auto name = plainKnob(rig);
-        auto* knob = dynamic_cast<Knob*>(rig.named(name));
+        const auto nameText = plainKnob(rig);
+        auto* knob = dynamic_cast<Knob*>(rig.named(nameText));
         if (knob == nullptr)
             return;
         auto& routings = rig.synth->getModRoutings();
@@ -567,7 +567,7 @@ private:
             }
         };
         // the knob's box
-        if (auto* knobName = dynamic_cast<coolsynth::panel::Clickable*>(rig.named(name + ".name")))
+        if (auto* knobName = dynamic_cast<coolsynth::panel::Clickable*>(rig.named(nameText + ".name")))
             knobName->click();
         rig.panel->frameNow();
         expect(rig.board().rack().box().isOpen(), "the knob's box open");
@@ -984,7 +984,7 @@ private:
         }
         // the browser from the sound's name
         rig.focusOn("sound.name");
-        auto* name = rig.named("sound.name");
+        auto* nameText = rig.named("sound.name");
         (void) rig.press("Return");
         expect(board.browser().showing(), "Return on the sound's name opens the browser");
         if (board.browser().showing())
@@ -996,7 +996,7 @@ private:
             expectEquals(AccessTree::elementOf(board.browser()).name, juce::String("Sound browser"));
             expect(AccessTree::elementOf(board.browser()).role == juce::AccessibilityRole::dialogWindow, "a dialog window");
             (void) rig.press("Escape");
-            expect(! board.browser().showing() && focus::current() == name, "Escape: closed, the focus back on the sound's name: " + nameOf(rig, focus::current()));
+            expect(! board.browser().showing() && focus::current() == nameText, "Escape: closed, the focus back on the sound's name: " + nameOf(rig, focus::current()));
         }
         // Save sound
         rig.focusOn("sound.name");
@@ -1004,14 +1004,14 @@ private:
         rig.panel->frameNow();
         checkDialog(rig, board.saveSound(), "Save sound");
         (void) rig.press("Escape");
-        expect(! board.saveSound().showing() && focus::current() == name, "Escape: closed, the focus back: " + nameOf(rig, focus::current()));
+        expect(! board.saveSound().showing() && focus::current() == nameText, "Escape: closed, the focus back: " + nameOf(rig, focus::current()));
         // a small box
         rig.focusOn("sound.name");
         board.smallBox().showDelete("Supersaw", board.getLocalBounds().toFloat().withSizeKeepingCentre(200.0f, 40.0f), [] {});
         rig.panel->frameNow();
         checkDialog(rig, board.smallBox(), "Delete sound");
         (void) rig.press("Escape");
-        expect(! board.smallBox().showing() && focus::current() == name, "Escape: closed, the focus back: " + nameOf(rig, focus::current()));
+        expect(! board.smallBox().showing() && focus::current() == nameText, "Escape: closed, the focus back: " + nameOf(rig, focus::current()));
     }
 
     KEYS_TEST_APART void modulateWith(Rig& rig)

@@ -139,8 +139,6 @@ namespace coolsynth::ui
         [[nodiscard]] std::int64_t mainTurnCount() const noexcept { return mainTurns; }
         [[nodiscard]] std::int64_t pageTurnCount() const noexcept { return pageTurns; }
         void pressMain();
-        /** The old screen's knob 5 (its live pages and a slot's pages of four); the tests and the old parts only. */
-        void turnPageKnob(int steps);
         /** The old screen's knobs 1-4 and 6-8; the tests and the old parts only. A controller's knobs are below. */
         void turnKnob(int knob, int steps, bool fine);
         /** A controller's knob 1-8 turned `counts` (D200): about 40 to a quarter turn on a MiniLab. A number moves a

@@ -1144,7 +1144,7 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<Bar>> bars;
     };
 
-    ModulatorRow::ModulatorRow(Context c, Rack& r, bool effectsPlace) : Section(std::move(c)), rack(r), inEffectsPlace(effectsPlace)
+    ModulatorRow::ModulatorRow(Context c, Rack& r) : Section(std::move(c)), rack(r)
     {
         picture = std::make_unique<Picture>(*this);
         addChildComponent(*picture);
@@ -1162,17 +1162,7 @@ namespace coolsynth::panel
         arrow->setTitle("Modulator row"); // WP12
         foldLine->setTitle("Modulator row");
         picture->setAccessible(false); // it only moves (WP12)
-        if (inEffectsPlace)
-        {
-            arrow->setTitle("Back to effects");
-            // the row's own arrow beside the source's name gives the effects their place back, as a second click on the
-            // chip does (D398)
-            arrow->onClick = [this] { rack.showEffectsAgain(); };
-            arrow->setHelpText("Modulator" + dot + "click: back to effects");
-            rack.map().add("modrow.arrow", *arrow, [] { return juce::String("arrow, the source's settings where the effects are (a click gives the effects their place back)"); });
-        }
-        else
-            rack.map().add("modrow.fold", *arrow, [this] { return juce::String("fold, the modulator row ") + (folded ? "folded to its line (a click shows it)" : "shown (a click folds it)"); });
+        rack.map().add("modrow.fold", *arrow, [this] { return juce::String("fold, the modulator row ") + (folded ? "folded to its line (a click shows it)" : "shown (a click folds it)"); });
     }
 
     ModulatorRow::~ModulatorRow()
@@ -1213,20 +1203,18 @@ namespace coolsynth::panel
     void ModulatorRow::place(float atTop, bool foldedNow)
     {
         top = atTop;
-        folded = foldedNow && ! inEffectsPlace;
+        folded = foldedNow;
         rack.map().remove(*foldLine);
         // the row itself, for its menu (WP11): `modrow`, the one in view
         rack.map().remove(*this);
-        if (inEffectsPlace || ! folded)
+        if (! folded)
             rack.map().add("modrow", *this, [this]
             {
                 return "the modulator row, " + (shown != nullptr ? shown->name : juce::String("no source"))
                        + (coolsynth::ui::clip::Spot::ofSource(shown != nullptr ? shown->key : juce::String(), rack.layer()).has_value()
                               ? " (a right-click opens its menu: Copy, Paste, Reset)" : juce::String());
             });
-        if (inEffectsPlace)
-            ;
-        else if (folded)
+        if (folded)
             rack.map().add("modrow.fold", *foldLine, [] { return juce::String("fold, the modulator row folded to its line (a click shows it)"); });
         else
             rack.map().add("modrow.fold", *arrow, [] { return juce::String("fold, the modulator row shown (a click folds it)"); });

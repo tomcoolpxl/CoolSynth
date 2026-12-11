@@ -176,10 +176,10 @@ public:
         auto& map = board.map();
         auto& menu = board.menu();
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        for (const auto* name : { "card.A.P2.knob.1", "macro.1" })
+        for (const auto* nameText : { "card.A.P2.knob.1", "macro.1" })
         {
-            auto* k = dynamic_cast<Knob*>(map.find(name));
-            expect(k != nullptr && k->parameter() != nullptr, name);
+            auto* k = dynamic_cast<Knob*>(map.find(nameText));
+            expect(k != nullptr && k->parameter() != nullptr, nameText);
             if (k == nullptr || k->parameter() == nullptr)
                 continue;
             auto& p = *k->parameter();
@@ -187,11 +187,11 @@ public:
             const float away = start < 0.5f ? start + 0.3f : start - 0.3f;
             k->setFromOutside(away);
             k->mouseDoubleClick(mouseOn(*k, k->numberArea().getCentre(), juce::ModifierKeys::leftButtonModifier, 2));
-            expect(! k->typing(), juce::String(name) + ": a double-click on its number opens no typing box");
-            expectWithinAbsoluteError(p.getValue(), start, 1.0e-4f, juce::String(name) + ": a double-click on its number resets");
+            expect(! k->typing(), juce::String(nameText) + ": a double-click on its number opens no typing box");
+            expectWithinAbsoluteError(p.getValue(), start, 1.0e-4f, juce::String(nameText) + ": a double-click on its number resets");
             k->setFromOutside(away);
             k->mouseDoubleClick(mouseOn(*k, k->centre(), juce::ModifierKeys::leftButtonModifier, 2));
-            expectWithinAbsoluteError(p.getValue(), start, 1.0e-4f, juce::String(name) + ": on its body as before");
+            expectWithinAbsoluteError(p.getValue(), start, 1.0e-4f, juce::String(nameText) + ": on its body as before");
             expect(k->hint(true).contains(dot + "double-click: reset") && ! k->hint(true).contains("type a value"), "its number's hint: " + k->hint(true));
             expect(k->hintAt(k->numberArea().getCentre()).contains("double-click: reset"), k->hintAt(k->numberArea().getCentre()));
 
@@ -199,7 +199,7 @@ public:
             const float before = p.getValue();
             k->mouseDown(mouseOn(*k, k->centre(), juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::commandModifier)));
             k->mouseUp(mouseOn(*k, k->centre(), juce::ModifierKeys::commandModifier));
-            expect(k->typing(), juce::String(name) + ": Ctrl-click opens its typing box");
+            expect(k->typing(), juce::String(nameText) + ": Ctrl-click opens its typing box");
             expectEquals(p.getValue(), before, "nothing moved");
             if (auto* box = k->typingEditor(); box != nullptr && box->onEscapeKey)
                 box->onEscapeKey();
@@ -256,21 +256,21 @@ public:
         auto& board = o.panel->board();
         auto& map = board.map();
         // card knobs, a macro and Volume
-        for (const auto* name : { "card.A.P2.knob.1", "card.A.G1.knob.1", "macro.1", "volume" })
+        for (const auto* nameText : { "card.A.P2.knob.1", "card.A.G1.knob.1", "macro.1", "volume" })
         {
-            auto* k = dynamic_cast<Knob*>(map.find(name));
-            expect(k != nullptr && k->parameter() != nullptr, name);
+            auto* k = dynamic_cast<Knob*>(map.find(nameText));
+            expect(k != nullptr && k->parameter() != nullptr, nameText);
             if (k == nullptr || k->parameter() == nullptr)
                 continue;
             const float before = k->value();
             const auto text = k->valueText();
             const bool open = typeAndReturn(*k, [k] { k->startTyping(); }, "abc");
-            expect(open, juce::String(name) + ": the box stays open");
-            expectEquals(k->value(), before, juce::String(name) + ": nothing set");
+            expect(open, juce::String(nameText) + ": the box stays open");
+            expectEquals(k->value(), before, juce::String(nameText) + ": nothing set");
             expectEquals(k->valueText(), text);
             o.panel->frameNow();
             const auto says = board.hintLine().says();
-            expect(says.contains("\"abc\" is not a value"), juce::String(name) + ": the hint line says so: " + says);
+            expect(says.contains("\"abc\" is not a value"), juce::String(nameText) + ": the hint line says so: " + says);
             closeTyping(*k);
             expect(! k->typing(), "Escape closes it, the old value kept");
             expectEquals(k->value(), before);
@@ -338,19 +338,19 @@ public:
         (void) o.panel->clickForMcp("tab.layerA");
         o.panel->frameNow();
         // the layer row's Balance, Detune and Spread, typed (see layerSettings for what they set)
-        for (const auto* name : { "tab.balance", "tab.detune", "tab.spread" })
+        for (const auto* nameText : { "tab.balance", "tab.detune", "tab.spread" })
         {
-            auto* c = map.find(name);
+            auto* c = map.find(nameText);
             auto* control = dynamic_cast<SettingControl*>(c);
-            expect(c != nullptr && control != nullptr && control->canType(), juce::String(name) + " types");
+            expect(c != nullptr && control != nullptr && control->canType(), juce::String(nameText) + " types");
             if (c == nullptr || control == nullptr || ! control->canType())
                 continue;
             const float before = control->parameter()->getValue();
             const bool open = typeAndReturn(*c, [control] { control->startTyping(); }, "abc");
-            expect(open, juce::String(name) + ": the box stays open");
-            expectEquals(control->parameter()->getValue(), before, juce::String(name) + ": nothing set");
+            expect(open, juce::String(nameText) + ": the box stays open");
+            expectEquals(control->parameter()->getValue(), before, juce::String(nameText) + ": nothing set");
             o.panel->frameNow();
-            expect(board.hintLine().says().contains("\"abc\" is not a value"), juce::String(name) + ": " + board.hintLine().says());
+            expect(board.hintLine().says().contains("\"abc\" is not a value"), juce::String(nameText) + ": " + board.hintLine().says());
             closeTyping(*c);
         }
         o.editor.reset();
@@ -368,22 +368,22 @@ public:
         auto& board = o.panel->board();
         auto& map = board.map();
         synth.clearLocks();
-        for (const auto* name : { "card.A.P2.knob.1", "card.A.G1.knob.2", "macro.1", "glide" })
+        for (const auto* nameText : { "card.A.P2.knob.1", "card.A.G1.knob.2", "macro.1", "glide" })
         {
-            auto* k = dynamic_cast<Knob*>(map.find(name));
-            expect(k != nullptr && k->parameter() != nullptr, name);
+            auto* k = dynamic_cast<Knob*>(map.find(nameText));
+            expect(k != nullptr && k->parameter() != nullptr, nameText);
             if (k == nullptr || k->parameter() == nullptr)
                 continue;
             synth.setLocked(k->parameter()->getParameterID(), true);
             o.panel->frameNow();
-            expect(k->locked(), juce::String(name) + " locked");
+            expect(k->locked(), juce::String(nameText) + " locked");
             const auto parts = drawnBy(*k);
             const auto locks = ofKind(parts, "padlock"), texts = ofKind(parts, "text");
-            expect(locks.size() == 1, juce::String(name) + ": one padlock");
+            expect(locks.size() == 1, juce::String(nameText) + ": one padlock");
             bool value = false;
             for (const auto& t : texts)
                 value = value || t.text == k->valueText();
-            expect(value, juce::String(name) + ": its value lettered, \"" + k->valueText() + "\"");
+            expect(value, juce::String(nameText) + ": its value lettered, \"" + k->valueText() + "\"");
             if (locks.size() == 1 && value)
             {
                 const auto lock = locks.front().area;
@@ -393,13 +393,13 @@ public:
                     if (t.text == k->valueText())
                         at = t.area;
                 // the value where it stands unlocked, the whole of its line; the padlock on the cap's middle, off the line
-                expect(at == line, juce::String(name) + ": the value on its whole line, as unlocked: " + at.toString() + " " + line.toString());
-                expect(lock.getCentre().getDistanceFrom(k->centre()) < 0.01f, juce::String(name) + ": the padlock on the cap's middle " + lock.toString());
-                expect(! lock.intersects(line), juce::String(name) + ": the padlock off the number's line");
-                logMessage(juce::String(name) + ": the line " + line.toString() + ", the padlock " + lock.toString() + " on the cap at " + k->centre().toString()
+                expect(at == line, juce::String(nameText) + ": the value on its whole line, as unlocked: " + at.toString() + " " + line.toString());
+                expect(lock.getCentre().getDistanceFrom(k->centre()) < 0.01f, juce::String(nameText) + ": the padlock on the cap's middle " + lock.toString());
+                expect(! lock.intersects(line), juce::String(nameText) + ": the padlock off the number's line");
+                logMessage(juce::String(nameText) + ": the line " + line.toString() + ", the padlock " + lock.toString() + " on the cap at " + k->centre().toString()
                            + ", the value \"" + k->valueText() + "\"");
             }
-            expect(lineOf(map, name).contains("locked (a padlock on its cap)"), lineOf(map, name));
+            expect(lineOf(map, nameText).contains("locked (a padlock on its cap)"), lineOf(map, nameText));
             expect(k->hint().contains("locked"), k->hint());
         }
         // the longest values of every slot type's settings against the card knob's number line
@@ -491,24 +491,24 @@ public:
         const char* const ids[] { pv::layerBalanceParameterId, pv::layerDetuneParameterId, pv::layerSpreadParameterId };
         for (int i = 0; i < 3; ++i)
         {
-            const juce::String name(names[i]);
-            auto* c = map.find(name);
+            const juce::String nameText(names[i]);
+            auto* c = map.find(nameText);
             auto* p = synth.getValueTreeState().getParameter(ids[i]);
-            expect(c != nullptr && p != nullptr, name);
+            expect(c != nullptr && p != nullptr, nameText);
             if (c == nullptr || p == nullptr)
                 continue;
             // the knob menu, by its name and by a right click
-            expect(o.panel->clickForMcp(name + ".menu").startsWith("Clicked"), name + ".menu");
-            expect(menu.showing() && menu.spec().mapName == name + ".menu", name + ": its menu: " + menu.spec().mapName);
+            expect(o.panel->clickForMcp(nameText + ".menu").startsWith("Clicked"), nameText + ".menu");
+            expect(menu.showing() && menu.spec().mapName == nameText + ".menu", nameText + ": its menu: " + menu.spec().mapName);
             juce::StringArray rows;
             for (const auto& r : menu.rows())
                 rows.add(r.text);
             for (const auto& wanted : { juce::String("Reset"), "Enter value" + ellipsis, juce::String("MIDI learn"), juce::String("Lock through sound changes") })
-                expect(rows.contains(wanted), name + ": " + wanted + " in " + rows.joinIntoString(" | "));
+                expect(rows.contains(wanted), nameText + ": " + wanted + " in " + rows.joinIntoString(" | "));
             menu.close();
             c->mouseDown(mouseOn(*c, c->getLocalBounds().getCentre().toFloat(), juce::ModifierKeys::rightButtonModifier));
             c->mouseUp(mouseOn(*c, c->getLocalBounds().getCentre().toFloat(), juce::ModifierKeys::rightButtonModifier));
-            expect(menu.showing() && menu.spec().mapName == name + ".menu", name + ": a right click opens it");
+            expect(menu.showing() && menu.spec().mapName == nameText + ".menu", nameText + ": a right click opens it");
             menu.close();
             expect(c->getHelpText().endsWith(dot + "double-click: reset" + dot + "right-click: menu"), c->getHelpText());
 
@@ -517,9 +517,9 @@ public:
             {
                 p->setValueNotifyingHost(0.8f);
                 o.panel->frameNow();
-                expect(o.panel->clickForMcp(name + ".menu").startsWith("Clicked"));
-                expect(o.panel->clickForMcp(name + ".menu.Reset").startsWith("Clicked"), name + ": Reset by name");
-                expectWithinAbsoluteError(p->getValue(), p->getDefaultValue(), 1.0e-4f, name + ": reset");
+                expect(o.panel->clickForMcp(nameText + ".menu").startsWith("Clicked"));
+                expect(o.panel->clickForMcp(nameText + ".menu.Reset").startsWith("Clicked"), nameText + ": Reset by name");
+                expectWithinAbsoluteError(p->getValue(), p->getDefaultValue(), 1.0e-4f, nameText + ": reset");
             }
 
             // the wheel as a knob's: a smooth wheel's small deltas add up to one step, a notch is a step
@@ -528,12 +528,12 @@ public:
             for (int n = 0; n < 3; ++n)
                 c->mouseWheelMove(mouseOn(*c, c->getLocalBounds().getCentre().toFloat()), smooth);
             o.panel->frameNow();
-            expectWithinAbsoluteError(p->getValue(), juce::jmin(1.0f, start + Knob::wheelStep), 0.004f, name + ": three small smooth deltas, one step");
+            expectWithinAbsoluteError(p->getValue(), juce::jmin(1.0f, start + Knob::wheelStep), 0.004f, nameText + ": three small smooth deltas, one step");
             const juce::MouseWheelDetails twoNotches { 0.0f, 2.0f * 0.234375f, false, false, false };
             const float before = p->getValue();
             c->mouseWheelMove(mouseOn(*c, c->getLocalBounds().getCentre().toFloat()), twoNotches);
            #if JUCE_WINDOWS
-            expectWithinAbsoluteError(p->getValue(), juce::jmin(1.0f, before + 2.0f * Knob::wheelStep), 0.004f, name + ": two notches in one event, two steps");
+            expectWithinAbsoluteError(p->getValue(), juce::jmin(1.0f, before + 2.0f * Knob::wheelStep), 0.004f, nameText + ": two notches in one event, two steps");
            #else
             juce::ignoreUnused(before);
            #endif
@@ -542,27 +542,27 @@ public:
 
             // a bar's look, not a display's
             const auto parts = drawnBy(*c);
-            expect(! ofKind(parts, "bar").empty() && ofKind(parts, "well").empty(), name + ": drawn as a bar");
+            expect(! ofKind(parts, "bar").empty() && ofKind(parts, "well").empty(), nameText + ": drawn as a bar");
         }
 
         // typing: Detune 12, Balance "A 20", Spread 40
-        const auto typed = [&](const char* name, const juce::String& text)
+        const auto typed = [&](const char* nameText, const juce::String& text)
         {
-            auto* c = map.find(name);
+            auto* c = map.find(nameText);
             auto* control = dynamic_cast<SettingControl*>(c);
             if (c == nullptr || control == nullptr || ! control->canType())
             {
-                expect(false, juce::String(name) + " types");
+                expect(false, juce::String(nameText) + " types");
                 return juce::String();
             }
             control->startTyping();
             auto* box = typingBoxOf(*c);
-            expect(box != nullptr, juce::String(name) + ": its box");
+            expect(box != nullptr, juce::String(nameText) + ": its box");
             if (box == nullptr)
                 return juce::String();
             box->setText(text, false);
             box->onReturnKey();
-            expect(typingBoxOf(*c) == nullptr, juce::String(name) + ": closed");
+            expect(typingBoxOf(*c) == nullptr, juce::String(nameText) + ": closed");
             o.panel->frameNow();
             return control->parameter()->getCurrentValueAsText();
         };

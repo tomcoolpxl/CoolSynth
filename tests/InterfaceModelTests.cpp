@@ -111,12 +111,12 @@ public:
             expectEquals(static_cast<int>(model->slotsOf(2).size()), 5);
         }
 
-        beginTest("Knob 5 turns pages and each slot remembers its page");
+        beginTest("A page chosen stays the slot's page");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
             const auto first = model->currentPage().name;
-            model->turnPageKnob(1);
+            model->clickPage(1);
             const auto second = model->currentPage().name;
             expect(first != second);
             model->turnMain(1);
@@ -197,8 +197,7 @@ public:
             // Turned to on a controller: knob 1 is Times, reading as a percentage.
             toSection(*model, 2);
             expectEquals(model->currentSlot().code, juce::String("E1"));
-            model->turnPageKnob(1);
-            model->turnPageKnob(1);
+            model->clickPage(2);
             expectEquals(model->currentPage().name, juce::String("Times"));
             expectEquals(model->knob(1).value, juce::String("100 %"));
             model->turnKnob(1, 5, false);
@@ -482,7 +481,7 @@ public:
             expectEquals(model->list().title, model->categories()[static_cast<std::size_t>(juce::jmax(0, workshop) + 3)].name.toUpperCase());
         }
 
-        beginTest("Home's knob 5 turns the live pages: macros 1 to 4, 5 to 8, then the arpeggiator");
+        beginTest("Home's live pages: macros 1 to 4, 5 to 8, then the arpeggiator");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
@@ -490,11 +489,11 @@ public:
             expectEquals(model->knob(1).role, juce::String("Tone"));
             expectEquals(model->currentPage().ids[0], juce::String("macro1"));
             expect(model->pageTint() == coolsynth::ui::Tint::home);
-            model->turnPageKnob(1); // the second Macros page, for the sound's macros 5 to 8 (D380)
+            model->clickPage(InterfaceModel::moreMacrosPage); // the second Macros page, for the sound's macros 5 to 8 (D380)
             expectEquals(model->currentPage().ids[0], juce::String("macro5"));
             expectEquals(model->currentPage().ids[3], juce::String("macro8"));
             expect(model->pageTint() == coolsynth::ui::Tint::home);
-            model->turnPageKnob(1);
+            model->clickPage(InterfaceModel::arpPage);
             // layer A plays the sound's arp (its Own arp off, D380)
             expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpOfLayer(coolsynth::parameters::ids::soundArp,
                                                                                                          coolsynth::parameters::ids::arpEnabled)));
@@ -559,10 +558,10 @@ public:
 
         beginTest("A saved state brings back the sound it holds, under its new name if renamed (D193)");
         {
-            auto indexOf = [](const juce::String& name)
+            auto indexOf = [](const juce::String& nameText)
             {
                 for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-                    if (coolsynth::presets::getFactoryPreset(i).name == name)
+                    if (coolsynth::presets::getFactoryPreset(i).name == nameText)
                         return i;
                 return -1;
             };
@@ -577,10 +576,10 @@ public:
             expectEquals(target->playingFactoryProgram(), juno, "the screen names what plays, not program 0");
             expect(target->macroNames() == source->macroNames(), "with its macro names");
 
-            auto withName = [&](const juce::String& name)
+            auto withName = [&](const juce::String& nameText)
             {
                 auto root = juce::AudioProcessor::getXmlFromBinary(state.getData(), static_cast<int>(state.getSize()));
-                root->setAttribute("patchName", name);
+                root->setAttribute("patchName", nameText);
                 for (const char* key : { "layerA", "layerAFile", "layerB", "layerBFile" })
                     root->removeAttribute(key); // a state from before D194 names only the whole sound
                 juce::MemoryBlock changed;
@@ -599,10 +598,10 @@ public:
 
         beginTest("Each layer holds a sound: a pick fills the layer Home is on; a combination loads whole (D194)");
         {
-            auto indexOf = [](const juce::String& name)
+            auto indexOf = [](const juce::String& nameText)
             {
                 for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-                    if (coolsynth::presets::getFactoryPreset(i).name == name)
+                    if (coolsynth::presets::getFactoryPreset(i).name == nameText)
                         return i;
                 return -1;
             };
@@ -685,10 +684,10 @@ public:
 
         beginTest("The Layers page: balance, detune, transpose, spread; copy, swap, double, octave, solo, empty (D196)");
         {
-            auto indexOf = [](const juce::String& name)
+            auto indexOf = [](const juce::String& nameText)
             {
                 for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-                    if (coolsynth::presets::getFactoryPreset(i).name == name)
+                    if (coolsynth::presets::getFactoryPreset(i).name == nameText)
                         return i;
                 return -1;
             };
@@ -696,7 +695,7 @@ public:
             auto synth = std::make_unique<SynthAudioProcessor>();
             synth->loadSoundIntoLayer(indexOf("Cassette Keys"), 0);
             auto model = std::make_unique<InterfaceModel>(*synth);
-            model->turnPageKnob(InterfaceModel::layersPage); // knob 5 to the last live page
+            model->clickPage(InterfaceModel::layersPage);
             expectEquals(model->currentPage().name, juce::String("Layers"));
             expectEquals(model->currentPage().ids[0], juce::String("part.balance"));
             expectEquals(model->currentPage().ids[2], juce::String("pB.mix.transpose"), "the other layer's transposition");
@@ -778,7 +777,7 @@ public:
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth); // layer B empty
-            model->turnPageKnob(InterfaceModel::layersPage);
+            model->clickPage(InterfaceModel::layersPage);
             expect(model->knob(2).idle, "Detune does nothing beside an empty layer");
             expectEquals(model->knob(3).why, juce::String("layer empty"), "B's transpose, on an empty layer B (D404's words)");
             expectEquals(model->knob(2).why, juce::String("layer B empty"));
@@ -786,7 +785,7 @@ public:
             model->turnKnob(2, 5, false);
             expect(synth->getValueTreeState().getParameter("part.detune")->getValue() > before, "but it still turns");
 
-            model->turnPageKnob(-(InterfaceModel::layersPage - InterfaceModel::arpPage)); // the Arp page
+            model->clickPage(InterfaceModel::arpPage);
             expect(! model->knob(1).idle, "the arp switch itself always acts");
             expectEquals(model->knob(2).why, juce::String("arp off"));
             model->turnKnob(1, 1, false); // the arp on
@@ -1102,10 +1101,10 @@ public:
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         auto& model = synth->getInterfaceModel();
-        auto indexOf = [](const juce::String& name)
+        auto indexOf = [](const juce::String& nameText)
         {
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-                if (coolsynth::presets::getFactoryPreset(i).name == name)
+                if (coolsynth::presets::getFactoryPreset(i).name == nameText)
                     return i;
             return -1;
         };
@@ -1258,16 +1257,16 @@ public:
             expect(panel->clickForMcp("box.close").startsWith("Clicked"));
             expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
             // WP09: modulated knobs, in their own block (modulationStates); each a card, twice its size
-            modulationStates(*synth, *panel, [&](const juce::String& name, juce::Component* part)
+            modulationStates(*synth, *panel, [&](const juce::String& nameText, juce::Component* part)
             {
                 panel->frameNow();
                 auto& board = panel->board();
-                expect(part != nullptr, name + ": its part");
+                expect(part != nullptr, nameText + ": its part");
                 if (part == nullptr)
                     return;
                 const auto area = board.getLocalArea(part, part->getLocalBounds()).expanded(10);
                 auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-                const auto file = folder.getChildFile("panel-" + name + theme + ".png");
+                const auto file = folder.getChildFile("panel-" + nameText + theme + ".png");
                 file.deleteFile();
                 juce::FileOutputStream out(file);
                 juce::PNGImageFormat().writeImageToStream(image, out);
@@ -1276,12 +1275,12 @@ public:
             drawnSound();
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
             // WP09 bundle 2: a source dragged onto a knob, in its own block (dragStates)
-            dragStates(*synth, *panel, shoot, [&](const juce::String& name, juce::Rectangle<int> area)
+            dragStates(*synth, *panel, shoot, [&](const juce::String& nameText, juce::Rectangle<int> area)
             {
                 panel->frameNow();
                 auto& board = panel->board();
                 auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-                const auto file = folder.getChildFile("panel-" + name + theme + ".png");
+                const auto file = folder.getChildFile("panel-" + nameText + theme + ".png");
                 file.deleteFile();
                 juce::FileOutputStream out(file);
                 juce::PNGImageFormat().writeImageToStream(image, out);
@@ -1599,17 +1598,17 @@ public:
         auto& model = synth.getInterfaceModel();
         auto& board = panel.board();
         auto& map = board.map();
-        const auto indexOf = [](const juce::String& name)
+        const auto indexOf = [](const juce::String& nameText)
         {
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-                if (coolsynth::presets::getFactoryPreset(i).name == name)
+                if (coolsynth::presets::getFactoryPreset(i).name == nameText)
                     return i;
             return -1;
         };
-        const auto clicked = [&](const juce::String& name, const juce::String& choice = {})
+        const auto clicked = [&](const juce::String& nameText, const juce::String& choice = {})
         {
-            const auto answer = panel.clickForMcp(name, std::nullopt, choice);
-            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            const auto answer = panel.clickForMcp(nameText, std::nullopt, choice);
+            expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
             panel.frameNow();
         };
         const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
@@ -1622,8 +1621,8 @@ public:
         // the drawing's saved sounds, each of one layer
         synth.setCurrentProgram(indexOf("Supersaw"));
         model.clearLayer(1);
-        for (const char* name : { "Acid Line 2", "Big Room Stab", "Night Drive Bass", "Reese Wide" })
-            expect(synth.saveMySound(name, false) == SynthAudioProcessor::SaveResult::saved, name);
+        for (const char* nameText : { "Acid Line 2", "Big Room Stab", "Night Drive Bass", "Reese Wide" })
+            expect(synth.saveMySound(nameText, false) == SynthAudioProcessor::SaveResult::saved, nameText);
         panel.typeSearch("x"); // the list reads the folder again
         panel.typeSearch({});
         model.openHomeFor(0);
@@ -1672,15 +1671,15 @@ public:
             shoot(state);
             auto* revert = map.find("play.revert");
             auto* roomLine = map.find("sound.room");
-            auto* name = map.find("sound.name");
+            auto* nameText = map.find("sound.name");
             expect(revert != nullptr && revert->isVisible(), state + ": Revert shown");
-            if (revert == nullptr || roomLine == nullptr || name == nullptr)
+            if (revert == nullptr || roomLine == nullptr || nameText == nullptr)
                 return;
-            expectEquals(name->getTitle(), "Sound: " + shown.upToLastOccurrenceOf(" (edited)", false, false) + ", edited", state + ": the name (WP12)");
+            expectEquals(nameText->getTitle(), "Sound: " + shown.upToLastOccurrenceOf(" (edited)", false, false) + ", edited", state + ": the name (WP12)");
             const int gap = roomLine->getX() - revert->getRight();
             expect(std::abs(gap - 8) <= 1, state + ": the room line 8 after Revert, " + juce::String(gap));
             if (log)
-                logMessage(state + ": \"" + name->getTitle() + "\", Revert at " + revert->getBounds().toString() + ", the room line at "
+                logMessage(state + ": \"" + nameText->getTitle() + "\", Revert at " + revert->getBounds().toString() + ", the room line at "
                            + roomLine->getBounds().toString() + ", " + juce::String(gap) + " after it; "
                            + lineOf(panel.describeForMcp(), "  sound.room: ").trim());
         };
@@ -1724,17 +1723,17 @@ public:
         auto& browser = board.browser();
         auto& save = board.saveSound();
         auto& box = board.smallBox();
-        const auto indexOf = [](const juce::String& name)
+        const auto indexOf = [](const juce::String& nameText)
         {
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-                if (coolsynth::presets::getFactoryPreset(i).name == name)
+                if (coolsynth::presets::getFactoryPreset(i).name == nameText)
                     return i;
             return -1;
         };
-        const auto clicked = [&](const juce::String& name, const juce::String& choice = {})
+        const auto clicked = [&](const juce::String& nameText, const juce::String& choice = {})
         {
-            const auto answer = panel.clickForMcp(name, std::nullopt, choice);
-            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            const auto answer = panel.clickForMcp(nameText, std::nullopt, choice);
+            expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
             panel.frameNow();
         };
         const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
@@ -1791,8 +1790,8 @@ public:
 
         // the drawing's saved sounds, each of one layer; a row's menu open (no "Back" here, D415)
         model.clearLayer(1);
-        for (const char* name : { "Acid Line 2", "Big Room Stab", "Night Drive Bass", "Reese Wide" })
-            expect(synth.saveMySound(name, false) == SynthAudioProcessor::SaveResult::saved, name);
+        for (const char* nameText : { "Acid Line 2", "Big Room Stab", "Night Drive Bass", "Reese Wide" })
+            expect(synth.saveMySound(nameText, false) == SynthAudioProcessor::SaveResult::saved, nameText);
         browser.lookAgain(); // the folder read again
         panel.frameNow();
         const int slot = browser.namesShown().indexOf("Big Room Stab");
@@ -1965,12 +1964,12 @@ public:
             const int n = id.fromLastOccurrenceOf(".p", false, false).getIntValue();
             return p != nullptr ? sv3::descriptorToUnits(p->currentDescriptor().params[static_cast<std::size_t>(n - 1)], normalised) : 0.0f;
         };
-        const auto knobOn = [&](const juce::String& card, const juce::String& name) -> juce::String
+        const auto knobOn = [&](const juce::String& card, const juce::String& nameText) -> juce::String
         {
             for (int k = 1; k <= 4; ++k)
-                if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(k))); knob != nullptr && knob->name == name)
+                if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(k))); knob != nullptr && knob->name == nameText)
                     return knob->parameter() != nullptr ? knob->parameter()->getParameterID() : juce::String();
-            expect(false, card + ": no " + name);
+            expect(false, card + ": no " + nameText);
             return {};
         };
         // a row added, or what stopped it (the reach: 1 already, 2 full, 3 cannot)
@@ -1997,14 +1996,14 @@ public:
             juce::Array<float> bodies;
             for (int k = 1; k <= 4; ++k)
             {
-                const auto name = card + ".knob." + juce::String(k);
-                auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(name));
+                const auto nameText = card + ".knob." + juce::String(k);
+                auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(nameText));
                 if (knob == nullptr || ! knob->isVisible())
                     continue;
                 const bool small = knob->look().size < 30.0f;
                 auto line = knob->name + ": band, " + juce::String(static_cast<int>(knob->rings.size())) + " ring(s), "
                             + (knob->liveShown().has_value() ? "arc and dot" : "no arc") + ", count " + juce::String(knob->count);
-                if (auto* count = map.find(name + ".count"); count != nullptr && count->isVisible() && whole != nullptr)
+                if (auto* count = map.find(nameText + ".count"); count != nullptr && count->isVisible() && whole != nullptr)
                 {
                     const auto at = whole->getLocalArea(count->getParentComponent(), count->getBounds().toFloat()).reduced(2.0f, 0.0f);
                     const auto text = whole->getLocalArea(knob->getParentComponent(), coolsynth::panel::Rack::nameTextArea(*knob));
@@ -2205,17 +2204,17 @@ public:
         auto& state = synth.getValueTreeState();
         auto& routings = synth.getModRoutings();
         const auto src = [](sv3::ModSource s) { return static_cast<int>(s); };
-        const auto onBoard = [&](const juce::String& name) -> juce::Rectangle<float>
+        const auto onBoard = [&](const juce::String& nameText) -> juce::Rectangle<float>
         {
-            auto* c = map.find(name);
-            expect(c != nullptr, "no " + name);
+            auto* c = map.find(nameText);
+            expect(c != nullptr, "no " + nameText);
             return c != nullptr ? board.getLocalArea(c->getParentComponent(), c->getBounds()).toFloat() : juce::Rectangle<float>();
         };
-        const auto centreOf = [&](const juce::String& name) -> juce::Point<float>
+        const auto centreOf = [&](const juce::String& nameText) -> juce::Point<float>
         {
-            if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(name)))
+            if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(nameText)))
                 return board.getLocalPoint(k, k->centre());
-            return onBoard(name).getCentre();
+            return onBoard(nameText).getCentre();
         };
         const auto inAir = [&](int source, const juce::String& from, juce::Point<float> tip, const juce::String& picture)
         {
@@ -2256,10 +2255,10 @@ public:
             (void) panel.clickForMcp("card.M.F1.compact");
             (void) panel.clickForMcp("card.M.F1.compact");
             panel.frameNow();
-            const auto knobNamed = [&](const juce::String& card, const juce::String& name) -> juce::String
+            const auto knobNamed = [&](const juce::String& card, const juce::String& nameText) -> juce::String
             {
                 for (int k = 1; k <= 4; ++k)
-                    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(k))); knob != nullptr && knob->name == name)
+                    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(k))); knob != nullptr && knob->name == nameText)
                         return knob->parameter() != nullptr ? knob->parameter()->getParameterID() : juce::String();
                 return {};
             };
@@ -2305,18 +2304,18 @@ public:
         for (const auto& [target, card, picture] : { std::tuple<juce::String, juce::String, juce::String> { "card.A.P2.knob.1", "card.A.P2", "drop-box" },
                                                      std::tuple<juce::String, juce::String, juce::String> { "", "card.A.AMP", "drop-amp-level" } })
         {
-            auto name = target;
-            if (name.isEmpty())
+            auto nameText = target;
+            if (nameText.isEmpty())
                 for (int n = 1; n <= 8; ++n)
                     if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(n))); k != nullptr && k->parameter() != nullptr
                                                                                                                       && k->parameter()->getParameterID() == "pA.mix.level")
-                        name = card + ".knob." + juce::String(n);
+                        nameText = card + ".knob." + juce::String(n);
             auto* chip = map.find("source.lfo1");
-            expect(chip != nullptr && name.isNotEmpty(), picture + ": the chip and the knob");
-            if (chip == nullptr || name.isEmpty())
+            expect(chip != nullptr && nameText.isNotEmpty(), picture + ": the chip and the knob");
+            if (chip == nullptr || nameText.isEmpty())
                 continue;
             rack.startDrag(src(sv3::ModSource::lfo1), *chip);
-            const auto said = rack.dropDrag(centreOf(name));
+            const auto said = rack.dropDrag(centreOf(nameText));
             board.hintDrag();
             panel.frameNow();
             expect(rack.box().isOpen(), picture + ": the box open");
@@ -2400,12 +2399,12 @@ public:
             return f;
         };
         double now = 100.0;
-        const auto shootLive = [&](const juce::String& name, const sv3::LiveFrame& f)
+        const auto shootLive = [&](const juce::String& nameText, const sv3::LiveFrame& f)
         {
             panel.frameNow();
             now += 0.04;
             panel.board().showLive(f, now);
-            shoot(name);
+            shoot(nameText);
         };
 
         // a filter's Mode by its list item's name, as the card's list has it (the setting its descriptor names "mode")
@@ -2650,7 +2649,7 @@ public:
         expectEquals(remembered.size(), 2);
         expect(! remembered[0] && remembered[1]);
 
-        beginTest("The CPU line says the audio thread's share and the slowest block, after a second of sound");
+        beginTest("The CPU reading measures the audio thread's share after a second of sound");
         synth->setPlayConfigDetails(0, 2, 48000.0, 256);
         synth->prepareToPlay(48000.0, 256);
         juce::AudioBuffer<float> buffer(2, 256);
@@ -2662,9 +2661,6 @@ public:
             synth->processBlock(buffer, midi);
             midi.clear();
         }
-        const auto line = PanelEditor::cpuSummary(*synth);
-        logMessage(line);
-        expect(line.startsWith("CPU ") && line.contains("slowest block"), line);
         expectGreaterThan(synth->cpuLoad().percent[0], 0.0f);
 
         beginTest("The velocity curve: Soft lifts light touches, Hard holds them back, both keep the ends (D175)");
@@ -3023,10 +3019,10 @@ public:
     void runTest() override
     {
         using coolsynth::ui::InterfaceModel;
-        auto indexOf = [](const juce::String& name)
+        auto indexOf = [](const juce::String& nameText)
         {
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-                if (coolsynth::presets::getFactoryPreset(i).name == name)
+                if (coolsynth::presets::getFactoryPreset(i).name == nameText)
                     return i;
             return -1;
         };
@@ -3180,10 +3176,10 @@ private:
     static constexpr double margin = 3.0;  // dB a move may be over the steady sound above 3 kHz
     static constexpr double floorDb = -90.0;
 
-    static int presetIndex(const juce::String& name)
+    static int presetIndex(const juce::String& nameText)
     {
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-            if (coolsynth::presets::getFactoryPreset(i).name == name)
+            if (coolsynth::presets::getFactoryPreset(i).name == nameText)
                 return i;
         return -1;
     }
@@ -3310,19 +3306,19 @@ private:
             synth->loadSoundIntoLayer(blanket, 0);
             synth->loadSoundIntoLayer(nebula, 1);
             auto model = std::make_unique<coolsynth::ui::InterfaceModel>(*synth);
-            const auto name = model->layerActionNames(0)[action];
+            const auto nameText = model->layerActionNames(0)[action];
             Take take { *synth };
             take.run(1.5, chord(true));
             const auto at = take.now();
             model->doLayerAction(action, 0);
             take.run(1.5);
-            moveAgainstSteady(name, take.left, at);
+            moveAgainstSteady(nameText, take.left, at);
             if (action == 6)
             {
                 const auto again = take.now();
                 model->doLayerAction(action, 0); // Solo A off: both again
                 take.run(1.0);
-                moveAgainstSteady(name + " released", take.left, again);
+                moveAgainstSteady(nameText + " released", take.left, again);
             }
         }
     }

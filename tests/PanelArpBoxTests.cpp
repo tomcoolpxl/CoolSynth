@@ -41,10 +41,10 @@ public:
     using CapButton = coolsynth::panel::CapButton;
     using ArpBox = coolsynth::panel::ArpBox;
 
-    static int presetIndex(const juce::String& name)
+    static int presetIndex(const juce::String& nameText)
     {
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-            if (coolsynth::presets::getFactoryPreset(i).name == name)
+            if (coolsynth::presets::getFactoryPreset(i).name == nameText)
                 return i;
         return -1;
     }
@@ -138,12 +138,12 @@ public:
         {
             panel.frameNow();
             expectEquals(box.arpShown(), arp, state);
-            for (const auto& [name, id] : arpNames())
+            for (const auto& [nameText, id] : arpNames())
             {
-                auto* k = dynamic_cast<Knob*>(map.find(name));
-                expect(k != nullptr && k->parameter() != nullptr, juce::String(name) + " is a knob with a setting");
+                auto* k = dynamic_cast<Knob*>(map.find(nameText));
+                expect(k != nullptr && k->parameter() != nullptr, juce::String(nameText) + " is a knob with a setting");
                 if (k != nullptr && k->parameter() != nullptr)
-                    expectEquals(k->parameter()->getParameterID(), juce::String(ids::arpOfLayer(arp, id)), state + ": " + name);
+                    expectEquals(k->parameter()->getParameterID(), juce::String(ids::arpOfLayer(arp, id)), state + ": " + nameText);
             }
             const auto chordId = [arp](const char* field)
             {
@@ -151,12 +151,12 @@ public:
                 return arp == ids::soundArp ? pv::soundChordParameterId(field) : pv::chordParameterId(arp == 1 ? pv::Part::b : pv::Part::a, field);
             };
             const std::array<std::pair<const char*, const char*>, 2> chordKnobs {{ { "chord.type", "type" }, { "chord.strum", "strum" } }};
-            for (const auto& [name, field] : chordKnobs)
+            for (const auto& [nameText, field] : chordKnobs)
             {
-                auto* k = dynamic_cast<Knob*>(map.find(name));
-                expect(k != nullptr && k->parameter() != nullptr, juce::String(name) + " is a knob with a setting");
+                auto* k = dynamic_cast<Knob*>(map.find(nameText));
+                expect(k != nullptr && k->parameter() != nullptr, juce::String(nameText) + " is a knob with a setting");
                 if (k != nullptr && k->parameter() != nullptr)
-                    expectEquals(k->parameter()->getParameterID(), chordId(field), state + ": " + name);
+                    expectEquals(k->parameter()->getParameterID(), chordId(field), state + ": " + nameText);
             }
         };
         model.setLoadLayer(0);
@@ -382,9 +382,9 @@ public:
         const auto further = [&map]
         {
             int shown = 0;
-            for (const char* name : { "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent", "arp.rhythm",
+            for (const char* nameText : { "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent", "arp.rhythm",
                                       "arp.pulses", "arp.steps", "arp.rotation", "arp.newPatterns" })
-                if (auto* c = map.find(name); c != nullptr && c->isVisible())
+                if (auto* c = map.find(nameText); c != nullptr && c->isVisible())
                     ++shown;
             return shown;
         };

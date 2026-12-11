@@ -55,10 +55,10 @@ public:
         juce::Rectangle<float> area;
     };
 
-    static int presetIndex(const juce::String& name)
+    static int presetIndex(const juce::String& nameText)
     {
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-            if (coolsynth::presets::getFactoryPreset(i).name == name)
+            if (coolsynth::presets::getFactoryPreset(i).name == nameText)
                 return i;
         return -1;
     }
@@ -462,11 +462,11 @@ public:
                         same(tag->area.getBottom(), *tags, "row " + juce::String(row) + ": " + b.block.code + "'s tag on the row's line");
                     }
                 if (b.shown.isNotEmpty())
-                    if (const auto name = printed(b.shown, area.getX() + b.nameX, b.y))
+                    if (const auto nameText = printed(b.shown, area.getX() + b.nameX, b.y))
                     {
                         if (! names.has_value())
-                            names = name->area.getBottom();
-                        same(name->area.getBottom(), *names, "row " + juce::String(row) + ": " + b.shown + " on the row's baseline");
+                            names = nameText->area.getBottom();
+                        same(nameText->area.getBottom(), *names, "row " + juce::String(row) + ": " + b.shown + " on the row's baseline");
                     }
             }
             expect(tags.has_value(), "row " + juce::String(row) + ": its tags printed");
@@ -540,17 +540,17 @@ public:
             juce::StringArray offsets;
             for (const auto& grip : grips)
             {
-                std::optional<Part> name;
+                std::optional<Part> nameText;
                 for (const auto& t : ofKind(parts, { "text" }, [&](const Part& q) { return std::abs(q.area.getCentreY() - grip.area.getCentreY()) < 4.0f && q.area.getX() > grip.area.getRight() - 1.0f; }))
-                    if (! name.has_value() || t.area.getX() < name->area.getX())
-                        name = t;
-                expect(name.has_value(), what + ": a name after the grip at " + grip.area.toString());
-                if (! name.has_value())
+                    if (! nameText.has_value() || t.area.getX() < nameText->area.getX())
+                        nameText = t;
+                expect(nameText.has_value(), what + ": a name after the grip at " + grip.area.toString());
+                if (! nameText.has_value())
                     continue;
-                same(name->area.getX() - grip.area.getRight(), 4.0f, what + ": " + name->text + "'s grip 4 before it");
-                same(name->area.getCentreY(), grip.area.getCentreY(), what + ": " + name->text + "'s grip on its middle");
-                offsets.add(name->text + " " + juce::String(name->area.getX() - grip.area.getRight() - 4.0f, 2) + " / "
-                            + juce::String(name->area.getCentreY() - grip.area.getCentreY(), 2));
+                same(nameText->area.getX() - grip.area.getRight(), 4.0f, what + ": " + nameText->text + "'s grip 4 before it");
+                same(nameText->area.getCentreY(), grip.area.getCentreY(), what + ": " + nameText->text + "'s grip on its middle");
+                offsets.add(nameText->text + " " + juce::String(nameText->area.getX() - grip.area.getRight() - 4.0f, 2) + " / "
+                            + juce::String(nameText->area.getCentreY() - grip.area.getCentreY(), 2));
             }
             logMessage(what + ": grip to name less 4 / middle offset: " + offsets.joinIntoString(", "));
         }
@@ -587,26 +587,26 @@ public:
             const auto bounds = board.getLocalArea(&row, row.getLocalBounds()).toFloat();
             const auto cards = ofKind(parts, { "plate", "slot" }, [&bounds](const Part& p) { return bounds.contains(p.area.getTopLeft()) && p.area.getHeight() >= 50.0f; });
             rows.push_back(cards);
-            const auto name = what + ", row " + juce::String(r + 1);
-            expect(! cards.empty(), name + ": cards");
+            const auto nameText = what + ", row " + juce::String(r + 1);
+            expect(! cards.empty(), nameText + ": cards");
             if (cards.empty())
                 continue;
-            same(cards.front().area.getX(), 71.0f, name + " starts on 71");
+            same(cards.front().area.getX(), 71.0f, nameText + " starts on 71");
             if (r < 2)
-                same(cards.back().area.getRight(), 1263.0f, name + " ends on 1263");
+                same(cards.back().area.getRight(), 1263.0f, nameText + " ends on 1263");
             for (const auto& c : cards)
             {
-                same(c.area.getY(), cards.front().area.getY(), name + ": a " + c.kind + "'s top");
+                same(c.area.getY(), cards.front().area.getY(), nameText + ": a " + c.kind + "'s top");
                 if (! compact || r == 2)
-                    same(c.area.getBottom(), cards.front().area.getBottom(), name + ": a " + c.kind + "'s bottom");
+                    same(c.area.getBottom(), cards.front().area.getBottom(), nameText + ": a " + c.kind + "'s bottom");
                 // a card's head tag: 6 down in a whole card's head, 7 in a compact one's (on its bars' middle)
                 if (c.kind == "plate")
                     for (const auto& t : ofKind(parts, { "tag" }, [&c](const Part& p) { return c.area.contains(p.area.getTopLeft()) && p.area.getY() < c.area.getY() + 12.0f; }))
-                        same(t.area.getY() - c.area.getY(), c.area.getHeight() < 60.0f ? 7.0f : 6.0f, name + ": " + t.text + "'s tag in its head");
+                        same(t.area.getY() - c.area.getY(), c.area.getHeight() < 60.0f ? 7.0f : 6.0f, nameText + ": " + t.text + "'s tag in its head");
             }
             if (r < 2)
-                gaps(cards, 8.0f, name);
-            knobLines(board, row, name);
+                gaps(cards, 8.0f, nameText);
+            knobLines(board, row, nameText);
         }
         // the Sources and Filters columns
         if (rows[0].size() == 4 && rows[1].size() == 4)
@@ -696,21 +696,21 @@ public:
                     parts.push_back(p);
             const auto counts = ofKind(parts, { "text" }, [](const Part& p) { return p.text == "+2"; });
             expectEquals(static_cast<int>(counts.size()), 1, "the count drawn");
-            const auto name = knob->nameArea() + board.getLocalPoint(knob, juce::Point<int>()).toFloat();
+            const auto nameBox = knob->nameArea() + board.getLocalPoint(knob, juce::Point<int>()).toFloat();
             const auto nameText = coolsynth::panel::Rack::nameTextArea(*knob) + board.getLocalPoint(knob->getParentComponent(), juce::Point<int>()).toFloat();
             if (! counts.empty())
             {
                 const auto& c = counts.front().area;
                 // one font, both centred up and down in boxes of one top and height: one baseline
-                same(c.getY(), name.getY(), "the count's box top on the name's");
-                same(c.getHeight(), name.getHeight(), "the count's box as high as the name's");
-                expect(std::abs(c.getY() - name.getY()) < 0.01f && std::abs(c.getHeight() - name.getHeight()) < 0.01f,
-                       "one baseline: " + juce::String(c.getY() - name.getY(), 3) + " and " + juce::String(c.getHeight() - name.getHeight(), 3) + " off");
+                same(c.getY(), nameBox.getY(), "the count's box top on the name's");
+                same(c.getHeight(), nameBox.getHeight(), "the count's box as high as the name's");
+                expect(std::abs(c.getY() - nameBox.getY()) < 0.01f && std::abs(c.getHeight() - nameBox.getHeight()) < 0.01f,
+                       "one baseline: " + juce::String(c.getY() - nameBox.getY(), 3) + " and " + juce::String(c.getHeight() - nameBox.getHeight(), 3) + " off");
                 expect(onWhole(c.getX()), "the count on a whole pixel: " + juce::String(c.getX(), 2));
                 const float after = c.getX() - nameText.getRight();
                 expect(after >= 3.0f - 0.01f && after < 4.0f, "the count 3 after the name, on the next whole pixel: " + juce::String(after, 2));
                 logMessage("the count: " + juce::String(after, 2) + " after the name, top and height "
-                           + juce::String(c.getY() - name.getY(), 2) + " and " + juce::String(c.getHeight() - name.getHeight(), 2) + " from the name's");
+                           + juce::String(c.getY() - nameBox.getY(), 2) + " and " + juce::String(c.getHeight() - nameBox.getHeight(), 2) + " from the name's");
             }
             const auto rings = ofKind(parts, { "ring" });
             const auto arcs = ofKind(parts, { "arc" });
@@ -817,8 +817,7 @@ public:
         expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
         panel.frameNow();
         {
-            auto& inPlace = board.rack().modulatorRowInEffects();
-            expect(! inPlace.isVisible() && ! view.modulatorRowFolded && board.rack().row(2).isVisible(), "unfolded, the effects in their place");
+            expect(! view.modulatorRowFolded && board.rack().row(2).isVisible(), "unfolded, the effects in their place");
             rack(board, "the modulator row unfolded by a chip");
         }
         view.modulatorRowFolded = false;

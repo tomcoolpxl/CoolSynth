@@ -23,7 +23,6 @@
 #include "BuildInfo.h"
 #include "diagnostics/AudioThreadAlarm.h"
 #include "diagnostics/FlightRecorder.h"
-#include "plugin/AuditionEditor.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SampleChoices.h"
 #include "interface/InterfaceModel.h"
@@ -2825,7 +2824,7 @@ void SynthAudioProcessor::choosePanelValueMarks(bool on)
 
 juce::AudioProcessorEditor* SynthAudioProcessor::createEditor()
 {
-    // The new panel (D375, docs/design/INTERFACE_ARCHITECTURE.md). The throwaway AuditionEditor stays in the sources for now.
+    // The new panel (D375, docs/design/INTERFACE_ARCHITECTURE.md).
     return new PanelEditor(*this);
 }
 
@@ -3306,9 +3305,9 @@ bool SynthAudioProcessor::loadMySound(const juce::File& file)
     if (replayingLoads)
         return loadMySoundWhole(file);
     // one undo step of the history the player has, which it no longer clears (WP14 F3)
-    bool loaded = false;
-    performUndoableEdit("Load " + file.getFileNameWithoutExtension(), [&] { loaded = loadMySoundWhole(file); });
-    return loaded;
+    bool done = false;
+    performUndoableEdit("Load " + file.getFileNameWithoutExtension(), [&] { done = loadMySoundWhole(file); });
+    return done;
 }
 
 bool SynthAudioProcessor::loadMySoundWhole(const juce::File& file)
@@ -4257,12 +4256,12 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
         for (int slot = 0; slot < coolsynth::parameters::v3::partGeneratorSlots; ++slot)
         {
             auto& generator = settings.parts[static_cast<std::size_t>(part)].voice.generators[static_cast<std::size_t>(slot)];
-            const auto index = static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot);
-            generator.userSound = userSoundHandles[index].load(std::memory_order_relaxed);
+            const auto handle = static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot);
+            generator.userSound = userSoundHandles[handle].load(std::memory_order_relaxed);
             // the file's levelling gain, while the slot's Normalize is on (D446); off, the file at its own level
             const auto* normalize = partParameterValues[static_cast<std::size_t>(part)].generators[static_cast<std::size_t>(slot)].normalize;
             generator.userGainDb = normalize == nullptr || normalize->load(std::memory_order_relaxed) >= 0.5f
-                                     ? userSoundGains[index].load(std::memory_order_relaxed) : 0.0f;
+                                     ? userSoundGains[handle].load(std::memory_order_relaxed) : 0.0f;
         }
 
     settings.masterGainLinear = juce::Decibels::decibelsToGain(v.masterGainDb->load());

@@ -626,7 +626,7 @@ namespace coolsynth::panel
     void Editor::showLayerMenu(int layer)
     {
         layer = juce::jlimit(0, 1, layer);
-        const juce::String name = layer == 0 ? "Layer A" : "Layer B", other = layer == 0 ? "B" : "A";
+        const juce::String name = layer == 0 ? "Layer A" : "Layer B", otherLayer = layer == 0 ? "B" : "A";
         // the panel's menu look (D402); the words are D404's. Solo's lens shows unlit while it is off, as a cap's lens does
         // (settled as built); the tabs carry Solo and Muted as small tags (D406)
         using Item = Menu::Item;
@@ -635,7 +635,7 @@ namespace coolsynth::panel
         spec.mapName = layer == 0 ? "tab.layerA.menu" : "tab.layerB.menu"; // WP11: read, clicked and pictured by name (D443)
         spec.columns.push_back({});
         auto& items = spec.columns.front().items;
-        items.push_back({ Item::Kind::row, "Copy to layer " + other, {}, copyToOther });
+        items.push_back({ Item::Kind::row, "Copy to layer " + otherLayer, {}, copyToOther });
         items.push_back({ Item::Kind::row, "Swap A and B", {}, swap });
         items.push_back({ Item::Kind::row, "Double", {}, doubleLayer });
         items.push_back({ Item::Kind::row, "Other layer: octave down", {}, octaveDown });

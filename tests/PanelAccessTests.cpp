@@ -211,9 +211,9 @@ private:
         (void) keys.press("Ctrl+Shift+Tab");
         panel.frameNow();
         expectEquals(view.tab, 0, "Ctrl+Shift+Tab: back");
-        const auto element = [&](const juce::String& name)
+        const auto element = [&](const juce::String& nameText)
         {
-            auto* c = board.map().find(name);
+            auto* c = board.map().find(nameText);
             return c != nullptr ? AccessTree::elementOf(*c) : AccessTree::Element {};
         };
         const auto tab = element("tab.layerA");

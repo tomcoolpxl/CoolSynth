@@ -114,7 +114,6 @@ set(COOLSYNTH_SHARED_SOURCES
     src/interface/ModRoutings.cpp
     src/interface/SlotClipboard.cpp
     src/interface/ControllerInput.cpp
-    src/plugin/AuditionEditor.cpp
     src/plugin/PanelEditor.cpp
     src/plugin/panel/Board.cpp
     src/plugin/panel/PlayStrip.cpp

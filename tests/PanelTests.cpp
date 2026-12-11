@@ -234,14 +234,14 @@ public:
             auto* search = board.map().find("search");
             expect(search != nullptr);
             expect(board.map().find("list.row.1") != nullptr && board.map().find("list.row.1") == board.map().find("row.1"), "list.row.1, row.1 its second name (WP10)");
-            for (const char* name : { "row.1", "list.byRoom", "sound.next", "prefs", "lid", "keys.fold", "keyboard", "soundList", "playStrip", "hintLine", "keysRow" })
+            for (const char* nameText : { "row.1", "list.byRoom", "sound.next", "prefs", "lid", "keys.fold", "keyboard", "soundList", "playStrip", "hintLine", "keysRow" })
             {
-                auto* c = board.map().find(name);
-                expect(c != nullptr, juce::String(name) + " is in the map");
+                auto* c = board.map().find(nameText);
+                expect(c != nullptr, juce::String(nameText) + " is in the map");
                 if (c == nullptr)
                     continue;
-                expect(! c->getMouseClickGrabsKeyboardFocus(), juce::String(name) + ": a click on it moves no keys by itself");
-                expect(! Board::keepsKeys(c), juce::String(name) + ": the board gives the keys to the editor");
+                expect(! c->getMouseClickGrabsKeyboardFocus(), juce::String(nameText) + ": a click on it moves no keys by itself");
+                expect(! Board::keepsKeys(c), juce::String(nameText) + ": the board gives the keys to the editor");
             }
             expect(Board::keepsKeys(macro), "a knob keeps the keys, for its typed value");
             expect(search != nullptr && Board::keepsKeys(search), "the search field keeps the keys, for its text");
@@ -462,7 +462,7 @@ public:
     HINT_TEST_APART void views(PanelEditor& editorShown)
     {
         auto* panel = &editorShown;
-        const auto click = [panel](const juce::String& name) { const auto said = panel->clickForMcp(name); panel->frameNow(); return said; };
+        const auto click = [panel](const juce::String& nameText) { const auto said = panel->clickForMcp(nameText); panel->frameNow(); return said; };
         beginTest("Every named control has words in the list's grammar, in each view");
         {
             everyNameHasWords(*panel, "lid closed");
@@ -497,7 +497,7 @@ public:
     HINT_TEST_APART void places(PanelEditor& editorShown)
     {
         auto* panel = &editorShown;
-        const auto click = [panel](const juce::String& name) { const auto said = panel->clickForMcp(name); panel->frameNow(); return said; };
+        const auto click = [panel](const juce::String& nameText) { const auto said = panel->clickForMcp(nameText); panel->frameNow(); return said; };
         beginTest("The words of a few places, as the list has them");
         {
             const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
@@ -528,8 +528,8 @@ public:
                 expect(line.startsWith("A" + dot + "P2 ") && line.contains(dot + "mod: ") && line.endsWith(dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu"),
                        "a card's knob, its menu since WP11: " + line);
             }
-            if (auto* name = board.map().find("card.A.P2.knob.1.name"))
-                expect(name->getHelpText().endsWith(dot + "click: modulation"), name->getHelpText());
+            if (auto* nameText = board.map().find("card.A.P2.knob.1.name"))
+                expect(nameText->getHelpText().endsWith(dot + "click: modulation"), nameText->getHelpText());
             (void) click("lid");
         }
     }
@@ -538,7 +538,7 @@ public:
     HINT_TEST_APART void tooLong(PanelEditor& editorShown)
     {
         auto* panel = &editorShown;
-        const auto click = [panel](const juce::String& name) { const auto said = panel->clickForMcp(name); panel->frameNow(); return said; };
+        const auto click = [panel](const juce::String& nameText) { const auto said = panel->clickForMcp(nameText); panel->frameNow(); return said; };
         beginTest("A line too long for its room: the mod list shortened first, then cut with an ellipsis");
         {
             const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
@@ -740,7 +740,7 @@ public:
     {
         auto& board = panel.board();
         auto& prefs = board.prefs();
-        const auto click = [&panel](const juce::String& name) { return panel.clickForMcp(name).startsWith("Clicked"); };
+        const auto click = [&panel](const juce::String& nameText) { return panel.clickForMcp(nameText).startsWith("Clicked"); };
         int audioOpened = 0, saved = 0, setups = 0, resets = 0, themes = 0;
         bool mcpOn = false;
         synth.showAudioSettings = [&audioOpened] { ++audioOpened; };
@@ -755,10 +755,10 @@ public:
 
         beginTest("Each control does what the old card's did");
         panel.showPreferences();
-        for (const char* name : { "prefs.close", "prefs.controller", "prefs.saveSound", "prefs.keyboard.off", "prefs.keyboard.61", "prefs.multicore.auto", "prefs.multicore.off",
+        for (const char* nameText : { "prefs.close", "prefs.controller", "prefs.saveSound", "prefs.keyboard.off", "prefs.keyboard.61", "prefs.multicore.auto", "prefs.multicore.off",
                                   "prefs.velocity.soft", "prefs.velocity.normal", "prefs.velocity.hard", "prefs.theme.graphite", "prefs.theme.silver",
                                   "prefs.valueArcs.on", "prefs.valueArcs.off" })
-            expect(board.map().find(name) != nullptr, juce::String("named ") + name);
+            expect(board.map().find(nameText) != nullptr, juce::String("named ") + nameText);
         expect(click("prefs.keyboard.61"));
         expectEquals(coolsynth::midi::ControllerSetup::instance().keyboardKeys(), 61, "your keyboard's 61 keys");
         panel.frameNow();
@@ -1116,10 +1116,10 @@ public:
             auto* t = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(prefix + ".type"));
             return t != nullptr ? t->getCurrentChoiceName() : juce::String();
         };
-        const auto setType = [&](const juce::String& prefix, const juce::String& name)
+        const auto setType = [&](const juce::String& prefix, const juce::String& nameText)
         {
             if (auto* t = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(prefix + ".type")))
-                t->setValueNotifyingHost(t->convertTo0to1(static_cast<float>(t->choices.indexOf(name))));
+                t->setValueNotifyingHost(t->convertTo0to1(static_cast<float>(t->choices.indexOf(nameText))));
             panel.frameNow();
         };
         beginTest("The slot menu (WP11 bundle 2): its rows, Paste dim and lit, Change type and Swap with beside it, by name");
@@ -1268,9 +1268,9 @@ public:
         }
         Knob* small = nullptr;
         for (const auto& line : juce::StringArray::fromLines(panel.describeForMcp()))
-            if (const auto name = line.trim().upToFirstOccurrenceOf(": ", false, false);
-                small == nullptr && name.startsWith("card.") && name.contains(".knob.") && line.contains("small knob, "))
-                if (auto* k = dynamic_cast<Knob*>(board.map().find(name)); k != nullptr && k->parameter() != nullptr)
+            if (const auto nameText = line.trim().upToFirstOccurrenceOf(": ", false, false);
+                small == nullptr && nameText.startsWith("card.") && nameText.contains(".knob.") && line.contains("small knob, "))
+                if (auto* k = dynamic_cast<Knob*>(board.map().find(nameText)); k != nullptr && k->parameter() != nullptr)
                 {
                     small = k;
                     synth.setLocked(k->parameter()->getParameterID(), true);
@@ -1358,9 +1358,9 @@ public:
         (void) panel.clickForMcp("tab.matrix");
         (void) panel.clickForMcp("matrix.list");
         panel.frameNow();
-        const auto open = [&](const juce::String& name)
+        const auto open = [&](const juce::String& nameText)
         {
-            if (auto* c = dynamic_cast<coolsynth::panel::Clickable*>(board.map().find(name)))
+            if (auto* c = dynamic_cast<coolsynth::panel::Clickable*>(board.map().find(nameText)))
                 c->click();
             return menu.showing();
         };

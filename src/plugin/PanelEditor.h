@@ -109,9 +109,6 @@ public:
 
     [[nodiscard]] coolsynth::panel::Board& board() noexcept { return *panelBoard; }
 
-    /** The last second's work in one line: "CPU 7%, slowest block 9%, helpers 1 3 2%". */
-    [[nodiscard]] static juce::String cpuSummary(const SynthAudioProcessor& synth);
-
     static constexpr int designWidth = 1280;
     [[nodiscard]] int designHeight() const;
 
