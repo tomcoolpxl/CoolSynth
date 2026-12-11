@@ -329,6 +329,18 @@ namespace coolsynth::midi
         return Encoding::binaryOffset;
     }
 
+    bool turnedBothWays(const std::vector<int>& values) noexcept
+    {
+        bool low = false, middle = false, high = false;
+        for (const int v : values)
+        {
+            low = low || (v >= 1 && v <= 31);
+            middle = middle || (v >= 33 && v <= 63);
+            high = high || v >= 65;
+        }
+        return (low ? 1 : 0) + (middle ? 1 : 0) + (high ? 1 : 0) >= 2;
+    }
+
     juce::String encodingKey(Encoding encoding)
     {
         switch (encoding)

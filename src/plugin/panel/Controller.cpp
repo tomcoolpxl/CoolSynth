@@ -135,10 +135,11 @@ namespace coolsynth::panel
     std::vector<cm::Place> guidedSteps()
     {
         // D411's steps with pages of 8 (WP11 bundle 4, D448): the Page button in the page knob's place, skippable as
-        // every step is; knobs 1 to 8; no pads, as they do nothing in CoolSynth (D404)
+        // every step is; knobs 1 to 8; no pads, as they do nothing in CoolSynth (D404). Knob 1 first, the browse knob
+        // after the knobs (K14, 0.9.6): the knobs are what most controllers have
         using cm::Place;
-        return { Place::mainTurn, Place::mainPress, Place::page, Place::knob1, Place::knob2, Place::knob3, Place::knob4,
-                 Place::knob5, Place::knob6, Place::knob7, Place::knob8, Place::fader1, Place::fader2, Place::fader3,
+        return { Place::knob1, Place::knob2, Place::knob3, Place::knob4, Place::knob5, Place::knob6, Place::knob7, Place::knob8,
+                 Place::mainTurn, Place::mainPress, Place::page, Place::fader1, Place::fader2, Place::fader3,
                  Place::fader4, Place::shift, Place::back };
     }
 
@@ -206,7 +207,8 @@ namespace coolsynth::panel
               removeNo(skin(), repaints(), "Cancel", false),
               back(skin(), repaints(), "Back", false),
               skip(skin(), repaints(), "Skip", false),
-              done(skin(), repaints(), "Done", false)
+              done(skin(), repaints(), "Done", false),
+              cancel(skin(), repaints(), "Cancel", false)
         {
             makeSeeThrough();
             close.square = true;
@@ -235,6 +237,12 @@ namespace coolsynth::panel
             back.onClick = [this] { goToStep(step - 1); };
             skip.onClick = [this] { goToStep(step + 1); };
             done.onClick = [this] { endSteps(); };
+            // K14 (0.9.6): the setup as it was before Start, the map and whether it was found or the player's own
+            cancel.onClick = [this]
+            {
+                cm::ControllerSetup::instance().putBack(before);
+                endSteps();
+            };
             drop.onClick = [this] { openList(); };
             drop.valueText = [this] { const auto* p = chosenProfile(); return p != nullptr ? p->name : juce::String("none chosen"); };
             drop.setMouseCursor(juce::MouseCursor::PointingHandCursor);
@@ -256,7 +264,7 @@ namespace coolsynth::panel
 
         ~Plate() override { listenNoMore(); }
 
-        std::vector<CapButton*> allCaps() { return { &close, &load, &start, &driverOn, &driverOff, &removeAll, &removeYes, &removeNo, &back, &skip, &done }; }
+        std::vector<CapButton*> allCaps() { return { &close, &load, &start, &driverOn, &driverOff, &removeAll, &removeYes, &removeNo, &back, &skip, &done, &cancel }; }
 
         /** A row: its name, its caps or the list, its lines of words, its column. */
         struct Item
@@ -357,6 +365,7 @@ namespace coolsynth::panel
                 }
                 dotsX = x - 8.0f + dotsAfter;
                 place(done, { contentX + contentWidth - capWidth(done), footCaps, capWidth(done), capHeight });
+                place(cancel, { contentX + contentWidth - capWidth(done) - 8.0f - capWidth(cancel), footCaps, capWidth(cancel), capHeight });
                 height = footCaps + capHeight + 15.0f + edge;
                 remake();
                 return;
@@ -475,7 +484,7 @@ namespace coolsynth::panel
             letter(g, heardFont(), heard.isNotEmpty() ? p.source : p.dim, words[4], contentX, heardTop + heardHeight * 0.5f);
             g.setColour(p.line);
             g.fillRect(contentX, footLine, contentWidth, 1.0f);
-            for (auto* b : { &back, &skip, &done })
+            for (auto* b : { &back, &skip, &cancel, &done })
                 b->paintStill(g, capAreas[b]);
             // the steps as dots: done in the lettering's ink, this one in the sound's colour with its ring, the rest faint
             for (int i = 0; i < static_cast<int>(steps.size()); ++i)
@@ -558,6 +567,7 @@ namespace coolsynth::panel
         {
             using cm::Place;
             steps = guidedSteps();
+            before = cm::ControllerSetup::instance().keep();
             stepping = true;
             confirming = false;
             goToStep(0);
@@ -697,7 +707,7 @@ namespace coolsynth::panel
 
         ControllerCard& owner;
         SynthAudioProcessor& synth;
-        CapButton close, load, start, driverOn, driverOff, removeAll, removeYes, removeNo, back, skip, done;
+        CapButton close, load, start, driverOn, driverOff, removeAll, removeYes, removeNo, back, skip, done, cancel;
         ControllerDrop drop;
         std::vector<std::unique_ptr<Group>> groups;  // pooled, one a row shown
         std::array<TextLine, 5> stepLines;           // the guided setup's step, place, how, Current, what was heard
@@ -709,6 +719,7 @@ namespace coolsynth::panel
         bool confirming = false, stepping = false, listening = false, waitingForOther = false;
         int chosen = -1, learnToken = 0, step = 0;
         std::vector<cm::Place> steps;
+        cm::ControllerSetup::Kept before; // the setup as it was at Start, for Cancel (K14)
         juce::String heard;
         juce::uint32 advanceAt = 0;
         int shownSerial = -1;
@@ -773,6 +784,7 @@ namespace coolsynth::panel
         map.add("controller.step.back", p->back, button("the guided setup's step before"));
         map.add("controller.step.skip", p->skip, button("skips this step of the guided setup"));
         map.add("controller.step.done", p->done, button("ends the guided setup"));
+        map.add("controller.step.cancel", p->cancel, button("ends the guided setup and puts back the mapping as it was before Start"));
         map.add("controller.single", p->singleSpot, [] { return juce::String("words, Single control: right-click a knob on the panel and choose MIDI learn"); });
         map.add("controller.reset", p->removeAll, button("asks to remove every mapping on this computer"));
         map.add("controller.reset.remove", p->removeYes, button("removes every mapping on this computer"));

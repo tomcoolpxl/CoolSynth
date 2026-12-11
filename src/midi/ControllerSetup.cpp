@@ -126,6 +126,17 @@ namespace coolsynth::midi
             lookForKnownController();
     }
 
+    void ControllerSetup::putBack(const Kept& kept)
+    {
+        current = kept.map;
+        currentOrigin = current.empty() ? Origin::none : kept.origin;
+        foundProfile = currentOrigin == Origin::found ? kept.foundProfile : juce::String();
+        save();
+        publish();
+        if (current.empty() && ! testing)
+            lookForKnownController();
+    }
+
     void ControllerSetup::setMiniLabDriverOn(bool on)
     {
         if (on == driverOn)
@@ -505,6 +516,14 @@ namespace coolsynth::midi
             }
             heard.button = buttonLike && values.size() <= 2;
             heard.encoding = heard.button ? Encoding::absolute : guessEncoding(values);
+            // a turn one way only is not guessed (0.9.6, TODO 62): it waits for the other way
+            if (! heard.button && heard.encoding != Encoding::absolute && ! turnedBothWays(values))
+            {
+                if (onProgress)
+                    onProgress("Heard " + candidate->describe() + ". Now the other way, then let go.");
+                lastHeardMs = juce::Time::getMillisecondCounterHiRes(); // asked once a rest, not every tick
+                return;
+            }
         }
         auto done = onHeard;
         stopAllLearning();

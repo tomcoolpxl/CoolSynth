@@ -20,9 +20,12 @@ namespace coolsynth::midi
     };
 
     /** `known`: the inputs' names seen before (empty on a fresh install). `leaveAlone`: an input another part owns or
-        that plays no notes (the MiniLab's port while its driver has it, a Mackie control port): not opened, not kept. */
+        that plays no notes (the MiniLab's port while its driver has it, a Mackie control port): not opened, not kept.
+        `upgradedWithoutList`: the first start after 0.9.0, which kept a device state and no list (0.9.6, TODO 62):
+        every input present is marked seen and none opened, so only those the saved device state had on are open. */
     inline InputsToOpen inputsToOpen(const juce::Array<juce::MidiDeviceInfo>& available, const juce::StringArray& known,
-                                     const std::function<bool(const juce::MidiDeviceInfo&)>& leaveAlone)
+                                     const std::function<bool(const juce::MidiDeviceInfo&)>& leaveAlone,
+                                     bool upgradedWithoutList = false)
     {
         InputsToOpen result { {}, known };
         for (const auto& info : available)
@@ -31,7 +34,8 @@ namespace coolsynth::midi
                 continue;
             if (! known.contains(info.name))
             {
-                result.open.add(info.identifier);
+                if (! upgradedWithoutList)
+                    result.open.add(info.identifier);
                 result.known.add(info.name);
             }
         }

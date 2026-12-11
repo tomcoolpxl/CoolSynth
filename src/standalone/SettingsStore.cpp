@@ -6,7 +6,7 @@ namespace coolsynth::standalone
 {
     static StandaloneSettingsStore* globalSettingsStore = nullptr;
 
-    StandaloneSettingsStore::StandaloneSettingsStore(juce::PropertySet& set) : propertySet(set)
+    StandaloneSettingsStore::StandaloneSettingsStore(juce::PropertySet& set) : propertySet(set), hadAudioSetupAtStart(set.containsKey("audioSetup"))
     {
         // What the V2 MIDI input, MIDI learn and controller profiles kept here, gone with them (D212): never read again.
         for (const char* retired : { "midiInputIdentifier", "midiInputName", "midiLearnMappings",

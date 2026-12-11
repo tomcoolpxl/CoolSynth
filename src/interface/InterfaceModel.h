@@ -240,8 +240,9 @@ namespace coolsynth::ui
         [[nodiscard]] std::vector<juce::StringArray> controllerBadgesOf(const juce::StringArray& parameterIds) const;
         /** K10: a free macro (no name, no routing reads it), as the Play strip's "Free". */
         [[nodiscard]] bool macroIsFree(int macroIndex) const;
-        /** K10: with the lid closed, where controller knob 5-8 went from its free macro (index 4-7): "Glide",
-            "Brightness", "Space", "Volume"; empty when the macro keeps its knob. */
+        /** K10: while no card has the knobs (the lid closed, or open with none open: 0.9.6), where controller knob 5-8
+            went from its free macro (index 4-7): "Glide", "Brightness", "Space", "Volume"; empty when the macro keeps
+            its knob. */
         [[nodiscard]] juce::String macroHandedTo(int macroIndex) const;
 
         // ---- A controller's eight knobs: pages of 8 (WP11 bundle 4, D447, D448) ---------------------------------
@@ -299,7 +300,8 @@ namespace coolsynth::ui
             sound whole; one undo step; the edit kept for the Undo row (D225). */
         void loadSoundWhole(int sound);
         /** Where the browser loads (WP14): -1 the whole sound, 0 layer A, 1 layer B. Whole at the start and each time
-            the browser closes; nothing else loads into a layer unless the player picks it there or in a row menu. */
+            the browser closes; nothing else loads into a layer unless the player picks it there or in a row menu. A
+            project keeps it with the lid and the tab (0.9.6, TODO 62). */
         [[nodiscard]] int loadTarget() const noexcept { return loadInto; }
         void setLoadTarget(int layer);
         /** A sound loaded as the browser's Load into says: whole, or into its layer. */

@@ -1991,7 +1991,7 @@ private:
 
     REVIEW_TEST_APART void windowKept()
     {
-        beginTest("The lid, the tab and the window's scale are kept with the project, and the window opens so");
+        beginTest("The lid, the tab, Into and the window's scale are kept with the project, and the window opens so");
         auto synth = std::make_unique<SynthAudioProcessor>();
         juce::MemoryBlock saved;
         {
@@ -2003,6 +2003,7 @@ private:
             panel->board().toggleLid();
             panel->board().showTab(1);
             panel->setSize(960, juce::roundToInt(0.75 * panel->designHeight())); // three quarters
+            synth->getInterfaceModel().setLoadTarget(1); // the browser's Load into on B (0.9.6, TODO 62)
             saved = stateOf(*synth);
         }
         if (const auto xml = juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize())))
@@ -2010,6 +2011,7 @@ private:
             expect(xml->getBoolAttribute("panelLid", false), "the lid open in the project");
             expectEquals(xml->getIntAttribute("panelTab", -1), 1, "on layer B");
             expectWithinAbsoluteError(xml->getDoubleAttribute("panelScale", 0.0), 0.75, 0.01, "at three quarters");
+            expectEquals(xml->getIntAttribute("panelInto", -9), 1, "Into B in the project (0.9.6)");
             expectEquals(xml->getIntAttribute("formatVersion"), 23, "the project's format unchanged");
         }
         else
@@ -2019,6 +2021,7 @@ private:
         restore(*opened, saved);
         expect(opened->getViewState().lidOpen, "the project opens with the lid open");
         expectEquals(opened->getViewState().tab, 1, "on layer B");
+        expectEquals(opened->getInterfaceModel().loadTarget(), 1, "Into B as the project left it");
         {
             std::unique_ptr<juce::AudioProcessorEditor> editor(opened->createEditorAndMakeActive());
             expect(editor != nullptr);
@@ -2046,6 +2049,7 @@ private:
                 expect(old->takeStateNotice().isEmpty() && old->getPatchName().isNotEmpty(), name + " loads: " + old->getPatchName());
                 expect(! old->getViewState().lidOpen, name + ": the lid closed, as 0.9.0 opened it");
                 expectWithinAbsoluteError(old->keptEditorScale(), 1.0, 1.0e-9, name + ": scale 1");
+                expectEquals(old->getInterfaceModel().loadTarget(), -1, name + ": no Into in it, Whole");
             }
     }
 

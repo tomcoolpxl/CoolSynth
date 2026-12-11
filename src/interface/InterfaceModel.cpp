@@ -2015,9 +2015,10 @@ namespace coolsynth::ui
     juce::String InterfaceModel::macroHandedTo(int m) const
     {
         // K10 (D467 A): knob 5 Glide, 6 Brightness, 7 Space, 8 Volume, in the Always row's order, as Analog Lab gives
-        // the MiniLab's knobs 5 to 8 fixed jobs; only with the lid closed, only while the macro is free
+        // the MiniLab's knobs 5 to 8 fixed jobs; only while the knobs are the macros' (no card open, the lid open or not:
+        // 0.9.6, TODO 62), only while the macro is free
         static const char* const handed[] { "Glide", "Brightness", "Space", "Volume" };
-        if (m < 4 || m > 7 || synth.getViewState().lidOpen || ! macroIsFree(m))
+        if (m < 4 || m > 7 || ! controllerCard().none() || ! macroIsFree(m))
             return {};
         return handed[m - 4];
     }

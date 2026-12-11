@@ -55,6 +55,18 @@ namespace coolsynth::midi
         /** The player's setup: saved for the whole computer and used at once everywhere. An empty map removes it, and
             a known controller's ready profile comes back if one is plugged in. */
         void setMap(ControllerMap map);
+        /** The setup as it stands, to put back whole (K14, 0.9.6: the guided setup's Cancel): the map, whether it is the
+            player's own or a ready profile found plugged in, and that profile. */
+        struct Kept
+        {
+            ControllerMap map;
+            Origin origin = Origin::none;
+            juce::String foundProfile;
+        };
+        [[nodiscard]] Kept keep() const { return { current, currentOrigin, foundProfile }; }
+        /** Puts back what keep() gave, as it was: a found profile stays found (a later update of it still reaches it),
+            the player's own is saved again. */
+        void putBack(const Kept& kept);
         /** No file and no looking at inputs: the map as given. */
         void useForTesting(ControllerMap map);
         /** Tests: this file in place of the computer's, read now and written on every change, as in a CoolSynth that
