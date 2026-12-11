@@ -11088,3 +11088,40 @@ them and dictated.
 - For the lead, from the user's anger at this: every "could not check" line of a report reaches the user with
   a plan; a question is answered before any work goes on; what other products do differently is a choice for
   the user, not for the lead.
+
+## D486. The v0.9.6 tag is pushed; the user's eight picks on the screen drawings (2026-12-12)
+
+- 0.9.6: the user picked "Push the tag now" (recommended) over holding it for 0.9.7 or trying it in a DAW
+  first. The tag `v0.9.6` is on 0d40b67 (0664266's code and a log entry); its release run is 48894059207.
+- WP24 (f6a7f31): everything WP23 names sorted into repair, not possible and a bad idea, and eight forks drawn,
+  `coolsynth-etched-screens-part1.png` to `-part8.png`, the new marks in `-marks.png`. Asked as pick lists:
+  - The filter's screen and modulation: A, a thin second curve for the response in use (Twin 3, Volcano 3).
+    Not taken: B, the curve itself moving; C, as today.
+  - The oscillator's screen and modulation: A, the wave moves with the sound. Not taken: B, a thin second
+    wave; C, as today.
+  - The compressor: A, a dot riding the real curve at the detector's level (Pro-C 2, smart:comp 2). Not taken:
+    B, the curve alone.
+  - The Arp and Chord box: A, the pattern's steps and the chord on a small keyboard. Not taken: B, steps only;
+    C, the keyboard only; D, nothing.
+  - A larger view: A, a click on a card's screen grows the card downward with a 274 by 142 screen. Not taken:
+    B, in the glass; C, none.
+  - Dragging the envelope: A, on the modulator row's large picture only. Not taken: B, also in the grown Amp
+    card; C, knobs only.
+  - Dragging elsewhere, all three chosen: the sample's Start and Loop marks and the filter's cutoff and
+    resonance point in the larger view, and the wavetable's Position by an up-and-down drag on the card's
+    screen (one product only, Ableton Wavetable; it shares the screen's click with the larger view).
+  - A drawable LFO: A, planned for the sound track after the library release (large, engine work, new data in
+    the saved format). Not taken: B, not now.
+- Where they are built:
+  - 0.9.7, with the repairs of the same screens: the thin second filter curve, the moving wave, the
+    compressor's dot; and the marks for Loop, One Shot, Delay and Fade as drawn.
+  - A release of its own after it: the Arp and Chord box's drawing, the growing card, the drags.
+  - Held until the user has seen a drawing: the 2-second trace for Chaos, Drift, S&H, Smooth Random and the
+    hand sources; the lines for Split and Velocity zones (their room is not measured).
+- WP24's unchecked points and their plan:
+  - The pictures are the engine's formulas ported to a page, not the app: the builder's panel pictures are
+    compared with them.
+  - The frame costs are estimates: the builder measures the frame time with all three live screens on.
+  - The arp's pattern on the page was drawn by hand: its release draws from the engine's own order, with
+    Ratchet, Accent and Rhythm, held by a test.
+  - The manuals of Serum 2, Pigments, Hive and Diva: still not opened; after the rest, as the user ordered.
