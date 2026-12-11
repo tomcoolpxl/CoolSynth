@@ -24,9 +24,11 @@
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Envelope.h"
+#include "synth/v3/LadderProcessor.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
+#include "synth/v3/SvfProcessor.h"
 
 namespace
 {
@@ -396,3 +398,185 @@ public:
 };
 
 static ScreensCurveMarkTests screensCurveMarkTests;
+
+namespace
+{
+    /** A filter object's gain at `hz`: a quiet sine (-46 dBFS) through it at 48 kHz, read at that frequency alone once
+        the filter has settled (so its noise floor and any ringing at other frequencies drop out). */
+    template <typename Processor>
+    float gainThrough(Processor& processor, sv3::SlotParams params, float hz)
+    {
+        constexpr double rate = 48000.0;
+        constexpr int block = 256, settle = 24000, measured = 19200;
+        sv3::SlotMemory memory;
+        memory.allocate(Processor::memoryFloats(rate, block) + 16);
+        processor.prepare(rate, block, memory);
+        params.frequencyHz = Processor::keyReferenceHz; // key tracking neutral
+        std::array<float, block> left {}, right {};
+        double re = 0.0, im = 0.0;
+        const double w = juce::MathConstants<double>::twoPi * hz / rate;
+        for (int n0 = 0; n0 < settle + measured; n0 += block)
+        {
+            for (int i = 0; i < block; ++i)
+                left[static_cast<std::size_t>(i)] = right[static_cast<std::size_t>(i)] = 0.005f * static_cast<float>(std::sin(w * (n0 + i)));
+            processor.process(left.data(), right.data(), block, params);
+            for (int i = 0; i < block; ++i)
+                if (const int n = n0 + i; n >= settle)
+                {
+                    re += left[static_cast<std::size_t>(i)] * std::cos(w * n);
+                    im -= left[static_cast<std::size_t>(i)] * std::sin(w * n);
+                }
+        }
+        return static_cast<float>(2.0 * std::sqrt(re * re + im * im) / measured / 0.005);
+    }
+
+    /** Where the screens put a level: the pass band at 30, 0.45 a dB, from 4 to the foot at 64. */
+    float screenY(float gain) { return juce::jlimit(4.0f, 64.0f, 30.0f - 0.45f * 20.0f * std::log10(std::max(gain, 1.0e-6f))); }
+
+    /** The x the screens give a frequency (Hz), for a filter whose cutoff knob is at `place`: cornerOf's line. */
+    float screenX(float hz)
+    {
+        namespace ex = screens::example;
+        const float place = std::log(hz / 20.0f) / std::log(1000.0f);
+        return 34.0f + (place - ex::svfCutoff) * (67.0f - 34.0f) / (ex::ladderCutoff - ex::svfCutoff);
+    }
+
+    float placeOf(float hz) { return std::log(hz / 20.0f) / std::log(1000.0f); }
+}
+
+/*
+    The filters (WP23's second fault): the Ladder's LP24, LP12 and HP12 and the SVF's clean high-pass were the drawing's
+    hand curves. Each mode's screen now against a quiet sweep through the real object: its gain at 30 frequencies from
+    30 Hz to 20 kHz, where the screen puts that gain. A SID 6581's too, and how far the screen is at full Drive.
+*/
+class ScreensFilterTests final : public juce::UnitTest
+{
+public:
+    ScreensFilterTests() : juce::UnitTest("Screens (0.9.7): the filters' screens against a quiet sweep", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("Every mode's screen within a pixel of the real object's gain, 30 Hz to 20 kHz; at full Drive, how far");
+        struct Case
+        {
+            const char* name;
+            bool ladder;
+            const char* mode;
+            int modeIndex;
+            float cutoffHz, resonance, bass;
+            int character = 0;
+            float driveDb = 0.0f;
+        };
+        const std::vector<Case> cases {
+            { "Ladder LP24, 1 kHz, Resonance 0", true, "LP24", 0, 1000.0f, 0.0f, 0.5f },
+            { "Ladder LP24, 1 kHz, Resonance 0.5, Bass 0", true, "LP24", 0, 1000.0f, 0.5f, 0.0f },
+            { "Ladder LP24, 1 kHz, Resonance 0.5, Bass 1", true, "LP24", 0, 1000.0f, 0.5f, 1.0f },
+            { "Ladder LP24, 12 kHz, Resonance 0.05 (the drawing's)", true, "LP24", 0, 12000.0f, 0.05f, 0.5f },
+            { "Ladder LP24, 400 Hz, Resonance 0.85", true, "LP24", 0, 400.0f, 0.85f, 0.5f },
+            { "Ladder LP12, 2 kHz, Resonance 0.3", true, "LP12", 1, 2000.0f, 0.3f, 0.5f },
+            { "Ladder LP12, 300 Hz, Resonance 0.7, Bass 1", true, "LP12", 1, 300.0f, 0.7f, 1.0f },
+            { "Ladder HP12, 500 Hz, Resonance 0", true, "HP12", 3, 500.0f, 0.0f, 0.5f },
+            { "Ladder HP12, 2 kHz, Resonance 0.6", true, "HP12", 3, 2000.0f, 0.6f, 0.5f },
+            { "Ladder BP, 1 kHz, Resonance 0.5", true, "BP", 2, 1000.0f, 0.5f, 0.5f },
+            { "SVF HP, 120 Hz, Resonance 0.1 (the drawing's)", false, "HP", 1, 120.0f, 0.1f, 0.0f },
+            { "SVF HP, 3 kHz, Resonance 0.6", false, "HP", 1, 3000.0f, 0.6f, 0.0f },
+            { "SVF LP, 8 kHz, Resonance 0.4", false, "LP", 0, 8000.0f, 0.4f, 0.0f },
+            { "SVF BP, 1 kHz, Resonance 0.5", false, "BP", 2, 1000.0f, 0.5f, 0.0f },
+            { "SID 6581 LP, 1 kHz, Resonance 0.5", false, "LP", 0, 1000.0f, 0.5f, 0.0f, 1 },
+            { "SID 6581 HP, 1 kHz, Resonance 0.8", false, "HP", 1, 1000.0f, 0.8f, 0.0f, 1 },
+        };
+        const auto sweep = [&](const Case& c, float driveDb)
+        {
+            sv3::SlotParams params;
+            float worst = 0.0f, worstHz = 0.0f;
+            const auto line = screens::filter(c.mode, placeOf(c.cutoffHz), c.resonance, 0.0f, c.ladder, c.character, 0.5f, c.bass);
+            for (int i = 0; i < 30; ++i)
+            {
+                const float hz = 30.0f * std::pow(20000.0f / 30.0f, static_cast<float>(i) / 29.0f);
+                float gain = 0.0f;
+                if (c.ladder)
+                {
+                    using L = sv3::LadderProcessor;
+                    params.p[L::cutoff] = c.cutoffHz;
+                    params.p[L::resonance] = c.resonance;
+                    params.p[L::drive] = driveDb;
+                    params.p[L::keyTrack] = 0.0f;
+                    params.p[L::mode] = static_cast<float>(c.modeIndex);
+                    params.p[L::bass] = c.bass;
+                    auto f = std::make_unique<L>();
+                    gain = gainThrough(*f, params, hz);
+                }
+                else
+                {
+                    using S = sv3::SvfProcessor;
+                    params.p[S::cutoff] = c.cutoffHz;
+                    params.p[S::resonance] = c.resonance;
+                    params.p[S::drive] = driveDb;
+                    params.p[S::keyTrack] = 0.0f;
+                    params.p[S::mode] = static_cast<float>(c.modeIndex);
+                    params.p[S::character] = static_cast<float>(c.character);
+                    params.p[S::curve] = 0.5f;
+                    auto f = std::make_unique<S>();
+                    gain = gainThrough(*f, params, hz);
+                }
+                const auto drawn = yAt(line, screenX(hz));
+                const float off = drawn.has_value() ? std::abs(*drawn - screenY(gain)) : 99.0f;
+                if (off > worst)
+                    worst = off, worstHz = hz;
+            }
+            return std::pair { worst, worstHz };
+        };
+        for (const auto& c : cases)
+        {
+            const auto [worst, at] = sweep(c, 0.0f);
+            logMessage(juce::String(c.name) + ": worst " + juce::String(worst, 2) + " px from the real object's (at " + juce::String(at, 0)
+                       + " Hz; 1 px is 2.2 dB)");
+            expect(worst < 1.0f, juce::String(c.name) + ": within a pixel of a quiet sweep through the real object: " + juce::String(worst, 2) + " px");
+        }
+        // full Drive (24 dB): the screens draw the filter's shape at its pass band; a quiet sound comes out louder
+        for (const auto& c : { cases[1], cases[5], cases[7], cases[14] })
+        {
+            const auto [worst, at] = sweep(c, 24.0f);
+            logMessage(juce::String(c.name) + " at Drive 24 dB: worst " + juce::String(worst, 2) + " px (at " + juce::String(at, 0) + " Hz)");
+        }
+
+        beginTest("The Ladder's card reads its Bass");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->setCurrentProgram(presetNamed("Supersaw")); // P2 is a Ladder, LP24 at 12 kHz
+            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+            expect(panel != nullptr);
+            if (panel == nullptr)
+                return;
+            auto& rack = panel->board().rack();
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            auto* cutoff = synth->getValueTreeState().getParameter("pA.p2.p1");
+            auto* bass = synth->getValueTreeState().getParameter("pA.p2.p6");
+            expect(cutoff != nullptr && bass != nullptr, "P2's Cutoff and Bass");
+            if (cutoff == nullptr || bass == nullptr)
+                return;
+            cutoff->setValueNotifyingHost(placeOf(800.0f)); // a slot setting is its knob's place
+            if (auto* res = synth->getValueTreeState().getParameter("pA.p2.p2"))
+                res->setValueNotifyingHost(0.6f);
+            bass->setValueNotifyingHost(0.0f);
+            panel->frameNow();
+            const auto none = rack.screenOf(1, 1).line;
+            bass->setValueNotifyingHost(1.0f);
+            panel->frameNow();
+            const auto full = rack.screenOf(1, 1).line;
+            const float low = screenX(60.0f);
+            const auto a = yAt(none, low), b = yAt(full, low);
+            expect(a.has_value() && b.has_value(), "both drawn at 60 Hz");
+            if (a.has_value() && b.has_value())
+            {
+                logMessage("60 Hz on P2's screen, Resonance 0.6: y " + juce::String(*a, 1) + " at Bass 0, " + juce::String(*b, 1) + " at Bass 1");
+                expect(*a - *b > 4.0f, "Bass lifts the low end the resonance takes away");
+            }
+            shootBothLooks(*panel, "097-ladder-bass");
+            editor.reset();
+        }
+    }
+};
+
+static ScreensFilterTests screensFilterTests;

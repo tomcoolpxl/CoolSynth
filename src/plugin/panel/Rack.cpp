@@ -892,6 +892,8 @@ namespace coolsynth::panel
                     ids.push_back(idOf("Character")); // a SID's cutoff and steps (0.9.6, TODO 45)
                     ids.push_back(idOf("Curve"));
                 }
+                else
+                    ids.push_back(idOf("Bass")); // the low end the feedback takes, put back (0.9.7, WP23)
             }
             else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Delay")
             {
@@ -994,7 +996,10 @@ namespace coolsynth::panel
             {
                 case Drawing::wave: p.line = screens::wave(u(0), u(1)); break;
                 case Drawing::filter:
-                    p.line = screens::filter(texts[2], n(0), u(1), u(3), type == "Ladder", juce::roundToInt(u(4)), values.size() > 11 ? u(5) : 0.5f);
+                    if (type == "Ladder") // its Bass the fourth
+                        p.line = screens::filter(texts[2], n(0), u(1), 0.0f, true, 0, 0.5f, u(3));
+                    else
+                        p.line = screens::filter(texts[2], n(0), u(1), u(3), false, juce::roundToInt(u(4)), values.size() > 11 ? u(5) : 0.5f);
                     p.fill = true;
                     break;
                 case Drawing::delay: // synced: its Division at the tempo, as the engine plays it (D381)
