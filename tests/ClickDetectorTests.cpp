@@ -567,14 +567,14 @@ public:
     {
         if (! coolsynth::diag::Shard::ofSounds().first())
             return; // four sounds of its own, not a shard of the bank: the first shard runs it
-        for (const char* name : { "Vibraphone", "Granular Sky", "Steinway Grand", "Glockenspiel" })
+        for (const char* nameText : { "Vibraphone", "Granular Sky", "Steinway Grand", "Glockenspiel" })
         {
             int index = -1;
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && index < 0; ++i)
-                if (presetName(i) == name)
+                if (presetName(i) == nameText)
                     index = i;
-            beginTest(juce::String(name) + ": struck again while it rings, no click");
-            expect(index >= 0, "no preset " + juce::String(name));
+            beginTest(juce::String(nameText) + ": struck again while it rings, no click");
+            expect(index >= 0, "no preset " + juce::String(nameText));
             if (index < 0)
                 continue;
             const auto render = [index](bool first)
@@ -1085,11 +1085,11 @@ public:
                 { "Glitch Pad", 1, -79.4, 0.0 },
             };
             // two sounds may share a name (Kalimba): the larger of each
-            const auto ownOf = [](const juce::String& name) -> std::optional<Own>
+            const auto ownOf = [](const juce::String& nameText) -> std::optional<Own>
             {
                 std::optional<Own> found;
                 for (const auto& o : own)
-                    if (name == o.name)
+                    if (nameText == o.name)
                         found = ! found ? o
                                         : Own { o.name, std::max(found->clicks, o.clicks), std::max(found->loudestDb, o.loudestDb),
                                                 std::max(found->lowPercent, o.lowPercent) };
@@ -1122,11 +1122,11 @@ public:
                 for (std::size_t s = start; s < start + samplesFor(0.25); ++s)
                     peak = std::max(peak, std::abs(0.5 * (static_cast<double>(rig.left[s]) + rig.right[s])));
                 const double lowPercent = peak > 1.0e-4 ? 100.0 * std::abs(mean) / peak : 0.0;
-                const auto name = presetName(i);
+                const auto nameText = presetName(i);
                 if (clicks > 0 || lowPercent > 2.0)
-                    table.add("{ \"" + name + "\", " + juce::String(clicks) + ", " + juce::String(clicks > 0 ? loudest : -300.0, 1) + ", "
+                    table.add("{ \"" + nameText + "\", " + juce::String(clicks) + ", " + juce::String(clicks > 0 ? loudest : -300.0, 1) + ", "
                               + juce::String(lowPercent > 2.0 ? lowPercent : 0.0, 1) + " },");
-                const auto known = ownOf(name);
+                const auto known = ownOf(nameText);
                 const int allowedClicks = known ? known->clicks : 0;
                 const double allowedLoudest = known ? known->loudestDb + 3.0 : -300.0;
                 const double allowedLow = known ? std::max(2.0, known->lowPercent + 1.0) : 2.0;
@@ -1137,11 +1137,11 @@ public:
                     for (const auto& f : flags)
                         if (f.click)
                             where << " " << juce::String(static_cast<double>(f.at) / sampleRate, 3) << " s (" << juce::String(f.high, 1) << ")";
-                    failed.add(name + ": " + juce::String(clicks) + " clicks, the loudest " + juce::String(loudest, 1) + " dBFS above 3 kHz, at" + where
+                    failed.add(nameText + ": " + juce::String(clicks) + " clicks, the loudest " + juce::String(loudest, 1) + " dBFS above 3 kHz, at" + where
                                + "; low band " + juce::String(lowPercent, 1) + " %");
                 }
                 else if (known)
-                    named.add(name);
+                    named.add(nameText);
             }
             logMessage(juce::String(sounds) + " sounds; their own, as written: " + (named.isEmpty() ? juce::String("none") : named.joinIntoString(", ")));
             if (coolsynth::diag::Shard::ofSounds().set)
@@ -1297,17 +1297,17 @@ public:
                         bound = worst;
                 juce::String line = what + " (" + id + "): at 256 " + juce::String(referenceClicks) + " clicks, above 3 kHz " + juce::String(referenceHigh, 1)
                                     + (bound ? " (bound by its block, " + juce::String(*bound, 1) + ")" : juce::String());
-                for (const auto& [name, blocks] : patterns)
+                for (const auto& [nameText, blocks] : patterns)
                 {
                     const auto r = render(blocks);
                     const auto [count, loudest] = crackle::clicksFrom(crackle::detect(r->left, r->right, sampleRate), samplesFor(0.15));
                     const double high = loudestHigh(*r);
-                    line << "; " << name << " " << count << ", " << juce::String(high, 1);
+                    line << "; " << nameText << " " << count << ", " << juce::String(high, 1);
                     // under -90 dBFS above 3 kHz nothing counts (the paper's floor)
                     const bool more = bound ? count > referenceClicks + 1 || high > *bound + 3.0
                                             : count > referenceClicks || (high > referenceHigh + 3.0 && high > crackle::clickHighDb);
                     if (more)
-                        failed.add(what + " at blocks of " + name + ": " + juce::String(count) + " clicks (" + juce::String(loudest, 1) + "), above 3 kHz "
+                        failed.add(what + " at blocks of " + nameText + ": " + juce::String(count) + " clicks (" + juce::String(loudest, 1) + "), above 3 kHz "
                                    + juce::String(high, 1) + " against " + juce::String(referenceClicks) + " and " + juce::String(referenceHigh, 1) + " at 256");
                 }
                 logMessage(line);
@@ -1364,16 +1364,16 @@ public:
 
     void runTest() override
     {
-        const auto name = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_RENDER_PRESET", {});
+        const auto nameText = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_RENDER_PRESET", {});
         const auto out = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_RENDER_OUT", {});
-        if (name.isEmpty() || out.isEmpty())
+        if (nameText.isEmpty() || out.isEmpty())
             return;
-        beginTest("render " + name);
+        beginTest("render " + nameText);
         int index = -1;
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && index < 0; ++i)
-            if (presetName(i).equalsIgnoreCase(name))
+            if (presetName(i).equalsIgnoreCase(nameText))
                 index = i;
-        expect(index >= 0, "no preset " + name);
+        expect(index >= 0, "no preset " + nameText);
         if (index < 0)
             return;
 

@@ -151,9 +151,7 @@ namespace coolsynth::panel
     class ModulatorRow final : public Section
     {
     public:
-        /** `inEffectsPlace`: the row shown where the effects are while it is folded (D397); its own arrow gives the effects
-            their place back (D398). */
-        ModulatorRow(Context, Rack&, bool inEffectsPlace = false);
+        ModulatorRow(Context, Rack&);
         ~ModulatorRow() override;
 
         void paintStill(juce::Graphics&) override;
@@ -172,7 +170,7 @@ namespace coolsynth::panel
         /** The name column's lines as lettered (its name, what it moves, the sentence) and the plate, in the section:
             for tests. */
         [[nodiscard]] juce::Rectangle<float> whoArea() const;
-        [[nodiscard]] juce::Rectangle<float> plateArea() const { return { 17.0f, top, 1246.0f, inEffectsPlace ? effectsPlaceHeight : plateHeight }; }
+        [[nodiscard]] juce::Rectangle<float> plateArea() const { return { 17.0f, top, 1246.0f, plateHeight }; }
         [[nodiscard]] int whoLines() const { return 1 + movesWords.size() + sayWords.size(); }
 
         class Picture;
@@ -183,8 +181,7 @@ namespace coolsynth::panel
         // content, the name column 118 wide, the picture 340 by 92 at 132, the knobs from 486, 52 apart, a knob's .kb 48;
         // the thin line between the drawn settings and the rest 1 wide with 4 each side, so the knobs after it are 13
         // further on; the step sequencer's bars 22 wide, 3 apart, in the picture's place.
-        // in the effects row's place as high as that row, 114, so the window keeps its height and the strip its gap (D406)
-        static constexpr float plateHeight = 110.0f, effectsPlaceHeight = 114.0f, foldHeight = 24.0f;
+        static constexpr float plateHeight = 110.0f, foldHeight = 24.0f;
         static constexpr float contentX = 28.0f, whoWidth = 118.0f, pictureX = 132.0f, pictureWidth = 340.0f, pictureHeight = 92.0f;
         static constexpr float knobsX = 486.0f, knobStep = 52.0f, sepShift = 13.0f;
 
@@ -194,7 +191,6 @@ namespace coolsynth::panel
         [[nodiscard]] float knobX(int i) const; // a knob's .kb left in the section
 
         Rack& rack;
-        const bool inEffectsPlace;
         const sources::Source* shown = nullptr;
         int shownLayer = -1;
         float top = 0.0f;

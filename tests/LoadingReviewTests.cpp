@@ -698,15 +698,15 @@ public:
 private:
     std::unique_ptr<Reference> reference;
 
-    static juce::File fixture(const juce::String& name)
+    static juce::File fixture(const juce::String& nameText)
     {
-        return juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0").getChildFile(name);
+        return juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0").getChildFile(nameText);
     }
 
-    static std::unique_ptr<SynthAudioProcessor> opened(const juce::String& name)
+    static std::unique_ptr<SynthAudioProcessor> opened(const juce::String& nameText)
     {
         auto synth = std::make_unique<SynthAudioProcessor>();
-        if (const auto xml = juce::parseXML(fixture(name)))
+        if (const auto xml = juce::parseXML(fixture(nameText)))
         {
             juce::MemoryBlock block;
             juce::AudioProcessor::copyXmlToBinary(*xml, block);
@@ -871,10 +871,10 @@ private:
         using Spot = clip::Spot;
         clip::keepInProgramForTesting();
         const int reese = presetIndex("Reese");
-        for (const juce::String name : { "Succession 808", "Glockenspiel", "Basic Grain", "Basic Wavetable" })
+        for (const juce::String nameText : { "Succession 808", "Glockenspiel", "Basic Grain", "Basic Wavetable" })
         {
-            const int s = presetIndex(name);
-            expect(s >= 0, name);
+            const int s = presetIndex(nameText);
+            expect(s >= 0, nameText);
             if (s < 0)
                 continue;
             auto source = std::make_unique<SynthAudioProcessor>();
@@ -884,15 +884,15 @@ private:
             const auto check = [&](const juce::String& after, int layer, const std::map<juce::String, juce::String>& expected)
             {
                 const auto wrong = disagreements(*synth);
-                expect(wrong.isEmpty(), name + ", " + after + ": " + wrong.joinIntoString("; "));
+                expect(wrong.isEmpty(), nameText + ", " + after + ": " + wrong.joinIntoString("; "));
                 const auto shown = listsShown(*synth, layer);
                 juce::StringArray lost;
                 for (const auto& [id, text] : expected)
                     if (const auto at = shown.find(id); at == shown.end() || at->second != text)
                         lost.add(id + " " + text + " now " + (at == shown.end() ? juce::String("(none)") : at->second));
-                expect(lost.isEmpty(), name + ", " + after + ", as the source: " + lost.joinIntoString("; "));
+                expect(lost.isEmpty(), nameText + ", " + after + ", as the source: " + lost.joinIntoString("; "));
             };
-            expect(disagreements(*source).isEmpty(), name + " loaded whole into a new CoolSynth: " + disagreements(*source).joinIntoString("; "));
+            expect(disagreements(*source).isEmpty(), nameText + " loaded whole into a new CoolSynth: " + disagreements(*source).joinIntoString("; "));
 
             synth->setCurrentProgram(reese);
             synth->loadSound(s);
@@ -971,18 +971,18 @@ public:
     }
 
 private:
-    static juce::String valueOfName(coolsynth::panel::Board& board, const juce::String& name)
+    static juce::String valueOfName(coolsynth::panel::Board& board, const juce::String& nameText)
     {
         for (const auto& e : board.map().all())
-            if (e.name == name)
+            if (e.name == nameText)
                 return e.valueText ? e.valueText() : juce::String();
         return "(not in the map)";
     }
 
     /** The browser's row of `name` in view, as its map name, "browser.row.N"; empty when not in view. */
-    static juce::String rowOf(coolsynth::panel::Browser& browser, const juce::String& name)
+    static juce::String rowOf(coolsynth::panel::Browser& browser, const juce::String& nameText)
     {
-        const int at = browser.namesShown().indexOf(name);
+        const int at = browser.namesShown().indexOf(nameText);
         return at < 0 ? juce::String() : "browser.row." + juce::String(at + 1);
     }
 
@@ -1011,13 +1011,13 @@ private:
         expect(browser.layerLineText(1).endsWith("(edited)") && ! browser.layerLineText(0).endsWith("(edited)"), "an edit of B marks B's line only: "
                + browser.layerLineText(1));
 
-        for (const auto& [name, mark] : { std::pair<juce::String, juce::String> { "Reese", "[loaded in A]" }, { "Glass Bell", "[loaded in B]" } })
+        for (const auto& [nameText, mark] : { std::pair<juce::String, juce::String> { "Reese", "[loaded in A]" }, { "Glass Bell", "[loaded in B]" } })
         {
-            browser.typeSearch(name);
+            browser.typeSearch(nameText);
             panel.frameNow();
-            const auto row = rowOf(browser, name);
-            expect(row.isNotEmpty(), name + "'s row");
-            expect(valueOfName(board, row).contains(mark), name + ": " + valueOfName(board, row));
+            const auto row = rowOf(browser, nameText);
+            expect(row.isNotEmpty(), nameText + "'s row");
+            expect(valueOfName(board, row).contains(mark), nameText + ": " + valueOfName(board, row));
             if (auto* r = board.map().find(row))
                 expect(r->getDescription().contains(mark == "[loaded in A]" ? "Loaded in A" : "Loaded in B"), "a screen reader hears it: " + r->getDescription());
         }
@@ -1173,17 +1173,17 @@ public:
     }
 
 private:
-    static juce::String valueOfName(coolsynth::panel::Board& board, const juce::String& name)
+    static juce::String valueOfName(coolsynth::panel::Board& board, const juce::String& nameText)
     {
         for (const auto& e : board.map().all())
-            if (e.name == name)
+            if (e.name == nameText)
                 return e.valueText ? e.valueText() : juce::String();
         return "(not in the map)";
     }
 
-    static juce::String rowOf(coolsynth::panel::Browser& browser, const juce::String& name)
+    static juce::String rowOf(coolsynth::panel::Browser& browser, const juce::String& nameText)
     {
-        const int at = browser.namesShown().indexOf(name);
+        const int at = browser.namesShown().indexOf(nameText);
         return at < 0 ? juce::String() : "browser.row." + juce::String(at + 1);
     }
 
@@ -1369,9 +1369,9 @@ private:
         const juce::String id = "pA.g1.p1";
         synth.setLocked(id, true);
         panel.frameNow();
-        const auto name = coolsynth::parameters::v3::settingNameOf(*synth.getValueTreeState().getParameter(id));
-        expectEquals(valueOfName(board, "browser.locks"), "display, Locked: " + name + " (a load keeps them)");
-        expect(browser.says().contains("Locked: " + name), "read_screen's browser says it");
+        const auto nameText = coolsynth::parameters::v3::settingNameOf(*synth.getValueTreeState().getParameter(id));
+        expectEquals(valueOfName(board, "browser.locks"), "display, Locked: " + nameText + " (a load keeps them)");
+        expect(browser.says().contains("Locked: " + nameText), "read_screen's browser says it");
         if (auto* line = board.map().find("browser.locks"))
         {
             expect(line->isVisible() && line->getWidth() > 0, "shown");
@@ -1379,8 +1379,8 @@ private:
             if (auto* undoOrClear = board.map().find("browser.clear"))
                 expect(line->getRight() <= undoOrClear->getX() - 24, "before Clear by three gaps");
             // the words against their room (D406): one lock fits; more are cut at the room's end
-            const float words = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), ("Locked: " + name).toUpperCase());
-            logMessage("the locks line \"LOCKED: " + name.toUpperCase() + "\": " + juce::String(words, 1) + " in a room of " + juce::String(line->getWidth()));
+            const float words = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), ("Locked: " + nameText).toUpperCase());
+            logMessage("the locks line \"LOCKED: " + nameText.toUpperCase() + "\": " + juce::String(words, 1) + " in a room of " + juce::String(line->getWidth()));
             expect(words <= static_cast<float>(line->getWidth()), "one lock fits");
         }
         // the head's layer lines, narrower by LOAD INTO's Whole: the longest name edited and the longest room, logged
@@ -1556,13 +1556,13 @@ private:
         expectWithinAbsoluteError(valueOf(*later, "pA.g1.p1"), valueOf(*source, "pA.g1.p1"), 1.0e-4f, "the rest as saved");
         expectEquals(xmlOf(stateOf(*later))->getIntAttribute("formatVersion"), 24, "saved again as the later version");
         // 0.9.0's own files too
-        for (const juce::String name : { "kalimba-conservatory.xml", "reese-glass-bell-edited.xml" })
-            if (const auto file = juce::parseXML(juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0").getChildFile(name)))
+        for (const juce::String nameText : { "kalimba-conservatory.xml", "reese-glass-bell-edited.xml" })
+            if (const auto file = juce::parseXML(juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0").getChildFile(nameText)))
             {
                 auto opened = std::make_unique<SynthAudioProcessor>();
                 restore(*opened, blockOf(*file));
                 expect(opened->takeStateNotice().isEmpty() && opened->getPatchName().isNotEmpty() && opened->getPatchName() != "Init",
-                       name + " opens in a later version: " + opened->getPatchName());
+                       nameText + " opens in a later version: " + opened->getPatchName());
             }
         // newer than the later version: refused
         xml->setAttribute("formatVersion", 25);
@@ -2039,17 +2039,17 @@ private:
             restore(*shown, saved);
             expect(! shown->getViewState().lidOpen, "an open window's lid stays as the player has it");
         }
-        for (const juce::String name : { "kalimba-conservatory.xml", "reese-glass-bell-edited.xml" })
-            if (const auto file = juce::parseXML(juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0").getChildFile(name)))
+        for (const juce::String nameText : { "kalimba-conservatory.xml", "reese-glass-bell-edited.xml" })
+            if (const auto file = juce::parseXML(juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0").getChildFile(nameText)))
             {
                 auto old = std::make_unique<SynthAudioProcessor>();
                 juce::MemoryBlock block;
                 juce::AudioProcessor::copyXmlToBinary(*file, block);
                 restore(*old, block);
-                expect(old->takeStateNotice().isEmpty() && old->getPatchName().isNotEmpty(), name + " loads: " + old->getPatchName());
-                expect(! old->getViewState().lidOpen, name + ": the lid closed, as 0.9.0 opened it");
-                expectWithinAbsoluteError(old->keptEditorScale(), 1.0, 1.0e-9, name + ": scale 1");
-                expectEquals(old->getInterfaceModel().loadTarget(), -1, name + ": no Into in it, Whole");
+                expect(old->takeStateNotice().isEmpty() && old->getPatchName().isNotEmpty(), nameText + " loads: " + old->getPatchName());
+                expect(! old->getViewState().lidOpen, nameText + ": the lid closed, as 0.9.0 opened it");
+                expectWithinAbsoluteError(old->keptEditorScale(), 1.0, 1.0e-9, nameText + ": scale 1");
+                expectEquals(old->getInterfaceModel().loadTarget(), -1, nameText + ": no Into in it, Whole");
             }
     }
 

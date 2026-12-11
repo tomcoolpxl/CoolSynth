@@ -89,14 +89,14 @@ public:
         const std::array<std::pair<const char*, const char*>, 7> always { std::pair { "glide", "Glide" }, { "brightness", "Brightness" }, { "space", "Space" },
                                                                           { "volumeA", "Layer A" }, { "volumeB", "Layer B" }, { "volumeFx", "Effects" },
                                                                           { "volume", "Volume" } };
-        for (const auto& [name, words] : always)
+        for (const auto& [nameText, words] : always)
         {
-            auto* k = dynamic_cast<Knob*>(map.find(name));
-            expect(k != nullptr && k->name == words && k->hasSetting(), juce::String(name) + ": " + words);
+            auto* k = dynamic_cast<Knob*>(map.find(nameText));
+            expect(k != nullptr && k->name == words && k->hasSetting(), juce::String(nameText) + ": " + words);
             if (k != nullptr)
-                expect(k->onMenu != nullptr && k->hint().contains("right-click: menu"), juce::String(name) + " has its menu");
+                expect(k->onMenu != nullptr && k->hint().contains("right-click: menu"), juce::String(nameText) + " has its menu");
         }
-        const auto boundTo = [&map](const char* name) { auto* k = dynamic_cast<Knob*>(map.find(name)); return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String(); };
+        const auto boundTo = [&map](const char* nameText) { auto* k = dynamic_cast<Knob*>(map.find(nameText)); return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String(); };
         expectEquals(boundTo("volumeA"), juce::String(ids::volumeA));
         expectEquals(boundTo("volumeB"), juce::String(ids::volumeB));
         expectEquals(boundTo("volumeFx"), juce::String(ids::volumeFx));
@@ -257,36 +257,36 @@ public:
             expect(panel->clickForMcp("lid").startsWith("Clicked"));
             panel->frameNow();
             auto& map = board.map();
-            auto& editor = board.editor();
+            auto& panelEditor = board.editor();
             const std::array<std::pair<const char*, const char*>, 3> settings { std::pair { "tab.balance", coolsynth::parameters::v3::layerBalanceParameterId },
                                                                                 { "tab.detune", coolsynth::parameters::v3::layerDetuneParameterId },
                                                                                 { "tab.spread", coolsynth::parameters::v3::layerSpreadParameterId } };
             const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-            for (const auto& [name, id] : settings)
+            for (const auto& [nameText, id] : settings)
             {
-                auto* c = map.find(name);
+                auto* c = map.find(nameText);
                 auto* settable = dynamic_cast<coolsynth::panel::Settable*>(c);
                 auto* p = synth->getValueTreeState().getParameter(id);
-                expect(c != nullptr && settable != nullptr && p != nullptr, juce::String(name) + " in the map");
+                expect(c != nullptr && settable != nullptr && p != nullptr, juce::String(nameText) + " in the map");
                 if (c == nullptr || settable == nullptr || p == nullptr)
                     continue;
-                expectEquals(c->getHeight(), 26, juce::String(name) + ": the row's 26");
+                expectEquals(c->getHeight(), 26, juce::String(nameText) + ": the row's 26");
                 juce::String said;
-                expect(settable->setFromOutside(0.75f, said) && std::abs(p->getValue() - 0.75f) < 1.0e-4f, juce::String(name) + " set from outside: " + said);
+                expect(settable->setFromOutside(0.75f, said) && std::abs(p->getValue() - 0.75f) < 1.0e-4f, juce::String(nameText) + " set from outside: " + said);
                 panel->frameNow();
                 expect(c->getHelpText() == c->getTitle() + ": " + p->getCurrentValueAsText().replace("%", " %").replace("  %", " %") + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu",
                        c->getHelpText());
                 expect(synth->undo(), "one undo step");
-                expect(std::abs(p->getValue() - p->getDefaultValue()) < 1.0e-4f, juce::String(name) + " back");
+                expect(std::abs(p->getValue() - p->getDefaultValue()) < 1.0e-4f, juce::String(nameText) + " back");
             }
             auto* layerA = map.find("tab.layerA");
             auto* layerB = map.find("tab.layerB");
             const int widthBefore = layerA != nullptr ? layerA->getWidth() : 0;
-            expect(editor.tagOf(0).isEmpty() && editor.tagOf(1).isEmpty(), "no tags while neither layer is soloed");
+            expect(panelEditor.tagOf(0).isEmpty() && panelEditor.tagOf(1).isEmpty(), "no tags while neither layer is soloed");
             model.doLayerAction(6, 0); // Solo on layer A, as its tab's menu does
             panel->frameNow();
-            expectEquals(editor.tagOf(0), juce::String("Solo"));
-            expectEquals(editor.tagOf(1), juce::String("Muted"));
+            expectEquals(panelEditor.tagOf(0), juce::String("Solo"));
+            expectEquals(panelEditor.tagOf(1), juce::String("Muted"));
             // the Solo tag's word on its ground, on a chosen and an unchosen tab, in both themes: WCAG's 4.5 for small text (D414)
             for (const auto& [palette, theme] : { std::pair { coolsynth::kit::graphite(), "graphite" }, std::pair { coolsynth::kit::silver(), "silver" } })
                 for (const bool chosen : { true, false })
@@ -296,8 +296,8 @@ public:
                     logMessage(juce::String("Solo on ") + (chosen ? "the lit" : "an unlit") + " tab, " + theme + ": contrast " + juce::String(ratio, 2));
                     expect(ratio >= 4.5f, juce::String("Solo's word on its tag, ") + theme + ": " + juce::String(ratio, 2));
                 }
-            expect(editor.soloGround(coolsynth::kit::graphite(), true) == juce::Colour(0xff1d0f05u)
-                       && editor.soloWord(coolsynth::kit::graphite(), true) == juce::Colour(0xfff1ebdeu), "the lit tab's Solo as the page's way A");
+            expect(panelEditor.soloGround(coolsynth::kit::graphite(), true) == juce::Colour(0xff1d0f05u)
+                       && panelEditor.soloWord(coolsynth::kit::graphite(), true) == juce::Colour(0xfff1ebdeu), "the lit tab's Solo as the page's way A");
             // pictures of the row, beside the test program: as it stands, and with Solo's tab the chosen one (D414)
             const int tabBefore = view.tab;
             for (const bool soloLit : { false, true })
@@ -326,7 +326,7 @@ public:
             }
             model.doLayerAction(6, 0); // and off
             panel->frameNow();
-            expect(editor.tagOf(0).isEmpty() && editor.tagOf(1).isEmpty(), "Solo off: no tags");
+            expect(panelEditor.tagOf(0).isEmpty() && panelEditor.tagOf(1).isEmpty(), "Solo off: no tags");
             expect(panel->clickForMcp("lid").startsWith("Clicked"));
             panel->frameNow();
         }
@@ -361,8 +361,8 @@ public:
                 juce::String said;
                 // in semitones by the bend range of the layer in view (D414)
                 {
-                    const auto& view = synth->getViewState();
-                    const auto part = (view.tab == 2 ? view.lastLayerTab : view.tab) == 1 ? coolsynth::parameters::v3::Part::b : coolsynth::parameters::v3::Part::a;
+                    const auto& viewState = synth->getViewState();
+                    const auto part = (viewState.tab == 2 ? viewState.lastLayerTab : viewState.tab) == 1 ? coolsynth::parameters::v3::Part::b : coolsynth::parameters::v3::Part::a;
                     auto* range = dynamic_cast<juce::RangedAudioParameter*>(synth->getValueTreeState().getParameter(coolsynth::parameters::v3::playParameterId(part, "bendRange")));
                     expect(range != nullptr, "the layer in view's bend range");
                     if (range != nullptr)
@@ -455,7 +455,7 @@ public:
                         n.add(juce::String(x));
                     return n.joinIntoString(" ");
                 };
-                const auto shootRows = [&](const juce::String& name)
+                const auto shootRows = [&](const juce::String& nameText)
                 {
                     for (int t = 0; t < 2; ++t)
                     {
@@ -463,7 +463,7 @@ public:
                         panel->frameNow();
                         auto image = board.createComponentSnapshot({ 0, 300, 1280, 420 }, true, 1.0f);
                         const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
-                                              .getChildFile(name + (t == 0 ? "" : "-silver") + ".png");
+                                              .getChildFile(nameText + (t == 0 ? "" : "-silver") + ".png");
                         file.deleteFile();
                         juce::FileOutputStream out(file);
                         juce::PNGImageFormat().writeImageToStream(image, out);
@@ -569,7 +569,7 @@ public:
                                       1.0f, "the kit's cap, its padding as Prefs has");
 
             // nothing in the top bar is pushed out or cut, at the widest each part's words can be
-            const auto bounds = [&](const char* name) { auto* c = map.find(name); return c != nullptr ? c->getBounds() : juce::Rectangle<int>(); };
+            const auto bounds = [&](const char* nameText) { auto* c = map.find(nameText); return c != nullptr ? c->getBounds() : juce::Rectangle<int>(); };
             const juce::StringArray order { "sound.previous", "sound.name", "sound.next", "sound.room", "tempo", "load", "play.panic", "prefs" };
             for (int i = 0; i + 1 < order.size(); ++i)
                 expect(bounds(order[i].toRawUTF8()).getRight() <= bounds(order[i + 1].toRawUTF8()).getX(),
@@ -966,8 +966,8 @@ public:
             if (line >= 0)
             {
                 const auto sourcesMenu = matrix.choicesFor(line, Matrix::Menu::source);
-                for (const char* name : { "Global LFO 1", "Global LFO 2", "Step Seq", "Rel Velocity", "Random" })
-                    expect(sourcesMenu.contains(name), juce::String("the Source menu has ") + name);
+                for (const char* nameText : { "Global LFO 1", "Global LFO 2", "Step Seq", "Rel Velocity", "Random" })
+                    expect(sourcesMenu.contains(nameText), juce::String("the Source menu has ") + nameText);
                 for (const char* engine : { "GLFO 1", "Step", "Release Velocity", "Note Random" })
                     expect(! sourcesMenu.contains(engine), juce::String("not ") + engine);
                 expect(matrix.choicesFor(line, Matrix::Menu::via).contains("Step Seq"), "nor Scaled by's");

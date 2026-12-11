@@ -775,8 +775,8 @@ namespace coolsynth::panel
             filter[sources] = coolsynth::samples::sources[0];
             // each column's choice lit from the start, its "All" row while nothing is chosen (the drawing's 'All kinds'),
             // and so the selected list item a screen reader hears (WP12)
-            for (std::size_t c = 0; c < filters.size(); ++c)
-                filters[c]->choose(filter[c]);
+            for (std::size_t column = 0; column < filters.size(); ++column)
+                filters[column]->choose(filter[column]);
             table = std::make_unique<Table>(*this);
             foot = std::make_unique<Foot>(*this);
             // opened from a card (D442): "For A · G1 Sample" after the tabs, in the silk lettering, only read

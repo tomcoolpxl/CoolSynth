@@ -331,9 +331,9 @@ public:
             // and by 'escape'
             expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs"}})")).startsWith("Clicked prefs"));
             auto prefsScreen = readScreen();
-            for (const char* name : { "prefs.close", "prefs.theme.graphite", "prefs.theme.silver", "prefs.valueArcs.on", "prefs.valueArcs.off",
+            for (const char* nameText : { "prefs.close", "prefs.theme.graphite", "prefs.theme.silver", "prefs.valueArcs.on", "prefs.valueArcs.off",
                                       "prefs.keyboard.25", "prefs.multicore.auto", "prefs.velocity.soft", "prefs.controller" })
-                expect(prefsScreen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+                expect(prefsScreen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
             expect(prefsScreen.contains("Not clicked through here"));
             const auto stripGraphite = call(R"({"name":"screenshot","arguments":{"area":"playStrip","zoom":1}})")["result"]["content"][0]["data"].toString();
             expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs.theme.silver"}})")).startsWith("Clicked prefs.theme.silver"));
@@ -359,20 +359,20 @@ public:
 
             // Undo and Redo on the top bar (WP15, TODO 53): named in read_screen with the step each would take, clicked
             // through the MCP as the mouse clicks them
-            if (auto* macro = synth->getValueTreeState().getParameter("macro2"))
+            if (auto* macroTwo = synth->getValueTreeState().getParameter("macro2"))
             {
-                const float before = macro->getValue();
-                macro->beginChangeGesture();
-                macro->setValueNotifyingHost(before > 0.5f ? 0.1f : 0.9f);
-                macro->endChangeGesture();
-                auto screen = readScreen();
-                expect(screen.contains("  undo: button, Undo, lit: "), "read_screen names Undo: " + screen.fromFirstOccurrenceOf("  undo: ", false, false).upToFirstOccurrenceOf("\n", false, false));
-                expect(screen.contains("  redo: button, Redo"), "and Redo");
+                const float before = macroTwo->getValue();
+                macroTwo->beginChangeGesture();
+                macroTwo->setValueNotifyingHost(before > 0.5f ? 0.1f : 0.9f);
+                macroTwo->endChangeGesture();
+                auto screenNow = readScreen();
+                expect(screenNow.contains("  undo: button, Undo, lit: "), "read_screen names Undo: " + screenNow.fromFirstOccurrenceOf("  undo: ", false, false).upToFirstOccurrenceOf("\n", false, false));
+                expect(screenNow.contains("  redo: button, Redo"), "and Redo");
                 expect(firstText(call(R"({"name":"click","arguments":{"name":"undo"}})")).startsWith("Clicked undo"));
-                expectWithinAbsoluteError(macro->getValue(), before, 1.0e-6f, "the MCP's click undid it");
+                expectWithinAbsoluteError(macroTwo->getValue(), before, 1.0e-6f, "the MCP's click undid it");
                 expect(readScreen().contains("  redo: button, Redo, lit: "), "Redo lit now");
                 expect(firstText(call(R"({"name":"click","arguments":{"name":"redo"}})")).startsWith("Clicked redo"));
-                expect(std::abs(macro->getValue() - before) > 0.1f, "and redid it");
+                expect(std::abs(macroTwo->getValue() - before) > 0.1f, "and redid it");
             }
 
             // an unknown name, and one that can only be read, are the tool's errors
@@ -501,43 +501,43 @@ public:
                 expect(lineOf(screenNow, "  arpBox: ").contains("folded"), lineOf(screenNow, "  arpBox: "));
                 for (const char* switchName : { "play.arp", "arp.on", "arp.latch", "arp.newPatterns", "chord.learn" })
                 {
-                    const juce::String name(switchName);
-                    const auto before = lineOf(readScreen(), "  " + name + ": ");
-                    expect(before.contains(name == "play.arp" ? ": button, " : ": switch, "), before);
-                    if (name != "arp.newPatterns") // shown with "10 more" open, pictured below
-                        (void) isPicture(name);
-                    const auto clicked = firstText(call(R"({"name":"click","arguments":{"name":")" + name + R"("}})"));
-                    expect(clicked.startsWith("Clicked " + name), clicked.substring(0, 120));
+                    const juce::String nameText(switchName);
+                    const auto before = lineOf(readScreen(), "  " + nameText + ": ");
+                    expect(before.contains(nameText == "play.arp" ? ": button, " : ": switch, "), before);
+                    if (nameText != "arp.newPatterns") // shown with "10 more" open, pictured below
+                        (void) isPicture(nameText);
+                    const auto clicked = firstText(call(R"({"name":"click","arguments":{"name":")" + nameText + R"("}})"));
+                    expect(clicked.startsWith("Clicked " + nameText), clicked.substring(0, 120));
                     panel->frameNow();
-                    expect(lineOf(readScreen(), "  " + name + ": ") != before, name + " reads its new state: " + before);
-                    expect(synth->undo(), name + ": one undo");
+                    expect(lineOf(readScreen(), "  " + nameText + ": ") != before, nameText + " reads its new state: " + before);
+                    expect(synth->undo(), nameText + ": one undo");
                     panel->frameNow();
-                    expectEquals(lineOf(readScreen(), "  " + name + ": "), before, name + " undone");
+                    expectEquals(lineOf(readScreen(), "  " + nameText + ": "), before, nameText + " undone");
                 }
                 for (const char* knobName : { "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.chance", "arp.ratchet",
                                               "arp.ratchetChance", "arp.accentEvery", "arp.accent", "arp.rhythm", "arp.pulses", "arp.steps",
                                               "arp.rotation", "chord.type", "chord.strum" })
                 {
-                    const juce::String name(knobName);
-                    expect(lineOf(readScreen(), "  " + name + ": ").contains(": knob, "), lineOf(readScreen(), "  " + name + ": "));
-                    auto* k = dynamic_cast<coolsynth::controls::Knob*>(panel->board().map().find(name));
-                    expect(k != nullptr && k->parameter() != nullptr, name + " is a knob with a setting");
+                    const juce::String nameText(knobName);
+                    expect(lineOf(readScreen(), "  " + nameText + ": ").contains(": knob, "), lineOf(readScreen(), "  " + nameText + ": "));
+                    auto* k = dynamic_cast<coolsynth::controls::Knob*>(panel->board().map().find(nameText));
+                    expect(k != nullptr && k->parameter() != nullptr, nameText + " is a knob with a setting");
                     if (k == nullptr || k->parameter() == nullptr)
                         continue;
                     auto* p = k->parameter();
                     const float valueBefore = p->getValue();
                     const double to = valueBefore > 0.5f ? 0.0 : 1.0;
-                    const auto answer = firstText(call(R"({"name":"click","arguments":{"name":")" + name + R"(","value":)" + juce::String(to, 1) + "}}"));
-                    expect(answer.startsWith("Clicked " + name), answer.substring(0, 120));
-                    expectWithinAbsoluteError(p->getValue(), static_cast<float>(to), 1.0e-4f, name + " set as one drag");
+                    const auto answer = firstText(call(R"({"name":"click","arguments":{"name":")" + nameText + R"(","value":)" + juce::String(to, 1) + "}}"));
+                    expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 120));
+                    expectWithinAbsoluteError(p->getValue(), static_cast<float>(to), 1.0e-4f, nameText + " set as one drag");
                     panel->frameNow();
-                    expect(lineOf(readScreen(), "  " + name + ": ").contains("= " + p->getCurrentValueAsText()), lineOf(readScreen(), "  " + name + ": "));
-                    expect(synth->undo(), name + ": one undo");
-                    expectWithinAbsoluteError(p->getValue(), valueBefore, 1.0e-4f, name + " back");
+                    expect(lineOf(readScreen(), "  " + nameText + ": ").contains("= " + p->getCurrentValueAsText()), lineOf(readScreen(), "  " + nameText + ": "));
+                    expect(synth->undo(), nameText + ": one undo");
+                    expectWithinAbsoluteError(p->getValue(), valueBefore, 1.0e-4f, nameText + " back");
                     panel->frameNow();
                 }
-                for (const char* name : { "arpBox", "arp.more", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "chord.type", "chord.strum" })
-                    (void) isPicture(name);
+                for (const char* nameText : { "arpBox", "arp.more", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "chord.type", "chord.strum" })
+                    (void) isPicture(nameText);
                 const auto pictureText = [&](const juce::String& area)
                 { return call(R"({"name":"screenshot","arguments":{"area":")" + area + R"(","zoom":1}})")["result"]["content"][1]["text"].toString(); };
                 expect(pictureText("arpBox").contains("768 x 124"), "folded: the plates and their shadow, " + pictureText("arpBox"));
@@ -551,9 +551,9 @@ public:
                 expect(lineOf(screenNow, "  arpBox: ").contains("open"), lineOf(screenNow, "  arpBox: "));
                 expect(lineOf(screenNow, "ARP AND CHORD: ").contains("Ratchet Chance"), lineOf(screenNow, "ARP AND CHORD: "));
                 expect(pictureText("arpBox").contains("768 x 209"), "open: the 198 of the plate and its float shadow, " + pictureText("arpBox"));
-                for (const char* name : { "arp.newPatterns", "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent",
+                for (const char* nameText : { "arp.newPatterns", "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent",
                                           "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation" })
-                    (void) isPicture(name);
+                    (void) isPicture(nameText);
                 expect(firstText(call(R"({"name":"click","arguments":{"name":"arp.more"}})")).startsWith("Clicked arp.more"));
                 panel->frameNow();
                 expect(lineOf(readScreen(), "  arpBox: ").contains("folded"), "\"Less\" folded it");
@@ -576,17 +576,17 @@ public:
                 MySounds::setBinForTesting([bin, &binWorks](const juce::File& f) { return binWorks && f.moveFileTo(bin.getChildFile(f.getFileName())); });
                 const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6")), dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
                 // a click by name, with a choice typed into a text field; the answer checked and the panel caught up
-                const auto clickNamed = [&](const juce::String& name, const juce::String& choice = {})
+                const auto clickNamed = [&](const juce::String& nameText, const juce::String& choice = {})
                 {
                     auto* arguments = new juce::DynamicObject();
-                    arguments->setProperty("name", name);
+                    arguments->setProperty("name", nameText);
                     if (choice.isNotEmpty())
                         arguments->setProperty("choice", choice);
                     auto* params = new juce::DynamicObject();
                     params->setProperty("name", "click");
                     params->setProperty("arguments", juce::var(arguments));
                     const auto answer = firstText(panelServer.handleMessage(request(21, "tools/call", juce::var(params))));
-                    expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+                    expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
                     panel->frameNow();
                     return answer;
                 };
@@ -692,8 +692,8 @@ public:
                 expect(lineOf(screenNow, "  rename: ").contains("small box, Rename sound \"Mcp Lead\""), lineOf(screenNow, "  rename: ")); // WP15 E16: the box names its subject
                 expect(lineOf(screenNow, "  rename.field: ").contains("\"Mcp Lead\""), lineOf(screenNow, "  rename.field: "));
                 expect(lineOf(screenNow, "  rename.Name already in use: ").contains("not shown"), "its own name is not in use");
-                for (const char* name : { "rename", "rename.field", "rename.Rename", "rename.Cancel" })
-                    (void) isPicture(name);
+                for (const char* nameText : { "rename", "rename.field", "rename.Rename", "rename.Cancel" })
+                    (void) isPicture(nameText);
                 (void) clickNamed("rename.field", "Mcp Bass");
                 screenNow = readScreen();
                 expect(lineOf(screenNow, "  rename.Name already in use: ").contains("words, shown"), lineOf(screenNow, "  rename.Name already in use: "));
@@ -704,8 +704,8 @@ public:
                 screenNow = readScreen();
                 expect(lineOf(screenNow, "  replace: ").contains("Replace \"Mcp Bass\"?"), lineOf(screenNow, "  replace: "));
                 expect(! screenNow.contains("  rename: "), "the Rename box's names gone");
-                for (const char* name : { "replace", "replace.Replace", "replace.Cancel" })
-                    (void) isPicture(name);
+                for (const char* nameText : { "replace", "replace.Replace", "replace.Cancel" })
+                    (void) isPicture(nameText);
                 (void) clickNamed("replace.Cancel");
                 expect(! box.showing(), "Cancel closed it");
                 expect(MySounds::fileFor("Mcp Lead").existsAsFile() && MySounds::fileFor("Mcp Bass").existsAsFile(), "nothing renamed");
@@ -753,8 +753,8 @@ public:
                 expect(box.showing() && box.mode() == Mode::remove, "the Delete box");
                 screenNow = readScreen();
                 expect(lineOf(screenNow, "  delete: ").contains("small box, Delete \"Mcp Lead\""), lineOf(screenNow, "  delete: "));
-                for (const char* name : { "delete", "delete.Delete", "delete.Cancel" })
-                    (void) isPicture(name);
+                for (const char* nameText : { "delete", "delete.Delete", "delete.Cancel" })
+                    (void) isPicture(nameText);
                 (void) clickNamed("delete.Cancel");
                 expect(! box.showing() && MySounds::fileFor("Mcp Lead").existsAsFile(), "Cancel deletes nothing");
                 binWorks = false;
@@ -897,11 +897,11 @@ private:
         panel.frameNow();
 
         beginTest("MCP: read_access reads the panel and a named part as a screen reader gets them (WP12 bundle 3)");
-        const auto access = [&](const juce::String& name)
+        const auto access = [&](const juce::String& nameText)
         {
             auto* arguments = new juce::DynamicObject();
-            if (name.isNotEmpty())
-                arguments->setProperty("name", name);
+            if (nameText.isNotEmpty())
+                arguments->setProperty("name", nameText);
             return tool("read_access", arguments);
         };
         const auto whole = firstText(access({}));
@@ -924,10 +924,10 @@ private:
             const auto id = cutoff->parameter()->getParameterID();
             const auto before = routings.movers(id).size();
             answer = keys({ "Shift+F10" }, "card.A.P2.knob.1");
-            const auto click = [&](const juce::String& name)
+            const auto click = [&](const juce::String& nameText)
             {
                 auto* a = new juce::DynamicObject();
-                a->setProperty("name", name);
+                a->setProperty("name", nameText);
                 const auto said = firstText(tool("click", a));
                 panel.frameNow();
                 return said;
@@ -937,8 +937,8 @@ private:
             expect(opened.contains("  card.A.P2.knob.1.menu.Modulate with.LFO 1: "), "its rows by name in read_screen");
             (void) click("card.A.P2.knob.1.menu.Modulate with.LFO 1");
             expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before) + 1, "a routing made");
-            const auto screen = firstText(tool("read_screen", new juce::DynamicObject()));
-            expect(screen.contains("SAID (the last") && screen.contains("Modulation added: LFO 1"), screen.fromFirstOccurrenceOf("SAID", true, false).substring(0, 240));
+            const auto screenText = firstText(tool("read_screen", new juce::DynamicObject()));
+            expect(screenText.contains("SAID (the last") && screenText.contains("Modulation added: LFO 1"), screenText.fromFirstOccurrenceOf("SAID", true, false).substring(0, 240));
             (void) keys({ "Escape" }, {});
             // TODO 56: the knob's description names what moves it; the Matrix's rows a list of list items, the arrows by
             // the keys tool, its lenses named with their amounts
@@ -1006,10 +1006,10 @@ private:
             return server.handleMessage(request(26, "tools/call", juce::var(params)));
         };
         const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
-        const auto clickNamed = [&](const juce::String& name)
+        const auto clickNamed = [&](const juce::String& nameText)
         {
             auto* arguments = new juce::DynamicObject();
-            arguments->setProperty("name", name);
+            arguments->setProperty("name", nameText);
             const auto answer = firstText(tool("click", arguments));
             panel.frameNow();
             return answer;
@@ -1071,9 +1071,9 @@ private:
         panel.showControllerSetup();
         panel.frameNow();
         screen = readScreen();
-        for (const auto* name : { "controller.close", "controller.presets", "controller.load", "controller.guided", "controller.single",
+        for (const auto* nameText : { "controller.close", "controller.presets", "controller.load", "controller.guided", "controller.single",
                                   "controller.reset", "controller.driver" })
-            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+            expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
         expect(screen.contains("controller.driver: read only, the MiniLab 3 driver: "), "the driver row read");
         expect(lineOf(screen, "  controller.row.Status: ").startsWith("  controller.row.Status: group, Status"), "its rows as groups by name (TODO 56): " + lineOf(screen, "  controller.row.Status: "));
         expect(clickNamed("controller.driver").startsWith("Not clicked"), "never clicked");
@@ -1119,13 +1119,13 @@ private:
         const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
         const auto lineOf = [](const juce::String& screen, const juce::String& start)
         { return screen.fromFirstOccurrenceOf("  " + start + ": ", false, false).upToFirstOccurrenceOf("\n", false, false); };
-        const auto clickNamed = [&](const juce::String& name)
+        const auto clickNamed = [&](const juce::String& nameText)
         {
             auto* arguments = new juce::DynamicObject();
-            arguments->setProperty("name", name);
+            arguments->setProperty("name", nameText);
             const auto answer = firstText(tool("click", arguments));
             panel.frameNow();
-            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
             return answer;
         };
         const auto keys = [&](const juce::StringArray& pressed, const juce::String& from)
@@ -1155,10 +1155,10 @@ private:
         // a text that says no value, typed by the click tool's choice (as Enter value… then Return): refused in words,
         // the box open; the keys tool's Escape from the knob closes it and the value stays
         const auto before = lineOf(readScreen(), "card.A.P2.knob.1");
-        const auto typeInto = [&](const juce::String& name, const juce::String& text)
+        const auto typeInto = [&](const juce::String& nameText, const juce::String& text)
         {
             auto* arguments = new juce::DynamicObject();
-            arguments->setProperty("name", name);
+            arguments->setProperty("name", nameText);
             arguments->setProperty("choice", text);
             const auto answer = firstText(tool("click", arguments));
             panel.frameNow();
@@ -1198,9 +1198,9 @@ private:
         panel.frameNow();
 
         // the lid's settings: the knob menu by name, Lock and MIDI learn among its rows, Lock clicked
-        for (const auto* name : { "tab.balance", "tab.detune", "tab.spread" })
+        for (const auto* nameText : { "tab.balance", "tab.detune", "tab.spread" })
         {
-            const juce::String n(name);
+            const juce::String n(nameText);
             expect(lineOf(readScreen(), n).contains(".menu"), lineOf(readScreen(), n));
             (void) clickNamed(n + ".menu");
             screen = readScreen();
@@ -1234,13 +1234,13 @@ private:
                     return line;
             return juce::String();
         };
-        const auto clickNamed = [&](const juce::String& name)
+        const auto clickNamed = [&](const juce::String& nameText)
         {
             auto* arguments = new juce::DynamicObject();
-            arguments->setProperty("name", name);
+            arguments->setProperty("name", nameText);
             const auto answer = firstText(tool("click", arguments));
             panel.frameNow();
-            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
             return answer;
         };
         beginTest("MCP: Normalize's idle reason and its file's gain in read_screen; the tab menu's Double said on the HINT LINE (WP15 bundle 7)");
@@ -1445,15 +1445,15 @@ private:
         const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
         const auto lineOf = [](const juce::String& screen, const juce::String& start)
         { return screen.fromFirstOccurrenceOf("  " + start + ": ", false, false).upToFirstOccurrenceOf("\n", false, false); };
-        const auto clickNamed = [&](const juce::String& name, const juce::String& choice = {})
+        const auto clickNamed = [&](const juce::String& nameText, const juce::String& choice = {})
         {
             auto* arguments = new juce::DynamicObject();
-            arguments->setProperty("name", name);
+            arguments->setProperty("name", nameText);
             if (choice.isNotEmpty())
                 arguments->setProperty("choice", choice);
             const auto answer = firstText(tool("click", arguments));
             panel.frameNow();
-            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
             return answer;
         };
         const auto isPicture = [&](const juce::String& area)
@@ -1534,13 +1534,13 @@ private:
         for (int m = 8; m >= 1; --m)
             if (synth.macroNames()[static_cast<std::size_t>(m - 1)].isEmpty() && ! synth.layerReadsMacro(0, m - 1) && ! synth.layerReadsMacro(1, m - 1))
             {
-                const auto name = "macro." + juce::String(m);
-                expect(lineOf(readScreen(), name).contains("idle: not assigned"), lineOf(readScreen(), name));
+                const auto nameText = "macro." + juce::String(m);
+                expect(lineOf(readScreen(), nameText).contains("idle: not assigned"), lineOf(readScreen(), nameText));
                 auto* arguments = new juce::DynamicObject();
-                arguments->setProperty("name", name);
+                arguments->setProperty("name", nameText);
                 arguments->setProperty("value", 0.6);
                 const auto answer = firstText(tool("click", arguments));
-                expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+                expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
                 break;
             }
     }
@@ -1560,13 +1560,13 @@ private:
             return server.handleMessage(request(25, "tools/call", juce::var(params)));
         };
         const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
-        const auto clickNamed = [&](const juce::String& name)
+        const auto clickNamed = [&](const juce::String& nameText)
         {
             auto* arguments = new juce::DynamicObject();
-            arguments->setProperty("name", name);
+            arguments->setProperty("name", nameText);
             const auto answer = firstText(tool("click", arguments));
             panel.frameNow();
-            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
             return answer;
         };
         const auto isPicture = [&](const juce::String& area)
@@ -1695,8 +1695,8 @@ private:
         expect(lineOf(screen, knob + ".ring.1").startsWith("ring, LFO 1"), lineOf(screen, knob + ".ring.1"));
         expect(lineOf(screen, knob + ".ring.2").startsWith("ring, Env 1"), lineOf(screen, knob + ".ring.2"));
         expect(lineOf(screen, knob + ".count").contains("+1") && lineOf(screen, knob + ".count").contains("Key"), lineOf(screen, knob + ".count"));
-        for (const auto& name : { knob + ".ring.1", knob + ".ring.2", knob + ".count" })
-            (void) isPicture(name);
+        for (const auto& nameText : { knob + ".ring.1", knob + ".ring.2", knob + ".count" })
+            (void) isPicture(nameText);
         {
             auto* arguments = new juce::DynamicObject();
             arguments->setProperty("name", knob + ".count");
@@ -1740,20 +1740,20 @@ private:
         const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
         const auto lineOf = [](const juce::String& screen, const juce::String& start)
         { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
-        const auto clickAnswer = [&](const juce::String& name, const juce::String& choice)
+        const auto clickAnswer = [&](const juce::String& nameText, const juce::String& choice)
         {
             auto* arguments = new juce::DynamicObject();
-            arguments->setProperty("name", name);
+            arguments->setProperty("name", nameText);
             if (choice.isNotEmpty())
                 arguments->setProperty("choice", choice);
             const auto answer = firstText(tool("click", arguments));
             panel.frameNow();
             return answer;
         };
-        const auto clickNamed = [&](const juce::String& name, const juce::String& choice = {})
+        const auto clickNamed = [&](const juce::String& nameText, const juce::String& choice = {})
         {
-            const auto answer = clickAnswer(name, choice);
-            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            const auto answer = clickAnswer(nameText, choice);
+            expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
             return answer;
         };
         const auto shot = [&](const juce::String& area)
@@ -1793,17 +1793,17 @@ private:
         };
         // a dialog's picture is its own, not the panel's behind it: its pixels are the dialog's own drawing, and the same
         // area pictured with it closed differs
-        const auto dialogPictured = [&](const juce::String& name, juce::Component& plate, const std::function<void()>& close)
+        const auto dialogPictured = [&](const juce::String& nameText, juce::Component& plate, const std::function<void()>& close)
         {
-            auto* named = map.find(name);
-            expect(named != nullptr, name + " named");
+            auto* named = map.find(nameText);
+            expect(named != nullptr, nameText + " named");
             if (named == nullptr)
                 return;
             const auto area = areaOf(named);
-            const auto open = pictureData(name);
-            expectEquals(open, pictureData(area), name + ": the same picture by its numbers, " + area);
+            const auto open = pictureData(nameText);
+            expectEquals(open, pictureData(area), nameText + ": the same picture by its numbers, " + area);
             const auto image = decoded(open), own = plate.createComponentSnapshot(plate.getLocalBounds(), true, 1.0f);
-            expect(image.isValid() && own.isValid(), name + ": pictures");
+            expect(image.isValid() && own.isValid(), nameText + ": pictures");
             if (image.isValid() && own.isValid())
             {
                 const int w = juce::jmin(image.getWidth(), own.getWidth()), h = juce::jmin(image.getHeight(), own.getHeight()) - 12;
@@ -1816,14 +1816,14 @@ private:
                     if (std::abs(a.getRed() - b.getRed()) <= 3 && std::abs(a.getGreen() - b.getGreen()) <= 3 && std::abs(a.getBlue() - b.getBlue()) <= 3)
                         ++alike;
                 }
-                expectEquals(alike, tried, name + ": its picture's pixels are the dialog's own");
+                expectEquals(alike, tried, nameText + ": its picture's pixels are the dialog's own");
             }
             close();
-            expect(map.find(name) == nullptr, name + ": closed, its name gone");
+            expect(map.find(nameText) == nullptr, nameText + ": closed, its name gone");
             const auto behind = pictureData(area);
-            expect(behind.isNotEmpty() && behind != open, name + ": the same area with it closed is the panel, another picture");
+            expect(behind.isNotEmpty() && behind != open, nameText + ": the same area with it closed is the panel, another picture");
             if (const auto under = decoded(behind); under.isValid() && image.isValid())
-                logMessage(name + ": the middle pixel " + image.getPixelAt(image.getWidth() / 2, image.getHeight() / 2).toDisplayString(false)
+                logMessage(nameText + ": the middle pixel " + image.getPixelAt(image.getWidth() / 2, image.getHeight() / 2).toDisplayString(false)
                            + " open, " + under.getPixelAt(under.getWidth() / 2, under.getHeight() / 2).toDisplayString(false) + " closed");
         };
 
@@ -1860,11 +1860,11 @@ private:
         // every name read, and each part in view pictured (the table's rows past the second only read)
         auto screen = readScreen();
         expect(lineOf(screen, "BROWSER (").contains("browser, tab Sounds, Room: All rooms, Kind: All kinds, Made with: Anything"), lineOf(screen, "BROWSER ("));
-        for (const char* name : { "browser", "browser.close", "browser.tab.sounds", "browser.tab.mine", "browser.tab.samples", "browser.search", "browser.intoWhole",
+        for (const char* nameText : { "browser", "browser.close", "browser.tab.sounds", "browser.tab.mine", "browser.tab.samples", "browser.search", "browser.intoWhole",
                                   "browser.intoA", "browser.intoB", "browser.locks", "browser.room.All rooms", "browser.kind.All kinds", "browser.madeWith.Anything", "browser.row.1",
                                   "browser.row.1.play", "browser.row.1.star.1", "browser.row.1.star.5", "browser.row.1.menu", "browser.foot.stop",
                                   "browser.foot.star.1", "browser.foot.star.5", "browser.clear", "browser.hint" })
-            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+            expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
         expect(screen.contains("  browser.undo: ") == synth.hasEditRecall(), "Undo named exactly while an edit is kept");
         expect(! screen.contains("  browser.showFolder: "), "Show folder only on an empty My sounds");
         juce::StringArray names;
@@ -2051,8 +2051,8 @@ private:
         (void) isPicture(opener + ".Show in folder"); // read and pictured, never clicked: it opens a window
         (void) clickNamed(opener + ".Rename" + dots);
         expect(box.showing() && box.mode() == Mode::rename, "the Rename box");
-        for (const char* name : { "rename", "rename.field", "rename.Rename", "rename.Cancel" })
-            (void) isPicture(name);
+        for (const char* nameText : { "rename", "rename.field", "rename.Rename", "rename.Cancel" })
+            (void) isPicture(nameText);
         (void) clickNamed("rename.field", "Mcp Browse Two");
         expect(lineOf(readScreen(), "  rename.Name already in use: ").contains("words, shown"), lineOf(readScreen(), "  rename.Name already in use: "));
         (void) clickNamed("rename.Rename");
@@ -2090,10 +2090,10 @@ private:
         const auto kind = synth.soundKind().isEmpty() ? juce::String("No kind") : synth.soundKind();
         // a factory sound's name proposed with a number, so the saved sound never passes for it (K7)
         expect(lineOf(screen, "SAVE SOUND (").contains("Save sound box: Sound name \"Supersaw 2\", Kind " + kind + " (Save, Cancel)"), lineOf(screen, "SAVE SOUND ("));
-        for (const char* name : { "saveSound", "saveSound.close", "saveSound.name", "saveSound.kind", "saveSound.save", "saveSound.cancel" })
+        for (const char* nameText : { "saveSound", "saveSound.close", "saveSound.name", "saveSound.kind", "saveSound.save", "saveSound.cancel" })
         {
-            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
-            (void) isPicture(name);
+            expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
+            (void) isPicture(nameText);
         }
         expect(! screen.contains("  saveSound.replace: "), "Replace only in its step");
         expect(lineOf(screen, "  saveSound.kind: ").contains("menu, " + kind + " (choices: " + coolsynth::presets::soundKinds().joinIntoString(", ") + ")"),
@@ -2186,15 +2186,15 @@ private:
         const auto readScreen = [&] { return firstText(tool("read_screen", new juce::DynamicObject())); };
         const auto lineOf = [](const juce::String& screen, const juce::String& start)
         { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
-        const auto clickNamed = [&](const juce::String& name, const juce::String& choice = {})
+        const auto clickNamed = [&](const juce::String& nameText, const juce::String& choice = {})
         {
             auto* arguments = new juce::DynamicObject();
-            arguments->setProperty("name", name);
+            arguments->setProperty("name", nameText);
             if (choice.isNotEmpty())
                 arguments->setProperty("choice", choice);
             const auto answer = firstText(tool("click", arguments));
             panel.frameNow();
-            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
             return answer;
         };
         const auto isPicture = [&](const juce::String& area)
@@ -2256,15 +2256,15 @@ private:
             expectEquals(label->getHelpText(), forA + ": " + before->title(), "WP11's words");
         expect(lineOf(screen, "  browser.tab.samples: ").contains("(shown)"), lineOf(screen, "  browser.tab.samples: "));
         expect(lineOf(screen, "  browser.source.Instruments: ").contains("(chosen)"), "Instruments chosen at first");
-        for (const char* name : { "browser.for", "browser.tab.samples", "browser.source.Instruments", "browser.source.Your files", "browser.source.Recent",
+        for (const char* nameText : { "browser.for", "browser.tab.samples", "browser.source.Instruments", "browser.source.Your files", "browser.source.Recent",
                                   "browser.family.All families", "browser.family.Keys", "browser.family.Mallets and Bells", "browser.row.1",
                                   "browser.row.1.play", "browser.row.1.star.1", "browser.foot.stop", "browser.foot.star.1", "browser.hint" })
         {
-            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
-            (void) isPicture(name);
+            expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
+            (void) isPicture(nameText);
         }
-        for (const char* name : { "browser.intoA", "browser.intoB", "browser.clear", "browser.room.All rooms", "browser.kind.All kinds", "browser.source.All" })
-            expect(! screen.contains("  " + juce::String(name) + ": "), juce::String("from a card, no ") + name);
+        for (const char* nameText : { "browser.intoA", "browser.intoB", "browser.clear", "browser.room.All rooms", "browser.kind.All kinds", "browser.source.All" })
+            expect(! screen.contains("  " + juce::String(nameText) + ": "), juce::String("from a card, no ") + nameText);
         expect(lineOf(screen, "  browser.row.1.menu: ").contains("no menu on a sample's row"), lineOf(screen, "  browser.row.1.menu: "));
         // the card's Undo shown from the opening on, as questions-7.html?q=5 draws it
         expect(lineOf(screen, "  browser.undo: ").contains("Undo: back to " + before->title()), lineOf(screen, "  browser.undo: "));
@@ -2572,11 +2572,11 @@ public:
         coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
         auto call = [&](const juce::String& arguments) { return server.handleMessage(request(31, "tools/call", json(arguments))); };
         auto readScreen = [&] { panel->frameNow(); return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
-        auto access = [&](const juce::String& name) { panel->frameNow(); return firstText(call(R"({"name":"read_access","arguments":{"name":")" + name + R"("}})")); };
-        auto click = [&](const juce::String& name)
+        auto access = [&](const juce::String& nameText) { panel->frameNow(); return firstText(call(R"({"name":"read_access","arguments":{"name":")" + nameText + R"("}})")); };
+        auto click = [&](const juce::String& nameText)
         {
-            const auto answer = firstText(call(R"({"name":"click","arguments":{"name":")" + name + R"("}})"));
-            expect(answer.startsWith("Clicked " + name), answer.substring(0, 160));
+            const auto answer = firstText(call(R"({"name":"click","arguments":{"name":")" + nameText + R"("}})"));
+            expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
             panel->frameNow();
         };
         const auto lineOf = [](const juce::String& screen, const juce::String& start)

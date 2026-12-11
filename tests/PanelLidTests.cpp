@@ -197,9 +197,9 @@ public:
                 for (std::size_t i = 0; i < lines.size(); ++i)
                     if (! lines[i].fixed)
                     {
-                        const auto name = "matrix.row." + juce::String(listedRows + 1);
-                        expect(map.find(name) != nullptr, juce::String(sound) + ": " + name + " in the map");
-                        expectEquals(matrix.lineAt(listedRows), static_cast<int>(i), name);
+                        const auto nameText = "matrix.row." + juce::String(listedRows + 1);
+                        expect(map.find(nameText) != nullptr, juce::String(sound) + ": " + nameText + " in the map");
+                        expectEquals(matrix.lineAt(listedRows), static_cast<int>(i), nameText);
                         ++listedRows;
                     }
                 expectEquals(matrix.rowsListed(), listedRows, sound);
@@ -311,10 +311,10 @@ public:
             auto* foldA = map.find("matrix.fixed.A");
             auto* foldB = map.find("matrix.fixed.B");
             expect(foldA != nullptr && foldB != nullptr, "both folds in the map");
-            const auto valueOf = [&map](const juce::String& name)
+            const auto valueOf = [&map](const juce::String& nameText)
             {
                 for (const auto& e : map.all())
-                    if (e.name == name)
+                    if (e.name == nameText)
                         return e.valueText ? e.valueText() : juce::String();
                 return juce::String();
             };
@@ -800,9 +800,9 @@ public:
         expect(screen.contains("MATRIX: "), "the routings as text");
         expect(screen.contains(juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff   -35 %"))), "Warmth's row: the setting's own text");
         expect(screen.contains("01 Layer A, 5 of 24:") && screen.contains("03 Master effects, 3:"), "the groups");
-        for (const char* name : { "tab.layerA", "tab.layerB", "tab.matrix", "matrix", "matrix.list", "matrix.grid", "matrix.row.1", "matrix.row.1.amount",
+        for (const char* nameText : { "tab.layerA", "tab.layerB", "tab.matrix", "matrix", "matrix.list", "matrix.grid", "matrix.row.1", "matrix.row.1.amount",
                                   "matrix.row.1.remove", "matrix.row.1.via", "matrix.row.1.curve", "matrix.cell.Warmth.A.P2.Ladder.Cutoff" })
-            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lacks ") + name);
+            expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
 
         // an amount set by a value, one undo puts it back
         auto* amount = synth->getValueTreeState().getParameter("pA.mod1.amount");

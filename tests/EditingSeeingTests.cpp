@@ -277,7 +277,7 @@ public:
         expect(o.panel->clickForMcp("source.lfo1").startsWith("Clicked"));
         o.panel->frameNow();
         expect(! view.modulatorRowFolded, "the row unfolds");
-        expect(! board.rack().settingsInEffects() && board.rack().row(2).isVisible(), "the effects stay");
+        expect(board.rack().row(2).isVisible(), "the effects stay");
         expectEquals(view.selectedModulator, juce::String("lfo1"), "on LFO 1");
         o.editor.reset();
     }

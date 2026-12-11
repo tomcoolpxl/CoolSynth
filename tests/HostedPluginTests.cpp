@@ -139,7 +139,7 @@ public:
         expectEquals(largestDifference(once, reopened), 0.0f, "the reopened one sounds the same, bit for bit");
 
         beginTest("its panel opens in the host");
-        if (std::unique_ptr<juce::AudioProcessorEditor> editor { first->createEditorIfNeeded() }; editor != nullptr)
+        if (std::unique_ptr<juce::AudioProcessorEditor> editor { first->createEditorAndMakeActive() }; editor != nullptr)
         {
             logMessage("panel " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
             expect(editor->getWidth() > 400 && editor->getHeight() > 300, "a panel of a real size");

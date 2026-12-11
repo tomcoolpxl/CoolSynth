@@ -1477,8 +1477,8 @@ namespace coolsynth::panel
             v.setAlpha(b.row == picture.muted ? 0.35f : 1.0f); // a muted layer's live traces dimmed with its row (U6)
             v.setVisible(true);
             // glass.A.G1, glass.A.amp, glass.A.I1, glass.master.F1 (WP10)
-            const auto name = "glass." + (b.row == 2 ? juce::String("master") : owner) + "." + (b.block.code.isEmpty() ? juce::String("amp") : b.block.code);
-            map.add(name, v, [&v] { return v.says(); });
+            const auto mapName = "glass." + (b.row == 2 ? juce::String("master") : owner) + "." + (b.block.code.isEmpty() ? juce::String("amp") : b.block.code);
+            map.add(mapName, v, [&v] { return v.says(); });
         }
         showLetterHints();
         watchModes();
@@ -1635,8 +1635,8 @@ namespace coolsynth::panel
 
     juce::String PlayStrip::openingRest() const
     {
-        const auto letters = homeRow ? homeRow() : juce::String("A S D F G H J K L");
-        return letters + " on your computer keys, or a MIDI keyboard" + dot + "More sounds: " + juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9 \xe2\x80\xba"))
+        const auto homeLetters = homeRow ? homeRow() : juce::String("A S D F G H J K L");
+        return homeLetters + " on your computer keys, or a MIDI keyboard" + dot + "More sounds: " + juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9 \xe2\x80\xba"))
                + " or the list below";
     }
 

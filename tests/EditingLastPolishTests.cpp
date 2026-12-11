@@ -166,13 +166,13 @@ public:
         expectEquals(model.idleReason("pA.g1.p2"), juce::String(), "the card's other settings stay lit");
         expect(o.panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "unfolded");
         o.panel->frameNow();
-        auto [name, k] = knobOf(map, "pA.g1.norm");
+        auto [nameText, k] = knobOf(map, "pA.g1.norm");
         expect(k != nullptr, "Normalize's knob on the unfolded card");
         if (k == nullptr)
             return;
         expect(k->idle() && k->idleReason() == "built-in instrument", "drawn idle: " + k->idleReason());
         expect(k->hint().contains(dot + "idle: built-in instrument"), k->hint());
-        expect(lineOf(map, name).contains("idle: built-in instrument"), lineOf(map, name));
+        expect(lineOf(map, nameText).contains("idle: built-in instrument"), lineOf(map, nameText));
         expect(picture(board, *o.panel, onBoard(board, *k).expanded(60, 10), "normalize-idle"));
 
         // the player's file: lit, and the gain it was levelled by on its hint and its line, On or Off
@@ -184,12 +184,12 @@ public:
         synth.setUserFileGain(0, 1, 3.3f);
         o.panel->frameNow();
         expectEquals(model.idleReason("pA.g1.norm"), juce::String(), "the player's file: Normalize works");
-        std::tie(name, k) = knobOf(map, "pA.g1.norm");
+        std::tie(nameText, k) = knobOf(map, "pA.g1.norm");
         expect(k != nullptr && ! k->idle(), "lit");
         if (k == nullptr)
             return;
         expect(k->hint().startsWith("A" + dot + "G1 Sample" + dot + "Normalize: On" + dot + "gain +3.3 dB"), k->hint());
-        expect(lineOf(map, name).contains("gain +3.3 dB"), lineOf(map, name));
+        expect(lineOf(map, nameText).contains("gain +3.3 dB"), lineOf(map, nameText));
         auto* norm = synth.getValueTreeState().getParameter("pA.g1.norm");
         norm->setValueNotifyingHost(0.0f);
         o.panel->frameNow();
@@ -514,8 +514,8 @@ public:
         const juce::ScopedJuceInitialiser_GUI gui;
         // the frozen list is 0.9.0's: every name in it is in the list of now
         const auto now = keys::listNow();
-        for (const auto& name : keys::listOf090())
-            expect(now.contains(name), name + " in the list of now");
+        for (const auto& nameText : keys::listOf090())
+            expect(now.contains(nameText), nameText + " in the list of now");
         expectEquals(keys::listOf090().size(), 45, "0.9.0's 45");
 
         // 0.9.0's own project, Kalimba in A's G1 at the fraction 18/44
@@ -569,10 +569,10 @@ public:
         keys::useListForTesting(std::nullopt);
         // the host's automation: the parameter as it was, a value the host sets plays what its text says
         auto* p = source->getValueTreeState().getParameter("pA.g1.p1");
-        for (const auto* name : { "Glass", "Kalimba", "Timpani" })
+        for (const auto* nameText : { "Glass", "Kalimba", "Timpani" })
         {
-            p->setValueNotifyingHost(keys::fractionOf(name).value_or(0.0f));
-            expectEquals(p->getCurrentValueAsText(), juce::String(name), "the host sets it by value");
+            p->setValueNotifyingHost(keys::fractionOf(nameText).value_or(0.0f));
+            expectEquals(p->getCurrentValueAsText(), juce::String(nameText), "the host sets it by value");
         }
     }
 

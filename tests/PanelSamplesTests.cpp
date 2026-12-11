@@ -384,12 +384,12 @@ private:
     }
 
     /** The slot's type by name. */
-    static void setType(SynthAudioProcessor& synth, coolsynth::samples::SlotRef s, const juce::String& name)
+    static void setType(SynthAudioProcessor& synth, coolsynth::samples::SlotRef s, const juce::String& nameText)
     {
         namespace pv3 = coolsynth::parameters::v3;
         const pv3::SlotPath path { s.layer == 1 ? pv3::Part::b : pv3::Part::a, pv3::SlotKind::generator, s.slot };
         if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(pv3::typeParameterId(path))))
-            type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf(name))));
+            type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf(nameText))));
     }
 
     static juce::String otherType(SynthAudioProcessor& synth)
@@ -397,9 +397,9 @@ private:
         namespace pv3 = coolsynth::parameters::v3;
         if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(
                 pv3::typeParameterId({ pv3::Part::a, pv3::SlotKind::generator, 1 }))))
-            for (const auto& name : type->choices)
-                if (name != "Off" && name != "Sample" && name != "Grain")
-                    return name;
+            for (const auto& nameText : type->choices)
+                if (nameText != "Off" && nameText != "Sample" && nameText != "Grain")
+                    return nameText;
         return {};
     }
 

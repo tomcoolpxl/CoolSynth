@@ -2308,27 +2308,6 @@ namespace coolsynth::ui
         touched();
     }
 
-    void InterfaceModel::turnPageKnob(int steps)
-    {
-        if (steps == 0 || typeList.open)
-            return;
-        pageTurns += steps;
-        cancelPendingChoice();
-        if (currentView == View::home)
-            currentLivePage = clampInt(currentLivePage + steps, 0, livePageCount - 1);
-        else
-        {
-            const auto slot = currentSlot();
-            if (slot.pages.empty())
-                return;
-            const int cursor = slotCursor[static_cast<std::size_t>(currentSection)];
-            auto& page = pageOfSlot[slotKey(currentSection, cursor)];
-            page = clampInt(page + steps, 0, static_cast<int>(slot.pages.size()) - 1);
-        }
-        raisePopup("Page", currentPage().name, 0.0f, false, 5);
-        touched();
-    }
-
     // ---- The mouse on the screen ---------------------------------------------------------------------
 
     void InterfaceModel::clickListRow(int row)

@@ -276,8 +276,6 @@ namespace coolsynth::panel
                     lidFace->covered.add(cards->row(r).getBounds().translated(0, -y)); // the rows lie over the editor's ground
             lidFace->covered.add(cards->strip().getBounds().translated(0, -y));
             lidFace->covered.add(cards->modulatorRow().getBounds().translated(0, -y));
-            if (cards->modulatorRowInEffects().isVisible())
-                lidFace->covered.add(cards->modulatorRowInEffects().getBounds().translated(0, -y));
         }
         y += body;
         hint->setBounds(0, y, designWidth, HintLine::height + (folded ? 1 : 0)); // folded, it carries the frame's edge
@@ -353,11 +351,11 @@ namespace coolsynth::panel
         cards->pointerOn(hovered.getComponent());
         // Only the sections in view: one coming into view looks again then (layOut). A learn or a Remove changes which
         // hardware knob holds which card knob: the cards' numbers follow it at once (K5).
-        const int controllerSetup = coolsynth::midi::ControllerSetup::instance().revision();
-        if (const auto e = synth.structureEpoch(); e != seenStructure || controllerSetup != seenControllerSetup)
+        const int setupRevision = coolsynth::midi::ControllerSetup::instance().revision();
+        if (const auto e = synth.structureEpoch(); e != seenStructure || setupRevision != seenControllerSetup)
         {
             seenStructure = e;
-            seenControllerSetup = controllerSetup;
+            seenControllerSetup = setupRevision;
             // the slots each layer has filled: a compact row's height can follow (WP06)
             cards->noteFilled();
             if (designHeight() != getHeight())

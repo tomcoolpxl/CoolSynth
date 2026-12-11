@@ -304,8 +304,7 @@ and read it back:
   host names follow the playing sound (`MacroParameter`, D248).
 
 The panel as a player sees it is described in [interface-v3.md](interface-v3.md), and the MiniLab 3 protocol, as tested on the
-device, in [minilab3-screen.md](minilab3-screen.md). `AuditionEditor` is an older editor that is still in the
-sources but no longer used.
+device, in [minilab3-screen.md](minilab3-screen.md).
 
 ## State and presets
 

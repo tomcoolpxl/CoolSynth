@@ -1184,8 +1184,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         juce::StringArray knobs;
         for (int k = 1; k <= coolsynth::ui::InterfaceModel::knobsPerPage; ++k)
         {
-            const auto view = model.controllerKnob(k);
-            knobs.add("knob " + juce::String(k) + " " + (view.active ? view.name + " = " + view.value : juce::String("nothing")));
+            const auto knobView = model.controllerKnob(k);
+            knobs.add("knob " + juce::String(k) + " " + (knobView.active ? knobView.name + " = " + knobView.value : juce::String("nothing")));
         }
         out.add("CONTROLLER: " + who + "; its knobs follow " + model.cardWhere(model.controllerCard()) + ", page "
                 + juce::String(model.controllerPageIndex() + 1) + " of " + juce::String(juce::jmax(1, model.controllerPageCount())) + ": "
@@ -1654,22 +1654,5 @@ juce::Image PanelEditor::pictureForMcp(const juce::String& name, float zoom, juc
         return {};
     }
     return board.createComponentSnapshot(area, true, juce::jlimit(1.0f, 3.0f, zoom));
-}
-
-// ---- The CPU line (D174) -------------------------------------------------------------------------------
-
-juce::String PanelEditor::cpuSummary(const SynthAudioProcessor& synth)
-{
-    const auto load = synth.cpuLoad();
-    juce::String text = "CPU " + juce::String(juce::roundToInt(load.percent[0])) + "%, slowest block "
-                        + juce::String(juce::roundToInt(100.0f * load.worstBlock)) + "%";
-    if (load.threads > 1)
-    {
-        text << ", helpers";
-        for (int t = 1; t < load.threads; ++t)
-            text << " " << juce::roundToInt(load.percent[static_cast<std::size_t>(t)]);
-        text << "%";
-    }
-    return text;
 }
 

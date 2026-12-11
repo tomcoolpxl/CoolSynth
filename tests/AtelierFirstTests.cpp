@@ -136,8 +136,8 @@ public:
         expectEquals(synth->getNumPrograms(), p::getFactoryPresetCount() + 1, "the factory's, then the own sound's entry (0.9.3)");
         for (const auto& s : soundsAt090)
         {
-            const auto name = synth->getProgramName(s.program);
-            expect(name.startsWith(juce::String(s.room) + ": ") && name.endsWith(s.name), "the host's program " + juce::String(s.program) + ": " + name);
+            const auto nameText = synth->getProgramName(s.program);
+            expect(nameText.startsWith(juce::String(s.room) + ": ") && nameText.endsWith(s.name), "the host's program " + juce::String(s.program) + ": " + nameText);
         }
         synth->setCurrentProgram(15);
         expectEquals(synth->getPatchName(), juce::String("Chip Bounce"), "a program change to 15 loads Chip Bounce, as in 0.9.0");
@@ -304,8 +304,8 @@ public:
                                       e.name.fromFirstOccurrenceOf("browser.room.", false, false));
         std::sort(roomRows.begin(), roomRows.end());
         juce::StringArray column;
-        for (const auto& [y, name] : roomRows)
-            column.add(name);
+        for (const auto& [y, nameText] : roomRows)
+            column.add(nameText);
         juce::StringArray wanted { "All rooms" };
         wanted.addArray(shownRooms());
         expectEquals(column.joinIntoString(", "), wanted.joinIntoString(", "), "the Room column");

@@ -126,9 +126,9 @@ public:
             panel->frameNow();
             const auto names = browser.namesShown();
             logMessage(names.joinIntoString(" | "));
-            const auto valueOfRow = [&](const juce::String& name)
+            const auto valueOfRow = [&](const juce::String& nameText)
             {
-                const int at = names.indexOf(name);
+                const int at = names.indexOf(nameText);
                 const auto row = "browser.row." + juce::String(at + 1);
                 for (const auto& e : board.map().all())
                     if (e.name == row)
@@ -299,10 +299,10 @@ public:
         if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter(
                 pv3::typeParameterId({ pv3::Part::a, pv3::SlotKind::generator, 1 }))))
             type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Sample"))));
-        const juce::String name = "CoolSynth K15 test/gone.wav";
-        const auto path = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(name);
+        const juce::String nameText = "CoolSynth K15 test/gone.wav";
+        const auto path = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(nameText);
         path.getParentDirectory().deleteRecursively();
-        synth->setUserFile(0, 1, name);
+        synth->setUserFile(0, 1, nameText);
         expectEquals(synth->missingUserFile(0, 1), path.getFullPathName(), "the processor names the path");
         synth->followMissingFiles(true); // the processor's once-a-second look, as its timer makes it
         (void) panel->clickForMcp("lid");

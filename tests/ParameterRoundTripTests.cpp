@@ -107,15 +107,15 @@ public:
             {
                 for (int i = 0; i < p.getNumAttributes(); ++i)
                 {
-                    const auto name = p.getAttributeName(i);
-                    const auto a1 = p.getAttributeValue(i), a2 = q.getStringAttribute(name);
+                    const auto nameText = p.getAttributeName(i);
+                    const auto a1 = p.getAttributeValue(i), a2 = q.getStringAttribute(nameText);
                     if (a1 == a2)
                         continue;
                     const double d1 = a1.getDoubleValue(), d2 = a2.getDoubleValue();
-                    if (name == "value" && std::abs(d1 - d2) <= 1.0e-5 * juce::jmax(1.0, std::abs(d1)))
+                    if (nameText == "value" && std::abs(d1 - d2) <= 1.0e-5 * juce::jmax(1.0, std::abs(d1)))
                         ++nearlyEqual;
                     else if (++differing <= 12)
-                        logMessage("  " + p.getTagName() + " " + p.getStringAttribute("id") + " " + name + ": '" + a1.substring(0, 60)
+                        logMessage("  " + p.getTagName() + " " + p.getStringAttribute("id") + " " + nameText + ": '" + a1.substring(0, 60)
                                    + "' -> '" + a2.substring(0, 60) + "'");
                 }
                 expectEquals(q.getNumChildElements(), p.getNumChildElements(), "the same parts in " + p.getTagName());

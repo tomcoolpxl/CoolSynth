@@ -704,22 +704,22 @@ public:
 
         beginTest("the host's fill gives the parameters themselves, and nullptr in a blank");
         {
-            juce::String section, name;
+            juce::String section, nameText;
             std::uint32_t id = 0;
             std::array<juce::AudioProcessorParameter*, CLAP_REMOTE_CONTROLS_COUNT> knobs {};
             const auto count = processor->remoteControlsPageCount();
             expect(count > 1);
-            expect(processor->remoteControlsPageFill(0, section, id, name, knobs));
-            expect(section == "Macros" && name == "Macros");
+            expect(processor->remoteControlsPageFill(0, section, id, nameText, knobs));
+            expect(section == "Macros" && nameText == "Macros");
             auto* macro1 = dynamic_cast<juce::RangedAudioParameter*>(knobs[0]);
             expect(macro1 != nullptr && macro1->getParameterID() == "macro1");
             bool sawBlank = false;
             for (std::uint32_t page = 0; page < count && ! sawBlank; ++page)
-                if (processor->remoteControlsPageFill(page, section, id, name, knobs))
+                if (processor->remoteControlsPageFill(page, section, id, nameText, knobs))
                     for (auto* knob : knobs)
                         sawBlank = sawBlank || knob == nullptr;
             expect(sawBlank, "a blank is nullptr");
-            expect(! processor->remoteControlsPageFill(100000, section, id, name, knobs), "no such page");
+            expect(! processor->remoteControlsPageFill(100000, section, id, nameText, knobs), "no such page");
             expect(! processor->madeByHostOrApp(), "a test is a test, not a CLAP plugin");
         }
     }

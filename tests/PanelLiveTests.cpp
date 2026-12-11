@@ -332,9 +332,9 @@ public:
             expectWithinAbsoluteError(inBoard.getY(), editorTop + 412 + 64 * line, 1, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             // its name fits on one line, 3 from each side (the page's own check)
-            const auto name = coolsynth::panel::sources::all()[static_cast<std::size_t>(i)].name.toUpperCase();
-            const float w = coolsynth::panel::widthOf(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f, 0.08f), name);
-            expect(w <= coolsynth::panel::SourceStrip::chipWidth(column) - 6.0f, name + " fits its chip: " + juce::String(w, 1));
+            const auto nameText = coolsynth::panel::sources::all()[static_cast<std::size_t>(i)].name.toUpperCase();
+            const float w = coolsynth::panel::widthOf(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f, 0.08f), nameText);
+            expect(w <= coolsynth::panel::SourceStrip::chipWidth(column) - 6.0f, nameText + " fits its chip: " + juce::String(w, 1));
         }
         expectWithinAbsoluteError(coolsynth::panel::SourceStrip::chipX(9) + coolsynth::panel::SourceStrip::chipWidth(9), 1263.0f, 0.01f, "the chips from 71 to the right line, 1263 (D406)");
         // the row folded: its line of 24, the window 86 lower, and back
@@ -388,9 +388,9 @@ public:
         auto& map = panel.board().map();
         auto& view = synth.getViewState();
         auto& row = panel.board().rack().modulatorRow();
-        const auto boundTo = [&](const juce::String& name) -> juce::String
+        const auto boundTo = [&](const juce::String& nameText) -> juce::String
         {
-            auto* k = dynamic_cast<Knob*>(map.find(name));
+            auto* k = dynamic_cast<Knob*>(map.find(nameText));
             return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String();
         };
         expect(panel.clickForMcp("source.lfo2").startsWith("Clicked"));
@@ -697,21 +697,20 @@ public:
         auto& rack = board.rack();
         auto& map = board.map();
         auto& view = synth.getViewState();
-        const auto boundTo = [&](const juce::String& name) -> juce::String
+        const auto boundTo = [&](const juce::String& nameText) -> juce::String
         {
-            auto* k = dynamic_cast<Knob*>(map.find(name));
+            auto* k = dynamic_cast<Knob*>(map.find(nameText));
             return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String();
         };
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(view.modulatorRowFolded);
         const int height = board.getHeight();
         auto& effects = rack.row(2);
-        auto& inPlace = rack.modulatorRowInEffects();
         // a chip clicked (WP15 E15): the row unfolds with its settings, the effects stay where they are; D397 put the
         // settings in the effects' place until the same chip came again
         expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
         expect(! view.modulatorRowFolded, "the row unfolds");
-        expect(! rack.settingsInEffects() && ! inPlace.isVisible() && effects.isVisible(), "the effects keep their place");
+        expect(effects.isVisible(), "the effects keep their place");
         expectEquals(board.getHeight(), height + 86, "the window grows by the row");
         expectEquals(boundTo("modrow.shape"), juce::String("pA.lfo1.shape"), "its knobs");
         expect(! panel.describeForMcp().contains("in the effects' place"), "nothing in the effects' place");
@@ -727,7 +726,7 @@ public:
         expect(view.effectsFolded);
         const int both = board.getHeight();
         expect(panel.clickForMcp("source.lfo2").startsWith("Clicked"));
-        expect(! view.modulatorRowFolded && ! rack.settingsInEffects(), "the row unfolds");
+        expect(! view.modulatorRowFolded, "the row unfolds");
         expectEquals(board.getHeight(), both + 86, "the window grows by the row");
         expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked"));
         expect(! view.effectsFolded && ! view.modulatorRowFolded);
@@ -747,9 +746,9 @@ public:
             return;
         auto& state = synth.getKeyboardState();
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto save = [&](const juce::Image& image, const juce::String& name)
+        const auto save = [&](const juce::Image& image, const juce::String& nameText)
         {
-            const auto file = folder.getChildFile(name + ".png");
+            const auto file = folder.getChildFile(nameText + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
@@ -903,7 +902,7 @@ public:
         panel.frameNow();
         auto* cutoff = synth.getValueTreeState().getParameter("pA.p2.p1");
         cutoff->setValueNotifyingHost(0.37f);
-        const auto name = synth.getPatchName();
+        const auto nameText = synth.getPatchName();
         const auto state = synth.getValueTreeState().copyState().createXml();
         for (const int offset : { -1, 1 })
         {
@@ -917,7 +916,7 @@ public:
             panel.frameNow();
             const auto words = offset < 0 ? juce::String("Saved with an older CoolSynth version: can't be loaded.") : juce::String("Saved with a newer CoolSynth version: can't be loaded.");
             expectEquals(board.hintLine().says(), words, "said on the hint line");
-            expectEquals(synth.getPatchName(), name, "the sound in work kept its name");
+            expectEquals(synth.getPatchName(), nameText, "the sound in work kept its name");
             expectWithinAbsoluteError(cutoff->getValue(), 0.37f, 1.0e-5f, "and its settings");
             file.deleteFile();
             board.setNotice({}, 0);
@@ -1008,7 +1007,7 @@ public:
         panel.frameNow();
     }
 
-    void nameColumns(SynthAudioProcessor& synth, PanelEditor& panel)
+    void nameColumns(SynthAudioProcessor&, PanelEditor& panel)
     {
         auto& board = panel.board();
         auto& row = board.rack().modulatorRow();
@@ -1557,10 +1556,10 @@ public:
         expect(! strip.pictureShown().layers[1].empty(), "Supersaw's B back");
     }
 
-    static juce::String valueOf(coolsynth::panel::Board& board, const juce::String& name)
+    static juce::String valueOf(coolsynth::panel::Board& board, const juce::String& nameText)
     {
         for (const auto& e : board.map().all())
-            if (e.name == name)
+            if (e.name == nameText)
                 return e.valueText ? e.valueText() : juce::String();
         return {};
     }

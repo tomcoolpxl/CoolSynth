@@ -134,36 +134,36 @@ public:
                 const auto c = render(*second, preset);
                 second->reset();
                 const auto d = render(*second, preset);
-                const auto& name = coolsynth::presets::getFactoryPreset(preset).name;
+                const auto& nameText = coolsynth::presets::getFactoryPreset(preset).name;
                 // And with a window showing, the live tap filling its record and the glass's traces (WP10): the same.
                 auto watched = makeSynth(offline);
                 watched->getLiveState().windowShown();
                 if (! sameBits(a, render(*watched, preset)))
-                    tapDiffer.add(name);
+                    tapDiffer.add(nameText);
                 // Known, set aside by the user for 0.7.0 (TODO): the Kick's 808 circuit after a reset differs from a
                 // fresh one from sample 18, by 0.0047. Its fresh renders are still checked.
-                const bool resetKnown = name == "Succession 808";
+                const bool resetKnown = nameText == "Succession 808";
                 if (resetKnown)
                     logMessage("set aside (known, TODO): Succession 808 after a reset");
                 if (! sameBits(c, d) && ! resetKnown)
-                    resetsDiffer.add(name);
+                    resetsDiffer.add(nameText);
                 if (! sameBits(a, b))
-                    freshDiffer.add(name);
+                    freshDiffer.add(nameText);
                 if (! sameBits(a, c) && ! resetKnown)
                 {
                     // Where the two first part, and how far: a clue to what the reset left behind.
-                    std::size_t first = 0;
+                    std::size_t firstApart = 0;
                     float largest = 0.0f;
                     for (std::size_t i = 0; i < std::min(a.size(), c.size()); ++i)
                     {
-                        if (a[i] != c[i] && first == 0)
-                            first = i + 1;
+                        if (a[i] != c[i] && firstApart == 0)
+                            firstApart = i + 1;
                         largest = std::max(largest, std::abs(a[i] - c[i]));
                     }
                     // The renders hold each block's left then right half: back to the sample in the channel.
-                    const auto index = first - 1;
+                    const auto index = firstApart - 1;
                     const auto sample = (index / (2 * block)) * block + index % block;
-                    resetDiffer.add(name + " (from sample " + juce::String(static_cast<juce::int64>(sample))
+                    resetDiffer.add(nameText + " (from sample " + juce::String(static_cast<juce::int64>(sample))
                                     + ", by " + juce::String(largest, 6) + ")");
                 }
             }

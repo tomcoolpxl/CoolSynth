@@ -1446,11 +1446,11 @@ namespace coolsynth::panel
                 return std::nullopt;
             const float nameX = area.getX() + tagX + tagWidth(view.code) + 7.0f;
             const auto words = (less ? juce::String("Less") : moreText).toUpperCase();
-            float moreX = less || moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), words) : area.getRight() - 9.0f;
+            float rightX = less || moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), words) : area.getRight() - 9.0f;
             if (view.ownArp >= 0 && ! less)
-                moreX = ownArpX(area, moreText);
+                rightX = ownArpX(area, moreText);
             const float lampX = nameX + widthOf(typeFont(), view.typeName.toUpperCase()) + 7.0f;
-            if (lampX + 7.0f > moreX - 6.0f)
+            if (lampX + 7.0f > rightX - 6.0f)
                 return std::nullopt;
             return juce::Point<float>(lampX + 3.5f, area.getY() + headerMiddle);
         }
@@ -1909,18 +1909,18 @@ namespace coolsynth::panel
             const auto name = view.typeName.toUpperCase();
             const float nameX = x + tagX + tw + 7.0f;
             const auto words = (less ? juce::String("Less") : moreText).toUpperCase();
-            float moreX = less || moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), words) : area.getRight() - 9.0f;
-            const float wordsX = moreX;
+            float rightX = less || moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), words) : area.getRight() - 9.0f;
+            const float wordsX = rightX;
             if (view.ownArp >= 0 && ! less) // the Notes card's Own arp switch (D380), before "N more": its lens, lit when on (D431)
             {
-                moreX = ownArpX(area, moreText);
-                kit::drawLens(g, skin, { moreX + 3.5f, y + headerMiddle }, view.ownArp == 1);
-                letter(g, moreFont(), p.dim, ownArpLabel().toUpperCase(), moreX + 14.0f, y + headerMiddle);
+                rightX = ownArpX(area, moreText);
+                kit::drawLens(g, skin, { rightX + 3.5f, y + headerMiddle }, view.ownArp == 1);
+                letter(g, moreFont(), p.dim, ownArpLabel().toUpperCase(), rightX + 14.0f, y + headerMiddle);
             }
             {
                 // the name, cut off before "N more" on a narrowed card
                 juce::Graphics::ScopedSaveState s(g);
-                g.reduceClipRegion(whole({ nameX, y, juce::jmax(0.0f, moreX - 6.0f - nameX), 26.0f }));
+                g.reduceClipRegion(whole({ nameX, y, juce::jmax(0.0f, rightX - 6.0f - nameX), 26.0f }));
                 letter(g, typeFont(), off ? p.dim : p.ink, name, nameX, y + headerMiddle);
             }
             // lit while the slot plays (WP10); the Amp and Notes cards have no switch and no lamp (D446)
@@ -2061,8 +2061,8 @@ namespace coolsynth::panel
             else if (size == effectsRow::Size::slim && e.eventComponent == this)
             {
                 // outside its knobs and pin (theirs are their own) and its lamp: whole again (WP06 effects row)
-                const auto lamp = slimLampCentre(area) - getPosition().toFloat();
-                if (e.position.getDistanceFrom(lamp) > 5.5f)
+                const auto lampAt = slimLampCentre(area) - getPosition().toFloat();
+                if (e.position.getDistanceFrom(lampAt) > 5.5f)
                     rack.openWhole(view);
             }
         }
@@ -3536,8 +3536,6 @@ namespace coolsynth::panel
             rows[static_cast<std::size_t>(r)] = std::make_unique<RackRow>(context, *this, r);
         sourceStrip = std::make_unique<SourceStrip>(context, *this);
         modRow = std::make_unique<ModulatorRow>(context, *this);
-        modRowFx = std::make_unique<ModulatorRow>(context, *this, true);
-        modRowFx->setVisible(false);
         floating = std::make_unique<Unfolded>(context, *this);
         floating->setVisible(false);
         knobBox = std::make_unique<KnobBox>(context, *this);
@@ -3576,7 +3574,6 @@ namespace coolsynth::panel
         dragging.reset();
         knobBox.reset();
         floating.reset();
-        modRowFx.reset();
         modRow.reset();
         sourceStrip.reset();
         for (auto& r : rows)
@@ -3585,7 +3582,7 @@ namespace coolsynth::panel
 
     std::vector<Section*> Rack::sections() const
     {
-        return { rows[0].get(), rows[1].get(), rows[2].get(), sourceStrip.get(), modRow.get(), modRowFx.get(), floating.get(), knobBox.get() };
+        return { rows[0].get(), rows[1].get(), rows[2].get(), sourceStrip.get(), modRow.get(), floating.get(), knobBox.get() };
     }
 
     int Rack::layer() const { return (viewState.tab == 2 ? viewState.lastLayerTab : viewState.tab) == 1 ? 1 : 0; }
@@ -3634,18 +3631,11 @@ namespace coolsynth::panel
         modRow->setBounds(0, rowY, 1280, juce::roundToInt(m.modulatorHeight) + 6);
         for (auto* s : std::initializer_list<Section*> { sourceStrip.get(), modRow.get() })
             s->setVisible(shown);
-        // the modulator row folded and a chip clicked: its settings in the effects row's place, the window as tall (D397)
-        inEffects = inEffects && viewState.modulatorRowFolded && ! viewState.effectsFolded;
-        rows[2]->setVisible(shown && ! inEffects);
-        modRowFx->setBounds(0, top + juce::roundToInt(m.effectsTop) - static_cast<int>(outlineRoom), 1280,
-                            static_cast<int>(ModulatorRow::effectsPlaceHeight) + 6 + static_cast<int>(outlineRoom));
-        modRowFx->setVisible(shown && inEffects);
+        rows[2]->setVisible(shown);
         if (shown)
         {
             sourceStrip->place(4.0f);
             modRow->place(0.0f, viewState.modulatorRowFolded);
-            if (inEffects)
-                modRowFx->place(outlineRoom, false);
             sourceStrip->lookAgain();
         }
         if (! shown || ! was)
@@ -3781,7 +3771,7 @@ namespace coolsynth::panel
         }
         out.add("  the knob's box: " + knobBox->says());
         out.add("  " + sourceStrip->says());
-        out.add("  " + (inEffects ? "in the effects' place: " + modRowFx->says() : modRow->says()));
+        out.add("  " + modRow->says());
         return out.joinIntoString("\n");
     }
 
@@ -3799,16 +3789,8 @@ namespace coolsynth::panel
             toggleModulatorRow();
     }
 
-    void Rack::showEffectsAgain()
-    {
-        inEffects = false;
-        if (actions.viewChanged)
-            actions.viewChanged();
-    }
-
     void Rack::toggleModulatorRow()
     {
-        inEffects = false;
         viewState.modulatorRowFolded = ! viewState.modulatorRowFolded;
         synth.rememberViewState();
         if (actions.viewChanged)
@@ -3823,11 +3805,6 @@ namespace coolsynth::panel
         sourceStrip->showLive(live);
         modRow->showLive(live);
         modRow->showKnobsLive(frame); // WP09: LFO 1 and 2 Rate in use
-        if (inEffects)
-        {
-            modRowFx->showLive(live);
-            modRowFx->showKnobsLive(frame);
-        }
         for (auto& r : rows)
             r->showLive(frame);
         floating->showLive(frame);
@@ -4086,13 +4063,13 @@ namespace coolsynth::panel
     Rack::Shown Rack::shownOn(const juce::String& parameterId)
     {
         Shown shown;
-        auto rows = modRoutings.movers(parameterId);
+        auto movers = modRoutings.movers(parameterId);
         // a modulation at 0 % gets no ring and no count (D425); the box still lists it
-        rows.erase(std::remove_if(rows.begin(), rows.end(), [](const RoutingRow& r) { return std::abs(r.amount) < 1.0e-6f; }), rows.end());
+        movers.erase(std::remove_if(movers.begin(), movers.end(), [](const RoutingRow& r) { return std::abs(r.amount) < 1.0e-6f; }), movers.end());
         // the two largest by size, sign ignored; equal ones keep the Matrix's order (stable)
-        std::stable_sort(rows.begin(), rows.end(), [](const RoutingRow& a, const RoutingRow& b) { return std::abs(a.amount) > std::abs(b.amount); });
-        for (std::size_t i = 0; i < rows.size(); ++i)
-            (i < 2 ? shown.rings : shown.counted).push_back(rows[i]);
+        std::stable_sort(movers.begin(), movers.end(), [](const RoutingRow& a, const RoutingRow& b) { return std::abs(a.amount) > std::abs(b.amount); });
+        for (std::size_t i = 0; i < movers.size(); ++i)
+            (i < 2 ? shown.rings : shown.counted).push_back(movers[i]);
         return shown;
     }
 
@@ -4763,17 +4740,17 @@ namespace coolsynth::panel
     bool Rack::chooseSetting(const Place& place, const juce::String& choice, juce::String& said)
     {
         auto* p = parameter(place.setting.id);
-        const auto names = chooserChoices(place);
-        const int index = names.indexOf(choice.trim(), true);
+        const auto choices = chooserChoices(place);
+        const int index = choices.indexOf(choice.trim(), true);
         if (p == nullptr || index < 0)
         {
-            said = "choose one of: " + names.joinIntoString(", ");
+            said = "choose one of: " + choices.joinIntoString(", ");
             return false;
         }
         interfaceModel.beginDrag(*p); // one undo step; the slot reads the file or sample in once
-        interfaceModel.dragTo(*p, names.size() > 1 ? static_cast<float>(index) / static_cast<float>(names.size() - 1) : 0.0f);
+        interfaceModel.dragTo(*p, choices.size() > 1 ? static_cast<float>(index) / static_cast<float>(choices.size() - 1) : 0.0f);
         interfaceModel.endDrag(*p);
-        said = names[index];
+        said = choices[index];
         return true;
     }
 
@@ -4791,13 +4768,13 @@ namespace coolsynth::panel
             }
         // a file's list on a card: the etched menu (D402), every choice the setting has (WP21: as built; only Sample's
         // Style still comes here, Sample and Grain open the browser)
-        const auto names = chooserChoices(place);
+        const auto choices = chooserChoices(place);
         const auto current = p->getCurrentValueAsText();
         Menu::Spec spec;
         spec.choice = true;
         spec.columns.push_back({});
-        for (int i = 0; i < names.size(); ++i)
-            spec.columns.front().items.push_back({ Menu::Item::Kind::row, names[i], {}, i + 1, true, names[i] == current });
+        for (int i = 0; i < choices.size(); ++i)
+            spec.columns.front().items.push_back({ Menu::Item::Kind::row, choices[i], {}, i + 1, true, choices[i] == current });
         Menu::showFor(near, std::move(spec), [this, place, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
         {
             if (alive == nullptr || chosen == 0)

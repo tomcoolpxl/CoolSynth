@@ -418,7 +418,7 @@ public:
         // the modulator row with LFO 1 chosen: its words name the targets, hovering it outlines them
         rack.chooseSource("lfo1");
         o.panel->frameNow();
-        auto& row = rack.modulatorRowInEffects().isVisible() ? rack.modulatorRowInEffects() : rack.modulatorRow();
+        auto& row = rack.modulatorRow();
         expect(row.getHelpText().contains(routings.targetName(0, id).fromFirstOccurrenceOf(juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")), false, false)),
                "E14: the modulator row names its targets: " + row.getHelpText());
         board.pointAtForTesting(&row);
