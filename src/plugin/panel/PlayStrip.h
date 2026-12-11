@@ -109,6 +109,7 @@ namespace coolsynth::panel
             std::array<std::vector<Block>, 2> layers; // each layer's blocks that sound: sources, filters and shapers, Amp, inserts
             std::vector<Block> effects;               // the master effects that sound
             juce::StringArray off;                    // the filled slots switched off, left out (D417): "A G2 Noise", "Master F1 Delay"
+            int muted = -1;                           // the layer not heard while the other is soloed, dimmed (U6); -1 none
             bool operator==(const Picture&) const = default;
         };
 

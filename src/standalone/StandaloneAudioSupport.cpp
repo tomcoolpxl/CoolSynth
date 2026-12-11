@@ -187,6 +187,30 @@ namespace coolsynth::standalone
         return result;
     }
 
+    juce::String noSoundOutputWords(juce::AudioDeviceManager& deviceManager)
+    {
+        // U2: none found, none opened, one that stopped (unplugged, taken by another program) or one with no output on
+        auto* device = deviceManager.getCurrentAudioDevice();
+        if (device == nullptr || ! device->isOpen())
+            return "No audio output: no device is open";
+        if (! device->isPlaying())
+            return "No audio output: the device stopped";
+        if (device->getActiveOutputChannels().isZero())
+            return "No audio output: no output channels are on";
+        return {};
+    }
+
+    juce::String soundOutputWords(juce::AudioDeviceManager& deviceManager)
+    {
+        if (const auto problem = noSoundOutputWords(deviceManager); problem.isNotEmpty())
+            return problem;
+        auto* device = deviceManager.getCurrentAudioDevice();
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        // the device's name last: a long one is cut at the line's end, the rate and the buffer stay whole
+        return formatSampleRateHz(device->getCurrentSampleRate()) + dot + formatBufferSizeSamples(device->getCurrentBufferSizeSamples()) + dot
+             + device->getTypeName() + dot + device->getName();
+    }
+
     juce::String formatSampleRateHz(double sampleRateHz)
     {
         if (sampleRateHz <= 0)

@@ -1,0 +1,379 @@
+// The first minutes (0.9.3, docs/design/interface-packages/WP15-ux-review-first-minutes.md): U2, no sound output said
+// on the panel with a way to Preferences; U4, the window's size, the player's scale kept apart from what a small screen
+// forces, the app window's frame counted; U6, a soloed layer shown with the lid closed and ended by a whole load.
+// Each test was run before its repair and seen failing. Group "Interface"; one UnitTest class each, the processors and
+// editors on the heap (MSVC Debug frames).
+
+#include <algorithm>
+#include <memory>
+
+#include <juce_audio_devices/juce_audio_devices.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "plugin/PanelEditor.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Board.h"
+#include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Parts.h"
+#include "plugin/panel/Prefs.h"
+#include "plugin/panel/UiMap.h"
+#include "presets/FactoryPresets.h"
+#include "standalone/StandaloneAudioSupport.h"
+#include "ui/kit/Skin.h"
+
+namespace
+{
+    int presetNamed(const juce::String& name)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == name)
+                return i;
+        return -1;
+    }
+
+    /** A name's value in the board's map, as read_screen prints it; "(none)" when the name is not there. */
+    juce::String valueIn(const coolsynth::panel::UiMap& map, const juce::String& name)
+    {
+        for (const auto& e : map.all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String();
+        return "(none)";
+    }
+
+    /** The board at its design size in both looks, as panel-<name>.png and panel-<name>-silver.png beside the test
+        program (PanelSnapshot's way), the graphite look set again after. */
+    void shootBothLooks(PanelEditor& panel, const juce::String& name)
+    {
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        auto& board = panel.board();
+        for (int t = 0; t < 2; ++t)
+        {
+            board.setSkin(t, true);
+            panel.frameNow();
+            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-silver")) + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+        }
+        board.setSkin(0, true);
+        panel.frameNow();
+    }
+
+    struct PlayingDevice final : juce::AudioIODevice
+    {
+        PlayingDevice() : juce::AudioIODevice("Speakers", "Windows Audio") {}
+        juce::StringArray getOutputChannelNames() override { return { "Left", "Right" }; }
+        juce::StringArray getInputChannelNames() override { return {}; }
+        juce::Array<double> getAvailableSampleRates() override { return { 48000.0 }; }
+        juce::Array<int> getAvailableBufferSizes() override { return { 128 }; }
+        int getDefaultBufferSize() override { return 128; }
+        juce::String open(const juce::BigInteger&, const juce::BigInteger& outputs, double, int) override
+        {
+            opened = true;
+            active = outputs;
+            return {};
+        }
+        void close() override { opened = false; }
+        bool isOpen() override { return opened; }
+        void start(juce::AudioIODeviceCallback*) override { playing = true; }
+        void stop() override { playing = false; }
+        bool isPlaying() override { return opened && playing; }
+        juce::String getLastError() override { return {}; }
+        int getCurrentBufferSizeSamples() override { return 128; }
+        double getCurrentSampleRate() override { return 48000.0; }
+        int getCurrentBitDepth() override { return 32; }
+        juce::BigInteger getActiveOutputChannels() const override { return active; }
+        juce::BigInteger getActiveInputChannels() const override { return {}; }
+        int getOutputLatencyInSamples() override { return 0; }
+        int getInputLatencyInSamples() override { return 0; }
+        bool opened = false, playing = false;
+        juce::BigInteger active;
+    };
+
+    struct PlayingType final : juce::AudioIODeviceType
+    {
+        PlayingType() : juce::AudioIODeviceType("Windows Audio") {}
+        void scanForDevices() override {}
+        juce::StringArray getDeviceNames(bool inputs) const override { return inputs ? juce::StringArray() : juce::StringArray { "Speakers" }; }
+        int getDefaultDeviceIndex(bool) const override { return 0; }
+        int getIndexOfDevice(juce::AudioIODevice* d, bool asInput) const override { return d != nullptr && ! asInput ? 0 : -1; }
+        bool hasSeparateInputsAndOutputs() const override { return true; }
+        juce::AudioIODevice* createDevice(const juce::String& output, const juce::String&) override
+        {
+            return output.isNotEmpty() ? new PlayingDevice() : nullptr;
+        }
+    };
+}
+
+class NoSoundOutputTests final : public juce::UnitTest
+{
+public:
+    NoSoundOutputTests() : juce::UnitTest("First minutes (0.9.3): no sound output is said (U2)", "Interface") {}
+
+    void runTest() override
+    {
+        namespace cs = coolsynth::standalone;
+        beginTest("The app's words: a device manager with no device has no output; one that plays has");
+        {
+            juce::AudioDeviceManager none;
+            const auto words = cs::noSoundOutputWords(none);
+            logMessage("no device: " + words);
+            expect(words.startsWith("No audio output"), "no device: said, " + words);
+            expect(cs::soundOutputWords(none) == words, "Preferences' line says the same");
+
+            juce::AudioDeviceManager playing;
+            playing.addAudioDeviceType(std::make_unique<PlayingType>());
+            (void) playing.initialise(0, 2, nullptr, true);
+            juce::AudioSourcePlayer silence;
+            playing.addAudioCallback(&silence);
+            expect(playing.getCurrentAudioDevice() != nullptr, "the stand-in device opens");
+            expect(cs::noSoundOutputWords(playing).isEmpty(), "a device that plays: nothing to say, " + cs::noSoundOutputWords(playing));
+            const auto named = cs::soundOutputWords(playing);
+            logMessage("Preferences says: " + named);
+            expect(named.contains("Speakers") && named.contains("48.0 kHz") && named.contains("128 samples"), "Preferences names the device: " + named);
+            playing.removeAudioCallback(&silence);
+            playing.closeAudioDevice();
+            expect(cs::noSoundOutputWords(playing).startsWith("No audio output"), "the device gone: said again");
+        }
+
+        beginTest("The panel says it: the top bar, the hint line, Preferences, the screen reader, read_screen");
+        {
+            const juce::ScopedJuceInitialiser_GUI gui;
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            juce::String problem = "No audio output: no device is open";
+            synth->showAudioSettings = [] {};
+            synth->soundOutputProblem = [&problem] { return problem; };
+            synth->soundOutputWords = [&problem] { return problem.isNotEmpty() ? problem : juce::String(juce::CharPointer_UTF8("48.0 kHz \xc2\xb7 128 samples \xc2\xb7 Windows Audio \xc2\xb7 Speakers (Realtek(R) High Definition Audio)")); };
+            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+            expect(panel != nullptr);
+            if (panel == nullptr)
+                return;
+            auto& board = panel->board();
+            auto& map = board.map();
+            panel->frameNow();
+
+            const auto load = valueIn(map, "load");
+            expect(load.containsIgnoreCase("no audio"), "the top bar's reading: " + load);
+            if (auto* reading = map.find("load"))
+            {
+                const auto words = juce::String("NO AUDIO");
+                const float wide = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), words);
+                logMessage("\"NO AUDIO\" is " + juce::String(wide, 1) + " wide in a room of " + juce::String(reading->getWidth()));
+                expect(wide <= static_cast<float>(reading->getWidth()), "the words fit the reading's room");
+                expect(reading->getHelpText().contains("No audio output") && reading->getHelpText().contains("Preferences"),
+                       "its hint says why and where: " + reading->getHelpText());
+            }
+            board.hintLine().setHover({});
+            const auto resting = board.hintLine().says();
+            expect(resting.contains("No audio output") && resting.contains("Prefs"), "the hint line says it and where: " + resting);
+            shootBothLooks(*panel, "noaudio");
+
+            bool said = false;
+            for (const auto& line : board.announcer().lines())
+                said = said || line.text.contains("No audio output");
+            expect(said, "said to a screen reader once");
+
+            expect(panel->describeForMcp().contains("No audio output"), "read_screen has it");
+
+            expect(panel->clickForMcp("load").startsWith("Clicked"), "the reading clicks");
+            expect(board.prefs().showing(), "a click on it opens Preferences");
+            bool rowSays = false;
+            for (const auto& row : board.prefs().rows())
+                if (row.label == "Audio and MIDI")
+                {
+                    logMessage("Preferences, Audio and MIDI: " + row.says);
+                    rowSays = row.says.contains("No audio output");
+                }
+            expect(rowSays, "Preferences says it under Audio and MIDI");
+            shootBothLooks(*panel, "prefs-noaudio");
+            board.prefs().hide();
+
+            problem = {};
+            panel->frameNow();
+            panel->showPreferences();
+            shootBothLooks(*panel, "prefs-device"); // a long device name, cut to its column
+            board.prefs().hide();
+            panel->frameNow();
+            expect(valueIn(map, "load").contains("CPU"), "a device back: the CPU reading again, " + valueIn(map, "load"));
+            board.hintLine().setNotice({}, 0);
+            expect(! board.hintLine().says().contains("No audio output"), "and the hint line's own words: " + board.hintLine().says());
+        }
+
+        beginTest("In a host there is nothing to say: the host has the device");
+        {
+            const juce::ScopedJuceInitialiser_GUI gui;
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+            if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))
+            {
+                panel->frameNow();
+                expect(valueIn(panel->board().map(), "load").contains("CPU"), "the CPU reading");
+            }
+        }
+    }
+};
+
+static NoSoundOutputTests noSoundOutputTests;
+
+class WindowSizeTests final : public juce::UnitTest
+{
+public:
+    WindowSizeTests() : juce::UnitTest("First minutes (0.9.3): the window's size (U4)", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The lid opened on a small screen: closed again, the window is back at the player's size, and that size is kept");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+            expect(panel != nullptr);
+            if (panel == nullptr)
+                return;
+            auto& board = panel->board();
+            panel->screenForTesting = 700;
+            panel->frameForTesting = 0;
+            editor->setSize(1280, 614);
+            expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the player's size: 1");
+            board.toggleLid();
+            logMessage("open on a screen 700 high: " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
+            expect(editor->getHeight() <= 700, "the open lid fits the screen");
+            expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the size the screen forced is not kept as the player's");
+            board.toggleLid();
+            logMessage("closed again: " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
+            expectEquals(editor->getHeight(), 614, "the closed lid back at the player's size");
+
+            editor->setSize(1024, juce::roundToInt(614 * 0.8)); // the player's own smaller size
+            expectWithinAbsoluteError(synth->keptEditorScale(), 0.8, 0.01, "the player's choice kept");
+            board.toggleLid();
+            board.toggleLid();
+            expectWithinAbsoluteError(editor->getHeight(), juce::roundToInt(614 * 0.8), 1, "and come back to after the lid");
+            expectWithinAbsoluteError(synth->keptEditorScale(), 0.8, 0.01, "still the player's");
+
+            editor->setSize(1280, 614);
+            board.toggleLid();
+            juce::MemoryBlock state;
+            synth->getStateInformation(state);
+            if (const auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), static_cast<int>(state.getSize())))
+                expectWithinAbsoluteError(xml->getDoubleAttribute("panelScale", 0.0), 1.0, 0.001, "the project keeps the player's 1, not the screen's");
+            board.toggleLid();
+        }
+
+        beginTest("The app window's frame is counted: the open window's foot stays above the taskbar");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+            if (panel == nullptr)
+                return;
+            panel->screenForTesting = 700;
+            panel->frameForTesting = 26;
+            editor->setSize(1280, 614);
+            panel->board().toggleLid();
+            logMessage("open, a frame of 26 on a screen 700 high: " + juce::String(editor->getHeight()));
+            expect(editor->getHeight() + 26 <= 700, "the window with its frame fits the work area");
+            panel->screenForTesting = 630;
+            panel->board().toggleLid(); // the lid closed on a screen too small for the closed window with its frame
+            expect(editor->getHeight() + 26 <= 630, "closed on a screen 630 high: " + juce::String(editor->getHeight()));
+        }
+
+        beginTest("The app's window is placed with its frame inside the work area, its title bar in view");
+        {
+            const juce::Rectangle<int> area(0, 0, 1920, 1040);
+            const auto low = PanelEditor::placeOnScreen({ 100, 100, 1280, 1000 }, 31, 8, area);
+            expect(low.y - 31 >= area.getY() && low.y + 1000 + 8 <= area.getBottom(), "moved up so the foot is above the taskbar: " + low.toString());
+            const auto centred = PanelEditor::placeOnScreen({ 320, 213, 1280, 614 }, 31, 8, area);
+            expect(centred == juce::Point<int>(320, 213), "a window that fits stays: " + centred.toString());
+            const auto high = PanelEditor::placeOnScreen({ 320, 10, 1280, 614 }, 31, 8, area);
+            expectEquals(high.y, 31, "a title bar above the screen comes down");
+            const auto tall = PanelEditor::placeOnScreen({ 0, 0, 1280, 1020 }, 31, 8, area);
+            expectEquals(tall.y, 31, "too tall to fit whole: the title bar stays in view");
+        }
+    }
+};
+
+static WindowSizeTests windowSizeTests;
+
+class SoloShownTests final : public juce::UnitTest
+{
+public:
+    SoloShownTests() : juce::UnitTest("First minutes (0.9.3): solo with the lid closed (U6)", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A layer soloed shows on the closed window: the room line says SOLO B, the glass's muted row says so");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        int both = -1;
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && both < 0; ++i)
+            if (SynthAudioProcessor::isCombination(i))
+                both = i;
+        expect(both >= 0, "a sound of both layers");
+        synth->loadSound(both);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr && ! synth->getViewState().lidOpen, "the lid closed");
+        if (panel == nullptr)
+            return;
+        auto& map = panel->board().map();
+        synth->setSoloLayer(1);
+        panel->frameNow();
+        const auto room = valueIn(map, "sound.room");
+        logMessage("the room line: " + room);
+        expect(room.containsIgnoreCase("Solo B"), "the room line says which layer is heard alone");
+        if (auto* line = map.find("sound.room"))
+        {
+            const float wide = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), room.fromFirstOccurrenceOf("display, ", false, false).toUpperCase());
+            expect(wide <= static_cast<float>(line->getWidth()), "and fits its room: " + juce::String(wide, 1) + " of " + juce::String(line->getWidth()));
+        }
+        // the worst case: two sounds from the two widest rooms, a velocity split, solo, and Revert shown (the line shorter)
+        {
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            juce::StringArray rooms;
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                rooms.addIfNotAlreadyThere(coolsynth::presets::getFactoryPreset(i).category);
+            const auto wideOf = [](const juce::String& s) { return coolsynth::panel::widthOf(coolsynth::panel::type::silk(), s.toUpperCase()); };
+            std::sort(rooms.begin(), rooms.end(), [&](const juce::String& x, const juce::String& y) { return wideOf(x) > wideOf(y); });
+            const auto worst = "A " + rooms[0] + dot + "B " + rooms[1] + dot + "Solo B"; // solo in the place of the layer mode
+            if (auto* p = synth->getValueTreeState().getParameter("macro1"))
+                p->setValueNotifyingHost(p->getValue() < 0.5f ? 0.9f : 0.1f);
+            panel->frameNow();
+            if (auto* line = map.find("sound.room"))
+            {
+                logMessage("the worst room line \"" + worst.toUpperCase() + "\" is " + juce::String(wideOf(worst), 1) + " wide; its room with Revert shown "
+                           + juce::String(line->getWidth()) + (synth->dirtyInWork() ? " (edited)" : " (not edited)"));
+                expect(wideOf(worst) <= static_cast<float>(line->getWidth()), "the worst case fits");
+            }
+        }
+        // the glass's layer letters by name (picture.A, picture.B; the "glass." names are its blocks)
+        const auto a = valueIn(map, "picture.A"), b = valueIn(map, "picture.B");
+        logMessage("picture.A: " + a + "; picture.B: " + b);
+        expect(a.containsIgnoreCase("muted"), "layer A's row on the glass says it is muted");
+        expect(b != "(none)" && ! b.containsIgnoreCase("muted"), "layer B's does not");
+        expect(panel->describeForMcp().containsIgnoreCase("muted"), "read_screen has it");
+        if (auto* letter = map.find("picture.A"))
+            expect(letter->getTitle().containsIgnoreCase("muted") || letter->getHelpText().containsIgnoreCase("muted"), "a screen reader hears it: " + letter->getHelpText());
+        if (auto* block = map.find("glass.A.amp"))
+            expect(block->getAlpha() < 0.5f, "layer A's live traces dimmed: " + juce::String(block->getAlpha()));
+        if (auto* block = map.find("glass.B.amp"))
+            expectEquals(block->getAlpha(), 1.0f, "layer B's not");
+        shootBothLooks(*panel, "solo-b");
+        synth->setSoloLayer(0);
+        shootBothLooks(*panel, "solo-a");
+        synth->setSoloLayer(1);
+
+        beginTest("A whole load ends solo, so the sound loaded is heard");
+        synth->loadSound(presetNamed("Reese"));
+        expectEquals(synth->soloLayer(), -1, "no layer soloed after a whole load");
+        panel->frameNow();
+        expect(! valueIn(map, "sound.room").containsIgnoreCase("solo"), "the room line without it");
+        synth->setSoloLayer(0);
+        synth->setCurrentProgram(both);
+        expectEquals(synth->soloLayer(), -1, "a host's program change too");
+    }
+};
+
+static SoloShownTests soloShownTests;

@@ -1146,11 +1146,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         drives it; "in use by another app: notes only" untrue in the app; the browse knob learned as binary
         offset going two steps left~~: held by "Controller" and "Panel: controller setup" (0.9.2 controller bundle 1).
     - The playing builder, last:
-      - U2 (no sound device, no word), U3 (the computer keyboard does not play; Hold and octave not on the
-        panel; TODO 34), U4 (the window's size and its foot under the taskbar), U5 (keys by an unseen focus), U6
-        (solo kept with the lid closed), U7 (no tempo in the app; TODO 25, D235), U8 (a macro does not say what
-        it moves), K12 (Save sound only in Preferences), K15 (a missing sample file looks loaded), K16 (host
-        parameter names repeat), ~~TODO 53 (Undo and Redo buttons)~~ (built by the editing builder).
+      - ~~U2 (no sound device, no word)~~, U3 (the computer keyboard does not play; Hold and octave not on the
+        panel; TODO 34), ~~U4 (the window's size and its foot under the taskbar)~~, U5 (keys by an unseen focus),
+        ~~U6 (solo kept with the lid closed)~~ ("First minutes (0.9.3)" and "MCP server (0.9.3)" hold them), U7
+        (no tempo in the app; TODO 25, D235), U8 (a macro does not say what it moves), K12 (Save sound only in
+        Preferences), K15 (a missing sample file looks loaded), K16 (host parameter names repeat), ~~TODO 53 (Undo and Redo buttons)~~ (built by the editing builder).
       - U9 (mouse velocity by height, unsaid), U10 (no manual link, no F1), U11 (small type, no zoom kept), U12
         (lamp colours, a lamp on every list row, the arp's OFF), U13 (things that look like controls; the glass
         click growing the window), U14 (idle knobs too faint on silver), U15 (notices over the hint line, the
@@ -1188,6 +1188,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The paper's "Into" (the browser's target for a card) is not kept with the project; the lid, tab and scale are.
       - Escape, Backspace and Enter on the closed lid's list follow the arrows' rule in a host: only after a click on
         the list.
+    - Found by the 0.9.3 builder, not built:
+      - The CPU reading's yellow and red (D406) read below 4.5 to 1: red at 90 % is 3.5 on silver and 4.2 on
+        graphite. "NO AUDIO" has its own darker and lighter reds (4.7 and 5.3).
+      - The room line's longest case, "A Conservatory · B Observatory · Velocity split 127", is about 285 wide in a
+        room of 252 while Revert shows, and is cut. Solo takes the layer mode's place, so it adds nothing.
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),

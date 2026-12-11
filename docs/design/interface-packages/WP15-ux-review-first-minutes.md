@@ -250,3 +250,23 @@ Sources:
 - Whether a newcomer reads the glass as clickable, the lamps as states, the macros as the main controls.
 - U1 on a clean profile with real keyboards, and whether it explains any part of TODO 59 (the user's knobs did move, so not their case).
 - Narrator.
+
+## Found out, by the 0.9.3 builder
+
+U2, U4 and U6 are built as the paper's fixes say; "First minutes (0.9.3)" and "MCP server (0.9.3)" hold them, each seen failing first.
+
+U2:
+- The app asks its device manager each frame: none open, stopped, or no output channel on. The CPU reading then says NO AUDIO in a red of its own (4.7 to 1 on silver, 5.3 on graphite), its click opens Preferences.
+- The hint line rests on "No audio output: choose a device in Prefs, Audio and MIDI settings.", said once to a screen reader.
+- Preferences names the device under Audio and MIDI, rate and buffer first so a long device name is the part cut.
+- Not built: a "Test sound" in Preferences.
+- The words follow Windows' own "No audio output device is installed" (https://support.microsoft.com/topic/5504aed3-2c01-4214-89d1-9e8dbe6828e8); Surge XT's "Audio Output Unavailable" could not be found online and stays as the paper cites it.
+
+U4:
+- The player's scale is the one kept with the project and the app's state; a size the screen forced is never written over it.
+- The frame is the system's (`getFrameSizeIfPresent`), counted in the room; the window is placed with its foot and frame above the taskbar and its title bar in view.
+- Kept per project and in the app's last state, as before; not kept per computer.
+
+U6:
+- Any whole load ends solo: a factory sound, a host's program change, a saved sound.
+- With the lid closed, SOLO A or SOLO B stands in the room line in the layer mode's place; the muted row is dimmed, its traces at 35 %, MUTED under its letter. The letters are `picture.A` and `picture.B` in the map.

@@ -40,6 +40,9 @@ namespace coolsynth::panel
         void setLoading(const juce::String& instrument);
         /** Every notice and "Loading …" as it comes (WP12: the announcer says them). */
         std::function<void(const juce::String&, bool important)> onNotice;
+        /** U2: words the line rests on while the mouse is over nothing, in place of its own (the app with no sound
+            output); empty: its own. Read on a frame; said once as they come. */
+        std::function<juce::String()> resting;
         [[nodiscard]] juce::String says() const;
         /** What it letters: says(), fitted to its room. */
         [[nodiscard]] juce::String lettered() const;
@@ -62,7 +65,7 @@ namespace coolsynth::panel
         UiMap& map;
         std::unique_ptr<Fold> fold;
         Readout line;
-        juce::String hover, notice, loading;
+        juce::String hover, notice, loading, restingNow;
         juce::uint32 noticeUntil = 0;
     };
 

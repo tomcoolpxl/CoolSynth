@@ -536,13 +536,22 @@ namespace coolsynth::panel
                  {
                      letterCaps(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, inBar, static_cast<float>(voices.getWidth()), juce::Justification::centredRight);
                  }),
-          load(repaints(), [this] { return "CPU " + juce::String(juce::roundToInt(synth.cpuLoad().percent[0])) + "%"; },
+          load(repaints(), [this]
+               {
+                   // U2: the app with no sound output says so here, where the eye goes for the engine's health
+                   if (synth.soundOutputProblem && synth.soundOutputProblem().isNotEmpty())
+                       return juce::String("No audio");
+                   return "CPU " + juce::String(juce::roundToInt(synth.cpuLoad().percent[0])) + "%";
+               },
                [this](juce::Graphics& g, const juce::String& text)
                {
                    // at its room's right, so the gap before Undo is the bar's 8 (D406); in the lettering's ink, yellow from
-                   // 60 % and red from 90 %, the page's darker pair on silver (D406)
+                   // 60 % and red from 90 %, the page's darker pair on silver (D406); "NO AUDIO" in the red
                    const int percent = text.retainCharacters("0123456789").getIntValue();
-                   letterCaps(g, type::silk(), cpuColour(skin().colours, percent), text.toUpperCase(), 0.0f, inBar, static_cast<float>(load.getWidth()), juce::Justification::centredRight);
+                   // "NO AUDIO" in a red that reads at 4.5 to 1 on each bar (measured: 5.3 on graphite, 4.7 on silver)
+                   const auto& c = skin().colours;
+                   const auto ink = text.startsWith("CPU") ? cpuColour(c, percent) : c.light ? juce::Colour(0xffa01208u) : juce::Colour(0xffff6a58u);
+                   letterCaps(g, type::silk(), ink,text.toUpperCase(), 0.0f, inBar, static_cast<float>(load.getWidth()), juce::Justification::centredRight);
                })
     {
         previous.square = next.square = true;
@@ -569,7 +578,12 @@ namespace coolsynth::panel
         room.setHint([] { return "Room" + dot + "kind" + dot + "layers"; });
         tempo.setHint([this] { return "Tempo: " + juce::String(synth.tempoBpm(), 1) + " BPM"; });
         voices.setHint([this] { return "Voices: " + juce::String(synth.voicesPlaying()) + "/" + juce::String(synth.voiceLimit()); });
-        load.setHint([this] { return "CPU load: " + juce::String(juce::roundToInt(synth.cpuLoad().percent[0])) + " %" + dot + "click: Preferences"; });
+        load.setHint([this]
+        {
+            if (const auto problem = synth.soundOutputProblem ? synth.soundOutputProblem() : juce::String(); problem.isNotEmpty())
+                return problem + dot + "click: Preferences"; // U2: why, and where it is put right
+            return "CPU load: " + juce::String(juce::roundToInt(synth.cpuLoad().percent[0])) + " %" + dot + "click: Preferences";
+        });
         // a click on the load opens Preferences, as the old screen's did (D191, D399)
         load.setOnClick([this] { if (actions.showPrefs) actions.showPrefs(); });
         // the Arp cap (WP10 chunk 7, D415): lit while the arp the Arp and Chord box edits plays (the sound's, or the
@@ -780,6 +794,9 @@ namespace coolsynth::panel
             letters[r] = std::make_unique<LetterSpot>();
             addAndMakeVisible(*letters[r]);
             letters[r]->setBounds(whole({ glassArea.getX() + GM::letterX - 4.0f, glassArea.getY() + (r == 0 ? ya : yb) + mid - 8.0f, 16.0f, 16.0f }));
+            // picture.A, picture.B (U6, D443): the layer's sound and whether it is muted or solo; the blocks are glass.*
+            auto& spot = *letters[r];
+            map.add(r == 0 ? "picture.A" : "picture.B", spot, [&spot] { return "display, " + spot.getHelpText(); });
         }
         // the slots' switches (WP10, D390): a slot switched off is left out of the glass (D417)
         const auto addSwitch = [this](pv::SlotPath path) { switches.push_back(synth.getValueTreeState().getRawParameterValue(pv::onParameterId(path))); };
@@ -804,6 +821,9 @@ namespace coolsynth::panel
             map.remove(*meter);
         for (auto& v : blockViews)
             map.remove(*v);
+        for (auto& l : letters)
+            if (l != nullptr)
+                map.remove(*l);
     }
 
     juce::Rectangle<float> PlayStrip::glassBounds() { return glassArea; }
@@ -1126,7 +1146,11 @@ namespace coolsynth::panel
                 parts.add("My Sounds");
         }
         const int layers = (aPlays ? 1 : 0) + (bPlays ? 1 : 0);
-        if (layers == 2)
+        // a layer heard alone says so with the lid closed too (U6): "Solo B", as a mixer's lit solo, in the place of the
+        // layer mode, which says nothing while one layer is heard (and so the line keeps its length)
+        if (const int solo = synth.soloLayer(); solo >= 0 && layers == 2)
+            parts.add(solo == 0 ? "Solo A" : "Solo B");
+        else if (layers == 2)
         {
             auto mode = model.layerModeText(); // "STACK", "SPLIT", "VELOCITY 64"
             if (mode.startsWith("VELOCITY"))
@@ -1201,6 +1225,9 @@ namespace coolsynth::panel
             else
                 now.effects.push_back({ slot.code, slot.typeName, 2, static_cast<int>(i) - pv::partInsertSlots });
         }
+        // a layer soloed while the other plays (U6): the other's row is dimmed, so the closed lid shows why it is silent
+        if (const int solo = synth.soloLayer(); solo >= 0 && ! model.layerEmpty(0) && ! model.layerEmpty(1))
+            now.muted = 1 - solo;
         return now;
     }
 
@@ -1366,8 +1393,9 @@ namespace coolsynth::panel
             // tag alone; "A · Amp · click: edit"; "Master · F2 Reverb · click: edit"
             const auto what = b.block.code.isEmpty() ? juce::String("Amp") : b.block.code + " " + b.block.name;
             const juce::String owner = b.row == 0 ? "A" : b.row == 1 ? "B" : "Master";
-            v.setTitle(owner + dot + what); // "A · G1 VA" (WP12)
+            v.setTitle(owner + dot + what + (b.row == picture.muted ? dot + "muted" : juce::String())); // "A · G1 VA" (WP12), "· muted" (U6)
             v.setHelpText(owner + dot + what + dot + "click: edit");
+            v.setAlpha(b.row == picture.muted ? 0.35f : 1.0f); // a muted layer's live traces dimmed with its row (U6)
             v.setVisible(true);
             // glass.A.G1, glass.A.amp, glass.A.I1, glass.master.F1 (WP10)
             const auto name = "glass." + (b.row == 2 ? juce::String("master") : owner) + "." + (b.block.code.isEmpty() ? juce::String("amp") : b.block.code);
@@ -1395,7 +1423,12 @@ namespace coolsynth::panel
         for (int layer = 0; layer < 2; ++layer)
         {
             auto& spot = *letters[static_cast<std::size_t>(layer)];
-            const auto words = "Layer " + juce::String(layer == 0 ? "A" : "B") + ": " + (model.layerEmpty(layer) ? juce::String("empty") : model.layerSoundName(layer));
+            auto words = "Layer " + juce::String(layer == 0 ? "A" : "B") + ": " + (model.layerEmpty(layer) ? juce::String("empty") : model.layerSoundName(layer));
+            // U6: "Layer A: Reese · muted, layer B solo", "Layer B: Pad · solo"
+            if (picture.muted == layer)
+                words << dot << "muted, layer " << (layer == 0 ? "B" : "A") << " solo";
+            else if (picture.muted == 1 - layer)
+                words << dot << "solo";
             if (words != spot.getHelpText())
                 spot.setHelpText(words);
         }
@@ -1459,7 +1492,8 @@ namespace coolsynth::panel
         for (int row = 0; row < 2; ++row)
         {
             const auto blocks = line(row);
-            lines.add(juce::String(row == 0 ? "A: " : "B: ") + (blocks.isEmpty() ? juce::String("empty") : blocks));
+            lines.add(juce::String(row == 0 ? "A: " : "B: ") + (blocks.isEmpty() ? juce::String("empty") : blocks)
+                      + (picture.muted == row ? juce::String(" (muted, layer ") + (row == 0 ? "B" : "A") + " solo)" : juce::String()));
         }
         const auto effects = line(2);
         lines.add("the master: " + (effects.isEmpty() ? juce::String("no effects") : effects) + arrow + "Out");
@@ -1554,6 +1588,13 @@ namespace coolsynth::panel
     void PlayStrip::poll()
     {
         followSteps();
+        // solo switched (U6): the muted row dimmed or lit again; solo is no setting, so no structure change tells it
+        {
+            const int solo = synth.soloLayer();
+            const int muted = solo >= 0 && ! model.layerEmpty(0) && ! model.layerEmpty(1) ? 1 - solo : -1;
+            if (muted != picture.muted)
+                showPicture(pictureNow());
+        }
         name.refresh();
         room.refresh();
         tempo.refresh();
@@ -1727,7 +1768,24 @@ namespace coolsynth::panel
         g.endTransparencyLayer();
         paintPrint(g, o, false);
 
-        // the sheen: the drawing's diagonal gradient over the glass's own box (objectBoundingBox, so its lines run
+        // a muted layer (U6): its row under the glass's own dark at 60 %, its live traces at 35 % (showPicture), and
+        // MUTED under its letter in the tags' lettering, the glass's ink on the glass
+        if (picture.muted == 0 || picture.muted == 1)
+        {
+            const float top = picture.muted == 0 ? ya : yb;
+            const float end = laid.ends[static_cast<std::size_t>(picture.muted)];
+            if (end >= 0.0f)
+            {
+                g.setColour(p.glassGround.withAlpha(0.6f));
+                g.fillRect(o.x + GM::firstX - 7.0f, o.y + top - 1.0f, end + 8.0f - (GM::firstX - 7.0f), 50.0f);
+            }
+            const auto font = type::glassTag();
+            const float letterMiddle = GM::letterX + widthOf(type::glassLetter(), picture.muted == 0 ? "A" : "B") * 0.5f;
+            const float w = widthOf(font, "MUTED");
+            letterOnBaseline(g, font, p.glassInk, "MUTED", o.x + juce::jmax(4.0f, letterMiddle - w * 0.5f), o.y + top + mid + 15.0f);
+        }
+
+        // the sheen:the drawing's diagonal gradient over the glass's own box (objectBoundingBox, so its lines run
         // parallel to the glass's other diagonal)
         {
             const float W = glass.getWidth(), H = glass.getHeight(), k = W * H / (W * W + H * H);

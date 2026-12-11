@@ -138,6 +138,8 @@ namespace coolsynth::panel
                     letter(g, font, skin().colours.dim, HintLine::fitted(t, font, contentWidthOf(column)), 0.0f, saysHeight * 0.5f, 2000.0f);
                 });
             };
+            // U2: "48.0 kHz · 128 samples · Windows Audio · Speakers", or why nothing plays
+            audioSays = says(0, [this] { return synth.soundOutputWords ? synth.soundOutputWords() : juce::String(); });
             controllerSays = says(0, [this] { return owner.words.controller ? owner.words.controller() : juce::String(); });
             keysSays = says(0, [this]
             {
@@ -171,7 +173,7 @@ namespace coolsynth::panel
             return all;
         }
 
-        std::vector<Readout*> allSays() { return { controllerSays.get(), keysSays.get(), resetSays.get(), multiSays.get(), curveSays.get(), mcpSays.get() }; }
+        std::vector<Readout*> allSays() { return { audioSays.get(), controllerSays.get(), keysSays.get(), resetSays.get(), multiSays.get(), curveSays.get(), mcpSays.get() }; }
 
         /** A row: its name, its caps, its line of words (or none), its column. */
         struct Item
@@ -196,7 +198,7 @@ namespace coolsynth::panel
             };
             all.push_back({ "Sound", { &save }, nullptr, 0 });
             if (withAudio)
-                all.push_back({ "Audio and MIDI", { &audio }, nullptr, 0 });
+                all.push_back({ "Audio and MIDI", { &audio }, audioSays.get(), 0 }); // the device playing, or why none (U2)
             all.push_back({ "MIDI controller", { &controller }, controllerSays.get(), 0 });
             all.push_back({ "Keyboard size", caps(keySize), keysSays.get(), 0 });
             if (confirming)
@@ -328,7 +330,7 @@ namespace coolsynth::panel
         SynthAudioProcessor& synth;
         CapButton close, save, audio, controller, reset, resetYes, resetNo;
         std::vector<std::unique_ptr<CapButton>> keySize, multi, curve, theme, arcs, mcp;
-        std::unique_ptr<Readout> controllerSays, keysSays, resetSays, multiSays, curveSays, mcpSays;
+        std::unique_ptr<Readout> audioSays, controllerSays, keysSays, resetSays, multiSays, curveSays, mcpSays;
         Readout cpuLoad, cpuCores;
         std::map<const CapButton*, juce::Rectangle<float>> capAreas;
         std::vector<Item> shown;
@@ -387,6 +389,7 @@ namespace coolsynth::panel
             map.remove(*b);
         for (auto& group : plate->groups)
             map.remove(*group);
+        map.remove(*plate->audioSays);
     }
 
     Section& Prefs::plateSection() noexcept { return *plate; }
@@ -424,6 +427,12 @@ namespace coolsynth::panel
         named.push_back({ "prefs.valueArcs.off", plate->arcs[1].get() });
         for (auto& [name, b] : named)
             map.add(name, *b, [b = b] { return "button, " + b->text() + (b->isLit() ? juce::String(" (chosen)") : juce::String()); });
+        // the app's sound output, the device or why there is none (U2, D443)
+        if (plate->withAudio)
+        {
+            auto& line = *plate->audioSays;
+            map.add("prefs.audio", line, [&line] { return "display, " + line.text(); });
+        }
         // its rows as a screen reader's groups (TODO 56): prefs.row.<label>
         for (std::size_t i = 0; i < plate->shown.size() && i < plate->groups.size(); ++i)
         {
@@ -444,6 +453,7 @@ namespace coolsynth::panel
             map.remove(*b);
         for (auto& group : plate->groups)
             map.remove(*group);
+        map.remove(*plate->audioSays);
     }
 
     void Prefs::resized()
