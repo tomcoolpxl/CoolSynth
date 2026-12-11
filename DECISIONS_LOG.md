@@ -10799,3 +10799,31 @@ them and dictated.
   installer (17.0 MB), the VST3, CLAP and standalone archives (7.3 MB each) and the checksums.
 - It is a UI release (D475): no sound file touched, no sound run (D473). Untried by hand; the Mac stays at 0.9.2.
 - Running: one builder on the first sound release, 0.9.4, which ends with the full sound runs.
+
+## D477. The full sound runs stay required at a sound release and move from the user's computer to GitHub; by the user (2026-12-11)
+
+- The user, while 0.9.4's full runs ran locally: "I do not want to locally run the soundtest at release again.
+  and i fear it will be too long for the ci or not?", then: "You must run it to make sure that whatever you did
+  implement is correct. That stays."
+- So: the full runs (the engine's suite, levelling over the bank, the click run with the guard, the app's
+  suite) remain a required step before a release that changes sound, and are no longer run on the user's
+  computer.
+- Checked online, 2026-12-11:
+  - The repository is public: standard GitHub-hosted runners are free and unlimited for it; the Windows runner
+    for public repositories has 4 CPUs and 16 GB (docs.github.com/en/actions/reference/runners/github-hosted-runners).
+  - A job may run 6 hours; the free plan allows 20 concurrent standard jobs; a matrix may hold 256 jobs
+    (docs.github.com/en/actions/reference/limits).
+  - As one job the runs are estimated at two to three and a half hours (from the old limits of 6000 s and
+    4500 s, not measured); split into parallel jobs about an hour to an hour and a half.
+- Taken, as the recommended option (D463), overrulable:
+  - A workflow of its own, "Sound runs", started by hand once the tree is final, never by a push or a tag: one
+    build job, then the engine's suite, levelling, the click run in shards and the app's suite in shards, side
+    by side. Being written now (WP20).
+  - A sound release's tag is named to the user only on a green "Sound runs" for that commit.
+  - The release pipeline stays build and package only (D457). A UI release needs no sound run (D473).
+  - While building, a sound builder checks only the sound or the generator it touched, locally, in seconds.
+  - Not taken: the runs inside the release pipeline (a release would wait hours); a nightly run on main (runs
+    while builders push, against the one-run rule); a runner on the user's own computer (local again).
+- 0.9.4: its local full runs were already under way when the user spoke and are let to finish; they count for
+  0.9.4. The new workflow is tried once on 0.9.4's final commit, which measures it and compares it with the
+  local results.
