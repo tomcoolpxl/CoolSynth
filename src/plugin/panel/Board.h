@@ -279,6 +279,7 @@ namespace coolsynth::panel
         juce::String hoverShown;
         bool dragHinted = false; // the hint line shows a drag's words (WP09)
         std::uint32_t seenStructure = 0, seenParameters = 0;
+        int seenScreenReads = 0; // the screens' worker's reads finished (0.9.6): the cards read their values again
         int seenControllerSetup = -1; // K5: a learn or a Remove changes the knobs' numbers on the cards
         int seenModelNotice = 0;
         bool showingForTesting = false, wanted = false;

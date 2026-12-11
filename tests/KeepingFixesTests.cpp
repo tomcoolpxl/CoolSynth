@@ -351,7 +351,8 @@ public:
         if (auto out = path.createOutputStream())
         {
             juce::WavAudioFormat wav;
-            std::unique_ptr<juce::AudioFormatWriter> writer(wav.createWriterFor(out.release(), 44100.0, 1, 16, {}, 0));
+            std::unique_ptr<juce::OutputStream> stream(out.release());
+            auto writer = wav.createWriterFor(stream, juce::AudioFormatWriterOptions {}.withSampleRate(44100.0).withNumChannels(1).withBitsPerSample(16));
             if (writer != nullptr)
                 (void) writer->writeFromAudioSampleBuffer(one, 0, one.getNumSamples());
         }
@@ -490,3 +491,93 @@ public:
 };
 
 static CursorNoticeAndSvfScreenTests cursorNoticeAndSvfScreenTests;
+
+/** 0.9.6, TODO 45 and D381's open part: a Wavetable card playing the user's own table draws its frame, and a Sample
+    card the outline of the user's own recording, read on the screens' worker, not the factory's picture. */
+class UserFileScreensTests final : public juce::UnitTest
+{
+public:
+    UserFileScreensTests() : juce::UnitTest("Keeping (0.9.6): a user's own table and recording on the card's screen (TODO 45)", "CoolSynth") {}
+
+    void runTest() override
+    {
+        namespace screens = coolsynth::panel::screens;
+        namespace pv3 = coolsynth::parameters::v3;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A Wavetable card with the user's own table draws its frame, not the factory's");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& rack = panel->board().rack();
+        const auto folder = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile("CoolSynth screens test");
+        (void) folder.deleteRecursively();
+        (void) folder.createDirectory();
+        const auto write = [](const juce::File& file, const juce::AudioBuffer<float>& audio)
+        {
+            if (auto out = file.createOutputStream())
+            {
+                juce::WavAudioFormat wav;
+                std::unique_ptr<juce::OutputStream> stream(out.release());
+                auto writer = wav.createWriterFor(stream, juce::AudioFormatWriterOptions {}.withSampleRate(44100.0).withNumChannels(1).withBitsPerSample(24));
+                if (writer != nullptr)
+                    (void) writer->writeFromAudioSampleBuffer(audio, 0, audio.getNumSamples());
+            }
+        };
+        // a table of two square cycles of 2048, and a recording that decays
+        juce::AudioBuffer<float> table(1, 4096), hit(1, 44100);
+        for (int i = 0; i < 4096; ++i)
+            table.setSample(0, i, (i % 2048) < 1024 ? 0.8f : -0.8f);
+        for (int i = 0; i < 44100; ++i)
+            hit.setSample(0, i, std::sin(0.05f * static_cast<float>(i)) * std::exp(-static_cast<float>(i) / 4000.0f));
+        write(folder.getChildFile("square.wav"), table);
+        write(folder.getChildFile("hit.wav"), hit);
+        const auto setType = [&synth](const juce::String& typeName)
+        {
+            if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter(
+                    pv3::typeParameterId({ pv3::Part::a, pv3::SlotKind::generator, 1 }))))
+                type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf(typeName))));
+        };
+        (void) panel->clickForMcp("lid");
+        (void) panel->clickForMcp("tab.layerA");
+
+        {
+            setType("Wavetable");
+            panel->frameNow();
+            const auto factory = rack.screenOf(0, 0).line;
+            synth->setUserFile(0, 1, "CoolSynth screens test/square.wav");
+            panel->frameNow();
+            expect(screens::waitForReads(10000), "read within 10 s");
+            panel->frameNow();
+            const auto shown = rack.screenOf(0, 0);
+            expect(shown.drawn && ! shown.still && ! shown.line.isEmpty(), "drawn");
+            expect(! (shown.line == factory), "not the factory frame");
+            // a square: its line stands at two levels only, apart from the edges
+            const auto box = shown.line.getBounds();
+            logMessage("the user's table on the screen: " + box.toString());
+            expect(box.getHeight() > 20.0f, "a full swing");
+        }
+
+        beginTest("A Sample card with the user's own recording draws its outline");
+        {
+            synth->setUserFile(0, 1, {});
+            setType("Sample");
+            synth->setUserFile(0, 1, "CoolSynth screens test/hit.wav");
+            panel->frameNow();
+            expect(screens::waitForReads(10000), "read within 10 s");
+            panel->frameNow();
+            const auto shown = rack.screenOf(0, 0);
+            expect(shown.drawn && ! shown.still && ! shown.line.isEmpty(), "its outline, not the page's picture");
+            const auto read = screens::userFileRead("CoolSynth screens test/hit.wav");
+            expect(read != nullptr && read->outline.size() == 24 && read->outline.front() > read->outline.back(), "the outline decays");
+        }
+        synth->setUserFile(0, 1, {});
+        editor.reset();
+        synth.reset();
+        (void) folder.deleteRecursively();
+    }
+};
+
+static UserFileScreensTests userFileScreensTests;

@@ -1,4 +1,5 @@
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Screens.h"
 
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Browser.h"
@@ -367,9 +368,11 @@ namespace coolsynth::panel
             sounds->lookAgain(); // the browser while it shows: the lists, the cursor, the foot
         }
         bool parametersMoved = false;
-        if (const auto e = synth.parameterEpoch(); e != seenParameters)
+        const int reads = screens::readsDone();
+        if (const auto e = synth.parameterEpoch(); e != seenParameters || reads != seenScreenReads)
         {
             seenParameters = e;
+            seenScreenReads = reads;
             parametersMoved = true;
             for (auto* s : sections())
                 if (s->isVisible())
