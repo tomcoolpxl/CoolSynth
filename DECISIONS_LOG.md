@@ -10980,3 +10980,37 @@ them and dictated.
   recordings (its click, determinism and hash checks play stand-in sines; only levelling uses the released
   zips), so end fades and channel alignment are proved locally; every app update's installer downloads the
   whole library again.
+
+## D483. 0.9.5 is released, "Sound runs" is green; 0.9.7's and the library's picks are taken (2026-12-11)
+
+- 0.9.5: the Release run (48869693927) succeeded. Published at
+  https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.5, not a draft, five files: the installer (17.1 MB),
+  the VST3, CLAP and standalone archives (7.3 to 7.4 MB) and the checksums. Windows only; the Mac stays at
+  0.9.2. Untried by hand, a real AZERTY keyboard included.
+- "Sound runs" on 0.9.5's tree (48868413479, on 1288b6c): success, every job green, 43 minutes. D479's three
+  red panel checks hold now on GitHub's runner. The workflow is ready for the next sound release.
+- 0.9.7's picks, asked with `coolsynth-etched-097-part1.png` to `-part3.png` (WP22):
+  - Window size: A, a WINDOW SIZE row in Preferences with caps 75, 100, 125, 150, 200. Not taken: B, a menu on
+    the logo (Serum 2, Vital, Hive); C, a stepper from 70 to 200 % (u-he).
+  - The "on" colour: C, keep amber and red, one meaning each, said on the hint line. The user did not take the
+    recommended A (amber everywhere) nor B (red everywhere). Known with it: amber and red are 1.97 to 1 apart
+    (1.74 for deuteranopes), so the meaning must not rest on colour alone; that goes to the revisit list with
+    the build. What every option held stays: the Arp box's switch reads ARP with its lamp, list rows lose the
+    unlit lamp, Silver's unlit lamps darker and lit ones with a 1 px rim.
+  - Idle knobs: A, the knob at 40 %, its name and value at full strength in the dim ink (5.46 on Graphite, 7.46
+    on Silver). Not taken: B, words as on an active knob; C, everything at 85 %.
+- The library release's picks (`docs/design/sound-work/library-release-questions.md`); no picture, level and
+  packing questions:
+  - The level spread: A, even the instruments in the app's catalogue, with the opposite gain written into the
+    51 factory sounds and a migration for saved sounds and projects, so what exists sounds as it does. Not
+    taken: B, natural relations within families; C, the slot's Level set on a pick; D, leave it.
+  - The zips: A, packs only, about 1.33 GB instead of 2.7 GB; the FLAC files stay public in the 0.3.0 zips.
+    Not taken: B, FLAC and packs both repaired; C, old FLAC beside repaired packs.
+  - The upload: A, the builder uploads with the stored sign-in once the user has said yes to the named files,
+    then checks each SHA-256 on the dataset. Not taken: B, the user runs a prepared script; C, the web page.
+- Taken without asking, as recommended by the paper and by decisions already made:
+  - Channels lined up for D454's five instruments only (Tuba, Marimba, Wine Glasses, Recorders, Balafon). Not
+    taken: the 51 other styles the rule would move (it would move single notes of wide instruments); none.
+  - Saved sounds keep their levels and the repairs reach every sound. Not taken: the old recordings kept as
+    extra styles; no repairs.
+- Order from here, one builder at a time: 0.9.6 (running), 0.9.7, then the library release.
