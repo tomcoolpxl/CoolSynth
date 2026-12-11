@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth 0.9.6: the names a DAW shows, and long names in the Matrix grid</title>
+<!-- WP21 (docs/design/interface-packages/WP21-confusion-and-leftovers-proposals.md): the two picks of 0.9.6, "the things
+     that confuse, and the leftovers" (WP18's part on that release, which it calls 0.9.5; D475 moved the numbers by one).
+     Part 1, the names CoolSynth's settings carry in a DAW (K16): the knob menu with Host › open and the DAW's list, drawn
+     from Menu.cpp (rows 22, head 20 and 4, side 12, separators 9, at least 190 wide, the row face ArchivoSC 11 .03em, the
+     right-hand words 9.5 .04em) and PanelEditor.cpp's rows. Part 2, a setting's name in the Matrix grid's left column
+     (TODO 62): the grid from Matrix.h's Grid (heads from y 42, 39 high; cells from x 213, columns 70; rows from y 82, 40
+     high, the knob's middle 20 down; group heads 10 high, 8 over and 4 under; the number 36 down the 44 box) and
+     Matrix.cpp's paintGrid (the tag 10 into the row, the name 8 after it, cut at x 207). The kit (caps, silk lettering,
+     tags, plates, the card knob) is loaded from coolsynth-styles.html, coolsynth-etched-arcs.html and
+     coolsynth-etched-window.html with the loader of coolsynth-etched-094-picks.html; the grid's parts (knobSvg, the sunk
+     socket, the pick's colours, the column heads) are copied from coolsynth-etched-matrix-proposals.html; the menu's rows
+     from coolsynth-etched-menus.html (look B, as built). What is this page's own is marked so. ?part=1 or 2 shows one part
+     in one look (&look=silver), enlarged, for the pictures sent with the questions. window.__test() returns { ok, fails };
+     window.__measures() the contrasts and offsets. -->
+<style>
+  /* ---- the page around the pictures, copied from coolsynth-etched-094-picks.html ---- */
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #doc { padding: 16px 18px 60px; }
+  #doc h1 { margin: 0 0 8px; font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc h2.part { margin: 36px 0 6px; padding-top: 14px; border-top: 3px double #3a362f; font: 600 20px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc p.ask { margin: 6px 0; max-width: 1240px; font: 400 15px/1.4 system-ui, "Segoe UI", sans-serif; color: #e9e4d8; }
+  #doc .way { display: flex; align-items: baseline; gap: 12px; margin: 30px 0 6px; }
+  #doc .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .way .wt { font: 600 16px/1.2 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .rec-badge { display: inline-block; margin-left: 10px; padding: 3px 8px; border-radius: 3px; background: #e8742a; color: #14110c; font: 700 12px/1 system-ui, sans-serif; vertical-align: 3px; }
+  #doc p.fact { margin: 4px 0 0; max-width: 1240px; font: 400 13px/1.38 system-ui, "Segoe UI", sans-serif; color: #b9b2a4; }
+  #doc p.fact b { color: #ebe6da; font-weight: 600; }
+  #doc p.src { font-size: 12px; color: #9a917f; }
+  #doc .pics { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 12px; }
+  #doc figure.pic { margin: 0; }
+  #doc figure.pic figcaption { margin: 0 0 5px; font: 600 12px/1 system-ui, sans-serif; color: #9a917f; }
+  #doc #result { margin: 8px 0; padding: 8px 12px; border: 1px solid #3a362f; border-radius: 6px; font: 500 13px/1.4 ui-monospace, Consolas, monospace; }
+  #doc ul.meas { margin: 6px 0 0; padding-left: 18px; max-width: 1240px; font: 400 12.5px/1.45 ui-monospace, Consolas, monospace; color: #b9b2a4; }
+  body.shot #bar, body.shot #result, body.shot ul.meas { display: none; }
+  body.shot #doc { padding: 14px 10px 16px; }
+  body.shot #doc .way { margin: 18px 0 4px; }
+  body.shot #doc .way .wl { font-size: 40px; }
+  body.shot #doc .way .wt { font-size: 18px; }
+  body.shot #doc figure.pic figcaption { font-size: 13px; }
+  body.shot #doc p.ask { font-size: 16px; }
+  /* a crop of the panel at true size (094-picks.html) */
+  .crop.frame { display: block; position: relative; overflow: hidden; padding: 0; border: 0; border-radius: 0; gap: 0; }
+  .crop > .board { position: absolute; left: 0; top: 0; width: 1280px; height: 700px; }
+  .ab { position: absolute; }
+  .new { outline: 1.5px dashed #1fd2ff; outline-offset: 2px; }
+
+  /* ---- copied from coolsynth-etched-matrix-proposals.html: the grid's parts ---- */
+  .vp { position: absolute; overflow: hidden; }
+  .num { font: 500 10px/1 'PlexMono', ui-monospace, monospace; color: var(--amber); white-space: nowrap; }
+  .chd { position: absolute; width: 70px; height: 32px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .chd .silk { white-space: normal; text-align: center; line-height: 11px; max-width: 68px; }
+  .chd b { display: block; width: 50px; height: 3px; border-radius: 2px; margin-top: 4px; }
+  .trow { position: absolute; left: 17px; height: 40px; width: 1246px; border-radius: 4px; }
+  .trow.st { background: var(--stripe); }
+  .trow .p { position: absolute; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; }
+  .mhd { position: absolute; left: 17px; width: 1246px; height: 10px; display: flex; align-items: center; gap: 10px; }
+  .mhd .no { font: 500 10px/1 'PlexMono', ui-monospace, monospace; color: #e8742a; } /* Skin.cpp p.source, the same in both looks */
+  .mhd .ln { flex: 1; height: 1px; background: var(--line); }
+  .kcell { position: absolute; }
+  .kcell svg { display: block; overflow: visible; }
+  .knum { position: absolute; transform: translateX(-50%); z-index: 2; }
+  .sock { fill: rgba(0,0,0,.3); }
+  .lt .sock { fill: rgba(0,0,0,.12); }
+  /* the pick's colours (D465), with the grid number as built (WP16's builder: #ee7a30 in Graphite, #7a3a04 in Silver) */
+  [data-pickcol] { --pnum: #ee7a30; --psel: var(--printdim); --pdot: var(--printdim); --pdotrim: var(--knobedge); }
+  .lt [data-pickcol] { --pnum: #7a3a04; --psel: var(--text); --pdot: var(--text); --pdotrim: var(--card); }
+  [data-pickcol] .knum { color: var(--pnum); }
+  [data-pickcol] [data-dot] { fill: var(--pdot); stroke: var(--pdotrim); stroke-width: .8; }
+  /* ---- this page's own: the second line of a destination (option A): the type in the dim silk, as the group head's
+     count and the column heads' second words are set ---- */
+  .tline { position: absolute; transform: translateY(-50%); display: flex; align-items: center; }
+  .tline .silk { color: var(--printdim); }
+  .lt .tline .silk { color: var(--dim); }
+
+  /* ---- copied from coolsynth-etched-menus.html (look B, as Menu.cpp builds it): a menu on the drawing's plate ---- */
+  .menu { position: absolute; box-sizing: border-box; padding: 4px 0; border-radius: 6px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
+  .menu .mhd2 { display: flex; align-items: center; height: 20px; padding: 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; box-sizing: border-box; }
+  .menu .it { display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 12px; font: 700 11px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .03em; color: var(--text); white-space: nowrap; box-sizing: border-box; }
+  .menu .it.over { background: var(--sel); }
+  .menu .it.dis { color: var(--dim); }
+  .menu .it em { margin-left: auto; padding-left: 8px; font-style: normal; font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); }
+  .menu .msep { height: 9px; display: flex; align-items: center; }
+  .menu .msep::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  /* ---- this page's own: a DAW's list of the plugin's settings, drawn plainly (no DAW's look), the same in both looks ---- */
+  .daw { position: absolute; box-sizing: border-box; background: #f4f4f2; border: 1px solid #8a8a86; border-radius: 3px; padding: 6px 0; font: 400 12px/1 system-ui, "Segoe UI", sans-serif; color: #1c1c1c; }
+  .daw .dh { padding: 0 10px 6px; margin-bottom: 4px; border-bottom: 1px solid #c4c4c0; font-weight: 600; color: #1c1c1c; white-space: nowrap; }
+  .daw .dr { height: 19px; display: flex; align-items: center; padding: 0 10px; white-space: nowrap; }
+  .daw .dr.dup { background: #ffe3cf; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth 0.9.6 · the names a DAW shows, long names in the Matrix grid</b>
+  <span class="gap"></span><span class="tab" data-z="1">Measure at 1:1</span><span class="tab" data-z="dpr">Measure at 1 / device pixel ratio</span></div>
+<div id="main" style="display:none"></div>
+<div id="doc"></div>
+<script>
+(async () => {
+const Q = new URLSearchParams(location.search), SHOT = +(Q.get('part') || 0);
+if (SHOT) document.body.classList.add('shot');
+// ---- the loader, copied from coolsynth-etched-094-picks.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const own = document.head.querySelector('style');
+const addSheet = t => { const s = document.createElement('style'); s.textContent = t; document.head.insertBefore(s, own); };
+addSheet(stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]);
+addSheet(winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body[^{]*\{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '')
+  .replace(/#win\b/g, '.win').replace(/#skin\b/g, '.skn'));
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const scopeSilver = t => t.replace(/\.sk-etched/g, '.sk-etched.lt');
+// macros 5 to 8 as the panel colours them (src/ui/kit/Skin.cpp, D380), copied from coolsynth-etched-matrix-proposals.html
+const MACROS58 = { dark: '.sk-etched{--m5:#ff8496;--m6:#ffb890;--m7:#f2ea6a;--m8:#7ef0b4}', silver: '.sk-etched.lt{--m5:#d8304e;--m6:#96582a;--m7:#7d7d00;--m8:#008f66}' };
+addSheet(DARK + scopeSilver(SILVER) + MACROS58.dark + MACROS58.silver);
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, arc, pt, clamp };')();
+await Promise.all(['700 10px ArchivoSC', '500 13px PlexMono'].map(f => document.fonts.load(f)));
+await document.fonts.ready;
+
+// ---- copied from coolsynth-etched-matrix-proposals.html: a tag, silk lettering, the amount's text ----
+const TAGC = tg => /^G/.test(tg) ? '--gen' : /^P/.test(tg) ? '--shp' : /^[FI]/.test(tg) ? '--fx' : '--text';
+const tag = (code, attr = '') => { const col = TAGC(code); return `<span class="tag" ${attr} style="background:var(${col})${col === '--text' ? ';color:var(--bg)' : ''}">${code}</span>`; };
+const silk = (t, ink, attr = '') => `<span class="silk ${ink ? 'ink' : ''}" ${attr}>${t}</span>`;
+const pct = a => (Math.abs(a) < .05 ? (a * 100).toFixed(1) : Math.round(a * 100)) + '%';
+const amountText = a => pct(a).replace('%', ' %');
+// the card knob of the pick (matrix-proposals.html knobSvg): the band from the top in the source's colour, the dot
+const knobSvg = (a, col) => { const n = .5 + a / 2, c = 22, rr = c - 11 + 2.7;
+  const band = `<path data-print d="${K.arc(c, rr, 0, 1)}" style="fill:none;stroke:var(--printdim);stroke-width:1;opacity:.55"/>` + (Math.abs(a) > .002 ? `<path data-band d="${K.arc(c, rr, .5, n)}" style="fill:none;stroke:var(${col});stroke-width:3.4"/>` : '');
+  const [dx, dy] = K.pt(c, rr, n);
+  return K.knob(44, n, '', '').match(/<svg[\s\S]*?<\/svg>/)[0].replace('<line class="ktick"', band + '<line class="ktick"').replace('</svg>', `<circle class="klive" data-dot cx="${dx.toFixed(2)}" cy="${dy.toFixed(2)}" r="2.2"/></svg>`); };
+const SOCKET = () => `<svg width="44" height="44" data-empty><circle class="sock" cx="22" cy="22" r="11"/><path d="M11.6 24 A11 11 0 0 0 32.4 24" style="fill:none;stroke:var(--caplit);stroke-width:1"/></svg>`;
+
+// ---- measuring words as the kit sets them, in a hidden piece of panel (094-picks.html) ----
+const meas = document.createElement('section'); meas.className = 'look sk-etched skn';
+meas.style.cssText = 'position:absolute;left:-5000px;top:0;visibility:hidden;margin:0'; document.body.appendChild(meas);
+const wHtml = h => { meas.innerHTML = `<div style="display:inline-flex;position:absolute;white-space:nowrap">${h}</div>`; return meas.firstChild.getBoundingClientRect().width; };
+const silkW = t => wHtml(`<span class="silk ink">${t}</span>`), tagW = t => wHtml(tag(t));
+const cutFit = (w, s, room) => { if (w(s) <= room) return s; for (let n = s.length - 1; n > 0; n--) { const c = s.slice(0, n).trimEnd() + '…'; if (w(c) <= room) return c; } return ''; };
+const at = (x, y, inner, attr = '') => `<div class="ab" style="left:${x}px;top:${y}px" ${attr}>${inner}</div>`;
+const px = v => (Math.round(v * 100) / 100).toFixed(2);
+
+// ===================================================================================================================
+// ---- Part 1: the knob menu with Host › open, and the DAW's list ----
+// The knob: A · P2 Ladder · Cutoff, moved by Warmth (Supersaw's own routing), in a DAW (Host › comes only where the host
+// gives rows of its own). Rows as PanelEditor::showKnobMenu builds them for a rack knob.
+const ELL = '…';
+const MENU = { x: 20, y: 16, edge: 1, pad: 4, head: 20, headGap: 4, side: 12, row: 22, sep: 9, minW: 190, rightGap: 8 };
+const menuRows = [['Reset', 'Double-click'], ['Enter value' + ELL, 'Ctrl-click'], ['Modulate with', '›'], '-', ['Remove Warmth', '-35 %'], '-',
+  ['MIDI learn'], ['Remove MIDI mapping', '', 'dis'], ['MIDI controller setup' + ELL], '-', ['Lock through sound changes'], ['Host', '›', 'over']];
+const itW = (t, r) => wHtml(`<div class="menu" style="position:static;border:0;padding:0;box-shadow:none"><div class="it" style="padding:0">${t}${r ? `<em style="padding-left:0">${r}</em>` : ''}</div></div>`);
+function menuPlate(x, y, rows, head, attr) {
+  // width as Menu.cpp: side + words + (right gap + right words) + side, at least 190
+  let inner = MENU.minW - 2 * MENU.edge;
+  rows.forEach(r => { if (r === '-') return; const w = MENU.side + itW(r[0]) + (r[1] ? MENU.rightGap + itW('', r[1]) : 0) + MENU.side; inner = Math.max(inner, Math.ceil(w)); });
+  const w = inner + 2 * MENU.edge;
+  let h = '', top = MENU.edge + MENU.pad, rowTops = {};
+  const body = rows.map(r => { if (r === '-') { top += MENU.sep; return '<div class="msep"></div>'; }
+    rowTops[r[0]] = top; top += MENU.row;
+    return `<div class="it ${r[2] || ''}" data-row="${r[0]}"><span data-txt="${r[3] || 'row'}" ${r[3] ? '' : 'data-built'}>${r[0]}</span>${r[1] ? `<em data-txt="right" data-built>${r[1]}</em>` : ''}</div>`; }).join('');
+  if (head) { Object.keys(rowTops).forEach(k => rowTops[k] += MENU.head + MENU.headGap); }
+  h = `<div class="menu" data-box="${attr}" style="left:${x}px;top:${y}px;width:${w}px">${head ? `<div class="mhd2"><span class="silk" data-txt="head" data-built>${head}</span></div>` : ''}${body}</div>`;
+  return { html: h, w, rowTops };
+}
+// the DAW's names, per option, for one sound: layer A's G1 VA, P2 Ladder, G3 808 Snare & Clap; B's P1 Ladder; master F1
+// Reverb; an unused generic setting (the 7th of A's P3)
+const SET = [
+  { place: 'A G1', type: 'VA', name: 'Type', fixed: 1 }, { place: 'A G1', type: 'VA', name: 'Pulse Width' }, { place: 'A G1', type: 'VA', name: 'Level', fixed: 1 },
+  { place: 'A P2', type: 'Ladder', name: 'Type', fixed: 1 }, { place: 'A P2', type: 'Ladder', name: 'Cutoff' }, { place: 'A G3', type: '808 Snare & Clap', name: 'Snappy Decay' },
+  { place: 'A', type: '', name: 'Env 1 Attack', fixed: 1, env: 1 }, { place: 'B P1', type: 'Ladder', name: 'Cutoff' }, { place: 'B', type: '', name: 'Env 1 Attack', fixed: 1, env: 1 },
+  { place: 'F1', type: 'Reverb', name: 'Size' }, { place: 'A P3', type: '', name: 'P7', unused: 1 }];
+const dawName = (s, opt) => {
+  if (opt === 'C') return s.name;
+  if (s.unused) return s.place + ' (unused 7)';
+  if (opt === 'B' && !s.fixed && s.type) return `${s.place} ${s.type} ${s.name}`;
+  return `${s.place} ${s.name}`; };
+function dawList(x, y, opt) {
+  const names = SET.map(s => dawName(s, opt)), count = n => names.filter(m => m === n).length;
+  const w = Math.ceil(Math.max(wHtml(`<div class="daw" style="position:static;border:0"><div class="dh">Your DAW lists</div></div>`), ...names.map(n => wHtml(`<div class="daw" style="position:static;border:0;padding:0"><div class="dr">${n}</div></div>`)))) + 4;
+  return { html: `<div class="daw" data-box="daw list" style="left:${x}px;top:${y}px;width:${w}px"><div class="dh"><span data-txt="daw head" data-bg="#f4f4f2">Your DAW lists</span></div>${names.map(n => `<div class="dr ${count(n) > 1 ? 'dup' : ''}"><span data-txt="daw" data-bg="${count(n) > 1 ? '#ffe3cf' : '#f4f4f2'}">${n}</span></div>`).join('')}</div>`, w, names }; }
+const OPT1 = {
+  A: { name: 'A P2 Cutoff', follow: 'Automation follows P2, whatever type it holds' },
+  B: { name: 'A P2 Ladder Cutoff', follow: 'Automation follows P2, whatever type it holds' },
+  C: { name: 'Cutoff', follow: 'Automation follows P2, not this setting' } };
+function part1Board(opt) {
+  const main = menuPlate(MENU.x, MENU.y, menuRows, 'A · P2 Ladder · Cutoff', 'knob menu');
+  const hostTop = MENU.y + main.rowTops.Host;
+  const o = OPT1[opt];
+  // the Host submenu: CoolSynth's two lines (dim, not choosable), a rule, the DAW's own rows (placeholder, each DAW its own)
+  const subRows = [['In your DAW: ' + o.name, '', 'dis', 'new row'], [o.follow, '', 'dis', 'new row'], '-', ["The DAW's own rows", '', 'dis']];
+  const sx = MENU.x + main.w, sy = hostTop - MENU.edge - MENU.pad;
+  const sub = menuPlate(sx, sy, subRows, '', 'host menu');
+  const list = dawList(sx + sub.w + 32, MENU.y, opt);
+  const right = sx + sub.w + 32 + list.w + 20;
+  return { html: main.html + sub.html + list.html, w: right, main, sub, list, hostTop, subTop: sy };
+}
+
+// ===================================================================================================================
+// ---- Part 2: the Matrix grid's left column ----
+const G = { headsTop: 42, headsH: 39, cellsX: 213, col: 70, top: 82, rowH: 40, mid: 20, knob: 44, numTop: 36, groupGap: 8, headH: 10, headGap: 4, cut: 207 };
+const SRC = { Brilliance: '--m5', Variation: '--m6', 'Global LFO 2': '--lfo', 'Rel Velocity': '--text' };
+const COLS = Object.keys(SRC);
+// the worst rows a sound can make: the longest type (808 Snare & Clap) with its longest settings, String's Pick
+// Position, 808 Drums' MT/MC Tuning, then two plain ones. Two knobs stand one over the other in Brilliance's column.
+const ROWS = [
+  { tg: 'G3', type: '808 Snare & Clap', set: 'Snappy Decay', k: { Brilliance: .42 } },
+  { tg: 'G3', type: '808 Snare & Clap', set: 'CP/MA Level', k: { Brilliance: -.18, 'Rel Velocity': .2 } },
+  { tg: 'G1', type: 'String', set: 'Pick Position', k: { Variation: .66, 'Rel Velocity': -.5 } },
+  { tg: 'G2', type: '808 Drums', set: 'MT/MC Tuning', k: { 'Global LFO 2': .33 } },
+  { tg: 'P2', type: 'Ladder', set: 'Cutoff', k: { Variation: -.35, 'Global LFO 2': -.04 } },
+  { tg: 'AMP', type: '', set: 'Pitch', k: { Brilliance: .06 } }];
+const full = r => r.type ? `${r.type} · ${r.set}` : r.set;
+// what each way writes in the row, and where the cells start
+function cellsXOf(opt) {
+  if (opt !== 'B') return G.cellsX;
+  // B: the column as wide as the longest name on one line, 6 clear of the cells, on a whole 10
+  const need = Math.max(...ROWS.map(r => 27 + tagW(r.tg) + 8 + silkW(full(r).toUpperCase()))) + 6;
+  return Math.ceil(need / 10) * 10; }
+function nameHtml(r, opt, cx, rowTop) {
+  const tw = Math.ceil(tagW(r.tg)), tx = 27, nx = tx + tw + 8, limit = cx - 6, room = limit - nx;
+  const box = (inner, extra = '') => `<div class="ab" data-box="name ${r.set}" ${extra} style="left:${tx}px;top:${rowTop}px;width:${limit - tx}px;height:${G.rowH}px;${extra.includes('data-cut') ? 'overflow:hidden' : ''}">${inner}</div>`;
+  const line = (t, attr) => `<span class="ab" style="left:0;top:${G.mid + .75}px;transform:translateY(-50%);display:flex;align-items:center;gap:8px">${tag(r.tg, 'data-tag')}${silk(t, 1, attr)}</span>`;
+  if (opt === 'now') return box(line(full(r).toUpperCase(), 'data-txt="name" data-built'), 'data-cut');
+  if (opt === 'A') return box(line(r.set.toUpperCase(), 'data-txt="name" data-built') + (r.type ? `<span class="tline" data-trow="${ROWS.indexOf(r)}" style="left:${nx - tx}px;top:${G.mid + .75 - 12}px">${silk(r.type.toUpperCase(), 0, 'data-txt="new type line"')}</span>` : ''));
+  if (opt === 'B') return box(line(full(r).toUpperCase(), 'data-txt="name" data-built'));
+  if (opt === 'C') return box(line(r.set.toUpperCase(), 'data-txt="name" data-built'));
+  if (opt === 'D') { const t = cutFit(silkW, full(r).toUpperCase(), room); return box(line(t, `data-txt="${t.endsWith('…') ? 'new cut name' : 'name'}" ${t.endsWith('…') ? '' : 'data-built'}`)); }
+}
+function gridBoard(opt) {
+  const cx = cellsXOf(opt), numTop = G.numTop;
+  let h = '';
+  // the column heads: the source's name, two lines at most, over a bar in its colour
+  h += `<div class="vp" style="left:${cx}px;top:${G.headsTop}px;width:${COLS.length * G.col}px;height:${G.headsH}px">${COLS.map((s, j) => `<div class="chd" data-box="head ${s}" style="left:${j * G.col}px;top:0">${silk(s.replace(/ (\d)$/, '&nbsp;$1'), 1, 'data-txt="column head" data-built')}<b style="background:var(${SRC[s]})"></b></div>`).join('')}</div>`;
+  // the group head (.mh): 01, LAYER A, its count, the line
+  const gy = G.top + G.groupGap;
+  h += `<div class="mhd" style="top:${gy}px"><span class="no" data-txt="group no" data-built>01</span>${silk('Layer A', 1, 'data-txt="group" data-built')}${silk('6 of 24', 0, 'data-txt="group count" data-built')}<span class="ln"></span></div>`;
+  let y = gy + G.headH + G.headGap, cells = '', nums = '', ki = 0;
+  ROWS.forEach((r, i) => {
+    h += `<div class="trow ${i % 2 ? '' : 'st'}" data-rowid="${i}" style="top:${y}px"></div>`;
+    h += nameHtml(r, opt, cx, y);
+    COLS.forEach((s, j) => { const a = r.k[s], x = cx + j * G.col + (G.col - G.knob) / 2, top = y + G.mid - G.knob / 2;
+      if (a === undefined) { cells += `<span class="kcell" data-kempty style="left:${x}px;top:${top}px;width:44px;height:44px">${SOCKET()}</span>`; return; }
+      ki++; cells += `<span class="kcell" data-kcell data-ki="${ki}" data-row="${i}" data-col="${j}" style="left:${x}px;top:${top}px;width:44px;height:44px">${knobSvg(a, SRC[s])}</span>`;
+      nums += `<span class="num knum" data-txt="grid number" data-built data-ki="${ki}" data-gsel="${i}" style="left:${x + 22}px;top:${top + numTop}px">${amountText(a)}</span>`; });
+    y += G.rowH; });
+  h += `<div data-pickcol>${cells}${nums}</div>`;
+  return { html: h, cx, bottom: y + 8, numTop };
+}
+
+// ===================================================================================================================
+// ---- the pictures (094-picks.html) ----
+const LOOKS = SHOT ? [Q.get('look') === 'silver' ? ['Silver', 'lt'] : ['Graphite', '']] : [['Graphite', ''], ['Silver', 'lt']];
+const pics = (id, board, crop, label, big = 1) => `<div class="pics" data-pics="${id}">${LOOKS.map(([name, cls]) => `<figure class="pic"><figcaption>${label} · ${name} · ${SHOT && big > 1 ? `drawn at ${big} times` : 'true size'}, ${crop.w} by ${crop.h}</figcaption>
+    <section class="look sk-etched sh-crisp skn ${cls}" style="margin:0"><div class="frame crop win" data-pic="${id}" data-look="${name}" style="width:${crop.w}px;height:${crop.h}px${SHOT && big > 1 ? `;zoom:${big}` : ''}">
+    <div class="board" style="left:${-crop.x}px;top:${-crop.y}px">${board}</div></div></section></figure>`).join('')}</div>`;
+const way = (L, title, rec) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${title}${rec ? '<span class="rec-badge">Recommended</span>' : ''}</span></div>`;
+const fact = (lead, t, cls = '') => SHOT ? '' : `<p class="fact ${cls}"><b>${lead}</b> ${t}</p>`;
+const src = t => SHOT ? '' : `<p class="fact src">${t}</p>`;
+const M = {};
+
+function part1() {
+  const B = { A: part1Board('A'), B: part1Board('B'), C: part1Board('C') };
+  const cw = Math.max(...Object.values(B).map(b => b.w));
+  const crop = { x: 0, y: 0, w: Math.ceil(cw), h: Math.ceil(B.A.subTop + 100) };
+  const big = Math.min(2, Math.floor(1270 / crop.w * 10) / 10);
+  Object.assign(M, { p1: B });
+  const lens = o => Math.max(...B[o].list.names.map(n => n.length));
+  return `
+<h2 class="part">Part 1 · the names your DAW shows (K16)</h2>
+<p class="ask"><b>Part 1.</b> In a DAW every slot setting is named by its type alone, so the list holds many "Type", "Level", "Cutoff" and "Env 1 Attack", one per slot and layer, and a lane named Cutoff keeps moving the slot after another sound puts another type there. May the names change so that each says its place? A, B or C; <b>A is recommended</b>.</p>
+${fact('In all three:', 'only the names change, never a setting\'s ID, its order or its range. VST3 and CLAP hosts keep automation by the ID, which the specs say must never change, and both let a plugin rename a setting while it runs (VST3: restartComponent with kParamTitlesChanged; CLAP: rescan with CLAP_PARAM_RESCAN_INFO). So every lane a player has recorded keeps playing exactly as before. What changes is the name the DAW prints beside it. The knob menu\'s Host › says, in two dim lines above the DAW\'s own rows, the name the DAW lists and what the lane follows. In the app (no DAW) Host › is not there, as today.')}
+${fact('Today:', 'a slot\'s settings take its type\'s names (Cutoff, Snappy Decay), its Type, Level, Pan, Octave, Semitone, Fine, Key Track, Combine and Combine Amount carry no place, an unused one reads "P7", and the envelopes and LFOs of A and B read the same ("Env 1 Attack"). Already named with their place: the slot switches ("A G1 On", D391), "A Glide", "A Own Arp", "A Mod 1 Bypass". Rows lit in the DAW\'s list below are names that repeat.')}
+
+${way('A', 'Place first, then the setting: "A P2 Cutoff"', 1)}
+${fact('Names:', 'every slot setting gets its place before its name, as the slot switches already have it: "A G1 Pulse Width", "A P2 Cutoff", "A P2 Type", "B P1 Cutoff", "F1 Size" (a master effect has no layer, as "F1 On"). The envelopes, LFOs and the layer\'s voice settings get the layer: "A Env 1 Attack". An unused one reads "A P3 (unused 7)". The setting\'s part still follows the type, as today. The longest: "A G1 Combine Amount", 19 characters (in this sound "' + B.A.list.names.reduce((a, b) => b.length > a.length ? b : a) + '", ' + lens('A') + ').')}
+${fact('Consequence:', 'no two settings share a name; a lane says which slot it moves, and the name changes with the type, so a lane that now moves another setting says so.')}
+${fact('Side effects:', 'every existing lane\'s name changes once, the first time a project opens in 0.9.6 (the automation itself is untouched). A DAW\'s short name, 8 characters in VST3 (JUCE fills shortTitle with getName(8)), would read "A P2 Cut": below 12 characters the short name is the setting alone, "Cutoff", for control surfaces that show a page of one device. Some DAWs refresh a lane\'s printed name late (a JUCE forum report on REAPER). Build: small to medium; the names, one test of every name being unique, the MCP\'s host names, the README\'s line on automation.')}
+${src('Sources: steinbergmedia.github.io/vst3_dev_portal, Parameters and Automation ("not allowed to change this assignment", restartComponent(kParamTitlesChanged)); github.com/free-audio/clap include/clap/ext/params.h (the id "must never change"; CLAP_PARAM_RESCAN_INFO for a name change); raw.githubusercontent.com/juce-framework/JUCE juce_audio_plugin_client_VST3.cpp (title getName(128), shortTitle getName(8)); forum.juce.com/t/how-can-i-change-the-name-of-parameters-dynamically/47700 and forum.juce.com/t/vst3-parameter-name-changes-dont-work/28313; D391 (the slot switches\' names).')}
+${pics('p1a', B.A.html, crop, 'A: the knob menu of A · P2 Ladder · Cutoff in a DAW, Host › open, and the DAW\'s list', big)}
+
+${way('B', 'Place, type and setting: "A P2 Ladder Cutoff"')}
+${fact('Names:', 'as A, with the type before every setting that belongs to it: "A G1 VA Pulse Width", "A P2 Ladder Cutoff", "F1 Reverb Size"; Type, Level and the other fixed ones as A. The longest: "A G3 808 Snare & Clap Snappy Decay", ' + lens('B') + ' characters.')}
+${fact('Consequence:', 'the name says the whole meaning, as the panel\'s own hints do ("A · P2 Ladder · Cutoff").')}
+${fact('Side effects:', 'as A, and the names grow long: DAWs that print a lane\'s name in a narrow column cut them, often before the setting. The type is already on the panel\'s card and in the Type lane. Build: as A.')}
+${pics('p1b', B.B.html, crop, 'B: the same menu, the DAW\'s list with the type in every name', big)}
+
+${way('C', 'Names as today, and Host › says what a lane follows')}
+${fact('Names:', 'unchanged. Host › says "In your DAW: Cutoff" and "Automation follows P2, not this setting". The README tells players to automate the macros, Glide, Brightness, Space and Volume for anything that must survive a sound change, as it does now.')}
+${fact('Consequence:', 'no lane is renamed.')}
+${fact('Side effects:', 'the DAW\'s list keeps its repeats ("Type" 4 times and "Cutoff" twice in this one sound; over all slots many more), and the menu line is only seen by a player who opens it. Build: small.')}
+${pics('p1c', B.C.html, crop, 'C: the same menu, the DAW\'s list as today', big)}
+${fact('Not offered:', 'host automation slots that the player assigns, as Phase Plant\'s 64 ("assign to automation slot", each named from what it automates). Every lane would then follow a meaning the player chose, but it adds a new system, a new saved field and a new set of IDs: a release of its own, if ever. Source: kilohearts.com/docs/host_plugins.')}`;
+}
+
+function part2() {
+  const B = { now: gridBoard('now'), A: gridBoard('A'), B: gridBoard('B'), C: gridBoard('C'), D: gridBoard('D') };
+  const wide = B.B.cx + COLS.length * G.col + 12;
+  const crop = { x: 0, y: 36, w: wide, h: B.A.bottom - 36 };
+  const big = Math.min(2, Math.floor(1270 / crop.w * 10) / 10);
+  Object.assign(M, { p2: B, p2crop: crop });
+  const inView = cx => Math.floor((1263 - cx) / G.col);
+  return `
+<h2 class="part">Part 2 · a setting's name in the Matrix grid (TODO 62)</h2>
+<p class="ask"><b>Part 2.</b> The grid's left column names each destination by its tag, type and setting on one line, cut at x 207, so "808 Snare &amp; Clap · Snappy Decay" loses its setting, the part that matters. How should a long name show? A, B, C or D; <b>A is recommended</b>.</p>
+${fact('In all four:', 'the tag (G3, P2, AMP) stays first, on the knob\'s middle line with the setting\'s name, so the row\'s words and its knobs share one line as now. The List view keeps the whole name. The knob\'s box and the hint line keep "A · G3 808 Snare &amp; Clap · Snappy Decay". The worst rows a sound can make are drawn: 808 Snare &amp; Clap (the longest type, 16 letters) with Snappy Decay and CP/MA Level, String\'s Pick Position, 808 Drums\' MT/MC Tuning; the columns are the longest sources, Brilliance, Variation, Global LFO 2 and Rel Velocity.')}
+${fact('Settled with it, in all four (not a pick):', `two knobs one over the other in a column (Brilliance on the first two rows, TODO 62's number nearly touching the lower ticks): at the built measures the number's ink stands 1.5 px under its own knob's rim and 1.5 px over the lower knob's top tick (measured below), so moving it only trades one gap for the other. The number stays; the builder compares the panel's picture with these 1.5 px and matches the drawing if the panel's gap is smaller.`)}
+${pics('pnow', B.now.html, crop, 'Today, as built: cut at x 207', big)}
+
+${way('A', 'Two lines: the type over the setting', 1)}
+${fact('On the panel:', 'the setting\'s name stays on the knob\'s middle line beside the tag, whole; the type stands 12 px above it in a quieter colour (the printed scale\'s in Graphite, the dim words\' in Silver), so the eye reads the setting first. A destination with no type (AMP · Pitch) keeps one line.')}
+${fact('Consequence:', 'every name whole with the cells where they are: ' + inView(B.A.cx) + ' columns in view, as today. It reads as a DAW names an automation lane, the device over the control (Live: a Device chooser, then a Control chooser).')}
+${fact('Side effects:', 'a row holds more words; the type repeats on every row of the same slot. The second line is new and must keep 4.5 to 1 on a striped row (measured below). Build: small, Matrix::paintGrid and its picture test.')}
+${src('Sources: ableton.com/en/live-manual/12/automation-and-editing-envelopes (the Device chooser, then the Automation Control chooser); the grid\'s own column heads, two lines in 70 px (WP16, D464).')}
+${pics('pa', B.A.html, crop, 'A: the type over the setting', big)}
+
+${way('B', 'A wider name column, one line')}
+${fact('On the panel:', `the cells start at x ${B.B.cx} for 213, so the longest name fits on one line, 6 clear of the first column.`)}
+${fact('Consequence:', 'one line, every name whole, as the List view reads.')}
+${fact('Side effects:', `${inView(B.B.cx)} source columns in view for ${inView(G.cellsX)}, so a sound with many sources scrolls sideways sooner; most rows leave the wider column empty. Build: small, Matrix.h's cellsX and the pictures.`)}
+${pics('pb', B.B.html, crop, `B: cells from x ${B.B.cx}`, big)}
+
+${way('C', 'The setting alone; the type in the box and the hint')}
+${fact('On the panel:', 'the row reads "G3 SNAPPY DECAY": the tag says the slot, the card and the knob\'s box say its type.')}
+${fact('Consequence:', 'the quietest grid; every name fits on one line with room to spare.')}
+${fact('Side effects:', 'which type G3 holds is not read in the grid itself; after a sound load that changed G3\'s type the row\'s meaning changes with no word in the row. Build: small.')}
+${src('Source: Vital\'s modulation matrix shows a destination in one fixed box with no fitting or second line (github.com/mtytel/vital, modulation_matrix.cpp).')}
+${pics('pc', B.C.html, crop, 'C: the setting alone', big)}
+
+${way('D', 'Cut with "…", the whole name on the hint line')}
+${fact('On the panel:', 'as today, but the cut ends in "…" at the last whole letter, and pointing at the row puts the whole name on the hint line, as the top bar\'s room line does since 0.9.5.')}
+${fact('Consequence:', 'nothing moves; a cut name says it is cut.')}
+${fact('Side effects:', 'the worst names still lose their setting: "Snappy Decay" and "CP/MA Level" read alike until pointed at. Build: small.')}
+${pics('pd', B.D.html, crop, 'D: cut with an ellipsis', big)}`;
+}
+
+const doc = document.getElementById('doc');
+const head = SHOT ? '' : `<h1>CoolSynth 0.9.6: the names a DAW shows, and long names in the Matrix grid</h1>
+<p class="fact">Two picks for 0.9.6, "the things that confuse, and the leftovers" (WP18's confusion release; D475 moved the numbers by one). Every picture is the panel at its true size in design pixels, in Graphite and Silver, from the measures as built. What an option adds is outlined in blue dashes where it is a new part; new words are checked to 4.5 to 1. The rest of 0.9.6 is settled in WP21 without a pick.</p>
+<div id="result">Checking…</div>`;
+doc.innerHTML = head + (SHOT === 0 || SHOT === 1 ? part1() : '') + (SHOT === 0 || SHOT === 2 ? part2() : '')
+  + (SHOT ? '' : `<h2 class="part">The check</h2><p class="fact">Every word in the pictures read against the colour under it, in both looks (new words must reach 4.5 to 1; words as built are listed for comparison); no word touches another word or runs past its box, but today's cut names, which are the fault; no box overlaps another; the knob numbers' ink against the knob under them. Offsets in design pixels.</p><ul class="meas" id="meas"></ul>`);
+meas.remove();
+// the new parts outlined: option A's type lines, the Host menu's two lines
+doc.querySelectorAll('[data-txt="new type line"], [data-txt="new row"]').forEach(e => e.classList.add('new'));
+await document.fonts.ready;
+
+// ===================================================================================================================
+// ---- the check: contrast and overlap, both looks (094-picks.html's, with the grid's number grounds) ----
+const hex = s => { s = s.trim(); if (s[0] !== '#') return null; if (s.length === 4) s = '#' + [...s.slice(1)].map(c => c + c).join(''); return { r: parseInt(s.slice(1, 3), 16), g: parseInt(s.slice(3, 5), 16), b: parseInt(s.slice(5, 7), 16), a: 1 }; };
+const rgb = s => { if (!s) return null; if (s.trim()[0] === '#') return hex(s); const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+const lum = c => .2126 * lin(c.r) + .7152 * lin(c.g) + .0722 * lin(c.b);
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+function groundOf(el) { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= .999) break; } }
+  let g = { r: 0, g: 0, b: 0, a: 1 }; for (let i = layers.length - 1; i >= 0; i--) g = over(layers[i], g); return g; }
+// a row's ground: its stripe (or none) over the frame behind it
+const rowGround = (pic, i) => { const row = pic.querySelector(`[data-rowid="${i}"]`), c = rgb(getComputedStyle(row).backgroundColor); const base = groundOf(pic); return c && c.a > 0 ? over(c, base) : base; };
+const opac = (el, stop) => { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
+const textRect = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+const zoomOf = () => +(document.body.style.zoom || 1);
+const inter = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+const inside = (a, b, t = .15) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
+function colours(el) {
+  const cs = getComputedStyle(el), c = rgb(cs.color), pic = el.closest('[data-pic]');
+  let grounds;
+  if (el.dataset.bg) grounds = el.dataset.bg.split('|').map(hex);
+  else if (el.dataset.gsel !== undefined) grounds = [rowGround(pic, el.dataset.gsel)];
+  else { const row = el.closest('[data-box^="name"]'); if (row && pic.querySelector('[data-rowid]')) { const top = parseFloat(row.style.top); const i = [...pic.querySelectorAll('[data-rowid]')].findIndex(r => parseFloat(r.style.top) === top); grounds = [rowGround(pic, i)]; }
+    else if (el.closest('.it.over')) grounds = [groundOf(el.closest('.it.over'))];
+    else grounds = [groundOf(el.parentElement)]; }
+  return { fg: { ...c, a: c.a * opac(el, pic.parentElement) }, grounds };
+}
+function check(fails, meas) {
+  const z = zoomOf();
+  document.querySelectorAll('[data-pic]').forEach(pic => {
+    const where = `${pic.dataset.pic} ${pic.dataset.look}`;
+    const texts = [...pic.querySelectorAll('[data-txt]')].filter(e => e.textContent.trim());
+    const boxes = [...pic.querySelectorAll('[data-box]')];
+    const cropR = pic.getBoundingClientRect();
+    texts.forEach(el => {
+      const Rt = textRect(el), name = el.textContent.trim(), built = el.dataset.built !== undefined;
+      const { fg, grounds } = colours(el); let worst = 99;
+      grounds.forEach(g => { worst = Math.min(worst, ratio(over(fg, g), g)); });
+      meas.contrast.push([pic.dataset.pic, pic.dataset.look, el.dataset.txt, name, worst, built]);
+      if (worst < 4.5 && !built) fails.push(`${where} "${name}": ${worst.toFixed(2)} to 1`);
+      texts.forEach(w => { if (w === el || w.contains(el) || el.contains(w)) return; const a = inter(Rt, textRect(w)); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over "${w.textContent.trim()}" (${(a / z / z).toFixed(2)} px²)`); });
+      const ownBox = el.closest('[data-box]');
+      const cut = ownBox && ownBox.hasAttribute('data-cut');
+      if (ownBox && !cut && !inside(Rt, ownBox.getBoundingClientRect())) fails.push(`${where} "${name}" runs past its box (${ownBox.dataset.box})`);
+      if (!cut && !inside(Rt, cropR)) fails.push(`${where} "${name}" runs out of the picture`);
+      boxes.forEach(b => { if (b.contains(el)) return; const a = inter(Rt, b.getBoundingClientRect()); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over ${b.dataset.box} (${(a / z / z).toFixed(2)} px²)`); });
+    });
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { if (a.contains(b) || b.contains(a)) return; const ar = inter(a.getBoundingClientRect(), b.getBoundingClientRect()); if (ar > .25 * z * z) fails.push(`${where} ${a.dataset.box} overlaps ${b.dataset.box} (${(ar / z / z).toFixed(2)} px²)`); }));
+    // the grid's numbers: their ink must not touch the knob below (its tick marks)
+    pic.querySelectorAll('.knum').forEach(n => { const g = numberGap(pic, n); if (g.below !== null && g.below <= 0 && pic.dataset.pic !== 'pnow') fails.push(`${where} number "${n.textContent}" touches the knob below (${px(g.below)})`); });
+  });
+}
+// the ink of a number (canvas metrics), against the tick marks of the knob in the row below and its own knob above
+function inkOf(n) { const ctx = (inkOf.cv = inkOf.cv || document.createElement('canvas')).getContext('2d'), cs = getComputedStyle(n), t = textRect(n), z = zoomOf();
+  ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const m = ctx.measureText(n.textContent);
+  return { left: t.left - m.actualBoundingBoxLeft * z, right: t.left + m.actualBoundingBoxRight * z, top: t.top + (m.fontBoundingBoxAscent - m.actualBoundingBoxAscent) * z, bottom: t.top + (m.fontBoundingBoxAscent + m.actualBoundingBoxDescent) * z }; }
+function numberGap(pic, n) {
+  const z = zoomOf(), ink = inkOf(n), cell = pic.querySelector(`[data-kcell][data-ki="${n.dataset.ki}"]`), row = +cell.dataset.row, col = cell.dataset.col;
+  const below = pic.querySelector(`[data-kcell][data-row="${row + 1}"][data-col="${col}"]`);
+  let gb = null, ga = null;
+  if (below) below.querySelectorAll('.ktick').forEach(t => { const b = t.getBoundingClientRect(); if (b.right > ink.left && b.left < ink.right) gb = Math.min(gb === null ? 1e9 : gb, (b.top - ink.bottom) / z); });
+  cell.querySelectorAll('.ktick, .kbody, .kshadow, [data-print], [data-band]').forEach(t => { const b = t.getBoundingClientRect(); if (b.right > ink.left && b.left < ink.right && b.bottom <= ink.top + 2 * z) ga = Math.min(ga === null ? 1e9 : ga, (ink.top - b.bottom) / z); });
+  return { below: gb, above: ga, stacked: !!below };
+}
+const first = id => document.querySelector(`[data-pic="${id}"][data-look="Graphite"]`);
+function measures() {
+  const z = zoomOf(), out = [];
+  // part 1: the Host submenu's first row on the Host row's line; the menus' widths
+  ['p1a', 'p1b', 'p1c'].forEach(id => { const p = first(id); if (!p) return; const host = p.querySelector('[data-row="Host"]'), subFirst = p.querySelector('[data-box="host menu"] .it'), main = p.querySelector('[data-box="knob menu"]'), sub = p.querySelector('[data-box="host menu"]'), list = p.querySelector('[data-box="daw list"]');
+    const hr = host.getBoundingClientRect(), sr = subFirst.getBoundingClientRect(), mr = main.getBoundingClientRect(), br = sub.getBoundingClientRect(), lr = list.getBoundingClientRect();
+    const hb = host.querySelector('span').getBoundingClientRect(), sb = subFirst.querySelector('span').getBoundingClientRect();
+    out.push(`${id}: the submenu's first row top ${px((sr.top - hr.top) / z)} from the Host row's, its words' middle ${px(((sb.top + sb.bottom) - (hb.top + hb.bottom)) / 2 / z)}; the knob menu ${px(mr.width / z)} wide, the submenu ${px(br.width / z)} from x ${px((br.left - mr.left) / z)} after the menu's left (its right edge at ${px((mr.right - mr.left) / z)}); the DAW's list ${px(lr.width / z)} wide, ${px((lr.left - br.right) / z)} after the submenu, its top ${px((lr.top - mr.top) / z)} from the menu's`); });
+  if (M.p1) out.push(`part 1, the DAW's names: the longest in A "${M.p1.A.list.names.reduce((a, b) => b.length > a.length ? b : a)}", in B "${M.p1.B.list.names.reduce((a, b) => b.length > a.length ? b : a)}"; repeated names in C ${M.p1.C.list.names.length - new Set(M.p1.C.list.names).size}, in A and B 0`);
+  // part 2: the name's line on the knob's middle; the type line; the room left before the cells; the numbers
+  ['pnow', 'pa', 'pb', 'pc', 'pd'].forEach(id => { const p = first(id); if (!p) return; const board = p.querySelector('.board').getBoundingClientRect();
+    const names = [...p.querySelectorAll('[data-txt="name"], [data-txt="new cut name"]')], types = [...p.querySelectorAll('[data-txt="new type line"]')], tags = [...p.querySelectorAll('[data-tag]')];
+    const cx = id === 'pb' ? M.p2.B.cx : 213;
+    const mids = names.map((n, i) => { const r = textRect(n), row = p.querySelector(`[data-rowid="${i}"]`).getBoundingClientRect(); return ((r.top + r.bottom) / 2 - row.top) / z; });
+    const tagMids = tags.map((t, i) => { const r = t.getBoundingClientRect(), row = p.querySelector(`[data-rowid="${i}"]`).getBoundingClientRect(); return ((r.top + r.bottom) / 2 - row.top) / z; });
+    const knobMid = [...p.querySelectorAll('[data-kcell][data-row="0"]')].map(c => { const r = c.getBoundingClientRect(), row = p.querySelector('[data-rowid="0"]').getBoundingClientRect(); return ((r.top + r.bottom) / 2 - row.top) / z; })[0];
+    const rights = [...names, ...types].map(n => (textRect(n).right - board.left) / z), maxRight = Math.max(...rights);
+    const gaps = [...p.querySelectorAll('.knum')].map(n => numberGap(p, n)).filter(g => g.stacked);
+    const allAbove = [...p.querySelectorAll('.knum')].map(n => numberGap(p, n).above).filter(v => v !== null);
+    let s = `${id}: the name's middle ${px(Math.min(...mids))} to ${px(Math.max(...mids))} down its row, the tag's ${px(Math.min(...tagMids))} to ${px(Math.max(...tagMids))}, the knob's ${px(knobMid)}; the furthest word ends at x ${px(maxRight)}, ${px(cx - maxRight)} before the cells at ${cx}`;
+    if (types.length) { const tm = types.map(t => { const r = textRect(t), row = p.querySelector(`[data-rowid="${t.closest('[data-trow]').dataset.trow}"]`).getBoundingClientRect(); return ((r.top + r.bottom) / 2 - row.top) / z; }); const tl = types.map(t => (textRect(t).left - board.left) / z), nl = names.map(n => (textRect(n).left - board.left) / z);
+      s += `; the type line's middle ${px(Math.min(...tm))} to ${px(Math.max(...tm))} down its row (${px(Math.min(...mids) - Math.max(...tm))} over the name's), its left ${px(Math.min(...tl))} to ${px(Math.max(...tl))} with the names' ${px(Math.min(...nl))} to ${px(Math.max(...nl))}`; }
+    s += `; a number's ink over the knob below: ${gaps.map(g => px(g.below)).join(', ')} px clear; under its own knob's marks: at least ${px(Math.min(...allAbove))}`;
+    out.push(s); });
+  return out;
+}
+window.__test = () => { const fails = [], meas = { contrast: [] }; check(fails, meas); return { ok: fails.length === 0, fails, meas }; };
+window.__measures = () => { const t = window.__test(); return { offsets: measures(), contrast: t.meas.contrast }; };
+function report() {
+  const t = window.__test(), r = document.getElementById('result');
+  if (!r) return;
+  r.textContent = `window.__test() at zoom ${px(zoomOf())}: ${t.ok ? 'ok, no fails' : t.fails.length + ' fails: ' + t.fails.slice(0, 6).join(' | ')}`;
+  r.style.color = t.ok ? '#9fd06a' : '#ff8496';
+  const m = window.__measures(), byKind = {};
+  m.contrast.forEach(([id, look, kind, text, cr, built]) => { const k = `${built ? 'as built' : 'new'} · ${look} · ${kind}`; (byKind[k] = byKind[k] || []).push([text, cr, id]); });
+  const lines = Object.entries(byKind).sort().map(([k, l]) => { const lo = l.reduce((a, b) => b[1] < a[1] ? b : a); return `${k}: lowest ${lo[1].toFixed(2)} to 1 ("${lo[0]}", ${lo[2]}), ${l.length} words`; });
+  document.getElementById('meas').innerHTML = [...m.offsets, ...lines].map(l => `<li>${l}</li>`).join('');
+}
+const setZoom = zz => { document.body.style.zoom = zz === 'dpr' ? 1 / devicePixelRatio : 1; document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.z === zz)); report(); };
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => setZoom(t.dataset.z)));
+setZoom('1');
+document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
