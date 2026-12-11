@@ -10827,3 +10827,45 @@ them and dictated.
 - 0.9.4: its local full runs were already under way when the user spoke and are let to finish; they count for
   0.9.4. The new workflow is tried once on 0.9.4's final commit, which measures it and compares it with the
   local results.
+
+## D478. 0.9.4 is built: the first sound release, with its full runs done locally; the tag waits (2026-12-11)
+
+- Built by one builder; the last commit is 569983e.
+  - Engine 8c58a87: a Grain note's cloud starts full and rises over 5 ms, with its own engine test. The 303 and
+    the 808 play no Grain generator, so their sound cannot change (the line for their sessions is in TODO 58).
+  - 06208b8: the renderer prints the library's real reason; a host's bounce waits 60 s for an instrument, not 10.
+  - dc26d00: the app's side of Grain. A note reaches a tenth of its level after 0.60 ms (10.67 before); Basic
+    Grain 1.0 ms (14.5), Paper Lungs 41 ms (105); the eight live-grain sounds render bit for bit as before.
+  - f1c458a: TODO 58's 17 knob repairs on 16 sounds, Pure Sub's Punch, Buzz Drop's Glide renamed Scoop, Acid's
+    comment. Measured again on today's tree before applying: every figure matched 2026-12-06's. Each sound is
+    identical at rest; exactly 19 blocks changed. Three levels moved with Grain's start and were applied (Basic
+    Grain and Granular Sky 0 to -0.5 dB, Paper Lungs 5.5 to 6).
+  - 569983e: version 0.9.4, `docs/releases/v0.9.4.md`, `preset_loudness.csv`, a reference of every sound's
+    render hash (`docs/design/sound-work/render-hashes-0.9.4.txt`).
+- The cheap checks on the 20 touched sounds: determinism 0 samples different; every repaired sound keeps its
+  master; each matches its own click entry.
+- The full runs, one after another on the final build, locally (the last time, D477):
+  - The engine's suite: 0 failures, 219 s.
+  - The click run with the guard: 0 failures, 1537 s, all 209 sounds within their entries.
+  - Levelling over the bank: 951 s. It asks 0.5 dB of five sounds the work did not touch (Tremolo Garden,
+    Bending Bowls, Spiral FM, Satellite Ping, Euclid Pulse); measured alone each keeps its master. Not applied
+    (TODO 58); `preset_loudness.csv` is committed as the whole-bank run wrote it and still lists the five.
+  - The app's suite without the guard: 2411 s, 16 failures.
+    - One was the work's own: Fizz Melody read +4.0 dB with all macros up through the test program's stand-in
+      violins (+1.5 dB with the real library). The test now says so for this sound; its group passed on a rerun.
+    - Fifteen are in "Panel: menus" and "Panel: the hint words". Both groups pass alone on the same build and
+      no panel code changed in this release: they fail only inside the full suite. Parked with each failing
+      line (TODO 62), not repaired here. Open: which earlier group leaves the state that breaks them.
+- Succession 808 (TODO 63): one flag per hit at -35.3 dBFS above 3 kHz is the strike's own attack; 808 Kit's
+  bass drum, the engine's own 808, flags at every hit too and louder (-29.6). Not a fault.
+- Saved state: 0.9.0 to 0.9.3 files load. A project or saved sound holds its whole patch, so one saved from a
+  repaired factory sound keeps its old knob behaviour; a saved sound with a Grain slot on a sample starts fuller.
+- The builder's calls, kept, each overrulable:
+  - Grain: the cloud is prefilled with a 5 ms rise (Henke's Granulator III page, NI's Ashlight manual, HALion's
+    docs). Not taken: the first grain starting at its window's peak (the level then dips); a fade on every grain.
+  - The bounce: a longer wait. Not taken: changing D155 and D162 (an instrument that can never fit still
+    bounces silent; in REVISIT).
+  - Fizz Melody: the test describes the stand-in. Not taken: weakening the repair.
+  - Siren's browser pill reads VA, not Filter (its Snarl needs a silent saw): the test is updated, the rule
+    that a generator at level 0 counts is a TODO 62 line.
+- Next: the "Sound runs" workflow (D477) is tried once on the final tree; then the tag on the user's word.
