@@ -8,6 +8,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "interface/SlotClipboard.h"
+#include "presets/SampleKeys.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -225,6 +226,33 @@ public:
             setType(*synth, aI1, common);
             expect(clip::paste(*synth, clip::copy(*synth, aI1, false), f1, said), said);
             expectEquals(typeName(*synth, f1), common);
+        }
+
+        beginTest("0.9.6 (TODO 62): a Sample slot's copy carries its instrument by name: pasted after an instrument came mid-list, the same instrument");
+        {
+            namespace keys = coolsynth::presets::sampleKeys;
+            const auto list = keys::listNow();
+            expect(list.size() > 4, "the instruments' list");
+            const Spot aG2 { Kind::source, 0, 2 }, bG2 { Kind::source, 1, 2 };
+            setType(*synth, aG2, "Sample");
+            const juce::String wanted = list[list.size() - 2];
+            if (auto* first = synth->getValueTreeState().getParameter(aG2.prefix() + ".p1"))
+                first->setValueNotifyingHost(keys::fractionOf(wanted).value_or(0.0f));
+            const auto copiedSample = clip::copy(*synth, aG2, false);
+            expect(copiedSample.contains("sample=\"" + wanted + "\""), copiedSample.substring(0, 300));
+            const auto layerCopy = clip::copyLayer(*synth, 0);
+            // a later list: an instrument added near the start moves every fraction after it
+            auto later = list;
+            later.insert(1, "A New Instrument");
+            keys::useListForTesting(later);
+            setType(*synth, bG2, "Sample");
+            expect(clip::paste(*synth, copiedSample, bG2, said), said);
+            if (auto* first = synth->getValueTreeState().getParameter(bG2.prefix() + ".p1"))
+                expectEquals(keys::nameAt(first->getValue()), wanted, "the same instrument by name");
+            expect(clip::pasteLayer(*synth, layerCopy, 1, said), said);
+            if (auto* first = synth->getValueTreeState().getParameter(bG2.prefix() + ".p1"))
+                expectEquals(keys::nameAt(first->getValue()), wanted, "a layer's paste the same");
+            keys::useListForTesting(std::nullopt);
         }
     }
 };

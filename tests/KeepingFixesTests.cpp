@@ -18,6 +18,8 @@
 #include "presets/MySounds.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/SoundList.h"
+#include "interface/InterfaceModel.h"
 #include "synth/v3/SampleLibrary.h"
 #include "synth/v3/UserLibrary.h"
 #include "ui/kit/Skin.h"
@@ -131,6 +133,25 @@ public:
             expect(valueOfRow("My Steinway").contains("(greyed: Steinway Grand is not installed)"), valueOfRow("My Steinway"));
             expect(! valueOfRow("My Reese").contains("greyed"), valueOfRow("My Reese"));
             shootBothLooks(*panel, "mine-greyed");
+            browser.hide();
+
+            // the closed lid's list greys the row too (0.9.6, TODO 62), and says why
+            auto& model = synth->getInterfaceModel();
+            model.setSearch("Steinway");
+            panel->frameNow();
+            const auto lidSays = board.soundList().says();
+            logMessage(lidSays);
+            expect(lidSays.contains("Steinway Grand") && lidSays.contains("(greyed: Steinway Grand is not installed)"), lidSays);
+            juce::String lidRow;
+            for (const auto& e : board.map().all())
+                if (e.name.startsWith("list.row.") && ! e.name.endsWith(".menu") && e.valueText && e.valueText().contains("Steinway"))
+                    lidRow = e.valueText();
+            expect(lidRow.contains("(greyed: Steinway Grand is not installed)"), "read_screen's row: " + lidRow);
+            shootBothLooks(*panel, "lid-greyed");
+            model.setSearch({});
+            board.openBrowser();
+            browser.chooseTab(coolsynth::panel::Browser::Tab::mine);
+            panel->frameNow();
             library.setRoot(root);
             panel->frameNow();
             browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);

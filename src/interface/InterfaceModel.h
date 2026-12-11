@@ -429,6 +429,10 @@ namespace coolsynth::ui
         /** The layers that have `sound` loaded (WP14), its row's mark: "A", "B", "AB" or empty. A ▶ audition in the
             browser leaves it on the sounds loaded. */
         [[nodiscard]] juce::String layerMarksOf(int sound) const;
+        /** The first library instrument the sound plays that is not installed, empty when none (a factory sound's, or a
+            saved sound's from its file): its row is greyed (WP14, TODO 60; the closed lid's list too, 0.9.6). Reads the
+            disk: per row made, not per frame. */
+        [[nodiscard]] juce::String soundNotInstalled(int sound) const;
         /** True while the sound's sampled instrument is still being read in: the screen says "Loading..." and the
             keys wait (D154, D156). */
         [[nodiscard]] bool loadingInstrument() const;

@@ -14,6 +14,7 @@
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "presets/Ratings.h"
+#include "synth/v3/ModMatrix.h"
 #include "synth/v3/SampleLibrary.h"
 #include "synth/v3/UserLibrary.h"
 
@@ -105,10 +106,26 @@ namespace coolsynth::ui
 
         juce::StringArray pills;
         bool noise = false;
+        // a generator at level 0 that no matrix row opens is not heard (0.9.6, TODO 62: Siren's saw that shakes its
+        // ladder through Snarl): not counted
+        const auto silent = [&entry](const juce::String& part, int g)
+        {
+            if (entry(part + ".g" + juce::String(g) + ".level", "0.8").getFloatValue() > 0.0f)
+                return false;
+            namespace md = coolsynth::synth::v3::modDestination;
+            const auto& level = pv::modDestinationNames()[md::generator(g - 1, md::generatorField::level)];
+            const auto which = part == "pB" ? pv::Part::b : pv::Part::a;
+            for (int row = 1; row <= coolsynth::synth::v3::matrixSlotCount; ++row)
+                if (entry(pv::matrixParameterId(which, row, "dst"), {}) == level)
+                    return false;
+            return true;
+        };
         for (const auto& part : parts)
             for (int g = 1; g <= 3; ++g)
             {
                 const auto type = entry(part + ".g" + juce::String(g) + ".type", g == 1 ? "VA" : "Off");
+                if (type != "Off" && silent(part, g))
+                    continue;
                 juce::String pill;
                 if (type == "VA")
                     pill = "VA";
@@ -324,6 +341,19 @@ namespace coolsynth::ui
             return k < mySoundFiles.size() ? mySoundFiles[k].getFileNameWithoutExtension() : juce::String();
         }
         return coolsynth::presets::getFactoryPreset(sound).name;
+    }
+
+    juce::String InterfaceModel::soundNotInstalled(int sound) const
+    {
+        if (sound >= mySoundBase)
+        {
+            const auto k = static_cast<std::size_t>(sound - mySoundBase);
+            if (k < mySoundFiles.size())
+                if (const auto xml = juce::parseXML(mySoundFiles[k]))
+                    return SynthAudioProcessor::missingInstrumentIn(*xml);
+            return {};
+        }
+        return sound >= 0 ? SynthAudioProcessor::missingInstrumentOf(sound) : juce::String();
     }
 
     juce::StringArray InterfaceModel::soundPills(int sound) const

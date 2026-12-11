@@ -17,6 +17,10 @@ namespace coolsynth::presets
     /** The bank's indices in the order the panel lists the sounds (D469): the Atelier's first, then the Workshop's and
         the other rooms' as the bank has them. Only the order shown: an index stays the host's program number (K17). */
     const std::vector<int>& factoryShownOrder();
+    /** The order shown from each sound's room (0.9.6, TODO 62): the Atelier's first, then each room where its first
+        sound comes, every sound of a room together in the bank's order, so a sound added later to a room is listed
+        inside it, never as a second copy of the room at the end. */
+    std::vector<int> roomsTogether(const juce::StringArray& roomOfEach);
 
     /** Problems found while reading the embedded bank files; empty when the bank is clean. */
     const juce::StringArray& getFactoryBankErrors() noexcept;

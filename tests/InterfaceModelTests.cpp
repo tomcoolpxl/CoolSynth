@@ -40,6 +40,7 @@
 #include "presets/MySounds.h"
 #include "presets/Ratings.h"
 #include "synth/v3/Inserts.h"
+#include "synth/v3/ModMatrix.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/Modulation.h"
 #include "synth/v3/SampleLibrary.h"
@@ -2496,9 +2497,48 @@ public:
         expectEquals(named("Basic FM"), juce::String("FM"));
         expectEquals(named("Basic Wavetable"), juce::String("WT"));
         expectEquals(named("Future Chord"), juce::String("WT"));
-        // Siren's ladder rings on its own; since 0.9.4 a saw at level 0 in G3 shakes its cutoff for Snarl (TODO 58),
-        // and a generator counts whatever its level (TODO 62).
-        expectEquals(named("Siren"), juce::String("VA"));
+        // Siren's ladder rings on its own; since 0.9.4 a saw at level 0 in G3 shakes its cutoff for Snarl (TODO 58). A
+        // generator at level 0 that no modulation reaches is not counted (0.9.6, TODO 62): Filter again.
+        expectEquals(named("Siren"), juce::String("Filter"));
+        {
+            const auto rule = [](const juce::String& level, const juce::String& dst)
+            {
+                return coolsynth::ui::enginePillsOf([&](const juce::String& id, const juce::String& otherwise)
+                {
+                    if (id == "pA.g1.level")
+                        return level;
+                    if (id == "pA.mod1.dst")
+                        return dst;
+                    return otherwise;
+                }).joinIntoString(" ");
+            };
+            const auto g1Level = coolsynth::parameters::v3::modDestinationNames()[coolsynth::synth::v3::modDestination::generator(0, coolsynth::synth::v3::modDestination::generatorField::level)];
+            expectEquals(rule("0", ""), juce::String("Filter"), "G1 silent, nothing reaches it: the ladder alone");
+            expectEquals(rule("0 %", ""), juce::String("Filter"), "the same from a sound's own parameters");
+            expectEquals(rule("0", g1Level), juce::String("VA"), "a modulation opens its level: counted");
+            expectEquals(rule("80 %", ""), juce::String("VA"), "heard: counted");
+        }
+
+        beginTest("0.9.6 (TODO 62): the rooms grouped by room, not by change: a later sound of a room is listed inside it");
+        {
+            const auto order = coolsynth::presets::roomsTogether({ "Workshop", "Bass", "Atelier", "Keys", "Bass", "Atelier" });
+            juce::StringArray got;
+            for (const int i : order)
+                got.add(juce::String(i));
+            expectEquals(got.joinIntoString(","), juce::String("2,5,0,1,4,3"), "the Atelier first, then each room where it first comes, its sounds in the bank's order");
+            juce::StringArray seen;
+            juce::String last;
+            for (const int i : coolsynth::presets::factoryShownOrder())
+            {
+                const auto& room = coolsynth::presets::getFactoryPreset(i).category;
+                if (room != last)
+                {
+                    expect(! seen.contains(room), room + " shown twice");
+                    seen.add(room);
+                    last = room;
+                }
+            }
+        }
 
         beginTest("Every preset has one to three, no repeats, and Noise only alone");
         std::map<juce::String, int> counts;

@@ -539,8 +539,15 @@ public:
             using coolsynth::panel::PlayStrip;
             const auto g = coolsynth::kit::graphite(), s = coolsynth::kit::silver();
             expect(PlayStrip::cpuColour(g, 59) == g.ink && PlayStrip::cpuColour(s, 59) == s.ink, "below 60 %: the lettering's ink");
-            expect(PlayStrip::cpuColour(g, 60) == g.filter && PlayStrip::cpuColour(s, 60) == juce::Colour(0xff8a5a00u), "from 60 %: yellow, darker on silver");
-            expect(PlayStrip::cpuColour(g, 90) == g.lampOn && PlayStrip::cpuColour(s, 90) == juce::Colour(0xffc41e0eu), "from 90 %: red, darker on silver");
+            expect(PlayStrip::cpuColour(g, 60) == g.filter, "from 60 %: yellow");
+            expect(PlayStrip::cpuColour(g, 90) == g.alarm && PlayStrip::cpuColour(s, 90) == s.alarm, "from 90 %: NO AUDIO's red (0.9.6, TODO 62)");
+            for (const auto* look : { &g, &s })
+                for (const int percent : { 60, 90 })
+                {
+                    const float ratio = coolsynth::kit::contrastRatio(PlayStrip::cpuColour(*look, percent), look->panel);
+                    logMessage(juce::String(look == &g ? "Graphite" : "Silver") + ", CPU " + juce::String(percent) + " %: " + juce::String(ratio, 2) + " to 1 on the bar");
+                    expect(ratio >= 4.5f, juce::String(look == &g ? "Graphite " : "Silver ") + juce::String(percent) + " %: " + juce::String(ratio, 2));
+                }
         }
 
         beginTest("Panic in the top bar left of Prefs ends every sound at once, tails too (D404)");
