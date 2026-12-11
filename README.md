@@ -19,7 +19,7 @@ machine modelled on the TR-808's.
 
 Get the latest `CoolSynth-Setup` installer from the [Releases page](https://github.com/tomcoolpxl/CoolSynth/releases). The release also has the VST3, the CLAP and the standalone app each as a zip of its own, and a list of checksums.
 
-CoolSynth runs on 64-bit Windows 10 or 11. Version 0.9.2 is for Windows only; the Mac version comes back after it.
+CoolSynth runs on 64-bit Windows 10 or 11, and on Macs with Apple silicon and macOS 13 or later. The Windows files come with each release; the Mac's follow later, built on a Mac, so the Mac stays a release behind. The current Mac version is 0.9.2, unsigned.
 
 Sounds and projects saved with CoolSynth 0.8.0 or older do not load in 0.9.0 and later; those of 0.9.0 load in 0.9.2.
 
@@ -28,6 +28,10 @@ Sounds and projects saved with CoolSynth 0.8.0 or older do not load in 0.9.0 and
 Windows may warn that the publisher is unknown, because the installer isn't code-signed. Click **More info**, then **Run anyway**.
 
 The installer puts the VST3 in `C:\Program Files\Common Files\VST3`, the CLAP in `C:\Program Files\Common Files\CLAP` and the app in the Start menu. It also downloads the sampled instruments you select from the [instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments), 2.6 GB for all of them.
+
+### Mac
+
+Take the `CoolSynth-Setup` `.pkg` from the newest release that has one. It isn't signed, so macOS blocks it at first: try to open it, then in **System Settings** > **Privacy & Security** click **Open Anyway** and confirm with your password.
 
 ## Sounds
 
