@@ -64,6 +64,10 @@ namespace coolsynth::ui
         /** Each is one undo step. `add` returns the new row's index, or -1 when reach() is not yes: a drop or the
             Matrix's grid never makes a dead or a doubled row. */
         int add(int layer, int source, const juce::String& parameterId, float amount);
+        /** A routing made by a drag (a Matrix socket's, 0.9.6): the row written at 0 inside a gesture opened on its
+            amount, which `held` gets; the drag sets the amount and ends the gesture, so the add and the turn are one
+            undo step. The row's index, or -1 as add's. */
+        int addHeld(int layer, int source, const juce::String& parameterId, juce::RangedAudioParameter*& held);
         /** One undo step alone; inside an open drag of the row's amount parameter (InterfaceModel::beginDrag) the
             whole drag is one, and one host gesture: none of its own inside the drag's (WP15). A built-in row sets the
             parameter that holds its amount, where one does. */

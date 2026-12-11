@@ -103,6 +103,20 @@ namespace coolsynth::panel
         {
             int group = 0, line = -1, copy = 0, y = 0; // y: its top in the rows' window, unscrolled
         };
+        /** A grid row's name as drawn (0.9.6, WP21 part 2 A): the setting beside the tag on the knob's middle line,
+            whole; the type, when there is one, 12 over it from the setting's left edge in the quieter colour (the
+            printed scale's in Graphite, the dim words' in Silver). Positions in the Matrix's own pixels. */
+        struct GridName
+        {
+            juce::String tag, setting, type;
+            juce::Rectangle<float> tagBox;
+            float settingX = 0.0f, settingMiddle = 0.0f, settingRight = 0.0f, typeMiddle = 0.0f, typeRight = 0.0f;
+            juce::Colour settingColour, typeColour;
+        };
+        [[nodiscard]] GridName gridName(int row) const;
+        static constexpr float gridTypeAbove = 12.0f;
+        /** The grid's group number ("01"): the sources' orange, in Silver the grid number's darker one (WP21). */
+        [[nodiscard]] juce::Colour gridGroupNumberColour() const;
         [[nodiscard]] const std::vector<GridCell>& gridCells() const noexcept { return gridCellList; }
         [[nodiscard]] const std::vector<GridRow>& gridRows() const noexcept { return gridRowList; }
         [[nodiscard]] const juce::StringArray& gridColumns() const noexcept { return gridColumnList; }
@@ -150,6 +164,10 @@ namespace coolsynth::panel
         /** The grid's socket of column `column` on row `row` (their places in the grid) made a routing at +25 %, one undo
             step (WP16); false, with the reason, when it cannot be: "Layer A: all 24 mod slots in use." */
         bool makeAt(int column, int row, juce::String& why);
+        /** As makeAt for a drag up or down from the socket (0.9.6, WP16's "adds and sets in one gesture"): the routing
+            made at 0 inside a gesture on its amount, which `held` gets; the drag turns it and ends the gesture, one
+            undo step. */
+        bool holdAt(int column, int row, juce::String& why, juce::RangedAudioParameter*& held);
         /** The hint line's words for the grid's socket of `column` on `row` (WP11), or none where no socket is. */
         [[nodiscard]] juce::String squareHint(int column, int row) const;
 
@@ -196,6 +214,7 @@ namespace coolsynth::panel
         void refresh();
         void rebuild();       // the lines' still parts changed: rows, cells and names follow, the kept image is made again
         void layOutList();    // which lines the list shows and where (the folds), its rows and their names
+        bool makeOrHoldAt(int column, int row, juce::String& why, bool hold, juce::RangedAudioParameter*& held);
         void layOutGrid();    // the grid's columns, rows and cells, their knobs, sockets and rings and their names
         void placeRows();     // after a scroll or a resize
         void placeCells();

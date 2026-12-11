@@ -252,9 +252,19 @@ public:
                 expect(bar->setTypedText("12.5 %"));
                 expectWithinAbsoluteError(plain(), 0.125f, 1.0e-4f);
                 expect(! bar->setTypedText("lots"), "words are refused");
-                // a double-click on the number, and Enter, open the small text box
+                // 0.9.6 (TODO 62): a double-click on the number resets as anywhere on the bar, as a knob's; a Ctrl-click,
+                // and Enter, open the small text box
                 bar->mouseDoubleClick(mouseAt(*bar, { Matrix::AmountBar::numberRight - 10.0f, 10.0f }, juce::ModifierKeys::leftButtonModifier, 2));
-                expect(bar->typing(), "the box over the number");
+                expect(! bar->typing(), "a double-click on the number types no more");
+                expectWithinAbsoluteError(plain(), 0.0f, 1.0e-6f, "it resets, as on the bar");
+                expect(synth->undo(), "one undo step");
+                expectWithinAbsoluteError(plain(), 0.125f, 1.0e-4f, "puts it back");
+                expect(bar->getHelpText().contains("double-click: reset") && bar->getHelpText().contains("Ctrl-click: type"), bar->getHelpText());
+                const juce::ModifierKeys ctrl(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::commandModifier);
+                bar->mouseDown(mouseAt(*bar, { Matrix::AmountBar::numberRight - 10.0f, 10.0f }, ctrl));
+                bar->mouseUp(mouseAt(*bar, { Matrix::AmountBar::numberRight - 10.0f, 10.0f }, juce::ModifierKeys(juce::ModifierKeys::commandModifier)));
+                expectWithinAbsoluteError(plain(), 0.125f, 1.0e-4f, "a Ctrl-click moves nothing");
+                expect(bar->typing(), "a Ctrl-click: the box over the number");
                 if (auto* box = dynamic_cast<juce::TextEditor*>(bar->getChildComponent(0)))
                 {
                     box->setText("-35");

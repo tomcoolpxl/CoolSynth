@@ -415,6 +415,12 @@ namespace coolsynth::panel
             setWantsKeyboardFocus(false);
         }
 
+        ~Socket() override
+        {
+            if (held != nullptr)
+                held->endChangeGesture(); // the panel closed in a drag's middle: its step kept
+        }
+
         int cell = -1;
 
         void click() override
@@ -433,6 +439,60 @@ namespace coolsynth::panel
             if (! e.mods.isPopupMenu())
                 click();
         }
+
+        // A drag up or down from a socket makes the routing and turns it in one move, one undo step (WP16; TODO 62):
+        // past 3 px the routing is made at 0 inside the drag's gesture, then the drag turns it as a knob's (180 px the
+        // whole way, 800 with Shift). The socket keeps the drag when the grid gives its place to the new knob.
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            downY = lastY = e.position.y;
+            held = nullptr;
+            refused = e.mods.isPopupMenu();
+            amount = 0.0f;
+        }
+
+        void mouseDrag(const juce::MouseEvent& e) override
+        {
+            if (refused || e.mods.isPopupMenu())
+                return;
+            if (held == nullptr)
+            {
+                if (std::abs(e.position.y - downY) < startPixels || ! juce::isPositiveAndBelow(cell, static_cast<int>(owner.gridCellList.size())))
+                    return;
+                const auto& c = owner.gridCellList[static_cast<std::size_t>(cell)];
+                juce::String why;
+                if (! owner.holdAt(c.column, c.row, why, held) || held == nullptr)
+                {
+                    held = nullptr;
+                    refused = true; // said once, the rest of the drag does nothing
+                    if (why.isNotEmpty() && owner.onNotice)
+                        owner.onNotice(why);
+                    return;
+                }
+                lastY = downY;
+            }
+            const float dy = lastY - e.position.y;
+            lastY = e.position.y;
+            if (dy == 0.0f)
+                return;
+            const float travel = e.mods.isShiftDown() ? coolsynth::controls::Knob::fineDragPixels : coolsynth::controls::Knob::dragPixels;
+            amount = juce::jlimit(-1.0f, 1.0f, amount + 2.0f * dy / travel); // the knob's travel, -1 to 1
+            owner.synth.getInterfaceModel().dragTo(*held, held->convertTo0to1(amount));
+            owner.refresh();
+        }
+
+        void mouseUp(const juce::MouseEvent&) override
+        {
+            if (auto* p = std::exchange(held, nullptr))
+            {
+                owner.synth.getInterfaceModel().endDrag(*p);
+                owner.refresh();
+            }
+            refused = false;
+        }
+
+        /** Whether a drag from it holds a routing it made (for the tests). */
+        [[nodiscard]] bool holding() const noexcept { return held != nullptr; }
 
         bool keyPressed(const juce::KeyPress& key) override
         {
@@ -456,7 +516,11 @@ namespace coolsynth::panel
         }
 
     private:
+        static constexpr float startPixels = 3.0f;
         Matrix& owner;
+        juce::RangedAudioParameter* held = nullptr;
+        float downY = 0.0f, lastY = 0.0f, amount = 0.0f;
+        bool refused = false;
     };
 
     /** A connection the engine always makes, in the grid while its group's fold is open (WP16): a ring in the source's
@@ -788,8 +852,8 @@ namespace coolsynth::panel
         {
             const auto& l = owner.shown[static_cast<std::size_t>(line)];
             setTitle(l.source + arrowWord + l.row.targetName);
-            setHelpText(l.source + arrowWord + l.row.targetName + ": " + text() + dot + "drag" + dot + "Shift: fine" + dot + "double-click: 0" + dot
-                        + "wheel: step");
+            setHelpText(l.source + arrowWord + l.row.targetName + ": " + text() + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot
+                        + "Ctrl-click: type" + dot + "wheel: step");
         }
         if (visibleWithin(*this))
             owner.repaints().ask(*this);
@@ -857,25 +921,27 @@ namespace coolsynth::panel
         owner.refresh();
     }
 
-    void Matrix::AmountBar::mouseUp(const juce::MouseEvent&)
+    void Matrix::AmountBar::mouseUp(const juce::MouseEvent& e)
     {
+        const bool clicked = ! dragging && getLocalBounds().contains(e.getPosition());
         if (auto* p = std::exchange(held, nullptr); dragging && p != nullptr)
             owner.synth.getInterfaceModel().endDrag(*p); // the amount it opened, whatever row the line shows now
         dragging = false;
+        if (clicked && e.mods.isCommandDown() && ! e.mods.isPopupMenu() && owner.amountParameter(owner.lineAt(index)) != nullptr)
+            openTyping(); // Ctrl-click (Cmd-click on a Mac) types, as on a knob (WP15 bundle 6; TODO 62)
     }
 
     void Matrix::AmountBar::mouseDoubleClick(const juce::MouseEvent& e)
     {
-        if (owner.amountParameter(owner.lineAt(index)) == nullptr || e.mods.isPopupMenu())
+        // one meaning all over it, as a knob's (WP15 bundle 6; TODO 62): the amount back to its default, the number too;
+        // typing is Ctrl-click, Return and the menu's Enter value
+        auto* p = owner.amountParameter(owner.lineAt(index));
+        if (p == nullptr || e.mods.isPopupMenu())
             return;
-        if (numberArea().contains(e.position))
-            openTyping();
-        else
-        {
-            events.byPlayer();
-            owner.routings.setAmount(owner.shown[static_cast<std::size_t>(owner.lineAt(index))].row, 0.0f); // one undo step
-            owner.refresh();
-        }
+        events.byPlayer();
+        owner.routings.setAmount(owner.shown[static_cast<std::size_t>(owner.lineAt(index))].row,
+                                 p->convertFrom0to1(p->getDefaultValue())); // one undo step
+        owner.refresh();
     }
 
     void Matrix::AmountBar::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
@@ -2362,6 +2428,17 @@ namespace coolsynth::panel
 
     bool Matrix::makeAt(int column, int row, juce::String& why)
     {
+        juce::RangedAudioParameter* none = nullptr;
+        return makeOrHoldAt(column, row, why, false, none);
+    }
+
+    bool Matrix::holdAt(int column, int row, juce::String& why, juce::RangedAudioParameter*& held)
+    {
+        return makeOrHoldAt(column, row, why, true, held);
+    }
+
+    bool Matrix::makeOrHoldAt(int column, int row, juce::String& why, bool hold, juce::RangedAudioParameter*& held)
+    {
         // A socket's double-click (WP16): a routing from its column's source to its row's setting at +25 %, in the
         // setting's layer, one undo step
         if (! juce::isPositiveAndBelow(column, gridColumnList.size()) || ! juce::isPositiveAndBelow(row, static_cast<int>(gridRowList.size())))
@@ -2402,7 +2479,9 @@ namespace coolsynth::panel
                   + (kind == Kind::effectRoute ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
             return false;
         }
-        const int index = reach == Reach::yes ? routings.add(to.row.layer, source, to.row.targetId, G::addAmount) : -1; // one undo step
+        const int index = reach != Reach::yes ? -1
+                          : hold ? routings.addHeld(to.row.layer, source, to.row.targetId, held)
+                                 : routings.add(to.row.layer, source, to.row.targetId, G::addAmount); // one undo step
         if (index < 0)
         {
             why = sourceName + " can't modulate " + to.row.targetName + ".";
@@ -2424,7 +2503,7 @@ namespace coolsynth::panel
                     return {}; // a knob or a ring: its own words
                 const auto& to = shown[static_cast<std::size_t>(gridRowList[static_cast<std::size_t>(row)].line)];
                 return gridColumnList[column] + arrowWord + to.row.targetName + dot
-                       + (c.full ? "Layer " + juce::String(to.row.layer == 1 ? "B" : "A") + ": all mod slots in use" : juce::String("double-click: add at +25 %"));
+                       + (c.full ? "Layer " + juce::String(to.row.layer == 1 ? "B" : "A") + ": all mod slots in use" : juce::String("double-click: add at +25 %") + dot + "drag: add and turn");
             }
         return {};
     }
@@ -2501,7 +2580,7 @@ namespace coolsynth::panel
     {
         juce::StringArray out;
         out.add(juce::String("the Matrix as a ") + (shownGrid ? "grid" : "list") + "; new modulation: drag a source onto a knob (the drag tool)"
-                + (shownGrid ? juce::String(", or double-click an empty socket (+25 %)") : juce::String()));
+                + (shownGrid ? juce::String(", or double-click an empty socket (+25 %), or drag up or down from it (adds and turns)") : juce::String()));
         static const char* const groupNames[] { "Layer A", "Layer B", "Master effects" };
         for (int g = 0; g < 3; ++g)
         {
@@ -2581,6 +2660,9 @@ namespace coolsynth::panel
                                     + (knobs.isEmpty() ? juce::String("no knob") : knobs.joinIntoString(", "));
                 if (empty > 0)
                     text << "; " << empty << (empty == 1 ? " socket" : " sockets") << (faded == empty ? " (faded: the layer is full)" : "");
+                // the name as the grid draws it: the type over the tag and setting (0.9.6)
+                if (const auto name = gridName(static_cast<int>(r)); name.type.isNotEmpty())
+                    text << "; drawn as " << name.type.quoted() << " over " << (name.tag + " " + name.setting).quoted();
                 out.add(text);
             }
             if (box->isVisible() && isLine(box->line))
@@ -2871,6 +2953,40 @@ namespace coolsynth::panel
         }
     }
 
+    juce::Colour Matrix::gridGroupNumberColour() const
+    {
+        // Silver takes the grid number's #7a3a04: the orange is 1.8 to 1 on its ground (WP21)
+        const auto& p = skin().colours;
+        return p.light ? p.cellNumber : p.source;
+    }
+
+    Matrix::GridName Matrix::gridName(int index) const
+    {
+        GridName name;
+        if (index < 0 || index >= static_cast<int>(gridRowList.size()))
+            return name;
+        const auto& row = gridRowList[static_cast<std::size_t>(index)];
+        const auto& l = shown[static_cast<std::size_t>(row.line)];
+        if (l.row.targetTag.isEmpty())
+            return name;
+        const auto& p = skin().colours;
+        const auto silk = type::silk();
+        name.tag = l.row.targetTag;
+        name.setting = l.row.targetSetting.toUpperCase();
+        name.type = l.row.targetType.toUpperCase();
+        const float top = static_cast<float>((gridArea != nullptr ? gridArea->getY() : 0) - gridScrollY + row.y);
+        const float middle = top + G::knobMiddle, tx = static_cast<float>(rowX) + 10.0f, w = tagWidth(name.tag);
+        name.tagBox = { tx, middle - 8.0f, w, 16.0f };
+        name.settingX = tx + w + 8.0f;
+        name.settingMiddle = middle;
+        name.settingRight = name.settingX + widthOf(silk, name.setting);
+        name.typeMiddle = middle - gridTypeAbove;
+        name.typeRight = name.type.isEmpty() ? name.settingX : name.settingX + widthOf(silk, name.type);
+        name.settingColour = p.ink;
+        name.typeColour = p.light ? p.dim : p.paleLine; // the printed scale's colour in Graphite, the dim words' in Silver
+        return name;
+    }
+
     void Matrix::paintGrid(juce::Graphics& g)
     {
         const auto& p = skin().colours;
@@ -2889,7 +3005,7 @@ namespace coolsynth::panel
             if (y > static_cast<float>(area.getBottom()) || y + G::headHeight < static_cast<float>(area.getY()))
                 continue;
             const float middle = y + G::headHeight * 0.5f;
-            letter(g, numberFont(), p.source, "0" + juce::String(group + 1), static_cast<float>(rowX) + dotX, middle);
+            letter(g, numberFont(), gridGroupNumberColour(), "0" + juce::String(group + 1), static_cast<float>(rowX) + dotX, middle);
             const auto name = juce::String(groupNames[group]).toUpperCase();
             const auto count = (juce::String(groupCount(group)) + (group < 2 ? " of 24" : "")).toUpperCase();
             float x = static_cast<float>(rowX) + sourceX;
@@ -2928,16 +3044,18 @@ namespace coolsynth::panel
                 g.setColour(p.stripe);
                 g.fillRoundedRectangle(static_cast<float>(rowX), y, static_cast<float>(rowWidth), static_cast<float>(G::rowHeight), 4.0f);
             }
-            const auto& l = shown[static_cast<std::size_t>(row.line)];
-            if (const auto& tag = l.row.targetTag; tag.isNotEmpty())
+            if (const auto name = gridName(static_cast<int>(&row - gridRowList.data())); name.tag.isNotEmpty())
             {
-                // a long name stops short of the first column
+                // the setting whole on the knob's middle line, the type 12 over it (WP21 part 2 A); a name past the
+                // first column is still clipped short of it
                 juce::Graphics::ScopedSaveState words(g);
                 g.reduceClipRegion(juce::Rectangle<int>(0, juce::roundToInt(y), G::cellsX - 6, G::rowHeight));
-                const float middle = y + G::knobMiddle, tx = static_cast<float>(rowX) + 10.0f, w = tagWidth(tag);
+                const auto& tag = name.tag;
                 const bool plain = ! (tag.startsWith("G") || tag.startsWith("P") || tag.startsWith("F") || tag.startsWith("I"));
-                kit::drawTag(g, skin(), { tx, middle - 8.0f, w, 16.0f }, tag, tagColour(tag), plain ? std::optional<juce::Colour>(p.panel) : std::nullopt);
-                letter(g, silk, p.ink, l.target().toUpperCase(), tx + w + 8.0f, middle);
+                kit::drawTag(g, skin(), name.tagBox, tag, tagColour(tag), plain ? std::optional<juce::Colour>(p.panel) : std::nullopt);
+                letter(g, silk, name.settingColour, name.setting, name.settingX, name.settingMiddle);
+                if (name.type.isNotEmpty())
+                    letter(g, silk, name.typeColour, name.type, name.settingX, name.typeMiddle);
             }
         }
         // the cells, in their window from x 213 to the tab's right edge

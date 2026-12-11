@@ -2895,3 +2895,51 @@ public:
 };
 
 static McpHostNamesTests mcpHostNamesTests;
+
+class McpMatrixGridTests final : public juce::UnitTest
+{
+public:
+    McpMatrixGridTests() : juce::UnitTest("MCP server (0.9.6): the Matrix grid's two lines and a drag from a socket", "Tools") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("read_screen says a grid row's type over its setting; drag from a socket makes and turns a routing, one undo step");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                synth->setCurrentProgram(i);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(34, "tools/call", json(arguments))); };
+        if (! synth->getViewState().lidOpen)
+            (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+        (void) call(R"({"name":"click","arguments":{"name":"tab.matrix"}})");
+        (void) call(R"({"name":"click","arguments":{"name":"matrix.grid"}})");
+        panel->frameNow();
+        auto screen = firstText(call(R"({"name":"read_screen","arguments":{}})"));
+        expect(screen.contains("; drawn as \"LADDER\" over \"P2 CUTOFF\""), screen.fromFirstOccurrenceOf("the grid:", true, false).substring(0, 800));
+        expect(screen.contains("or drag up or down from it (adds and turns)"), "the drag said");
+        const auto dragged = firstText(call(R"({"name":"drag","arguments":{"from":"matrix.cell.Thickness.A.P2.Ladder.Cutoff","amount":0.4}})"));
+        expect(dragged.startsWith("Dragged matrix.cell.Thickness.A.P2.Ladder.Cutoff to 40 %"), dragged.substring(0, 300));
+        bool made = false;
+        for (const auto& r : synth->getModRoutings().rows())
+            made = made || (r.layer == 0 && r.targetId == "pA.p2.p1" && std::abs(r.amount - 0.4f) < 0.01f);
+        expect(made, "Thickness on A P2's cutoff at +40 %");
+        expect(synth->undo(), "one undo step");
+        made = false;
+        for (const auto& r : synth->getModRoutings().rows())
+            made = made || (r.layer == 0 && r.targetId == "pA.p2.p1" && std::abs(r.amount - 0.4f) < 0.01f);
+        expect(! made, "undone whole");
+        panel->frameNow();
+        const auto none = firstText(call(R"({"name":"drag","arguments":{"from":"matrix.cell.Warmth.A.P2.Ladder.Cutoff","amount":0.4}})"));
+        expect(none.startsWith("Nothing called"), "a knob is no socket: " + none.substring(0, 200));
+    }
+};
+
+static McpMatrixGridTests mcpMatrixGridTests;
