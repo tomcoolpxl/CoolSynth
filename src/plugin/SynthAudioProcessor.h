@@ -520,6 +520,19 @@ public:
         for it. */
     [[nodiscard]] bool openingDone() const noexcept { return openingSeen.load(std::memory_order_relaxed); }
     [[nodiscard]] bool openingShows() const noexcept { return isApp() && ! openingDone(); }
+    /** A keyboard's bend and mod wheel as the sound last heard them (0.9.5, TODO 41: the Pitch and Mod strips follow
+        them): the bend 0 to 16383 and CC 1 0 to 127, -1 before any; each with a count that rises when one arrives. The
+        panel's own strips are not counted. Any thread. */
+    struct WheelsHeard
+    {
+        int bend = -1, mod = -1;
+        std::uint32_t bends = 0, mods = 0;
+    };
+    [[nodiscard]] WheelsHeard wheelsHeard() const noexcept
+    {
+        return { heardBend.load(std::memory_order_relaxed), heardMod.load(std::memory_order_relaxed),
+                 heardBends.load(std::memory_order_relaxed), heardMods.load(std::memory_order_relaxed) };
+    }
 
     /** Rises whenever any parameter's value changes, from any thread. The panel compares it per frame. */
     [[nodiscard]] std::uint32_t parameterEpoch() const noexcept { return parameterChanges.load(std::memory_order_relaxed); }
@@ -918,6 +931,8 @@ private:
     bool computerKeysChosen = true;  // computerKeysOn
     std::atomic<double> appTempoNow { 120.0 }; // appTempo
     std::atomic<bool> openingSeen { false };   // openingDone
+    std::atomic<int> heardBend { -1 }, heardMod { -1 };          // wheelsHeard
+    std::atomic<std::uint32_t> heardBends { 0 }, heardMods { 0 };
     juce::uint32 appTempoSaved = 0;            // when the options file last took the tempo (not on every drag step)
     // The browser's preview (WP10 chunk 10): the phrase player, and the sound in work kept while a preview plays
     coolsynth::preview::PhrasePlayer phrases;

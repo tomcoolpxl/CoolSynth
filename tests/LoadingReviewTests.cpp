@@ -21,6 +21,7 @@
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/PanelEditor.h"
+#include "plugin/panel/PlayStrip.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/AccessTree.h"
 #include "plugin/panel/Board.h"
@@ -1286,7 +1287,10 @@ private:
         {
             const float words = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), worst);
             logMessage("the room line's worst case \"" + worst + "\": " + juce::String(words, 1) + " in a room of " + juce::String(room->getWidth()));
-            expect(words <= static_cast<float>(room->getWidth()), "the worst room line fits: " + juce::String(words, 1) + " of " + juce::String(room->getWidth()));
+            // since 0.9.5's SAVE (K12) the worst no longer fits whole: it is cut with an ellipsis, its words on the hint line
+            const auto drawn = coolsynth::panel::PlayStrip::roomFitted(worst, static_cast<float>(room->getWidth()));
+            expect(coolsynth::panel::widthOf(coolsynth::panel::type::silk(), drawn) <= static_cast<float>(room->getWidth()),
+                   "the worst room line fits, cut if it must: " + drawn + " (" + juce::String(words, 1) + " of " + juce::String(room->getWidth()) + ")");
         }
         synth.setCurrentProgram(presetIndex("Reese"));
         panel.frameNow();

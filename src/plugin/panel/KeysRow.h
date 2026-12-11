@@ -110,6 +110,9 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String says() const;
         /** The computer keys' letters on the keys they play (0.9.5): a note's letter, empty for none; read on each frame. */
         void setLetters(std::function<juce::String(int note)> letterOfNote);
+        /** A keyboard's wheels as the sound heard them (0.9.5, TODO 41): {bend 0 to 16383, mod 0 to 127, the bends'
+            count, the mods' count}, -1 for one not heard yet; the strips follow each new one. */
+        std::function<std::array<int, 4>()> wheels;
         /** The letter drawn on a note's key now, empty for none (tests and the MCP). */
         [[nodiscard]] juce::String letterOnKey(int note) const;
 
@@ -126,6 +129,8 @@ namespace coolsynth::panel
             [[nodiscard]] int bendValue() const noexcept;
             /** The MCP's click with a value, 0 to 1 of the travel: Pitch stays where it is set (no mouse to let go). */
             bool setFromOutside(float travel, juce::String& said) override;
+            /** A keyboard's wheel moved it (TODO 41): shown, nothing sent, no value event; not while the mouse holds it. */
+            void follow(float value);
             /** Its hint again (the bend range or the layer in view may have changed while bent). */
             void updateWords();
             void mouseDown(const juce::MouseEvent&) override;
@@ -162,5 +167,6 @@ namespace coolsynth::panel
         int shownStart = -1, shownLow = -1, shownKeys = -1;
         std::function<juce::String(int)> letters;
         juce::String lettersShown; // the letters as last drawn, one string
+        int bendsSeen = 0, modsSeen = 0; // the wheels' counts the strips last followed
     };
 }

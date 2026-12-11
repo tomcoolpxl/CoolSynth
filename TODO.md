@@ -689,7 +689,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Found on the way, not asked for: a saved sound of layer B alone still loads whole and empties A; the arp's
       Ratchet, Ratchet Chance, Accent, Rhythm, Euclidean and New Patterns are on no panel page though the README
       names them; on layer B the Layers page starts on "Copy B to A" and runs at one press; "Empty layer" cannot be
-      undone and the player has no undo; the strips do not follow a hardware wheel.
+      undone and the player has no undo; ~~the strips do not follow a hardware wheel~~ (0.9.5: "Wheels (0.9.5)").
 
 43. Faults found by the factory bank's review (`docs/research/factory-bank-faults.md`, D424), none fixed:
     - A host bounce does not wait for a library instrument that is missing or still short of memory: that layer
@@ -1171,8 +1171,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         panel; TODO 34)~~, ~~U4 (the window's size and its foot under the taskbar)~~, ~~U5 (keys by an unseen focus)~~
         (U3 and U5: "Playing without a keyboard (0.9.5)"),
         ~~U6 (solo kept with the lid closed)~~ ("First minutes (0.9.3)" and "MCP server (0.9.3)" hold them), ~~U7
-        (no tempo in the app; TODO 25, D235)~~ ("Tempo (0.9.5)"), U8 (a macro does not say what it moves), K12 (Save sound only in
-        Preferences), K15 (a missing sample file looks loaded), K16 (host parameter names repeat), ~~TODO 53 (Undo and Redo buttons)~~ (built by the editing builder).
+        (no tempo in the app; TODO 25, D235)~~ ("Tempo (0.9.5)"), ~~U8 (a macro does not say what it moves)~~, ~~K12 (Save sound only in
+        Preferences)~~ (U8: "Macros (0.9.5)", K12: "Save (0.9.5)", both "MCP server (0.9.5): a macro's targets ..."), K15 (a missing sample file looks loaded), K16 (host parameter names repeat), ~~TODO 53 (Undo and Redo buttons)~~ (built by the editing builder).
       - U9 (mouse velocity by height, unsaid), U10 (no manual link, no F1), U11 (small type, no zoom kept), U12
         (lamp colours, a lamp on every list row, the arp's OFF), U13 (things that look like controls; the glass
         click growing the window), U14 (idle knobs too faint on silver), U15 (notices over the hint line, the

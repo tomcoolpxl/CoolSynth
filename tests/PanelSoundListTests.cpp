@@ -609,7 +609,11 @@ private:
                        + room->getBounds().toString());
             expectEquals(revert->getY(), next->getY(), "the caps' top line");
             expectEquals(revert->getHeight(), next->getHeight(), "and height");
-            expect(std::abs(revert->getX() - next->getRight() - 8) <= 1, "8 after the next sound's cap: " + juce::String(revert->getX() - next->getRight()));
+            // SAVE between them since 0.9.5 (K12): Revert 8 after it
+            auto* save = map.find("play.save");
+            expect(save != nullptr && std::abs(save->getX() - next->getRight() - 8) <= 1, "SAVE 8 after the next sound's cap");
+            if (save != nullptr)
+                expect(std::abs(revert->getX() - save->getRight() - 8) <= 1, "Revert 8 after SAVE: " + juce::String(revert->getX() - save->getRight()));
             expect(std::abs(room->getX() - revert->getRight() - 8) <= 1, "the room line 8 after Revert");
         }
         synth.setCurrentProgram(presetIndex("Supersaw"));

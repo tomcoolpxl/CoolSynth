@@ -526,6 +526,14 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         if (key != juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0) && key != juce::KeyPress('y', juce::ModifierKeys::commandModifier, 0))
             return false; // never the closed list's keys under it
     }
+    // Ctrl+S (K12, 0.9.5): Save sound, in the app; a host keeps it for saving its project
+    if (key == juce::KeyPress('s', juce::ModifierKeys::commandModifier, 0))
+    {
+        if (! synth.isApp() || inHost())
+            return false;
+        panelBoard->saveSound().show();
+        return true;
+    }
     if (key == juce::KeyPress('f', juce::ModifierKeys::commandModifier, 0)) // Ctrl+F: the search field (D373)
     {
         panelBoard->focusSearch();

@@ -11,6 +11,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "plugin/PanelEditor.h"
+#include "plugin/panel/PlayStrip.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/KeysRow.h"
@@ -345,7 +346,9 @@ public:
             {
                 logMessage("the worst room line \"" + worst.toUpperCase() + "\" is " + juce::String(wideOf(worst), 1) + " wide; its room with Revert shown "
                            + juce::String(line->getWidth()) + (synth->dirtyInWork() ? " (edited)" : " (not edited)"));
-                expect(wideOf(worst) <= static_cast<float>(line->getWidth()), "the worst case fits");
+                // since 0.9.5's SAVE (K12) it may be cut with an ellipsis, its words on the hint line
+                const auto drawn = coolsynth::panel::PlayStrip::roomFitted(worst.toUpperCase(), static_cast<float>(line->getWidth()));
+                expect(wideOf(drawn) <= static_cast<float>(line->getWidth()), "the worst case fits, cut if it must: " + drawn);
             }
         }
         // the glass's layer letters by name (picture.A, picture.B; the "glass." names are its blocks)

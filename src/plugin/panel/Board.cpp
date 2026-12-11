@@ -53,6 +53,7 @@ namespace coolsynth::panel
                                                                 // Undo and Redo on the top bar (WP15, TODO 53)
                                                                 [this](bool redo) { undoStep(redo); },
                                                                 [this](bool redo) { return stepWords(redo); } });
+        play->onSave = [this] { saveSound().show(); }; // the top bar's Save (K12, 0.9.5): the box Prefs' row opens
         list = std::make_unique<SoundList>(context, model, names, changed);
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); }, changed);
         lidFace->notice = [this](const juce::String& text) { setNotice(text, 5000); };
@@ -113,6 +114,12 @@ namespace coolsynth::panel
                                              return range != nullptr ? range->load() : 2.0f;
                                          });
         typingKeys = std::make_unique<ComputerKeys>(synth.getKeyboardState(), model);
+        // the Pitch and Mod strips follow a keyboard's wheels as the sound hears them (0.9.5, TODO 41)
+        keys->wheels = [this]
+        {
+            const auto w = synth.wheelsHeard();
+            return std::array<int, 4> { w.bend, w.mod, static_cast<int>(w.bends), static_cast<int>(w.mods) };
+        };
         // the Arp and Chord box (WP10 chunk 7): over the list's panel beside the list, open over the hint line
         arps = std::make_unique<ArpBox>(context, synth, model, names,
                                         ArpBox::Actions { [this](const juce::String&, const juce::String& head, juce::Component& near)
@@ -417,7 +424,12 @@ namespace coolsynth::panel
         for (auto* at = from; at != nullptr && at != this; at = at->getParentComponent())
         {
             if (dynamic_cast<coolsynth::controls::Knob*>(at) != nullptr)
-                break; // a knob in the modulator row is its own
+            {
+                // a macro's knob lights what it moves, pointed at or turned (U8, 0.9.5); a knob in the modulator row is its own
+                if (const auto* v = at->getProperties().getVarPointer(modSourceKey()))
+                    source = static_cast<int>(*v);
+                break;
+            }
             if (const auto* v = at->getProperties().getVarPointer(modSourceKey()))
             {
                 source = static_cast<int>(*v);

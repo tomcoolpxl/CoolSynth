@@ -2813,3 +2813,40 @@ public:
 };
 
 static McpTempoAndOpeningTests mcpTempoAndOpeningTests;
+
+class McpMacrosAndSaveTests final : public juce::UnitTest
+{
+public:
+    McpMacrosAndSaveTests() : juce::UnitTest("MCP server (0.9.5): a macro's targets by hover, the top bar's Save", "Tools") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("hover on a macro says what it moves and outlines it with the lid open; play.save clicked opens Save sound");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->loadSound(SynthAudioProcessor::startSoundIndex());
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(32, "tools/call", json(arguments))); };
+        panel->frameNow();
+        if (! synth->getViewState().lidOpen)
+            (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+        const auto hovered = firstText(call(R"({"name":"hover","arguments":{"name":"macro.1"}})"));
+        expect(hovered.contains("moves A "), hovered.upToFirstOccurrenceOf("\n", false, false));
+        expect(hovered.contains("OUTLINE: "), "its targets outlined: " + hovered.upToFirstOccurrenceOf("\n", false, false));
+        (void) call(R"({"name":"hover","arguments":{"name":"nothing"}})");
+        const auto screen = firstText(call(R"({"name":"read_screen","arguments":{}})"));
+        expect(screen.contains("  play.save: button, opens Save sound"), "Save by name");
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"play.save"}})")).startsWith("Clicked"), "Save clicked by name");
+        expect(panel->board().saveSound().showing(), "the box open");
+        expect(firstText(call(R"({"name":"read_screen","arguments":{}})")).contains("SAVE SOUND"), "read_screen says it");
+        (void) call(R"({"name":"click","arguments":{"name":"escape"}})");
+    }
+};
+
+static McpMacrosAndSaveTests mcpMacrosAndSaveTests;
