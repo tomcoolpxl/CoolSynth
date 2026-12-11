@@ -506,8 +506,9 @@ public:
             expect(macro != nullptr);
             if (macro != nullptr)
             {
-                expectEquals(macro->hint(), macro->name + ": " + macro->valueText() + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot
-                                                + "right-click: menu");
+                // what it moves after its value since 0.9.5 (U8), Supersaw's Warmth moving A's cutoff
+                expect(macro->hint().startsWith(macro->name + ": " + macro->valueText() + dot + "moves A" + dot), macro->hint());
+                expect(macro->hint().endsWith(dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu"), macro->hint());
                 expect(macro->hint(true).contains("double-click: reset") && ! macro->hint(true).contains("type a value"), "its number, one meaning since WP15 bundle 6: " + macro->hint(true));
             }
             if (auto* load = board.map().find("load"))

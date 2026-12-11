@@ -992,6 +992,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     // One path for every message: the controller's, the loading gate, the engine's events, the flight recorder, the
     // keyboard's display.
     const int curve = velocityCurve(); // one curve for the whole block
+    bool fromPanel = false; // the panel's own messages (its strips): not a keyboard's wheels
     auto take = [&](const juce::MidiMessage& message, int samplePosition, bool clicked)
     {
         // A controller's knob, pad or button the setup links goes to the panel, not the sound (D211); while a control
@@ -1021,6 +1022,20 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
             // The same note again by a second route (FL Studio with a MIDI port set): it plays once (D216).
             if (duplicateNotes.isDuplicate(message, time))
                 return;
+            // a keyboard's bend and mod wheel reaching the sound: the panel's strips follow them (0.9.5, TODO 41)
+            if (! fromPanel)
+            {
+                if (message.isPitchWheel())
+                {
+                    heardBend.store(message.getPitchWheelValue(), std::memory_order_relaxed);
+                    heardBends.fetch_add(1, std::memory_order_relaxed);
+                }
+                else if (message.isController() && message.getControllerNumber() == 1)
+                {
+                    heardMod.store(message.getControllerValue(), std::memory_order_relaxed);
+                    heardMods.fetch_add(1, std::memory_order_relaxed);
+                }
+            }
         }
         if (loading && message.isNoteOn())
         {
@@ -1089,9 +1104,11 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         for (auto* queue : { &liveMidi, &panelMidi })
             queue->readAll([&](const LiveMessage& m)
             {
+                fromPanel = queue == &panelMidi;
                 const int offset = juce::jlimit(0, blockLength - 1, static_cast<int>(std::lround((m.milliseconds - windowStartMs) * rate / 1000.0)));
                 take(juce::MidiMessage(m.bytes.data(), m.size, 0.0), offset, false);
             });
+        fromPanel = false;
     }
 
     // The browser's preview phrase (WP10 chunk 10), as keys clicked on the screen are, at the last block's tempo

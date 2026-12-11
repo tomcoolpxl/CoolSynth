@@ -88,11 +88,19 @@ namespace coolsynth::panel
         /** The app owns the tempo (0.9.5, D474 A): TAP shows left of the tempo and the tempo is a value; else (a host)
             the host's tempo is shown and nothing sets it. The editor fills it; none: a host. */
         std::function<bool()> appOwnsTempo;
+        /** U8 (0.9.5): " · moves A · P2 Ladder Cutoff +40 %, B · Amp Level -10 %", what a macro (0 to 7) moves now, from
+            the routings, the largest first; empty when it moves nothing. */
+        [[nodiscard]] juce::String macroMoves(int macro) const;
+        /** The room line as it fits its room (0.9.5: SAVE takes 61 px of it): whole, else cut with an ellipsis, as the
+            hint line cuts; its whole words are on the hint line then. */
+        [[nodiscard]] static juce::String roomFitted(const juce::String& caps, float room);
         /** The home row's letters as the computer keys' layout prints them ("A S D F G H J K L"); the editor fills it. */
         std::function<juce::String()> homeRow;
         /** The opening's words (0.9.5, WP19 Part 3): its amber lead, then the rest, in the case the player reads them. */
         [[nodiscard]] juce::String openingLead() const { return "Play a note:"; }
         [[nodiscard]] juce::String openingRest() const;
+        /** Save (K12): what the top bar's Save does; the board opens Save sound. */
+        std::function<void()> onSave;
         /** Tests: TAP's clock in milliseconds; none: the computer's. */
         std::function<double()> tapClockForTesting;
         /** The opening's line on the glass's empty layer B row (0.9.5, WP19 Part 3 B), shown until the first note. */
@@ -227,6 +235,7 @@ namespace coolsynth::panel
         TextLine openingLine; // the opening's words to a screen reader and the MCP (play.opening); painted in the print
         bool openingLineShown = false;
         CapButton revert; // the sound back as loaded, shown only while it reads "(edited)" (WP10 chunk 6, D430)
+        CapButton saveCap; // Save sound (K12, 0.9.5), 8 after the sound's "›", before Revert
         bool revertShown = false;
         /** Revert shown or not: the room line after it moves, and the kept image is made again. */
         void showRevert(bool shown);

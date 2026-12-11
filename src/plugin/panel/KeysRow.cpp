@@ -486,17 +486,45 @@ namespace coolsynth::panel
         static const juce::String dots = font.getTypefacePtr() != nullptr && font.getTypefacePtr()->getNominalGlyphForCodepoint(0x2026).has_value()
                                              ? juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6")) : juce::String("...");
         auto words = text;
-        // The "mod:" list first: its first sources, then how many more
-        const juce::String mod = "mod: ";
+        // The "mod:" list first: its first sources, then how many more; a macro's "moves" list (U8) as well, whose every
+        // target has one dot of its own ("A · P2 Ladder Cutoff +40 %"), so its end is the dot after the last one's
+        auto mod = juce::String("mod: ");
         int at = -1;
-        if (words.startsWith(mod))
-            at = 0;
-        else if (const int i = words.indexOf(dot + mod); i >= 0)
-            at = i + dot.length();
+        bool targets = false;
+        for (const auto& list : { juce::String("mod: "), juce::String("moves ") })
+        {
+            if (words.startsWith(list))
+                at = 0;
+            else if (const int i = words.indexOf(dot + list); i >= 0)
+                at = i + dot.length();
+            if (at >= 0)
+            {
+                mod = list;
+                targets = list == "moves ";
+                break;
+            }
+        }
         if (at >= 0)
         {
             const int from = at + mod.length();
-            const int end = words.indexOf(from, dot);
+            int end = words.indexOf(from, dot);
+            if (targets) // past each target's own dot: the list ends at the next dot that follows no ", "
+            {
+                int entry = from;
+                end = -1;
+                for (int own = words.indexOf(entry, dot); own >= 0; own = words.indexOf(entry, dot))
+                {
+                    const int after = own + dot.length();
+                    const int comma = words.indexOf(after, ", "), next = words.indexOf(after, dot);
+                    if (comma >= 0 && (next < 0 || comma < next))
+                    {
+                        entry = comma + 2;
+                        continue;
+                    }
+                    end = next;
+                    break;
+                }
+            }
             const auto head = words.substring(0, from);
             const auto tail = end < 0 ? juce::String() : words.substring(end);
             const auto sources = juce::StringArray::fromTokens(words.substring(from, end < 0 ? words.length() : end), ",", "");
@@ -584,6 +612,18 @@ namespace coolsynth::panel
             updateWords();
             owner.repaints().ask(*this);
         }
+    }
+
+    void KeysRow::Strip::follow(float v)
+    {
+        if (isMouseButtonDown())
+            return; // the player's hand has it
+        v = pitch ? juce::jlimit(-1.0f, 1.0f, v) : juce::jlimit(0.0f, 1.0f, v);
+        if (v == shown)
+            return;
+        shown = v;
+        updateWords();
+        owner.repaints().ask(*this);
     }
 
     int KeysRow::Strip::bendValue() const noexcept { return juce::jlimit(0, 16383, 8192 + juce::roundToInt(shown * 8191.0f)); }
@@ -816,6 +856,23 @@ namespace coolsynth::panel
             {
                 lettersShown = now;
                 keys->repaint();
+            }
+        }
+        // a keyboard's wheels: the strips follow each new move (0.9.5, TODO 41)
+        if (wheels && strips[0] != nullptr && strips[1] != nullptr)
+        {
+            const auto w = wheels();
+            if (w[2] != bendsSeen)
+            {
+                bendsSeen = w[2];
+                if (w[0] >= 0)
+                    strips[0]->follow(static_cast<float>(w[0] - 8192) / (w[0] >= 8192 ? 8191.0f : 8192.0f));
+            }
+            if (w[3] != modsSeen)
+            {
+                modsSeen = w[3];
+                if (w[1] >= 0)
+                    strips[1]->follow(static_cast<float>(w[1]) / 127.0f);
             }
         }
         // while bent, the hint follows the bend range and the layer in view (D414)

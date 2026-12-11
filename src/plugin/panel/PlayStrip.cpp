@@ -7,11 +7,13 @@
 #include <limits>
 
 #include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Drag.h"
+#include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Trace.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/Part.h"
@@ -39,7 +41,9 @@ namespace coolsynth::panel
         const juce::Rectangle<float> previousArea { 151.0f, barTop, 22.0f, barHeight };
         const juce::Rectangle<float> nameArea { 181.0f, barTop, 230.0f, barHeight };
         const juce::Rectangle<float> nextArea { 419.0f, barTop, 22.0f, barHeight };
-        constexpr float roomX = 449.0f;
+        // Save (0.9.5, K12): the bar's cap 8 after "›", always shown; Revert and the room line after it (roomX)
+        float saveRight();
+        float roomStart();
         // the drawing's Arp cap, 60 wide, 8 before the tempo (WP10 chunk 7): it switches the arp the Arp and Chord box edits
         constexpr float arpWidth = 60.0f, tempoWidth = 85.0f;
         const juce::Rectangle<float> prefsArea { 1204.0f, barTop, 59.0f, barHeight };
@@ -77,14 +81,22 @@ namespace coolsynth::panel
         constexpr float tapWidth = 45.0f;
         juce::Rectangle<float> tapArea() { return { tempoArea().getX() - barGap - tapWidth, barTop, tapWidth, barHeight }; }
         float beforeArp(bool tap) { return (tap ? tapArea() : tempoArea()).getX(); }
-        juce::Rectangle<float> roomArea(bool tap) { return { roomX, barTop, beforeArp(tap) - barGap - arpWidth - barGap - roomX, barHeight }; }
+        juce::Rectangle<float> roomArea(bool tap) { return { roomStart(), barTop, beforeArp(tap) - barGap - arpWidth - barGap - roomStart(), barHeight }; }
         juce::Rectangle<float> arpArea(bool tap) { return { beforeArp(tap) - barGap - arpWidth, barTop, arpWidth, barHeight }; }
         // Revert (WP10 chunk 6, D430): the bar's cap 8 after "›", .cap2's 1 px edges and 11 inside them; the room line
         // after it then, the bar's gap on
+        // Save (K12, 0.9.5) as Revert is, 8 after "›" and always there, so it does not move when Revert comes
+        juce::Rectangle<float> saveArea()
+        {
+            static const float w = std::ceil(2.0f + 22.0f + widthOf(type::cap(), "SAVE"));
+            return { nextArea.getRight() + barGap, barTop, w, barHeight };
+        }
+        float saveRight() { return saveArea().getRight(); }
+        float roomStart() { return saveRight() + barGap; }
         juce::Rectangle<float> revertArea()
         {
             static const float w = std::ceil(2.0f + 22.0f + widthOf(type::cap(), "REVERT"));
-            return { nextArea.getRight() + barGap, barTop, w, barHeight };
+            return { saveRight() + barGap, barTop, w, barHeight };
         }
         // The glass (.gx) in its section (y 47 to 180, its rule at 179): 1246 wide, ending on the panel's right line 1263
         // with Prefs, the lid's button and the rows (D406)
@@ -500,6 +512,7 @@ namespace coolsynth::panel
           arp(skin(), repaints(), "Arp", true),
           tap(skin(), repaints(), "Tap", false),
           revert(skin(), repaints(), "Revert", false),
+          saveCap(skin(), repaints(), "Save", false),
           undoCap(skin(), repaints(), "Undo", false),
           redoCap(skin(), repaints(), "Redo", false),
           name(repaints(), [this] { return nameShown(); },
@@ -528,7 +541,10 @@ namespace coolsynth::panel
                    triangle(g, skin().colours.wellUnit, { 11.0f + w + 6.0f + 4.67f, inBar }, 10.0f, true);
                }),
           room(repaints(), [this] { return roomNow(); },
-               [this](juce::Graphics& g, const juce::String& text) { letterCaps(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, inBar); }),
+               [this](juce::Graphics& g, const juce::String& text)
+               {
+                   letterCaps(g, type::silk(), skin().colours.dim, roomFitted(text.toUpperCase(), static_cast<float>(room.getWidth())), 0.0f, inBar);
+               }),
           tempo(skin(), repaints(),
                 TempoWell::Source { [this] { return appOwnsTempo && appOwnsTempo() ? synth.appTempo() : static_cast<double>(synth.tempoBpm()); },
                                     [this] { return appOwnsTempo && appOwnsTempo(); },
@@ -584,7 +600,14 @@ namespace coolsynth::panel
         name.setHint([this] { return "Sound: " + nameShown() + dot + "click: browser"; }); // WP11's packages 9 and 10
         // a click on the sound's name opens the sound browser (D427, WP10 chunk 8)
         name.setOnClick([this] { if (actions.openBrowser) actions.openBrowser(); });
-        room.setHint([] { return "Room" + dot + "kind" + dot + "layers"; });
+        room.setHint([this]
+        {
+            // its whole words when the line is cut (0.9.5)
+            const auto caps = room.text().toUpperCase();
+            if (roomFitted(caps, static_cast<float>(room.getWidth())) != caps)
+                return room.text();
+            return "Room" + dot + "kind" + dot + "layers";
+        });
         voices.setHint([this] { return "Voices: " + juce::String(synth.voicesPlaying()) + "/" + juce::String(synth.voiceLimit()); });
         load.setHint([this]
         {
@@ -649,6 +672,11 @@ namespace coolsynth::panel
         };
         revert.setBounds(whole(revertArea()));
         addChildComponent(revert);
+        // Save (K12, 0.9.5): opens Save sound, as Prefs' row and Ctrl+S in the app do
+        saveCap.onClick = [this] { if (onSave) onSave(); };
+        saveCap.setHelpText("Save sound" + dot + "click");
+        saveCap.setBounds(whole(saveArea()));
+        addAndMakeVisible(saveCap);
         // Undo and Redo (WP15, TODO 53): a click takes the step back or does it again and names it on the hint line, as
         // Ctrl+Z and Ctrl+Y do; dim with none
         for (auto* b : { &undoCap, &redoCap })
@@ -741,6 +769,10 @@ namespace coolsynth::panel
                    "takes it back)" + (revertShown ? juce::String() : juce::String(", shown only while the sound reads (edited)"));
         });
         map.add("sound.next", next, [] { return juce::String("button, the sound after"); });
+        map.add("play.save", saveCap, [this]
+        {
+            return "button, opens Save sound (saveSound.*)" + juce::String(tapShown ? ", as Ctrl+S does" : "");
+        });
         map.add("sound.room", room, [this] { return "display, " + room.text(); });
         map.add("tempo", tempo, [this] { return (tempo.settableNow() ? "value, " : "display, ") + tempo.textNow() + " BPM"; });
         map.add("play.tap", tap, [this]
@@ -1025,9 +1057,13 @@ namespace coolsynth::panel
             freeShown[static_cast<std::size_t>(i)] = free;
             if (free && p != nullptr) // D444: the Free knob's line starts with its printed word, "Free · Macro 6: 50 %"
                 k.describe = [i, p] { return "Free" + dot + "Macro " + juce::String(i + 1) + ": " + p->getCurrentValueAsText(); };
+            else if (p != nullptr) // U8 (0.9.5): its name and value, then what it moves, "moves A · P2 Ladder Cutoff +40 %"
+                k.describe = [this, i, p, &k] { return k.name + ": " + p->getCurrentValueAsText() + macroMoves(i); };
             else
                 k.describe = nullptr;
             k.bind(p);
+            // pointing at it or turning it lights what it moves, as its name does (U8, WP15 E14)
+            k.getProperties().set(modSourceKey(), static_cast<int>(coolsynth::synth::v3::macroSource(i)));
         }
         placeMacroNames();
         const auto part = model.part() == 1 ? pv::Part::b : pv::Part::a;
@@ -1586,12 +1622,47 @@ namespace coolsynth::panel
                + " or the list below";
     }
 
+    juce::String PlayStrip::roomFitted(const juce::String& caps, float room)
+    {
+        if (caps.isEmpty() || widthOf(type::silk(), caps) <= room)
+            return caps;
+        return HintLine::fitted(caps, type::silk(), room);
+    }
+
+    juce::String PlayStrip::macroMoves(int macro) const
+    {
+        // U8 (WP15): each target from the routings, the largest first, "A · P2 Ladder Cutoff +40 %": its layer, then the
+        // slot, its type and the setting as the Matrix draws the target, then the amount; the hint line cuts the list as
+        // it cuts "mod:" (HintLine::fitted)
+        std::vector<coolsynth::ui::RoutingRow> rows;
+        for (const auto& row : synth.getModRoutings().rows())
+            if (row.source == static_cast<int>(coolsynth::synth::v3::macroSource(macro)) && ! row.stale && ! row.bypassed
+                && std::abs(row.amount) > 1.0e-6f && row.targetName.isNotEmpty())
+                rows.push_back(row);
+        if (rows.empty())
+            return {};
+        std::stable_sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return std::abs(a.amount) > std::abs(b.amount); });
+        juce::StringArray targets;
+        for (const auto& row : rows)
+        {
+            const auto owner = row.targetName.upToFirstOccurrenceOf(dot, false, false);
+            auto what = (row.targetTag + " " + row.targetType + " " + row.targetSetting).trim();
+            while (what.contains("  "))
+                what = what.replace("  ", " ");
+            if (what.isEmpty())
+                what = row.targetName.fromFirstOccurrenceOf(dot, false, false).replace(dot, " ");
+            targets.add(owner + dot + what + " " + coolsynth::parameters::v3::routingAmountText(row.amount));
+        }
+        return dot + "moves " + targets.joinIntoString(", ");
+    }
+
     void PlayStrip::showTap(bool shown)
     {
         if (shown == tapShown)
             return;
         tapShown = shown;
         tap.setVisible(shown);
+        saveCap.setHelpText("Save sound" + dot + (shown ? "click or Ctrl+S" : "click")); // Ctrl+S is the app's (a host saves its project)
         arp.setBounds(whole(arpArea(tapShown)));
         auto line = roomArea(tapShown);
         if (revertShown)
@@ -1698,6 +1769,7 @@ namespace coolsynth::panel
         undoCap.paintStill(g, undoArea());
         redoCap.paintStill(g, redoArea());
         arp.paintStill(g, arpArea(tapShown));
+        saveCap.paintStill(g, saveArea());
         if (tapShown)
             tap.paintStill(g, tapArea());
         if (revertShown)
