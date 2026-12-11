@@ -6,7 +6,8 @@ room = Basement
 kind = Bass
 # The squelch: the TB-303 generator (D242), the 303's voice from its own envelope and filter, an octave
 # down. Notes at velocity 100 or more are accented (louder, the filter swept higher); overlapping notes
-# slide, at the 303's 22 ms.
+# slide, at the 303's 22 ms. As on the 303, an accented note's filter falls in 200 ms whatever Decay says:
+# Decay is heard on notes played under velocity 100 (at 80, Decay full up keeps a note brighter for longer).
 g1 = TB-303 cutoff=520 res=0.85 envmod=0.6 decay=380 accent=0.8 oct=-1 level=0.9
 p1 = Off
 env1 = attack=0 decay=200 sustain=1 release=8
@@ -15,7 +16,8 @@ play = mode=legato
 i1 = Drive amount=0.3 mix=0.7
 mix = level=-10.5
 master = 2.5
-# Macros: Cutoff, Squelch (resonance and env mod), Decay, Wobble (an LFO on the cutoff)
+# Macros: Cutoff, Squelch (resonance and env mod), Decay (unaccented notes, under velocity 100), Wobble (an LFO
+# on the cutoff)
 macros = names=Cutoff,Squelch,Decay,Wobble
 mod = src=macro1 dst=g1.cutoff amount=0.3
 mod = src=macro2 dst=g1.res amount=0.15
@@ -141,6 +143,7 @@ kind = Texture & FX
 # No oscillator at all: the ladder sings at full resonance from its own noise floor while a
 # slow global saw LFO drags its cutoff up, into a long, overdriven echo.
 g1 = Off
+g3 = VA shape=saw level=0
 p1 = Ladder cutoff=500 res=1 key=0 drive=6
 env1 = attack=40 decay=500 sustain=1 release=1500
 glfo1 = shape=sawUp sync=off rate=0.1 retrigger=on
@@ -154,8 +157,8 @@ master = 0
 # Macros (drafted 2026-11-15 for the user's review, D177): Scream, Snarl, Fade, Wail
 macros = names=Scream,Snarl,Fade,Wail
 mod = src=macro1 dst=p1.cutoff amount=0.1
-mod = src=macro2 dst=p1.drive amount=0.35
-mod = src=macro3 dst=env1.time amount=0.3
+mod = src=macro2 dst=p1.fm amount=0.5
+mod = src=macro3 dst=env1.time amount=0.6
 mod = src=lfo1 dst=p1.cutoff amount=0.04 via=macro4
 mod = src=macro4 dst=lfo1.rate amount=0.35
 # Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)

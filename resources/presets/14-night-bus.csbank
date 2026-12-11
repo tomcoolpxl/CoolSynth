@@ -85,6 +85,7 @@ p1 = Drive drive=14 curve=tube tone=0.45 mix=1
 p2 = Ladder cutoff=650 res=0.25 key=0.3 bass=0.6
 env1 = attack=2 decay=500 sustain=0.8 release=150 velocity=0.3
 env2 = attack=1 decay=260 sustain=0.2 release=150
+env3 = attack=0.5 decay=120 sustain=0 release=50
 voice = env2ToP1=0 glide=40
 play = mode=legato
 mod = src=env2 dst=p2.cutoff amount=0.18
@@ -92,12 +93,13 @@ i1 = Pitch pitch=12 mix=0 window=25 character=0.7
 i2 = Compressor amount=0.35
 mix = level=-4.5
 master = 0
-macros = names=Bright,Rip,Glide,Growl
+macros = names=Bright,Rip,Scoop,Growl
 mod = src=macro1 dst=p2.cutoff amount=0.15
 mod = src=macro2 dst=p1.drive amount=0.35
 mod = src=macro2 dst=p1.tone amount=0.3
 mod = src=macro2 dst=p2.cutoff amount=0.1
 mod = src=macro4 dst=p2.res amount=0.3
+mod = src=env3 dst=pitch amount=-0.25 via=macro3
 fx = src=macro2 dst=i1.mix amount=0.45
 
 [Square Grit]
@@ -109,6 +111,7 @@ kind = Bass
 g1 = VA shape=pulse pw=0.5 oct=-1 rand=0 level=0.8
 p1 = Drive drive=26 curve=hard tone=0.6 mix=1
 p2 = Ladder cutoff=950 res=0.2 key=0.3 bass=0.7
+p3 = Crusher bits=16 rate=48000 mix=0
 env1 = attack=1 decay=420 sustain=0.6 release=110 velocity=0.4
 env2 = attack=1 decay=180 sustain=0.1 release=100
 voice = env2ToP1=0 glide=12
@@ -122,7 +125,9 @@ mix = level=-8
 master = 0
 macros = names=Bright,Grit,Length,Under
 mod = src=macro1 dst=p2.cutoff amount=0.15
-mod = src=macro2 dst=p1.drive amount=0.3
+mod = src=macro2 dst=p3.mix amount=1
+mod = src=macro2 dst=p3.rate amount=-0.45
+mod = src=macro2 dst=p3.bits amount=-0.4
 mod = src=macro3 dst=env1.time amount=0.4
 fx = src=macro4 dst=i1.mix amount=0.35
 
@@ -168,6 +173,8 @@ i2 = LoFi wow=0 flutter=0 bits=12 rate=32000 bandwidth=0.9 mix=0.6
 i3 = Pitch pitch=12 mix=0.18 window=30 character=0.3
 mix = level=-8
 b.g1 = Sample sample=violins style=sustain loop=on level=0.9
+b.g2 = Sample sample=violins style=sustain loop=on level=0
+b.g3 = Sample sample=violins style=sustain loop=on level=0
 b.p1 = Off
 b.env1 = attack=80 decay=1 sustain=1 release=900 velocity=0
 b.voice = env2ToP1=0
@@ -182,6 +189,8 @@ fx = src=macro2 dst=i1.amount amount=0.2
 fx = src=macro2 dst=i2.mix amount=0.3
 fx = src=macro3 dst=i3.mix amount=0.35
 b.mod = src=macro4 dst=g1.level amount=0.5
+b.mod = src=macro4 dst=g2.level amount=1
+b.mod = src=macro4 dst=g3.level amount=1
 
 [Pirate Radio]
 room = Night Bus

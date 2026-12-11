@@ -1047,21 +1047,31 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     the bank or the code:
     - The inits' runs (2026-12-06): "V3 bank files" 82 s, "Determinism" 601 s, the click run over all 209 sounds
       1418 s, 0 failures; the app's full suite and the engine's were not run (the scope's cut).
-    - Pure Sub's second knob, named "-" (D454, D424's rule; `factory-bank-fixes.md` "Not repaired"). Measured, not
-      applied: Punch, a pitch envelope through env3 (`build/sound-work/macros/patches.py`, `final.txt`).
-    - The eight knobs `factory-bank-fixes.md` left unrepaired (near 262 to 281) and the weak ones of "Other knobs
+    - ~~Pure Sub's second knob, named "-" (D454, D424's rule; `factory-bank-fixes.md` "Not repaired"). Measured, not
+      applied: Punch, a pitch envelope through env3 (`build/sound-work/macros/patches.py`, `final.txt`).~~ In the
+      bank since 0.9.4, measured again on that day's tree with the same figures (`docs/design/sound-work/README.md`).
+    - ~~The eight knobs `factory-bank-fixes.md` left unrepaired (near 262 to 281) and the weak ones of "Other knobs
       that do almost nothing" (near 295 to 302), D454. Measured by an agent, not applied: 17 repairs, each 0 samples
       different at rest, within 4 dB at 1, no new click; ten of the weak ones work already (figures in
-      `build/sound-work/macros/final.txt`). The paper's Drive insert for Basic Wavetable's Grit is never sample-exact
-      at rest (its 2x filters run at mix 0); Buzz Drop's Glide would need glide time as a modulation destination
-      (an engine change), else Scoop. Some old lines occur in several sounds of a file: apply block by block.
-    - Acid's comment: a note at velocity 100 or more is always accented, so Decay is not heard
-      (`factory-bank-faults.md` near 156 to 159).
-    - Grain's first grain (D423, `REVISIT.md` "Latency"): D423 kept it as built and parked a faster one for the
-      user's ear; not looked at again.
-    - TODO 43's two: a host's bounce waits for a library instrument still loading or short of memory, by the option
+      `build/sound-work/macros/final.txt`).~~ The 17 are in the bank since 0.9.4, each figure the same on that
+      day's tree. As measured: the paper's Drive insert for Basic Wavetable's Grit is never sample-exact
+      at rest (its 2x filters run at mix 0), so Grit drives the ladder; Buzz Drop's Glide became Scoop, as glide
+      time is no modulation destination (an engine change).
+    - ~~Acid's comment: a note at velocity 100 or more is always accented, so Decay is not heard
+      (`factory-bank-faults.md` near 156 to 159).~~ The bank's comment says so since 0.9.4; measured that day: at
+      110 Decay changes nothing to the bit, at 80 full up lifts the centroid 235 to 445 Hz.
+    - ~~Grain's first grain (D423, `REVISIT.md` "Latency"): D423 kept it as built and parked a faster one for the
+      user's ear; not looked at again.~~ A note's cloud starts full since 0.9.4 (engine 8c58a87): a tenth of its
+      level after 0.6 ms in the app, was 10.7.
+    - ~~TODO 43's two: a host's bounce waits for a library instrument still loading or short of memory, by the option
       that leaves D155 and D162 as they are (`factory-bank-faults.md` near 176 to 186); the renderer prints
-      `memoryReport().problem` instead of "not installed" (`tools/RenderPreset.cpp` near 260).
+      `memoryReport().problem` instead of "not installed" (`tools/RenderPreset.cpp` near 260).~~ Since 0.9.4 a
+      bounce waits up to a minute, as the renderer, for an instrument still loading or waiting for room (was 10 s);
+      one marked missing because it never fits the planned memory still bounces silent (`REVISIT.md`). The
+      renderer names the library's reason: not installed (with the folder), or the size against the memory.
+    - For the 303 and 808 sessions: engine 8c58a87 changes how a Grain generator starts a note
+      (`GrainGenerator.h`), nothing else.
+      - Neither CoolSynth 303 nor 808 plays a Grain generator, so their sound cannot change; moving the pointer is safe.
     - The library's channels and loud one-shot ends (D426, D454; `factory-bank-faults.md` 72 to 110, TODO 48's
       last-but-two bullet). An agent's rules, ready to port to `tools/PackLibrary.cpp`, measured, nothing packed:
       `build/sound-work/library/` (`align_rule.py`, `align_results.txt`, `zone_fade2.py`,
@@ -1200,6 +1210,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         room of 252 while Revert shows, and is cut. Solo takes the layer mode's place, so it adds nothing.
       - With the library missing, the closed lid's sound-list row of a saved sound that needs it is not greyed,
         while its My sounds row in the browser is; whether factory sounds grey on the closed lid was not checked.
+    - Found by the 0.9.4 sound builder, not built:
+      - A generator at level 0 counts as an engine pill: Siren's Snarl (0.9.4) needs a silent saw in G3 to shake
+        its ladder, so the browser names it VA where it said Filter ("Engine pills" updated to VA). A pill rule
+        that skips a generator heard only through modulation would give Filter back.
 63. The cut for 0.9.2 (the user, 2026-12-06: "get this 0.9.2 with the UX UI repairs out fairly quickly ... park
     the more and more into the stuff for later"; D468). 0.9.1 was stopped before it was public.
     - In 0.9.2, and nothing more: loading (built), item 61's E1 to E8 (built), the Matrix as picked (D464, D465),
@@ -1222,9 +1236,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       park it for now"; before that: "no need for full audio tests. only ui work"):
       - No click run over every sound, no bank-wide guard, no engine suite and no determinism run for the UI and
         UX repairs; a bundle runs the groups it touches.
-      - Succession 808 since it plays the 808 (D466): 10 clicks, one at each note start, loudest -44.6 dBFS above
+      - ~~Succession 808 since it plays the 808 (D466): 10 clicks, one at each note start, loudest -44.6 dBFS above
         3 kHz, low band 16.6 %. Read as the strike's own attack (808 Kit: 3 at -39.9), not checked by ear or
-        against the engine's own 808. The test's table entry is updated to these numbers, which only records them.
+        against the engine's own 808. The test's table entry is updated to these numbers, which only records them.~~
+        Looked at for 0.9.4 (`build\sound-094\succession.py`): the strike's own attack, not a fault. One flag at
+        every hit, from rest as on a drum still ringing, above 3 kHz -35.3 dBFS in its first 5 ms either way (34.1
+        to 35.3 ringing); 808 Kit's bass drum, the engine's own 808, is flagged at every hit too and louder, -29.6.
       - The determinism group was stopped mid-run on the 0.9.1 bundle and has no result.
       - To do when the click work is taken up: the click run over all 209 sounds, the bank-wide guard, the
         determinism group and the engine's suite, once, on the tree of that day; a look at Succession 808's strike.

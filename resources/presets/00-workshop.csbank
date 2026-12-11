@@ -120,7 +120,8 @@ master = 0
 # Macros (drafted 2026-11-15 for the user's review, D177): Mellow, Grit, Tail, Scan
 macros = names=Mellow,Grit,Tail,Scan
 mod = src=macro1 dst=g1.pos amount=-0.35
-mod = src=macro2 dst=p1.drive amount=0.35
+mod = src=macro2 dst=p1.drive amount=1
+mod = src=macro2 dst=vca amount=-0.6
 mod = src=macro3 dst=env1.time amount=0.75
 mod = src=lfo1 dst=g1.pos amount=0.08 via=macro4
 mod = src=macro4 dst=lfo1.rate amount=-0.25
@@ -167,7 +168,7 @@ p1 = Ladder cutoff=20000 res=0 key=0 bass=0
 env1 = attack=2 decay=300 sustain=1 release=300
 voice = env2ToP1=0
 mix = level=-2.5
-master = 0
+master = -0.5
 
 [Basic FM4]
 room = Workshop

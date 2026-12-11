@@ -59,6 +59,7 @@ g2 = VA shape=saw fine=3 level=0.75
 p1 = Ladder cutoff=650 res=0.15 key=0.5 bass=0.6
 env1 = attack=25 decay=450 sustain=0.85 release=280 velocity=0.6
 env2 = attack=70 decay=650 sustain=0.4 release=300
+env3 = attack=700 decay=1 sustain=1 release=5000
 voice = env2ToP1=0.36 velToP1=0.1 drift=3
 play = voices=8
 i1 = Reverb size=0.45 damping=0.55 mix=0.12
@@ -70,6 +71,8 @@ mod = src=macro1 dst=p1.cutoff amount=0.15
 mod = src=env2 dst=p1.cutoff amount=0.15 via=macro2
 mod = src=macro3 dst=env1.time amount=0.3
 mod = src=macro3 dst=env2.time amount=0.3
+mod = src=macro3 dst=vca amount=-1
+mod = src=env3 dst=vca amount=1 via=macro3
 mod = src=lfo1 dst=pitch amount=0.005 via=macro4
 mod = src=macro4 dst=lfo1.rate amount=0.35
 
@@ -91,8 +94,8 @@ macros = names=Sheen,Ensemble,Swell,Vibrato
 mod = src=macro1 dst=p1.cutoff amount=0.15
 mod = src=macro2 dst=g1.pitch amount=-0.0008
 mod = src=macro2 dst=g2.pitch amount=0.0008
-mod = src=macro3 dst=env1.time amount=0.25
-mod = src=macro3 dst=env2.time amount=0.25
+mod = src=macro3 dst=env1.time amount=0.5
+mod = src=macro3 dst=env2.time amount=0.5
 mod = src=lfo1 dst=pitch amount=0.004 via=macro4
 mod = src=macro4 dst=lfo1.rate amount=0.3
 # Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
@@ -118,7 +121,7 @@ mod = src=macro2 dst=p1.drive amount=0.6
 mod = src=macro2 dst=p1.res amount=0.3
 mod = src=macro3 dst=env1.time amount=0.3
 mod = src=macro3 dst=env2.time amount=0.3
-mod = src=lfo1 dst=p1.cutoff amount=0.06 via=macro4
+mod = src=lfo1 dst=p1.cutoff amount=0.2 via=macro4
 mod = src=macro4 dst=lfo1.rate amount=0.25
 
 [Clav Keys]

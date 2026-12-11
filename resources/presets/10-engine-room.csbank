@@ -6,14 +6,16 @@ kind = Bass
 g1 = VA shape=sine level=0.9
 p1 = Off
 env1 = attack=2 decay=80 sustain=1 release=60 velocity=0.3
+env3 = attack=0.5 decay=100 sustain=0 release=60 decayCurve=-0.7
 voice = env2ToP1=0
 play = mode=legato
 i1 = Drive amount=0.6 mix=0.6
 mix = level=-8.5
 master = -9.5
-# Macros (drafted 2026-11-15 for the user's review, D177): Edge, (none), Release, Vibrato
-macros = names=Edge,-,Release,Vibrato
+# Macros (drafted 2026-11-15 for the user's review, D177): Edge, Punch, Release, Vibrato
+macros = names=Edge,Punch,Release,Vibrato
 mod = src=macro1 dst=g1.shape amount=0.3
+mod = src=env3 dst=pitch amount=0.25 via=macro2
 mod = src=macro3 dst=env1.time amount=0.5
 mod = src=lfo1 dst=pitch amount=0.004 via=macro4
 mod = src=macro4 dst=lfo1.rate amount=0.36
