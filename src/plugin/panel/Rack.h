@@ -388,6 +388,11 @@ namespace coolsynth::panel
         /** A modulation's ring on a knob set at `value`: up from the value, or both ways (D420, D425) when its source
             runs both ways and its curve is not Unipolar, or its Via source runs both ways. */
         [[nodiscard]] kit::Ring ringOf(const coolsynth::ui::RoutingRow&, float value) const;
+        /** Where a knob set at `value` (0 to 1 of its travel) lands when a routing adds `offset` (the source's value
+            times the amount) as the engine adds it there (0.9.7, WP23): Pan and the Amp's Pan in -1 to 1, LFO 1 and 2
+            Rate 4 octaves an amount of 1, the Amp's Level the voice's gain 1 + offset held in 0 to 1 (never up); every
+            other setting in its own 0 to 1 travel. */
+        [[nodiscard]] float travelMovedBy(const coolsynth::ui::RoutingRow&, float value, float offset) const;
         [[nodiscard]] static bool runsBothWays(const coolsynth::ui::RoutingRow&);
         /** A knob's ring `ring` as its row is now: while the knob's ring is dragged its rings keep the order they had at
             the press (D425), else shownOn's. None past its rings. */

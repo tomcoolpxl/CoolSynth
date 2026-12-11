@@ -4086,10 +4086,36 @@ namespace coolsynth::panel
         return (both(row.source) && row.curve != static_cast<int>(sv3::ModCurve::unipolar)) || (row.via > 0 && both(row.via));
     }
 
+    float Rack::travelMovedBy(const RoutingRow& row, float value, float offset) const
+    {
+        // what the engine adds at the destination (ModMatrix.h addToDestination, Voice.cpp, Modulation.h buildSlotParams)
+        // in the knob's travel. A slot's own setting and an effect's take the offset in their 0 to 1 travel; the rest are
+        // the engine's own units.
+        const auto field = row.targetId.fromLastOccurrenceOf(".", false, false);
+        auto* p = row.targetId.isNotEmpty() ? parameter(row.targetId) : nullptr;
+        if (p != nullptr && row.kind == RoutingRow::Kind::matrix)
+        {
+            const auto range = p->getNormalisableRange();
+            const float plain = p->convertFrom0to1(value);
+            const auto travelOf = [&](float units) { return range.convertTo0to1(juce::jlimit(range.start, range.end, units)); };
+            if (field == "pan") // a source's and the Amp's Pan: the offset in -1 to 1, the knob's whole travel 2 of it
+                return juce::jlimit(0.0f, 1.0f, value + 0.5f * offset);
+            if (field == "rate" && row.targetId.contains(".lfo")) // LFO 1 and 2 Rate: 4 octaves an amount of 1, held to 8
+                return travelOf(plain * std::exp2(juce::jlimit(-8.0f, 8.0f, offset * sv3::matrixRateOctaves)));
+            if (row.targetId.endsWith(".mix.level")) // the Amp's Level: the voice's gain 1 plus the offset, held in 0 to 1
+            {
+                const float gain = juce::jlimit(0.0f, 1.0f, 1.0f + offset);
+                return gain <= 0.0f ? 0.0f : travelOf(plain + juce::Decibels::gainToDecibels(gain));
+            }
+        }
+        return juce::jlimit(0.0f, 1.0f, value + offset);
+    }
+
     kit::Ring Rack::ringOf(const RoutingRow& row, float value) const
     {
-        const float to = juce::jlimit(0.0f, 1.0f, value + row.amount);
-        const float from = runsBothWays(row) ? juce::jlimit(0.0f, 1.0f, value - row.amount) : value;
+        // as far as the engine really moves the setting: the source's whole swing times the amount (0.9.7, WP23)
+        const float to = travelMovedBy(row, value, row.amount);
+        const float from = runsBothWays(row) ? travelMovedBy(row, value, -row.amount) : value;
         // a routing bypassed in the Matrix draws pale, as the Matrix draws its bypassed line (its bypassedOpacity, 0.4;
         // TODO 62): kept in view and in its place, but plainly not moving the knob
         const auto colour = sourceColour(row.source);

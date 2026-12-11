@@ -61,7 +61,11 @@ namespace coolsynth::panel
             bool midLine = false;          // the dashed middle of a source that goes both ways
             std::vector<float> steps;      // the step sequencer's sixteen, -1 to 1
             float stepWidth = 0.0f;
-            bool operator==(const Shape& o) const { return line == o.line && midLine == o.midLine && steps == o.steps && stepWidth == o.stepWidth; }
+            int stepsPlayed = 16;          // its Length: the steps from here on are not played, drawn pale (0.9.7)
+            bool operator==(const Shape& o) const
+            {
+                return line == o.line && midLine == o.midLine && steps == o.steps && stepWidth == o.stepWidth && stepsPlayed == o.stepsPlayed;
+            }
         };
 
         /** Where the mark is now: none, a dot on the shape, a line at a value (from `from` to `to` across), or the lit step. */
