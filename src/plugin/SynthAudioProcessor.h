@@ -75,9 +75,10 @@ public:
     // The factory bank as host programs, named "Room: Preset", and after them one entry for a sound of the player's own
     // ("My sounds: <name>"), which the host's preset field shows while one plays (0.9.3); choosing it in the host loads nothing.
     int getNumPrograms() override;
-    /** The sound a new CoolSynth starts with, the user's choice (D193: Contact; D212: Main Stage's Reese), and its
-        program number (-1 if gone). Reset the sound comes back to it. */
-    static constexpr char startSoundName[] = "Reese";
+    /** The sound a new CoolSynth starts with, the user's choice (D193: Contact; D212: Main Stage's Reese; 0.9.5, D474:
+        Atelier's Quill Tines, a keys sound that speaks at once where the computer keys play), and its program number (-1
+        if gone). Reset the sound comes back to it. The programs' numbers stay (K17). */
+    static constexpr char startSoundName[] = "Quill Tines";
     [[nodiscard]] static int startSoundIndex();
     /** A state that is the built-in default untouched, "Init" (what CoolSynth started on before D193): nobody chose
         it, so the app and a host start on the start sound instead (D198). */
@@ -506,6 +507,19 @@ public:
         computer's as the theme is. Message thread. */
     [[nodiscard]] bool computerKeysOn() const noexcept { return computerKeysChosen; }
     void chooseComputerKeys(bool on);
+    /** The app's tempo (0.9.5, D474 A; U7, TODO 25): 40 to 240 BPM, kept on this computer, never with a sound. In the
+        app it is the tempo the arp and the synced LFOs and delays follow, whatever sound loads; a host's tempo wins
+        while it gives one. A sound's own saved tempo stays in it, unread by the app. Any thread reads it. */
+    [[nodiscard]] double appTempo() const noexcept { return appTempoNow.load(std::memory_order_relaxed); }
+    /** The app's tempo chosen (TAP, the top bar's value): held to 40 to 240 and kept on this computer. Message thread. */
+    void chooseAppTempo(double bpm);
+    /** The tempo when no host gives one: the app's in the app, the sound's own in a host or a test. Any thread. */
+    [[nodiscard]] float internalTempo() const noexcept;
+    /** The opening (0.9.5, D474; WP19 Part 3 B): the app's first start on this computer shows one line until the first
+        note from anywhere. openingDone once a note played (kept on this computer); openingShows while the app waits
+        for it. */
+    [[nodiscard]] bool openingDone() const noexcept { return openingSeen.load(std::memory_order_relaxed); }
+    [[nodiscard]] bool openingShows() const noexcept { return isApp() && ! openingDone(); }
 
     /** Rises whenever any parameter's value changes, from any thread. The panel compares it per frame. */
     [[nodiscard]] std::uint32_t parameterEpoch() const noexcept { return parameterChanges.load(std::memory_order_relaxed); }
@@ -902,6 +916,9 @@ private:
     bool oldDefaultSwapForTesting = false;
     bool appForTesting = false;      // isApp
     bool computerKeysChosen = true;  // computerKeysOn
+    std::atomic<double> appTempoNow { 120.0 }; // appTempo
+    std::atomic<bool> openingSeen { false };   // openingDone
+    juce::uint32 appTempoSaved = 0;            // when the options file last took the tempo (not on every drag step)
     // The browser's preview (WP10 chunk 10): the phrase player, and the sound in work kept while a preview plays
     coolsynth::preview::PhrasePlayer phrases;
     juce::MidiBuffer phraseMidi;                           // the audio thread's; its room made in prepareToPlay

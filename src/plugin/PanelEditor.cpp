@@ -12,6 +12,7 @@
 #include "plugin/panel/Browser.h"
 #include "plugin/panel/ComputerKeys.h"
 #include "plugin/panel/SaveSound.h"
+#include "plugin/panel/TempoWell.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Trace.h"
 #include "plugin/panel/Editor.h"
@@ -122,6 +123,10 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     panelBoard->hintLine().setTyping(std::move(group));
     panelBoard->keysRow().setLetters([this, &typing](int note) { return computerKeysPlay() ? typing.letterForNote(note) : juce::String(); });
     panelBoard->keysPlay = [this, &typing](const juce::KeyPress& key) { return computerKeysPlay() && typing.placeOf(key) != 0; };
+    // The app's tempo with TAP (0.9.5, D474 A): the app's own; in a host the host's, shown only
+    panelBoard->playStrip().appOwnsTempo = [this] { return synth.isApp() && ! inHost(); };
+    // the opening's words name the player's own letters (0.9.5, WP19 Part 3)
+    panelBoard->playStrip().homeRow = [&typing] { return typing.homeRow(); };
     // In a DAW, the CoolSynth whose window opened last drives the MiniLab (D211).
     synth.claimMiniLab();
     setWantsKeyboardFocus(true);
@@ -1523,6 +1528,9 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
             return "Refused: " + model.noticeText() + " (the hint line says it; the box stays open; the keys tool's Escape from " + name + " closes it).";
         return clicked(" (typed \"" + choice.trim() + "\")");
     }
+    // the tempo in a host (0.9.5): the host's, only shown
+    if (auto* well = dynamic_cast<coolsynth::panel::TempoWell*>(c); well != nullptr && ! well->settableNow())
+        return "Not clicked: " + name + " can only be read (the host's tempo).";
     // WP06: a compact card's bar and an amount in the knob's box take a value from 0 to 1, as a knob
     if (auto* settable = dynamic_cast<coolsynth::panel::Settable*>(c))
     {

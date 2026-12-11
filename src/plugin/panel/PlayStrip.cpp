@@ -72,8 +72,13 @@ namespace coolsynth::panel
             return w;
         }
         juce::Rectangle<float> tempoArea() { return { loadArea().getX() - barGap - voicesWidth() - barGap - tempoWidth, barTop, tempoWidth, barHeight }; }
-        juce::Rectangle<float> roomArea() { return { roomX, barTop, tempoArea().getX() - barGap - arpWidth - barGap - roomX, barHeight }; }
-        juce::Rectangle<float> arpArea() { return { tempoArea().getX() - barGap - arpWidth, barTop, arpWidth, barHeight }; }
+        // TAP (0.9.5, D474 A, WP19 Part 2): 45 wide, the bar's gap before the tempo, in the app only; the Arp cap and the
+        // room line then stand its room and gap further left
+        constexpr float tapWidth = 45.0f;
+        juce::Rectangle<float> tapArea() { return { tempoArea().getX() - barGap - tapWidth, barTop, tapWidth, barHeight }; }
+        float beforeArp(bool tap) { return (tap ? tapArea() : tempoArea()).getX(); }
+        juce::Rectangle<float> roomArea(bool tap) { return { roomX, barTop, beforeArp(tap) - barGap - arpWidth - barGap - roomX, barHeight }; }
+        juce::Rectangle<float> arpArea(bool tap) { return { beforeArp(tap) - barGap - arpWidth, barTop, arpWidth, barHeight }; }
         // Revert (WP10 chunk 6, D430): the bar's cap 8 after "›", .cap2's 1 px edges and 11 inside them; the room line
         // after it then, the bar's gap on
         juce::Rectangle<float> revertArea()
@@ -493,6 +498,7 @@ namespace coolsynth::panel
           panic(skin(), repaints(), "Panic", false),
           lid(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Open the lid \xe2\x96\xbe")), true, true),
           arp(skin(), repaints(), "Arp", true),
+          tap(skin(), repaints(), "Tap", false),
           revert(skin(), repaints(), "Revert", false),
           undoCap(skin(), repaints(), "Undo", false),
           redoCap(skin(), repaints(), "Redo", false),
@@ -523,7 +529,10 @@ namespace coolsynth::panel
                }),
           room(repaints(), [this] { return roomNow(); },
                [this](juce::Graphics& g, const juce::String& text) { letterCaps(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, inBar); }),
-          tempo(repaints(), [this] { return juce::String(synth.tempoBpm(), 1); },
+          tempo(skin(), repaints(),
+                TempoWell::Source { [this] { return appOwnsTempo && appOwnsTempo() ? synth.appTempo() : static_cast<double>(synth.tempoBpm()); },
+                                    [this] { return appOwnsTempo && appOwnsTempo(); },
+                                    [this](double bpm) { synth.chooseAppTempo(bpm); } },
                 [this](juce::Graphics& g, const juce::String& text)
                 {
                     // .well: the number, then its unit 6 after it on the number's baseline (D406)
@@ -576,7 +585,6 @@ namespace coolsynth::panel
         // a click on the sound's name opens the sound browser (D427, WP10 chunk 8)
         name.setOnClick([this] { if (actions.openBrowser) actions.openBrowser(); });
         room.setHint([] { return "Room" + dot + "kind" + dot + "layers"; });
-        tempo.setHint([this] { return "Tempo: " + juce::String(synth.tempoBpm(), 1) + " BPM"; });
         voices.setHint([this] { return "Voices: " + juce::String(synth.voicesPlaying()) + "/" + juce::String(synth.voiceLimit()); });
         load.setHint([this]
         {
@@ -605,19 +613,32 @@ namespace coolsynth::panel
 
         for (auto* b : { &previous, &next, &prefs, &panic, &lid, &arp })
             addAndMakeVisible(*b);
-        for (auto* r : { &name, &room, &tempo, &voices, &load })
+        // TAP (0.9.5): two taps set the app's tempo, then the average of the last four; a 2 s pause starts again
+        tap.onClick = [this]
+        {
+            const double now = tapClockForTesting ? tapClockForTesting() : juce::Time::getMillisecondCounterHiRes();
+            if (const auto bpm = taps.tap(now); bpm.has_value() && appOwnsTempo && appOwnsTempo())
+                synth.chooseAppTempo(*bpm);
+            tempo.refresh();
+        };
+        tap.setHelpText("Tap: tap along, two taps or more set the tempo" + dot + "click");
+        tap.setBounds(whole(tapArea()));
+        addChildComponent(tap);
+        addChildComponent(openingLine);
+        addAndMakeVisible(tempo);
+        for (auto* r : { &name, &room, &voices, &load })
             addAndMakeVisible(*r);
         previous.setBounds(whole(previousArea));
         next.setBounds(whole(nextArea));
         prefs.setBounds(whole(prefsArea));
         showLid(synth.getViewState().lidOpen);
         name.setBounds(whole(nameArea));
-        room.setBounds(whole(roomArea()));
+        room.setBounds(whole(roomArea(tapShown)));
         tempo.setBounds(whole(tempoArea()));
         load.setBounds(whole(loadArea()));
         placeVoices();
         panic.setBounds(whole(panicArea()));
-        arp.setBounds(whole(arpArea()));
+        arp.setBounds(whole(arpArea(tapShown)));
         // Revert (WP10 chunk 6, D430, questions-8.html?q=2 way B): 8 after the "›" cap, shown only while the sound reads
         // "(edited)"; a click loads it again as it was loaded and asks nothing; the list's Undo takes it back
         revert.onClick = [this]
@@ -721,7 +742,15 @@ namespace coolsynth::panel
         });
         map.add("sound.next", next, [] { return juce::String("button, the sound after"); });
         map.add("sound.room", room, [this] { return "display, " + room.text(); });
-        map.add("tempo", tempo, [this] { return "display, " + tempo.text() + " BPM"; });
+        map.add("tempo", tempo, [this] { return (tempo.settableNow() ? "value, " : "display, ") + tempo.textNow() + " BPM"; });
+        map.add("play.tap", tap, [this]
+        {
+            return "button, sets the app's tempo from taps: two set it, then the last four" + juce::String(tapShown ? "" : ", shown only in the app");
+        });
+        map.add("play.opening", openingLine, [this]
+        {
+            return openingLineShown ? "text, " + openingLine.getTitle() : juce::String("text, none (the app's first start shows it until the first note)");
+        });
         map.add("voices", voices, [this] { return "display, " + voices.text(); });
         map.add("load", load, [this] { return "display, " + load.text(); });
         map.add("prefs", prefs, [] { return juce::String("button, opens Preferences"); });
@@ -1550,6 +1579,27 @@ namespace coolsynth::panel
             remake(); // an idle knob's still part is pale (D404)
     }
 
+    juce::String PlayStrip::openingRest() const
+    {
+        const auto letters = homeRow ? homeRow() : juce::String("A S D F G H J K L");
+        return letters + " on your computer keys, or a MIDI keyboard" + dot + "More sounds: " + juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9 \xe2\x80\xba"))
+               + " or the list below";
+    }
+
+    void PlayStrip::showTap(bool shown)
+    {
+        if (shown == tapShown)
+            return;
+        tapShown = shown;
+        tap.setVisible(shown);
+        arp.setBounds(whole(arpArea(tapShown)));
+        auto line = roomArea(tapShown);
+        if (revertShown)
+            line.setLeft(revertArea().getRight() + barGap);
+        room.setBounds(whole(line));
+        remake();
+    }
+
     void PlayStrip::showRevert(bool shown)
     {
         if (shown == revertShown)
@@ -1557,7 +1607,7 @@ namespace coolsynth::panel
         revertShown = shown;
         revert.setVisible(shown);
         // the bar's flexible space gives Revert and its gap; nothing else moves (questions-8.html?q=2 way B)
-        auto line = roomArea();
+        auto line = roomArea(tapShown);
         if (shown)
             line.setLeft(revertArea().getRight() + barGap);
         room.setBounds(whole(line));
@@ -1597,7 +1647,17 @@ namespace coolsynth::panel
         }
         name.refresh();
         room.refresh();
+        showTap(appOwnsTempo && appOwnsTempo());
         tempo.refresh();
+        // the opening's line (0.9.5): on the glass's layer B row while the app waits for its first note and B is empty
+        if (const bool opening = synth.openingShows() && model.layerEmpty(1); opening != openingLineShown)
+        {
+            openingLineShown = opening;
+            openingLine.say(opening ? openingLead() + " " + openingRest() : juce::String());
+            if (opening)
+                openingLine.setBounds(whole({ glassArea.getX() + GM::firstX, glassArea.getY() + yb + mid - 8.0f, 573.0f, 16.0f }));
+            remake();
+        }
         if (load.refresh())
             placeVoices();
         voices.refresh();
@@ -1637,7 +1697,9 @@ namespace coolsynth::panel
         panic.paintStill(g, panicArea());
         undoCap.paintStill(g, undoArea());
         redoCap.paintStill(g, redoArea());
-        arp.paintStill(g, arpArea());
+        arp.paintStill(g, arpArea(tapShown));
+        if (tapShown)
+            tap.paintStill(g, tapArea());
         if (revertShown)
             revert.paintStill(g, revertArea());
         kit::drawWell(g, skin(), nameArea);
@@ -1814,6 +1876,16 @@ namespace coolsynth::panel
         letterOnBaseline(g, type::glassLetter(), ink, "A", o.x + GM::letterX, o.y + ya + mid + 4.0f);
         letterOnBaseline(g, type::glassLetter(), ink, "B", o.x + GM::letterX, o.y + yb + mid + 4.0f);
         letterOnBaseline(g, type::glassName(), ink, "OUT", o.x + laid.meterX, o.y + ya + 8.5f);
+        // the opening (0.9.5, WP19 Part 3 B): on the empty layer B row's trace middle, from the blocks' 44, in the
+        // glass's print, its lead in the amber and 6 after it the rest in the ink; the drawing's baseline 3.2 under it
+        if (openingLineShown)
+        {
+            const auto font = type::glassName();
+            const auto lead = openingLead().toUpperCase();
+            const float y = o.y + yb + mid + 3.2f;
+            letterOnBaseline(g, font, amber, lead, o.x + GM::firstX, y);
+            letterOnBaseline(g, font, ink, openingRest().toUpperCase(), o.x + GM::firstX + widthOf(font, lead) + 6.0f, y);
+        }
 
         juce::Path lines; // the scale under each block and its two ends, 0.8 wide at 55 %
         for (const auto& b : laid.blocks)

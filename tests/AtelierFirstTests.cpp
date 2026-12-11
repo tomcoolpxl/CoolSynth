@@ -160,19 +160,20 @@ public:
 
     ATELIER_FIRST_APART void opening()
     {
-        beginTest("A new CoolSynth, app or plugin, opens on the same sound as before: Reese, the Main Stage's, program 122 (D212)");
+        beginTest("A new CoolSynth, app or plugin, opens on Atelier's Quill Tines (0.9.5, D474; was Reese, D212); Reese keeps 122 (K17)");
         const int start = SynthAudioProcessor::startSoundIndex();
-        expectEquals(start, 122, "the start sound's number");
-        expectEquals(coolsynth::presets::getFactoryPreset(start).name, juce::String("Reese"));
-        expectEquals(coolsynth::presets::getFactoryPreset(start).category, juce::String("Main Stage"));
+        expectEquals(start, presetNamed("Atelier", "Quill Tines"), "the start sound's number");
+        expectEquals(presetNamed("Main Stage", "Reese"), 122, "Reese's program number unchanged");
+        expectEquals(coolsynth::presets::getFactoryPreset(start).name, juce::String("Quill Tines"));
+        expectEquals(coolsynth::presets::getFactoryPreset(start).category, juce::String("Atelier"));
         // Home opens on the playing sound's room and row, whatever the rooms' order
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(start);
         auto& model = synth->getInterfaceModel();
         model.openHomeFor(0);
         const auto list = model.browserList();
-        expectEquals(list.title, juce::String("MAIN STAGE"), "Home on the Main Stage");
-        expect(juce::isPositiveAndBelow(list.used, list.rows.size()) && list.rows[list.used] == "Reese", "on Reese");
+        expectEquals(list.title, juce::String("ATELIER"), "Home in the Atelier");
+        expect(juce::isPositiveAndBelow(list.used, list.rows.size()) && list.rows[list.used] == "Quill Tines", "on Quill Tines");
     }
 
     ATELIER_FIRST_APART void soundList()

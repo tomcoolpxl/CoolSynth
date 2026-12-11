@@ -106,14 +106,14 @@ public:
             return;
         expectGreaterOrEqual(first->getTotalNumOutputChannels(), 2, "stereo out");
         const auto plain = render(*first);
-        logMessage("Reese's chord: loudest " + juce::String(juce::Decibels::gainToDecibels(plain.getMagnitude(0, plain.getNumSamples())), 1) + " dBFS");
+        logMessage("The start sound's chord: loudest " + juce::String(juce::Decibels::gainToDecibels(plain.getMagnitude(0, plain.getNumSamples())), 1) + " dBFS");
         expectGreaterThan(plain.getMagnitude(0, plain.getNumSamples()), 0.001f, "it plays");
         // The first parameter is the sound's first macro (D216, D380), named after the start sound's macro (D248).
         juce::String reeseMacro;
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-            if (coolsynth::presets::getFactoryPreset(i).name == "Reese")
+            if (coolsynth::presets::getFactoryPreset(i).name == "Quill Tines") // the start sound (0.9.5, D474)
                 reeseMacro = coolsynth::presets::getFactoryPreset(i).macroNames[0];
-        expect(reeseMacro.isNotEmpty(), "Reese names its macros");
+        expect(reeseMacro.isNotEmpty(), "the start sound names its macros");
         auto* macro = first->getParameters().isEmpty() ? nullptr : first->getParameters()[0];
         expect(macro != nullptr && macro->getName(64) == "1 " + reeseMacro,
                "the host sees '1 " + reeseMacro + "', not '" + (macro != nullptr ? macro->getName(64) : juce::String()) + "'");

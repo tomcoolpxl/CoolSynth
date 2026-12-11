@@ -91,9 +91,13 @@ namespace coolsynth::panel
         // U2: the app with no sound output says it where the eye rests, and where it is put right
         hint->resting = [this]() -> juce::String
         {
-            if (! synth.soundOutputProblem || synth.soundOutputProblem().isEmpty())
-                return {};
-            return "No audio output: choose a device in Prefs, Audio and MIDI settings.";
+            if (synth.soundOutputProblem && synth.soundOutputProblem().isNotEmpty())
+                return "No audio output: choose a device in Prefs, Audio and MIDI settings.";
+            // the opening (0.9.5, D474, WP19 Part 3): the app's first start, until the first note
+            if (synth.openingShows())
+                return "Play: " + typingKeys->homeRow() + " on your computer keys, or a MIDI keyboard" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))
+                       + "More sounds: " + juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9 \xe2\x80\xba")) + " or the list";
+            return {};
         };
         saidSound = synth.getPatchName();
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names,

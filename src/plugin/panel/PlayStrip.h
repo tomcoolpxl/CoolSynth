@@ -8,7 +8,9 @@
 #include <utility>
 #include <vector>
 
+#include "interface/TapTempo.h"
 #include "plugin/panel/Parts.h"
+#include "plugin/panel/TempoWell.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/Knob.h"
 
@@ -83,6 +85,18 @@ namespace coolsynth::panel
         /** The CPU reading's colour (D406): the lettering's ink, yellow from 60 %, red from 90 %, darker on silver. */
         [[nodiscard]] static juce::Colour cpuColour(const kit::Palette&, int percent);
         [[nodiscard]] juce::String says() const;           // the top bar as text: name, room and kind, tempo, load
+        /** The app owns the tempo (0.9.5, D474 A): TAP shows left of the tempo and the tempo is a value; else (a host)
+            the host's tempo is shown and nothing sets it. The editor fills it; none: a host. */
+        std::function<bool()> appOwnsTempo;
+        /** The home row's letters as the computer keys' layout prints them ("A S D F G H J K L"); the editor fills it. */
+        std::function<juce::String()> homeRow;
+        /** The opening's words (0.9.5, WP19 Part 3): its amber lead, then the rest, in the case the player reads them. */
+        [[nodiscard]] juce::String openingLead() const { return "Play a note:"; }
+        [[nodiscard]] juce::String openingRest() const;
+        /** Tests: TAP's clock in milliseconds; none: the computer's. */
+        std::function<double()> tapClockForTesting;
+        /** The opening's line on the glass's empty layer B row (0.9.5, WP19 Part 3 B), shown until the first note. */
+        [[nodiscard]] bool openingShown() const noexcept { return openingLineShown; }
         /** K11: each knob's controller marks as drawn, "Warmth 1, Glide 5, Layer A F1, Volume 8 F4" (none: "none"), and
             K10's free macros' words, "Macro 5 → Glide"; for read_screen and the tests. */
         [[nodiscard]] juce::String controllerMarksSay() const;
@@ -205,6 +219,13 @@ namespace coolsynth::panel
 
         CapButton previous, next, prefs, panic, lid; // Panic (D404) left of Prefs
         CapButton arp; // the arp the Arp and Chord box edits, on and off (WP10 chunk 7, D415)
+        CapButton tap; // TAP (0.9.5, D474 A): 8 before the tempo in the app, the tempo from the player's taps
+        coolsynth::ui::TapTempo taps;
+        bool tapShown = false;
+        /** TAP shown or not (the app, or a host): the Arp cap and the room line move by its room, the image made again. */
+        void showTap(bool shown);
+        TextLine openingLine; // the opening's words to a screen reader and the MCP (play.opening); painted in the print
+        bool openingLineShown = false;
         CapButton revert; // the sound back as loaded, shown only while it reads "(edited)" (WP10 chunk 6, D430)
         bool revertShown = false;
         /** Revert shown or not: the room line after it moves, and the kept image is made again. */
@@ -214,7 +235,9 @@ namespace coolsynth::panel
         CapButton undoCap, redoCap;
         /** Each lit or dim as there is a step, its words naming it; the kept image made again when one changed. */
         void followSteps();
-        Readout name, room, tempo, voices, load;
+        Readout name, room;
+        TempoWell tempo; // the app's tempo as a value, the host's as a reading (0.9.5)
+        Readout voices, load;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 8> macros;
         class MacroName;
         std::array<std::unique_ptr<MacroName>, 8> macroNames; // a macro's name and grip, dragged onto a knob (WP09)

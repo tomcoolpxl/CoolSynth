@@ -259,6 +259,7 @@ if(BUILD_TESTING)
             tests/MatrixPickTests.cpp
             tests/FirstMinutesTests.cpp
             tests/PlayingWithoutKeyboardTests.cpp
+            tests/TempoAndOpeningTests.cpp
             tests/ControllerFixesTests.cpp
             tests/KeepingFixesTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
