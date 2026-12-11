@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth: the screens, eight choices</title>
+<!-- WP24 (docs/design/interface-packages/WP24-screen-drawings-choices.md): the forks WP23 left for the user, one part
+     each, each part only its options, lettered. From the measures as built: a card (Rack.cpp: 292 by 114, head 26, the
+     screen 68 by 70 at 9, 35, knobs of 44 at 83 + 52 i, 36.08; unfolded, a line at 113 and rows from 122), the screen's
+     own drawing (Screens.cpp: a 96 by 70 box stretched to 68 by 70, the filter's response at 0.45 a dB with its pass band
+     at 30, the VA's four cycles at 34 - 16 v), a chip (Sources.h: 114 by 58, its picture 40 inside its edge, x 4 to
+     width - 4, an envelope from 6 to 36, an LFO about 20 by 14), the modulator row (plate 1246 by 110 at 17, content at
+     28 and 9 down, the picture 340 by 92 at 132, knobs from 486, 52 apart, 13 more after the drawn ones, their tops
+     12.08 down), the Arp and Chord box (ArpBox.cpp: at 495, 334, plates 550 and 210 by 120 at 0 and 558, inner 11,
+     knobs from 13, 56 apart, tops 43), the glass (PlayStrip.h: 1246 by 112, its ground #07080a). The engine's laws:
+     Envelope.h (shape(t) = (e^(8ct) - 1) / (e^(8c) - 1)), LadderProcessor (k = 4 sqrt(r / 0.9)), VaGenerator.h
+     makeShape, Compressor.cpp (threshold 0 to -24 dB, ratio 1 to 6, knee 6 dB). The kit is loaded with the loader of
+     coolsynth-etched-097-picks.html. ?part=1 to 8, or ?part=9 for the repairs' marks, shows one part for the pictures.
+     window.__test() returns { ok, fails }; window.__measures() the offsets, contrasts and hit sizes. -->
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #doc { padding: 16px 18px 60px; }
+  #doc h1 { margin: 0 0 8px; font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc h2.part { margin: 36px 0 6px; padding-top: 14px; border-top: 3px double #3a362f; font: 600 20px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc p.ask { margin: 6px 0; max-width: 1240px; font: 400 15px/1.4 system-ui, "Segoe UI", sans-serif; color: #e9e4d8; }
+  #doc .way { display: flex; align-items: baseline; gap: 12px; margin: 26px 0 6px; }
+  #doc .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .way .wt { font: 600 16px/1.2 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .rec-badge { display: inline-block; margin-left: 10px; padding: 3px 8px; border-radius: 3px; background: #e8742a; color: #14110c; font: 700 12px/1 system-ui, sans-serif; vertical-align: 3px; }
+  #doc p.fact { margin: 4px 0 0; max-width: 1240px; font: 400 13px/1.38 system-ui, "Segoe UI", sans-serif; color: #b9b2a4; }
+  #doc p.fact b { color: #ebe6da; font-weight: 600; }
+  #doc p.src { font-size: 12px; color: #9a917f; }
+  #doc .pics { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 10px; }
+  #doc figure.pic { margin: 0; }
+  #doc figure.pic figcaption { margin: 0 0 5px; font: 600 12px/1 system-ui, sans-serif; color: #9a917f; }
+  #doc #result { margin: 8px 0; padding: 8px 12px; border: 1px solid #3a362f; border-radius: 6px; font: 500 13px/1.4 ui-monospace, Consolas, monospace; }
+  #doc ul.meas { margin: 6px 0 0; padding-left: 18px; max-width: 1240px; font: 400 12.5px/1.45 ui-monospace, Consolas, monospace; color: #b9b2a4; }
+  body.shot #bar, body.shot #result, body.shot ul.meas { display: none; }
+  body.shot #doc { padding: 14px 12px 16px; }
+  body.shot #doc .way { margin: 18px 0 4px; }
+  body.shot #doc .way .wl { font-size: 40px; }
+  body.shot #doc .way .wt { font-size: 19px; }
+  body.shot #doc figure.pic figcaption { font-size: 14px; }
+  body.shot #doc p.ask { font-size: 18px; }
+  body.shot #doc p.fact.keep { display: block; font-size: 16px; color: #d9d2c4; }
+
+  /* a crop of the panel at true size (094-picks.html) */
+  .crop.frame { display: block; position: relative; overflow: hidden; padding: 0; border: 0; border-radius: 0; gap: 0; }
+  .crop > .board { position: absolute; left: 0; top: 0; width: 1280px; height: 700px; }
+  .ab { position: absolute; }
+  .sk-etched { --edge2: #6e675a; --num: #e8a15c; }
+  .sk-etched.lt { --edge2: #0e0f11; --num: #7a3a04; }
+  /* knob names and values as Knob.cpp letters them (097-picks.html) */
+  .kname { position: absolute; width: 48px; height: 10.35px; display: flex; align-items: center; justify-content: center; font: 700 9.25px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; color: var(--text); white-space: nowrap; }
+  .kvalue { position: absolute; width: 48px; height: 11.5px; display: flex; align-items: center; justify-content: center; font: 500 10px/1 'PlexMono', ui-monospace, Consolas, monospace; color: var(--num); white-space: nowrap; }
+  .knobsvg { position: absolute; }
+  .knobsvg svg { display: block; overflow: visible; }
+  /* this page's own, each reusing a kit part */
+  .cardp { box-sizing: border-box; border-radius: 6px; background: var(--card); border: 1px solid var(--line); }
+  .hline { position: absolute; height: 1px; background: var(--line); }
+  .headrow { position: absolute; height: 26px; display: flex; align-items: center; gap: 7px; }
+  .headrow .ty { font-size: 12px; }
+  .scr { position: absolute; display: block; border-radius: 4px; background: var(--screen); box-shadow: inset 0 2px 0 #000, inset 0 0 0 1px #000, 0 1px 0 rgba(255,255,255,.13); overflow: hidden; }
+  .lt .scr { box-shadow: inset 0 2px 0 #000, inset 0 0 0 1px #000, 0 1px 0 rgba(255,255,255,.75); }
+  .scr path, .scr line, .scr rect, .scr circle { vector-effect: non-scaling-stroke; }
+  .glass { position: absolute; border-radius: 5px; background: #07080a; box-shadow: 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px #000; }
+  .gword { position: absolute; font: 700 9px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; }
+  .gtag { position: absolute; font: 700 8px/1 system-ui, sans-serif; color: #14110c; padding: 2px 4px; border-radius: 2px; }
+  .chipp { position: absolute; box-sizing: border-box; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 2px 0 rgba(0,0,0,.55), 0 4px 0 rgba(0,0,0,.22); }
+  .lt .chipp { box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 2px 0 rgba(0,0,0,.24), 0 4px 0 rgba(0,0,0,.1); }
+  .chipn { position: absolute; height: 10px; display: flex; align-items: center; justify-content: center; font: 700 10px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
+  .who { position: absolute; font: 700 12px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
+  .pagecap { position: absolute; font: 600 12px/1 system-ui, "Segoe UI", sans-serif; color: var(--text); white-space: nowrap; }
+  .float { box-shadow: 0 5px 0 rgba(0,0,0,.45), 0 11px 0 rgba(0,0,0,.2) !important; }
+  .lt .float { box-shadow: 0 5px 0 rgba(0,0,0,.26), 0 11px 0 rgba(0,0,0,.11) !important; }
+  .new { outline: 1.5px dashed #1fd2ff; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth · the screens, eight choices</b>
+  <span class="gap"></span><span class="tab" data-z="1">Measure at 1:1</span><span class="tab" data-z="dpr">Measure at 1 / device pixel ratio</span></div>
+<div id="main" style="display:none"></div>
+<div id="doc"></div>
+<script>
+(async () => {
+const Q = new URLSearchParams(location.search), SHOT = +(Q.get('part') || 0);
+if (SHOT) document.body.classList.add('shot');
+// ---- the loader, copied from coolsynth-etched-097-picks.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const own = document.head.querySelector('style');
+const addSheet = t => { const s = document.createElement('style'); s.textContent = t; document.head.insertBefore(s, own); };
+addSheet(stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]);
+addSheet(winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body[^{]*\{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '')
+  .replace(/#win\b/g, '.win').replace(/#skin\b/g, '.skn'));
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const scopeSilver = t => t.replace(/\.sk-etched/g, '.sk-etched.lt');
+addSheet(DARK + scopeSilver(SILVER));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, arc, pt, clamp };')();
+await Promise.all(['700 10px ArchivoSC', '500 13px PlexMono'].map(f => document.fonts.load(f)));
+await document.fonts.ready;
+
+const cap = (text, o = {}) => `<span class="cap2 ${o.sq ? 'sq' : ''}" ${o.attr || ''}>${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink, attr = '') => `<span class="silk ${ink ? 'ink' : ''}" ${attr}>${t}</span>`;
+const meas = document.createElement('section'); meas.className = 'look sk-etched skn';
+meas.style.cssText = 'position:absolute;left:-5000px;top:0;visibility:hidden;margin:0'; document.body.appendChild(meas);
+const wHtml = h => { meas.innerHTML = `<div style="display:inline-flex;position:absolute;white-space:nowrap">${h}</div>`; return meas.firstChild.getBoundingClientRect().width; };
+const capW = t => wHtml(`<span class="cap2" style="padding:0;border:0;box-shadow:none;background:none">${t}</span>`);
+const silkW = t => wHtml(`<span class="silk" style="padding:0">${t}</span>`);
+const capWidth = (t, lens, sq) => Math.ceil(2 + 2 * (sq ? 8 : 11) + (lens ? 14 : 0) + capW(t));
+const at = (x, y, inner, attr = '') => `<div class="ab" style="left:${x}px;top:${y}px" ${attr}>${inner}</div>`;
+const px = v => (Math.round(v * 100) / 100).toFixed(2);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const f2 = v => v.toFixed(2);
+
+// ===================================================================================================================
+// ---- the engine's laws, ported for the drawings ----
+const Cx = { add: (a, b) => [a[0] + b[0], a[1] + b[1]], mul: (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]],
+  div: (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; }, abs: a => Math.hypot(a[0], a[1]) };
+// Screens.cpp: the knob's 20 Hz to 20 kHz on x by cornerOf and placeAt, 0.45 a dB, the pass band at 30, 4 to 64
+const SVF_C = 0.25938, LAD_C = 0.92605;
+const cornerOf = c => 34 + (c - SVF_C) * 33 / (LAD_C - SVF_C), placeAt = x => SVF_C + (x - 34) * (LAD_C - SVF_C) / 33;
+const placeOf = hz => Math.log10(hz / 20) / 3;
+const ladderK = r => Math.min(3.95, r < .9 ? 4 * Math.sqrt(r / .9) : 4 + (r - .9) * 10);
+// WP23's repair of the Ladder's LP24: (1 + Bass k) G^4 / (1 + k G^4), G = 1 / (1 + s); Bass 0
+const ladderLP24 = k => s => { const g = Cx.div([1, 0], Cx.add([1, 0], s)), g4 = Cx.mul(Cx.mul(g, g), Cx.mul(g, g)); return Cx.div(g4, Cx.add([1, 0], Cx.mul([k, 0], g4))); };
+const filterY = (place, h) => x => clamp(30 - .45 * 20 * Math.log10(Math.max(Cx.abs(h([0, Math.pow(1000, placeAt(x) - place)])), 1e-6)), 4, 64);
+const response = (place, h) => { const y = filterY(place, h); let d = `M2 ${f2(y(2))}`; for (let x = 2.5; x <= 94.001; x += .5) d += ` L${x} ${f2(y(x))}`; return d; };
+const ladderPeak = (place, h) => { const y = filterY(place, h); let best = [2, 99]; for (let x = 2; x <= 94; x += .25) { const v = y(x); if (v < best[1]) best = [x, v]; } return best; };
+// VaGenerator.h makeShape and Shape::value; Screens.cpp wave(): four cycles of 22 from x 2, y 34 - 16 v
+function vaValue(pos, width, p) {
+  const x = clamp(pos, 0, 3), lower = Math.min(2, Math.floor(x)), up = x - lower, w = [0, 0, 0, 0]; w[lower] = 1 - up; w[lower + 1] = up;
+  let v = w[0] * Math.sin(p * 2 * Math.PI) + w[1] * (p < .25 ? 4 * p : p < .75 ? 2 - 4 * p : 4 * p - 4) + w[2] * (p < .5 ? 2 * p : 2 * p - 2);
+  if (w[3]) v += w[3] * (p < width ? 2 * (1 - width) : -2 * width);
+  return v;
+}
+function vaPath(pos, width) { let d = ''; for (let c = 0; c < 4; c++) for (let i = 0; i <= 176; i++) { const p = i / 176; const x = 2 + 22 * c + 22 * p;
+  const edge = vaValue(pos, width, Math.max(0, p - 1e-4)), v = vaValue(pos, width, Math.min(.99999, p)); d += `${d ? ' L' : 'M'}${f2(x)} ${f2(34 - 16 * (i === 176 ? vaValue(pos, width, .99999) : v))}`; } return d; }
+// Compressor.cpp: the soft knee, threshold amount x -24 dB, ratio 1 + amount x 5, knee 6 dB
+const grDb = (inDb, thr, knee, ratio) => { const o = inDb - thr, h = knee / 2, f = 1 - 1 / Math.max(1, ratio); if (o <= -h) return 0; if (o >= h) return o * f; const t = o + h; return t * t / (2 * knee) * f; };
+const compX = d => 2 + (d + 48) / 48 * 92, compY = d => 64 - (d + 48) / 48 * 60;
+// Envelope.h: shape(t) = (e^(8ct) - 1) / (e^(8c) - 1)
+const shape = (t, c) => Math.abs(c) < 1e-4 ? t : (Math.exp(8 * c * t) - 1) / (Math.exp(8 * c) - 1);
+// an envelope in a box: each stage as long as its time, the sustain a fifth; o.floor: no attack, decay or release segment
+// narrower than that (the drag options), the rest shared out by time
+function envGeom(e, x0, x1, top, foot, o = {}) {
+  const plateau = (x1 - x0) * .2, room = x1 - x0 - plateau, t = [e.delay, e.attack, e.hold, e.decay, e.release];
+  let w = t.map(v => v * room / t.reduce((a, b) => a + b, 0));
+  if (o.floor) { const fl = [false, true, false, true, true]; let fixed = 0, free = 0; w.forEach((v, i) => { if (fl[i] && v < o.floor) fixed += o.floor; else free += t[i]; });
+    w = t.map((v, i) => fl[i] && v * room / t.reduce((a, b) => a + b, 0) < o.floor ? o.floor : v * (room - fixed) / free); }
+  const xs = [x0]; [w[0], w[1], w[2], w[3], plateau, w[4]].forEach(v => xs.push(xs[xs.length - 1] + v));
+  const y = l => foot - l * (foot - top), s = e.sustain;
+  const lv = [() => 0, u => shape(u, e.ac), () => 1, u => 1 - (1 - s) * shape(u, e.dc), () => s, u => s * (1 - shape(u, e.rc))];
+  return { xs, y, lv, s };
+}
+function envPath(g, o = {}) { let d = ''; for (let st = 0; st < 6; st++) for (let i = 0; i <= 24; i++) { const u = i / 24, x = g.xs[st] + (g.xs[st + 1] - g.xs[st]) * u;
+  if (o.oneShot && st === 4) continue; d += `${d ? ' L' : 'M'}${f2(x)} ${f2(g.y(g.lv[st](u)))}`; } return d; }
+const envPoints = g => [[g.xs[2], g.y(1), 'Attack'], [g.xs[4], g.y(g.s), 'Decay, Sustain'], [g.xs[6], g.y(0), 'Release']];
+const envBends = g => [[1, 'Atk Curve'], [3, 'Dec Curve'], [5, 'Rel Curve']].map(([st, n]) => [(g.xs[st] + g.xs[st + 1]) / 2, g.y(g.lv[st](.5)), n]);
+// the worst case: a short attack and a long release
+const ENV = { delay: 0, attack: .002, hold: 0, decay: .4, sustain: .6, release: 6, ac: -.3, dc: -.6, rc: -.6 };
+
+// ===================================================================================================================
+// ---- the parts of the panel ----
+// the kit's knob, knob(44) with the value band (097-picks.html knobSvg), rings and the live dot (coolsynth-styles.html knob())
+const knobSvg = (n, rings = [], live) => { const c = 22, rr = c - 11 + 2.7;
+  const band = `<path d="${K.arc(c, rr, 0, 1)}" style="fill:none;stroke:var(--printdim);stroke-width:1;opacity:.55"/>` + (n > .002 ? `<path d="${K.arc(c, rr, 0, n)}" style="fill:none;stroke:#e8742a;stroke-width:3.4"/>` : '');
+  return K.knob(44, n, '', '', rings, live).match(/<svg[\s\S]*?<\/svg>/)[0].replace('<line class="ktick"', band + '<line class="ktick"'); };
+// a knob whose svg's top left is at kx, ky (Knob.cpp: the name 1 under, the value 1 under the name)
+function knobAt(kx, ky, name, val, n, rings, live) {
+  const bx = kx - 2, ny = ky + 44 + 1, vy = ny + 10.35 + 1;
+  return `<div class="knobsvg" style="left:${kx}px;top:${ky}px" data-knob="${name}">${knobSvg(n, rings, live)}</div>`
+    + `<div class="kname" style="left:${bx}px;top:${ny}px"><span data-txt="name" data-built>${name}</span></div>`
+    + `<div class="kvalue" style="left:${bx}px;top:${vy}px"><span data-txt="value" data-built>${val}</span></div>`;
+}
+// a screen: an svg on the board, its own viewBox (96 by 70 stretched, as the card's, unless o.vb)
+const scr = (x, y, w, h, inner, o = {}) => `<svg class="scr ${o.cls || ''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${o.bg ? `background:${o.bg};` : ''}"width="${w}" height="${h}" viewBox="${o.vb || '0 0 96 70'}" preserveAspectRatio="none" data-box="${o.box || 'screen'}" data-scr="${o.id || ''}">${inner}</svg>`;
+const line = (d, col, o = {}) => `<path d="${d}" style="fill:none;stroke:${col};stroke-width:${o.w || 2};${o.op ? `opacity:${o.op};` : ''}${o.dash ? `stroke-dasharray:${o.dash};` : ''}stroke-linejoin:round" ${o.check ? `data-line="${o.check}" data-col="${o.hex}" data-op="${o.op || 1}" data-ground="${o.ground || '#0e0e0f'}"` : ''}/>`;
+const fillTo = (d, col, foot = 70, x0 = 2) => `<path d="${d} V${foot} H${x0} Z" style="fill:${col};opacity:.18;stroke:none"/>`;
+// a card (Rack.cpp): its plate, head (arrow at 9, tag at 24, 6 down, the type, the lamp, "N more" at the right), screen and four knobs
+const COL = { gen: ['--gen', '#e8742a'], shp: ['--shp', '#e3b341'], fx: ['--fx', '#d8553a'], text: ['--text', null] };
+function card(x, y, o) {
+  const h = o.h || 114;
+  let s = `<div class="ab cardp ${o.float ? 'float' : ''}" style="left:${x}px;top:${y}px;width:292px;height:${h}px" data-box="card plate"></div>`;
+  s += `<div class="hline" style="left:${x + 1}px;top:${y + 27}px;width:290px"></div>`;
+  const tagStyle = o.col === 'text' ? 'background:var(--text);color:var(--bg)' : `background:var(${COL[o.col][0]})`;
+  s += `<div class="headrow" style="left:${x + 9}px;top:${y + 1}px"><span class="arrow" style="width:8px" data-txt="arrow" data-built>${o.h ? '▴' : '▾'}</span><span class="tag" style="${tagStyle};margin-left:7px" data-txt="tag" data-built ${o.col === 'text' ? '' : `data-bg="${COL[o.col][1]}"`}>${o.code}</span><b class="ty" data-txt="type" data-built>${o.type}</b><span class="lamp"></span></div>`;
+  if (o.more) s += `<div class="headrow" style="left:${x + 1}px;top:${y + 1}px;width:282px;justify-content:flex-end"><span class="more" data-txt="more" data-built>${o.more}</span></div>`;
+  if (o.screen !== undefined) s += scr(x + 9, y + 35, 68, 70, o.screen, { box: 'card screen', id: o.id ? o.id + ' small' : '' });
+  (o.knobs || []).forEach((k, i) => { if (k) s += knobAt(x + 83 + 52 * i + 2, y + 36.08, k[0], k[1], k[2], k[3] || [], k[4]); });
+  if (o.h) s += `<div class="hline" style="left:${x + 9}px;top:${y + 113}px;width:274px" data-sep="1"></div>`;
+  return s;
+}
+// a grown card's large screen: on the unfolded card's lines (the line at 113, the rows from 122), 274 by 142, 9 from the edges
+const BIG = { dx: 9, dy: 122, w: 274, h: 142 }, GROWN = 122 + 142 + 9;
+// the modulator row (Sources.h): plate, name column, picture 340 by 92, knobs
+function modRow(x, y, o) {
+  const ct = y + 9, cx = x + 11;
+  let s = `<div class="ab plate" style="left:${x}px;top:${y}px;width:1246px;height:110px;padding:0" data-box="row plate"></div>`;
+  s += `<div class="who" style="left:${cx}px;top:${ct + 30}px" data-txt="who" data-built>${o.name}</div>`;
+  s += at(cx, ct + 48, `<div style="height:10px;display:flex;align-items:center">${silk(o.moves, false, 'data-txt="moves" data-built')}</div>`);
+  s += scr(cx + 132, ct, 340, 92, o.picture, { vb: '0 0 340 92', box: 'row picture', id: o.id || '' });
+  (o.knobs || []).forEach((k, i) => { const kx = cx + 486 + 52 * i + (i >= o.drawn ? 13 : 0); s += knobAt(kx + 2, ct + 12.08, k[0], k[1], k[2]); });
+  if (o.knobs && o.knobs.length > o.drawn) s += `<div class="ab" style="left:${cx + 486 + 52 * o.drawn + 4 - 4}px;top:${ct + 18.08}px;width:1px;height:55.84px;background:var(--line)"></div>`;
+  return s;
+}
+// a chip (Sources.h: 114 by 58, its picture 40 high inside its 1 px edge, its name 10 high 42 from its top)
+const chip = (x, y, name, col, inner, o = {}) => `<div class="chipp" style="left:${x}px;top:${y}px;width:114px;height:58px;border-color:var(${col})" data-box="chip ${name} ${o.tag || ''} plate"></div>`
+  + `<svg class="ab" style="left:${x + 1}px;top:${y + 1}px;overflow:visible" width="112" height="40" viewBox="0 0 112 40">${inner}</svg>`
+  + `<div class="chipn" style="left:${x}px;top:${y + 42}px;width:114px"><span data-txt="chip name" data-built>${name}</span></div>`;
+
+// ===================================================================================================================
+// ---- the page's frame (097-picks.html) ----
+const BOTH = [['Graphite', ''], ['Silver', 'lt']], GRAPHITE = [['Graphite', '']];
+const pics = (id, board, crop, label, o = {}) => `<div class="pics" data-pics="${id}">${(o.looks || GRAPHITE).map(([name, cls]) => `<figure class="pic"><figcaption>${label} · ${name} · true size</figcaption>
+    <section class="look sk-etched sh-crisp skn ${cls}" style="margin:0"><div class="frame crop win" data-pic="${id}" data-look="${name}" style="width:${crop.w}px;height:${crop.h}px">
+    <div class="board" style="left:${-crop.x}px;top:${-crop.y}px">${board}</div></div></section></figure>`).join('')}</div>`;
+const way = (L, title, rec) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${title}${rec ? '<span class="rec-badge">Recommended</span>' : ''}</span></div>`;
+const fact = (lead, t, keep) => SHOT && !keep ? '' : `<p class="fact ${keep ? 'keep' : ''}"><b>${lead}</b> ${t}</p>`;
+const src = t => SHOT ? '' : `<p class="fact src">${t}</p>`;
+const M = {};
+// a screen copied three times larger beside its card, for reading (this page's own, outside the panel)
+const times3 = (x, y, inner, cap = 'The screen × 3') => `<div class="pagecap" style="left:${x}px;top:${y}px" data-txt="page caption">${cap}</div>` + scr(x, y + 16, 204, 210, inner, { box: 'screen x3' });
+
+// ===================================================================================================================
+// ---- Part 1: the filter and modulation ----
+const LAD = { place: placeOf(1200), now: placeOf(4800), r: .8 }, kLad = ladderK(LAD.r);
+const ladSet = response(LAD.place, ladderLP24(kLad)), ladNow = response(LAD.now, ladderLP24(kLad));
+const SHP = 'var(--shp)';
+const ladKnobs = [['Cutoff', '1.20 kHz', LAD.place, [['--env', LAD.now - LAD.place]], LAD.now], ['Resonance', '80 %', .8], ['Mode', 'LP24', 0], ['Drive', '0.0 dB', 0]];
+function part1() {
+  const scrs = {
+    A: fillTo(ladSet, SHP) + line(ladSet, SHP, { check: 'set curve', hex: '#e3b341' }) + line(ladNow, SHP, { w: 1, op: .75, check: 'thin curve in use', hex: '#e3b341' }),
+    B: fillTo(ladNow, SHP) + line(ladNow, SHP, { check: 'curve in use', hex: '#e3b341' }),
+    C: fillTo(ladSet, SHP) + line(ladSet, SHP),
+  };
+  const board = L => card(17, 12, { code: 'P2', col: 'shp', type: 'Ladder', more: '4 more', screen: scrs[L], knobs: ladKnobs }) + times3(330, 8, scrs[L]);
+  const crop = { x: 0, y: 0, w: 548, h: 238 };
+  const pk = ladderPeak(LAD.place, ladderLP24(kLad)), pk2 = ladderPeak(LAD.now, ladderLP24(kLad));
+  Object.assign(M, { ladPeakDb: (30 - pk[1]) / .45 / 20 * 20, ladPeakNow: (30 - pk2[1]) / .45, ladK: kLad, ladDc: -20 * Math.log10(1 + kLad) });
+  return `
+<h2 class="part">Part 1 · the filter's screen and modulation</h2>
+<p class="ask"><b>Part 1.</b> A filter's screen draws its response at the knobs' settings; while an envelope or LFO moves the cutoff, only the knob's live arc moves. Should the screen show the cutoff in use? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn in all three:', `the Ladder in LP24 after its repair (part one), the worst case: Cutoff 1.20 kHz, Resonance 80 % (k ${f2(kLad)}, its peak ${f2((30 - pk[1]) / .45)} dB over the pass band's 0 dB line, the bass ${f2(-20 * Math.log10(1 + kLad))} dB at Bass 0, as the engine's), Env 2 moving the cutoff +3 octaves, drawn at the moment it is at 4.80 kHz. The card at true size, the same screen three times larger beside it to read.`, 1)}
+${src('Sources: fabfilter.com/help/twin/using/filters (Twin 3: the set response thick, "the modulated result curve as a thin yellow curve that gets fuzzy for quick modulation"); tapeop.com/reviews/gear/130/pigments (Pigments: "see almost the entire patch in real time", the filter curve moving); WP23 "Filter": a moving curve in about half of the picks.')}
+${way('A', 'A second, thin curve for the cutoff in use; the set curve stays', 1)}
+${fact('On the panel:', 'the thick curve and its fill stay where the knobs set them; a 1 px curve in the same colour at 75 % follows the cutoff and resonance in use, from the live record, while a note sounds; at rest only the thick one.', 1)}
+${fact('Context:', 'FabFilter Twin 3 and Volcano 3 draw exactly this; the setting one shapes with never moves under the hand.')}
+${fact('Consequence:', 'one reads both what one set and where the modulation takes it; the knob\'s live arc says the same in one number.')}
+${fact('Side effects:', 'build small: the live record already carries each slot\'s values as processed (LiveSlot.value), so no engine and no saved-format change. Message thread: the six filter cards redraw one 185-point curve each per frame while a note sounds, about 0.1 ms; at rest nothing. At the smallest window (50 %) the thin curve is half a pixel and nearly vanishes; at 75 % it is 0.75 px.')}
+${pics('p1a', board('A'), crop, 'A')}
+${way('B', 'The curve itself moves with the modulation')}
+${fact('On the panel:', 'one curve, drawn at the cutoff and resonance in use while a note sounds, at the knobs\' settings at rest.', 1)}
+${fact('Context:', 'Pigments and Phase Plant animate their filter displays.')}
+${fact('Consequence:', 'the screen shows what is heard; what the knob sets is seen only at rest.')}
+${fact('Side effects:', 'build small, as A. While shaping with a modulated cutoff the curve jumps under the hand, and a fast LFO makes the whole fill flicker. Same cost as A.')}
+${pics('p1b', board('B'), crop, 'B')}
+${way('C', 'The knobs\' values only, as today')}
+${fact('On the panel:', 'the curve at the knobs\' settings; the modulation only on the knob\'s ring and live arc.', 1)}
+${fact('Consequence:', 'steady; the screen never tells where the cutoff is now. Side effects: none, no build.')}
+${pics('p1c', board('C'), crop, 'C')}`;
+}
+
+// ---- Part 2: the oscillator ----
+const VA = { set: 2, now: 2.8, pw: .25 };
+const vaSet = vaPath(VA.set, VA.pw), vaNow = vaPath(VA.now, VA.pw), GEN = 'var(--gen)';
+const vaKnobs = [['Shape', 'Saw', 2 / 3, [['--lfo', (VA.now - VA.set) / 3]], VA.now / 3], ['Unison', '7', 1], ['Detune', '50 ct', .5], ['Level', '85 %', .85]];
+function part2() {
+  const scrs = {
+    A: line(vaNow, GEN, { check: 'wave in use', hex: '#e8742a' }),
+    B: line(vaSet, GEN) + line(vaNow, GEN, { w: 1, op: .75, check: 'thin wave in use', hex: '#e8742a' }),
+    C: line(vaSet, GEN),
+  };
+  const board = L => card(17, 12, { code: 'G1', col: 'gen', type: 'VA', more: '8 more', screen: scrs[L], knobs: vaKnobs }) + times3(330, 8, scrs[L]);
+  const crop = { x: 0, y: 0, w: 548, h: 238 };
+  return `
+<h2 class="part">Part 2 · the oscillator's screen and modulation</h2>
+<p class="ask"><b>Part 2.</b> A source's screen draws its wave or frame at the knobs' settings; an LFO on Shape or a wavetable's Position moves the sound and not the screen (the glass at the top shows the real signal). Should the wave follow? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn in all three:', 'the VA after its repair (the engine\'s own makeShape), Shape set to Saw, Pulse Width 25 %, LFO 1 moving Shape by +0.8, drawn at the moment it is at 2.8 (most of the way from Saw to Pulse). The same rule would hold for the Wavetable\'s Position, FM4\'s levels and FM2\'s Index.', 1)}
+${src('Sources: kilohearts.com/docs/phase_plant (Phase Plant\'s generators animate their wave with the sound); tapeop.com/reviews/gear/130/pigments; soundonsound.com/reviews/xfer-records-serum (Serum\'s real-time wave display, on Serum 1); splice.com/blog/how-to-use-ableton-wavetable (Ableton Wavetable\'s frame moving with Position).')}
+${way('A', 'The wave or frame moves with the sound', 1)}
+${fact('On the panel:', 'while a note sounds the screen draws the shape, frame or cycle in use, from the live record; at rest the knobs\' setting.', 1)}
+${fact('Context:', 'Phase Plant, Pigments, Serum and Ableton Wavetable all do this for the oscillator; none draws a second wave.')}
+${fact('Consequence:', 'a modulated Shape or Position is seen where it is set; one wave, so nothing crosses.')}
+${fact('Side effects:', 'build small: the values are in the live record (LiveSlot.value), no engine and no saved-format change. Message thread: up to six source cards redraw a 700-point wave per frame while notes sound, under 0.2 ms; the Wavetable reads its frame from the table already in memory. At 50 % the four cycles are 34 px wide and still read.')}
+${pics('p2a', board('A'), crop, 'A')}
+${way('B', 'A thin second wave for the shape in use, as the filter\'s A')}
+${fact('On the panel:', 'the set wave stays 2 px; a 1 px wave at 75 % shows the one in use.', 1)}
+${fact('Context:', 'no reference draws a second wave; it would match Part 1 A by rule.')}
+${fact('Consequence:', 'two waves of the same colour cross each other four times on a 68 px screen and are hard to tell apart (above).')}
+${fact('Side effects:', 'build small, same cost as A.')}
+${pics('p2b', board('B'), crop, 'B')}
+${way('C', 'The knobs\' values only, as today')}
+${fact('Consequence:', 'the screen shows the setting; the glass shows the sound. Side effects: none, no build.')}
+${pics('p2c', board('C'), crop, 'C')}`;
+}
+
+// ---- Part 3: the compressor ----
+const COMP = { amount: 1, level: -6 }, thr = COMP.amount * -24, compRatio = 1 + COMP.amount * 5;
+let compD = ''; for (let d = -48; d <= 0.001; d += .5) compD += `${compD ? ' L' : 'M'}${f2(compX(d))} ${f2(compY(d - grDb(d, thr, 6, compRatio)))}`;
+const compDiag = `M${compX(-48)} ${compY(-48)} L${compX(0)} ${compY(0)}`, FX = 'var(--fx)';
+function part3() {
+  const lv = COMP.level, out = lv - grDb(lv, thr, 6, compRatio), dx = compX(lv), dy = compY(out);
+  // the level's dot: the envelope mark's (D397), 6 across in the screen's ink with a 1 px edge in the screen's colour, drawn in pixels
+  const dot = (sx, sy, w, h) => `<ellipse cx="${dx}" cy="${dy}" rx="${3 * sx}" ry="${3 * sy}" style="fill:#e9e4d8;stroke:#0e0e0f;stroke-width:1" data-line="level dot" data-col="#e9e4d8" data-op="1" data-ground="#0e0e0f"/>`;
+  const base = line(compDiag, 'var(--printdim)', { w: 1, op: .55, dash: '2 3' }) + line(compD, FX, { check: 'curve', hex: '#d8553a' });
+  const scrs = { A: s => base + dot(s[0], s[1]), B: () => base };
+  const board = L => card(17, 12, { code: 'F3', col: 'fx', type: 'Compressor', screen: scrs[L]([96 / 68, 1]), knobs: [['Amount', '100 %', 1], ['Mix', '100 %', 1]] }) + times3(330, 8, scrs[L]([2 * 96 / 204, 2 * 70 / 210]));
+  const crop = { x: 0, y: 0, w: 548, h: 238 };
+  Object.assign(M, { compOut: out });
+  return `
+<h2 class="part">Part 3 · the compressor's screen</h2>
+<p class="ask"><b>Part 3.</b> The Compressor's screen is a schematic knee today; part one repairs it to the engine's real curve (Amount moves the threshold from 0 to -24 dB and the ratio from 1:1 to 6:1, a 6 dB knee). Should the level going in also be shown on that curve? A or B; <b>A is recommended</b>.</p>
+${fact('Drawn in both:', `the real curve at Amount 100 % (threshold -24 dB, 6:1), input -48 to 0 dB across, output up, the 1:1 line dotted. In A the level dot at an input peak of -6 dB, ${f2(out)} dB out (${f2(-6 - out)} dB of reduction), before the make-up gain.`, 1)}
+${src('Sources: fabfilter.com/help/pro-c/using/displays (Pro-C 3: the transfer curve "will turn green, indicating the current input level"; Pro-C 2\'s knee display shares the level meter\'s scale); soundonsound.com/reviews/sonible-smartcomp-2 (smart:comp 2 draws its curve with the level); bedroomproducersblog.com/2016/06/22/fabfilter-pro-c2-review/.')}
+${way('A', 'The real curve with the live level on it', 1)}
+${fact('On the panel:', 'a dot, the envelope mark\'s (6 across, the screen\'s ink), rides the curve at the detector\'s level while sound passes; gone in silence.', 1)}
+${fact('Context:', 'FabFilter Pro-C 2 and 3 and sonible smart:comp 2, the two best regarded for this part, both draw it.')}
+${fact('Consequence:', 'one sees how far over the knee the sound goes, which says what Amount does to this sound.')}
+${fact('Side effects:', 'build small to medium: the engine must put each compressor\'s detector level into the live record (one float per insert slot and master effect, the record grows by 48 bytes; engine work, no sound change, no saved-format change). Message thread: one dot moved per frame. At 50 % the dot is 3 px.')}
+${pics('p3a', board('A'), crop, 'A')}
+${way('B', 'The real curve alone')}
+${fact('Consequence:', 'what Amount sets is true; how hard the sound hits it is heard, not seen. Side effects: build small, part one\'s repair only.')}
+${pics('p3b', board('B'), crop, 'B')}`;
+}
+
+// ---- Part 4: the Arp and Chord box ----
+const AB = { x: 495, y: 334, w: 550, h: 120, chordX: 558, chordW: 210, inner: 11, rowTop: 43, step: 56 };
+// the pattern's screen: in the Arp plate's free part after its five knobs, on the knobs' top line, to the plate's inner line
+const ARPSCR = { x: 295, y: 43, w: 244, h: 66 }, CHORDSCR = { x: 685, y: 43, w: 72, h: 66 };
+function arpSteps() {
+  // Up Down over 2 octaves of the held C E G (or C E G when none is held): C E G C' E' G' E' C' G E, 16 steps of 1/16, Gate 50 %
+  const up = [0, 4, 7, 12, 16, 19], seq = [...up, ...up.slice(1, -1).reverse()], ranks = [...new Set(up)].sort((a, b) => a - b);
+  const W = ARPSCR.w, H = ARPSCR.h, pad = 6, each = (W - 2 * pad) / 16, lit = 5;
+  let s = '';
+  for (let b = 0; b <= 4; b++) s += `<path d="M${f2(pad + b * 4 * each)} 4 V${H - 4}" style="stroke:var(--printdim);stroke-width:1;opacity:.35"/>`;
+  for (let i = 0; i < 16; i++) { const note = seq[i % seq.length], r = ranks.indexOf(note), y = H - 10 - r * (H - 20) / 5, x = pad + i * each + 1;
+    s += `<rect x="${f2(x)}" y="${f2(y - 2.5)}" width="${f2(each * .5)}" height="5" rx="1" style="fill:${i === lit ? '#ffb067' : '#e9e4d8'};stroke:none" data-line="${i === lit ? 'lit step' : 'step'}" data-col="${i === lit ? '#ffb067' : '#e9e4d8'}" data-op="1" data-ground="#0e0e0f"/>`; }
+  return s;
+}
+function chordKeys() {
+  // Minor 11 on C (0 3 7 10 14 17), the widest chord: C to F an octave up, 11 white keys across 72
+  const notes = [0, 3, 7, 10, 14, 17], whites = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17], blacks = [1, 3, 6, 8, 10, 13, 15];
+  const W = CHORDSCR.w, kw = (W - 4) / 11, top = 9, wh = 48, bh = 29;
+  let s = '';
+  whites.forEach((n, i) => { const on = notes.includes(n); s += `<rect x="${f2(2 + i * kw + .5)}" y="${top}" width="${f2(kw - 1)}" height="${wh}" rx="1" style="fill:${on ? '#ffb067' : '#6b675f'};stroke:none" ${on ? `data-line="lit white key" data-col="#ffb067" data-op="1" data-ground="#6b675f"` : `data-line="white key" data-col="#6b675f" data-op="1" data-ground="#0e0e0f"`}/>`; });
+  blacks.forEach(n => { const i = whites.filter(w => w < n).length, on = notes.includes(n), x = 2 + i * kw - kw * .32;
+    s += `<rect x="${f2(x)}" y="${top}" width="${f2(kw * .64)}" height="${bh}" style="fill:${on ? '#ffb067' : '#141416'};stroke:#0e0e0f;stroke-width:1"/>`; });
+  // the root marked: a dark dot on its lit key
+  s += `<circle cx="${f2(2 + kw / 2)}" cy="${top + wh - 6}" r="2" style="fill:#14110c" data-line="root dot" data-col="#14110c" data-op="1" data-ground="#ffb067"/>`;
+  return s;
+}
+function arpBoard(o) {
+  const { x, y, inner, rowTop, step } = AB;
+  let h = `<div class="ab plate" style="left:${x}px;top:${y}px;width:${AB.w}px;height:${AB.h}px;padding:0" data-box="arp plate"></div>`;
+  h += `<div class="ab plate" style="left:${x + AB.chordX}px;top:${y}px;width:${AB.chordW}px;height:${AB.h}px;padding:0" data-box="chord plate"></div>`;
+  const sw = capWidth('Arp', 1), lw = capWidth('Latch', 1);
+  h += at(x + inner, y + 9, cap(`<span data-txt="cap" data-built>Arp</span>`, { lens: 1, attr: `data-box="arp switch" style="width:${sw}px;justify-content:center"` }));
+  h += at(x + inner + sw + 8, y + 9, cap(`<span data-txt="cap" data-built>Latch</span>`, { lens: 0, attr: `data-box="latch" style="width:${lw}px;justify-content:center"` }));
+  h += at(x + inner + sw + 8 + lw + 12, y + 9, `<div style="height:26px;display:flex;align-items:center">${silk('Sets both layers', false, 'data-txt="head" data-built')}</div>`);
+  h += at(x + AB.w - inner - silkW('10 more'), y + 9, `<div style="height:26px;display:flex;align-items:center">${silk('10 more', false, 'data-txt="head" data-built')}</div>`);
+  h += at(x + AB.chordX + inner, y + 9, `<div style="height:26px;display:flex;align-items:center">${silk('Chord', true, 'data-txt="head" data-built')}</div>`);
+  const learnW = capWidth('Learn', 1);
+  h += at(x + AB.chordX + AB.chordW - inner - learnW, y + 9, cap(`<span data-txt="cap" data-built>Learn</span>`, { lens: 0, attr: `data-box="learn" style="width:${learnW}px;justify-content:center"` }));
+  const knobs = [['Rate', '1/16', .5], ['Pattern', 'Up Down', .2], ['Octaves', '2', .33], ['Gate', '50 %', .5], ['Swing', '0 %', 0], ['Chord', 'Minor 11', .92, 1], ['Strum', '0.0 ms', 0, 1]];
+  knobs.forEach(([name, val, n, chord], i) => { const kx = chord ? x + AB.chordX + inner + 2 + step * (i - 5) : x + inner + 2 + step * i; h += knobAt(kx, y + rowTop, name, val, n); });
+  if (o.pattern) h += scr(x + ARPSCR.x, y + ARPSCR.y, ARPSCR.w, ARPSCR.h, arpSteps(), { vb: `0 0 ${ARPSCR.w} ${ARPSCR.h}`, box: 'pattern screen', cls: 'new' });
+  if (o.chord) h += scr(x + CHORDSCR.x, y + CHORDSCR.y, CHORDSCR.w, CHORDSCR.h, chordKeys(), { vb: `0 0 ${CHORDSCR.w} ${CHORDSCR.h}`, box: 'chord screen', cls: 'new' });
+  return h;
+}
+function part4() {
+  const crop = { x: 480, y: 322, w: 800, h: 146 };
+  return `
+<h2 class="part">Part 4 · the Arp and Chord box</h2>
+<p class="ask"><b>Part 4.</b> The Arp and Chord box draws nothing today: five knobs on the Arp plate leave 256 px free at its right, two on the Chord plate leave 84. What should it draw? A, B, C or D; <b>A is recommended</b>.</p>
+${fact('Drawn in all four:', 'the arp on, Rate 1/16, Pattern Up Down, Octaves 2, Gate 50 %, a Minor 11 chord (the widest, C to F an octave up). The new screens are outlined in blue dashes. The pattern screen 244 by 66 at 295, 43 in the Arp plate (the knobs\' top line, the plate\'s inner 11 at its right and foot, 12 after Swing\'s box); the keyboard 72 by 66 at 127, 43 in the Chord plate, 12 after Strum\'s box.', 1)}
+${fact('What the pattern screen draws:', 'the notes the pattern will play from the notes held (C E G when none are), 16 steps of the Rate, each as long as the Gate, higher notes higher, a line a beat; Swing shifts the even steps, Ratchet splits a step, Accent Every makes every Nth step taller, the Rhythm\'s rests leave gaps; while it plays the step now lit in the lens\'s amber. Random and Random Walk can only be drawn as the notes\' range with the steps\' timing: their order is not known before it plays.')}
+${src('Sources: help.apple.com/logicpro/mac/10.4.5/en.lproj/lgce1465941c.html (Logic\'s Arpeggiator: a grid of 16 steps, each with velocity, length, rest, tie); edmprod.com/serum-2-arpeggiator/ (Serum 2: a pattern editor whose rows pick notes of the held chord); u-he.com/products/hive/ (Hive 2: the ARP/SEQ in its centre); ra.co/reviews/13139 (Cthulhu: the chord\'s notes shown on its keyboard). Few synths draw the arp itself (WP23); most picks draw the steps of a sequencer.')}
+${way('A', 'Both: the pattern\'s steps, and the chord on a small keyboard', 1)}
+${fact('Consequence:', 'what Pattern, Octaves, Gate, Swing, Rhythm and Chord do is seen before a key is pressed; the box no longer is the only part of the closed lid with no picture.', 1)}
+${fact('Side effects:', 'build medium: the pattern from the arp\'s own order (Arpeggiator.cpp, run on the message thread from the settings); the lit step needs the arp\'s step in the live record (engine, 4 bytes, no sound change, no saved format). The keyboard\'s keys are 6.2 px wide at 100 %, 4.7 at 75 %, 3.1 at the smallest 50 %, where it reads as lit marks only. Message thread: redrawn when a setting changes, the lit step moved per frame.')}
+${pics('p4a', arpBoard({ pattern: 1, chord: 1 }), crop, 'A', { looks: BOTH })}
+${way('B', 'The pattern\'s steps only')}
+${fact('Consequence:', 'the arp drawn; the chord read off its knob\'s value. Side effects: build medium, as A without the keyboard.')}
+${pics('p4b', arpBoard({ pattern: 1 }), crop, 'B', { looks: GRAPHITE })}
+${way('C', 'The chord on a small keyboard only')}
+${fact('Consequence:', 'the chord\'s notes seen; the arp stays knobs. Side effects: build small, no engine change.')}
+${pics('p4c', arpBoard({ chord: 1 }), crop, 'C', { looks: GRAPHITE })}
+${way('D', 'Nothing, as today')}
+${fact('Consequence:', 'the box stays knobs; the glass and the keys show what plays. Side effects: none.')}
+${pics('p4d', arpBoard({}), crop, 'D', { looks: GRAPHITE })}`;
+}
+
+// ---- Part 5: dragging the envelope ----
+const HIT = 20, DOT = 9, FLOOR = 48;
+const ENVC = 'var(--env)';
+function envDrawing(W, H, x0, x1, top, foot, o = {}) {
+  const g = envGeom(ENV, x0, x1, top, foot, o.drag ? { floor: FLOOR } : {}), d = envPath(g);
+  let s = fillTo(d, ENVC, foot, x0) + line(d, ENVC, { check: o.drag ? 'curve' : '', hex: '#b3a1f2' });
+  const targets = [];
+  if (o.drag) {
+    envBends(g).forEach(([bx, by, n]) => { s += `<circle cx="${f2(bx)}" cy="${f2(by)}" r="2.5" style="fill:#0e0e0f;stroke:#e9e4d8;stroke-width:1.5" data-line="bend" data-col="#e9e4d8" data-op="1" data-ground="#0e0e0f"/>`; targets.push([bx, by, n]); });
+    envPoints(g).forEach(([bx, by, n]) => { s += `<circle cx="${f2(bx)}" cy="${f2(by)}" r="${DOT / 2}" style="fill:#e9e4d8;stroke:#0e0e0f;stroke-width:1" data-line="point" data-col="#e9e4d8" data-op="1" data-ground="#0e0e0f"/>`; targets.push([bx, by, n]); });
+    if (o.hits) targets.forEach(([bx, by]) => { s += `<circle cx="${f2(bx)}" cy="${f2(by)}" r="${HIT / 2}" style="fill:none;stroke:#1fd2ff;stroke-width:1;stroke-dasharray:2 2"/>`; });
+  }
+  return { s, targets, g };
+}
+function minGap(targets) { let m = 1e9, pair = ''; targets.forEach((a, i) => targets.slice(i + 1).forEach(b => { const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d < m) { m = d; pair = `${a[2]} and ${b[2]}`; } })); return [m, pair]; }
+const envKnobs = [['Attack', '2.0 ms', .05], ['Decay', '400 ms', .35], ['Sustain', '60 %', .6], ['Release', '6.00 s', .8], ['Times', '1.00 ×', .5], ['Delay', '0 ms', 0], ['Hold', '0 ms', 0]];
+function part5() {
+  // the row's picture: the chip's 40 high box stretched to 92 (pictureTop 6, pictureFoot 36): 13.8 to 82.8, x 4 to 336
+  const row = (o, id) => { const e = envDrawing(340, 92, 4, 336, 13.8, 82.8, o); return { html: modRow(17, 12, { name: 'Env 2', moves: 'Moves P2 Cutoff', picture: e.s, knobs: envKnobs, drawn: 5, id }), e }; };
+  const A = row({ drag: 1 }, 'env A'), Ah = row({ drag: 1, hits: 1 }, 'env A hits'), C = row({}, 'env C');
+  const big = envDrawing(BIG.w, BIG.h, 4, BIG.w - 4, 12, BIG.h - 12, { drag: 1 });
+  const small = envDrawing(96, 70, 4, 92, 8, 64, {});
+  const bBoard = card(17, 12, { code: 'AMP', col: 'text', type: 'Env 1', h: GROWN, float: 1, screen: small.s, knobs: [['Level', '80 %', .8], ['Pan', '0.00', .5], ['Pitch', '+0.0 st', .5], ['Velocity', '50 %', .5]] })
+    + scr(17 + BIG.dx, 12 + BIG.dy, BIG.w, BIG.h, big.s, { vb: `0 0 ${BIG.w} ${BIG.h}`, box: 'large envelope', id: 'env B', cls: 'new' });
+  const cropRow = { x: 0, y: 0, w: 900, h: 134 };
+  const gA = minGap(A.e.targets), gB = minGap(big.targets);
+  Object.assign(M, { gA, gB, rowTargets: A.e.targets, bigTargets: big.targets, propAttack: envGeom(ENV, 4, 336, 13.8, 82.8).xs[2] - 4, propDecay: (() => { const g = envGeom(ENV, 4, 336, 13.8, 82.8); return g.xs[4] - g.xs[3]; })() });
+  const hits = s => `${HIT * s} px across at ${s * 100} %`;
+  return `
+<h2 class="part">Part 5 · dragging the envelope</h2>
+<p class="ask"><b>Part 5.</b> An envelope is set by its knobs only; its picture shows the shape. Should one also drag the shape? A, B or C; <b>A is recommended</b>.</p>
+${fact('Drawn:', 'Env 2 after part one\'s repair, the worst case: Attack 2.0 ms, Decay 400 ms, Sustain 60 %, Release 6.00 s, curves -0.3, -0.6, -0.6. Three points (the peak for Attack, the corner for Decay and Sustain, the end for Release, 9 across, the screen\'s ink) and three bend dots (hollow, in the middle of each curve, dragged up or down for the curve). Delay, Hold, Times and the rest stay knobs. The knobs stay the settings and move with the drag, in step; automation, MIDI learn and a controller act on them as now; Shift drags fine, a double-click resets, as on a knob.', 1)}
+${fact('Measured:', `a point's or bend's hit area is a circle ${HIT} px across at 100 %: ${hits(.75)} (the smallest WINDOW SIZE, D483), ${hits(.5)} at the corner's smallest. WCAG 2.5.8 asks 24 px, or 24 px circles that do not overlap. Times in proportion would put the attack's peak ${px(M.propAttack || 0)} px from the start and the decay ${px(M.propDecay || 0)} px long: no point could be caught. So while dragging is on, the large picture draws no attack, decay or release narrower than ${FLOOR} px (their times stay on the knobs); the nearest two targets are then ${px(gA[0])} px apart on the row (${gA[1]}), ${px(gA[0] * .75)} at 75 %, ${px(gA[0] * .5)} at 50 %. While a point is dragged the time scale holds still and refits when the mouse is let go.`, 1)}
+${src('Sources: fabfilter.com/help/twin/using/eg (Twin 3: a large envelope opened from the source, dots to drag, a slope dot in the middle of each curve, knobs kept, Shift to fine-tune); kilohearts.com/docs/basic_usage (Phase Plant: the graph beside its knobs); soundonsound.com/reviews/bitwig-studio-6 (Bitwig\'s curves); kvraudio.com/forum/viewtopic.php?p=7759779 (Serum "easiest" for drawing envelopes on the front page); w3.org/WAI/WCAG22/Understanding/target-size-minimum.html (24 by 24, or the spacing exception). Against: Twin 2\'s drag points "harder to click on" than its knobs (FabFilter\'s forum, WP23); zynthian\'s forum: graphs on a touch screen "require much more concentration".')}
+${way('A', 'On the modulator row\'s large picture only', 1)}
+${fact('On the panel:', 'the row\'s 340 by 92 picture takes the points and bends; the chips and the Amp card\'s screen stay pictures (on a chip a drag already means "drag onto a knob").', 1)}
+${fact('Context:', 'Phase Plant and Pigments edit their envelopes in a picture beside the knobs, as the row is.')}
+${fact('Consequence:', 'every envelope, the three and the global one, can be shaped by hand where its knobs are.')}
+${fact('Side effects:', `build medium: the hit test, the drag into the knobs' settings (one undo step a drag), the screen reader's words, the MCP's click on a point; no engine and no saved-format change. The large picture's short stages are drawn at ${FLOOR} px, so it no longer matches its chip exactly. At 50 % the targets are ${HIT / 2} px.`)}
+${pics('p5a', A.html, cropRow, 'A')}
+${pics('p5ah', Ah.html, cropRow, 'A, the hit areas outlined (not on the panel)')}
+${way('B', 'Also in a large envelope opened from the Amp card')}
+${fact('On the panel:', 'as A, and a click on the Amp card\'s screen grows the card downward (as "8 more" unfolds one) with a 274 by 142 envelope to drag (Part 7 A\'s larger view).', 1)}
+${fact('Context:', 'FabFilter Twin 3 opens its envelope large from the source\'s button.')}
+${fact('Consequence:', `the amplitude envelope is shaped beside the Amp's knobs, larger than on the row (nearest targets ${px(gB[0])} px apart).`)}
+${fact('Side effects:', 'build medium to large: A plus Part 7 A for the Amp card; needs Part 7 A.')}
+${pics('p5b', bBoard, { x: 0, y: 0, w: 330, h: 12 + GROWN + 16 }, 'B, the Amp card grown')}
+${way('C', 'No dragging; the knobs only')}
+${fact('Consequence:', 'as today, after the repair of the curves. Side effects: none.')}
+${pics('p5c', C.html, cropRow, 'C')}`;
+}
+
+// ---- Part 6: dragging elsewhere (any of A, B, C, or D) ----
+function sampleOutline(W, H) {
+  // a struck sound's outline: 96 columns, a fast rise and a long fall, as outlineOf draws its 24 (deterministic)
+  let s = '', n = 96; const mid = H / 2, amp = H / 2 - 10;
+  for (let i = 0; i < n; i++) { const t = i / n, a = Math.min(1, t * 30) * Math.exp(-3 * t) * (.75 + .25 * Math.abs(Math.sin(i * 1.7))), x = 4 + (W - 8) * (i + .5) / n;
+    s += `M${f2(x)} ${f2(mid - a * amp)} V${f2(mid + a * amp)} `; }
+  return `<path d="${s}" style="fill:none;stroke:var(--gen);stroke-width:2"/>`;
+}
+function part6() {
+  const W = BIG.w, H = BIG.h, X = p => 4 + (W - 8) * p;
+  const handle = (x, y, name) => `<rect x="${f2(x - 4.5)}" y="${y}" width="9" height="9" rx="1.5" style="fill:#e9e4d8;stroke:#0e0e0f;stroke-width:1" data-line="${name}" data-col="#e9e4d8" data-op="1" data-ground="#0e0e0f"/>`;
+  const sampleBig = `<rect x="${f2(X(.4))}" y="4" width="${f2(X(.85) - X(.4))}" height="${H - 8}" style="fill:#e8742a;opacity:.14;stroke:none"/>` + sampleOutline(W, H)
+    + `<path d="M${f2(X(.12))} 4 V${H - 4}" style="stroke:#e9e4d8;stroke-width:1.5"/>` + handle(X(.12), 4, 'start mark')
+    + `<path d="M${f2(X(.4))} 4 V${H - 4} M${f2(X(.85))} 4 V${H - 4}" style="stroke:#e8742a;stroke-width:1.5"/>` + handle(X(.4), H - 13, 'loop start mark') + handle(X(.85), H - 13, 'loop end mark');
+  const smallSample = `<path d="${(() => { let s = ''; for (let i = 0; i < 24; i++) { const t = i / 24, a = Math.min(1, t * 30) * Math.exp(-3 * t) * (.75 + .25 * Math.abs(Math.sin(i * 1.7))); s += `M${f2(4 + 88 * (i + .5) / 24)} ${f2(35 - a * 25)} V${f2(35 + a * 25)} `; } return s; })()}" style="fill:none;stroke:var(--gen);stroke-width:2"/>`;
+  const a = card(17, 12, { code: 'G2', col: 'gen', type: 'Sample', more: 'Less', h: GROWN, float: 1, screen: smallSample, knobs: [['Sample', 'Marimba', .3], ['Start', '12 %', .12], ['Loop', 'On', 1], ['Loop Start', '40 %', .4]] })
+    + scr(17 + BIG.dx, 12 + BIG.dy, W, H, sampleBig, { vb: `0 0 ${W} ${H}`, box: 'large sample', cls: 'new' });
+  const pk = ladderPeak(LAD.place, ladderLP24(kLad));
+  const node = `<circle cx="${f2(pk[0])}" cy="${f2(pk[1])}" r="1" style="fill:#e9e4d8;stroke:#0e0e0f;stroke-width:1"/>`;
+  const big = fillTo(ladSet, SHP) + line(ladSet, SHP) + `<ellipse cx="${f2(pk[0])}" cy="${f2(pk[1])}" rx="${4.5 * 96 / W}" ry="${4.5 * 70 / H}" style="fill:#e9e4d8;stroke:#0e0e0f;stroke-width:1" data-line="node" data-col="#e9e4d8" data-op="1" data-ground="#0e0e0f"/>`;
+  const b = card(17, 12, { code: 'P2', col: 'shp', type: 'Ladder', more: '4 more', h: GROWN, float: 1, screen: fillTo(ladSet, SHP) + line(ladSet, SHP), knobs: ladKnobs.map(k => k.slice(0, 3)) })
+    + scr(17 + BIG.dx, 12 + BIG.dy, W, H, big, { box: 'large filter', cls: 'new' });
+  // the Wavetable's frame: Classic at 35 %, a sine towards a saw (a sum of eight harmonics), one cycle
+  let wt = ''; for (let i = 0; i <= 184; i++) { const p = i / 184; let saw = 0; for (let k = 1; k <= 8; k++) saw += Math.sin(2 * Math.PI * k * p) / k; const v = .65 * Math.sin(2 * Math.PI * p) + .35 * saw * .62; wt += `${wt ? ' L' : 'M'}${f2(2 + 92 * p)} ${f2(35 - 24 * v)}`; }
+  const cursor = `<path d="M0 -9 L4 -4 H1.5 V4 H4 L0 9 L-4 4 H-1.5 V-4 H-4 Z" transform="translate(${17 + 9 + 50} ${12 + 35 + 36})" style="fill:#fff;stroke:#000;stroke-width:1"/>`;
+  const c = card(17, 12, { code: 'G1', col: 'gen', type: 'Wavetable', more: '4 more', screen: line(wt, GEN), knobs: [['Table', 'Classic', 0], ['Position', '35 %', .35], ['Unison', '1', 0], ['Detune', '15 ct', .15]] })
+    + `<svg class="ab" style="left:0;top:0;overflow:visible" width="1" height="1">${cursor}</svg>`;
+  return `
+<h2 class="part">Part 6 · dragging elsewhere (choose any)</h2>
+<p class="ask"><b>Part 6.</b> Besides the envelope and the Step Seq's bars, should anything else be dragged in its drawing? Choose any of A, B and C, or D; <b>A and B are recommended, if Part 7 gives a larger view</b>; with no larger view, D.</p>
+${fact('In all:', 'the knobs stay the settings, in step with the drag, one undo step a drag, Shift for fine. A and B need room: on a card\'s 68 by 70 screen a Start mark and a loop end lie a few pixels apart, so they are drawn in Part 7 A\'s larger view (the card grown, 274 by 142).', 1)}
+${src('Sources: kilohearts.com/docs/phase_plant (Phase Plant\'s sampler: start and loop points dragged, Shift for fine); djbooth.net/pro-audio/2018-04-30-serato-sample-review/ (Serato Sample\'s points "easily draggable", a snippet); fabfilter.com/help/twin/using/filters (Twin 3: the filter\'s dot dragged for frequency and peak); mixonline.com/technology/reviews/plug-ins/fabfilter-volcano-3-plug-in-a-real-world-review (Volcano 3); splice.com/blog/how-to-use-ableton-wavetable/ (Ableton Wavetable alone drags Position in its display).')}
+${way('A', 'The sample\'s Start and Loop marks, in the larger view', 1)}
+${fact('On the panel:', 'the Start line with a handle at its top, Loop Start and Loop End with handles at their foot, the loop shaded; each handle 9 across, hit 20 px as Part 5.', 1)}
+${fact('Consequence:', 'a loop is set against the recording\'s outline, where its attack and tail are seen. Side effects: build medium, needs Part 7 A; no engine change; the outline is already read (0.9.6).')}
+${pics('p6a', a, { x: 0, y: 0, w: 330, h: 12 + GROWN + 16 }, 'A, a Sample card grown')}
+${way('B', 'The filter\'s cutoff and resonance as one point, in the larger view', 1)}
+${fact('On the panel:', 'a dot on the curve\'s peak: across for Cutoff, up and down for Resonance.', 1)}
+${fact('Consequence:', 'the classic two-hand filter sweep with one hand. Side effects: build small to medium, needs Part 7 A; a drag up and down crosses the resonance\'s self-oscillation at 90 % without a stop.')}
+${pics('p6b', b, { x: 0, y: 0, w: 330, h: 12 + GROWN + 16 }, 'B, a Ladder card grown')}
+${way('C', 'The wavetable\'s Position by an up-and-down drag on the card\'s screen')}
+${fact('On the panel:', 'the pointer turns to an up-and-down arrow over the screen (drawn); a drag moves Position as the knob beside it does.', 1)}
+${fact('Consequence:', 'one more place to turn the same knob; Ableton Wavetable alone does it. Side effects: build small; the card\'s screen today takes no mouse, so a click there is free for Part 7 A only if C is not taken on it.')}
+${pics('p6c', c, { x: 0, y: 0, w: 330, h: 140 }, 'C')}
+${way('D', 'Nothing else')}
+${fact('Consequence:', 'the envelope (Part 5) and the Step Seq\'s bars are the only drawings dragged; LFO shapes, the EQ\'s three shelves, delay taps and shaper curves stay knobs, as WP23 found (fixed shapes, fixed shelves). Side effects: none.')}`;
+}
+
+// ---- Part 7: a larger view ----
+function part7() {
+  const big = fillTo(ladSet, SHP) + line(ladSet, SHP, { check: 'large curve', hex: '#e3b341' });
+  const a = card(17, 12, { code: 'P2', col: 'shp', type: 'Ladder', more: '4 more', h: GROWN, float: 1, screen: fillTo(ladSet, SHP) + line(ladSet, SHP), knobs: ladKnobs.map(k => k.slice(0, 3)), id: 'grown' })
+    + scr(17 + BIG.dx, 12 + BIG.dy, BIG.w, BIG.h, big, { box: 'large screen', id: 'grown large', cls: 'new' });
+  // the glass (PlayStrip.h: 1246 by 112; its letters at 16, the first block at 44): the chosen screen across it
+  const gx = 17, gy = 12, gw = 1246, gh = 112;
+  let b = `<div class="glass" style="left:${gx}px;top:${gy}px;width:${gw}px;height:${gh}px" data-box="glass plate"></div>`;
+  b += `<div class="gtag" style="left:${gx + 44}px;top:${gy + 8}px;background:#e3b341" data-txt="glass tag" data-bg="#e3b341">P2</div>`;
+  b += `<div class="gword" style="left:${gx + 68}px;top:${gy + 9}px;color:#e9e4d8" data-txt="glass name" data-bg="#07080a">Ladder · LP24</div>`;
+  b += `<div class="gword" style="left:${gx + gw - 16 - 230}px;top:${gy + 9}px;width:230px;text-align:right;color:#b9ad94" data-txt="glass words" data-bg="#07080a">Click the glass: back to the sound</div>`;
+  b += scr(gx + 44, gy + 22, 720, 82, big, { box: 'glass screen', cls: 'new', bg: '#07080a' });
+  b += card(17, 140, { code: 'P2', col: 'shp', type: 'Ladder', more: '4 more', screen: fillTo(ladSet, SHP) + line(ladSet, SHP), knobs: ladKnobs.map(k => k.slice(0, 3)) });
+  const c = card(17, 12, { code: 'P2', col: 'shp', type: 'Ladder', more: '4 more', screen: fillTo(ladSet, SHP) + line(ladSet, SHP), knobs: ladKnobs.map(k => k.slice(0, 3)) });
+  return `
+<h2 class="part">Part 7 · a larger view of a card's screen</h2>
+<p class="ask"><b>Part 7.</b> A card's screen is 68 by 70 and takes no click. Should a click on it show that drawing large? Parts 5 B and 6 A and B need one. A, B or C; <b>A is recommended</b>.</p>
+${fact('In all:', 'the larger view is the same drawing by the same rule, so it shows what Parts 1 to 3 pick; the card\'s knobs stay where they are.', 1)}
+${src('Sources: fabfilter.com/help/twin/using/eg (Twin 3: a source\'s button expands to its full, large editor); u-he.com/products/hive/ (Hive 2: a shared centre panel shows the part chosen); WP23 "Where the drawings sit": in the part\'s module, a shared centre or a larger panel opened from the part, none only on hover.')}
+${way('A', 'The card grows downward with the large screen, as "8 more" unfolds it', 1)}
+${fact('On the panel:', 'a click on the screen grows the card over what is under it, floating with the unfolded card\'s shadow: the line at 113 and the screen 274 by 142 from 122, on the unfolded rows\' lines; a second click, Escape or a click elsewhere folds it. The screen\'s left edge stays on the small screen\'s, 9 in.', 1)}
+${fact('Context:', 'Twin 3 opens its envelope this way; the panel already unfolds cards so.')}
+${fact('Consequence:', 'the drawing four times larger, next to its own knobs; room for Parts 5 B and 6 A, B.')}
+${fact('Side effects:', 'build medium: the grown card, its fold, its words on the hint line ("click: larger"), the MCP; while grown it covers the row under it, as an unfolded card does. A card unfolded for "8 more" and grown at once needs a rule: the screen goes under the further knobs. At 50 % the large screen is 137 by 71.')}
+${pics('p7a', a, { x: 0, y: 0, w: 330, h: 12 + GROWN + 16 }, 'A', { looks: BOTH })}
+${way('B', 'In the glass at the top, as Hive\'s shared centre')}
+${fact('On the panel:', 'a click on a card\'s screen shows its drawing across the glass, 720 by 82, its tag and name printed as a block\'s; a click on the glass goes back to the sound\'s traces.', 1)}
+${fact('Context:', 'Hive 2 and Diva show the part chosen in one shared panel.')}
+${fact('Consequence:', 'the largest view, the panel\'s layout unchanged; meanwhile the glass shows no sound, and in the open lid the glass is up to 700 px from the card whose knobs one turns.')}
+${fact('Side effects:', 'build medium: a second mode for the glass; drags in it (Parts 5, 6) far from the knobs they move.')}
+${pics('p7b', b, { x: 0, y: 0, w: 1280, h: 266 }, 'B, the glass and the card below it')}
+${way('C', 'The screens stay as they are')}
+${fact('Consequence:', 'no larger view: Part 5 B and Part 6 A and B fall away. Side effects: none.')}
+${pics('p7c', c, { x: 0, y: 0, w: 330, h: 140 }, 'C')}`;
+}
+
+// ---- Part 8: a drawable LFO shape ----
+function part8() {
+  const W = 340, H = 92, x0 = 4, x1 = 336, mid = 46, amp = 32.2;   // the chip's middle 20 and 14 stretched by 2.3
+  const pts = [[0, 0, 0], [.12, 1, -.5], [.3, .15, .6], [.5, -.85, 0], [.72, .45, -.4], [1, 0, .3]];
+  const X = p => x0 + (x1 - x0) * p, Y = v => mid - v * amp;
+  let d = `M${f2(X(0))} ${f2(Y(0))}`;
+  for (let i = 1; i < pts.length; i++) { const [pa, va] = pts[i - 1], [pb, vb, c] = pts[i]; for (let j = 1; j <= 24; j++) { const u = j / 24; d += ` L${f2(X(pa + (pb - pa) * u))} ${f2(Y(va + (vb - va) * shape(u, c)))}`; } }
+  let pic = `<path d="M${x0} ${mid} H${x1}" style="stroke:var(--printdim);stroke-width:1;stroke-dasharray:2 3;opacity:.7"/>` + line(d, 'var(--lfo)');
+  pts.forEach(([p, v]) => { pic += `<circle cx="${f2(X(p))}" cy="${f2(Y(v))}" r="4.5" style="fill:#e9e4d8;stroke:#0e0e0f;stroke-width:1" data-line="shape point" data-col="#e9e4d8" data-op="1" data-ground="#0e0e0f"/>`; });
+  const sine = (w, m, a, xa, xb) => { let s = ''; for (let i = 0; i <= 48; i++) { const p = i / 48; s += `${s ? ' L' : 'M'}${f2(xa + (xb - xa) * p)} ${f2(m - a * Math.sin(2 * Math.PI * p))}`; } return s; };
+  const chipShape = d.replace(/([ML])([\d.]+) ([\d.]+)/g, (m, c, x, y) => `${c}${f2(4 + (+x - 4) * 104 / 332)} ${f2(20 + (+y - 46) / 2.3)}`);
+  const knobsA = [['Shape', 'Custom', 1], ['Rate', '2.00 Hz', .45], ['Delay', '0 ms', 0], ['Fade', '0 ms', 0], ['Sync', 'Off', 0], ['Division', '1/4', .4]];
+  const knobsB = [['Shape', 'Sine', 0], ['Rate', '2.00 Hz', .45], ['Delay', '0 ms', 0], ['Fade', '0 ms', 0], ['Sync', 'Off', 0], ['Division', '1/4', .4]];
+  const midC = `<path d="M4 20 H108" style="stroke:var(--printdim);stroke-width:1;stroke-dasharray:2 3;opacity:.7"/>`;
+  const a = modRow(17, 80, { name: 'LFO 1', moves: 'Moves G1 Shape', picture: pic, knobs: knobsA, drawn: 4 }) + chip(71, 10, 'LFO 1', '--lfo', midC + `<path d="${chipShape}" style="fill:none;stroke:var(--lfo);stroke-width:2"/>`);
+  const b = modRow(17, 80, { name: 'LFO 1', moves: 'Moves G1 Shape', picture: `<path d="M${x0} ${mid} H${x1}" style="stroke:var(--printdim);stroke-width:1;stroke-dasharray:2 3;opacity:.7"/>` + line(sine(W, mid, amp, x0, x1), 'var(--lfo)'), knobs: knobsB, drawn: 4 })
+    + chip(71, 10, 'LFO 1', '--lfo', midC + `<path d="${sine(112, 20, 14, 4, 108)}" style="fill:none;stroke:var(--lfo);stroke-width:2"/>`);
+  const crop = { x: 0, y: 0, w: 900, h: 202 };
+  return `
+<h2 class="part">Part 8 · a drawable LFO shape</h2>
+<p class="ask"><b>Part 8.</b> The LFOs have fixed shapes (sine, triangle, saws, square, 16 steps, S&amp;H, Smooth Random). Serum 2, Phase Plant, Twin 3's XLFO and ShaperBox let one draw the shape. Plan one? A or B; <b>A is recommended</b>.</p>
+${fact('What it is:', 'a Custom shape in the LFOs\' Shape list (or a modulator of its own; the drawing is the same): points one adds, drags and removes on the modulator row\'s large picture, each curve between two points bent as an envelope\'s; the chip draws the same shape small. Drawn here with six points.', 1)}
+${src('Sources: soundonsound.com/reviews/cableguys-shaperbox-3 (ShaperBox 3, praised for its drawn shapes); kilohearts.com/docs/modulation (Phase Plant\'s LFO shapes and live displays); fabfilter.com/help/twin (Twin 3\'s XLFO); kvraudio.com/forum/viewtopic.php?p=7759779 (Serum easiest for drawing LFOs on the front page).')}
+${way('A', 'Plan it for the sound track, after the library release', 1)}
+${fact('On the panel:', 'as drawn: the shape\'s points on the row\'s picture, the chip showing it small; the knobs as today, Shape reading Custom.', 1)}
+${fact('Context:', 'the four best regarded for LFOs all draw shapes; it is the commonest request a fixed-shape LFO gets.')}
+${fact('Consequence:', 'any rhythm or curve without a step sequencer; the user\'s rule of a fixed short list per release keeps it out of 0.9.7 and 0.9.8.')}
+${fact('Side effects:', 'build large: engine work (the shape played per sample with its curves, global and per-note LFOs), a saved-format change (the points kept in the sound and in projects, a migration for none since it is new), the drawing\'s editing as Part 5 with points as close as 4 px; the sound track\'s full runs. Message thread: as the envelope\'s picture. At 50 % the points are 4.5 px.')}
+${pics('p8a', a, crop, 'A, the chip and the modulator row')}
+${way('B', 'Not now: the fixed shapes stay')}
+${fact('Consequence:', 'the LFOs keep their fixed shapes and the Step Seq stays the way to draw a rhythm. Side effects: none.')}
+${pics('p8b', b, crop, 'B, as today')}`;
+}
+
+// ---- Part 9: the repairs' marks (part one, no choice) ----
+function part9() {
+  // chips: envelope x 4 to 108, 6 to 36 (Sources.cpp); LFO middle 20, 14 either way
+  const env = { delay: 0, attack: .05, hold: 0, decay: .3, sustain: .55, release: .5, ac: -.3, dc: -.6, rc: -.6 };
+  const g = envGeom(env, 4, 108, 6, 36), plain = envPath(g);
+  // Loop: attack, hold and decay repeat while the key is held, the attack from where the decay left it (Envelope.h
+  // startAttack): a thin repeat of them in the sustain's fifth, then the release
+  const stagePath = (from, to, move) => { let s = ''; for (let st = from; st <= to; st++) for (let i = 0; i <= 24; i++) { const u = i / 24, x = g.xs[st] + (g.xs[st + 1] - g.xs[st]) * u; s += `${!s && move ? 'M' : ' L'}${f2(x)} ${f2(g.y(g.lv[st](u)))}`; } return s; };
+  const loopRep = (() => { const xa = g.xs[4], xb = g.xs[5], aw = g.xs[2] - g.xs[1], dw = g.xs[4] - g.xs[3], k = (xb - xa) / (aw + dw);
+    let s = `M${f2(xa)} ${f2(g.y(g.s))}`; for (let i = 1; i <= 12; i++) { const u = i / 12; s += ` L${f2(xa + aw * k * u)} ${f2(g.y(g.s + (1 - g.s) * shape(u, env.ac)))}`; }
+    for (let i = 1; i <= 12; i++) { const u = i / 12; s += ` L${f2(xa + aw * k + dw * k * u)} ${f2(g.y(1 - (1 - g.s) * shape(u, env.dc)))}`; } return s; })();
+  const ENVc = 'var(--env)', LFOc = 'var(--lfo)';
+  const envChip = (x, y, name, inner, tag) => chip(x, y, name, '--env', inner, { tag });
+  const lfoChip = (x, y, name, inner, tag) => chip(x, y, name, '--lfo', inner, { tag });
+  const p = (d, col, o = {}) => `<path d="${d}" style="fill:none;stroke:${col};stroke-width:${o.w || 2};${o.dash ? `stroke-dasharray:${o.dash};` : ''}${o.op ? `opacity:${o.op};` : ''}stroke-linejoin:round"/>`;
+  const sus = `M${f2(g.xs[4])} ${f2(g.y(g.s))} H${f2(g.xs[5])}`;
+  const today = p(plain, ENVc);
+  const loop = p(stagePath(0, 3, 1), ENVc) + p(loopRep, ENVc, { w: 1 }) + p(stagePath(5, 5, 1), ENVc);
+  const oneShot = p(stagePath(0, 3, 1), ENVc) + p(sus, ENVc, { dash: '3 3' }) + p(stagePath(5, 5, 1), ENVc);
+  // LFO: Delay 0.5 s, Fade 1 s, Rate 2 Hz: one time scale, the delay, the fade (two cycles growing) and one whole cycle
+  const lfoMid = `<path d="M4 20 H108" style="stroke:var(--printdim);stroke-width:1;stroke-dasharray:2 3;opacity:.7"/>`;
+  const sineAt = (t, ph) => Math.sin(2 * Math.PI * ph);
+  const lfoDF = (() => { const dl = .5, fd = 1, cyc = .5, tot = dl + fd + cyc, X = t => 4 + 104 * t / tot; let s = `M4 20 H${f2(X(dl))}`;
+    for (let i = 1; i <= 96; i++) { const t = dl + (fd + cyc) * i / 96, ph = (t - dl) / cyc, depth = Math.min(1, (t - dl) / fd); s += ` L${f2(X(t))} ${f2(20 - 14 * depth * Math.sin(2 * Math.PI * ph))}`; } return s; })();
+  const lfoPlain = (() => { let s = ''; for (let i = 0; i <= 48; i++) { const q = i / 48; s += `${s ? ' L' : 'M'}${f2(4 + 104 * q)} ${f2(20 - 14 * Math.sin(2 * Math.PI * q))}`; } return s; })();
+  // One Shot: one cycle in 85 %, then held at its end value, a stop bar
+  const sawUp = q => 2 * q - 1;
+  const lfoOS = (() => { let s = ''; for (let i = 0; i <= 48; i++) { const q = i / 48; s += `${s ? ' L' : 'M'}${f2(4 + 88 * q)} ${f2(20 - 14 * (i === 48 ? 1 : sawUp(q)))}`; } return s + ` H108`; })();
+  const lfoSawPlain = (() => { let s = ''; for (let i = 0; i <= 48; i++) { const q = i / 48; s += `${s ? ' L' : 'M'}${f2(4 + 104 * q)} ${f2(20 - 14 * (i === 48 ? 1 : sawUp(q)))}`; } return s; })();
+  const stop = `<path d="M108 ${20 - 14 - 4} V${20 - 14 + 4}" style="stroke:var(--lfo);stroke-width:2"/>`;
+  let h = '';
+  const cols = [71, 191, 311, 431];
+  h += `<div class="pagecap" style="left:71px;top:6px" data-txt="page caption">Today</div><div class="pagecap" style="left:71px;top:96px" data-txt="page caption">With the mark</div>`;
+  h += envChip(cols[0], 24, 'Env 2', today, 'loop today') + envChip(cols[1], 24, 'Env 3', today, 'one shot today') + lfoChip(cols[2], 24, 'LFO 1', lfoMid + p(lfoPlain, LFOc), 'delay today') + lfoChip(cols[3], 24, 'LFO 2', lfoMid + p(lfoSawPlain, LFOc), 'os today');
+  h += envChip(cols[0], 114, 'Env 2', loop, 'loop') + envChip(cols[1], 114, 'Env 3', oneShot, 'one shot') + lfoChip(cols[2], 114, 'LFO 1', lfoMid + p(lfoDF, LFOc), 'delay') + lfoChip(cols[3], 114, 'LFO 2', lfoMid + p(lfoOS, LFOc) + stop, 'os');
+  const capY = 180, capsText = ['Loop on', 'One Shot on', 'Delay, Fade', 'One Shot on'];
+  capsText.forEach((t, i) => { h += `<div class="pagecap" style="left:${cols[i]}px;top:${capY}px" data-txt="page caption">${t}</div>`; });
+  return `
+<h2 class="part">Part one's marks · Loop, One Shot, Delay and Fade on the shapes</h2>
+<p class="ask">Not a choice: WP23 found an envelope's Loop and One Shot and an LFO's Delay, Fade and One Shot missing from the shapes; part one repairs them with these marks, on the chips and on the modulator row's picture by the same rule.</p>
+${fact('Envelope, Loop:', 'attack, hold and decay repeat while the key is held (Envelope.h endDecay); the sustain\'s fifth shows that repeat as a 1 px line, so a looping envelope reads as one that comes back up.', 1)}
+${fact('Envelope, One Shot:', 'the decay runs straight into the release whatever the gate does; the sustain is drawn dashed, skipped.', 1)}
+${fact('LFO, Delay and Fade:', 'drawn with Delay 0.5 s, Fade 1 s, Rate 2 Hz: one time scale across the picture, the delay flat at the middle, the fade with its cycles growing, then one whole cycle; a fade longer than four cycles is drawn as its growing outline, not its cycles.', 1)}
+${fact('LFO, One Shot:', 'one cycle in the first 85 %, then held at its end value to a short stop bar (Lfo.h: it finishes and holds).', 1)}
+${fact('Size:', 'small; drawn from the settings the pictures already read, nothing live added. The large picture is the same stretched to 340 by 92.')}
+${pics('p9', h, { x: 50, y: 0, w: 520, h: 200 }, 'The chips at true size', { looks: BOTH })}`;
+}
+
+// ===================================================================================================================
+const doc = document.getElementById('doc');
+const head = SHOT ? '' : `<h1>CoolSynth: the screens, eight choices</h1>
+<p class="fact">WP24's part two: where the references draw more than CoolSynth or let one drag, one pick list each. Every part shows only its options, at true size from the code's measures, in Graphite (Silver where plates or contrast decide); what an option adds is outlined in blue dashes where it is a new part. The forks interact: Part 7 A is needed by Part 5 B and Part 6 A and B; Part 6 C and Part 7 A both want a card screen's click. Part one's repairs come first in every case; the last part shows the marks they add.</p>
+<div id="result">Checking…</div>`;
+const parts = [part1, part2, part3, part4, part5, part6, part7, part8, part9];
+doc.innerHTML = head + parts.map((fn, i) => SHOT === 0 || SHOT === i + 1 ? fn() : '').join('')
+  + (SHOT ? '' : `<h2 class="part">The check</h2><p class="fact">Every word against the colour under it in both looks (new words must reach 4.5 to 1); every new line, dot and handle on a screen against its ground (3 to 1, WCAG 1.4.11); no word over another word or part; no part overlapping another but a plate holding it. Offsets in design pixels.</p><ul class="meas" id="meas"></ul>`);
+meas.remove();
+await document.fonts.ready;
+
+// ===================================================================================================================
+// ---- the check (097-picks.html), with lines on screens (this page's own) ----
+const hex = s => { s = s.trim(); if (s[0] !== '#') return null; if (s.length === 4) s = '#' + [...s.slice(1)].map(c => c + c).join(''); return { r: parseInt(s.slice(1, 3), 16), g: parseInt(s.slice(3, 5), 16), b: parseInt(s.slice(5, 7), 16), a: 1 }; };
+const rgb = s => { if (!s) return null; if (s.trim()[0] === '#') return hex(s); const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+const lum = c => .2126 * lin(c.r) + .7152 * lin(c.g) + .0722 * lin(c.b);
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+function groundOf(el) { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= .999) break; } }
+  let g = { r: 0, g: 0, b: 0, a: 1 }; for (let i = layers.length - 1; i >= 0; i--) g = over(layers[i], g); return g; }
+const opac = (el, stop) => { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
+const textRect = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+const zoomOf = () => +(document.body.style.zoom || 1);
+const inter = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+const inside = (a, b, t = .15) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
+const GROUNDS = '.plate, .cardp, .chipp, .glass, .scr';
+const groundUnder = el => { const r = textRect(el), pic = el.closest('[data-pic]'); const xs = (r.left + r.right) / 2, ys = (r.top + r.bottom) / 2;
+  const under = [...pic.querySelectorAll(GROUNDS)].filter(p => { const b = p.getBoundingClientRect(); return xs >= b.left && xs <= b.right && ys >= b.top && ys <= b.bottom; });
+  return groundOf(under.pop() || pic); };
+function colours(el) {
+  const cs = getComputedStyle(el), c = rgb(cs.color), pic = el.closest('[data-pic]');
+  let grounds; const ownBg = rgb(cs.backgroundColor);
+  if (ownBg && ownBg.a > .99) grounds = [ownBg];
+  else if (el.dataset.bg) grounds = el.dataset.bg.split('|').map(hex);
+  else if (el.closest('.cap2')) { const cp = getComputedStyle(el.closest('.cap2')); grounds = [cp.getPropertyValue('--captop'), cp.getPropertyValue('--capbottom')].map(hex); }
+  else grounds = [groundUnder(el)];
+  return { fg: { ...c, a: c.a * opac(el, pic.parentElement) }, grounds };
+}
+function check(fails, out) {
+  const z = zoomOf();
+  document.querySelectorAll('[data-pic]').forEach(pic => {
+    const where = `${pic.dataset.pic} ${pic.dataset.look}`;
+    const texts = [...pic.querySelectorAll('[data-txt]')].filter(e => e.textContent.trim());
+    const boxes = [...pic.querySelectorAll('[data-box]')].filter(b => !/plate$/.test(b.dataset.box));
+    texts.forEach(el => {
+      const Rt = textRect(el), name = el.textContent.trim(), built = el.dataset.built !== undefined;
+      const { fg, grounds } = colours(el); let worst = 99;
+      grounds.forEach(g => { worst = Math.min(worst, ratio(over(fg, g), g)); });
+      out.contrast.push([pic.dataset.pic, pic.dataset.look, el.dataset.txt, name, worst, built]);
+      if (worst < 4.5 && !built) fails.push(`${where} "${name}": ${worst.toFixed(2)} to 1`);
+      texts.forEach(w => { if (w === el || w.contains(el) || el.contains(w)) return; const a = inter(Rt, textRect(w)); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over "${w.textContent.trim()}" (${(a / z / z).toFixed(2)} px²)`); });
+      boxes.forEach(b => { if (b.contains(el)) return; const a = inter(Rt, b.getBoundingClientRect()); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over ${b.dataset.box} (${(a / z / z).toFixed(2)} px²)`); });
+    });
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { if (a.contains(b) || b.contains(a)) return; const ar = inter(a.getBoundingClientRect(), b.getBoundingClientRect()); if (ar > .25 * z * z) fails.push(`${where} ${a.dataset.box} overlaps ${b.dataset.box} (${(ar / z / z).toFixed(2)} px²)`); }));
+    // every screen inside its plate
+    pic.querySelectorAll('.scr:not([data-box="screen x3"])').forEach(s => { const r = s.getBoundingClientRect(); const plate = [...pic.querySelectorAll('.cardp, .plate, .glass')].find(p => inside(r, p.getBoundingClientRect(), .5));
+      if (!plate) fails.push(`${where} ${s.dataset.box} lies outside every plate`); });
+    // lines, dots and handles on a screen: 3 to 1 against their ground
+    [...pic.querySelectorAll('[data-line]')].forEach(l => { if (!l.dataset.col) return; const c = { ...hex(l.dataset.col), a: +l.dataset.op }, g = hex(l.dataset.ground), r = ratio(over(c, g), g);
+      out.lines.push([pic.dataset.pic, pic.dataset.look, l.dataset.line, r]); if (r < 3) fails.push(`${where} ${l.dataset.line}: ${r.toFixed(2)} to 1 on its ground`); });
+  });
+}
+const first = (id, look = 'Graphite') => document.querySelector(`[data-pic="${id}"][data-look="${look}"]`);
+function measures() {
+  const z = zoomOf(), out = [], B = p => p.querySelector('.board').getBoundingClientRect();
+  const rel = (el, p) => { const r = el.getBoundingClientRect(), b = B(p); return { l: (r.left - b.left) / z, t: (r.top - b.top) / z, r: (r.right - b.left) / z, b: (r.bottom - b.top) / z }; };
+  // Part 4: the new screens on the knobs' top line, at the plates' inner lines
+  { const p = first('p4a'); if (p) { const ps = rel(p.querySelector('[data-box="pattern screen"]'), p), cs = rel(p.querySelector('[data-box="chord screen"]'), p);
+    const knobs = [...p.querySelectorAll('.knobsvg')].map(k => rel(k, p)), arpP = rel(p.querySelector('[data-box="arp plate"]'), p), chP = rel(p.querySelector('[data-box="chord plate"]'), p);
+    out.push(`p4a: the pattern screen's top ${px(ps.t - knobs[0].t)} from the knobs' tops; its right ${px(arpP.r - ps.r)} and foot ${px(arpP.b - ps.b)} inside the Arp plate's edge (inner 11); ${px(ps.l - (knobs[4].l - 2 + 48))} after Swing's box`);
+    out.push(`p4a: the keyboard's top ${px(cs.t - knobs[5].t)} from the knobs' tops; its right ${px(chP.r - cs.r)} and foot ${px(chP.b - cs.b)} inside the Chord plate's edge; ${px(cs.l - (knobs[6].l - 2 + 48))} after Strum's box; white keys ${px((CHORDSCR.w - 4) / 11)} px`); } }
+  // Part 7 A: the large screen on the small one's left line, the unfolded card's lines
+  { const p = first('p7a'); if (p) { const s = rel(p.querySelector('[data-box="card screen"]'), p), l = rel(p.querySelector('[data-box="large screen"]'), p), c = rel(p.querySelector('.cardp'), p), sep = rel(p.querySelector('[data-sep]'), p);
+    out.push(`p7a: the large screen's left ${px(l.l - s.l)} from the small screen's; its top ${px(l.t - c.t)} in the card (the unfolded rows' 122); the line at ${px(sep.t - c.t)} (113); its right ${px(c.r - l.r)} and foot ${px(c.b - l.b)} inside the card's edge`); } }
+  // Part 1 to 3: the card's screen and the first knob on the card's lines
+  ['p1a', 'p2a', 'p3a'].forEach(id => { const p = first(id); if (!p) return; const s = rel(p.querySelector('[data-box="card screen"]'), p), c = rel(p.querySelector('.cardp'), p), k = rel(p.querySelector('.knobsvg'), p);
+    out.push(`${id}: the screen at ${px(s.l - c.l)}, ${px(s.t - c.t)} in the card, 68 by 70 (${px(s.r - s.l)} by ${px(s.b - s.t)}); the first knob's top ${px(k.t - s.t)} under the screen's top (Rack.cpp 1.08)`); });
+  // Part 5: the targets
+  if (M.gA) { out.push(`p5a: targets (points and bends) on the row's picture: ${M.rowTargets.map(t => `${t[2]} ${px(t[0])}, ${px(t[1])}`).join('; ')}; nearest two ${px(M.gA[0])} px apart (${M.gA[1]}); at 75 % ${px(M.gA[0] * .75)}, at 50 % ${px(M.gA[0] * .5)}; hit circle ${HIT} px at 100 %, ${HIT * .75} at 75 %, ${HIT * .5} at 50 %; the dot ${DOT}, ${DOT * .75}, ${DOT * .5}`);
+    out.push(`p5a: in proportion, the attack would be ${px(M.propAttack)} px and the decay ${px(M.propDecay)} px wide; drawn at ${FLOOR}`);
+    out.push(`p5b: targets on the grown Amp card's 274 by 142: nearest two ${px(M.gB[0])} px apart (${M.gB[1]}); at 75 % ${px(M.gB[0] * .75)}, at 50 % ${px(M.gB[0] * .5)}`); }
+  if (M.ladK !== undefined) out.push(`part 1: Ladder LP24 at 80 %: k ${px(M.ladK)}, the bass at ${px(M.ladDc)} dB, the drawn peak ${px(M.ladPeakNow)} dB over the pass band's line`);
+  return out;
+}
+window.__test = () => { const fails = [], out = { contrast: [], lines: [] }; check(fails, out); return { ok: fails.length === 0, fails, out }; };
+window.__measures = () => { const t = window.__test(); return { offsets: measures(), contrast: t.out.contrast, lines: t.out.lines }; };
+function report() {
+  const t = window.__test(), r = document.getElementById('result');
+  if (!r) return;
+  r.textContent = `window.__test() at zoom ${px(zoomOf())}: ${t.ok ? 'ok, no fails' : t.fails.length + ' fails: ' + t.fails.slice(0, 8).join(' | ')}`;
+  r.style.color = t.ok ? '#9fd06a' : '#ff8496';
+  const m = window.__measures(), byKind = {};
+  m.contrast.forEach(([id, look, kind, text, cr, built]) => { const k = `${built ? 'as built' : 'new'} · ${look} · ${kind}`; (byKind[k] = byKind[k] || []).push([text, cr, id]); });
+  const lines = Object.entries(byKind).sort().map(([k, l]) => { const lo = l.reduce((a, b) => b[1] < a[1] ? b : a); return `words ${k}: lowest ${lo[1].toFixed(2)} to 1 ("${lo[0]}", ${lo[2]}), ${l.length} words`; });
+  const byLine = {}; m.lines.forEach(([id, look, kind, cr]) => { const k = `${look} · ${kind}`; byLine[k] = Math.min(byLine[k] || 99, cr); });
+  const ls = Object.entries(byLine).sort().map(([k, v]) => `line ${k}: lowest ${v.toFixed(2)} to 1`);
+  document.getElementById('meas').innerHTML = [...m.offsets, ...ls, ...lines].map(l => `<li>${l}</li>`).join('');
+  document.body.dataset.result = JSON.stringify({ ok: t.ok, fails: t.fails, offsets: m.offsets, lines: ls, words: lines });
+}
+const setZoom = zz => { document.body.style.zoom = zz === 'dpr' ? 1 / devicePixelRatio : 1; document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.z === zz)); report(); };
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => setZoom(t.dataset.z)));
+setZoom('1');
+document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
