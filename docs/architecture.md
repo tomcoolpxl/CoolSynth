@@ -422,6 +422,10 @@ On Linux (D408, `docs/design/LINUX.md`): x86_64, the `linux` preset (Clang, Ninj
 too. VST3, CLAP and the app; not released yet. The settings and `library.path` live in `~/.config/CoolSynth`, the
 logs in `~/.local/state/CoolSynth/logs`, the library in `~/.local/share/CoolSynth/Library`.
 
-GitHub Actions: `release.yml` builds, tests and publishes a release for Windows and the Mac when a version tag
-(`v*.*.*`) is pushed; `macos.yml` builds and tests the Mac on every push to `main`; `windows-manual-validation.yml`
-builds and checks Windows on demand.
+GitHub Actions: `release.yml` builds, packages and publishes a release when a version tag (`v*.*.*`) is pushed, with no
+tests (D457; Windows only while D376 holds); `sound-runs.yml` ("Sound runs", by hand) runs the full sound runs before
+a release that changes sound: one Release build handed as an artefact to 15 runners side by side (the engine's suite,
+the levelling tool, the click run with the bank-wide guard, determinism, the app's suite and its timing groups, each
+in shards), then a summary that checks the shards covered every sound and every group
+(`docs/design/interface-packages/WP20-sound-runs-on-github.md`); `macos.yml`, `linux.yml` and
+`windows-manual-validation.yml` build and test by hand.

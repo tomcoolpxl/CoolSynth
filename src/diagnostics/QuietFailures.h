@@ -61,9 +61,13 @@ namespace coolsynth::diag
        #if JUCE_WINDOWS
         if ((GetErrorMode() & SEM_NOGPFAULTERRORBOX) == 0)
             return false;
+        // Only the debug library has report modes: without _DEBUG, crtdbg.h makes _CrtSetReportMode a plain 0, it
+        // shows no report dialog to begin with, and reading the mode back would refuse every Release run.
+       #if defined(_DEBUG)
         for (const int kind : { _CRT_WARN, _CRT_ERROR, _CRT_ASSERT })
             if (_CrtSetReportMode(kind, _CRTDBG_REPORT_MODE) != _CRTDBG_MODE_FILE)
                 return false;
+       #endif
        #endif
         return true;
     }

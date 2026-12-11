@@ -18,6 +18,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_core/juce_core.h>
 
+#include "diagnostics/Shard.h"
 #include "parameters/ParameterIDs.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
@@ -121,11 +122,14 @@ namespace
     juce::String presetName(int index) { return coolsynth::presets::getFactoryPreset(index).name; }
 
     /** COOLSYNTH_CLICK_ONLY=part of a preset's name: only those presets (to study one finding). */
-    bool wanted(int index)
+    bool byName(int index)
     {
         const auto only = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_CLICK_ONLY", {});
         return only.isEmpty() || presetName(index).containsIgnoreCase(only);
     }
+
+    /** As byName, and in this run's shard of the bank (COOLSYNTH_SOUND_SHARD, GitHub's "Sound runs"; unset, every one). */
+    bool wanted(int index) { return byName(index) && coolsynth::diag::Shard::ofSounds().takes(index); }
 
     /** The sweeps that sample the bank take every third preset; COOLSYNTH_CLICK_ALL (now, at every release and after
         every big feature, D261) or COOLSYNTH_CLICK_ONLY takes every one, so a new preset cannot shift a fault out of view. */
@@ -430,11 +434,15 @@ public:
         {
             // Sampled presets in pairs: the first rings a chord, the second is chosen without waiting for its
             // instrument, and the blocks go on near real time while the loader reads it in. The reference is the
-            // same render without the change.
+            // same render without the change. The pairs are the bank's first sampled sounds, so with a shard of the
+            // bank it runs whole in the first shard and not in the others.
+            const bool here = coolsynth::diag::Shard::ofSounds().first();
+            if (! here)
+                logMessage("not in this shard: it runs whole in the first");
             std::vector<int> sampled;
-            for (int i = 0; i < presets && sampled.size() < 9; ++i)
+            for (int i = 0; here && i < presets && sampled.size() < 9; ++i)
             {
-                if (! wanted(i))
+                if (! byName(i))
                     continue;
                 Recorder probe;
                 probe.loadPreset(i);
@@ -496,7 +504,7 @@ public:
             library.setRoot(library.root());
             logMessage("worst " + juce::String(tally.worst, 2) + "x at " + tally.worstName + "; " + juce::String(loadsSeen) + " loads while it sounded");
             expect(tally.clicked.isEmpty(), "clicked: " + tally.clicked.joinIntoString(", "));
-            if (! juce::SystemStats::getEnvironmentVariable("COOLSYNTH_CLICK_ONLY", {}).isNotEmpty())
+            if (! juce::SystemStats::getEnvironmentVariable("COOLSYNTH_CLICK_ONLY", {}).isNotEmpty() && here)
                 expectGreaterThan(loadsSeen, 0, "an instrument was read in while the earlier sound rang");
         }
 
@@ -557,6 +565,8 @@ public:
 
     void runTest() override
     {
+        if (! coolsynth::diag::Shard::ofSounds().first())
+            return; // four sounds of its own, not a shard of the bank: the first shard runs it
         for (const char* name : { "Vibraphone", "Granular Sky", "Steinway Grand", "Glockenspiel" })
         {
             int index = -1;
@@ -1134,10 +1144,16 @@ public:
                     named.add(name);
             }
             logMessage(juce::String(sounds) + " sounds; their own, as written: " + (named.isEmpty() ? juce::String("none") : named.joinIntoString(", ")));
+            if (coolsynth::diag::Shard::ofSounds().set)
+                logMessage(coolsynth::diag::Shard::ofSounds().note(sounds, presets));
             if (! failed.isEmpty() || juce::SystemStats::getEnvironmentVariable("COOLSYNTH_GUARD_TABLE", {}).isNotEmpty())
                 logMessage("every sound with a flag of its own, as the table above writes it:\n" + table.joinIntoString("\n"));
             expect(failed.isEmpty(), "more than the sound's own:\n" + failed.joinIntoString("\n"));
         }
+
+        // The two below play test sounds of their own, not the bank: with a shard of the bank, the first shard runs them.
+        if (! coolsynth::diag::Shard::ofSounds().first())
+            return;
 
         beginTest("A knob moved as the host moves it, at blocks of 1, 7, 32, 512 and of uneven lengths, flags no more than at 256 and is no louder above 3 kHz by 3 dB");
         {
