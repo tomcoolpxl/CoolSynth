@@ -1,0 +1,175 @@
+name: Sound runs
+
+# The full sound runs a release that changes sound needs before its tag (GEMINI.md's release procedure, D473): the
+# engine's suite, the levelling tool over the whole bank, the click run over every sound with the bank-wide guard,
+# determinism over every sound, and the app's suite, split over runners so that the whole ends in about an hour.
+# Started by hand only, once, on the final tree. What each job does and why:
+# docs/design/interface-packages/WP20-sound-runs-on-github.md. The work is in scripts/ci/SoundRuns.ps1 and Common.ps1.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to check
+        type: string
+        required: true
+        default: main
+      configuration:
+        description: Build configuration (Release is what the release ships; Debug is what the local runs measured)
+        type: choice
+        required: true
+        default: Release
+        options:
+          - Release
+          - Debug
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sound-runs-${{ inputs.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # One build of everything the runs call, handed to the test jobs as an artefact (the programs, their .pdb files, the
+  # VST3 and a manifest). About 25 minutes.
+  build:
+    name: Build
+    runs-on: windows-2022
+    timeout-minutes: 75
+    env:
+      COOLSYNTH_RUNNER_IMAGE: windows-2022
+    outputs:
+      commit: ${{ steps.build.outputs.commit }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ inputs.ref }}
+          submodules: recursive
+
+      - name: Build the test programs and the levelling tool
+        id: build
+        shell: pwsh
+        run: ./scripts/ci/SoundRuns.ps1 -Run build -Configuration "${{ inputs.configuration }}"
+
+      - name: Upload the programs for the runs
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sound-runs-programs
+          path: build/sound-runs-bundle/
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload the build's logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sound-runs-logs-build
+          path: |
+            build/ci-release/logs/
+            build/ci-debug/logs/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # One shard of one run per runner, all side by side. Each checks out the build's commit at the same path (the
+  # programs carry the checkout's path), takes the programs, runs, and uploads its log and result file. The timeout is
+  # about three times the expected duration on the runner; the program's own limit is five minutes less.
+  run:
+    name: ${{ matrix.run }} ${{ matrix.shard }} of ${{ matrix.shards }}
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: ${{ matrix.timeout }}
+    env:
+      COOLSYNTH_RUNNER_IMAGE: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The engine's suite, whole: about 10 minutes (227 s here).
+          - { run: engine, shard: 1, shards: 1, timeout: 30 }
+          # The levelling tool, a third of the bank each with the released library: about 15 minutes.
+          - { run: levelling, shard: 1, shards: 3, timeout: 45 }
+          - { run: levelling, shard: 2, shards: 3, timeout: 45 }
+          - { run: levelling, shard: 3, shards: 3, timeout: 45 }
+          # The click run with the bank-wide guard, a quarter of the bank each: about 15 minutes, the first some more.
+          - { run: click, shard: 1, shards: 4, timeout: 60 }
+          - { run: click, shard: 2, shards: 4, timeout: 60 }
+          - { run: click, shard: 3, shards: 4, timeout: 60 }
+          - { run: click, shard: 4, shards: 4, timeout: 60 }
+          # Determinism, half the bank each: about 13 minutes.
+          - { run: determinism, shard: 1, shards: 2, timeout: 40 }
+          - { run: determinism, shard: 2, shards: 2, timeout: 40 }
+          # The rest of the app's suite, a quarter of its groups each: about 15 minutes.
+          - { run: app, shard: 1, shards: 4, timeout: 45 }
+          - { run: app, shard: 2, shards: 4, timeout: 45 }
+          - { run: app, shard: 3, shards: 4, timeout: 45 }
+          - { run: app, shard: 4, shards: 4, timeout: 45 }
+          # The groups held to times on the clock, alone, one retry: about 5 minutes.
+          - { run: timing, shard: 1, shards: 1, timeout: 20 }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          # The engine's tests read their circuit references from the submodule; nothing else needs a submodule.
+          submodules: ${{ matrix.run == 'engine' }}
+
+      - name: Download the programs
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: sound-runs-programs
+          path: ${{ github.workspace }}
+
+      - name: Run
+        shell: pwsh
+        run: ./scripts/ci/SoundRuns.ps1 -Run ${{ matrix.run }} -Shard ${{ matrix.shard }} -Shards ${{ matrix.shards }} -TimeoutMinutes ${{ matrix.timeout }} -Configuration "${{ inputs.configuration }}"
+
+      - name: Upload the log and the result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sound-runs-logs-${{ matrix.run }}-${{ matrix.shard }}-of-${{ matrix.shards }}
+          path: build/sound-runs/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Always: one line per job with its result and time, the checks across the shards (the whole bank, every group), the
+  # verdict, and every log in one artefact.
+  summary:
+    name: Summary
+    needs: [build, run]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout the scripts
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Download every log
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: sound-runs-logs-*
+          merge-multiple: true
+          path: sound-runs-logs
+
+      - name: Summary and verdict
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/ci/SoundRunsSummary.ps1 -LogsDirectory sound-runs-logs -BuildResult "${{ needs.build.result }}" -RunResult "${{ needs.run.result }}"
+
+      - name: Upload every log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sound-runs-all-logs
+          path: sound-runs-logs/
+          if-no-files-found: warn
+          retention-days: 30

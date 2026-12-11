@@ -30,6 +30,7 @@
 #include <iostream>
 
 #include "diagnostics/QuietFailures.h"
+#include "diagnostics/Shard.h"
 #include <map>
 #include <tuple>
 #include <sstream>
@@ -76,6 +77,13 @@ namespace
         return threads;
     }
     juce::String     kOnly;                   // --only: measure only the presets whose names contain this
+    coolsynth::diag::Shard kShard;            // --shard k/n: only every n-th preset from the k-th (GitHub's "Sound runs")
+
+    /** The presets this run measures: --only's and --shard's (with neither, every one). */
+    bool selected(int index)
+    {
+        return (kOnly.isEmpty() || coolsynth::presets::getFactoryPreset(index).name.containsIgnoreCase(kOnly)) && kShard.takes(index);
+    }
 
     // The output's soft clipper bends from 0.8 (-1.9 dBFS). The test chord, four notes at velocity 100, peaks
     // 6 dB under that (room for more notes and harder playing); a four-note chord at full velocity anywhere
@@ -596,8 +604,15 @@ int main(int argc, char* argv[])
             kThreads = juce::String(argv[++a]).getIntValue();
         else if (arg == "--target" && a + 1 < argc)
             kTargetLufs = juce::String(argv[++a]).getDoubleValue();
+        else if (arg == "--shard" && a + 1 < argc)
+            kShard = coolsynth::diag::Shard::parse(juce::String(argv[++a]));
         else
             bankDirectory = juce::File::getCurrentWorkingDirectory().getChildFile(arg);
+    }
+    if (! kShard.valid)
+    {
+        std::cout << "--shard takes k/n, 1 <= k <= n, not '" << kShard.text << "'.\n";
+        return 1;
     }
     std::vector<std::tuple<juce::String, juce::String, double>> corrections; // file, preset, master dB
 
@@ -633,7 +648,7 @@ int main(int argc, char* argv[])
         std::cout << "Measuring on " << threads << " threads.\n\n" << std::flush;
         juce::ThreadPool pool(juce::ThreadPoolOptions {}.withNumberOfThreads(threads));
         for (int i = 0; i < presetCount; ++i)
-            if (kOnly.isEmpty() || coolsynth::presets::getFactoryPreset(i).name.containsIgnoreCase(kOnly))
+            if (selected(i))
             pool.addJob([i, &measured]
             {
               try
@@ -665,7 +680,7 @@ int main(int argc, char* argv[])
     // written then.
     juce::StringArray notMeasured;
     for (int i = 0; i < presetCount; ++i)
-        if ((kOnly.isEmpty() || coolsynth::presets::getFactoryPreset(i).name.containsIgnoreCase(kOnly)) && ! measured[static_cast<std::size_t>(i)].done)
+        if (selected(i) && ! measured[static_cast<std::size_t>(i)].done)
             notMeasured.add(coolsynth::presets::getFactoryPreset(i).name);
     if (! notMeasured.isEmpty())
     {
@@ -677,7 +692,7 @@ int main(int argc, char* argv[])
     for (int i = 0; i < presetCount; ++i)
     {
         const auto& preset = coolsynth::presets::getFactoryPreset(i);
-        if (kOnly.isNotEmpty() && ! preset.name.containsIgnoreCase(kOnly))
+        if (! selected(i))
             continue; // not measured this run: nothing printed, nothing written
         const float oldMasterDb = lookupMasterGainDb(preset);
         const auto& loudness = measured[static_cast<std::size_t>(i)].loudness;
@@ -725,6 +740,13 @@ int main(int argc, char* argv[])
 
     std::cout << "\nWrote " << csvPath.getFullPathName() << "\n";
     std::cout << adjusted << " of " << presetCount << " presets need a non-trivial adjustment.\n";
+    if (kShard.set)
+    {
+        int taken = 0;
+        for (int i = 0; i < presetCount; ++i)
+            taken += selected(i) ? 1 : 0;
+        std::cout << kShard.note(taken, presetCount) << "\n";
+    }
 
     // How many presets can reach each common loudness, and the ones that hold it lowest.
     std::sort(loudestPossible.begin(), loudestPossible.end());

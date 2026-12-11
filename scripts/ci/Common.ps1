@@ -105,15 +105,18 @@ function Invoke-CoolSynthConfigure {
 }
 
 function Invoke-CoolSynthBuild {
+    # Every default target, or only the ones named (the sound runs build the test programs and the levelling tool).
     param(
-        [Parameter(Mandatory)][pscustomobject]$BuildContext
+        [Parameter(Mandatory)][pscustomobject]$BuildContext,
+        [string[]]$Targets = @()
     )
 
     $logPath = Join-Path $BuildContext.LogsDirectory 'build.log'
+    $targetArguments = if ($Targets.Count -gt 0) { @('--target') + $Targets } else { @() }
     Invoke-LoggedCommand -LogPath $logPath -ScriptBlock {
         Push-Location $BuildContext.SourceRoot
         try {
-            & cmake --build --preset $BuildContext.BuildPreset --config $BuildContext.Configuration
+            & cmake --build --preset $BuildContext.BuildPreset --config $BuildContext.Configuration @targetArguments
         }
         finally {
             Pop-Location
@@ -157,7 +160,9 @@ function Invoke-CoolSynthTestProgram {
         [Parameter(Mandatory)][string]$Title,
         [Parameter(Mandatory)][hashtable]$Environment,
         [Parameter(Mandatory)][int]$TimeoutSeconds,
-        [Parameter(Mandatory)][string]$LogPath
+        [Parameter(Mandatory)][string]$LogPath,
+        # Filled in when given: Outcome, Seconds, ExitCode, TimedOut (the sound runs write them to their results).
+        [hashtable]$Report = $null
     )
 
     New-Item -ItemType Directory -Path (Split-Path -Path $LogPath -Parent) -Force | Out-Null
@@ -217,6 +222,12 @@ function Invoke-CoolSynthTestProgram {
     Write-Host "$Title`: $outcome after $seconds s. Log: $LogPath"
     if (-not $passed) {
         Write-Host "::error::$Title $outcome after $seconds s"
+    }
+    if ($null -ne $Report) {
+        $Report.Outcome = $outcome
+        $Report.Seconds = $seconds
+        $Report.ExitCode = if ($timedOut) { $null } else { $process.ExitCode }
+        $Report.TimedOut = $timedOut
     }
     return $passed
 }
@@ -462,4 +473,553 @@ function Test-CoolSynthPrereleaseTag {
     )
 
     return $TagName -match '^v\d+\.\d+\.\d+-'
+}
+
+# ---- The sound runs on GitHub (.github/workflows/sound-runs.yml, docs/design/interface-packages/WP20-...) ----------
+# One build job hands its programs to test jobs that each run one shard of one run; a last job checks that the shards
+# together covered every sound and every group, and writes the summary. scripts/ci/SoundRuns.ps1 and
+# SoundRunsSummary.ps1 call these.
+
+# The app's groups held to times on the clock (paint frames, a key's place against the timer): they fail under load
+# (TODO 45, 56), so they run alone on a runner of their own, with one retry of a group that failed.
+$script:CoolSynthTimingGroups = @(
+    'Interface kit'
+    'Panel'
+    'Panel: the live parts'
+    'Panel: the lid and the Matrix'
+    'Panel: the rack, worked'
+    'Latency'
+)
+
+# The runs the summary expects a result from.
+$script:CoolSynthSoundRuns = @('engine', 'levelling', 'click', 'determinism', 'app', 'timing')
+
+function Get-CoolSynthSoundRunsManifestPath {
+    param([Parameter(Mandatory)][pscustomobject]$BuildContext)
+
+    Join-Path $BuildContext.BuildDirectory 'sound-runs-manifest.json'
+}
+
+function ConvertTo-CoolSynthRelativePath {
+    param(
+        [Parameter(Mandatory)][string]$Root,
+        [Parameter(Mandatory)][string]$Path
+    )
+
+    [System.IO.Path]::GetRelativePath($Root, (Resolve-Path -LiteralPath $Path).Path).Replace('\', '/')
+}
+
+function New-CoolSynthSoundRunsBundle {
+    # What the test jobs need from the build, copied to build/sound-runs-bundle at the paths they have in the checkout:
+    # the engine's and the app's test programs and the levelling tool, each with its .pdb (a crash prints names), the
+    # VST3 that "Hosted VST3" loads from the path baked in at configure time, and a manifest with the checkout's path
+    # and commit, which each test job compares with its own before it runs anything.
+    param([Parameter(Mandatory)][pscustomobject]$BuildContext)
+
+    $root = $BuildContext.SourceRoot
+    $configuration = $BuildContext.Configuration
+    $programs = [ordered]@{
+        App        = (Get-CoolSynthTestCommand -BuildContext $BuildContext -TestName 'CoolSynthMidiLearnTests').Program
+        Engine     = (Get-CoolSynthTestCommand -BuildContext $BuildContext -TestName 'CoolSynthEngineTests').Program
+        Normalizer = Join-Path $BuildContext.BuildDirectory "CoolSynthPresetNormalizer_artefacts/$configuration/CoolSynthPresetNormalizer.exe"
+    }
+    $vst3 = Join-Path $BuildContext.BuildDirectory "$($BuildContext.ProjectName)_artefacts/$configuration/VST3/$($BuildContext.ProjectName).vst3"
+    foreach ($entry in $programs.GetEnumerator()) {
+        Assert-PathExists -Path $entry.Value -Description "The $($entry.Key) program"
+    }
+    Assert-PathExists -Path $vst3 -Description 'The VST3 bundle'
+
+    $commit = (& git -C $root rev-parse HEAD | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $commit) {
+        throw 'git rev-parse HEAD failed.'
+    }
+
+    $manifest = [ordered]@{
+        SourceRoot    = $root
+        Commit        = $commit
+        Configuration = $configuration
+        Programs      = [ordered]@{}
+        Vst3          = ConvertTo-CoolSynthRelativePath -Root $root -Path $vst3
+    }
+    foreach ($entry in $programs.GetEnumerator()) {
+        $manifest.Programs[$entry.Key] = ConvertTo-CoolSynthRelativePath -Root $root -Path $entry.Value
+    }
+    $manifestPath = Get-CoolSynthSoundRunsManifestPath -BuildContext $BuildContext
+    $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+
+    $bundle = Join-Path $root 'build/sound-runs-bundle'
+    if (Test-Path -LiteralPath $bundle) {
+        Remove-Item -LiteralPath $bundle -Recurse -Force
+    }
+    $files = @($manifestPath, $vst3) + @($programs.Values)
+    foreach ($program in @($programs.Values)) {
+        $pdb = [System.IO.Path]::ChangeExtension($program, '.pdb')
+        if (Test-Path -LiteralPath $pdb) { $files += $pdb }
+    }
+    foreach ($file in $files) {
+        $target = Join-Path $bundle (ConvertTo-CoolSynthRelativePath -Root $root -Path $file)
+        New-Item -ItemType Directory -Path (Split-Path -Path $target -Parent) -Force | Out-Null
+        Copy-Item -LiteralPath $file -Destination $target -Recurse -Force
+    }
+
+    $bytes = (Get-ChildItem -LiteralPath $bundle -Recurse -File | Measure-Object -Property Length -Sum).Sum
+    Write-Host ("The programs for the runs: {0:N0} MB in {1}, commit {2}" -f ($bytes / 1MB), $bundle, $commit)
+    Get-ChildItem -LiteralPath $bundle -Recurse -File | ForEach-Object {
+        Write-Host ("  {0,8:N1} MB  {1}" -f ($_.Length / 1MB), (ConvertTo-CoolSynthRelativePath -Root $bundle -Path $_.FullName))
+    }
+    if ($env:GITHUB_OUTPUT) {
+        "commit=$commit" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+    }
+}
+
+function Import-CoolSynthSoundRunsBundle {
+    # The build job's programs, downloaded into this checkout: the same path and the same commit, or nothing runs. The
+    # programs carry the checkout's path in them (the test data, the engine's references, the VST3), so a test job on
+    # another path would read nothing there and fail in ways that say nothing about the sound.
+    param([Parameter(Mandatory)][pscustomobject]$BuildContext)
+
+    $manifestPath = Get-CoolSynthSoundRunsManifestPath -BuildContext $BuildContext
+    Assert-PathExists -Path $manifestPath -Description "The build job's manifest (was the programs artefact downloaded?)"
+    $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+
+    if ($manifest.SourceRoot -ne $BuildContext.SourceRoot) {
+        throw "The programs were built in $($manifest.SourceRoot) and this job checked out in $($BuildContext.SourceRoot): the paths baked in at configure time would not exist."
+    }
+    if ($manifest.Configuration -ne $BuildContext.Configuration) {
+        throw "The programs are a $($manifest.Configuration) build, this job was asked for $($BuildContext.Configuration)."
+    }
+    $commit = (& git -C $BuildContext.SourceRoot rev-parse HEAD | Out-String).Trim()
+    if ($commit -ne $manifest.Commit) {
+        throw "The programs are of commit $($manifest.Commit), this job checked out $commit."
+    }
+
+    $programs = @{}
+    foreach ($property in $manifest.Programs.PSObject.Properties) {
+        $path = Join-Path $BuildContext.SourceRoot $property.Value
+        Assert-PathExists -Path $path -Description "The $($property.Name) program"
+        $programs[$property.Name] = $path
+    }
+    Assert-PathExists -Path (Join-Path $BuildContext.SourceRoot $manifest.Vst3) -Description 'The VST3 bundle'
+
+    [pscustomobject]@{
+        Programs = $programs
+        Commit   = $manifest.Commit
+    }
+}
+
+function Install-CoolSynthReleasedLibrary {
+    # The recorded instruments as a player gets them: the zips installer/Instruments.iss names (the Hugging Face
+    # dataset's), each checked against the SHA-256 written there and unpacked in the installer's order. Returns the
+    # library's root (the zips hold a Library folder).
+    param(
+        [Parameter(Mandatory)][string]$SourceRoot,
+        [Parameter(Mandatory)][string]$Destination
+    )
+
+    $iss = Join-Path $SourceRoot 'installer/Instruments.iss'
+    Assert-PathExists -Path $iss -Description 'The installer''s instrument list'
+    $entries = @(foreach ($line in Get-Content -LiteralPath $iss) {
+        if ($line -match '^Source:\s*"(?<url>https://[^"]+)";.*\bHash:\s*"(?<hash>[0-9a-fA-F]{64})"') {
+            [pscustomobject]@{ Url = $Matches.url; Hash = $Matches.hash.ToLowerInvariant() }
+        }
+    })
+    if ($entries.Count -eq 0) {
+        throw "No instrument zips found in $iss."
+    }
+
+    # Windows' own curl and tar (bsdtar, which reads zips); Git's tar earlier on the PATH would not.
+    $curl = Join-Path $env:SystemRoot 'System32/curl.exe'
+    $tar = Join-Path $env:SystemRoot 'System32/tar.exe'
+    Assert-PathExists -Path $curl -Description 'curl'
+    Assert-PathExists -Path $tar -Description 'tar'
+
+    if (Test-Path -LiteralPath $Destination) {
+        Remove-Item -LiteralPath $Destination -Recurse -Force
+    }
+    New-Item -ItemType Directory -Path $Destination -Force | Out-Null
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    $total = 0
+    foreach ($entry in $entries) {
+        $zip = Join-Path $Destination ([System.IO.Path]::GetFileName(([uri]$entry.Url).AbsolutePath))
+        & $curl --location --fail --silent --show-error --retry 3 --retry-delay 10 --output $zip $entry.Url
+        if ($LASTEXITCODE -ne 0) {
+            throw "Downloading $($entry.Url) failed (curl exit code $LASTEXITCODE)."
+        }
+        $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($hash -ne $entry.Hash) {
+            throw "$zip has SHA-256 $hash, the installer's list says $($entry.Hash)."
+        }
+        $total += (Get-Item -LiteralPath $zip).Length
+        & $tar -xf $zip -C $Destination
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unpacking $zip failed (tar exit code $LASTEXITCODE)."
+        }
+        Remove-Item -LiteralPath $zip -Force
+        Write-Host ("  {0}: checked and unpacked, {1:N0} s so far" -f (Split-Path -Path $zip -Leaf), $clock.Elapsed.TotalSeconds)
+    }
+    $library = Join-Path $Destination 'Library'
+    Assert-PathExists -Path $library -Description 'The unpacked library'
+    Write-Host ("The released library: {0} zips, {1:N0} MB, in {2:N0} s, at {3}" -f $entries.Count, ($total / 1MB), $clock.Elapsed.TotalSeconds, $library)
+    return $library
+}
+
+function Read-CoolSynthRunLog {
+    # What a run's log says: the groups chosen (the test program prints them when a selection is set), the groups
+    # started and failed, the shard of the bank it took, the levelling tool's count of sounds needing a new level.
+    param([Parameter(Mandatory)][string]$LogPath)
+
+    $read = [ordered]@{
+        Chosen       = $null
+        GroupsTotal  = $null
+        ChosenNames  = @()
+        Started      = 0
+        FailedGroups = @()
+        Sound        = $null
+        Adjusted     = $null
+        GroupSeconds = @()
+    }
+    if (-not (Test-Path -LiteralPath $LogPath)) {
+        return [pscustomobject]$read
+    }
+    $current = ''
+    foreach ($line in Get-Content -LiteralPath $LogPath) {
+        if ($null -eq $read.Chosen -and $line -match '^Chosen (\d+) of (\d+) groups:') {
+            $read.Chosen = [int]$Matches[1]
+            $read.GroupsTotal = [int]$Matches[2]
+        }
+        elseif ($line -match '^  chosen: (.+)$') {
+            $read.ChosenNames += $Matches[1]
+        }
+        elseif ($line -match '^Starting tests in: (.+?) / ') {
+            $read.Started++
+            $current = $Matches[1]
+        }
+        elseif ($line -match '^FAILED!!') {
+            # JUCE's runner closes a group's part before it prints the next one's start: the failure is $current's.
+            if ($current -and $read.FailedGroups -notcontains $current) { $read.FailedGroups += $current }
+        }
+        elseif ($null -eq $read.Sound -and $line -match '^sound shard (\d+)/(\d+): (\d+) of (\d+) sounds') {
+            $read.Sound = [pscustomobject]@{ Shard = [int]$Matches[1]; Shards = [int]$Matches[2]; Taken = [int]$Matches[3]; Total = [int]$Matches[4] }
+        }
+        elseif ($line -match '^(\d+) of (\d+) presets need a non-trivial adjustment') {
+            $read.Adjusted = [int]$Matches[1]
+        }
+        elseif ($line -match '^group seconds: ([0-9.]+)  (.+)$') {
+            $read.GroupSeconds += "$($Matches[2]): $($Matches[1]) s"
+        }
+    }
+    [pscustomobject]$read
+}
+
+function Invoke-CoolSynthSoundRun {
+    # One shard of one run, its checks, and its result file (build/sound-runs/<run>-<k>-of-<n>.json) for the summary.
+    # It fails loudly: a missing program, no group or no sound chosen, a run stopped at its limit, a guard not chosen,
+    # a sound that needs a new level, each is a failure with its reason.
+    param(
+        [Parameter(Mandatory)][pscustomobject]$BuildContext,
+        [Parameter(Mandatory)][ValidateSet('engine', 'levelling', 'click', 'determinism', 'app', 'timing')][string]$Run,
+        [int]$Shard = 1,
+        [int]$Shards = 1,
+        [Parameter(Mandatory)][int]$TimeoutMinutes
+    )
+
+    if ($Shards -lt 1 -or $Shard -lt 1 -or $Shard -gt $Shards) {
+        throw "Shard $Shard of $Shards is not a shard."
+    }
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    # The program's own limit: the job's, less five minutes for the checkout before and the logs' upload after, so the
+    # program is stopped here, with its log, before GitHub stops the job.
+    $limit = { [int][math]::Max(60, $TimeoutMinutes * 60 - 300 - $clock.Elapsed.TotalSeconds) }
+    $id = "$Run-$Shard-of-$Shards"
+    $shardText = "$Shard/$Shards"
+    $outputDirectory = Join-Path $BuildContext.SourceRoot 'build/sound-runs'
+    New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
+    $logPath = Join-Path $outputDirectory "$id.log"
+    $problems = [System.Collections.Generic.List[string]]::new()
+    $notes = [System.Collections.Generic.List[string]]::new()
+    $result = [ordered]@{
+        Run           = $Run
+        Shard         = $Shard
+        Shards        = $Shards
+        Commit        = ''
+        Configuration = $BuildContext.Configuration
+        Passed        = $false
+        Outcome       = 'not run'
+        Seconds       = 0
+        Chosen        = @()
+        GroupsTotal   = $null
+        Sound         = $null
+        GroupSeconds  = @()
+        Notes         = @()
+        Problems      = @()
+    }
+
+    try {
+        $bundle = Import-CoolSynthSoundRunsBundle -BuildContext $BuildContext
+        $result.Commit = $bundle.Commit
+        $exactTiming = @($script:CoolSynthTimingGroups | ForEach-Object { "=$_" })
+        $command = [pscustomobject]@{
+            Program          = $bundle.Programs.App
+            Arguments        = @()
+            WorkingDirectory = $BuildContext.BuildDirectory # as CTest runs it
+        }
+        switch ($Run) {
+            'engine' {
+                $command.Program = $bundle.Programs.Engine
+                $command.WorkingDirectory = Split-Path -Path $bundle.Programs.Engine -Parent
+                $environment = @{}
+            }
+            'app' {
+                # Everything but what has a run of its own: the click groups (the click run holds them with every
+                # sound, a superset of the suite's every third), determinism, the timing groups.
+                $environment = @{
+                    COOLSYNTH_TEST_SKIP  = (@('Click detector', '=Determinism') + $exactTiming) -join '|'
+                    COOLSYNTH_TEST_SHARD = $shardText
+                }
+            }
+            'determinism' {
+                $environment = @{ COOLSYNTH_TEST_ONLY = '=Determinism'; COOLSYNTH_SOUND_SHARD = $shardText }
+            }
+            'click' {
+                $environment = @{ COOLSYNTH_TEST_ONLY = 'Click detector'; COOLSYNTH_CLICK_ALL = '1'; COOLSYNTH_SOUND_SHARD = $shardText }
+            }
+            'timing' {
+                $environment = @{ COOLSYNTH_TEST_ONLY = $exactTiming -join '|' }
+            }
+            'levelling' {
+                $library = Install-CoolSynthReleasedLibrary -SourceRoot $BuildContext.SourceRoot -Destination (Join-Path $BuildContext.SourceRoot 'build/sound-runs-library')
+                $command.Program = $bundle.Programs.Normalizer
+                # Four jobs on the runner's four processors; each takes about 0.7 GB at its peak (TODO 49), the
+                # runner has 16 GB.
+                $command.Arguments = @('--shard', $shardText, '--threads', '4')
+                $command.WorkingDirectory = $outputDirectory # where it writes preset_loudness.csv
+                $environment = @{ COOLSYNTH_LIBRARY = $library }
+            }
+        }
+
+        $report = @{}
+        $passed = Invoke-CoolSynthTestProgram -Command $command -Title $id -Environment $environment -TimeoutSeconds (& $limit) -LogPath $logPath -Report $report
+        $result.Outcome = $report.Outcome
+        $read = Read-CoolSynthRunLog -LogPath $logPath
+        $result.Chosen = @($read.ChosenNames)
+        $result.GroupsTotal = $read.GroupsTotal
+        $result.Sound = $read.Sound
+        $result.GroupSeconds = @($read.GroupSeconds)
+
+        # One retry for the timing groups: only the ones that failed, in a fresh program, as Surge XT's CI reruns its
+        # failed tests once.
+        if ($Run -eq 'timing' -and -not $passed -and -not $report.TimedOut -and $read.FailedGroups.Count -gt 0) {
+            $failedFirst = @($read.FailedGroups)
+            Write-Host "::warning::$id`: failed in $($failedFirst -join ', '); one retry of those"
+            $retryLog = Join-Path $outputDirectory "$id-retry.log"
+            $retryReport = @{}
+            $passed = Invoke-CoolSynthTestProgram -Command $command -Title "$id, retry" `
+                -Environment @{ COOLSYNTH_TEST_ONLY = (@($failedFirst | ForEach-Object { "=$_" }) -join '|') } `
+                -TimeoutSeconds (& $limit) -LogPath $retryLog -Report $retryReport
+            $result.Outcome = "$($report.Outcome), retry $($retryReport.Outcome)"
+            $retryRead = Read-CoolSynthRunLog -LogPath $retryLog
+            if ($passed) {
+                $notes.Add("passed on the retry: $($failedFirst -join ', ')")
+            } else {
+                $problems.Add("failed again on the retry: $(@($retryRead.FailedGroups) -join ', ')")
+            }
+        }
+
+        if (-not $passed) {
+            $problems.Add("the program $($result.Outcome)")
+        }
+        if ($Run -ne 'levelling' -and $read.Started -eq 0) {
+            $problems.Add('no test started')
+        }
+        if ($Run -in @('app', 'determinism', 'click', 'timing')) {
+            if (-not $read.Chosen) {
+                $problems.Add('no group chosen')
+            }
+        }
+        if ($Run -eq 'click' -and $read.ChosenNames -notcontains 'Click detector: the bank-wide guard') {
+            $problems.Add('the bank-wide guard was not chosen')
+        }
+        if ($Run -eq 'timing') {
+            $missing = @($script:CoolSynthTimingGroups | Where-Object { $read.ChosenNames -notcontains $_ })
+            if ($missing.Count -gt 0) {
+                $problems.Add("timing groups not found by name (renamed?): $($missing -join ', ')")
+            }
+        }
+        if ($Run -in @('click', 'determinism', 'levelling')) {
+            if ($null -eq $read.Sound) {
+                $problems.Add('no "sound shard" line: the program did not take its shard of the bank')
+            } elseif ($read.Sound.Taken -eq 0 -or $read.Sound.Shard -ne $Shard -or $read.Sound.Shards -ne $Shards) {
+                $problems.Add("the program took $($read.Sound.Taken) sounds as shard $($read.Sound.Shard)/$($read.Sound.Shards)")
+            }
+        }
+        if ($Run -eq 'levelling') {
+            $csv = Join-Path $outputDirectory 'preset_loudness.csv'
+            if (Test-Path -LiteralPath $csv) {
+                $kept = Join-Path $outputDirectory "$id-loudness.csv"
+                Move-Item -LiteralPath $csv -Destination $kept -Force
+                $changed = @(Import-Csv -LiteralPath $kept | Where-Object { [math]::Abs([double]$_.delta_db) -gt 0.25 })
+                foreach ($row in $changed) {
+                    $notes.Add("$($row.preset): master $($row.old_master_db) -> $($row.new_master_db) dB")
+                }
+            }
+            if ($null -eq $read.Adjusted) {
+                $problems.Add('no count of sounds needing a new level')
+            } elseif ($read.Adjusted -gt 0) {
+                $problems.Add("$($read.Adjusted) sounds need a new level (in the notes and $id-loudness.csv)")
+            }
+        }
+    }
+    catch {
+        $problems.Add($_.Exception.Message)
+    }
+    finally {
+        $result.Seconds = [math]::Round($clock.Elapsed.TotalSeconds)
+        $result.Notes = @($notes)
+        $result.Problems = @($problems)
+        $result.Passed = $problems.Count -eq 0
+        $result | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $outputDirectory "$id.json") -Encoding utf8
+    }
+
+    foreach ($note in $notes) { Write-Host "$id`: $note" }
+    if ($problems.Count -gt 0) {
+        foreach ($problem in $problems) { Write-Host "::error::$id`: $problem" }
+        throw "$id failed: $($problems -join '; ')"
+    }
+    Write-Host "$id passed in $($result.Seconds) s."
+}
+
+function Write-CoolSynthSoundRunsSummary {
+    # The last job: one line per job with its result and time (from GitHub's jobs API, else from the result files),
+    # the totals, and the checks across shards: every shard reported and passed, the shards of the bank add up to the
+    # whole bank, and every group of the app's test program ran in some job. Throws when anything failed.
+    param(
+        [Parameter(Mandatory)][string]$LogsDirectory,
+        [string]$BuildResult = '',
+        [string]$RunResult = ''
+    )
+
+    $problems = [System.Collections.Generic.List[string]]::new()
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $formatSeconds = { param([double]$s) $whole = [int][math]::Round($s); '{0} min {1:00} s' -f [math]::Floor($whole / 60), ($whole % 60) }
+
+    $results = @()
+    if (Test-Path -LiteralPath $LogsDirectory) {
+        $results = @(Get-ChildItem -LiteralPath $LogsDirectory -Recurse -File |
+            Where-Object { $_.Name -match '^[a-z]+-\d+-of-\d+\.json$' } |
+            ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json })
+    }
+
+    # Each job's result and time from the jobs API (actions: read).
+    $jobs = @()
+    if ($env:GH_TOKEN -and $env:GITHUB_REPOSITORY -and $env:GITHUB_RUN_ID) {
+        $attempt = if ($env:GITHUB_RUN_ATTEMPT) { $env:GITHUB_RUN_ATTEMPT } else { '1' }
+        $json = & gh api "repos/$($env:GITHUB_REPOSITORY)/actions/runs/$($env:GITHUB_RUN_ID)/attempts/$attempt/jobs?per_page=100" 2>&1 | Out-String
+        if ($LASTEXITCODE -eq 0) {
+            $jobs = @(($json | ConvertFrom-Json).jobs | Where-Object { $_.name -ne 'Summary' })
+        } else {
+            Write-Host "::warning::GitHub's jobs API gave no answer; the times come from the result files. $json"
+        }
+    }
+
+    $lines.Add('## Sound runs')
+    $lines.Add('')
+    $commit = ($results | Where-Object { $_.Commit } | Select-Object -First 1).Commit
+    $configuration = ($results | Select-Object -First 1).Configuration
+    if ($commit) { $lines.Add("Commit $commit, $configuration build.") ; $lines.Add('') }
+
+    $lines.Add('### Jobs')
+    $lines.Add('')
+    if ($jobs.Count -gt 0) {
+        $starts = @(); $ends = @(); $sum = 0.0
+        foreach ($job in $jobs) {
+            $state = if ($job.conclusion) { $job.conclusion } else { $job.status }
+            $time = ''
+            if ($job.started_at -and $job.completed_at) {
+                $start = [datetime]$job.started_at; $end = [datetime]$job.completed_at
+                $seconds = ($end - $start).TotalSeconds
+                $sum += $seconds; $starts += $start; $ends += $end
+                $time = ', ' + (& $formatSeconds $seconds)
+            }
+            $lines.Add("- $($job.name): $state$time")
+        }
+        if ($starts.Count -gt 0) {
+            $wall = (($ends | Sort-Object | Select-Object -Last 1) - ($starts | Sort-Object | Select-Object -First 1)).TotalSeconds
+            $lines.Add('')
+            $lines.Add("$($jobs.Count) jobs; from the first start to the last end $(& $formatSeconds $wall); $(& $formatSeconds $sum) of runner time in all.")
+        }
+    } else {
+        foreach ($r in $results | Sort-Object Run, Shard) {
+            $lines.Add("- $($r.Run) $($r.Shard) of $($r.Shards): $(if ($r.Passed) { 'passed' } else { 'failed' }), $(& $formatSeconds $r.Seconds)")
+        }
+    }
+
+    if ($BuildResult -and $BuildResult -ne 'success') { $problems.Add("the build job: $BuildResult") }
+    if ($RunResult -and $RunResult -ne 'success') { $problems.Add("the test jobs: $RunResult") }
+
+    # Every shard of every run reported, and passed.
+    foreach ($run in $script:CoolSynthSoundRuns) {
+        $mine = @($results | Where-Object { $_.Run -eq $run })
+        if ($mine.Count -eq 0) {
+            $problems.Add("no result from the $run run")
+            continue
+        }
+        $shards = ($mine | Measure-Object -Property Shards -Maximum).Maximum
+        foreach ($k in 1..$shards) {
+            $one = $mine | Where-Object { $_.Shard -eq $k } | Select-Object -First 1
+            if (-not $one) {
+                $problems.Add("$run $k of $shards`: no result (the job ended before writing it)")
+            } elseif (-not $one.Passed) {
+                $problems.Add("$run $k of $shards`: $(@($one.Problems) -join '; ')")
+            }
+        }
+    }
+
+    # The shards of the bank add up to the whole bank.
+    $lines.Add('')
+    $lines.Add('### Checks across the shards')
+    $lines.Add('')
+    foreach ($run in @('click', 'determinism', 'levelling')) {
+        $sounds = @($results | Where-Object { $_.Run -eq $run -and $_.Sound })
+        if ($sounds.Count -eq 0) { continue }
+        $taken = ($sounds | ForEach-Object { $_.Sound.Taken } | Measure-Object -Sum).Sum
+        $totals = @($sounds | ForEach-Object { $_.Sound.Total } | Sort-Object -Unique)
+        $line = "- $run`: $taken of $($totals -join ' or ') sounds over $($sounds.Count) shards"
+        $lines.Add($line)
+        if ($totals.Count -ne 1 -or $taken -ne $totals[0]) { $problems.Add("$run took $taken sounds over its shards, the bank has $($totals -join ' or ')") }
+    }
+
+    # Every group of the app's test program ran in some job.
+    $programRuns = @($results | Where-Object { $_.Run -in @('app', 'determinism', 'click', 'timing') -and $null -ne $_.GroupsTotal })
+    if ($programRuns.Count -gt 0) {
+        $union = @($programRuns | ForEach-Object { @($_.Chosen) } | Sort-Object -Unique)
+        $groupTotals = @($programRuns | ForEach-Object { $_.GroupsTotal } | Sort-Object -Unique)
+        $lines.Add("- the app's test program: $($union.Count) of $($groupTotals -join ' or ') groups chosen over its jobs")
+        if ($groupTotals.Count -ne 1 -or $union.Count -ne $groupTotals[0]) {
+            $problems.Add("the app's test program has $($groupTotals -join ' or ') groups, its jobs chose $($union.Count)")
+        }
+    }
+
+    # What the runs said beyond pass and fail: a retry, the levelling's changes.
+    foreach ($r in $results | Where-Object { @($_.Notes).Count -gt 0 } | Sort-Object Run, Shard) {
+        foreach ($note in @($r.Notes)) { $lines.Add("- $($r.Run) $($r.Shard) of $($r.Shards): $note") }
+    }
+
+    $lines.Add('')
+    if ($problems.Count -gt 0) {
+        $lines.Add("### Failed")
+        $lines.Add('')
+        foreach ($problem in $problems) { $lines.Add("- $problem") }
+    } else {
+        $lines.Add('### Passed: every run, every shard, the whole bank and every group.')
+    }
+
+    $text = $lines -join "`n"
+    Write-Host $text
+    if ($env:GITHUB_STEP_SUMMARY) {
+        $text | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+    }
+    if ($problems.Count -gt 0) {
+        foreach ($problem in $problems) { Write-Host "::error::$problem" }
+        throw "The sound runs failed: $($problems.Count) problems."
+    }
 }

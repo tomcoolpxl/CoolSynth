@@ -1,9 +1,11 @@
 #include <array>
+#include <map>
 #include <memory>
 #include <cmath>
 #include <cstdio>
 #include <juce_core/juce_core.h>
 #include "diagnostics/QuietFailures.h"
+#include "diagnostics/Shard.h"
 #include "interface/SlotClipboard.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
@@ -325,19 +327,60 @@ int main()
     juce::UnitTestRunner runner;
     // COOLSYNTH_TEST_ONLY=part of a test's name runs only the tests whose names contain it; COOLSYNTH_TEST_SKIP=part of
     // a name leaves those out (the full suite runs without the bank-wide guard, which has a run of its own: D441).
+    // For GitHub's "Sound runs" (WP20) either may hold several parts split by "|", and a part starting with "=" is a
+    // whole name ("=Panel" is the group "Panel" alone); COOLSYNTH_TEST_SHARD=k/n then takes every n-th of the chosen
+    // groups from the k-th on, so n runs take them all once. With any of the three set, the chosen groups are listed
+    // first, none chosen is a failure, and each group's seconds are listed at the end.
     const auto only = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_TEST_ONLY", {});
     const auto skip = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_TEST_SKIP", {});
-    if (only.isNotEmpty() || skip.isNotEmpty())
+    const auto groupShard = coolsynth::diag::Shard::parse(juce::SystemStats::getEnvironmentVariable("COOLSYNTH_TEST_SHARD", {}));
+    const bool selecting = only.isNotEmpty() || skip.isNotEmpty() || groupShard.set;
+    if (selecting)
     {
+        const auto matches = [](const juce::String& name, const juce::String& parts)
+        {
+            for (const auto& part : juce::StringArray::fromTokens(parts, "|", {}))
+                if (part.isNotEmpty() && (part.startsWithChar('=') ? name.equalsIgnoreCase(part.substring(1)) : name.containsIgnoreCase(part)))
+                    return true;
+            return false;
+        };
+        const auto& all = juce::UnitTest::getAllTests();
         juce::Array<juce::UnitTest*> chosen;
-        for (auto* test : juce::UnitTest::getAllTests())
-            if ((only.isEmpty() || test->getName().containsIgnoreCase(only)) && (skip.isEmpty() || ! test->getName().containsIgnoreCase(skip)))
-                chosen.add(test);
+        int candidates = 0;
+        for (auto* test : all)
+            if ((only.isEmpty() || matches(test->getName(), only)) && (skip.isEmpty() || ! matches(test->getName(), skip)))
+                if (groupShard.takes(candidates++))
+                    chosen.add(test);
+        juce::Logger::writeToLog("Chosen " + juce::String(chosen.size()) + " of " + juce::String(all.size()) + " groups:");
+        for (auto* test : chosen)
+            juce::Logger::writeToLog("  chosen: " + test->getName());
+        if (chosen.isEmpty())
+        {
+            std::fputs("No test group is chosen (COOLSYNTH_TEST_ONLY, COOLSYNTH_TEST_SKIP, COOLSYNTH_TEST_SHARD): nothing would be tested.\n", stderr);
+            coolsynth::testing::removeTestSampleLibrary();
+            juce::Logger::setCurrentLogger(nullptr);
+            return 4;
+        }
         runner.runTests(chosen);
     }
     else
         runner.runAllTests();
     coolsynth::testing::removeTestSampleLibrary();
+
+    if (selecting)
+    {
+        // Each group's seconds, its parts added up, so the shards can be cut again from a run's own numbers.
+        juce::StringArray order;
+        std::map<juce::String, double> seconds;
+        for (int i = 0; i < runner.getNumResults(); ++i)
+            if (auto* result = runner.getResult(i))
+            {
+                order.addIfNotAlreadyThere(result->unitTestName);
+                seconds[result->unitTestName] += (result->endTime - result->startTime).inSeconds();
+            }
+        for (const auto& name : order)
+            juce::Logger::writeToLog("group seconds: " + juce::String(seconds[name], 1) + "  " + name);
+    }
 
     int failures = 0;
     for (int i = 0; i < runner.getNumResults(); ++i)

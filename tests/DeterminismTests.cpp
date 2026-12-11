@@ -9,6 +9,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_core/juce_core.h>
 
+#include "diagnostics/Shard.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "synth/Arpeggiator.h"
@@ -115,10 +116,15 @@ public:
             beginTest(juce::String("every preset gives the same output twice") + (offline ? ", bouncing" : ""));
             juce::StringArray freshDiffer, resetDiffer, resetsDiffer, tapDiffer;
             const auto only = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_PRESET_ONLY", {}); // one preset by name
+            const auto& shard = coolsynth::diag::Shard::ofSounds(); // GitHub's "Sound runs"; unset, every preset
+            int taken = 0;
             for (int preset = 0; preset < presets; ++preset)
             {
                 if (only.isNotEmpty() && ! coolsynth::presets::getFactoryPreset(preset).name.containsIgnoreCase(only))
                     continue;
+                if (! shard.takes(preset))
+                    continue;
+                ++taken;
                 // Two fresh processors, then the second again after a reset: a defined start.
                 auto first = makeSynth(offline);
                 auto second = makeSynth(offline);
@@ -161,6 +167,8 @@ public:
                                     + ", by " + juce::String(largest, 6) + ")");
                 }
             }
+            if (shard.set && ! offline)
+                logMessage(shard.note(taken, presets));
             logMessage("fresh processors differ: " + juce::String(freshDiffer.size()) + " " + freshDiffer.joinIntoString(", "));
             logMessage("after a reset differ: " + juce::String(resetDiffer.size()) + " " + resetDiffer.joinIntoString(", "));
             logMessage("two resets differ: " + juce::String(resetsDiffer.size()) + " " + resetsDiffer.joinIntoString(", "));
