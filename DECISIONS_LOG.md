@@ -11053,3 +11053,38 @@ them and dictated.
   needs a drawing and the user's pick first. Also parked: the parts with no drawing (the Arp and Chord box,
   Glide, an envelope's Loop, an LFO's Delay and Fade), the filter screens following the cutoff in use, and
   `ProcessorScopeFifo`, filled every block and read by nothing.
+
+## D485. 0.9.6 is built; the user wants every drawing fault repaired, the forks as pick lists, the unchecked points closed last (2026-12-11)
+
+- 0.9.6, built in nine bundles on WP21 (c5ddf31 to 0664266): a DAW lists each setting with its place first
+  (K16, A), with the IDs and order held against `tests/data/host-parameters-0.9.5.txt` (1,475 lines); the
+  Matrix grid's long names on two lines; the guided setup from Knob 1 with Cancel (K14); "Missing" for a file
+  not there (K15); the GAP marks settled; TODO 62's leftovers; TODO 45's screens (the SVF's own response, a
+  user's own table or recording on the card's screen); the dead code out. The last run: 116 groups, 635
+  tests, 0 failures. No sound test meant; the builder ran "App and host never click" once by mistake in one
+  bundle's run. Left: Silver's group number in the Matrix list, the room line's short form. The tag waits
+  for the user.
+- The user on D484, where the lead had settled the comparison with other synths and the order alone: "I want
+  to fix all of your things that you mentioned, unless it's not possible or a bad idea. And then I want to see
+  where we go now that we know that others draw other things ... and I want pick lists to decide."
+  - Taken back: dragging and the things other synths draw are not parked by the lead; each real fork goes to
+    the user as a pick list with a picture (WP24, being drawn): the filter's and the oscillator's screen
+    following modulation, a live level on the compressor's curve, a drawing in the Arp and Chord box, dragging
+    the envelope, dragging elsewhere, a larger view of a screen, a drawable LFO shape.
+  - Every fault of WP23 is repaired, unless not possible or a bad idea, each with its reason.
+- The user on WP23's "What I could not check", which the lead had passed over but for one line: "what is the
+  plan here? ignore it?" The plan, accepted with the order "Do this after all the rest":
+  - A test per drawing against the engine's own function, and a look at each repaired screen in the built
+    panel's pictures; the meter with a short peak and with the host stopped; real DAWs on the try checklist.
+  - The 6581's level-dependent filter and the Ladder's saturation: the drawings stay the low-level response,
+    held by a quiet sweep through the real filter.
+  - The FM4 cycle against a rendered one, the Grain's marks against its real buffer, a library instrument's
+    outline against its zones.
+  - Whether arp notes light the keys; colours and contrast on the panel's pictures in both looks.
+  - The manuals not opened (Serum 2, Pigments, Hive, Diva): tried as pages in the browser, the user asked to
+    open those that fail; until then an option resting on a search result's text is marked unconfirmed.
+- Started: the builder of 0.9.7, "the screens tell the truth": every fault first, the forks only after the
+  user's picks, the unchecked points last. The polish stays 0.9.8, the library after it.
+- For the lead, from the user's anger at this: every "could not check" line of a report reaches the user with
+  a plan; a question is answered before any work goes on; what other products do differently is a choice for
+  the user, not for the lead.
