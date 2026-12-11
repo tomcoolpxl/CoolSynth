@@ -10952,3 +10952,31 @@ them and dictated.
   first start. They are in the try checklist.
 - Next: the tag on the user's word; "Sound runs" once on this tree, in the background, to see the D479 repairs
   hold on GitHub; then the builder of 0.9.6 as soon as its picks are in.
+
+## D482. The v0.9.5 tag is pushed; 0.9.6's two picks are taken and its builder runs (2026-12-11)
+
+- 0.9.5: the user was asked whether to push the tag, to try the keys on their AZERTY keyboard first or to hold
+  it for 0.9.6; they picked "Push the tag now" (recommended). The tag `v0.9.5` is on 1288b6c. Its release run
+  (48869693927) and one "Sound runs" on the same tree (48868413479, to see D479's test repairs hold) go in the
+  background.
+- While builders build, paper agents prepare the next releases' picks, so that no builder waits for a question
+  (the user's word, D480). Three came back:
+  - WP21 (564dbbc), 0.9.6: everything sorted into the user's picks (two), settled (the nine GAP marks, none a
+    real fork; K14, K15; the TODO 62 leftovers; TODO 45, 52, 57) and not for this release.
+  - WP22 (c21d95b), 0.9.7: three picks drawn (window size, one "on" colour, idle knobs).
+  - `docs/design/sound-work/library-release-questions.md` (72f1577): the library release's questions.
+- 0.9.6's picks, asked with the pictures `coolsynth-etched-096-part1.png` and `-part2.png`:
+  - The names a DAW shows (K16): A, the place then the setting ("A P2 Cutoff", "F1 Size"; under 12 characters
+    the setting alone). Only names change; IDs, order and ranges stay, so recorded lanes keep playing (VST3 and
+    CLAP keep automation by ID). Not taken: B, place, type and setting (up to 34 characters, cut by narrow
+    lanes); C, no rename and a line in the Host menu.
+  - A long name in the Matrix grid: A, two lines, the type 12 px above the setting; cells and the 15 columns
+    stay. Not taken: B, a wider name column (14 columns); C, the setting alone; D, as built with "…".
+    This replaces WP22's proposal for the same grid (an ellipsis and rows of 44).
+- The 0.9.6 builder is started on WP21: the two picks, the settled heap, no sound test, nothing that changes
+  what a sound renders.
+- Found by the library paper, to weigh before that release: every recording ships twice (FLAC and pack; the
+  app reads only the pack, so half of the 2.7 GB download is unused); "Sound runs" cannot see a change to the
+  recordings (its click, determinism and hash checks play stand-in sines; only levelling uses the released
+  zips), so end fades and channel alignment are proved locally; every app update's installer downloads the
+  whole library again.
