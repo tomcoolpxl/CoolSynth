@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth 0.9.7: window size, lamp colours, idle knobs</title>
+<!-- WP22 (docs/design/interface-packages/WP22-polish-proposals.md): the three picks of 0.9.7, polish (WP18's part
+     "0.9.6, polish", renumbered by D475). Part 1, the window's sizes and where the choice sits (U11); part 2, one "on"
+     colour for lamps and lenses (U12); part 3, how faint an idle knob may be (U14). From the measures as built:
+     Preferences (Prefs.cpp: plate 760, columns 345 and 346, rows 42 and 63, gaps 16, the rows as items() lists them),
+     the top bar (PlayStrip.cpp: logo at 17, bar 10 to 36), menus (Menu.cpp: rows 22, head 20, sides 12, lens 7 and 8),
+     the Arp box (ArpBox.cpp/.h: at 495, 334, plate 550 by 120, chord plate at 558, 210 wide, head 9 to 35, knobs 44 at
+     43, 56 apart, inner 11), knobs (Knob.cpp: box 48 wide, name 9.25 px on a line of 10.35, value 10 px on 11.5, gaps
+     1), the sound list's rows (SoundList.cpp: 28 high, lens at 12, words at 29), lamps and lenses (Draw.cpp drawLamp,
+     drawLens: 7 across, a 2 px halo at 30 %), the colours (Skin.cpp). The kit is loaded from coolsynth-styles.html,
+     coolsynth-etched-arcs.html and coolsynth-etched-window.html with the loader of coolsynth-etched-094-picks.html, whose
+     check this page reuses. What is this page's own is marked so. ?part=1, 2 or 3 shows one part (&look=silver for
+     part 1's other look), for the pictures. window.__test() returns { ok, fails }; window.__measures() the contrasts and
+     offsets. -->
+<style>
+  /* ---- the page around the pictures, after coolsynth-etched-094-picks.html ---- */
+  html, body { margin: 0; background: #0b0c0e; color: #d9d6cf; font: 13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 5; }
+  #bar .tab { padding: 4px 10px; border: 1px solid #3a3b41; border-radius: 4px; cursor: pointer; user-select: none; }
+  #bar .tab.is { background: #e8742a; border-color: #e8742a; color: #14110c; font-weight: 600; }
+  #bar .gap { width: 14px; }
+  #doc { padding: 16px 18px 60px; }
+  #doc h1 { margin: 0 0 8px; font: 600 22px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc h2.part { margin: 36px 0 6px; padding-top: 14px; border-top: 3px double #3a362f; font: 600 20px/1.25 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc p.ask { margin: 6px 0; max-width: 1240px; font: 400 15px/1.4 system-ui, "Segoe UI", sans-serif; color: #e9e4d8; }
+  #doc .way { display: flex; align-items: baseline; gap: 12px; margin: 30px 0 6px; }
+  #doc .way .wl { font: 700 30px/1 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .way .wt { font: 600 16px/1.2 system-ui, "Segoe UI", sans-serif; color: #f0ece2; }
+  #doc .rec-badge { display: inline-block; margin-left: 10px; padding: 3px 8px; border-radius: 3px; background: #e8742a; color: #14110c; font: 700 12px/1 system-ui, sans-serif; vertical-align: 3px; }
+  #doc p.fact { margin: 4px 0 0; max-width: 1240px; font: 400 13px/1.38 system-ui, "Segoe UI", sans-serif; color: #b9b2a4; }
+  #doc p.fact b { color: #ebe6da; font-weight: 600; }
+  #doc p.src { font-size: 12px; color: #9a917f; }
+  #doc .pics { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 12px; }
+  #doc figure.pic { margin: 0; }
+  #doc figure.pic figcaption { margin: 0 0 5px; font: 600 12px/1 system-ui, sans-serif; color: #9a917f; }
+  #doc #result { margin: 8px 0; padding: 8px 12px; border: 1px solid #3a362f; border-radius: 6px; font: 500 13px/1.4 ui-monospace, Consolas, monospace; }
+  #doc ul.meas { margin: 6px 0 0; padding-left: 18px; max-width: 1240px; font: 400 12.5px/1.45 ui-monospace, Consolas, monospace; color: #b9b2a4; }
+  /* the pictures sent alone (?part=N): bigger letters, no facts */
+  body.shot #bar, body.shot #result, body.shot ul.meas { display: none; }
+  body.shot #doc { padding: 14px 10px 16px; }
+  body.shot #doc .way { margin: 18px 0 4px; }
+  body.shot #doc .way .wl { font-size: 40px; }
+  body.shot #doc .way .wt { font-size: 18px; }
+  body.shot #doc figure.pic figcaption { font-size: 13px; }
+  body.shot #doc p.ask { font-size: 17px; }
+  body.shot #doc p.fact.keep { display: block; font-size: 15px; color: #d9d2c4; }
+
+  /* ---- a crop of the panel at true size (094-picks.html) ---- */
+  .crop.frame { display: block; position: relative; overflow: hidden; padding: 0; border: 0; border-radius: 0; gap: 0; }
+  .crop > .board { position: absolute; left: 0; top: 0; width: 1280px; height: 700px; }
+  .ab { position: absolute; }
+  .sk-etched { --edge2: #6e675a; --num: #e8a15c; }
+  .sk-etched.lt { --edge2: #0e0f11; --num: #7a3a04; }
+
+  /* ---- reused from 094-picks.html: Preferences ---- */
+  .pplate { box-sizing: border-box; padding: 0; border-color: var(--edge2); box-shadow: inset 0 1px 0 var(--caplit), 0 5px 0 rgba(0,0,0,.45), 0 11px 0 rgba(0,0,0,.2); }
+  .lt .pplate { box-shadow: inset 0 1px 0 var(--caplit), 0 5px 0 rgba(0,0,0,.26), 0 11px 0 rgba(0,0,0,.11); }
+  .ptitle { font: 700 14px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+  .psays { font: 500 11.5px/1.3 system-ui, "Segoe UI", sans-serif; color: var(--dim); white-space: nowrap; }
+  .pdiv { position: absolute; width: 1px; background: var(--line); }
+  .new { outline: 1.5px dashed #1fd2ff; outline-offset: 3px; }
+
+  /* ---- this page's own, each reusing a kit part ---- */
+  /* a menu (Menu.cpp: the plate, rows 22 of 11 px lettering, head 20, sides 12, lens 7 and 8; .menu of menus.html) */
+  .mplate { box-sizing: border-box; border-radius: 6px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 0 rgba(0,0,0,.34), 0 9px 0 rgba(0,0,0,.15); }
+  .mrow { position: absolute; left: 0; right: 0; height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 12px; box-sizing: border-box; font: 700 11px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .03em; color: var(--text); white-space: nowrap; }
+  .mrow em { margin-left: auto; font-style: normal; font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); }
+  .mrow.over { background: var(--sel); }
+  .msep { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); }
+  /* a lamp or lens (Draw.cpp: 7 across; lit, a 2 px halo at 30 %; unlit, the dark socket with a faint dark ring). The
+     colours per option and look are the custom properties below */
+  .lmp { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; }
+  .lmp.off { background: var(--off); box-shadow: inset 0 0 0 1px rgba(0,0,0,.4); }
+  .lmp.lens.on { background: var(--lenson); box-shadow: 0 0 0 var(--rimw) var(--rim), 0 0 0 2px var(--lenshalo); }
+  .lmp.lamp.on { background: var(--lampon); box-shadow: 0 0 0 var(--rimw) var(--rim), 0 0 0 2px var(--lamphalo); }
+  /* as built (Skin.cpp): the lens amber, the card's lamp red, unlit the same dark red-brown */
+  .o-today.sk-etched { --lenson: #ffb067; --lampon: #ff3b28; --off: #5a2a20; --rim: transparent; --rimw: 0px; --lenshalo: rgba(255,140,50,.3); --lamphalo: rgba(255,59,40,.3); }
+  .o-today.sk-etched.lt { --off: #8b6f66; }
+  /* A: one "on", the lens's amber, on every lamp; unlit a dark amber-brown; on Silver a 1 px dark rim */
+  .o-A.sk-etched { --lenson: #ffb067; --lampon: #ffb067; --off: #4d3a26; --rim: transparent; --rimw: 0px; --lenshalo: rgba(255,140,50,.3); --lamphalo: rgba(255,140,50,.3); }
+  .o-A.sk-etched.lt { --off: #3e3128; --rim: #2b1d16; --rimw: 1px; }
+  /* B: one "on", the card lamp's red, on every lens too */
+  .o-B.sk-etched { --lenson: #ff3b28; --lampon: #ff3b28; --off: #5a2a20; --rim: transparent; --rimw: 0px; --lenshalo: rgba(255,59,40,.3); --lamphalo: rgba(255,59,40,.3); }
+  .o-B.sk-etched.lt { --off: #3a2a26; --rim: #2b1d16; --rimw: 1px; }
+  /* C: two colours kept, one meaning each said on the hint line; Silver's unlit and rim as B */
+  .o-C.sk-etched { --lenson: #ffb067; --lampon: #ff3b28; --off: #5a2a20; --rim: transparent; --rimw: 0px; --lenshalo: rgba(255,140,50,.3); --lamphalo: rgba(255,59,40,.3); }
+  .o-C.sk-etched.lt { --off: #3a2a26; --rim: #2b1d16; --rimw: 1px; }
+  /* a card's head (coolsynth-styles.html .card .ch, the window's 292 wide card) */
+  .chd { box-sizing: border-box; width: 292px; height: 27px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); display: flex; align-items: center; gap: 7px; padding: 0 8px; }
+  .chd .tag { font: 700 10px/1 system-ui, sans-serif; padding: 3px 5px; border-radius: 2px; color: var(--ontag); }
+  .chd .ty { font: 700 12px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+  .chd .more { margin-left: auto; font: 700 10.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  /* the sound list's rows (.lst .it of the window) */
+  .lrow { position: absolute; left: 0; right: 0; height: 28px; display: flex; align-items: center; gap: 10px; padding: 0 12px; box-sizing: border-box; border-bottom: 1px solid var(--line); font: 700 12px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .03em; color: var(--text); white-space: nowrap; }
+  .lrow.back { color: var(--dim); }
+  .lrow .mark { width: 7px; flex: none; font: 700 9.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; color: var(--num); }
+  .lrow .nolamp { width: 7px; flex: none; }
+  /* knob names and values as Knob.cpp letters them: the name 9.25 px, no tracking; the value 10 px mono */
+  .kname { position: absolute; width: 48px; height: 10.35px; display: flex; align-items: center; justify-content: center; font: 700 9.25px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; color: var(--text); white-space: nowrap; }
+  .kvalue { position: absolute; width: 48px; height: 11.5px; display: flex; align-items: center; justify-content: center; font: 500 10px/1 'PlexMono', ui-monospace, Consolas, monospace; color: var(--num); white-space: nowrap; }
+  .kname.dimw, .kvalue.dimw { color: var(--dim); }
+  .knobsvg { position: absolute; }
+  .knobsvg svg { display: block; overflow: visible; }
+  .ahead { font: 700 9.5px/1 'ArchivoSC', 'Arial Narrow', system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; }
+  /* the screens of part 1 (this page's own diagram) */
+  .diag text { font: 500 12px system-ui, "Segoe UI", sans-serif; }
+  .diag .t1 { font-weight: 600; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="bar"><b>CoolSynth 0.9.7 · window size, lamp colours, idle knobs</b>
+  <span class="gap"></span><span class="tab" data-z="1">Measure at 1:1</span><span class="tab" data-z="dpr">Measure at 1 / device pixel ratio</span></div>
+<div id="main" style="display:none"></div>
+<div id="doc"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- Machado, Oliveira and Fernandes (2009), severity 1.0, applied in linear light: what a protanope, deuteranope and
+       tritanope see -->
+  <filter id="cvd-protan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+  <filter id="cvd-deutan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
+</defs></svg>
+<script>
+(async () => {
+const Q = new URLSearchParams(location.search), SHOT = +(Q.get('part') || 0);
+if (SHOT) document.body.classList.add('shot');
+// ---- the loader, copied from coolsynth-etched-094-picks.html ----
+const [stylesSrc, arcsSrc, winSrc] = await Promise.all(['coolsynth-styles.html', 'coolsynth-etched-arcs.html', 'coolsynth-etched-window.html'].map(u => fetch(u).then(r => r.text())));
+const own = document.head.querySelector('style');
+const addSheet = t => { const s = document.createElement('style'); s.textContent = t; document.head.insertBefore(s, own); };
+addSheet(stylesSrc.match(/<style>([\s\S]*?)<\/style>/)[1]);
+addSheet(winSrc.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/html, body[^{]*\{[^}]*\}/, '').replace(/#bar[^{]*\{[^}]*\}/g, '').replace(/#note[^{]*\{[^}]*\}/g, '').replace(/#holder[^{]*\{[^}]*\}/g, '').replace(/#scaler[^{]*\{[^}]*\}/g, '')
+  .replace(/#win\b/g, '.win').replace(/#skin\b/g, '.skn'));
+const DARK = arcsSrc.match(/const DARK = `([\s\S]*?)`;/)[1], SILVER = arcsSrc.match(/const SILVER = `([\s\S]*?)`;/)[1];
+const scopeSilver = t => t.replace(/\.sk-etched/g, '.sk-etched.lt');
+addSheet(DARK + scopeSilver(SILVER));
+document.body.insertAdjacentHTML('afterbegin', stylesSrc.match(/<svg width="0"[\s\S]*?<\/svg>/)[0]);
+// the kit's knob (coolsynth-styles.html knob(), as coolsynth-etched-matrix-proposals.html takes it)
+const K = new Function(stylesSrc.match(/<script>([\s\S]*?)<\/script>/)[1] + '\nreturn { knob, arc, pt, clamp };')();
+await Promise.all(['700 10px ArchivoSC', '500 13px PlexMono'].map(f => document.fonts.load(f)));
+await document.fonts.ready;
+
+// ---- copied from 094-picks.html: a cap, silk lettering, measuring words as the kit sets them ----
+const cap = (text, o = {}) => `<span class="cap2 ${o.cls || ''} ${o.sq ? 'sq' : ''}" ${o.attr || ''}>${o.lens !== undefined ? `<span class="lens ${o.lens ? 'on' : ''}"></span>` : ''}${text}</span>`;
+const silk = (t, ink, attr = '') => `<span class="silk ${ink ? 'ink' : ''}" ${attr}>${t}</span>`;
+const meas = document.createElement('section'); meas.className = 'look sk-etched skn';
+meas.style.cssText = 'position:absolute;left:-5000px;top:0;visibility:hidden;margin:0'; document.body.appendChild(meas);
+const wHtml = h => { meas.innerHTML = `<div style="display:inline-flex;position:absolute;white-space:nowrap">${h}</div>`; return meas.firstChild.getBoundingClientRect().width; };
+const wCls = (cls, t) => wHtml(`<span class="${cls}" style="padding:0;border:0;box-shadow:none;background:none">${t}</span>`);
+const capW = t => wCls('cap2', t), silkW = t => wCls('silk', t), saysW = t => wCls('psays', t);
+// Prefs.cpp capWidth: the 1 px edges, 11 a side (8 for a square cap), the lens 7 and 7 after it, rounded up
+const capWidth = (t, lens, sq) => Math.ceil(2 + 2 * (sq ? 8 : 11) + (lens ? 14 : 0) + capW(t));
+const at = (x, y, inner, attr = '') => `<div class="ab" style="left:${x}px;top:${y}px" ${attr}>${inner}</div>`;
+const px = v => (Math.round(v * 100) / 100).toFixed(2);
+
+// ===================================================================================================================
+// ---- Preferences as built (Prefs.cpp items(), layOut()) with the app's rows, and a row of this page's own ----
+const PF = { w: 760, padTop: 16, padSide: 20, head: 26, headGap: 16, col: [345, 346], colGap: 28, capsDown: 16, saysDown: 48, row: 42, rowSays: 63, rowGap: 16, foot: 16 + 54 + 14 };
+PF.x = (1280 - PF.w) / 2;
+const contentX = c => c === 0 ? PF.x + 1 + PF.padSide : PF.x + 1 + PF.padSide + PF.col[0] + PF.colGap - 1 + 1 + PF.colGap;
+const contentW = c => c === 0 ? PF.col[0] : PF.col[1] - PF.colGap - 1;
+// o.size: 'caps' (A) | 'step' (C) | undefined; the row's words
+function prefsBoard(o = {}) {
+  const set = (names, on) => names.map(n => ({ t: n, lens: 1, on: n === on }));
+  const rows = [
+    { c: 0, label: 'Sound', caps: [{ t: 'Save sound…' }] },
+    { c: 0, label: 'Audio and MIDI', caps: [{ t: 'Audio and MIDI settings…' }], says: '48.0 kHz · 256 samples · Windows Audio · Speakers' },
+    { c: 0, label: 'MIDI controller', caps: [{ t: 'Set up…' }], says: 'None' },
+    { c: 0, label: 'Keyboard size', caps: set(['Off', '25', '37', '49', '61', '88'], 'Off'), says: 'Marks your keyboard\'s range on the on-screen keys.' },
+    { c: 0, label: 'Reset', caps: [{ t: 'Reset sound…' }] },
+    { c: 1, label: 'Multicore', caps: set(['Auto', 'Off'], 'Auto'), says: 'Auto: voices run on several CPU cores.' },
+    { c: 1, label: 'Velocity curve', caps: set(['Soft', 'Normal', 'Hard'], 'Normal'), says: 'Linear.' },
+    { c: 1, label: 'Theme', caps: set(['Graphite', 'Silver'], 'Graphite') },
+    { c: 1, label: 'Knob value arcs', caps: set(['On', 'Off'], 'On') },
+  ];
+  if (o.size === 'caps') rows.push({ c: 1, label: 'Window size', isNew: 1, caps: set(['75', '100', '125', '150', '200'], '100'), says: o.says });
+  if (o.size === 'step') rows.push({ c: 1, label: 'Window size', isNew: 1, step: '100 %', says: o.says });
+  rows.push({ c: 1, label: 'MCP server', caps: set(['Off', 'On'], 'Off'), says: 'Off.' });
+  const colsTop = 1 + PF.padTop + PF.head + PF.headGap, y = [colsTop, colsTop];
+  rows.forEach(r => { r.top = y[r.c]; r.h = r.says ? PF.rowSays : PF.row; y[r.c] += r.h + PF.rowGap; });
+  const colsBottom = Math.max(...y) - PF.rowGap, h = colsBottom + PF.foot + 1, top = Math.round((614 - h - 12) / 2);
+  let html = `<div class="ab plate pplate" style="left:${PF.x}px;top:${top}px;width:${PF.w}px;height:${h}px" data-box="plate"></div>`;
+  const hx = PF.x + 1 + PF.padSide, hy = top + 1 + PF.padTop;
+  html += at(hx, hy, `<div style="height:26px;display:flex;align-items:center"><span class="ptitle" data-txt="title" data-built>Preferences</span></div>`);
+  const closeW = capWidth('×', 0, 1), closeX = hx + 718 - closeW;
+  html += at(closeX - 12 - silkW('CoolSynth 0.9.7'), hy, `<div style="height:26px;display:flex;align-items:center">${silk('CoolSynth 0.9.7', false, 'data-txt="version" data-built')}</div>`);
+  html += at(closeX, hy, cap(`<span data-txt="cap" data-built>×</span>`, { sq: 1, attr: `data-box="close" style="width:${closeW}px;justify-content:center"` }));
+  html += `<div class="pdiv" style="left:${PF.x + 1 + PF.padSide + PF.col[0] + PF.colGap - 1}px;top:${top + colsTop}px;height:${colsBottom - colsTop}px"></div>`;
+  rows.forEach(r => {
+    const x = contentX(r.c), ry = top + r.top, tag = r.isNew ? 'data-txt="new label"' : 'data-txt="label" data-built';
+    html += at(x, ry, silk(r.label, true, `${tag} data-label="${r.label}" style="display:block"`));
+    let cx = x, inner = '';
+    if (r.caps) r.caps.forEach(cp => { const w = capWidth(cp.t, cp.lens); inner += at(cx - x, 0, cap(`<span ${r.isNew ? 'data-txt="new cap"' : 'data-txt="cap" data-built'}>${cp.t}</span>`, { lens: cp.lens ? (cp.on ? 1 : 0) : undefined, attr: `data-box="${r.label}: ${cp.t}" style="width:${w}px;justify-content:center"` })); cx += w + 6; });
+    if (r.step) { const sw = capWidth('‹', 0, 1), ww = 64;
+      inner += at(0, 0, cap(`<span data-txt="new cap">‹</span>`, { sq: 1, attr: `data-box="size down" style="width:${sw}px;justify-content:center"` }));
+      inner += at(sw + 6, 0, `<span class="well" data-box="size value" style="width:${ww}px;justify-content:center;padding:0"><span data-txt="new value">${r.step}</span></span>`);
+      inner += at(sw + 6 + ww + 6, 0, cap(`<span data-txt="new cap">›</span>`, { sq: 1, attr: `data-box="size up" style="width:${sw}px;justify-content:center"` }));
+      cx = x + sw + 6 + ww + 6 + sw + 6; }
+    html += at(x, ry + PF.capsDown, `<div style="position:relative;width:${contentW(r.c)}px;height:26px" ${r.isNew ? 'class="new"' : ''} data-row="${r.label}">${inner}</div>`);
+    if (r.says) html += at(x, ry + PF.saysDown - 2, `<div data-box="${r.label} says" style="width:${contentW(r.c)}px;height:18.95px;display:flex;align-items:center"><span class="psays" ${r.isNew ? 'data-txt="new says"' : 'data-txt="says" data-built'}>${r.says}</span></div>`);
+    r.capsEnd = cx - 6 - x;
+  });
+  // the foot: a line, CPU and its two lines (Prefs.cpp: 16 under the columns, label 11 under the line, lines at 26 and 42)
+  const ft = top + colsBottom + 16;
+  html += `<div class="pdiv" style="left:${hx}px;top:${ft}px;width:718px;height:1px"></div>`;
+  html += at(hx, ft + 11 - 5, `<div style="height:10px;display:flex;align-items:center">${silk('CPU', false, 'data-txt="foot" data-built')}</div>`);
+  html += at(hx, ft + 26, `<div style="height:11.5px;display:flex;align-items:center"><span class="psays" data-txt="says" data-built>Load 7 %, peak 12 %</span></div>`);
+  return { html, rows, top, h };
+}
+
+// ===================================================================================================================
+// ---- the top bar's logo and a menu under it (PlayStrip.cpp: COOL and SYNTH from 17 on the bar's middle 23; Menu.cpp) ----
+function logoMenuBoard() {
+  let h = '<div class="ab" style="left:0;top:46px;width:1280px;height:1px;background:var(--line)"></div>';
+  h += at(17, 10, `<span class="logo new" data-txt="logo" data-built data-box="logo" style="margin:0;display:flex;align-items:center;height:26px">COOL<b>SYNTH</b></span>`);
+  h += at(151, 10, cap(`<span data-txt="cap" data-built>‹</span>`, { sq: 1, attr: 'data-box="prev" style="width:22px;justify-content:center"' }));
+  h += at(181, 10, `<span class="well name" data-box="name" style="width:230px;min-width:0"><span data-txt="name" data-built>Quill Tines</span><i>▾</i></span>`);
+  // the menu: Menu.cpp, 4 above and below its rows, a head of 20 and 4 under it, rows 22, a separator 9
+  const rows = [['50 %'], ['75 %'], ['100 %', 'on'], ['125 %'], ['150 %'], ['175 %'], ['200 %'], ['-'], ['Set 100 % as default'], ['Larger', '', 'Ctrl +'], ['Smaller', '', 'Ctrl −']];
+  const lensRow = r => r[0].endsWith('%');
+  const wRow = r => 12 + (lensRow(r) ? 15 : 0) + wHtml(`<span class="mrow" style="position:static;padding:0">${r[0]}</span>`) + (r[2] ? 8 + wHtml(`<span class="mrow" style="position:static;padding:0"><em style="margin:0">${r[2]}</em></span>`) : 0) + 12;
+  const mw = Math.max(190, Math.ceil(Math.max(...rows.map(wRow))));
+  let y = 4, inner = `<div class="mrow" style="top:${y}px;height:20px"><span class="silk" data-txt="new head">Window size</span></div>`; y += 20 + 4;
+  inner += `<div class="msep" style="top:${y - 4}px"></div>`;
+  rows.forEach(r => {
+    if (r[0] === '-') { inner += `<div class="msep" style="top:${y + 4}px"></div>`; y += 9; return; }
+    inner += `<div class="mrow ${r[1] === 'on' ? '' : ''}" style="top:${y}px" data-box="row ${r[0]}">${lensRow(r) ? `<span class="lens ${r[1] === 'on' ? 'on' : ''}"></span>` : ''}<span data-txt="new row">${r[0]}</span>${r[2] ? `<em data-txt="new key">${r[2]}</em>` : ''}</div>`;
+    y += 22;
+  });
+  y += 4;
+  h += at(17, 40, `<div class="mplate new" data-box="menu" style="position:relative;width:${mw}px;height:${y}px">${inner}</div>`);
+  return { html: h, mw, mh: y };
+}
+
+// ===================================================================================================================
+// ---- the screens (this page's own diagram): the panel at a size against six screens ----
+// Windows 11: the taskbar 48 high; the app's frame and title bar, as PanelEditor::screenHeight counts them, about 31 above
+// and 8 below (the system's, not measured here). The window is 1280 by 614 closed, 1280 by 1082 open (ViewState.h).
+const SCREENS = [[1366, 768, 1], [1920, 1080, 1], [2560, 1440, 1], [1366, 768, 1.5], [1920, 1080, 1.5], [2560, 1440, 1.5]];
+const TASKBAR = 48, FRAME = 39, CLOSED = 614, OPEN = 1082;
+const fitOf = ([W, H, s]) => { const w = W / s, hh = H / s, room = hh - TASKBAR - FRAME; return { w, h: hh, room, closed: Math.min(room / CLOSED, w / 1280), open: Math.min(room / OPEN, w / 1280) }; };
+const SETS = { A: [75, 100, 125, 150, 200], B: [50, 75, 100, 125, 150, 175, 200], C: [70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200] };
+const fitting = (set, max) => set.filter(p => p / 100 <= max + 1e-6);
+const big = (set, max) => { const f = fitting(set, max); return f.length ? f[f.length - 1] + ' %' : 'none'; };
+const listFit = (set, max) => { const f = fitting(set, max); if (!f.length) return 'none'; if (f.length > 3 && set === SETS.C) return `${f[0]} to ${f[f.length - 1]} %`; return f.join(', ') + ' %'; };
+function screensDiagram() {
+  const S = 1 / 6.4, cw = 416, ch = 330;
+  let all = `<div style="display:grid;grid-template-columns:repeat(3, ${cw}px);gap:14px 12px">`;
+  SCREENS.forEach((sc, i) => {
+    // each row of cells as high as its tallest screen (1440 at 100 %, 960 at 150 %) and three lines of words
+    const rowH = (i < 3 ? 1440 : 960) * S, chh = Math.ceil(20 + rowH + 20 + 2 * 19 + 6);
+    let svg = `<svg class="diag" width="${cw}" height="${chh}" viewBox="0 0 ${cw} ${chh}" data-box="screen ${i + 1}" style="display:block">`;
+    const f = fitOf(sc), cx = 0, cy = 0, sw = f.w * S, sh = f.h * S;
+    const pick = fitting(SETS.A, f.closed).pop(), cs = pick ? pick / 100 : f.closed, os = Math.min(1, f.open);
+    const winX = cx + (sw - 1280 * cs * S) / 2, winY = cy + 26;
+    svg += `<text class="t1" x="${cx}" y="${cy + 14}" fill="#f0ece2" data-svgtxt="new diag" data-fg="#f0ece2" data-bg="#0b0c0e">${sc[0]} × ${sc[1]} at ${sc[2] * 100} %: ${Math.round(f.w)} × ${Math.round(f.h)} for the app</text>`;
+    svg += `<rect x="${cx}" y="${cy + 20}" width="${sw}" height="${sh}" fill="#1a1b1f" stroke="#6b6658"/>`;
+    svg += `<rect x="${cx}" y="${cy + 20 + sh - TASKBAR * S}" width="${sw}" height="${TASKBAR * S}" fill="#2c2d33"/>`;
+    // the open lid, dashed, at the size the screen allows (the code lowers the scale to fit)
+    const ow = 1280 * os * S, oh = (OPEN * os + FRAME) * S, ox = cx + (sw - ow) / 2;
+    svg += `<rect x="${ox}" y="${cy + 20}" width="${ow}" height="${oh}" fill="none" stroke="#9a917f" stroke-dasharray="4 3"/>`;
+    // the closed lid at the largest size of A that fits: the title bar and the panel
+    const ww = 1280 * cs * S, wh = (CLOSED * cs + FRAME) * S;
+    svg += `<rect x="${winX}" y="${cy + 20}" width="${ww}" height="${wh}" fill="rgba(232,116,42,.22)" stroke="#e8742a" stroke-width="1.5"/><rect x="${winX}" y="${cy + 20}" width="${ww}" height="${31 * S}" fill="#e8742a" opacity=".55"/>`;
+    const lines = [
+      `Closed fits up to ${Math.floor(f.closed * 100)} %${pick ? `: drawn at ${pick} %, labels ${px(9.25 * cs)} px` : ': none of A\'s sizes'}`,
+      `Largest size that fits: A ${big(SETS.A, f.closed)} · B ${big(SETS.B, f.closed)} · C ${big(SETS.C, f.closed)}`,
+      `Open fits up to ${Math.floor(f.open * 100)} %${f.open >= .75 ? ': A\'s ' + fitting(SETS.A, f.open).join(', ') + ' %' : ': lowered by the screen'}`,
+    ];
+    lines.forEach((l, k) => { svg += `<text x="${cx}" y="${cy + 20 + rowH + 20 + k * 19}" fill="#d9d6cf" data-svgtxt="new diag" data-fg="#d9d6cf" data-bg="#0b0c0e">${l}</text>`; });
+    all += svg + '</svg>';
+  });
+  return all + '</div>';
+}
+
+// ===================================================================================================================
+// ---- part 2: lamps and lenses at true size, gathered from the panel's parts ----
+// o: { arpWord: 'Arp' (settled) | 'Off' (as built), rowsToday: true for a lens on every row }
+const lmp = (kind, on, name) => `<span class="lmp ${kind} ${on ? 'on' : 'off'}" data-lamp="${on ? 'on' : 'off'}" data-kind="${kind}" data-name="${name}"></span>`;
+const capL = (x, y, t, on, name, built) => at(x, y, `<span class="cap2" data-box="${name}" style="width:${capWidth(t, 1)}px;justify-content:center">${lmp('lens', on, name)}<span data-txt="${built ? 'cap' : 'new cap'}" ${built ? 'data-built' : ''}>${t}</span></span>`);
+function lampsBoard(o = {}) {
+  let h = '';
+  // two cards' heads: G1 VA on, P2 Ladder off (Rack.cpp: the lamp 7 after the type's name, on the head's middle)
+  const head = (x, y, code, col, type, on, more) => at(x, y, `<div class="chd" data-box="card ${code}"><span class="tag" style="background:${col}" data-txt="tag" data-built data-bg="${col}">${code}</span><span class="ty" data-txt="type" data-built>${type}</span>${lmp('lamp', on, code + ' lamp')}<span class="more" data-txt="more" data-built>${more}</span></div>`);
+  h += head(17, 12, 'G1', '#e8742a', 'VA', 1, '8 more') + head(317, 12, 'P2', '#e3b341', 'Ladder', 0, '4 more');
+  // caps with a lens: a choice (By room lit, By kind not), the lid's button open, the top bar's Arp
+  let x = 625;
+  h += capL(x, 12, 'By room', 1, 'by room', 1); x += capWidth('By room', 1) + 6;
+  h += capL(x, 12, 'By kind', 0, 'by kind', 1); x += capWidth('By kind', 1) + 18;
+  h += capL(x, 12, 'Close the lid ▴', 1, 'lid', 1); x += capWidth('Close the lid ▴', 1) + 18;
+  h += capL(x, 12, 'Arp', 1, 'top bar arp', 1);
+  // the sound list inside a room (SoundList.cpp: rows 28, the lens at 12, the words at 29; the loaded sound's mark)
+  const rows = [['‹ Back', 'back'], ['Quill Tines', 'mark'], ['Rolling Tines', 'none'], ['Melting Carillon', 'none']];
+  let lst = '';
+  rows.forEach(([t, k], i) => {
+    const lead = k === 'back' ? '' : k === 'mark' ? `<span class="mark" data-txt="mark" data-built>A</span>` : o.rowsToday ? lmp('lens', 0, t) : '<span class="nolamp"></span>';
+    lst += `<div class="lrow ${k === 'back' ? 'back' : ''}" style="top:${i * 28}px;${i === rows.length - 1 ? 'border-bottom:0' : ''}">${lead}<span data-txt="row" data-built>${t}</span></div>`;
+  });
+  h += at(17, 56, `<div class="lst" data-box="list" style="position:relative;width:470px;height:${rows.length * 28 + 2}px">${lst}</div>`);
+  // the Arp box's head (ArpBox.cpp: the switch at 11, Latch 8 after it, head 9 to 35 on its plate at 495)
+  const ax = 495, ay = 56, word = o.arpWord || 'Arp', sw = capWidth(word, 1), lw = capWidth('Latch', 1);
+  h += `<div class="ab plate" style="left:${ax}px;top:${ay}px;width:550px;height:46px;padding:0" data-box="arp plate"></div>`;
+  h += capL(ax + 11, ay + 9, word, 1, 'arp switch', word !== 'Arp');
+  h += capL(ax + 11 + sw + 8, ay + 9, 'Latch', 0, 'latch', 1);
+  h += at(ax + 11 + sw + 8 + lw + 12, ay + 9, `<div style="height:26px;display:flex;align-items:center">${silk('Sets both layers', false, 'data-txt="head" data-built')}</div>`);
+  h += at(ax + 550 - 11 - silkW('10 more'), ay + 9, `<div style="height:26px;display:flex;align-items:center">${silk('10 more', false, 'data-txt="head" data-built')}</div>`);
+  return h;
+}
+
+// ===================================================================================================================
+// ---- part 3: the Arp and Chord box with the arp off (ArpBox.cpp, Knob.cpp) ----
+const AB = { x: 495, y: 334, w: 550, h: 120, chordX: 558, chordW: 210, inner: 11, rowTop: 43, step: 56 };
+// the knob as the kit draws it, knob(44) with the value band (coolsynth-etched-matrix-proposals.html knobSvg): body 11,
+// ticks to 16.5, the printed line and the band 2.7 outside the body, the band 3.4 wide in the value band's orange
+const knobSvg = n => { const c = 22, rr = c - 11 + 2.7;
+  const band = `<path d="${K.arc(c, rr, 0, 1)}" style="fill:none;stroke:var(--printdim);stroke-width:1;opacity:.55"/>` + (n > .002 ? `<path d="${K.arc(c, rr, 0, n)}" style="fill:none;stroke:#e8742a;stroke-width:3.4"/>` : '');
+  return K.knob(44, n, '', '').match(/<svg[\s\S]*?<\/svg>/)[0].replace('<line class="ktick"', band + '<line class="ktick"'); };
+// o.idle: { knob: opacity, words: opacity, ink: 'dim' | 'own' }
+function arpBoard(o) {
+  const { x, y, inner, rowTop, step } = AB;
+  let h = `<div class="ab plate" style="left:${x}px;top:${y}px;width:${AB.w}px;height:${AB.h}px;padding:0" data-box="arp plate"></div>`;
+  h += `<div class="ab plate" style="left:${x + AB.chordX}px;top:${y}px;width:${AB.chordW}px;height:${AB.h}px;padding:0" data-box="chord plate"></div>`;
+  const sw = capWidth('Arp', 1), lw = capWidth('Latch', 1);
+  h += at(x + inner, y + 9, cap(`<span data-txt="new cap">Arp</span>`, { lens: 0, attr: `data-box="arp switch" style="width:${sw}px;justify-content:center"` }));
+  h += at(x + inner + sw + 8, y + 9, cap(`<span data-txt="cap" data-built>Latch</span>`, { lens: 0, attr: `data-box="latch" style="width:${lw}px;justify-content:center"` }));
+  h += at(x + inner + sw + 8 + lw + 12, y + 9, `<div style="height:26px;display:flex;align-items:center">${silk('Sets both layers', false, 'data-txt="head" data-built')}</div>`);
+  h += at(x + AB.w - inner - silkW('10 more'), y + 9, `<div style="height:26px;display:flex;align-items:center">${silk('10 more', false, 'data-txt="head" data-built')}</div>`);
+  h += at(x + AB.chordX + inner, y + 9, `<div style="height:26px;display:flex;align-items:center">${silk('Chord', true, 'data-txt="head" data-built')}</div>`);
+  const learnW = capWidth('Learn', 1);
+  h += at(x + AB.chordX + AB.chordW - inner - learnW, y + 9, cap(`<span data-txt="cap" data-built>Learn</span>`, { lens: 0, attr: `data-box="learn" style="width:${learnW}px;justify-content:center"` }));
+  // the knobs: the arp's five idle (the arp off), the chord's two in use; names and values as Knob.cpp places them
+  const knobs = [['Rate', '1/16', .5, 1], ['Pattern', 'Random Walk', .9, 1], ['Octaves', '1', 0, 1], ['Gate', '50 %', .5, 1], ['Swing', '0 %', 0, 1],
+    ['Chord', 'Off', 0, 0, 1], ['Strum', '0.0 ms', 0, 0, 1]];
+  knobs.forEach(([name, val, n, idle, chord], i) => {
+    const kx = chord ? x + AB.chordX + inner + 2 + step * (i - 5) : x + inner + 2 + step * i, ky = y + rowTop;
+    const bx = kx - 2, ny = ky + 44 + 1, vy = ny + 10.35 + 1;
+    const kOp = idle ? o.knob : 1, wOp = idle ? o.words : 1, dimw = idle && o.ink === 'dim' ? 'dimw' : '';
+    const nt = idle && o.isNew ? 'data-txt="new name"' : 'data-txt="name" data-built', vt = idle && o.isNew ? 'data-txt="new value"' : 'data-txt="value" data-built';
+    h += `<div class="knobsvg" style="left:${kx}px;top:${ky}px;opacity:${kOp}" data-knob="${name}" data-idle="${idle ? 1 : 0}">${knobSvg(n)}</div>`;
+    h += `<div class="kname ${dimw}" style="left:${bx}px;top:${ny}px;opacity:${wOp}" data-name="${name}" data-idle="${idle ? 1 : 0}"><span ${nt}>${name}</span></div>`;
+    // the value is lettered centred on the knob and not cut (Knob.cpp shapedText): a long one runs past the 48 box, as built
+    h += `<div class="kvalue ${dimw}" style="left:${bx}px;top:${vy}px;opacity:${wOp}" data-value="${name}" data-idle="${idle ? 1 : 0}"><span ${vt}>${val}</span></div>`;
+  });
+  return h;
+}
+
+// ===================================================================================================================
+// ---- the pictures ----
+const BOTH = [['Graphite', ''], ['Silver', 'lt']];
+const LOOKS = SHOT === 1 ? [Q.get('look') === 'silver' ? ['Silver', 'lt'] : ['Graphite', '']] : BOTH;
+// one picture per look; o.cls: the option's class (lamp colours); o.filter: a colour-vision filter; o.looks
+const pics = (id, board, crop, label, o = {}) => `<div class="pics" data-pics="${id}">${(o.looks || LOOKS).map(([name, cls]) => `<figure class="pic"><figcaption>${label} · ${name}${o.filter ? '' : ` · true size, ${crop.w} by ${crop.h}`}</figcaption>
+    <section class="look sk-etched sh-crisp skn ${cls} ${o.cls || ''}" style="margin:0;${o.filter ? `filter:url(#${o.filter})` : ''}"><div class="frame crop win" data-pic="${id}" data-look="${name}" ${o.filter ? 'data-sim="1"' : ''} style="width:${crop.w}px;height:${crop.h}px">
+    <div class="board" style="left:${-crop.x}px;top:${-crop.y}px">${board}</div></div></section></figure>`).join('')}</div>`;
+const way = (L, title, rec) => `<div class="way" data-way="${L}"><span class="wl">${L}</span><span class="wt">${title}${rec ? '<span class="rec-badge">Recommended</span>' : ''}</span></div>`;
+const fact = (lead, t, keep) => SHOT && !keep ? '' : `<p class="fact ${keep ? 'keep' : ''}"><b>${lead}</b> ${t}</p>`;
+const src = t => SHOT ? '' : `<p class="fact src">${t}</p>`;
+const M = {};
+
+function part1() {
+  const sayA = 'In per cent. New windows open at it. Too large here: 200.';
+  const sayC = '70 to 200 % in steps of 10. New windows open at it.';
+  const pA = prefsBoard({ size: 'caps', says: sayA }), pC = prefsBoard({ size: 'step', says: sayC }), lm = logoMenuBoard();
+  Object.assign(M, { pA, pC, lm, sayA: saysW(sayA), sayC: saysW(sayC) });
+  const crop = { x: 240, y: Math.max(0, pA.top - 8), w: 800, h: Math.min(614, pA.h + 30) };
+  const cropC = { x: 240, y: Math.max(0, pC.top - 8), w: 800, h: Math.min(614, pC.h + 30) };
+  return `
+<h2 class="part">Part 1 · the window's size</h2>
+<p class="ask"><b>Part 1.</b> Labels are 9.25 px and values 10 px at the design size, and the only way to change the size is the window's corner (U11). Which sizes does CoolSynth offer, and where does the player choose one? A, B or C; <b>A is recommended</b>.</p>
+${fact('In all three:', 'the corner still drags to any size, as now. The size chosen becomes the size every new window opens at on this computer, as the theme is kept; a DAW project keeps its own window size, as now (U4\'s kept scale). A size larger than the screen is fitted to it, as the code does now; the chosen size comes back on a larger screen. The open lid is 1082 high at 100 %, so on every screen but 2560 × 1440 at 100 % the screen, not the choice, sets its size.', 1)}
+${fact('Why:', 'at 100 % on a 100 % Windows screen a label is 9.25 px with capitals about 6.5 px. Windows 11\'s smallest type is 12 px and Apple\'s smallest macOS text 10 pt; WCAG sets no minimum size but asks for text that can be made larger. At 125 % the labels are 11.6 px.')}
+${src('Sources: learn.microsoft.com/windows/apps/design/signature-experiences/typography (the smallest ramp style 12 px); developer.apple.com/design/human-interface-guidelines/typography (macOS 13 pt default, 10 pt smallest); w3.org/WAI/WCAG22/Understanding/resize-text.html (1.4.4, 200 %); section508.gov/develop/fonts-typography (no minimum font size in WCAG).')}
+<div class="pics" style="margin-top:14px"><figure class="pic"><figcaption>The panel against six screens, at 1 to 6.4: the closed lid at the largest of A's sizes that fits (orange, its title bar darker), the open lid at the size the screen allows (dashed). Taskbar 48, title bar and frame 39.</figcaption><div data-pic="screens" data-look="page" style="position:relative">${screensDiagram()}</div></figure></div>
+
+${way('A', 'A row in Preferences: 75, 100, 125, 150 and 200 %', 1)}
+${fact('On the panel:', 'WINDOW SIZE in Preferences\' right column under KNOB VALUE ARCS: five caps, 75 to 200, numbers without the sign as KEYBOARD SIZE\'s are (with "%" the five run 50 px past the column); the size in use lit. A size dragged with the corner lights none. The line under it says "In per cent" and names the sizes too large for this screen.', 1)}
+${fact('Context:', 'Preferences already holds the computer-wide looks (THEME, KNOB VALUE ARCS); five round sizes, as fixed size lists in other synths; 125 % and 150 % match Windows\' own scaling steps.')}
+${fact('Consequence:', 'two clicks from anywhere, seen beside the theme; the sizes a player is likely to want and nothing between.')}
+${fact('Side effects:', `Preferences grows by one row with its line (${PF.rowSays + PF.rowGap} px, to ${pA.h} high, still inside the closed window). On a 1366 × 768 screen at 150 % none of the five fits the closed lid (it fits 69 %); the window is fitted as now. Build: small, the row, the kept default, the MCP's names (prefs.size.*).`)}
+${src('Sources: kvraudio.com/forum/viewtopic.php?p=8298039 (Pigments: Resize Window in the logo\'s menu, users\' reports); xferrecords.com/web-manual/serum-2/resizing-the-ui (corner drag, "Set x% as Default"); surge-synthesizer.github.io/manual-xt (Zoom, "Set as default", an upper limit by the screen).')}
+${pics('p1a', pA.html, crop, 'A, Preferences with WINDOW SIZE')}
+
+${way('B', 'A menu on the COOLSYNTH logo: 50 to 200 % by 25, Set as default, Ctrl + and Ctrl −')}
+${fact('On the panel:', 'a click on the logo opens WINDOW SIZE: seven sizes with lenses, "Set 100 % as default", Larger and Smaller with their keys. Choosing a size changes this window; only "Set … as default" changes what new windows open at.', 1)}
+${fact('Context:', 'the place Serum 2, Vital and u-he\'s Hive use; Surge XT\'s + and − keys. The logo does nothing today.')}
+${fact('Consequence:', 'one click; a size tried without changing the default; the finest choice of the three at the small end (50 %).')}
+${fact('Side effects:', 'the logo becomes a control nothing marks (U13 is about the reverse); 50 % draws labels at 4.6 px. Ctrl + and Ctrl − may reach only the app: in a DAW the host may take the keys first. Build: small to medium, the menu, the keys, the default kept apart from the window\'s size.')}
+${src('Sources: xferrecords.com/web-manual/serum-2/resizing-the-ui (the logo\'s menu); forum.vital.audio/t/gui-scaling-resizing-options/1217 (Vital\'s logo menu, users\' reports); kvraudio.com/forum/viewtopic.php?p=8823912 (Hive\'s logo, a user\'s report); defkey.com/surge-xt-qwert-shortcuts (Surge XT\'s + and −, a third-party list).')}
+${pics('p1b', lm.html, { x: 0, y: 0, w: 440, h: Math.ceil(40 + lm.mh + 16) }, 'B, the logo\'s menu open')}
+
+${way('C', 'A value in Preferences: 70 to 200 % in steps of 10, as u-he')}
+${fact('On the panel:', 'WINDOW SIZE in the same place as A: ‹ 100 % › to step, or drag and type on the value as on the tempo.', 1)}
+${fact('Context:', 'u-he\'s plugins scale from 70 to 200 % in steps of 10; their Preferences keep the default.')}
+${fact('Consequence:', 'the size that best fills each screen (for example 140 % on 2560 × 1440 at 150 %, where A stops at 125 %).')}
+${fact('Side effects:', '14 sizes to step through; a size between Windows\' steps draws lines half a pixel off more often (the board\'s kept pictures are resampled at any size but 100 %). Build: small, as A with the stepper of OCTAVE ‹ C4 ›.')}
+${src('Sources: sweetwater.com/insync/u-he-updates-everything (70 to 200 % in 10 % steps); manualmachine.com/uhe/diva/17903499-user-manual (Diva: a size by right-click, the default in Preferences).')}
+${pics('p1c', pC.html, cropC, 'C, Preferences with WINDOW SIZE as a value')}`;
+}
+
+function part2() {
+  const strip = { x: 0, y: 0, w: 1100, h: 180 };
+  const settledBoard = lampsBoard({});
+  return `
+<h2 class="part">Part 2 · one "on" colour</h2>
+<p class="ask"><b>Part 2.</b> A cap's lens lights amber for on, chosen or open; a card's lamp lights red when its slot plays; unlit, both are the same dark red (U12). Which colour means "on", everywhere? A, B or C; <b>A is recommended</b>.</p>
+${fact('In all three, settled:', 'the Arp box\'s switch reads ARP with its lens, as the top bar\'s does, not ON and OFF; the sound list\'s rows lose their unlit lens (a room\'s lens lights while it holds the sound playing, a loaded sound shows A, B or AB). On Silver an unlit lens is made darker and a lit one gets a 1 px dark rim, so lit and unlit differ by 3 to 1 or more, and a lit lamp stands out from the light cap or plate (WCAG 1.4.11). Graphite\'s lit lamps need no rim.', 1)}
+${fact('Today:', 'on Silver a lit amber lens is 1.26 to 1 against its cap and 2.55 against its unlit self; a lit red lamp 2.79 against its card and 1.29 against its unlit self. The pictures below draw today first.')}
+${src('Sources: w3.org/WAI/WCAG22/Understanding/non-text-contrast.html (3 to 1 for what shows a state); w3.org/WAI/WCAG22/Understanding/use-of-color.html (colour never the only means); jfly.uni-koeln.de/color (Okabe and Ito: red and green of one lightness are confused; dark red looks near black to protanopes; differ in lightness and shape too). Colour vision simulated with Machado, Oliveira and Fernandes (2009) at full severity.')}
+${pics('p2today', lampsBoard({ arpWord: 'Off', rowsToday: 1 }), strip, 'Today, as built', { cls: 'o-today', looks: BOTH })}
+
+${way('A', 'Amber everywhere: the lens\'s colour on the cards\' lamps too', 1)}
+${fact('Colours:', 'lit #ffb067 with its 30 % halo, as every lens now; unlit #4d3a26 on Graphite and #3e3128 on Silver, a dark amber-brown, as an unlit amber lamp looks; Silver\'s rim #2b1d16.', 1)}
+${fact('Context:', 'amber is already the panel\'s "on" in four places of five (caps, menus, lists, the keys group); one lamp colour is how hardware-styled panels keep a lamp readable. Hardware standards keep red for a fault (IEC 60073, as summarised by makers).')}
+${fact('Consequence:', 'one rule: lit means on, whatever the part. Lit and unlit differ by 5.5 to 1 or more for every kind of colour vision measured (the check below).')}
+${fact('Side effects:', 'a card\'s lit lamp sits beside its orange G tag, two warm colours a few pixels apart (the lamp is round and has a halo, the tag is a box). Build: small, three Skin values and the rim.')}
+${src('Sources: viox.com/iec-60073-color-code-push-button-indicator (IEC 60073: red fault, yellow or amber caution, green normal; a maker\'s summary).')}
+${pics('pA', settledBoard, strip, 'A', { cls: 'o-A', looks: BOTH })}
+${pics('pAsim', settledBoard, strip, 'A seen with deuteranopia (simulated)', { cls: 'o-A', looks: BOTH, filter: 'cvd-deutan' })}
+
+${way('B', 'Red everywhere: the card lamp\'s colour on every lens')}
+${fact('Colours:', 'lit #ff3b28; unlit #5a2a20 on Graphite (as now), #3a2a26 on Silver; Silver\'s rim #2b1d16.', 1)}
+${fact('Context:', 'red is the classic LED of older hardware; the card\'s lamp is red today.')}
+${fact('Consequence:', 'one rule, as A.')}
+${fact('Side effects:', 'red already means danger on the panel: the meter\'s clip cells, NO AUDIO and the CPU reading at 90 %. For a protanope a lit red lamp is only 2.47 to 1 from its unlit self on Graphite and 2.67 on Silver, under 3 to 1, as Okabe and Ito warn of dark reds. Build: small.')}
+${pics('pB', settledBoard, strip, 'B', { cls: 'o-B', looks: BOTH })}
+${pics('pBsim', settledBoard, strip, 'B seen with protanopia (simulated)', { cls: 'o-B', looks: BOTH, filter: 'cvd-protan' })}
+
+${way('C', 'Two colours kept, each with one meaning, said on the hint line')}
+${fact('Colours:', 'red for a slot that plays (the cards\' lamps), amber for every other on, chosen or open; unlit as B.', 1)}
+${fact('Context:', 'WP15\'s "not taken"; the least change.')}
+${fact('Consequence:', 'the hint line names the meaning: "lamp: slot on, click: off".')}
+${fact('Side effects:', 'the two lit colours are 1.97 to 1 apart and 1.74 for a deuteranope: the meaning rests on words, which WCAG 1.4.1 allows but the eye does not use at a glance. Build: smallest.')}
+${pics('pC', settledBoard, strip, 'C', { cls: 'o-C', looks: BOTH })}`;
+}
+
+function part3() {
+  const crop = { x: 480, y: 322, w: 800, h: 146 };
+  const today = arpBoard({ knob: .4, words: .4, ink: 'own' });
+  const a = arpBoard({ knob: .4, words: 1, ink: 'dim', isNew: 1 }), b = arpBoard({ knob: .4, words: 1, ink: 'own', isNew: 1 }), c = arpBoard({ knob: .85, words: .85, ink: 'own', isNew: 1 });
+  return `
+<h2 class="part">Part 3 · how faint an idle knob may be</h2>
+<p class="ask"><b>Part 3.</b> A knob that does nothing at the moment (the arp's while the arp is off, Pulses to Rotation while Rhythm is Straight, an off slot's, Glide on an empty layer) is drawn whole at 40 % and still turns; on Silver its name reads 2.45 to 1, under the 4.5 asked of text that still works (U14). How faint may it be? A, B or C; <b>A is recommended</b>.</p>
+${fact('In all three:', 'the hint line keeps " · idle: " and its reason as now; the knob still turns, so an arp can be set before it is switched on. The rule is one for every idle knob: the Arp box, cards, an off slot\'s knobs, the Always knobs.', 1)}
+${fact('Today:', 'names at 40 %: 2.45 to 1 on Silver\'s plate, 3.24 on Graphite\'s; values 1.95 and 2.34.')}
+${src('Sources: w3.org/WAI/WCAG22/Understanding/contrast-minimum.html (4.5 to 1; only inactive components are exempt, and an idle knob still works); D467, where FREE at 40 % read 3.14 and 2.30 and was drawn at full strength.')}
+${pics('p3today', today, crop, 'Today, the arp off', { looks: BOTH })}
+
+${way('A', 'The knob pale, its name and value in the panel\'s dim ink', 1)}
+${fact('Drawn:', 'the body, ticks, band and pointer at 40 % as now; the name and value at full strength in --dim, the colour of SETS BOTH LAYERS and 10 MORE.', 1)}
+${fact('Context:', 'two signs that it is idle, the pale knob and the quieter words, as the panel already letters secondary words.')}
+${fact('Consequence:', 'names 7.46 to 1 on Silver\'s plate and 5.46 on Graphite\'s; an idle row reads as one quiet block.')}
+${fact('Side effects:', 'on Silver --dim (#41464d) and the ink (#16181b) are close, so there the pale knob carries most of it; a value loses its amber while idle. Build: small, one colour where three parts draw idle words.')}
+${pics('p3a', a, crop, 'A', { looks: BOTH })}
+
+${way('B', 'The knob pale, its name and value at full strength')}
+${fact('Drawn:', 'the knob at 40 %, the name in the ink and the value in its amber, as an active knob\'s.', 1)}
+${fact('Context:', 'WP15\'s repair; D467 did the same for FREE.')}
+${fact('Consequence:', 'names 13.95 to 1 on Silver, 13.43 on Graphite; nothing but the knob says idle.')}
+${fact('Side effects:', 'idle and active names look the same, so a glance at the words alone misses it. Build: smallest.')}
+${pics('p3b', b, crop, 'B', { looks: BOTH })}
+
+${way('C', 'Everything at 85 %, one opacity')}
+${fact('Drawn:', 'the knob, name and value together at 85 % in place of 40 %.', 1)}
+${fact('Context:', 'the least change: one number. Silver\'s amber values need 82 % to reach 4.5 to 1 on the plate (75 % gives 3.95); 85 % gives 4.91.')}
+${fact('Consequence:', 'names 9.42 to 1 on Silver, 10.00 on Graphite; every part of the knob as readable as an active one, nearly.')}
+${fact('Side effects:', 'idle hardly shows: at 85 % a knob is hard to tell from an active one at a glance, on Graphite most. Build: smallest.')}
+${pics('p3c', c, crop, 'C', { looks: BOTH })}`;
+}
+
+const doc = document.getElementById('doc');
+const head = SHOT ? '' : `<h1>CoolSynth 0.9.7: window size, lamp colours, idle knobs</h1>
+<p class="fact">Three picks for 0.9.7, polish (WP18's "0.9.6, polish", renumbered by D475). The panel's parts are drawn at their true size from the code's measures, in Graphite and Silver; what an option adds is outlined in blue dashes where it is a new part. The rest of the release is settled in WP22.</p>
+<div id="result">Checking…</div>`;
+doc.innerHTML = head + (SHOT === 0 || SHOT === 1 ? part1() : '') + (SHOT === 0 || SHOT === 2 ? part2() : '') + (SHOT === 0 || SHOT === 3 ? part3() : '')
+  + (SHOT ? '' : `<h2 class="part">The check</h2><p class="fact">Every word read against the colour under it in both looks (new words must reach 4.5 to 1; words as built are listed for comparison); no word runs over another word or another part; no part overlaps another; every lamp: lit against its ground 3 to 1 or better (by its fill or its rim), lit against unlit 3 to 1 or better, and for the recommended A also for protanopia, deuteranopia and tritanopia. Offsets in design pixels.</p><ul class="meas" id="meas"></ul>`);
+meas.remove();
+await document.fonts.ready;
+
+// ===================================================================================================================
+// ---- the check: contrast and overlap (094-picks.html), and the lamps (this page's own) ----
+const hex = s => { s = s.trim(); if (s[0] !== '#') return null; if (s.length === 4) s = '#' + [...s.slice(1)].map(c => c + c).join(''); return { r: parseInt(s.slice(1, 3), 16), g: parseInt(s.slice(3, 5), 16), b: parseInt(s.slice(5, 7), 16), a: 1 }; };
+const rgb = s => { if (!s) return null; if (s.trim()[0] === '#') return hex(s); const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+const lum = c => .2126 * lin(c.r) + .7152 * lin(c.g) + .0722 * lin(c.b);
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+function groundOf(el) { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= .999) break; } }
+  let g = { r: 0, g: 0, b: 0, a: 1 }; for (let i = layers.length - 1; i >= 0; i--) g = over(layers[i], g); return g; }
+const opac = (el, stop) => { let o = 1; for (let e = el; e && e !== stop; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
+const textRect = el => { if (el instanceof SVGElement) return el.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+const zoomOf = () => +(document.body.style.zoom || 1);
+const inter = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+const inside = (a, b, t = .15) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
+// a plate's ground under a word whose own parent is see-through: the nearest painted part under its middle
+const groundUnder = el => { const r = textRect(el), pic = el.closest('[data-pic]'); const xs = (r.left + r.right) / 2, ys = (r.top + r.bottom) / 2;
+  const under = [...pic.querySelectorAll('.plate, .chd, .lst, .well, .mplate')].filter(p => !p.contains(el) || p.contains(el)).filter(p => { const b = p.getBoundingClientRect(); return xs >= b.left && xs <= b.right && ys >= b.top && ys <= b.bottom; });
+  const own = el.closest('.plate, .chd, .lst, .well, .mplate'); return groundOf(own || under.pop() || pic); };
+function colours(el) {
+  if (el.dataset.svgtxt !== undefined) return { fg: hex(el.dataset.fg), grounds: el.dataset.bg.split('|').map(hex) };
+  const cs = getComputedStyle(el), c = rgb(cs.color), pic = el.closest('[data-pic]');
+  let grounds;
+  if (el.dataset.bg) grounds = el.dataset.bg.split('|').map(hex);
+  else if (el.closest('.cap2')) { const cp = getComputedStyle(el.closest('.cap2')); grounds = [cp.getPropertyValue('--captop'), cp.getPropertyValue('--capbottom')].map(hex); }
+  else if (el.closest('.well')) grounds = [groundOf(el.closest('.well'))];
+  else grounds = [groundUnder(el)];
+  return { fg: { ...c, a: c.a * opac(el, pic.parentElement) }, grounds };
+}
+// colour vision (Machado 2009, severity 1), on sRGB colours
+const MAT = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+  tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]] };
+const unlin = v => { v = Math.max(0, Math.min(1, v)); return 255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055); };
+const sim = (c, k) => { if (!k) return c; const L = [lin(c.r), lin(c.g), lin(c.b)], o = MAT[k].map(r => unlin(r[0] * L[0] + r[1] * L[1] + r[2] * L[2])); return { r: o[0], g: o[1], b: o[2], a: 1 }; };
+const lampGround = el => { const cp = el.closest('.cap2'); if (cp) { const s = getComputedStyle(cp); return [s.getPropertyValue('--captop'), s.getPropertyValue('--capbottom')].map(hex); } return [groundOf(el.parentElement)]; };
+function checkLamps(fails, meas) {
+  document.querySelectorAll('[data-pic]').forEach(pic => {
+    if (pic.dataset.sim) return;   // the simulated copies are pictures; the check simulates the colours itself
+    const sec = pic.closest('section'); if (!sec) return;
+    const opt = [...sec.classList].find(c => c.startsWith('o-')); if (!opt) return;
+    const s = getComputedStyle(sec), on = { lens: hex(s.getPropertyValue('--lenson')), lamp: hex(s.getPropertyValue('--lampon')) }, off = hex(s.getPropertyValue('--off'));
+    const rimC = s.getPropertyValue('--rim').trim(), rim = rimC.startsWith('#') ? hex(rimC) : null;
+    const where = `${pic.dataset.pic} ${pic.dataset.look}`, isNew = opt !== 'o-today', rec = opt === 'o-A';
+    ['', 'protan', 'deutan', 'tritan'].forEach(k => {
+      ['lens', 'lamp'].forEach(kind => {
+        if (!pic.querySelector(`[data-kind="${kind}"][data-lamp="on"]`)) return;
+        const L = sim(on[kind], k), U = sim(off, k), R = rim && sim(rim, k);
+        const grounds = lampGround(pic.querySelector(`[data-kind="${kind}"][data-lamp="on"]`)).map(g => sim(g, k));
+        const byFill = Math.min(...grounds.map(g => ratio(L, g))), byRim = R ? Math.min(Math.min(...grounds.map(g => ratio(R, g))), ratio(L, R)) : 0;
+        const seen = Math.max(byFill, byRim), apart = ratio(L, U);
+        meas.lamps.push([pic.dataset.pic, pic.dataset.look, kind, k || 'normal', byFill, byRim, apart]);
+        if (isNew && (k === '' || rec)) {
+          if (seen < 3) fails.push(`${where} lit ${kind}${k ? ' (' + k + ')' : ''}: ${seen.toFixed(2)} to 1 against its ground`);
+          if (apart < 3) fails.push(`${where} lit against unlit ${kind}${k ? ' (' + k + ')' : ''}: ${apart.toFixed(2)} to 1`);
+        }
+      });
+    });
+  });
+}
+function check(fails, meas) {
+  const z = zoomOf();
+  document.querySelectorAll('[data-pic]').forEach(pic => {
+    const where = `${pic.dataset.pic} ${pic.dataset.look}`, simulated = !!pic.dataset.sim;
+    const texts = [...pic.querySelectorAll('[data-txt], [data-svgtxt]')].filter(e => e.textContent.trim());
+    // a plate or a list is a ground: words and parts stand on it
+    const boxes = [...pic.querySelectorAll('[data-box]')].filter(b => !/plate$|^list$/.test(b.dataset.box));
+    // a row's controls inside their column (Preferences)
+    pic.querySelectorAll('[data-row]').forEach(row => { const rr = row.getBoundingClientRect(); row.querySelectorAll('[data-box]').forEach(b => { const br = b.getBoundingClientRect(); if (br.right > rr.right + .15 * z) fails.push(`${where} ${b.dataset.box} runs ${((br.right - rr.right) / z).toFixed(2)} past its column`); }); });
+    texts.forEach(el => {
+      const Rt = textRect(el), name = el.textContent.trim(), built = el.dataset.built !== undefined || (el.dataset.svgtxt || '').includes('built');
+      if (!simulated) {
+        const { fg, grounds } = colours(el); let worst = 99;
+        grounds.forEach(g => { worst = Math.min(worst, ratio(over(fg, g), g)); });
+        meas.contrast.push([pic.dataset.pic, pic.dataset.look, el.dataset.txt || el.dataset.svgtxt, name, worst, built]);
+        if (worst < 4.5 && !built) fails.push(`${where} "${name}": ${worst.toFixed(2)} to 1`);
+      }
+      texts.forEach(w => { if (w === el || w.contains(el) || el.contains(w)) return; const a = inter(Rt, textRect(w)); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over "${w.textContent.trim()}" (${(a / z / z).toFixed(2)} px²)`); });
+      const own = el.closest('[data-box]');
+      if (own && !inside(Rt, own.getBoundingClientRect())) fails.push(`${where} "${name}" runs past its box (${own.dataset.box})`);
+      boxes.forEach(b => { if (b.contains(el)) return; const a = inter(Rt, b.getBoundingClientRect()); if (a > .25 * z * z) fails.push(`${where} "${name}" runs over ${b.dataset.box} (${(a / z / z).toFixed(2)} px²)`); });
+    });
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { if (a.contains(b) || b.contains(a)) return; const ar = inter(a.getBoundingClientRect(), b.getBoundingClientRect()); if (ar > .25 * z * z) fails.push(`${where} ${a.dataset.box} overlaps ${b.dataset.box} (${(ar / z / z).toFixed(2)} px²)`); }));
+  });
+  checkLamps(fails, meas);
+}
+function baseline(el) { const p = document.createElement('span'); p.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(p); const y = p.getBoundingClientRect().top; p.remove(); return y; }
+const first = (id, look = 'Graphite') => document.querySelector(`[data-pic="${id}"][data-look="${look}"]`);
+function measures() {
+  const z = zoomOf(), out = [];
+  const B = p => p.querySelector('.board').getBoundingClientRect();
+  const spread = a => px((Math.max(...a) - Math.min(...a)) / z);
+  // Part 1: the new row against the column's rows (label line, caps' top, the caps' words' baseline, the says line)
+  [['p1a', 'Theme'], ['p1c', 'Theme']].forEach(([id, ref]) => { const p = first(id); if (!p) return;
+    const nl = p.querySelector('[data-label="Window size"]').getBoundingClientRect(), tl = p.querySelector(`[data-label="${ref}"]`).getBoundingClientRect(), al = p.querySelector('[data-label="Knob value arcs"]').getBoundingClientRect();
+    const nr = p.querySelector('[data-row="Window size"]').getBoundingClientRect(), tr = p.querySelector(`[data-row="${ref}"]`).getBoundingClientRect();
+    const nb = baseline(p.querySelector('[data-row="Window size"] [data-txt]')) - nr.top, tb = baseline(p.querySelector(`[data-row="${ref}"] [data-txt]`)) - tr.top;
+    const says = p.querySelector('[data-box="Window size says"]').getBoundingClientRect(), msays = p.querySelector('[data-box="Multicore says"]').getBoundingClientRect(), ml = p.querySelector('[data-label="Multicore"]').getBoundingClientRect();
+    const capsEnd = Math.max(...[...p.querySelectorAll('[data-row="Window size"] [data-box]')].map(e => e.getBoundingClientRect().right));
+    out.push(`${id}: WINDOW SIZE's label x ${px((nl.left - tl.left) / z)} from THEME's; ${px((nl.top - al.top) / z)} under KNOB VALUE ARCS (42 + 16); its controls ${px((nr.top - nl.top) / z)} under its label (THEME's ${px((tr.top - tl.top) / z)}); their words' baseline ${px(nb / z)} into the row (THEME's ${px(tb / z)}); its line ${px((says.top - nl.top) / z)} under the label (MULTICORE's ${px((msays.top - ml.top) / z)}); the controls end ${px((nr.left + contentW(1) * z - capsEnd) / z)} before the column's end; the line's words ${px(id === 'p1a' ? M.sayA : M.sayC)} of ${contentW(1)}`); });
+  { const p = first('p1b'); if (p) { const m = p.querySelector('[data-box="menu"]').getBoundingClientRect(), l = p.querySelector('[data-box="logo"]').getBoundingClientRect(), b = B(p);
+    const rows = [...p.querySelectorAll('.mrow[data-box]')].map(r => (r.getBoundingClientRect().top - m.top) / z);
+    out.push(`p1b: the menu's left ${px((m.left - l.left) / z)} from the logo's, its top ${px((m.top - b.top) / z)} (the bar's foot 36 and 4); rows at ${rows.map(px).join(', ')} in it; ${px(M.lm.mw)} wide`); } }
+  // Part 2: each lamp's middle on its line's middle (the card head, the cap, the row)
+  { const p = first('pA'); if (p) { const rows = [];
+    p.querySelectorAll('[data-lamp]').forEach(l => { const r = l.getBoundingClientRect(), host = l.closest('.chd, .cap2, .lrow'), h = host.getBoundingClientRect(), word = host.querySelector('[data-txt]');
+      const wr = textRect(word); rows.push(`${l.dataset.name} ${px(((r.top + r.bottom) / 2 - (h.top + h.bottom) / 2) / z)} from its part's middle, ${px(((r.top + r.bottom) / 2 - (wr.top + wr.bottom) / 2) / z)} from its word's`); });
+    out.push(`pA: lamps ${rows.join('; ')}`); } }
+  // Part 3: idle and active names and values on shared baselines; the knobs' middles on one line
+  ['p3a', 'p3b', 'p3c'].forEach(id => { const p = first(id); if (!p) return;
+    const nb = [...p.querySelectorAll('.kname [data-txt]')].map(baseline), vb = [...p.querySelectorAll('.kvalue [data-txt]')].map(baseline), kc = [...p.querySelectorAll('.knobsvg')].map(k => { const r = k.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+    const heads = [...p.querySelectorAll('.cap2 [data-txt], .silk[data-txt]')].map(baseline);
+    out.push(`${id}: the seven names' baselines spread ${spread(nb)}, values' ${spread(vb)}, knob middles' ${spread(kc)}; the heads' words spread ${spread(heads)}; idle and active names ${px((nb[0] - nb[6]) / z)} apart`); });
+  // the screens
+  SCREENS.forEach(sc => { const f = fitOf(sc); out.push(`${sc[0]} × ${sc[1]} at ${sc[2] * 100} %: room ${px(f.room)} high, ${px(f.w)} wide; closed up to ${px(f.closed * 100)} %, open up to ${px(f.open * 100)} %`); });
+  return out;
+}
+window.__test = () => { const fails = [], meas = { contrast: [], lamps: [] }; check(fails, meas); return { ok: fails.length === 0, fails, meas }; };
+window.__measures = () => { const t = window.__test(); return { offsets: measures(), contrast: t.meas.contrast, lamps: t.meas.lamps }; };
+
+function report() {
+  const t = window.__test(), r = document.getElementById('result');
+  if (!r) return;
+  r.textContent = `window.__test() at zoom ${px(zoomOf())}: ${t.ok ? 'ok, no fails' : t.fails.length + ' fails: ' + t.fails.slice(0, 6).join(' | ')}`;
+  r.style.color = t.ok ? '#9fd06a' : '#ff8496';
+  const m = window.__measures(), byKind = {};
+  m.contrast.forEach(([id, look, kind, text, cr, built]) => { const k = `${built ? 'as built' : 'new'} · ${id} · ${look} · ${kind}`; (byKind[k] = byKind[k] || []).push([text, cr]); });
+  const lines = Object.entries(byKind).sort().map(([k, l]) => { const lo = l.reduce((a, b) => b[1] < a[1] ? b : a); return `${k}: lowest ${lo[1].toFixed(2)} to 1 ("${lo[0]}"), ${l.length} words`; });
+  const lamps = m.lamps.map(([id, look, kind, k, f, rr, ap]) => `lamp ${id} ${look} ${kind} ${k}: lit on its ground ${f.toFixed(2)}${rr ? ', by its rim ' + rr.toFixed(2) : ''}; lit against unlit ${ap.toFixed(2)}`);
+  document.getElementById('meas').innerHTML = [...m.offsets, ...lamps, ...lines].map(l => `<li>${l}</li>`).join('');
+}
+const setZoom = zz => { document.body.style.zoom = zz === 'dpr' ? 1 / devicePixelRatio : 1; document.querySelectorAll('#bar .tab').forEach(t => t.classList.toggle('is', t.dataset.z === zz)); report(); };
+document.querySelectorAll('#bar .tab').forEach(t => t.addEventListener('click', () => setZoom(t.dataset.z)));
+setZoom('1');
+document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
