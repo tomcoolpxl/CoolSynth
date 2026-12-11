@@ -10918,3 +10918,37 @@ them and dictated.
   the background". Nothing waited on it; from now the next releases' picks are prepared by paper agents while
   a builder builds, so that no builder waits for a question. Running: the 0.9.5 builder (D474) and the
   preparation of 0.9.6's and 0.9.7's picks and of the library release's questions.
+
+## D481. 0.9.5 is built: playing without a MIDI keyboard, Tap, the opening; the tag waits for the user (2026-12-11)
+
+- Built by one builder in three bundles and the version, as picked (D474); the last commit is edcf634.
+  - a217751: the computer keyboard plays notes in the app, Live's layout, read by place; keys no longer act by
+    an unseen focus (U3, U5, TODO 34). In the same commit the test repairs of D479: the test program's groups
+    start from one known state whichever ran before, and the window-scale tests have a display of their own.
+  - 30ed350: the app's tempo with TAP; the opening line; the app opens on Quill Tines (U7, TODO 25 and 63).
+  - fc91fa7: a macro's hint names what it moves and outlines the knobs with the lid open (U8); SAVE in the top
+    bar and Ctrl+S in the app (K12); the Pitch and Mod strips follow a keyboard's wheels (TODO 41).
+  - edcf634: version 0.9.5, `docs/releases/v0.9.5.md`, the papers.
+- How keys are read by place: each key is its PC scan code; Windows' `MapVirtualKeyExW` gives the key the
+  current layout reports, and the letter printed on the piano key comes from the same layout. Tested with a
+  built-in French table (Q S D F ... M Ù); no real AZERTY keyboard was tried.
+- The last run of the touched groups on the final build: 94 groups and 7 small ones, 0 failures. No sound test,
+  no sound file touched (D473). Tap's, the opening's and three MCP tests were first run after their code, so
+  not seen failing first.
+- Saved state: unchanged; 0.9.0 to 0.9.4 files load.
+- Known cost, not in any drawing: SAVE takes 61 px of the room line, so in the app, while REVERT shows, a long
+  two-sound line is cut with "…" and its whole words go to the hint line (TODO 62: no short form).
+- Keys that changed meaning: Space is Hold (it presses a focused control only while its focus mark shows);
+  typed letters in the sound list and the Matrix list play notes instead of jumping to a row; the closed sound
+  list takes the arrows only after a click on it, in the app as in a host; Ctrl+S is new, in the app only.
+- The builder's calls, kept, each overrulable:
+  - Ctrl+S in the app only, as a host saves its project with it (Surge XT has Ctrl+S for save patch and notes
+    hosts that do not pass keys). Not taken: in hosts too.
+  - SAVE always shown, before REVERT, so it does not jump. Not taken: only for an edited sound.
+  - A room line too long is cut with "…". Not taken: shorter words; dropping the kind; a disk icon.
+  - The macro hint lists targets largest first, without bypassed or stale routings.
+  - The strips follow wheels from a keyboard or the host on any channel, not the panel's own strip moves.
+- Not tried: a real AZERTY keyboard and which chords drop notes, Alt+Tab while a key is held, Tap to a song, a
+  first start. They are in the try checklist.
+- Next: the tag on the user's word; "Sound runs" once on this tree, in the background, to see the D479 repairs
+  hold on GitHub; then the builder of 0.9.6 as soon as its picks are in.
