@@ -30,11 +30,27 @@ cmake --preset vs2022-debug
 cmake --build --preset build-debug --config Debug
 ```
 
-Debug builds are optimised, so they play in real time.
+Debug builds are optimised, so they play in real time. Use `--config Release` for a build you want to give to someone else.
 
 The VST3, the CLAP and the app land in `build/CoolSynth_artefacts/Debug`.
 
-The Mac and Linux builds are in the README's "Building from source"; releases are Windows only for now.
+Add `-DCOOLSYNTH_ENABLE_VST3_USER_INSTALL=ON` to the first command to copy the VST3 into your user VST3 folder after every build.
+
+## Building on a Mac or Linux
+
+Releases are Windows only for now; the Mac's last release is 0.9.2 (`docs/design/MACOS.md`).
+
+On a Mac with Apple silicon you need the Xcode command line tools, CMake 3.22 or newer and Ninja (`brew install cmake ninja`):
+
+```bash
+cmake --preset macos
+cmake --build --preset macos-debug
+ctest --test-dir build -C Debug --output-on-failure
+```
+
+`scripts/ci/BuildAndTestMac.sh Release --package <name>` builds, tests and makes the installer and zips as a release does.
+
+Linux builds with the presets `linux` and `linux-debug`; what it needs is in `docs/design/LINUX.md`.
 
 ## Running the tests
 
